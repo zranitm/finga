@@ -79,6 +79,7 @@ Every skill, status, item and HUD icon here is from [game-icons.net](https://gam
 | items/delapouite/fish-scales.svg           | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/fish-scales.html        |
 | items/delapouite/fox-tail.svg              | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/fox-tail.html           |
 | items/delapouite/gloves.svg                | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/gloves.html             |
+| items/delapouite/jelly.svg                 | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/jelly.html              |
 | items/delapouite/leg-armor.svg             | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/leg-armor.html          |
 | items/delapouite/orc-head.svg              | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/orc-head.html           |
 | items/delapouite/slime.svg                 | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/slime.html              |
@@ -91,6 +92,7 @@ Every skill, status, item and HUD icon here is from [game-icons.net](https://gam
 | items/lorc/cloud-ring.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/cloud-ring.html               |
 | items/lorc/corked-tube.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/corked-tube.html              |
 | items/lorc/crested-helmet.svg              | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crested-helmet.html           |
+| items/lorc/crystal-ball.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-ball.html             |
 | items/lorc/crystal-eye.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-eye.html              |
 | items/lorc/crystal-shine.svg               | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-shine.html            |
 | items/lorc/eyeball.svg                     | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/eyeball.html                  |
@@ -103,8 +105,6 @@ Every skill, status, item and HUD icon here is from [game-icons.net](https://gam
 | items/lorc/ice-shield.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/ice-shield.html               |
 | items/lorc/jellyfish.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/jellyfish.html                |
 | items/lorc/leather-boot.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/leather-boot.html             |
-| items/lorc/light-bulb.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/light-bulb.html               |
-| items/lorc/mushroom-cloud.svg              | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/mushroom-cloud.html           |
 | items/lorc/mushroom.svg                    | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/mushroom.html                 |
 | items/lorc/plain-dagger.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/plain-dagger.html             |
 | items/lorc/potion-ball.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/potion-ball.html              |
