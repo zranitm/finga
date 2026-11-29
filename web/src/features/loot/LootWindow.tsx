@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 
 import { Button } from '@/components/Button';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { initials, itemName, starClass, starMarks, templateOf } from '@/features/shared/items';
+import { ItemTileContent } from '@/features/shared/ItemTile';
+import { itemName, starClass, starMarks, templateOf } from '@/features/shared/items';
 import { useNow } from '@/features/shared/useNow';
 import { WorldWindow } from '@/features/shared/WorldWindow';
 import type { GameSocket } from '@/net/socket';
@@ -90,9 +91,7 @@ export function LootWindow({ socket, onClose }: LootWindowProps) {
                 onClick={() => take([r.pick])}
                 {...hover.bind(r.key, r.view, true)}
               >
-                <span className="slot-icon" aria-hidden="true">
-                  {initials(t)}
-                </span>
+                <ItemTileContent template={t} />
                 <span className="loot-name">
                   {itemName(t)} {starMarks(t)}
                 </span>

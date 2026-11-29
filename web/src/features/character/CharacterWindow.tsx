@@ -7,7 +7,8 @@ import { Modal } from '@/components/Modal';
 import { carried, carry } from '@/features/shared/drag';
 import { FigureView } from '@/features/shared/FigureView';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { initials, itemName, starClass, templateOf } from '@/features/shared/items';
+import { ItemTileContent } from '@/features/shared/ItemTile';
+import { itemName, starClass, templateOf } from '@/features/shared/items';
 import { useItemRequests } from '@/features/shared/useItemRequests';
 import { WorldWindow } from '@/features/shared/WorldWindow';
 import { equipSlots } from '@/gamedata/equip-slots';
@@ -388,9 +389,7 @@ export function CharacterWindow({ socket, figureIn, onClose }: CharacterWindowPr
         onDoubleClick={() => unequip(slot.id)}
       >
         {item ? (
-          <span className="slot-icon" aria-hidden="true">
-            {initials(item.template)}
-          </span>
+          <ItemTileContent template={item.template} />
         ) : (
           <span className="equip-slot-name" aria-hidden="true">
             {label}

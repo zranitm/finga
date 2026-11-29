@@ -71,14 +71,14 @@ describe('a wardrobe piece in the inventory (outfits.md section 7)', () => {
     const { calls } = await setup();
     await select("Knight's Plate x1");
     await user.click(button('Add to wardrobe')!);
-    const ask = screen.getByRole('alertdialog', { name: 'Add to wardrobe' });
+    const ask = screen.getByRole('dialog', { name: 'Add to wardrobe' });
     expect(ask).toHaveTextContent("Add Knight's Plate to your wardrobe? It can’t be traded after.");
     await user.click(within(ask).getByRole('button', { name: 'Keep' }));
     expect(calls).toEqual([]);
     await user.click(button('Add to wardrobe')!);
     await user.click(screen.getByRole('button', { name: 'Yes, add' }));
     expect(withoutKeys(calls)).toEqual([{ t: 'addToWardrobe', d: { itemId: 'i-plate' } }]);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Add to wardrobe' })).toBeNull();
     await vi.waitFor(() => expect(button('Add to wardrobe')).toBeEnabled()); // answered
     expect(wardrobe.getState().collected).toEqual(new Set(['knight_helm']));
     expect(toasts.getState().toasts).toEqual([]);
