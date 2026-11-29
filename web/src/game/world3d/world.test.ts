@@ -1049,7 +1049,12 @@ describe('World', () => {
     await new Promise<void>((r) => setImmediate(r));
     p.frames(2); // two made a frame
     expect(scene.meshes.filter((m) => m.name.startsWith('chunk ')).length).toBe(4);
-    expect(scene.getMeshByName('overview')!.getTotalIndices()).toBe(0); // every chunk drawn over it
+    expect(
+      scene
+        .getMeshByName('overview')!
+        .getIndices()!
+        .every((i) => i === 0),
+    ).toBe(true); // every chunk drawn over it: its cells zeroed
     const closed = chunkWork.closed;
     changeMap(p, { mapId: FLAT, x: 4, y: 0, z: 20, yaw: 0 });
     expect(chunkWork.closed).toBe(closed + 1); // its workers end as it goes

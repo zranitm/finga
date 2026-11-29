@@ -686,6 +686,7 @@ Built with step 1, which says who watches a cell.
   - **Detail** steps with distance: every sample within 64 m, every 2nd within 128 m, and every 4th beyond.
   - **Seams:** skirts hide the cracks between detail levels.
   - **Unloading:** chunks past 320 m are freed.
+  - **Spread over frames:** a chunk's ground is made at once (two a frame), but its props come a kit model's copies at a time, for as long as 3 ms of the frame lasts and at least one, and a dropped chunk's ground and looks go at once while its props, hidden, are freed a chunk at a time on the same budget, so a crossing's ten chunks no longer land in one frame. The overview's holes are patched in a persistent index buffer, the cells under a drawn chunk zeroed and given back when it's freed, rather than the whole index list rebuilt and uploaded.
 - **Ground colour:** per-vertex colours from the bake, through the toon material (`palette.toon` with vertex colours). There are no textures, so the flat-colour look stays.
 - **Props:**
   - Thin instances per chunk and model, so frustum culling works per chunk. The ink outline is per chunk too.
