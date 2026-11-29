@@ -62,9 +62,9 @@ describe('LootWindow', () => {
       'listitem',
     );
     expect(rows.map((r) => r.textContent)).toEqual([
-      'SGSlime Gel ★×2',
-      'ISIron Sword ★★',
-      'RPRed Potion ★',
+      'Slime Gel ★×2',
+      'Iron Sword ★★',
+      'Red Potion ★',
     ]);
     expect(rows.map((r) => r.className)).toEqual(['stars-1', 'stars-2', 'stars-1']);
     expect(screen.getByText('Gone in 42 s')).toBeInTheDocument();

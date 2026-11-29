@@ -18,7 +18,7 @@ import { ERR, errorText } from '@/protocol/errors';
 import type { ItemView } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
-import { SLOTS_PER_TAB, inventory, tabs } from '@/state/inventory';
+import { SLOTS_PER_TAB, inventory, isTab, tabs } from '@/state/inventory';
 import type { Tab } from '@/state/inventory';
 import { ui } from '@/state/ui';
 import { wardrobe } from '@/state/wardrobe';
@@ -55,7 +55,11 @@ function discardQuestion(items: readonly ItemView[]): string {
 function ConfirmItem({ item }: { readonly item: ItemView }) {
   return (
     <div className="confirm-item">
-      <ItemTile template={item.template} quantity={item.quantity} tab={item.tab} />
+      <ItemTile
+        template={item.template}
+        quantity={item.quantity}
+        tab={isTab(item.tab) ? item.tab : undefined}
+      />
       <span className={`confirm-name ${starClass(item.template)}`}>
         {itemName(item.template)} {starMarks(item.template)}
       </span>
@@ -434,7 +438,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
                 key={it.itemId}
                 template={it.template}
                 quantity={it.quantity}
-                tab={it.tab}
+                tab={isTab(it.tab) ? it.tab : undefined}
               />
             ))}
             {tickedItems.length > TILES_SHOWN && (
