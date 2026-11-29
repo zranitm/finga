@@ -947,9 +947,9 @@ body {
   gap: 4px;
 }
 .character-figure {
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
-  height: 100%;
+  contain: size; /* its size never follows the canvas buffer, which the portrait sizes to the screen's pixels */
   margin: 0 8px;
   cursor: grab;
   touch-action: none;
