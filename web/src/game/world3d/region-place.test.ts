@@ -127,6 +127,15 @@ describe('a region drawn from its bake', () => {
   const copies = (k: string) =>
     (props(k)?.getChildMeshes(true) ?? []).filter((m): m is Mesh => m instanceof Mesh);
   const overview = (name = 'overview') => scene.getMeshByName(name) as Mesh;
+  /** The overview's indices that draw: the triangles of the cells no chunk covers, the others zeroed in place. */
+  const overviewDrawn = () => {
+    const at = overview().getIndices()!;
+    let n = 0;
+    for (let i = 0; i < at.length; i += 3) {
+      n += at[i] !== 0 || at[i + 1] !== 0 || at[i + 2] !== 0 ? 3 : 0;
+    }
+    return n;
+  };
   const allLooks = () => place!.looks.around(new Vector3(-1, 0, -1), new Vector3(1000, 0, 1000));
   let kitNames: readonly string[] = [];
   /** The props in chunks ks, or those of model alone. */
@@ -181,6 +190,9 @@ describe('a region drawn from its bake', () => {
     place!.follow(x, z);
     place!.follow(x, z); // two a frame
     await kitsIn();
+    for (let i = 0; i < 20; i++) {
+      place!.follow(x, z); // the props' copies come a few milliseconds a frame, at least one a frame: these frames make them all
+    }
   }
 
   beforeEach(() => {
@@ -203,7 +215,7 @@ describe('a region drawn from its bake', () => {
 
   it('starts with the whole overview, then makes the chunks round the target, two a frame, cutting the overview where they stand', async () => {
     await built();
-    expect(overview().getTotalIndices()).toBe(WHOLE);
+    expect(overviewDrawn()).toBe(WHOLE);
     place!.follow(30, 60);
     expect(asked).toEqual(['chunks/0_0.bin', 'chunks/0_1.bin', 'chunks/1_0.bin', 'chunks/1_1.bin']);
     expect(chunkNames()).toEqual([]);
@@ -213,7 +225,7 @@ describe('a region drawn from its bake', () => {
     expect(overview('overview skirts').getTotalIndices()).toBe(2 * 8 * 6); // where each meets one not yet drawn
     place!.follow(30, 60);
     expect(chunkNames()).toEqual(['chunk 0_0', 'chunk 0_1', 'chunk 1_0', 'chunk 1_1']);
-    expect(overview().getTotalIndices()).toBe(0);
+    expect(overviewDrawn()).toBe(0);
     expect(meshes('overview skirts')).toHaveLength(0); // no chunk drawn meets one undrawn
     expect(asked.length).toBe(4); // each asked once
     const c = meshes('chunk 1_1')[0]!;
@@ -237,6 +249,68 @@ describe('a region drawn from its bake', () => {
     expect(
       said.flatMap((spy) => spy.mock.calls).filter((c) => String(c[0]).includes('empty array')),
     ).toEqual([]);
+  });
+
+  it('makes a chunk’s props a kit model’s copies at a time, a frame at a time, and ends with the meshes and instances it made all at once', async () => {
+    await built();
+    place!.follow(30, 60);
+    await source.answer();
+    place!.follow(30, 60);
+    place!.follow(30, 60);
+    await kitsIn();
+    const now = vi.spyOn(performance, 'now');
+    let t = 0;
+    now.mockImplementation(() => (t += 10)); // every check of the clock is past the frame's few milliseconds: one job a frame
+    const inventory = () =>
+      [
+        scene.meshes.length,
+        (scene.meshes as Mesh[]).reduce((n, m) => n + m.thinInstanceCount, 0),
+      ] as const;
+    const counts = [inventory()];
+    for (let i = 0; i < 40; i++) {
+      place!.follow(30, 60);
+      counts.push(inventory());
+    }
+    now.mockRestore();
+    expect(counts[1]![0]).toBeGreaterThan(counts[0]![0]); // the first frame made some
+    expect(counts[1]![1]).toBeLessThan(counts.at(-1)![1]); // and not all
+    expect(counts.map((c) => c[1])).toEqual([...counts.map((c) => c[1])].sort((a, b) => a - b)); // only more, a frame at a time
+    expect(counts.at(-1)).toEqual([89, 222]); // as made at once before: the meshes and the thin instances of the four chunks' oaks and houses, the stones and the water
+  });
+
+  it('frees a dropped chunk’s props a chunk a frame, its ground and looks at once', async () => {
+    await built();
+    await settle(30, 60);
+    const now = vi.spyOn(performance, 'now');
+    let t = 0;
+    now.mockImplementation(() => (t += 10));
+    const left = () => ALL.filter((k) => props(k) !== null).length;
+    expect(left()).toBe(4);
+    place!.follow(-330, 60); // all four 330 m off
+    expect(chunkNames()).toEqual([]); // their ground is gone
+    expect(allLooks()).toHaveLength(1); // and their looks, the stone's alone left
+    expect(left()).toBe(3); // one chunk's props freed this frame, the rest hidden till theirs
+    expect(props('1_1')?.isEnabled() ?? false).toBe(false);
+    for (let i = 0; i < 3; i++) {
+      place!.follow(-330, 60);
+    }
+    now.mockRestore();
+    expect(left()).toBe(0);
+  });
+
+  it('patches the overview’s index buffer where a chunk is drawn or freed, not rebuilding it', async () => {
+    await built();
+    const setIndices = vi.spyOn(overview(), 'setIndices');
+    const updateIndices = vi.spyOn(overview(), 'updateIndices');
+    place!.follow(30, 60);
+    await source.answer();
+    place!.follow(30, 60);
+    expect(updateIndices).toHaveBeenCalledTimes(1);
+    expect(overviewDrawn()).toBe(WHOLE - 2 * 8 * 8 * 6); // two chunks drawn: the cells under them zeroed in place
+    place!.follow(-330, 60); // all freed: the cells given back
+    expect(updateIndices).toHaveBeenCalledTimes(2);
+    expect(overviewDrawn()).toBe(WHOLE);
+    expect(setIndices).not.toHaveBeenCalled();
   });
 
   it('draws each chunk at its detail and its props within 160 m, and frees it past 320 m', async () => {
@@ -285,10 +359,13 @@ describe('a region drawn from its bake', () => {
     expect(casting()).toEqual(new Set(ALL.flatMap(copies))); // back within it
 
     place!.follow(-330, 60); // the west chunks 330 m off: freed; the east ones too
+    for (let i = 0; i < 5; i++) {
+      place!.follow(-330, 60); // their props freed a chunk or more a frame
+    }
     expect(chunkNames()).toEqual([]);
     expect(casting()).toEqual(new Set()); // none left casting once freed
     expect(props('0_0')).toBeNull();
-    expect(overview().getTotalIndices()).toBe(WHOLE);
+    expect(overviewDrawn()).toBe(WHOLE);
     expect(meshes('overview skirts')).toHaveLength(0);
   });
 
@@ -302,7 +379,7 @@ describe('a region drawn from its bake', () => {
     }
     expect(chunkNames()).toEqual(['chunk 0_0', 'chunk 0_1', 'chunk 1_0']);
     expect(asked.filter((a) => a.endsWith('1_1.bin')).length).toBe(1);
-    expect(overview().getTotalIndices()).toBe(8 * 8 * 6);
+    expect(overviewDrawn()).toBe(8 * 8 * 6);
     const skirts = overview('overview skirts');
     expect(skirts.getTotalIndices()).toBe(2 * 8 * 6); // 1_0's north and 0_1's east, which meet it
     const at = skirts.getVerticesData('position')!;

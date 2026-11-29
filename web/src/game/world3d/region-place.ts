@@ -51,6 +51,7 @@ const PROPS_M = 160; // a chunk's props show within this; the fog hides them pas
 const CASTS_M = 128; // and cast the sun's shadow within this: the cascades reach 80 m from the camera, which stands up to 40 m back
 const ASKED = 4; // chunks asked at once, past those the veil waits on, which all go together
 const MADE = 2; // chunk meshes made a frame, so streaming never holds one up
+const WORK_MS = 3; // the time a frame spends on a streaming chunk's props, a kit model's copies at a time, and on freeing a dropped chunk's, at least one of each: a crossing's 8 chunks of props no longer land in one frame
 const READY_M = 128; // the chunks within this of an arrival are drawn before the veil lifts
 const TRIES = 5; // a chunk that fails this often breaks the region
 const RETRY = { baseMs: 500, capMs: 8000, jitter: 'equal' } as const; // and waits this backoff before each try again: five tries break 3.75–7.5 s after the first fails
@@ -145,11 +146,16 @@ class RegionView implements Place {
   private readonly overview: Mesh;
   private readonly overviewArrays: Omit<GroundArrays, 'details'>;
   private skirts: Mesh | null = null; // round the overview's holes
+  private readonly overviewFull: Uint32Array; // the overview's triangles with no hole, a cell's six indices at six times its place
+  private readonly overviewNow: Uint32Array; // as drawn: a drawn chunk's cells zeroed, which draw nothing
+  private readonly holed: Uint8Array; // per chunk, 1 where its cells are zeroed in overviewNow
   private readonly drawn = new Map<string, Drawn>();
   private readonly asked = new Set<string>();
   private readonly failed = new Map<string, { tries: number; after: number }>(); // a chunk that failed: how often, and when it may be asked again
   private readonly kits = new Map<string, Promise<Kit | null>>();
   private toMake: BuiltChunk[] = []; // built, to be made a few a frame
+  private readonly propJobs: (() => void)[] = []; // each a kit model's copies in one chunk, made a few milliseconds a frame
+  private readonly dropped: Drawn[] = []; // chunks past reach, hidden and the ground freed at once, their props freed a few milliseconds a frame
   private holes = false; // whether the overview's holes need cutting again
   private drawnVents: readonly Vector3[] | null = null; // its drawn chunks' vents, gathered again once one comes or goes
   private gone = false;
@@ -193,7 +199,11 @@ class RegionView implements Place {
     this.linear = linearPalette(region.palette);
     this.coarsest = Math.max(DETAILS[2], far.spacing / region.cell);
     this.overviewArrays = overviewGround(far, this.linear);
-    this.overview = this.mesh('overview', this.overviewArrays, this.overviewHoles());
+    const per = region.chunk / far.spacing;
+    this.overviewFull = overviewIndices(far, per, () => false);
+    this.overviewNow = this.overviewFull.slice();
+    this.holed = new Uint8Array(region.chunks[0] * region.chunks[1]);
+    this.overview = this.mesh('overview', this.overviewArrays, this.overviewNow);
     this.overview.parent = this.root;
     drawWater(scene, region, lighting.palette, this.root);
   }
@@ -203,7 +213,8 @@ class RegionView implements Place {
     for (const [k, d] of this.drawn) {
       if (chunkDistance(d.built.cx, d.built.cz, side, x, z) > FREE_M) {
         d.ground.dispose(false, false);
-        d.props.dispose(false, false);
+        d.props.setEnabled(false);
+        this.dropped.push(d); // its props, up to a hundred meshes, are freed a few milliseconds a frame
         for (const look of d.looks) {
           this.looks.remove(look);
         }
@@ -222,6 +233,7 @@ class RegionView implements Place {
     for (const b of this.toMake.splice(0, MADE)) {
       this.make(b);
     }
+    this.work();
     for (const d of this.drawn.values()) {
       const away = chunkDistance(d.built.cx, d.built.cz, side, x, z);
       const detail = detailAt(away);
@@ -256,7 +268,7 @@ class RegionView implements Place {
     }
     if (this.holes) {
       this.holes = false;
-      this.overview.setIndices(this.overviewHoles());
+      this.cutHoles();
       this.skirts?.dispose(false, false);
       const per = this.region.chunk / this.far.spacing;
       const s = overviewSkirts(
@@ -385,6 +397,39 @@ class RegionView implements Place {
         if (!kit || props.isDisposed()) {
           return;
         }
+        this.propJobs.push(() => {
+          if (this.drawn.get(k) !== d || props.isDisposed()) {
+            return; // dropped while it waited its turn
+          }
+          this.copies(kit, at, d, props, k, casts);
+        });
+      });
+    }
+  }
+
+  /** The frame's streaming work: kit models' copies for chunks drawn, then a dropped chunk's props freed, each as long as WORK_MS lasts and at least one. */
+  private work(): void {
+    let began = performance.now();
+    do {
+      this.propJobs.shift()?.();
+    } while (this.propJobs.length > 0 && performance.now() - began < WORK_MS);
+    began = performance.now();
+    do {
+      this.dropped.shift()?.props.dispose(false, false);
+    } while (this.dropped.length > 0 && performance.now() - began < WORK_MS);
+  }
+
+  /** The copies of kit, one chunk's props of one model: each part cloned with its ink for the chunk, the props thin instances on them, and the looks of a tall model's. */
+  private copies(
+    kit: Kit,
+    at: Matrix[],
+    d: Drawn,
+    props: TransformNode,
+    k: string,
+    casts: (m: Mesh) => void,
+  ): void {
+    {
+      {
         const drawn = kit.parts.map((part): KitPart => {
           const body = part.mesh.clone(`${part.mesh.name} ${k}`, props); // with its ink, as drawn
           body.makeGeometryUnique(); // the chunk's own: Babylon keeps thin instances' matrices on the geometry, which each mesh sharing it draws
@@ -411,7 +456,7 @@ class RegionView implements Place {
             this.looks.add(look);
           });
         }
-      });
+      }
     }
   }
 
@@ -450,10 +495,34 @@ class RegionView implements Place {
     }
   }
 
-  /** The overview's triangles but under the chunks drawn. */
-  private overviewHoles(): Uint32Array {
+  /** Zeroes the overview's cells under each chunk newly drawn, and restores those of one freed, patching the rows that changed and uploading the index buffer once: no rebuild of its 98 000 indices for a region 1 km across. */
+  private cutHoles(): void {
+    const [ncx, ncz] = this.region.chunks;
     const per = this.region.chunk / this.far.spacing;
-    return overviewIndices(this.far, per, (cx, cz) => this.drawn.has(key(cx, cz)));
+    const row = this.far.nx - 1; // cells a row
+    let changed = false;
+    for (let cz = 0; cz < ncz; cz++) {
+      for (let cx = 0; cx < ncx; cx++) {
+        const cut = this.drawn.has(key(cx, cz)) ? 1 : 0;
+        if (cut === this.holed[cz * ncx + cx]) {
+          continue;
+        }
+        this.holed[cz * ncx + cx] = cut;
+        changed = true;
+        for (let iz = cz * per; iz < (cz + 1) * per; iz++) {
+          const from = 6 * (iz * row + cx * per);
+          const to = from + 6 * per;
+          if (cut) {
+            this.overviewNow.fill(0, from, to);
+          } else {
+            this.overviewNow.set(this.overviewFull.subarray(from, to), from);
+          }
+        }
+      }
+    }
+    if (changed) {
+      this.overview.updateIndices(this.overviewNow);
+    }
   }
 
   /** A ground mesh from a, drawn with indices. */
