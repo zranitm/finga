@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 
 import { Button } from '@/components/Button';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { ItemTileContent } from '@/features/shared/ItemTile';
 import { itemName, starClass, starMarks, templateOf } from '@/features/shared/items';
+import { ItemTileContent } from '@/features/shared/ItemTile';
 import { useNow } from '@/features/shared/useNow';
 import { WorldWindow } from '@/features/shared/WorldWindow';
 import type { GameSocket } from '@/net/socket';

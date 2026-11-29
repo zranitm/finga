@@ -2,7 +2,7 @@ import { initials, starClass } from '@/features/shared/items';
 
 export interface ItemTileProps {
   readonly template: string;
-  readonly quantity?: number;
+  readonly quantity?: number | undefined;
   /** The tile's tab, which colours the icon; Equip when left out. */
   readonly tab?: string;
 }
