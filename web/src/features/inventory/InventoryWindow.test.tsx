@@ -236,7 +236,9 @@ describe('InventoryWindow', () => {
     await user.click(screen.getByRole('tab', { name: 'Use' }));
     await user.click(cell('Red Potion x5'));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Discard Red Potion?');
+    expect(screen.getByRole('dialog', { name: 'Discard' })).toHaveTextContent(
+      'Discard Red Potion?',
+    );
     await user.click(screen.getByRole('button', { name: 'Keep' }));
     expect(calls).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Discard' }));
@@ -246,6 +248,20 @@ describe('InventoryWindow', () => {
       d: { itemId: 'i-potion', quantity: 5 },
     });
     expect(String(calls[0]!.d.idempotencyKey)).toMatch(/^k-/);
+  });
+
+  it("the discard confirm is a window of its own with the item's tile and name; Esc keeps it", async () => {
+    const { calls } = setup([ok]);
+    await user.click(screen.getByRole('tab', { name: 'Use' }));
+    await user.click(cell('Red Potion x5'));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    const ask = screen.getByRole('dialog', { name: 'Discard' });
+    expect(ask.closest('.inventory')).toBeNull();
+    expect(ask.querySelector('.item-tile.slot-use.stars-1')).toHaveTextContent('RP5');
+    expect(ask.querySelector('.confirm-name')).toHaveTextContent('Red Potion');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Discard' })).toBeNull();
+    expect(calls).toHaveLength(0);
   });
 
   describe('select mode', () => {
@@ -334,7 +350,7 @@ describe('InventoryWindow', () => {
       await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all' }));
       await user.click(discardButton());
-      expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
         'Discard 3 items, including Starlight Pendant ★★★★★?',
       );
     });
@@ -349,7 +365,9 @@ describe('InventoryWindow', () => {
       await user.click(cell('Leather Cap x1'));
       await user.click(cell('Wooden Sword x1'));
       await user.click(discardButton());
-      expect(screen.getByRole('alertdialog')).toHaveTextContent('Discard 2 items?');
+      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
+        'Discard 2 items?',
+      );
       await user.click(screen.getByRole('button', { name: 'Keep' }));
       expect(request).not.toHaveBeenCalled();
       await user.click(discardButton());
@@ -393,15 +411,36 @@ describe('InventoryWindow', () => {
       await user.click(cell('Wooden Sword x1'));
       await user.click(screen.getAllByRole('gridcell', { name: 'Gold Ring x1' })[0]!);
       await user.click(discardButton());
-      expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
         'Discard 2 items, including Gold Ring ★★★★?',
       );
       await user.click(screen.getAllByRole('gridcell', { name: 'Gold Ring x1' })[1]!);
       await user.click(cell('Starlight Pendant x1'));
       await user.click(discardButton());
-      expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
         'Discard 4 items, including Gold Ring ★★★★ x2 and Starlight Pendant ★★★★★?',
       );
+    });
+
+    it('the batch confirm shows the ticked items\' tiles, at most eight, then "+N more"', async () => {
+      const many = Array.from({ length: 11 }, (_, i) => ({
+        itemId: `i-cap-${i}`,
+        template: 'leather_cap',
+        tab: 'equip',
+        slot: i,
+        quantity: 1,
+      }));
+      inventory.getState().applyWelcome(create(WelcomeSchema, { token: 'tok', inventory: many }));
+      setup();
+      await user.click(screen.getByRole('button', { name: 'Select' }));
+      await user.click(screen.getByRole('button', { name: 'Select all' }));
+      await user.click(discardButton());
+      const ask = screen.getByRole('dialog', { name: 'Discard items' });
+      expect(ask.querySelectorAll('.item-tile')).toHaveLength(8);
+      expect(ask).toHaveTextContent('+3 more');
+      expect(ask).toHaveTextContent('Discard 11 items?');
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: 'Discard items' })).toBeNull();
     });
 
     it('a refused batch keeps the ticks and says why; a timed-out one retries with the same key', async () => {

@@ -894,16 +894,42 @@ body {
   justify-content: space-between;
   align-items: center;
 }
-.inventory-detail,
-.inventory-confirm {
+.inventory-detail {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
 }
-.inventory-detail > span,
-.inventory-confirm > span {
+.inventory-detail > span {
   flex: 1;
+}
+.confirm-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.confirm-name {
+  color: var(--star, var(--text));
+  font-weight: 600;
+}
+.confirm-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.item-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+.confirm-buttons {
+  display: flex;
+  gap: 8px;
 }
 
 /* The character window: who, vitals, the ten slots around a figure, then the stats. */

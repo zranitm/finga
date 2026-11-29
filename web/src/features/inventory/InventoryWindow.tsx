@@ -3,9 +3,11 @@ import { useState } from 'react';
 import type { DragEvent } from 'react';
 
 import { Button } from '@/components/Button';
+import { Modal } from '@/components/Modal';
 import { carried, carry } from '@/features/shared/drag';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { initials, itemName, starClass, starMarks, starsOf } from '@/features/shared/items';
+import { itemName, starClass, starMarks, starsOf } from '@/features/shared/items';
+import { ItemTile, ItemTileContent } from '@/features/shared/ItemTile';
 import { useItemRequests } from '@/features/shared/useItemRequests';
 import { WorldWindow } from '@/features/shared/WorldWindow';
 import type { GameSocket } from '@/net/socket';
@@ -29,6 +31,7 @@ export interface InventoryWindowProps {
 const tabLabels: Readonly<Record<Tab, string>> = { equip: 'Equip', use: 'Use', etc: 'Etc' };
 
 const DISCARD_MANY = 'discard-many'; // the one batch discard's pending request
+const TILES_SHOWN = 8; // the batch confirm draws this many tiles, then "+N more"
 const NAMED_STARS = 4; // the batch confirm names every ticked item of this many stars or more
 
 const listed = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -46,6 +49,18 @@ function discardQuestion(items: readonly ItemView[]): string {
   return names.length === 0
     ? `Discard ${count}?`
     : `Discard ${count}, including ${listed.format(names)}?`;
+}
+
+/** The item a single confirm is about: its tile, name and stars. */
+function ConfirmItem({ item }: { readonly item: ItemView }) {
+  return (
+    <div className="confirm-item">
+      <ItemTile template={item.template} quantity={item.quantity} tab={item.tab} />
+      <span className={`confirm-name ${starClass(item.template)}`}>
+        {itemName(item.template)} {starMarks(item.template)}
+      </span>
+    </div>
+  );
 }
 
 export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
@@ -324,10 +339,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
                         {isTicked ? '✓' : ''}
                       </span>
                     )}
-                    <span className="slot-icon" aria-hidden="true">
-                      {initials(item.template)}
-                    </span>
-                    {item.quantity > 1 && <span className="slot-qty">{item.quantity}</span>}
+                    <ItemTileContent template={item.template} quantity={item.quantity} />
                   </>
                 )}
               </button>
@@ -413,9 +425,24 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
             )}
           </div>
         )}
-        {confirmMany && tickedItems.length > 0 && (
-          <div className="inventory-confirm" role="alertdialog" aria-label="Discard items">
-            <span>{discardQuestion(tickedItems)}</span>
+      </div>
+      {confirmMany && tickedItems.length > 0 && (
+        <Modal title="Discard items" onClose={() => setConfirmMany(false)}>
+          <div className="confirm-tiles">
+            {tickedItems.slice(0, TILES_SHOWN).map((it) => (
+              <ItemTile
+                key={it.itemId}
+                template={it.template}
+                quantity={it.quantity}
+                tab={it.tab}
+              />
+            ))}
+            {tickedItems.length > TILES_SHOWN && (
+              <span className="muted">+{tickedItems.length - TILES_SHOWN} more</span>
+            )}
+          </div>
+          <p>{discardQuestion(tickedItems)}</p>
+          <div className="confirm-buttons">
             <Button variant="danger" onClick={() => discardMany(tickedItems)}>
               Yes, discard
             </Button>
@@ -423,19 +450,25 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
               Keep
             </Button>
           </div>
-        )}
-        {confirmAdd && (
-          <div className="inventory-confirm" role="alertdialog" aria-label="Add to wardrobe">
-            <span>Add {confirmAdd.piece.name} to your wardrobe? It can’t be traded after.</span>
+        </Modal>
+      )}
+      {confirmAdd && (
+        <Modal title="Add to wardrobe" onClose={() => setConfirmAdd(null)}>
+          <ConfirmItem item={confirmAdd.item} />
+          <p>Add {confirmAdd.piece.name} to your wardrobe? It can’t be traded after.</p>
+          <div className="confirm-buttons">
             <Button onClick={() => addToWardrobe(confirmAdd.item)}>Yes, add</Button>
             <Button variant="quiet" onClick={() => setConfirmAdd(null)}>
               Keep
             </Button>
           </div>
-        )}
-        {confirmDiscard && (
-          <div className="inventory-confirm" role="alertdialog" aria-label="Discard">
-            <span>Discard {itemName(confirmDiscard.template)}?</span>
+        </Modal>
+      )}
+      {confirmDiscard && (
+        <Modal title="Discard" onClose={() => setConfirmDiscard(null)}>
+          <ConfirmItem item={confirmDiscard} />
+          <p>Discard {itemName(confirmDiscard.template)}?</p>
+          <div className="confirm-buttons">
             <Button variant="danger" onClick={() => discard(confirmDiscard)}>
               Yes, discard
             </Button>
@@ -443,8 +476,8 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
               Keep
             </Button>
           </div>
-        )}
-      </div>
+        </Modal>
+      )}
       <ItemDetails
         hovered={hover.hovered}
         item={hover.hovered ? (slots[hover.hovered.key.tab][hover.hovered.key.slot] ?? null) : null}
