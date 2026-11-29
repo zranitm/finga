@@ -459,6 +459,7 @@ export class World {
   private bubbles: ShieldBubbles | null = null;
   private prepWall: PrepWall | null = null;
   private battleMarks: BattleMarks | null = null;
+  private attacksFailed = false; // the mobs' attacks threw while drawing, which is logged once
   private walledUp = false; // a match's prep wall stands, and attacks and skills wait for the round
   private keptSide = 0; // in a battle past its prep, the player's side, whose geometry has the other side's base standing; 0 elsewhere
   private remoteLooks: ReadonlyMap<string, RemoteLook> = new Map(); // as drawn this frame
@@ -1357,6 +1358,19 @@ export class World {
     return edge;
   }
 
+  /** What the mobs' attacks draw this frame; one that throws is logged once and skipped, so the frame still renders. */
+  private attacksDrawn(renderTime: number, now: number, shown: Parameters<Combat['mobsDrawn']>[3]) {
+    try {
+      return this.combat?.mobsDrawn(renderTime, this.playerTime(renderTime), now, shown);
+    } catch (err) {
+      if (!this.attacksFailed) {
+        this.attacksFailed = true;
+        console.error('finga: the mobs’ attacks failed to draw', err);
+      }
+      return undefined;
+    }
+  }
+
   /** The server's time the drawn player stands at, which a mob's strike at them is drawn on; the render time before an ack, or once it passes a player held still by death or a stall. */
   private playerTime(renderTime: number): number {
     const tick = this.predictor?.tickAt(this.clock.fraction);
@@ -1369,7 +1383,7 @@ export class World {
       return;
     }
     const { shown, gone, unseen } = this.mobs.render(renderTime);
-    const carried = this.combat?.mobsDrawn(renderTime, this.playerTime(renderTime), now, shown);
+    const carried = this.attacksDrawn(renderTime, now, shown);
     for (const id of gone) {
       const type = this.mobTypes.get(id);
       const v = this.forgetMob(id);

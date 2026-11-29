@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mobs } from '@/gamedata/mobs';
 import { MobPose } from '@/protocol/messages';
+import { fileBox, solidBuckets } from '@/sim/solids';
 import type { Box, Geometry } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 
@@ -489,6 +490,19 @@ describe('MobAttacks', () => {
           .a.frame(4800, 5000, shownAs([7, at(leaper.type, 10)]))
           .swings.get(7)?.reach,
       ).toBeUndefined();
+    });
+
+    it('reads only the solids in, as a region holds them: its lists have holes where chunks are not in yet', () => {
+      const wall = { x: 13, z: 20, half_w: 0.25, half_d: 2, ux: 1, uz: 0, top: 3 };
+      const buckets = solidBuckets(40, 40);
+      const boxes: Box[] = [];
+      boxes[2] = wall; // the indices 0 and 1 belong to chunks not in
+      fileBox(buckets, 2, wall);
+      const g: Geometry = { ...ground(boxes), cylinders: [], buckets };
+      const a = new MobAttacks(TICK, g, new Frames());
+      a.heardWindup(100, 7, 0, EAST, landing);
+      const swing = a.frame(4800, 5000, shownAs([7, at(spitter.type, 10)])).swings.get(7);
+      expect(swing?.reach).toBeCloseTo(2.75 - attack.size / 2, 1);
     });
 
     it('ends at a solid in its way, and flies over a low one', () => {

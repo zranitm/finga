@@ -99,6 +99,7 @@ import { BLEND_MS } from './blend';
 import { Body, FADED } from './body';
 import type { Figure } from './body';
 import { buildChunk } from './chunk-build';
+import { Combat } from './combat';
 import { Figures } from './figures';
 import { CHEST_M } from './follow';
 import type * as Kit from './kit-models';
@@ -1779,6 +1780,20 @@ describe('World', () => {
       (update.mock.contexts[i] as Body).root.position.x === 68 ? [c[3]] : [],
     );
     expect(mine).toEqual(Array(8).fill(true)); // 64 m from where the camera eases from, every 4th frame were it paced
+  });
+
+  it('keeps rendering when the mobs’ attacks throw while drawing, logging it once', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(Combat.prototype, 'mobsDrawn').mockImplementation(() => {
+      throw new TypeError("Cannot read properties of undefined (reading 'top')");
+    });
+    const p = await playing(FLAT, 4, 20);
+    const slime = mob(1, 'green_slime', 4);
+    frames(p, 2, 3, [slime]);
+    const before = p.scene()!.getRenderId();
+    frames(p, 4, 8, [slime]);
+    expect(p.scene()!.getRenderId() - before).toBeGreaterThanOrEqual(5);
+    expect(err).toHaveBeenCalledTimes(1);
   });
 
   it('poses the locked mob every frame, even 40 m off', async () => {

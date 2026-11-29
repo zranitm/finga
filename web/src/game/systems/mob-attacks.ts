@@ -3,6 +3,7 @@ import { ticksIn } from '@/lib/fixed-step';
 import { mobById } from '@/progression/mobs';
 import type { MobType } from '@/progression/mobs';
 import { MobPose } from '@/protocol/messages';
+import { near } from '@/sim/solids';
 import type { Geometry } from '@/sim/step';
 import { height } from '@/sim/terrain';
 
@@ -554,17 +555,19 @@ function spitAt(s: Spit, mine: number): SpitDrawn {
   };
 }
 
-/** Whether a ball of radius r with its bottom at `bottom`, centred at (x, z), meets a solid or ground over its bottom, or the map's edge. */
+/** Whether a ball of radius r with its bottom at `bottom`, centred at (x, z), meets a solid or ground over its bottom, or the map's edge; only the solids in, as a region's chunks fill the sparse lists. */
 function blocked(g: Geometry, x: number, z: number, r: number, bottom: number): boolean {
   if (x < r || z < r || x > g.size_x - r || z > g.size_z - r || height(g.terrain, x, z) > bottom) {
     return true;
   }
-  for (const c of g.cylinders) {
+  for (const i of near(g, true, x - r, z - r, x + r, z + r)) {
+    const c = g.cylinders[i]!;
     if (c.top > bottom && Math.hypot(x - c.x, z - c.z) < c.radius + r) {
       return true;
     }
   }
-  for (const b of g.boxes) {
+  for (const i of near(g, false, x - r, z - r, x + r, z + r)) {
+    const b = g.boxes[i]!;
     if (b.top <= bottom) {
       continue;
     }

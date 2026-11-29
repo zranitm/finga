@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { classes } from '@/gamedata/classes';
@@ -29,6 +32,14 @@ describe('looks', () => {
     }
     for (const n of npcs.npcs) {
       expect(npcLook(n.look).file).toMatch(/\.glb$/);
+    }
+  });
+
+  it('map every mob’s model in the data to a model the client has, its file shipped', () => {
+    for (const m of mobs) {
+      expect([m.id, m.look.model in MODELS]).toEqual([m.id, true]);
+      const file = path.join(process.cwd(), 'public/models', MODELS[m.look.model]!.file);
+      expect([m.id, existsSync(file)]).toEqual([m.id, true]);
     }
   });
 
