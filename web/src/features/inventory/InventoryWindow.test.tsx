@@ -257,7 +257,7 @@ describe('InventoryWindow', () => {
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     const ask = screen.getByRole('dialog', { name: 'Discard' });
     expect(ask.closest('.inventory')).toBeNull();
-    expect(ask.querySelector('.item-tile.slot-use.stars-1')).toHaveTextContent('RP5');
+    expect(ask.querySelector('.item-tile.slot-use.stars-1')).toHaveTextContent('5');
     expect(ask.querySelector('.confirm-name')).toHaveTextContent('Red Potion');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Discard' })).toBeNull();

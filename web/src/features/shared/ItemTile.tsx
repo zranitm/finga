@@ -1,19 +1,39 @@
-import { initials, starClass } from '@/features/shared/items';
+import type { CSSProperties } from 'react';
 
-export interface ItemTileProps {
+import { itemIcon } from '@/features/shared/itemIcons';
+import { initials, starClass } from '@/features/shared/items';
+import type { Tab } from '@/state/inventory';
+
+export interface ItemTileContentProps {
   readonly template: string;
   readonly quantity?: number | undefined;
-  /** The tile's tab, which colours the icon; Equip when left out. */
-  readonly tab?: string;
 }
 
-/** What a slot draws for an item: its icon and, with more than one, the quantity. The one place the picture is chosen. */
-export function ItemTileContent({ template, quantity = 1 }: ItemTileProps) {
+export interface ItemTileProps extends ItemTileContentProps {
+  /** The tile's tab, which colours an icon-less tile's initials; Equip when left out. */
+  readonly tab?: Tab | undefined;
+}
+
+/** What a slot draws for an item: its icon (the initials of one with none) and, with more than one, the quantity. The one place the picture is chosen. */
+export function ItemTileContent({ template, quantity = 1 }: ItemTileContentProps) {
+  const icon = itemIcon(template);
   return (
     <>
-      <span className="slot-icon" aria-hidden="true">
-        {initials(template)}
-      </span>
+      {icon ? (
+        <span
+          className="slot-glyph"
+          style={
+            {
+              '--icon': `url("${import.meta.env.BASE_URL}icons/items/${icon}.svg")`,
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        />
+      ) : (
+        <span className="slot-icon" aria-hidden="true">
+          {initials(template)}
+        </span>
+      )}
       {quantity > 1 && <span className="slot-qty">{quantity}</span>}
     </>
   );

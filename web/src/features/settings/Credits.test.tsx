@@ -34,7 +34,7 @@ describe('Credits', () => {
     const authors = new Set(
       table
         .split('\n')
-        .filter((l) => /^\| (skills|statuses|hud)\//.test(l))
+        .filter((l) => /^\| (skills|statuses|hud|items)\//.test(l))
         .map((l) => l.split('|')[2]!.trim()),
     );
     expect(authors.size).toBeGreaterThan(0);

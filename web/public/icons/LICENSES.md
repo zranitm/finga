@@ -1,6 +1,6 @@
 # Icons
 
-Every skill, status and HUD icon here is from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which asks for credit: Settings names each author used. Each file is the site's SVG with its black background square taken out, so only the glyph is left; the client draws it as a white mask on the skill's, the status's or the HUD tile's colour.
+Every skill, status, item and HUD icon here is from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which asks for credit: Settings names each author used. Each file is the site's SVG with its black background square taken out, so only the glyph is left; the client draws it as a mask on the skill's, the status's or the HUD tile's colour, or the item tab's.
 
 | File                                       | Author      | Licence   | Source                                                        |
 | ------------------------------------------ | ----------- | --------- | ------------------------------------------------------------- |
@@ -71,3 +71,55 @@ Every skill, status and HUD icon here is from [game-icons.net](https://game-icon
 | statuses/lorc/sleepy.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/sleepy.html                   |
 | statuses/lorc/snail.svg                    | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/snail.html                    |
 | statuses/lorc/sword-break.svg              | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/sword-break.html              |
+| items/delapouite/animal-hide.svg           | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/animal-hide.html        |
+| items/delapouite/bow-arrow.svg             | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/bow-arrow.html          |
+| items/delapouite/chest-armor.svg           | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/chest-armor.html        |
+| items/delapouite/diamond-ring.svg          | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/diamond-ring.html       |
+| items/delapouite/earrings.svg              | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/earrings.html           |
+| items/delapouite/fish-scales.svg           | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/fish-scales.html        |
+| items/delapouite/fox-tail.svg              | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/fox-tail.html           |
+| items/delapouite/gloves.svg                | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/gloves.html             |
+| items/delapouite/jelly.svg                 | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/jelly.html              |
+| items/delapouite/leg-armor.svg             | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/leg-armor.html          |
+| items/delapouite/orc-head.svg              | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/orc-head.html           |
+| items/delapouite/slime.svg                 | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/slime.html              |
+| items/delapouite/wood-club.svg             | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/wood-club.html          |
+| items/lorc/bat-wing.svg                    | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/bat-wing.html                 |
+| items/lorc/boar-tusks.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/boar-tusks.html               |
+| items/lorc/broadsword.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/broadsword.html               |
+| items/lorc/butterfly.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/butterfly.html                |
+| items/lorc/cat.svg                         | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/cat.html                      |
+| items/lorc/cloud-ring.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/cloud-ring.html               |
+| items/lorc/corked-tube.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/corked-tube.html              |
+| items/lorc/crested-helmet.svg              | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crested-helmet.html           |
+| items/lorc/crystal-ball.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-ball.html             |
+| items/lorc/crystal-eye.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-eye.html              |
+| items/lorc/crystal-shine.svg               | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-shine.html            |
+| items/lorc/eyeball.svg                     | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/eyeball.html                  |
+| items/lorc/feather.svg                     | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/feather.html                  |
+| items/lorc/feathered-wing.svg              | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/feathered-wing.html           |
+| items/lorc/frog.svg                        | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/frog.html                     |
+| items/lorc/frozen-block.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/frozen-block.html             |
+| items/lorc/gem-pendant.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/gem-pendant.html              |
+| items/lorc/ghost.svg                       | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/ghost.html                    |
+| items/lorc/ice-shield.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/ice-shield.html               |
+| items/lorc/jellyfish.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/jellyfish.html                |
+| items/lorc/leather-boot.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/leather-boot.html             |
+| items/lorc/mushroom.svg                    | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/mushroom.html                 |
+| items/lorc/plain-dagger.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/plain-dagger.html             |
+| items/lorc/potion-ball.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/potion-ball.html              |
+| items/lorc/raven.svg                       | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/raven.html                    |
+| items/lorc/round-bottom-flask.svg          | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/round-bottom-flask.html       |
+| items/lorc/scarab-beetle.svg               | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/scarab-beetle.html            |
+| items/lorc/shark-jaws.svg                  | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/shark-jaws.html               |
+| items/lorc/sharp-smile.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/sharp-smile.html              |
+| items/lorc/spiked-tail.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/spiked-tail.html              |
+| items/lorc/sun.svg                         | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/sun.html                      |
+| items/lorc/sword-slice.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/sword-slice.html              |
+| items/lorc/tombstone.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/tombstone.html                |
+| items/lorc/tooth.svg                       | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/tooth.html                    |
+| items/lorc/turtle-shell.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/turtle-shell.html             |
+| items/lorc/turtle.svg                      | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/turtle.html                   |
+| items/lorc/vulture.svg                     | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/vulture.html                  |
+| items/lorc/wizard-staff.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/wizard-staff.html             |
+| items/lorc/wolf-head.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/wolf-head.html                |
