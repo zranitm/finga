@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { movement } from '@/gamedata/movement';
 import { tickTiming } from '@/lib/fixed-step';
 import type { Input } from '@/sim/input';
-import { blink, dash, endSprint, faster, fighting, grounded, sprintSteps, step } from '@/sim/step';
+import { blink, dash, endSprint, faster, fighting, sprintSteps, step } from '@/sim/step';
 import type { Blocker, Geometry, Params, State } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 
@@ -536,9 +536,9 @@ describe('mobs', () => {
 
 describe('move speed', () => {
   it('speeds the movement by 1 + move speed in thousandths, and leaves none alone', () => {
-    expect(movementParams(0)).toEqual(grounded(movement));
+    expect(movementParams(0)).toBe(movement);
     const p = movementParams(0.0072);
-    expect(p).toEqual(faster(grounded(movement), 1.007));
+    expect(p).toEqual(faster(movement, 1.007));
     expect(p.walk_speed).toBeCloseTo(movement.walk_speed * 1.007, 9);
   });
 

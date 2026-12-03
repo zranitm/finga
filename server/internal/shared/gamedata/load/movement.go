@@ -57,8 +57,6 @@ func (l *loader) loadMovement(dir string) error {
 		{"dt", m.Dt}, {"walk_speed", m.WalkSpeed}, {"jump_velocity", m.JumpVelocity}, {"gravity", m.Gravity},
 		{"max_fall_speed", m.MaxFallSpeed}, {"radius", m.Radius}, {"height", m.Height}, {"enemy_height", m.EnemyHeight}, {"step", m.Step},
 		{"max_slope", m.MaxSlope}, {"snap", m.Snap}, {"sprint.after", m.Sprint.After},
-		{"flight.beats", float64(m.Flight.Beats)}, {"flight.beat", m.Flight.Beat}, {"flight.ceiling", m.Flight.Ceiling},
-		{"flight.sink", m.Flight.Sink}, {"flight.open", m.Flight.Open}, {"flight.plunge", m.Flight.Plunge},
 	} {
 		if !positive(v.value) {
 			return fmt.Errorf("%s: %s must be positive", movementFile, v.name)
@@ -72,6 +70,19 @@ func (l *loader) loadMovement(dir string) error {
 	}
 	if m.EnemyHeight > m.Height {
 		return fmt.Errorf("%s: enemy_height must be at most height", movementFile)
+	}
+	if m.Flight != (movementYAML{}).Flight { // no flight block, no flight: its data comes in with the maps that prove it
+		for _, v := range []struct {
+			name  string
+			value float64
+		}{
+			{"flight.beats", float64(m.Flight.Beats)}, {"flight.beat", m.Flight.Beat}, {"flight.ceiling", m.Flight.Ceiling},
+			{"flight.sink", m.Flight.Sink}, {"flight.open", m.Flight.Open}, {"flight.plunge", m.Flight.Plunge},
+		} {
+			if !positive(v.value) {
+				return fmt.Errorf("%s: %s must be positive", movementFile, v.name)
+			}
+		}
 	}
 	if !(m.Sprint.Speed > 1) {
 		return fmt.Errorf("%s: sprint.speed must be over 1", movementFile)

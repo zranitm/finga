@@ -47,12 +47,6 @@ export function fighting(p: Params): Params {
   return sprint || flight ? rest : p;
 }
 
-/** p with no wings, as the world steps a player until flight's presses and wire are in (flight.md sections 5, 6). */
-export function grounded(p: Params): Params {
-  const { flight, ...rest } = p;
-  return flight ? rest : p;
-}
-
 /** How many sub-steps of walking break into a sprint, 0 for none, as Go's SprintSteps. */
 export function sprintSteps(p: Params): number {
   return p.sprint && p.sprint.after > 0 ? Math.round(p.sprint.after / p.dt) : 0;

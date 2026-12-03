@@ -13,10 +13,3 @@ snap: 0.5                  # how far the ground may fall away under a walking bo
 sprint:                    # walking out of combat breaks into a sprint (large-regions.md section 7)
   after: 2                 # s of walking first
   speed: 1.6               # × the walk speed, move speed and all
-flight:                    # out of combat, a jump pressed in the air beats the wings (flight.md)
-  beats: 3                 # wingbeats from leaving the ground to landing
-  beat: 9.9                # m/s upward: about 1.2 m a beat as the sim plays it
-  ceiling: 5.5             # m: the feet never rise further over the ground the body left
-  sink: 2                  # m/s: the fastest a flier falls
-  open: 4                  # m: ground this far below a jump opens the wings by themselves
-  plunge: 25               # m/s: an attack pressed in flight dives straight down this fast
