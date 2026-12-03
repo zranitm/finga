@@ -45,10 +45,10 @@ Every key but Enter and Esc can be rebound in Settings → Key bindings (B6). Th
 | Action | Default key |
 | --- | --- |
 | Walk up, down, left, and right on screen; two together walk diagonally | Arrow keys |
-| Jump | Space |
+| Jump; again in the air, out of combat, to fly (B14) | Space |
 | Switch between walking and sprinting out of combat (B11) | Left Shift |
 | Enter a portal | Z, while standing in it |
-| Attack | X |
+| Attack; in flight, plunge onto the ground below (B14) | X |
 | Lock the next closest mob | Tab |
 | Inventory | I |
 | Map | M |

@@ -225,6 +225,7 @@ Changing looks in combat is `IN_COMBAT` (330037), the code a trait change in com
     | Walking or running | 1.2 s | ±10° | 60° |
     | Sprinting | 0.6 s | ±16° | 45°, swept back |
     | In the air | 1.6 s | ±12° | 80° |
+    | Flying | [Flight](./flight.md) section 7 | | |
     | Acting, or not up (below) | — | folded | 10° |
 
     - These are a start: the camera sits behind and above, where the first angles, 20° to 45°, read as thin slivers. The final values are tuned with the user on step 5's preview sheet, at close and far zoom.
