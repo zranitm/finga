@@ -29,6 +29,10 @@ type ItemModule interface {
 	SetLook(ctx context.Context, actor item.Actor, r item.LookRequest) (item.Result, error)
 	Look(ctx context.Context, character kernel.CharacterID) (item.Look, error)
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []item.PieceGrant) ([]item.PieceGrant, error)
+	ShopBuy(ctx context.Context, actor item.Actor, r item.ShopBuyRequest) (item.Result, error)
+	ShopSell(ctx context.Context, actor item.Actor, r item.ShopSellRequest) (item.Result, error)
+	BuyBack(ctx context.Context, actor item.Actor, r item.BuyBackRequest) (item.Result, error)
+	Sales(ctx context.Context, owner kernel.CharacterID) ([]item.Sale, error)
 	Debit(ctx context.Context, actor item.Actor, r item.GoldRequest) (item.Result, error)
 	Charged(ctx context.Context, character kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error)
 }
@@ -110,6 +114,44 @@ func (e Equipment) Use(ctx context.Context, c model.UseCall) (model.Inventory, b
 		return model.Inventory{}, false, ruleOr(err)
 	}
 	return inventoryOf(res), replayed, nil
+}
+
+// Buy buys a count of a template from a shop.
+func (e Equipment) Buy(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.ShopBuy(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ShopBuyRequest{Key: c.Key, TemplateID: c.Template, Quantity: c.Quantity})
+	return shopResultOf(res, err)
+}
+
+// Sell sells whole items to a shop.
+func (e Equipment) Sell(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.ShopSell(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ShopSellRequest{Key: c.Key, ItemIDs: c.Items})
+	return shopResultOf(res, err)
+}
+
+// BuyBack takes back an item sold.
+func (e Equipment) BuyBack(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.BuyBack(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.BuyBackRequest{Key: c.Key, Sale: c.Sale})
+	return shopResultOf(res, err)
+}
+
+// Sales is what the character may buy back, newest first.
+func (e Equipment) Sales(ctx context.Context, character kernel.CharacterID) ([]model.ShopSale, error) {
+	found, err := e.items.Sales(ctx, character)
+	if err != nil {
+		return nil, ruleOr(err)
+	}
+	out := make([]model.ShopSale, 0, len(found))
+	for _, s := range found {
+		out = append(out, model.ShopSale{ID: s.ID, Template: s.Template, Quantity: s.Quantity, Price: s.Price, Stats: cloned(s.Stats)})
+	}
+	return out, nil
+}
+
+func shopResultOf(res item.Result, err error) (model.ShopResult, error) {
+	if err != nil {
+		return model.ShopResult{}, ruleOr(err)
+	}
+	return model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}, nil
 }
 
 // HandIn takes what a quest asks to collect and gives its item rewards and its pieces, once per completion.

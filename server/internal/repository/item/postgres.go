@@ -52,6 +52,7 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		handIns: handIns{q: q, now: now},
 		closet:  closet{q: q, now: now},
 		wallets: wallets{q: q, now: now},
+		sales:   sales{q: q, now: now},
 	}
 }
 
@@ -142,6 +143,7 @@ type unitOfWork struct {
 	handIns handIns
 	closet  closet
 	wallets wallets
+	sales   sales
 }
 
 // Items is the item repository bound to the transaction.
@@ -164,6 +166,9 @@ func (u unitOfWork) Wardrobe() application.Wardrobe { return u.closet }
 
 // Wallets is the wallet store bound to the transaction.
 func (u unitOfWork) Wallets() application.Wallets { return u.wallets }
+
+// Sales is the shop sales bound to the transaction.
+func (u unitOfWork) Sales() application.Sales { return u.sales }
 
 // Savepoint runs fn under a savepoint, rolled back to when fn fails; only one is open at a time.
 func (u unitOfWork) Savepoint(ctx context.Context, fn func() error) error {
@@ -406,13 +411,7 @@ func withRolls(ctx context.Context, q *db.Queries, rows []db.Item) ([]model.Item
 	}
 	byItem := make(map[uuid.UUID]*progression.ItemStats, len(rolls))
 	for _, r := range rolls {
-		byItem[r.ItemID] = &progression.ItemStats{
-			STR: int(r.Str), DEX: int(r.Dex), INT: int(r.Int), AGI: int(r.Agi), VIT: int(r.Vit),
-			PhysicalAttack: int(r.PhysicalAttack), MagicAttack: int(r.MagicAttack), PhysicalDefense: int(r.PhysicalDefense), MagicDefense: int(r.MagicDefense),
-			MaxHP: int(r.MaxHp), Accuracy: int(r.Accuracy), Evasion: int(r.Evasion),
-			CritRate: int(r.CritRate), CritDamage: int(r.CritDamage), Penetration: int(r.Penetration), HPRegen: int(r.HpRegen),
-			CooldownSpeed: int(r.CooldownSpeed), MoveSpeed: int(r.MoveSpeed),
-		}
+		byItem[r.ItemID] = statsOf(r)
 	}
 	out := make([]model.Item, 0, len(rows))
 	for _, r := range rows {
@@ -451,4 +450,59 @@ var failures = dbx.Errors{
 		constraintEquipSlot: model.ErrSlotTaken,
 		constraintQuantity:  model.ErrBadQuantity,
 	},
+}
+
+// statsOf is a roll row as the stats it holds.
+func statsOf(r db.ItemRoll) *progression.ItemStats {
+	return &progression.ItemStats{
+		STR: int(r.Str), DEX: int(r.Dex), INT: int(r.Int), AGI: int(r.Agi), VIT: int(r.Vit),
+		PhysicalAttack: int(r.PhysicalAttack), MagicAttack: int(r.MagicAttack), PhysicalDefense: int(r.PhysicalDefense), MagicDefense: int(r.MagicDefense),
+		MaxHP: int(r.MaxHp), Accuracy: int(r.Accuracy), Evasion: int(r.Evasion),
+		CritRate: int(r.CritRate), CritDamage: int(r.CritDamage), Penetration: int(r.Penetration), HPRegen: int(r.HpRegen),
+		CooldownSpeed: int(r.CooldownSpeed), MoveSpeed: int(r.MoveSpeed),
+	}
+}
+
+// RollOf is an item's roll, nil when it has none.
+func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error) {
+	rolls, err := r.q.ListRolls(ctx, []uuid.UUID{uuid.UUID(id)})
+	if err != nil || len(rolls) == 0 {
+		return nil, err
+	}
+	return statsOf(rolls[0]), nil
+}
+
+// OpenSales lists the owner's open sales, newest first, each with the roll of the item sold.
+func (p *Postgres) OpenSales(ctx context.Context, owner kernel.CharacterID, keep int) ([]model.ShopSale, error) {
+	var out []model.ShopSale
+	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		rows, err := q.ListOpenShopSales(ctx, db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)}) //nolint:gosec // the buy-back's length is small
+		if err != nil {
+			return err
+		}
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, r := range rows {
+			ids = append(ids, r.ItemID)
+		}
+		rolls, err := q.ListRolls(ctx, ids)
+		if err != nil {
+			return err
+		}
+		byItem := make(map[uuid.UUID]*progression.ItemStats, len(rolls))
+		for _, r := range rolls {
+			byItem[r.ItemID] = statsOf(r)
+		}
+		out = make([]model.ShopSale, 0, len(rows))
+		for _, r := range rows {
+			s := saleOf(r)
+			s.Stats = byItem[r.ItemID]
+			out = append(out, s)
+		}
+		return nil
+	}, dbx.Observed(p.obs))
+	if err != nil {
+		return nil, failures.Classify(err)
+	}
+	return out, nil
 }

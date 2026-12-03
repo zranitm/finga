@@ -107,6 +107,34 @@ type GoldRequest struct {
 	CauseID uuid.UUID
 }
 
+// ShopBuyRequest buys a quantity of a template from a shop.
+type ShopBuyRequest struct {
+	Key        string
+	TemplateID string
+	Quantity   int
+}
+
+// ShopSellRequest sells whole items or stacks to a shop, all or none.
+type ShopSellRequest struct {
+	Key     string
+	ItemIDs []kernel.ItemID
+}
+
+// BuyBackRequest takes back the item of an open sale.
+type BuyBackRequest struct {
+	Key  string
+	Sale uuid.UUID
+}
+
+// Sale is an item the character sold to a shop and may buy back at Price, the gold the shop paid.
+type Sale struct {
+	ID       uuid.UUID
+	Template string
+	Quantity int
+	Price    int64
+	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
+}
+
 // Look is a character's five picks, each a piece id, "" keeping the class's own, at the count of its changes.
 type Look struct {
 	Outfit       string

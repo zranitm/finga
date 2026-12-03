@@ -21,6 +21,8 @@ type Store interface {
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	// Look is the character's look, the zero Look when it never set one.
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
+	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
+	OpenSales(ctx context.Context, owner kernel.CharacterID, max int) ([]model.ShopSale, error)
 	// Charged is what a cause made of the character's wallet: the gold it moved and the balance it left; false when the cause hasn't moved any.
 	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
 }
@@ -34,6 +36,7 @@ type UnitOfWork interface {
 	HandIns() HandIns
 	Wardrobe() Wardrobe
 	Wallets() Wallets
+	Sales() Sales
 	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
 	Savepoint(ctx context.Context, fn func() error) error
 }
@@ -55,6 +58,8 @@ type Repository interface {
 	Destroy(ctx context.Context, id kernel.ItemID) error
 	// NextRevision counts one more change to the owner's inventory and returns the count.
 	NextRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error)
+	// RollOf is the roll an item has, nil when it has none; a destroyed item keeps its roll.
+	RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error)
 }
 
 // EventRepository appends to the item history.
@@ -105,6 +110,20 @@ type Wallets interface {
 	Append(ctx context.Context, e model.WalletEvent) error
 }
 
+// Sales keeps what a character sold to a shop, for the buy-back list.
+type Sales interface {
+	// Record keeps a sale, open.
+	Record(ctx context.Context, s model.ShopSale) error
+	// LockOpen locks the character's open sale; model.ErrNotFound when there is none, as when it was bought back, cleared or is another's.
+	LockOpen(ctx context.Context, id uuid.UUID, owner kernel.CharacterID) (model.ShopSale, error)
+	// Close ends an open sale: bought back, or cleared.
+	Close(ctx context.Context, id uuid.UUID, state model.SaleState) error
+	// Trim clears the open sales past the newest keep.
+	Trim(ctx context.Context, owner kernel.CharacterID, keep int) error
+	// ClearAll clears every open sale of the character.
+	ClearAll(ctx context.Context, owner kernel.CharacterID) error
+}
+
 // Content is what the use cases need from game data.
 type Content interface {
 	Item(id string) (gamedata.Item, bool)
@@ -113,5 +132,6 @@ type Content interface {
 	EquipSlots() []gamedata.EquipSlot
 	EquipSlot(id string) (gamedata.EquipSlot, bool)
 	Piece(id string) (gamedata.Piece, bool)
+	Economy() gamedata.Economy
 	PieceIn(item string) (gamedata.Piece, bool)
 }

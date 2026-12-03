@@ -78,6 +78,7 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 		Registry: sessions,
 		World:    world,
 		Social:   social,
+		Items:    items,
 		Logger:   log,
 		Observer: online,
 	}, application.CommandsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout})

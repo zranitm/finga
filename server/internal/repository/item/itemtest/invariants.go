@@ -42,7 +42,7 @@ func quantityMatchesEvents(ctx context.Context, pool *pgxpool.Pool) ([]string, e
 	return out, rows.Err()
 }
 
-// templateTotals is check 6: per template, held equals drops, starters, quest rewards and promotion gifts, less discards, hand-ins, uses and wardrobe adds; a join would multiply sums.
+// templateTotals is check 6: per template, held equals drops, starters, quest rewards, promotion gifts and shop buys, less discards, hand-ins, uses, wardrobe adds and shop sales; a join would multiply sums.
 func templateTotals(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT held.template_id, held.quantity, coalesce(ev.delta, 0)
@@ -50,7 +50,7 @@ func templateTotals(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		LEFT JOIN (
 			SELECT i.template_id, sum(e.quantity_delta) AS delta
 			FROM item_events e JOIN items i ON i.id = e.item_id
-			WHERE (e.kind IN ('created', 'stacked') AND e.cause_type IN ('drop', 'starter', 'quest', 'promotion')) OR e.kind IN ('discarded', 'handed_in', 'used', 'collected')
+			WHERE (e.kind IN ('created', 'stacked') AND e.cause_type IN ('drop', 'starter', 'quest', 'promotion', 'shop')) OR e.kind IN ('discarded', 'handed_in', 'used', 'collected', 'sold')
 			GROUP BY i.template_id
 		) ev USING (template_id)
 		WHERE held.quantity <> coalesce(ev.delta, 0)`)
@@ -65,7 +65,7 @@ func templateTotals(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		if err := rows.Scan(&template, &quantity, &delta); err != nil {
 			return nil, err
 		}
-		out = append(out, fmt.Sprintf("template %s: holds %d, drops, starters, quest rewards and promotion gifts less discards, hand-ins, uses and wardrobe adds come to %d", template, quantity, delta))
+		out = append(out, fmt.Sprintf("template %s: holds %d, drops, starters, quest rewards, promotion gifts and shop buys less discards, hand-ins, uses, wardrobe adds and shop sales come to %d", template, quantity, delta))
 	}
 	return out, rows.Err()
 }
@@ -323,6 +323,40 @@ func goldHasItsCauses(ctx context.Context, pool *pgxpool.Pool) ([]string, error)
 	return out, rows.Err()
 }
 
+// shopSalesMatchTheirGold is check 16 (economy.md section 3): each sell call's sales add up to its one credit, a sale bought back was paid for by a debit of its price under its own id and no other has one, and each sale's item was destroyed by a sold event of its whole quantity.
+func shopSalesMatchTheirGold(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT 'sales of key ' || s.key_id || ' come to ' || s.total || ', its credit to ' || coalesce(w.total, 0)
+		FROM (SELECT key_id, sum(price) AS total FROM shop_sales GROUP BY key_id) s
+		LEFT JOIN (SELECT cause_id, sum(delta) AS total FROM wallet_events WHERE cause_type = 'shop' AND delta > 0 GROUP BY cause_id) w ON w.cause_id = s.key_id
+		WHERE s.total <> coalesce(w.total, 0)
+		UNION ALL
+		SELECT 'sale ' || s.id || ' bought back for ' || s.price || ', its debit is ' || coalesce(d.total, 0)
+		FROM shop_sales s
+		LEFT JOIN (SELECT cause_id, sum(-delta) AS total FROM wallet_events WHERE cause_type = 'shop' AND delta < 0 GROUP BY cause_id) d ON d.cause_id = s.id
+		WHERE s.state = 'bought_back' AND s.price <> coalesce(d.total, 0)
+		UNION ALL
+		SELECT 'sale ' || s.id || ' is ' || s.state || ' but has a debit' FROM shop_sales s
+		WHERE s.state <> 'bought_back' AND EXISTS (SELECT 1 FROM wallet_events e WHERE e.cause_type = 'shop' AND e.cause_id = s.id)
+		UNION ALL
+		SELECT 'sale ' || s.id || ': its item has no sold event of ' || s.quantity FROM shop_sales s
+		WHERE NOT EXISTS (SELECT 1 FROM item_events e WHERE e.item_id = s.item_id AND e.kind = 'sold' AND e.quantity_delta = -s.quantity)
+		ORDER BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var what string
+		if err := rows.Scan(&what); err != nil {
+			return nil, err
+		}
+		out = append(out, what)
+	}
+	return out, rows.Err()
+}
+
 // dbOnly is a check that needs no game data.
 func dbOnly(run func(context.Context, *pgxpool.Pool) ([]string, error)) func(context.Context, *pgxpool.Pool, Content) ([]string, error) {
 	return func(ctx context.Context, pool *pgxpool.Pool, _ Content) ([]string, error) { return run(ctx, pool) }
@@ -344,6 +378,7 @@ var checks = []struct {
 	{"13 collected events match the wardrobe", collectedMatchesWardrobe},
 	{"14 wallets match their events", dbOnly(walletMatchesEvents)},
 	{"15 gold has its causes", dbOnly(goldHasItsCauses)},
+	{"16 shop sales match their gold", dbOnly(shopSalesMatchTheirGold)},
 }
 
 // CheckInvariants runs every check against the game data's templates and returns all mismatches, each named by its check, in check order.

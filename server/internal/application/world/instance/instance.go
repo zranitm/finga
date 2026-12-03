@@ -48,6 +48,7 @@ type Services struct {
 	Feats     Feats
 	Looks     Looks
 	Potions   Potions
+	Shopping  Shopping
 	ItemCalls *itemcalls.Pool
 	Traces    trace.TracerProvider // starts each grant call's trace
 }
@@ -470,6 +471,10 @@ func (i *Instance) drain() {
 			}
 		case switchMsg:
 			i.startSwitch(m)
+		case shopMsg:
+			i.startShop(m)
+		case shopDoneMsg:
+			i.settleShop(m)
 		case talkMsg:
 			i.atSeq(m.id, m.seq, func() { i.talk(m) }, func(err error) { m.done <- err })
 		case questMsg:

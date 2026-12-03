@@ -81,6 +81,14 @@ type Potions interface {
 	Use(ctx context.Context, c model.UseCall) (inv model.Inventory, replayed bool, err error)
 }
 
+// Shopping is the item module's shop calls, made from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable.
+type Shopping interface {
+	Buy(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	Sell(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	BuyBack(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	Sales(ctx context.Context, character kernel.CharacterID) ([]model.ShopSale, error)
+}
+
 // Results takes a match's outcome; Ended must not block.
 type Results interface {
 	Ended(r model.MatchResult)

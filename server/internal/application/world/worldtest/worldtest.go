@@ -38,6 +38,7 @@ import (
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 	"finga/pkg/runner"
+	"finga/pkg/transient"
 )
 
 // TickInterval is the tick Options give a map by default.
@@ -444,6 +445,7 @@ type Options struct {
 	Feats              instance.Feats
 	Looks              instance.Looks
 	Potions            instance.Potions
+	Shopping           instance.Shopping
 	ItemCalls          *itemcalls.Pool
 	Parties            instance.Parties
 	Characters         world.Characters
@@ -501,6 +503,9 @@ func (o Options) Fill() Options {
 	if o.Potions == nil {
 		o.Potions = nobody{}
 	}
+	if o.Shopping == nil {
+		o.Shopping = nobody{}
+	}
 	if o.ItemCalls == nil {
 		o.ItemCalls = itemcalls.NewPool(itemcalls.Deps{Observer: nobody{}, Panics: DiscardPanics()}, itemcalls.Options{Workers: 1})
 	}
@@ -539,7 +544,7 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
 }
 
 // Checkpoints records what a map puts for saving.
@@ -738,6 +743,26 @@ func (nobody) CallDone() {}
 
 // Retryable is never.
 func (nobody) Retryable(error) bool { return false }
+
+// Buy has no shop to call.
+func (nobody) Buy(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// Sell has no shop to call.
+func (nobody) Sell(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// BuyBack has no shop to call.
+func (nobody) BuyBack(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// Sales has no shop to call.
+func (nobody) Sales(context.Context, kernel.CharacterID) ([]model.ShopSale, error) {
+	return nil, transient.ErrUnavailable
+}
 
 // SaveDropped counts nothing.
 func (nobody) SaveDropped(string) {}

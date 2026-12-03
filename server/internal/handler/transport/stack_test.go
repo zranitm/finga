@@ -11,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,7 @@ import (
 	"finga/internal/shared/sim"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
+	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 )
 
@@ -126,7 +128,7 @@ func (d deps) build() (*account.Streams, http.Handler) {
 	items := adapter.NewItems(d.Items)
 	guard := adapter.NewGuard(d.Account)
 	sessions := account.NewConnections(account.ConnectionsDeps{World: worldPort, Social: socialPort, Pvp: pvpPort, Items: items, Logger: d.Logger, Panics: recorder, Traces: d.Traces, Observer: d.Observer}, account.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout})
-	sends := account.CommandsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Logger: d.Logger, Observer: d.Observer}
+	sends := account.CommandsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Items: items, Logger: d.Logger, Observer: d.Observer}
 	pushes := account.StreamsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Pvp: pvpPort, Account: adapter.NewSessionEnds(d.Account, d.Logger, nil), Logger: d.Logger, Panics: recorder, Traces: d.Traces}
 	sendServer := account.NewCommands(sends, account.CommandsOptions{JoinTimeout: d.JoinTimeout})
 	return account.NewStreams(pushes, account.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval}), newServer(sendServer, d, transport.ServerOptions{
@@ -3063,6 +3065,67 @@ func TestTheWardrobesCommands(t *testing.T) {
 				t.Fatalf("response %+v", r)
 			}
 			h.world.failEquips(nil)
+		})
+	})
+}
+
+// The shop's commands go to the world, which checks the shopkeeper and answers once the player has the slots and the gold: ShopOpen answers with the stock and the buy-back list, and a refusal reaches the player as its code.
+func TestTheShopsCommands(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		sale := world.ShopSale{ID: uuidv7.New(), Template: "wooden_sword", Quantity: 1, Price: 56, Stats: &progression.ItemStats{PhysicalAttack: 11}}
+		h := newHarness(t)
+		h.world.opened = world.ShopOpened{Shop: world.Shop{Items: []world.ShopItem{{Template: "red_potion", Price: 30}}}, Sales: []world.ShopSale{sale}}
+		c := h.dial(t)
+		c.hello(tokenAlice, aylaID)
+		c.expect("Welcome")
+		c.expect("Snapshot")
+		part(t, "ShopOpen answers with the stock at its prices and the buy-back list with its rolls", func() {
+			c.send(wsconn.Message{ReqID: "s-1", Data: &clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"}})
+			r := c.expect("Response").Data.(*clientv1.Response)
+			stock := r.GetShop()
+			if !r.GetOk() || len(stock.GetItems()) != 1 || stock.GetItems()[0].GetTemplate() != "red_potion" || stock.GetItems()[0].GetPrice() != 30 {
+				t.Fatalf("the open: %+v", r)
+			}
+			if b := stock.GetBuyBack(); len(b) != 1 || b[0].GetSaleId() != sale.ID.String() || b[0].GetPrice() != 56 || b[0].GetStats().GetPhysicalAttack() != 11 {
+				t.Fatalf("the buy-back list %+v", b)
+			}
+		})
+		part(t, "a buy, a sale and a buy-back go to the world as sent, under their keys", func() {
+			item2 := kernel.NewItemID()
+			for i, m := range []proto.Message{
+				&clientv1.ShopBuy{IdempotencyKey: "k-1", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 3},
+				&clientv1.ShopSell{IdempotencyKey: "k-2", NpcId: "willowbrook_shopkeeper", ItemIds: []string{item2.String()}},
+				&clientv1.ShopBuyBack{IdempotencyKey: "k-3", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+			} {
+				time.Sleep(time.Second) // under the inventory limit
+				c.send(wsconn.Message{ReqID: "b-" + strconv.Itoa(i), Data: m})
+				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+					t.Fatalf("%T: %+v", m, r)
+				}
+			}
+			calls := h.world.shopCalls[1:]
+			if len(calls) != 3 || calls[0].method != "ShopBuy" || calls[0].template != "red_potion" || calls[0].quantity != 3 || calls[0].key != "k-1" ||
+				calls[1].method != "ShopSell" || len(calls[1].items) != 1 || calls[1].items[0] != item2 || calls[2].method != "ShopBuyBack" || calls[2].sale != sale.ID {
+				t.Fatalf("the world got %+v", calls)
+			}
+		})
+		part(t, "the world's refusal reaches the player as its code, for each command", func() {
+			h.world.mu.Lock()
+			h.world.shopErr = kernel.ErrNpcOutOfReach
+			h.world.mu.Unlock()
+			for i, m := range []proto.Message{
+				&clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"},
+				&clientv1.ShopBuy{IdempotencyKey: "k-4", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 1},
+				&clientv1.ShopSell{IdempotencyKey: "k-5", NpcId: "willowbrook_shopkeeper", ItemIds: []string{kernel.NewItemID().String()}},
+				&clientv1.ShopBuyBack{IdempotencyKey: "k-6", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+			} {
+				time.Sleep(time.Second)
+				c.send(wsconn.Message{ReqID: "o-" + strconv.Itoa(i), Data: m})
+				r := c.expect("Response").Data.(*clientv1.Response)
+				if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrNpcOutOfReach).Code) {
+					t.Fatalf("%T out of reach: %+v", m, r)
+				}
+			}
 		})
 	})
 }

@@ -1,0 +1,8 @@
+{
+  "req": "r-38",
+  "shop_buy_back": {
+    "idempotency_key": "k-12",
+    "npc_id": "willowbrook_shopkeeper",
+    "sale_id": "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e07"
+  }
+}
