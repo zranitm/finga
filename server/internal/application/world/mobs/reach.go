@@ -105,7 +105,7 @@ func (mb *mob) spansAt(y float64, p Body, grow float64) bool {
 // forgets reports whether mb leaves p out of its reckoning.
 func (mb *mob) forgets(id kernel.CharacterID) bool { return slices.Contains(mb.ignored, id) }
 
-// leaveOut is mb's turn on a target it couldn't reach for stuckFor: it turns to a player it can, the one whose blow reached it within the provoke, else one in sight; with nobody it gives up, back at full HP, untouchable till it's home, and the players in sight it couldn't reach are out of its reckoning till then.
+// leaveOut is mb's turn on a target it couldn't reach for stuckFor: it turns to a player it can, the one whose blow reached it within the provoke, else one in sight; with nobody it gives up as every give-up does, and the players in sight it couldn't reach are out of its reckoning till then.
 func (a *Arena) leaveOut(mb *mob, p Body) {
 	mb.ignored = append(mb.ignored, p.ID)
 	if next, ok := a.reachable(mb); ok {
@@ -113,8 +113,6 @@ func (a *Arena) leaveOut(mb *mob, p Body) {
 		mb.path, mb.pathFor, mb.claimFor, mb.waiting, mb.movedAt = nil, kernel.CharacterID{}, kernel.CharacterID{}, false, a.tick
 		return
 	}
-	mb.hp, mb.evading, mb.changed = mb.def.HP, true, true
-	mb.statuses.Clear()
 	near := a.playersNear(mb.x, mb.z, mb.x, mb.z, a.data.MobRules().Sight)
 	for i, ok := near.next(); ok; i, ok = near.next() {
 		if q := a.players[i]; a.sees(mb, q) && !mb.forgets(q.ID) {

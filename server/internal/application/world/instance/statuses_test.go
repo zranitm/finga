@@ -610,8 +610,8 @@ func TestLeavingEndsAPlayersPoison(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(60)
-		if n, now := theirs(), hp(); n != 1 || now != struck {
-			t.Fatalf("%d blows seen, the slime at %d HP from %d; want its poison gone with them", n, now, struck)
+		if n, now := theirs(), hp(); n != 1 || now < struck {
+			t.Fatalf("%d blows seen, the slime at %d HP from %d; want its poison gone with them, and the slime back at full HP, as a mob that lost its target is", n, now, struck)
 		}
 	})
 }

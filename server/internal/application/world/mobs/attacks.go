@@ -93,13 +93,14 @@ func (a *Arena) turn(mb *mob, players []Body) {
 		}
 		return
 	}
+	had := mb.target
 	target, ok := a.targetOf(mb, players)
 	if ok && a.inTown(target.at()) {
 		a.giveUp(mb) // a town's line holds it as its leash does
 		return
 	}
-	if !ok && mb.spawn == noSpawn && !mb.calm {
-		a.giveUp(mb) // a standing boss with nobody left to fight walks home, and calms there
+	if !ok && (had != kernel.CharacterID{} || mb.spawn == noSpawn && !mb.calm) {
+		a.giveUp(mb) // one that lost its target from sight, or a standing boss with nobody left to fight, walks home, and a boss calms there
 		return
 	}
 	if !ok {
