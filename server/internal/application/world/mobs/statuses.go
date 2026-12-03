@@ -44,7 +44,7 @@ func (a *Arena) runStatuses() {
 			mb.changed = true
 			mb.statuses.Wake(a.tick)
 			if mb.hp <= 0 {
-				b.Killed = &Kill{Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
+				b.Killed = &Kill{ID: mb.id, Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
 				dead = append(dead, mb)
 			}
 			a.dots = append(a.dots, b)
