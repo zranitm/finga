@@ -161,17 +161,61 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	into, along := -(float64(x*nx) + float64(z*nz)), float64(x*-nz)+float64(z*nx)
 	a := float64(along * step)
 	if rx, rz, mx, mz, _, _, _, ok := surface(g, c.Kind, c.Index, s.X+float64(a*-nz), s.Z+float64(a*nx)); ok {
-		s.X, s.Z = rx+float64(mx*p.Radius), rz+float64(mz*p.Radius)
+		if x, z := rx+float64(mx*p.Radius), rz+float64(mz*p.Radius); fits(s, x, z, c, g, p) { // along only where a body may stand
+			s.X, s.Z = x, z
+		}
 	}
 	y := s.Y + float64(into*step)
 	switch ground := Ground(s.X, s.Z, y, g); {
 	case y >= top:
 		s.Y = top
-		s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), nx, nz
-	case y <= ground:
+		if ex, ez := s.X-float64(nx*(p.Radius+inset)), s.Z-float64(nz*(p.Radius+inset)); fitsAt(ex, ez, top, c, g, p) { // pulled up only onto a top with room
+			s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), nx, nz
+		}
+	case y <= ground && into < 0: // going down, the foot ends it on the ground
 		s.Climb, s.Y, s.OnGround = Cling{}, ground, true
 	default:
 		s.Y = y
 	}
 	return s
+}
+
+// fits is whether a body of s's feet may stand at (x, z) on the wall c: as a move of the walk would, clear of every other solid and mob, not into a wall cell, and not onto a cliff's face from outside one.
+func fits(s State, x, z float64, c Cling, g Geometry, p Params) bool {
+	if g.Terrain.Walled(x, z) && !g.Terrain.Walled(s.X, s.Z) || g.Terrain.Barred(x, z) && !g.Terrain.Barred(s.X, s.Z) {
+		return false
+	}
+	return fitsAt(x, z, s.Y, c, g, p)
+}
+
+// fitsAt is whether a body with feet at y stands at (x, z) overlapping no solid but the one c holds, whose top is over a step above y, and no mob.
+func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
+	r := p.Radius - touches
+	x0, z0, x1, z1 := x-p.Radius, z-p.Radius, x+p.Radius, z+p.Radius
+	boxes := g.near(false, x0, z0, x1, z1)
+	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
+		if b := g.Boxes[i]; b.Top > y+p.Step && !(c.Kind == climbBox && c.Index == i) {
+			if _, _, _, _, gap, _, _, ok := surface(g, climbBox, i, x, z); !ok || gap < r {
+				return false
+			}
+		}
+	}
+	cylinders := g.near(true, x0, z0, x1, z1)
+	for i, ok := cylinders.next(); ok; i, ok = cylinders.next() {
+		if cy := g.Cylinders[i]; cy.Top > y+p.Step && !(c.Kind == climbCylinder && c.Index == i) {
+			if _, _, _, _, gap, _, _, ok := surface(g, climbCylinder, i, x, z); !ok || gap < r {
+				return false
+			}
+		}
+	}
+	blockers := g.nearBlockers(x0, z0, x1, z1)
+	for i, ok := blockers.next(); ok; i, ok = blockers.next() {
+		if b := g.Blockers[i]; y < b.Top && y+p.Height > b.Bottom {
+			dx, dz := x-b.X, z-b.Z
+			if reach := b.Radius + r; float64(dx*dx)+float64(dz*dz) < float64(reach*reach) {
+				return false
+			}
+		}
+	}
+	return true
 }

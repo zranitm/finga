@@ -702,6 +702,53 @@ function grabbing(s: State, x: number, z: number, g: Geometry, p: Params): State
   return pushing(s, 0);
 }
 
+/** Whether a body of s's feet may stand at (x, z) on the wall c: as a move of the walk would, clear of every other solid and mob, not into a wall cell, and not onto a cliff's face from outside one. As Go's fits. */
+function fits(s: State, x: number, z: number, c: Cling, g: Geometry, p: Params): boolean {
+  if (
+    (walled(g.terrain, x, z) && !walled(g.terrain, s.x, s.z)) ||
+    (barred(g.terrain, x, z) && !barred(g.terrain, s.x, s.z))
+  ) {
+    return false;
+  }
+  return fitsAt(x, z, s.y, c, g, p);
+}
+
+/** Whether a body with feet at y stands at (x, z) overlapping no solid but the one c holds, whose top is over a step above y, and no mob. As Go's fitsAt. */
+function fitsAt(x: number, z: number, y: number, c: Cling, g: Geometry, p: Params): boolean {
+  const r = p.radius - TOUCHES;
+  const x0 = x - p.radius;
+  const z0 = z - p.radius;
+  const x1 = x + p.radius;
+  const z1 = z + p.radius;
+  for (const i of near(g, false, x0, z0, x1, z1)) {
+    if (g.boxes[i]!.top > y + p.step && !(c.kind === 1 && (c.index ?? 0) === i)) {
+      const f = surface(g, 1, i, x, z);
+      if (!f.ok || f.gap < r) {
+        return false;
+      }
+    }
+  }
+  for (const i of near(g, true, x0, z0, x1, z1)) {
+    if (g.cylinders[i]!.top > y + p.step && !(c.kind === 2 && (c.index ?? 0) === i)) {
+      const f = surface(g, 2, i, x, z);
+      if (!f.ok || f.gap < r) {
+        return false;
+      }
+    }
+  }
+  for (const b of g.blockers ?? []) {
+    if (y < b.top && y + p.height > b.bottom) {
+      const dx = x - b.x;
+      const dz = z - b.z;
+      const reach = b.radius + r;
+      if (dx * dx + dz * dz < reach * reach) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /** One sub-step on the wall, as Go's climbing: the keys' part into the surface climbs up, out of it down, along it moves along, all at the climb's speed; feet reaching the top start the pull up, the ground ends the climb, a press of jump pushes off, and the pull up moves the body onto the top. */
 function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params): State {
   let x = keys(input.right, input.left);
@@ -759,18 +806,28 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   const a = along * step;
   const r = surface(g, kind, index, s.x + a * -f.nz, s.z + a * f.nx);
   if (r.ok) {
-    t = { ...t, x: r.qx + r.nx * p.radius, z: r.qz + r.nz * p.radius };
+    const x = r.qx + r.nx * p.radius;
+    const z = r.qz + r.nz * p.radius;
+    if (fits(s, x, z, c, g, p)) {
+      t = { ...t, x, z }; // along only where a body may stand
+    }
   }
   const y = s.y + into * step;
   const floor = ground(t.x, t.z, y, g);
   if (y >= f.top) {
-    return {
-      ...t,
-      y: f.top,
-      climb: cling({ ...c, mantle: climbSteps(p.climb!.mantle, p), nx: f.nx, nz: f.nz }),
-    };
+    const ex = t.x - f.nx * (p.radius + f.inset);
+    const ez = t.z - f.nz * (p.radius + f.inset);
+    if (fitsAt(ex, ez, f.top, c, g, p)) {
+      // pulled up only onto a top with room
+      return {
+        ...t,
+        y: f.top,
+        climb: cling({ ...c, mantle: climbSteps(p.climb!.mantle, p), nx: f.nx, nz: f.nz }),
+      };
+    }
+    return { ...t, y: f.top };
   }
-  if (y <= floor) {
+  if (y <= floor && into < 0) {
     return { ...omit(t, 'climb'), y: floor, on_ground: true };
   }
   return { ...t, y };
