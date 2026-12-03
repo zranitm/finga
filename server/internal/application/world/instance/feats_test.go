@@ -84,7 +84,7 @@ func featData(t *testing.T) *gamedata.Data {
 // featTown runs the town with feats and a running item-call pool, and joins p, its errand ready to hand in.
 func featTown(t *testing.T, data *gamedata.Data, p model.Player, feats *fakeFeats) (*instance.Instance, *worldtest.Sink) {
 	t.Helper()
-	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, HandIns: &fakeHandIns{}, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
 	t.Cleanup(stop)
 	p.Connection, p.Account = "c1", kernel.NewAccountID()
 	p.Quests = model.Quests{"errand": {Status: model.QuestActive, Progress: []int{1}}}
@@ -257,7 +257,7 @@ func TestAskMetFeatsAsksForWhatTheSaveShows(t *testing.T) {
 				p := besideNPC(t, data, "Ayla", "town_guide")
 				p.Class, p.Level, p.Quests, p.Connection, p.Account = c.class, c.level, c.quests, "c1", kernel.NewAccountID()
 				feats := &fakeFeats{}
-				inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+				inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, HandIns: &fakeHandIns{}, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
 				defer stop()
 				s := join(t, inst, p)
 				if err := inst.AskMetFeats(p.ID); err != nil {

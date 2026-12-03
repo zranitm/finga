@@ -1,4 +1,5 @@
-// The minimap (map-views.md section 5): 40 m round the player, north up, held inside the map at its edges, under the map's name and, in a region, its channel; it ignores the pointer.
+// The minimap (map-views.md section 5): 40 m round the player, north up, held inside the map at its edges, under the map's name and, in a region, its channel; it ignores the pointer. The gold line (economy.md section 9) sits under it, and stays when the minimap is hidden.
+import { Gold } from '@/features/shared/Gold';
 import { mapName, withChannel } from '@/progression/names';
 import { mapView } from '@/state/map-view';
 import { settings } from '@/state/settings';
@@ -34,22 +35,27 @@ export function Minimap() {
   const me = mapView.use((s) => s.me);
   const mapId = mapView.use((s) => s.mapId);
   const channel = mapView.use((s) => s.channel);
-  if (!shown || !me || !mapId) {
+  if (!me || !mapId) {
     return null;
   }
   const view = viewOf(me.x, me.z, size);
   return (
     <div className="minimap">
-      <p className="minimap-name">{withChannel(mapName(mapId), channel)}</p>
-      <svg
-        role="img"
-        aria-label="Minimap"
-        width={MINIMAP_PX}
-        height={MINIMAP_PX}
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-      >
-        <MapMarks unit={MINIMAP_M / MINIMAP_PX} view={view} />
-      </svg>
+      {shown && (
+        <>
+          <p className="minimap-name">{withChannel(mapName(mapId), channel)}</p>
+          <svg
+            role="img"
+            aria-label="Minimap"
+            width={MINIMAP_PX}
+            height={MINIMAP_PX}
+            viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          >
+            <MapMarks unit={MINIMAP_M / MINIMAP_PX} view={view} />
+          </svg>
+        </>
+      )}
+      <Gold className="minimap-gold" />
     </div>
   );
 }

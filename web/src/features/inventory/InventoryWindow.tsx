@@ -5,6 +5,7 @@ import type { DragEvent } from 'react';
 import { Button } from '@/components/Button';
 import { Modal } from '@/components/Modal';
 import { carried, carry } from '@/features/shared/drag';
+import { Gold } from '@/features/shared/Gold';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
 import { itemName, starClass, starMarks, starsOf } from '@/features/shared/items';
 import { ItemTile, ItemTileContent } from '@/features/shared/ItemTile';
@@ -242,11 +243,14 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
       initialX={610}
       initialY={80}
       footer={
-        (notice ?? shownPending?.error) && (
-          <p className="error" role="alert">
-            {notice ?? shownPending?.error}
-          </p>
-        )
+        <>
+          {(notice ?? shownPending?.error) && (
+            <p className="error" role="alert">
+              {notice ?? shownPending?.error}
+            </p>
+          )}
+          <Gold className="inventory-gold" />
+        </>
       }
     >
       <div className="inventory">

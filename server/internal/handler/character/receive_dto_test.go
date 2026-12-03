@@ -16,6 +16,7 @@ func TestACharacterKeepsWhatTheClientShows(t *testing.T) {
 			"Points":             "the client shows the stats, not the points behind them",
 			"UnspentPoints":      "points are spent in the game, which the join brings",
 			"FreeResetUsed":      "points are reset in the game, which the join brings",
+			"PaidResets":         "points are reset in the game, which the join brings",
 			"UnspentSkillPoints": "skill points are spent in the game, which the join brings",
 			"MaxHP":              "the client shows HP alone; the join brings the maximum",
 			"Energy":             "energy is the game's, which the join brings",

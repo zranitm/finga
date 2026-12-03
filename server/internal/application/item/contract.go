@@ -50,6 +50,7 @@ type Item struct {
 type Inventory struct {
 	Items    []Item
 	Revision uint64
+	Gold     int64 // the character's wallet, read with them
 }
 
 // Slot is one changed inventory slot; Item is nil when it emptied.
@@ -260,6 +261,7 @@ type HandInRequest struct {
 	Take       []gamedata.Grant
 	Give       []Give
 	Pieces     []string
+	Gold       int64 // the quest's gold, credited with its rewards
 }
 
 // Give is one reward line; equipment comes one per line, with its roll.
@@ -315,7 +317,7 @@ func (r AddRequest) input(keyFirst bool) (AddInput, error) {
 }
 
 func (r HandInRequest) input() HandInInput {
-	in := HandInInput{Quest: r.Quest, Completion: r.Completion, Take: r.Take, Pieces: r.Pieces}
+	in := HandInInput{Quest: r.Quest, Completion: r.Completion, Take: r.Take, Pieces: r.Pieces, Gold: r.Gold}
 	for _, g := range r.Give {
 		in.Give = append(in.Give, RewardLine(g))
 	}

@@ -2,7 +2,7 @@
 package quests
 
 import (
-	"slices"
+	"math"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -92,9 +92,9 @@ func Count(entry model.Quest, k int) int {
 	return 0
 }
 
-// HandsItems is whether handing q in takes or gives items, or gives pieces, and so goes through the item module.
-func HandsItems(q gamedata.Quest) bool {
-	return len(q.Rewards.Items) > 0 || len(q.Rewards.Pieces) > 0 || slices.ContainsFunc(q.Objectives, func(o gamedata.Objective) bool { return o.Kind == gamedata.Collect })
+// Gold is the gold handing q in pays: its least level, at least 1, times the quest rate (economy.md section 2). Every quest pays it, so every hand-in goes through the item module.
+func Gold(data *gamedata.Data, q gamedata.Quest) int64 {
+	return int64(math.Round(float64(data.Economy().Gold.Quest * float64(max(q.Level, 1)))))
 }
 
 // Items is what handing q in asks the item module for: its collect objectives to take, and its item rewards to give, equipment rolled by between, which picks a whole number in a range.

@@ -20,6 +20,8 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/loot"
@@ -437,6 +439,7 @@ type Options struct {
 	Channel            int // the region's channel a map run alone is
 	Equipment          instance.Equipment
 	HandIns            instance.HandIns
+	Wallet             instance.Wallet
 	Gifts              instance.Gifts
 	Feats              instance.Feats
 	Looks              instance.Looks
@@ -479,6 +482,9 @@ func (o Options) Fill() Options {
 	o.BatchMax = cmp.Or(o.BatchMax, 32)
 	if o.Equipment == nil {
 		o.Equipment = nobody{}
+	}
+	if o.Wallet == nil {
+		o.Wallet = nobody{}
 	}
 	if o.HandIns == nil {
 		o.HandIns = nobody{}
@@ -533,7 +539,7 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
 }
 
 // Checkpoints records what a map puts for saving.
@@ -745,6 +751,16 @@ func (nobody) ChannelStopped(string, int) {}
 // AddMany refuses.
 func (nobody) AddMany(context.Context, model.GrantCall) (model.Granted, error) {
 	return model.Granted{}, errNobody
+}
+
+// Charged finds nothing.
+func (nobody) Charged(context.Context, kernel.CharacterID, string, uuid.UUID) (model.Wallet, bool, error) {
+	return model.Wallet{}, false, nil
+}
+
+// Debit refuses.
+func (nobody) Debit(context.Context, model.DebitCall) (model.Wallet, error) {
+	return model.Wallet{}, errNobody
 }
 
 // ObserveBatch counts nothing.

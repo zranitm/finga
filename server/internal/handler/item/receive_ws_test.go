@@ -5,6 +5,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
+	model "finga/internal/model/account"
 	"finga/pkg/copytest"
 )
 
@@ -58,15 +59,24 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		}
 	}
 	tabs := copytest.Match{Renames: itemRenames("Items", "")}
-	tabs.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision"}
+	tabs.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold"}
 	if got := copytest.Diff(tabs, inventory(false)); len(got) > 0 {
 		t.Errorf("in tabs: %v", got)
 	}
 	wornM := copytest.Match{Renames: itemRenames("Items", "")}
-	wornM.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision"}
+	wornM.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold"}
 	wornM.Skip["Items.EquipSlot"] = "it names the equip slot, which the slot carries"
 	if got := copytest.Diff(wornM, inventory(true)); len(got) > 0 {
 		t.Errorf("worn: %v", got)
+	}
+}
+
+// The gold a character holds reaches the client in its Welcome, beside its items.
+func TestAnInventoryCarriesItsGold(t *testing.T) {
+	var out clientv1.Welcome
+	welcomeInventory(model.Welcome{Inventory: item.Inventory{Gold: 1234}}, &out)
+	if out.GetGold() != 1234 {
+		t.Fatalf("the Welcome holds %d gold, want 1234", out.GetGold())
 	}
 }
 

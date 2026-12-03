@@ -69,24 +69,17 @@ func TestReadyLeavesCollectingToTheItemService(t *testing.T) {
 	}
 }
 
-func TestHandsItemsWhenItCollectsOrGivesAnyItemOrPiece(t *testing.T) {
-	kill := gamedata.Objective{Kind: gamedata.Kill, Target: "green_slime", Count: 3}
-	collect := gamedata.Objective{Kind: gamedata.Collect, Target: "slime_gel", Count: 5}
-	potions := gamedata.Rewards{Exp: 5, Items: []gamedata.Grant{{Item: "red_potion", Quantity: 3}}}
-	tests := []struct {
-		name string
-		q    gamedata.Quest
-		want bool
-	}{
-		{"kills for EXP alone", gamedata.Quest{Objectives: []gamedata.Objective{kill}, Rewards: gamedata.Rewards{Exp: 5}}, false},
-		{"something to collect", gamedata.Quest{Objectives: []gamedata.Objective{kill, collect}, Rewards: gamedata.Rewards{Exp: 5}}, true},
-		{"an item reward", gamedata.Quest{Objectives: []gamedata.Objective{kill}, Rewards: potions}, true},
-		{"a piece alone", gamedata.Quest{Objectives: []gamedata.Objective{kill}, Rewards: gamedata.Rewards{Exp: 5, Pieces: []string{"bronze_sword"}}}, true},
-	}
-	for _, tt := range tests {
+func TestAQuestPaysItsLeastLevelTimesTheRate(t *testing.T) {
+	data := worldtest.LoadData(t)
+	rate := data.Economy().Gold.Quest
+	for _, tt := range []struct {
+		name  string
+		level int
+		want  int64
+	}{{"no least level, as level 1", 0, int64(rate)}, {"level 1", 1, int64(rate)}, {"level 9", 9, int64(9 * rate)}} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := quests.HandsItems(tt.q); got != tt.want {
-				t.Fatalf("got %v, want %v", got, tt.want)
+			if got := quests.Gold(data, gamedata.Quest{Level: tt.level}); got != tt.want {
+				t.Fatalf("got %d, want %d", got, tt.want)
 			}
 		})
 	}

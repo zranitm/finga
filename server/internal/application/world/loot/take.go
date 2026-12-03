@@ -37,6 +37,7 @@ type Settled struct {
 	Owner     Owner
 	Inventory []model.InventoryChanged
 	Loot      []model.Loot
+	Wallet    []model.WalletChanged
 }
 
 // Point is where a character's middle is.
@@ -65,6 +66,7 @@ type take struct {
 type Result struct {
 	owner   kernel.CharacterID
 	items   []picked // the call's, in its order
+	gold    []*share // the call's gold lines, after its items
 	granted model.Granted
 	err     error // the call failed as a whole, so each item may or may not be granted
 }
@@ -150,12 +152,22 @@ func (g *Ground) send(o *owner, t *take) {
 		e := it.entry
 		in.Drops = append(in.Drops, model.Grant{Key: e.key, Template: e.template, Quantity: e.quantity, Stats: copied(e.stats)})
 	}
+	gold := o.owed(g.tuning.BatchMax - len(t.items)) // gold rides every call, so a kill's share costs no call of its own
+	for _, s := range gold {
+		in.Drops = append(in.Drops, model.Grant{Key: s.key, Gold: s.amount, GoldCause: s.cause})
+	}
+	if len(in.Drops) == 0 {
+		return
+	}
 	id, items := o.ID, t.items // the worker reads only copies: the tick goes on rewriting the owner as their pouches fall
-	if !g.deps.ItemCalls.Submit(func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, in)) }) {
+	if !g.deps.ItemCalls.Submit(func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) }) {
 		busy := fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		o.retryAt = g.tick + g.retry
 		for _, it := range t.items {
 			it.entry.taking = it.entry.unsettled // one whose call got no answer stays taken, for its next try
+		}
+		for _, s := range gold {
+			s.unsettled = true // owed still, asked again in its time
 		}
 		for _, a := range t.asks {
 			for _, it := range t.items {
@@ -167,8 +179,11 @@ func (g *Ground) send(o *owner, t *take) {
 		}
 		return
 	}
-	g.deps.Observer.ObserveBatch(len(t.items))
+	g.deps.Observer.ObserveBatch(len(in.Drops))
 	mark(t.items, true)
+	for _, s := range gold {
+		s.taking = true
+	}
 	o.busy, o.asking = true, t.asks
 }
 
@@ -182,7 +197,7 @@ func copied(s *progression.ItemStats) *progression.ItemStats {
 }
 
 // grant asks the item module for the call's items, on a worker, retrying a transient failure once, both tries within callFor; its span is a consumer's, of the job a tick handed over.
-func (g *Ground) grant(ctx context.Context, owner kernel.CharacterID, items []picked, in model.GrantCall) Result {
+func (g *Ground) grant(ctx context.Context, owner kernel.CharacterID, items []picked, gold []*share, in model.GrantCall) Result {
 	ctx, span := g.tracer.Start(ctx, takeSpan, trace.WithNewRoot(), trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(
 		attribute.String("character_id", in.Character.String()), attribute.Int("items", len(in.Drops))))
 	defer span.End()
@@ -199,7 +214,7 @@ func (g *Ground) grant(ctx context.Context, owner kernel.CharacterID, items []pi
 		span.SetStatus(codes.Error, err.Error())
 		g.deps.Logger.WarnContext(ctx, "a grant call failed; its items are asked again under their keys", "character_id", in.Character, "items", len(in.Drops), "err", err)
 	}
-	return Result{owner: owner, items: items, granted: got, err: err}
+	return Result{owner: owner, items: items, gold: gold, granted: got, err: err}
 }
 
 // Settle applies a grant call's answer on the tick: granted items leave their pouch for the owner's inventory, one refused for room stays, and those of a call that got no answer stay taken, asked again under their keys. Its takes hear each pick, an emptied pouch is gone at once, and a take waiting goes next.
@@ -257,6 +272,20 @@ func (g *Ground) Settle(r Result) Settled {
 	if r.err == nil && len(r.granted.Added.Slots) > 0 {
 		out.Inventory = append(out.Inventory, model.InventoryChanged{Tick: g.tick, Revision: r.granted.Added.Revision, Slots: r.granted.Added.Slots})
 	}
+	for j, s := range r.gold {
+		s.taking = false
+		if r.err != nil {
+			s.unsettled, unsettled = true, true // asked again under its key
+			continue
+		}
+		answer := r.granted.Outcomes[len(r.items)+j]
+		if answer.Kind != model.GrantAdded && answer.Kind != model.GrantReplayed {
+			g.deps.Logger.Error("a gold share was refused by a rule no retry passes; it is given up", "character_id", r.owner, "amount", s.amount, "reason", answer.Reason)
+		} else if w := answer.Wallet; w != nil {
+			out.Wallet = append(out.Wallet, model.WalletChanged{Tick: g.tick, Balance: w.Balance, Delta: w.Delta, Cause: s.cause})
+		}
+		o.gold = slices.DeleteFunc(o.gold, func(x *share) bool { return x == s })
+	}
 	for _, p := range touched {
 		if items := taken[p]; len(items) > 0 {
 			out.Loot = append(out.Loot, g.loot(p, model.LootTaken, items))
@@ -284,6 +313,8 @@ func (g *Ground) Settle(r Result) Settled {
 	if t := o.waiting; t != nil {
 		o.waiting = nil
 		g.send(o, t)
+	} else if o.fresh() {
+		g.send(o, &take{}) // gold that came due meanwhile
 	}
 	g.sweep()
 	return out
@@ -303,7 +334,7 @@ func (g *Ground) retryUnsettled() {
 				}
 			}
 		}
-		if len(items) == 0 {
+		if len(items) == 0 && !o.unsettled() {
 			delete(g.retrying, id)
 			continue
 		}
@@ -313,9 +344,25 @@ func (g *Ground) retryUnsettled() {
 
 // unsettled reports whether any of the owner's items had a call with no answer.
 func (o *owner) unsettled() bool {
-	return slices.ContainsFunc(o.pouches, func(p *pouch) bool {
+	return slices.ContainsFunc(o.gold, func(s *share) bool { return s.unsettled }) || slices.ContainsFunc(o.pouches, func(p *pouch) bool {
 		return slices.ContainsFunc(p.items, func(e *entry) bool { return e.unsettled })
 	})
+}
+
+// owed is up to most of the owner's gold shares not in a call, oldest first, those whose call got no answer among them.
+func (o *owner) owed(most int) []*share {
+	var out []*share
+	for _, s := range o.gold {
+		if !s.taking && len(out) < most {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// fresh reports whether the owner is owed gold not yet asked for.
+func (o *owner) fresh() bool {
+	return slices.ContainsFunc(o.gold, func(s *share) bool { return !s.taking && !s.unsettled })
 }
 
 // tabFull is the refusal of an item whose tab has no free slot.

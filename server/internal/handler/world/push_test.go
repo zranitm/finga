@@ -116,6 +116,7 @@ func sheetMatch(m copytest.Match, from, to string) copytest.Match {
 	m.Renames[from+".Skills.Points"] = to + ".Skills.Invested"
 	m.Renames[from+".Buffs.Left"] = to + ".Buffs.LeftMs"
 	m.Skip[from+".Points.FreeResetUsed"] = "the sheet says whether the reset is left: TestTheSheetSaysWhetherTheFreeResetIsLeft"
+	m.Skip[from+".Points.PaidResets"] = "the count keys the next paid reset's charge, which the client never needs"
 	m.Computed[to+".Points.FreeResetLeft"] = "FreeResetUsed negated: TestTheSheetSaysWhetherTheFreeResetIsLeft"
 	return m
 }
@@ -183,6 +184,11 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			return copytest.Diff(named[world.Respawned, clientv1.Respawned](m), respawned)
 		},
 		"ExpGained": func() []string { return copytest.Diff(named[world.ExpGained, clientv1.ExpGained](match()), expGained) },
+		"WalletChanged": func() []string {
+			m := match()
+			m.Renames["Balance"] = "Gold"
+			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
+		},
 		"LevelUp": func() []string {
 			return copytest.Diff(named[world.LevelUp, clientv1.CharacterView](levelUpRows("")), func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
 		},

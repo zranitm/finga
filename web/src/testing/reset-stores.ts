@@ -24,6 +24,7 @@ import { target } from '@/state/target';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
+import { wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
 import { waypoints } from '@/state/waypoints';
 
@@ -33,6 +34,7 @@ export function resetStores(): void {
     character,
     energy,
     inventory,
+    wallet,
     party,
     quests,
     chat,

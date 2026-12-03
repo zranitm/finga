@@ -3,6 +3,7 @@ import type { MessageInitShape } from '@bufbuild/protobuf';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { economy } from '@/gamedata/economy';
 import { RequestError } from '@/net/socket';
 import { ERR } from '@/protocol/errors';
 import {
@@ -16,6 +17,7 @@ import type { Data, StatSheet, StatSheetSchema } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
 import { skillBar } from '@/state/skill-bar';
+import { wallet } from '@/state/wallet';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 import { dataTransfer } from '@/testing/data-transfer';
 import { fakePortrait } from '@/testing/portrait';
@@ -441,9 +443,22 @@ describe('CharacterWindow', () => {
       }),
     );
     expect(calls).toEqual([{ t: 'resetPoints', d: { expectedUnspent: 0 } }]);
-    act(() => stats({ points: { unspent: 5, spent: {}, freeResetLeft: false } }));
+  });
+
+  it('once the free reset is used a reset costs the level times the rate in gold: off while the wallet is short, else asked with its price', async () => {
+    const { calls } = setup([ok]);
+    act(() => stats({ points: { unspent: 0, spent: { str: 3, vit: 2 }, freeResetLeft: false } }));
+    const cost = 1 * economy.reset_rate; // level 1
     expect(button('Reset')).toBeDisabled();
-    expect(button('Reset')).toHaveAttribute('title', 'The free reset is used');
+    expect(button('Reset')).toHaveAttribute('title', `Costs ${cost} gold; you have 0`);
+    act(() => wallet.api.setState({ gold: BigInt(cost) }));
+    expect(button('Reset')).toBeEnabled();
+    expect(button('Reset')).toHaveAttribute('title', `Costs ${cost} gold`);
+    await user.click(button('Reset'));
+    const ask = screen.getByRole('dialog', { name: 'Reset stat points' });
+    expect(ask).toHaveTextContent(`This costs ${cost} gold.`);
+    await user.click(within(ask).getByRole('button', { name: 'Reset' }));
+    expect(calls).toEqual([{ t: 'resetPoints', d: { expectedUnspent: 0 } }]);
   });
 
   it('a worn item whose requirement is not met is greyed out', () => {

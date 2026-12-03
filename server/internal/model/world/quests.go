@@ -4,6 +4,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/google/uuid"
+
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
@@ -110,6 +112,17 @@ type HandInCall struct {
 	Take       []gamedata.Grant
 	Give       []Reward
 	Pieces     []string
+	Gold       int64 // the quest's gold, credited in the same transaction
+}
+
+// DebitCall takes Amount gold from a character's wallet for Cause, once per Key.
+type DebitCall struct {
+	Account   kernel.AccountID
+	Character kernel.CharacterID
+	Key       uuid.UUID
+	Amount    int64
+	Cause     string // the item module's gold cause
+	CauseID   uuid.UUID
 }
 
 // Completion is one completion of a quest: 1 the first time it is handed in.
@@ -124,6 +137,7 @@ type HandedIn struct {
 	Completion int
 	Items      Inventory
 	Pieces     []string
+	Wallet     *Wallet // the gold it paid and the balance it left; nil when it paid none
 }
 
 // PiecesAdded tells the player of wardrobe pieces new to their account, as Cause gave them.

@@ -18,6 +18,7 @@ import type { CombatLine, QuestLineKind } from '@/state/combat-log';
 import { settings } from '@/state/settings';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
+import { goldText } from '@/state/wallet';
 
 export const MAX_CHAT_CHARS = limits.chat_line_max;
 // Idle, the last lines sit below a standing character's feet; open, the log scrolls through all its store keeps.
@@ -300,6 +301,12 @@ function CombatText({ line, me }: { readonly line: CombatLine; readonly me: stri
       );
     case 'level':
       return <>You reached level {line.level}!</>;
+    case 'gold':
+      return line.delta < 0 ? (
+        <>You paid {goldText(BigInt(-line.delta))} gold.</>
+      ) : (
+        <>You gained {goldText(BigInt(line.delta))} gold.</>
+      );
     case 'promoted': {
       const name = className(line.cls);
       return (

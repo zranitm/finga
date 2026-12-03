@@ -43,6 +43,7 @@ type Services struct {
 	Batches   loot.Observer
 	Equipment Equipment
 	HandIns   HandIns
+	Wallet    Wallet
 	Gifts     Gifts
 	Feats     Feats
 	Looks     Looks
@@ -444,6 +445,8 @@ func (i *Instance) drain() {
 			if !i.refused(m.done) {
 				i.settlePoints(m)
 			}
+		case paidMsg:
+			i.settleReset(m)
 		case skillPointsMsg:
 			if !i.refused(m.done) {
 				i.settleSkillPoints(m)
@@ -539,6 +542,9 @@ func (i *Instance) settled(ctx context.Context, r loot.Result) {
 // settle tells a pouch's owner what came of its items, and the party members on the map what they took.
 func (i *Instance) settle(s loot.Settled) {
 	for _, e := range s.Inventory {
+		i.tell(s.Owner, e)
+	}
+	for _, e := range s.Wallet {
 		i.tell(s.Owner, e)
 	}
 	for _, l := range s.Loot {

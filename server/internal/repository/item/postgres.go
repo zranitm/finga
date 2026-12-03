@@ -73,7 +73,11 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 		if err != nil {
 			return err
 		}
-		inv = model.Inventory{Revision: uint64(revision), Items: items} //nolint:gosec // a revision is never negative
+		gold, err := q.WalletBalance(ctx, uuid.UUID(owner))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		inv = model.Inventory{Revision: uint64(revision), Items: items, Gold: gold} //nolint:gosec // a revision is never negative
 		return nil
 	}, dbx.Observed(p.obs), dbx.Snapshot())
 	if err != nil {
@@ -111,21 +115,22 @@ func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked
 	return out, nil
 }
 
-// Balance is the character's gold, 0 when it has no wallet.
-func (p *Postgres) Balance(ctx context.Context, character kernel.CharacterID) (int64, error) {
-	var balance int64
+// Charged is what a cause moved in the character's wallet.
+func (p *Postgres) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
+	var out model.Wallet
+	found := false
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-		balance, err = db.New(tx).WalletBalance(ctx, uuid.UUID(character))
+		row, err := db.New(tx).WalletEventByCause(ctx, db.WalletEventByCauseParams{CharacterID: uuid.UUID(character), CauseType: string(cause), CauseID: &id})
 		if errors.Is(err, pgx.ErrNoRows) {
-			balance, err = 0, nil
+			return nil
 		}
+		out, found = model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta}, err == nil
 		return err
 	}, dbx.Observed(p.obs))
 	if err != nil {
-		return 0, failures.Classify(err)
+		return model.Wallet{}, false, failures.Classify(err)
 	}
-	return balance, nil
+	return out, found, nil
 }
 
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.

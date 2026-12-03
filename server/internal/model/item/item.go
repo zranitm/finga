@@ -77,6 +77,7 @@ type Actor struct {
 type Inventory struct {
 	Revision uint64
 	Items    []Item
+	Gold     int64 // the character's wallet, read with them
 }
 
 // Item is an item instance in an inventory slot, or worn in an equip slot.

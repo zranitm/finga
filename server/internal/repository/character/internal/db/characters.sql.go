@@ -60,7 +60,7 @@ func (q *Queries) DropOtherSkillTimers(ctx context.Context, arg DropOtherSkillTi
 }
 
 const getOwnedCharacter = `-- name: GetOwnedCharacter :one
-SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw FROM characters WHERE id = $1 AND account_id = $2
+SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw, paid_resets FROM characters WHERE id = $1 AND account_id = $2
 `
 
 type GetOwnedCharacterParams struct {
@@ -96,6 +96,7 @@ func (q *Queries) GetOwnedCharacter(ctx context.Context, arg GetOwnedCharacterPa
 		&i.Energy,
 		&i.PosZ,
 		&i.Yaw,
+		&i.PaidResets,
 	)
 	return i, err
 }
@@ -110,7 +111,7 @@ INSERT INTO characters (
   $7, $8, $9, $10, $11, $12, $13,
   $14, $15, $16, $17, $18, $19, $20, $20
 )
-RETURNING id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw
+RETURNING id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw, paid_resets
 `
 
 type InsertCharacterParams struct {
@@ -185,12 +186,13 @@ func (q *Queries) InsertCharacter(ctx context.Context, arg InsertCharacterParams
 		&i.Energy,
 		&i.PosZ,
 		&i.Yaw,
+		&i.PaidResets,
 	)
 	return i, err
 }
 
 const listCharactersByAccount = `-- name: ListCharactersByAccount :many
-SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw FROM characters WHERE account_id = $1 ORDER BY created_at, id
+SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw, paid_resets FROM characters WHERE account_id = $1 ORDER BY created_at, id
 `
 
 func (q *Queries) ListCharactersByAccount(ctx context.Context, accountID uuid.UUID) ([]Character, error) {
@@ -227,6 +229,7 @@ func (q *Queries) ListCharactersByAccount(ctx context.Context, accountID uuid.UU
 			&i.Energy,
 			&i.PosZ,
 			&i.Yaw,
+			&i.PaidResets,
 		); err != nil {
 			return nil, err
 		}
@@ -239,7 +242,7 @@ func (q *Queries) ListCharactersByAccount(ctx context.Context, accountID uuid.UU
 }
 
 const listCharactersByID = `-- name: ListCharactersByID :many
-SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw FROM characters WHERE id = ANY($1::uuid[]) ORDER BY id
+SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw, paid_resets FROM characters WHERE id = ANY($1::uuid[]) ORDER BY id
 `
 
 func (q *Queries) ListCharactersByID(ctx context.Context, ids []uuid.UUID) ([]Character, error) {
@@ -276,6 +279,7 @@ func (q *Queries) ListCharactersByID(ctx context.Context, ids []uuid.UUID) ([]Ch
 			&i.Energy,
 			&i.PosZ,
 			&i.Yaw,
+			&i.PaidResets,
 		); err != nil {
 			return nil, err
 		}
@@ -436,8 +440,8 @@ SET class = $1, map_id = $2, pos_x = $3, pos_y = $4, pos_z = $5, yaw = $6, hp = 
     level = $9, exp = $10,
     str_points = $11, dex_points = $12, int_points = $13,
     agi_points = $14, vit_points = $15, unspent_points = $16,
-    free_reset_used = $17, unspent_skill_points = $18, updated_at = $19
-WHERE id = $20
+    free_reset_used = $17, paid_resets = $18, unspent_skill_points = $19, updated_at = $20
+WHERE id = $21
 `
 
 type SaveCheckpointParams struct {
@@ -458,6 +462,7 @@ type SaveCheckpointParams struct {
 	VitPoints          int32
 	UnspentPoints      int32
 	FreeResetUsed      bool
+	PaidResets         int32
 	UnspentSkillPoints int32
 	Now                dbx.Stamp
 	ID                 uuid.UUID
@@ -482,6 +487,7 @@ func (q *Queries) SaveCheckpoint(ctx context.Context, arg SaveCheckpointParams) 
 		arg.VitPoints,
 		arg.UnspentPoints,
 		arg.FreeResetUsed,
+		arg.PaidResets,
 		arg.UnspentSkillPoints,
 		arg.Now,
 		arg.ID,

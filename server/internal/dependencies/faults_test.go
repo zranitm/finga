@@ -30,14 +30,19 @@ type flakyItems struct {
 	*item.Module
 	before, after atomic.Int32
 	mu            sync.Mutex
-	offered       []string // every drop's key the world asked to grant, each once
+	offered       []string // every item's key the world asked to grant, each once
+	golds         []string // and every gold line's
 }
 
 func (f *flakyItems) AddMany(ctx context.Context, actor item.Actor, drops []item.AddRequest) (item.Batch, error) {
 	f.mu.Lock()
 	for _, d := range drops {
-		if !slices.Contains(f.offered, d.Key) {
-			f.offered = append(f.offered, d.Key)
+		list := &f.offered
+		if d.TemplateID == "" {
+			list = &f.golds
+		}
+		if !slices.Contains(*list, d.Key) {
+			*list = append(*list, d.Key)
 		}
 	}
 	f.mu.Unlock()
@@ -55,6 +60,13 @@ func (f *flakyItems) keys() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.offered)
+}
+
+// goldKeys are the gold lines the world asked to credit, each once.
+func (f *flakyItems) goldKeys() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.golds)
 }
 
 // build is Build, which it must keep matching, but for the admin API, with the world granting through f.
@@ -134,6 +146,25 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 	if !converged || drops == 0 {
 		t.Fatalf("of %d drops offered, %d landed; %d grant events under %d drops, %d told collected; want each offered drop granted once and told once",
 			len(flaky.keys()), landed, events, drops, collected)
+	}
+	// The kills' gold goes through the same failures: each share the world offered is credited once, under its key, and the wallet is the sum of them.
+	var credited, goldEvents int
+	var balance, sum int64
+	golds := flaky.goldKeys()
+	converged = ola.Until(15*time.Second, func() bool {
+		golds = flaky.goldKeys()
+		if err := s.DB.QueryRow(context.Background(), `
+			SELECT count(DISTINCT cause_id) FILTER (WHERE cause_id = ANY($2::uuid[])), count(*), coalesce(sum(delta), 0)
+			FROM wallet_events WHERE character_id = $1 AND cause_type = 'drop'`, id, golds).Scan(&credited, &goldEvents, &sum); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.DB.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, id).Scan(&balance); err != nil {
+			t.Fatal(err)
+		}
+		return len(golds) > 0 && credited == len(golds) && goldEvents == len(golds) && balance == sum
+	})
+	if !converged {
+		t.Fatalf("of %d gold shares offered, %d credited in %d events, the wallet holding %d of the %d they add up to; want each credited once", len(golds), credited, goldEvents, balance, sum)
 	}
 	if len(ola.Failures) != 0 {
 		t.Fatalf("failures %+v", ola.Failures)

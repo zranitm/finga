@@ -18,6 +18,7 @@ import type { Data } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
 import { inventory } from '@/state/inventory';
+import { wallet } from '@/state/wallet';
 import { dataTransfer } from '@/testing/data-transfer';
 import { refusal } from '@/testing/refusal';
 import { withoutKeys } from '@/testing/requests';
@@ -68,6 +69,13 @@ describe('InventoryWindow', () => {
     await user.click(screen.getByRole('tab', { name: 'Use' }));
     expect(cell('Red Potion x5')).toHaveTextContent('5');
     expect(itemName('nothing_like_it')).toBe('nothing_like_it');
+  });
+
+  it('shows the character’s gold in its footer, following the wallet', () => {
+    setup();
+    expect(screen.getByLabelText('Gold: 0')).toBeInTheDocument();
+    act(() => wallet.api.setState({ gold: 25000n }));
+    expect(screen.getByLabelText('Gold: 25,000')).toHaveTextContent('25,000');
   });
 
   it('a drag between slots sends InventoryMove with the item, tab and slot, and the item waits in place as pending', async () => {

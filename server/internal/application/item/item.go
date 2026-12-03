@@ -12,6 +12,7 @@ import (
 	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/pkg/idempotency/idempotencypg"
@@ -46,14 +47,13 @@ type useCases interface {
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []model.PieceGrant) ([]model.PieceGrant, error)
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
-	Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
-	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
 	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
 	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
 	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
+	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
 }
 
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
@@ -120,7 +120,7 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 	ctx, call := m.calls.Start(ctx, "Inventory")
 	defer call.End(&err)
 	inv, err := m.svc.Inventory(ctx, owner)
-	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision}, err
+	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision, Gold: inv.Gold}, err
 }
 
 // Add puts a quantity of a template in the inventory.
@@ -326,17 +326,6 @@ func (m *Module) Look(ctx context.Context, character kernel.CharacterID) (_ Look
 	return Look(look), err
 }
 
-// Credit adds gold to the character's wallet, once per key.
-func (m *Module) Credit(ctx context.Context, actor Actor, r GoldRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Credit")
-	defer call.End(&err)
-	if err := checkKey(r.Key); err != nil {
-		return Result{}, err
-	}
-	res, err := m.svc.Credit(ctx, model.Actor(actor), GoldInput(r))
-	return resultOf(res), err
-}
-
 // Debit takes gold from the character's wallet, once per key; kernel.ErrNotEnoughGold when it holds less.
 func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (_ Result, err error) {
 	ctx, call := m.calls.Start(ctx, "Debit")
@@ -348,11 +337,12 @@ func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (_ Resul
 	return resultOf(res), err
 }
 
-// Balance is the character's gold, 0 when it has no wallet.
-func (m *Module) Balance(ctx context.Context, character kernel.CharacterID) (_ int64, err error) {
-	ctx, call := m.calls.Start(ctx, "Balance")
+// Charged is what a cause moved in the character's wallet, the gold and the balance it left; false when it moved none: a charge whose answer the caller missed is found by its cause ID.
+func (m *Module) Charged(ctx context.Context, character kernel.CharacterID, cause GoldCause, id uuid.UUID) (_ Wallet, found bool, err error) {
+	ctx, call := m.calls.Start(ctx, "Charged")
 	defer call.End(&err)
-	return m.svc.Balance(ctx, character)
+	w, found, err := m.svc.Charged(ctx, character, cause, id)
+	return Wallet{Balance: w.Balance, Delta: w.Delta}, found, err
 }
 
 // ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.

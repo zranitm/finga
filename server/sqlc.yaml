@@ -44,6 +44,7 @@ sql:
       - internal/migration/00010_character_skill_traits.sql
       - internal/migration/00011_character_skill_bar_eight.sql
       - internal/migration/00015_character_waypoints.sql
+      - internal/migration/00018_character_paid_resets.sql
     queries: internal/repository/character/queries
     gen:
       go:
@@ -59,6 +60,7 @@ sql:
       - internal/migration/00009_item_no_mp.sql
       - internal/migration/00013_item_outfit.sql
       - internal/migration/00017_item_wallet.sql
+      - internal/migration/00019_item_wallet_cause_index.sql
       - internal/migration/00020_item_shop.sql
     queries: internal/repository/item/queries
     gen:

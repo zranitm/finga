@@ -13,6 +13,7 @@ import {
   ChatChannel,
   ChatMessageSchema,
   ExpGainedSchema,
+  WalletChangedSchema,
   LevelUpSchema,
   LootKind,
   LootSchema,
@@ -574,6 +575,24 @@ describe('ChatBox', () => {
       });
       expect(shown()).toHaveLength(MAX_COMBAT_LINES);
       expect(shown()[0]).toBe('You gained 1 EXP.');
+    });
+
+    it('gold gained and gold spent each read as a line', async () => {
+      setup();
+      act(() => {
+        combatLog
+          .getState()
+          .applyWalletChanged(
+            create(WalletChangedSchema, { gold: 1214n, delta: 1214n, cause: 'quest' }),
+          );
+        combatLog
+          .getState()
+          .applyWalletChanged(
+            create(WalletChangedSchema, { gold: 14n, delta: -1200n, cause: 'reset' }),
+          );
+      });
+      await user.click(tab('Combat'));
+      expect(shown().slice(-2)).toEqual(['You gained 1,214 gold.', 'You paid 1,200 gold.']);
     });
 
     it('the open log follows the newest line until the player scrolls up, and again once they scroll back down', async () => {

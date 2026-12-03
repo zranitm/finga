@@ -91,6 +91,7 @@ type ports struct {
 	equipment interface {
 		instance.Equipment
 		instance.HandIns
+		instance.Wallet
 		instance.Gifts
 		instance.Feats
 		instance.Looks
@@ -148,6 +149,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		Batches:      meters,
 		Equipment:    equipment,
 		HandIns:      equipment,
+		Wallet:       equipment,
 		Gifts:        equipment,
 		Feats:        equipment,
 		Looks:        equipment,

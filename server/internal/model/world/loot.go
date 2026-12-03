@@ -130,3 +130,13 @@ type Granted struct {
 	Outcomes []GrantOutcome
 	Added    Inventory
 }
+
+// WalletChanged tells a player their gold changed, as the HUD and the combat channel show it: the balance after, the change and what it was for.
+type WalletChanged struct {
+	Tick    uint64
+	Balance int64
+	Delta   int64
+	Cause   string // the item module's gold cause: drop, quest, boss, reset, ...
+}
+
+func (WalletChanged) event() {}

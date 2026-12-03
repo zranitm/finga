@@ -57,7 +57,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"HandIn":        func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
 		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}) },
 		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
-		"Credit":        func() (Result, error) { return m.Credit(ctx, actor, GoldRequest{Key: key}) },
 		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
 		"ShopBuy":       func() (Result, error) { return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key}) },
 		"ShopSell":      func() (Result, error) { return m.ShopSell(ctx, actor, ShopSellRequest{Key: key}) },
@@ -149,14 +148,14 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				return out
 			})
 		},
-		"Credit's request": func() []string {
-			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[GoldRequest]) sent[GoldInput] {
-				a.Req.Key = key
-				if _, err := m.Credit(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
+		"Charged's answer": func() []string {
+			return copytest.Diff(copytest.Match{}, func(w model.Wallet) Wallet {
+				f.wallet, f.found = w, true
+				out, found, err := m.Charged(ctx, actor.Character, GoldReset, uuidv7.New())
+				if err != nil || !found || f.owner != actor.Character {
+					t.Fatalf("asked after %v's charge: %v, found %v", f.owner, err, found)
 				}
-				return sent[GoldInput]{f.actor, f.in.(GoldInput)}
+				return out
 			})
 		},
 		"Debit's request": func() []string {

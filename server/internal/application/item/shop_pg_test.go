@@ -21,9 +21,7 @@ import (
 // funded gives the harness's character gold from a drop.
 func (h *harness) funded(t *testing.T, amount int64) {
 	t.Helper()
-	if _, err := h.svc.Credit(context.Background(), h.actor, h.gold(uuidv7.NewString(), amount, model.GoldDrop)); err != nil {
-		t.Fatal(err)
-	}
+	h.credited(t, amount, model.GoldDrop)
 }
 
 func (h *harness) buy(key, template string, qty int) (application.Changes, error) {

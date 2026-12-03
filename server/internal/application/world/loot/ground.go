@@ -4,6 +4,7 @@ package loot
 import (
 	"context"
 	"log/slog"
+	"math"
 	"slices"
 	"time"
 
@@ -79,6 +80,15 @@ type entry struct {
 	unsettled bool                   // its call got no answer, so it may be granted: asked again under its key
 }
 
+// share is gold owed an owner, in memory until its grant commits.
+type share struct {
+	key       uuid.UUID // the idempotency key of its grant, the same on every try
+	amount    int64
+	cause     string // the item module's gold cause
+	taking    bool   // in the owner's call
+	unsettled bool   // its call got no answer, so it may be granted: asked again under its key
+}
+
 // pouch is a kill's pouch or a boss's box on the ground, its owner's alone.
 type pouch struct {
 	id      uint64
@@ -110,6 +120,7 @@ func (p *pouch) entry(id uint32) *entry {
 type owner struct {
 	Owner
 	pouches []*pouch // on the ground, oldest first, gone ones still holding items in a call included
+	gold    []*share // gold owed them, in order, those in the call in flight included
 	busy    bool
 	asking  []*ask // the takes the call in flight answers
 	waiting *take  // the take sent once it settles
@@ -177,6 +188,58 @@ func (g *Ground) Roll(k Kill) {
 	}
 	take()
 	g.place(model.PouchSmall, to, k.X, k.Y, k.Z, items, g.pouchLife)
+}
+
+// goldCause is the item module's cause for a kill's gold.
+const (
+	goldDrop = "drop"
+	goldBoss = "boss"
+)
+
+// Gold owes a kill's gold to the party members sharing it, each share its own grant: the mob's level times its rank's rate, rolled within the spread, split evenly among the eligible members, the remainder to the killer. It goes to the item module at once, or with the call in flight.
+func (g *Ground) Gold(k Kill) {
+	rates := g.deps.Data.Economy().Gold
+	rate := rates.KillNormal
+	if k.Mob.Elite {
+		rate = rates.KillElite
+	}
+	middle := float64(rate * float64(k.Mob.Level))
+	total := max(1, int64(math.Round(float64(middle*(1+float64(rates.KillSpread*(2*g.roll.Float64()-1)))))))
+	sharers := k.Eligible
+	if len(sharers) == 0 {
+		sharers = []Owner{k.Killer}
+	}
+	n := int64(len(sharers))
+	each, rem := total/n, total%n
+	for _, o := range sharers {
+		amount := each
+		if o.ID == k.Killer.ID {
+			amount += rem
+		}
+		g.owe(o, amount, goldDrop)
+	}
+}
+
+// BoxGold owes o the gold in a boss's box: the boss's level times the box rate.
+func (g *Ground) BoxGold(boss gamedata.Mob, o Owner) {
+	g.owe(o, max(1, int64(math.Round(float64(g.deps.Data.Economy().Gold.Box*float64(boss.Level))))), goldBoss)
+}
+
+// owe adds a share to o's gold, with its own key, and sends it when no call is in flight.
+func (g *Ground) owe(o Owner, amount int64, cause string) {
+	if amount < 1 {
+		return
+	}
+	st, ok := g.owners[o.ID]
+	if !ok {
+		st = &owner{}
+		g.owners[o.ID] = st
+	}
+	st.Owner = o // their newest sink: their latest connection
+	st.gold = append(st.gold, &share{key: uuidv7.New(), amount: amount, cause: cause})
+	if !st.busy && st.waiting == nil {
+		g.send(st, &take{})
+	}
 }
 
 // Box leaves the boss's whole roll in a box of the owner's own where it fell; it isn't gated, and party turns don't apply.
@@ -329,12 +392,14 @@ func (g *Ground) sweep() {
 		delete(g.byID, p.id)
 		o := g.owners[p.owner]
 		o.pouches = slices.DeleteFunc(o.pouches, func(q *pouch) bool { return q == p })
-		if len(o.pouches) == 0 && !o.busy && o.waiting == nil {
-			delete(g.owners, p.owner)
-			delete(g.retrying, p.owner)
-		}
 		return true
 	})
+	for id, o := range g.owners {
+		if len(o.pouches) == 0 && len(o.gold) == 0 && !o.busy && o.waiting == nil {
+			delete(g.owners, id)
+			delete(g.retrying, id)
+		}
+	}
 }
 
 func (g *Ground) loot(p *pouch, kind model.LootKind, items []model.LootItem) model.Loot {

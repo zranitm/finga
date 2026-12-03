@@ -137,6 +137,13 @@ type ExpGained struct {
 	Exp    int64
 }
 
+// WalletChanged says the player's gold changed: the balance after, the change and what it was for.
+type WalletChanged struct {
+	Balance int64
+	Delta   int64
+	Cause   string
+}
+
 // LevelUp carries the player's new level, own stats, sheet with the new points, and restored HP; energy stays as it was.
 type LevelUp struct {
 	ID    kernel.CharacterID
@@ -379,6 +386,7 @@ func (Damage) worldEvent()            {}
 func (Died) worldEvent()              {}
 func (Respawned) worldEvent()         {}
 func (ExpGained) worldEvent()         {}
+func (WalletChanged) worldEvent()     {}
 func (LevelUp) worldEvent()           {}
 func (Promoted) worldEvent()          {}
 func (StatsChanged) worldEvent()      {}
@@ -693,6 +701,8 @@ func deliveryOf(e model.Event) Delivery {
 		return Delivery{Tick: ev.Tick, Event: Respawned{ID: ev.ID, MapID: ev.MapID, X: ev.X, Y: ev.Y, HP: ev.HP, Z: ev.Z, Yaw: ev.Yaw}}
 	case model.ExpGained:
 		return Delivery{Tick: ev.Tick, Event: ExpGained{Amount: ev.Amount, Exp: ev.Exp}}
+	case model.WalletChanged:
+		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause}}
 	case model.TeleportCancelled:
 		return Delivery{Tick: ev.Tick, Event: TeleportCancelled{Reason: TeleportCancel(ev.Reason)}}
 	case model.PartySpots:

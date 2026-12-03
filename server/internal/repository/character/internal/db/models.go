@@ -36,6 +36,7 @@ type Character struct {
 	Energy             int16
 	PosZ               float32
 	Yaw                float32
+	PaidResets         int32
 }
 
 type CharacterQuest struct {

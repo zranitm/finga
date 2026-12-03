@@ -10,6 +10,7 @@ export const MAX_COMBAT_LINES = 200;
 export type CombatEvent =
   | { readonly kind: 'exp'; readonly amount: number }
   | { readonly kind: 'level'; readonly level: number }
+  | { readonly kind: 'gold'; readonly delta: number; readonly cause: string }
   | { readonly kind: 'promoted'; readonly cls: string }
   | {
       readonly kind: 'loot';
@@ -54,6 +55,8 @@ export interface CombatLogState {
   /** amount is negative on the death penalty. */
   applyExpGained(d: Data<'expGained'>): void;
   applyLevelUp(d: Data<'levelUp'>): void;
+  /** Gold gained or spent, with what it was for; no line for a change of nothing. */
+  applyWalletChanged(d: Data<'walletChanged'>): void;
   applyPromoted(d: Data<'promoted'>): void;
   applyLoot(d: Data<'loot'>): void;
   applyQuestChanged(d: Data<'questChanged'>): void;
@@ -81,6 +84,11 @@ export const combatLog = defineStore<CombatLogState>((set, get) => {
     applyExpGained: (d) => {
       if (d.amount !== 0n) {
         add({ kind: 'exp', amount: Number(d.amount) });
+      }
+    },
+    applyWalletChanged: (d) => {
+      if (d.delta !== 0n) {
+        add({ kind: 'gold', delta: Number(d.delta), cause: d.cause });
       }
     },
     applyLevelUp: (d) => {

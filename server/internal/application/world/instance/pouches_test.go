@@ -30,6 +30,8 @@ type fakeItems struct {
 	mu          sync.Mutex
 	calls       []model.GrantCall
 	granted     map[grantKey]model.Inventory // each key's stored reply
+	paid        map[grantKey]model.Wallet    // each gold line's stored reply
+	wallets     map[kernel.CharacterID]int64 // each character's gold
 	revision    uint64
 	full        bool          // every item not granted before is refused for room
 	down        bool          // every call fails
@@ -43,10 +45,16 @@ type grantKey struct {
 	key     uuid.UUID
 }
 
-func newFakeItems() *fakeItems { return &fakeItems{granted: map[grantKey]model.Inventory{}} }
+func newFakeItems() *fakeItems {
+	return &fakeItems{granted: map[grantKey]model.Inventory{}, paid: map[grantKey]model.Wallet{}, wallets: map[kernel.CharacterID]int64{}}
+}
 
 func (f *fakeItems) AddMany(ctx context.Context, c model.GrantCall) (model.Granted, error) {
 	f.mu.Lock()
+	if !slices.ContainsFunc(c.Drops, func(d model.Grant) bool { return d.Template != "" }) {
+		defer f.mu.Unlock() // a kill's gold alone: answered at once, as no failure these tests make is about it, and no call of the item kind
+		return f.credit(c), nil
+	}
 	f.calls = append(f.calls, c)
 	if f.hang {
 		f.mu.Unlock()
@@ -66,6 +74,17 @@ func (f *fakeItems) AddMany(ctx context.Context, c model.GrantCall) (model.Grant
 	var added []grantKey
 	for _, d := range c.Drops {
 		k := grantKey{c.Account, d.Key}
+		if d.Template == "" { // a gold line, idempotent by its key, which room never refuses
+			if w, ok := f.paid[k]; ok {
+				out.Outcomes = append(out.Outcomes, model.GrantOutcome{Kind: model.GrantReplayed, Wallet: &w})
+				continue
+			}
+			f.wallets[c.Character] += d.Gold
+			w := model.Wallet{Balance: f.wallets[c.Character], Delta: d.Gold}
+			f.paid[k] = w
+			out.Outcomes = append(out.Outcomes, model.GrantOutcome{Kind: model.GrantAdded, Wallet: &w})
+			continue
+		}
 		if reply, ok := f.granted[k]; ok {
 			out.Outcomes = append(out.Outcomes, model.GrantOutcome{Kind: model.GrantReplayed, Replayed: reply})
 			continue
@@ -107,6 +126,30 @@ func (f *fakeItems) made() []model.GrantCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.calls)
+}
+
+// credit answers a call of gold lines alone, each idempotent by its key.
+func (f *fakeItems) credit(c model.GrantCall) model.Granted {
+	var out model.Granted
+	for _, d := range c.Drops {
+		k := grantKey{c.Account, d.Key}
+		if w, ok := f.paid[k]; ok {
+			out.Outcomes = append(out.Outcomes, model.GrantOutcome{Kind: model.GrantReplayed, Wallet: &w})
+			continue
+		}
+		f.wallets[c.Character] += d.Gold
+		w := model.Wallet{Balance: f.wallets[c.Character], Delta: d.Gold}
+		f.paid[k] = w
+		out.Outcomes = append(out.Outcomes, model.GrantOutcome{Kind: model.GrantAdded, Wallet: &w})
+	}
+	return out
+}
+
+// gold is what a character's wallet holds.
+func (f *fakeItems) gold(c kernel.CharacterID) int64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.wallets[c]
 }
 
 // items is how many items were granted, each once.
@@ -593,7 +636,7 @@ func TestAnOwnerWhoLeftStillGetsWhatTheyTook(t *testing.T) {
 				}
 				settle(worldtest.TickInterval)
 				close(items.gate)
-				settle(2 * worldtest.TickInterval)
+				settle(3 * worldtest.TickInterval) // the kill's gold went first; the take's call followed it
 				if items.items() != 2 || len(inventoryChanges(s)) != 1 || len(lootOf(s)) != 1 {
 					t.Fatalf("%d items, %d changes, loot %+v; want both granted and told through the old sink", items.items(), len(inventoryChanges(s)), lootOf(s))
 				}
