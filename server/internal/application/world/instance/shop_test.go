@@ -442,3 +442,23 @@ func TestABrokerAnswersABrowseAndTheSellersOwnList(t *testing.T) {
 		}
 	})
 }
+
+// A shopkeeper within reach is no broker: the marketplace's commands are refused at its stall.
+func TestAMarketCommandAtAShopkeeperIsRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		shops := &fakeShopping{}
+		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+		defer stop()
+		p := besideNPC(t, data, "Ayla", "willowbrook_shopkeeper")
+		p.Level, p.Connection = 2, "c1"
+		join(t, inst, p)
+		done := asyncErr(func() error {
+			return inst.MarketBuy(context.Background(), p.ID, "c1", "willowbrook_shopkeeper", "k-1", uuidv7.New())
+		})
+		tick(3)
+		if err := <-done; !errors.Is(err, model.ErrNpcOutOfReach) || shops.count() != 0 {
+			t.Fatalf("a market buy at a shopkeeper: %v, %d calls", err, shops.count())
+		}
+	})
+}

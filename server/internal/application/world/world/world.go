@@ -97,8 +97,8 @@ func New(d Deps, t Tuning) *World {
 		flushTimeout: t.FlushTimeout, tick: t.TickInterval,
 		channels: channels{cap: t.ChannelCap, idle: t.ChannelIdle, regions: map[string]*region{}, observer: d.Channels},
 	}
-	w.deps.Services.Notify = w // a map tells a player of a sale of their listing through the world, which knows where they are
-	d.Services.Notify = w
+	w.deps.Notify = w // a map tells a player of a sale of their listing through the world, which knows where they are
+	d.Notify = w
 	w.mapsCtx, w.mapsStopped = context.WithCancel(context.Background())
 	w.jobsCtx, w.stopBackground = context.WithCancel(context.Background())
 	w.tuning = instance.Tuning{TickInterval: t.TickInterval, CheckpointInterval: t.CheckpointInterval, BatchMax: t.BatchMax}
