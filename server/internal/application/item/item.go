@@ -115,7 +115,7 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 	ctx, call := m.calls.Start(ctx, "Inventory")
 	defer call.End(&err)
 	inv, err := m.svc.Inventory(ctx, owner)
-	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision}, err
+	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision, Gold: inv.Gold}, err
 }
 
 // Add puts a quantity of a template in the inventory.

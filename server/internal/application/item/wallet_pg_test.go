@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/uuid"
+
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
 	"finga/internal/shared/kernel"
@@ -45,7 +47,7 @@ func TestACreditIsMadeOncePerKey(t *testing.T) {
 	if got := h.balance(t); got != 150 {
 		t.Fatalf("balance %d, want 150: the retry added again", got)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, h.actor.Character.String()); n != 2 {
+	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)); n != 2 {
 		t.Fatalf("%d events, want 2", n)
 	}
 	other := in
@@ -78,7 +80,7 @@ func TestADebitNeverTakesMoreThanTheWalletHolds(t *testing.T) {
 	if err != nil || res.Wallet.Balance != 0 || res.Wallet.Delta != -101 {
 		t.Fatalf("the retry once it holds 101: %+v, %v", res.Wallet, err)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, h.actor.Character.String()); n != 3 {
+	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)); n != 3 {
 		t.Fatalf("%d events, want 3: two credits and the debit", n)
 	}
 	if _, err := h.svc.Debit(ctx, h.actor, h.gold(uuidv7.NewString(), 1, model.GoldFee)); !errors.Is(err, model.ErrNotEnoughGold) {
@@ -181,8 +183,44 @@ func TestAGoldLineRidesAnAddMany(t *testing.T) {
 	if got := h.balance(t); got != 20 {
 		t.Fatalf("balance %d after the retry, want 20", got)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'boss'`, h.actor.Character.String()); n != 1 {
+	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'boss'`, uuid.UUID(h.actor.Character)); n != 1 {
 		t.Fatalf("%d boss events, want 1", n)
+	}
+	checkInvariants(t, h.pool, h.data)
+}
+
+// A hand-in credits its quest's gold in its own transaction, under the hand-in's ID: a repeat of the completion gets the stored reply and pays nothing more, and the next completion pays again.
+func TestAHandInCreditsItsGoldOnce(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	in := application.HandInInput{Quest: "errand", Completion: 1, Gold: 80}
+	first, err := h.svc.HandIn(ctx, h.actor, in)
+	if err != nil || first.Wallet == nil || first.Wallet.Balance != 80 || first.Wallet.Delta != 80 {
+		t.Fatalf("hand-in: %+v, %v", first.Wallet, err)
+	}
+	again, err := h.svc.HandIn(ctx, h.actor, in)
+	if err != nil || again.Wallet == nil || *again.Wallet != *first.Wallet {
+		t.Fatalf("the repeat: %+v, %v; want the stored reply", again.Wallet, err)
+	}
+	if got := h.balance(t); got != 80 {
+		t.Fatalf("balance %d after a repeat, want 80", got)
+	}
+	var cause string
+	var causeID uuid.UUID
+	if err := h.pool.QueryRow(ctx, `SELECT cause_type, cause_id FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)).Scan(&cause, &causeID); err != nil {
+		t.Fatal(err)
+	}
+	if cause != "quest" || causeID != h.handInID(t, "errand", 1) {
+		t.Fatalf("the event is for %s %v; want the quest's hand-in %v", cause, causeID, h.handInID(t, "errand", 1))
+	}
+	in.Completion = 2
+	if res, err := h.svc.HandIn(ctx, h.actor, in); err != nil || res.Wallet.Balance != 160 {
+		t.Fatalf("the next completion: %+v, %v; want 160", res.Wallet, err)
+	}
+	in.Completion, in.Gold = 3, -1
+	if _, err := h.svc.HandIn(ctx, h.actor, in); !errors.Is(err, model.ErrBadAmount) {
+		t.Fatalf("a negative amount: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
 }

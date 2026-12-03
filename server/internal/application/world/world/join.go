@@ -11,7 +11,6 @@ import (
 	"github.com/cenkalti/backoff/v5"
 
 	"finga/internal/application/world/instance"
-	"finga/internal/application/world/quests"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 )
@@ -159,12 +158,12 @@ func (w *World) look(ctx context.Context, id kernel.CharacterID) (model.Look, er
 	return w.deps.Wardrobe.Look(ctx, id)
 }
 
-// handedIn asks the item module about the next completion of each active quest with items to take or give, so one handed in while the world missed the reply still finishes.
+// handedIn asks the item module about the next completion of each active quest, which pays gold and so is handed in there, so one handed in while the world missed the reply still finishes.
 func (w *World) handedIn(ctx context.Context, id kernel.CharacterID, log model.Quests) ([]model.HandedIn, error) {
 	var asked []model.Completion
 	for _, quest := range slices.Sorted(maps.Keys(log)) {
-		q, ok := w.data.Quest(quest)
-		if entry := log[quest]; ok && entry.Status == model.QuestActive && quests.HandsItems(q) {
+		_, ok := w.data.Quest(quest)
+		if entry := log[quest]; ok && entry.Status == model.QuestActive {
 			asked = append(asked, model.Completion{Quest: quest, Completion: entry.TimesFinished + 1})
 		}
 	}

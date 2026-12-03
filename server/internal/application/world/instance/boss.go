@@ -186,6 +186,7 @@ func (i *Instance) bossFell(s *bossSlot, killer *player, k *mobs.Kill) {
 		}
 		for _, m := range g.present {
 			i.ground.Box(b.def, k.X, k.Y, k.Z, ownerOf(m))
+			i.ground.BoxGold(b.def, ownerOf(m))
 			i.grantFeats(m, func(w gamedata.FeatWhen) bool { return w.Boss == gamedata.AnyBoss || w.Boss == b.def.ID })
 		}
 	}

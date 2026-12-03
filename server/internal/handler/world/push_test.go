@@ -183,6 +183,11 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			return copytest.Diff(named[world.Respawned, clientv1.Respawned](m), respawned)
 		},
 		"ExpGained": func() []string { return copytest.Diff(named[world.ExpGained, clientv1.ExpGained](match()), expGained) },
+		"WalletChanged": func() []string {
+			m := match()
+			m.Renames["Balance"] = "Gold"
+			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
+		},
 		"LevelUp": func() []string {
 			return copytest.Diff(named[world.LevelUp, clientv1.CharacterView](levelUpRows("")), func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
 		},

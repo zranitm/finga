@@ -26,6 +26,7 @@ type HandInInput struct {
 	Take       []model.Grant
 	Give       []RewardLine
 	Pieces     []string // each a piece the quest gives, granted to the account
+	Gold       int64    // the quest's gold, credited to the wallet with its items
 }
 
 // RewardLine is one reward line; equipment comes one per line, with its roll.
@@ -68,6 +69,9 @@ func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
 	for _, p := range in.Pieces {
 		values = append(values, "piece", p)
 	}
+	if in.Gold != 0 {
+		values = append(values, "gold", strconv.FormatInt(in.Gold, 10))
+	}
 	return idempotency.Fingerprint("item.hand_in/1", values...)
 }
 
@@ -79,6 +83,9 @@ func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 	}
 	if len(in.Take)+len(in.Give)+len(in.Pieces) > MaxHandInLines {
 		return Changes{}, model.ErrBadBatch
+	}
+	if in.Gold < 0 {
+		return Changes{}, model.ErrBadAmount
 	}
 	for _, p := range in.Pieces {
 		if !s.grantable(model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest}) {
@@ -203,7 +210,15 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 			added = append(added, p)
 		}
 	}
-	return Changes{Changed: changed, Pieces: added}, nil
+	res := Changes{Changed: changed, Pieces: added}
+	if in.Gold > 0 {
+		paid, err := s.credit(ctx, uow, owner, GoldInput{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
+		if err != nil {
+			return Changes{}, err
+		}
+		res.Wallet = paid.Wallet
+	}
+	return res, nil
 }
 
 // merged puts each slot in out, in place of the one already there for its tab and slot, so each place shows how it ends.

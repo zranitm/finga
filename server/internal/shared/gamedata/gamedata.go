@@ -22,6 +22,7 @@ const (
 type Parts struct {
 	Movement        sim.Params
 	Loot            Loot
+	Economy         Economy
 	Energy          Energy
 	Block           Block
 	Combat          time.Duration

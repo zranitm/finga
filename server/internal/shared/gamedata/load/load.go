@@ -20,7 +20,7 @@ import (
 // Dir reads and validates every file under dir.
 func Dir(dir string) (*gamedata.Data, error) {
 	l := &loader{}
-	steps := []func(string) error{l.loadMovement, l.loadLoot, l.loadActions, l.loadStatuses, l.loadClasses, l.loadSkills, l.loadStats, l.loadExpCurve, l.checkSkillLevels, l.checkChains, l.loadItems, l.validateStarters, l.loadMobs, l.loadNPCs, l.checkLootReach, l.loadMaps, l.loadQuests, l.checkPromotions, l.loadChat, l.loadWorld, l.loadPvp, l.loadOutfits}
+	steps := []func(string) error{l.loadMovement, l.loadLoot, l.loadEconomy, l.loadActions, l.loadStatuses, l.loadClasses, l.loadSkills, l.loadStats, l.loadExpCurve, l.checkSkillLevels, l.checkChains, l.loadItems, l.validateStarters, l.loadMobs, l.loadNPCs, l.checkLootReach, l.loadMaps, l.loadQuests, l.checkPromotions, l.loadChat, l.loadWorld, l.loadPvp, l.loadOutfits}
 	for _, step := range steps {
 		if err := step(dir); err != nil {
 			return nil, fmt.Errorf("gamedata: %w", err)
@@ -33,6 +33,7 @@ func Dir(dir string) (*gamedata.Data, error) {
 	return gamedata.New(gamedata.Parts{
 		Movement:        l.movement,
 		Loot:            l.loot,
+		Economy:         l.economy,
 		Energy:          l.energy,
 		Block:           l.block,
 		Combat:          l.combat,
@@ -67,6 +68,7 @@ func Dir(dir string) (*gamedata.Data, error) {
 type loader struct {
 	movement        sim.Params
 	loot            gamedata.Loot
+	economy         gamedata.Economy
 	shares          gamedata.Timing // actions.yaml's cancel and ready points, for actions that don't name their own
 	energy          gamedata.Energy
 	block           gamedata.Block

@@ -53,6 +53,13 @@ pouch_life: 60s
 box_life: 2m
 pouches_max: 30
 `,
+		"economy.yaml": `
+gold:
+  kill: {normal: 2, elite: 5, spread: 0.25}
+  box: 30
+  quest: 40
+  reset: 100
+`,
 		"chat.yaml": `
 line_max: 120
 `,
@@ -1093,6 +1100,12 @@ func TestRejections(t *testing.T) {
 		{"a box's life must be positive", "loot.yaml", `box_life: 2m`, `box_life: -1s`, []string{"loot.yaml", "box_life"}},
 		{"a player may hold a pouch", "loot.yaml", `pouches_max: 30`, `pouches_max: 0`, []string{"loot.yaml", "pouches_max"}},
 		{"a pouch's chance must be a chance", "loot.yaml", `normal: 0.25`, `normal: 0`, []string{"loot.yaml", "pouch.normal"}},
+		{"a normal kill that pays nothing", "economy.yaml", `normal: 2`, `normal: 0`, []string{"economy.yaml", "gold.kill.normal"}},
+		{"a boss box that pays nothing", "economy.yaml", `box: 30`, `box: 0`, []string{"economy.yaml", "gold.box"}},
+		{"a quest that pays nothing", "economy.yaml", `quest: 40`, `quest: 0`, []string{"economy.yaml", "gold.quest"}},
+		{"a reset that costs nothing", "economy.yaml", `reset: 100`, `reset: 0`, []string{"economy.yaml", "gold.reset"}},
+		{"a kill's spread of the whole", "economy.yaml", `spread: 0.25`, `spread: 1`, []string{"economy.yaml", "spread"}},
+		{"an unknown key in the economy", "economy.yaml", "box: 30\n", "box: 30\n  loot: 3\n", []string{"economy.yaml", "loot"}},
 		{"an elite's chance above certain", "loot.yaml", `elite: 0.5`, `elite: 1.5`, []string{"loot.yaml", "pouch.elite"}},
 		{"a reach short of the talk reach", "loot.yaml", `reach: 2`, `reach: 1`, []string{"loot.yaml", "reach", "talk reach"}},
 		{"a loot life that isn't a duration", "loot.yaml", `pouch_life: 60s`, `pouch_life: a minute`, []string{"loot.yaml"}},

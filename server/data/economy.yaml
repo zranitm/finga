@@ -1,0 +1,6 @@
+# Gold (economy.md section 2): what kills, boss boxes, quests and stat resets pay or cost, starting values tuned after the live test against one aim: an hour of hunting pays for that hour's potions with about half left to save.
+gold:
+  kill: {normal: 2, elite: 5, spread: 0.25}  # a kill's gold is the mob's level times this, rolled ±spread, split among the party sharing the kill, the remainder to the killer
+  box: 30                                    # a field boss's box holds the boss's level times this for each eligible player
+  quest: 40                                  # a quest's gold is its least level times this
+  reset: 100                                 # a stat reset after the free one costs the character's level times this

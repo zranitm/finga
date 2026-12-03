@@ -109,6 +109,7 @@ message ServerMessage {
     ArenaBar arena_bar = 40;
     WaypointFound waypoint_found = 41;
     PiecesAdded pieces_added = 42;
+    WalletChanged wallet_changed = 43;
   }
 }
 
@@ -555,6 +556,8 @@ message Welcome {
   repeated MissedMatch missed_matches = 14;
   // How many older such matches there were besides.
   int32 missed_more = 15;
+  // The character's gold, in whole coins.
+  int64 gold = 16;
 }
 
 // MissedMatch is a match that ended while the player was away from it.
@@ -939,6 +942,13 @@ message Respawned {
 message ExpGained {
   int64 amount = 1;
   int64 exp = 2;
+}
+
+// WalletChanged says the character's gold changed: the balance after, the change (negative when spent) and what it was for: a drop, a boss's box, a quest or a reset.
+message WalletChanged {
+  int64 gold = 1;
+  int64 delta = 2;
+  string cause = 3;
 }
 
 // LevelUp carries the new level and stats.

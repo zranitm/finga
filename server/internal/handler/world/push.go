@@ -36,6 +36,7 @@ func Encoders(e *transport.Encoders) error {
 		transport.Encode(e, func(p world.Damage) any { return damage(p) }),
 		transport.Encode(e, func(p world.Died) any { return died(p) }),
 		transport.Encode(e, func(p world.ExpGained) any { return expGained(p) }),
+		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
 		transport.Encode(e, func(p world.FieldBoss) any { return fieldBoss(p) }),
 		transport.Encode(e, func(p world.FieldBossGone) any { return bossGone(p) }),
 		transport.Encode(e, func(p world.Framed) any {
@@ -525,6 +526,10 @@ func died(p world.Died) *clientv1.Died {
 
 func expGained(p world.ExpGained) *clientv1.ExpGained {
 	return &clientv1.ExpGained{Amount: p.Amount, Exp: p.Exp}
+}
+
+func walletChanged(p world.WalletChanged) *clientv1.WalletChanged {
+	return &clientv1.WalletChanged{Gold: p.Balance, Delta: p.Delta, Cause: p.Cause}
 }
 
 func levelUp(p world.LevelUp) *clientv1.LevelUp { return &clientv1.LevelUp{Character: leveledView(p)} }

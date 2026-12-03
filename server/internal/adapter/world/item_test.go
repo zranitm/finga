@@ -690,7 +690,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			})
 		},
 		"Worn": func() []string {
-			m := copytest.Match{Renames: map[string]string{"Items.TemplateID": "Items.Template"}, Skip: map[string]string{}}
+			m := copytest.Match{Renames: map[string]string{"Items.TemplateID": "Items.Template"}, Skip: map[string]string{"Gold": "what is worn is counted by its stats; gold isn't an item"}}
 			for _, field := range []string{"ID", "Tab", "Slot", "Quantity", "EquipSlot"} {
 				m.Skip["Items."+field] = "the stats count what is worn by its template and roll"
 			}

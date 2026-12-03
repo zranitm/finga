@@ -27,6 +27,7 @@ type ItemModule interface {
 	SetLook(ctx context.Context, actor item.Actor, r item.LookRequest) (item.Result, error)
 	Look(ctx context.Context, character kernel.CharacterID) (item.Look, error)
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []item.PieceGrant) ([]item.PieceGrant, error)
+	Debit(ctx context.Context, actor item.Actor, r item.GoldRequest) (item.Result, error)
 }
 
 // Loot adapts the item module to loot.Items.
@@ -54,10 +55,7 @@ func (l Loot) AddMany(ctx context.Context, in model.GrantCall) (model.Granted, e
 
 // grantOutcome is one drop's answer; a key reused under another fingerprint means an earlier try granted the drop.
 func grantOutcome(o item.Outcome) model.GrantOutcome {
-	var wallet *model.Wallet
-	if w := o.Wallet; w != nil {
-		wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta}
-	}
+	wallet := walletOf(o.Wallet)
 	switch {
 	case o.Err == nil && o.Replayed:
 		return model.GrantOutcome{Kind: model.GrantReplayed, Replayed: model.Inventory{Revision: o.Result.Revision, Slots: slotsOf(o.Result.Changed)}, Wallet: wallet}
@@ -113,7 +111,7 @@ func (e Equipment) Use(ctx context.Context, c model.UseCall) (model.Inventory, b
 
 // HandIn takes what a quest asks to collect and gives its item rewards and its pieces, once per completion.
 func (e Equipment) HandIn(ctx context.Context, c model.HandInCall) (model.HandedIn, error) {
-	r := item.HandInRequest{Quest: c.Quest, Completion: c.Completion, Take: c.Take, Pieces: c.Pieces}
+	r := item.HandInRequest{Quest: c.Quest, Completion: c.Completion, Take: c.Take, Pieces: c.Pieces, Gold: c.Gold}
 	for _, g := range c.Give {
 		r.Give = append(r.Give, item.Give{TemplateID: g.Template, Quantity: g.Quantity, Stats: cloned(g.Stats)})
 	}
@@ -121,7 +119,7 @@ func (e Equipment) HandIn(ctx context.Context, c model.HandInCall) (model.Handed
 	if err != nil {
 		return model.HandedIn{}, ruleOr(err)
 	}
-	return model.HandedIn{Quest: c.Quest, Completion: c.Completion, Items: inventoryOf(res), Pieces: res.Pieces}, nil
+	return model.HandedIn{Quest: c.Quest, Completion: c.Completion, Items: inventoryOf(res), Pieces: res.Pieces, Wallet: walletOf(res.Wallet)}, nil
 }
 
 // handedInMax is the most completions one HandedIn may ask about: the item module's MaxHandedIn.
@@ -140,6 +138,18 @@ func (e Equipment) Give(ctx context.Context, c model.GiftCall) (model.Gift, erro
 		gift.Look = model.Look(*res.Look)
 	}
 	return gift, nil
+}
+
+// Debit takes gold from the character's wallet under the call's key, so a retried charge takes it once; the wallet's refusal is kernel.ErrNotEnoughGold.
+func (e Equipment) Debit(ctx context.Context, c model.DebitCall) (model.Wallet, error) {
+	res, err := e.items.Debit(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.GoldRequest{Key: c.Key.String(), Amount: c.Amount, Cause: item.GoldCause(c.Cause), CauseID: c.CauseID})
+	if err != nil {
+		return model.Wallet{}, ruleOr(err)
+	}
+	if w := walletOf(res.Wallet); w != nil {
+		return *w, nil
+	}
+	return model.Wallet{}, nil
 }
 
 // GrantFeatPieces grants the account each feat's piece, returning those new to it.
@@ -193,7 +203,7 @@ func (e Equipment) HandedIn(ctx context.Context, id kernel.CharacterID, asked []
 			return nil, ruleOr(err)
 		}
 		for _, h := range got {
-			out = append(out, model.HandedIn{Quest: h.Quest, Completion: h.Completion, Items: inventoryOf(h.Result), Pieces: h.Result.Pieces})
+			out = append(out, model.HandedIn{Quest: h.Quest, Completion: h.Completion, Items: inventoryOf(h.Result), Pieces: h.Result.Pieces, Wallet: walletOf(h.Result.Wallet)})
 		}
 	}
 	return out, nil
@@ -225,6 +235,14 @@ func wornOf(items []item.Item, revision uint64) model.Worn {
 		}
 	}
 	return out
+}
+
+// walletOf is the gold a result moved, nil when it moved none.
+func walletOf(w *item.Wallet) *model.Wallet {
+	if w == nil {
+		return nil
+	}
+	return &model.Wallet{Balance: w.Balance, Delta: w.Delta}
 }
 
 func inventoryOf(res item.Result) model.Inventory {

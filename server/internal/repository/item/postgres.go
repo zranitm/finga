@@ -72,7 +72,11 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 		if err != nil {
 			return err
 		}
-		inv = model.Inventory{Revision: uint64(revision), Items: items} //nolint:gosec // a revision is never negative
+		gold, err := q.WalletBalance(ctx, uuid.UUID(owner))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		inv = model.Inventory{Revision: uint64(revision), Items: items, Gold: gold} //nolint:gosec // a revision is never negative
 		return nil
 	}, dbx.Observed(p.obs), dbx.Snapshot())
 	if err != nil {
