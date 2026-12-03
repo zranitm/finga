@@ -23,6 +23,13 @@ func rocks() sim.Geometry {
 
 var intoPillar = standing(6, 0, 4.5)
 
+// ringWall is a terrace's steep side marked as the ring is: a wall at any height, no face.
+func ringWall() sim.Geometry {
+	g := terrace(8, 0, 12)
+	g.Terrain.Barrier, g.Terrain.Face = g.Terrain.Face, nil
+	return g
+}
+
 // terrace is a plateau up to the west of x 10 and at 0 east of 11, height up, its face the cells between marked from z zFrom to zTo, where a cliff's face is.
 func terrace(height, zFrom, zTo float64) sim.Geometry {
 	g := ground(30, 12, 1, func(x, _ float64) float64 {
@@ -97,6 +104,8 @@ func climbScenarios() []vector {
 			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 60, sim.Input{Jump: true}, 1, still, 6, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 100)},
 		with(vector{Name: "climb-face-up", Notes: "Walking west into a terrace's face 8 m high: after 0.3 s of pushing the body grabs on, climbs the face at 2 m/s, is pulled up over its edge, and stands on the terrace 0.6 m in from it.",
 			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 296, still, 40)}),
+		with(vector{Name: "climb-face-ring", Notes: "Steep ground marked as a wall, as the ring or a river bank is, carries no face mark: pushing into it never grabs.",
+			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-low", Notes: "A terrace's face 2 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
 			Geometry: terrace(2, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-along", Notes: "Up the face, then north along it: along the contour to where the face's marks end, and no farther.",
