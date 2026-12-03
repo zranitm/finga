@@ -22,6 +22,11 @@ type actionsYAML struct {
 	Block *struct {
 		Arc float64 `yaml:"arc"`
 	} `yaml:"block"`
+	Plunge *struct {
+		Radius float64       `yaml:"radius"`
+		Damage float64       `yaml:"damage"`
+		After  time.Duration `yaml:"after"`
+	} `yaml:"plunge"`
 	Combat time.Duration `yaml:"combat"`
 }
 
@@ -32,8 +37,8 @@ func (l *loader) loadActions(dir string) error {
 		return err
 	}
 	switch {
-	case y.Cancel == nil || y.Ready == nil || y.Energy == nil || y.Block == nil:
-		return fmt.Errorf("%s: needs cancel, ready, energy and block", actionsFile)
+	case y.Cancel == nil || y.Ready == nil || y.Energy == nil || y.Block == nil || y.Plunge == nil:
+		return fmt.Errorf("%s: needs cancel, ready, energy, block and plunge", actionsFile)
 	case y.Combat <= 0:
 		return fmt.Errorf("%s: needs combat, how long a player stays in combat after a fight event", actionsFile)
 	case !isShare(*y.Cancel) || !isShare(*y.Ready):
@@ -46,10 +51,13 @@ func (l *loader) loadActions(dir string) error {
 		return fmt.Errorf("%s: energy's per_block must be from 0 to its max", actionsFile)
 	case !(y.Block.Arc > 0 && y.Block.Arc <= 360):
 		return fmt.Errorf("%s: block's arc is the degrees round its user it covers, above 0 and at most 360", actionsFile)
+	case !positive(y.Plunge.Radius) || !positive(y.Plunge.Damage) || y.Plunge.After <= 0:
+		return fmt.Errorf("%s: plunge needs a radius, a damage and an after, each above 0", actionsFile)
 	}
 	l.shares = gamedata.Timing{Cancel: *y.Cancel, Ready: *y.Ready}
 	l.energy = gamedata.Energy{Max: y.Energy.Max, PerAttack: y.Energy.PerAttack, PerBlock: y.Energy.PerBlock}
 	l.block = gamedata.Block{Arc: y.Block.Arc, Front: math.Cos(y.Block.Arc / 2 * math.Pi / 180)}
+	l.plunge = gamedata.Plunge{Radius: y.Plunge.Radius, Damage: y.Plunge.Damage, After: y.Plunge.After}
 	l.combat = y.Combat
 	return nil
 }

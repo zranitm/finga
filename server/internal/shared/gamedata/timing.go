@@ -15,6 +15,12 @@ type Energy struct {
 	Max, PerAttack, PerBlock int
 }
 
+// Plunge is the strike of an attack pressed in flight (flight.md section 5): every mob within Radius of where the body lands takes Damage times the class's basic attack as one hit, and the action runs After the landing.
+type Plunge struct {
+	Radius, Damage float64
+	After          time.Duration
+}
+
 // Block is what a block covers: Arc degrees round its user, centred on its aim. Front is cos(Arc/2): a blow is from the front when the aim's dot product with the way it comes from is at least this.
 type Block struct {
 	Arc, Front float64
@@ -22,6 +28,9 @@ type Block struct {
 
 // Block is actions.yaml's block rules.
 func (d *Data) Block() Block { return d.p.Block }
+
+// Plunge is actions.yaml's plunge rules.
+func (d *Data) Plunge() Plunge { return d.p.Plunge }
 
 // Energy is actions.yaml's energy rules.
 func (d *Data) Energy() Energy { return d.p.Energy }
