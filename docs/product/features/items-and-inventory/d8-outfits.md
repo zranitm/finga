@@ -50,7 +50,7 @@
 - Hair, face and colours chosen at creation (A4).
 - Off-hand looks, such as shields and books.
 - Hiding other players' outfits.
-- Flying, gliding or falling slowly: wings are looks only.
+- Flying of their own: wings are looks only. Everyone flies out of combat with faint spirit wings (B14), and a worn pair spreads in their place.
 
 ## Rules
 

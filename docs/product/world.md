@@ -14,7 +14,7 @@
 ## What a region contains
 
 - Rolling ground, mountains along its edges, ridges and cliffs, rivers with bridges and fords, lakes, and roads linking its towns and areas.
-- Trees, rocks, ruins and houses to walk round, and low ones to jump onto. Grass, earth, rock, sand and snow, painted by area, height and slope.
+- Trees, rocks, ruins and houses to walk round, low ones to jump onto, and, out of combat, tall ones to climb (B15). Grass, earth, rock, sand and snow, painted by area, height and slope.
 - Set pieces placed by hand: towns, ruins, camps and landmarks.
 - Regions are generated from a plan: their areas, mountains, rivers, roads, towns and camps. A generator shapes the ground and scatters the trees and rocks, so a region can be reworked quickly.
 

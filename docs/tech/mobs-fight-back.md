@@ -327,7 +327,7 @@ The harness (`balance_test.go`) swaps the touch for each mob's attacks, with a p
 | `MobAttacked` is lost | No windup drawn; the hit still shows | It's drawing only; damage comes as `Damage` |
 | A mob dies mid-attack | Its attack ends; nothing lands | Its landings are dropped with it |
 | Several mobs reach a player at once | They all attack, each after its own `engage` wait, and stay out of step | The hit guard spaces their hits at least 0.5 s apart, and the knockback's hop lands before the next; normal mobs can be staggered, and a jump over them gets out |
-| A player stands on a block or a platform above a mob | The mob can't reach them, and they can hit it | Known, until mobs can cross platforms, a later feature |
+| A player stands on a block or a platform above a mob | The mob can't reach them, and they can hit it | Planned in [Climbing](./climbing.md) section 4: after 3 s the mob turns to someone it reaches, or gives up at full HP and takes no damage until home |
 | A boss corners a player at a wall | Blocked on one side, hit with knockback | The boss stops at the player and never pushes; knockback moves them; jumps and drops still work |
 | A mob walks toward a player who presses on | They meet a few pixels apart or in, and stop | Neither side's move can grow the overlap, so lag never lets one pass through |
 

@@ -37,7 +37,7 @@
 
 ## Not in this feature
 
-- Mounts and gliding.
+- Mounts. Flying is B14.
 - A key held to sprint, or a stamina bar.
 - Teleport costs.
 
