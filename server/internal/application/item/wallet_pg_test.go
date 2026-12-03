@@ -223,6 +223,7 @@ func TestAHandInCreditsItsGoldOnce(t *testing.T) {
 		t.Fatalf("a negative amount: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
+}
 
 // The database refuses gold made or destroyed by the wrong cause, whatever the module asks.
 func TestTheDatabaseHoldsGoldToItsCauses(t *testing.T) {
