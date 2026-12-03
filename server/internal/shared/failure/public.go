@@ -120,6 +120,9 @@ var ownErrors = []struct {
 	{kernel.ErrWrongLookSlot, WrongSlot},
 	{kernel.ErrPieceNotCollected, PieceNotCollected},
 	{kernel.ErrWrongWeaponKind, WrongWeaponKind},
+	{kernel.ErrBadAmount, Internal},
+	{kernel.ErrBadGoldCause, Internal},
+	{kernel.ErrNotEnoughGold, NotEnoughGold},
 	// social
 	{kernel.ErrNotPartyLeader, NotPartyLeader},
 	{kernel.ErrPartyFull, PartyFull},

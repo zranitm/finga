@@ -269,6 +269,60 @@ func collectedMatchesWardrobe(ctx context.Context, pool *pgxpool.Pool, content C
 	return out, nil
 }
 
+// walletMatchesEvents is check 14: each wallet's balance equals the sum of its events' deltas, and each event leaves the balance the one before it plus its own delta.
+func walletMatchesEvents(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT w.character_id::text, 'balance ' || w.balance || ', events sum to ' || coalesce(e.total, 0)
+		FROM wallets w LEFT JOIN (SELECT character_id, sum(delta) AS total FROM wallet_events GROUP BY character_id) e ON e.character_id = w.character_id
+		WHERE w.balance <> coalesce(e.total, 0)
+		UNION ALL
+		SELECT character_id::text, 'event ' || id || ' leaves ' || balance_after || ', the balance before it plus its delta is ' || running
+		FROM (
+			SELECT id, character_id, balance_after, sum(delta) OVER (PARTITION BY character_id ORDER BY id) AS running FROM wallet_events
+		) e WHERE balance_after <> running
+		UNION ALL
+		SELECT character_id::text, 'events but no wallet' FROM wallet_events e WHERE NOT EXISTS (SELECT 1 FROM wallets w WHERE w.character_id = e.character_id) GROUP BY character_id
+		ORDER BY 1, 2`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id, what string
+		if err := rows.Scan(&id, &what); err != nil {
+			return nil, err
+		}
+		out = append(out, fmt.Sprintf("character %s: %s", id, what))
+	}
+	return out, rows.Err()
+}
+
+// goldHasItsCauses is check 15 (economy.md section 6): gold is made only by drops, quests, boss boxes and shops, and destroyed only by shops, resets and the fee; trades and the market only move it, so a trade's events add up to zero.
+func goldHasItsCauses(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT 'event ' || id || ' of ' || character_id || ': ' || delta || ' by ' || cause_type
+		FROM wallet_events
+		WHERE (delta > 0 AND cause_type NOT IN ('drop', 'quest', 'boss', 'shop', 'trade', 'market'))
+		   OR (delta < 0 AND cause_type NOT IN ('shop', 'reset', 'fee', 'trade', 'market'))
+		UNION ALL
+		SELECT 'trade ' || cause_id || ' adds up to ' || sum(delta) FROM wallet_events WHERE cause_type = 'trade' GROUP BY cause_id HAVING sum(delta) <> 0
+		ORDER BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var what string
+		if err := rows.Scan(&what); err != nil {
+			return nil, err
+		}
+		out = append(out, what)
+	}
+	return out, rows.Err()
+}
+
 // dbOnly is a check that needs no game data.
 func dbOnly(run func(context.Context, *pgxpool.Pool) ([]string, error)) func(context.Context, *pgxpool.Pool, Content) ([]string, error) {
 	return func(ctx context.Context, pool *pgxpool.Pool, _ Content) ([]string, error) { return run(ctx, pool) }
@@ -288,6 +342,8 @@ var checks = []struct {
 	{"11 equipment has its roll", equipmentHasItsRoll},
 	{"12 worn matches equip events", dbOnly(wornMatchesEvents)},
 	{"13 collected events match the wardrobe", collectedMatchesWardrobe},
+	{"14 wallets match their events", dbOnly(walletMatchesEvents)},
+	{"15 gold has its causes", dbOnly(goldHasItsCauses)},
 }
 
 // CheckInvariants runs every check against the game data's templates and returns all mismatches, each named by its check, in check order.

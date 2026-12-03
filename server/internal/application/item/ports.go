@@ -19,6 +19,8 @@ type Store interface {
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	// Look is the character's look, the zero Look when it never set one.
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
+	// Balance is the character's gold, 0 when it has no wallet.
+	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
 }
 
 // UnitOfWork is everything bound to one transaction.
@@ -29,6 +31,7 @@ type UnitOfWork interface {
 	Idempotency() Idempotency
 	HandIns() HandIns
 	Wardrobe() Wardrobe
+	Wallets() Wallets
 	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
 	Savepoint(ctx context.Context, fn func() error) error
 }
@@ -88,6 +91,16 @@ type Wardrobe interface {
 	LockLook(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 	// SetLook stores the character's look, one revision on, and returns it.
 	SetLook(ctx context.Context, character kernel.CharacterID, look model.Look) (model.Look, error)
+}
+
+// Wallets keeps each character's gold and its history.
+type Wallets interface {
+	// Credit adds amount to the character's balance, opening the wallet, and returns the balance after.
+	Credit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
+	// Debit takes amount from the balance and returns the balance after; model.ErrNotEnoughGold when the wallet holds less.
+	Debit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
+	// Append adds one line to the wallet's history.
+	Append(ctx context.Context, e model.WalletEvent) error
 }
 
 // Content is what the use cases need from game data.

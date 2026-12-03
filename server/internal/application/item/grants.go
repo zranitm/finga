@@ -26,6 +26,8 @@ type AddInput struct {
 	Cause      model.Cause
 	Stats      *progression.ItemStats // the drop's roll: required for equipment, refused on anything else
 	Promotes   kernel.Class           // a trainer's gift: the class it promotes to, whose kind a weapon look must be
+	Gold       int64                  // a gold line, with no template: credited to the wallet in the batch's transaction
+	GoldCause  model.GoldCause        // what the gold is for; a drop's when empty
 }
 
 // MoveInput moves an item to a slot of its tab.
@@ -79,9 +81,10 @@ type Changes struct {
 	Equipment []model.WornSlot // the equip slots an equip, an unequip or a starter grant changed
 	Worn      []model.Item     // after an equip or unequip, every item worn
 	Revision  uint64
-	Piece     string      // the piece an add to the wardrobe made
-	Pieces    []string    // the pieces a hand-in gave, each new to the account
-	Look      *model.Look // a look worn, or the one a trainer's gift left
+	Piece     string        // the piece an add to the wardrobe made
+	Pieces    []string      // the pieces a hand-in gave, each new to the account
+	Look      *model.Look   // a look worn, or the one a trainer's gift left
+	Wallet    *model.Wallet // the gold a credit or a debit moved, and the balance it left
 }
 
 // A fingerprint is a command's values in fixed order; a value added later goes in only when set, so old retries match.
@@ -99,6 +102,9 @@ func (in AddInput) fingerprint(c kernel.CharacterID) []byte {
 	}
 	if in.Promotes != "" {
 		values = append(values, "promotes", string(in.Promotes))
+	}
+	if in.Gold != 0 {
+		values = append(values, "gold", strconv.FormatInt(in.Gold, 10), string(in.GoldCause))
 	}
 	return idempotency.Fingerprint("item.add/4", values...)
 }
@@ -218,7 +224,7 @@ func (s *cases) Add(ctx context.Context, actor model.Actor, in AddInput) (Change
 	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.add(ctx, uow, actor.Character, tmpl, in.Quantity, in.Stats, in.Cause)
+			res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
 			if err == nil && in.Promotes != "" {
 				res.Look, err = s.fitLook(ctx, uow, actor.Character, in.Promotes)
 			}
@@ -231,6 +237,9 @@ func (s *cases) Add(ctx context.Context, actor model.Actor, in AddInput) (Change
 
 // addable is the template in adds, unless a rule refuses the add before it runs.
 func (s *cases) addable(in AddInput) (gamedata.Item, error) {
+	if in.TemplateID == "" {
+		return gamedata.Item{}, goldable(in)
+	}
 	tmpl, ok := s.content.Item(in.TemplateID)
 	if !ok {
 		return gamedata.Item{}, model.ErrUnknownItem
@@ -249,9 +258,10 @@ const MaxBatch = 32
 
 // DropOutcome is one drop's of a batch.
 type DropOutcome struct {
-	Err      error   // the rule that refused it; nil when it was granted
-	Replayed bool    // granted before, under its key
-	Result   Changes // a replayed drop's stored reply
+	Err      error         // the rule that refused it; nil when it was granted
+	Replayed bool          // granted before, under its key
+	Result   Changes       // a replayed drop's stored reply
+	Wallet   *model.Wallet // a gold line's: the gold it moved and the balance it left, new or replayed
 }
 
 // DropBatch is what an AddMany did: each drop's outcome, in order, and the slots its new grants changed at the revision they took.
@@ -262,7 +272,7 @@ type DropBatch struct {
 }
 
 // dropRules are the refusals that are one drop's own; anything else fails the whole batch.
-var dropRules = []error{model.ErrUnknownItem, model.ErrBadQuantity, model.ErrBadRoll, model.ErrEquipTabFull, model.ErrUseTabFull, model.ErrEtcTabFull, model.ErrKeyReused}
+var dropRules = []error{model.ErrBadAmount, model.ErrBadGoldCause, model.ErrUnknownItem, model.ErrBadQuantity, model.ErrBadRoll, model.ErrEquipTabFull, model.ErrUseTabFull, model.ErrEtcTabFull, model.ErrKeyReused}
 
 // AddMany adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
 func (s *cases) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
@@ -317,7 +327,7 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 		var err error
 		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
 			ran = true
-			res, err := s.add(ctx, uow, actor.Character, tmpl, in.Quantity, in.Stats, in.Cause)
+			res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
 			if err != nil || len(res.Changed) == 0 {
 				return res, err
 			}
@@ -334,9 +344,9 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	})
 	switch {
 	case err == nil && ran:
-		return batchOutcome{granted: res.Changed}, nil
+		return batchOutcome{granted: res.Changed, outcome: DropOutcome{Wallet: res.Wallet}}, nil
 	case err == nil:
-		return batchOutcome{outcome: DropOutcome{Replayed: true, Result: res}}, nil
+		return batchOutcome{outcome: DropOutcome{Replayed: true, Result: res, Wallet: res.Wallet}}, nil
 	}
 	if took {
 		*revision = 0 // undone with the savepoint
@@ -347,6 +357,14 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 		}
 	}
 	return batchOutcome{}, err
+}
+
+// grant is one drop of an add or a batch: a gold line credits the wallet, anything else goes in the inventory.
+func (s *cases) grant(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, in AddInput) (Changes, error) {
+	if in.TemplateID == "" {
+		return s.credit(ctx, uow, owner, GoldInput{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
+	}
+	return s.add(ctx, uow, owner, tmpl, in.Quantity, in.Stats, in.Cause)
 }
 
 // takesRoll reports whether tmpl takes stats as its roll: equipment one within its ranges, anything else none.

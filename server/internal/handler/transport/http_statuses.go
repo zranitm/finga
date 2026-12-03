@@ -62,6 +62,7 @@ var statuses = map[failure.Public]int{
 	failure.WrongSlot:               http.StatusBadRequest,
 	failure.PieceNotCollected:       http.StatusConflict,
 	failure.WrongWeaponKind:         http.StatusConflict,
+	failure.NotEnoughGold:           http.StatusConflict,
 	failure.HPFull:                  http.StatusConflict,
 	failure.NpcOutOfReach:           http.StatusConflict,
 	failure.NotAtAGate:              http.StatusConflict,

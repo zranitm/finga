@@ -133,3 +133,22 @@ type StarterGrant struct {
 	CreatedAt   dbx.Stamp
 	UpdatedAt   dbx.Stamp
 }
+
+type Wallet struct {
+	CharacterID uuid.UUID
+	Balance     int64
+	CreatedAt   dbx.Stamp
+	UpdatedAt   dbx.Stamp
+}
+
+type WalletEvent struct {
+	ID           int64
+	CharacterID  uuid.UUID
+	Delta        int64
+	BalanceAfter int64
+	CauseType    string
+	CauseID      *uuid.UUID
+	OccurredAt   time.Time
+	CreatedAt    dbx.Stamp
+	UpdatedAt    dbx.Stamp
+}

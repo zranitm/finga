@@ -87,6 +87,9 @@ type Grant struct {
 	Template string
 	Quantity int
 	Stats    *progression.ItemStats // equipment's roll, nil for anything else
+	// Gold is a gold line: no Template, the gold credited to the wallet under Key, for GoldCause (a drop's when empty).
+	Gold      int64
+	GoldCause string
 }
 
 // GrantCall is one call to the item module: items for one owner, each granted under its own key.
@@ -112,7 +115,14 @@ type GrantOutcome struct {
 	Kind GrantKind
 	// Replayed is a replayed drop's stored reply: the slots its grant changed, at the revision it took; empty when the item module kept none.
 	Replayed Inventory
-	Reason   string // why a refused drop was refused
+	Reason   string  // why a refused drop was refused
+	Wallet   *Wallet // a gold line's: the gold it moved and the balance it left
+}
+
+// Wallet is a character's gold after a change, and the change.
+type Wallet struct {
+	Balance int64
+	Delta   int64 // positive for gold gained, negative for gold spent
 }
 
 // Granted is a call's answer: each drop's outcome in the call's order, and the slots the drops it added changed, at the call's revision.

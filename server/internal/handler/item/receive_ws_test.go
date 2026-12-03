@@ -21,6 +21,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 			"Piece":                  "an add's piece comes beside its slots",
 			"Pieces":                 "only a hand-in, which the world asks for, gives pieces",
 			"Look":                   "a move or a discard changes no look",
+			"Wallet":                 "a move or a discard moves no gold",
 		},
 	}
 	if got := copytest.Diff[item.Result, *clientv1.InventoryChanged](match, inventoryChanged); len(got) > 0 {

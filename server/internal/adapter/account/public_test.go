@@ -87,6 +87,9 @@ func TestEachKernelErrorReachesTheClientByName(t *testing.T) {
 		{kernel.ErrWrongLookSlot, "WRONG_SLOT", none},
 		{kernel.ErrPieceNotCollected, "PIECE_NOT_COLLECTED", none},
 		{kernel.ErrWrongWeaponKind, "WRONG_WEAPON_KIND", none},
+		{kernel.ErrBadAmount, "INTERNAL", none},
+		{kernel.ErrBadGoldCause, "INTERNAL", none},
+		{kernel.ErrNotEnoughGold, "NOT_ENOUGH_GOLD", none},
 		// social
 		{kernel.ErrNotPartyLeader, "NOT_PARTY_LEADER", none},
 		{kernel.ErrPartyFull, "PARTY_FULL", none},

@@ -74,6 +74,36 @@ type Result struct {
 	Piece     string   // the piece an add to the wardrobe made
 	Pieces    []string // the pieces a hand-in gave, each new to the account
 	Look      *Look    // a look worn, or the one a trainer's gift left
+	Wallet    *Wallet  // the gold a credit or a debit moved, a gold line of an AddMany included
+}
+
+// Wallet is a character's gold after a change, and the change: positive for a credit, negative for a debit.
+type Wallet struct {
+	Balance int64
+	Delta   int64
+}
+
+// GoldCause says what moved gold; a caller names the one its change is for.
+type GoldCause = model.GoldCause
+
+// The gold causes (economy.md section 6).
+const (
+	GoldDrop   = model.GoldDrop
+	GoldQuest  = model.GoldQuest
+	GoldBoss   = model.GoldBoss
+	GoldShop   = model.GoldShop
+	GoldTrade  = model.GoldTrade
+	GoldMarket = model.GoldMarket
+	GoldFee    = model.GoldFee
+	GoldReset  = model.GoldReset
+)
+
+// GoldRequest credits or debits gold, under an idempotency key; CauseID is the drop, quest, trade or listing it is for.
+type GoldRequest struct {
+	Key     string
+	Amount  int64
+	Cause   GoldCause
+	CauseID uuid.UUID
 }
 
 // Look is a character's five picks, each a piece id, "" keeping the class's own, at the count of its changes.
@@ -131,13 +161,16 @@ type AddRequest struct {
 	Cause      Cause
 	Stats      *progression.ItemStats // the drop's roll: required for equipment, refused on anything else
 	Promotes   kernel.Class           // a trainer's gift: the class it promotes to; a weapon look it can't hold is cleared with the gift
+	Gold       int64                  // a gold line of an AddMany: no template, the gold credited in the batch's transaction
+	GoldCause  GoldCause              // what the gold is for; a drop's when empty
 }
 
 // Outcome is how one drop of an AddMany went: refused by the rule in Err, granted, or granted before under its key.
 type Outcome struct {
 	Err      error
 	Replayed bool
-	Result   Result // a replayed drop's stored reply
+	Result   Result  // a replayed drop's stored reply
+	Wallet   *Wallet // a gold line's: the gold it moved and the balance it left, new or replayed
 }
 
 // Batch is what an AddMany did: each drop's outcome, in order, and the slots its new grants changed at the revision they took.
@@ -250,7 +283,7 @@ func (r AddRequest) input(keyFirst bool) (AddInput, error) {
 	case !ok:
 		return AddInput{}, model.ErrBadCause
 	}
-	return AddInput{Key: r.Key, TemplateID: r.TemplateID, Quantity: r.Quantity, Cause: model.Cause{Type: t, ID: r.Cause.ID}, Stats: r.Stats, Promotes: r.Promotes}, nil
+	return AddInput{Key: r.Key, TemplateID: r.TemplateID, Quantity: r.Quantity, Cause: model.Cause{Type: t, ID: r.Cause.ID}, Stats: r.Stats, Promotes: r.Promotes, Gold: r.Gold, GoldCause: r.GoldCause}, nil
 }
 
 func (r HandInRequest) input() HandInInput {
@@ -291,6 +324,9 @@ func slotsOf(slots []model.Slot) []Slot {
 
 func resultOf(res Changes) Result {
 	out := Result{Changed: slotsOf(res.Changed), Worn: itemsOf(res.Worn), Revision: res.Revision, Piece: res.Piece, Pieces: res.Pieces}
+	if w := res.Wallet; w != nil {
+		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta}
+	}
 	if res.Look != nil {
 		look := Look(*res.Look)
 		out.Look = &look

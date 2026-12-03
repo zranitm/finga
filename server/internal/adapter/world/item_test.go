@@ -214,6 +214,26 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 	}
 }
 
+// A gold line goes to the item module as a drop with no template, its cause named or a drop's, and comes back with the gold it moved and the balance it left, new or replayed.
+func TestLootCreditsAGoldLine(t *testing.T) {
+	key := uuidv7.New()
+	f := &itemFake{batch: item.Batch{Outcomes: []item.Outcome{
+		{Wallet: &item.Wallet{Balance: 40, Delta: 12}},
+		{Replayed: true, Wallet: &item.Wallet{Balance: 28, Delta: 28}},
+	}}}
+	got, err := adapter.NewLoot(f).AddMany(t.Context(), model.GrantCall{Drops: []model.Grant{{Key: key, Gold: 12}, {Key: uuidv7.New(), Gold: 28, GoldCause: "boss"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := last(f.batches)
+	if sent[0].Gold != 12 || sent[0].TemplateID != "" || sent[0].GoldCause != "" || sent[1].Gold != 28 || sent[1].GoldCause != item.GoldBoss {
+		t.Fatalf("the module was asked for %+v", sent)
+	}
+	if o := got.Outcomes; o[0].Kind != model.GrantAdded || *o[0].Wallet != (model.Wallet{Balance: 40, Delta: 12}) || o[1].Kind != model.GrantReplayed || *o[1].Wallet != (model.Wallet{Balance: 28, Delta: 28}) {
+		t.Fatalf("outcomes %+v", o)
+	}
+}
+
 func TestLootReturnsAFailedCallsError(t *testing.T) {
 	cause := errors.New("down")
 	if _, err := adapter.NewLoot(&itemFake{err: cause}).AddMany(t.Context(), model.GrantCall{}); !errors.Is(err, cause) {
@@ -507,6 +527,8 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 					"Req.Quantity":   "a gift is one item",
 					"Req.Cause.Type": "a trainer's gift, always",
 					"Req.Cause.ID":   "the gift's key, as TestGiveAddsOneItemUnderTheGiftsKey checks",
+					"Req.Gold":       "a gift moves no gold",
+					"Req.GoldCause":  "a gift moves no gold",
 				},
 			}
 			return copytest.Diff(m, func(c model.GiftCall) sent[item.AddRequest] {
@@ -521,6 +543,8 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 					"Req.Cause.Type": "a drop's, always",
 					"Req.Cause.ID":   "the drop's key, as TestLootAsksForAnOwnersDropsEachUnderItsOwnKey checks",
 					"Req.Promotes":   "a drop promotes no one",
+					"Req.Gold":       "a gold line's, which TestLootCreditsAGoldLine checks",
+					"Req.GoldCause":  "a gold line's, which TestLootCreditsAGoldLine checks",
 				},
 			}
 			return copytest.Diff(m, func(c model.GrantCall) sent[[]item.AddRequest] {
@@ -574,6 +598,7 @@ func unlooked(m copytest.Match, from string) copytest.Match {
 	m.Skip[from+".Piece"] = "only an add to the wardrobe makes a piece, which the world never asks for"
 	m.Skip[from+".Pieces"] = "only a hand-in gives pieces"
 	m.Skip[from+".Look"] = "only a look or a trainer's gift changes the look"
+	m.Skip[from+".Wallet"] = "only a credit, a debit or a gold line moves gold; the outcome carries a gold line's"
 	return m
 }
 
@@ -689,7 +714,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			m.Skip["Changed.Item.Tab"] = "the slot names the item's tab"
 			m.Skip["Changed.Item.Slot"] = "the slot names it"
 			m.Skip["Changed.Item.EquipSlot"] = "an item in a tab is worn nowhere"
-			m.Computed = map[string]string{"Outcomes.Reason": "a refused drop's rule, which TestLootReadsEachDropsAnswer reads"}
+			m.Computed = map[string]string{"Outcomes.Reason": "a refused drop's rule, which TestLootReadsEachDropsAnswer reads", "Outcomes.Wallet": "a gold line's, which TestLootCreditsAGoldLine checks"}
 			m.Enums = map[reflect.Type]any{reflect.TypeFor[model.GrantKind](): model.GrantReplayed}
 			return copytest.Diff(m, func(b batch) model.Granted {
 				f.batch = item.Batch{Outcomes: []item.Outcome{{Replayed: true, Result: b.Replayed.R}}, Changed: b.Changed, Revision: b.Revision}

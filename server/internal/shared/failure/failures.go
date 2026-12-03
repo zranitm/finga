@@ -75,6 +75,7 @@ var (
 	WrongSlot            = Public{220030, "WRONG_SLOT", "that piece goes in another slot"}
 	PieceNotCollected    = Public{220031, "PIECE_NOT_COLLECTED", "your wardrobe hasn't collected that piece"}
 	WrongWeaponKind      = Public{220032, "WRONG_WEAPON_KIND", "your class can't hold that weapon look"}
+	NotEnoughGold        = Public{220033, "NOT_ENOUGH_GOLD", "you don't have that much gold"}
 )
 
 // 33: the world and quests.

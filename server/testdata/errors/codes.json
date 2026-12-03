@@ -354,6 +354,12 @@
     "message": "your class can't hold that weapon look"
   },
   {
+    "code": 220033,
+    "name": "NOT_ENOUGH_GOLD",
+    "status": 409,
+    "message": "you don't have that much gold"
+  },
+  {
     "code": 330001,
     "name": "CHARACTER_DEAD",
     "status": 409,
