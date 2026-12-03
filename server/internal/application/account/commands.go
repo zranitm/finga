@@ -28,6 +28,11 @@ type CommandsSocial interface {
 	Chat(ctx context.Context, sender model.Player, channel model.ChatChannel, text string) (model.ChatLine, error)
 }
 
+// CommandsItems is the item module's end of a login: what a character sold to a shop may be bought back until then.
+type CommandsItems interface {
+	ClearBuyBack(ctx context.Context, character kernel.CharacterID) error
+}
+
 // CommandsObserver counts the players online.
 type CommandsObserver interface {
 	OnlineChanged(delta int)
@@ -39,6 +44,7 @@ type CommandsDeps struct {
 	Registry *Connections // the sessions both flows share
 	World    CommandsWorld
 	Social   CommandsSocial
+	Items    CommandsItems
 	Logger   *slog.Logger
 	Observer CommandsObserver
 }

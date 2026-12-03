@@ -43,9 +43,13 @@ func newServerWith(w *flowWorld, g *guard, checkEvery time.Duration) node {
 // newServerOver is newServerWith over items, which every Welcome reads the inventory from.
 func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items flows.ConnectionsItems) node {
 	log := slog.New(slog.DiscardHandler)
+	logins := flows.CommandsItems(idle{})
+	if c, ok := items.(flows.CommandsItems); ok {
+		logins = c
+	}
 	sessions := flows.NewConnections(flows.ConnectionsDeps{World: w, Social: idle{}, Pvp: flowPvp{}, Items: items, Logger: log, Panics: panics.NewRecorder(log, nil), Traces: noop.NewTracerProvider(), Observer: idle{}}, flows.ConnectionsOptions{Node: "gw-1", JoinTimeout: joinTimeout})
 	return node{
-		Commands: flows.NewCommands(flows.CommandsDeps{Sessions: g, Registry: sessions, World: w, Social: idle{}, Logger: log, Observer: idle{}}, flows.CommandsOptions{JoinTimeout: joinTimeout}),
+		Commands: flows.NewCommands(flows.CommandsDeps{Sessions: g, Registry: sessions, World: w, Social: idle{}, Items: logins, Logger: log, Observer: idle{}}, flows.CommandsOptions{JoinTimeout: joinTimeout}),
 		pushes:   flows.NewStreams(flows.StreamsDeps{Sessions: g, Registry: sessions, World: w, Social: idle{}, Pvp: flowPvp{}, Account: idle{}, Logger: log, Panics: panics.NewRecorder(log, nil), Traces: noop.NewTracerProvider()}, flows.StreamsOptions{SessionCheckInterval: checkEvery}),
 	}
 }
@@ -568,12 +572,25 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 
 // inventories answers the inventory it holds, or fails once told to.
 type inventories struct {
-	mu  sync.Mutex
-	inv any
-	err error
+	mu       sync.Mutex
+	inv      any
+	err      error
+	cleared  []kernel.CharacterID // each login's end of the buy-back list
+	clearErr error
 }
 
-func (i *inventories) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
+func (i *inventories) ClearBuyBack(_ context.Context, character kernel.CharacterID) error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.cleared = append(i.cleared, character)
+	return i.clearErr
+}
+
+func (i *inventories) clears() int {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return len(i.cleared)
+}
 
 func (i *inventories) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	i.mu.Lock()
@@ -604,5 +621,33 @@ func TestAPanickingFollowerStopsRun(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run kept going after a follower panicked")
+	}
+}
+
+// What a character sold to a shop may be bought back until it logs in again: a login ends the list, a rejoin of a player still logged in keeps it, and a list that can't be cleared fails no login.
+func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
+	w, items := &flowWorld{}, &inventories{}
+	g := runningOver(t, w, items)
+	o := &flowOutbox{}
+	s := g.Open("c-1", o)
+	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
+		t.Fatal(err)
+	}
+	if items.clears() != 1 || items.cleared[0] != ayla {
+		t.Fatalf("a login cleared %v, want the character once", items.cleared)
+	}
+	o.forget()
+	w.reconnect()
+	deadline := time.Now().Add(5 * time.Second)
+	for o.welcomed() == nil && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if o.welcomed() == nil || items.clears() != 1 {
+		t.Fatalf("the rejoin's welcome %v, and the list cleared %d times; a rejoin keeps what was sold", o.welcomed(), items.clears())
+	}
+	items.clearErr = errors.New("the item module is down")
+	g2 := runningOver(t, &flowWorld{}, items)
+	if err := g2.Hello(t.Context(), g2.Open("c-2", &flowOutbox{}), token, ayla); err != nil {
+		t.Fatalf("a login whose clear failed: %v", err)
 	}
 }
