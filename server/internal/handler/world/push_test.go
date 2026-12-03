@@ -189,6 +189,11 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Renames["Balance"] = "Gold"
 			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
 		},
+		"MarketSold": func() []string {
+			m := match()
+			m.Renames["Balance"] = "Gold"
+			return copytest.Diff(named[world.MarketSold, clientv1.MarketSold](m), marketSold)
+		},
 		"LevelUp": func() []string {
 			return copytest.Diff(named[world.LevelUp, clientv1.CharacterView](levelUpRows("")), func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
 		},

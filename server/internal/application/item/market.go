@@ -211,14 +211,18 @@ func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, 
 // MarketBuy buys a whole listing, in one transaction: the row is locked, so two buyers take turns and the second finds it gone. The buyer pays the price; the seller is credited it, offline or not, less the fee, which is destroyed.
 func (s *cases) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error) {
 	var res Changes
+	var sold *model.SoldNotice // what the seller is told comes from the run itself, never the stored reply, so a replayed buy tells no one twice
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
+		sold = nil
 		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
 			res, err := s.marketBuy(ctx, uow, actor.Character, in.Listing)
+			sold = res.Sold
 			return revised(ctx, uow, actor.Character, res, err)
 		})
 		return err
 	})
+	res.Sold = sold
 	return res, err
 }
 
