@@ -128,7 +128,7 @@ func (d deps) build() (*account.Streams, http.Handler) {
 	items := adapter.NewItems(d.Items)
 	guard := adapter.NewGuard(d.Account)
 	sessions := account.NewConnections(account.ConnectionsDeps{World: worldPort, Social: socialPort, Pvp: pvpPort, Items: items, Logger: d.Logger, Panics: recorder, Traces: d.Traces, Observer: d.Observer}, account.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout})
-	sends := account.CommandsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Logger: d.Logger, Observer: d.Observer}
+	sends := account.CommandsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Items: items, Logger: d.Logger, Observer: d.Observer}
 	pushes := account.StreamsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Pvp: pvpPort, Account: adapter.NewSessionEnds(d.Account, d.Logger, nil), Logger: d.Logger, Panics: recorder, Traces: d.Traces}
 	sendServer := account.NewCommands(sends, account.CommandsOptions{JoinTimeout: d.JoinTimeout})
 	return account.NewStreams(pushes, account.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval}), newServer(sendServer, d, transport.ServerOptions{
