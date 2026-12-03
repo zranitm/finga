@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 
 	"finga/internal/application/world/promotions"
 	"finga/internal/application/world/quests"
@@ -61,25 +62,25 @@ type shopMsg struct {
 }
 
 type shopAnswer struct {
-	shop gamedata.Shop
+	shop model.Shop
 	err  error
 }
 
 func (shopMsg) message() {}
 
 // Shop is the shop of an NPC within reach of the player on this map: a shop call checks it each time, so a player who walked away is refused, and its stock is the NPC's.
-func (i *Instance) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (gamedata.Shop, error) {
+func (i *Instance) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.Shop, error) {
 	m := shopMsg{id: id, conn: conn, npc: npc, done: make(chan shopAnswer, 1)}
 	if err := i.post(m); err != nil {
-		return gamedata.Shop{}, err
+		return model.Shop{}, err
 	}
 	select {
 	case a := <-m.done:
 		return a.shop, a.err
 	case <-ctx.Done():
-		return gamedata.Shop{}, ctx.Err()
+		return model.Shop{}, ctx.Err()
 	case <-i.stopped:
-		return gamedata.Shop{}, model.ErrStopped
+		return model.Shop{}, model.ErrStopped
 	}
 }
 
@@ -94,7 +95,12 @@ func (i *Instance) shop(m shopMsg) {
 		m.done <- shopAnswer{err: model.ErrNpcOutOfReach}
 		return
 	}
-	m.done <- shopAnswer{shop: *npc.Shop}
+	var shop model.Shop
+	for _, id := range append(slices.Clone(npc.Shop.Potions), npc.Shop.Gear...) {
+		it, _ := i.data.Item(id)
+		shop.Items = append(shop.Items, model.ShopItem{Template: id, Price: it.Price})
+	}
+	m.done <- shopAnswer{shop: shop}
 }
 
 // alive is a living player on this map through conn.

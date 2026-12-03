@@ -63,7 +63,7 @@ type service interface {
 	Bosses(ctx context.Context, id kernel.CharacterID, conn string) ([]model.AreaBoss, error)
 	Promote(ctx context.Context, id kernel.CharacterID, conn, npc string, class kernel.Class, seq uint32) error
 	Talk(ctx context.Context, id kernel.CharacterID, conn, npc string, seq uint32) error
-	Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (gamedata.Shop, error)
+	Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.Shop, error)
 	AcceptQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
 	AbandonQuest(ctx context.Context, id kernel.CharacterID, conn, quest string) error
 	HandInQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
@@ -423,7 +423,7 @@ func (m *Module) Talk(ctx context.Context, p Presence, npc string) (err error) {
 }
 
 // Shop is the shop of an NPC within reach of the character, which a shop call checks each time; model.ErrNpcOutOfReach when it stands too far or keeps none.
-func (m *Module) Shop(ctx context.Context, p Presence, npc string) (_ gamedata.Shop, err error) {
+func (m *Module) Shop(ctx context.Context, p Presence, npc string) (_ model.Shop, err error) {
 	ctx, call := m.calls.Start(ctx, "Shop")
 	defer call.End(&err)
 	return m.svc.Shop(ctx, p.Character, p.Conn, npc)

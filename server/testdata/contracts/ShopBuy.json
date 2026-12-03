@@ -1,0 +1,9 @@
+{
+  "req": "r-36",
+  "shop_buy": {
+    "idempotency_key": "k-10",
+    "npc_id": "willowbrook_shopkeeper",
+    "template": "red_potion",
+    "quantity": 5
+  }
+}

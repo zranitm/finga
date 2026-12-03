@@ -36,11 +36,13 @@ type transportModules struct {
 	Item      interface {
 		adapter.ItemModule
 		handleritem.Items
+		handleritem.ShopItems
 	}
 	Wardrobes handleritem.Wardrobes
 	World     interface {
 		adapter.WorldModule
 		handlerworld.World
+		handleritem.Shops
 	}
 	Social interface {
 		adapter.SocialModule
@@ -99,7 +101,7 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins: public.CORSOrigins, HelloTimeout: cfg.WS.HelloTimeout, CommandQueue: cfg.WS.CommandQueue,
 		Observer: socket, Logger: log, Panics: rec, Traces: h.Traces,
-	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
+	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item), handleritem.ShopRoutes(mods.World, mods.Item), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}

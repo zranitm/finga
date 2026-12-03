@@ -142,15 +142,18 @@ func TestShopIsTheShopOfAnNPCWithinReach(t *testing.T) {
 		p := besideNPC(t, data, "Ayla", "willowbrook_shopkeeper")
 		p.Level, p.Connection = 2, "c1"
 		join(t, inst, p)
-		shop := func(conn, npc string) (gamedata.Shop, error) {
+		shop := func(conn, npc string) (model.Shop, error) {
 			s, err := inst.Shop(context.Background(), p.ID, conn, npc)
 			tick(1)
 			return s, err
 		}
 		got, err := shop("c1", "willowbrook_shopkeeper")
-		want, _ := data.NPC("willowbrook_shopkeeper")
-		if err != nil || !reflect.DeepEqual(got, *want.Shop) {
-			t.Fatalf("shop %+v, %v; want %+v", got, err, *want.Shop)
+		keeper, _ := data.NPC("willowbrook_shopkeeper")
+		if err != nil || len(got.Items) != len(keeper.Shop.Potions)+len(keeper.Shop.Gear) || !got.Sells("red_potion") || got.Sells("orange_potion") || got.Sells("dragonfang") {
+			t.Fatalf("shop %+v, %v; want its potions and gear", got, err)
+		}
+		if potion, _ := data.Item("red_potion"); got.Items[0] != (model.ShopItem{Template: "red_potion", Price: potion.Price}) {
+			t.Fatalf("the first item %+v, want the red potion at its price", got.Items[0])
 		}
 		for _, c := range []struct {
 			name, conn, npc string

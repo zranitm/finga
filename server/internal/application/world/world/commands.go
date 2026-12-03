@@ -144,7 +144,7 @@ func (w *World) Talk(ctx context.Context, id kernel.CharacterID, conn, npc strin
 }
 
 // Shop is the shop of an NPC within reach of the character on its map.
-func (w *World) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (shop gamedata.Shop, err error) {
+func (w *World) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (shop model.Shop, err error) {
 	err = w.wait(id, conn, func(i *instance.Instance) error {
 		var err error
 		shop, err = i.Shop(ctx, id, conn, npc)
