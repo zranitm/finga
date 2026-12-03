@@ -3,6 +3,8 @@ package instance_test
 import (
 	"context"
 	"errors"
+	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -19,9 +21,16 @@ import (
 // atLevel3 is a level 3 warrior in the town holding points, joined through connection c1.
 func atLevel3(t *testing.T, points model.Points, hp int) (*instance.Instance, *worldtest.Sink, *worldtest.Checkpoints, model.Player) {
 	t.Helper()
+	return atLevel3With(t, points, hp, worldtest.Options{})
+}
+
+// atLevel3With is atLevel3 on a map with opts, whose checkpoints come every hour.
+func atLevel3With(t *testing.T, points model.Points, hp int, opts worldtest.Options) (*instance.Instance, *worldtest.Sink, *worldtest.Checkpoints, model.Player) {
+	t.Helper()
 	data := worldtest.LoadData(t)
 	cps := &worldtest.Checkpoints{}
-	inst, stop := worldtest.Run(t, data, cps, worldtest.Options{CheckpointInterval: time.Hour})
+	opts.CheckpointInterval = time.Hour
+	inst, stop := worldtest.Run(t, data, cps, opts)
 	t.Cleanup(stop)
 	x, z := worldtest.TownSpawn(t, data)
 	p := worldtest.NewPlayer("Ayla", x, z)
@@ -102,8 +111,73 @@ func TestResettingPoints(t *testing.T) {
 		if saved := cps.Drain(); len(saved) != 1 || saved[0].Points != want || saved[0].HP != 180 {
 			t.Fatalf("checkpoints %+v; want the reset saved at once", saved)
 		}
-		if err := reset(10); !errors.Is(err, model.ErrNoFreeReset) {
-			t.Fatalf("a second reset: %v", err)
+	})
+}
+
+// fakeWallet is the item module's wallet: it takes what it holds and refuses the rest, as the real one does.
+type fakeWallet struct {
+	mu      sync.Mutex
+	balance int64
+	calls   []model.DebitCall
+}
+
+func (f *fakeWallet) Debit(_ context.Context, c model.DebitCall) (model.Wallet, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, c)
+	if f.balance < c.Amount {
+		return model.Wallet{}, kernel.ErrNotEnoughGold
+	}
+	f.balance -= c.Amount
+	return model.Wallet{Balance: f.balance, Delta: -c.Amount}, nil
+}
+
+func (f *fakeWallet) made() []model.DebitCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.calls)
+}
+
+// After the free reset, a reset costs the character's level times the rate in gold: the wallet is charged under a key, then the reset applies; a wallet that can't cover it, or a count that changed, changes nothing.
+func TestAResetAfterTheFreeOneCostsGold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		wallet := &fakeWallet{balance: 1000}
+		inst, s, cps, p := atLevel3With(t, model.Points{Spent: gamedata.Stats{VIT: 8}, Unspent: 2, FreeResetUsed: true}, 300, worldtest.Options{Wallet: wallet, ItemCalls: runningPool(t)})
+		reset := func(expected int) error {
+			done := make(chan error, 1)
+			go func() { done <- inst.ResetPoints(context.Background(), p.ID, "c1", expected) }()
+			tick(3)
+			return <-done
+		}
+		if err := reset(1); !errors.Is(err, model.ErrPointsChanged) || len(wallet.made()) != 0 {
+			t.Fatalf("a changed count: %v after %d charges; want refused with no charge", err, len(wallet.made()))
+		}
+		cost := int64(3 * worldtest.LoadData(t).Economy().Gold.Reset)
+		wallet.balance = cost - 1
+		if err := reset(2); !errors.Is(err, kernel.ErrNotEnoughGold) {
+			t.Fatalf("a wallet short of the cost: %v", err)
+		}
+		if got := eventsOf[model.StatsChanged](s); len(got) != 0 {
+			t.Fatalf("stats changed %+v by a refused reset", got)
+		}
+		wallet.balance = 1000
+		if err := reset(2); err != nil {
+			t.Fatal(err)
+		}
+		calls := wallet.made()
+		if len(calls) != 2 || calls[1].Amount != cost || calls[1].Cause != "reset" || calls[1].Key != calls[1].CauseID || calls[1].Character != p.ID {
+			t.Fatalf("charges %+v; want the second, of %d for a reset, under its own key", calls, cost)
+		}
+		told := eventsOf[model.WalletChanged](s)
+		if len(told) != 1 || told[0].Balance != 1000-cost || told[0].Delta != -cost || told[0].Cause != "reset" {
+			t.Fatalf("wallet events %+v; want the reset's cost told", told)
+		}
+		want := model.Points{Unspent: 10, FreeResetUsed: true}
+		if changed := eventsOf[model.StatsChanged](s); len(changed) != 1 || changed[0].Sheet == nil || changed[0].Sheet.Points != want {
+			t.Fatalf("stats changed %+v; want every point unspent", changed)
+		}
+		if saved := cps.Drain(); len(saved) != 1 || saved[0].Points != want {
+			t.Fatalf("checkpoints %+v; want the reset saved at once", saved)
 		}
 	})
 }

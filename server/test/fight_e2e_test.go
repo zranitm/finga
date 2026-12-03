@@ -272,8 +272,8 @@ func TestFightAndGrow(t *testing.T) {
 		saved("the reset", `SELECT str_points = 0 AND vit_points = 0 AND unspent_points = 5 AND free_reset_used FROM characters WHERE id = $1`)
 
 		l.Send(wsconn.Message{ReqID: "r-2", Data: &clientv1.ResetPoints{ExpectedUnspent: 5}})
-		if r := l.Gather("Response")["Response"]; r.ReqID != "r-2" || r.Data.(*clientv1.Response).GetCode() != code("NO_FREE_RESET") {
-			t.Fatalf("a second reset answered %+v; want NO_FREE_RESET", r)
+		if r := l.Gather("Response")["Response"]; r.ReqID != "r-2" || r.Data.(*clientv1.Response).GetCode() != code("NOT_ENOUGH_GOLD") {
+			t.Fatalf("a second reset answered %+v; want NOT_ENOUGH_GOLD: it costs gold, and this character has none", r)
 		}
 	})
 
