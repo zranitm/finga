@@ -2573,6 +2573,22 @@ describe('World', () => {
       ); // sized and placed by the boar it was
     });
 
+    it('pop a kill’s gold over the mob it dropped from, as it lies, and none for gold with no mob, gold spent or a mob never seen', async () => {
+      const p = await playing(FLAT, 4, 20);
+      frames(p, 2, 10, [mob(1, 'wild_boar', 6)]);
+      p.push('delta', { removedMobs: [1] }, { tick: 11 });
+      p.frames(6); // drawn gone: lying its second
+      p.push('walletChanged', { gold: 1214n, delta: 1200n, cause: 'drop', mob: 1 }, { tick: 11 });
+      p.frames(1);
+      expect(numbers(p)).toEqual([['gold', '+1,200']]);
+      p.frames(20);
+      p.push('walletChanged', { gold: 1214n, delta: 40n, cause: 'quest' }, { tick: 12 });
+      p.push('walletChanged', { gold: 900n, delta: -314n, cause: 'reset', mob: 1 }, { tick: 12 });
+      p.push('walletChanged', { gold: 940n, delta: 40n, cause: 'drop', mob: 9 }, { tick: 12 });
+      p.frames(1);
+      expect(numbers(p)).toEqual([]);
+    });
+
     it('spark on a mob killed on the tick it spawned, never drawn, where the frame put it', async () => {
       const p = await playing(FLAT, 4, 20);
       frames(p, 2, 10, [mob(1, 'wild_boar', 6)]);

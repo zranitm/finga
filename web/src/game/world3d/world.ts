@@ -924,6 +924,7 @@ export class World {
         }
       }),
       socket.on('levelUp', () => this.combat?.levelUp()),
+      socket.on('walletChanged', (m) => this.combat?.gold(m.d, m.tick)),
       socket.on('attackUsed', (m) => this.onAttackUsed(m.d)),
       socket.on('skillUsed', (m) => this.onSkillUsed(m.d)),
       socket.on('mobAttacked', (m) => this.combat?.mobAttacked(m.d, m.tick)),

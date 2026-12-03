@@ -137,6 +137,7 @@ type WalletChanged struct {
 	Balance int64
 	Delta   int64
 	Cause   string // the item module's gold cause: drop, quest, boss, reset, ...
+	Mob     uint64 // the mob a kill's gold dropped from, which its number is shown over; 0 for none
 }
 
 func (WalletChanged) event() {}

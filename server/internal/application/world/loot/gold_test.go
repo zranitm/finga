@@ -65,15 +65,17 @@ func TestAKillPaysItsGoldAtOnce(t *testing.T) {
 		items := &grants{answers: []answer{paidOut(100)}}
 		s := sceneWith(t, items, options{roll: middle})
 		ayla := owner("Ayla")
-		s.g.Gold(solo(slime7, ayla))
+		kill := solo(slime7, ayla)
+		kill.MobID = 7
+		s.g.Gold(kill)
 		synctest.Wait()
 		calls := items.made()
 		if len(calls) != 1 || !slices.Equal(goldOf(calls[0]), []int64{14}) || calls[0].Drops[0].GoldCause != "drop" || calls[0].Character != ayla.ID || calls[0].Account != ayla.Account {
 			t.Fatalf("calls %+v; want one with ayla's 14 gold, a normal slime's 2 a level", calls)
 		}
 		got := walletsIn(s.step())
-		if len(got) != 1 || got[0].Balance != 114 || got[0].Delta != 14 || got[0].Cause != "drop" {
-			t.Fatalf("wallet events %+v; want 14 more, 114 in all, for a drop", got)
+		if len(got) != 1 || got[0].Balance != 114 || got[0].Delta != 14 || got[0].Cause != "drop" || got[0].Mob != 7 {
+			t.Fatalf("wallet events %+v; want 14 more, 114 in all, for a drop of mob 7", got)
 		}
 		s.g.Gold(solo(elite3, ayla))
 		synctest.Wait()

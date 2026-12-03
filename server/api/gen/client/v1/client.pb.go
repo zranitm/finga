@@ -8243,10 +8243,12 @@ func (x *ExpGained) GetExp() int64 {
 
 // WalletChanged says the character's gold changed: the balance after, the change (negative when spent) and what it was for: a drop, a boss's box, a quest or a reset.
 type WalletChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Gold          int64                  `protobuf:"varint,1,opt,name=gold,proto3" json:"gold,omitempty"`
-	Delta         int64                  `protobuf:"varint,2,opt,name=delta,proto3" json:"delta,omitempty"`
-	Cause         string                 `protobuf:"bytes,3,opt,name=cause,proto3" json:"cause,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Gold  int64                  `protobuf:"varint,1,opt,name=gold,proto3" json:"gold,omitempty"`
+	Delta int64                  `protobuf:"varint,2,opt,name=delta,proto3" json:"delta,omitempty"`
+	Cause string                 `protobuf:"bytes,3,opt,name=cause,proto3" json:"cause,omitempty"`
+	// The mob a kill's gold dropped from, which the client shows its number over; 0 for none.
+	Mob           uint32 `protobuf:"varint,4,opt,name=mob,proto3" json:"mob,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8300,6 +8302,13 @@ func (x *WalletChanged) GetCause() string {
 		return x.Cause
 	}
 	return ""
+}
+
+func (x *WalletChanged) GetMob() uint32 {
+	if x != nil {
+		return x.Mob
+	}
+	return 0
 }
 
 // LevelUp carries the new level and stats.
@@ -11837,11 +11846,12 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x03yaw\x18\a \x01(\x02R\x03yaw\"5\n" +
 	"\tExpGained\x12\x16\n" +
 	"\x06amount\x18\x01 \x01(\x03R\x06amount\x12\x10\n" +
-	"\x03exp\x18\x02 \x01(\x03R\x03exp\"O\n" +
+	"\x03exp\x18\x02 \x01(\x03R\x03exp\"a\n" +
 	"\rWalletChanged\x12\x12\n" +
 	"\x04gold\x18\x01 \x01(\x03R\x04gold\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\x03R\x05delta\x12\x14\n" +
-	"\x05cause\x18\x03 \x01(\tR\x05cause\"A\n" +
+	"\x05cause\x18\x03 \x01(\tR\x05cause\x12\x10\n" +
+	"\x03mob\x18\x04 \x01(\rR\x03mob\"A\n" +
 	"\aLevelUp\x126\n" +
 	"\tcharacter\x18\x01 \x01(\v2\x18.client.v1.CharacterViewR\tcharacter\"B\n" +
 	"\bPromoted\x126\n" +
