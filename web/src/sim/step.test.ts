@@ -137,6 +137,7 @@ const required = [
   'flight-never-without-params',
   'climb-grab-cylinder',
   'climb-face-up',
+  'climb-face-slope',
   'climb-face-ring',
   'climb-face-low',
   'climb-face-along',

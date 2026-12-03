@@ -5,7 +5,8 @@ import "math"
 const (
 	faceProbe = 0.15 // m past a body's centre that a face's cell is looked for: more than a sub-step's walk
 	faceReach = 0.25 // m between the steps that look for where a pull up comes out
-	faceSteps = 16   // the most steps, 4 m: a face thicker than that isn't climbed
+	faceSteps = 36   // the most steps, 9 m: a face thicker than that isn't climbed
+	slopeStep = 0.05 // m between the steps that follow a face's slope
 )
 
 // faceNormal is the way downhill where the ground first rises on the way from (x, z) toward (ux, uz), a unit vector, from the rise a half cell either side; ok is false when it doesn't rise within faceSteps.
@@ -99,6 +100,9 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 		s.X, s.Z = px, pz // along only where the face goes on
 	}
 	y := s.Y + float64(into*step)
+	if px, pz := slopePoint(g, s.X, s.Z, nx, nz, y, float64(2*step)); px != s.X || pz != s.Z {
+		s.X, s.Z = px, pz // against the face, where the ground reaches its feet
+	}
 	dx, dz, top, found := faceTop(g, s.X, s.Z, nx, nz)
 	switch floor := Ground(s.X, s.Z, y, g); {
 	case found && y >= top:
@@ -114,4 +118,31 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 		s.Y = y
 	}
 	return s
+}
+
+// slopePoint is where the ground along the way uphill from (x, z) reaches height y, no more than most away: the body follows a sloped face, so it stays against the rock, at the pace the climb allows; (x, z) itself if it already stands there.
+func slopePoint(g Geometry, x, z, nx, nz, y, most float64) (float64, float64) {
+	h := g.Terrain.Height(x, z)
+	dir := 1.0 // uphill, along -n
+	if h > y {
+		dir = -1 // downhill
+	}
+	prev := h
+	for t := slopeStep; ; t = float64(t + slopeStep) {
+		at := min(t, most)
+		px, pz := x-float64(nx*dir*at), z-float64(nz*dir*at)
+		cur := g.Terrain.Height(px, pz)
+		if dir > 0 && cur >= y || dir < 0 && cur <= y {
+			if cur == prev {
+				return px, pz
+			}
+			back := float64(at) - slopeStep + float64(slopeStep*((y-prev)/(cur-prev)))
+			back = max(0, min(back, most))
+			return x - float64(nx*dir*back), z - float64(nz*dir*back)
+		}
+		if at == most {
+			return px, pz
+		}
+		prev = cur
+	}
 }

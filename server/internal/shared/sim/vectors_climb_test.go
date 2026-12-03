@@ -1,6 +1,11 @@
 package sim_test
 
-import "finga/internal/shared/sim"
+import (
+	"math"
+	"testing"
+
+	"finga/internal/shared/sim"
+)
 
 // climbing is params with movement.yaml's sprint and climb (climbing.md section 5).
 var climbing = func() sim.Params {
@@ -22,6 +27,19 @@ func rocks() sim.Geometry {
 }
 
 var intoPillar = standing(6, 0, 4.5)
+
+// sloped is a face that rises 8 m over 6 m, a rise of 1.3 a metre, from x 16 to x 10, its cells marked.
+func sloped() sim.Geometry {
+	g := ground(30, 12, 1, func(x, _ float64) float64 { return 8 * max(0, min((16-x)/6, 1)) })
+	t := &g.Terrain
+	t.Face = make([]bool, t.NX*t.NZ)
+	for iz := range t.NZ {
+		for ix := 10; ix <= 16; ix++ {
+			t.Face[iz*t.NX+ix] = true
+		}
+	}
+	return g
+}
 
 // ringWall is a terrace's steep side marked as the ring is: a wall at any height, no face.
 func ringWall() sim.Geometry {
@@ -106,6 +124,8 @@ func climbScenarios() []vector {
 			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 296, still, 40)}),
 		with(vector{Name: "climb-face-ring", Notes: "Steep ground marked as a wall, as the ring or a river bank is, carries no face mark: pushing into it never grabs.",
 			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
+		with(vector{Name: "climb-face-slope", Notes: "A face that rises 8 m over 6 m: the climber follows the slope, its feet on the ground all the way up, and is pulled up over the edge from there.",
+			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: runs(sim.Input{Left: true}, 300, still, 40)}),
 		with(vector{Name: "climb-face-low", Notes: "A terrace's face 2 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
 			Geometry: terrace(2, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-along", Notes: "Up the face, then north along it: along the contour to where the face's marks end, and no farther.",
@@ -140,5 +160,34 @@ func climbScenarios() []vector {
 			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 150, still, 5)},
 		{Name: "climb-never-without-params", Notes: "The zero Climb never climbs: pushing into the pillar only stops at it.", Params: sprinting,
 			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 90, still, 5)},
+	}
+}
+
+// A climber on a sloped face keeps its feet on the ground under it all the way up, and a pull up from there stays a short step.
+func TestAClimberFollowsASlopedFace(t *testing.T) {
+	var slope vector
+	for _, v := range climbScenarios() {
+		if v.Name == "climb-face-slope" {
+			slope = v
+		}
+	}
+	states, g := replay(slope), slope.Geometry
+	climbing, highest, touched := 0, 0.0, false
+	for i, s := range states {
+		if s.Climb.Kind == 3 && s.Climb.Mantle == 0 {
+			climbing++
+			highest = max(highest, s.Y)
+			off := math.Abs(s.Y - g.Terrain.Height(s.X, s.Z))
+			touched = touched || s.X < 16 && off <= 0.1 // it closes on the slope from the flat run in front of it, at the climb's pace
+			if touched && off > 0.1 {
+				t.Fatalf("sub-step %d: feet at %.3f over ground at %.3f, %.3f off", i+1, s.Y, g.Terrain.Height(s.X, s.Z), off)
+			}
+		}
+		if i > 0 && math.Hypot(s.X-states[i-1].X, s.Z-states[i-1].Z) > 0.2 {
+			t.Fatalf("sub-step %d moved %.3f m: more than a climb's step", i+1, math.Hypot(s.X-states[i-1].X, s.Z-states[i-1].Z))
+		}
+	}
+	if climbing == 0 || highest < 7 {
+		t.Fatalf("climbed %d sub-steps, to %.2f m; want it up the face", climbing, highest)
 	}
 }
