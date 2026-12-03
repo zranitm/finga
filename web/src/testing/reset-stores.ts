@@ -10,6 +10,7 @@ import { fighters } from '@/state/fighters';
 import { inventory } from '@/state/inventory';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { mapView } from '@/state/map-view';
+import { market } from '@/state/market';
 import { nearby } from '@/state/nearby';
 import { party } from '@/state/party';
 import { pouches } from '@/state/pouches';
@@ -36,6 +37,7 @@ export function resetStores(): void {
     energy,
     inventory,
     wallet,
+    market,
     shop,
     party,
     quests,

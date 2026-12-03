@@ -13,7 +13,8 @@ export type WindowName =
   | 'loot'
   | 'settings'
   | 'wardrobe'
-  | 'shop';
+  | 'shop'
+  | 'market';
 
 export interface UiState {
   /** The open windows, the top-most last. */

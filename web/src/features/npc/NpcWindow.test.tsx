@@ -19,12 +19,16 @@ import {
 } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
+import { market } from '@/state/market';
 import { quests } from '@/state/quests';
 import { shop } from '@/state/shop';
 import { ui } from '@/state/ui';
 import { refusal } from '@/testing/refusal';
 import { resetStores } from '@/testing/reset-stores';
 import { user } from '@/testing/user';
+
+import { MARKET_X } from '../market/MarketWindow';
+import { SHOP_X } from '../shop/ShopWindow';
 
 import { NpcWindow, conditionText, unmetText } from './NpcWindow';
 
@@ -137,6 +141,21 @@ describe('NpcWindow', () => {
     expect(shop.getState().npcId).toBe('willowbrook_shopkeeper');
     expect(shop.getState().stock).toBe(stock);
     expect(screen.getByRole('dialog', { name: 'Willowbrook Shopkeeper' })).toBeInTheDocument(); // the dialog stays
+  });
+
+  it('shows a Marketplace button for a broker only, which opens the marketplace, and the dialog sits left of where the shop and marketplace open', async () => {
+    welcome(1, []);
+    quests.getState().applyNpcDialog(create(NpcDialogSchema, { npcId: 'willowbrook_broker' }));
+    const { socket } = fakeSocket();
+    render(<NpcWindow socket={socket} onClose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Shop' })).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Willowbrook Broker' });
+    const right = Number.parseInt(dialog.style.left, 10) + 400; // a dialog's width, at most
+    await user.click(screen.getByRole('button', { name: 'Marketplace' }));
+    expect(market.getState().npcId).toBe('willowbrook_broker');
+    expect(ui.getState().windows).toContain('market');
+    expect(right).toBeLessThanOrEqual(MARKET_X); // the marketplace opens clear of the dialog
+    expect(right).toBeLessThanOrEqual(SHOP_X);
   });
 
   it('lists what the NPC gives: one to accept with its rewards, one greyed with what it needs', () => {

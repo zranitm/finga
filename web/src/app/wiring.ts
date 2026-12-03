@@ -30,6 +30,7 @@ import { energy } from '@/state/energy';
 import { fieldBoss } from '@/state/field-boss';
 import { inventory } from '@/state/inventory';
 import { mapView } from '@/state/map-view';
+import { market } from '@/state/market';
 import { party } from '@/state/party';
 import { pouches } from '@/state/pouches';
 import { awayChanges, pvp, runsOn } from '@/state/pvp';
@@ -42,7 +43,7 @@ import type { ActiveBuff, Cooldown } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
-import { wallet } from '@/state/wallet';
+import { goldText, wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
 import { waypoints } from '@/state/waypoints';
 
@@ -124,7 +125,9 @@ export function wireSocket(socket: GameSocket): () => void {
       waypoints.getState().applyWelcome(m.d.waypoints);
       ui.getState().closeWindow('npc');
       ui.getState().closeWindow('shop');
+      ui.getState().closeWindow('market');
       shop.getState().clear();
+      market.getState().clear();
       pvp.getState().applyUnqueued(); // the queue sends its ticket again
       for (const line of missedLines(m.d)) {
         chat.getState().notice(line);
@@ -248,6 +251,15 @@ export function wireSocket(socket: GameSocket): () => void {
     socket.on('walletChanged', (m) => {
       wallet.getState().applyWalletChanged(m.d);
       combatLog.getState().applyWalletChanged(m.d);
+    }),
+    socket.on('marketSold', (m) => {
+      const { template, quantity, price } = m.d;
+      toasts
+        .getState()
+        .push(
+          `Sold ${quantity > 1 ? `${quantity} × ` : ''}${itemName(template)} for ${goldText(price)} gold.`,
+          'info',
+        );
     }),
     socket.on('loot', (m) => {
       combatLog.getState().applyLoot(m.d);

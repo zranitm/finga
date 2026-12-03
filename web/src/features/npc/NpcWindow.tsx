@@ -25,6 +25,7 @@ import type {
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
 import type { Slots, Tab } from '@/state/inventory';
+import { market } from '@/state/market';
 import { quests } from '@/state/quests';
 import { shop } from '@/state/shop';
 import { ui } from '@/state/ui';
@@ -72,6 +73,7 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
 
   const lines = npcById(npc)?.lines ?? [];
   const shopkeeper = npcById(npc)?.shop !== undefined;
+  const broker = npcById(npc)?.broker === true;
   const takes = dialog.takes.flatMap((t) => questById(t.questId) ?? []);
   // A quest under way that this NPC also takes back shows once, under Hand in.
   const gives = dialog.gives.filter(
@@ -82,7 +84,7 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
       name="npc"
       title={npcById(npc)?.name ?? npc}
       onClose={onClose}
-      initialX={610}
+      initialX={120}
       initialY={120}
     >
       <div className="npc-dialog">
@@ -112,6 +114,17 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
             }}
           >
             Shop
+          </Button>
+        )}
+        {broker && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              market.getState().open(npc);
+              ui.getState().openWindow('market');
+            }}
+          >
+            Marketplace
           </Button>
         )}
         {dialog.promotion && (
