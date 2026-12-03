@@ -1078,11 +1078,11 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   };
   const f = surface(g, kind, index, s.x, s.z);
   if ((c.mantle ?? 0) > 0) {
-    const step = (p.radius + f.inset) / climbSteps(p.climb!.mantle, p);
+    const step = (p.radius + mantleIn(g, c)) / climbSteps(p.climb!.mantle, p);
     const left = c.mantle! - 1;
     t = { ...t, x: s.x - (c.nx ?? 0) * step, z: s.z - (c.nz ?? 0) * step };
     if (left === 0) {
-      return { ...omit(t, 'climb'), y: f.top, on_ground: true };
+      return { ...omit(t, 'climb'), y: topAt(g, c, t.x, t.z), on_ground: true };
     }
     return { ...t, climb: cling({ ...c, mantle: left }) };
   }
