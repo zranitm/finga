@@ -304,11 +304,11 @@ func (b *bot) tripTo(s spot) bool {
 	return b.teleport(wp.ID)
 }
 
-// townNPCs are the NPCs of a map in the order a visit talks to them: from the one nearest where players appear, each next the nearest left.
+// townNPCs are the NPCs of a map with quests to give or take, in the order a visit talks to them (a shopkeeper has none, so a walk to one wastes the visit): from the one nearest where players appear, each next the nearest left.
 func townNPCs(data *gamedata.Data, m *gamedata.Map) []gamedata.NPC {
 	var left []gamedata.NPC
 	for _, n := range data.NPCs() {
-		if n.MapID == m.ID {
+		if n.MapID == m.ID && len(n.Gives)+len(n.Takes) > 0 {
 			left = append(left, n)
 		}
 	}
