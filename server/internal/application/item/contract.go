@@ -366,3 +366,75 @@ func resultOf(res Changes) Result {
 	}
 	return out
 }
+
+// ListRequest offers a quantity of an inventory item on the marketplace, the price the whole listing's.
+type ListRequest struct {
+	Key      string
+	ItemID   kernel.ItemID
+	Quantity int
+	Price    int64
+}
+
+// UnlistRequest takes a listing back before it sells.
+type UnlistRequest struct {
+	Key     string
+	Listing uuid.UUID
+}
+
+// MarketBuyRequest buys a whole listing.
+type MarketBuyRequest struct {
+	Key     string
+	Listing uuid.UUID
+}
+
+// CollectRequest moves what waits at Collect into the inventory.
+type CollectRequest struct{ Key string }
+
+// SearchRequest is a browse: every filter optional, the page counted from 0.
+type SearchRequest struct {
+	Kinds    []string // equipment by its slot kind, potion, material or piece
+	Name     string
+	MinLevel int
+	MaxLevel int
+	MinStars int
+	MaxStars int
+	Class    kernel.Class
+	MinPrice int64
+	MaxPrice int64
+	Stat     string // a rolled stat's name
+	MinStat  int
+	Sort     string // price, unit_price or newest
+	Page     int
+}
+
+func (r SearchRequest) model() model.Search {
+	kinds := make([]model.Kind, 0, len(r.Kinds))
+	for _, k := range r.Kinds {
+		kinds = append(kinds, model.Kind(k))
+	}
+	return model.Search{Kinds: kinds, Name: r.Name, MinLevel: r.MinLevel, MaxLevel: r.MaxLevel, MinStars: r.MinStars, MaxStars: r.MaxStars, Class: r.Class,
+		MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, Stat: r.Stat, MinStat: r.MinStat, Sort: model.SortBy(r.Sort), Page: r.Page}
+}
+
+// Listing is an item offered on the marketplace.
+type Listing struct {
+	ID       uuid.UUID
+	Seller   kernel.CharacterID
+	Template string
+	Quantity int
+	Price    int64
+	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
+	State    string                 // open or sold
+	ListedAt time.Time
+	Expires  time.Time
+	SoldAt   *time.Time
+	Fee      int64 // what its sale destroyed
+}
+
+func listingsOf(found []model.Listing) []Listing {
+	out := make([]Listing, 0, len(found))
+	for _, l := range found {
+		out = append(out, Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: l.Stats, State: string(l.State), ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+	}
+	return out
+}

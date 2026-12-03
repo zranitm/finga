@@ -7,4 +7,9 @@ gold:
   box: 30                                    # a field boss's box holds the boss's level times this for each eligible player
   quest: 40                                  # a quest's gold is its least level times this
   reset: 100                                 # a stat reset after the free one costs the character's level times this
+market:
+  fee_percent: 5    # the share of a sale's price that leaves the game, rounded down
+  max_listings: 20  # a character's open listings at most
+  life: 168h        # a listing lasts this long, then its item waits at Collect
+  page: 50          # the listings a search answers with
 star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000] # an outfit piece's price by its stars, 1 to 7

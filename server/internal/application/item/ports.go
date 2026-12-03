@@ -2,6 +2,7 @@ package item
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -21,6 +22,12 @@ type Store interface {
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	// Look is the character's look, the zero Look when it never set one.
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
+	// Listings is a browse of the marketplace: the open listings that pass its filters, with each item's roll.
+	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
+	// MyListings is the seller's open and sold listings, newest first, at most max.
+	MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error)
+	// ExpiredListings are the open listings past their expiry at now, oldest first, with their sellers.
+	ExpiredListings(ctx context.Context, now time.Time, limit int) ([]ExpiredListing, error)
 	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
 	OpenSales(ctx context.Context, owner kernel.CharacterID, max int) ([]model.ShopSale, error)
 	// Charged is what a cause made of the character's wallet: the gold it moved and the balance it left; false when the cause hasn't moved any.
@@ -37,6 +44,7 @@ type UnitOfWork interface {
 	Wardrobe() Wardrobe
 	Wallets() Wallets
 	Sales() Sales
+	Market() Market
 	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
 	Savepoint(ctx context.Context, fn func() error) error
 }
@@ -122,6 +130,38 @@ type Sales interface {
 	Trim(ctx context.Context, owner kernel.CharacterID, keep int) error
 	// ClearAll clears every open sale of the character.
 	ClearAll(ctx context.Context, owner kernel.CharacterID) error
+}
+
+// ExpiredListing is a listing the sweeper may expire, and whose inventory it takes first.
+type ExpiredListing struct {
+	ID     uuid.UUID
+	Seller kernel.CharacterID
+}
+
+// Market keeps the marketplace's listings, and moves the items they offer between locations.
+type Market interface {
+	// Insert keeps a listing, open.
+	Insert(ctx context.Context, l model.Listing) error
+	// CountOpen is how many open listings the seller has.
+	CountOpen(ctx context.Context, seller kernel.CharacterID) (int, error)
+	// Lock locks a listing, whatever its state; model.ErrListingGone when there is none.
+	Lock(ctx context.Context, id uuid.UUID) (model.Listing, error)
+	// Sell closes an open listing as sold to buyer, with the fee its sale destroyed.
+	Sell(ctx context.Context, id uuid.UUID, buyer kernel.CharacterID, at time.Time, fee int64) error
+	// Close closes an open listing as cancelled or expired.
+	Close(ctx context.Context, id uuid.UUID, state model.ListingState) error
+	// LockItem locks an item in a location (inventory, listed or collect); model.ErrNotFound when it isn't there.
+	LockItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error)
+	// LockCollect locks what waits at Collect for owner, oldest first.
+	LockCollect(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
+	// InsertListed adds the listed part of a split stack.
+	InsertListed(ctx context.Context, it model.Item) error
+	// SetListed moves an item to the listed location, out of its slot.
+	SetListed(ctx context.Context, id kernel.ItemID) error
+	// SetCollect moves an item to the collect location.
+	SetCollect(ctx context.Context, id kernel.ItemID) error
+	// Hand puts an item in an inventory slot of owner, as a sale gives it to a buyer.
+	Hand(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID, tab gamedata.Tab, slot int) error
 }
 
 // Content is what the use cases need from game data.

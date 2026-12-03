@@ -29,6 +29,9 @@ type (
 		Actor model.Actor
 		In    In
 	}
+	// searchAsked is a browse as callers send it, and searchSent as it reaches the module.
+	searchAsked struct{ Req SearchRequest }
+	searchSent  struct{ In model.Search }
 	// handedInAsked is HandedIn's question as callers ask it, and handedInSent as it reaches the module.
 	handedInAsked struct {
 		Owner kernel.CharacterID
@@ -61,6 +64,10 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"ShopBuy":       func() (Result, error) { return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key}) },
 		"ShopSell":      func() (Result, error) { return m.ShopSell(ctx, actor, ShopSellRequest{Key: key}) },
 		"BuyBack":       func() (Result, error) { return m.BuyBack(ctx, actor, BuyBackRequest{Key: key}) },
+		"MarketList":    func() (Result, error) { return m.MarketList(ctx, actor, ListRequest{Key: key}) },
+		"MarketUnlist":  func() (Result, error) { return m.MarketUnlist(ctx, actor, UnlistRequest{Key: key}) },
+		"MarketBuy":     func() (Result, error) { return m.MarketBuy(ctx, actor, MarketBuyRequest{Key: key}) },
+		"MarketCollect": func() (Result, error) { return m.MarketCollect(ctx, actor, CollectRequest{Key: key}) },
 	}
 	for name, call := range results {
 		got := copytest.Diff(copytest.Match{Skip: owners("")}, func(res Changes) Result {
@@ -204,6 +211,69 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				out, err := m.Sales(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
 					t.Fatalf("asked for %v's sales, err %v", f.owner, err)
+				}
+				return out
+			})
+		},
+		"MarketList's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			return copytest.Diff(match, func(a asked[ListRequest]) sent[ListInput] {
+				a.Req.Key = key
+				if _, err := m.MarketList(ctx, a.Actor, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return sent[ListInput]{f.actor, f.in.(ListInput)}
+			})
+		},
+		"MarketUnlist's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			return copytest.Diff(match, func(a asked[UnlistRequest]) sent[UnlistInput] {
+				a.Req.Key = key
+				if _, err := m.MarketUnlist(ctx, a.Actor, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return sent[UnlistInput]{f.actor, f.in.(UnlistInput)}
+			})
+		},
+		"MarketBuy's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			return copytest.Diff(match, func(a asked[MarketBuyRequest]) sent[MarketBuyInput] {
+				a.Req.Key = key
+				if _, err := m.MarketBuy(ctx, a.Actor, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return sent[MarketBuyInput]{f.actor, f.in.(MarketBuyInput)}
+			})
+		},
+		"MarketCollect's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			return copytest.Diff(match, func(a asked[CollectRequest]) sent[CollectInput] {
+				a.Req.Key = key
+				if _, err := m.MarketCollect(ctx, a.Actor, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return sent[CollectInput]{f.actor, f.in.(CollectInput)}
+			})
+		},
+		"MarketSearch's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Computed: map[string]string{
+				"In.Kinds": "a kind is a string on the facade and a Kind in the module", "In.Sort": "a sort is a string on the facade and a SortBy in the module",
+				"In.PageSize": "the module sets the page's size from the market's rules", "In.Requester": "no browse names a requester yet",
+			}}
+			return copytest.Diff(match, func(a searchAsked) searchSent {
+				if _, err := m.MarketSearch(ctx, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return searchSent{f.in.(model.Search)}
+			})
+		},
+		"MarketSearch's listings": func() []string {
+			skip := map[string]string{"Item": "the item is destroyed or moved with the listing, and stays in the module", "Kind": "what a browse filters on stays in the module", "Level": "as Kind", "Stars": "as Kind", "Class": "as Kind", "Name": "as Kind", "Buyer": "a seller hears of a sale by its notice"}
+			return copytest.Diff(copytest.Match{Skip: skip}, func(found []model.Listing) []Listing {
+				f.listings = found
+				out, err := m.MarketSearch(ctx, SearchRequest{})
+				if err != nil {
+					t.Fatal(err)
 				}
 				return out
 			})

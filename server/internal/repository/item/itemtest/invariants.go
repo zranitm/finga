@@ -357,6 +357,40 @@ func shopSalesMatchTheirGold(ctx context.Context, pool *pgxpool.Pool) ([]string,
 	return out, rows.Err()
 }
 
+// listingsMatchTheirGoldAndItems is check 17 (economy.md section 6): a sold listing's wallet events are the buyer's debit of its price, the seller's credit of it and the fee's debit of what the sale destroyed, which the listing records; a listing not sold moved no gold; an open listing's item is in the listed location with the listing's quantity, and a closed one's is not.
+func listingsMatchTheirGoldAndItems(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT 'listing ' || l.id || ' sold for ' || l.price || ' has a debit of ' || coalesce(d.total, 0) || ', a credit of ' || coalesce(c.total, 0) || ' and a fee of ' || coalesce(f.total, 0) || ', recording ' || l.fee
+		FROM listings l
+		LEFT JOIN (SELECT cause_id, sum(-delta) AS total FROM wallet_events WHERE cause_type = 'market' AND delta < 0 GROUP BY cause_id) d ON d.cause_id = l.id
+		LEFT JOIN (SELECT cause_id, sum(delta) AS total FROM wallet_events WHERE cause_type = 'market' AND delta > 0 GROUP BY cause_id) c ON c.cause_id = l.id
+		LEFT JOIN (SELECT cause_id, sum(-delta) AS total FROM wallet_events WHERE cause_type = 'fee' GROUP BY cause_id) f ON f.cause_id = l.id
+		WHERE l.state = 'sold' AND (coalesce(d.total, 0) <> l.price OR coalesce(c.total, 0) <> l.price OR coalesce(f.total, 0) <> l.fee)
+		UNION ALL
+		SELECT 'listing ' || l.id || ' is ' || l.state || ' but moved gold' FROM listings l
+		WHERE l.state <> 'sold' AND EXISTS (SELECT 1 FROM wallet_events e WHERE e.cause_id = l.id AND e.cause_type IN ('market', 'fee'))
+		UNION ALL
+		SELECT 'open listing ' || l.id || ': its item is ' || i.location || ' with ' || i.quantity || ', not listed with ' || l.quantity FROM listings l JOIN items i ON i.id = l.item_id
+		WHERE l.state = 'open' AND (i.location <> 'listed' OR i.quantity <> l.quantity)
+		UNION ALL
+		SELECT 'listing ' || l.id || ' is ' || l.state || ' but its item is still listed' FROM listings l JOIN items i ON i.id = l.item_id
+		WHERE l.state <> 'open' AND i.location = 'listed'
+		ORDER BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var what string
+		if err := rows.Scan(&what); err != nil {
+			return nil, err
+		}
+		out = append(out, what)
+	}
+	return out, rows.Err()
+}
+
 // dbOnly is a check that needs no game data.
 func dbOnly(run func(context.Context, *pgxpool.Pool) ([]string, error)) func(context.Context, *pgxpool.Pool, Content) ([]string, error) {
 	return func(ctx context.Context, pool *pgxpool.Pool, _ Content) ([]string, error) { return run(ctx, pool) }
@@ -379,6 +413,7 @@ var checks = []struct {
 	{"14 wallets match their events", dbOnly(walletMatchesEvents)},
 	{"15 gold has its causes", dbOnly(goldHasItsCauses)},
 	{"16 shop sales match their gold", dbOnly(shopSalesMatchTheirGold)},
+	{"17 listings match their gold and items", dbOnly(listingsMatchTheirGoldAndItems)},
 }
 
 // CheckInvariants runs every check against the game data's templates and returns all mismatches, each named by its check, in check order.

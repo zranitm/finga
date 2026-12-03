@@ -103,6 +103,28 @@ type ItemRoll struct {
 	MoveSpeed       int32
 }
 
+type Listing struct {
+	ID         uuid.UUID
+	SellerID   uuid.UUID
+	ItemID     uuid.UUID
+	TemplateID string
+	Quantity   int32
+	Price      int64
+	Kind       string
+	MinLevel   int32
+	Stars      int32
+	Class      string
+	Name       string
+	State      string
+	ListedAt   time.Time
+	ExpiresAt  time.Time
+	BuyerID    *uuid.UUID
+	SoldAt     *time.Time
+	Fee        int64
+	CreatedAt  dbx.Stamp
+	UpdatedAt  dbx.Stamp
+}
+
 type Outbox struct {
 	ID          int64
 	EventID     uuid.UUID
