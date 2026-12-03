@@ -157,6 +157,8 @@ export interface Box {
   readonly top: number;
   /** A player climbs it, out of combat; absent when not. */
   readonly climb?: boolean;
+  /** A house's: the height its walls end at, over which a gable rises to top along the long side; absent for a flat top. */
+  readonly eaves?: number;
 }
 
 /** An upright cylinder up to top. */
@@ -615,7 +617,6 @@ function surface(g: Geometry, kind: number, idx: number, x: number, z: number): 
     };
   }
   const b = g.boxes[idx]!;
-  const inset = Math.min(MANTLE_INSET, b.half_w, b.half_d);
   const dx = x - b.x;
   const dz = z - b.z;
   const u = dx * b.ux + dz * b.uz;
@@ -626,17 +627,19 @@ function surface(g: Geometry, kind: number, idx: number, x: number, z: number): 
   const gv = v - qv;
   const d = Math.sqrt(gu * gu + gv * gv);
   if (d === 0) {
-    return { ...none, inset, top: b.top };
+    return { ...none, inset: Math.min(MANTLE_INSET, b.half_w, b.half_d), top: b.top };
   }
   const nu = gu / d;
   const nv = gv / d;
+  const nx = nu * b.ux - nv * b.uz;
+  const nz = nu * b.uz + nv * b.ux;
   return {
     qx: b.x + qu * b.ux - qv * b.uz,
     qz: b.z + qu * b.uz + qv * b.ux,
-    nx: nu * b.ux - nv * b.uz,
-    nz: nu * b.uz + nv * b.ux,
+    nx,
+    nz,
     gap: d,
-    inset,
+    inset: boxInset(b, nx, nz),
     top: b.top,
     ok: true,
   };
@@ -717,6 +720,84 @@ function grabbing(s: State, x: number, z: number, g: Geometry, p: Params): State
     }
   }
   return pushing(s, 0);
+}
+
+/** Whether the box's footprint holds (x, z), its edges included. */
+function holds(b: Box, x: number, z: number): boolean {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  return Math.abs(dx * b.ux + dz * b.uz) <= b.half_w && Math.abs(dz * b.ux - dx * b.uz) <= b.half_d;
+}
+
+/** The height of the box's top over (x, z): top for a flat box, and for a house the gable rising from the eaves at its long sides to the ridge along its middle. As Go's roofAt. */
+function roofAt(b: Box, x: number, z: number): number {
+  if (!b.eaves || b.eaves <= 0) {
+    return b.top;
+  }
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  let across = Math.abs(v) / b.half_d;
+  if (b.half_w < b.half_d) {
+    across = Math.abs(u) / b.half_w;
+  }
+  across = Math.min(across, 1);
+  return b.eaves + (b.top - b.eaves) * (1 - across);
+}
+
+/** How steep the gable is: a rise per metre from the eaves to the ridge across the short half. */
+function roofSlope(b: Box): number {
+  return (b.top - (b.eaves ?? 0)) / Math.min(b.half_w, b.half_d);
+}
+
+/** Whether the box is higher than y where a body at (x, z) meets it: its top over the nearest point of its footprint, so a roof's low edge lets a body above the eaves over it. As Go's holdsAbove. */
+function holdsAbove(b: Box, x: number, z: number, y: number): boolean {
+  if (!b.eaves || b.eaves <= 0) {
+    return b.top > y;
+  }
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  const qu = Math.max(-b.half_w, Math.min(u, b.half_w));
+  const qv = Math.max(-b.half_d, Math.min(v, b.half_d));
+  return roofAt(b, b.x + qu * b.ux - qv * b.uz, b.z + qu * b.uz + qv * b.ux) > y;
+}
+
+/** How far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top. As Go's boxInset. */
+function boxInset(b: Box, nx: number, nz: number): number {
+  if (!b.eaves || b.eaves <= 0) {
+    return Math.min(MANTLE_INSET, b.half_w, b.half_d);
+  }
+  let ax = b.ux;
+  let az = b.uz;
+  let across = b.half_d;
+  if (b.half_w < b.half_d) {
+    ax = -b.uz;
+    az = b.ux;
+    across = b.half_w;
+  }
+  if (Math.abs(nx * ax + nz * az) < PRESSES_INTO) {
+    return across;
+  }
+  return Math.min(MANTLE_INSET, b.half_w, b.half_d);
+}
+
+/** How far in the pull up c is making goes. As Go's mantleIn. */
+function mantleIn(g: Geometry, c: Cling): number {
+  if (c.kind === 2) {
+    return Math.min(MANTLE_INSET, g.cylinders[c.index ?? 0]!.radius);
+  }
+  return c.kind === 1 ? boxInset(g.boxes[c.index ?? 0]!, c.nx ?? 0, c.nz ?? 0) : 0;
+}
+
+/** The height of the surface c holds where (x, z) is: a house's roof there, else the solid's top. As Go's topAt. */
+function topAt(g: Geometry, c: Cling, x: number, z: number): number {
+  if (c.kind === 2) {
+    return g.cylinders[c.index ?? 0]!.top;
+  }
+  return c.kind === 1 ? roofAt(g.boxes[c.index ?? 0]!, x, z) : 0;
 }
 
 /** Whether a body of s's feet may stand at (x, z) on the wall c: as a move of the walk would, clear of every other solid and mob, not into a wall cell, and not onto a cliff's face from outside one. As Go's fits. */
@@ -1143,7 +1224,7 @@ function slide(
   const z1 = s.z + p.radius + (alongZ && d > 0 ? d : 0);
   for (const i of near(g, false, x0, z0, x1, z1)) {
     const b = g.boxes[i]!;
-    if (b.top > s.y + p.step) {
+    if (holdsAbove(b, s.x, s.z, s.y + p.step)) {
       const span = boxSpan(b, s.x, s.z, alongZ, p.radius);
       if (span) {
         d = limit(d, span[0], span[1]);
@@ -1193,8 +1274,18 @@ function slide(
   ) {
     return [0, false, -1, mob]; // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
   }
-  const isSteep = steep(g.terrain, x, z, alongZ);
+  let isSteep = steep(g.terrain, x, z, alongZ);
   const h = height(g.terrain, x, z);
+  for (const i of near(g, false, x, z, x, z)) {
+    const b = g.boxes[i]!;
+    if (b.eaves && b.eaves > 0 && holds(b, x, z) && roofSlope(b) > p.max_slope) {
+      // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
+      if (holds(b, s.x, s.z) && roofAt(b, x, z) > s.y) {
+        return [0, false, -1, mob];
+      }
+      isSteep = true;
+    }
+  }
   if (s.on_ground) {
     if (isSteep && h > s.y) {
       return [0, false, -1, mob]; // uphill into a steep cell
@@ -1343,13 +1434,10 @@ export function ground(x: number, z: number, below: number, g: Geometry): number
   let top = height(g.terrain, x, z);
   for (const i of near(g, false, x, z, x, z)) {
     const b = g.boxes[i]!;
-    if (b.top > top && b.top <= below) {
-      const dx = x - b.x;
-      const dz = z - b.z;
-      const u = dx * b.ux + dz * b.uz;
-      const v = dz * b.ux - dx * b.uz;
-      if (Math.abs(u) <= b.half_w && Math.abs(v) <= b.half_d) {
-        top = b.top;
+    if (holds(b, x, z)) {
+      const h = roofAt(b, x, z);
+      if (h > top && h <= below) {
+        top = h;
       }
     }
   }

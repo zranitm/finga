@@ -41,6 +41,13 @@ func sloped() sim.Geometry {
 	return g
 }
 
+// house is a climbable box 6 m long and 4 m across at (9, 6), its walls 3 m tall and a gable rising to a ridge along its length at 5 m.
+func house() sim.Geometry {
+	g := ground(16, 12, 4, func(_, _ float64) float64 { return 0 })
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 5, Eaves: 3, Climb: true}}
+	return g
+}
+
 // ringWall is a terrace's steep side marked as the ring is: a wall at any height, no face.
 func ringWall() sim.Geometry {
 	g := terrace(8, 0, 12)
@@ -126,6 +133,14 @@ func climbScenarios() []vector {
 			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-slope", Notes: "A face that rises 8 m over 6 m: the climber follows the slope, its feet on the ground all the way up, and is pulled up over the edge from there.",
 			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: runs(sim.Input{Left: true}, 300, still, 40)}),
+		with(vector{Name: "climb-roof-long-side", Notes: "Up a house's long side to its ridge: the climb is a wall up to the 5 m ridge, and the pull up comes out on the ridge line across the roof, standing.",
+			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 170, still, 40)}),
+		with(vector{Name: "climb-roof-gable-end", Notes: "Up a house's gable end: the pull up comes out 0.6 m in from the end, on the ridge.",
+			Geometry: house(), Start: standing(5.625, 0, 6), Inputs: runs(sim.Input{Right: true}, 170, still, 40)}),
+		with(vector{Name: "climb-roof-ridge-walk", Notes: "Walking east along the ridge: the ground on a roof follows its top, flat along the ridge, so the body stays on it.",
+			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 170, still, 30, sim.Input{Right: true}, 20, still, 10)}),
+		with(vector{Name: "climb-roof-fall-off", Notes: "Walking south off the ridge onto the roof's slope, steeper than a walk climbs: the body falls and slides down it, never glued to it, and walking back up it is refused.",
+			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 170, still, 30, down, 40, up, 20, still, 40)}),
 		with(vector{Name: "climb-face-low", Notes: "A terrace's face 2 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
 			Geometry: terrace(2, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-along", Notes: "Up the face, then north along it: along the contour to where the face's marks end, and no farther.",
