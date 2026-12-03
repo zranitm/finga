@@ -103,7 +103,7 @@ func (a *Arena) turn(mb *mob, players []Body) {
 		return
 	}
 	if !ok {
-		mb.near, mb.waiting, mb.claimFor = false, false, kernel.CharacterID{}
+		mb.near, mb.waiting, mb.claimFor, mb.ignored = false, false, kernel.CharacterID{}, nil
 		if !held {
 			a.wander(mb)
 		}
@@ -190,7 +190,7 @@ func (a *Arena) targetOf(mb *mob, players []Body) (Body, bool) {
 	found := false
 	near := a.playersNear(mb.x, mb.z, mb.x, mb.z, a.data.MobRules().Sight)
 	for i, ok := near.next(); ok; i, ok = near.next() {
-		if p := players[i]; a.sees(mb, p) && (!found || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
+		if p := players[i]; a.sees(mb, p) && !mb.forgets(p.ID) && (!found || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
 			best, found = p, true
 		}
 	}
@@ -216,7 +216,7 @@ func (a *Arena) afterBlow(d time.Duration) uint64 { return a.tick + 1 + a.ticks(
 
 // provokerOf is the last player whose blow reached the mob, or who taunted it, while the provoke lasts, they're alive on the map, and it can see them.
 func (a *Arena) provokerOf(mb *mob, players []Body) (Body, bool) {
-	if mb.provokedUntil <= a.tick || mb.lost(mb.provoker) {
+	if mb.provokedUntil <= a.tick || mb.lost(mb.provoker) || mb.forgets(mb.provoker) {
 		return Body{}, false
 	}
 	k, ok := a.playerAt[mb.provoker]
@@ -617,22 +617,8 @@ func (a *Arena) reaches(mb *mob, k int, p Body) bool {
 	if mb.touches(p, 0) {
 		return true
 	}
-	at := mb.def.Attacks[k]
 	gap := nav.Distance(mb.at(), p.at()) - p.Radius - mb.def.Radius // from the mob's edge to theirs
-	switch at.Kind {
-	case gamedata.Front:
-		return gap <= at.Reach && mb.spans(p, 0)
-	case gamedata.Leap:
-		return gap <= at.Distance+at.Spread && mb.spans(p, at.Spread)
-	case gamedata.Rush:
-		return gap <= mb.distance(k) && mb.spans(p, 0)
-	case gamedata.Shot:
-		mid := mb.y + mb.def.Height/2
-		return gap+mb.def.Radius <= at.Range+at.Size/2 && p.Y <= mid+at.Size/2 && p.Y+p.Height >= mid-at.Size/2 && a.clear(mb, k, p)
-	case gamedata.Around:
-		return gap <= at.Spread && mb.spans(p, at.Spread)
-	}
-	return false
+	return mb.reachesFrom(k, gap, mb.y, p) && (mb.def.Attacks[k].Kind != gamedata.Shot || a.clear(mb, k, p))
 }
 
 // lands is whether attack k, as the mob stands and faces, hits p: its body, a bite's arc, or a slam's or a leap's circle.
@@ -655,9 +641,7 @@ func (mb *mob) touches(p Body, grow float64) bool {
 }
 
 // spans is whether p's height meets the mob's grown by grow above and below.
-func (mb *mob) spans(p Body, grow float64) bool {
-	return p.Y <= mb.y+mb.def.Height+grow && p.Y+p.Height >= mb.y-grow
-}
+func (mb *mob) spans(p Body, grow float64) bool { return mb.spansAt(mb.y, p, grow) }
 
 // reachGap is how far past the mob's edge its longest-reaching attack but a shot hits.
 func (mb *mob) reachGap() float64 {

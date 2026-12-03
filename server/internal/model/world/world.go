@@ -256,6 +256,7 @@ type MobView struct {
 	MaxHP    int
 	Pose     MobPose
 	Statuses []StatusView // its abnormal statuses
+	Evading  bool         // walking home after giving up on a player it couldn't reach: untouchable
 }
 
 // MobPose is how a mob takes the blows that land on it.
@@ -356,6 +357,7 @@ type Damage struct {
 	Miss   bool
 	Dodge  bool   // a mob's attack passing through a player's dodge
 	Block  bool   // a mob's attack a player's block stopped
+	Evade  bool   // a blow that reached a mob walking home untouchable: no damage
 	Status string // a damage-over-time tick's status
 	// Shielded is what of Amount a player's shields took.
 	Shielded int
