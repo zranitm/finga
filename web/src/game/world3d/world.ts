@@ -41,8 +41,8 @@ import { ViewExpander } from '@/protocol/expand';
 import { MobPose } from '@/protocol/messages';
 import type { Data, PartyView } from '@/protocol/messages';
 import type { Input } from '@/sim/input';
-import { endSprint, sprintSteps } from '@/sim/step';
-import type { State, Way } from '@/sim/step';
+import { endFlight, endSprint, plunge, sprintSteps, unwinged } from '@/sim/step';
+import type { Params, State, Way } from '@/sim/step';
 import { height } from '@/sim/terrain';
 import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
@@ -843,7 +843,7 @@ export class World {
     this.predictor = new Predictor(
       map.geometry,
       this.timing,
-      movementParams(this.moveSpeed()),
+      this.moves(this.moveSpeed()),
       (view) => [
         ...this.mobs.blockersAt(view),
         ...(this.remotes?.foesAt(view, this.myTeam, movement.radius, movement.enemy_height) ?? []),
@@ -890,7 +890,7 @@ export class World {
           this.dressMe();
         }
         if (now.character?.sheet !== before.character?.sheet) {
-          this.predictor?.setParams(movementParams(this.moveSpeed()));
+          this.predictor?.setParams(this.moves(this.moveSpeed()));
         }
       }),
       inventory.subscribe((now, before) => {
@@ -1757,6 +1757,13 @@ export class World {
     return this.area()?.kind === 'town';
   }
 
+  /** The movement this map steps the player with at moveSpeed: no wings in a match or a place below. */
+  private moves(moveSpeed: number): Params {
+    const map = this.map;
+    const p = movementParams(moveSpeed);
+    return map?.prepWall || map?.battle || map?.region?.region.under ? unwinged(p) : p;
+  }
+
   private moveSpeed(): number {
     return character.getState().character?.sheet?.derived?.moveSpeed ?? 0;
   }
@@ -2051,7 +2058,10 @@ export class World {
     if (!this.deps.socket.sendAction('attack', { aim, target })) {
       return;
     }
-    this.predictor?.mark(seq, endSprint); // the world ends the sprint's count from the input after the press
+    this.predictor?.mark(seq, (s, _g, p) => plunge(endSprint(s), p)); // the world ends the sprint's count, and a flier dives, from the input after the press
+    if (this.predictor?.state.flying) {
+      return; // a flier's attack is the plunge: no swing to play
+    }
     teleport.getState().end(); // an attack starting cancels the channel
     const timing = attackTiming(
       character.getState().character?.sheet,
@@ -2161,7 +2171,7 @@ export class World {
     if (bonus <= 0 || !predictor) {
       return [];
     }
-    const fast = movementParams(moveSpeedWith(c?.sheet?.derived?.moveSpeed ?? 0, bonus));
+    const fast = this.moves(moveSpeedWith(c?.sheet?.derived?.moveSpeed ?? 0, bonus));
     const hit = this.deps.socket.sequence + actionPoints(timing.ticks, stage.hit, stage.cancel).hit;
     return [
       predictor.pace(hit, () => fast),
@@ -2172,7 +2182,7 @@ export class World {
           skillsMoveSpeed: now?.sheet?.derivedSkills?.moveSpeed ?? 0,
         };
         const invested = now?.sheet?.skills?.invested ?? {};
-        return movementParams(
+        return this.moves(
           moveSpeedWithout(sheet, now?.class ?? '', invested, skillBar.getState().buffs, skill.id),
         );
       }),
@@ -2284,7 +2294,7 @@ export class World {
           actionPoints(skillTiming(stage, this.timing.tickMs).ticks, stage.hit, stage.cancel).hit,
         ),
       use: (skill, root) => {
-        this.predictor?.mark(socket.sequence, endSprint); // the press, sent, ends the sprint's count from its next input, as the world ends it
+        this.predictor?.mark(socket.sequence, (s) => endFlight(endSprint(s))); // the press, sent, ends the sprint's count and the flight from its next input, as the world ends them
         return socket.request(
           'useSkill',
           {

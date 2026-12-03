@@ -1,6 +1,7 @@
 package instance
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -63,8 +64,10 @@ type player struct {
 	invulnUntil   uint64   // shown: a hit's blink
 	nextHit       uint64   // a mob's attack hits again from this tick, after a hit or MISS
 	moveMark      *moveMark
-	sprintEnds    []uint32 // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
-	dodgeFrom     uint64   // a skill's dodge runs from this tick until dodgeUntil
+	sprintEnds    []uint32     // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
+	flightEnds    []uint32     // likewise a skill pressed, which ends the flight
+	attackMarks   []attackMark // ascending by input: an attack pressed after each, which the body stepped to it answers: a plunge if it is flying there, else a basic attack
+	dodgeFrom     uint64       // a skill's dodge runs from this tick until dodgeUntil
 	dodgeUntil    uint64
 	dodged        bool // a mob's attack has passed through a dodge, the latest in the frame acking dodgedSeq
 	dodgedSeq     uint32
@@ -234,14 +237,70 @@ func (i *Instance) detach(id kernel.CharacterID) {
 }
 
 // pressed ends p's sprint's count from the first input past the newest the world has had, as the client ends it from the first it sends after the press (large-regions.md section 7). Each press keeps its own end, as a second can come before the first's is stepped.
-func (p *player) pressed() {
-	after := p.lastSeq
+func (p *player) pressed() { p.sprintEnds = p.mark(p.sprintEnds) }
+
+// pressedSkill is a skill's press: it ends the flight from the same input as the sprint's count.
+func (p *player) pressedSkill() {
+	p.pressed()
+	p.flightEnds = p.mark(p.flightEnds)
+}
+
+// attackMark is an attack pressed after input after, with its aim and lock: the input past it decides what it is, as the client decides it on the body it predicts there.
+type attackMark struct {
+	after  uint32
+	aim    float32
+	target model.EntityRef
+}
+
+// answerAttacks settles the attack marks due: those before the input being stepped, and with settled, those after the one just stepped too. The body flying then dives; any other swings.
+func (p *player) answerAttacks(moves sim.Params, settled bool) {
+	for len(p.attackMarks) > 0 && (p.attackMarks[0].after < p.lastSeq || settled && p.attackMarks[0].after == p.lastSeq) {
+		m := p.attackMarks[0]
+		p.attackMarks = p.attackMarks[1:]
+		if p.state.Flying {
+			p.state = sim.Plunge(p.state, moves)
+		} else {
+			p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
+		}
+	}
+}
+
+// pressedAttack is an attack's press: the sprint's count ends from the same input, and the body stepped to it dives if it is flying there, else swings. With no input waiting, that body is the one now, so a swing is queued at once, as it always was.
+func (p *player) pressedAttack(aim float32, target model.EntityRef) {
+	p.pressed()
+	if len(p.pending) == 0 && !p.state.Flying {
+		p.attackQueued, p.attackAim, p.attackTarget = true, aim, target
+		return
+	}
+	m := attackMark{after: p.after(), aim: aim, target: target}
+	at, _ := slices.BinarySearchFunc(p.attackMarks, m.after, func(k attackMark, after uint32) int { return cmp.Compare(k.after, after) })
+	for at < len(p.attackMarks) && p.attackMarks[at].after == m.after {
+		at++ // presses on one input keep their order
+	}
+	p.attackMarks = slices.Insert(p.attackMarks, at, m)
+}
+
+// after is the newest input the world has had, which a press just now comes after.
+func (p *player) after() uint32 {
 	if n := len(p.pending); n > 0 {
-		after = p.pending[n-1].seq
+		return p.pending[n-1].seq
 	}
-	if at, dup := slices.BinarySearch(p.sprintEnds, after); !dup {
-		p.sprintEnds = slices.Insert(p.sprintEnds, at, after)
+	return p.lastSeq
+}
+
+// mark is marks with the input after the newest the world has had added.
+func (p *player) mark(marks []uint32) []uint32 {
+	after := p.after()
+	if at, dup := slices.BinarySearch(marks, after); !dup {
+		marks = slices.Insert(marks, at, after)
 	}
+	return marks
+}
+
+// passed drops the marks before seq, the input being stepped, and says whether there were any.
+func passed(marks []uint32, seq uint32) ([]uint32, bool) {
+	n, _ := slices.BinarySearch(marks, seq)
+	return slices.Delete(marks, 0, n), n > 0
 }
 
 func enqueueInput(q []inputMsg, in inputMsg, lastSeq uint32) []inputMsg {
@@ -300,10 +359,15 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 		if !p.dead && !hold {
 			moves := i.movement(p)
 			g := i.geometry(p).Blocking(i.blockersFor(p))
-			if passed, _ := slices.BinarySearch(p.sprintEnds, p.lastSeq); passed > 0 {
-				p.sprintEnds = slices.Delete(p.sprintEnds, 0, passed)
+			var ended, ends bool
+			if p.sprintEnds, ended = passed(p.sprintEnds, p.lastSeq); ended {
 				p.state = sim.EndSprint(p.state)
 			}
+			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
+				p.state = sim.EndFlight(p.state)
+			}
+			p.answerAttacks(moves, false)
+			plunging := p.state.Plunging
 			if m := p.moveMark; m != nil && m.after < p.lastSeq {
 				p.moveMark = nil
 				if m.breaks { // from the press's next input, as its client predicts it; the hold's end sends the frame
@@ -322,9 +386,15 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			for range i.subSteps {
 				p.state = sim.Step(p.state, p.held, g, moves)
 			}
+			if plunging && !p.state.Plunging && p.state.OnGround {
+				i.plunged(p)
+			}
 			if i.fellOut(p.state) {
 				i.rescue(p)
 			}
+		}
+		if len(p.pending) == 0 && len(p.attackMarks) > 0 {
+			p.answerAttacks(i.movement(p), true) // no input is waiting to carry them, so the body as it stands is the one they come after
 		}
 		p.moved = before != p.state
 		if p.moved || p.joined {

@@ -94,7 +94,8 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	p.Connection, p.sink, p.joined = conn, sink, true
 	// The inputs, and what's told by the input it falls in, count again from the new client's first.
 	p.held, p.view, p.pending, p.lastSeq, p.starved, p.deep = sim.Input{}, 0, nil, 0, 0, 0
-	p.sprintEnds, p.spentAhead, p.hitSeqs, p.toldEnergy = nil, nil, map[string]uint64{}, -1
+	p.sprintEnds, p.flightEnds, p.attackMarks = nil, nil, nil
+	p.spentAhead, p.hitSeqs, p.toldEnergy = nil, map[string]uint64{}, -1
 	p.dodged, p.dodgedSeq, p.blocked, p.blockedSeq = false, 0, false, 0
 	snap := model.Snapshot{Tick: i.tick, MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(id)}
 	i.watchFrom(p, &snap)

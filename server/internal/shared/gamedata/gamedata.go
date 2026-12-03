@@ -24,6 +24,7 @@ type Parts struct {
 	Loot            Loot
 	Energy          Energy
 	Block           Block
+	Plunge          Plunge
 	Combat          time.Duration
 	Classes         []Class
 	Skills          []Skill

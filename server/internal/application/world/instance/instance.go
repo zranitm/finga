@@ -429,8 +429,7 @@ func (i *Instance) drain() {
 			}
 		case attackMsg:
 			if p, ok := i.players[m.id]; ok && !i.away(m.id) {
-				p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
-				p.pressed()
+				p.pressedAttack(m.aim, m.target)
 			}
 		case settleMsg:
 			i.settle(i.ground.Settle(m.result))
@@ -462,7 +461,7 @@ func (i *Instance) drain() {
 				break
 			}
 			if p, ok := i.players[m.id]; ok {
-				p.pressed()
+				p.pressedSkill()
 			}
 			i.casts = append(i.casts, m)
 		case teleportMsg:
