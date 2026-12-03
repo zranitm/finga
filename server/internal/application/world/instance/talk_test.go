@@ -156,7 +156,7 @@ func TestShopIsTheShopOfAnNPCWithinReach(t *testing.T) {
 			name, conn, npc string
 			want            error
 		}{
-			{"an NPC that keeps no shop", "c1", "town_guide", model.ErrNpcOutOfReach},
+			{"an NPC out of reach", "c1", "town_guide", model.ErrNpcOutOfReach},
 			{"an NPC on another map", "c1", "palmwater_shopkeeper", model.ErrNpcOutOfReach},
 			{"no such NPC", "c1", "nobody", model.ErrNpcOutOfReach},
 			{"a connection that doesn't hold the character", "c2", "willowbrook_shopkeeper", transient.ErrUnavailable},
@@ -184,6 +184,22 @@ func TestShopWhileDeadIsRefused(t *testing.T) {
 		tick(1)
 		if _, err := inst.Shop(context.Background(), p.ID, "c1", "willowbrook_shopkeeper"); !errors.Is(err, model.ErrCharacterDead) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
+		}
+	})
+}
+
+func TestAnNPCWithinReachThatKeepsNoShopHasNone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{CheckpointInterval: time.Hour})
+		defer stop()
+		p := besideNPC(t, data, "Ayla", "town_guide")
+		p.Level, p.Connection = 2, "c1"
+		join(t, inst, p)
+		_, err := inst.Shop(context.Background(), p.ID, "c1", "town_guide")
+		tick(1)
+		if !errors.Is(err, model.ErrNpcOutOfReach) {
+			t.Fatalf("the guide's shop: %v, want ErrNpcOutOfReach", err)
 		}
 	})
 }
