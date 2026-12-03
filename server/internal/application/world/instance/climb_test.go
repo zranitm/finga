@@ -132,3 +132,34 @@ func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 		}
 	})
 }
+
+// A skill is judged for the dive on the body as the input it was pressed during leaves it, as the client judges it: pressed during the input that lands the dive, it goes ahead, sent before the world has stepped that input; pressed during one the dive is still under way after, it is refused.
+func TestASkillPressedAsTheDiveLandsGoesAhead(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadDataWith(t, climbs(t))
+		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: []gamedata.Spawn{slimeNorth(arenaX, 38)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
+		defer stop()
+		tick(1)
+		s := join(t, inst, caster(0.5))
+		id := idOf(t, s)
+		seq := flyUp(inst, id, 0)
+		for viewAfter(t, s, id, seq).Y > 3.3 {
+			seq = worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 1)
+		}
+		_ = inst.Attack(id, 0, model.EntityRef{})
+		seq = worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 1)
+		if st := viewAfter(t, s, id, seq); !st.Plunging {
+			t.Fatalf("after the press %+v; want it diving", st)
+		}
+		// two inputs more bring it down; the skill is pressed during the second, all sent before the world steps them
+		_ = inst.Input(id, seq+1, sim.Input{}, 0)
+		_ = inst.Input(id, seq+2, sim.Input{}, 0)
+		skill := useDuring(inst, id, "strike", seq+2)
+		synctest.Wait()
+		tick(4)
+		if err := <-skill; err != nil {
+			t.Fatalf("a skill pressed during the input that lands the dive: %v; want it to go ahead", err)
+		}
+	})
+}

@@ -464,7 +464,11 @@ func (i *Instance) drain() {
 			if p, ok := i.players[m.id]; ok {
 				p.pressedSkill()
 			}
-			i.casts = append(i.casts, m)
+			if p := i.players[m.id]; p != nil && (p.state.Plunging || p.state.Flying) { // a dive may start or end in the inputs waiting: judged on the body as the press's input leaves it, as the client does
+				i.atSeq(m.id, m.seq, func() { i.queueCast(m) }, func(err error) { m.done <- err })
+				break
+			}
+			i.queueCast(m)
 		case teleportMsg:
 			if !i.refused(m.done) {
 				i.startTeleport(m)
