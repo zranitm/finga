@@ -134,16 +134,16 @@ func flyUp(inst *instance.Instance, id kernel.CharacterID, seq uint32) uint32 {
 }
 
 // plungeOver flies a warrior north from z 0 over a map holding spawns, presses attack at the first input at 3.3 m or lower, and lets the dive land: where it did, and the sink's events.
-func plungeOver(t *testing.T, spawns ...gamedata.Spawn) (z float64, s *worldtest.Sink, id kernel.CharacterID, sentAt uint32) {
+func plungeOver(t *testing.T, spawns ...gamedata.Spawn) (z float64, s *worldtest.Sink, id kernel.CharacterID, seq uint32, inst *instance.Instance) {
 	t.Helper()
 	data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
 	m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: spawns, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
-	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
+	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 	t.Cleanup(stop)
 	tick(1)
 	s = join(t, inst, warriorAt(0.5))
 	id = idOf(t, s)
-	seq := flyUp(inst, id, 0)
+	seq = flyUp(inst, id, 0)
 	for viewAfter(t, s, id, seq).Y > 3.3 {
 		seq = worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 1)
 	}
@@ -151,7 +151,7 @@ func plungeOver(t *testing.T, spawns ...gamedata.Spawn) (z float64, s *worldtest
 	seq = worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 2)
 	tick(10)
 	own, _ := s.Own(id)
-	return own.State.Z, s, id, seq
+	return own.State.Z, s, id, seq, inst
 }
 
 func slimeNorth(x, z float64) gamedata.Spawn {
@@ -164,7 +164,7 @@ const landed = 12.4517
 // The strike's circle is 3 m round the landing spot and reaches a mob whose body touches it: a slime 3.2 m off is hit, one 3.9 m off (its radius 0.5, past 3.5, even after the step it takes toward the player) isn't.
 func TestThePlungeStrikeReachesThreeMetresAndNoFurther(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		z, s, id, _ := plungeOver(t, slimeNorth(arenaX+3.2, landed), slimeNorth(arenaX-3.9, landed))
+		z, s, id, _, _ := plungeOver(t, slimeNorth(arenaX+3.2, landed), slimeNorth(arenaX-3.9, landed))
 		if math.Abs(z-landed) > 1e-3 {
 			t.Fatalf("landed at %.4f; want %.4f as over the empty arena", z, landed)
 		}
@@ -191,15 +191,13 @@ func TestThePlungeStrikeReachesThreeMetresAndNoFurther(t *testing.T) {
 // A plunge onto nothing just lands: one swing, no Damage, and no combat after, so the wings beat again.
 func TestAPlungeOntoNothingStartsNoFight(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		_, s, id, seq := plungeOver(t, slimeNorth(arenaX, 38))
+		_, s, _, _, _ := plungeOver(t, slimeNorth(arenaX, 38))
 		if n := len(damages(s)); n != 0 {
 			t.Fatalf("%d hits from a plunge onto nothing", n)
 		}
 		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
 			t.Fatalf("%d attacks used; want the one strike", len(used))
 		}
-		_ = seq
-		_ = id
 	})
 }
 
@@ -251,20 +249,132 @@ func TestAnAttackPressedWithTheLandingStillPendingSwings(t *testing.T) {
 		id := idOf(t, s)
 		rest := sim.Input{}
 		seq := flyUp(inst, id, 0)
-		for viewAfter(t, s, id, seq).Y > 0.3 {
+		for viewAfter(t, s, id, seq).Y > 0.15 { // one input from the ground
 			seq = worldtest.Walk(inst, id, seq, rest, 1)
 		}
-		for k := uint32(1); k <= 4; k++ { // inputs that land it, none stepped yet
+		for k := uint32(1); k <= 3; k++ { // inputs that land it, none stepped yet
 			_ = inst.Input(id, seq+k, rest, 0)
 		}
 		_ = inst.Attack(id, 0, model.EntityRef{})
 		synctest.Wait()
-		worldtest.Walk(inst, id, seq+4, rest, 6)
+		worldtest.Walk(inst, id, seq+3, rest, 6)
 		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
 			t.Fatalf("%d swings; want one basic attack, the press not lost to a dive that never came", len(used))
 		}
 		if dived(s, id) {
 			t.Fatal("the body dived; want the press a basic attack")
+		}
+	})
+}
+
+// The strike is twice a basic attack on the same mob, with the rolls fixed (the attack stat times 2, so within a rounding of twice the damage), gives a basic attack's energy, and puts the diver in combat: the wings fold from then on.
+func TestThePlungeStrikeIsTwiceABasicAttackWithEnergyAndCombat(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, id, seq, fly := plungeOver(t, slimeNorth(arenaX, landed))
+		var dive []model.Damage
+		for _, d := range damages(s) {
+			if d.Source.Player == id && !d.Miss {
+				dive = append(dive, d)
+			}
+		}
+		if len(dive) != 1 {
+			t.Fatalf("%d hits from the dive; want one", len(dive))
+		}
+		energy := 0
+		for _, d := range s.Deltas() {
+			if d.Energy != nil {
+				energy = *d.Energy
+			}
+		}
+		if energy != 2 {
+			t.Fatalf("energy %d after the strike; want a basic attack's 2", energy)
+		}
+		data := worldtest.LoadData(t)
+		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
+		defer stop()
+		tick(1)
+		b := join(t, inst, warriorAt(slimeStands-1))
+		bid := idOf(t, b)
+		_ = inst.Attack(bid, 0, model.EntityRef{})
+		tick(20)
+		var plain []model.Damage
+		for _, d := range damages(b) {
+			if d.Source.Player == bid && !d.Miss {
+				plain = append(plain, d)
+			}
+		}
+		if len(plain) == 0 || plain[0].Amount == 0 {
+			t.Fatalf("no basic attack to measure: %+v", plain)
+		}
+		if got, want := dive[0].Amount, 2*plain[0].Amount; got < want-1 || got > want+1 {
+			t.Fatalf("the strike did %d, a basic attack %d; want twice, within a rounding", got, plain[0].Amount)
+		}
+		hop, rest := sim.Input{Jump: true}, sim.Input{}
+		for range 2 {
+			seq = worldtest.Walk(fly, id, seq, hop, 1)
+			seq = worldtest.Walk(fly, id, seq, rest, 2)
+		}
+		if own, _ := s.Own(id); own.State.Beats != 0 || own.State.Flying {
+			t.Fatalf("state %+v; want no wings once the strike put them in combat", own.State)
+		}
+	})
+}
+
+// A plain jump's attack, with no beat pressed, is a basic attack: the wings never opened.
+func TestAnAttackInAPlainJumpIsABasicAttack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
+		defer stop()
+		tick(1)
+		s := join(t, inst, warriorAt(spawnZ))
+		id := idOf(t, s)
+		seq := worldtest.Walk(inst, id, 0, sim.Input{Jump: true}, 1)
+		_ = inst.Attack(id, 0, model.EntityRef{})
+		worldtest.Walk(inst, id, seq, sim.Input{}, 2)
+		tick(12)
+		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 || dived(s, id) {
+			t.Fatalf("%d swings, dived %v; want one basic attack and no dive", len(used), dived(s, id))
+		}
+	})
+}
+
+// A hit folds a flier: the mob's blow puts them in combat, and the next input steps them with no wings.
+func TestAHitFoldsAFlier(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
+		defer stop()
+		tick(1)
+		s := join(t, inst, warriorAt(slimeStands-1.5)) // in the slime's sight, so it comes for them
+		id := idOf(t, s)
+		hop, rest := sim.Input{Jump: true}, sim.Input{}
+		seq := worldtest.Walk(inst, id, 0, hop, 1)
+		seq = worldtest.Walk(inst, id, seq, rest, 2)
+		seq = worldtest.Walk(inst, id, seq, hop, 1)
+		if st := viewAfter(t, s, id, seq); !st.Flying {
+			t.Fatalf("after a jump and a press %+v; want flying", st)
+		}
+		mobHitsOn(t, s, id, 1)
+		worldtest.Walk(inst, id, seq, rest, 3)
+		if own, _ := s.Own(id); own.State.Flying {
+			t.Fatalf("state %+v after a hit; want the wings folded", own.State)
+		}
+	})
+}
+
+// A match never flies, whatever the data says: a fighter's second press of jump in the air does nothing.
+func TestAMatchNeverFlies(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		inst, ayla, _, as, _, stop := twoFighters(t, data, &worldtest.Results{})
+		defer stop()
+		hop, rest := sim.Input{Jump: true}, sim.Input{}
+		seq := worldtest.Walk(inst, ayla.ID, 0, hop, 1)
+		seq = worldtest.Walk(inst, ayla.ID, seq, rest, 2)
+		worldtest.Walk(inst, ayla.ID, seq, hop, 1)
+		if own, _ := as.Own(ayla.ID); own.State.Flying || own.State.Beats != 0 {
+			t.Fatalf("state %+v; want no wings in a match", own.State)
 		}
 	})
 }
