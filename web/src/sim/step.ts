@@ -768,7 +768,9 @@ function fitsAt(x: number, z: number, y: number, c: Cling, g: Geometry, p: Param
 
 /** A face's search step along the way, and the most steps. As Go's faceReach and faceSteps. */
 const FACE_REACH = 0.25;
-const FACE_STEPS = 16;
+const FACE_STEPS = 36;
+/** The step between the points that follow a face's slope. */
+const SLOPE_STEP = 0.05;
 /** How far past a body's centre a face's cell is looked for. */
 const FACE_PROBE = 0.15;
 
@@ -840,6 +842,46 @@ function facing(s: State, x: number, z: number, g: Geometry, p: Params): [number
   return f && f.top > s.y + p.climb!.above ? n : null;
 }
 
+/** Where the ground along the way uphill from (x, z) reaches height y, no more than most away: the body follows a sloped face, at the pace the climb allows; (x, z) itself if it already stands there. As Go's slopePoint. */
+function slopePoint(
+  g: Geometry,
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  y: number,
+  most: number,
+): [number, number] {
+  const h = height(g.terrain, x, z);
+  const dir = h > y ? -1 : 1; // uphill along -n, or downhill
+  let prev = h;
+  for (let t = SLOPE_STEP; ; t = t + SLOPE_STEP) {
+    const at = Math.min(t, most);
+    const px = x - nx * dir * at;
+    const pz = z - nz * dir * at;
+    const cur = height(g.terrain, px, pz);
+    if ((dir > 0 && cur >= y) || (dir < 0 && cur <= y)) {
+      if (cur === prev) {
+        return [px, pz];
+      }
+      const back = Math.max(
+        0,
+        Math.min(at - SLOPE_STEP + SLOPE_STEP * ((y - prev) / (cur - prev)), most),
+      );
+      return [x - nx * dir * back, z - nz * dir * back];
+    }
+    if (at === most) {
+      return [px, pz];
+    }
+    prev = cur;
+  }
+}
+
+/** Whether a climber on a face may hang at (x, z): not in a wall's cell, and clear of every solid and mob. As Go's fitsFace. */
+function fitsFace(s: State, x: number, z: number, c: Cling, g: Geometry, p: Params): boolean {
+  return !walled(g.terrain, x, z) && fitsAt(x, z, s.y, c, g, p);
+}
+
 /** One sub-step on a cliff's face, as Go's climbingFace: uphill climbs, downhill descends, across moves along the contour where the face goes on, feet reaching the ground over the edge start the pull up, the ground below ends the climb, and a press pushes off downhill. */
 function climbingFace(
   s: State,
@@ -886,14 +928,14 @@ function climbingFace(
   const a = along * step;
   const px = s.x + a * -nz;
   const pz = s.z + a * nx;
-  if (
-    !barred(g.terrain, px, pz) &&
-    climbable(g, px - nx * FACE_PROBE, pz - nz * FACE_PROBE) &&
-    fits(s, px, pz, c, g, p)
-  ) {
+  if (climbable(g, px - nx * FACE_PROBE, pz - nz * FACE_PROBE) && fitsFace(s, px, pz, c, g, p)) {
     t = { ...t, x: px, z: pz }; // along only where the face goes on
   }
   const y = s.y + into * step;
+  const [sx, sz] = slopePoint(g, t.x, t.z, nx, nz, y, 2 * step);
+  if ((sx !== t.x || sz !== t.z) && fitsFace(s, sx, sz, c, g, p)) {
+    t = { ...t, x: sx, z: sz }; // against the face, where the ground reaches its feet, if a body may stand there
+  }
   const f = faceTop(g, t.x, t.z, nx, nz);
   const floor = ground(t.x, t.z, y, g);
   if (f && y >= f.top) {
