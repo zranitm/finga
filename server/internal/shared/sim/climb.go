@@ -151,6 +151,9 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	if c.Kind == climbFace {
 		return climbingFace(s, x, z, press, g, p)
 	}
+	if c.Kind == climbBox && g.Boxes[c.Index].Eaves > 0 {
+		return climbingRoof(s, x, z, press, g, p, g.Boxes[c.Index])
+	}
 	_, _, nx, nz, _, inset, top, ok := surface(g, c.Kind, c.Index, s.X, s.Z)
 	if c.Mantle > 0 {
 		step := float64(p.Radius+mantleIn(g, c)) / float64(climbSteps(p.Climb.Mantle, p))
@@ -269,7 +272,7 @@ func topAt(g Geometry, c Cling, x, z float64) float64 {
 	case climbCylinder:
 		return g.Cylinders[c.Index].Top
 	case climbBox:
-		return g.Boxes[c.Index].roofAt(x, z)
+		return g.Boxes[c.Index].RoofAt(x, z)
 	}
 	return 0
 }

@@ -370,9 +370,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -384,9 +385,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -398,9 +400,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -412,9 +415,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -426,9 +430,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -440,9 +445,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -454,9 +460,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -468,9 +475,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -482,9 +490,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -496,9 +505,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -510,9 +520,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -524,9 +535,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -538,9 +550,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -552,9 +565,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -566,9 +580,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -580,9 +595,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -594,9 +610,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -608,9 +625,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -622,9 +640,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -636,9 +655,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -650,9 +670,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -664,9 +685,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -678,9 +700,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -692,9 +715,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -706,9 +730,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -720,9 +745,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -734,9 +760,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -748,9 +775,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -762,9 +790,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -776,9 +805,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -790,9 +820,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -804,9 +835,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -818,9 +850,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -832,9 +865,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -846,9 +880,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -860,9 +895,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -874,9 +910,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -888,9 +925,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -902,9 +940,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -916,9 +955,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -930,9 +970,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -944,9 +985,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -958,9 +1000,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -972,9 +1015,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -986,9 +1030,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1000,9 +1045,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1014,9 +1060,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1028,9 +1075,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1042,9 +1090,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1056,9 +1105,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1070,9 +1120,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1084,9 +1135,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1098,9 +1150,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1112,9 +1165,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1126,9 +1180,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1140,9 +1195,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1154,9 +1210,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1168,9 +1225,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1182,9 +1240,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1196,9 +1255,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1210,9 +1270,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1224,9 +1285,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1238,9 +1300,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1252,9 +1315,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1266,9 +1330,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1280,9 +1345,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1294,9 +1360,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1308,9 +1375,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1322,9 +1390,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1336,9 +1405,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1350,9 +1420,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1364,9 +1435,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1378,9 +1450,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1392,9 +1465,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1406,9 +1480,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1420,9 +1495,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1434,9 +1510,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1448,9 +1525,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1462,9 +1540,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1476,9 +1555,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1490,9 +1570,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1504,9 +1585,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1518,9 +1600,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1532,9 +1615,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1546,9 +1630,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1560,9 +1645,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1574,9 +1660,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1588,9 +1675,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1602,9 +1690,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1616,9 +1705,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1630,9 +1720,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1644,9 +1735,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1658,9 +1750,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1672,9 +1765,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1686,9 +1780,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1700,9 +1795,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1714,9 +1810,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1728,9 +1825,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1742,9 +1840,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1756,9 +1855,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1770,9 +1870,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1784,9 +1885,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1798,9 +1900,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1812,9 +1915,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1826,9 +1930,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1840,9 +1945,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1854,9 +1960,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1868,9 +1975,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1882,9 +1990,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1896,9 +2005,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1910,9 +2020,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1924,9 +2035,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1938,9 +2050,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1952,9 +2065,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1966,9 +2080,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1980,9 +2095,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -1994,9 +2110,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2008,9 +2125,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2022,9 +2140,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2036,9 +2155,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2050,9 +2170,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2064,9 +2185,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2078,9 +2200,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2092,9 +2215,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2106,9 +2230,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2120,9 +2245,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2134,9 +2260,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2148,9 +2275,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2162,9 +2290,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2176,9 +2305,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2190,9 +2320,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2204,9 +2335,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2218,9 +2350,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2232,9 +2365,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2246,9 +2380,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2260,9 +2395,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2274,9 +2410,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2288,9 +2425,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2302,9 +2440,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2316,9 +2455,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2330,9 +2470,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2344,9 +2485,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2358,9 +2500,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2372,9 +2515,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2386,9 +2530,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2400,9 +2545,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2414,9 +2560,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2428,9 +2575,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2442,9 +2590,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2456,9 +2605,10 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
-        "kind": 1
+        "kind": 1,
+        "nx": -1
       }
     },
     {
@@ -2470,11 +2620,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 24,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2486,11 +2636,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 23,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2502,11 +2652,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 22,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2518,11 +2668,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 21,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2534,11 +2684,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 20,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2550,11 +2700,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 19,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2566,11 +2716,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 18,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2582,11 +2732,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 17,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2598,11 +2748,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 16,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2614,11 +2764,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 15,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2630,11 +2780,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 14,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2646,11 +2796,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 13,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2662,11 +2812,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 12,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2678,11 +2828,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 11,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2694,11 +2844,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 10,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2710,11 +2860,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 9,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2726,11 +2876,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 8,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2742,11 +2892,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 7,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2758,11 +2908,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 6,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2774,11 +2924,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 5,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2790,11 +2940,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 4,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2806,11 +2956,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 3,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2822,11 +2972,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 2,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2838,11 +2988,11 @@
       "vz": 0,
       "on_ground": false,
       "hx": 1,
-      "hz": -0,
+      "hz": 0,
       "climb": {
         "kind": 1,
         "mantle": 1,
-        "nx": -1
+        "nx": 0.975
       }
     },
     {
@@ -2854,7 +3004,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2865,7 +3015,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2876,7 +3026,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2887,7 +3037,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2898,7 +3048,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2909,7 +3059,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2920,7 +3070,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2931,7 +3081,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2942,7 +3092,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2953,7 +3103,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2964,7 +3114,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2975,7 +3125,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2986,7 +3136,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -2997,7 +3147,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -3008,7 +3158,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -3019,7 +3169,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -3030,7 +3180,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     },
     {
       "x": 6.6000000000000085,
@@ -3041,7 +3191,7 @@
       "vz": 0,
       "on_ground": true,
       "hx": 1,
-      "hz": -0
+      "hz": 0
     }
   ]
 }

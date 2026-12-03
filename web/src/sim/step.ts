@@ -1039,6 +1039,153 @@ function climbingFace(
   return { ...t, y };
 }
 
+/** The point v moved toward goal by at most most. As Go's stepToward. */
+function stepToward(v: number, goal: number, most: number): number {
+  const d = goal - v;
+  if (d > most) {
+    return v + most;
+  }
+  if (d < -most) {
+    return v - most;
+  }
+  return goal;
+}
+
+/** One sub-step on a house, as Go's climbingRoof: its walls climb as any box's do, but above the eaves the climber follows the gable in toward the ridge so its feet stay on the roof, and at the ridge the pull up is short; along runs parallel to the ridge and stops at the ends. */
+function climbingRoof(
+  s: State,
+  x: number,
+  z: number,
+  press: boolean,
+  g: Geometry,
+  p: Params,
+  b: Box,
+): State {
+  let c = s.climb!;
+  if ((c.mantle ?? 0) > 0) {
+    const m = climbSteps(p.climb!.mantle, p);
+    const left = c.mantle! - 1;
+    const t = { ...s, x: s.x + (c.nx ?? 0) / m, z: s.z + (c.nz ?? 0) / m };
+    if (left === 0) {
+      return { ...omit(t, 'climb'), y: roofAt(b, t.x, t.z), on_ground: true };
+    }
+    return { ...t, climb: cling({ ...c, mantle: left }) };
+  }
+  let cur = s;
+  if (!c.nx && !c.nz) {
+    // grabbed: the wall it is against
+    const f = surface(g, c.kind!, c.index ?? 0, s.x, s.z);
+    if (!f.ok) {
+      return omit(s, 'climb');
+    }
+    const w = roofWall(b, f.nx, f.nz);
+    c = cling({ ...c, nx: w.wx, nz: w.wz });
+    cur = { ...s, climb: c };
+  }
+  const { alongU, sign, wx: nx, wz: nz } = roofWall(b, c.nx ?? 0, c.nz ?? 0);
+  if (press) {
+    // off the wall, away from it with a jump's rise
+    return {
+      ...omit(cur, 'climb', 'beats'),
+      vy: p.jump_velocity,
+      on_ground: false,
+      jumped: true,
+      ...(p.flight && p.flight.beats > 0 && { ceiling: cur.y + p.flight.ceiling }),
+      move: { vx: nx * p.walk_speed, vz: nz * p.walk_speed, left: PUSH_OFF_STEPS, stop: false },
+    };
+  }
+  let t: State = { ...cur, hx: -nx, hz: -nz };
+  const step = p.climb!.speed * p.dt;
+  const into = -(x * nx + z * nz);
+  const along = x * -nz + z * nx;
+  const ridgeIsU = b.half_w >= b.half_d;
+  const dx = s.x - b.x;
+  const dz = s.z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  const halfN = alongU ? b.half_w : b.half_d;
+  const halfA = alongU ? b.half_d : b.half_w;
+  const coordN = alongU ? u : v;
+  let coordA = alongU ? v : u;
+  const tx = -nz;
+  const tz = nx;
+  const au = tx * b.ux + tz * b.uz;
+  const av = tz * b.ux - tx * b.uz;
+  const da = along * step;
+  coordA = Math.max(-halfA, Math.min(coordA + da * (alongU ? av : au), halfA));
+  const y = s.y + into * step;
+  const ridgeFacing = alongU === ridgeIsU;
+  const across = ridgeFacing ? halfA : halfN;
+  const rise = b.top - b.eaves!;
+  let depth = p.radius;
+  let target = coordA;
+  if (ridgeFacing) {
+    const edge = b.eaves! + rise * (1 - Math.abs(coordA) / across);
+    if (y > edge) {
+      const a = across * (1 - (y - b.eaves!) / rise);
+      target = Math.abs(Math.max(a, 0)) * (coordA < 0 || Object.is(coordA, -0) ? -1 : 1);
+    }
+  } else if (y > b.eaves!) {
+    depth = -Math.min(across * ((y - b.eaves!) / rise), across);
+  }
+  if (ridgeFacing) {
+    coordA = stepToward(coordA, target, 2 * step);
+  }
+  let curDepth = sign * coordN - halfN;
+  curDepth = stepToward(curDepth, depth, 2 * step);
+  const coordNew = sign * (halfN + curDepth);
+  const wu = alongU ? coordNew : coordA;
+  const wv = alongU ? coordA : coordNew;
+  const nxp = b.x + wu * b.ux - wv * b.uz;
+  const nzp = b.z + wu * b.uz + wv * b.ux;
+  if (fitsAt(nxp, nzp, y, c, g, p)) {
+    t = { ...t, x: nxp, z: nzp };
+  }
+  const atRidge =
+    !ridgeFacing && y > b.eaves! && depth <= -across + 1e-9 && Math.abs(curDepth - depth) < 1e-9;
+  const floor = height(g.terrain, t.x, t.z);
+  if (y >= b.top) {
+    if (ridgeFacing) {
+      const d = p.radius + MANTLE_INSET;
+      if (fitsAt(t.x - nx * d, t.z - nz * d, b.top, c, g, p)) {
+        return {
+          ...t,
+          y: b.top,
+          climb: cling({
+            ...c,
+            mantle: climbSteps(p.climb!.mantle, p),
+            nx: -(nx * d),
+            nz: -(nz * d),
+          }),
+        };
+      }
+    } else if (atRidge) {
+      return { ...omit(t, 'climb'), y: b.top, on_ground: true };
+    }
+    return { ...t, y: b.top };
+  }
+  if (y <= floor && into < 0) {
+    return { ...omit(t, 'climb'), y: floor, on_ground: true };
+  }
+  return { ...t, y };
+}
+
+/** The wall a climber faces on a house, from the stored way out: whether its axis is the length, its side's sign, and the unit way out in the world. As Go's wall. */
+function roofWall(
+  b: Box,
+  nx: number,
+  nz: number,
+): { alongU: boolean; sign: number; wx: number; wz: number } {
+  const nu = nx * b.ux + nz * b.uz;
+  const nv = nz * b.ux - nx * b.uz;
+  if (Math.abs(nu) >= Math.abs(nv)) {
+    const sign = nu < 0 ? -1 : 1;
+    return { alongU: true, sign, wx: sign * b.ux, wz: sign * b.uz };
+  }
+  const sign = nv < 0 ? -1 : 1;
+  return { alongU: false, sign, wx: -sign * b.uz, wz: sign * b.ux };
+}
+
 /** One sub-step on the wall, as Go's climbing: the keys' part into the surface climbs up, out of it down, along it moves along, all at the climb's speed; feet reaching the top start the pull up, the ground ends the climb, a press of jump pushes off, and the pull up moves the body onto the top. */
 function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params): State {
   let x = keys(input.right, input.left);
@@ -1052,6 +1199,24 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   const kind = c.kind!;
   const index = c.index ?? 0;
   const base = omit(s, 'sprint', 'walk', 'pressed');
+  if (kind === 1 && (g.boxes[index]!.eaves ?? 0) > 0) {
+    return climbingRoof(
+      {
+        ...base,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        ...(walk && { walk }),
+        ...(input.jump && { pressed: true }),
+      },
+      x,
+      z,
+      press,
+      g,
+      p,
+      g.boxes[index]!,
+    );
+  }
   if (kind === 3) {
     return climbingFace(
       {

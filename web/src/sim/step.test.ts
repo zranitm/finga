@@ -138,6 +138,7 @@ const required = [
   'climb-grab-cylinder',
   'climb-roof-long-side',
   'climb-roof-gable-end',
+  'climb-roof-gable-end-off-centre',
   'climb-roof-ridge-walk',
   'climb-roof-fall-off',
   'climb-face-up',

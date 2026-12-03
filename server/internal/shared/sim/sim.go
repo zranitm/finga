@@ -599,7 +599,7 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 	roofs := g.near(false, x, z, x, z)
 	for i, ok := roofs.next(); ok; i, ok = roofs.next() {
 		if b := g.Boxes[i]; b.Eaves > 0 && b.Holds(x, z) && b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
-			if b.Holds(s.X, s.Z) && b.roofAt(x, z) > s.Y {
+			if b.Holds(s.X, s.Z) && b.RoofAt(x, z) > s.Y {
 				return 0, false, -1, mob
 			}
 			steep = true
@@ -734,7 +734,7 @@ func Ground(x, z, below float64, g Geometry) float64 {
 	boxes := g.near(false, x, z, x, z)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
 		if b := g.Boxes[i]; b.Holds(x, z) {
-			if h := b.roofAt(x, z); h > ground && h <= below {
+			if h := b.RoofAt(x, z); h > ground && h <= below {
 				ground = h
 			}
 		}
@@ -752,7 +752,7 @@ func Ground(x, z, below float64, g Geometry) float64 {
 func (g Geometry) SolidOver(x, z, y float64) bool {
 	boxes := g.near(false, x, z, x, z)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
-		if b := g.Boxes[i]; b.Holds(x, z) && b.roofAt(x, z) > y {
+		if b := g.Boxes[i]; b.Holds(x, z) && b.RoofAt(x, z) > y {
 			return true
 		}
 	}
