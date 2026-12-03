@@ -84,9 +84,9 @@ npcs:
 pieces:
   - {model: well, at: [490, 455], yaw: 0}
   - {model: shop, at: [470, 500], yaw: 0}
-  - {house: {area: [456, 424, 6.1, 7.4], height: 13.6, model: house_small}}
-  - {house: {area: [540, 494, 6.1, 7.4], height: 13.6, model: house_small}}
-  - {house: {area: [452, 488, 11, 14.95], height: 14, model: house_large}}
+  - {house: {area: [456, 424, 6.1, 7.4], height: 12.5, model: house_small}}
+  - {house: {area: [540, 494, 6.1, 7.4], height: 12.5, model: house_small}}
+  - {house: {area: [452, 488, 11, 14.95], height: 13.3, model: house_large}}
   - {model: sandstone_pillar, at: [620, 890], yaw: 0}     # the ruins' stair, between broken columns
   - {model: sandstone_pillar, at: [660, 890], yaw: 0}
   - {model: sandstone_pillar, at: [620, 920], yaw: 0}

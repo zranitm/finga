@@ -121,7 +121,7 @@ describe('a region bake, read as regionbake writes it', () => {
       const c = readChunk(bakeFile(`chunks/${k}.bin`));
       for (const [kind, per] of [
         ['cylinders', 5],
-        ['boxes', 8],
+        ['boxes', 9],
       ] as const) {
         c[kind].index.forEach((i, j) => {
           const [x, z] = c[kind].at.subarray(per * j, per * j + 2);
@@ -164,14 +164,14 @@ describe('a region bake, read as regionbake writes it', () => {
     const longer = new Uint8Array(chunk.byteLength + 4);
     longer.set(new Uint8Array(chunk));
     expect(() => readChunk(longer.buffer)).toThrow('chunk 0_1 runs 4 bytes past its end');
-    expect(() => readChunk(chunk.slice(0, 8))).toThrow('not a format 4 FRCK: 8 bytes');
+    expect(() => readChunk(chunk.slice(0, 8))).toThrow('not a format 5 FRCK: 8 bytes');
   });
 
   it('refuses a file of another format or kind, and says which bake failed to come', async () => {
     const chunk = bakeFile('chunks/0_0.bin');
     const old = chunk.slice(0);
     new DataView(old).setUint16(4, 1, true);
-    expect(() => readChunk(old)).toThrow(/format 4 FRCK/);
+    expect(() => readChunk(old)).toThrow(/format 5 FRCK/);
     expect(() => readOverview(chunk, 2)).toThrow(/FROV/);
     vi.stubGlobal('fetch', (url: string) =>
       Promise.resolve(
@@ -183,7 +183,7 @@ describe('a region bake, read as regionbake writes it', () => {
           : new Response(bakeFile('overview.bin')),
       ),
     );
-    await expect(loadRegion(REF)).rejects.toThrow('bake format 1; this client reads 4');
+    await expect(loadRegion(REF)).rejects.toThrow('bake format 1; this client reads 5');
     const json = JSON.parse(new TextDecoder().decode(bakeFile('region.json'))) as {
       palette: { name: string }[];
     };

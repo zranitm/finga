@@ -41,7 +41,7 @@ waypoints:
 pieces:
   - {model: well, at: [130, 75], yaw: 0}
   - {model: shop, at: [140, 95], yaw: 30}
-  - {house: {area: [95, 92, 6.1, 7.4], height: 13.6, model: house_small}}
+  - {house: {area: [95, 92, 6.1, 7.4], height: 12.5, model: house_small}}
 start: {at: [124, 80], yaw: 0}
 biomes:
   meadow:

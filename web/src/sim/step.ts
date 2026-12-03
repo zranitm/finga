@@ -157,6 +157,8 @@ export interface Box {
   readonly top: number;
   /** A player climbs it, out of combat; absent when not. */
   readonly climb?: boolean;
+  /** A house's: the height its walls end at, over which a gable rises to top along the long side; absent for a flat top. */
+  readonly eaves?: number;
 }
 
 /** An upright cylinder up to top. */
@@ -615,7 +617,6 @@ function surface(g: Geometry, kind: number, idx: number, x: number, z: number): 
     };
   }
   const b = g.boxes[idx]!;
-  const inset = Math.min(MANTLE_INSET, b.half_w, b.half_d);
   const dx = x - b.x;
   const dz = z - b.z;
   const u = dx * b.ux + dz * b.uz;
@@ -626,17 +627,19 @@ function surface(g: Geometry, kind: number, idx: number, x: number, z: number): 
   const gv = v - qv;
   const d = Math.sqrt(gu * gu + gv * gv);
   if (d === 0) {
-    return { ...none, inset, top: b.top };
+    return { ...none, inset: Math.min(MANTLE_INSET, b.half_w, b.half_d), top: b.top };
   }
   const nu = gu / d;
   const nv = gv / d;
+  const nx = nu * b.ux - nv * b.uz;
+  const nz = nu * b.uz + nv * b.ux;
   return {
     qx: b.x + qu * b.ux - qv * b.uz,
     qz: b.z + qu * b.uz + qv * b.ux,
-    nx: nu * b.ux - nv * b.uz,
-    nz: nu * b.uz + nv * b.ux,
+    nx,
+    nz,
     gap: d,
-    inset,
+    inset: boxInset(b, nx, nz),
     top: b.top,
     ok: true,
   };
@@ -717,6 +720,84 @@ function grabbing(s: State, x: number, z: number, g: Geometry, p: Params): State
     }
   }
   return pushing(s, 0);
+}
+
+/** Whether the box's footprint holds (x, z), its edges included. */
+function holds(b: Box, x: number, z: number): boolean {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  return Math.abs(dx * b.ux + dz * b.uz) <= b.half_w && Math.abs(dz * b.ux - dx * b.uz) <= b.half_d;
+}
+
+/** The height of the box's top over (x, z): top for a flat box, and for a house the gable rising from the eaves at its long sides to the ridge along its middle. As Go's roofAt. */
+function roofAt(b: Box, x: number, z: number): number {
+  if (!b.eaves || b.eaves <= 0) {
+    return b.top;
+  }
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  let across = Math.abs(v) / b.half_d;
+  if (b.half_w < b.half_d) {
+    across = Math.abs(u) / b.half_w;
+  }
+  across = Math.min(across, 1);
+  return b.eaves + (b.top - b.eaves) * (1 - across);
+}
+
+/** How steep the gable is: a rise per metre from the eaves to the ridge across the short half. */
+function roofSlope(b: Box): number {
+  return (b.top - (b.eaves ?? 0)) / Math.min(b.half_w, b.half_d);
+}
+
+/** Whether the box is higher than y where a body at (x, z) meets it: its top over the nearest point of its footprint, so a roof's low edge lets a body above the eaves over it. As Go's holdsAbove. */
+function holdsAbove(b: Box, x: number, z: number, y: number): boolean {
+  if (!b.eaves || b.eaves <= 0) {
+    return b.top > y;
+  }
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  const qu = Math.max(-b.half_w, Math.min(u, b.half_w));
+  const qv = Math.max(-b.half_d, Math.min(v, b.half_d));
+  return roofAt(b, b.x + qu * b.ux - qv * b.uz, b.z + qu * b.uz + qv * b.ux) > y;
+}
+
+/** How far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top. As Go's boxInset. */
+function boxInset(b: Box, nx: number, nz: number): number {
+  if (!b.eaves || b.eaves <= 0) {
+    return Math.min(MANTLE_INSET, b.half_w, b.half_d);
+  }
+  let ax = b.ux;
+  let az = b.uz;
+  let across = b.half_d;
+  if (b.half_w < b.half_d) {
+    ax = -b.uz;
+    az = b.ux;
+    across = b.half_w;
+  }
+  if (Math.abs(nx * ax + nz * az) < PRESSES_INTO) {
+    return across;
+  }
+  return Math.min(MANTLE_INSET, b.half_w, b.half_d);
+}
+
+/** How far in the pull up c is making goes. As Go's mantleIn. */
+function mantleIn(g: Geometry, c: Cling): number {
+  if (c.kind === 2) {
+    return Math.min(MANTLE_INSET, g.cylinders[c.index ?? 0]!.radius);
+  }
+  return c.kind === 1 ? boxInset(g.boxes[c.index ?? 0]!, c.nx ?? 0, c.nz ?? 0) : 0;
+}
+
+/** The height of the surface c holds where (x, z) is: a house's roof there, else the solid's top. As Go's topAt. */
+function topAt(g: Geometry, c: Cling, x: number, z: number): number {
+  if (c.kind === 2) {
+    return g.cylinders[c.index ?? 0]!.top;
+  }
+  return c.kind === 1 ? roofAt(g.boxes[c.index ?? 0]!, x, z) : 0;
 }
 
 /** Whether a body of s's feet may stand at (x, z) on the wall c: as a move of the walk would, clear of every other solid and mob, not into a wall cell, and not onto a cliff's face from outside one. As Go's fits. */
@@ -958,6 +1039,153 @@ function climbingFace(
   return { ...t, y };
 }
 
+/** The point v moved toward goal by at most most. As Go's stepToward. */
+function stepToward(v: number, goal: number, most: number): number {
+  const d = goal - v;
+  if (d > most) {
+    return v + most;
+  }
+  if (d < -most) {
+    return v - most;
+  }
+  return goal;
+}
+
+/** One sub-step on a house, as Go's climbingRoof: its walls climb as any box's do, but above the eaves the climber follows the gable in toward the ridge so its feet stay on the roof, and at the ridge the pull up is short; along runs parallel to the ridge and stops at the ends. */
+function climbingRoof(
+  s: State,
+  x: number,
+  z: number,
+  press: boolean,
+  g: Geometry,
+  p: Params,
+  b: Box,
+): State {
+  let c = s.climb!;
+  if ((c.mantle ?? 0) > 0) {
+    const m = climbSteps(p.climb!.mantle, p);
+    const left = c.mantle! - 1;
+    const t = { ...s, x: s.x + (c.nx ?? 0) / m, z: s.z + (c.nz ?? 0) / m };
+    if (left === 0) {
+      return { ...omit(t, 'climb'), y: roofAt(b, t.x, t.z), on_ground: true };
+    }
+    return { ...t, climb: cling({ ...c, mantle: left }) };
+  }
+  let cur = s;
+  if (!c.nx && !c.nz) {
+    // grabbed: the wall it is against
+    const f = surface(g, c.kind!, c.index ?? 0, s.x, s.z);
+    if (!f.ok) {
+      return omit(s, 'climb');
+    }
+    const w = roofWall(b, f.nx, f.nz);
+    c = cling({ ...c, nx: w.wx, nz: w.wz });
+    cur = { ...s, climb: c };
+  }
+  const { alongU, sign, wx: nx, wz: nz } = roofWall(b, c.nx ?? 0, c.nz ?? 0);
+  if (press) {
+    // off the wall, away from it with a jump's rise
+    return {
+      ...omit(cur, 'climb', 'beats'),
+      vy: p.jump_velocity,
+      on_ground: false,
+      jumped: true,
+      ...(p.flight && p.flight.beats > 0 && { ceiling: cur.y + p.flight.ceiling }),
+      move: { vx: nx * p.walk_speed, vz: nz * p.walk_speed, left: PUSH_OFF_STEPS, stop: false },
+    };
+  }
+  let t: State = { ...cur, hx: -nx, hz: -nz };
+  const step = p.climb!.speed * p.dt;
+  const into = -(x * nx + z * nz);
+  const along = x * -nz + z * nx;
+  const ridgeIsU = b.half_w >= b.half_d;
+  const dx = s.x - b.x;
+  const dz = s.z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  const halfN = alongU ? b.half_w : b.half_d;
+  const halfA = alongU ? b.half_d : b.half_w;
+  const coordN = alongU ? u : v;
+  let coordA = alongU ? v : u;
+  const tx = -nz;
+  const tz = nx;
+  const au = tx * b.ux + tz * b.uz;
+  const av = tz * b.ux - tx * b.uz;
+  const da = along * step;
+  coordA = Math.max(-halfA, Math.min(coordA + da * (alongU ? av : au), halfA));
+  const y = s.y + into * step;
+  const ridgeFacing = alongU === ridgeIsU;
+  const across = ridgeFacing ? halfA : halfN;
+  const rise = b.top - b.eaves!;
+  let depth = p.radius;
+  let target = coordA;
+  if (ridgeFacing) {
+    const edge = b.eaves! + rise * (1 - Math.abs(coordA) / across);
+    if (y > edge) {
+      const a = across * (1 - (y - b.eaves!) / rise);
+      target = Math.abs(Math.max(a, 0)) * (coordA < 0 || Object.is(coordA, -0) ? -1 : 1);
+    }
+  } else if (y > b.eaves!) {
+    depth = -Math.min(across * ((y - b.eaves!) / rise), across);
+  }
+  if (ridgeFacing) {
+    coordA = stepToward(coordA, target, 2 * step);
+  }
+  let curDepth = sign * coordN - halfN;
+  curDepth = stepToward(curDepth, depth, 2 * step);
+  const coordNew = sign * (halfN + curDepth);
+  const wu = alongU ? coordNew : coordA;
+  const wv = alongU ? coordA : coordNew;
+  const nxp = b.x + wu * b.ux - wv * b.uz;
+  const nzp = b.z + wu * b.uz + wv * b.ux;
+  if (fitsAt(nxp, nzp, y, c, g, p)) {
+    t = { ...t, x: nxp, z: nzp };
+  }
+  const atRidge =
+    !ridgeFacing && y > b.eaves! && depth <= -across + 1e-9 && Math.abs(curDepth - depth) < 1e-9;
+  const floor = height(g.terrain, t.x, t.z);
+  if (y >= b.top) {
+    if (ridgeFacing) {
+      const d = p.radius + MANTLE_INSET;
+      if (fitsAt(t.x - nx * d, t.z - nz * d, b.top, c, g, p)) {
+        return {
+          ...t,
+          y: b.top,
+          climb: cling({
+            ...c,
+            mantle: climbSteps(p.climb!.mantle, p),
+            nx: -(nx * d),
+            nz: -(nz * d),
+          }),
+        };
+      }
+    } else if (atRidge) {
+      return { ...omit(t, 'climb'), y: b.top, on_ground: true };
+    }
+    return { ...t, y: b.top };
+  }
+  if (y <= floor && into < 0) {
+    return { ...omit(t, 'climb'), y: floor, on_ground: true };
+  }
+  return { ...t, y };
+}
+
+/** The wall a climber faces on a house, from the stored way out: whether its axis is the length, its side's sign, and the unit way out in the world. As Go's wall. */
+function roofWall(
+  b: Box,
+  nx: number,
+  nz: number,
+): { alongU: boolean; sign: number; wx: number; wz: number } {
+  const nu = nx * b.ux + nz * b.uz;
+  const nv = nz * b.ux - nx * b.uz;
+  if (Math.abs(nu) >= Math.abs(nv)) {
+    const sign = nu < 0 ? -1 : 1;
+    return { alongU: true, sign, wx: sign * b.ux, wz: sign * b.uz };
+  }
+  const sign = nv < 0 ? -1 : 1;
+  return { alongU: false, sign, wx: -sign * b.uz, wz: sign * b.ux };
+}
+
 /** One sub-step on the wall, as Go's climbing: the keys' part into the surface climbs up, out of it down, along it moves along, all at the climb's speed; feet reaching the top start the pull up, the ground ends the climb, a press of jump pushes off, and the pull up moves the body onto the top. */
 function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params): State {
   let x = keys(input.right, input.left);
@@ -971,6 +1199,24 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   const kind = c.kind!;
   const index = c.index ?? 0;
   const base = omit(s, 'sprint', 'walk', 'pressed');
+  if (kind === 1 && (g.boxes[index]!.eaves ?? 0) > 0) {
+    return climbingRoof(
+      {
+        ...base,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        ...(walk && { walk }),
+        ...(input.jump && { pressed: true }),
+      },
+      x,
+      z,
+      press,
+      g,
+      p,
+      g.boxes[index]!,
+    );
+  }
   if (kind === 3) {
     return climbingFace(
       {
@@ -998,11 +1244,11 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   };
   const f = surface(g, kind, index, s.x, s.z);
   if ((c.mantle ?? 0) > 0) {
-    const step = (p.radius + f.inset) / climbSteps(p.climb!.mantle, p);
+    const step = (p.radius + mantleIn(g, c)) / climbSteps(p.climb!.mantle, p);
     const left = c.mantle! - 1;
     t = { ...t, x: s.x - (c.nx ?? 0) * step, z: s.z - (c.nz ?? 0) * step };
     if (left === 0) {
-      return { ...omit(t, 'climb'), y: f.top, on_ground: true };
+      return { ...omit(t, 'climb'), y: topAt(g, c, t.x, t.z), on_ground: true };
     }
     return { ...t, climb: cling({ ...c, mantle: left }) };
   }
@@ -1144,7 +1390,7 @@ function slide(
   const z1 = s.z + p.radius + (alongZ && d > 0 ? d : 0);
   for (const i of near(g, false, x0, z0, x1, z1)) {
     const b = g.boxes[i]!;
-    if (b.top > s.y + p.step) {
+    if (holdsAbove(b, s.x, s.z, s.y + p.step)) {
       const span = boxSpan(b, s.x, s.z, alongZ, p.radius);
       if (span) {
         d = limit(d, span[0], span[1]);
@@ -1194,8 +1440,18 @@ function slide(
   ) {
     return [0, false, -1, mob]; // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
   }
-  const isSteep = steep(g.terrain, x, z, alongZ);
+  let isSteep = steep(g.terrain, x, z, alongZ);
   const h = height(g.terrain, x, z);
+  for (const i of near(g, false, x, z, x, z)) {
+    const b = g.boxes[i]!;
+    if (b.eaves && b.eaves > 0 && holds(b, x, z) && roofSlope(b) > p.max_slope) {
+      // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
+      if (holds(b, s.x, s.z) && roofAt(b, x, z) > s.y) {
+        return [0, false, -1, mob];
+      }
+      isSteep = true;
+    }
+  }
   if (s.on_ground) {
     if (isSteep && h > s.y) {
       return [0, false, -1, mob]; // uphill into a steep cell
@@ -1344,13 +1600,10 @@ export function ground(x: number, z: number, below: number, g: Geometry): number
   let top = height(g.terrain, x, z);
   for (const i of near(g, false, x, z, x, z)) {
     const b = g.boxes[i]!;
-    if (b.top > top && b.top <= below) {
-      const dx = x - b.x;
-      const dz = z - b.z;
-      const u = dx * b.ux + dz * b.uz;
-      const v = dz * b.ux - dx * b.uz;
-      if (Math.abs(u) <= b.half_w && Math.abs(v) <= b.half_d) {
-        top = b.top;
+    if (holds(b, x, z)) {
+      const h = roofAt(b, x, z);
+      if (h > top && h <= below) {
+        top = h;
       }
     }
   }

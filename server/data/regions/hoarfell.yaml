@@ -75,10 +75,10 @@ pieces:
   - {model: well, at: [140, 232], yaw: 0}
   - {model: shop, at: [150, 246], yaw: 0}
   - {model: shop, at: [596, 610], yaw: 0}
-  - {house: {area: [88, 168, 6.1, 7.4], height: 13.6, model: house_small}}
-  - {house: {area: [180, 166, 6.1, 7.4], height: 13.6, model: house_small}}
-  - {house: {area: [96, 230, 11, 14.95], height: 14, model: house_large}}
-  - {house: {area: [594, 624, 6.1, 7.4], height: 13.6, model: house_small}}   # the lodge
+  - {house: {area: [88, 168, 6.1, 7.4], height: 12.5, model: house_small}}
+  - {house: {area: [180, 166, 6.1, 7.4], height: 12.5, model: house_small}}
+  - {house: {area: [96, 230, 11, 14.95], height: 13.3, model: house_large}}
+  - {house: {area: [594, 624, 6.1, 7.4], height: 12.5, model: house_small}}   # the lodge
   - {model: torch_lit, at: [632, 590], yaw: 0}
   - {model: torch_lit, at: [656, 590], yaw: 0}
   # the keep's broken walls and the hall's columns
