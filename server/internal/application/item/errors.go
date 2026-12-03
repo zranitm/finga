@@ -46,4 +46,7 @@ var errorTable = facade.Errors{
 	{Model: model.ErrBadAmount, Kernel: kernel.ErrBadAmount},
 	{Model: model.ErrBadGoldCause, Kernel: kernel.ErrBadGoldCause},
 	{Model: model.ErrNotEnoughGold, Kernel: kernel.ErrNotEnoughGold},
+	{Model: model.ErrListingGone, Kernel: kernel.ErrListingGone},
+	{Model: model.ErrOwnListing, Kernel: kernel.ErrOwnListing},
+	{Model: model.ErrTooManyListings, Kernel: kernel.ErrTooManyListings},
 }

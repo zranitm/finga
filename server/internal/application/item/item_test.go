@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	model "finga/internal/model/item"
 	"finga/internal/shared/facade"
@@ -38,6 +39,8 @@ type fakeCases struct {
 	granted   []model.PieceGrant
 	look      model.Look
 	sales     []model.ShopSale
+	listings  []model.Listing
+	expired   int
 	wallet    model.Wallet
 	found     bool
 	err       error
@@ -84,6 +87,48 @@ func (f *fakeCases) ClearBuyBack(_ context.Context, owner kernel.CharacterID) er
 	f.calls++
 	f.owner = owner
 	return f.err
+}
+
+func (f *fakeCases) List(_ context.Context, actor model.Actor, in ListInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) Unlist(_ context.Context, actor model.Actor, in UnlistInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) MarketBuy(_ context.Context, actor model.Actor, in MarketBuyInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) CollectItems(_ context.Context, actor model.Actor, in CollectInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) ExpireDue(_ context.Context, now time.Time, limit int) (int, error) {
+	f.calls++
+	f.in = [2]any{now, limit}
+	return f.expired, f.err
+}
+
+func (f *fakeCases) Listings(_ context.Context, s model.Search) ([]model.Listing, error) {
+	f.calls++
+	f.in = s
+	return f.listings, f.err
+}
+
+func (f *fakeCases) MyListings(_ context.Context, seller kernel.CharacterID) ([]model.Listing, error) {
+	f.calls++
+	f.owner = seller
+	return f.listings, f.err
 }
 
 func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
@@ -407,6 +452,10 @@ func TestAMalformedRequestNeverReachesTheModule(t *testing.T) {
 		{"a Move", func() error { _, err := m.Move(ctx, actor, MoveRequest{Key: "nope"}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a Discard", func() error { _, err := m.Discard(ctx, actor, DiscardRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a DiscardMany", func() error { _, err := m.DiscardMany(ctx, actor, DiscardManyRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a MarketList", func() error { _, err := m.MarketList(ctx, actor, ListRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a MarketUnlist", func() error { _, err := m.MarketUnlist(ctx, actor, UnlistRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a MarketBuy", func() error { _, err := m.MarketBuy(ctx, actor, MarketBuyRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a MarketCollect", func() error { _, err := m.MarketCollect(ctx, actor, CollectRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a ShopBuy", func() error { _, err := m.ShopBuy(ctx, actor, ShopBuyRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a ShopSell", func() error { _, err := m.ShopSell(ctx, actor, ShopSellRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a BuyBack", func() error { _, err := m.BuyBack(ctx, actor, BuyBackRequest{}); return err }, kernel.ErrBadIdempotencyKey},

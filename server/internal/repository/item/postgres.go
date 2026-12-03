@@ -53,6 +53,7 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		closet:  closet{q: q, now: now},
 		wallets: wallets{q: q, now: now},
 		sales:   sales{q: q, now: now},
+		market:  market{q: q, now: now},
 	}
 }
 
@@ -144,6 +145,7 @@ type unitOfWork struct {
 	closet  closet
 	wallets wallets
 	sales   sales
+	market  market
 }
 
 // Items is the item repository bound to the transaction.
@@ -169,6 +171,9 @@ func (u unitOfWork) Wallets() application.Wallets { return u.wallets }
 
 // Sales is the shop sales bound to the transaction.
 func (u unitOfWork) Sales() application.Sales { return u.sales }
+
+// Market is the marketplace bound to the transaction.
+func (u unitOfWork) Market() application.Market { return u.market }
 
 // Savepoint runs fn under a savepoint, rolled back to when fn fails; only one is open at a time.
 func (u unitOfWork) Savepoint(ctx context.Context, fn func() error) error {

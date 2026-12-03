@@ -105,6 +105,7 @@ const (
 	CauseStarter   CauseType = "starter"
 	CauseQuest     CauseType = "quest"
 	CausePromotion CauseType = "promotion" // a trainer's gift; the cause ID is the gift's key
+	CauseMarket    CauseType = "market"    // listed, unlisted, sold or moved by the marketplace; the cause ID is the listing
 	CauseShop      CauseType = "shop"      // bought from a shop or bought back, sold to one; the cause ID is the call's key, a buy-back's the sale's
 )
 
@@ -130,7 +131,9 @@ const (
 	EventHandedIn   EventKind = "handed_in"
 	EventUsed       EventKind = "used"
 	EventCollected  EventKind = "collected" // its last one, added to the wardrobe
-	EventSold       EventKind = "sold"      // sold to a shop, which leaves it destroyed
+	EventSold       EventKind = "sold"      // sold to a shop, which leaves it destroyed; on the marketplace, to its buyer, with no change of quantity
+	EventListed     EventKind = "listed"    // offered on the marketplace: no change of quantity
+	EventUnlisted   EventKind = "unlisted"  // back from the marketplace, to the inventory or to Collect
 )
 
 // Event is one line of an item's history.

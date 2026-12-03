@@ -76,6 +76,9 @@ var (
 	PieceNotCollected    = Public{220031, "PIECE_NOT_COLLECTED", "your wardrobe hasn't collected that piece"}
 	WrongWeaponKind      = Public{220032, "WRONG_WEAPON_KIND", "your class can't hold that weapon look"}
 	NotEnoughGold        = Public{220033, "NOT_ENOUGH_GOLD", "you don't have that much gold"}
+	ListingGone          = Public{220034, "LISTING_GONE", "that listing is gone"}
+	OwnListing           = Public{220035, "OWN_LISTING", "you can't buy your own listing"}
+	TooManyListings      = Public{220036, "TOO_MANY_LISTINGS", "you have the most listings already"}
 )
 
 // 33: the world and quests.

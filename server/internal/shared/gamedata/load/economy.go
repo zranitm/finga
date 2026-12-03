@@ -2,6 +2,7 @@ package load
 
 import (
 	"fmt"
+	"time"
 
 	"finga/internal/shared/gamedata"
 )
@@ -13,6 +14,12 @@ type economyYAML struct {
 		BuyDivisor int64 `yaml:"buy_divisor"`
 		Buyback    int   `yaml:"buyback"`
 	} `yaml:"shop"`
+	Market struct {
+		FeePercent  int64         `yaml:"fee_percent"`
+		MaxListings int           `yaml:"max_listings"`
+		Life        time.Duration `yaml:"life"`
+		Page        int           `yaml:"page"`
+	} `yaml:"market"`
 	StarPrices []int64 `yaml:"star_prices"`
 	Gold       struct {
 		Kill struct {
@@ -46,6 +53,17 @@ func (l *loader) loadEconomy(dir string) error {
 			return fmt.Errorf("%s: star_prices must be positive and rise with the stars, got %d after %d", economyFile, p, f.StarPrices[max(i-1, 0)])
 		}
 	}
+	m := f.Market
+	switch {
+	case m.FeePercent < 0 || m.FeePercent > 50:
+		return fmt.Errorf("%s: market fee_percent must be 0 to 50", economyFile)
+	case m.MaxListings < 1:
+		return fmt.Errorf("%s: market max_listings must be positive", economyFile)
+	case m.Life < time.Hour:
+		return fmt.Errorf("%s: market life must be at least an hour", economyFile)
+	case m.Page < 1 || m.Page > 200:
+		return fmt.Errorf("%s: market page must be 1 to 200", economyFile)
+	}
 	g := f.Gold
 	for _, c := range []struct {
 		name  string
@@ -59,6 +77,7 @@ func (l *loader) loadEconomy(dir string) error {
 		return fmt.Errorf("%s: gold.kill.spread must be in [0, 1)", economyFile)
 	}
 	l.economy = gamedata.Economy{ShopBuyDivisor: f.Shop.BuyDivisor, Buyback: f.Shop.Buyback, StarPrices: f.StarPrices,
-		Gold: gamedata.Gold{KillNormal: g.Kill.Normal, KillElite: g.Kill.Elite, KillSpread: g.Kill.Spread, Box: g.Box, Quest: g.Quest, Reset: g.Reset}}
+		Market: gamedata.Market{FeePercent: m.FeePercent, MaxListings: m.MaxListings, Life: m.Life, Page: m.Page},
+		Gold:   gamedata.Gold{KillNormal: g.Kill.Normal, KillElite: g.Kill.Elite, KillSpread: g.Kill.Spread, Box: g.Box, Quest: g.Quest, Reset: g.Reset}}
 	return nil
 }

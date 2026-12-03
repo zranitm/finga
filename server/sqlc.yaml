@@ -62,6 +62,7 @@ sql:
       - internal/migration/00017_item_wallet.sql
       - internal/migration/00019_item_wallet_cause_index.sql
       - internal/migration/00020_item_shop.sql
+      - internal/migration/00021_item_market.sql
     queries: internal/repository/item/queries
     gen:
       go:

@@ -63,6 +63,7 @@ gold:
   box: 30
   quest: 40
   reset: 100
+market: {fee_percent: 5, max_listings: 20, life: 168h, page: 50}
 star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000]
 `,
 		"actions.yaml": `
@@ -1122,6 +1123,10 @@ func TestRejections(t *testing.T) {
 		{"an NPC without a look", "npcs.yaml", "    look: hunter\n", "", []string{"npcs.yaml", "hunter", "look"}},
 		{"an item without a price", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
 		{"an item priced 0", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, price: 0, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
+		{"a market fee over half", "economy.yaml", "fee_percent: 5,", "fee_percent: 51,", []string{"economy.yaml", "fee_percent"}},
+		{"no listings allowed", "economy.yaml", "max_listings: 20", "max_listings: 0", []string{"economy.yaml", "max_listings"}},
+		{"a listing that lasts a minute", "economy.yaml", "life: 168h", "life: 1m", []string{"economy.yaml", "life"}},
+		{"a page of none", "economy.yaml", "page: 50", "page: 0", []string{"economy.yaml", "page"}},
 		{"a shop that buys at its price", "economy.yaml", "buy_divisor: 4", "buy_divisor: 1", []string{"economy.yaml", "buy_divisor"}},
 		{"a buy-back of none", "economy.yaml", "buyback: 10", "buyback: 0", []string{"economy.yaml", "buyback"}},
 		{"star prices of the wrong count", "economy.yaml", "[150, 1200, 5000, 15000, 40000, 100000, 250000]", "[150, 1200]", []string{"economy.yaml", "star_prices"}},
@@ -1929,5 +1934,22 @@ func TestAShopSellsNoJewellery(t *testing.T) {
 	_, err := load.Dir(write(t, files))
 	if err == nil || !strings.Contains(err.Error(), "gold_ring") || !strings.Contains(err.Error(), "jewellery") {
 		t.Fatalf("a shop selling a ring: %v", err)
+	}
+}
+
+func TestTheShippedMarketRules(t *testing.T) {
+	t.Parallel()
+	d, err := load.Dir("../../../../data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := d.Economy().Market
+	if m.FeePercent != 5 || m.MaxListings != 20 || m.Life != 7*24*time.Hour || m.Page != 50 {
+		t.Fatalf("market rules %+v", m)
+	}
+	for price, want := range map[int64]int64{1: 0, 19: 0, 20: 1, 100: 5, 12345: 617} { // the fee rounds down
+		if got := m.Fee(price); got != want {
+			t.Errorf("a sale of %d destroys %d, want %d", price, got, want)
+		}
 	}
 }
