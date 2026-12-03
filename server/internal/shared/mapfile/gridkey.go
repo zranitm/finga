@@ -23,7 +23,7 @@ func contentKey(g sim.Geometry, p sim.Params) [sha256.Size]byte {
 	h.bools(g.Terrain.Face)
 	h.slice(len(g.Boxes))
 	for _, b := range g.Boxes {
-		h.floats(b.X, b.Z, b.HalfW, b.HalfD, b.UX, b.UZ, b.Top)
+		h.floats(b.X, b.Z, b.HalfW, b.HalfD, b.UX, b.UZ, b.Top, b.Eaves)
 		h.bools([]bool{b.Climb})
 	}
 	h.slice(len(g.Cylinders))

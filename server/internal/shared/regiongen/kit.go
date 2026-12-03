@@ -46,6 +46,8 @@ type BoxSolid struct {
 	Width  float64 `yaml:"width"`
 	Depth  float64 `yaml:"depth"`
 	Height float64 `yaml:"height"`
+	// Eaves is a house's: the share of Height its walls end at, over which a gable rises to Height, the ridge, along the long side (climbing.md section 3); 0 for a flat top.
+	Eaves float64 `yaml:"eaves,omitempty"`
 }
 
 var rgb = regexp.MustCompile(`^#[0-9a-f]{6}$`)
@@ -80,6 +82,8 @@ func DecodeKit(raw []byte) (Kit, error) {
 			return Kit{}, fmt.Errorf("model %s: a box needs a width and depth up to %d m and a height up to %d m", name, maxReach, maxHeight)
 		case s.Climb != nil && s.Cylinder == nil && s.Box == nil:
 			return Kit{}, fmt.Errorf("model %s: climb goes with a cylinder or a box", name)
+		case s.Box != nil && !(s.Box.Eaves >= 0 && s.Box.Eaves < 1):
+			return Kit{}, fmt.Errorf("model %s: a box's eaves is a share of its height, from 0 to under 1", name)
 		case s.Light != nil && (!reach(s.Light.Height, maxHeight) || !reach(s.Light.Reach, maxLight)):
 			return Kit{}, fmt.Errorf("model %s: a light needs a height up to %d m and a reach up to %d m", name, maxHeight, maxLight)
 		}

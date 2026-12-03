@@ -36,8 +36,8 @@ models:
   fountain_flowers: {}
   giant_mushroom: {cylinder: {radius: 4.06, height: 3.57}}
   grass_tuft: {}
-  house_large: {box: {width: 11, depth: 14.95, height: 14}}
-  house_small: {box: {width: 6.1, depth: 7.4, height: 13.6}}
+  house_large: {box: {width: 11, depth: 14.95, height: 13.3, eaves: 0.286}}   # the ridge; the walls end at 3.8 m, as the model's roof tiles start (to be checked against the model in the look pass)
+  house_small: {box: {width: 6.1, depth: 7.4, height: 12.5, eaves: 0.584}}    # the ridge, under the chimney; the walls end at 7.3 m, where the model's roof tiles start
   kelp: {}
   palm: {}
   palm_short: {}
