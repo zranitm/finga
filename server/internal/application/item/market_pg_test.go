@@ -529,11 +529,20 @@ func TestCheckSeventeenCatchesACorruptedListing(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkInvariants(t, h.pool, h.data)
-	if _, err := h.pool.Exec(ctx, `UPDATE listings SET fee = fee + 1`); err != nil {
-		t.Fatal(err)
+	for _, c := range []struct{ name, corrupt, undo, want string }{
+		{"the fee part", `UPDATE wallet_events SET delta = delta - 1 WHERE cause_type = 'fee'`, `UPDATE wallet_events SET delta = delta + 1 WHERE cause_type = 'fee'`, "its fee event is"},
+		{"the price part", `UPDATE wallet_events SET delta = delta + 1 WHERE cause_type = 'market' AND delta > 0`, `UPDATE wallet_events SET delta = delta - 1 WHERE cause_type = 'market' AND delta > 0`, "its market events sum to"},
+	} {
+		if _, err := h.pool.Exec(ctx, c.corrupt); err != nil {
+			t.Fatal(err)
+		}
+		got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
+		if err != nil || len(got) == 0 || !strings.Contains(strings.Join(got, "\n"), "17 listings match their gold and items") || !strings.Contains(strings.Join(got, "\n"), c.want) {
+			t.Fatalf("%s: found %v, want check 17's %q", c.name, got, c.want)
+		}
+		if _, err := h.pool.Exec(ctx, c.undo); err != nil {
+			t.Fatal(err)
+		}
 	}
-	got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
-	if err != nil || len(got) == 0 || !strings.HasPrefix(got[len(got)-1], "17 ") {
-		t.Fatalf("found %v, want check 17's mismatch", got)
-	}
+	checkInvariants(t, h.pool, h.data)
 }
