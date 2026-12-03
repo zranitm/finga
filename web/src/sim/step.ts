@@ -23,6 +23,26 @@ export interface Params {
   readonly sprint?: Sprint;
   /** How a jump pressed in the air beats wings, out of combat; absent never flies, as in combat. */
   readonly flight?: Flight;
+  /** How a body out of combat grabs and climbs a climbable surface; absent never climbs, as in combat. */
+  readonly climb?: Climb;
+}
+
+/** Pushing into a climbable surface whose top is more than above over the feet for grab seconds grabs on; up, down and along go at speed, and at the top the body pulls up over mantle seconds (climbing.md section 5). */
+export interface Climb {
+  readonly grab: number; // s of pushing into it
+  readonly speed: number; // m/s up, down and along
+  readonly above: number; // m: only a top this far over the feet is climbed
+  readonly mantle: number; // s to pull up onto a top
+}
+
+/** A body's hold on a climb: kind is the surface climbed, 1 a box and 2 a cylinder, with index its solid; push counts the sub-steps pushing into a climbable surface before the grab; mantle is the sub-steps left of the pull up, whose way in is (nx, nz). Each is absent when zero, as the server leaves it out. */
+export interface Cling {
+  readonly kind?: number;
+  readonly index?: number;
+  readonly push?: number;
+  readonly mantle?: number;
+  readonly nx?: number;
+  readonly nz?: number;
 }
 
 /** Beats wingbeats from leaving a surface to landing, each lifting the body to beat m/s; the feet never rise more than ceiling over the surface left; a flier falls no faster than sink; ground open or more below a jump's feet opens the wings by themselves; an attack pressed in flight dives at plunge (flight.md section 4). */
@@ -41,10 +61,10 @@ export interface Sprint {
   readonly speed: number; // × the walk speed
 }
 
-/** p as a body in combat moves, as Go's Params.Fighting: it never sprints or flies. */
+/** p as a body in combat moves, as Go's Params.Fighting: it never sprints, flies or climbs. */
 export function fighting(p: Params): Params {
-  const { sprint, flight, ...rest } = p;
-  return sprint || flight ? rest : p;
+  const { sprint, flight, climb, ...rest } = p;
+  return sprint || flight || climb ? rest : p;
 }
 
 /** How many sub-steps of walking break into a sprint, 0 for none, as Go's SprintSteps. */
@@ -56,6 +76,11 @@ export function sprintSteps(p: Params): number {
 export function endSprint(s: State): State {
   const { sprint, ...rest } = s;
   return sprint ? rest : s;
+}
+
+/** s letting go of a climb, as an attack or a skill pressed does: it falls as from a jump. */
+export function endClimb(s: State): State {
+  return s.climb ? omit(s, 'climb') : s;
 }
 
 /** s with its flight ended, as a skill pressed ends it: it falls the rest of the way, the ground below no longer opening the wings by themselves, and the beats it spent stay spent. */
@@ -96,6 +121,14 @@ export function faster(p: Params, f: number): Params {
     jump_velocity: p.jump_velocity * f,
     max_fall_speed: p.max_fall_speed * f,
     gravity: p.gravity * (f * f),
+    ...(p.climb && {
+      climb: {
+        ...p.climb,
+        speed: p.climb.speed * f,
+        grab: p.climb.grab / f,
+        mantle: p.climb.mantle / f,
+      },
+    }),
     ...(p.flight && {
       flight: {
         ...p.flight,
@@ -116,6 +149,8 @@ export interface Box {
   readonly ux: number;
   readonly uz: number;
   readonly top: number;
+  /** A player climbs it, out of combat; absent when not. */
+  readonly climb?: boolean;
 }
 
 /** An upright cylinder up to top. */
@@ -124,6 +159,8 @@ export interface Cylinder {
   readonly z: number;
   readonly radius: number;
   readonly top: number;
+  /** A player climbs it, out of combat; absent when not. */
+  readonly climb?: boolean;
 }
 
 /** A mob's circle from bottom to top: a body overlapping it may not move its centre closer. */
@@ -180,6 +217,8 @@ export interface State {
   readonly pressed?: boolean;
   /** Diving at the plunge's speed, whatever keys are held, until it lands. */
   readonly plunging?: boolean;
+  /** Its hold on a climb, or the count toward one; absent when none. */
+  readonly climb?: Cling;
 }
 
 /** A status slowing the walk: factor × the walk speed for left more sub-steps; a skill's move keeps its speed. */
@@ -305,6 +344,13 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
       ? { ...pressed, left: false, right: false, up: false, down: false }
       : pressed;
   const walk = pressed.walk === true; // a hold keeps the mode
+  const climbs = p.climb !== undefined && p.climb.speed > 0;
+  if (s.climb?.kind && (held || !climbs)) {
+    s = omit(s, 'climb'); // held or in combat: it lets go and falls
+  }
+  if (s.climb?.kind) {
+    return climbing(s, input, walk, g, p);
+  }
   let x = keys(input.right, input.left);
   let z = keys(input.up, input.down);
   if (x !== 0 && z !== 0) {
@@ -462,10 +508,18 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
     ...(jumped && { jumped }),
     ...(beats > 0 && { beats }),
     ...(ceiling !== 0 && { ceiling }),
-    ...(flight !== undefined && input.jump && { pressed: true }),
+    ...((flight !== undefined || climbs) && input.jump && { pressed: true }),
     ...(count > 0 && { sprint: count }),
     ...(walk && { walk }),
   };
+  next = s.climb ? { ...next, climb: s.climb } : omit(next, 'climb'); // what the top of the step left of its hold
+  if (!climbs) {
+    next = endClimb(next);
+  } else if (moving) {
+    next = pushing(next, 0); // a skill's move runs its course
+  } else {
+    next = grabbing(next, x, z, g, p);
+  }
   if (moving && move) {
     const inside = move.through === true && inMob(next, g, p);
     const kept = move.through && !inside ? { ...move, clear_x: next.x, clear_z: next.z } : move;
@@ -485,6 +539,235 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
     next = { ...next, slow: { ...slow, left: slow.left - 1 } };
   }
   return next;
+}
+
+/** s with its climb's push count at n, the rest of its climb as it was; absent when all zero. */
+function pushing(s: State, n: number): State {
+  const rest = { ...s.climb };
+  if (n > 0) {
+    rest.push = n;
+  } else {
+    delete rest.push;
+  }
+  const kept = rest;
+  return Object.keys(kept).length > 0 ? { ...s, climb: kept } : omit(s, 'climb');
+}
+
+/** c with each zero field left out, as the server leaves them out. */
+function cling(c: Cling): Cling {
+  return Object.fromEntries(Object.entries(c).filter(([, v]) => v !== 0));
+}
+
+/** How many sub-steps seconds take, at least one, as Go's climbSteps. */
+function climbSteps(seconds: number, p: Params): number {
+  return Math.max(1, Math.round(seconds / p.dt));
+}
+
+/** How far in a pull up ends, as Go's mantleInset. */
+const MANTLE_INSET = 0.6;
+/** The share of the keys' push that counts as into a surface. */
+const PRESSES_INTO = 0.5;
+/** How near the contact distance a body is taken to touch. */
+const TOUCHES = 1e-6;
+/** Sub-steps of a push off the wall, 0.2 s. */
+const PUSH_OFF_STEPS = 12;
+
+interface Surface {
+  readonly qx: number;
+  readonly qz: number;
+  readonly nx: number;
+  readonly nz: number;
+  readonly gap: number;
+  readonly inset: number;
+  readonly top: number;
+  readonly ok: boolean;
+}
+
+/** Where (x, z) lies against solid idx of kind (1 a box, 2 a cylinder): the nearest point of its footprint, the unit way out from it, how far off, how far in a pull up ends, and its top; ok is false for a point inside the footprint or on its edge. As Go's surface. */
+function surface(g: Geometry, kind: number, idx: number, x: number, z: number): Surface {
+  const none: Surface = { qx: 0, qz: 0, nx: 0, nz: 0, gap: 0, inset: 0, top: 0, ok: false };
+  if (kind === 2) {
+    const c = g.cylinders[idx]!;
+    const inset = Math.min(MANTLE_INSET, c.radius);
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d <= c.radius) {
+      return { ...none, inset, top: c.top };
+    }
+    const nx = dx / d;
+    const nz = dz / d;
+    return {
+      qx: c.x + nx * c.radius,
+      qz: c.z + nz * c.radius,
+      nx,
+      nz,
+      gap: d - c.radius,
+      inset,
+      top: c.top,
+      ok: true,
+    };
+  }
+  const b = g.boxes[idx]!;
+  const inset = Math.min(MANTLE_INSET, b.half_w, b.half_d);
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = dx * b.ux + dz * b.uz;
+  const v = dz * b.ux - dx * b.uz;
+  const qu = Math.max(-b.half_w, Math.min(u, b.half_w));
+  const qv = Math.max(-b.half_d, Math.min(v, b.half_d));
+  const gu = u - qu;
+  const gv = v - qv;
+  const d = Math.sqrt(gu * gu + gv * gv);
+  if (d === 0) {
+    return { ...none, inset, top: b.top };
+  }
+  const nu = gu / d;
+  const nv = gv / d;
+  return {
+    qx: b.x + qu * b.ux - qv * b.uz,
+    qz: b.z + qu * b.uz + qv * b.ux,
+    nx: nu * b.ux - nv * b.uz,
+    nz: nu * b.uz + nv * b.ux,
+    gap: d,
+    inset,
+    top: b.top,
+    ok: true,
+  };
+}
+
+/** The climbable solid s touches whose top is more than above over its feet, the nearest to its contact distance. As Go's clingTo. */
+function clingTo(s: State, g: Geometry, p: Params): [number, number] | null {
+  const r = p.radius + TOUCHES;
+  let best = Infinity;
+  let found: [number, number] | null = null;
+  const consider = (kind: number, i: number, top: number) => {
+    if (top <= s.y + p.climb!.above) {
+      return;
+    }
+    const f = surface(g, kind, i, s.x, s.z);
+    if (f.ok) {
+      const off = Math.abs(f.gap - p.radius);
+      if (off <= TOUCHES && off < best) {
+        best = off;
+        found = [kind, i];
+      }
+    }
+  };
+  for (const i of near(g, false, s.x - r, s.z - r, s.x + r, s.z + r)) {
+    const b = g.boxes[i]!;
+    if (b.climb) {
+      consider(1, i, b.top);
+    }
+  }
+  for (const i of near(g, true, s.x - r, s.z - r, s.x + r, s.z + r)) {
+    const c = g.cylinders[i]!;
+    if (c.climb) {
+      consider(2, i, c.top);
+    }
+  }
+  return found;
+}
+
+/** Counts a sub-step of pushing (x, z) into a climbable surface s touches, and grabs on at the count; any other sub-step ends the count. As Go's grabbing. */
+function grabbing(s: State, x: number, z: number, g: Geometry, p: Params): State {
+  const hit = clingTo(s, g, p);
+  if (hit) {
+    const [kind, idx] = hit;
+    const f = surface(g, kind, idx, s.x, s.z);
+    if (f.ok && -(x * f.nx + z * f.nz) > PRESSES_INTO) {
+      const push = (s.climb?.push ?? 0) + 1;
+      if (push >= climbSteps(p.climb!.grab, p)) {
+        const held = omit(s, 'move', 'sprint', 'flying', 'plunging', 'jumped', 'beats', 'ceiling');
+        return {
+          ...held,
+          climb: { kind, ...(idx !== 0 && { index: idx }) },
+          x: f.qx + f.nx * p.radius,
+          z: f.qz + f.nz * p.radius,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          on_ground: false,
+        };
+      }
+      return pushing(s, push);
+    }
+  }
+  return pushing(s, 0);
+}
+
+/** One sub-step on the wall, as Go's climbing: the keys' part into the surface climbs up, out of it down, along it moves along, all at the climb's speed; feet reaching the top start the pull up, the ground ends the climb, a press of jump pushes off, and the pull up moves the body onto the top. */
+function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params): State {
+  let x = keys(input.right, input.left);
+  let z = keys(input.up, input.down);
+  if (x !== 0 && z !== 0) {
+    x = x * DIAGONAL;
+    z = z * DIAGONAL;
+  }
+  const press = input.jump && s.pressed !== true;
+  const c = s.climb!;
+  const kind = c.kind!;
+  const index = c.index ?? 0;
+  const base = omit(s, 'sprint', 'walk', 'pressed');
+  let t: State = {
+    ...base,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    ...(walk && { walk }),
+    ...(input.jump && { pressed: true }),
+  };
+  const f = surface(g, kind, index, s.x, s.z);
+  if ((c.mantle ?? 0) > 0) {
+    const step = (p.radius + f.inset) / climbSteps(p.climb!.mantle, p);
+    const left = c.mantle! - 1;
+    t = { ...t, x: s.x - (c.nx ?? 0) * step, z: s.z - (c.nz ?? 0) * step };
+    if (left === 0) {
+      return { ...omit(t, 'climb'), y: f.top, on_ground: true };
+    }
+    return { ...t, climb: cling({ ...c, mantle: left }) };
+  }
+  if (!f.ok) {
+    return omit(t, 'climb');
+  }
+  if (press) {
+    // off the wall, away from it with a jump's rise
+    return {
+      ...omit(t, 'climb', 'beats'),
+      vy: p.jump_velocity,
+      on_ground: false,
+      jumped: true,
+      ...(p.flight && p.flight.beats > 0 && { ceiling: s.y + p.flight.ceiling }),
+      move: {
+        vx: f.nx * p.walk_speed,
+        vz: f.nz * p.walk_speed,
+        left: PUSH_OFF_STEPS,
+        stop: false,
+      },
+    };
+  }
+  t = { ...t, hx: -f.nx, hz: -f.nz };
+  const step = p.climb!.speed * p.dt;
+  const into = -(x * f.nx + z * f.nz);
+  const along = x * -f.nz + z * f.nx;
+  const a = along * step;
+  const r = surface(g, kind, index, s.x + a * -f.nz, s.z + a * f.nx);
+  if (r.ok) {
+    t = { ...t, x: r.qx + r.nx * p.radius, z: r.qz + r.nz * p.radius };
+  }
+  const y = s.y + into * step;
+  const floor = ground(t.x, t.z, y, g);
+  if (y >= f.top) {
+    return {
+      ...t,
+      y: f.top,
+      climb: cling({ ...c, mantle: climbSteps(p.climb!.mantle, p), nx: f.nx, nz: f.nz }),
+    };
+  }
+  if (y <= floor) {
+    return { ...omit(t, 'climb'), y: floor, on_ground: true };
+  }
+  return { ...t, y };
 }
 
 /** 1 for the first key alone, -1 for the second alone, else 0. */

@@ -862,6 +862,7 @@ function nudged(
     | 'jumped'
     | 'pressed'
     | 'plunging'
+    | 'climb'
   >,
 ): State {
   const v = s[field];

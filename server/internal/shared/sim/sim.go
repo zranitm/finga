@@ -21,6 +21,7 @@ type Params struct {
 	Snap         float64 `json:"snap"`                  // the most the ground may fall away under a walking body before it falls
 	Sprint       Sprint  `json:"sprint,omitzero"`
 	Flight       Flight  `json:"flight,omitzero"`
+	Climb        Climb   `json:"climb,omitzero"`
 }
 
 // Flight is how a jump pressed in the air beats wings, out of combat (flight.md section 4): Beats wingbeats from leaving a surface to landing, each lifting the body to Beat m/s; the feet never rise more than Ceiling over the surface left; a flier falls no faster than Sink; ground Open or more below a jump's feet opens the wings by themselves; and an attack pressed in flight dives at Plunge. The zero Flight never flies, as in combat.
@@ -39,10 +40,11 @@ type Sprint struct {
 	Speed float64 `json:"speed"` // × the walk speed
 }
 
-// Fighting is p as a body in combat moves: it never sprints or flies.
+// Fighting is p as a body in combat moves: it never sprints, flies or climbs.
 func (p Params) Fighting() Params {
 	p.Sprint = Sprint{}
 	p.Flight = Flight{}
+	p.Climb = Climb{}
 	return p
 }
 
@@ -90,6 +92,9 @@ func (p Params) Faster(f float64) Params {
 	p.Flight.Beat = float64(p.Flight.Beat * f)
 	p.Flight.Sink = float64(p.Flight.Sink * f)
 	p.Flight.Plunge = float64(p.Flight.Plunge * f)
+	p.Climb.Speed = float64(p.Climb.Speed * f)
+	p.Climb.Grab = float64(p.Climb.Grab / f)
+	p.Climb.Mantle = float64(p.Climb.Mantle / f)
 	return p
 }
 
@@ -102,6 +107,7 @@ type Box struct {
 	UX    float64 `json:"ux"`
 	UZ    float64 `json:"uz"`
 	Top   float64 `json:"top"`
+	Climb bool    `json:"climb,omitempty"` // a player climbs it, out of combat
 }
 
 // Cylinder is an upright cylinder up to Top.
@@ -110,6 +116,7 @@ type Cylinder struct {
 	Z      float64 `json:"z"`
 	Radius float64 `json:"radius"`
 	Top    float64 `json:"top"`
+	Climb  bool    `json:"climb,omitempty"` // a player climbs it, out of combat
 }
 
 // Blocker is a mob's circle from Bottom to Top: a body overlapping it may not move its centre closer.
@@ -166,6 +173,7 @@ type State struct {
 	Jumped   bool    `json:"jumped,omitzero"`   // it left the surface by a jump, so ground far below opens the wings by themselves
 	Pressed  bool    `json:"pressed,omitzero"`  // the jump key at the last sub-step, so a press is told from a hold
 	Plunging bool    `json:"plunging,omitzero"` // diving at the plunge's speed, whatever keys are held, until it lands
+	Climb    Cling   `json:"climb,omitzero"`    // its hold on a climb, or the count toward one
 }
 
 // Slow is a status slowing the walk: Factor × the walk speed for Left more sub-steps; a skill's move keeps its speed.
@@ -273,6 +281,12 @@ func Step(s State, in Input, g Geometry, p Params) State {
 	if s.Held > 0 { // held where it is, its heading kept, a skill's move ended; the mode kept
 		in, s.Move = Input{Walk: in.Walk}, Move{}
 		s.Flying, s.Plunging = false, false
+	}
+	if s.Climb.Kind != 0 && (s.Held > 0 || p.Climb.Speed <= 0) { // held or in combat: it lets go and falls
+		s.Climb = Cling{}
+	}
+	if s.Climb.Kind != 0 {
+		return climbing(s, in, g, p)
 	}
 	if s.Plunging { // the keys move nothing in a dive, but a held jump key is still a held key
 		in.Left, in.Right, in.Up, in.Down = false, false, false, false
@@ -408,7 +422,15 @@ func Step(s State, in Input, g Geometry, p Params) State {
 	if s.OnGround { // landing folds the wings and gives the beats back
 		s.Flying, s.Plunging, s.Jumped, s.Beats, s.Ceiling = false, false, false, 0, 0
 	}
-	s.Pressed = flight && in.Jump
+	s.Pressed = (flight || p.Climb.Speed > 0) && in.Jump
+	switch {
+	case p.Climb.Speed <= 0:
+		s.Climb = Cling{}
+	case moving: // a skill's move runs its course
+		s.Climb.Push = 0
+	default:
+		s = grabbing(s, x, z, g, p)
+	}
 	if moving {
 		inside := s.Move.Through && inMob(s, g, p)
 		if s.Move.Through && !inside {
