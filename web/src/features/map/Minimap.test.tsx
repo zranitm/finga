@@ -13,6 +13,7 @@ import { fieldBoss } from '@/state/field-boss';
 import { mapView, NO_GROUND } from '@/state/map-view';
 import { pvp } from '@/state/pvp';
 import { settings } from '@/state/settings';
+import { wallet } from '@/state/wallet';
 import { resetStores } from '@/testing/reset-stores';
 
 import { Minimap } from './Minimap';
@@ -183,11 +184,20 @@ describe('Minimap', () => {
     expect(document.querySelector('.map-waypoint')).toBeNull();
   });
 
-  it('hides when the setting says so', () => {
+  it('hides when the setting says so, but for the gold line', () => {
     render(<Minimap />);
     at(30, 10);
     act(() => settings.getState().setShowMinimap(false));
     expect(screen.queryByRole('img', { name: 'Minimap' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Gold: 0')).toBeInTheDocument();
+  });
+
+  it('shows the character’s gold under the map, as the wallet changes', () => {
+    render(<Minimap />);
+    at(30, 10);
+    expect(screen.getByLabelText('Gold: 0')).toHaveTextContent('0');
+    act(() => wallet.api.setState({ gold: 1234567n }));
+    expect(screen.getByLabelText('Gold: 1,234,567')).toHaveTextContent('1,234,567');
   });
 
   it('on a battle’s map marks the bases and points, the player’s side’s in the ally green, the other’s in the enemy red, no one’s grey, a contested one dashed and pulsing; all grey with no match', () => {

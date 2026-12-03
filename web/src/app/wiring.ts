@@ -41,6 +41,7 @@ import type { ActiveBuff, Cooldown } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
+import { wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
 import { waypoints } from '@/state/waypoints';
 
@@ -117,6 +118,7 @@ export function wireSocket(socket: GameSocket): () => void {
       combat.getState().clear(); // a join starts out of combat, as the world's clock does
       energy.getState().welcome(m.d.character?.energy ?? 0);
       inventory.getState().applyWelcome(m.d);
+      wallet.getState().applyWelcome(m.d);
       quests.getState().applyWelcome(m.d);
       waypoints.getState().applyWelcome(m.d.waypoints);
       ui.getState().closeWindow('npc');
@@ -239,6 +241,10 @@ export function wireSocket(socket: GameSocket): () => void {
     socket.on('expGained', (m) => {
       character.getState().applyExpGained(m.d);
       combatLog.getState().applyExpGained(m.d);
+    }),
+    socket.on('walletChanged', (m) => {
+      wallet.getState().applyWalletChanged(m.d);
+      combatLog.getState().applyWalletChanged(m.d);
     }),
     socket.on('loot', (m) => {
       combatLog.getState().applyLoot(m.d);
@@ -433,6 +439,7 @@ export function leaveCharacter(): void {
   character.getState().clear();
   energy.getState().clear();
   inventory.getState().clear();
+  wallet.getState().clear();
   party.getState().clear();
   quests.getState().clear();
   chat.getState().clear();

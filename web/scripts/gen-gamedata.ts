@@ -481,6 +481,16 @@ const loot = {
   box_life_ms: durationMs(lootFile.box_life, 'loot.yaml box_life'),
 };
 
+// economy.yaml: what a stat reset costs, a multiple of the character's level in gold, for the character window's button.
+const economyFile = must(load('economy.yaml'), isRecord, 'economy.yaml');
+const economy = {
+  reset_rate: must(
+    must(economyFile.gold, isRecord, 'economy.yaml gold').reset,
+    isNumber,
+    'economy.yaml gold.reset',
+  ),
+};
+
 // npcs.yaml, each NPC with the map that places it: at x east and z north in metres, facing its yaw, radians from north toward east.
 const npcsFile = must(load('npcs.yaml'), isRecord, 'npcs.yaml');
 const placed = new Map<string, { map: string; x: number; z: number; yaw: number }>();
@@ -821,6 +831,7 @@ const files: Record<string, unknown> = {
     .filter(([a, b]) => places[a] !== undefined && places[b] !== undefined)
     .sort((a, b) => a.join(' ').localeCompare(b.join(' '))),
   'loot.ts': loot,
+  'economy.ts': economy,
   'actions.ts': actions,
   'stats.ts': stats,
   'npcs.ts': npcs,

@@ -1450,6 +1450,34 @@ body {
   color: var(--text);
   font-size: 12px;
 }
+.minimap-gold {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: #f0b23a;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-gold {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  color: #f0b23a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gold-icon {
+  width: 14px;
+  height: 14px;
+  background: currentcolor;
+  mask: var(--icon) center / contain no-repeat;
+}
 
 /* The map window: This map's labels, and the world chart's nodes, links and card. */
 .map-window {

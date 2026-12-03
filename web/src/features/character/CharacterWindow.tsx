@@ -31,6 +31,7 @@ import { inventory } from '@/state/inventory';
 import type { EquipSlotId, Equipment } from '@/state/inventory';
 import { skillBar } from '@/state/skill-bar';
 import type { ActiveBuff } from '@/state/skill-bar';
+import { goldText, wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
 import type { Portrait } from '@/state/wardrobe';
 
@@ -222,7 +223,19 @@ function PrimaryTable({
   );
 }
 
+/** What the Reset button says on hover: the free one, or its cost and what the character has. */
+function resetTitle(points: Points, gold: bigint): string {
+  if (points.freeResetLeft) {
+    return 'One free reset left';
+  }
+  const cost = goldText(BigInt(points.resetCost));
+  return gold >= BigInt(points.resetCost)
+    ? `Costs ${cost} gold`
+    : `Costs ${cost} gold; you have ${goldText(gold)}`;
+}
+
 function PointsBar({ points, onReset }: { readonly points: Points; readonly onReset: () => void }) {
+  const gold = wallet.use((s) => s.gold);
   const staged = total(points.staged) > 0;
   return (
     <div className="character-points" role="group" aria-label="Stat points">
@@ -246,8 +259,8 @@ function PointsBar({ points, onReset }: { readonly points: Points; readonly onRe
       )}
       <Button
         variant="quiet"
-        disabled={points.busy || points.spent === 0 || !points.freeResetLeft}
-        title={points.freeResetLeft ? 'One free reset left' : 'The free reset is used'}
+        disabled={points.busy || points.spent === 0 || gold < BigInt(points.resetCost)}
+        title={resetTitle(points, gold)}
         onClick={onReset}
       >
         Reset
@@ -258,18 +271,23 @@ function PointsBar({ points, onReset }: { readonly points: Points; readonly onRe
 
 function ConfirmReset({
   spent,
+  cost,
   onReset,
   onClose,
 }: {
   readonly spent: number;
+  /** The gold it takes; 0 for the free reset. */
+  readonly cost: number;
   readonly onReset: () => void;
   readonly onClose: () => void;
 }) {
   return (
     <Modal title="Reset stat points" onClose={onClose}>
       <p>
-        All {spent} spent points go back to unspent. This uses your one free reset; later resets
-        will cost.
+        All {spent} spent points go back to unspent.{' '}
+        {cost === 0
+          ? 'This uses your one free reset; later resets cost gold.'
+          : `This costs ${goldText(BigInt(cost))} gold.`}
       </p>
       <Button variant="danger" onClick={onReset}>
         Reset
@@ -463,6 +481,7 @@ export function CharacterWindow({ socket, figureIn, onClose }: CharacterWindowPr
           {confirmingReset && (
             <ConfirmReset
               spent={points.spent}
+              cost={points.resetCost}
               onClose={() => setConfirmingReset(false)}
               onReset={() => {
                 setConfirmingReset(false);
