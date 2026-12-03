@@ -2553,3 +2553,59 @@ body {
     animation: none; /* its dashed edge still marks it */
   }
 }
+
+/* A shop's window: tabs, the gold, and a row to each thing it sells, buys or gives back. */
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 420px;
+}
+.shop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.shop-gold {
+  margin: 0;
+}
+.shop-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  background: #0a0c16;
+  font-size: 14px;
+}
+.shop-row-off .shop-name {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.shop-name {
+  flex: 1;
+  color: var(--star, var(--text));
+  font-weight: 600;
+}
+.shop-price {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.shop-count {
+  width: 56px;
+}
+.shop-foot {
+  display: flex;
+  justify-content: flex-end;
+}

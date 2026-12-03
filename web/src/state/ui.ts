@@ -12,7 +12,8 @@ export type WindowName =
   | 'npc'
   | 'loot'
   | 'settings'
-  | 'wardrobe';
+  | 'wardrobe'
+  | 'shop';
 
 export interface UiState {
   /** The open windows, the top-most last. */

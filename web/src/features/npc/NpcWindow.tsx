@@ -26,6 +26,8 @@ import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
 import type { Slots, Tab } from '@/state/inventory';
 import { quests } from '@/state/quests';
+import { shop } from '@/state/shop';
+import { ui } from '@/state/ui';
 
 import { haveNow } from './promotion';
 import { fitsNow, freeText, fullTab, lineOf, toFree, trainerWeapon } from './room';
@@ -69,6 +71,7 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
   };
 
   const lines = npcById(npc)?.lines ?? [];
+  const shopkeeper = npcById(npc)?.shop !== undefined;
   const takes = dialog.takes.flatMap((t) => questById(t.questId) ?? []);
   // A quest under way that this NPC also takes back shows once, under Hand in.
   const gives = dialog.gives.filter(
@@ -90,6 +93,26 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
         ))}
         {lines.length === 0 && gives.length === 0 && takes.length === 0 && !dialog.promotion && (
           <p className="muted">Nothing for you right now.</p>
+        )}
+        {shopkeeper && (
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => {
+              setProblem(null);
+              socket.request('shopOpen', { npcId: npc }).then(
+                (r) => {
+                  if (r.shop) {
+                    shop.getState().open(npc, r.shop);
+                    ui.getState().openWindow('shop');
+                  }
+                },
+                (err: unknown) => setProblem(problemOf(err)),
+              );
+            }}
+          >
+            Shop
+          </Button>
         )}
         {dialog.promotion && (
           <Promotion

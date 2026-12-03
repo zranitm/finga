@@ -48,6 +48,7 @@ import {
   PartyViewSchema,
   StatusViewSchema,
   NpcDialogSchema,
+  ShopStockSchema,
   LookSchema,
   WelcomeSchema,
   MatchPhase,
@@ -71,6 +72,7 @@ import { pouches } from '@/state/pouches';
 import { pvp } from '@/state/pvp';
 import { quests } from '@/state/quests';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import { statuses } from '@/state/statuses';
 import { target } from '@/state/target';
@@ -1313,6 +1315,25 @@ describe('World', () => {
     key('KeyZ', true);
     key('KeyZ', false);
     expect([inPortal.sent('enterPortal').length, inPortal.sent('talk').length]).toEqual([1, 0]);
+  });
+
+  it('closes the shop once the player is out of its shopkeeper’s reach, and keeps it open within it', async () => {
+    const open = () => {
+      shop.getState().open('palmwater_shopkeeper', create(ShopStockSchema, {}));
+      ui.getState().openWindow('shop');
+    };
+    const near = await playing(SUN, 470, 504.5, 'thief'); // 1.5 m from the shopkeeper at (470, 506)
+    open();
+    near.frames(2);
+    expect(ui.getState().windows).toContain('shop');
+    leave(near);
+    ui.getState().closeWindow('shop');
+
+    const away = await playing(SUN, 480, 490, 'thief'); // the guide's, not the shopkeeper's, reach
+    open();
+    away.frames(2);
+    expect(ui.getState().windows).not.toContain('shop');
+    leave(away);
   });
 
   it('prompts the talk key, as bound, over the NPC in reach or the portal the player stands in, and nowhere else', async () => {
