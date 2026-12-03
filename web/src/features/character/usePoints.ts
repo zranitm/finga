@@ -1,4 +1,5 @@
 import { useStaged } from '@/features/shared/useStaged';
+import { economy } from '@/gamedata/economy';
 import type { GameSocket } from '@/net/socket';
 import { addStats, autoAssign, hasSplit, noPoints, total } from '@/progression/stats';
 import type { Primary, PrimaryKey } from '@/progression/stats';
@@ -13,6 +14,8 @@ export interface Points {
   readonly left: number;
   readonly spent: number;
   readonly freeResetLeft: boolean;
+  /** The gold a reset takes now: nothing while the free one is left, else the character's level times the rate. */
+  readonly resetCost: number;
   /** A request is on its way. */
   readonly busy: boolean;
   readonly notice: string | null;
@@ -44,6 +47,7 @@ export function usePoints(socket: Pick<GameSocket, 'request'>): Points {
     left,
     spent: total(p?.spent ?? noPoints),
     freeResetLeft: p?.freeResetLeft ?? false,
+    resetCost: p?.freeResetLeft ? 0 : (c?.level ?? 1) * economy.reset_rate,
     busy: draft.busy,
     notice: draft.notice,
     stage: (k) => {

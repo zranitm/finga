@@ -99,7 +99,7 @@ func TestSaverKeepsEveryFieldOfTheCheckpoint(t *testing.T) {
 	f := &characterFake{}
 	match := copytest.Match{
 		Renames: map[string]string{
-			"Points.Spent": "Points", "Points.Unspent": "UnspentPoints", "Points.FreeResetUsed": "FreeResetUsed",
+			"Points.Spent": "Points", "Points.Unspent": "UnspentPoints", "Points.FreeResetUsed": "FreeResetUsed", "Points.PaidResets": "PaidResets",
 			"Skills.Unspent": "UnspentSkillPoints", "Skills.Points.key": "Skills.ID", "Skills.Points.value": "Skills.Points",
 			"Quests.key": "Quests.ID", "Quests.value": "Quests",
 			"Timers.Cooldowns.key": "Timers.Skill", "Timers.Cooldowns.value": "Timers.Until",
@@ -216,7 +216,7 @@ func TestCharactersLoadEveryFieldTheWorldKeeps(t *testing.T) {
 		match := copytest.Match{
 			Renames: map[string]string{
 				"Loaded.Character": "", "Loaded.Character.Points": "Points.Spent", "Loaded.Character.UnspentPoints": "Points.Unspent",
-				"Loaded.Character.FreeResetUsed": "Points.FreeResetUsed", "Loaded.Character.UnspentSkillPoints": "Skills.Unspent",
+				"Loaded.Character.FreeResetUsed": "Points.FreeResetUsed", "Loaded.Character.PaidResets": "Points.PaidResets", "Loaded.Character.UnspentSkillPoints": "Skills.Unspent",
 				"Loaded.Skills.ID": "Skills.Points.key", "Loaded.Skills.Points": "Skills.Points.value", "Loaded.Skills.Trait": "Skills.Traits.value",
 				"Loaded.Quests.ID": "Quests.key", "Loaded.Quests": "Quests.value",
 				"Loaded.Waypoints.ID": "Waypoints.key", "Loaded.Waypoints.FoundAt": "Waypoints.value",

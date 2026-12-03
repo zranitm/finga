@@ -5,6 +5,7 @@ Every skill, status, item and HUD icon here is from [game-icons.net](https://gam
 | File                                       | Author      | Licence   | Source                                                        |
 | ------------------------------------------ | ----------- | --------- | ------------------------------------------------------------- |
 | hud/delapouite/walk.svg                    | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/walk.html               |
+| hud/delapouite/two-coins.svg               | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/two-coins.html          |
 | skills/darkzaitzev/smoke-bomb.svg          | DarkZaitzev | CC BY 3.0 | https://game-icons.net/1x1/darkzaitzev/smoke-bomb.html        |
 | skills/delapouite/charging-bull.svg        | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/charging-bull.html      |
 | skills/delapouite/eagle-head.svg           | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/eagle-head.html         |

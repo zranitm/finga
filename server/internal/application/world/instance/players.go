@@ -83,6 +83,7 @@ type player struct {
 	itemCalls     int                          // equips, unequips, hand-ins and potions in flight, which keep the player on this map
 	handingIn     map[string]bool              // quests whose hand-in is in flight
 	promoting     bool                         // a promotion's gift is in flight
+	paying        bool                         // a stat reset's charge is in flight
 	looking       int                          // looks in flight, which a promotion waits out: each was checked against the class it had
 	questChanges  map[string]model.QuestChange // this tick's, told at its end
 	toldHP        int                          // the HP and max HP the party last heard
@@ -163,6 +164,11 @@ func (i *Instance) add(j *joinMsg) {
 		}
 	}
 	p.HandedIn = nil
+	if w := p.ResetPaid; w != nil {
+		i.applyPaidReset(p, *w)
+		i.log.Info("a reset the world missed the reply of was applied at the join", "character_id", p.ID)
+		p.ResetPaid = nil
+	}
 	j.done <- nil
 }
 

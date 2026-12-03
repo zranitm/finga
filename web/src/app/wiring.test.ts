@@ -38,6 +38,7 @@ import { skillBar } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
+import { wallet } from '@/state/wallet';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 import { waypoints } from '@/state/waypoints';
 import { FakeWebSocket } from '@/testing/fake-socket';
@@ -201,6 +202,18 @@ describe('wiring', () => {
       name: 'ExpGained',
       push: (ws: FakeWebSocket) => ws.push('expGained', { amount: 5n, exp: 15n }),
       check: () => expect(character.getState().character?.exp).toBe(15n),
+    },
+    {
+      name: 'WalletChanged',
+      push: (ws: FakeWebSocket) => {
+        ws.push('walletChanged', { gold: 214n, delta: 14n, cause: 'drop' });
+      },
+      check: () => {
+        expect(wallet.getState().gold).toBe(214n);
+        expect(combatLog.getState().lines).toMatchObject([
+          { kind: 'gold', delta: 14, cause: 'drop' },
+        ]);
+      },
     },
     {
       name: 'Pong',

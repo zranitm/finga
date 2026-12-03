@@ -92,3 +92,27 @@ func (q *Queries) WalletBalance(ctx context.Context, characterID uuid.UUID) (int
 	err := row.Scan(&balance)
 	return balance, err
 }
+
+const walletEventByCause = `-- name: WalletEventByCause :one
+SELECT delta, balance_after FROM wallet_events
+WHERE character_id = $1 AND cause_type = $2 AND cause_id = $3
+`
+
+type WalletEventByCauseParams struct {
+	CharacterID uuid.UUID
+	CauseType   string
+	CauseID     *uuid.UUID
+}
+
+type WalletEventByCauseRow struct {
+	Delta        int64
+	BalanceAfter int64
+}
+
+// The change a cause made to the character's wallet, none when that cause hasn't.
+func (q *Queries) WalletEventByCause(ctx context.Context, arg WalletEventByCauseParams) (WalletEventByCauseRow, error) {
+	row := q.db.QueryRow(ctx, walletEventByCause, arg.CharacterID, arg.CauseType, arg.CauseID)
+	var i WalletEventByCauseRow
+	err := row.Scan(&i.Delta, &i.BalanceAfter)
+	return i, err
+}

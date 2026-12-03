@@ -17,3 +17,8 @@ SELECT balance FROM wallets WHERE character_id = $1;
 -- name: InsertWalletEvent :exec
 INSERT INTO wallet_events (character_id, delta, balance_after, cause_type, cause_id, occurred_at, created_at, updated_at)
 VALUES (sqlc.arg(character_id), sqlc.arg(delta), sqlc.arg(balance_after), sqlc.arg(cause_type), sqlc.narg(cause_id), sqlc.arg(occurred_at), sqlc.arg(now), sqlc.arg(now));
+
+-- name: WalletEventByCause :one
+-- The change a cause made to the character's wallet, none when that cause hasn't.
+SELECT delta, balance_after FROM wallet_events
+WHERE character_id = sqlc.arg(character_id) AND cause_type = sqlc.arg(cause_type) AND cause_id = sqlc.arg(cause_id);

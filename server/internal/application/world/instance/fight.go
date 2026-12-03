@@ -97,7 +97,9 @@ func (i *Instance) credit(p *player, blows []mobs.Blow) {
 		case boss != nil:
 			i.bossFell(boss, p, k)
 		default:
-			i.ground.Roll(i.claim(p, k.Mob, k.X, k.Y, k.Z))
+			kill := i.claim(p, k.Mob, k.X, k.Y, k.Z)
+			i.ground.Roll(kill)
+			i.ground.Gold(kill)
 			i.shareExp(p, k.Mob.Exp)
 			i.countKill(p, k.Mob.ID)
 		}

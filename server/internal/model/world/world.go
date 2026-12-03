@@ -3,12 +3,16 @@ package world
 
 import (
 	"errors"
+	"strconv"
 	"time"
+
+	"github.com/google/uuid"
 
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
+	"finga/pkg/uuidv7"
 )
 
 // The world's errors.
@@ -107,11 +111,17 @@ type WornItem struct {
 	Stats    progression.ItemStats
 }
 
+// ResetKey is the key and cause ID of a character's count-th paid reset's charge: derived, so the item module holds one charge for it however often it is asked, and a charge the world missed the reply of is found by it.
+func ResetKey(id kernel.CharacterID, count int) uuid.UUID {
+	return uuidv7.Derived(uuid.UUID(id), "reset:"+strconv.Itoa(count))
+}
+
 // Points are a character's stat points: those spent in each stat, those left to spend, and whether the free reset is used.
 type Points struct {
 	Spent         gamedata.Stats
 	Unspent       int
 	FreeResetUsed bool
+	PaidResets    int // the resets after the free one it has paid for, which keys the next one's charge
 }
 
 // Sheet is what the character window shows: the stats with the equipment's share, the points, and the basic attack's length in ticks, which the client's action clock counts; and the buffs running, which the player's frame shows.
@@ -154,6 +164,8 @@ type Player struct {
 	Waypoints  Waypoints   // travels with the player too, and the checkpoint keeps it
 	// HandedIn are completions the item module handed in while the world missed the reply; the map's join finishes them.
 	HandedIn []HandedIn
+	// ResetPaid is the charge of the reset after the free one that the item module holds and the world never applied; the map's join applies the reset.
+	ResetPaid *Wallet
 	// Back is where a player going into a match returns to; nil outside one.
 	Back *Return
 }

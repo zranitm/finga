@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"finga/internal/application/world/instance"
+	"finga/internal/application/world/quests"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -337,12 +338,14 @@ func TestHandingInAQuest(t *testing.T) {
 				t.Fatal(err)
 			}
 			tmpl, _ := q.data.Item("leather_cap")
+			bountyQuest, _ := q.data.Quest("bounty")
 			roll := progression.Rolled(tmpl.Rolls, func(r gamedata.Range) int { return min(r.Min+int(0.5*float64(r.Max-r.Min+1)), r.Max) })
 			want := model.HandInCall{
 				Account: q.p.Account, Character: q.p.ID, Quest: "bounty", Completion: 1,
 				Take:   []gamedata.Grant{{Item: "slime_gel", Quantity: 2}},
 				Give:   []model.Reward{{Template: "leather_cap", Quantity: 1, Stats: &roll}, {Template: "red_potion", Quantity: 3}},
 				Pieces: []string{"bounty_badge"},
+				Gold:   quests.Gold(q.data, bountyQuest),
 			}
 			if got := f.called(); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 				t.Fatalf("called %+v, want %+v", got, want)
@@ -557,18 +560,25 @@ func TestHandingInAQuest(t *testing.T) {
 			}
 		})
 	})
-	t.Run("a quest with no items finishes without the item module", func(t *testing.T) {
+	t.Run("a quest with no items still goes through the item module, for its gold", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			f := &fakeHandIns{}
+			f := &fakeHandIns{answer: model.HandedIn{Wallet: &model.Wallet{Balance: 90, Delta: 40}}}
 			q := newQuestTown(t, 3, model.Quests{"errand": {Status: model.QuestActive, Progress: []int{1, 0}}}, f)
 			if err := q.handIn("errand"); err != nil {
 				t.Fatal(err)
 			}
-			if len(f.called()) != 0 || q.saved(t)["errand"].Status != model.QuestFinished {
-				t.Fatal("the errand didn't finish on its own")
+			errand, _ := q.data.Quest("errand")
+			if got := f.called(); len(got) != 1 || len(got[0].Take) != 0 || len(got[0].Give) != 0 || got[0].Gold != quests.Gold(q.data, errand) || got[0].Gold < 1 {
+				t.Fatalf("called %+v; want the quest's gold asked for with no items", got)
+			}
+			if q.saved(t)["errand"].Status != model.QuestFinished {
+				t.Fatal("the errand didn't finish on the item module's answer")
 			}
 			if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 7 {
 				t.Fatalf("EXP %+v", exp)
+			}
+			if got := eventsOf[model.WalletChanged](q.sink); len(got) != 1 || got[0].Balance != 90 || got[0].Delta != 40 || got[0].Cause != "quest" {
+				t.Fatalf("wallet %+v; want 40 gold gained, 90 in all, for a quest", got)
 			}
 		})
 	})

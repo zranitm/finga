@@ -146,6 +146,7 @@ func samples() []wsconn.Message {
 		{Type: "Died", Tick: 81236, Data: &clientv1.Died{CharacterId: charA, X: 15.625, Y: 0.5, Z: 2}},
 		{Type: "Respawned", Tick: 81296, Data: &clientv1.Respawned{CharacterId: charA, MapId: "town", X: 13, Y: 0, Hp: 125, Z: 0.5, Yaw: 1.5}},
 		{Type: "ExpGained", Data: &clientv1.ExpGained{Amount: 5, Exp: 15}},
+		{Type: "WalletChanged", Data: &clientv1.WalletChanged{Gold: 140, Delta: 12, Cause: "drop"}},
 		{Type: "LevelUp", Data: &clientv1.LevelUp{Character: view(0)}},
 		{Type: "Promoted", Data: &clientv1.Promoted{Character: view(0)}},
 		// An equip that swapped the cap in for another: the old one took the tab slot the new one left.

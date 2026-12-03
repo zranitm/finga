@@ -30,7 +30,7 @@ func NewSaver(c CharacterModule) Saver { return Saver{c: c} }
 func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	return s.c.SaveCheckpoint(ctx, character.Checkpoint{
 		ID: cp.ID, Class: cp.Class, MapID: cp.MapID, X: cp.X, Y: cp.Y, Z: cp.Z, Yaw: cp.Yaw, HP: cp.HP, Energy: cp.Energy, Level: cp.Level, Exp: cp.Exp,
-		Points: cp.Points.Spent, UnspentPoints: cp.Points.Unspent, FreeResetUsed: cp.Points.FreeResetUsed,
+		Points: cp.Points.Spent, UnspentPoints: cp.Points.Unspent, FreeResetUsed: cp.Points.FreeResetUsed, PaidResets: cp.Points.PaidResets,
 		Quests: questsOf(cp.Quests), UnspentSkillPoints: cp.Skills.Unspent, Skills: skillsOf(cp.Skills), Timers: timersOf(cp.Timers),
 		Waypoints: waypointsOf(cp.Waypoints),
 	})
@@ -113,7 +113,7 @@ func (l Characters) Load(ctx context.Context, id kernel.CharacterID, account ker
 	}
 	return model.Character{
 		ID: id, Account: account, Name: ch.Name, Class: ch.Class, Level: ch.Level, Exp: ch.Exp,
-		Points: model.Points{Spent: ch.Points, Unspent: ch.UnspentPoints, FreeResetUsed: ch.FreeResetUsed},
+		Points: model.Points{Spent: ch.Points, Unspent: ch.UnspentPoints, FreeResetUsed: ch.FreeResetUsed, PaidResets: ch.PaidResets},
 		Skills: skills,
 		HP:     ch.HP, Energy: ch.Energy, MapID: ch.MapID, X: ch.X, Y: ch.Y, Z: ch.Z, Yaw: ch.Yaw, Quests: log,
 		Timers: timersFrom(loaded.Timers), Waypoints: waypointsFrom(loaded.Waypoints),

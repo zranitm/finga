@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
 	model "finga/internal/model/world"
@@ -35,6 +37,8 @@ type itemFake struct {
 	owners   []kernel.CharacterID
 	accounts []kernel.AccountID
 	grants   [][]item.PieceGrant
+	debits   []item.GoldRequest
+	charges  [][2]any
 
 	batch     item.Batch
 	result    item.Result
@@ -44,6 +48,21 @@ type itemFake struct {
 	handedIn  func(asked []item.Completion) []item.HandedIn
 	granted   []item.PieceGrant
 	err       error
+}
+
+func (f *itemFake) Charged(_ context.Context, owner kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error) {
+	f.owners = append(f.owners, owner)
+	f.charges = append(f.charges, [2]any{cause, id})
+	if f.result.Wallet == nil {
+		return item.Wallet{}, false, f.err
+	}
+	return *f.result.Wallet, true, f.err
+}
+
+func (f *itemFake) Debit(_ context.Context, a item.Actor, r item.GoldRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.debits = append(f.debits, r)
+	return f.result, f.err
 }
 
 func (f *itemFake) GrantPieces(_ context.Context, account kernel.AccountID, grants []item.PieceGrant) ([]item.PieceGrant, error) {
@@ -350,6 +369,42 @@ func TestGiveAddsOneItemUnderTheGiftsKey(t *testing.T) {
 	}
 }
 
+// A charge goes to the item module under the call's key, for its cause and amount, and comes back as the gold taken and the balance left; the wallet's refusal arrives as itself, and a failure that is no rule as unavailable.
+func TestDebitChargesUnderTheCallsKey(t *testing.T) {
+	f := &itemFake{result: item.Result{Wallet: &item.Wallet{Balance: 700, Delta: -300}}}
+	c := model.DebitCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: uuidv7.New(), Amount: 300, Cause: "reset", CauseID: uuidv7.New()}
+	got, err := adapter.NewEquipment(f).Debit(t.Context(), c)
+	if err != nil || got != (model.Wallet{Balance: 700, Delta: -300}) {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	want := item.GoldRequest{Key: c.Key.String(), Amount: 300, Cause: item.GoldReset, CauseID: c.CauseID}
+	if !reflect.DeepEqual(f.debits, []item.GoldRequest{want}) || f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
+		t.Fatalf("sent %+v", f.debits)
+	}
+	if _, err := adapter.NewEquipment(&itemFake{err: kernel.ErrNotEnoughGold}).Debit(t.Context(), c); !errors.Is(err, kernel.ErrNotEnoughGold) || errors.Is(err, transient.ErrUnavailable) {
+		t.Fatalf("a short wallet arrived as %v", err)
+	}
+	if _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Debit(t.Context(), c); !errors.Is(err, transient.ErrUnavailable) {
+		t.Fatalf("a failure arrived as %v; want it transient", err)
+	}
+}
+
+// A join's question about a charge goes to the item module with the cause and key, and the answer comes back as the gold it moved; a charge not held is false, and a failure that is no rule is unavailable.
+func TestChargedFindsACauseByItsKey(t *testing.T) {
+	key, id := uuidv7.New(), kernel.NewCharacterID()
+	f := &itemFake{result: item.Result{Wallet: &item.Wallet{Balance: 700, Delta: -300}}}
+	got, found, err := adapter.NewEquipment(f).Charged(t.Context(), id, "reset", key)
+	if err != nil || !found || got != (model.Wallet{Balance: 700, Delta: -300}) || !reflect.DeepEqual(f.charges, [][2]any{{item.GoldReset, key}}) || f.owners[0] != id {
+		t.Fatalf("got %+v, %v, %v; asked %+v", got, found, err, f.charges)
+	}
+	if _, found, err := adapter.NewEquipment(&itemFake{}).Charged(t.Context(), id, "reset", key); err != nil || found {
+		t.Fatalf("a charge not held: %v, %v", found, err)
+	}
+	if _, _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Charged(t.Context(), id, "reset", key); !errors.Is(err, transient.ErrUnavailable) {
+		t.Fatalf("a failure arrived as %v; want it transient", err)
+	}
+}
+
 func TestHandedInAsksEachCompletionAndReadsWhatChanged(t *testing.T) {
 	gel := kernel.NewItemID()
 	f := &itemFake{handedIn: func(asked []item.Completion) []item.HandedIn {
@@ -514,7 +569,7 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 			})
 		},
 		"HandIn": func() []string {
-			m := copytest.Match{Renames: callRenames(map[string]string{"Quest": "Quest", "Completion": "Completion", "Take": "Take", "Give": "Give", "Give.Template": "Give.TemplateID", "Pieces": "Pieces"})}
+			m := copytest.Match{Renames: callRenames(map[string]string{"Quest": "Quest", "Completion": "Completion", "Take": "Take", "Give": "Give", "Give.Template": "Give.TemplateID", "Pieces": "Pieces", "Gold": "Gold"})}
 			return copytest.Diff(m, func(c model.HandInCall) sent[item.HandInRequest] {
 				_, _ = e.HandIn(t.Context(), c)
 				return sent[item.HandInRequest]{last(f.actors), last(f.handIns)}
@@ -647,7 +702,9 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 		"HandIn": func() []string {
 			handed := unworn(slotsMatch(copytest.Match{}, "R", "Items"), "R")
 			delete(handed.Skip, "R.Pieces")
+			delete(handed.Skip, "R.Wallet")
 			handed.Renames["R.Pieces"] = "Pieces"
+			handed.Renames["R.Wallet"], handed.Renames["R.Wallet.Balance"], handed.Renames["R.Wallet.Delta"] = "Wallet", "Wallet.Balance", "Wallet.Delta"
 			handed.Computed = map[string]string{"Quest": "the call's", "Completion": "the call's"}
 			return copytest.Diff(handed, func(r result) model.HandedIn {
 				f.result = r.R
@@ -682,7 +739,9 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 		"HandedIn": func() []string {
 			m := unworn(slotsMatch(copytest.Match{}, "Result", "Items"), "Result")
 			delete(m.Skip, "Result.Pieces")
+			delete(m.Skip, "Result.Wallet")
 			m.Renames["Result.Pieces"] = "Pieces"
+			m.Renames["Result.Wallet"], m.Renames["Result.Wallet.Balance"], m.Renames["Result.Wallet.Delta"] = "Wallet", "Wallet.Balance", "Wallet.Delta"
 			return copytest.Diff(m, func(handed []item.HandedIn) []model.HandedIn {
 				f.handedIn = func([]item.Completion) []item.HandedIn { return handed }
 				out, _ := e.HandedIn(t.Context(), kernel.CharacterID{}, []model.Completion{{}})
@@ -690,7 +749,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			})
 		},
 		"Worn": func() []string {
-			m := copytest.Match{Renames: map[string]string{"Items.TemplateID": "Items.Template"}, Skip: map[string]string{}}
+			m := copytest.Match{Renames: map[string]string{"Items.TemplateID": "Items.Template"}, Skip: map[string]string{"Gold": "what is worn is counted by its stats; gold isn't an item"}}
 			for _, field := range []string{"ID", "Tab", "Slot", "Quantity", "EquipSlot"} {
 				m.Skip["Items."+field] = "the stats count what is worn by its template and roll"
 			}

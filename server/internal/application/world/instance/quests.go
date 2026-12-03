@@ -139,7 +139,7 @@ func (i *Instance) abandon(p *player, id string) error {
 	return nil
 }
 
-// handIn checks a quest is ready, then has a worker call the item module, whose answer the tick applies; one with no items to take or give finishes at once.
+// handIn checks a quest is ready, then has a worker call the item module, whose answer the tick applies: it takes what the quest collects and gives its items, its pieces and its gold in one transaction.
 func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 	q, ok := i.data.Quest(m.quest)
 	if !ok || !slices.Contains(npc.Takes, m.quest) {
@@ -153,13 +153,8 @@ func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 		return fmt.Errorf("%w: its hand-in is in flight", transient.ErrUnavailable)
 	}
 	completion := entry.TimesFinished + 1
-	if !quests.HandsItems(q) {
-		i.finish(p, q, completion, model.Inventory{})
-		m.done <- nil
-		return nil
-	}
 	take, give := quests.Items(i.data, q, i.between)
-	call := model.HandInCall{Account: p.Account, Character: p.ID, Quest: q.ID, Completion: completion, Take: take, Give: give, Pieces: q.Rewards.Pieces}
+	call := model.HandInCall{Account: p.Account, Character: p.ID, Quest: q.ID, Completion: completion, Take: take, Give: give, Pieces: q.Rewards.Pieces, Gold: quests.Gold(i.data, q)}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := i.callHandIn(ctx, call)
 		select {
@@ -218,6 +213,9 @@ func (i *Instance) handedIn(p *player, h model.HandedIn) bool {
 	i.finish(p, q, h.Completion, h.Items)
 	if len(h.Pieces) > 0 {
 		p.private = append(p.private, model.PiecesAdded{Tick: i.tick, Pieces: h.Pieces, Cause: model.PieceFromQuest})
+	}
+	if w := h.Wallet; w != nil {
+		p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "quest"})
 	}
 	return true
 }

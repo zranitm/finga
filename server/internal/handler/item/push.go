@@ -14,16 +14,19 @@ type piecesAdded struct{ Piece string }
 
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the inventory and what is worn.
 func Encoders(e *transport.Encoders) error {
-	e.WelcomeSection(func(w model.Welcome, out *clientv1.Welcome) {
-		inv, ok := w.Inventory.(item.Inventory)
-		if !ok {
-			return
-		}
-		out.Inventory, out.Equipment, out.InventoryRevision = inventoryItems(inv), worn(inv), inv.Revision
-	})
+	e.WelcomeSection(welcomeInventory)
 	return errors.Join(
 		transport.Encode(e, func(p piecesAdded) any { return pieceAdded(p) }),
 	)
+}
+
+// welcomeInventory fills the Welcome's items, what is worn, the revision they show and the gold read with them.
+func welcomeInventory(w model.Welcome, out *clientv1.Welcome) {
+	inv, ok := w.Inventory.(item.Inventory)
+	if !ok {
+		return
+	}
+	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold = inventoryItems(inv), worn(inv), inv.Revision, inv.Gold
 }
 
 // inventoryItems are the items in the character's tabs, an empty list when it has none.

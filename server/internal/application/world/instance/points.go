@@ -2,7 +2,9 @@ package instance
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"math"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -10,6 +12,17 @@ import (
 	"finga/internal/shared/progression"
 	"finga/pkg/transient"
 )
+
+// paidMsg is the item module's answer to a stat reset's charge.
+type paidMsg struct {
+	id     kernel.CharacterID
+	caller *player // only as who called, never read here
+	wallet model.Wallet
+	err    error
+	done   chan error
+}
+
+func (paidMsg) message() {}
 
 // pointsMsg asks to spend points or, with spend nil, to reset them; done hears the outcome once it applies.
 type pointsMsg struct {
@@ -28,7 +41,7 @@ func (i *Instance) SpendPoints(ctx context.Context, id kernel.CharacterID, conn 
 	return i.ask(ctx, m, m.done)
 }
 
-// ResetPoints returns every spent point to unspent with the free reset, if expected is still the unspent count, and returns once the new stats apply.
+// ResetPoints returns every spent point to unspent, with the free reset or, once it is used, for gold, if expected is still the unspent count, and returns once the new stats apply.
 func (i *Instance) ResetPoints(ctx context.Context, id kernel.CharacterID, conn string, expected int) error {
 	m := pointsMsg{id: id, conn: conn, expected: expected, done: make(chan error, 1)}
 	return i.ask(ctx, m, m.done)
@@ -42,6 +55,10 @@ func (i *Instance) settlePoints(m pointsMsg) {
 		return
 	}
 	var err error
+	if m.spend == nil && p.Points.FreeResetUsed {
+		i.chargeReset(p, m)
+		return
+	}
 	if m.spend != nil {
 		p.Points, err = spend(p.Points, m.expected, *m.spend)
 	} else {
@@ -54,6 +71,72 @@ func (i *Instance) settlePoints(m pointsMsg) {
 	i.restat(p)
 	i.checkpoint(p)
 	m.done <- nil
+}
+
+// resetCost is the gold a reset after the free one takes: the character's level times the rate.
+func (i *Instance) resetCost(p *player) int64 {
+	return int64(math.Round(float64(i.data.Economy().Gold.Reset * float64(p.Level))))
+}
+
+// chargeReset has a worker take the reset's gold from the wallet, under a key of its own so a retried call takes it once; the answer applies the reset on the tick.
+func (i *Instance) chargeReset(p *player, m pointsMsg) {
+	switch {
+	case m.expected != p.Points.Unspent:
+		m.done <- model.ErrPointsChanged
+		return
+	case p.paying:
+		m.done <- fmt.Errorf("%w: a reset is being paid for", transient.ErrUnavailable)
+		return
+	}
+	key := model.ResetKey(p.ID, p.Points.PaidResets+1)
+	call := model.DebitCall{Account: p.Account, Character: p.ID, Key: key, Amount: i.resetCost(p), Cause: "reset", CauseID: key}
+	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+		who := []any{"character_id", call.Character, "amount", call.Amount}
+		wallet, _, err := retried(ctx, i.log, "reset's charge", who, func(ctx context.Context) (model.Wallet, error) { return i.deps.Wallet.Debit(ctx, call) })
+		if errors.Is(err, kernel.ErrIdempotencyKeyReused) { // this reset was charged before, at another cost, and never applied: the charge it holds is the one to apply
+			if held, found, lookErr := i.deps.Wallet.Charged(ctx, call.Character, call.Cause, call.Key); lookErr == nil && found {
+				wallet, err = held, nil
+			}
+		}
+		select {
+		case i.inbox <- paidMsg{id: call.Character, caller: p, wallet: wallet, err: err, done: m.done}:
+		case <-ctx.Done(): // the map stopped first; its inbox may never drain
+		}
+	})
+	if !submitted {
+		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
+		return
+	}
+	p.itemCalls++
+	p.paying = true
+}
+
+// settleReset applies a paid reset on the tick: every point the levels earned is unspent again, and the player hears of the gold it took. A refused charge, the wallet short of the cost, changed nothing.
+func (i *Instance) settleReset(m paidMsg) {
+	p, ok := i.players[m.id]
+	if ok && p == m.caller {
+		p.itemCalls--
+		p.paying = false
+	}
+	switch {
+	case m.err != nil:
+		m.done <- m.err
+		return
+	case !ok:
+		i.log.Warn("a reset was paid for but its character left the map before it applied; the next join applies it", "character_id", m.id, "balance", m.wallet.Balance, "delta", m.wallet.Delta)
+		m.done <- fmt.Errorf("%w: the character left the map before the reset applied", transient.ErrUnavailable)
+		return
+	}
+	i.applyPaidReset(p, m.wallet)
+	m.done <- nil
+}
+
+// applyPaidReset gives back every point the levels earned for a charge the item module holds, and counts it so the next reset's charge has a key of its own; the player hears of the gold it took, and the checkpoint saves at once.
+func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
+	p.Points = model.Points{Unspent: i.data.StatRules().PointsPerLevel * (p.Level - 1), FreeResetUsed: true, PaidResets: p.Points.PaidResets + 1}
+	p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: charge.Balance, Delta: charge.Delta, Cause: "reset"})
+	i.restat(p)
+	i.checkpoint(p)
 }
 
 // spend moves points from unspent into the stats; none negative, at least one, out of the count the client saw.
