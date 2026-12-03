@@ -13,6 +13,7 @@ const (
 	NoticeHandedIn  NoticeKind = "handed_in"
 	NoticeUsed      NoticeKind = "used"
 	NoticeCollected NoticeKind = "collected"
+	NoticeSold      NoticeKind = "sold"
 )
 
 // Notice tells other services about one item's change; it commits with the change.

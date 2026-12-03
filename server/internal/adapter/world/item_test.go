@@ -40,6 +40,11 @@ type itemFake struct {
 	debits   []item.GoldRequest
 	charges  [][2]any
 
+	shopBuys  []item.ShopBuyRequest
+	shopSells []item.ShopSellRequest
+	buyBacks  []item.BuyBackRequest
+	sales     []item.Sale
+
 	batch     item.Batch
 	result    item.Result
 	replayed  bool
@@ -86,6 +91,29 @@ func (f *itemFake) AddMany(_ context.Context, a item.Actor, drops []item.AddRequ
 	f.actors = append(f.actors, a)
 	f.batches = append(f.batches, drops)
 	return f.batch, f.err
+}
+
+func (f *itemFake) ShopBuy(_ context.Context, a item.Actor, r item.ShopBuyRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.shopBuys = append(f.shopBuys, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) ShopSell(_ context.Context, a item.Actor, r item.ShopSellRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.shopSells = append(f.shopSells, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) BuyBack(_ context.Context, a item.Actor, r item.BuyBackRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.buyBacks = append(f.buyBacks, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) Sales(_ context.Context, owner kernel.CharacterID) ([]item.Sale, error) {
+	f.owners = append(f.owners, owner)
+	return f.sales, f.err
 }
 
 func (f *itemFake) Use(_ context.Context, a item.Actor, r item.UseRequest) (item.Result, bool, error) {
