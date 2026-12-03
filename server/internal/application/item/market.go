@@ -261,7 +261,7 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 		if fee == 0 {
 			return nil
 		}
-		_, err := s.debit(ctx, uow, l.Seller, GoldInput{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
+		_, err := s.debit(ctx, uow, l.Seller, GoldInput{Amount: fee + 1, Cause: model.GoldFee, CauseID: l.ID})
 		return err
 	}
 	var paid Changes
