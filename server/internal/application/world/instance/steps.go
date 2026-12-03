@@ -125,6 +125,9 @@ func (i *Instance) stepPlayers(views []model.PlayerView) (full []model.PlayerVie
 		if v.State.Flying != old.view.State.Flying {
 			st.Flying = new(v.State.Flying)
 		}
+		if (v.State.Climb.Kind != 0) != (old.view.State.Climb.Kind != 0) {
+			st.Climbing = new(v.State.Climb.Kind != 0)
+		}
 		if at == moves {
 			shifted = append(shifted, shiftedPlayer{v, st})
 			continue
@@ -180,7 +183,7 @@ func (i *Instance) shown(p *player) model.PlayerView {
 
 // motionOnly is whether a and b differ in at most where the player is and how it moves: a step that says nothing else may wait for its tick.
 func motionOnly(a, b model.PlayerView) bool {
-	return a.HP == b.HP && a.Aim == b.Aim && a.State.OnGround == b.State.OnGround && a.State.Sprint == b.State.Sprint && a.State.Held == b.State.Held && a.State.Flying == b.State.Flying
+	return a.HP == b.HP && a.Aim == b.Aim && a.State.OnGround == b.State.OnGround && a.State.Sprint == b.State.Sprint && a.State.Held == b.State.Held && a.State.Flying == b.State.Flying && (a.State.Climb.Kind != 0) == (b.State.Climb.Kind != 0)
 }
 
 // flightKept is whether a and b agree in the flight a step can't say: the beats spent, the ceiling, a jump's leaving, the key's last sub-step and a plunge; the wings' opening it can.
@@ -204,7 +207,7 @@ func (i *Instance) toldMob(v model.MobView) {
 // sameSent is whether two views of a player are the same in every field a step or a whole view carries, as the wire has them.
 func sameSent(a, b *sentPlayer) bool {
 	return sameButMotion(a.view, b.view) && a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy && a.vz == b.vz && a.hx == b.hx && a.hz == b.hz &&
-		a.view.HP == b.view.HP && a.view.Aim == b.view.Aim && a.view.State.OnGround == b.view.State.OnGround && a.view.State.Sprint == b.view.State.Sprint && a.view.State.Held == b.view.State.Held && a.view.State.Flying == b.view.State.Flying
+		a.view.HP == b.view.HP && a.view.Aim == b.view.Aim && a.view.State.OnGround == b.view.State.OnGround && a.view.State.Sprint == b.view.State.Sprint && a.view.State.Held == b.view.State.Held && a.view.State.Flying == b.view.State.Flying && (a.view.State.Climb.Kind != 0) == (b.view.State.Climb.Kind != 0)
 }
 
 func sameMobSent(a, b sentMob) bool {

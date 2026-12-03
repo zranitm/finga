@@ -12,13 +12,13 @@ type Climb struct {
 
 // Surface kinds a body climbs.
 const (
-	climbBox      uint8 = 1
-	climbCylinder uint8 = 2
+	climbBox      = 1
+	climbCylinder = 2
 )
 
 // Cling is a body's hold on a climb: Kind is the surface it climbs, 0 for none, with Index its solid; Push counts the sub-steps spent pushing into a climbable surface before the grab; Mantle is the sub-steps left of the pull up, whose way in is (NX, NZ), the surface's outward normal where it began.
 type Cling struct {
-	Kind   uint8   `json:"kind,omitzero"`
+	Kind   int     `json:"kind,omitzero"`
 	Index  int     `json:"index,omitzero"`
 	Push   int     `json:"push,omitzero"`
 	Mantle int     `json:"mantle,omitzero"`
@@ -45,7 +45,7 @@ func climbSteps(seconds float64, p Params) int {
 }
 
 // surface is where (x, z) lies against solid idx of kind: the nearest point of its footprint, the unit way out from it to (x, z), how far (x, z) is from it, how far in a pull up ends, and the solid's top. ok is false for a point inside the footprint or on its edge.
-func surface(g Geometry, kind uint8, idx int, x, z float64) (qx, qz, nx, nz, gap, inset, top float64, ok bool) {
+func surface(g Geometry, kind int, idx int, x, z float64) (qx, qz, nx, nz, gap, inset, top float64, ok bool) {
 	switch kind {
 	case climbCylinder:
 		c := g.Cylinders[idx]
@@ -77,11 +77,11 @@ func surface(g Geometry, kind uint8, idx int, x, z float64) (qx, qz, nx, nz, gap
 }
 
 // clingTo finds the climbable solid s touches whose top is more than above over its feet, the nearest to its contact distance, and says which.
-func clingTo(s State, g Geometry, p Params) (kind uint8, idx int, found bool) {
+func clingTo(s State, g Geometry, p Params) (kind int, idx int, found bool) {
 	r := p.Radius + touches
 	x0, z0, x1, z1 := s.X-r, s.Z-r, s.X+r, s.Z+r
 	best := math.Inf(1)
-	try := func(k uint8, i int, top float64) {
+	try := func(k int, i int, top float64) {
 		if top <= s.Y+p.Climb.Above {
 			return
 		}

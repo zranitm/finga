@@ -1,7 +1,7 @@
-import { clone } from '@bufbuild/protobuf';
+import { clone, create } from '@bufbuild/protobuf';
 
 import type { Data, MobStep, PlayerStep } from './messages';
-import { MobViewSchema, PlayerViewSchema } from './messages';
+import { ClimbSchema, MobViewSchema, PlayerViewSchema } from './messages';
 
 type PlayerWire = Data<'snapshot'>['players'][number];
 type MobWire = Data<'snapshot'>['mobs'][number];
@@ -124,6 +124,9 @@ function steppedPlayer(v: PlayerWire, s: PlayerStep): PlayerWire {
   if (s.held !== undefined) out.held = s.held;
   if (s.aim !== undefined) out.aim = s.aim;
   if (s.flying !== undefined) out.flying = s.flying;
+  if (s.climbing !== undefined) {
+    out.climb = s.climbing ? create(ClimbSchema, { kind: 1 }) : undefined; // others read only that it climbs
+  }
   return out;
 }
 
