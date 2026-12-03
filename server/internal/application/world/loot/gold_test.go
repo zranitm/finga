@@ -19,7 +19,7 @@ var (
 	king    = gamedata.Mob{ID: "king_slime", Level: 6, Boss: true}
 	middle  = worldtest.FixedRoll{V: 0.5}
 	goldOf  = func(c model.GrantCall) []int64 { return goldLines(c.Drops) }
-	paidOut = func(balance int64) answer { return credits(balance) }
+	paidOut = credits
 )
 
 func goldLines(drops []model.Grant) []int64 {
