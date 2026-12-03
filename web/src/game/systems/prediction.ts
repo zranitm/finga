@@ -42,6 +42,13 @@ export interface ServerState {
   readonly sprint?: number;
   /** The mode it last stepped in: walk mode, or sprint mode when false. */
   readonly walk?: boolean;
+  /** Flight's State: the wings open, beats spent, the ceiling over the surface left, left it by a jump, the key's last sub-step, a plunge under way; each unset when zero. */
+  readonly flying?: boolean;
+  readonly beats?: number;
+  readonly ceiling?: number;
+  readonly jumped?: boolean;
+  readonly pressed?: boolean;
+  readonly plunging?: boolean;
 }
 
 export function wireState(s: ServerState): State {
@@ -73,9 +80,18 @@ export function wireState(s: ServerState): State {
   const held: State = s.held ? { ...moving, held: s.held } : moving;
   const sprint: State = s.sprint ? { ...held, sprint: s.sprint } : held;
   const walk: State = s.walk ? { ...sprint, walk: true } : sprint;
+  const winged: State = {
+    ...walk,
+    ...(s.flying && { flying: true }),
+    ...(s.beats && { beats: s.beats }),
+    ...(s.ceiling && { ceiling: s.ceiling }),
+    ...(s.jumped && { jumped: true }),
+    ...(s.pressed && { pressed: true }),
+    ...(s.plunging && { plunging: true }),
+  };
   return s.slow && s.slow.left > 0
-    ? { ...walk, slow: { left: s.slow.left, factor: s.slow.factor } }
-    : walk;
+    ? { ...winged, slow: { left: s.slow.left, factor: s.slow.factor } }
+    : winged;
 }
 
 /** A pace from the first input past after, as the world switches a buff's move speed at its hit and back at its end; params is read as it applies, so it follows a sheet that came since. */
@@ -135,7 +151,13 @@ function same(a: State, b: State): boolean {
     a.slow?.left === b.slow?.left &&
     a.slow?.factor === b.slow?.factor &&
     a.sprint === b.sprint &&
-    a.walk === b.walk
+    a.walk === b.walk &&
+    a.flying === b.flying &&
+    a.beats === b.beats &&
+    a.ceiling === b.ceiling &&
+    a.jumped === b.jumped &&
+    a.pressed === b.pressed &&
+    a.plunging === b.plunging
   );
 }
 
