@@ -91,7 +91,7 @@ func (b *builder) pieces(placed *solidsNear) {
 		if h := pc.House; h != nil {
 			x, z := f32(h.Area[0]+float64(h.Area[2]/2)), f32(h.Area[1]+float64(h.Area[3]/2))
 			b.prop(h.Model, x, z, 0)
-			b.box(x, z, h.Area[2]/2, h.Area[3]/2, 0, h.Height, true, placed)
+			b.box(x, z, h.Area[2]/2, h.Area[3]/2, 0, h.Height, b.k.Models[h.Model].eaves(h.Height), true, placed)
 			continue
 		}
 		b.place(pc.Model, f32(pc.At[0]), f32(pc.At[1]), f32(pc.Yaw), placed)
@@ -105,7 +105,7 @@ func (b *builder) place(model string, x, z, yaw float64, placed *solidsNear) {
 	case s.Cylinder != nil:
 		b.cylinder(x, z, s.Cylinder.Radius, s.Cylinder.Height, s.climbs(), placed)
 	case s.Box != nil:
-		b.box(x, z, s.Box.Width/2, s.Box.Depth/2, yaw, s.Box.Height, s.climbs(), placed)
+		b.box(x, z, s.Box.Width/2, s.Box.Depth/2, yaw, s.Box.Height, s.eaves(s.Box.Height), s.climbs(), placed)
 	}
 }
 
@@ -123,11 +123,19 @@ func (b *builder) cylinder(x, z, r, height float64, climb bool, placed *solidsNe
 }
 
 // box adds a box solid at (x, z), halfW across its yaw and halfD along it, height above the ground at its centre.
-func (b *builder) box(x, z, halfW, halfD, yaw, height float64, climb bool, placed *solidsNear) {
+func (b *builder) box(x, z, halfW, halfD, yaw, height, eaves float64, climb bool, placed *solidsNear) {
 	ux, uz := mapfile.Axis(yaw)
 	g := &b.r.Geometry
-	g.Boxes = append(g.Boxes, sim.Box{X: x, Z: z, HalfW: f32(halfW), HalfD: f32(halfD), UX: f32(ux), UZ: f32(uz), Top: f32(g.Terrain.Height(x, z) + height), Climb: climb})
+	g.Boxes = append(g.Boxes, sim.Box{X: x, Z: z, HalfW: f32(halfW), HalfD: f32(halfD), UX: f32(ux), UZ: f32(uz), Top: f32(g.Terrain.Height(x, z) + height), Climb: climb, Eaves: f32(eaves)})
 	placed.add(x, z, math.Sqrt(float64(halfW*halfW)+float64(halfD*halfD)))
+}
+
+// eaves is the height of a box solid's walls where it has a roof, over height: its share of it, from the kit; 0 for a flat top or no box.
+func (s Solid) eaves(height float64) float64 {
+	if s.Box == nil {
+		return 0
+	}
+	return float64(s.Box.Eaves * height)
 }
 
 // climbs is whether a player climbs the solid: unless the kit says not.

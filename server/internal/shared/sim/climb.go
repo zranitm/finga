@@ -60,7 +60,7 @@ func surface(g Geometry, kind int, idx int, x, z float64) (qx, qz, nx, nz, gap, 
 		return c.X + float64(nx*c.Radius), c.Z + float64(nz*c.Radius), nx, nz, d - c.Radius, inset, top, true
 	case climbBox:
 		b := g.Boxes[idx]
-		inset, top = min(mantleInset, b.HalfW, b.HalfD), b.Top
+		top = b.Top
 		dx, dz := x-b.X, z-b.Z
 		u, v := float64(dx*b.UX)+float64(dz*b.UZ), float64(dz*b.UX)-float64(dx*b.UZ)
 		qu, qv := max(-b.HalfW, min(u, b.HalfW)), max(-b.HalfD, min(v, b.HalfD))
@@ -72,7 +72,7 @@ func surface(g Geometry, kind int, idx int, x, z float64) (qx, qz, nx, nz, gap, 
 		nu, nv := gu/d, gv/d
 		nx, nz = float64(nu*b.UX)-float64(nv*b.UZ), float64(nu*b.UZ)+float64(nv*b.UX)
 		qx, qz = b.X+float64(qu*b.UX)-float64(qv*b.UZ), b.Z+float64(qu*b.UZ)+float64(qv*b.UX)
-		return qx, qz, nx, nz, d, inset, top, true
+		return qx, qz, nx, nz, d, boxInset(b, nx, nz), top, true
 	}
 	return
 }
@@ -151,12 +151,15 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	if c.Kind == climbFace {
 		return climbingFace(s, x, z, press, g, p)
 	}
+	if c.Kind == climbBox && g.Boxes[c.Index].Eaves > 0 {
+		return climbingRoof(s, x, z, press, g, p, g.Boxes[c.Index])
+	}
 	_, _, nx, nz, _, inset, top, ok := surface(g, c.Kind, c.Index, s.X, s.Z)
 	if c.Mantle > 0 {
-		step := float64(p.Radius+inset) / float64(climbSteps(p.Climb.Mantle, p))
+		step := float64(p.Radius+mantleIn(g, c)) / float64(climbSteps(p.Climb.Mantle, p))
 		s.X, s.Z = s.X-float64(c.NX*step), s.Z-float64(c.NZ*step)
 		if s.Climb.Mantle--; s.Climb.Mantle == 0 {
-			s.Climb, s.Y, s.OnGround = Cling{}, top, true
+			s.Climb, s.Y, s.OnGround = Cling{}, topAt(g, c, s.X, s.Z), true
 		}
 		return s
 	}
@@ -234,4 +237,42 @@ func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
 		}
 	}
 	return true
+}
+
+// boxInset is how far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top.
+func boxInset(b Box, nx, nz float64) float64 {
+	if b.Eaves <= 0 {
+		return min(mantleInset, b.HalfW, b.HalfD)
+	}
+	ax, az := b.UX, b.UZ // the ridge's way, along the longer side
+	across := b.HalfD
+	if b.HalfW < b.HalfD {
+		ax, az, across = -b.UZ, b.UX, b.HalfW
+	}
+	if math.Abs(float64(nx*ax)+float64(nz*az)) < pressesInto { // from a long side
+		return across
+	}
+	return min(mantleInset, b.HalfW, b.HalfD)
+}
+
+// mantleIn is how far in the pull up c is making goes, from the surface's way out held in c.
+func mantleIn(g Geometry, c Cling) float64 {
+	switch c.Kind {
+	case climbCylinder:
+		return min(mantleInset, g.Cylinders[c.Index].Radius)
+	case climbBox:
+		return boxInset(g.Boxes[c.Index], c.NX, c.NZ)
+	}
+	return 0
+}
+
+// topAt is the height of the surface c holds where (x, z) is: a house's roof there, else the solid's top.
+func topAt(g Geometry, c Cling, x, z float64) float64 {
+	switch c.Kind {
+	case climbCylinder:
+		return g.Cylinders[c.Index].Top
+	case climbBox:
+		return g.Boxes[c.Index].RoofAt(x, z)
+	}
+	return 0
 }

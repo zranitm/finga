@@ -46,8 +46,8 @@ npcs:
   - {id: smith, at: [560, 400], yaw: 270}
 pieces:
   - {model: well, at: [515, 425], yaw: 0}
-  - {house: {area: [450, 440, 6.1, 7.4], height: 13.6, model: house_small}}
-  - {house: {area: [560, 440, 11, 14.95], height: 14, model: house_large}}
+  - {house: {area: [450, 440, 6.1, 7.4], height: 12.5, model: house_small}}
+  - {house: {area: [560, 440, 11, 14.95], height: 13.3, model: house_large}}
   - {model: shop, at: [480, 375], yaw: 0}
 gates:
   - {name: east, at: [940, 380], radius: 1.6, to: {region: wide, gate: east}}

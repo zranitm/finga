@@ -108,6 +108,7 @@ type Box struct {
 	UZ    float64 `json:"uz"`
 	Top   float64 `json:"top"`
 	Climb bool    `json:"climb,omitempty"` // a player climbs it, out of combat
+	Eaves float64 `json:"eaves,omitempty"` // a house's: the height its walls end at, over which a gable rises to Top along the long side; 0 for a flat top
 }
 
 // Cylinder is an upright cylinder up to Top.
@@ -554,7 +555,7 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 	}
 	boxes := g.near(false, x0, z0, x1, z1)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
-		if b := g.Boxes[i]; b.Top > s.Y+p.Step {
+		if b := g.Boxes[i]; b.holdsAbove(s.X, s.Z, s.Y+p.Step) {
 			if lo, hi, ok := boxSpan(b, s.X, s.Z, alongZ, p.Radius); ok {
 				d = limit(d, lo, hi)
 			}
@@ -595,6 +596,15 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 		return 0, false, -1, mob
 	}
 	steep, h := g.Terrain.Steep(x, z, alongZ), g.Terrain.Height(x, z)
+	roofs := g.near(false, x, z, x, z)
+	for i, ok := roofs.next(); ok; i, ok = roofs.next() {
+		if b := g.Boxes[i]; b.Eaves > 0 && b.Holds(x, z) && b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
+			if b.Holds(s.X, s.Z) && b.RoofAt(x, z) > s.Y {
+				return 0, false, -1, mob
+			}
+			steep = true
+		}
+	}
 	switch {
 	case s.OnGround: // uphill into a steep cell
 		if steep && h > s.Y {
@@ -723,8 +733,10 @@ func Ground(x, z, below float64, g Geometry) float64 {
 	ground := g.Terrain.Height(x, z)
 	boxes := g.near(false, x, z, x, z)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
-		if b := g.Boxes[i]; b.Top > ground && b.Top <= below && b.Holds(x, z) {
-			ground = b.Top
+		if b := g.Boxes[i]; b.Holds(x, z) {
+			if h := b.RoofAt(x, z); h > ground && h <= below {
+				ground = h
+			}
 		}
 	}
 	cylinders := g.near(true, x, z, x, z)
@@ -740,7 +752,7 @@ func Ground(x, z, below float64, g Geometry) float64 {
 func (g Geometry) SolidOver(x, z, y float64) bool {
 	boxes := g.near(false, x, z, x, z)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
-		if b := g.Boxes[i]; b.Top > y && b.Holds(x, z) {
+		if b := g.Boxes[i]; b.Holds(x, z) && b.RoofAt(x, z) > y {
 			return true
 		}
 	}
