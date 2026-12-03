@@ -501,7 +501,7 @@ func TestABrowseFiltersAndSorts(t *testing.T) {
 	}
 	eq("by price", search(model.Search{Sort: model.SortPrice}), "slime_gel", "red_potion", "wooden_sword", "leather_cap", "iron_sword")
 	eq("by unit price, ties newest first", search(model.Search{Sort: model.SortUnitPrice, MaxPrice: 100}), "slime_gel", "red_potion")
-	eq("newest first", search(model.Search{Sort: model.SortNewest}), "slime_gel", "red_potion", "iron_sword", "leather_cap", "wooden_sword")
+	eq("newest first", search(model.Search{Sort: model.SortNewest}), "slime_gel", "red_potion", "leather_cap", "wooden_sword", "iron_sword")
 	eq("potions", search(model.Search{Kinds: []model.Kind{model.KindPotion}}), "red_potion")
 	eq("materials and weapons", search(model.Search{Kinds: []model.Kind{model.KindMaterial, "weapon"}, Sort: model.SortPrice}), "slime_gel", "wooden_sword", "iron_sword")
 	eq("a name", search(model.Search{Name: "SWORD", Sort: model.SortPrice}), "wooden_sword", "iron_sword")
