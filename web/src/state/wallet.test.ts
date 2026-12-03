@@ -23,6 +23,27 @@ describe('wallet', () => {
     expect(wallet.getState().gold).toBe(0n);
   });
 
+  it('keeps the newest balance when changes arrive out of order, by revision', () => {
+    wallet.getState().applyWelcome(create(WelcomeSchema, { gold: 100n, goldRevision: 10n }));
+    const change = (gold: bigint, revision: bigint) =>
+      wallet
+        .getState()
+        .applyWalletChanged(
+          create(WalletChangedSchema, { gold, delta: 1n, cause: 'drop', revision }),
+        );
+    change(150n, 12n);
+    change(130n, 11n); // the older, arriving late
+    expect([wallet.getState().gold, wallet.getState().revision]).toEqual([150n, 12n]);
+    change(90n, 9n); // older than the Welcome's own
+    expect(wallet.getState().gold).toBe(150n);
+    change(200n, 13n);
+    expect(wallet.getState().gold).toBe(200n);
+    change(210n, 0n); // stored before revisions: applies as it comes, and the revision stays
+    expect([wallet.getState().gold, wallet.getState().revision]).toEqual([210n, 13n]);
+    wallet.getState().clear();
+    expect([wallet.getState().gold, wallet.getState().revision]).toEqual([0n, 0n]);
+  });
+
   it('writes gold in whole coins with thousands apart', () => {
     expect(goldText(0n)).toBe('0');
     expect(goldText(1234567n)).toBe('1,234,567');

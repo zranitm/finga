@@ -116,8 +116,8 @@ type Wallets interface {
 	Credit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
 	// Debit takes amount from the balance and returns the balance after; model.ErrNotEnoughGold when the wallet holds less.
 	Debit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
-	// Append adds one line to the wallet's history.
-	Append(ctx context.Context, e model.WalletEvent) error
+	// Append adds one line to the wallet's history and returns its id, which is the revision of the balance it left: the wallet row's lock orders a character's events, so it only grows.
+	Append(ctx context.Context, e model.WalletEvent) (int64, error)
 }
 
 // Sales keeps what a character sold to a shop, for the buy-back list.

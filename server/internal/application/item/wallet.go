@@ -102,8 +102,9 @@ func (s *cases) debit(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 // logged appends the change to the wallet's history and answers with it.
 func (s *cases) logged(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput, delta, balance int64) (Changes, error) {
 	e := model.WalletEvent{Character: owner, Delta: delta, BalanceAfter: balance, Cause: in.Cause, CauseID: in.CauseID, OccurredAt: time.Now()}
-	if err := uow.Wallets().Append(ctx, e); err != nil {
+	revision, err := uow.Wallets().Append(ctx, e)
+	if err != nil {
 		return Changes{}, err
 	}
-	return Changes{Wallet: &model.Wallet{Balance: balance, Delta: delta}}, nil
+	return Changes{Wallet: &model.Wallet{Balance: balance, Delta: delta, Revision: revision}}, nil
 }

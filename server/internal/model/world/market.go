@@ -63,6 +63,7 @@ type SoldNotice struct {
 	Price    int64
 	Fee      int64
 	Balance  int64
+	Revision int64
 }
 
 // MarketSold tells a player a listing of theirs sold: the price, the fee destroyed and their gold after, which the wallet takes.

@@ -139,10 +139,11 @@ type ExpGained struct {
 
 // WalletChanged says the player's gold changed: the balance after, the change and what it was for.
 type WalletChanged struct {
-	Balance int64
-	Delta   int64
-	Cause   string
-	Mob     uint64
+	Balance  int64
+	Delta    int64
+	Cause    string
+	Mob      uint64
+	Revision int64 // the revision of the balance: only a newer one replaces what the client shows
 }
 
 // MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
@@ -714,7 +715,7 @@ func deliveryOf(e model.Event) Delivery {
 	case model.ExpGained:
 		return Delivery{Tick: ev.Tick, Event: ExpGained{Amount: ev.Amount, Exp: ev.Exp}}
 	case model.WalletChanged:
-		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob}}
+		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob, Revision: ev.Revision}}
 	case model.MarketSold:
 		return Delivery{Tick: ev.Tick, Event: MarketSold{Template: ev.Template, Quantity: ev.Quantity, Price: ev.Price, Fee: ev.Fee, Balance: ev.Balance}}
 	case model.TeleportCancelled:

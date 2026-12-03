@@ -722,6 +722,8 @@ message Welcome {
   int32 missed_more = 15;
   // The character's gold, in whole coins.
   int64 gold = 16;
+  // The revision of that balance, as WalletChanged's: 0 with no wallet event yet.
+  int64 gold_revision = 17;
 }
 
 // MissedMatch is a match that ended while the player was away from it.
@@ -1123,6 +1125,8 @@ message WalletChanged {
   string cause = 3;
   // The mob a kill's gold dropped from, which the client shows its number over; 0 for none.
   uint32 mob = 4;
+  // The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold. 0 from a change stored before revisions.
+  int64 revision = 5;
 }
 
 // LevelUp carries the new level and stats.

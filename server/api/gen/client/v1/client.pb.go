@@ -6765,7 +6765,9 @@ type Welcome struct {
 	// How many older such matches there were besides.
 	MissedMore int32 `protobuf:"varint,15,opt,name=missed_more,json=missedMore,proto3" json:"missed_more,omitempty"`
 	// The character's gold, in whole coins.
-	Gold          int64 `protobuf:"varint,16,opt,name=gold,proto3" json:"gold,omitempty"`
+	Gold int64 `protobuf:"varint,16,opt,name=gold,proto3" json:"gold,omitempty"`
+	// The revision of that balance, as WalletChanged's: 0 with no wallet event yet.
+	GoldRevision  int64 `protobuf:"varint,17,opt,name=gold_revision,json=goldRevision,proto3" json:"gold_revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6909,6 +6911,13 @@ func (x *Welcome) GetMissedMore() int32 {
 func (x *Welcome) GetGold() int64 {
 	if x != nil {
 		return x.Gold
+	}
+	return 0
+}
+
+func (x *Welcome) GetGoldRevision() int64 {
+	if x != nil {
+		return x.GoldRevision
 	}
 	return 0
 }
@@ -9241,7 +9250,9 @@ type WalletChanged struct {
 	Delta int64                  `protobuf:"varint,2,opt,name=delta,proto3" json:"delta,omitempty"`
 	Cause string                 `protobuf:"bytes,3,opt,name=cause,proto3" json:"cause,omitempty"`
 	// The mob a kill's gold dropped from, which the client shows its number over; 0 for none.
-	Mob           uint32 `protobuf:"varint,4,opt,name=mob,proto3" json:"mob,omitempty"`
+	Mob uint32 `protobuf:"varint,4,opt,name=mob,proto3" json:"mob,omitempty"`
+	// The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold. 0 from a change stored before revisions.
+	Revision      int64 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9300,6 +9311,13 @@ func (x *WalletChanged) GetCause() string {
 func (x *WalletChanged) GetMob() uint32 {
 	if x != nil {
 		return x.Mob
+	}
+	return 0
+}
+
+func (x *WalletChanged) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
 	}
 	return 0
 }
@@ -12703,7 +12721,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\achannel\x18\t \x01(\rR\achannel\"U\n" +
 	"\tPartyView\x12\x16\n" +
 	"\x06leader\x18\x01 \x01(\tR\x06leader\x120\n" +
-	"\amembers\x18\x02 \x03(\v2\x16.client.v1.PartyMemberR\amembers\"\x86\x05\n" +
+	"\amembers\x18\x02 \x03(\v2\x16.client.v1.PartyMemberR\amembers\"\xab\x05\n" +
 	"\aWelcome\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x126\n" +
 	"\tcharacter\x18\x02 \x01(\v2\x18.client.v1.CharacterViewR\tcharacter\x121\n" +
@@ -12724,7 +12742,8 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x0emissed_matches\x18\x0e \x03(\v2\x16.client.v1.MissedMatchR\rmissedMatches\x12\x1f\n" +
 	"\vmissed_more\x18\x0f \x01(\x05R\n" +
 	"missedMore\x12\x12\n" +
-	"\x04gold\x18\x10 \x01(\x03R\x04gold\"\x81\x01\n" +
+	"\x04gold\x18\x10 \x01(\x03R\x04gold\x12#\n" +
+	"\rgold_revision\x18\x11 \x01(\x03R\fgoldRevision\"\x81\x01\n" +
 	"\vMissedMatch\x12\x12\n" +
 	"\x04mode\x18\x01 \x01(\tR\x04mode\x12/\n" +
 	"\x06result\x18\x02 \x01(\x0e2\x17.client.v1.MatchOutcomeR\x06result\x12\x12\n" +
@@ -12950,12 +12969,13 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x03yaw\x18\a \x01(\x02R\x03yaw\"5\n" +
 	"\tExpGained\x12\x16\n" +
 	"\x06amount\x18\x01 \x01(\x03R\x06amount\x12\x10\n" +
-	"\x03exp\x18\x02 \x01(\x03R\x03exp\"a\n" +
+	"\x03exp\x18\x02 \x01(\x03R\x03exp\"}\n" +
 	"\rWalletChanged\x12\x12\n" +
 	"\x04gold\x18\x01 \x01(\x03R\x04gold\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\x03R\x05delta\x12\x14\n" +
 	"\x05cause\x18\x03 \x01(\tR\x05cause\x12\x10\n" +
-	"\x03mob\x18\x04 \x01(\rR\x03mob\"A\n" +
+	"\x03mob\x18\x04 \x01(\rR\x03mob\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision\"A\n" +
 	"\aLevelUp\x126\n" +
 	"\tcharacter\x18\x01 \x01(\v2\x18.client.v1.CharacterViewR\tcharacter\"B\n" +
 	"\bPromoted\x126\n" +

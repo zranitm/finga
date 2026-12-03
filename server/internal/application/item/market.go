@@ -254,13 +254,13 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 	pay := func() (Changes, error) {
 		return s.debit(ctx, uow, buyer, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 	}
-	var sellerBalance int64
+	var sellerBalance, sellerRevision int64
 	earn := func() error {
 		got, err := s.credit(ctx, uow, l.Seller, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
-		sellerBalance = got.Wallet.Balance
+		sellerBalance, sellerRevision = got.Wallet.Balance, got.Wallet.Revision
 		if fee == 0 {
 			return nil
 		}
@@ -268,7 +268,7 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 		if err != nil {
 			return err
 		}
-		sellerBalance = got.Wallet.Balance
+		sellerBalance, sellerRevision = got.Wallet.Balance, got.Wallet.Revision
 		return nil
 	}
 	var paid Changes
@@ -304,7 +304,7 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 		return Changes{}, err
 	}
 	it.Owner, it.Tab, it.Slot = buyer, tmpl.Tab, slot
-	return Changes{Changed: []model.Slot{slotOf(it)}, Wallet: paid.Wallet, Sold: &model.SoldNotice{Seller: seller, Listing: l.ID, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Fee: fee, Balance: sellerBalance}}, nil
+	return Changes{Changed: []model.Slot{slotOf(it)}, Wallet: paid.Wallet, Sold: &model.SoldNotice{Seller: seller, Listing: l.ID, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Fee: fee, Balance: sellerBalance, Revision: sellerRevision}}, nil
 }
 
 // CollectItems moves what waits at Collect into the inventory, each item in the first free slot of its tab; what doesn't fit stays.

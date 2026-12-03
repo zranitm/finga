@@ -160,7 +160,7 @@ func shopResultOf(res item.Result, err error) (model.ShopResult, error) {
 	}
 	out := model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
 	if n := res.Sold; n != nil {
-		out.Sold = &model.SoldNotice{Seller: n.Seller, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance}
+		out.Sold = &model.SoldNotice{Seller: n.Seller, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance, Revision: n.Revision}
 	}
 	return out, nil
 }
@@ -273,7 +273,7 @@ func (e Equipment) Charged(ctx context.Context, id kernel.CharacterID, cause str
 	if err != nil {
 		return model.Wallet{}, false, ruleOr(err)
 	}
-	return model.Wallet{Balance: w.Balance, Delta: w.Delta}, found, nil
+	return model.Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}, found, nil
 }
 
 // GrantFeatPieces grants the account each feat's piece, returning those new to it.
@@ -366,7 +366,7 @@ func walletOf(w *item.Wallet) *model.Wallet {
 	if w == nil {
 		return nil
 	}
-	return &model.Wallet{Balance: w.Balance, Delta: w.Delta}
+	return &model.Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 }
 
 func inventoryOf(res item.Result) model.Inventory {

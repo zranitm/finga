@@ -555,3 +555,37 @@ func TestCheckSeventeenCatchesACorruptedListing(t *testing.T) {
 	}
 	checkInvariants(t, h.pool, h.data)
 }
+
+// A wallet's revision only grows: each change's is the id of its event, a Welcome's read of the inventory holds the last, and a retried cause finds the revision it made.
+func TestAWalletsRevisionOnlyGrows(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	first := h.credited(t, 100, model.GoldDrop)
+	second, err := h.svc.Debit(ctx, h.actor, h.gold(uuidv7.NewString(), 30, model.GoldShop))
+	if err != nil || first.Wallet == nil || second.Wallet == nil || first.Wallet.Revision < 1 || second.Wallet.Revision <= first.Wallet.Revision {
+		t.Fatalf("revisions %+v then %+v, %v", first.Wallet, second.Wallet, err)
+	}
+	third := h.credited(t, 5, model.GoldQuest)
+	if third.Wallet.Revision <= second.Wallet.Revision {
+		t.Fatalf("a third change at %d after %d", third.Wallet.Revision, second.Wallet.Revision)
+	}
+	inv, err := h.svc.Inventory(ctx, h.actor.Character)
+	if err != nil || inv.GoldRevision != third.Wallet.Revision || inv.Gold != 75 {
+		t.Fatalf("the inventory read holds %d gold at %d, want 75 at %d, %v", inv.Gold, inv.GoldRevision, third.Wallet.Revision, err)
+	}
+	other := h.other()
+	if inv, err := h.svc.Inventory(ctx, other.Character); err != nil || inv.GoldRevision != 0 {
+		t.Fatalf("a character with no wallet holds revision %d, %v", inv.GoldRevision, err)
+	}
+	cause := uuidv7.New()
+	made, err := h.svc.Debit(ctx, h.actor, application.GoldInput{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, found, err := h.svc.Charged(ctx, h.actor.Character, model.GoldShop, cause)
+	if err != nil || !found || got.Revision != made.Wallet.Revision {
+		t.Fatalf("the charge found at %d, want %d, %v", got.Revision, made.Wallet.Revision, err)
+	}
+	checkInvariants(t, h.pool, h.data)
+}

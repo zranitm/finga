@@ -141,7 +141,7 @@ func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		shops := &fakeShopping{gate: make(chan struct{}), result: model.ShopResult{
 			Items:  model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 3}}}},
-			Wallet: &model.Wallet{Balance: 410, Delta: -90},
+			Wallet: &model.Wallet{Balance: 410, Delta: -90, Revision: 41},
 		}}
 		inst, stop, p, s := shopRun(t, shops)
 		defer stop()
@@ -164,7 +164,7 @@ func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 		if len(inv) != 1 || inv[0].Revision != 9 || inv[0].Slots[0].Item.Quantity != 3 {
 			t.Fatalf("inventory changes %+v", inv)
 		}
-		if len(wallet) != 1 || wallet[0].Balance != 410 || wallet[0].Delta != -90 || wallet[0].Cause != "shop" {
+		if len(wallet) != 1 || wallet[0].Balance != 410 || wallet[0].Delta != -90 || wallet[0].Cause != "shop" || wallet[0].Revision != 41 {
 			t.Fatalf("wallet changes %+v", wallet)
 		}
 	})
@@ -329,7 +329,7 @@ func TestAMarketBuyIsAppliedAndItsSellerIsTold(t *testing.T) {
 		sold := model.SoldNotice{Seller: seller, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 380}
 		shops := &fakeShopping{result: model.ShopResult{
 			Items:  model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Equip, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "iron_sword", Quantity: 1}}}},
-			Wallet: &model.Wallet{Balance: 600, Delta: -400},
+			Wallet: &model.Wallet{Balance: 600, Delta: -400, Revision: 52},
 			Sold:   &sold,
 		}}
 		told := &notified{}
@@ -347,7 +347,7 @@ func TestAMarketBuyIsAppliedAndItsSellerIsTold(t *testing.T) {
 			t.Fatalf("the item module got %v %+v", shops.kinds, c)
 		}
 		wallet := eventsOf[model.WalletChanged](s)
-		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 || wallet[0].Cause != "market" || wallet[0].Delta != -400 {
+		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 || wallet[0].Cause != "market" || wallet[0].Delta != -400 || wallet[0].Revision != 52 {
 			t.Fatalf("the buyer heard %+v and %+v", eventsOf[model.InventoryChanged](s), wallet)
 		}
 		if len(told.sold) != 1 || told.sold[0] != sold {
@@ -361,12 +361,12 @@ func TestASellerOnTheMapHearsOfTheSale(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		inst, stop, p, s := brokerRun(t, &fakeShopping{}, nil)
 		defer stop()
-		if err := inst.TellSold(model.SoldNotice{Seller: p.ID, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 1380}); err != nil {
+		if err := inst.TellSold(model.SoldNotice{Seller: p.ID, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 1380, Revision: 63}); err != nil {
 			t.Fatal(err)
 		}
 		tick(2)
 		sold, wallet := eventsOf[model.MarketSold](s), eventsOf[model.WalletChanged](s)
-		if len(sold) != 1 || sold[0].Price != 400 || sold[0].Fee != 20 || sold[0].Balance != 1380 || len(wallet) != 1 || wallet[0].Delta != 380 || wallet[0].Balance != 1380 || wallet[0].Cause != "market" {
+		if len(sold) != 1 || sold[0].Price != 400 || sold[0].Fee != 20 || sold[0].Balance != 1380 || len(wallet) != 1 || wallet[0].Delta != 380 || wallet[0].Balance != 1380 || wallet[0].Cause != "market" || wallet[0].Revision != 63 {
 			t.Fatalf("the seller heard %+v and %+v", sold, wallet)
 		}
 		if err := inst.TellSold(model.SoldNotice{Seller: kernel.NewCharacterID(), Template: "iron_sword"}); err != nil {

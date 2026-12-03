@@ -48,9 +48,10 @@ type Item struct {
 
 // Inventory is a character's items as they stood at Revision, the count of their changes.
 type Inventory struct {
-	Items    []Item
-	Revision uint64
-	Gold     int64 // the character's wallet, read with them
+	Items        []Item
+	Revision     uint64
+	Gold         int64 // the character's wallet, read with them
+	GoldRevision int64 // the revision of that balance, 0 with none
 }
 
 // Slot is one changed inventory slot; Item is nil when it emptied.
@@ -88,12 +89,14 @@ type Sold struct {
 	Price    int64
 	Fee      int64
 	Balance  int64
+	Revision int64
 }
 
 // Wallet is a character's gold after a change, and the change: positive for a credit, negative for a debit.
 type Wallet struct {
-	Balance int64
-	Delta   int64
+	Balance  int64
+	Delta    int64
+	Revision int64 // the id of the wallet event that left this balance, which only grows
 }
 
 // GoldCause says what moved gold; a caller names the one its change is for.
@@ -367,10 +370,10 @@ func slotsOf(slots []model.Slot) []Slot {
 func resultOf(res Changes) Result {
 	out := Result{Changed: slotsOf(res.Changed), Worn: itemsOf(res.Worn), Revision: res.Revision, Piece: res.Piece, Pieces: res.Pieces}
 	if w := res.Wallet; w != nil {
-		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta}
+		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if n := res.Sold; n != nil {
-		out.Sold = &Sold{Seller: n.Seller, Listing: n.Listing, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance}
+		out.Sold = &Sold{Seller: n.Seller, Listing: n.Listing, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance, Revision: n.Revision}
 	}
 	if res.Look != nil {
 		look := Look(*res.Look)

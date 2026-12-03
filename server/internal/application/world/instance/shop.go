@@ -240,7 +240,7 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 			if m.kind.market() {
 				cause = "market"
 			}
-			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: cause})
+			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision})
 		}
 		if n := m.result.Sold; n != nil && i.deps.Notify != nil {
 			i.deps.Notify.Sold(*n) // the seller hears, wherever they are
@@ -265,6 +265,6 @@ func (i *Instance) settleSold(m soldMsg) {
 	}
 	n := m.notice
 	p.private = append(p.private,
-		model.WalletChanged{Tick: i.tick, Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market"},
+		model.WalletChanged{Tick: i.tick, Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
 		model.MarketSold{Tick: i.tick, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance})
 }

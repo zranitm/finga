@@ -112,4 +112,5 @@ type SoldNotice struct {
 	Price    int64
 	Fee      int64
 	Balance  int64 // the seller's gold after the sale
+	Revision int64 // the revision of that balance
 }

@@ -282,7 +282,7 @@ func (g *Ground) Settle(r Result) Settled {
 		if answer.Kind != model.GrantAdded && answer.Kind != model.GrantReplayed {
 			g.deps.Logger.Error("a gold share was refused by a rule no retry passes; it is given up", "character_id", r.owner, "amount", s.amount, "reason", answer.Reason)
 		} else if w := answer.Wallet; w != nil {
-			out.Wallet = append(out.Wallet, model.WalletChanged{Tick: g.tick, Balance: w.Balance, Delta: w.Delta, Cause: s.cause, Mob: s.mob})
+			out.Wallet = append(out.Wallet, model.WalletChanged{Tick: g.tick, Balance: w.Balance, Delta: w.Delta, Cause: s.cause, Mob: s.mob, Revision: w.Revision})
 		}
 		o.gold = slices.DeleteFunc(o.gold, func(x *share) bool { return x == s })
 	}
