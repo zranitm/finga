@@ -43,4 +43,7 @@ var errorTable = facade.Errors{
 	{Model: model.ErrWrongLookSlot, Kernel: kernel.ErrWrongLookSlot},
 	{Model: model.ErrNotCollected, Kernel: kernel.ErrPieceNotCollected},
 	{Model: model.ErrWrongKind, Kernel: kernel.ErrWrongWeaponKind},
+	{Model: model.ErrBadAmount, Kernel: kernel.ErrBadAmount},
+	{Model: model.ErrBadGoldCause, Kernel: kernel.ErrBadGoldCause},
+	{Model: model.ErrNotEnoughGold, Kernel: kernel.ErrNotEnoughGold},
 }

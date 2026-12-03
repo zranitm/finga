@@ -20,6 +20,13 @@ type reply struct {
 	Piece     string          `json:"piece,omitempty"`
 	Pieces    []string        `json:"pieces,omitempty"`
 	Look      *replyLook      `json:"look,omitempty"`
+	Wallet    *replyWallet    `json:"wallet,omitempty"`
+}
+
+// replyWallet is gold a credit or a debit moved, and the balance it left.
+type replyWallet struct {
+	Balance int64 `json:"balance"`
+	Delta   int64 `json:"delta"`
 }
 
 // replyLook is a look, its picks as piece ids.
@@ -82,6 +89,9 @@ func encodeReply(res application.Changes) ([]byte, error) {
 	if l := res.Look; l != nil {
 		r.Look = &replyLook{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
 	}
+	if w := res.Wallet; w != nil {
+		r.Wallet = &replyWallet{Balance: w.Balance, Delta: w.Delta}
+	}
 	if res.Changed != nil {
 		r.Changed = make([]replySlot, 0, len(res.Changed))
 	}
@@ -123,6 +133,9 @@ func decodeReply(raw []byte) (application.Changes, error) {
 	res := application.Changes{Revision: r.Revision, Piece: r.Piece, Pieces: r.Pieces}
 	if l := r.Look; l != nil {
 		res.Look = &model.Look{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
+	}
+	if w := r.Wallet; w != nil {
+		res.Wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta}
 	}
 	if r.Changed != nil {
 		res.Changed = make([]model.Slot, 0, len(r.Changed))

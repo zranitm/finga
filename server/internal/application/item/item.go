@@ -46,6 +46,9 @@ type useCases interface {
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []model.PieceGrant) ([]model.PieceGrant, error)
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
+	Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
+	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
+	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
 }
 
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
@@ -313,4 +316,33 @@ func (m *Module) Look(ctx context.Context, character kernel.CharacterID) (_ Look
 	defer call.End(&err)
 	look, err := m.svc.Look(ctx, character)
 	return Look(look), err
+}
+
+// Credit adds gold to the character's wallet, once per key.
+func (m *Module) Credit(ctx context.Context, actor Actor, r GoldRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "Credit")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.Credit(ctx, model.Actor(actor), GoldInput(r))
+	return resultOf(res), err
+}
+
+// Debit takes gold from the character's wallet, once per key; kernel.ErrNotEnoughGold when it holds less.
+func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "Debit")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.Debit(ctx, model.Actor(actor), GoldInput(r))
+	return resultOf(res), err
+}
+
+// Balance is the character's gold, 0 when it has no wallet.
+func (m *Module) Balance(ctx context.Context, character kernel.CharacterID) (_ int64, err error) {
+	ctx, call := m.calls.Start(ctx, "Balance")
+	defer call.End(&err)
+	return m.svc.Balance(ctx, character)
 }

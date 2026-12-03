@@ -36,8 +36,27 @@ type fakeCases struct {
 	pieces    []model.Piece
 	granted   []model.PieceGrant
 	look      model.Look
+	balance   int64
 	err       error
 	calls     int
+}
+
+func (f *fakeCases) Credit(_ context.Context, actor model.Actor, in GoldInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) Debit(_ context.Context, actor model.Actor, in GoldInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) Balance(_ context.Context, character kernel.CharacterID) (int64, error) {
+	f.calls++
+	f.owner = character
+	return f.balance, f.err
 }
 
 func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {

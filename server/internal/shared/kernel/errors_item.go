@@ -37,4 +37,7 @@ var (
 	ErrWrongLookSlot        = NewRule("wrong_slot")
 	ErrPieceNotCollected    = NewRule("piece_not_collected")
 	ErrWrongWeaponKind      = NewRule("wrong_weapon_kind")
+	ErrBadAmount            = NewRule("bad_amount")
+	ErrBadGoldCause         = NewRule("bad_gold_cause")
+	ErrNotEnoughGold        = NewRule("not_enough_gold")
 )

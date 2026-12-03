@@ -51,6 +51,7 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		idem:    idem{tx: tx, store: idempotencypg.NewStore(tx, now)},
 		handIns: handIns{q: q, now: now},
 		closet:  closet{q: q, now: now},
+		wallets: wallets{q: q, now: now},
 	}
 }
 
@@ -109,6 +110,23 @@ func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked
 	return out, nil
 }
 
+// Balance is the character's gold, 0 when it has no wallet.
+func (p *Postgres) Balance(ctx context.Context, character kernel.CharacterID) (int64, error) {
+	var balance int64
+	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
+		var err error
+		balance, err = db.New(tx).WalletBalance(ctx, uuid.UUID(character))
+		if errors.Is(err, pgx.ErrNoRows) {
+			balance, err = 0, nil
+		}
+		return err
+	}, dbx.Observed(p.obs))
+	if err != nil {
+		return 0, failures.Classify(err)
+	}
+	return balance, nil
+}
+
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
 type unitOfWork struct {
 	tx      pgx.Tx
@@ -118,6 +136,7 @@ type unitOfWork struct {
 	idem    idem
 	handIns handIns
 	closet  closet
+	wallets wallets
 }
 
 // Items is the item repository bound to the transaction.
@@ -137,6 +156,9 @@ func (u unitOfWork) HandIns() application.HandIns { return u.handIns }
 
 // Wardrobe is the wardrobe bound to the transaction.
 func (u unitOfWork) Wardrobe() application.Wardrobe { return u.closet }
+
+// Wallets is the wallet store bound to the transaction.
+func (u unitOfWork) Wallets() application.Wallets { return u.wallets }
 
 // Savepoint runs fn under a savepoint, rolled back to when fn fails; only one is open at a time.
 func (u unitOfWork) Savepoint(ctx context.Context, fn func() error) error {
