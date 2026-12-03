@@ -514,9 +514,9 @@ func TestAProvokedMobFollowsItsAttackerThenWalksBack(t *testing.T) {
 	if d := distance(v, home.X, home.Z); d < 4.5 || d > 5+1e-9 || v.Z > home.Z-4.5 {
 		t.Fatalf("slime at (%.3f, %.3f) at tick 101; want it 4.5 to 5 m south, still following", v.X, v.Z)
 	}
-	stepThrough(a, 102, 102, p)
+	stepThrough(a, 102, 103, p) // it gives up at 102, and walks from the next tick
 	if w := a.Views()[0]; w.Z <= v.Z {
-		t.Fatalf("slime at (%.3f, %.3f) at tick 102; want it walking back north", w.X, w.Z)
+		t.Fatalf("slime at (%.3f, %.3f) at tick 103; want it walking back north", w.X, w.Z)
 	}
 	stepThrough(a, 103, 230, p)
 	if w := a.Views()[0]; distance(w, home.X, home.Z) > 0.01 {

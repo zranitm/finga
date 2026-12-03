@@ -147,7 +147,7 @@ func (a *Arena) Afflict(s Strike) {
 		onlyHides = onlyHides && in.Status.ID == gamedata.LoseSight
 	}
 	for _, mb := range a.reached(s) {
-		if mb.evading {
+		if mb.homing {
 			continue // no status takes hold of a mob on its way home
 		}
 		mb.calm = mb.calm && onlyHides // a status wakes a standing boss, unless all it does is hide its user
