@@ -114,23 +114,6 @@ func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked
 	return out, nil
 }
 
-// Balance is the character's gold, 0 when it has no wallet.
-func (p *Postgres) Balance(ctx context.Context, character kernel.CharacterID) (int64, error) {
-	var balance int64
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-		balance, err = db.New(tx).WalletBalance(ctx, uuid.UUID(character))
-		if errors.Is(err, pgx.ErrNoRows) {
-			balance, err = 0, nil
-		}
-		return err
-	}, dbx.Observed(p.obs))
-	if err != nil {
-		return 0, failures.Classify(err)
-	}
-	return balance, nil
-}
-
 // Charged is what a cause moved in the character's wallet.
 func (p *Postgres) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
 	var out model.Wallet

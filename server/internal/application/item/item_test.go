@@ -37,17 +37,10 @@ type fakeCases struct {
 	pieces    []model.Piece
 	granted   []model.PieceGrant
 	look      model.Look
-	balance   int64
 	wallet    model.Wallet
 	found     bool
 	err       error
 	calls     int
-}
-
-func (f *fakeCases) Credit(_ context.Context, actor model.Actor, in GoldInput) (Changes, error) {
-	f.calls++
-	f.actor, f.in = actor, in
-	return f.result, f.err
 }
 
 func (f *fakeCases) Debit(_ context.Context, actor model.Actor, in GoldInput) (Changes, error) {
@@ -60,12 +53,6 @@ func (f *fakeCases) Charged(_ context.Context, character kernel.CharacterID, cau
 	f.calls++
 	f.owner, f.in = character, [2]any{cause, id}
 	return f.wallet, f.found, f.err
-}
-
-func (f *fakeCases) Balance(_ context.Context, character kernel.CharacterID) (int64, error) {
-	f.calls++
-	f.owner = character
-	return f.balance, f.err
 }
 
 func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {

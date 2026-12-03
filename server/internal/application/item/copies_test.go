@@ -57,7 +57,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"HandIn":        func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
 		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}) },
 		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
-		"Credit":        func() (Result, error) { return m.Credit(ctx, actor, GoldRequest{Key: key}) },
 		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
 	}
 	for name, call := range results {
@@ -154,16 +153,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 					t.Fatalf("asked after %v's charge: %v, found %v", f.owner, err, found)
 				}
 				return out
-			})
-		},
-		"Credit's request": func() []string {
-			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[GoldRequest]) sent[GoldInput] {
-				a.Req.Key = key
-				if _, err := m.Credit(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				return sent[GoldInput]{f.actor, f.in.(GoldInput)}
 			})
 		},
 		"Debit's request": func() []string {

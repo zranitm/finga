@@ -13,8 +13,7 @@ import (
 )
 
 const (
-	scopeCredit = "item.credit"
-	scopeDebit  = "item.debit"
+	scopeDebit = "item.debit"
 )
 
 // GoldInput moves gold: a credit adds Amount to the wallet, a debit takes it.
@@ -57,22 +56,6 @@ func goldCause(in AddInput) model.GoldCause {
 	return in.GoldCause
 }
 
-// Credit adds gold to the wallet, once per key.
-func (s *cases) Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
-	if err := in.check(true); err != nil {
-		return Changes{}, err
-	}
-	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeCredit, in.Key, in.fingerprint(actor.Character, "credit"), func() (Changes, error) {
-			return s.credit(ctx, uow, actor.Character, in)
-		})
-		return err
-	})
-	return res, err
-}
-
 // Debit takes gold from the wallet, once per key; model.ErrNotEnoughGold when it holds less, which stores no reply.
 func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
 	if err := in.check(false); err != nil {
@@ -87,11 +70,6 @@ func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Cha
 		return err
 	})
 	return res, err
-}
-
-// Balance is the character's gold.
-func (s *cases) Balance(ctx context.Context, character kernel.CharacterID) (int64, error) {
-	return s.store.Balance(ctx, character)
 }
 
 // Charged is what cause id changed in the character's wallet, so a charge whose answer the caller missed is found by its key.
