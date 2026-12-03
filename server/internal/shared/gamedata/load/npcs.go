@@ -1,6 +1,7 @@
 package load
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -15,14 +16,23 @@ type npcsYAML struct {
 	NPCs      []npcYAML `yaml:"npcs"`
 }
 
+type shopYAML struct {
+	Potions []string `yaml:"potions"`
+	Gear    []string `yaml:"gear"`
+}
+
+// A shop's gear is weapons and armour, never jewellery, and nothing over this many stars, so the best comes from play and other players.
+const shopMaxStars = 4
+
 type npcYAML struct {
-	ID      string   `yaml:"id"`
-	Name    string   `yaml:"name"`
-	Look    string   `yaml:"look"`
-	Trainer string   `yaml:"trainer"`
-	Gives   []string `yaml:"gives"`
-	Takes   []string `yaml:"takes"`
-	Lines   []string `yaml:"lines"` // what the client shows it saying; the server checks each is there once, as the client keys them by text
+	ID      string    `yaml:"id"`
+	Name    string    `yaml:"name"`
+	Look    string    `yaml:"look"`
+	Trainer string    `yaml:"trainer"`
+	Gives   []string  `yaml:"gives"`
+	Takes   []string  `yaml:"takes"`
+	Shop    *shopYAML `yaml:"shop"`
+	Lines   []string  `yaml:"lines"` // what the client shows it saying; the server checks each is there once, as the client keys them by text
 }
 
 // loadNPCs reads npcs.yaml; the maps place each NPC, exactly once.
@@ -57,7 +67,52 @@ func (l *loader) loadNPCs(dir string) error {
 			}
 			npc.Trainer = c.ID
 		}
+		if n.Shop != nil {
+			shop, err := l.shopOf(n.Shop)
+			if err != nil {
+				return fmt.Errorf("%s: npc %s: %w", npcsFile, n.ID, err)
+			}
+			npc.Shop = shop
+		}
 		l.npcs.add(n.ID, npc)
 	}
 	return nil
 }
+
+// shopOf checks a shop's stock against the items: potions are usable, gear is a weapon or armour of at most shopMaxStars, each once.
+func (l *loader) shopOf(raw *shopYAML) (*gamedata.Shop, error) {
+	if len(raw.Potions)+len(raw.Gear) == 0 {
+		return nil, errors.New("a shop sells something")
+	}
+	seen := map[string]bool{}
+	for _, id := range raw.Potions {
+		it, ok := l.items.get(id)
+		switch {
+		case !ok:
+			return nil, fmt.Errorf("shop potion %q is not an item", id)
+		case !it.Usable():
+			return nil, fmt.Errorf("shop potion %s is not a potion", id)
+		case seen[id]:
+			return nil, fmt.Errorf("shop sells %s twice", id)
+		}
+		seen[id] = true
+	}
+	for _, id := range raw.Gear {
+		it, ok := l.items.get(id)
+		switch {
+		case !ok:
+			return nil, fmt.Errorf("shop gear %q is not an item", id)
+		case it.Tab != gamedata.Equip || !slices.Contains(shopSlots, it.Slot):
+			return nil, fmt.Errorf("shop gear %s is not a weapon or armour; a shop sells no jewellery", id)
+		case it.Stars > shopMaxStars:
+			return nil, fmt.Errorf("shop gear %s has %d stars; a shop sells no more than %d", id, it.Stars, shopMaxStars)
+		case seen[id]:
+			return nil, fmt.Errorf("shop sells %s twice", id)
+		}
+		seen[id] = true
+	}
+	return &gamedata.Shop{Potions: raw.Potions, Gear: raw.Gear}, nil
+}
+
+// shopSlots are the kinds of gear a shop sells: weapons and armour.
+var shopSlots = []gamedata.SlotKind{gamedata.Weapon, "hat", "top", "bottom", "gloves", "shoes"}

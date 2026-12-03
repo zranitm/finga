@@ -53,3 +53,48 @@ npcs:
       - "Come in from the wind. This is the last fire on the mountain."
       - "The keep's lord still walks his hall. Go up ready, or don't go up."
       - "The rime rats chew anything left outside. Keep your packs close."
+  - id: willowbrook_shopkeeper
+    name: Willowbrook Shopkeeper
+    look: guide
+    shop:
+      potions: [red_potion]
+      gear: [wooden_sword, short_bow, rusty_dagger, oak_wand, wooden_club, leather_cap, leather_shoes, cloth_trousers, work_gloves, leather_vest, iron_sword, hunting_bow, iron_dagger, willow_wand, iron_helm, travelers_boots, chain_leggings, hunters_gloves, chain_mail]
+    lines:
+      - "Potions and plain gear, fair prices. I buy back too, for less."
+      - "Better gear drops out in the wilds; bring me what you can't use."
+  - id: fernbridge_shopkeeper
+    name: Fernbridge Shopkeeper
+    look: guide
+    shop:
+      potions: [red_potion]
+      gear: [wooden_sword, short_bow, rusty_dagger, oak_wand, wooden_club, leather_cap, leather_shoes, cloth_trousers, work_gloves, leather_vest, iron_sword, hunting_bow, iron_dagger, willow_wand, iron_helm, travelers_boots, chain_leggings, hunters_gloves, chain_mail]
+    lines:
+      - "Fresh stock for the road north."
+      - "Stock up before the cave: red potions, 30 gold."
+  - id: palmwater_shopkeeper
+    name: Palmwater Shopkeeper
+    look: guide
+    shop:
+      potions: [red_potion, orange_potion]
+      gear: [iron_sword, hunting_bow, iron_dagger, willow_wand, iron_helm, travelers_boots, chain_leggings, hunters_gloves, chain_mail, steel_sword, longbow, stiletto, crystal_wand, knight_helm, plate_greaves]
+    lines:
+      - "Orange potions here, and iron and steel for the dunes."
+      - "I pay a quarter of the price for anything you carry in."
+  - id: emberhold_shopkeeper
+    name: Emberhold Shopkeeper
+    look: guide
+    shop:
+      potions: [red_potion, orange_potion, white_potion]
+      gear: [steel_sword, longbow, stiletto, crystal_wand, knight_helm, plate_greaves, plate_armor, plate_boots, plate_gauntlets, composite_bow, knight_sword, runed_wand, shadow_kris]
+    lines:
+      - "White potions, for the climb. Plate for the brave."
+      - "Warm yourself, then spend something."
+  - id: last_hearth_shopkeeper
+    name: Last Hearth Shopkeeper
+    look: guide
+    shop:
+      potions: [red_potion, orange_potion, white_potion]
+      gear: [steel_sword, longbow, stiletto, crystal_wand, knight_helm, plate_greaves, plate_armor, plate_boots, plate_gauntlets, composite_bow, knight_sword, runed_wand, shadow_kris]
+    lines:
+      - "The last stall on the mountain. Buy before you go up."
+      - "Everything costs more than it should; nothing else is for sale."

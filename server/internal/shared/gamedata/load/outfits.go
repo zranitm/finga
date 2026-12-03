@@ -164,7 +164,7 @@ func (l *loader) pieceOf(raw pieceYAML, held map[gamedata.WeaponKind]bool, ranke
 	if l.items.has(p.Item) {
 		return p, fmt.Errorf("its item %s clashes with %s", p.Item, itemsFile)
 	}
-	l.items.add(p.Item, gamedata.Item{ID: p.Item, Name: p.Name, Tab: gamedata.Etc, Stars: p.Stars, Description: "Adds " + p.Name + " to your wardrobe.", MaxStack: defaultMaxStack})
+	l.items.add(p.Item, gamedata.Item{ID: p.Item, Name: p.Name, Tab: gamedata.Etc, Stars: p.Stars, Description: "Adds " + p.Name + " to your wardrobe.", MaxStack: defaultMaxStack, Price: l.economy.StarPrices[p.Stars-1]})
 	for _, src := range p.From {
 		if src.Boss == "" {
 			continue
