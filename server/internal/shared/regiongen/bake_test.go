@@ -112,9 +112,9 @@ func TestTheBakeReadsBackAsTheRegion(t *testing.T) {
 				props++
 			}
 			for range rd.u32() {
-				i, x, z, rad, top := rd.u32(), rd.f32(), rd.f32(), rd.f32(), rd.f32()
+				i, x, z, rad, top, climb := rd.u32(), rd.f32(), rd.f32(), rd.f32(), rd.f32(), rd.f32()
 				inChunk(x, z)
-				if c := r.Geometry.Cylinders[i]; c.X != x || c.Z != z || c.Radius != rad || c.Top != top || seenCyl[i] {
+				if c := r.Geometry.Cylinders[i]; c.X != x || c.Z != z || c.Radius != rad || c.Top != top || climbFlag(c.Climb) != climb || seenCyl[i] {
 					t.Fatalf("chunk %d_%d holds a cylinder that isn't the region's %d, or is again", cx, cz, i)
 				}
 				seenCyl[i] = true
@@ -122,12 +122,12 @@ func TestTheBakeReadsBackAsTheRegion(t *testing.T) {
 			}
 			for range rd.u32() {
 				i := rd.u32()
-				var v [7]float64
+				var v [8]float64
 				for k := range v {
 					v[k] = rd.f32()
 				}
 				inChunk(v[0], v[1])
-				if o := r.Geometry.Boxes[i]; [7]float64{o.X, o.Z, o.HalfW, o.HalfD, o.UX, o.UZ, o.Top} != v || seenBox[i] {
+				if o := r.Geometry.Boxes[i]; [8]float64{o.X, o.Z, o.HalfW, o.HalfD, o.UX, o.UZ, o.Top, climbFlag(o.Climb)} != v || seenBox[i] {
 					t.Fatalf("chunk %d_%d holds a box that isn't the region's %d, or is again", cx, cz, i)
 				}
 				seenBox[i] = true
