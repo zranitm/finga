@@ -67,10 +67,10 @@ export function fighting(p: Params): Params {
   return sprint || flight || climb ? rest : p;
 }
 
-/** p with no wings, as a match and a place below step a player (flight.md section 5). */
+/** p with no wings and no climb, as a match and a place below step a player (flight.md section 5, climbing.md section 6). */
 export function unwinged(p: Params): Params {
-  const { flight, ...rest } = p;
-  return flight ? rest : p;
+  const { flight, climb, ...rest } = p;
+  return flight || climb ? rest : p;
 }
 
 /** How many sub-steps of walking break into a sprint, 0 for none, as Go's SprintSteps. */
