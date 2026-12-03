@@ -167,6 +167,9 @@ func steppedPlayer(v model.PlayerView, st model.PlayerStep) model.PlayerView {
 	if st.Aim != nil {
 		v.Aim = *st.Aim
 	}
+	if st.Flying != nil {
+		s.Flying = *st.Flying
+	}
 	return v
 }
 

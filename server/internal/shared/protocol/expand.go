@@ -137,6 +137,9 @@ func steppedPlayer(v *clientv1.PlayerView, s *clientv1.PlayerStep) *clientv1.Pla
 	if s.Aim != nil {
 		out.Aim = s.GetAim()
 	}
+	if s.Flying != nil {
+		out.Flying = s.GetFlying()
+	}
 	return out
 }
 

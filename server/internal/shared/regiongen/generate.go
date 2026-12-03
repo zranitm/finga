@@ -87,7 +87,8 @@ type builder struct {
 	err        error           // the first thing the plan couldn't be built from, which Generate returns
 	floor      []float64       // a cave's ground under its rock, which its halls and tunnels are carved down to
 	rocky      []bool          // a cave's, per sample: rock or a wall, not carved floor
-	cliffs     []bool          // per sample: on a cliff plateau's face, a barrier where it stays steep
+	cliffs     []bool          // per sample: on a cliff plateau's face, a face where it stays steep
+	ring       []bool          // per sample: in the ring of mountains, a wall at any height
 	past       []float64       // a cave's, per sample: the least distance past a carved space's wandering line, negative inside one
 	flat       []float64       // per feature: a flat hall's level, NaN for any other
 	tunnels    []carved        // a cave's tunnels carved so far
@@ -145,9 +146,10 @@ func Generate(p Plan, k Kit, body sim.Params) (*Region, error) {
 	}
 	b.r.Heights = [2]float64{lo, hi}
 	t := sim.NewTerrain(p.Cell, nx, nz, b.h, maxSlope)
-	t.Barrier = make([]bool, nx*nz)
+	t.Barrier, t.Face = make([]bool, nx*nz), make([]bool, nx*nz)
 	for s, wet := range b.r.Wet { // judged on the final ground, which roads, towns and the edge reshape after the water
-		t.Barrier[s] = wet && b.water[s]-b.h[s] > wadeDepth || b.walled(s) || b.cliff(t, s)
+		t.Barrier[s] = wet && b.water[s]-b.h[s] > wadeDepth || b.walled(s) || b.ring != nil && b.ring[s]
+		t.Face[s] = !t.Barrier[s] && b.cliff(t, s)
 	}
 	steep := b.colours(t)
 	var placed solidsNear
@@ -214,11 +216,13 @@ func (b *builder) edge() {
 		}
 	}
 	n := newNoise(int64(b.p.Seed) + 100)
+	b.ring = make([]bool, len(b.h))
 	for s := range b.h {
 		d := side(s)
 		if d >= e.Width {
 			continue
 		}
+		b.ring[s] = true
 		x, z := b.g.x(s%b.g.nx), b.g.x(s/b.g.nx)
 		pick := min(max((n.at(x/e.Width, z/e.Width)/0.87+1)/2, 0), 1)
 		b.h[s] = top + edgeCliff + float64(smoothstep(1-d/e.Width)*lerp(e.Height[0], e.Height[1], pick))
@@ -237,7 +241,7 @@ func (b *builder) ridge(r Ridge) {
 	}
 }
 
-// cliff is whether sample s is on a raised cliff's face with every cell round it still steep on the final ground t: a wall at any height, as a body walks up a steep face slantwise, while a cell a road or a ford's ramp eased stays open.
+// cliff is whether sample s is on a raised cliff's face with every cell round it still steep on the final ground t: a face, shut to a body on the ground at any height, as a body walks up a steep face slantwise, while a cell a road or a ford's ramp eased stays open.
 func (b *builder) cliff(t sim.Terrain, s int) bool {
 	if b.cliffs == nil || !b.cliffs[s] {
 		return false

@@ -206,7 +206,7 @@ func TestABreakFreesMoveStartsFromTheHeldBody(t *testing.T) {
 				defer stop()
 				cls, _ := data.Class(tc.cls)
 				derived := instance.StatsOf(data, cls, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived
-				params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed))
+				params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed)).Fighting() // held by a slime, so in combat, as the world steps them
 				held := viewAfter(t, s, p.ID, seq)
 				way := sim.Way{Z: -1, Length: 4} // south, away from the slime
 				done := breakFree(inst, p, tc.skill, way, seq)

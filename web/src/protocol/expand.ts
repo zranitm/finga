@@ -123,6 +123,7 @@ function steppedPlayer(v: PlayerWire, s: PlayerStep): PlayerWire {
   if (s.sprint !== undefined) out.sprint = s.sprint;
   if (s.held !== undefined) out.held = s.held;
   if (s.aim !== undefined) out.aim = s.aim;
+  if (s.flying !== undefined) out.flying = s.flying;
   return out;
 }
 

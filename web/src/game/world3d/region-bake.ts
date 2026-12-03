@@ -95,7 +95,7 @@ export interface ChunkSolids {
   readonly at: Float32Array;
 }
 
-/** One chunk: n samples a side, its edges shared with its neighbours; (n+2)² heights, a border a sample wide round its own; n² colours and barrier marks; and the props and solids whose centres it holds, cylinders as x, z, radius and top, boxes as x, z, half width, half depth, ux, uz and top. */
+/** One chunk: n samples a side, its edges shared with its neighbours; (n+2)² heights, a border a sample wide round its own; n² colours and terrain marks (1 a wall, 2 a cliff's face); and the props and solids whose centres it holds, cylinders as x, z, radius and top, boxes as x, z, half width, half depth, ux, uz and top. */
 export interface Chunk {
   readonly cx: number;
   readonly cz: number;
@@ -232,7 +232,7 @@ export function readOverview(buf: ArrayBuffer, cell: number): Overview {
   };
 }
 
-/** A chunk file: "FRCK", its x, z and samples a side; its bordered heights, its colours and its barrier marks each padded to 4 bytes, then its props, cylinders and boxes; one that ends early or runs on past them throws. */
+/** A chunk file: "FRCK", its x, z and samples a side; its bordered heights, its colours and its terrain marks each padded to 4 bytes, then its props, cylinders and boxes; one that ends early or runs on past them throws. */
 export function readChunk(buf: ArrayBuffer): Chunk {
   const [cx, cz, n] = header(buf, 'FRCK');
   const v = new DataView(buf);
