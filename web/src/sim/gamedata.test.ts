@@ -6,6 +6,7 @@ import { parse } from 'yaml';
 
 import { actions } from '@/gamedata/actions';
 import { classes } from '@/gamedata/classes';
+import { economy } from '@/gamedata/economy';
 import { equipSlots } from '@/gamedata/equip-slots';
 import { expCurve } from '@/gamedata/exp-curve';
 import { items } from '@/gamedata/items';
@@ -51,6 +52,7 @@ describe('generated gamedata', () => {
       from: Record<string, unknown>[];
     }[];
     const pieces = all.filter((p) => p.from.some((f) => 'boss' in f));
+    const starPrices = yaml('economy.yaml').star_prices as number[]; // a piece's item costs its stars' price, as the server makes it
     expect(all.filter((p) => !pieces.includes(p)).map((p) => p.id)).toEqual([
       'helm_silver',
       'helm_gold',
@@ -76,10 +78,24 @@ describe('generated gamedata', () => {
         name: p.name,
         tab: 'etc',
         stars: p.stars,
+        price: starPrices[p.stars - 1],
         description: `Adds ${p.name} to your wardrobe.`,
         max_stack: 100,
       })),
     );
+  });
+
+  it('the economy equals economy.yaml: what a reset costs, what a shop pays and a piece costs by its stars', () => {
+    const raw = yaml('economy.yaml') as {
+      gold: { reset: number };
+      shop: { buy_divisor: number };
+      star_prices: number[];
+    };
+    expect(economy).toEqual({
+      shop_buy_divisor: raw.shop.buy_divisor,
+      star_prices: raw.star_prices,
+      reset_rate: raw.gold.reset,
+    });
   });
 
   it('the equip slots equal items.yaml’s, in order, each naming its slot kind', () => {

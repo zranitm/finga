@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestError } from '@/net/socket';
@@ -13,12 +13,15 @@ import {
   QuestConditionsSchema,
   QuestOfferState,
   QuestStatus,
+  ShopStockSchema,
   StatsChangedSchema,
   WelcomeSchema,
 } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
 import { quests } from '@/state/quests';
+import { shop } from '@/state/shop';
+import { ui } from '@/state/ui';
 import { refusal } from '@/testing/refusal';
 import { resetStores } from '@/testing/reset-stores';
 import { user } from '@/testing/user';
@@ -115,6 +118,25 @@ const caps = (from: number, to: number, held = true) =>
 describe('NpcWindow', () => {
   beforeEach(() => {
     resetStores();
+  });
+
+  it('shows a Shop button for a shopkeeper only, which opens its shop beside the dialog on what ShopOpen answers', async () => {
+    welcome(1, []);
+    const stock = create(ShopStockSchema, { items: [{ template: 'red_potion', price: 30n }] });
+    quests.getState().applyNpcDialog(create(NpcDialogSchema, { npcId: 'town_guide' }));
+    const guide = render(<NpcWindow socket={fakeSocket().socket} onClose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Shop' })).toBeNull();
+    guide.unmount();
+
+    quests.getState().applyNpcDialog(create(NpcDialogSchema, { npcId: 'willowbrook_shopkeeper' }));
+    const { socket, calls } = fakeSocket([{ ok: true, shop: stock }]);
+    render(<NpcWindow socket={socket} onClose={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Shop' }));
+    expect(calls).toEqual([{ t: 'shopOpen', d: { npcId: 'willowbrook_shopkeeper' } }]);
+    await waitFor(() => expect(ui.getState().windows).toContain('shop'));
+    expect(shop.getState().npcId).toBe('willowbrook_shopkeeper');
+    expect(shop.getState().stock).toBe(stock);
+    expect(screen.getByRole('dialog', { name: 'Willowbrook Shopkeeper' })).toBeInTheDocument(); // the dialog stays
   });
 
   it('lists what the NPC gives: one to accept with its rewards, one greyed with what it needs', () => {

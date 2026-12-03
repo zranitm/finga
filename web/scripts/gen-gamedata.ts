@@ -481,9 +481,14 @@ const loot = {
   box_life_ms: durationMs(lootFile.box_life, 'loot.yaml box_life'),
 };
 
-// economy.yaml: what a stat reset costs, a multiple of the character's level in gold, for the character window's button.
+// economy.yaml: what a stat reset costs, a multiple of the character's level in gold, for the character window's button; what a shop pays, a share of an item's price; and an outfit piece's price by its stars.
 const economyFile = must(load('economy.yaml'), isRecord, 'economy.yaml');
+const shopFile = must(economyFile.shop, isRecord, 'economy.yaml shop');
 const economy = {
+  shop_buy_divisor: must(shopFile.buy_divisor, isNumber, 'economy.yaml shop buy_divisor'),
+  star_prices: must(economyFile.star_prices, isArray, 'economy.yaml star_prices').map((p) =>
+    must(p, isNumber, 'a star price'),
+  ),
   reset_rate: must(
     must(economyFile.gold, isRecord, 'economy.yaml gold').reset,
     isNumber,
@@ -813,6 +818,7 @@ const pieceItems = outfits.pieces
     name: p.name,
     tab: 'etc',
     stars: p.stars,
+    price: economy.star_prices[p.stars - 1],
     description: `Adds ${p.name} to your wardrobe.`,
     max_stack: 100,
   }));

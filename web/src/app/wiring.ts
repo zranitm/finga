@@ -36,6 +36,7 @@ import { awayChanges, pvp, runsOn } from '@/state/pvp';
 import { outdates, questPlayer, quests } from '@/state/quests';
 import { session } from '@/state/session';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import type { ActiveBuff, Cooldown } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
@@ -122,6 +123,8 @@ export function wireSocket(socket: GameSocket): () => void {
       quests.getState().applyWelcome(m.d);
       waypoints.getState().applyWelcome(m.d.waypoints);
       ui.getState().closeWindow('npc');
+      ui.getState().closeWindow('shop');
+      shop.getState().clear();
       pvp.getState().applyUnqueued(); // the queue sends its ticket again
       for (const line of missedLines(m.d)) {
         chat.getState().notice(line);

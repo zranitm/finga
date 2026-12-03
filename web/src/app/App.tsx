@@ -32,6 +32,7 @@ import { watchPvpProfile } from '@/features/pvp/watchProfile';
 import { QuestLog } from '@/features/quests/QuestLog';
 import { SettingsPanel } from '@/features/settings/SettingsPanel';
 import { loadSettings, tellWalkMode, watchPlaySettings } from '@/features/shared/settings';
+import { ShopWindow } from '@/features/shop/ShopWindow';
 import { watchArenaBuild } from '@/features/skills/saveArenaBuild';
 import { watchSkillBar } from '@/features/skills/saveSkillBar';
 import { SkillWindow } from '@/features/skills/SkillWindow';
@@ -196,6 +197,7 @@ function WorldOverlay({
   const arenaOpen = ui.use((s) => s.windows.includes('arena'));
   const npcOpen = ui.use((s) => s.windows.includes('npc'));
   const lootOpen = ui.use((s) => s.windows.includes('loot'));
+  const shopOpen = ui.use((s) => s.windows.includes('shop'));
   const wardrobeOpen = ui.use((s) => s.windows.includes('wardrobe'));
   const me = characterStore.use((s) => s.character?.id ?? '');
   const board = useMemo(() => boardReader(rest), [rest]); // kept while the window closes and opens
@@ -293,6 +295,9 @@ function WorldOverlay({
           />
         )}
         {npcOpen && <NpcWindow socket={socket} onClose={() => ui.getState().closeWindow('npc')} />}
+        {shopOpen && (
+          <ShopWindow socket={socket} onClose={() => ui.getState().closeWindow('shop')} />
+        )}
         {lootOpen && (
           <LootWindow socket={socket} onClose={() => ui.getState().closeWindow('loot')} />
         )}

@@ -22,6 +22,8 @@ export interface ItemTemplate {
   readonly description: string;
   readonly stats?: Readonly<Record<string, readonly [number, number]>>;
   readonly heal_hp?: number;
+  /** What a shop asks, in gold. */
+  readonly price?: number;
 }
 
 export interface Unmet {
