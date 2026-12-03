@@ -252,6 +252,19 @@ type attackMark struct {
 	target model.EntityRef
 }
 
+// answerAttacks settles the attack marks due: those before the input being stepped, and with settled, those after the one just stepped too. The body flying then dives; any other swings.
+func (p *player) answerAttacks(moves sim.Params, settled bool) {
+	for len(p.attackMarks) > 0 && (p.attackMarks[0].after < p.lastSeq || settled && p.attackMarks[0].after == p.lastSeq) {
+		m := p.attackMarks[0]
+		p.attackMarks = p.attackMarks[1:]
+		if p.state.Flying {
+			p.state = sim.Plunge(p.state, moves)
+		} else {
+			p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
+		}
+	}
+}
+
 // pressedAttack is an attack's press: the sprint's count ends from the same input, and the body stepped to it dives if it is flying there, else swings. With no input waiting, that body is the one now, so a swing is queued at once, as it always was.
 func (p *player) pressedAttack(aim float32, target model.EntityRef) {
 	p.pressed()
@@ -353,15 +366,7 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
 				p.state = sim.EndFlight(p.state)
 			}
-			for len(p.attackMarks) > 0 && p.attackMarks[0].after < p.lastSeq {
-				m := p.attackMarks[0]
-				p.attackMarks = p.attackMarks[1:]
-				if p.state.Flying {
-					p.state = sim.Plunge(p.state, moves)
-				} else {
-					p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
-				}
-			}
+			p.answerAttacks(moves, false)
 			plunging := p.state.Plunging
 			if m := p.moveMark; m != nil && m.after < p.lastSeq {
 				p.moveMark = nil
@@ -387,6 +392,9 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			if i.fellOut(p.state) {
 				i.rescue(p)
 			}
+		}
+		if len(p.pending) == 0 && len(p.attackMarks) > 0 {
+			p.answerAttacks(i.movement(p), true) // no input is waiting to carry them, so the body as it stands is the one they come after
 		}
 		p.moved = before != p.state
 		if p.moved || p.joined {

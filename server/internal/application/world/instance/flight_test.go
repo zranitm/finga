@@ -378,3 +378,21 @@ func TestAMatchNeverFlies(t *testing.T) {
 		}
 	})
 }
+
+// An attack pressed with inputs waiting, the last the client sends, is not lost: with no input to carry it, the body as it stands answers it.
+func TestAnAttackPressedWithInputsWaitingSwingsThoughNoneFollow(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), arena(t, time.Hour), nil, worldtest.Options{})
+		defer stop()
+		tick(1)
+		s := join(t, inst, warriorAt(spawnZ))
+		id := idOf(t, s)
+		_ = inst.Input(id, 1, sim.Input{Up: true}, 0)
+		_ = inst.Input(id, 2, sim.Input{Up: true}, 0)
+		_ = inst.Attack(id, 0, model.EntityRef{})
+		tick(10)
+		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+			t.Fatalf("%d swings; want the press answered once the inputs ran out", len(used))
+		}
+	})
+}
