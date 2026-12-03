@@ -3,13 +3,17 @@ package mobs
 import (
 	"math"
 	"slices"
+	"time"
 
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
 )
 
-const reachSamples = 16 // points tried round a player on each ring for a spot a mob reaches them from
+const (
+	reachSamples = 16                      // points tried round a player on each ring for a spot a mob reaches them from
+	cutKept      = 1500 * time.Millisecond // how long an answer holds while the player stays put: shorter than the 3 s it counts toward
+)
 
 // cutOff is whether a mob can't reach a player, as worked out when they stood at at, feet at y, at tick.
 type cutOff struct {
@@ -20,10 +24,10 @@ type cutOff struct {
 	is   bool
 }
 
-// cannotReach reports whether no spot on mb's rings round p is one it can walk to inside its leash, with one of its attacks reaching p from there (climbing.md section 4). The answer holds while p stays put and for repathEvery, and it's worked out only for a mob whose attack doesn't land from where it stands.
+// cannotReach reports whether no spot on mb's rings round p is one it can walk to inside its leash, with one of its attacks reaching p from there (climbing.md section 4). The answer holds while p stays put and for cutKept, and it's worked out only for a mob whose attack doesn't land from where it stands.
 func (a *Arena) cannotReach(mb *mob, p Body) bool {
 	c := &mb.cut
-	if c.id == p.ID && a.tick < c.tick+a.ticks(repathEvery) && nav.Distance(c.at, p.at()) <= repathMoved && math.Abs(c.y-p.Y) <= repathMoved/4 {
+	if c.id == p.ID && a.tick < c.tick+a.ticks(cutKept) && nav.Distance(c.at, p.at()) <= repathMoved && math.Abs(c.y-p.Y) <= repathMoved/4 {
 		return c.is
 	}
 	*c = cutOff{id: p.ID, at: p.at(), y: p.Y, tick: a.tick, is: !a.reachableFrom(mb, p)}
@@ -33,7 +37,7 @@ func (a *Arena) cannotReach(mb *mob, p Body) bool {
 // reachableFrom reports whether a spot on one of mb's rings round p, out to the one at its reach's edge, is one it may walk to within its leash and reach p from.
 func (a *Arena) reachableFrom(mb *mob, p Body) bool {
 	r := mb.def.Radius
-	a.finder.Flood(a.m.Grid(), mb.at(), r, mb.home, a.leash(mb))
+	flooded := false // the flood is the dear part: it waits for a spot that stands and reaches
 	for ring := range rings {
 		radius := ringRadius(mb, p, ring)
 		if radius-p.Radius > mb.reach() {
@@ -43,15 +47,26 @@ func (a *Arena) reachableFrom(mb *mob, p Body) bool {
 		for k := range reachSamples {
 			sin, cos := math.Sincos(float64(2*math.Pi*float64(k)) / reachSamples)
 			at := nav.Point{X: p.X + float64(radius*sin), Z: p.Z + float64(radius*cos)}
-			if !a.standable(mb, at) || !a.finder.Reached(a.m.Grid(), at) {
+			if !a.standable(mb, at) || !mb.reachesAnyFrom(gap, a.groundAt(at.X, at.Z, mb.y, mb.params.Step), p) {
 				continue
 			}
-			y := a.groundAt(at.X, at.Z, mb.y, mb.params.Step)
-			for j := range mb.def.Attacks {
-				if mb.reachesFrom(j, gap, y, p) {
-					return true
-				}
+			if !flooded {
+				a.finder.Flood(a.m.Grid(), mb.at(), r, mb.home, a.leash(mb))
+				flooded = true
 			}
+			if a.finder.Reached(a.m.Grid(), at) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// reachesAnyFrom is whether any of the mob's attacks, from feet at height y with a gap from its edge to p's, would reach them.
+func (mb *mob) reachesAnyFrom(gap, y float64, p Body) bool {
+	for k := range mb.def.Attacks {
+		if mb.reachesFrom(k, gap, y, p) {
+			return true
 		}
 	}
 	return false

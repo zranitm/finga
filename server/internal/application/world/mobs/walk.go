@@ -207,13 +207,18 @@ func (a *Arena) chase(mb *mob, p Body) {
 		return
 	}
 	if a.tick > mb.movedAt+a.ticks(stuckFor) {
-		if a.cannotReach(mb, p) {
+		cut := a.cannotReach(mb, p)
+		switch {
+		case cut:
 			a.leaveOut(mb, p)
 			return
+		case mb.waiting: // at its spot with room to reach them from: it waits for its place, as it always has
+			mb.movedAt = a.tick
+		default:
+			a.giveUp(mb)
+			a.goHome(mb)
+			return
 		}
-		a.giveUp(mb)
-		a.goHome(mb)
-		return
 	}
 	_, open := a.claimed(mb, p)
 	due := mb.pathFor != p.ID || mb.stalled || a.tick >= mb.pathAt+a.ticks(repathEvery) || nav.Distance(mb.pathTo, p.at()) > repathMoved || !open
@@ -227,8 +232,8 @@ func (a *Arena) chase(mb *mob, p Body) {
 	there := mb.pathFor == p.ID && nav.Distance(mb.at(), mb.spot) <= arrived
 	reached := a.inReach(mb, p)
 	mb.waiting = there && !reached
-	if there && (reached || !a.cannotReach(mb, p)) {
-		mb.movedAt, mb.noWay = a.tick, false // there, where it waits rather than gives up, unless it can't reach them from anywhere
+	if there && reached {
+		mb.movedAt, mb.noWay = a.tick, false // there, in reach: where it fights rather than gives up
 	}
 	if mb.pathFor != p.ID || len(mb.path) == 0 {
 		mb.face(p)
