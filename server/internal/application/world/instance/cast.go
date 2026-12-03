@@ -184,6 +184,8 @@ func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 		return use{}, model.ErrSkillNotLearned
 	case s.Kind == gamedata.Passive:
 		return use{}, model.ErrSkillPassive
+	case p.state.Plunging: // a dive is the action: no skill goes in it
+		return use{}, model.ErrCantAct
 	case (s.Effect == gamedata.DamageEffect || s.Effect == gamedata.StatusEffect) && i.m.TownAt(p.state.X, p.state.Z):
 		return use{}, model.ErrNotInTown
 	case s.BreaksControl && !p.statuses.Hard(): // no slack: a hold that just ended leaves nothing to break

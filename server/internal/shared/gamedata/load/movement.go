@@ -34,6 +34,12 @@ type movementYAML struct {
 		Open    float64 `yaml:"open"`
 		Plunge  float64 `yaml:"plunge"`
 	} `yaml:"flight"`
+	Climb struct {
+		Grab   float64 `yaml:"grab"`
+		Speed  float64 `yaml:"speed"`
+		Above  float64 `yaml:"above"`
+		Mantle float64 `yaml:"mantle"`
+	} `yaml:"climb"`
 }
 
 // Movement is dir's movement.yaml checked as Dir checks it, for a tool that needs the sim's rules and nothing else.
@@ -84,6 +90,18 @@ func (l *loader) loadMovement(dir string) error {
 			}
 		}
 	}
+	if m.Climb != (movementYAML{}).Climb { // no climb block, no climbing, as with flight
+		for _, v := range []struct {
+			name  string
+			value float64
+		}{
+			{"climb.grab", m.Climb.Grab}, {"climb.speed", m.Climb.Speed}, {"climb.above", m.Climb.Above}, {"climb.mantle", m.Climb.Mantle},
+		} {
+			if !positive(v.value) {
+				return fmt.Errorf("%s: %s must be positive", movementFile, v.name)
+			}
+		}
+	}
 	if !(m.Sprint.Speed > 1) {
 		return fmt.Errorf("%s: sprint.speed must be over 1", movementFile)
 	}
@@ -92,6 +110,7 @@ func (l *loader) loadMovement(dir string) error {
 		Radius: m.Radius, Height: m.Height, EnemyHeight: m.EnemyHeight, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap,
 		Sprint: sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed},
 		Flight: sim.Flight(m.Flight),
+		Climb:  sim.Climb(m.Climb),
 	}
 	return nil
 }

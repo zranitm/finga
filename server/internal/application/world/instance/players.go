@@ -66,6 +66,7 @@ type player struct {
 	moveMark      *moveMark
 	sprintEnds    []uint32     // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
 	flightEnds    []uint32     // likewise a skill pressed, which ends the flight
+	climbEnds     []uint32     // likewise an attack or a skill pressed, which lets go of a climb
 	attackMarks   []attackMark // ascending by input: an attack pressed after each, which the body stepped to it answers: a plunge if it is flying there, else a basic attack
 	dodgeFrom     uint64       // a skill's dodge runs from this tick until dodgeUntil
 	dodgeUntil    uint64
@@ -237,7 +238,10 @@ func (i *Instance) detach(id kernel.CharacterID) {
 }
 
 // pressed ends p's sprint's count from the first input past the newest the world has had, as the client ends it from the first it sends after the press (large-regions.md section 7). Each press keeps its own end, as a second can come before the first's is stepped.
-func (p *player) pressed() { p.sprintEnds = p.mark(p.sprintEnds) }
+func (p *player) pressed() {
+	p.sprintEnds = p.mark(p.sprintEnds)
+	p.climbEnds = p.mark(p.climbEnds)
+}
 
 // pressedSkill is a skill's press: it ends the flight from the same input as the sprint's count.
 func (p *player) pressedSkill() {
@@ -257,9 +261,11 @@ func (p *player) answerAttacks(moves sim.Params, settled bool) {
 	for len(p.attackMarks) > 0 && (p.attackMarks[0].after < p.lastSeq || settled && p.attackMarks[0].after == p.lastSeq) {
 		m := p.attackMarks[0]
 		p.attackMarks = p.attackMarks[1:]
-		if p.state.Flying {
+		switch {
+		case p.state.Plunging: // a dive is the action: no attack answers it
+		case p.state.Flying:
 			p.state = sim.Plunge(p.state, moves)
-		} else {
+		default:
 			p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
 		}
 	}
@@ -268,6 +274,9 @@ func (p *player) answerAttacks(moves sim.Params, settled bool) {
 // pressedAttack is an attack's press: the sprint's count ends from the same input, and the body stepped to it dives if it is flying there, else swings. With no input waiting, that body is the one now, so a swing is queued at once, as it always was.
 func (p *player) pressedAttack(aim float32, target model.EntityRef) {
 	p.pressed()
+	if p.state.Plunging { // a dive is the action: no attack answers it
+		return
+	}
 	if len(p.pending) == 0 && !p.state.Flying {
 		p.attackQueued, p.attackAim, p.attackTarget = true, aim, target
 		return
@@ -365,6 +374,9 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			}
 			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
 				p.state = sim.EndFlight(p.state)
+			}
+			if p.climbEnds, ends = passed(p.climbEnds, p.lastSeq); ends {
+				p.state = sim.EndClimb(p.state)
 			}
 			p.answerAttacks(moves, false)
 			plunging := p.state.Plunging
