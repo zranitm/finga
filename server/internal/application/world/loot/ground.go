@@ -85,6 +85,7 @@ type share struct {
 	key       uuid.UUID // the idempotency key of its grant, the same on every try
 	amount    int64
 	cause     string // the item module's gold cause
+	mob       uint64 // the mob it dropped from, 0 for none
 	taking    bool   // in the owner's call
 	unsettled bool   // its call got no answer, so it may be granted: asked again under its key
 }
@@ -166,6 +167,7 @@ func (g *Ground) Begin(n uint64) {
 
 // Kill is a mob's death as its pouch needs it: where it falls, and who may own it.
 type Kill struct {
+	MobID   uint64 // the mob's own, which its gold's number is shown over
 	Mob     gamedata.Mob
 	X, Y, Z float64 // where it died
 	Killer  Owner
@@ -216,17 +218,17 @@ func (g *Ground) Gold(k Kill) {
 		if o.ID == k.Killer.ID {
 			amount += rem
 		}
-		g.owe(o, amount, goldDrop)
+		g.owe(o, amount, goldDrop, k.MobID)
 	}
 }
 
 // BoxGold owes o the gold in a boss's box: the boss's level times the box rate.
 func (g *Ground) BoxGold(boss gamedata.Mob, o Owner) {
-	g.owe(o, max(1, int64(math.Round(float64(g.deps.Data.Economy().Gold.Box*float64(boss.Level))))), goldBoss)
+	g.owe(o, max(1, int64(math.Round(float64(g.deps.Data.Economy().Gold.Box*float64(boss.Level))))), goldBoss, 0)
 }
 
 // owe adds a share to o's gold, with its own key, and sends it when no call is in flight.
-func (g *Ground) owe(o Owner, amount int64, cause string) {
+func (g *Ground) owe(o Owner, amount int64, cause string, mob uint64) {
 	if amount < 1 {
 		return
 	}
@@ -236,7 +238,7 @@ func (g *Ground) owe(o Owner, amount int64, cause string) {
 		g.owners[o.ID] = st
 	}
 	st.Owner = o // their newest sink: their latest connection
-	st.gold = append(st.gold, &share{key: uuidv7.New(), amount: amount, cause: cause})
+	st.gold = append(st.gold, &share{key: uuidv7.New(), amount: amount, cause: cause, mob: mob})
 	if !st.busy && st.waiting == nil {
 		g.send(st, &take{})
 	}

@@ -155,8 +155,10 @@ func (a *Arena) pause() time.Duration {
 // strayed reports whether mb is farther than its leash from its circle's edge, as a knock past it leaves one.
 func (a *Arena) strayed(mb *mob) bool { return nav.Distance(mb.at(), mb.home) > a.leash(mb) }
 
-// giveUp drops mb's target and anyone provoking it, and sends it home.
+// giveUp drops mb's target and anyone provoking it, and sends it home at full HP with its statuses ended, untouchable until it's there: a blow that reaches it shows Evade, gives no energy and doesn't provoke it. Every give-up does this, a leash's, a sight's, a stuck chase's and a target out of reach.
 func (a *Arena) giveUp(mb *mob) {
+	mb.hp, mb.changed = mb.def.HP, true
+	mb.statuses.Clear()
 	mb.target, mb.provokedUntil, mb.near, mb.waiting, mb.claimFor = kernel.CharacterID{}, 0, false, false, kernel.CharacterID{}
 	mb.path, mb.pathFor, mb.homing, mb.movedAt = nil, kernel.CharacterID{}, true, a.tick
 	mb.setOff(a.tick)
@@ -169,7 +171,7 @@ func (a *Arena) goHome(mb *mob) {
 		if mb.spawn == noSpawn && !home {
 			a.snapHome(mb)
 		}
-		mb.homing, mb.path, mb.evading, mb.ignored = false, nil, false, nil
+		mb.homing, mb.path, mb.ignored = false, nil, nil
 		mb.changed = true
 		mb.calm = mb.spawn == noSpawn && mb.provokedUntil <= a.tick
 		return

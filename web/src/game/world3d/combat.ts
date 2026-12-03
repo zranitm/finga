@@ -7,6 +7,7 @@ import type { Skill, Stage } from '@/progression/skills';
 import { statusColor } from '@/progression/statuses';
 import type { StatusOn } from '@/progression/statuses';
 import type { Data, MobPose } from '@/protocol/messages';
+import { goldText } from '@/state/wallet';
 
 import { warmAfterimage } from '../effects/afterimage';
 import { along, GUARD_M } from '../effects/draw';
@@ -289,6 +290,18 @@ export class Combat {
     const me = this.deps.body({ kind: 'player', id: this.deps.me });
     if (me && hp > 0) {
       this.numberOver(me, 'player', `+${hp}`, 'healHp');
+    }
+  }
+
+  /** Gold a kill paid, as a number over the mob it dropped from, drawn or where the frames last put it; a change with no mob, or of nothing, shows none. */
+  gold(d: Data<'walletChanged'>, tick: number): void {
+    if (d.mob === 0 || d.delta <= 0n) {
+      return;
+    }
+    const mob: Ref = { kind: 'mob', id: d.mob };
+    const body = this.deps.body(mob) ?? this.undrawn(mob, tick);
+    if (body) {
+      this.numberOver(body, 'mob', `+${goldText(d.delta)}`, 'gold');
     }
   }
 

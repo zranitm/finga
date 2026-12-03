@@ -529,7 +529,7 @@ func expGained(p world.ExpGained) *clientv1.ExpGained {
 }
 
 func walletChanged(p world.WalletChanged) *clientv1.WalletChanged {
-	return &clientv1.WalletChanged{Gold: p.Balance, Delta: p.Delta, Cause: p.Cause}
+	return &clientv1.WalletChanged{Gold: p.Balance, Delta: p.Delta, Cause: p.Cause, Mob: uint32(p.Mob)} //nolint:gosec // mob IDs are small
 }
 
 func levelUp(p world.LevelUp) *clientv1.LevelUp { return &clientv1.LevelUp{Character: leveledView(p)} }

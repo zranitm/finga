@@ -142,6 +142,7 @@ type WalletChanged struct {
 	Balance int64
 	Delta   int64
 	Cause   string
+	Mob     uint64
 }
 
 // LevelUp carries the player's new level, own stats, sheet with the new points, and restored HP; energy stays as it was.
@@ -702,7 +703,7 @@ func deliveryOf(e model.Event) Delivery {
 	case model.ExpGained:
 		return Delivery{Tick: ev.Tick, Event: ExpGained{Amount: ev.Amount, Exp: ev.Exp}}
 	case model.WalletChanged:
-		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause}}
+		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob}}
 	case model.TeleportCancelled:
 		return Delivery{Tick: ev.Tick, Event: TeleportCancelled{Reason: TeleportCancel(ev.Reason)}}
 	case model.PartySpots:

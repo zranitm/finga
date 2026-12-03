@@ -44,7 +44,7 @@ func (a *Arena) runStatuses() {
 			mb.changed = true
 			mb.statuses.Wake(a.tick)
 			if mb.hp <= 0 {
-				b.Killed = &Kill{Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
+				b.Killed = &Kill{ID: mb.id, Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
 				dead = append(dead, mb)
 			}
 			a.dots = append(a.dots, b)
@@ -147,7 +147,7 @@ func (a *Arena) Afflict(s Strike) {
 		onlyHides = onlyHides && in.Status.ID == gamedata.LoseSight
 	}
 	for _, mb := range a.reached(s) {
-		if mb.evading {
+		if mb.homing {
 			continue // no status takes hold of a mob on its way home
 		}
 		mb.calm = mb.calm && onlyHides // a status wakes a standing boss, unless all it does is hide its user
