@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -40,10 +41,17 @@ type itemFake struct {
 	debits   []item.GoldRequest
 	charges  [][2]any
 
-	shopBuys  []item.ShopBuyRequest
-	shopSells []item.ShopSellRequest
-	buyBacks  []item.BuyBackRequest
-	sales     []item.Sale
+	shopBuys   []item.ShopBuyRequest
+	shopSells  []item.ShopSellRequest
+	buyBacks   []item.BuyBackRequest
+	lists      []item.ListRequest
+	unlists    []item.UnlistRequest
+	marketBuys []item.MarketBuyRequest
+	collects   []item.CollectRequest
+	searches   []item.SearchRequest
+	sales      []item.Sale
+	listings   []item.Listing
+	waiting    []item.Item
 
 	batch     item.Batch
 	result    item.Result
@@ -114,6 +122,45 @@ func (f *itemFake) BuyBack(_ context.Context, a item.Actor, r item.BuyBackReques
 func (f *itemFake) Sales(_ context.Context, owner kernel.CharacterID) ([]item.Sale, error) {
 	f.owners = append(f.owners, owner)
 	return f.sales, f.err
+}
+
+func (f *itemFake) MarketList(_ context.Context, a item.Actor, r item.ListRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.lists = append(f.lists, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) MarketUnlist(_ context.Context, a item.Actor, r item.UnlistRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.unlists = append(f.unlists, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) MarketBuy(_ context.Context, a item.Actor, r item.MarketBuyRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.marketBuys = append(f.marketBuys, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) MarketCollect(_ context.Context, a item.Actor, r item.CollectRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.collects = append(f.collects, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) MarketSearch(_ context.Context, s item.SearchRequest) ([]item.Listing, error) {
+	f.searches = append(f.searches, s)
+	return f.listings, f.err
+}
+
+func (f *itemFake) MarketMine(_ context.Context, seller kernel.CharacterID) ([]item.Listing, error) {
+	f.owners = append(f.owners, seller)
+	return f.listings, f.err
+}
+
+func (f *itemFake) MarketWaiting(_ context.Context, owner kernel.CharacterID) ([]item.Item, error) {
+	f.owners = append(f.owners, owner)
+	return f.waiting, f.err
 }
 
 func (f *itemFake) Use(_ context.Context, a item.Actor, r item.UseRequest) (item.Result, bool, error) {
@@ -682,6 +729,7 @@ func unlooked(m copytest.Match, from string) copytest.Match {
 	m.Skip[from+".Pieces"] = "only a hand-in gives pieces"
 	m.Skip[from+".Look"] = "only a look or a trainer's gift changes the look"
 	m.Skip[from+".Wallet"] = "only a credit, a debit or a gold line moves gold; the outcome carries a gold line's"
+	m.Skip[from+".Sold"] = "only a market buy tells a seller, which TestTheMarketsCallsReachTheItemModuleAndBack reads"
 	return m
 }
 
@@ -813,5 +861,41 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 		if got := diff(); len(got) > 0 {
 			t.Errorf("%s: %v", name, got)
 		}
+	}
+}
+
+// The marketplace's calls go to the item module as the actor, and what comes back is the slots, the gold and, for a buy, what the seller is told; a browse and a seller's own list keep every field, the roll too.
+func TestTheMarketsCallsReachTheItemModuleAndBack(t *testing.T) {
+	roll := &progression.ItemStats{PhysicalAttack: 12}
+	listing := uuidv7.New()
+	seller := kernel.NewCharacterID()
+	soon := time.Now().Add(time.Hour)
+	f := &itemFake{
+		result:   item.Result{Revision: 5, Changed: []item.Slot{{Tab: "equip", Slot: 1}}, Wallet: &item.Wallet{Balance: 400, Delta: -100}, Sold: &item.Sold{Seller: seller, Listing: listing, Template: "iron_sword", Quantity: 1, Price: 100, Fee: 5, Balance: 95}},
+		listings: []item.Listing{{ID: listing, Seller: seller, Template: "iron_sword", Quantity: 1, Price: 100, Stats: roll, State: "open", ListedAt: soon, Expires: soon, Fee: 0}},
+		waiting:  []item.Item{{ID: kernel.NewItemID(), TemplateID: "slime_gel", Quantity: 3}},
+	}
+	e := adapter.NewEquipment(f)
+	c := model.ShopCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: "k-1", Item: kernel.NewItemID(), Quantity: 2, Price: 90, Listing: listing}
+	for name, call := range map[string]func(context.Context, model.ShopCall) (model.ShopResult, error){"list": e.List, "unlist": e.Unlist, "buy": e.MarketBuy, "collect": e.Collect} {
+		got, err := call(t.Context(), c)
+		if err != nil || got.Items.Revision != 5 || got.Wallet == nil || *got.Wallet != (model.Wallet{Balance: 400, Delta: -100}) || got.Sold == nil || *got.Sold != (model.SoldNotice{Seller: seller, Template: "iron_sword", Quantity: 1, Price: 100, Fee: 5, Balance: 95}) {
+			t.Fatalf("%s: %+v, %v", name, got, err)
+		}
+	}
+	if f.lists[0] != (item.ListRequest{Key: "k-1", ItemID: c.Item, Quantity: 2, Price: 90}) || f.unlists[0] != (item.UnlistRequest{Key: "k-1", Listing: listing}) || f.marketBuys[0] != (item.MarketBuyRequest{Key: "k-1", Listing: listing}) || f.collects[0] != (item.CollectRequest{Key: "k-1"}) {
+		t.Fatalf("sent %+v %+v %+v %+v", f.lists, f.unlists, f.marketBuys, f.collects)
+	}
+	found, err := e.Search(t.Context(), model.MarketSearch{Kinds: []string{"weapon"}, Name: "sword", MinLevel: 3, Sort: "price", Page: 2})
+	if err != nil || len(found) != 1 || found[0].Stats == roll || *found[0].Stats != *roll || found[0].Price != 100 || f.searches[0].Name != "sword" || f.searches[0].Page != 2 || f.searches[0].Kinds[0] != "weapon" {
+		t.Fatalf("search %+v (sent %+v), %v", found, f.searches, err)
+	}
+	mine, err := e.Mine(t.Context(), c.Character)
+	if err != nil || len(mine.Listings) != 1 || len(mine.Waiting) != 1 || mine.Waiting[0].Template != "slime_gel" || mine.Waiting[0].Quantity != 3 {
+		t.Fatalf("mine %+v, %v", mine, err)
+	}
+	f.err = kernel.ErrListingGone
+	if _, err := e.MarketBuy(t.Context(), c); !errors.Is(err, kernel.ErrListingGone) {
+		t.Fatalf("a refusal: %v", err)
 	}
 }

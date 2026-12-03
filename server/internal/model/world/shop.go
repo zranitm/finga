@@ -52,10 +52,14 @@ type ShopCall struct {
 	Quantity  int             // a buy
 	Items     []kernel.ItemID // a sale
 	Sale      uuid.UUID       // a buy-back
+	Item      kernel.ItemID   // an item to list
+	Price     int64           // a listing's price
+	Listing   uuid.UUID       // a listing to unlist or buy
 }
 
 // ShopResult is what a shop call changed: the inventory's slots, and the gold the call moved.
 type ShopResult struct {
 	Items  Inventory
 	Wallet *Wallet
+	Sold   *SoldNotice // a market buy: what its seller is to hear
 }

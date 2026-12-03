@@ -145,6 +145,15 @@ type WalletChanged struct {
 	Mob     uint64
 }
 
+// MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
+type MarketSold struct {
+	Template string
+	Quantity int
+	Price    int64
+	Fee      int64
+	Balance  int64
+}
+
 // LevelUp carries the player's new level, own stats, sheet with the new points, and restored HP; energy stays as it was.
 type LevelUp struct {
 	ID    kernel.CharacterID
@@ -388,6 +397,7 @@ func (Died) worldEvent()              {}
 func (Respawned) worldEvent()         {}
 func (ExpGained) worldEvent()         {}
 func (WalletChanged) worldEvent()     {}
+func (MarketSold) worldEvent()        {}
 func (LevelUp) worldEvent()           {}
 func (Promoted) worldEvent()          {}
 func (StatsChanged) worldEvent()      {}
@@ -705,6 +715,8 @@ func deliveryOf(e model.Event) Delivery {
 		return Delivery{Tick: ev.Tick, Event: ExpGained{Amount: ev.Amount, Exp: ev.Exp}}
 	case model.WalletChanged:
 		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob}}
+	case model.MarketSold:
+		return Delivery{Tick: ev.Tick, Event: MarketSold{Template: ev.Template, Quantity: ev.Quantity, Price: ev.Price, Fee: ev.Fee, Balance: ev.Balance}}
 	case model.TeleportCancelled:
 		return Delivery{Tick: ev.Tick, Event: TeleportCancelled{Reason: TeleportCancel(ev.Reason)}}
 	case model.PartySpots:

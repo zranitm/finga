@@ -58,6 +58,12 @@ message ClientMessage {
     ShopBuy shop_buy = 43;
     ShopSell shop_sell = 44;
     ShopBuyBack shop_buy_back = 45;
+    MarketSearch market_search = 46;
+    MarketMine market_mine = 47;
+    MarketList market_list = 48;
+    MarketUnlist market_unlist = 49;
+    MarketBuy market_buy = 50;
+    MarketCollect market_collect = 51;
   }
 }
 
@@ -114,6 +120,7 @@ message ServerMessage {
     WaypointFound waypoint_found = 41;
     PiecesAdded pieces_added = 42;
     WalletChanged wallet_changed = 43;
+    MarketSold market_sold = 44;
   }
 }
 
@@ -291,6 +298,110 @@ message ShopBuyBack {
   string idempotency_key = 1;
   string npc_id = 2;
   string sale_id = 3;
+}
+
+// MarketSearch asks a broker within reach for a page of the marketplace's open listings: every filter optional (empty or 0 leaves it out), 50 a page, the page counted from 0.
+message MarketSearch {
+  string npc_id = 1;
+  // Equipment by its slot kind (weapon, hat, top...), potion, material or piece.
+  repeated string kinds = 2;
+  // A part of the item's name, in any case.
+  string name = 3;
+  uint32 min_level = 4;
+  uint32 max_level = 5;
+  uint32 min_stars = 6;
+  uint32 max_stars = 7;
+  string class = 8;
+  int64 min_price = 9;
+  int64 max_price = 10;
+  // A rolled stat's name and the least value of it.
+  string stat = 11;
+  int32 min_stat = 12;
+  // price, unit_price or newest.
+  string sort = 13;
+  uint32 page = 14;
+}
+
+// MarketMine asks a broker within reach for the player's own listings, open and sold, and what waits at their Collect.
+message MarketMine {
+  string npc_id = 1;
+}
+
+// MarketList offers a count of an inventory item for a price, the whole listing's; answered once the item module did, InventoryChanged following.
+message MarketList {
+  string idempotency_key = 1;
+  string npc_id = 2;
+  string item_id = 3;
+  uint32 quantity = 4;
+  int64 price = 5;
+}
+
+// MarketUnlist takes a listing back to the inventory, or to Collect when it is full.
+message MarketUnlist {
+  string idempotency_key = 1;
+  string npc_id = 2;
+  string listing_id = 3;
+}
+
+// MarketBuy buys a whole listing; InventoryChanged and WalletChanged follow, and a listing someone else bought is answered LISTING_GONE.
+message MarketBuy {
+  string idempotency_key = 1;
+  string npc_id = 2;
+  string listing_id = 3;
+}
+
+// MarketCollect moves what waits at Collect into the inventory, what fits.
+message MarketCollect {
+  string idempotency_key = 1;
+  string npc_id = 2;
+}
+
+// MarketListing is an item offered on the marketplace.
+message MarketListing {
+  string listing_id = 1;
+  string seller_id = 2;
+  string template = 3;
+  uint32 quantity = 4;
+  // For the whole listing.
+  int64 price = 5;
+  // What the item rolled; unset for anything but equipment.
+  ItemStats stats = 6;
+  // open or sold.
+  string state = 7;
+  int64 listed_at_ms = 8;
+  int64 expires_at_ms = 9;
+  // Unset until it sold.
+  int64 sold_at_ms = 10;
+  // What its sale destroyed.
+  int64 fee = 11;
+}
+
+// MarketPage is a page of listings.
+message MarketPage {
+  repeated MarketListing listings = 1;
+}
+
+// CollectItem is an item waiting at Collect.
+message CollectItem {
+  string item_id = 1;
+  string template = 2;
+  uint32 quantity = 3;
+  ItemStats stats = 4;
+}
+
+// MarketMineAnswer is a seller's own listings, open and sold, newest first, and what waits at their Collect.
+message MarketMineAnswer {
+  repeated MarketListing listings = 1;
+  repeated CollectItem waiting = 2;
+}
+
+// MarketSold tells a seller a listing of theirs sold, online or not: what, for how much, the fee destroyed and their gold after, which WalletChanged carries as well.
+message MarketSold {
+  string template = 1;
+  uint32 quantity = 2;
+  int64 price = 3;
+  int64 fee = 4;
+  int64 gold = 5;
 }
 
 // ShopStock is what a shop sells, in its order, and what the player sold to it, newest first.
@@ -1174,6 +1285,10 @@ message Response {
   BossList bosses = 7;
   // A ShopOpen's answer: the shop's stock and what the player may buy back.
   ShopStock shop = 8;
+  // A MarketSearch's answer: a page of listings.
+  MarketPage market = 9;
+  // A MarketMine's answer: the player's own listings and what waits at their Collect.
+  MarketMineAnswer mine = 10;
 }
 
 // ChannelList is the open channels of the player's region, by number, and how full each is against cap, the players a channel takes before joins pass it.

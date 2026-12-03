@@ -37,6 +37,7 @@ func Encoders(e *transport.Encoders) error {
 		transport.Encode(e, func(p world.Died) any { return died(p) }),
 		transport.Encode(e, func(p world.ExpGained) any { return expGained(p) }),
 		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
+		transport.Encode(e, func(p world.MarketSold) any { return marketSold(p) }),
 		transport.Encode(e, func(p world.FieldBoss) any { return fieldBoss(p) }),
 		transport.Encode(e, func(p world.FieldBossGone) any { return bossGone(p) }),
 		transport.Encode(e, func(p world.Framed) any {
@@ -633,4 +634,9 @@ func questLog(log map[string]world.Quest) []*clientv1.QuestState {
 		out = append(out, questProto(id, log[id]))
 	}
 	return out
+}
+
+// marketSold is the seller's notice of a sale, with their gold after it.
+func marketSold(p world.MarketSold) *clientv1.MarketSold {
+	return &clientv1.MarketSold{Template: p.Template, Quantity: uint32(p.Quantity), Price: p.Price, Fee: p.Fee, Gold: p.Balance} //nolint:gosec // a stack is small
 }

@@ -26,6 +26,8 @@ type Store interface {
 	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
 	// MyListings is the seller's open and sold listings, newest first, at most max.
 	MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error)
+	// Waiting is what waits at Collect for the owner, oldest first, each with its roll.
+	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
 	// ExpiredListings are the open listings past their expiry at now, oldest first, with their sellers.
 	ExpiredListings(ctx context.Context, now time.Time, limit int) ([]ExpiredListing, error)
 	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.

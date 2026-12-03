@@ -33,6 +33,13 @@ type ItemModule interface {
 	ShopSell(ctx context.Context, actor item.Actor, r item.ShopSellRequest) (item.Result, error)
 	BuyBack(ctx context.Context, actor item.Actor, r item.BuyBackRequest) (item.Result, error)
 	Sales(ctx context.Context, owner kernel.CharacterID) ([]item.Sale, error)
+	MarketList(ctx context.Context, actor item.Actor, r item.ListRequest) (item.Result, error)
+	MarketUnlist(ctx context.Context, actor item.Actor, r item.UnlistRequest) (item.Result, error)
+	MarketBuy(ctx context.Context, actor item.Actor, r item.MarketBuyRequest) (item.Result, error)
+	MarketCollect(ctx context.Context, actor item.Actor, r item.CollectRequest) (item.Result, error)
+	MarketSearch(ctx context.Context, s item.SearchRequest) ([]item.Listing, error)
+	MarketMine(ctx context.Context, seller kernel.CharacterID) ([]item.Listing, error)
+	MarketWaiting(ctx context.Context, owner kernel.CharacterID) ([]item.Item, error)
 	Debit(ctx context.Context, actor item.Actor, r item.GoldRequest) (item.Result, error)
 	Charged(ctx context.Context, character kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error)
 }
@@ -151,7 +158,70 @@ func shopResultOf(res item.Result, err error) (model.ShopResult, error) {
 	if err != nil {
 		return model.ShopResult{}, ruleOr(err)
 	}
-	return model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}, nil
+	out := model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
+	if n := res.Sold; n != nil {
+		out.Sold = &model.SoldNotice{Seller: n.Seller, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance}
+	}
+	return out, nil
+}
+
+// List offers an inventory item on the marketplace.
+func (e Equipment) List(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.MarketList(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ListRequest{Key: c.Key, ItemID: c.Item, Quantity: c.Quantity, Price: c.Price})
+	return shopResultOf(res, err)
+}
+
+// Unlist takes a listing back.
+func (e Equipment) Unlist(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.MarketUnlist(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.UnlistRequest{Key: c.Key, Listing: c.Listing})
+	return shopResultOf(res, err)
+}
+
+// MarketBuy buys a whole listing.
+func (e Equipment) MarketBuy(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.MarketBuy(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.MarketBuyRequest{Key: c.Key, Listing: c.Listing})
+	return shopResultOf(res, err)
+}
+
+// Collect moves what waits at Collect into the inventory.
+func (e Equipment) Collect(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
+	res, err := e.items.MarketCollect(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.CollectRequest{Key: c.Key})
+	return shopResultOf(res, err)
+}
+
+// Search is a page of the marketplace's listings.
+func (e Equipment) Search(ctx context.Context, s model.MarketSearch) ([]model.Listing, error) {
+	found, err := e.items.MarketSearch(ctx, item.SearchRequest{Kinds: s.Kinds, Name: s.Name, MinLevel: s.MinLevel, MaxLevel: s.MaxLevel, MinStars: s.MinStars, MaxStars: s.MaxStars, Class: s.Class,
+		MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: s.MinStat, Sort: s.Sort, Page: s.Page})
+	if err != nil {
+		return nil, ruleOr(err)
+	}
+	return listingsOf(found), nil
+}
+
+// Mine is the character's own listings and what waits at their Collect.
+func (e Equipment) Mine(ctx context.Context, character kernel.CharacterID) (model.MarketMine, error) {
+	found, err := e.items.MarketMine(ctx, character)
+	if err != nil {
+		return model.MarketMine{}, ruleOr(err)
+	}
+	waiting, err := e.items.MarketWaiting(ctx, character)
+	if err != nil {
+		return model.MarketMine{}, ruleOr(err)
+	}
+	out := model.MarketMine{Listings: listingsOf(found)}
+	for _, it := range waiting {
+		out.Waiting = append(out.Waiting, model.WaitingItem{Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats)})
+	}
+	return out, nil
+}
+
+func listingsOf(found []item.Listing) []model.Listing {
+	out := make([]model.Listing, 0, len(found))
+	for _, l := range found {
+		out = append(out, model.Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: cloned(l.Stats), State: l.State, ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+	}
+	return out
 }
 
 // HandIn takes what a quest asks to collect and gives its item rewards and its pieces, once per completion.

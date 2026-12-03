@@ -137,6 +137,42 @@ func (q *Queries) InsertListing(ctx context.Context, arg InsertListingParams) er
 	return err
 }
 
+const listCollect = `-- name: ListCollect :many
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id
+`
+
+// What waits at Collect for the owner, oldest first.
+func (q *Queries) ListCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, error) {
+	rows, err := q.db.Query(ctx, listCollect, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Item
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(
+			&i.ID,
+			&i.TemplateID,
+			&i.OwnerID,
+			&i.Location,
+			&i.Tab,
+			&i.Slot,
+			&i.Quantity,
+			&i.UpdatedAt,
+			&i.CreatedAt,
+			&i.EquipSlot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExpired = `-- name: ListExpired :many
 SELECT id, seller_id FROM listings WHERE state = 'open' AND expires_at <= $1 ORDER BY expires_at LIMIT $2
 `

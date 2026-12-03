@@ -76,6 +76,18 @@ type Result struct {
 	Pieces    []string // the pieces a hand-in gave, each new to the account
 	Look      *Look    // a look worn, or the one a trainer's gift left
 	Wallet    *Wallet  // the gold a credit or a debit moved, a gold line of an AddMany included
+	Sold      *Sold    // a market buy: what its seller is to hear
+}
+
+// Sold is what a market sale's seller is told: what sold, for how much, the fee destroyed and their gold after.
+type Sold struct {
+	Seller   kernel.CharacterID
+	Listing  uuid.UUID
+	Template string
+	Quantity int
+	Price    int64
+	Fee      int64
+	Balance  int64
 }
 
 // Wallet is a character's gold after a change, and the change: positive for a credit, negative for a debit.
@@ -356,6 +368,9 @@ func resultOf(res Changes) Result {
 	out := Result{Changed: slotsOf(res.Changed), Worn: itemsOf(res.Worn), Revision: res.Revision, Piece: res.Piece, Pieces: res.Pieces}
 	if w := res.Wallet; w != nil {
 		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta}
+	}
+	if n := res.Sold; n != nil {
+		out.Sold = &Sold{Seller: n.Seller, Listing: n.Listing, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance}
 	}
 	if res.Look != nil {
 		look := Look(*res.Look)

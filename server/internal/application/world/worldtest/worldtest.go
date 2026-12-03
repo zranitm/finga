@@ -449,6 +449,7 @@ type Options struct {
 	Looks              instance.Looks
 	Potions            instance.Potions
 	Shopping           instance.Shopping
+	Notify             instance.Notifier
 	ItemCalls          *itemcalls.Pool
 	Parties            instance.Parties
 	Characters         world.Characters
@@ -547,7 +548,7 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, Notify: o.Notify, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
 }
 
 // Checkpoints records what a map puts for saving.
@@ -849,3 +850,33 @@ func (nobody) SetLook(context.Context, model.LookCall) (model.Look, error) {
 
 // Look is the class's own in every slot, so a join goes on.
 func (nobody) Look(context.Context, kernel.CharacterID) (model.Look, error) { return model.Look{}, nil }
+
+// List has no marketplace to call.
+func (nobody) List(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// Unlist has no marketplace to call.
+func (nobody) Unlist(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// MarketBuy has no marketplace to call.
+func (nobody) MarketBuy(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// Collect has no marketplace to call.
+func (nobody) Collect(context.Context, model.ShopCall) (model.ShopResult, error) {
+	return model.ShopResult{}, transient.ErrUnavailable
+}
+
+// Search has no marketplace to call.
+func (nobody) Search(context.Context, model.MarketSearch) ([]model.Listing, error) {
+	return nil, transient.ErrUnavailable
+}
+
+// Mine has no marketplace to call.
+func (nobody) Mine(context.Context, kernel.CharacterID) (model.MarketMine, error) {
+	return model.MarketMine{}, transient.ErrUnavailable
+}

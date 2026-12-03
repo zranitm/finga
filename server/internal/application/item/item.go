@@ -61,6 +61,7 @@ type useCases interface {
 	ExpireDue(ctx context.Context, now time.Time, limit int) (int, error)
 	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
 	MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error)
+	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
 }
 
 // expireBatch is the most listings one sweep expires; the next sweep takes the rest.
@@ -491,4 +492,12 @@ func (m *Module) ExpireListings(ctx context.Context, now time.Time) (_ int, err 
 	ctx, call := m.calls.Start(ctx, "ExpireListings")
 	defer call.End(&err)
 	return m.svc.ExpireDue(ctx, now, expireBatch)
+}
+
+// MarketWaiting is what waits at the character's Collect, oldest first.
+func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) (_ []Item, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketWaiting")
+	defer call.End(&err)
+	found, err := m.svc.Waiting(ctx, owner)
+	return itemsOf(found), err
 }
