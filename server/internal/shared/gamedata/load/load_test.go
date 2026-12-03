@@ -27,7 +27,6 @@ var wantMovement = sim.Params{
 	Dt: 1.0 / 60, WalkSpeed: 5, JumpVelocity: 12.34, Gravity: 38, MaxFallSpeed: 22.5,
 	Radius: 0.375, Height: 1.75, EnemyHeight: 1.25, Step: 0.3, MaxSlope: 0.7, Snap: 0.5,
 	Sprint: sim.Sprint{After: 2, Speed: 1.6},
-	Flight: sim.Flight{Beats: 3, Beat: 9.9, Ceiling: 5.5, Sink: 2, Open: 4, Plunge: 25},
 }
 
 // fixture is a minimal valid data folder; each rejection row breaks one thing in it.
@@ -46,7 +45,6 @@ step: 0.3
 max_slope: 0.7
 snap: 0.5
 sprint: {after: 2, speed: 1.6}
-flight: {beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}
 `,
 		"loot.yaml": `
 pouch: {normal: 0.25, elite: 0.5}
@@ -1095,6 +1093,8 @@ func TestRejections(t *testing.T) {
 		{"an item restricted to an unknown class", "items.yaml", `class: warrior`, `class: paladin`, []string{"items.yaml", "wooden_sword", "paladin"}},
 		{"an unknown key is rejected", "items.yaml", `tab: etc`, `tab: etc, colour: green`, []string{"items.yaml", "colour"}},
 		{"movement constants must be positive", "movement.yaml", `gravity: 38`, `gravity: 0`, []string{"movement.yaml", "gravity"}},
+		{"a flight block with no beats", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 0, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.beats"}},
+		{"a flight block missing its sink", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 3, beat: 9.9, ceiling: 5.5, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.sink"}},
 		{"a casting_speed, gone since a skill leaves movement alone", "movement.yaml", "snap: 0.5\n", "snap: 0.5\ncasting_speed: 0.5\n", []string{"movement.yaml", "casting_speed"}},
 		{"an enemy taller than a player", "movement.yaml", "enemy_height: 1.25", "enemy_height: 2", []string{"movement.yaml", "enemy_height"}},
 		{"a sprint with no walk before it", "movement.yaml", "after: 2,", "after: 0,", []string{"movement.yaml", "sprint.after"}},

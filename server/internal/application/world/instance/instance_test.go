@@ -973,9 +973,5 @@ func TestALeaveAndARejoinInOneTickKeepThePlayerShown(t *testing.T) {
 	})
 }
 
-// newPace is the movement of a new warrior, whose 7 AGI walks 1.01 times the sheet's pace, with no wings: the world gives none yet.
-func newPace(data *gamedata.Data) sim.Params {
-	p := data.Movement().Faster(sim.SpeedFactor(0.01))
-	p.Flight = sim.Flight{}
-	return p
-}
+// newPace is the movement of a new warrior, whose 7 AGI walks 1.01 times the sheet's pace.
+func newPace(data *gamedata.Data) sim.Params { return data.Movement().Faster(sim.SpeedFactor(0.01)) }

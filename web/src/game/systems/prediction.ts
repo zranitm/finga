@@ -3,7 +3,7 @@ import { movement } from '@/gamedata/movement';
 import type { TickTiming } from '@/lib/fixed-step';
 import { RingBuffer } from '@/lib/ring-buffer';
 import type { Input } from '@/sim/input';
-import { faster, fighting, grounded, speedFactor, step } from '@/sim/step';
+import { faster, fighting, speedFactor, step } from '@/sim/step';
 import type { Blocker, Geometry, Params, State } from '@/sim/step';
 
 /** How far back unacknowledged ticks are kept, at any tick rate. */
@@ -125,7 +125,7 @@ interface TickEntry {
 
 /** The movement a player predicts with: its move speed over everyone's one pace, as the world moves it. */
 export function movementParams(moveSpeed: number): Params {
-  return faster(grounded(movement), speedFactor(moveSpeed));
+  return faster(movement, speedFactor(moveSpeed));
 }
 
 /** The same body to the bit: the sims run alike, so any difference is the world's own, a push or a blocker the client didn't see. */
