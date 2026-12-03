@@ -14,6 +14,7 @@ function keys(
   town = false,
   slots: readonly string[] = ['strike', 'spark', 'second_wind', 'throw', '', 'heal', '', ''],
   notStarted = false,
+  diving = false,
 ) {
   let now = 1000;
   const action = {
@@ -59,6 +60,7 @@ function keys(
     }),
     inTown: () => town,
     notStarted: () => notStarted,
+    diving: () => diving,
     tickMs: 50,
     now: () => now,
     cooldowns: () => cooldowns,
@@ -117,6 +119,13 @@ const settled = () => new Promise((r) => setTimeout(r, 0));
 
 describe('SkillKeys', () => {
   // skill-traits.md section 5: a press predicts with the stage the world uses, the extra's once it's open.
+  it('refuses a skill pressed in a dive, which is the action, with the world’s answer', () => {
+    const { k, use, notice } = keys({}, false, undefined, false, true);
+    k.press(0);
+    expect(use).not.toHaveBeenCalled();
+    expect(notice.mock.calls).toEqual([['You can’t act right now.']]);
+  });
+
   it('predicts with the trait chosen once it’s open: Concussion’s 7 s cooldown, Whirlwind’s circle and Dive’s roll the way the player walks', () => {
     const { k, cooldowns, action } = keys(
       {

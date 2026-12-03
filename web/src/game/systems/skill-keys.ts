@@ -34,6 +34,8 @@ export interface SkillKeysDeps {
   readonly inTown: () => boolean;
   /** A match's round hasn't started: every skill waits for it. */
   readonly notStarted: () => boolean;
+  /** Whether the player is predicted to be diving, which is the action: no skill goes in it (flight.md section 2). */
+  readonly diving: () => boolean;
   readonly tickMs: number;
   readonly now: () => number;
   readonly cooldowns: () => Readonly<Record<string, Cooldown>>;
@@ -92,6 +94,10 @@ export class SkillKeys {
     }
     if (d.notStarted()) {
       d.notice(errorText(ERR.MATCH_NOT_STARTED));
+      return;
+    }
+    if (d.diving()) {
+      d.notice(errorText(ERR.CANT_ACT));
       return;
     }
     if ((skill.effect === 'damage' || skill.effect === 'status') && d.inTown()) {

@@ -41,7 +41,7 @@ import { ViewExpander } from '@/protocol/expand';
 import { MobPose } from '@/protocol/messages';
 import type { Data, PartyView } from '@/protocol/messages';
 import type { Input } from '@/sim/input';
-import { endFlight, endSprint, plunge, sprintSteps, unwinged } from '@/sim/step';
+import { endClimb, endFlight, endSprint, plunge, sprintSteps, unwinged } from '@/sim/step';
 import type { Params, State, Way } from '@/sim/step';
 import { height } from '@/sim/terrain';
 import { character } from '@/state/character';
@@ -2044,6 +2044,9 @@ export class World {
     if (this.inTown() || this.walledUp || !this.free() || !clock || this.restrained().act) {
       return; // the server runs no combat in towns or before a round, and drops an attack a status stops
     }
+    if (this.predictor?.state.plunging) {
+      return; // a dive is the action: the world answers no attack in it
+    }
     if (fresh) {
       if (!clock.press('attack', () => this.attack(true))) {
         return;
@@ -2059,7 +2062,7 @@ export class World {
     if (!this.deps.socket.sendAction('attack', { aim, target })) {
       return;
     }
-    this.predictor?.mark(seq, (s, _g, p) => plunge(endSprint(s), p)); // the world ends the sprint's count, and a flier dives, from the input after the press
+    this.predictor?.mark(seq, (s, _g, p) => plunge(endClimb(endSprint(s)), p)); // the world ends the sprint's count and a climb, and a flier dives, from the input after the press
     if (this.predictor?.state.flying) {
       return; // a flier's attack is the plunge: no swing to play
     }
@@ -2277,6 +2280,7 @@ export class World {
       },
       inTown: () => this.inTown(),
       notStarted: () => this.walledUp,
+      diving: () => this.predictor?.state.plunging === true,
       tickMs: this.timing.tickMs,
       now: this.deps.now,
       cooldowns: () => skillBar.getState().cooldowns,
@@ -2295,7 +2299,7 @@ export class World {
           actionPoints(skillTiming(stage, this.timing.tickMs).ticks, stage.hit, stage.cancel).hit,
         ),
       use: (skill, root) => {
-        this.predictor?.mark(socket.sequence, (s) => endFlight(endSprint(s))); // the press, sent, ends the sprint's count and the flight from its next input, as the world ends them
+        this.predictor?.mark(socket.sequence, (s) => endClimb(endFlight(endSprint(s)))); // the press, sent, ends the sprint's count, the flight and a climb from its next input, as the world ends them
         return socket.request(
           'useSkill',
           {

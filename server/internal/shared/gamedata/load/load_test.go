@@ -1094,6 +1094,8 @@ func TestRejections(t *testing.T) {
 		{"an item restricted to an unknown class", "items.yaml", `class: warrior`, `class: paladin`, []string{"items.yaml", "wooden_sword", "paladin"}},
 		{"an unknown key is rejected", "items.yaml", `tab: etc`, `tab: etc, colour: green`, []string{"items.yaml", "colour"}},
 		{"movement constants must be positive", "movement.yaml", `gravity: 38`, `gravity: 0`, []string{"movement.yaml", "gravity"}},
+		{"a climb block with no grab", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nclimb: {grab: 0, speed: 2, above: 2.2, mantle: 0.4}\n", []string{"movement.yaml", "climb.grab"}},
+		{"a climb block missing its mantle", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nclimb: {grab: 0.3, speed: 2, above: 2.2}\n", []string{"movement.yaml", "climb.mantle"}},
 		{"a flight block with no beats", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 0, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.beats"}},
 		{"a flight block missing its sink", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 3, beat: 9.9, ceiling: 5.5, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.sink"}},
 		{"actions.yaml without plunge", "actions.yaml", "plunge: {radius: 3, damage: 2, after: 500ms}\n", "", []string{"actions.yaml", "plunge"}},

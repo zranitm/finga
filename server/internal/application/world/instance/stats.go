@@ -52,14 +52,14 @@ func (i *Instance) stats(p *player) Stats {
 	return s
 }
 
-// movement is the player's movement constants: sped up by their move speed, with no sprint or flight in combat, and no flight in a match or a place below.
+// movement is the player's movement constants: sped up by their move speed, with no sprint, flight or climb in combat, and no flight or climb in a match or a place below.
 func (i *Instance) movement(p *player) sim.Params {
 	moves := i.params.Faster(sim.SpeedFactor(p.derived.MoveSpeed))
 	if i.inCombat(p) {
 		return moves.Fighting()
 	}
-	if i.match != nil || i.m.Under != "" { // a match and a place below have no wings
-		moves.Flight = sim.Flight{}
+	if i.match != nil || i.m.Under != "" { // a match and a place below have no wings and no climbing
+		moves.Flight, moves.Climb = sim.Flight{}, sim.Climb{}
 	}
 	return moves
 }

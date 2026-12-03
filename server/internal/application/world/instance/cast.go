@@ -106,6 +106,15 @@ func (i *Instance) UseSkill(ctx context.Context, id kernel.CharacterID, conn str
 	return i.ask(ctx, m, m.done)
 }
 
+// queueCast takes a skill use for this tick's castSkills, refusing it at once if its player is diving: the dive is the action, and no skill goes in it (flight.md section 2).
+func (i *Instance) queueCast(m skillMsg) {
+	if p := i.players[m.id]; p != nil && p.state.Plunging {
+		m.done <- model.ErrCantAct
+		return
+	}
+	i.casts = append(i.casts, m)
+}
+
 // castSkills takes this tick's skill uses, refusing at once those that can't go, and uses each waiting one once its player's next skill may start: at a basic attack's cancel point, or as the last skill ends. Running before the attacks, it goes ahead of a held attack.
 func (i *Instance) castSkills() {
 	for _, m := range i.casts {
