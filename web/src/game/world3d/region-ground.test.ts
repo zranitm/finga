@@ -58,14 +58,36 @@ describe("a region's ground, built from its chunks", () => {
     for (const k of KEYS) {
       const c = readChunk(tinyFile(`chunks/${k}.bin`));
       c.cylinders.index.forEach((i, j) => {
-        const [x, z, radius, top] = c.cylinders.at.subarray(4 * j, 4 * j + 4);
-        expect(g.geometry.cylinders[i]).toEqual({ x, z, radius, top });
+        const [x, z, radius, top, climb] = c.cylinders.at.subarray(5 * j, 5 * j + 5);
+        expect(g.geometry.cylinders[i]).toEqual({
+          x,
+          z,
+          radius,
+          top,
+          ...(climb === 1 && { climb: true }),
+        });
       });
       c.boxes.index.forEach((i, j) => {
-        const [x, z, half_w, half_d, ux, uz, top] = c.boxes.at.subarray(7 * j, 7 * j + 7);
-        expect(g.geometry.boxes[i]).toEqual({ x, z, half_w, half_d, ux, uz, top });
+        const [x, z, half_w, half_d, ux, uz, top, climb] = c.boxes.at.subarray(8 * j, 8 * j + 8);
+        expect(g.geometry.boxes[i]).toEqual({
+          x,
+          z,
+          half_w,
+          half_d,
+          ux,
+          uz,
+          top,
+          ...(climb === 1 && { climb: true }),
+        });
       });
     }
+  });
+
+  it('marks the solids a player climbs and leaves the others, as the kit says: some of each stand on the test region', async () => {
+    const g = await ground();
+    const marked = g.geometry.cylinders.filter((c) => c?.climb).length;
+    expect(marked).toBeGreaterThan(0);
+    expect(marked).toBeLessThan(g.geometry.cylinders.length); // trunks aren't
   });
 
   it('holds every solid at its index once all chunks are in, bucketed as indexing them all at once buckets them, whatever order the chunks come in', async () => {

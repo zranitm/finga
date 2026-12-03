@@ -96,12 +96,18 @@ export class RegionGround {
     }
     markSteep(t.heights, t.nx, this.limit, t.steepX, t.steepZ, x0, x0 + c.n - 2, z0, z0 + c.n - 2);
     c.cylinders.index.forEach((i, j) => {
-      const [x, z, radius, top] = c.cylinders.at.subarray(4 * j, 4 * j + 4);
-      this.cylinders[i] = { x: x!, z: z!, radius: radius!, top: top! };
+      const [x, z, radius, top, climb] = c.cylinders.at.subarray(5 * j, 5 * j + 5);
+      this.cylinders[i] = {
+        x: x!,
+        z: z!,
+        radius: radius!,
+        top: top!,
+        ...(climb === 1 && { climb: true }),
+      };
       fileCylinder(this.buckets, i, this.cylinders[i]);
     });
     c.boxes.index.forEach((i, j) => {
-      const [x, z, half_w, half_d, ux, uz, top] = c.boxes.at.subarray(7 * j, 7 * j + 7);
+      const [x, z, half_w, half_d, ux, uz, top, climb] = c.boxes.at.subarray(8 * j, 8 * j + 8);
       this.boxes[i] = {
         x: x!,
         z: z!,
@@ -110,6 +116,7 @@ export class RegionGround {
         ux: ux!,
         uz: uz!,
         top: top!,
+        ...(climb === 1 && { climb: true }),
       };
       fileBox(this.buckets, i, this.boxes[i]);
     });

@@ -18,10 +18,11 @@ type Kit struct {
 	Models  map[string]Solid  `yaml:"models"`
 }
 
-// Solid is a model's footprint: a cylinder, a box, or none for looks only; and a torch's light.
+// Solid is a model's footprint: a cylinder, a box, or none for looks only; whether a player climbs it; and a torch's light.
 type Solid struct {
 	Cylinder *CylinderSolid `yaml:"cylinder,omitempty,flow"`
 	Box      *BoxSolid      `yaml:"box,omitempty,flow"`
+	Climb    *bool          `yaml:"climb,omitempty"`      // false for a solid a player doesn't climb (a trunk, a pole); a solid is climbable unless it says so (climbing.md section 3)
 	Light    *Light         `yaml:"light,omitempty,flow"` // a torch's: any piece of the model lights a cave (underground-and-underwater.md section 3)
 }
 
@@ -77,6 +78,8 @@ func DecodeKit(raw []byte) (Kit, error) {
 			return Kit{}, fmt.Errorf("model %s: a cylinder needs a radius up to %d m and a height up to %d m", name, maxReach, maxHeight)
 		case s.Box != nil && (!reach(s.Box.Width, maxReach) || !reach(s.Box.Depth, maxReach) || !reach(s.Box.Height, maxHeight)):
 			return Kit{}, fmt.Errorf("model %s: a box needs a width and depth up to %d m and a height up to %d m", name, maxReach, maxHeight)
+		case s.Climb != nil && s.Cylinder == nil && s.Box == nil:
+			return Kit{}, fmt.Errorf("model %s: climb goes with a cylinder or a box", name)
 		case s.Light != nil && (!reach(s.Light.Height, maxHeight) || !reach(s.Light.Reach, maxLight)):
 			return Kit{}, fmt.Errorf("model %s: a light needs a height up to %d m and a reach up to %d m", name, maxHeight, maxLight)
 		}

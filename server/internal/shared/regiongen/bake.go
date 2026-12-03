@@ -15,8 +15,8 @@ import (
 	"finga/internal/shared/sim"
 )
 
-// Format is the bake's version, in every file; a reader refuses another. 2: a chunk's heights carry a border. 3: a chunk carries its deep water and each solid's index in the region's lists.
-const Format = 3
+// Format is the bake's version, in every file; a reader refuses another. 2: a chunk's heights carry a border. 3: a chunk carries its deep water and each solid's index in the region's lists. 4: a chunk's terrain marks tell a wall from a cliff's face, and each solid ends with its climb flag, 1 or 0.
+const Format = 4
 
 // tileM is a map tile's side; tiles are drawn at 1 and 4 metres a pixel.
 const tileM = 128
@@ -163,7 +163,7 @@ func (r *Region) chunk(cx, cz int) []byte {
 	for _, i := range cyls {
 		c := r.Geometry.Cylinders[i]
 		w.u32(i)
-		for _, v := range [...]float64{c.X, c.Z, c.Radius, c.Top} {
+		for _, v := range [...]float64{c.X, c.Z, c.Radius, c.Top, climbFlag(c.Climb)} {
 			w.f32(v)
 		}
 	}
@@ -177,7 +177,7 @@ func (r *Region) chunk(cx, cz int) []byte {
 	for _, i := range boxes {
 		b := r.Geometry.Boxes[i]
 		w.u32(i)
-		for _, v := range [...]float64{b.X, b.Z, b.HalfW, b.HalfD, b.UX, b.UZ, b.Top} {
+		for _, v := range [...]float64{b.X, b.Z, b.HalfW, b.HalfD, b.UX, b.UZ, b.Top, climbFlag(b.Climb)} {
 			w.f32(v)
 		}
 	}
@@ -379,4 +379,12 @@ func solidReach(g sim.Geometry) float64 {
 		reach = max(reach, math.Sqrt(float64(b.HalfW*b.HalfW)+float64(b.HalfD*b.HalfD))) // no fused multiply-add, so every CPU agrees
 	}
 	return reach
+}
+
+// climbFlag is a solid's climb flag as the bake writes it.
+func climbFlag(climb bool) float64 {
+	if climb {
+		return 1
+	}
+	return 0
 }
