@@ -849,7 +849,20 @@ describe('wireState', () => {
 /** s with field moved the least it can be: a bit, or on_ground flipped. */
 function nudged(
   s: State,
-  field: Exclude<keyof State, 'move' | 'held' | 'slow' | 'sprint' | 'walk'>,
+  field: Exclude<
+    keyof State,
+    | 'move'
+    | 'held'
+    | 'slow'
+    | 'sprint'
+    | 'walk'
+    | 'flying'
+    | 'beats'
+    | 'ceiling'
+    | 'jumped'
+    | 'pressed'
+    | 'plunging'
+  >,
 ): State {
   const v = s[field];
   return {

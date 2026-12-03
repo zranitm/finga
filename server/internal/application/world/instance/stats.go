@@ -52,7 +52,7 @@ func (i *Instance) stats(p *player) Stats {
 	return s
 }
 
-// movement is the player's movement constants: sped up by their move speed, with no sprint in combat.
+// movement is the player's movement constants: sped up by their move speed, with no sprint or flight in combat.
 func (i *Instance) movement(p *player) sim.Params {
 	moves := i.params.Faster(sim.SpeedFactor(p.derived.MoveSpeed))
 	if i.inCombat(p) {

@@ -694,6 +694,13 @@ message PlayerView {
   Look look = 33;
   // Its number on the map it stands on, which the PlayerSteps that follow this view name it by, instead of its id: set in every full view.
   uint32 slot = 34;
+  // Flight's State, which the sim steps as State.Flying and the rest: the wings are open, wingbeats spent, the height the feet may not rise past, left a surface by a jump, the jump key at the last sub-step, and a plunge under way. Others read flying alone; the player's own reconcile replays from all six.
+  bool flying = 35;
+  int32 beats = 36;
+  double ceiling = 37;
+  bool jumped = 38;
+  bool pressed = 39;
+  bool plunging = 40;
 }
 
 // PlayerStep is a player's change when only where it is and how it moves changed since the last view or step of it that the client took: a full view comes when anything else did. Positions are whole centimetres, velocities millimetres a second and the heading's parts thousandths, so the client reads the view back from the last one it holds; its own, which it reconciles to exactly, is sent whole.
@@ -714,6 +721,7 @@ message PlayerStep {
   optional int32 sprint = 12;
   optional int32 held = 13;
   optional float aim = 14;
+  optional bool flying = 15;
 }
 
 // MobStep is a mob's change when only where it is, which way it faces, its HP or its pose changed since its last view or step the client took: a full view comes when anything else did. Positions move by whole centimetres and the yaw is in thousandths of a radian.

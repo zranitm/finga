@@ -6175,7 +6175,14 @@ type PlayerView struct {
 	// Its look, in every view: the client draws what this says, as it does the class.
 	Look *Look `protobuf:"bytes,33,opt,name=look,proto3" json:"look,omitempty"`
 	// Its number on the map it stands on, which the PlayerSteps that follow this view name it by, instead of its id: set in every full view.
-	Slot          uint32 `protobuf:"varint,34,opt,name=slot,proto3" json:"slot,omitempty"`
+	Slot uint32 `protobuf:"varint,34,opt,name=slot,proto3" json:"slot,omitempty"`
+	// Flight's State, which the sim steps as State.Flying and the rest: the wings are open, wingbeats spent, the height the feet may not rise past, left a surface by a jump, the jump key at the last sub-step, and a plunge under way. Others read flying alone; the player's own reconcile replays from all six.
+	Flying        bool    `protobuf:"varint,35,opt,name=flying,proto3" json:"flying,omitempty"`
+	Beats         int32   `protobuf:"varint,36,opt,name=beats,proto3" json:"beats,omitempty"`
+	Ceiling       float64 `protobuf:"fixed64,37,opt,name=ceiling,proto3" json:"ceiling,omitempty"`
+	Jumped        bool    `protobuf:"varint,38,opt,name=jumped,proto3" json:"jumped,omitempty"`
+	Pressed       bool    `protobuf:"varint,39,opt,name=pressed,proto3" json:"pressed,omitempty"`
+	Plunging      bool    `protobuf:"varint,40,opt,name=plunging,proto3" json:"plunging,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6420,6 +6427,48 @@ func (x *PlayerView) GetSlot() uint32 {
 	return 0
 }
 
+func (x *PlayerView) GetFlying() bool {
+	if x != nil {
+		return x.Flying
+	}
+	return false
+}
+
+func (x *PlayerView) GetBeats() int32 {
+	if x != nil {
+		return x.Beats
+	}
+	return 0
+}
+
+func (x *PlayerView) GetCeiling() float64 {
+	if x != nil {
+		return x.Ceiling
+	}
+	return 0
+}
+
+func (x *PlayerView) GetJumped() bool {
+	if x != nil {
+		return x.Jumped
+	}
+	return false
+}
+
+func (x *PlayerView) GetPressed() bool {
+	if x != nil {
+		return x.Pressed
+	}
+	return false
+}
+
+func (x *PlayerView) GetPlunging() bool {
+	if x != nil {
+		return x.Plunging
+	}
+	return false
+}
+
 // PlayerStep is a player's change when only where it is and how it moves changed since the last view or step of it that the client took: a full view comes when anything else did. Positions are whole centimetres, velocities millimetres a second and the heading's parts thousandths, so the client reads the view back from the last one it holds; its own, which it reconciles to exactly, is sent whole.
 type PlayerStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -6439,6 +6488,7 @@ type PlayerStep struct {
 	Sprint        *int32   `protobuf:"varint,12,opt,name=sprint,proto3,oneof" json:"sprint,omitempty"`
 	Held          *int32   `protobuf:"varint,13,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	Aim           *float32 `protobuf:"fixed32,14,opt,name=aim,proto3,oneof" json:"aim,omitempty"`
+	Flying        *bool    `protobuf:"varint,15,opt,name=flying,proto3,oneof" json:"flying,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6569,6 +6619,13 @@ func (x *PlayerStep) GetAim() float32 {
 		return *x.Aim
 	}
 	return 0
+}
+
+func (x *PlayerStep) GetFlying() bool {
+	if x != nil && x.Flying != nil {
+		return *x.Flying
+	}
+	return false
 }
 
 // MobStep is a mob's change when only where it is, which way it faces, its HP or its pose changed since its last view or step the client took: a full view comes when anything else did. Positions move by whole centimetres and the yaw is in thousandths of a radian.
@@ -11641,7 +11698,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x04kind\x18\x02 \x01(\x0e2\x19.client.v1.SkillTimerKindR\x04kind\x12\x17\n" +
 	"\aleft_ms\x18\x03 \x01(\x03R\x06leftMs\x12\x16\n" +
 	"\x06points\x18\x04 \x01(\x05R\x06points\x12\x14\n" +
-	"\x05trait\x18\x05 \x01(\tR\x05trait\"\xf6\x05\n" +
+	"\x05trait\x18\x05 \x01(\tR\x05trait\"\x8c\a\n" +
 	"\n" +
 	"PlayerView\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -11674,8 +11731,14 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x06sprint\x18\x1f \x01(\x05R\x06sprint\x12\x12\n" +
 	"\x04walk\x18  \x01(\bR\x04walk\x12#\n" +
 	"\x04look\x18! \x01(\v2\x0f.client.v1.LookR\x04look\x12\x12\n" +
-	"\x04slot\x18\" \x01(\rR\x04slotJ\x04\b\t\x10\n" +
-	"J\x04\b\v\x10\fJ\x04\b\x10\x10\x11J\x04\b\x1c\x10\x1dR\x06facingR\bclimbingR\acastingR\x06immune\"\x91\x03\n" +
+	"\x04slot\x18\" \x01(\rR\x04slot\x12\x16\n" +
+	"\x06flying\x18# \x01(\bR\x06flying\x12\x14\n" +
+	"\x05beats\x18$ \x01(\x05R\x05beats\x12\x18\n" +
+	"\aceiling\x18% \x01(\x01R\aceiling\x12\x16\n" +
+	"\x06jumped\x18& \x01(\bR\x06jumped\x12\x18\n" +
+	"\apressed\x18' \x01(\bR\apressed\x12\x1a\n" +
+	"\bplunging\x18( \x01(\bR\bplungingJ\x04\b\t\x10\n" +
+	"J\x04\b\v\x10\fJ\x04\b\x10\x10\x11J\x04\b\x1c\x10\x1dR\x06facingR\bclimbingR\acastingR\x06immune\"\xb9\x03\n" +
 	"\n" +
 	"PlayerStep\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\rR\x04slot\x12\x0e\n" +
@@ -11692,7 +11755,9 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x02hp\x18\v \x01(\x05H\x06R\x02hp\x88\x01\x01\x12\x1b\n" +
 	"\x06sprint\x18\f \x01(\x05H\aR\x06sprint\x88\x01\x01\x12\x17\n" +
 	"\x04held\x18\r \x01(\x05H\bR\x04held\x88\x01\x01\x12\x15\n" +
-	"\x03aim\x18\x0e \x01(\x02H\tR\x03aim\x88\x01\x01B\x05\n" +
+	"\x03aim\x18\x0e \x01(\x02H\tR\x03aim\x88\x01\x01\x12\x1b\n" +
+	"\x06flying\x18\x0f \x01(\bH\n" +
+	"R\x06flying\x88\x01\x01B\x05\n" +
 	"\x03_vxB\x05\n" +
 	"\x03_vyB\x05\n" +
 	"\x03_vzB\x05\n" +
@@ -11703,7 +11768,8 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x03_hpB\t\n" +
 	"\a_sprintB\a\n" +
 	"\x05_heldB\x06\n" +
-	"\x04_aim\"\xba\x01\n" +
+	"\x04_aimB\t\n" +
+	"\a_flying\"\xba\x01\n" +
 	"\aMobStep\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x0e\n" +
 	"\x02dx\x18\x02 \x01(\x11R\x02dx\x12\x0e\n" +

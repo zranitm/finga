@@ -100,14 +100,15 @@ func TestNoMoveGetsOntoARegionsRing(t *testing.T) {
 			t.Run(id+" "+side.name, func(t *testing.T) {
 				best, found := nav.Point{}, false // the face's samples on this side, the ring's corners aside
 				for a := w; a <= size[0]-w; a += plan.Cell {
-					at := nav.Point{X: a, Z: w}
+					in := w + plan.Cell // the ring's samples are walls, so a body stands one cell inside its face
+					at := nav.Point{X: a, Z: in}
 					switch side.name {
 					case "west":
-						at = nav.Point{X: w, Z: a}
+						at = nav.Point{X: in, Z: a}
 					case "east":
-						at = nav.Point{X: size[0] - w, Z: a}
+						at = nav.Point{X: size[0] - in, Z: a}
 					case "north":
-						at = nav.Point{X: a, Z: size[1] - w}
+						at = nav.Point{X: a, Z: size[1] - in}
 					}
 					if !nav.FitsAt(g, p.Step, at, p.Radius) {
 						continue
