@@ -1,6 +1,6 @@
 # Flight
 
-> **Status: approved · 2026-12-03.** The design for [B14. Flight](../product/features/world-and-movement/b14-flight.md): out of combat, a player takes off by jumping again in the air, or by jumping off a high place, and comes down slowly. It changes the sim of [3D world](./3d-world.md) section 5, the map rules and tests of [Large regions](./large-regions.md) section 3, and the wings of [Outfits](./outfits.md) section 6.
+> **Status: approved · 2026-12-03.** The design for [B14. Flight](../product/features/world-and-movement/b14-flight.md): out of combat, a player takes off by jumping again in the air, or by jumping off a high place, and comes down slowly. It changes the sim of [3D world](./3d-world.md) section 5, the map rules and tests of [Large regions](./large-regions.md) section 3, and the wings of [Outfits](./outfits.md) section 6. It was designed with [Climbing](./climbing.md), whose monsters' give-up rule keeps both fair.
 
 ## 1. What was picked
 
@@ -46,22 +46,20 @@
 
 ## 3. The map rules
 
-Players never reach a spot the maps' tests haven't proved fair. The tests assume nobody stands more than a jump's reach, 2.2 m, above the ground beside them, and that only roads lead onto plateaus. Flight keeps both true with three rules.
+Flight was designed with [Climbing](./climbing.md), which lets a player reach the top of every rock and plateau. So play stays fair because monsters give up on a player they can't reach (climbing.md section 4), not because of where players can get. Three rules keep fliers inside the world:
 
-- **The ceiling:** a flight never lifts the feet more than 5.5 m above the ground where the body left it.
-  - The ground there is the terrain under the take-off point. A solid's top doesn't count, so climbing a rock first gains nothing.
-  - So nothing reached in flight is higher than the take-off ground plus 5.5 m. Against the lowest plateau, 8 m, and the ring, 10 m over the highest ground inside it, no flight climbs either.
-- **Tall solids are walls at any height,** for every body, flying or not, as deep water is today.
-  - A solid is tall when its top stands more than a jump's reach, 2.2 m (the jump's 1.9 m peak plus a step), above the highest ground at its edge.
-  - So nobody lands on a boulder, a pillar, a wall or a house from above. A solid that can be jumped onto from the ground beside it stays as it is.
-  - This also ends today's worst case, a climb from one solid's top to a 4.5 m pillar (large-regions.md section 3, the ring), since the pillar is tall.
-  - Go works out the mark when it loads or generates a map, and the client reads it from the bake, as it reads a box's axis. It never computes it itself.
+- **The ceiling:** a flight never lifts the feet more than 5.5 m above where the body left a surface: the ground, a solid's top, or a wall it pushed off from. Nothing climbs higher, so flight stays a glide with a short climb.
+- **The ring and deep water are walls at any height:**
+  - The mountain ring round a region is its edge. Today its cliff, 10 m over the highest ground inside, keeps players out (large-regions.md section 3). A glide from a roof or a climbed terrace starts higher than that, so the ring's cells become a wall at any height, as deep water and a cave's rock already are.
+  - So a flier never glides onto the mountains, or crosses a lake or a river and lands in deep water.
 - **A cliff's face lets a flier through from above:**
   - Today a raised cliff's face is a barrier at any height (large-regions.md section 3, as built at #400), so nobody can leave a plateau over its edge.
   - Now a body in the air that may fly (flight allowed and out of combat) passes into a face cell when its feet are at or above that cell's highest sample. So a jump off a plateau's edge carries over the face, the ground falls away, and the wings open.
   - A body on the ground, or one in combat, is stopped at the face as today, so nobody walks or is knocked off a terrace mid-fight.
-  - From below, the face's upper cell needs feet at the plateau's top, which the ceiling never reaches.
-  - **Deep water and a cave's rock stay walls at any height.** Today one barrier mark covers all three. The terrain now tells a cliff's face from the other two, so a flier can't cross a lake or a river and land in deep water.
+- **Two kinds of mark:** today one barrier mark covers faces, deep water and cave rock. The terrain now tells a face, which a flier passes from above and a climber climbs, from a wall, which nothing passes: deep water, cave rock and the ring. Go makes both marks when it generates a region, and the client reads them from the bake.
+- **Rocks, pillars and houses** are as today: a flier lands on any top it comes down on.
+  - As first designed, tall solids were walls at any height, so nobody could stand on one.
+  - Climbing made their tops reachable anyway, and the give-up covers them, so that rule was dropped.
 
 ## 4. The sim
 
@@ -85,20 +83,20 @@ The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pin
 - **`State` gains:**
   - `Flying`;
   - `Beats`, spent since leaving the ground;
-  - `Ceiling`, the take-off ground's height plus `ceiling`;
+  - `Ceiling`, the height of the surface the body left plus `ceiling`;
   - `Jumped`, whether the body left the ground by a jump;
   - `Pressed`, the jump key at the last sub-step, so a press is told from a hold. A held key still jumps again on landing, as today;
   - `Plunging`, a plunge under way.
 - **In `Step`:**
-  1. **Leaving the ground** by a jump or a walk sets `Ceiling` from the terrain under the body, sets `Jumped` for a jump, and zeroes `Beats`.
+  1. **Leaving a surface** by a jump or a walk, or pushing off a wall (climbing.md), sets `Ceiling` from the height of what the feet left, sets `Jumped` for a jump, and zeroes `Beats`.
   2. **A beat:** a press in the air (jump held, `Pressed` not) with flight allowed and beats left, while `VY` is below `beat`, sets `VY` to `beat`, spends one and sets `Flying`.
   3. **Opening by itself:** in the air after a jump, with flight allowed, ground (as `Ground` reads it) `open` or more below the feet sets `Flying`.
   4. **Gravity:** flying, `VY` falls by gravity as before, but a fall faster than `sink` slows toward it by gravity × dt instead, and never falls past it.
   5. **The walk:** flying, the keys move the body at the flying speed.
-  6. **The moves:** tall solids stop the body at any height. A face cell lets it in on the rule in section 3.
+  6. **The moves:** a wall cell (deep water, cave rock, the ring) stops it at any height. A face cell lets it in on the rule in section 3.
   7. **The ceiling:** a body rising past `Ceiling` stops there, its `VY` zeroed.
   8. **Folding:** landing, a hold (`Held`), or zeroed `Flight` (combat) clears `Flying`. Landing also clears `Jumped` and `Beats`.
-  9. **A plunge:** `VY` is `-plunge` and the keys move nothing, until the body lands, which clears `Plunging`. Gravity and the fall's clamp don't touch it. Tall solids and barriers stop it as they stop any move. A hold ends it, and the body falls on as usual.
+  9. **A plunge:** `VY` is `-plunge` and the keys move nothing, until the body lands, which clears `Plunging`. Gravity and the fall's clamp don't touch it. Solids and walls stop it as they stop any move, and it lands on a top as on the ground. A hold ends it, and the body falls on as usual.
 - **`EndFlight`** clears `Flying` as `EndSprint` ends the sprint's count. The world and the client mark the same input at a skill press, as they do for sprint (large-regions.md section 7). Beats left stay spent or unspent as they are, and they can be used again only out of combat.
 - **`Plunge`** starts a plunge from flight, on the input the world and the client mark at an attack press, the same way.
 
@@ -153,29 +151,23 @@ The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pin
 
 - **The shared vectors** (Go and TypeScript, `server/testdata/movement`):
   - a beat, three beats each pressed at the top of the last rise, a fourth press doing nothing, and a press while rising faster than a beat spending nothing;
-  - the ceiling: three beats from a jump off a rock's top stopping 5.5 m over the ground under it;
+  - the ceiling: three beats from a jump off a boulder's top stopping 5.5 m over that top;
   - the sink, and a wing opening mid-fall slowing to it;
   - a jump off a cliff's edge passing over the face and opening the wings by itself;
   - a walk to the same edge stopped by the face, and a jump there in combat stopped too;
   - a walk off a hill's drop falling, then a press beating the wings open;
-  - deep water stopping a flier at its edge;
-  - a tall solid stopping a body at any height, and a low one stood on;
+  - deep water and the ring stopping a flier at any height;
+  - a flier landing on a boulder's top and on a roof;
   - a hold, and combat, folding the wings mid-flight;
-  - a plunge diving at its speed whatever keys are held, landing on a low rock's top, stopped by a tall solid's wall, and ended by a hold;
+  - a plunge diving at its speed whatever keys are held, landing on a boulder's top, and ended by a hold;
   - landing ending the flight and giving back the beats;
   - a held jump key jumping again on landing and beating nothing in the air;
   - flight at the slowest and the fastest move speed.
-- **The map tests, with flight** (nav):
-  - The player's flood flies from every cell it reaches: up to the ceiling, then a glide at the sink and the flying speed in each of the flood's directions, landing where the sim would. It also jumps off every face it can reach the top of.
-  - These tests run over it, on every shipped region:
-    - `TestNoPlayerClimbsACliff`;
-    - `TestAPlateauIsReachedOnlyByItsRoads`;
-    - `TestNoPlayerReachesARegionsRingOrDeepWater`;
-    - `TestNoRegionHasAOneWayPocket`: a player who glides off a terrace must be able to walk back;
-    - the three design tests of large-regions.md section 14 (no mob sees an arrival; each mob reaches a player anywhere in its leash; no solid leaves a gap only a player fits).
-  - `TestNoMoveGetsOntoARegionsRing` fires a flight to its ceiling, then every skill's move at its peak, from the ground. The climbed 4.5 m pillar leaves it, since tall solids are walls.
-  - A camp whose leash reaches a face a flier can land on moves a few metres, as the region plans allow.
-  - The flood is wider than today's, so its tests go on the race-only list if they slow the race run, as the region checks did (#496). The PR gives CI times against main.
+- **The map tests, with flight** (nav): the player's flood flies and climbs (climbing.md section 8). Over it, on every shipped region:
+  - nothing reaches the ring (`TestNoPlayerReachesARegionsRingOrDeepWater`, and `TestNoMoveGetsOntoARegionsRing` from the tallest climbable top, by a flight to its ceiling and every skill's move at its peak);
+  - every cell reached leads back to the start (`TestNoRegionHasAOneWayPocket`): a player who glides off a terrace can walk back.
+  - The cliff, plateau and design tests keep today's walking and jumping flood. What's flown or climbed to is the monsters' give-up's.
+  - The flood is wider, so its tests go on the race-only list if they slow the race run, as the region checks did (#496). The PR gives CI times against main.
 - **The world:**
   - the combat clock folds a flier, and a skill press folds one on the marked input;
   - a match and a place below never fly;
@@ -186,16 +178,19 @@ The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pin
 
 ## 9. The build
 
-1. **The rules:** the sim on both sides with its vectors, the terrain's face mark, tall solids, the world with the plunge's strike, the wire and the prediction. `movement.yaml` gets no `flight` block yet, so nobody flies until the maps are proven.
-2. **The maps:** the flood with flight, the tests in section 8, any region fixes they call for, and the `flight` block. Flight goes live here.
-3. **The look:** the pose, the Flying wing state, the spirit wings, the plunge's dive and strike, and remote figures. It can be built beside step 2 once step 1 merges.
+With climbing, in the order of climbing.md section 9:
+
+1. **Monsters give up** on a player they can't reach (climbing.md section 4).
+2. **Flight's rules:** the sim on both sides with its vectors, the terrain's two marks with the ring as a wall, the world with the plunge's strike, the wire and the prediction. `movement.yaml` gets no `flight` block yet.
+3. **Climbing's rules and the map tests.** Then the `flight` and `climb` blocks go in, and both go live together.
+4. **The look,** both features: the pose, the Flying wing state, the spirit wings, the plunge's dive and strike, remote figures, and climbing's clips. It can start once step 2's wire is in.
 
 **Then:** preview stills of the spirit wings and a worn pair in flight, on two classes at close and far zoom, and of a plunge's strike. Then a live test of taking off, gliding off a terrace, plunging onto a camp and folding in a fight. Both are heavy runs, approved by the user first. The live numbers (beat, sink, speed, the plunge's speed, reach and damage) are tuned from the live test.
 
 ## 10. Later: staying still in the air
 
-- The user asked for a way to stay still in the air later. Whatever it is keeps the ceiling and the tall-solid rule, so it reaches nothing new.
-- A flier who can stay up near mobs could hit them from where they can't reach. So a hover stays out of combat, like flight, or mobs get a way to reach fliers first.
+- The user asked for a way to stay still in the air later. Whatever it is keeps the ceiling and the ring's wall, so it reaches nothing new.
+- A flier who stays up near mobs could hit them from where they can't reach. Monsters give up on such a player (climbing.md section 4), so a hover gains nothing there, and it stays out of combat like flight.
 - A hover pairs well with the plunge: hold still over a camp, then plunge onto it.
 
 ## 11. Decisions
@@ -206,7 +201,8 @@ The user asked for flight and picked the climb and the look (section 1). These c
 - **The plunge:** straight down at 25 m/s with no steering, a 3 m strike for twice a basic attack, an opener once per fight since it needs flight. With nothing below, it's the quick way down.
 - **No flight in PvP matches or places below.**
 - **Water stays a wall in the air,** as on foot, since there's no swimming.
-- **Tall solids are walls at any height, for every body,** so nobody stands where the maps' tests never looked.
+- **The ring is a wall at any height,** so nobody glides onto the mountains from a roof or a climbed cliff.
+- **Monsters give up** on a player they can't reach, from climbing (climbing.md section 4), which also covers fliers who land on a top.
 - **A face lets a flier out from above,** so "jump from a high area" works off the terraces, while nobody walks off one or is knocked off mid-fight.
 - **No new keys,** no fold key and no HUD count: jump flies and attack plunges.
 - **Beats timed at the top of a rise climb highest,** while pressing fast still flies.
@@ -219,6 +215,7 @@ The user asked for flight and picked the climb and the look (section 1). These c
 - **Flight in combat:** a free escape from every crowd and a way to hit mobs from above. Combat keeps its feel without it.
 - **The wings opening on every fall:** a walk off a drop is often a choice to come down fast, so only a jump opens them by itself.
 - **A pose with no wings unless worn:** a flier would barely read from afar, and most players wear none.
+- **Tall solids as walls at any height:** designed first, so nobody could land on a rock. Dropped when climbing made every top reachable and the give-up rule covered them.
 - **Faces as walls for fliers too:** every high place in the regions is a plateau behind a face, so taking off from a high place would never happen.
 - **A plain drop with no strike,** on a key of its own: a new key for one thing, where the attack key already means "stop flying and fight".
 - **A plunge aimed at the locked mob:** it would curve toward a target, so the dive's line would be hard to read. Straight down, lined up in flight, is clearer and leaves the aim to the player.

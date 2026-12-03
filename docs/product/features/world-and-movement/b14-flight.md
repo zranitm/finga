@@ -16,7 +16,8 @@
 - **Flying:**
   - The player sinks slowly, 2 m a second, and moves at sprint speed, steered by the move keys. With no key held, they sink straight down.
   - Nothing climbs after the third beat, so every flight comes back down. From flat ground a flight lasts about 4 seconds; off a 12 m terrace about 6.
-  - Flight can't reach anything a player couldn't reach on foot: not onto a plateau, past the mountains at a region's edge, onto a tall rock or a house, or over a lake or a river.
+  - Fliers land on whatever they come down on, rocks and roofs included. Flight never crosses the mountains at a region's edge, or a lake or a river.
+  - Monsters give up on a flier they can't reach (C12, B15).
 - **The plunge:**
   - The attack key in flight folds the wings and dives straight down, fast.
   - Landing, it strikes every mob within 3 m for twice a basic attack, and the fight starts.

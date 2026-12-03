@@ -97,7 +97,7 @@ The game moves at a deliberate pace, so a fight leaves room for timing and a can
 
   A skill cuts in at the attack's cancel point, 30% of its length rounded down to the server's 50 ms ticks. One pressed earlier in the attack goes then (Actions).
 - **Skills** take 1 second each, and a basic attack can cut a cancelable one from 0.45 seconds, just after its strike. Damage skills come back in about 3.5 to 7 seconds, Heal in 4.5, and buffs in 40 to 60, each set per skill. The damage skills' cooldowns are long enough that basic attacks keep a place between skills for every class.
-- **Movement:** walking at 5 metres a second, in towns too and while using a skill. A jump rises about 1.9 metres: over any mob but a boss, and onto the low rocks and ledges the maps have. Out of combat a player can fly, and plunge from the air onto mobs to open a fight; a hit folds the wings (B14).
+- **Movement:** walking at 5 metres a second, in towns too and while using a skill. A jump rises about 1.9 metres: over any mob but a boss, and onto the low rocks and ledges the maps have. Out of combat a player can fly, and plunge from the air onto mobs to open a fight; a hit folds the wings (B14). Out of combat they can also climb cliffs, rocks, walls and houses (B15). A mob that can't reach its target gives up after about 3 seconds, at full HP and untouchable until home (C12).
 - **Mobs** walk slower than players. Their attacks wind up for 0.6 seconds, a charge for 0.8, and come back after 2 to 3. A field boss's slam winds up for a second.
 - **Fights** take the hits their region's balance targets set, so they last as long as the pace makes them. EXP per kill and drop chances are set so the level cap still takes about 10 hours (Progression).
 

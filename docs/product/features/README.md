@@ -29,6 +29,7 @@ What players can do, grouped by game area; each feature has its acceptance crite
 | [B12. Camera zoom](./world-and-movement/b12-camera-zoom.md) | P1 | Agreed |
 | [B13. Underground and underwater](./world-and-movement/b13-underground-and-underwater.md) | P1 | Agreed |
 | [B14. Flight](./world-and-movement/b14-flight.md) | P1 | Agreed |
+| [B15. Climbing](./world-and-movement/b15-climbing.md) | P1 | Agreed |
 
 ## C. Combat and progression
 
