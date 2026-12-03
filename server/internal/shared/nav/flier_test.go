@@ -38,7 +38,74 @@ func glide(t *testing.T, g sim.Geometry, p sim.Params, x, y, z, wx, wz float64) 
 	return s, false
 }
 
-// The player's flood flies (flight.md section 8): from the top of every climbable solid a flier takes off in sixteen ways, and in none of them stands in the ring, deep water or a cave's rock, whatever the height. What it lands on, it can walk back from.
+// faceLinks are the ways a climb adds over every face of g: from each face point, the first open ground downhill to the first open ground uphill, following the way the ground rises as the sim does, each within the climb's 9 m.
+func faceLinks(g sim.Geometry) [][2]nav.Point {
+	const reach = 9.0
+	t := g.Terrain
+	seen := map[[2]nav.Point]bool{}
+	var out [][2]nav.Point
+	for z := 0.25; z < g.SizeZ; z += 0.5 {
+		for x := 0.25; x < g.SizeX; x += 0.5 {
+			if !t.Faced(x, z) || t.Walled(x, z) {
+				continue
+			}
+			up, upOK := followRise(t, x, z, 1, reach)
+			down, downOK := followRise(t, x, z, -1, reach)
+			if upOK && downOK && up != down && !seen[[2]nav.Point{down, up}] {
+				seen[[2]nav.Point{down, up}] = true
+				out = append(out, [2]nav.Point{down, up})
+			}
+		}
+	}
+	return out
+}
+
+// followRise is where, from (x, z), the way the ground rises (dir 1) or falls (dir -1) comes to the first cell that isn't barred, within reach metres; ok is false at a wall or past reach.
+func followRise(t sim.Terrain, x, z, dir, reach float64) (nav.Point, bool) {
+	ux, uz := 0.0, 0.0
+	for d := 0.0; d <= reach; d += 0.25 {
+		if gx, gz := gradient(t, x, z); gx != 0 || gz != 0 {
+			m := math.Hypot(gx, gz)
+			ux, uz = gx/m, gz/m
+		} else if ux == 0 && uz == 0 {
+			for _, o := range [][2]float64{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+				if gx, gz := gradient(t, x+o[0]*t.Cell, z+o[1]*t.Cell); math.Hypot(gx, gz) > math.Hypot(ux, uz) {
+					m := math.Hypot(gx, gz)
+					ux, uz = gx/m, gz/m
+				}
+			}
+		}
+		if ux == 0 && uz == 0 || t.Walled(x, z) {
+			return nav.Point{}, false
+		}
+		if d > 0 && !t.Barred(x, z) {
+			return nav.Point{X: math.Floor(x/0.5)*0.5 + 0.25, Z: math.Floor(z/0.5)*0.5 + 0.25}, true
+		}
+		x, z = x+dir*ux*0.25, z+dir*uz*0.25
+	}
+	return nav.Point{}, false
+}
+
+// homeFrom is whether a player landed at (x, z), feet at y, walks, jumps, falls or climbs home to the flood's start: on the ground, from its cell; up on a solid, from the ground round it, which a climb down or a step off leads to.
+func homeFrom(g sim.Geometry, grid *nav.Grid, back nav.Reached, p sim.Params, x, y, z float64) (home, onTop bool) {
+	cell := nav.Point{X: math.Floor(x/0.5)*0.5 + 0.25, Z: math.Floor(z/0.5)*0.5 + 0.25}
+	fits := grid.Fits(cell, p.Radius)
+	if fits && back.Has(cell) {
+		return true, false
+	}
+	for _, r := range []float64{1, 2, 3, 4.5} { // rings round where it stands: the ground round a solid it stands on, or a cell the grid's clearances leave to itself beside a trunk
+		for k := range 16 {
+			a := float64(k) * math.Pi / 8
+			c := nav.Point{X: math.Floor((x+r*math.Sin(a))/0.5)*0.5 + 0.25, Z: math.Floor((z+r*math.Cos(a))/0.5)*0.5 + 0.25}
+			if grid.Fits(c, p.Radius) && back.Has(c) {
+				return true, !fits
+			}
+		}
+	}
+	return false, !fits
+}
+
+// The player's flood flies and climbs (flight.md section 8, climbing.md section 8): from the top of every climbable solid a flier takes off in sixteen ways, and in none of them stands in the ring, deep water or a cave's rock, whatever the height. What it lands on, up on a solid or on the ground, it walks, jumps, falls or climbs home from: the climb adds a way down every face within its reach and off every climbable top.
 func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 	data := gamedatatest.Full(t)
 	p := wings(shipped(t).params)
@@ -51,11 +118,9 @@ func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 			m, _ := data.Map(id)
 			g := m.Geometry
 			start := mapfile.Point(plan.Start.At)
-			ahead := m.Grid().Reach([]nav.Point{start}, p.Radius, rise)
-			lost := map[nav.Point]bool{}
-			for _, c := range m.Grid().Stranded(start, p.Radius, rise) {
-				lost[c] = true
-			}
+			grid := m.Grid()
+			links := grid.LinksBetween(faceLinks(g))
+			back := grid.BackTo(start, p.Radius, rise, links)
 			type top struct{ x, y, z float64 }
 			var tops []top
 			for _, b := range g.Boxes {
@@ -69,54 +134,53 @@ func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 				}
 			}
 			stride := max(1, len(tops)/300)
-			flights, away, notWalkable, stranded := 0, 0, 0, 0
-			grid := m.Grid()
-			back := map[nav.Point]bool{} // whether a player landed in a cell, 2 m wide, walks back to the start
-			noWay, onTop := 0, 0
+			flights, ground, aloft, lost := 0, 0, 0, 0
 			var first []string
 			for i := 0; i < len(tops); i += stride {
 				at := tops[i]
 				for k := range 16 {
 					a := float64(k) * math.Pi / 8
-					wx, wz := math.Sin(a), math.Cos(a)
-					s, down := glide(t, g, p, at.x, at.y, at.z, wx, wz)
+					s, down := glide(t, g, p, at.x, at.y, at.z, math.Sin(a), math.Cos(a))
 					flights++
 					if !down {
 						continue
 					}
-					cell := nav.Point{X: math.Floor(s.X/0.5)*0.5 + 0.25, Z: math.Floor(s.Z/0.5)*0.5 + 0.25}
-					switch {
-					case !ahead.Has(cell):
-						notWalkable++
-						key := nav.Point{X: math.Floor(s.X/2) * 2, Z: math.Floor(s.Z/2) * 2}
-						if !grid.Fits(cell, p.Radius) { // up on a solid's top or against one: a player steps off it
-							onTop++
-						} else if _, seen := back[key]; !seen {
-							back[key] = grid.Reach([]nav.Point{cell}, p.Radius, rise).Has(start)
-							if !back[key] {
-								noWay++
-								if len(first) < 40 {
-									first = append(first, "no way back from ("+fmtPt(s.X, s.Z)+") after ("+fmtPt(at.x, at.z)+") "+fmtF(at.y)+" m, ground "+fmtF(g.Terrain.Height(s.X, s.Z))+" m")
-								}
-							}
-						}
-						if len(first) < 5 {
-							first = append(first, "unreached ("+fmtPt(s.X, s.Z)+") from ("+fmtPt(at.x, at.z)+") "+fmtF(at.y)+" m")
-						}
-					case lost[cell]:
-						stranded++
-						if len(first) < 5 {
-							first = append(first, "stranded ("+fmtPt(s.X, s.Z)+") from ("+fmtPt(at.x, at.z)+") "+fmtF(at.y)+" m")
-						}
+					switch home, onTop := homeFrom(g, grid, back, p, s.X, s.Y, s.Z); {
+					case home && onTop:
+						aloft++
+					case home:
+						ground++
 					default:
-						away++
+						lost++
+						if len(first) < 8 {
+							first = append(first, fmt.Sprintf("(%.1f, %.1f), %.1f m up, after (%.1f, %.1f) %.1f m", s.X, s.Z, s.Y, at.x, at.z, at.y))
+						}
 					}
 				}
 			}
-			t.Logf("%s: %d tops, %d flights, %d land where the start walks and back, %d on ground the start doesn't walk to (%d of them up on a solid's top; %d such places of 2 m on the ground with no way back), %d in a one-way pocket; first %v", id, len(tops), flights, away, notWalkable, onTop, noWay, stranded, first)
+			t.Logf("%s: %d tops, %d flights: %d land on the ground and %d up on a solid, each with a way home, %d with none", id, len(tops), flights, ground, aloft, lost)
+			if lost > 0 {
+				t.Errorf("%d landings with no way home, such as %v", lost, first)
+			}
 		})
 	}
 }
 
-func fmtPt(x, z float64) string { return fmtF(x) + ", " + fmtF(z) }
-func fmtF(v float64) string     { return fmt.Sprintf("%.1f", v) }
+// A player who climbs down a face or off a top, as well as walks, jumps and falls, still comes home from every cell the start walks to: the climb only adds ways out, so the one-way pockets of the walk-only test (TestNoRegionHasAOneWayPocket, which stays as it is) stay no worse.
+func TestEveryCellTheStartWalksToLeadsHomeWithTheClimbToo(t *testing.T) {
+	data := gamedatatest.Full(t)
+	p := wings(shipped(t).params)
+	rise := fastRise(data, p)
+	for id, plan := range shippedRegions(t) {
+		t.Run(id, func(t *testing.T) {
+			m, _ := data.Map(id)
+			start, grid := mapfile.Point(plan.Start.At), m.Grid()
+			back := grid.BackTo(start, p.Radius, rise, grid.LinksBetween(faceLinks(m.Geometry)))
+			for _, c := range grid.Stranded(start, p.Radius, rise) {
+				if !back.Has(c) {
+					t.Fatalf("(%.1f, %.1f) is reached from the start and leads back by no steps or climbs", c.X, c.Z)
+				}
+			}
+		})
+	}
+}
