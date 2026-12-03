@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world"
@@ -134,6 +135,16 @@ func (w wears) Use(context.Context, model.UseCall) (model.Inventory, bool, error
 	return model.Inventory{Revision: 6, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 2}}}}, false, w.err
 }
 
+// Debit finds the wallet empty, as no gold has come to this character.
+func (wears) Debit(context.Context, model.DebitCall) (model.Wallet, error) {
+	return model.Wallet{}, kernel.ErrNotEnoughGold
+}
+
+// Charged finds no charge held.
+func (wears) Charged(context.Context, kernel.CharacterID, string, uuid.UUID) (model.Wallet, bool, error) {
+	return model.Wallet{}, false, nil
+}
+
 // HandedIn finds none handed in.
 func (wears) HandedIn(context.Context, kernel.CharacterID, []model.Completion) ([]model.HandedIn, error) {
 	return nil, nil
@@ -148,7 +159,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	rec := panics.NewRecorder(slog.New(slog.DiscardHandler), nil)
 	calls := itemcalls.NewPool(itemcalls.Deps{Observer: idle{}, Panics: rec}, itemcalls.Options{Workers: 1})
 	w := game.New(game.Deps{
-		Data: data, NewRoll: func() model.Roll { return idle{} }, Observer: idle{}, Items: idle{}, Batches: idle{}, Equipment: eq, HandIns: eq, Potions: eq, HandedIns: eq, Wardrobe: eq, Feats: idle{}, ItemCalls: calls, Parties: idle{}, Traces: noop.NewTracerProvider(),
+		Data: data, NewRoll: func() model.Roll { return idle{} }, Observer: idle{}, Items: idle{}, Batches: idle{}, Equipment: eq, HandIns: eq, Wallet: eq, Potions: eq, HandedIns: eq, Wardrobe: eq, Feats: idle{}, ItemCalls: calls, Parties: idle{}, Traces: noop.NewTracerProvider(),
 		Saver: saver{}, Characters: chars, Starter: idle{}, Panics: rec, Logger: slog.New(slog.DiscardHandler), SaveObserver: idle{}, Channels: idle{},
 	}, game.Tuning{TickInterval: tick, CheckpointInterval: time.Minute, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 150, ChannelIdle: 5 * time.Minute})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -538,8 +549,8 @@ func TestSpendAndResetPointsAnswerOnceTheStatsApply(t *testing.T) {
 	if stats.Sheet == nil || stats.Sheet.Primary.STR != 7 || stats.Sheet.Primary.VIT != 7 || stats.MaxHP != 180 {
 		t.Fatalf("stats change after the reset %+v", stats)
 	}
-	if err := s.world.ResetPoints(s.ctx, presence, 10); !errors.Is(err, kernel.ErrNoFreeReset) {
-		t.Fatalf("a second reset: %v", err)
+	if err := s.world.ResetPoints(s.ctx, presence, 10); !errors.Is(err, kernel.ErrNotEnoughGold) {
+		t.Fatalf("a second reset, which costs gold, from a wallet with none: %v", err)
 	}
 }
 
