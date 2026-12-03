@@ -52,12 +52,12 @@ This changes [Mobs fight back](./mobs-fight-back.md) section 5, "it picks a targ
 - **After 3 s** of not reaching its target, counted in ticks, waiting at its spot included, a mob turns to another player it can reach:
   - one whose blow reached it within `provoke`;
   - else one in its sight.
-- **With nobody, it gives up** through today's `giveUp`, with three things added for this give-up:
+- **With nobody, it gives up** through today's `giveUp`, with three things added to every give-up (below):
   - It's back to full HP at once, and its statuses end. It walks home as today.
   - Until it's back inside its spawn circle, it takes no damage. A blow that reaches it shows "Evade", gives no energy, and doesn't provoke it.
   - The players it gave up on are out of its reckoning until then.
 - **The same for field bosses.** A boss that gives up is at full HP with its treasure unchanged.
-- **Today's other give-ups are unchanged:** a chase past the leash, out of sight, or stuck walks home as today, without the heal. Making every give-up heal would also end kiting a mob past its leash, a separate call for the user.
+- **Every give-up heals** (the user's call, 2026-12-03, "ok go ahead" to the suggestion): a chase past the leash, out of sight, or stuck gives up the same way, at full HP and untouchable until home. So kiting a mob past its leash and wearing it down ends too. A blow no longer provokes a mob walking home.
 - **Why this and not mobs climbing after players:** a mob's body is too big for most tops, and a mob that leaps to every ledge is a new kind of fight. "Mobs jumping onto raised ground" stays on combat's later list, and can come for some mobs.
 - **The maps keep their props:** their "nothing a player can stand on near mobs that charge or spit" rule was there because nothing covered it at run time. The maps' design tests keep checking that every mob reaches a player anywhere in its leash on ground walked and jumped to, so ordinary play never ends in a give-up. Spots climbed or flown to are the give-up's.
 
