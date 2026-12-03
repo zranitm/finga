@@ -29,12 +29,16 @@ func (in GoldInput) fingerprint(c kernel.CharacterID, op string) []byte {
 	return idempotency.Fingerprint("item."+op+"/1", c.String(), strconv.FormatInt(in.Amount, 10), string(in.Cause), in.CauseID.String())
 }
 
-// check refuses an amount that isn't positive and a cause no one names.
-func (in GoldInput) check() error {
+// check refuses an amount that isn't positive, and a cause its direction doesn't take: gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee, so a credit for a reset or a debit for a drop is refused here and by the database.
+func (in GoldInput) check(credit bool) error {
+	causes := model.GoldDebits
+	if credit {
+		causes = model.GoldCredits
+	}
 	switch {
 	case in.Amount < 1:
 		return model.ErrBadAmount
-	case !model.GoldCauses[in.Cause]:
+	case !causes[in.Cause]:
 		return model.ErrBadGoldCause
 	}
 	return nil
@@ -42,7 +46,7 @@ func (in GoldInput) check() error {
 
 // goldable is the refusal of a gold line of a batch, nil when it may be credited.
 func goldable(in AddInput) error {
-	return GoldInput{Amount: in.Gold, Cause: goldCause(in)}.check()
+	return GoldInput{Amount: in.Gold, Cause: goldCause(in)}.check(true)
 }
 
 // goldCause is the cause of a gold line: a drop's unless it names another.
@@ -55,7 +59,7 @@ func goldCause(in AddInput) model.GoldCause {
 
 // Credit adds gold to the wallet, once per key.
 func (s *cases) Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
-	if err := in.check(); err != nil {
+	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}
 	var res Changes
@@ -71,7 +75,7 @@ func (s *cases) Credit(ctx context.Context, actor model.Actor, in GoldInput) (Ch
 
 // Debit takes gold from the wallet, once per key; model.ErrNotEnoughGold when it holds less, which stores no reply.
 func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
-	if err := in.check(); err != nil {
+	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
 	var res Changes
@@ -91,7 +95,7 @@ func (s *cases) Balance(ctx context.Context, character kernel.CharacterID) (int6
 }
 
 func (s *cases) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
-	if err := in.check(); err != nil {
+	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}
 	balance, err := uow.Wallets().Credit(ctx, owner, in.Amount)

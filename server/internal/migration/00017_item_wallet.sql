@@ -16,7 +16,9 @@ CREATE TABLE wallet_events (
   cause_id      uuid,               -- the drop, quest, trade or listing
   occurred_at   timestamptz NOT NULL,
   created_at    timestamptz NOT NULL,
-  updated_at    timestamptz NOT NULL
+  updated_at    timestamptz NOT NULL,
+  -- Gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee; trades and the market move it.
+  CHECK ((delta > 0 AND cause_type IN ('drop', 'quest', 'boss', 'shop', 'trade', 'market')) OR (delta < 0 AND cause_type IN ('shop', 'reset', 'fee', 'trade', 'market')))
 );
 CREATE INDEX wallet_events_by_character ON wallet_events (character_id, id);
 

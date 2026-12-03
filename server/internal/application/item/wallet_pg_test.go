@@ -223,4 +223,24 @@ func TestAHandInCreditsItsGoldOnce(t *testing.T) {
 		t.Fatalf("a negative amount: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
+
+// The database refuses gold made or destroyed by the wrong cause, whatever the module asks.
+func TestTheDatabaseHoldsGoldToItsCauses(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	insert := `INSERT INTO wallet_events (character_id, delta, balance_after, cause_type, occurred_at, created_at, updated_at) VALUES ($1, $2, 10, $3, now(), now(), now())`
+	for _, tt := range []struct {
+		delta int64
+		cause string
+		ok    bool
+	}{
+		{5, "drop", true}, {5, "boss", true}, {5, "market", true}, {-5, "reset", true}, {-5, "fee", true}, {-5, "trade", true},
+		{5, "fee", false}, {5, "reset", false}, {-5, "drop", false}, {-5, "quest", false}, {-5, "boss", false}, {5, "loot", false}, {0, "drop", false},
+	} {
+		_, err := h.pool.Exec(ctx, insert, uuid.UUID(h.actor.Character), tt.delta, tt.cause)
+		if (err == nil) != tt.ok {
+			t.Errorf("an event of %d for %q: %v, want accepted %v", tt.delta, tt.cause, err, tt.ok)
+		}
+	}
 }
