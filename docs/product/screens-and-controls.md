@@ -40,15 +40,17 @@ The chat stays out of the way of play until the player uses it.
 
 Keyboard only. Attacks and skills go to the locked mob, or in a PvP match the locked enemy (C15, I1): the nearest on screen is locked, a gold ring marks it, a target window at the top shows its name, level, and HP, and the lock key switches to the next closest. With nothing locked, they go the way the character faces. The mouse is used only for menus such as inventory and the marketplace.
 
+Climbing needs no key: out of combat, walk into a cliff, a rock, a wall or a house and keep pushing (B15).
+
 Every key but Enter and Esc can be rebound in Settings → Key bindings (B6). The defaults put the right hand on the arrows and the left hand on the skills:
 
 | Action | Default key |
 | --- | --- |
 | Walk up, down, left, and right on screen; two together walk diagonally | Arrow keys |
-| Jump | Space |
+| Jump; again in the air, out of combat, to fly (B14) | Space |
 | Switch between walking and sprinting out of combat (B11) | Left Shift |
 | Enter a portal | Z, while standing in it |
-| Attack | X |
+| Attack; in flight, plunge onto the ground below (B14) | X |
 | Lock the next closest mob | Tab |
 | Inventory | I |
 | Map | M |
