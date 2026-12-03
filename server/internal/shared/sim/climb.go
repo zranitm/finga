@@ -194,7 +194,7 @@ func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
 	x0, z0, x1, z1 := x-p.Radius, z-p.Radius, x+p.Radius, z+p.Radius
 	boxes := g.near(false, x0, z0, x1, z1)
 	for i, ok := boxes.next(); ok; i, ok = boxes.next() {
-		if b := g.Boxes[i]; b.Top > y+p.Step && !(c.Kind == climbBox && c.Index == i) {
+		if b := g.Boxes[i]; b.Top > y+p.Step && (c.Kind != climbBox || c.Index != i) {
 			if _, _, _, _, gap, _, _, ok := surface(g, climbBox, i, x, z); !ok || gap < r {
 				return false
 			}
@@ -202,7 +202,7 @@ func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
 	}
 	cylinders := g.near(true, x0, z0, x1, z1)
 	for i, ok := cylinders.next(); ok; i, ok = cylinders.next() {
-		if cy := g.Cylinders[i]; cy.Top > y+p.Step && !(c.Kind == climbCylinder && c.Index == i) {
+		if cy := g.Cylinders[i]; cy.Top > y+p.Step && (c.Kind != climbCylinder || c.Index != i) {
 			if _, _, _, _, gap, _, _, ok := surface(g, climbCylinder, i, x, z); !ok || gap < r {
 				return false
 			}
