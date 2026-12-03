@@ -44,6 +44,12 @@ describe('numberFor and DamageNumbers', () => {
       want: [{ text: 'BLOCK', kind: 'miss' }],
     },
     {
+      name: 'a blow on a mob walking home',
+      d: { amount: 0, evade: true },
+      me: false,
+      want: [{ text: 'Evade', kind: 'miss' }],
+    },
+    {
       name: 'a blow on me past my shield: what came off HP, then what the shield took',
       d: { amount: 9, shielded: 4 },
       me: true,
