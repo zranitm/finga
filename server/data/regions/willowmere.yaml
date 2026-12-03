@@ -78,6 +78,8 @@ npcs:
   - {id: warrior_trainer, at: [550, 125], yaw: 0}
   - {id: magician_trainer, at: [560, 165], yaw: 270}
   - {id: bowman_trainer, at: [530, 470], yaw: 0}
+  - {id: willowbrook_shopkeeper, at: [470, 114], yaw: 180}
+  - {id: fernbridge_shopkeeper, at: [505, 539], yaw: 180}
 pieces:
   - {model: well, at: [512, 118], yaw: 0}
   - {model: shop, at: [470, 108], yaw: 0}
@@ -85,6 +87,7 @@ pieces:
   - {house: {area: [572, 92, 11, 14.95], height: 14, model: house_large}}
   - {house: {area: [454, 86, 6.1, 7.4], height: 13.6, model: house_small}}
   - {model: well, at: [488, 505], yaw: 0}
+  - {model: shop, at: [505, 533], yaw: 0}
   - {house: {area: [470, 525, 6.1, 7.4], height: 13.6, model: house_small}}
   - {house: {area: [535, 515, 6.1, 7.4], height: 13.6, model: house_small}}
 gates:

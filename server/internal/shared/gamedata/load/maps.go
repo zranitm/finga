@@ -237,6 +237,9 @@ func (l *loader) linkMaps() error {
 			npcOn[n.ID] = m.ID
 			placed := &l.npcs.list[l.npcs.idx[n.ID]]
 			placed.MapID, placed.At, placed.Yaw = m.ID, gamedata.Point{X: n.At[0], Z: n.At[1]}, radians(n.Yaw)
+			if err := l.shopLevels(placed, l.regions[m.ID]); err != nil {
+				return fmt.Errorf("%s: %w", file, err)
+			}
 		}
 		if m.Start {
 			if m.Kind != string(gamedata.Region) || start != "" {
@@ -351,6 +354,26 @@ func battleMapRules(m *mapfile.Map) error {
 			return fmt.Errorf("point %s overlaps a base", p.ID)
 		}
 		ids[p.ID] = true
+	}
+	return nil
+}
+
+// shopLevels refuses a shop that stands outside a region with a town, or sells gear more than a level above what the region's hunting areas reach: a shop gives a player the gear for the levels they're about to hunt, no further.
+func (l *loader) shopLevels(n *gamedata.NPC, r regionParts) error {
+	if n.Shop == nil {
+		return nil
+	}
+	top := 0
+	for _, a := range r.areas {
+		top = max(top, a.MaxLevel)
+	}
+	if top == 0 {
+		return fmt.Errorf("shopkeeper %s stands outside a region with hunting areas", n.ID)
+	}
+	for _, id := range n.Shop.Gear {
+		if it, _ := l.items.get(id); it.MinLevel > top+1 {
+			return fmt.Errorf("shopkeeper %s sells %s for level %d, over its region's top hunting level %d by more than one", n.ID, id, it.MinLevel, top)
+		}
 	}
 	return nil
 }

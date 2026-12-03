@@ -42,6 +42,7 @@ type itemYAML struct {
 	Stats       map[string][]int `yaml:"stats"`
 	HealHP      int              `yaml:"heal_hp"`
 	MaxStack    int              `yaml:"max_stack"`
+	Price       int64            `yaml:"price"`
 }
 
 func (l *loader) loadItems(dir string) error {
@@ -60,9 +61,12 @@ func (l *loader) loadItems(dir string) error {
 		if l.items.has(raw.ID) {
 			return fmt.Errorf("%s: duplicate item %s", itemsFile, raw.ID)
 		}
-		it := gamedata.Item{ID: raw.ID, Name: raw.Name, Tab: gamedata.Tab(raw.Tab), Stars: raw.Stars, Description: raw.Description, MinLevel: raw.MinLevel, HealHP: raw.HealHP, MaxStack: raw.MaxStack}
+		it := gamedata.Item{ID: raw.ID, Name: raw.Name, Tab: gamedata.Tab(raw.Tab), Stars: raw.Stars, Description: raw.Description, MinLevel: raw.MinLevel, HealHP: raw.HealHP, MaxStack: raw.MaxStack, Price: raw.Price}
 		if it.Stars < 1 || it.Stars > maxStars {
 			return fmt.Errorf("%s: item %s: stars must be 1 to %d, got %d", itemsFile, it.ID, maxStars, it.Stars)
+		}
+		if it.Price < 1 {
+			return fmt.Errorf("%s: item %s: price must be positive, got %d", itemsFile, it.ID, it.Price)
 		}
 		if it.Description == "" || strings.ContainsRune(it.Description, '\n') {
 			return fmt.Errorf("%s: item %s: needs a description of one line", itemsFile, it.ID)

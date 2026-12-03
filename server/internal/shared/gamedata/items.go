@@ -51,6 +51,7 @@ type Item struct {
 	Rolls       Rolls // equipment only: each copy rolls its stats in these ranges when it drops
 	HealHP      int   // consumables
 	MaxStack    int   // 1 for equipment, 100 for the rest
+	Price       int64 // what a shop asks, in gold; it buys at a share of it
 }
 
 // Usable reports whether the item is used from the Use tab: a potion, restoring HP.
@@ -73,3 +74,24 @@ func (d *Data) EquipSlot(id string) (EquipSlot, bool) {
 	}
 	return d.p.EquipSlots[k], true
 }
+
+// Economy is gold's rules (economy.yaml).
+type Economy struct {
+	ShopBuyDivisor int64   // a shop buys at an item's price over this
+	Buyback        int     // the sales a character may buy back
+	StarPrices     []int64 // an outfit piece's price by its stars, 1 to 7
+	Gold           Gold    // what kills, boss boxes, quests and resets pay or cost
+}
+
+// Gold is what kills, boss boxes, quests and stat resets pay or cost, each as a multiple of a level.
+type Gold struct {
+	KillNormal float64 // a normal mob's kill, times its level
+	KillElite  float64 // an elite's
+	KillSpread float64 // a kill's gold is rolled this share either side of its middle
+	Box        float64 // a field boss's box, for each eligible player, times the boss's level
+	Quest      float64 // a quest's gold, times its least level
+	Reset      float64 // a stat reset after the free one, times the character's level
+}
+
+// SellPrice is what a shop pays for one of an item: a share of its price, rounded down, at least 1 so a sale always pays.
+func (e Economy) SellPrice(it Item) int64 { return max(it.Price/e.ShopBuyDivisor, 1) }

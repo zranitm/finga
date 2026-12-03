@@ -22,7 +22,6 @@ const (
 type Parts struct {
 	Movement        sim.Params
 	Loot            Loot
-	Economy         Economy
 	Energy          Energy
 	Block           Block
 	Combat          time.Duration
@@ -50,6 +49,7 @@ type Parts struct {
 	Interest        Interest
 	Pieces          []Piece
 	Feats           []Feat
+	Economy         Economy
 }
 
 // Data is everything loaded, read-only once built.
@@ -165,6 +165,9 @@ func (d *Data) Movement() sim.Params { return d.p.Movement }
 
 // BotPathMargin is how much farther than a player's radius a bot's path keeps from walls where it can, as eight-way keys stray off its line; the loader checks the sum on the walk grid's steps.
 const BotPathMargin = 0.25
+
+// Economy is gold's rules: how a shop pays and an outfit piece's price by its stars.
+func (d *Data) Economy() Economy { return d.p.Economy }
 
 // ChatLineMax is the most characters a chat line holds, after cleaning.
 func (d *Data) ChatLineMax() int { return d.p.ChatLineMax }

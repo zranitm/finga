@@ -53,15 +53,17 @@ pouch_life: 60s
 box_life: 2m
 pouches_max: 30
 `,
+		"chat.yaml": `
+line_max: 120
+`,
 		"economy.yaml": `
+shop: {buy_divisor: 4, buyback: 10}
 gold:
   kill: {normal: 2, elite: 5, spread: 0.25}
   box: 30
   quest: 40
   reset: 100
-`,
-		"chat.yaml": `
-line_max: 120
+star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000]
 `,
 		"actions.yaml": `
 cancel: 0.85
@@ -164,11 +166,11 @@ equip_slots:
   - {id: ring_1, name: Ring, kind: ring}
   - {id: ring_2, name: Ring, kind: ring}
 items:
-  - {id: wooden_sword, name: Wooden Sword, tab: equip, slot: weapon, class: warrior, min_level: 1, stars: 1, description: "A practice blade.", stats: {physical_attack: [10, 12], str: [0, 2]}}
-  - {id: short_bow, name: Short Bow, tab: equip, slot: weapon, class: bowman, min_level: 1, stars: 1, description: "A small bow.", stats: {physical_attack: [8, 10]}}
-  - {id: leather_cap, name: Leather Cap, tab: equip, slot: hat, stars: 1, description: "A cap.", requires: {str: 8, vit: 6}, stats: {physical_defense: [3, 4], move_speed: [5, 10], hp_regen: [1, 2]}}
-  - {id: red_potion, name: Red Potion, tab: use, heal_hp: 50, stars: 1, description: "A red tonic."}
-  - {id: slime_gel, name: Slime Gel, tab: etc, stars: 2, description: "Sticky."}
+  - {id: wooden_sword, name: Wooden Sword, tab: equip, slot: weapon, class: warrior, min_level: 1, price: 100, stars: 1, description: "A practice blade.", stats: {physical_attack: [10, 12], str: [0, 2]}}
+  - {id: short_bow, name: Short Bow, tab: equip, slot: weapon, class: bowman, min_level: 1, price: 100, stars: 1, description: "A small bow.", stats: {physical_attack: [8, 10]}}
+  - {id: leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, stars: 1, description: "A cap.", requires: {str: 8, vit: 6}, stats: {physical_defense: [3, 4], move_speed: [5, 10], hp_regen: [1, 2]}}
+  - {id: red_potion, name: Red Potion, tab: use, heal_hp: 50, price: 100, stars: 1, description: "A red tonic."}
+  - {id: slime_gel, name: Slime Gel, tab: etc, price: 100, stars: 2, description: "Sticky."}
 `,
 		"statuses.yaml": `
 super_armor: {hard: immune, others: 0.5}
@@ -504,7 +506,7 @@ func TestValidDataLoads(t *testing.T) {
 			t.Fatal("a feat's piece has an item")
 		}
 		it, _ := d.Item("piece.lord_robe")
-		if wantItem := (gamedata.Item{ID: "piece.lord_robe", Name: "Lord's Robe", Tab: gamedata.Etc, Stars: 3, Description: "Adds Lord's Robe to your wardrobe.", MaxStack: 100}); !reflect.DeepEqual(it, wantItem) {
+		if wantItem := (gamedata.Item{ID: "piece.lord_robe", Name: "Lord's Robe", Tab: gamedata.Etc, Stars: 3, Description: "Adds Lord's Robe to your wardrobe.", MaxStack: 100, Price: 5000}); !reflect.DeepEqual(it, wantItem) {
 			t.Fatalf("the robe's item %+v, want %+v", it, wantItem)
 		}
 		lord, _ := d.Mob("slime_lord")
@@ -923,7 +925,7 @@ func TestRejections(t *testing.T) {
 		{"a piece of a rank pvp.yaml lacks", "outfits.yaml", "{rank: silver}", "{rank: gold}", []string{"outfits.yaml", "silver_visor", "gold"}},
 		{"a rank's piece at a chance", "outfits.yaml", "{rank: silver}", "{rank: silver, chance: 0.5}", []string{"outfits.yaml", "silver_visor", "outright"}},
 		{"a rank giving two pieces", "outfits.yaml", "from: [{boss: slime_lord, chance: 0.05}]", "from: [{boss: slime_lord, chance: 0.05}, {rank: silver}]", []string{"outfits.yaml", "silver_visor", "lord_robe", "one piece"}},
-		{"a piece's item clashing with an item", "items.yaml", `  - {id: slime_gel, name: Slime Gel, tab: etc, stars: 2, description: "Sticky."}`, "  - {id: slime_gel, name: Slime Gel, tab: etc, stars: 2, description: \"Sticky.\"}\n  - {id: piece.lord_robe, name: Robe, tab: etc, stars: 1, description: \"A robe.\"}", []string{"outfits.yaml", "lord_robe", "clashes"}},
+		{"a piece's item clashing with an item", "items.yaml", `  - {id: slime_gel, name: Slime Gel, tab: etc, price: 100, stars: 2, description: "Sticky."}`, "  - {id: slime_gel, name: Slime Gel, tab: etc, price: 100, stars: 2, description: \"Sticky.\"}\n  - {id: piece.lord_robe, name: Robe, tab: etc, price: 100, stars: 1, description: \"A robe.\"}", []string{"outfits.yaml", "lord_robe", "clashes"}},
 		{"a drop table naming an unknown item", "mobs.yaml", `item: slime_gel`, `item: dragon_scale`, []string{"mobs.yaml", "green_slime", "dragon_scale"}},
 		{"an equipment drop with a quantity above one", "mobs.yaml", `{item: red_potion, chance: 0.15, min: 1, max: 1}`, `{item: wooden_sword, chance: 0.15, min: 1, max: 2}`, []string{"mobs.yaml", "green_slime", "wooden_sword"}},
 		{"a drop chance above one", "mobs.yaml", `chance: 0.6`, `chance: 1.5`, []string{"mobs.yaml", "green_slime", "chance"}},
@@ -1069,7 +1071,7 @@ func TestRejections(t *testing.T) {
 		{"an item with an unknown tab", "items.yaml", `tab: etc`, `tab: misc`, []string{"items.yaml", "slime_gel", "misc"}},
 		{"equipment without a slot", "items.yaml", `slot: weapon, `, ``, []string{"items.yaml", "wooden_sword", "slot"}},
 		{"equipment naming a slot kind no equip slot has", "items.yaml", `slot: weapon, `, `slot: cape, `, []string{"items.yaml", "wooden_sword", "cape"}},
-		{"no stars", "items.yaml", `tab: etc, stars: 2, `, `tab: etc, `, []string{"items.yaml", "slime_gel", "stars"}},
+		{"no stars", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, price: 100, `, []string{"items.yaml", "slime_gel", "stars"}},
 		{"stars above seven", "items.yaml", `stars: 2`, `stars: 8`, []string{"items.yaml", "slime_gel", "stars"}},
 		{"no description", "items.yaml", `, description: "Sticky."`, ``, []string{"items.yaml", "slime_gel", "description"}},
 		{"equipment without stats", "items.yaml", `, stats: {physical_attack: [10, 12], str: [0, 2]}`, ``, []string{"items.yaml", "wooden_sword", "stats"}},
@@ -1113,6 +1115,17 @@ func TestRejections(t *testing.T) {
 		{"an NPC placed nowhere", "npcs.yaml", "npcs:\n", "npcs:\n  - {id: ghost, name: Ghost, look: ghost}\n", []string{"ghost", "no map"}},
 		{"duplicate NPC IDs", "npcs.yaml", `id: hunter`, `id: guide`, []string{"npcs.yaml", "guide", "duplicate"}},
 		{"an NPC without a look", "npcs.yaml", "    look: hunter\n", "", []string{"npcs.yaml", "hunter", "look"}},
+		{"an item without a price", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
+		{"an item priced 0", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, price: 0, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
+		{"a shop that buys at its price", "economy.yaml", "buy_divisor: 4", "buy_divisor: 1", []string{"economy.yaml", "buy_divisor"}},
+		{"a buy-back of none", "economy.yaml", "buyback: 10", "buyback: 0", []string{"economy.yaml", "buyback"}},
+		{"star prices of the wrong count", "economy.yaml", "[150, 1200, 5000, 15000, 40000, 100000, 250000]", "[150, 1200]", []string{"economy.yaml", "star_prices"}},
+		{"star prices that don't rise", "economy.yaml", "[150, 1200, 5000,", "[150, 1200, 1200,", []string{"economy.yaml", "star_prices", "rise"}},
+		{"a shop that sells nothing", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {potions: [], gear: []}\n", []string{"npcs.yaml", "hunter", "shop"}},
+		{"a shop potion that isn't an item", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {potions: [elixir]}\n", []string{"npcs.yaml", "hunter", "elixir"}},
+		{"a shop potion that isn't a potion", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {potions: [slime_gel]}\n", []string{"npcs.yaml", "hunter", "slime_gel", "potion"}},
+		{"a shop's gear that isn't gear", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [red_potion]}\n", []string{"npcs.yaml", "hunter", "red_potion", "weapon or armour"}},
+		{"a shop selling one item twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [wooden_sword, wooden_sword]}\n", []string{"npcs.yaml", "hunter", "twice"}},
 		{"an NPC with an empty line", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [\"\"]\n", []string{"npcs.yaml", "hunter", "line"}},
 		{"an NPC saying a line twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [Hi., Hi.]\n", []string{"npcs.yaml", "hunter", "twice"}},
 		{"skill points per level below one", "stats.yaml", `skill_points_per_level: 5`, `skill_points_per_level: 0`, []string{"stats.yaml", "skill_points_per_level"}},
@@ -1850,5 +1863,66 @@ func TestMovementReadsTheSimsRulesAlone(t *testing.T) {
 	}
 	if _, err := load.Movement(t.TempDir()); err == nil || !strings.Contains(err.Error(), "movement.yaml") {
 		t.Errorf("error %v; want one naming movement.yaml", err)
+	}
+}
+
+func TestAShopSellsNoGearOverFourStars(t *testing.T) {
+	t.Parallel()
+	files := fixture()
+	files["items.yaml"] = strings.Replace(files["items.yaml"], "leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, stars: 1,", "leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, stars: 5,", 1)
+	files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    shop: {gear: [leather_cap]}\n", 1)
+	_, err := load.Dir(write(t, files))
+	if err == nil || !strings.Contains(err.Error(), "leather_cap") || !strings.Contains(err.Error(), "5 stars") {
+		t.Fatalf("a shop selling a 5-star cap: %v", err)
+	}
+}
+
+func TestTheShippedShops(t *testing.T) {
+	t.Parallel()
+	d, err := load.Dir("../../../../data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]struct {
+		region  string
+		potions []string
+	}{
+		"willowbrook_shopkeeper": {"willowmere", []string{"red_potion"}},
+		"fernbridge_shopkeeper":  {"willowmere", []string{"red_potion"}},
+		"palmwater_shopkeeper":   {"sunreach", []string{"red_potion", "orange_potion"}},
+		"emberhold_shopkeeper":   {"hoarfell", []string{"red_potion", "orange_potion", "white_potion"}},
+		"last_hearth_shopkeeper": {"hoarfell", []string{"red_potion", "orange_potion", "white_potion"}},
+	}
+	shops := 0
+	for _, n := range d.NPCs() {
+		if n.Shop == nil {
+			continue
+		}
+		shops++
+		w, ok := want[n.ID]
+		if !ok || n.MapID != w.region || !slices.Equal(n.Shop.Potions, w.potions) {
+			t.Errorf("shopkeeper %s on %s sells potions %v, want %+v", n.ID, n.MapID, n.Shop.Potions, w)
+		}
+	}
+	if shops != len(want) {
+		t.Errorf("%d shopkeepers, want %d", shops, len(want))
+	}
+	// A shop buys for less than it sells, and its gear is never dearer than what it pays back.
+	e := d.Economy()
+	for _, it := range d.Items() {
+		if got := e.SellPrice(it); got < 1 || got >= it.Price {
+			t.Errorf("%s sells at %d, a shop pays %d", it.ID, it.Price, got)
+		}
+	}
+}
+
+func TestAShopSellsNoJewellery(t *testing.T) {
+	t.Parallel()
+	files := fixture()
+	files["items.yaml"] = strings.Replace(files["items.yaml"], "  - {id: slime_gel,", "  - {id: gold_ring, name: Gold Ring, tab: equip, slot: ring, price: 100, stars: 1, description: \"A ring.\", stats: {physical_defense: [1, 2]}}\n  - {id: slime_gel,", 1)
+	files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    shop: {gear: [gold_ring]}\n", 1)
+	_, err := load.Dir(write(t, files))
+	if err == nil || !strings.Contains(err.Error(), "gold_ring") || !strings.Contains(err.Error(), "jewellery") {
+		t.Fatalf("a shop selling a ring: %v", err)
 	}
 }
