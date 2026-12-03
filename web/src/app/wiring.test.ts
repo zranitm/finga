@@ -216,6 +216,21 @@ describe('wiring', () => {
       },
     },
     {
+      name: 'MarketSold',
+      push: (ws: FakeWebSocket) =>
+        ws.push('marketSold', {
+          template: 'red_potion',
+          quantity: 10,
+          price: 400n,
+          fee: 20n,
+          gold: 900n,
+        }),
+      check: () =>
+        expect(toasts.getState().toasts.map((t) => t.text)).toContain(
+          'Sold 10 × Red Potion for 400 gold.',
+        ),
+    },
+    {
       name: 'Pong',
       push: (ws: FakeWebSocket) =>
         ws.push('pong', { clientTime: BigInt(Date.now() - 30), serverTime: 1n }),
