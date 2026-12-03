@@ -4675,7 +4675,12 @@ describe('World', () => {
       while (ran < inputs.length - 2) {
         const f = inputs[ran++]!; // each Delta two ticks behind its input, as on a short trip
         for (let k = 0; k < steps; k++) {
-          server = step(server, f.d as unknown as Parameters<typeof step>[1], g, grounded(movement));
+          server = step(
+            server,
+            f.d as unknown as Parameters<typeof step>[1],
+            g,
+            grounded(movement),
+          );
         }
         p.push('delta', { players: [wireOf(server)], ackSeq: f.seq }, { tick: ++tick });
       }
@@ -4752,10 +4757,22 @@ describe('World', () => {
           while (ran < inputs.length - 2) {
             const f = inputs[ran++]!;
             if (press && f.seq === press.seq + 1) {
-              server = dash(server, { x: 0, z: 1, length: 4 }, 4 * steps, 'stop', false, grounded(movement));
+              server = dash(
+                server,
+                { x: 0, z: 1, length: 4 },
+                4 * steps,
+                'stop',
+                false,
+                grounded(movement),
+              );
             }
             for (let k = 0; k < steps; k++) {
-              server = step(server, f.d as unknown as Parameters<typeof step>[1], g, grounded(movement));
+              server = step(
+                server,
+                f.d as unknown as Parameters<typeof step>[1],
+                g,
+                grounded(movement),
+              );
             }
             p.push(
               'delta',
@@ -4824,7 +4841,12 @@ describe('World', () => {
           stoodTill = f.seq;
         }
         for (let k = 0; k < steps; k++) {
-          server = step(server, f.d as unknown as Parameters<typeof step>[1], g, grounded(movement));
+          server = step(
+            server,
+            f.d as unknown as Parameters<typeof step>[1],
+            g,
+            grounded(movement),
+          );
         }
         p.push('delta', { players: [wireOf(server)], ackSeq: f.seq }, { tick: ++tick });
       }
@@ -4888,7 +4910,12 @@ describe('World', () => {
           stunEnds = tick + 21;
         }
         for (let k = 0; k < steps; k++) {
-          server = step(server, f.d as unknown as Parameters<typeof step>[1], g, grounded(movement));
+          server = step(
+            server,
+            f.d as unknown as Parameters<typeof step>[1],
+            g,
+            grounded(movement),
+          );
         }
         const statuses =
           tick < stunEnds ? [create(StatusViewSchema, { id: 'stun', ends: stunEnds })] : [];
