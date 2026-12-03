@@ -73,6 +73,18 @@ func TestNoMoveGetsOntoARegionsRing(t *testing.T) {
 	if stand < 4 {
 		t.Fatalf("the highest a player climbs on kit solids: %g m", stand)
 	}
+	tallest := 0.0 // the highest top a player climbs, which a flight may take off from
+	for _, m := range kit.Models {
+		if m.Climb != nil && !*m.Climb {
+			continue
+		}
+		switch {
+		case m.Cylinder != nil:
+			tallest = max(tallest, m.Cylinder.Height)
+		case m.Box != nil:
+			tallest = max(tallest, m.Box.Height)
+		}
+	}
 	type region struct {
 		plan regiongen.Plan
 		g    sim.Geometry
@@ -122,6 +134,18 @@ func TestNoMoveGetsOntoARegionsRing(t *testing.T) {
 				}
 				if !found {
 					t.Fatal("no spot at the face a player fits")
+				}
+				flier := wings(p)
+				for _, up := range []float64{0, stand, tallest} { // and flying: a jump, three beats at each rise's top, the way to the ring held 40 s
+					s := sim.State{X: best.X, Y: g.Terrain.Height(best.X, best.Z) + up, Z: best.Z, OnGround: true, HX: side.x, HZ: side.z}
+					for i := range int(40 / p.Dt) {
+						press := side.press
+						press.Jump = i%20 == 0 && i/20 <= flier.Flight.Beats
+						s = sim.Step(s, press, g, flier)
+						if d := ringDepth(plan, s.X, s.Z); d > plan.Cell {
+							t.Fatalf("a flight from %g m up: the body is %g m into the ring, past its cliff, at (%g, %g), %g m up", up, d, s.X, s.Z, s.Y)
+						}
+					}
 				}
 				for _, mv := range moves {
 					for _, up := range []float64{0, stand} {

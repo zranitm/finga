@@ -174,3 +174,64 @@ func JumpRise(p sim.Params) float64 {
 	}
 	return top
 }
+
+// Links is extra ways between cells, as a climb makes: cell i leads to each cell in links[i].
+type Links map[int][]int
+
+// LinksBetween is the two-way links between each pair of points' cells; a pair with a point off the map is left out.
+func (n *Grid) LinksBetween(pairs [][2]Point) Links {
+	out := Links{}
+	for _, pr := range pairs {
+		a, okA := n.index(pr[0])
+		b, okB := n.index(pr[1])
+		if okA && okB && a != b {
+			out[a] = append(out[a], b)
+			out[b] = append(out[b], a)
+		}
+	}
+	return out
+}
+
+// BackTo are the cells from which start is reached by a player's steps and the links, the reverse of what Reach floods: it works the steps from every cell, so a landing anywhere says whether the player can walk home from it.
+func (n *Grid) BackTo(start Point, r, rise float64, links Links) Reached {
+	lv := n.levels()
+	ways := [...]int{-1, 1, -n.nx, n.nx, -1 - n.nx, 1 - n.nx, -1 + n.nx, 1 + n.nx, -2, 2, -2 * n.nx, 2 * n.nx}
+	out := make([]uint16, n.nx*n.nz) // bit k: a step from the cell goes ways[k] on
+	for i := range out {
+		n.steps(i, r, rise, lv, func(j int) {
+			if k := slices.Index(ways[:], j-i); k >= 0 {
+				out[i] |= 1 << k
+			}
+		})
+	}
+	into := map[int][]int{} // the cells that link to a cell
+	for i, to := range links {
+		for _, j := range to {
+			into[j] = append(into[j], i)
+		}
+	}
+	at := make([]bool, len(out))
+	s, ok := n.index(start)
+	if !ok {
+		return Reached{n: n, at: at}
+	}
+	at[s] = true
+	queue := []int{s}
+	for len(queue) > 0 {
+		j := queue[0]
+		queue = queue[1:]
+		for k, d := range ways {
+			if i := j - d; i >= 0 && i < len(out) && !at[i] && out[i]&(1<<k) != 0 {
+				at[i] = true
+				queue = append(queue, i)
+			}
+		}
+		for _, i := range into[j] {
+			if !at[i] {
+				at[i] = true
+				queue = append(queue, i)
+			}
+		}
+	}
+	return Reached{n: n, at: at}
+}
