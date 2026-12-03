@@ -11,6 +11,7 @@ import (
 // ItemModule is the item module as the server calls it.
 type ItemModule interface {
 	Inventory(ctx context.Context, owner kernel.CharacterID) (item.Inventory, error)
+	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
 }
 
 // Items is the application's Items over the item module.
@@ -34,4 +35,9 @@ func (i Items) Inventory(ctx context.Context, character kernel.CharacterID) (any
 	}
 	got.Items = items
 	return got, nil
+}
+
+// ClearBuyBack ends what the character sold to a shop and may buy back, as a login does.
+func (i Items) ClearBuyBack(ctx context.Context, character kernel.CharacterID) error {
+	return wrap(i.items.ClearBuyBack(ctx, character))
 }

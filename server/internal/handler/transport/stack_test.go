@@ -37,7 +37,6 @@ import (
 	hsocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
-	worldmodel "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
@@ -87,12 +86,10 @@ type (
 	worldModule interface {
 		adapter.WorldModule
 		hworld.World
-		hitem.Shops
 	}
 	itemModule interface {
 		adapter.ItemModule
 		hitem.Items
-		hitem.ShopItems
 	}
 	socialModule interface {
 		adapter.SocialModule
@@ -3072,14 +3069,12 @@ func TestTheWardrobesCommands(t *testing.T) {
 	})
 }
 
-// The shop's commands: the world says whether the character is within reach of a shopkeeper and what it sells; only then does the item module hear of a buy, a sale or a buy-back, and an item the shopkeeper doesn't sell never reaches it.
+// The shop's commands go to the world, which checks the shopkeeper and answers once the player has the slots and the gold: ShopOpen answers with the stock and the buy-back list, and a refusal reaches the player as its code.
 func TestTheShopsCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		potion := worldmodel.ShopItem{Template: "red_potion", Price: 30}
-		sale := item.Sale{ID: uuidv7.New(), Template: "wooden_sword", Quantity: 1, Price: 56, Stats: &progression.ItemStats{PhysicalAttack: 11}}
-		items := &fakeItems{revision: 6, sales: []item.Sale{sale}, changed: []item.Slot{{Tab: "use", Slot: 2, Item: &item.Item{ID: kernel.NewItemID(), TemplateID: "red_potion", Tab: "use", Slot: 2, Quantity: 3}}}}
-		h := newHarness(t, func(d *deps) { d.Items = items })
-		h.world.shop = worldmodel.Shop{Items: []worldmodel.ShopItem{potion}}
+		sale := world.ShopSale{ID: uuidv7.New(), Template: "wooden_sword", Quantity: 1, Price: 56, Stats: &progression.ItemStats{PhysicalAttack: 11}}
+		h := newHarness(t)
+		h.world.opened = world.ShopOpened{Shop: world.Shop{Items: []world.ShopItem{{Template: "red_potion", Price: 30}}}, Sales: []world.ShopSale{sale}}
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
@@ -3094,44 +3089,35 @@ func TestTheShopsCommands(t *testing.T) {
 			if b := stock.GetBuyBack(); len(b) != 1 || b[0].GetSaleId() != sale.ID.String() || b[0].GetPrice() != 56 || b[0].GetStats().GetPhysicalAttack() != 11 {
 				t.Fatalf("the buy-back list %+v", b)
 			}
-			if calls := h.world.shopCalls; len(calls) != 1 || calls[0].npc != "willowbrook_shopkeeper" {
-				t.Fatalf("the world was asked %+v", calls)
+		})
+		part(t, "a buy, a sale and a buy-back go to the world as sent, under their keys", func() {
+			item2 := kernel.NewItemID()
+			for i, m := range []proto.Message{
+				&clientv1.ShopBuy{IdempotencyKey: "k-1", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 3},
+				&clientv1.ShopSell{IdempotencyKey: "k-2", NpcId: "willowbrook_shopkeeper", ItemIds: []string{item2.String()}},
+				&clientv1.ShopBuyBack{IdempotencyKey: "k-3", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+			} {
+				time.Sleep(time.Second) // under the inventory limit
+				c.send(wsconn.Message{ReqID: "b-" + strconv.Itoa(i), Data: m})
+				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+					t.Fatalf("%T: %+v", m, r)
+				}
+			}
+			calls := h.world.shopCalls[1:]
+			if len(calls) != 3 || calls[0].method != "ShopBuy" || calls[0].template != "red_potion" || calls[0].quantity != 3 || calls[0].key != "k-1" ||
+				calls[1].method != "ShopSell" || len(calls[1].items) != 1 || calls[1].items[0] != item2 || calls[2].method != "ShopBuyBack" || calls[2].sale != sale.ID {
+				t.Fatalf("the world got %+v", calls)
 			}
 		})
-		part(t, "ShopBuy of an item the shop sells goes to the item module as the sender, and answers with the slots it changed", func() {
-			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "s-2", Data: &clientv1.ShopBuy{IdempotencyKey: "k-1", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 3}})
-			got := c.expectEach("Response", "InventoryChanged")
-			if r := got["Response"]; r.ReqID != "s-2" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v", r)
-			}
-			if ic := got["InventoryChanged"].Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 || ic.Revision != 6 {
-				t.Fatalf("inventory changed %+v", ic)
-			}
-			if b := items.shopBuys; len(b) != 1 || b[0].req.TemplateID != "red_potion" || b[0].req.Quantity != 3 || b[0].req.Key != "k-1" {
-				t.Fatalf("the item module got %+v", b)
-			}
-		})
-		part(t, "ShopBuy of an item the shop doesn't sell is refused before the item module hears of it", func() {
-			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "s-3", Data: &clientv1.ShopBuy{IdempotencyKey: "k-2", NpcId: "willowbrook_shopkeeper", Template: "dragonfang", Quantity: 1}})
-			r := c.expect("Response").Data.(*clientv1.Response)
-			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrUnknownItem).Code) {
-				t.Fatalf("a buy of dragonfang: %+v", r)
-			}
-			if n := len(items.shopBuys); n != 1 {
-				t.Fatalf("the item module heard of %d buys, want 1", n)
-			}
-		})
-		part(t, "a character out of reach of the shopkeeper is refused each command, whatever its items", func() {
+		part(t, "the world's refusal reaches the player as its code, for each command", func() {
 			h.world.mu.Lock()
 			h.world.shopErr = kernel.ErrNpcOutOfReach
 			h.world.mu.Unlock()
 			for i, m := range []proto.Message{
 				&clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"},
-				&clientv1.ShopBuy{IdempotencyKey: "k-3", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 1},
-				&clientv1.ShopSell{IdempotencyKey: "k-4", NpcId: "willowbrook_shopkeeper", ItemIds: []string{kernel.NewItemID().String()}},
-				&clientv1.ShopBuyBack{IdempotencyKey: "k-5", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
+				&clientv1.ShopBuy{IdempotencyKey: "k-4", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 1},
+				&clientv1.ShopSell{IdempotencyKey: "k-5", NpcId: "willowbrook_shopkeeper", ItemIds: []string{kernel.NewItemID().String()}},
+				&clientv1.ShopBuyBack{IdempotencyKey: "k-6", NpcId: "willowbrook_shopkeeper", SaleId: sale.ID.String()},
 			} {
 				time.Sleep(time.Second)
 				c.send(wsconn.Message{ReqID: "o-" + strconv.Itoa(i), Data: m})
@@ -3139,9 +3125,6 @@ func TestTheShopsCommands(t *testing.T) {
 				if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrNpcOutOfReach).Code) {
 					t.Fatalf("%T out of reach: %+v", m, r)
 				}
-			}
-			if len(items.shopBuys) != 1 || len(items.shopSells) != 0 || len(items.buyBacks) != 0 {
-				t.Fatalf("the item module heard of %d buys, %d sales, %d buy-backs", len(items.shopBuys), len(items.shopSells), len(items.buyBacks))
 			}
 		})
 	})

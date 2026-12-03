@@ -9,9 +9,10 @@ import (
 	"finga/internal/shared/kernel"
 )
 
-// ConnectionsItems reads a character's inventory for its Welcome.
+// ConnectionsItems reads a character's inventory for its Welcome, and ends what it may buy back, which lasts until a login.
 type ConnectionsItems interface {
 	Inventory(ctx context.Context, character kernel.CharacterID) (any, error)
+	ClearBuyBack(ctx context.Context, character kernel.CharacterID) error
 }
 
 // welcomeSection fills its part of a Welcome; a later part of the screen, such as skills, is one more.
@@ -74,5 +75,8 @@ func (r *Connections) inventorySection(ctx context.Context, character kernel.Cha
 		return fmt.Errorf("inventory: %w", err)
 	}
 	w.Inventory = inv
+	if err := r.deps.Items.ClearBuyBack(ctx, character); err != nil { // what it sold stays out of reach until the next login, which tries again
+		r.deps.Logger.WarnContext(ctx, "a login left its buy-back list for the next to clear", "character", character, "err", err)
+	}
 	return nil
 }

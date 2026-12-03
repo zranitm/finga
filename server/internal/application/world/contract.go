@@ -27,6 +27,18 @@ type Presence struct {
 	Seq       uint32 // the input the client had sent when it made the call, for a press that reads where the player stands; 0 for none
 }
 
+// Shop is what a shopkeeper sells, as the model has it.
+type Shop = model.Shop
+
+// ShopItem is one thing a shop sells at its price.
+type ShopItem = model.ShopItem
+
+// ShopSale is an item the character sold, which it may buy back.
+type ShopSale = model.ShopSale
+
+// ShopOpened is a visit to a shop: its stock and the character's buy-back list.
+type ShopOpened = model.ShopOpened
+
 // Channels are a region's open channels and how full each is, against the players a channel takes before the next opens.
 type Channels struct {
 	Open []ChannelLoad

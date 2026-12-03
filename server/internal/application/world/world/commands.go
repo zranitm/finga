@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -143,14 +145,29 @@ func (w *World) Talk(ctx context.Context, id kernel.CharacterID, conn, npc strin
 	return w.wait(id, conn, func(i *instance.Instance) error { return i.Talk(ctx, id, conn, npc, seq) })
 }
 
-// Shop is the shop of an NPC within reach of the character on its map.
-func (w *World) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (shop model.Shop, err error) {
+// ShopOpen is the shop of an NPC within reach and what the character may buy back.
+func (w *World) ShopOpen(ctx context.Context, id kernel.CharacterID, conn, npc string) (opened model.ShopOpened, err error) {
 	err = w.wait(id, conn, func(i *instance.Instance) error {
 		var err error
-		shop, err = i.Shop(ctx, id, conn, npc)
+		opened, err = i.ShopOpen(ctx, id, conn, npc)
 		return err
 	})
-	return shop, err
+	return opened, err
+}
+
+// ShopBuy buys a count of one of the NPC's items.
+func (w *World) ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.ShopBuy(ctx, id, conn, npc, key, template, quantity) })
+}
+
+// ShopSell sells whole items to the NPC.
+func (w *World) ShopSell(ctx context.Context, id kernel.CharacterID, conn, npc, key string, items []kernel.ItemID) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.ShopSell(ctx, id, conn, npc, key, items) })
+}
+
+// ShopBuyBack takes back an item the character sold.
+func (w *World) ShopBuyBack(ctx context.Context, id kernel.CharacterID, conn, npc, key string, sale uuid.UUID) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.ShopBuyBack(ctx, id, conn, npc, key, sale) })
 }
 
 // AcceptQuest takes a quest the NPC within reach gives, and returns once it is in the log.

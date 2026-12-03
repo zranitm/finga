@@ -8,8 +8,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/google/uuid"
-
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
@@ -17,6 +15,7 @@ import (
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 	"finga/pkg/transient"
+	"finga/pkg/uuidv7"
 )
 
 // fakeShopping is the item module's shop calls, recording each as it came and answering with what a test sets.
@@ -84,7 +83,7 @@ func asyncErr(f func() error) <-chan error {
 
 func TestAShopOpensWithItsStockAtItsPricesAndTheSalesToBuyBack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sale := model.ShopSale{ID: uuid.New(), Template: "wooden_sword", Quantity: 1, Price: 56}
+		sale := model.ShopSale{ID: uuidv7.New(), Template: "wooden_sword", Quantity: 1, Price: 56}
 		shops := &fakeShopping{sales: []model.ShopSale{sale}}
 		inst, stop, p, _ := shopRun(t, shops)
 		defer stop()
@@ -151,7 +150,7 @@ func TestASaleAndABuyBackGoToTheItemModuleAsSent(t *testing.T) {
 		inst, stop, p, s := shopRun(t, shops)
 		defer stop()
 		items := []kernel.ItemID{kernel.NewItemID(), kernel.NewItemID()}
-		sale := uuid.New()
+		sale := uuidv7.New()
 		for _, f := range []func() error{
 			func() error {
 				return inst.ShopSell(context.Background(), p.ID, "c1", "willowbrook_shopkeeper", "k-1", items)

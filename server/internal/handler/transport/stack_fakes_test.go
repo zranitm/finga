@@ -22,9 +22,11 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
+
+	"github.com/google/uuid"
+
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
-	worldmodel "finga/internal/model/world"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
@@ -224,9 +226,9 @@ type fakeWorld struct {
 	timers     []skillTimer           // the skill timers Join reports
 	questCalls []questCall            // Talk, AcceptQuest, AbandonQuest and HandInQuest
 	questErr   error                  // the four fail with it
-	shop       worldmodel.Shop        // the shop Shop answers with, for any NPC
-	shopErr    error
-	shopCalls  []questCall   // each Shop call, as method Shop
+	opened     world.ShopOpened       // what ShopOpen answers with
+	shopErr    error                  // every shop command fails with it
+	shopCalls  []shopCall
 	calls      []string      // commands in arrival order
 	traceIDs   []string      // each Join's and Attack's, in arrival order
 	hold       chan struct{} // set: the first Subscribe returns only during the first join
@@ -737,12 +739,43 @@ func (f *fakeWorld) Forfeit(_ context.Context, p world.Presence) error {
 	return f.forfeitErr
 }
 
-func (f *fakeWorld) Shop(_ context.Context, p world.Presence, npc string) (worldmodel.Shop, error) {
+func (f *fakeWorld) ShopOpen(_ context.Context, p world.Presence, npc string) (world.ShopOpened, error) {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.shopCalls = append(f.shopCalls, questCall{method: "Shop", p: p, npc: npc})
-	return f.shop, f.shopErr
+	f.shopCalls = append(f.shopCalls, shopCall{method: "ShopOpen", p: p, npc: npc})
+	return f.opened, f.shopErr
+}
+
+func (f *fakeWorld) ShopBuy(_ context.Context, p world.Presence, npc, key, template string, quantity int) error {
+	return f.shopCall(shopCall{method: "ShopBuy", p: p, npc: npc, key: key, template: template, quantity: quantity})
+}
+
+func (f *fakeWorld) ShopSell(_ context.Context, p world.Presence, npc, key string, items []kernel.ItemID) error {
+	return f.shopCall(shopCall{method: "ShopSell", p: p, npc: npc, key: key, items: items})
+}
+
+func (f *fakeWorld) ShopBuyBack(_ context.Context, p world.Presence, npc, key string, sale uuid.UUID) error {
+	return f.shopCall(shopCall{method: "ShopBuyBack", p: p, npc: npc, key: key, sale: sale})
+}
+
+func (f *fakeWorld) shopCall(c shopCall) error {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shopCalls = append(f.shopCalls, c)
+	return f.shopErr
+}
+
+// shopCall is a shop command as the world got it.
+type shopCall struct {
+	method   string
+	p        world.Presence
+	npc, key string
+	template string
+	quantity int
+	items    []kernel.ItemID
+	sale     uuid.UUID
 }
 
 func (f *fakeWorld) questCall(c questCall) error {
@@ -875,10 +908,6 @@ type fakeItems struct {
 	discards    []itemCall[item.DiscardRequest]
 	discardMany []itemCall[item.DiscardManyRequest]
 	wardrobe    []itemCall[item.WardrobeRequest]
-	shopBuys    []itemCall[item.ShopBuyRequest]
-	shopSells   []itemCall[item.ShopSellRequest]
-	buyBacks    []itemCall[item.BuyBackRequest]
-	sales       []item.Sale
 	changed     []item.Slot
 	piece       string // the piece a wardrobe add makes
 	revision    uint64 // every answer's
@@ -936,35 +965,9 @@ func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.Ward
 	return res, err
 }
 
-func (f *fakeItems) ShopBuy(ctx context.Context, a item.Actor, r item.ShopBuyRequest) (item.Result, error) {
+func (f *fakeItems) ClearBuyBack(context.Context, kernel.CharacterID) error {
 	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.shopBuys = append(f.shopBuys, itemCall[item.ShopBuyRequest]{a, r})
-	return f.result(ctx)
-}
-
-func (f *fakeItems) ShopSell(ctx context.Context, a item.Actor, r item.ShopSellRequest) (item.Result, error) {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.shopSells = append(f.shopSells, itemCall[item.ShopSellRequest]{a, r})
-	return f.result(ctx)
-}
-
-func (f *fakeItems) BuyBack(ctx context.Context, a item.Actor, r item.BuyBackRequest) (item.Result, error) {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.buyBacks = append(f.buyBacks, itemCall[item.BuyBackRequest]{a, r})
-	return f.result(ctx)
-}
-
-func (f *fakeItems) Sales(context.Context, kernel.CharacterID) ([]item.Sale, error) {
-	f.ops.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.sales), nil
+	return nil
 }
 
 func (*fakeItems) Wardrobe(context.Context, kernel.AccountID) ([]item.Piece, error) { return nil, nil }

@@ -74,6 +74,8 @@ func (flowPvp) FollowDeliveries(ctx context.Context, _ string, _ func(model.PvpD
 // idle is every module these tests do not exercise: it answers nothing went wrong, and its streams wait for their end.
 type idle struct{}
 
+func (idle) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
+
 func (idle) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	return nil, nil
 }
@@ -570,6 +572,8 @@ type inventories struct {
 	inv any
 	err error
 }
+
+func (i *inventories) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
 
 func (i *inventories) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	i.mu.Lock()

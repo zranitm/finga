@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
@@ -37,6 +39,10 @@ type World interface {
 	UseSkill(ctx context.Context, p world.Presence, use world.SkillUse, seq uint32) error
 	Promote(ctx context.Context, p world.Presence, npc string, class kernel.Class) error
 	Talk(ctx context.Context, p world.Presence, npc string) error
+	ShopOpen(ctx context.Context, p world.Presence, npc string) (world.ShopOpened, error)
+	ShopBuy(ctx context.Context, p world.Presence, npc, key, template string, quantity int) error
+	ShopSell(ctx context.Context, p world.Presence, npc, key string, items []kernel.ItemID) error
+	ShopBuyBack(ctx context.Context, p world.Presence, npc, key string, sale uuid.UUID) error
 	AcceptQuest(ctx context.Context, p world.Presence, npc, quest string) error
 	AbandonQuest(ctx context.Context, p world.Presence, quest string) error
 	HandInQuest(ctx context.Context, p world.Presence, npc, quest string) error
@@ -70,6 +76,10 @@ func WSRoutes(w World) transport.Routes {
 		transport.Handle(r, "ChooseTrait", h.chooseTrait, r.Command(transport.LimitPoints, r.Respond)...)
 		transport.Handle(r, "UseSkill", h.useSkill, r.Action(transport.LimitSkill, r.Respond)...)
 		transport.Handle(r, "Talk", h.talk, r.Command(transport.LimitDialog, r.Respond)...)
+		transport.Handle(r, "ShopOpen", h.shopOpen, r.Command(transport.LimitDialog, r.Respond)...)
+		transport.Handle(r, "ShopBuy", h.shopBuy, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "ShopSell", h.shopSell, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "ShopBuyBack", h.shopBuyBack, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "Promote", h.promote, r.Command(transport.LimitDialog, r.Respond)...)
 		transport.Handle(r, "AcceptQuest", h.acceptQuest, r.Command(transport.LimitDialog, r.Respond)...)
 		transport.Handle(r, "AbandonQuest", h.abandonQuest, r.Command(transport.LimitDialog, r.Respond)...)
@@ -293,4 +303,50 @@ func worldErr(err error) error {
 		return &failure.ServiceError{Public: failure.Internal, Err: err}
 	}
 	return err
+}
+
+// shopOpen answers with what the shopkeeper within reach sells, at its prices, and what the character may buy back.
+func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (any, error) {
+	opened, err := h.world.ShopOpen(c.Ctx, presence(c), in.GetNpcId())
+	if err != nil {
+		return nil, worldErr(err)
+	}
+	return &clientv1.Response{Ok: true, Shop: shopStock(opened)}, nil
+}
+
+// shopBuy, shopSell and shopBuyBack answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
+func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (any, error) {
+	return nil, worldErr(h.world.ShopBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), in.GetTemplate(), int(in.GetQuantity())))
+}
+
+func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (any, error) {
+	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
+	for _, raw := range in.GetItemIds() {
+		id, err := kernel.ParseItemID(raw)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return nil, worldErr(h.world.ShopSell(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), ids))
+}
+
+func (h *ws) shopBuyBack(c *transport.Context, in *clientv1.ShopBuyBack) (any, error) {
+	sale, err := uuid.Parse(in.GetSaleId())
+	if err != nil {
+		return nil, kernel.ErrItemNotFound
+	}
+	return nil, worldErr(h.world.ShopBuyBack(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), sale))
+}
+
+// shopStock is a shop's stock and the character's buy-back list as the client reads them.
+func shopStock(o world.ShopOpened) *clientv1.ShopStock {
+	out := &clientv1.ShopStock{Items: make([]*clientv1.ShopItem, 0, len(o.Shop.Items)), BuyBack: make([]*clientv1.ShopSale, 0, len(o.Sales))}
+	for _, it := range o.Shop.Items {
+		out.Items = append(out.Items, &clientv1.ShopItem{Template: it.Template, Price: it.Price})
+	}
+	for _, s := range o.Sales {
+		out.BuyBack = append(out.BuyBack, &clientv1.ShopSale{SaleId: s.ID.String(), Template: s.Template, Quantity: uint32(s.Quantity), Price: s.Price, Stats: transport.ItemStats(s.Stats)}) //nolint:gosec // a stack is small
+	}
+	return out
 }

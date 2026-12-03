@@ -10,6 +10,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"finga/config"
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/world/instance"
@@ -63,7 +65,10 @@ type service interface {
 	Bosses(ctx context.Context, id kernel.CharacterID, conn string) ([]model.AreaBoss, error)
 	Promote(ctx context.Context, id kernel.CharacterID, conn, npc string, class kernel.Class, seq uint32) error
 	Talk(ctx context.Context, id kernel.CharacterID, conn, npc string, seq uint32) error
-	Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.Shop, error)
+	ShopOpen(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.ShopOpened, error)
+	ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error
+	ShopSell(ctx context.Context, id kernel.CharacterID, conn, npc, key string, items []kernel.ItemID) error
+	ShopBuyBack(ctx context.Context, id kernel.CharacterID, conn, npc, key string, sale uuid.UUID) error
 	AcceptQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
 	AbandonQuest(ctx context.Context, id kernel.CharacterID, conn, quest string) error
 	HandInQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
@@ -96,6 +101,7 @@ type ports struct {
 		instance.Feats
 		instance.Looks
 		instance.Potions
+		instance.Shopping
 		game.HandedIns
 		game.Wardrobe
 	}
@@ -154,6 +160,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		Feats:        equipment,
 		Looks:        equipment,
 		Potions:      equipment,
+		Shopping:     equipment,
 		HandedIns:    equipment,
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
@@ -424,11 +431,32 @@ func (m *Module) Talk(ctx context.Context, p Presence, npc string) (err error) {
 	return m.svc.Talk(ctx, p.Character, p.Conn, npc, p.Seq)
 }
 
-// Shop is the shop of an NPC within reach of the character, which a shop call checks each time; model.ErrNpcOutOfReach when it stands too far or keeps none.
-func (m *Module) Shop(ctx context.Context, p Presence, npc string) (_ model.Shop, err error) {
-	ctx, call := m.calls.Start(ctx, "Shop")
+// ShopOpen is the shop of an NPC within reach and what the character may buy back; model.ErrNpcOutOfReach when it stands too far or keeps none.
+func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (_ model.ShopOpened, err error) {
+	ctx, call := m.calls.Start(ctx, "ShopOpen")
 	defer call.End(&err)
-	return m.svc.Shop(ctx, p.Character, p.Conn, npc)
+	return m.svc.ShopOpen(ctx, p.Character, p.Conn, npc)
+}
+
+// ShopBuy buys a count of one of the NPC's items, and answers once the character has the items and its gold; an item the NPC doesn't sell is model.ErrNotInStock.
+func (m *Module) ShopBuy(ctx context.Context, p Presence, npc, key, template string, quantity int) (err error) {
+	ctx, call := m.calls.Start(ctx, "ShopBuy")
+	defer call.End(&err)
+	return m.svc.ShopBuy(ctx, p.Character, p.Conn, npc, key, template, quantity)
+}
+
+// ShopSell sells whole items to the NPC for a share of their price.
+func (m *Module) ShopSell(ctx context.Context, p Presence, npc, key string, items []kernel.ItemID) (err error) {
+	ctx, call := m.calls.Start(ctx, "ShopSell")
+	defer call.End(&err)
+	return m.svc.ShopSell(ctx, p.Character, p.Conn, npc, key, items)
+}
+
+// ShopBuyBack takes back an item the character sold, for what the shop paid.
+func (m *Module) ShopBuyBack(ctx context.Context, p Presence, npc, key string, sale uuid.UUID) (err error) {
+	ctx, call := m.calls.Start(ctx, "ShopBuyBack")
+	defer call.End(&err)
+	return m.svc.ShopBuyBack(ctx, p.Character, p.Conn, npc, key, sale)
 }
 
 // AcceptQuest takes a quest the NPC within reach gives, and answers once it is in the log.

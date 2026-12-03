@@ -59,6 +59,8 @@ func (items) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	return nil, nil
 }
 
+func (items) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
+
 type observer struct{}
 
 func (observer) RegistrationsWaiting(int) {}
