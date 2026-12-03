@@ -2,5 +2,6 @@
 cancel: 0.3   # where an action's cancel point falls, as a share of its length, unless the action names its own: just after the strike
 ready: 1      # where its look is back to ready, as a share of its length, unless the action names its own; the world ignores it
 energy: {max: 10, per_attack: 2, per_block: 2}  # what skills cost: a basic attack that reaches a mob gives per_attack, and a block use's first blocked attack per_block, up to max
+plunge: {radius: 3, damage: 2, after: 500ms}  # an attack pressed in flight dives, then strikes: every mob within radius of the landing takes damage times the class's basic attack as one hit, and the action runs after more
 block: {arc: 180}  # what a block skill covers: the degrees round its user, centred on its aim
 combat: 5s    # how long a player stays in combat after their last hit, miss, dodge or damage over time, dealt or taken; never in a town

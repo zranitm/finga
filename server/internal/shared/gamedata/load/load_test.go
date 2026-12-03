@@ -72,6 +72,7 @@ cancel: 0.85
 ready: 0.85
 energy: {max: 10, per_attack: 2, per_block: 2}
 block: {arc: 180}
+plunge: {radius: 3, damage: 2, after: 500ms}
 combat: 5s
 `,
 		"skills.yaml": `

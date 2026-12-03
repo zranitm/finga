@@ -64,6 +64,8 @@ type player struct {
 	nextHit       uint64   // a mob's attack hits again from this tick, after a hit or MISS
 	moveMark      *moveMark
 	sprintEnds    []uint32 // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
+	flightEnds    []uint32 // likewise a skill pressed, which ends the flight
+	plungeAts     []uint32 // likewise an attack pressed, which starts a plunge if the body is flying
 	dodgeFrom     uint64   // a skill's dodge runs from this tick until dodgeUntil
 	dodgeUntil    uint64
 	dodged        bool // a mob's attack has passed through a dodge, the latest in the frame acking dodgedSeq
@@ -234,14 +236,36 @@ func (i *Instance) detach(id kernel.CharacterID) {
 }
 
 // pressed ends p's sprint's count from the first input past the newest the world has had, as the client ends it from the first it sends after the press (large-regions.md section 7). Each press keeps its own end, as a second can come before the first's is stepped.
-func (p *player) pressed() {
+func (p *player) pressed() { p.sprintEnds = p.mark(p.sprintEnds) }
+
+// pressedSkill is a skill's press: it ends the flight from the same input as the sprint's count.
+func (p *player) pressedSkill() {
+	p.pressed()
+	p.flightEnds = p.mark(p.flightEnds)
+}
+
+// pressedAttack is an attack's press: a flier's dives from the same input the sprint's count ends at.
+func (p *player) pressedAttack() {
+	p.pressed()
+	p.plungeAts = p.mark(p.plungeAts)
+}
+
+// mark is marks with the input after the newest the world has had added.
+func (p *player) mark(marks []uint32) []uint32 {
 	after := p.lastSeq
 	if n := len(p.pending); n > 0 {
 		after = p.pending[n-1].seq
 	}
-	if at, dup := slices.BinarySearch(p.sprintEnds, after); !dup {
-		p.sprintEnds = slices.Insert(p.sprintEnds, at, after)
+	if at, dup := slices.BinarySearch(marks, after); !dup {
+		marks = slices.Insert(marks, at, after)
 	}
+	return marks
+}
+
+// passed drops the marks before seq, the input being stepped, and says whether there were any.
+func passed(marks []uint32, seq uint32) ([]uint32, bool) {
+	n, _ := slices.BinarySearch(marks, seq)
+	return slices.Delete(marks, 0, n), n > 0
 }
 
 func enqueueInput(q []inputMsg, in inputMsg, lastSeq uint32) []inputMsg {
@@ -300,10 +324,17 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 		if !p.dead && !hold {
 			moves := i.movement(p)
 			g := i.geometry(p).Blocking(i.blockersFor(p))
-			if passed, _ := slices.BinarySearch(p.sprintEnds, p.lastSeq); passed > 0 {
-				p.sprintEnds = slices.Delete(p.sprintEnds, 0, passed)
+			var ended, ends, dives bool
+			if p.sprintEnds, ended = passed(p.sprintEnds, p.lastSeq); ended {
 				p.state = sim.EndSprint(p.state)
 			}
+			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
+				p.state = sim.EndFlight(p.state)
+			}
+			if p.plungeAts, dives = passed(p.plungeAts, p.lastSeq); dives {
+				p.state = sim.Plunge(p.state, moves)
+			}
+			plunging := p.state.Plunging
 			if m := p.moveMark; m != nil && m.after < p.lastSeq {
 				p.moveMark = nil
 				if m.breaks { // from the press's next input, as its client predicts it; the hold's end sends the frame
@@ -321,6 +352,9 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			}
 			for range i.subSteps {
 				p.state = sim.Step(p.state, p.held, g, moves)
+			}
+			if plunging && !p.state.Plunging && p.state.OnGround {
+				i.plunged(p)
 			}
 			if i.fellOut(p.state) {
 				i.rescue(p)
