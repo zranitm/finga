@@ -14,6 +14,7 @@ type Climb struct {
 const (
 	climbBox      = 1
 	climbCylinder = 2
+	climbFace     = 3 // a raised cliff's face, whose Cling holds the way downhill in NX, NZ
 )
 
 // Cling is a body's hold on a climb: Kind is the surface it climbs, 0 for none, with Index its solid; Push counts the sub-steps spent pushing into a climbable surface before the grab; Mantle is the sub-steps left of the pull up, whose way in is (NX, NZ), the surface's outward normal where it began.
@@ -114,13 +115,25 @@ func grabbing(s State, x, z float64, g Geometry, p Params) State {
 			if s.Climb.Push++; s.Climb.Push >= climbSteps(p.Climb.Grab, p) {
 				s.Climb = Cling{Kind: kind, Index: idx}
 				s.X, s.Z = qx+float64(nx*p.Radius), qz+float64(nz*p.Radius)
-				s.VX, s.VY, s.VZ, s.Move, s.OnGround = 0, 0, 0, Move{}, false
-				s.Sprint, s.Flying, s.Plunging, s.Jumped, s.Beats, s.Ceiling = 0, false, false, false, 0, 0
+				s = cling(s)
 			}
 			return s
 		}
+	} else if nx, nz, ok := facing(s, x, z, g, p); ok && -(float64(x*nx)+float64(z*nz)) > pressesInto {
+		if s.Climb.Push++; s.Climb.Push >= climbSteps(p.Climb.Grab, p) {
+			s.Climb = Cling{Kind: climbFace, NX: nx, NZ: nz}
+			s = cling(s)
+		}
+		return s
 	}
 	s.Climb.Push = 0
+	return s
+}
+
+// cling is s just grabbed on: still, and with its wings, sprint and jump's flight state gone, as landing clears them.
+func cling(s State) State {
+	s.VX, s.VY, s.VZ, s.Move, s.OnGround = 0, 0, 0, Move{}, false
+	s.Sprint, s.Flying, s.Plunging, s.Jumped, s.Beats, s.Ceiling = 0, false, false, false, 0, 0
 	return s
 }
 
@@ -135,6 +148,9 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	press := in.Jump && !s.Pressed
 	s.Pressed = in.Jump
 	c := s.Climb
+	if c.Kind == climbFace {
+		return climbingFace(s, x, z, press, g, p)
+	}
 	_, _, nx, nz, _, inset, top, ok := surface(g, c.Kind, c.Index, s.X, s.Z)
 	if c.Mantle > 0 {
 		step := float64(p.Radius+inset) / float64(climbSteps(p.Climb.Mantle, p))

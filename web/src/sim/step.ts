@@ -2,7 +2,7 @@
 import type { Input } from './input';
 import { near } from './solids';
 import type { Solids } from './solids';
-import { barred, height, steep, top, walled } from './terrain';
+import { barred, faced, height, steep, top, walled } from './terrain';
 import type { Terrain } from './terrain';
 
 /** √½, a diagonal heading's share on each axis, written out so no trigonometry is needed. */
@@ -698,6 +698,23 @@ function grabbing(s: State, x: number, z: number, g: Geometry, p: Params): State
       }
       return pushing(s, push);
     }
+  } else {
+    const face = facing(s, x, z, g, p);
+    if (face && -(x * face[0] + z * face[1]) > PRESSES_INTO) {
+      const push = (s.climb?.push ?? 0) + 1;
+      if (push >= climbSteps(p.climb!.grab, p)) {
+        const held = omit(s, 'move', 'sprint', 'flying', 'plunging', 'jumped', 'beats', 'ceiling');
+        return {
+          ...held,
+          climb: cling({ kind: 3, nx: face[0], nz: face[1] }),
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          on_ground: false,
+        };
+      }
+      return pushing(s, push);
+    }
   }
   return pushing(s, 0);
 }
@@ -749,6 +766,156 @@ function fitsAt(x: number, z: number, y: number, c: Cling, g: Geometry, p: Param
   return true;
 }
 
+/** A face's search step along the way, and the most steps. As Go's faceReach and faceSteps. */
+const FACE_REACH = 0.25;
+const FACE_STEPS = 16;
+/** How far past a body's centre a face's cell is looked for. */
+const FACE_PROBE = 0.15;
+
+/** The way downhill where the ground first rises on the way from (x, z) toward (ux, uz), from the rise a half cell either side; null when it doesn't rise within FACE_STEPS. As Go's faceNormal. */
+function faceNormal(
+  g: Geometry,
+  x: number,
+  z: number,
+  ux: number,
+  uz: number,
+): [number, number] | null {
+  const h = g.terrain.cell * 0.5;
+  for (let i = 0; i < FACE_STEPS; i++) {
+    const d = i * FACE_REACH;
+    const px = x + ux * d;
+    const pz = z + uz * d;
+    const gx = height(g.terrain, px + h, pz) - height(g.terrain, px - h, pz);
+    const gz = height(g.terrain, px, pz + h) - height(g.terrain, px, pz - h);
+    const m = Math.sqrt(gx * gx + gz * gz);
+    if (m >= 1e-9) {
+      return [-gx / m, -gz / m];
+    }
+  }
+  return null;
+}
+
+/** Whether (x, z) is in a face's cell and no wall's. */
+function climbable(g: Geometry, x: number, z: number): boolean {
+  return faced(g.terrain, x, z) && !walled(g.terrain, x, z);
+}
+
+/** Where a pull up from (x, z) up the face with way downhill (nx, nz) comes out: the way to go and the ground where it ends 0.6 m in from the face's edge; null when the face runs on past FACE_STEPS or that ground is barred. As Go's faceTop. */
+function faceTop(
+  g: Geometry,
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+): { dx: number; dz: number; top: number } | null {
+  for (let i = 1; i <= FACE_STEPS; i++) {
+    const d = i * FACE_REACH;
+    if (!barred(g.terrain, x - nx * d, z - nz * d)) {
+      const dx = -(nx * (d + MANTLE_INSET));
+      const dz = -(nz * (d + MANTLE_INSET));
+      if (barred(g.terrain, x + dx, z + dz)) {
+        return null;
+      }
+      return { dx, dz, top: height(g.terrain, x + dx, z + dz) };
+    }
+  }
+  return null;
+}
+
+/** The way downhill of the face a body at s pushing (x, z) walks into: its cell just ahead, the body outside every barred cell, and its top more than above over the feet. As Go's facing. */
+function facing(s: State, x: number, z: number, g: Geometry, p: Params): [number, number] | null {
+  if ((x === 0 && z === 0) || barred(g.terrain, s.x, s.z)) {
+    return null;
+  }
+  const qx = s.x + x * FACE_PROBE;
+  const qz = s.z + z * FACE_PROBE;
+  if (!climbable(g, qx, qz)) {
+    return null;
+  }
+  const n = faceNormal(g, qx, qz, x, z);
+  if (!n) {
+    return null;
+  }
+  const f = faceTop(g, s.x, s.z, n[0], n[1]);
+  return f && f.top > s.y + p.climb!.above ? n : null;
+}
+
+/** One sub-step on a cliff's face, as Go's climbingFace: uphill climbs, downhill descends, across moves along the contour where the face goes on, feet reaching the ground over the edge start the pull up, the ground below ends the climb, and a press pushes off downhill. */
+function climbingFace(
+  s: State,
+  x: number,
+  z: number,
+  press: boolean,
+  g: Geometry,
+  p: Params,
+): State {
+  const c = s.climb!;
+  const cnx = c.nx ?? 0;
+  const cnz = c.nz ?? 0;
+  if ((c.mantle ?? 0) > 0) {
+    const m = climbSteps(p.climb!.mantle, p);
+    const left = c.mantle! - 1;
+    const t = { ...s, x: s.x + cnx / m, z: s.z + cnz / m };
+    if (left === 0) {
+      return { ...omit(t, 'climb'), y: height(g.terrain, t.x, t.z), on_ground: true };
+    }
+    return { ...t, climb: cling({ ...c, mantle: left }) };
+  }
+  const ax = s.x - cnx * FACE_PROBE;
+  const az = s.z - cnz * FACE_PROBE;
+  const n = climbable(g, ax, az) ? faceNormal(g, ax, az, -cnx, -cnz) : null;
+  if (!n) {
+    return omit(s, 'climb');
+  }
+  const [nx, nz] = n;
+  if (press) {
+    // off the face, downhill with a jump's rise
+    return {
+      ...omit(s, 'climb', 'beats'),
+      vy: p.jump_velocity,
+      on_ground: false,
+      jumped: true,
+      ...(p.flight && p.flight.beats > 0 && { ceiling: s.y + p.flight.ceiling }),
+      move: { vx: nx * p.walk_speed, vz: nz * p.walk_speed, left: PUSH_OFF_STEPS, stop: false },
+    };
+  }
+  let t: State = { ...s, climb: cling({ ...c, nx, nz }), hx: -nx, hz: -nz };
+  const step = p.climb!.speed * p.dt;
+  const into = -(x * nx + z * nz);
+  const along = x * -nz + z * nx;
+  const a = along * step;
+  const px = s.x + a * -nz;
+  const pz = s.z + a * nx;
+  if (
+    !barred(g.terrain, px, pz) &&
+    climbable(g, px - nx * FACE_PROBE, pz - nz * FACE_PROBE) &&
+    fits(s, px, pz, c, g, p)
+  ) {
+    t = { ...t, x: px, z: pz }; // along only where the face goes on
+  }
+  const y = s.y + into * step;
+  const f = faceTop(g, t.x, t.z, nx, nz);
+  const floor = ground(t.x, t.z, y, g);
+  if (f && y >= f.top) {
+    if (fitsAt(t.x + f.dx, t.z + f.dz, f.top, c, g, p)) {
+      // pulled up only onto ground with room
+      return {
+        ...t,
+        y: f.top,
+        climb: cling({ ...t.climb, mantle: climbSteps(p.climb!.mantle, p), nx: f.dx, nz: f.dz }),
+      };
+    }
+    return { ...t, y: f.top };
+  }
+  if (!f) {
+    return omit(t, 'climb'); // the face runs on past what a climb reaches
+  }
+  if (y <= floor && into < 0) {
+    return { ...omit(t, 'climb'), y: floor, on_ground: true };
+  }
+  return { ...t, y };
+}
+
 /** One sub-step on the wall, as Go's climbing: the keys' part into the surface climbs up, out of it down, along it moves along, all at the climb's speed; feet reaching the top start the pull up, the ground ends the climb, a press of jump pushes off, and the pull up moves the body onto the top. */
 function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params): State {
   let x = keys(input.right, input.left);
@@ -762,6 +929,23 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   const kind = c.kind!;
   const index = c.index ?? 0;
   const base = omit(s, 'sprint', 'walk', 'pressed');
+  if (kind === 3) {
+    return climbingFace(
+      {
+        ...base,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        ...(walk && { walk }),
+        ...(input.jump && { pressed: true }),
+      },
+      x,
+      z,
+      press,
+      g,
+      p,
+    );
+  }
   let t: State = {
     ...base,
     vx: 0,

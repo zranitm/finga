@@ -68,6 +68,9 @@ func (t Terrain) Barred(x, z float64) bool {
 // Walled reports whether any sample of the cell holding (x, z) is a barrier: deep water, a cave's rock or the ring, which no body moves into from outside it at any height.
 func (t Terrain) Walled(x, z float64) bool { return t.marked(t.Barrier, x, z) }
 
+// Faced reports whether any sample of the cell holding (x, z) is a cliff's face.
+func (t Terrain) Faced(x, z float64) bool { return t.marked(t.Face, x, z) }
+
 // marked reports whether any sample of the cell holding (x, z) is set in marks, none when marks is nil.
 func (t Terrain) marked(marks []bool, x, z float64) bool {
 	if marks == nil {

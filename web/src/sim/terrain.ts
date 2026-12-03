@@ -89,6 +89,11 @@ export function walled(t: Terrain, x: number, z: number): boolean {
   return marked(t, t.barrier, x, z);
 }
 
+/** Whether any sample of the cell holding (x, z) is a cliff's face. */
+export function faced(t: Terrain, x: number, z: number): boolean {
+  return marked(t, t.face, x, z);
+}
+
 /** Whether any sample of the cell holding (x, z) is set in marks, none when marks is absent. */
 function marked(t: Terrain, marks: Uint8Array | undefined, x: number, z: number): boolean {
   if (!marks) {

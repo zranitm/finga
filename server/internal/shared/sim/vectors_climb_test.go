@@ -23,6 +23,30 @@ func rocks() sim.Geometry {
 
 var intoPillar = standing(6, 0, 4.5)
 
+// ringWall is a terrace's steep side marked as the ring is: a wall at any height, no face.
+func ringWall() sim.Geometry {
+	g := terrace(8, 0, 12)
+	g.Terrain.Barrier, g.Terrain.Face = g.Terrain.Face, nil
+	return g
+}
+
+// terrace is a plateau up to the west of x 10 and at 0 east of 11, height up, its face the cells between marked from z zFrom to zTo, where a cliff's face is.
+func terrace(height, zFrom, zTo float64) sim.Geometry {
+	g := ground(30, 12, 1, func(x, _ float64) float64 {
+		if x <= 10 {
+			return height
+		}
+		return 0
+	})
+	t := &g.Terrain
+	t.Face = make([]bool, t.NX*t.NZ)
+	for iz := int(zFrom); iz <= int(zTo); iz++ {
+		t.Face[iz*t.NX+10] = true
+		t.Face[iz*t.NX+11] = true
+	}
+	return g
+}
+
 // abutting is rocks with a second box standing out in front of the first's south face, a body's width off it.
 func abutting() sim.Geometry {
 	g := rocks()
@@ -78,6 +102,20 @@ func climbScenarios() []vector {
 			Geometry: crated(), Start: standing(9, 0, 4.625), Inputs: runs(up, 150, still, 40)}),
 		{Name: "climb-push-off-beats", Notes: "A push off the wall, then three presses of jump in the air: the beats stop at the ceiling counted from the height it pushed off at.", Params: climbingWinged,
 			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 60, sim.Input{Jump: true}, 1, still, 6, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 100)},
+		with(vector{Name: "climb-face-up", Notes: "Walking west into a terrace's face 8 m high: after 0.3 s of pushing the body grabs on, climbs the face at 2 m/s, is pulled up over its edge, and stands on the terrace 0.6 m in from it.",
+			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 296, still, 40)}),
+		with(vector{Name: "climb-face-ring", Notes: "Steep ground marked as a wall, as the ring or a river bank is, carries no face mark: pushing into it never grabs.",
+			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
+		with(vector{Name: "climb-face-low", Notes: "A terrace's face 2 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
+			Geometry: terrace(2, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
+		with(vector{Name: "climb-face-along", Notes: "Up the face, then north along it: along the contour to where the face's marks end, and no farther.",
+			Geometry: terrace(8, 2, 8), Start: standing(14, 0, 5), Inputs: runs(sim.Input{Left: true}, 90, up, 200, still, 5)}),
+		with(vector{Name: "climb-face-down", Notes: "Up the face for a second, then the key away from it climbs down, and the ground ends the climb.",
+			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, sim.Input{Right: true}, 200, still, 5)}),
+		with(vector{Name: "climb-face-push-off", Notes: "A press of jump on the face pushes off downhill with a jump's rise.",
+			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, sim.Input{Jump: true}, 1, still, 60)}),
+		with(vector{Name: "climb-face-combat", Notes: "A body in combat never grabs a face.",
+			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 90, Fighting: true}}}),
 		with(vector{Name: "climb-low-top", Notes: "A rock 1.5 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
 			Geometry: rocks(), Start: standing(2, 0, 4.5), Inputs: runs(up, 60, still, 5)}),
 		with(vector{Name: "climb-not-climbable", Notes: "A tall solid the kit marks not climbable, as a trunk: pushing into it never grabs.",
