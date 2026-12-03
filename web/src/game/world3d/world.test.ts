@@ -56,8 +56,8 @@ import {
   PouchKind,
   PouchViewSchema,
 } from '@/protocol/messages';
-import { dash, endSprint, step } from '@/sim/step';
-import type { State } from '@/sim/step';
+import { dash, step } from '@/sim/step';
+import type { Geometry, Params, State } from '@/sim/step';
 import { height, terrain } from '@/sim/terrain';
 import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
@@ -559,6 +559,30 @@ function numbers(p: Playing): [string, string][] {
   return [...p.parent.querySelectorAll<HTMLElement>('[data-number]')]
     .filter((e) => e.style.display !== 'none')
     .map((e) => [e.dataset.number ?? '', e.textContent ?? '']);
+}
+
+/** A body sprinting and flying, which a press's mark acts on. */
+const flier: State = {
+  x: 1,
+  y: 5,
+  z: 1,
+  vx: 0,
+  vy: -2,
+  vz: 0,
+  on_ground: false,
+  hx: 0,
+  hz: 1,
+  sprint: 3,
+  flying: true,
+};
+
+/** What a press's mark does to the flier, over params with a plunge. */
+function marking(start: (s: State, g: Geometry, p: Params) => State): State {
+  const wings = {
+    ...movement,
+    flight: { beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25 },
+  };
+  return start(flier, {} as Geometry, wings);
 }
 
 describe('World', () => {
@@ -1243,13 +1267,25 @@ describe('World', () => {
     key('KeyX', true);
     key('KeyX', false);
     expect(p.sent('attack')).toHaveLength(1);
-    expect(marked.mock.calls).toEqual([[pressed, endSprint]]);
+    expect(marked.mock.calls.map(([seq]) => seq)).toEqual([pressed]);
+    expect(marking(marked.mock.calls[0]![1])).toEqual({
+      ...flier,
+      sprint: undefined,
+      flying: undefined,
+      plunging: true,
+      vy: -25,
+    }); // the sprint's count ends and a flier dives
     p.live(20); // the swing over
     key('KeyQ', true);
     key('KeyQ', false);
     const skill = p.ws.frames().filter((f) => f.t === 'useSkill');
     expect(skill).toHaveLength(1);
-    expect(marked.mock.calls.slice(1)).toEqual([[skill[0]!.seq, endSprint]]); // the input it went during
+    expect(marked.mock.calls.slice(1).map(([seq]) => seq)).toEqual([skill[0]!.seq]); // the input it went during
+    expect(marking(marked.mock.calls[1]![1])).toEqual({
+      ...flier,
+      sprint: undefined,
+      flying: undefined,
+    }); // the count and the flight end
     expect(ended).not.toHaveBeenCalled();
     p.push('welcome', { token: 'tok-2', mapId: FLAT, tickRateHz: RATE }); // a rejoin on the same map
     expect(ended).toHaveBeenCalledOnce();
