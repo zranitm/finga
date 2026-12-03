@@ -1,0 +1,9 @@
+{
+  "market_sold": {
+    "template": "iron_sword",
+    "quantity": 1,
+    "price": "400",
+    "fee": "20",
+    "gold": "1380"
+  }
+}

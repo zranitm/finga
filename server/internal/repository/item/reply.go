@@ -25,8 +25,9 @@ type reply struct {
 
 // replyWallet is gold a credit or a debit moved, and the balance it left.
 type replyWallet struct {
-	Balance int64 `json:"balance"`
-	Delta   int64 `json:"delta"`
+	Balance  int64 `json:"balance"`
+	Delta    int64 `json:"delta"`
+	Revision int64 `json:"revision,omitempty"`
 }
 
 // replyLook is a look, its picks as piece ids.
@@ -90,7 +91,7 @@ func encodeReply(res application.Changes) ([]byte, error) {
 		r.Look = &replyLook{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
 	}
 	if w := res.Wallet; w != nil {
-		r.Wallet = &replyWallet{Balance: w.Balance, Delta: w.Delta}
+		r.Wallet = &replyWallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if res.Changed != nil {
 		r.Changed = make([]replySlot, 0, len(res.Changed))
@@ -135,7 +136,7 @@ func decodeReply(raw []byte) (application.Changes, error) {
 		res.Look = &model.Look{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
 	}
 	if w := r.Wallet; w != nil {
-		res.Wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta}
+		res.Wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if r.Changed != nil {
 		res.Changed = make([]model.Slot, 0, len(r.Changed))

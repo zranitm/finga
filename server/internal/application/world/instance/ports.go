@@ -87,6 +87,17 @@ type Shopping interface {
 	Sell(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
 	BuyBack(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
 	Sales(ctx context.Context, character kernel.CharacterID) ([]model.ShopSale, error)
+	List(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	Unlist(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	MarketBuy(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	Collect(ctx context.Context, c model.ShopCall) (model.ShopResult, error)
+	Search(ctx context.Context, s model.MarketSearch) ([]model.Listing, error)
+	Mine(ctx context.Context, character kernel.CharacterID) (model.MarketMine, error)
+}
+
+// Notifier tells a player on any map of something that happened to them elsewhere, as a sale of their listing: it finds where they are, and a player not online hears at the next login.
+type Notifier interface {
+	Sold(n model.SoldNotice)
 }
 
 // Results takes a match's outcome; Ended must not block.

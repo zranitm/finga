@@ -80,6 +80,7 @@ waypoints:
 npcs:
   - {id: oasis_guide, at: [490, 490], yaw: 90}
   - {id: palmwater_shopkeeper, at: [470, 506], yaw: 180}
+  - {id: palmwater_broker, at: [477, 506], yaw: 180}
 pieces:
   - {model: well, at: [490, 455], yaw: 0}
   - {model: shop, at: [470, 500], yaw: 0}

@@ -69,6 +69,12 @@ type service interface {
 	ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error
 	ShopSell(ctx context.Context, id kernel.CharacterID, conn, npc, key string, items []kernel.ItemID) error
 	ShopBuyBack(ctx context.Context, id kernel.CharacterID, conn, npc, key string, sale uuid.UUID) error
+	MarketSearch(ctx context.Context, id kernel.CharacterID, conn, npc string, s model.MarketSearch) ([]model.Listing, error)
+	MarketMine(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.MarketMine, error)
+	MarketList(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, quantity int, price int64) error
+	MarketUnlist(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error
+	MarketBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error
+	MarketCollect(ctx context.Context, id kernel.CharacterID, conn, npc, key string) error
 	AcceptQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
 	AbandonQuest(ctx context.Context, id kernel.CharacterID, conn, quest string) error
 	HandInQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error
@@ -457,6 +463,48 @@ func (m *Module) ShopBuyBack(ctx context.Context, p Presence, npc, key string, s
 	ctx, call := m.calls.Start(ctx, "ShopBuyBack")
 	defer call.End(&err)
 	return m.svc.ShopBuyBack(ctx, p.Character, p.Conn, npc, key, sale)
+}
+
+// MarketSearch is a page of the marketplace's listings, asked of a broker within reach; model.ErrNpcOutOfReach when the NPC stands too far or is no broker.
+func (m *Module) MarketSearch(ctx context.Context, p Presence, npc string, s MarketSearch) (_ []Listing, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketSearch")
+	defer call.End(&err)
+	return m.svc.MarketSearch(ctx, p.Character, p.Conn, npc, s)
+}
+
+// MarketMine is the character's own listings and what waits at their Collect.
+func (m *Module) MarketMine(ctx context.Context, p Presence, npc string) (_ MarketMine, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketMine")
+	defer call.End(&err)
+	return m.svc.MarketMine(ctx, p.Character, p.Conn, npc)
+}
+
+// MarketList offers an inventory item for a price, and answers once the character has the slots it changed.
+func (m *Module) MarketList(ctx context.Context, p Presence, npc, key string, item kernel.ItemID, quantity int, price int64) (err error) {
+	ctx, call := m.calls.Start(ctx, "MarketList")
+	defer call.End(&err)
+	return m.svc.MarketList(ctx, p.Character, p.Conn, npc, key, item, quantity, price)
+}
+
+// MarketUnlist takes a listing back, to the inventory or to Collect.
+func (m *Module) MarketUnlist(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) (err error) {
+	ctx, call := m.calls.Start(ctx, "MarketUnlist")
+	defer call.End(&err)
+	return m.svc.MarketUnlist(ctx, p.Character, p.Conn, npc, key, listing)
+}
+
+// MarketBuy buys a whole listing, and answers once the character has the item and has paid; the seller is told.
+func (m *Module) MarketBuy(ctx context.Context, p Presence, npc, key string, listing uuid.UUID) (err error) {
+	ctx, call := m.calls.Start(ctx, "MarketBuy")
+	defer call.End(&err)
+	return m.svc.MarketBuy(ctx, p.Character, p.Conn, npc, key, listing)
+}
+
+// MarketCollect moves what waits at Collect into the inventory, what fits.
+func (m *Module) MarketCollect(ctx context.Context, p Presence, npc, key string) (err error) {
+	ctx, call := m.calls.Start(ctx, "MarketCollect")
+	defer call.End(&err)
+	return m.svc.MarketCollect(ctx, p.Character, p.Conn, npc, key)
 }
 
 // AcceptQuest takes a quest the NPC within reach gives, and answers once it is in the log.

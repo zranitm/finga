@@ -81,10 +81,11 @@ type Changes struct {
 	Equipment []model.WornSlot // the equip slots an equip, an unequip or a starter grant changed
 	Worn      []model.Item     // after an equip or unequip, every item worn
 	Revision  uint64
-	Piece     string        // the piece an add to the wardrobe made
-	Pieces    []string      // the pieces a hand-in gave, each new to the account
-	Look      *model.Look   // a look worn, or the one a trainer's gift left
-	Wallet    *model.Wallet // the gold a credit or a debit moved, and the balance it left
+	Piece     string            // the piece an add to the wardrobe made
+	Pieces    []string          // the pieces a hand-in gave, each new to the account
+	Look      *model.Look       // a look worn, or the one a trainer's gift left
+	Wallet    *model.Wallet     // the gold a credit or a debit moved, and the balance it left
+	Sold      *model.SoldNotice // a market buy: what the seller is to hear; never stored, so a replayed buy tells no one twice
 }
 
 // A fingerprint is a command's values in fixed order; a value added later goes in only when set, so old retries match.

@@ -131,6 +131,12 @@ func (f *fakeCases) MyListings(_ context.Context, seller kernel.CharacterID) ([]
 	return f.listings, f.err
 }
 
+func (f *fakeCases) Waiting(_ context.Context, owner kernel.CharacterID) ([]model.Item, error) {
+	f.calls++
+	f.owner = owner
+	return f.inventory.Items, f.err
+}
+
 func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in

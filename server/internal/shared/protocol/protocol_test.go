@@ -132,10 +132,10 @@ func TestEverySampleSurvivesTheBinaryFormat(t *testing.T) {
 
 func TestCatalogueCoversPage4(t *testing.T) {
 	want := map[string][]string{
-		"client": {"AbandonQuest", "AcceptQuest", "AddToWardrobe", "Attack", "Bosses", "Channels", "ChatSend", "ChooseTrait", "EnterPortal", "Equip", "HandInQuest", "Hello", "Input", "InventoryDiscard", "InventoryDiscardMany", "InventoryMove",
+		"client": {"AbandonQuest", "AcceptQuest", "AddToWardrobe", "Attack", "Bosses", "Channels", "ChatSend", "ChooseTrait", "EnterPortal", "Equip", "HandInQuest", "Hello", "Input", "InventoryDiscard", "InventoryDiscardMany", "InventoryMove", "MarketBuy", "MarketCollect", "MarketList", "MarketMine", "MarketSearch", "MarketUnlist",
 			"PartyInvite", "PartyKick", "PartyLeave", "PartyPromote", "PartyRespond", "Ping", "Promote", "PvpAnswer", "PvpForfeit", "PvpLeaveQueue", "PvpQueue", "ResetPoints", "SetLook", "ShopBuy", "ShopBuyBack", "ShopOpen", "ShopSell", "SpendPoints", "SpendSkillPoints", "SwitchChannel", "TakeLoot", "Talk", "Teleport", "Unequip", "UseItem", "UseSkill"},
 		"server": {"AreaEntered", "ArenaBar", "AttackUsed", "ChatMessage", "Damage", "Delta", "Died", "ExpGained", "FieldBoss", "FieldBossGone", "InventoryChanged", "Kicked",
-			"LevelUp", "Loot", "MapChange", "MatchEnded", "MatchState", "MobAttacked", "NpcDialog", "PartyInvited", "PartySpots", "PartyState", "PiecesAdded", "Pong", "Promoted", "PvpOffer", "PvpOfferGone", "PvpQueued", "PvpUnqueued", "QuestChanged", "Respawned", "Response", "SkillUsed", "Snapshot", "StatsChanged", "TeleportCancelled", "WalletChanged", "WaypointFound", "Welcome"},
+			"LevelUp", "Loot", "MapChange", "MarketSold", "MatchEnded", "MatchState", "MobAttacked", "NpcDialog", "PartyInvited", "PartySpots", "PartyState", "PiecesAdded", "Pong", "Promoted", "PvpOffer", "PvpOfferGone", "PvpQueued", "PvpUnqueued", "QuestChanged", "Respawned", "Response", "SkillUsed", "Snapshot", "StatsChanged", "TeleportCancelled", "WalletChanged", "WaypointFound", "Welcome"},
 	}
 	if got := clientMessages; !slices.Equal(got, want["client"]) {
 		t.Errorf("client messages %v", got)

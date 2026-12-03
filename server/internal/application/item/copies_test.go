@@ -255,6 +255,16 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				return sent[CollectInput]{f.actor, f.in.(CollectInput)}
 			})
 		},
+		"MarketWaiting's items": func() []string {
+			return copytest.Diff(copytest.Match{Skip: map[string]string{"Owner": "the owner is the character asked for"}}, func(found []model.Item) []Item {
+				f.inventory = model.Inventory{Items: found}
+				out, err := m.MarketWaiting(ctx, actor.Character)
+				if err != nil || f.owner != actor.Character {
+					t.Fatalf("asked for %v's collect, err %v", f.owner, err)
+				}
+				return out
+			})
+		},
 		"MarketSearch's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Computed: map[string]string{
 				"In.Kinds": "a kind is a string on the facade and a Kind in the module", "In.Sort": "a sort is a string on the facade and a SortBy in the module",

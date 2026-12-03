@@ -68,3 +68,7 @@ UPDATE items SET location = 'collect', tab = NULL, slot = NULL, equip_slot = NUL
 -- name: HandItem :execrows
 -- Puts an item in an inventory slot of an owner, which a sale gives it to a buyer by.
 UPDATE items SET owner_id = sqlc.arg(owner_id), location = 'inventory', tab = sqlc.arg(tab), slot = sqlc.arg(slot), equip_slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
+
+-- name: ListCollect :many
+-- What waits at Collect for the owner, oldest first.
+SELECT * FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id;

@@ -182,6 +182,9 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	if err != nil || res.Wallet == nil || res.Wallet.Delta != -1000 || res.Wallet.Balance != 500 {
 		t.Fatalf("the buy: %+v, %v", res.Wallet, err)
 	}
+	if n := res.Sold; n == nil || n.Seller != h.actor.Character || n.Price != 1000 || n.Fee != 50 || n.Balance != 950 || n.Template != "iron_sword" || n.Quantity != 1 {
+		t.Fatalf("what the seller is told: %+v", res.Sold)
+	}
 	if got := h.goldOf(t, h.actor); got != 950 { // the price less 5%
 		t.Fatalf("the seller holds %d, want 950", got)
 	}
@@ -198,6 +201,9 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	}
 	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'fee' AND delta = -50`); n != 1 {
 		t.Fatalf("%d fee events of 50, want 1", n)
+	}
+	if again, err := h.svc.MarketBuy(context.Background(), buyer, in); err != nil || again.Sold != nil {
+		t.Fatalf("the retry tells the seller again: %+v, %v", again.Sold, err)
 	}
 	if _, err := h.svc.MarketBuy(context.Background(), buyer, in); err != nil || h.goldOf(t, buyer) != 500 || h.goldOf(t, h.actor) != 950 {
 		t.Fatalf("the retry: %v, buyer %d, seller %d", err, h.goldOf(t, buyer), h.goldOf(t, h.actor))
@@ -368,6 +374,9 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	}
 	if n := h.count(t, `SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`, h.actor.Character.String()); n == 0 {
 		t.Fatal("nothing waits at Collect for a character with a full tab")
+	}
+	if waiting, err := h.svc.Waiting(context.Background(), h.actor.Character); err != nil || len(waiting) == 0 || waiting[0].Stats == nil && waiting[0].TemplateID == "iron_sword" {
+		t.Fatalf("what waits at Collect: %+v, %v", waiting, err)
 	}
 	// Free two slots, then collect: those that fit come, the rest stay.
 	inv, _ := h.svc.Inventory(context.Background(), h.actor.Character)
@@ -543,6 +552,40 @@ func TestCheckSeventeenCatchesACorruptedListing(t *testing.T) {
 		if _, err := h.pool.Exec(ctx, c.undo); err != nil {
 			t.Fatal(err)
 		}
+	}
+	checkInvariants(t, h.pool, h.data)
+}
+
+// A wallet's revision only grows: each change's is the id of its event, a Welcome's read of the inventory holds the last, and a retried cause finds the revision it made.
+func TestAWalletsRevisionOnlyGrows(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	first := h.credited(t, 100, model.GoldDrop)
+	second, err := h.svc.Debit(ctx, h.actor, h.gold(uuidv7.NewString(), 30, model.GoldShop))
+	if err != nil || first.Wallet == nil || second.Wallet == nil || first.Wallet.Revision < 1 || second.Wallet.Revision <= first.Wallet.Revision {
+		t.Fatalf("revisions %+v then %+v, %v", first.Wallet, second.Wallet, err)
+	}
+	third := h.credited(t, 5, model.GoldQuest)
+	if third.Wallet.Revision <= second.Wallet.Revision {
+		t.Fatalf("a third change at %d after %d", third.Wallet.Revision, second.Wallet.Revision)
+	}
+	inv, err := h.svc.Inventory(ctx, h.actor.Character)
+	if err != nil || inv.GoldRevision != third.Wallet.Revision || inv.Gold != 75 {
+		t.Fatalf("the inventory read holds %d gold at %d, want 75 at %d, %v", inv.Gold, inv.GoldRevision, third.Wallet.Revision, err)
+	}
+	other := h.other()
+	if inv, err := h.svc.Inventory(ctx, other.Character); err != nil || inv.GoldRevision != 0 {
+		t.Fatalf("a character with no wallet holds revision %d, %v", inv.GoldRevision, err)
+	}
+	cause := uuidv7.New()
+	made, err := h.svc.Debit(ctx, h.actor, application.GoldInput{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, found, err := h.svc.Charged(ctx, h.actor.Character, model.GoldShop, cause)
+	if err != nil || !found || got.Revision != made.Wallet.Revision {
+		t.Fatalf("the charge found at %d, want %d, %v", got.Revision, made.Wallet.Revision, err)
 	}
 	checkInvariants(t, h.pool, h.data)
 }

@@ -61,6 +61,7 @@ type useCases interface {
 	ExpireDue(ctx context.Context, now time.Time, limit int) (int, error)
 	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
 	MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error)
+	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
 }
 
 // expireBatch is the most listings one sweep expires; the next sweep takes the rest.
@@ -149,7 +150,7 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 	ctx, call := m.calls.Start(ctx, "Inventory")
 	defer call.End(&err)
 	inv, err := m.svc.Inventory(ctx, owner)
-	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision, Gold: inv.Gold}, err
+	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision, Gold: inv.Gold, GoldRevision: inv.GoldRevision}, err
 }
 
 // Add puts a quantity of a template in the inventory.
@@ -192,7 +193,7 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 	for k, o := range b.Outcomes {
 		out.Outcomes[at[k]] = Outcome{Err: errorTable.Kernel(o.Err), Replayed: o.Replayed, Result: resultOf(o.Result)}
 		if w := o.Wallet; w != nil {
-			out.Outcomes[at[k]].Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta}
+			out.Outcomes[at[k]].Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 		}
 	}
 	out.Changed, out.Revision = slotsOf(b.Changed), b.Revision
@@ -371,7 +372,7 @@ func (m *Module) Charged(ctx context.Context, character kernel.CharacterID, caus
 	ctx, call := m.calls.Start(ctx, "Charged")
 	defer call.End(&err)
 	w, found, err := m.svc.Charged(ctx, character, cause, id)
-	return Wallet{Balance: w.Balance, Delta: w.Delta}, found, err
+	return Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}, found, err
 }
 
 // ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.
@@ -491,4 +492,12 @@ func (m *Module) ExpireListings(ctx context.Context, now time.Time) (_ int, err 
 	ctx, call := m.calls.Start(ctx, "ExpireListings")
 	defer call.End(&err)
 	return m.svc.ExpireDue(ctx, now, expireBatch)
+}
+
+// MarketWaiting is what waits at the character's Collect, oldest first.
+func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) (_ []Item, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketWaiting")
+	defer call.End(&err)
+	found, err := m.svc.Waiting(ctx, owner)
+	return itemsOf(found), err
 }
