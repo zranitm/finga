@@ -215,7 +215,7 @@ func (i *Instance) handedIn(p *player, h model.HandedIn) bool {
 		p.private = append(p.private, model.PiecesAdded{Tick: i.tick, Pieces: h.Pieces, Cause: model.PieceFromQuest})
 	}
 	if w := h.Wallet; w != nil {
-		p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "quest"})
+		p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision})
 	}
 	return true
 }

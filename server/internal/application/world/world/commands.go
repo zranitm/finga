@@ -206,3 +206,54 @@ func (w *World) command(id kernel.CharacterID, conn string, post func(*instance.
 	}
 	return post(at.inst)
 }
+
+// Sold tells the seller of a sale of their listing, if they are on a map; a player who is not hears of it from the Sold list and the wallet at the next login. It never waits.
+func (w *World) Sold(n model.SoldNotice) {
+	at, ok := w.presences.get(n.Seller)
+	if !ok {
+		return
+	}
+	if err := at.inst.TellSold(n); err != nil {
+		w.deps.Logger.Warn("a seller was not told of a sale: their map couldn't take it", "character_id", n.Seller, "err", err)
+	}
+}
+
+// MarketSearch is a page of the marketplace's listings, asked of a broker within reach.
+func (w *World) MarketSearch(ctx context.Context, id kernel.CharacterID, conn, npc string, s model.MarketSearch) (listings []model.Listing, err error) {
+	err = w.wait(id, conn, func(i *instance.Instance) error {
+		var err error
+		listings, err = i.MarketSearch(ctx, id, conn, npc, s)
+		return err
+	})
+	return listings, err
+}
+
+// MarketMine is the character's own listings and what waits at their Collect.
+func (w *World) MarketMine(ctx context.Context, id kernel.CharacterID, conn, npc string) (mine model.MarketMine, err error) {
+	err = w.wait(id, conn, func(i *instance.Instance) error {
+		var err error
+		mine, err = i.MarketMine(ctx, id, conn, npc)
+		return err
+	})
+	return mine, err
+}
+
+// MarketList offers an inventory item for a price.
+func (w *World) MarketList(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, quantity int, price int64) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.MarketList(ctx, id, conn, npc, key, item, quantity, price) })
+}
+
+// MarketUnlist takes a listing back.
+func (w *World) MarketUnlist(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.MarketUnlist(ctx, id, conn, npc, key, listing) })
+}
+
+// MarketBuy buys a whole listing.
+func (w *World) MarketBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.MarketBuy(ctx, id, conn, npc, key, listing) })
+}
+
+// MarketCollect moves what waits at Collect into the inventory.
+func (w *World) MarketCollect(ctx context.Context, id kernel.CharacterID, conn, npc, key string) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.MarketCollect(ctx, id, conn, npc, key) })
+}

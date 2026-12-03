@@ -39,8 +39,9 @@ var (
 
 // Wallet is a character's gold after a change, and the change.
 type Wallet struct {
-	Balance int64
-	Delta   int64 // positive for a credit, negative for a debit
+	Balance  int64
+	Delta    int64 // positive for a credit, negative for a debit
+	Revision int64 // the id of the wallet event that left this balance, which only grows; a later change has a higher one
 }
 
 // WalletEvent is one line of a wallet's history, kept for good.

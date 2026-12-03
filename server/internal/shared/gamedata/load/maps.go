@@ -240,6 +240,9 @@ func (l *loader) linkMaps() error {
 			if err := l.shopLevels(placed, l.regions[m.ID]); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
+			if err := brokerInTown(placed, l.regions[m.ID]); err != nil {
+				return fmt.Errorf("%s: %w", file, err)
+			}
 		}
 		if m.Start {
 			if m.Kind != string(gamedata.Region) || start != "" {
@@ -374,6 +377,18 @@ func (l *loader) shopLevels(n *gamedata.NPC, r regionParts) error {
 		if it, _ := l.items.get(id); it.MinLevel > top+1 {
 			return fmt.Errorf("shopkeeper %s sells %s for level %d, over its region's top hunting level %d by more than one", n.ID, id, it.MinLevel, top)
 		}
+	}
+	return nil
+}
+
+// brokerInTown refuses a broker that stands outside a town of a region: the marketplace is visited in a main town, as the overview's session loop has it.
+func brokerInTown(n *gamedata.NPC, r regionParts) error {
+	if !n.Broker {
+		return nil
+	}
+	k := r.grid.Holding(n.At.X, n.At.Z)
+	if k < 0 || k >= len(r.areas) || r.areas[k].Kind != gamedata.Town {
+		return fmt.Errorf("broker %s stands outside a town", n.ID)
 	}
 	return nil
 }

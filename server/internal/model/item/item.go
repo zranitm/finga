@@ -75,9 +75,10 @@ type Actor struct {
 
 // Inventory is a character's items, those in its tabs then those it wears, as they stood at Revision, the count of their changes.
 type Inventory struct {
-	Revision uint64
-	Items    []Item
-	Gold     int64 // the character's wallet, read with them
+	Revision     uint64
+	Items        []Item
+	Gold         int64 // the character's wallet, read with them
+	GoldRevision int64 // the revision of that balance: the id of the wallet event that left it, 0 with none
 }
 
 // Item is an item instance in an inventory slot, or worn in an equip slot.

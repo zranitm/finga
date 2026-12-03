@@ -54,9 +54,10 @@ func (q *Queries) DebitWallet(ctx context.Context, arg DebitWalletParams) (int64
 	return balance, err
 }
 
-const insertWalletEvent = `-- name: InsertWalletEvent :exec
+const insertWalletEvent = `-- name: InsertWalletEvent :one
 INSERT INTO wallet_events (character_id, delta, balance_after, cause_type, cause_id, occurred_at, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+RETURNING id
 `
 
 type InsertWalletEventParams struct {
@@ -69,8 +70,9 @@ type InsertWalletEventParams struct {
 	Now          dbx.Stamp
 }
 
-func (q *Queries) InsertWalletEvent(ctx context.Context, arg InsertWalletEventParams) error {
-	_, err := q.db.Exec(ctx, insertWalletEvent,
+// Its id is the wallet's revision: the wallet row's lock orders one character's events, so it only ever grows.
+func (q *Queries) InsertWalletEvent(ctx context.Context, arg InsertWalletEventParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertWalletEvent,
 		arg.CharacterID,
 		arg.Delta,
 		arg.BalanceAfter,
@@ -79,7 +81,9 @@ func (q *Queries) InsertWalletEvent(ctx context.Context, arg InsertWalletEventPa
 		arg.OccurredAt,
 		arg.Now,
 	)
-	return err
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const walletBalance = `-- name: WalletBalance :one
@@ -94,7 +98,7 @@ func (q *Queries) WalletBalance(ctx context.Context, characterID uuid.UUID) (int
 }
 
 const walletEventByCause = `-- name: WalletEventByCause :one
-SELECT delta, balance_after FROM wallet_events
+SELECT id, delta, balance_after FROM wallet_events
 WHERE character_id = $1 AND cause_type = $2 AND cause_id = $3
 `
 
@@ -105,6 +109,7 @@ type WalletEventByCauseParams struct {
 }
 
 type WalletEventByCauseRow struct {
+	ID           int64
 	Delta        int64
 	BalanceAfter int64
 }
@@ -113,6 +118,18 @@ type WalletEventByCauseRow struct {
 func (q *Queries) WalletEventByCause(ctx context.Context, arg WalletEventByCauseParams) (WalletEventByCauseRow, error) {
 	row := q.db.QueryRow(ctx, walletEventByCause, arg.CharacterID, arg.CauseType, arg.CauseID)
 	var i WalletEventByCauseRow
-	err := row.Scan(&i.Delta, &i.BalanceAfter)
+	err := row.Scan(&i.ID, &i.Delta, &i.BalanceAfter)
 	return i, err
+}
+
+const walletRevision = `-- name: WalletRevision :one
+SELECT coalesce((SELECT max(id) FROM wallet_events WHERE character_id = $1), 0)::bigint
+`
+
+// The id of the character's last wallet event, 0 with none: the revision of the balance a Welcome reads.
+func (q *Queries) WalletRevision(ctx context.Context, characterID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, walletRevision, characterID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

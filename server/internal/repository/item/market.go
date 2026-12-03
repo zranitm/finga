@@ -217,3 +217,21 @@ func (p *Postgres) ExpiredListings(ctx context.Context, now time.Time, limit int
 	}
 	return out, nil
 }
+
+// Waiting is what waits at Collect for the owner.
+func (p *Postgres) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
+	var out []model.Item
+	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		rows, err := q.ListCollect(ctx, uuid.UUID(owner))
+		if err != nil {
+			return err
+		}
+		out, err = withRolls(ctx, q, rows)
+		return err
+	}, dbx.Observed(p.obs))
+	if err != nil {
+		return nil, failures.Classify(err)
+	}
+	return out, nil
+}

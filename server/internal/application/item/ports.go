@@ -26,6 +26,8 @@ type Store interface {
 	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
 	// MyListings is the seller's open and sold listings, newest first, at most max.
 	MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error)
+	// Waiting is what waits at Collect for the owner, oldest first, each with its roll.
+	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
 	// ExpiredListings are the open listings past their expiry at now, oldest first, with their sellers.
 	ExpiredListings(ctx context.Context, now time.Time, limit int) ([]ExpiredListing, error)
 	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
@@ -114,8 +116,8 @@ type Wallets interface {
 	Credit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
 	// Debit takes amount from the balance and returns the balance after; model.ErrNotEnoughGold when the wallet holds less.
 	Debit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
-	// Append adds one line to the wallet's history.
-	Append(ctx context.Context, e model.WalletEvent) error
+	// Append adds one line to the wallet's history and returns its id, which is the revision of the balance it left: the wallet row's lock orders a character's events, so it only grows.
+	Append(ctx context.Context, e model.WalletEvent) (int64, error)
 }
 
 // Sales keeps what a character sold to a shop, for the buy-back list.

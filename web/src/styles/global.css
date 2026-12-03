@@ -2609,3 +2609,35 @@ body {
   display: flex;
   justify-content: flex-end;
 }
+.market-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 8px;
+}
+.market-field input,
+.market-field select,
+.shop-count {
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--panel-border);
+  background: #0a0c16;
+  color: var(--text);
+}
+.market-field {
+  font-size: 12px;
+}
+.market-field .market-narrow {
+  width: 64px;
+}
+.market-pages,
+.market-offer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.market-offer {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}

@@ -206,3 +206,42 @@ func TestAClimberFollowsASlopedFace(t *testing.T) {
 		t.Fatalf("climbed %d sub-steps, to %.2f m; want it up the face", climbing, highest)
 	}
 }
+
+// scenario is the climb scenario named name.
+func scenario(t *testing.T, name string) vector {
+	t.Helper()
+	for _, v := range climbScenarios() {
+		if v.Name == name {
+			return v
+		}
+	}
+	t.Fatalf("no scenario %s", name)
+	return vector{}
+}
+
+// A climber on a face moves along its contour, as far as the marks go: from z 5 at least 3 m north while on the face, and never past the marks' end at z 9.
+func TestAClimberMovesAlongAFaceToWhereItEnds(t *testing.T) {
+	states := replay(scenario(t, "climb-face-along"))
+	most, least := 0.0, math.Inf(1)
+	for _, s := range states {
+		if s.Climb.Kind == 3 {
+			most, least = max(most, s.Z), min(least, s.Z)
+		}
+	}
+	if most-5 < 3 || most > 9.01 {
+		t.Fatalf("along the face from z 5 it reached z %.3f (and %.3f); want at least 3 m along it, no farther than the marks' end at 9", most, least)
+	}
+}
+
+// Going down a face, a climber reaches the ground and lets go.
+func TestAClimberDownAFaceReachesTheGroundAndLetsGo(t *testing.T) {
+	states := replay(scenario(t, "climb-face-down"))
+	onFace := false
+	for _, s := range states {
+		onFace = onFace || s.Climb.Kind == 3
+	}
+	last := states[len(states)-1]
+	if !onFace || !last.OnGround || last.Climb.Kind != 0 || last.Y != 0 {
+		t.Fatalf("on the face %v, then %+v; want down to the ground, let go", onFace, last)
+	}
+}

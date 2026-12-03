@@ -121,8 +121,9 @@ type GrantOutcome struct {
 
 // Wallet is a character's gold after a change, and the change.
 type Wallet struct {
-	Balance int64
-	Delta   int64 // positive for gold gained, negative for gold spent
+	Balance  int64
+	Delta    int64 // positive for gold gained, negative for gold spent
+	Revision int64 // the id of the wallet event that left this balance, which only grows
 }
 
 // Granted is a call's answer: each drop's outcome in the call's order, and the slots the drops it added changed, at the call's revision.
@@ -133,11 +134,12 @@ type Granted struct {
 
 // WalletChanged tells a player their gold changed, as the HUD and the combat channel show it: the balance after, the change and what it was for.
 type WalletChanged struct {
-	Tick    uint64
-	Balance int64
-	Delta   int64
-	Cause   string // the item module's gold cause: drop, quest, boss, reset, ...
-	Mob     uint64 // the mob a kill's gold dropped from, which its number is shown over; 0 for none
+	Tick     uint64
+	Balance  int64
+	Delta    int64
+	Cause    string // the item module's gold cause: drop, quest, boss, reset, ...
+	Mob      uint64 // the mob a kill's gold dropped from, which its number is shown over; 0 for none
+	Revision int64  // the revision of the balance, the id of the wallet event that left it: only a newer one replaces what the client shows
 }
 
 func (WalletChanged) event() {}

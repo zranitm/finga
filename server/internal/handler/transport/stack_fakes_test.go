@@ -229,10 +229,12 @@ type fakeWorld struct {
 	opened     world.ShopOpened       // what ShopOpen answers with
 	shopErr    error                  // every shop command fails with it
 	shopCalls  []shopCall
-	calls      []string      // commands in arrival order
-	traceIDs   []string      // each Join's and Attack's, in arrival order
-	hold       chan struct{} // set: the first Subscribe returns only during the first join
-	joinGate   chan struct{} // set: a join reports on joining, then waits for the gate to close
+	listings   []world.Listing  // what MarketSearch answers with
+	mine       world.MarketMine // what MarketMine answers with
+	calls      []string         // commands in arrival order
+	traceIDs   []string         // each Join's and Attack's, in arrival order
+	hold       chan struct{}    // set: the first Subscribe returns only during the first join
+	joinGate   chan struct{}    // set: a join reports on joining, then waits for the gate to close
 	joining    chan struct{}
 	block      chan struct{} // when set, Attack and TakeLoot wait for it (or their context)
 	blocked    chan error    // they report here that they're waiting, then why they stopped
@@ -759,6 +761,38 @@ func (f *fakeWorld) ShopBuyBack(_ context.Context, p world.Presence, npc, key st
 	return f.shopCall(shopCall{method: "ShopBuyBack", p: p, npc: npc, key: key, sale: sale})
 }
 
+func (f *fakeWorld) MarketSearch(_ context.Context, p world.Presence, npc string, s world.MarketSearch) ([]world.Listing, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shopCalls = append(f.shopCalls, shopCall{method: "MarketSearch", p: p, npc: npc, search: s})
+	return f.listings, f.shopErr
+}
+
+func (f *fakeWorld) MarketMine(_ context.Context, p world.Presence, npc string) (world.MarketMine, error) {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shopCalls = append(f.shopCalls, shopCall{method: "MarketMine", p: p, npc: npc})
+	return f.mine, f.shopErr
+}
+
+func (f *fakeWorld) MarketList(_ context.Context, p world.Presence, npc, key string, item kernel.ItemID, quantity int, price int64) error {
+	return f.shopCall(shopCall{method: "MarketList", p: p, npc: npc, key: key, item: item, quantity: quantity, price: price})
+}
+
+func (f *fakeWorld) MarketUnlist(_ context.Context, p world.Presence, npc, key string, listing uuid.UUID) error {
+	return f.shopCall(shopCall{method: "MarketUnlist", p: p, npc: npc, key: key, listing: listing})
+}
+
+func (f *fakeWorld) MarketBuy(_ context.Context, p world.Presence, npc, key string, listing uuid.UUID) error {
+	return f.shopCall(shopCall{method: "MarketBuy", p: p, npc: npc, key: key, listing: listing})
+}
+
+func (f *fakeWorld) MarketCollect(_ context.Context, p world.Presence, npc, key string) error {
+	return f.shopCall(shopCall{method: "MarketCollect", p: p, npc: npc, key: key})
+}
+
 func (f *fakeWorld) shopCall(c shopCall) error {
 	f.ops.Add(1)
 	f.mu.Lock()
@@ -776,6 +810,10 @@ type shopCall struct {
 	quantity int
 	items    []kernel.ItemID
 	sale     uuid.UUID
+	price    int64
+	listing  uuid.UUID
+	item     kernel.ItemID
+	search   world.MarketSearch
 }
 
 func (f *fakeWorld) questCall(c questCall) error {

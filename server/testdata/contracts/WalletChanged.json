@@ -3,6 +3,7 @@
     "gold": "140",
     "delta": "12",
     "cause": "drop",
-    "mob": 7
+    "mob": 7,
+    "revision": "9042"
   }
 }

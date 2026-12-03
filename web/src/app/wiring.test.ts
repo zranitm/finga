@@ -206,7 +206,7 @@ describe('wiring', () => {
     {
       name: 'WalletChanged',
       push: (ws: FakeWebSocket) => {
-        ws.push('walletChanged', { gold: 214n, delta: 14n, cause: 'drop' });
+        ws.push('walletChanged', { gold: 214n, delta: 14n, cause: 'drop', revision: 1n });
       },
       check: () => {
         expect(wallet.getState().gold).toBe(214n);
@@ -214,6 +214,21 @@ describe('wiring', () => {
           { kind: 'gold', delta: 14, cause: 'drop' },
         ]);
       },
+    },
+    {
+      name: 'MarketSold',
+      push: (ws: FakeWebSocket) =>
+        ws.push('marketSold', {
+          template: 'red_potion',
+          quantity: 10,
+          price: 400n,
+          fee: 20n,
+          gold: 900n,
+        }),
+      check: () =>
+        expect(toasts.getState().toasts.map((t) => t.text)).toContain(
+          'Sold 10 × Red Potion for 400 gold.',
+        ),
     },
     {
       name: 'Pong',

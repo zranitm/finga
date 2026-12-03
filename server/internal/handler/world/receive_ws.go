@@ -43,6 +43,12 @@ type World interface {
 	ShopBuy(ctx context.Context, p world.Presence, npc, key, template string, quantity int) error
 	ShopSell(ctx context.Context, p world.Presence, npc, key string, items []kernel.ItemID) error
 	ShopBuyBack(ctx context.Context, p world.Presence, npc, key string, sale uuid.UUID) error
+	MarketSearch(ctx context.Context, p world.Presence, npc string, s world.MarketSearch) ([]world.Listing, error)
+	MarketMine(ctx context.Context, p world.Presence, npc string) (world.MarketMine, error)
+	MarketList(ctx context.Context, p world.Presence, npc, key string, item kernel.ItemID, quantity int, price int64) error
+	MarketUnlist(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
+	MarketBuy(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
+	MarketCollect(ctx context.Context, p world.Presence, npc, key string) error
 	AcceptQuest(ctx context.Context, p world.Presence, npc, quest string) error
 	AbandonQuest(ctx context.Context, p world.Presence, quest string) error
 	HandInQuest(ctx context.Context, p world.Presence, npc, quest string) error
@@ -79,6 +85,12 @@ func WSRoutes(w World) transport.Routes {
 		transport.Handle(r, "ShopOpen", h.shopOpen, r.Command(transport.LimitDialog, r.Respond)...)
 		transport.Handle(r, "ShopBuy", h.shopBuy, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "ShopSell", h.shopSell, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "MarketSearch", h.marketSearch, r.Command(transport.LimitDialog, r.Respond)...)
+		transport.Handle(r, "MarketMine", h.marketMine, r.Command(transport.LimitDialog, r.Respond)...)
+		transport.Handle(r, "MarketList", h.marketList, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "MarketUnlist", h.marketUnlist, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "MarketBuy", h.marketBuy, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "MarketCollect", h.marketCollect, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "ShopBuyBack", h.shopBuyBack, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "Promote", h.promote, r.Command(transport.LimitDialog, r.Respond)...)
 		transport.Handle(r, "AcceptQuest", h.acceptQuest, r.Command(transport.LimitDialog, r.Respond)...)
@@ -347,6 +359,76 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 	}
 	for _, s := range o.Sales {
 		out.BuyBack = append(out.BuyBack, &clientv1.ShopSale{SaleId: s.ID.String(), Template: s.Template, Quantity: uint32(s.Quantity), Price: s.Price, Stats: transport.ItemStats(s.Stats)}) //nolint:gosec // a stack is small
+	}
+	return out
+}
+
+// marketSearch answers with a page of the marketplace's listings, asked of a broker within reach.
+func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (any, error) {
+	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
+		Kinds: in.GetKinds(), Name: in.GetName(), MinLevel: int(in.GetMinLevel()), MaxLevel: int(in.GetMaxLevel()), MinStars: int(in.GetMinStars()), MaxStars: int(in.GetMaxStars()),
+		Class: kernel.Class(in.GetClass()), MinPrice: in.GetMinPrice(), MaxPrice: in.GetMaxPrice(), Stat: in.GetStat(), MinStat: int(in.GetMinStat()), Sort: in.GetSort(), Page: int(in.GetPage()),
+	})
+	if err != nil {
+		return nil, worldErr(err)
+	}
+	return &clientv1.Response{Ok: true, Market: &clientv1.MarketPage{Listings: marketListings(found)}}, nil
+}
+
+// marketMine answers with the player's own listings and what waits at their Collect.
+func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, error) {
+	mine, err := h.world.MarketMine(c.Ctx, presence(c), in.GetNpcId())
+	if err != nil {
+		return nil, worldErr(err)
+	}
+	out := &clientv1.MarketMineAnswer{Listings: marketListings(mine.Listings), Waiting: make([]*clientv1.CollectItem, 0, len(mine.Waiting))}
+	for _, w := range mine.Waiting {
+		out.Waiting = append(out.Waiting, &clientv1.CollectItem{ItemId: w.Item.String(), Template: w.Template, Quantity: uint32(w.Quantity), Stats: transport.ItemStats(w.Stats)}) //nolint:gosec // a stack is small
+	}
+	return &clientv1.Response{Ok: true, Mine: out}, nil
+}
+
+// marketList, marketUnlist, marketBuy and marketCollect answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
+func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (any, error) {
+	id, err := kernel.ParseItemID(in.GetItemId())
+	if err != nil {
+		return nil, err
+	}
+	return nil, worldErr(h.world.MarketList(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetQuantity()), in.GetPrice()))
+}
+
+func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (any, error) {
+	listing, err := uuid.Parse(in.GetListingId())
+	if err != nil {
+		return nil, kernel.ErrListingGone
+	}
+	return nil, worldErr(h.world.MarketUnlist(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing))
+}
+
+func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (any, error) {
+	listing, err := uuid.Parse(in.GetListingId())
+	if err != nil {
+		return nil, kernel.ErrListingGone
+	}
+	return nil, worldErr(h.world.MarketBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing))
+}
+
+func (h *ws) marketCollect(c *transport.Context, in *clientv1.MarketCollect) (any, error) {
+	return nil, worldErr(h.world.MarketCollect(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey()))
+}
+
+// marketListings are listings as the client reads them.
+func marketListings(found []world.Listing) []*clientv1.MarketListing {
+	out := make([]*clientv1.MarketListing, 0, len(found))
+	for _, l := range found {
+		m := &clientv1.MarketListing{
+			ListingId: l.ID.String(), SellerId: l.Seller.String(), Template: l.Template, Quantity: uint32(l.Quantity), Price: l.Price, //nolint:gosec // a stack is small
+			Stats: transport.ItemStats(l.Stats), State: l.State, ListedAtMs: l.ListedAt.UnixMilli(), ExpiresAtMs: l.Expires.UnixMilli(), Fee: l.Fee,
+		}
+		if l.SoldAt != nil {
+			m.SoldAtMs = l.SoldAt.UnixMilli()
+		}
+		out = append(out, m)
 	}
 	return out
 }

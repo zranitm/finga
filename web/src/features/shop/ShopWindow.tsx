@@ -31,6 +31,7 @@ const shopTabs: readonly { readonly id: ShopTab; readonly label: string }[] = [
   { id: 'back', label: 'Buy back' },
 ];
 
+export const SHOP_X = 520; // right of the shopkeeper's dialog, which opens at 120
 const MAX_BUY = 100; // a stack's size
 const TILES_SHOWN = 8; // the sale's confirm draws this many tiles, then "+N more"
 
@@ -87,7 +88,7 @@ export function ShopWindow({ socket, onClose }: ShopWindowProps) {
       name="shop"
       title={npcById(npcId)?.name ?? 'Shop'}
       onClose={onClose}
-      initialX={330}
+      initialX={SHOP_X}
       initialY={120}
       footer={
         notice && (

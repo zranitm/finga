@@ -19,6 +19,7 @@ import { InventoryWindow } from '@/features/inventory/InventoryWindow';
 import { LootWindow } from '@/features/loot/LootWindow';
 import { MapWindow } from '@/features/map/MapWindow';
 import { Minimap } from '@/features/map/Minimap';
+import { MarketWindow } from '@/features/market/MarketWindow';
 import { NpcWindow } from '@/features/npc/NpcWindow';
 import { InviteToasts } from '@/features/party/InviteToast';
 import { PartyWindow } from '@/features/party/PartyWindow';
@@ -198,6 +199,7 @@ function WorldOverlay({
   const npcOpen = ui.use((s) => s.windows.includes('npc'));
   const lootOpen = ui.use((s) => s.windows.includes('loot'));
   const shopOpen = ui.use((s) => s.windows.includes('shop'));
+  const marketOpen = ui.use((s) => s.windows.includes('market'));
   const wardrobeOpen = ui.use((s) => s.windows.includes('wardrobe'));
   const me = characterStore.use((s) => s.character?.id ?? '');
   const board = useMemo(() => boardReader(rest), [rest]); // kept while the window closes and opens
@@ -297,6 +299,9 @@ function WorldOverlay({
         {npcOpen && <NpcWindow socket={socket} onClose={() => ui.getState().closeWindow('npc')} />}
         {shopOpen && (
           <ShopWindow socket={socket} onClose={() => ui.getState().closeWindow('shop')} />
+        )}
+        {marketOpen && (
+          <MarketWindow socket={socket} onClose={() => ui.getState().closeWindow('market')} />
         )}
         {lootOpen && (
           <LootWindow socket={socket} onClose={() => ui.getState().closeWindow('loot')} />

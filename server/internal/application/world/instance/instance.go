@@ -49,6 +49,7 @@ type Services struct {
 	Looks     Looks
 	Potions   Potions
 	Shopping  Shopping
+	Notify    Notifier // tells a player on another map of a sale of their listing; nil tells no one
 	ItemCalls *itemcalls.Pool
 	Traces    trace.TracerProvider // starts each grant call's trace
 }
@@ -474,6 +475,8 @@ func (i *Instance) drain() {
 			i.startShop(m)
 		case shopDoneMsg:
 			i.settleShop(m)
+		case soldMsg:
+			i.settleSold(m)
 		case talkMsg:
 			i.atSeq(m.id, m.seq, func() { i.talk(m) }, func(err error) { m.done <- err })
 		case questMsg:

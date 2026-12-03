@@ -32,8 +32,8 @@ func (w wallets) Debit(ctx context.Context, owner kernel.CharacterID, amount int
 	return balance, err
 }
 
-// Append adds one line to the wallet's history.
-func (w wallets) Append(ctx context.Context, e model.WalletEvent) error {
+// Append adds one line to the wallet's history and returns its id, the revision of the balance it left.
+func (w wallets) Append(ctx context.Context, e model.WalletEvent) (int64, error) {
 	p := db.InsertWalletEventParams{
 		CharacterID: uuid.UUID(e.Character), Delta: e.Delta, BalanceAfter: e.BalanceAfter, CauseType: string(e.Cause),
 		OccurredAt: e.OccurredAt, Now: w.now,

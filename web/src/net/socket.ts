@@ -93,7 +93,13 @@ type RequestType =
   | 'shopOpen'
   | 'shopBuy'
   | 'shopSell'
-  | 'shopBuyBack';
+  | 'shopBuyBack'
+  | 'marketSearch'
+  | 'marketMine'
+  | 'marketList'
+  | 'marketUnlist'
+  | 'marketBuy'
+  | 'marketCollect';
 type ActionType = 'attack';
 
 /** A server message as handlers see it: the body's case and value, with the envelope's req and tick. */
