@@ -27,6 +27,7 @@ var wantMovement = sim.Params{
 	Dt: 1.0 / 60, WalkSpeed: 5, JumpVelocity: 12.34, Gravity: 38, MaxFallSpeed: 22.5,
 	Radius: 0.375, Height: 1.75, EnemyHeight: 1.25, Step: 0.3, MaxSlope: 0.7, Snap: 0.5,
 	Sprint: sim.Sprint{After: 2, Speed: 1.6},
+	Flight: sim.Flight{Beats: 3, Beat: 9.9, Ceiling: 5.5, Sink: 2, Open: 4, Plunge: 25},
 }
 
 // fixture is a minimal valid data folder; each rejection row breaks one thing in it.
@@ -45,6 +46,7 @@ step: 0.3
 max_slope: 0.7
 snap: 0.5
 sprint: {after: 2, speed: 1.6}
+flight: {beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}
 `,
 		"loot.yaml": `
 pouch: {normal: 0.25, elite: 0.5}

@@ -20,6 +20,17 @@ type Params struct {
 	MaxSlope     float64 `json:"max_slope"`             // a rise per metre; a cell rising more is steep
 	Snap         float64 `json:"snap"`                  // the most the ground may fall away under a walking body before it falls
 	Sprint       Sprint  `json:"sprint,omitzero"`
+	Flight       Flight  `json:"flight,omitzero"`
+}
+
+// Flight is how a jump pressed in the air beats wings, out of combat (flight.md section 4): Beats wingbeats from leaving a surface to landing, each lifting the body to Beat m/s; the feet never rise more than Ceiling over the surface left; a flier falls no faster than Sink; ground Open or more below a jump's feet opens the wings by themselves; and an attack pressed in flight dives at Plunge. The zero Flight never flies, as in combat.
+type Flight struct {
+	Beats   int     `json:"beats"`
+	Beat    float64 `json:"beat"`    // m/s upward
+	Ceiling float64 `json:"ceiling"` // m over the surface the body left
+	Sink    float64 `json:"sink"`    // m/s, the fastest a flier falls
+	Open    float64 `json:"open"`    // m of ground below a jump's feet that opens the wings
+	Plunge  float64 `json:"plunge"`  // m/s downward
 }
 
 // Sprint is how walking out of combat breaks into a sprint (large-regions.md section 7): after After seconds of it, the walk runs Speed times as fast; the zero Sprint never sprints, as in combat.
@@ -28,9 +39,10 @@ type Sprint struct {
 	Speed float64 `json:"speed"` // × the walk speed
 }
 
-// Fighting is p as a body in combat moves: it never sprints.
+// Fighting is p as a body in combat moves: it never sprints or flies.
 func (p Params) Fighting() Params {
 	p.Sprint = Sprint{}
+	p.Flight = Flight{}
 	return p
 }
 
@@ -48,6 +60,21 @@ func EndSprint(s State) State {
 	return s
 }
 
+// EndFlight is s with its flight ended, as a skill pressed ends it: it falls the rest of the way, the ground below no longer opening the wings by themselves, and the beats it spent stay spent.
+func EndFlight(s State) State {
+	s.Flying, s.Jumped = false, false
+	return s
+}
+
+// Plunge is s diving straight down at the flight's plunge speed from a flight, as an attack pressed in flight starts it; s as it was when it isn't flying or p has no flight.
+func Plunge(s State, p Params) State {
+	if !s.Flying || p.Flight.Plunge <= 0 {
+		return s
+	}
+	s.Flying, s.Plunging, s.VY, s.Move = false, true, -p.Flight.Plunge, Move{}
+	return s
+}
+
 // SpeedFactor is 1 plus a move speed, rounded to thousandths so Go and TypeScript multiply by the same number.
 func SpeedFactor(moveSpeed float64) float64 { return math.Round((1+moveSpeed)*1000) / 1000 }
 
@@ -60,6 +87,9 @@ func (p Params) Faster(f float64) Params {
 	p.JumpVelocity = float64(p.JumpVelocity * f)
 	p.MaxFallSpeed = float64(p.MaxFallSpeed * f)
 	p.Gravity = float64(p.Gravity * float64(f*f))
+	p.Flight.Beat = float64(p.Flight.Beat * f)
+	p.Flight.Sink = float64(p.Flight.Sink * f)
+	p.Flight.Plunge = float64(p.Flight.Plunge * f)
 	return p
 }
 
@@ -129,6 +159,13 @@ type State struct {
 	Slow     Slow    `json:"slow,omitzero"`
 	Sprint   int     `json:"sprint,omitzero"` // sub-steps walked toward a sprint, held at SprintSteps once there: from the next, it sprints
 	Walk     bool    `json:"walk,omitzero"`   // the mode it last stepped in: walk mode, or sprint mode when false
+
+	Flying   bool    `json:"flying,omitzero"`   // the wings are open: it sinks no faster than the flight's sink and moves at the sprint's speed
+	Beats    int     `json:"beats,omitzero"`    // wingbeats spent since it left a surface
+	Ceiling  float64 `json:"ceiling,omitzero"`  // the height its feet may not rise past in flight: the surface it left plus the flight's ceiling; 0 before it has left one
+	Jumped   bool    `json:"jumped,omitzero"`   // it left the surface by a jump, so ground far below opens the wings by themselves
+	Pressed  bool    `json:"pressed,omitzero"`  // the jump key at the last sub-step, so a press is told from a hold
+	Plunging bool    `json:"plunging,omitzero"` // diving at the plunge's speed, whatever keys are held, until it lands
 }
 
 // Slow is a status slowing the walk: Factor × the walk speed for Left more sub-steps; a skill's move keeps its speed.
@@ -232,8 +269,13 @@ func inMob(s State, g Geometry, p Params) bool {
 
 // Step advances s by one sub-step in web/src/sim's order; float64(...) on products stops arm64 fusing them into FMA.
 func Step(s State, in Input, g Geometry, p Params) State {
+	flight := p.Flight.Beats > 0
 	if s.Held > 0 { // held where it is, its heading kept, a skill's move ended; the mode kept
 		in, s.Move = Input{Walk: in.Walk}, Move{}
+		s.Flying, s.Plunging = false, false
+	}
+	if s.Plunging { // the keys move nothing in a dive, but a held jump key is still a held key
+		in.Left, in.Right, in.Up, in.Down = false, false, false, false
 	}
 	x, z := keys(in.Right, in.Left), keys(in.Up, in.Down)
 	if x != 0 && z != 0 {
@@ -254,8 +296,27 @@ func Step(s State, in Input, g Geometry, p Params) State {
 		s.Sprint++
 	}
 	s.Walk = in.Walk
+	if !flight { // combat, a match or a place below: no wings
+		s.Flying, s.Plunging = false, false
+	}
+	if flight && !s.OnGround {
+		if s.Ceiling == 0 { // in the air with no surface left on record, as after a leap or a knock
+			s.Ceiling = s.Y + p.Flight.Ceiling
+		}
+		if !s.Plunging {
+			if in.Jump && !s.Pressed && s.Beats < p.Flight.Beats && s.VY < p.Flight.Beat { // a press, not a hold, while rising slower than a beat lifts
+				s.VY, s.Beats, s.Flying = p.Flight.Beat, s.Beats+1, true
+			}
+			if s.Jumped && !s.Flying && s.Y-Ground(s.X, s.Z, s.Y+p.Step, g) >= p.Flight.Open { // a jump off a high place opens them by themselves
+				s.Flying = true
+			}
+		}
+	}
 	speed := p.WalkSpeed
-	if sprinting {
+	switch {
+	case s.Flying: // from the moment the wings open, at the sprint's speed
+		speed = float64(speed * max(p.Sprint.Speed, 1))
+	case sprinting:
 		speed = float64(speed * p.Sprint.Speed)
 	}
 	if s.Slow.Left > 0 {
@@ -269,11 +330,23 @@ func Step(s State, in Input, g Geometry, p Params) State {
 	if s.OnGround && in.Jump {
 		s.VY = p.JumpVelocity
 		s.OnGround = false
+		if flight {
+			s.Jumped, s.Beats, s.Ceiling = true, 0, s.Y+p.Flight.Ceiling
+		}
 	}
 
-	s.VY -= float64(p.Gravity * p.Dt)
-	if s.VY < -p.MaxFallSpeed {
-		s.VY = -p.MaxFallSpeed
+	switch {
+	case s.Plunging: // gravity and the fall's clamp don't touch a dive
+		s.VY = -p.Flight.Plunge
+	case s.Flying && s.VY < -p.Flight.Sink: // a fall faster than the sink slows toward it, never past it
+		s.VY = min(s.VY+float64(p.Gravity*p.Dt), -p.Flight.Sink)
+	case s.Flying:
+		s.VY = max(s.VY-float64(p.Gravity*p.Dt), -p.Flight.Sink)
+	default:
+		s.VY -= float64(p.Gravity * p.Dt)
+		if s.VY < -p.MaxFallSpeed {
+			s.VY = -p.MaxFallSpeed
+		}
 	}
 
 	steep := false       // moved into a cell steep along the way it moved
@@ -318,6 +391,9 @@ func Step(s State, in Input, g Geometry, p Params) State {
 
 	walking, from := s.OnGround, s.Y
 	s.Y += float64(s.VY * p.Dt)
+	if s.Flying && s.Y > s.Ceiling { // the feet never rise past the surface left plus the ceiling
+		s.Y, s.VY = s.Ceiling, 0
+	}
 	ground := Ground(s.X, s.Z, from+p.Step, g)
 	switch {
 	case s.Y <= ground && s.VY <= 0: // lands, or keeps walking up a slope
@@ -329,6 +405,10 @@ func Step(s State, in Input, g Geometry, p Params) State {
 	default:
 		s.OnGround = false
 	}
+	if s.OnGround { // landing folds the wings and gives the beats back
+		s.Flying, s.Plunging, s.Jumped, s.Beats, s.Ceiling = false, false, false, 0, 0
+	}
+	s.Pressed = flight && in.Jump
 	if moving {
 		inside := s.Move.Through && inMob(s, g, p)
 		if s.Move.Through && !inside {
@@ -486,7 +566,10 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 	if alongZ {
 		x, z = across, at+d
 	}
-	if g.Terrain.Barred(x, z) && !g.Terrain.Barred(s.X, s.Z) { // into a barrier, at any height; a body already in one walks out
+	if g.Terrain.Walled(x, z) && !g.Terrain.Walled(s.X, s.Z) { // into deep water, a cave's rock or the ring, at any height; a body already in one walks out
+		return 0, false, -1, mob
+	}
+	if g.Terrain.Barred(x, z) && !g.Terrain.Barred(s.X, s.Z) && !(!s.OnGround && p.Flight.Beats > 0 && s.Y >= g.Terrain.Top(x, z)) { // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
 		return 0, false, -1, mob
 	}
 	steep, h := g.Terrain.Steep(x, z, alongZ), g.Terrain.Height(x, z)

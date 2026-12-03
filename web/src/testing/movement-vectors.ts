@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import type { Input } from '@/sim/input';
 import { indexed } from '@/sim/solids';
-import { blink, dash, endSprint, faster, fighting, step } from '@/sim/step';
+import { blink, dash, endFlight, endSprint, faster, fighting, plunge, step } from '@/sim/step';
 import type { Blocker, Geometry, Mobs, Params, Slow, State } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 import type { Terrain } from '@/sim/terrain';
@@ -18,10 +18,11 @@ export interface Vector {
   readonly geometry?: Omit<Geometry, 'terrain'> & {
     readonly terrain: Pick<Terrain, 'cell' | 'nx' | 'nz' | 'heights'> & {
       readonly barrier?: readonly boolean[];
+      readonly face?: readonly boolean[];
     };
   };
   readonly start: State;
-  /** blockers, when set, are the mobs from that run on; held and slow, when set, a status the world sets before its first sub-step; breaks, a break-free ending the hold after them; ends_sprint, an attack or skill pressed; move, when set, starts last; fighting steps them as a body in combat. */
+  /** blockers, when set, are the mobs from that run on; held and slow, when set, a status the world sets before its first sub-step; breaks, a break-free ending the hold after them; ends_sprint and ends_flight, a skill pressed, plunges, an attack pressed in flight; move, when set, starts last; fighting steps them as a body in combat. */
   readonly inputs: readonly {
     readonly input: Partial<Input>;
     readonly repeat: number;
@@ -30,6 +31,8 @@ export interface Vector {
     readonly slow?: Slow;
     readonly breaks?: boolean;
     readonly ends_sprint?: boolean;
+    readonly ends_flight?: boolean;
+    readonly plunges?: boolean;
     readonly fighting?: boolean;
     readonly move?: {
       readonly kind: 'dash' | 'leap' | 'blink';
@@ -67,6 +70,7 @@ export function mapGround(v: Vector): Geometry {
     terrain: {
       ...terrain(t.cell, t.nx, t.nz, t.heights, v.params.max_slope),
       ...(t.barrier && { barrier: Uint8Array.from(t.barrier, Number) }),
+      ...(t.face && { face: Uint8Array.from(t.face, Number) }),
     },
   });
 }
@@ -94,6 +98,12 @@ export function replay(v: Vector, ground: Geometry): State[] {
     }
     if (run.ends_sprint) {
       s = endSprint(s);
+    }
+    if (run.ends_flight) {
+      s = endFlight(s);
+    }
+    if (run.plunges) {
+      s = plunge(s, p);
     }
     const m = run.move;
     if (m) {

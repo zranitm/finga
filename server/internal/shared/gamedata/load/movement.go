@@ -26,6 +26,14 @@ type movementYAML struct {
 		After float64 `yaml:"after"`
 		Speed float64 `yaml:"speed"`
 	} `yaml:"sprint"`
+	Flight struct {
+		Beats   int     `yaml:"beats"`
+		Beat    float64 `yaml:"beat"`
+		Ceiling float64 `yaml:"ceiling"`
+		Sink    float64 `yaml:"sink"`
+		Open    float64 `yaml:"open"`
+		Plunge  float64 `yaml:"plunge"`
+	} `yaml:"flight"`
 }
 
 // Movement is dir's movement.yaml checked as Dir checks it, for a tool that needs the sim's rules and nothing else.
@@ -49,6 +57,8 @@ func (l *loader) loadMovement(dir string) error {
 		{"dt", m.Dt}, {"walk_speed", m.WalkSpeed}, {"jump_velocity", m.JumpVelocity}, {"gravity", m.Gravity},
 		{"max_fall_speed", m.MaxFallSpeed}, {"radius", m.Radius}, {"height", m.Height}, {"enemy_height", m.EnemyHeight}, {"step", m.Step},
 		{"max_slope", m.MaxSlope}, {"snap", m.Snap}, {"sprint.after", m.Sprint.After},
+		{"flight.beats", float64(m.Flight.Beats)}, {"flight.beat", m.Flight.Beat}, {"flight.ceiling", m.Flight.Ceiling},
+		{"flight.sink", m.Flight.Sink}, {"flight.open", m.Flight.Open}, {"flight.plunge", m.Flight.Plunge},
 	} {
 		if !positive(v.value) {
 			return fmt.Errorf("%s: %s must be positive", movementFile, v.name)
@@ -70,6 +80,7 @@ func (l *loader) loadMovement(dir string) error {
 		Dt: m.Dt, WalkSpeed: m.WalkSpeed, JumpVelocity: m.JumpVelocity, Gravity: m.Gravity, MaxFallSpeed: m.MaxFallSpeed,
 		Radius: m.Radius, Height: m.Height, EnemyHeight: m.EnemyHeight, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap,
 		Sprint: sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed},
+		Flight: sim.Flight(m.Flight),
 	}
 	return nil
 }

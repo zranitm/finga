@@ -34,7 +34,7 @@ type vector struct {
 	Expected    []sim.State  `json:"expected"`
 }
 
-// inputRun holds one input for Repeat sub-steps; Blockers, when set, are the mobs from this run on, Held and Slow, when set, a status the world sets before its first sub-step, Breaks a break-free ending the hold after them, EndsSprint an attack or skill pressed, and Move, when set, starts last; Fighting steps them as a body in combat.
+// inputRun holds one input for Repeat sub-steps; Blockers, when set, are the mobs from this run on, Held and Slow, when set, a status the world sets before its first sub-step, Breaks a break-free ending the hold after them, EndsSprint and EndsFlight a skill pressed, Plunges an attack pressed in flight, and Move, when set, starts last; Fighting steps them as a body in combat.
 type inputRun struct {
 	Input      sim.Input     `json:"input"`
 	Repeat     int           `json:"repeat"`
@@ -43,6 +43,8 @@ type inputRun struct {
 	Slow       *sim.Slow     `json:"slow,omitempty"`
 	Breaks     bool          `json:"breaks,omitempty"`
 	EndsSprint bool          `json:"ends_sprint,omitempty"`
+	EndsFlight bool          `json:"ends_flight,omitempty"`
+	Plunges    bool          `json:"plunges,omitempty"`
 	Move       *moveStart    `json:"move,omitempty"`
 	Fighting   bool          `json:"fighting,omitempty"`
 }
@@ -92,6 +94,7 @@ var requiredVectors = []string{
 	"region-forest-sprint", "region-wall-slide", "region-steps-on-corners",
 	"deep-walk-stops-at-bank", "deep-jump-stops-in-air", "deep-dash-stops-at-bank", "deep-leap-stops-at-bank", "deep-blink-stops-short",
 	"deep-ford-crosses", "deep-slides-into-ford", "deep-walks-out", "deep-corners-west-bank", "deep-corners-east-bank",
+	"flight-three-beats", "flight-press-too-early", "flight-held-jump", "flight-glide", "flight-ceiling", "flight-faster", "flight-off-plateau", "flight-walk-off-plateau", "flight-face-shuts-from-below", "flight-ring-wall", "flight-plunge", "flight-ends-on-skill", "flight-combat-folds", "flight-never-without-params",
 	"bake-tiny-seam-sprint", "bake-tiny-house-seam", "bake-tiny-river-bank", "bake-tiny-ford", "bake-tiny-blink-seam",
 	"bake-steep-cliff", "bake-steep-cliff-leap", "bake-steep-ring", "bake-steep-off-plateau", "bake-steep-road-up", "bake-steep-ridge",
 }
@@ -514,6 +517,7 @@ func scenarios() []vector {
 	vs = append(vs, sprintScenarios()...)
 	vs = append(vs, enemyScenarios()...)
 	vs = append(vs, walkScenarios()...)
+	vs = append(vs, flightScenarios()...)
 	vs = append(vs, regionScenarios()...)
 	return append(vs, bakeScenarios()...)
 }
@@ -649,9 +653,9 @@ func replay(v vector) []sim.State {
 		p = p.Faster(v.SpeedFactor)
 	}
 	g := v.Geometry
-	deep := g.Terrain.Barrier
+	deep, faces := g.Terrain.Barrier, g.Terrain.Face
 	g.Terrain = sim.NewTerrain(g.Terrain.Cell, g.Terrain.NX, g.Terrain.NZ, g.Terrain.Heights, p.MaxSlope)
-	g.Terrain.Barrier = deep
+	g.Terrain.Barrier, g.Terrain.Face = deep, faces
 	g = sim.Indexed(g)        // as every map is; the TS replay reads them the same way
 	var blocking sim.Blockers // bucketed as the world buckets its mobs
 	blocking.Set(g.Blockers, g.SizeX, g.SizeZ)
@@ -674,6 +678,12 @@ func replay(v vector) []sim.State {
 		}
 		if run.EndsSprint {
 			s = sim.EndSprint(s)
+		}
+		if run.EndsFlight {
+			s = sim.EndFlight(s)
+		}
+		if run.Plunges {
+			s = sim.Plunge(s, p)
 		}
 		if m := run.Move; m != nil {
 			if m.Kind == "blink" {

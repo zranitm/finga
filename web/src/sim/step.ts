@@ -2,7 +2,7 @@
 import type { Input } from './input';
 import { near } from './solids';
 import type { Solids } from './solids';
-import { barred, height, steep, top } from './terrain';
+import { barred, height, steep, top, walled } from './terrain';
 import type { Terrain } from './terrain';
 
 /** √½, a diagonal heading's share on each axis, written out so no trigonometry is needed. */
@@ -21,6 +21,18 @@ export interface Params {
   readonly snap: number; // the most the ground may fall away under a walking body before it falls
   /** How walking out of combat breaks into a sprint; absent never sprints, as in combat. */
   readonly sprint?: Sprint;
+  /** How a jump pressed in the air beats wings, out of combat; absent never flies, as in combat. */
+  readonly flight?: Flight;
+}
+
+/** Beats wingbeats from leaving a surface to landing, each lifting the body to beat m/s; the feet never rise more than ceiling over the surface left; a flier falls no faster than sink; ground open or more below a jump's feet opens the wings by themselves; an attack pressed in flight dives at plunge (flight.md section 4). */
+export interface Flight {
+  readonly beats: number;
+  readonly beat: number; // m/s upward
+  readonly ceiling: number; // m over the surface the body left
+  readonly sink: number; // m/s, the fastest a flier falls
+  readonly open: number; // m of ground below a jump's feet that opens the wings
+  readonly plunge: number; // m/s downward
 }
 
 /** After after seconds of walking out of combat, the walk runs speed times as fast (large-regions.md section 7). */
@@ -29,10 +41,16 @@ export interface Sprint {
   readonly speed: number; // × the walk speed
 }
 
-/** p as a body in combat moves, as Go's Params.Fighting: it never sprints. */
+/** p as a body in combat moves, as Go's Params.Fighting: it never sprints or flies. */
 export function fighting(p: Params): Params {
-  const { sprint, ...rest } = p;
-  return sprint ? rest : p;
+  const { sprint, flight, ...rest } = p;
+  return sprint || flight ? rest : p;
+}
+
+/** p with no wings, as the world steps a player until flight's presses and wire are in (flight.md sections 5, 6). */
+export function grounded(p: Params): Params {
+  const { flight, ...rest } = p;
+  return flight ? rest : p;
 }
 
 /** How many sub-steps of walking break into a sprint, 0 for none, as Go's SprintSteps. */
@@ -44,6 +62,28 @@ export function sprintSteps(p: Params): number {
 export function endSprint(s: State): State {
   const { sprint, ...rest } = s;
   return sprint ? rest : s;
+}
+
+/** s with its flight ended, as a skill pressed ends it: it falls the rest of the way, the ground below no longer opening the wings by themselves, and the beats it spent stay spent. */
+export function endFlight(s: State): State {
+  return s.flying || s.jumped ? omit(s, 'flying', 'jumped') : s;
+}
+
+/** s without the optional fields named, which the server leaves out when zero. */
+function omit(s: State, ...names: (keyof State)[]): State {
+  const rest: Partial<Record<keyof State, unknown>> = { ...s };
+  for (const name of names) {
+    delete rest[name];
+  }
+  return rest as unknown as State;
+}
+
+/** s diving straight down at the plunge's speed from a flight, as an attack pressed in flight starts it; s as it was when it isn't flying or p has no flight. */
+export function plunge(s: State, p: Params): State {
+  if (!s.flying || !p.flight || p.flight.plunge <= 0) {
+    return s;
+  }
+  return { ...omit(s, 'flying', 'move'), plunging: true, vy: -p.flight.plunge };
 }
 
 /** 1 plus a move speed, rounded to thousandths as Go's SpeedFactor rounds it, so both multiply by the same number. */
@@ -62,6 +102,14 @@ export function faster(p: Params, f: number): Params {
     jump_velocity: p.jump_velocity * f,
     max_fall_speed: p.max_fall_speed * f,
     gravity: p.gravity * (f * f),
+    ...(p.flight && {
+      flight: {
+        ...p.flight,
+        beat: p.flight.beat * f,
+        sink: p.flight.sink * f,
+        plunge: p.flight.plunge * f,
+      },
+    }),
   };
 }
 
@@ -126,6 +174,18 @@ export interface State {
   readonly sprint?: number;
   /** The mode it last stepped in: walk mode, absent in sprint mode. */
   readonly walk?: boolean;
+  /** The wings are open: it sinks no faster than the flight's sink and moves at the sprint's speed; absent when none. */
+  readonly flying?: boolean;
+  /** Wingbeats spent since it left a surface; absent when none. */
+  readonly beats?: number;
+  /** The height its feet may not rise past in flight: the surface it left plus the flight's ceiling; absent before it has left one. */
+  readonly ceiling?: number;
+  /** It left the surface by a jump, so ground far below opens the wings by themselves. */
+  readonly jumped?: boolean;
+  /** The jump key at the last sub-step, so a press is told from a hold. */
+  readonly pressed?: boolean;
+  /** Diving at the plunge's speed, whatever keys are held, until it lands. */
+  readonly plunging?: boolean;
 }
 
 /** A status slowing the walk: factor × the walk speed for left more sub-steps; a skill's move keeps its speed. */
@@ -229,8 +289,27 @@ function inMob(s: State, g: Geometry, p: Params): boolean {
 
 /** Advances s by one sub-step in the server's order. */
 export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
+  const flight = p.flight && p.flight.beats > 0 ? p.flight : undefined;
+  const {
+    sprint: walked = 0,
+    walk: wasWalk,
+    flying: wasFlying,
+    beats: spent = 0,
+    ceiling: capped = 0,
+    jumped: leapt = false,
+    pressed: wasPressed = false,
+    plunging: wasPlunging,
+    ...uncounted
+  } = s;
   const held = (s.held ?? 0) > 0; // held where it is, its heading kept, a skill's move ended
-  const input = held ? NO_KEYS : pressed;
+  let flying = wasFlying === true && !held && flight !== undefined;
+  let plunging = wasPlunging === true && !held && flight !== undefined;
+  // a dive's keys move nothing, but a held jump key is still a held key
+  const input = held
+    ? NO_KEYS
+    : plunging
+      ? { ...pressed, left: false, right: false, up: false, down: false }
+      : pressed;
   const walk = pressed.walk === true; // a hold keeps the mode
   let x = keys(input.right, input.left);
   let z = keys(input.up, input.down);
@@ -246,7 +325,9 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
   const moving = !held && (s.move?.left ?? 0) > 0;
   const walks = (x !== 0 || z !== 0) && !moving;
   const sprintAt = sprintSteps(p);
-  const { sprint: walked = 0, walk: wasWalk, ...uncounted } = s;
+  let beats = spent;
+  let ceiling = capped;
+  let jumped = leapt;
   const sprinting = walks && sprintAt > 0 && walked >= sprintAt && !walk;
   // standing, a skill's move, a hold, a fight or walk mode ends the count; a jump keeps it; back to sprint mode while walking, it sprints from the next sub-step
   const count =
@@ -257,7 +338,28 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
         : walked < sprintAt
           ? walked + 1
           : walked;
-  let speed = sprinting ? p.walk_speed * p.sprint!.speed : p.walk_speed;
+  if (flight && !onGround) {
+    if (ceiling === 0) {
+      ceiling = s.y + flight.ceiling; // in the air with no surface left on record, as after a leap or a knock
+    }
+    if (!plunging) {
+      // a press, not a hold, while rising slower than a beat lifts
+      if (input.jump && !wasPressed && beats < flight.beats && vy < flight.beat) {
+        vy = flight.beat;
+        beats = beats + 1;
+        flying = true;
+      }
+      // a jump off a high place opens the wings by themselves
+      if (jumped && !flying && s.y - ground(s.x, s.z, s.y + p.step, g) >= flight.open) {
+        flying = true;
+      }
+    }
+  }
+  let speed = flying
+    ? p.walk_speed * Math.max(p.sprint?.speed ?? 0, 1) // from the moment the wings open, at the sprint's speed
+    : sprinting
+      ? p.walk_speed * p.sprint!.speed
+      : p.walk_speed;
   if ((s.slow?.left ?? 0) > 0) {
     speed = speed * s.slow!.factor;
   }
@@ -268,11 +370,24 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
   if (onGround && input.jump) {
     vy = p.jump_velocity;
     onGround = false;
+    if (flight) {
+      jumped = true;
+      beats = 0;
+      ceiling = s.y + flight.ceiling;
+    }
   }
 
-  vy -= p.gravity * p.dt;
-  if (vy < -p.max_fall_speed) {
-    vy = -p.max_fall_speed;
+  if (plunging) {
+    vy = -flight!.plunge; // gravity and the fall's clamp don't touch a dive
+  } else if (flying && vy < -flight!.sink) {
+    vy = Math.min(vy + p.gravity * p.dt, -flight!.sink); // a fall faster than the sink slows toward it, never past it
+  } else if (flying) {
+    vy = Math.max(vy - p.gravity * p.dt, -flight!.sink);
+  } else {
+    vy -= p.gravity * p.dt;
+    if (vy < -p.max_fall_speed) {
+      vy = -p.max_fall_speed;
+    }
   }
 
   let at: State = { ...uncounted, vx, vy, vz, on_ground: onGround, hx, hz };
@@ -316,6 +431,10 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
   const from = at.y;
   let y = at.y + at.vy * p.dt;
   vy = at.vy;
+  if (flying && y > ceiling) {
+    y = ceiling; // the feet never rise past the surface left plus the ceiling
+    vy = 0;
+  }
   const under = ground(at.x, at.z, from + p.step, g);
   if (y <= under && vy <= 0) {
     y = under; // lands, or keeps walking up a slope
@@ -331,12 +450,25 @@ export function step(s: State, pressed: Input, g: Geometry, p: Params): State {
   } else {
     onGround = false;
   }
+  if (onGround) {
+    flying = false; // landing folds the wings and gives the beats back
+    plunging = false;
+    jumped = false;
+    beats = 0;
+    ceiling = 0;
+  }
   const { move, held: heldFor, slow, ...body } = at;
   let next: State = {
     ...body,
     y,
     vy,
     on_ground: onGround,
+    ...(flying && { flying }),
+    ...(plunging && { plunging }),
+    ...(jumped && { jumped }),
+    ...(beats > 0 && { beats }),
+    ...(ceiling !== 0 && { ceiling }),
+    ...(flight !== undefined && input.jump && { pressed: true }),
     ...(count > 0 && { sprint: count }),
     ...(walk && { walk }),
   };
@@ -486,8 +618,15 @@ function slide(
   }
   const x = alongZ ? across : at + d;
   const z = alongZ ? at + d : across;
-  if (barred(g.terrain, x, z) && !barred(g.terrain, s.x, s.z)) {
-    return [0, false, -1, mob]; // into a barrier, at any height; a body already in one walks out
+  if (walled(g.terrain, x, z) && !walled(g.terrain, s.x, s.z)) {
+    return [0, false, -1, mob]; // into deep water, a cave's rock or the ring, at any height; a body already in one walks out
+  }
+  if (
+    barred(g.terrain, x, z) &&
+    !barred(g.terrain, s.x, s.z) &&
+    !(!s.on_ground && p.flight !== undefined && p.flight.beats > 0 && s.y >= top(g.terrain, x, z))
+  ) {
+    return [0, false, -1, mob]; // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
   }
   const isSteep = steep(g.terrain, x, z, alongZ);
   const h = height(g.terrain, x, z);

@@ -8,10 +8,12 @@ type Terrain struct {
 	NX      int       `json:"nx"`      // samples along x
 	NZ      int       `json:"nz"`      // samples along z
 	Heights []float64 `json:"heights"` // row by row from z = 0, each row from x = 0
-	// Barrier is per sample, as Heights: water too deep to wade, a cave's rock, or a raised cliff's face; none on a map with none of them.
+	// Barrier is per sample, as Heights: water too deep to wade, a cave's rock or the ring of mountains round a region, a wall at any height; none on a map with none of them.
 	Barrier []bool `json:"barrier,omitempty"`
-	steepX  []bool // per cell: a rise across either of its x edges exceeds MaxSlope × Cell
-	steepZ  []bool // likewise across its z edges
+	// Face is per sample, as Heights: a raised cliff's face, which a body in the air that may fly passes into from above (flight.md section 3); never on a Barrier sample.
+	Face   []bool `json:"face,omitempty"`
+	steepX []bool // per cell: a rise across either of its x edges exceeds MaxSlope × Cell
+	steepZ []bool // likewise across its z edges
 }
 
 // NewTerrain is the grid with its steep marks for maxSlope, a rise per metre.
@@ -58,15 +60,23 @@ func (t Terrain) Top(x, z float64) float64 {
 	return max(t.Heights[i], t.Heights[i+1], t.Heights[i+t.NX], t.Heights[i+t.NX+1])
 }
 
-// Barred reports whether any sample of the cell holding (x, z) is a barrier, which no body moves into from outside it.
+// Barred reports whether any sample of the cell holding (x, z) is a barrier or a cliff's face, which no body moves into from outside it, but a flier into a face from above.
 func (t Terrain) Barred(x, z float64) bool {
-	if t.Barrier == nil {
+	return t.marked(t.Barrier, x, z) || t.marked(t.Face, x, z)
+}
+
+// Walled reports whether any sample of the cell holding (x, z) is a barrier: deep water, a cave's rock or the ring, which no body moves into from outside it at any height.
+func (t Terrain) Walled(x, z float64) bool { return t.marked(t.Barrier, x, z) }
+
+// marked reports whether any sample of the cell holding (x, z) is set in marks, none when marks is nil.
+func (t Terrain) marked(marks []bool, x, z float64) bool {
+	if marks == nil {
 		return false
 	}
 	ix, _ := t.at(x, t.NX)
 	iz, _ := t.at(z, t.NZ)
 	i := iz*t.NX + ix
-	return t.Barrier[i] || t.Barrier[i+1] || t.Barrier[i+t.NX] || t.Barrier[i+t.NX+1]
+	return marks[i] || marks[i+1] || marks[i+t.NX] || marks[i+t.NX+1]
 }
 
 // Steep reports whether the cell holding (x, z) is steep along x, or along z when alongZ.

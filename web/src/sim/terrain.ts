@@ -6,7 +6,8 @@ export interface Terrain {
   readonly nx: number; // samples along x
   readonly nz: number; // samples along z
   readonly heights: readonly number[] | Float32Array; // row by row from z = 0, each row from x = 0
-  readonly barrier?: Uint8Array; // per sample, as heights, 1 for water too deep to wade, a cave's rock or a raised cliff's face; none on a map with none of them
+  readonly barrier?: Uint8Array; // per sample, as heights, 1 for water too deep to wade, a cave's rock or the ring of mountains, a wall at any height; none on a map with none of them
+  readonly face?: Uint8Array; // per sample, as heights, 1 for a raised cliff's face, which a body in the air that may fly passes into from above; never on a barrier sample
   readonly steepX: Uint8Array; // per cell, 1 where a rise across either of its x edges exceeds max_slope × cell
   readonly steepZ: Uint8Array; // likewise across its z edges
 }
@@ -78,16 +79,25 @@ export function top(t: Terrain, x: number, z: number): number {
   return Math.max(t.heights[i]!, t.heights[i + 1]!, t.heights[i + t.nx]!, t.heights[i + t.nx + 1]!);
 }
 
-/** Whether any sample of the cell holding (x, z) is a barrier, which no body moves into from outside it. */
+/** Whether any sample of the cell holding (x, z) is a barrier or a cliff's face, which no body moves into from outside it, but a flier into a face from above. */
 export function barred(t: Terrain, x: number, z: number): boolean {
-  const w = t.barrier;
-  if (!w) {
+  return marked(t, t.barrier, x, z) || marked(t, t.face, x, z);
+}
+
+/** Whether any sample of the cell holding (x, z) is a barrier: deep water, a cave's rock or the ring, which no body moves into from outside it at any height. */
+export function walled(t: Terrain, x: number, z: number): boolean {
+  return marked(t, t.barrier, x, z);
+}
+
+/** Whether any sample of the cell holding (x, z) is set in marks, none when marks is absent. */
+function marked(t: Terrain, marks: Uint8Array | undefined, x: number, z: number): boolean {
+  if (!marks) {
     return false;
   }
   const [ix] = at(t, x, t.nx);
   const [iz] = at(t, z, t.nz);
   const i = iz * t.nx + ix;
-  return w[i] === 1 || w[i + 1] === 1 || w[i + t.nx] === 1 || w[i + t.nx + 1] === 1;
+  return marks[i] === 1 || marks[i + 1] === 1 || marks[i + t.nx] === 1 || marks[i + t.nx + 1] === 1;
 }
 
 /** Whether the cell holding (x, z) is steep along x, or along z when alongZ. */
