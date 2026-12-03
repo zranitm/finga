@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { movement } from '@/gamedata/movement';
 import { tickTiming } from '@/lib/fixed-step';
 import type { Input } from '@/sim/input';
-import { blink, dash, endSprint, faster, fighting, sprintSteps, step } from '@/sim/step';
+import { blink, dash, endSprint, faster, fighting, plunge, sprintSteps, step } from '@/sim/step';
 import type { Blocker, Geometry, Params, State } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 
@@ -871,3 +871,46 @@ function nudged(
     [field]: typeof v === 'boolean' ? !v : v + Math.max(Math.abs(v), 1) * Number.EPSILON,
   };
 }
+
+describe('flight (flight.md sections 4, 5)', () => {
+  const wings: Params = {
+    ...movement,
+    flight: { beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25 },
+  };
+  const J: Input = { ...noInput, jump: true };
+  const flier = (): Predictor => {
+    const pred = new Predictor(g, TIMING, wings, noMobs);
+    pred.reset({ ...start, x: 30, z: 5 });
+    run(pred, [J, noInput, noInput, J]); // a jump, then a press with the body rising slower than a beat lifts
+    return pred;
+  };
+
+  it('a jump pressed in the air beats the wings, predicted as the sim steps it', () => {
+    const pred = flier();
+    expect([pred.state.flying, pred.state.beats]).toEqual([true, 1]);
+  });
+
+  it('an attack pressed in flight dives from the input after the press: the keys move nothing, at the plunge’s speed, and it lands', () => {
+    const pred = flier();
+    const pressed = 4;
+    pred.mark(pressed, (s, _g, p) => plunge(endSprint(s), p));
+    const x = pred.state.x;
+    const states = run(pred, Array<Input>(12).fill(R), pressed + 1);
+    expect(states[0]!.plunging).toBe(true);
+    expect(states[0]!.vy).toBe(-wings.flight!.plunge);
+    expect(states.filter((s) => s.plunging).every((s) => s.x === x)).toBe(true);
+    expect(states.at(-1)).toMatchObject({ on_ground: true });
+    expect(states.at(-1)!.plunging).toBeUndefined();
+  });
+
+  it('a body in combat steps with no wings: the press does nothing and a flier falls at the normal speed', () => {
+    const noWings = fighting(wings);
+    expect(noWings.flight).toBeUndefined();
+    let s: State = { ...start, y: 5, on_ground: false, flying: true, ceiling: 5.5, vy: -2 };
+    for (let i = 0; i < 60; i++) {
+      s = step(s, noInput, g, noWings);
+    }
+    expect(s.on_ground).toBe(true);
+    expect(s.flying).toBeUndefined();
+  });
+});

@@ -2,6 +2,7 @@ package gamedata
 
 import (
 	"slices"
+	"time"
 
 	"finga/internal/shared/kernel"
 )
@@ -81,7 +82,19 @@ type Economy struct {
 	Buyback        int     // the sales a character may buy back
 	StarPrices     []int64 // an outfit piece's price by its stars, 1 to 7
 	Gold           Gold    // what kills, boss boxes, quests and resets pay or cost
+	Market         Market  // the marketplace's fee, limit and life
 }
+
+// Market is the marketplace's rules (economy.md section 5).
+type Market struct {
+	FeePercent  int64         // the share of a sale's price that leaves the game, rounded down
+	MaxListings int           // a character's open listings at most
+	Life        time.Duration // how long a listing lasts before its item waits at Collect
+	Page        int           // the listings a search answers with
+}
+
+// Fee is the gold a sale of price destroys: its share, rounded down.
+func (m Market) Fee(price int64) int64 { return price * m.FeePercent / 100 }
 
 // Gold is what kills, boss boxes, quests and stat resets pay or cost, each as a multiple of a level.
 type Gold struct {

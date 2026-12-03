@@ -90,6 +90,9 @@ func TestEachKernelErrorReachesTheClientByName(t *testing.T) {
 		{kernel.ErrBadAmount, "INTERNAL", none},
 		{kernel.ErrBadGoldCause, "INTERNAL", none},
 		{kernel.ErrNotEnoughGold, "NOT_ENOUGH_GOLD", none},
+		{kernel.ErrListingGone, "LISTING_GONE", none},
+		{kernel.ErrOwnListing, "OWN_LISTING", none},
+		{kernel.ErrTooManyListings, "TOO_MANY_LISTINGS", none},
 		// social
 		{kernel.ErrNotPartyLeader, "NOT_PARTY_LEADER", none},
 		{kernel.ErrPartyFull, "PARTY_FULL", none},

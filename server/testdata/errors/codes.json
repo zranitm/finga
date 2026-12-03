@@ -360,6 +360,24 @@
     "message": "you don't have that much gold"
   },
   {
+    "code": 220034,
+    "name": "LISTING_GONE",
+    "status": 409,
+    "message": "that listing is gone"
+  },
+  {
+    "code": 220035,
+    "name": "OWN_LISTING",
+    "status": 409,
+    "message": "you can't buy your own listing"
+  },
+  {
+    "code": 220036,
+    "name": "TOO_MANY_LISTINGS",
+    "status": 409,
+    "message": "you have the most listings already"
+  },
+  {
     "code": 330001,
     "name": "CHARACTER_DEAD",
     "status": 409,

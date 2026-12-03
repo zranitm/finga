@@ -84,6 +84,25 @@ func (i *Instance) resolveAttacks() {
 	}
 }
 
+// plunged lands p's plunge: every mob within the plunge's radius of where they came down takes its multiple of their basic attack as one hit, the swing a basic attack's, which gives energy if it reaches a mob and puts both sides in combat through its Damage events; a plunge with nothing below just lands.
+func (i *Instance) plunged(p *player) {
+	rules, a := i.data.Plunge(), p.class.Attack
+	if p.dead || !i.fighting() {
+		return
+	}
+	length := model.TicksIn(rules.After, i.tuning.TickInterval)
+	t := gamedata.Timing{Length: rules.After, Cancel: a.Cancel, Ready: a.Ready}
+	shape := gamedata.Shape{Kind: gamedata.AreaShape, Radius: rules.Radius}
+	power := model.PlayerAttacker(p.derived, a.Damage).Times(rules.Damage)
+	i.events = append(i.events, model.AttackUsed{Tick: i.tick, Attacker: p.ID, Length: length, Aim: p.aim})
+	i.seenStarting(p, i.tick, length, t, false, true, shape, model.EntityRef{}, gamedata.Move{})
+	i.begin(p, attackAction, i.tick, length, t, true, func() {
+		if i.strike(p, model.EntityRef{}, mobs.Strike{Shape: shape, Most: math.MaxInt, Power: power}, a.Damage, gamedata.Inflict{}) {
+			i.gainEnergy(p)
+		}
+	})
+}
+
 // credit tells the map the damage p's blows did, tallies what the boss took, and drops, shares EXP and counts each kill; a beaten boss pays out by damage.
 func (i *Instance) credit(p *player, blows []mobs.Blow) {
 	for _, b := range blows {

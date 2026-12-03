@@ -54,7 +54,20 @@ type useCases interface {
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
 	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
+	List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error)
+	Unlist(ctx context.Context, actor model.Actor, in UnlistInput) (Changes, error)
+	MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error)
+	CollectItems(ctx context.Context, actor model.Actor, in CollectInput) (Changes, error)
+	ExpireDue(ctx context.Context, now time.Time, limit int) (int, error)
+	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
+	MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error)
 }
+
+// expireBatch is the most listings one sweep expires; the next sweep takes the rest.
+const expireBatch = 100
+
+// sweepEvery is how often the sweeper ends the listings past their life.
+const sweepEvery = time.Minute
 
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
 const outboxCountEvery = 15 * time.Second
@@ -112,6 +125,22 @@ func New(d Deps) (*Module, error) {
 		return nil, err
 	}
 	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Logger: log})
+	m.Task("market expiry", func(ctx context.Context) error {
+		sweep := time.NewTicker(sweepEvery)
+		defer sweep.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-sweep.C:
+			}
+			if n, err := svc.ExpireDue(ctx, time.Now(), expireBatch); err != nil {
+				log.WarnContext(ctx, "the listing sweep failed; the next tries again", "err", err)
+			} else if n > 0 {
+				log.InfoContext(ctx, "listings expired", "count", n)
+			}
+		}
+	}, host.Restartable)
 	return &Module{calls: calls, svc: svc}, nil
 }
 
@@ -395,4 +424,71 @@ func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) (er
 	ctx, call := m.calls.Start(ctx, "ClearBuyBack")
 	defer call.End(&err)
 	return m.svc.ClearBuyBack(ctx, owner)
+}
+
+// MarketList offers a quantity of an inventory item on the marketplace for a price, the whole listing's.
+func (m *Module) MarketList(ctx context.Context, actor Actor, r ListRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketList")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.List(ctx, model.Actor(actor), ListInput(r))
+	return resultOf(res), err
+}
+
+// MarketUnlist takes a listing back, to the inventory or to Collect.
+func (m *Module) MarketUnlist(ctx context.Context, actor Actor, r UnlistRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketUnlist")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.Unlist(ctx, model.Actor(actor), UnlistInput(r))
+	return resultOf(res), err
+}
+
+// MarketBuy buys a whole listing; one buyer to a listing, the other told it's gone.
+func (m *Module) MarketBuy(ctx context.Context, actor Actor, r MarketBuyRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketBuy")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.MarketBuy(ctx, model.Actor(actor), MarketBuyInput(r))
+	return resultOf(res), err
+}
+
+// MarketCollect moves what waits at Collect into the inventory, what fits.
+func (m *Module) MarketCollect(ctx context.Context, actor Actor, r CollectRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketCollect")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.CollectItems(ctx, model.Actor(actor), CollectInput(r))
+	return resultOf(res), err
+}
+
+// MarketSearch is a page of the open listings that pass the filters of s.
+func (m *Module) MarketSearch(ctx context.Context, s SearchRequest) (_ []Listing, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketSearch")
+	defer call.End(&err)
+	found, err := m.svc.Listings(ctx, s.model())
+	return listingsOf(found), err
+}
+
+// MarketMine is the seller's open and sold listings, newest first.
+func (m *Module) MarketMine(ctx context.Context, seller kernel.CharacterID) (_ []Listing, err error) {
+	ctx, call := m.calls.Start(ctx, "MarketMine")
+	defer call.End(&err)
+	found, err := m.svc.MyListings(ctx, seller)
+	return listingsOf(found), err
+}
+
+// ExpireListings ends the listings past their life, a batch at a time, as the sweeper does each minute; it counts those it expired.
+func (m *Module) ExpireListings(ctx context.Context, now time.Time) (_ int, err error) {
+	ctx, call := m.calls.Start(ctx, "ExpireListings")
+	defer call.End(&err)
+	return m.svc.ExpireDue(ctx, now, expireBatch)
 }

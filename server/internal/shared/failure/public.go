@@ -123,6 +123,9 @@ var ownErrors = []struct {
 	{kernel.ErrBadAmount, Internal},
 	{kernel.ErrBadGoldCause, Internal},
 	{kernel.ErrNotEnoughGold, NotEnoughGold},
+	{kernel.ErrListingGone, ListingGone},
+	{kernel.ErrOwnListing, OwnListing},
+	{kernel.ErrTooManyListings, TooManyListings},
 	// social
 	{kernel.ErrNotPartyLeader, NotPartyLeader},
 	{kernel.ErrPartyFull, PartyFull},

@@ -40,4 +40,7 @@ var (
 	ErrBadAmount            = NewRule("bad_amount")
 	ErrBadGoldCause         = NewRule("bad_gold_cause")
 	ErrNotEnoughGold        = NewRule("not_enough_gold")
+	ErrListingGone          = NewRule("listing_gone")
+	ErrOwnListing           = NewRule("own_listing")
+	ErrTooManyListings      = NewRule("too_many_listings")
 )
