@@ -37,4 +37,5 @@ One rule runs through every page: **the client computes, the server validates.**
 - [The desert](./desert-region.md): B10 and B13; Sunreach, levels 12 to 22, with Spore Hollow and the Sunken Ruins below, replacing the mushroom woods and the desert maps, their mobs moved down.
 - [Flight](./flight.md): B14; out of combat, wingbeats from a jump or a jump off a high place, a slow glide down, a plunge that strikes on landing, and spirit wings.
 - [Climbing](./climbing.md): B15, C12; out of combat, climbing cliffs, rocks, pillars, walls and houses, and monsters giving up on a player they can't reach.
+- [Gold, shops, trading and the marketplace](./economy.md): F1 to F4; a wallet per character, shopkeepers selling potions and plain gear, face-to-face trade, and a marketplace at brokers in the main towns.
 - [The snow region](./snow-region.md): B10; Hoarfell, levels 22 to 30, a mountain climbed in terraces with the Fallen Keep on its summit, replacing the last small maps and the Crossroads.

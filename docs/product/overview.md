@@ -8,7 +8,7 @@ A browser-based 3D MMORPG-lite seen from above at an angle, inspired by MapleSto
 
 ## Design pillars (proposal)
 
-1. **Grinding feels good.** Every kill moves you forward: EXP, drops, or currency.2
+1. **Grinding feels good.** Every kill moves you forward: EXP, drops, or gold.
 2. **The economy is fair.** Prices come from players, and nothing is ever duplicated or lost by mistake.
 3. **Better together (optional).** Hunting in a party is faster and more rewarding than hunting alone.
 
