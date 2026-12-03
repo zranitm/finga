@@ -701,6 +701,18 @@ message PlayerView {
   bool jumped = 38;
   bool pressed = 39;
   bool plunging = 40;
+  // Climbing's State, which the sim steps as State.Climb: unset when it holds nothing. Others read only that it is set.
+  Climb climb = 41;
+}
+
+// Climb is a body's hold on a climb, State.Climb: the surface climbed (1 a box, 2 a cylinder, 0 none) and its solid, the grab's push count, the pull up's sub-steps left and its way in.
+message Climb {
+  int32 kind = 1;
+  int32 index = 2;
+  int32 push = 3;
+  int32 mantle = 4;
+  double nx = 5;
+  double nz = 6;
 }
 
 // PlayerStep is a player's change when only where it is and how it moves changed since the last view or step of it that the client took: a full view comes when anything else did. Positions are whole centimetres, velocities millimetres a second and the heading's parts thousandths, so the client reads the view back from the last one it holds; its own, which it reconciles to exactly, is sent whole.
@@ -722,6 +734,7 @@ message PlayerStep {
   optional int32 held = 13;
   optional float aim = 14;
   optional bool flying = 15;
+  optional bool climbing = 16;
 }
 
 // MobStep is a mob's change when only where it is, which way it faces, its HP or its pose changed since its last view or step the client took: a full view comes when anything else did. Positions move by whole centimetres and the yaw is in thousandths of a radian.

@@ -140,6 +140,12 @@ func steppedPlayer(v *clientv1.PlayerView, s *clientv1.PlayerStep) *clientv1.Pla
 	if s.Flying != nil {
 		out.Flying = s.GetFlying()
 	}
+	if s.Climbing != nil { // others read only that it climbs
+		out.Climb = nil
+		if s.GetClimbing() {
+			out.Climb = &clientv1.Climb{Kind: 1}
+		}
+	}
 	return out
 }
 

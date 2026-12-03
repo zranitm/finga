@@ -49,6 +49,23 @@ export interface ServerState {
   readonly jumped?: boolean;
   readonly pressed?: boolean;
   readonly plunging?: boolean;
+  /** Its hold on a climb; unset when none. */
+  readonly climb?:
+    | {
+        readonly kind: number;
+        readonly index: number;
+        readonly push: number;
+        readonly mantle: number;
+        readonly nx: number;
+        readonly nz: number;
+      }
+    | undefined;
+}
+
+/** A hold on a climb as the sim holds it: each field out when zero, the whole out when all are. */
+function climbOf(c: NonNullable<ServerState['climb']>): Pick<State, 'climb'> {
+  const held = Object.fromEntries(Object.entries(c).filter(([, v]) => v !== 0));
+  return Object.keys(held).length > 0 ? { climb: held } : {};
 }
 
 export function wireState(s: ServerState): State {
@@ -88,6 +105,7 @@ export function wireState(s: ServerState): State {
     ...(s.jumped && { jumped: true }),
     ...(s.pressed && { pressed: true }),
     ...(s.plunging && { plunging: true }),
+    ...(s.climb && climbOf(s.climb)),
   };
   return s.slow && s.slow.left > 0
     ? { ...winged, slow: { left: s.slow.left, factor: s.slow.factor } }
@@ -157,7 +175,13 @@ function same(a: State, b: State): boolean {
     a.ceiling === b.ceiling &&
     a.jumped === b.jumped &&
     a.pressed === b.pressed &&
-    a.plunging === b.plunging
+    a.plunging === b.plunging &&
+    a.climb?.kind === b.climb?.kind &&
+    a.climb?.index === b.climb?.index &&
+    a.climb?.push === b.climb?.push &&
+    a.climb?.mantle === b.climb?.mantle &&
+    a.climb?.nx === b.climb?.nx &&
+    a.climb?.nz === b.climb?.nz
   );
 }
 

@@ -1,0 +1,106 @@
+package sim_test
+
+import "finga/internal/shared/sim"
+
+// climbing is params with movement.yaml's sprint and climb (climbing.md section 5).
+var climbing = func() sim.Params {
+	p := sprinting
+	p.Climb = sim.Climb{Grab: 0.3, Speed: 2, Above: 2.2, Mantle: 0.4}
+	return p
+}()
+
+// rocks is flat ground with a climbable pillar at (6, 6), a climbable box 2 m square at (9, 6), a low rock a jump clears, and a tree trunk that isn't climbable, each 4 m but the rock.
+func rocks() sim.Geometry {
+	g := ground(16, 12, 4, func(_, _ float64) float64 { return 0 })
+	g.Cylinders = []sim.Cylinder{
+		{X: 6, Z: 6, Radius: 0.5, Top: 4, Climb: true},
+		{X: 2, Z: 6, Radius: 0.5, Top: 1.5, Climb: true},
+		{X: 13, Z: 6, Radius: 0.5, Top: 4},
+	}
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 1, HalfD: 1, UX: 1, Top: 4, Climb: true}}
+	return g
+}
+
+var intoPillar = standing(6, 0, 4.5)
+
+// abutting is rocks with a second box standing out in front of the first's south face, a body's width off it.
+func abutting() sim.Geometry {
+	g := rocks()
+	g.Boxes = append(g.Boxes, sim.Box{X: 11.5, Z: 4.5, HalfW: 1, HalfD: 0.5, UX: 1, Top: 4, Climb: true})
+	return g
+}
+
+// shore is a pillar at (5.5, 6) with deep water from x 6 east.
+func shore() sim.Geometry {
+	g := ground(16, 12, 1, func(_, _ float64) float64 { return 0 })
+	g.Terrain.Barrier = make([]bool, g.Terrain.NX*g.Terrain.NZ)
+	for iz := range g.Terrain.NZ {
+		for ix := 7; ix < g.Terrain.NX; ix++ {
+			g.Terrain.Barrier[iz*g.Terrain.NX+ix] = true
+		}
+	}
+	g.Cylinders = []sim.Cylinder{{X: 5.5, Z: 6, Radius: 0.5, Top: 4, Climb: true}}
+	return g
+}
+
+// crated is a box with a crate standing on its top where a pull up would end.
+func crated() sim.Geometry {
+	g := rocks()
+	g.Boxes = append(g.Boxes, sim.Box{X: 9, Z: 5.6, HalfW: 0.3, HalfD: 0.3, UX: 1, Top: 5})
+	return g
+}
+
+// climbingWinged is climbing with flight's wings, which a push off may open.
+var climbingWinged = func() sim.Params {
+	p := climbing
+	p.Flight = sim.Flight{Beats: 3, Beat: 9.9, Ceiling: 5.5, Sink: 2, Open: 4, Plunge: 25}
+	return p
+}()
+
+// climbScenarios are climbing.md section 8's: the grab after 0.3 s of pushing and not before, what is not climbed, up, down and along, the pull up, the push off, and what lets go.
+func climbScenarios() []vector {
+	with := func(v vector) vector { v.Params = climbing; return v }
+	up, down := sim.Input{Up: true}, sim.Input{Down: true}
+	return []vector{
+		with(vector{Name: "climb-grab-cylinder", Notes: "Walking north into a pillar 4 m tall: after 0.3 s of pushing the body grabs on, faces it, and climbs at 2 m/s while the key is held.",
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 90, still, 5)}),
+		with(vector{Name: "climb-brush-past", Notes: "A push into the pillar of 10 sub-steps, then a step away: under the grab's 0.3 s, so no grab.",
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 14, down, 20, still, 5)}),
+		with(vector{Name: "climb-push-just-short", Notes: "Touching the pillar and pushing 17 sub-steps, a sub-step under the grab's 0.3 s: no grab.",
+			Geometry: rocks(), Start: standing(6, 0, 5.125), Inputs: runs(up, 17, still, 5)}),
+		with(vector{Name: "climb-push-just-enough", Notes: "Touching the pillar and pushing 18 sub-steps, the grab's 0.3 s: it grabs on.",
+			Geometry: rocks(), Start: standing(6, 0, 5.125), Inputs: runs(up, 18, still, 5)}),
+		with(vector{Name: "climb-along-into-box", Notes: "Along a box's south face into a second box standing out in front of it: the body stops at the touch, and stays on the wall.",
+			Geometry: abutting(), Start: standing(9, 0, 4.625), Inputs: runs(up, 78, sim.Input{Right: true}, 120, still, 5)}),
+		with(vector{Name: "climb-along-toward-water", Notes: "Along a pillar toward deep water: the body stops where the next step would stand in a wall cell, and stays on the wall.",
+			Geometry: shore(), Start: standing(5.5, 0, 4.5), Inputs: runs(up, 78, sim.Input{Right: true}, 30, still, 5)}),
+		with(vector{Name: "climb-mantle-blocked", Notes: "Up a box to its top where a crate stands on the spot a pull up ends: no room, so the body stays at the edge, hanging.",
+			Geometry: crated(), Start: standing(9, 0, 4.625), Inputs: runs(up, 150, still, 40)}),
+		{Name: "climb-push-off-beats", Notes: "A push off the wall, then three presses of jump in the air: the beats stop at the ceiling counted from the height it pushed off at.", Params: climbingWinged,
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 60, sim.Input{Jump: true}, 1, still, 6, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 100)},
+		with(vector{Name: "climb-low-top", Notes: "A rock 1.5 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
+			Geometry: rocks(), Start: standing(2, 0, 4.5), Inputs: runs(up, 60, still, 5)}),
+		with(vector{Name: "climb-not-climbable", Notes: "A tall solid the kit marks not climbable, as a trunk: pushing into it never grabs.",
+			Geometry: rocks(), Start: standing(13, 0, 4.5), Inputs: runs(up, 60, still, 5)}),
+		with(vector{Name: "climb-down", Notes: "Climbing 1 s up the pillar, then the key away from it climbs down at the same speed, and the foot ends the climb on the ground.",
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 78, down, 100, still, 5)}),
+		with(vector{Name: "climb-along-box", Notes: "Up the box's south face, then right: east along the face, round the corner onto the east side, the body kept a radius off it.",
+			Geometry: rocks(), Start: standing(9, 0, 4.625), Inputs: runs(up, 78, sim.Input{Right: true}, 120, still, 5)}),
+		with(vector{Name: "climb-mantle-box", Notes: "Up the box's south face to its top: the feet reach 4 m, and over 0.4 s the body is pulled up onto it, 0.6 m in from its edge, standing.",
+			Geometry: rocks(), Start: standing(9, 0, 4.625), Inputs: runs(up, 150, still, 40)}),
+		with(vector{Name: "climb-mantle-cylinder", Notes: "Up the pillar to its top: a pillar half a metre across is pulled onto its middle, standing on it.",
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 160, still, 40)}),
+		with(vector{Name: "climb-push-off", Notes: "A press of jump on the wall pushes off: away from it at the walk speed for 0.2 s, with a jump's rise, and the body falls.",
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 78, sim.Input{Jump: true}, 1, still, 60)}),
+		with(vector{Name: "climb-held-lets-go", Notes: "A status holding the body on the wall lets go: it falls to the ground.",
+			Geometry: rocks(), Start: intoPillar, Inputs: append(runs(up, 78), inputRun{Input: up, Repeat: 5, Held: 20}, inputRun{Input: still, Repeat: 60})}),
+		with(vector{Name: "climb-ends-on-press", Notes: "An attack or skill pressed lets go from the next input, and the body falls from the wall.",
+			Geometry: rocks(), Start: intoPillar, Inputs: append(runs(up, 78), inputRun{Input: up, Repeat: 60, EndsClimb: true})}),
+		with(vector{Name: "climb-combat", Notes: "A body in combat steps with no climb: pushing into the pillar never grabs.",
+			Geometry: rocks(), Start: intoPillar, Inputs: []inputRun{{Input: up, Repeat: 60, Fighting: true}}}),
+		{Name: "climb-faster", Notes: "The climb at 1.5 times the pace: the grab and the pull up take 1/1.5 as long, the climb goes 1.5 times as fast.", Params: climbing, SpeedFactor: 1.5,
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 150, still, 5)},
+		{Name: "climb-never-without-params", Notes: "The zero Climb never climbs: pushing into the pillar only stops at it.", Params: sprinting,
+			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 90, still, 5)},
+	}
+}

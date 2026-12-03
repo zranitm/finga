@@ -434,6 +434,7 @@ type PlayerStep struct {
 	HP, Sprint, Held   *int32
 	Aim                *float32
 	Flying             *bool
+	Climbing           *bool
 }
 
 // MobStep is a mob's change when only where it is, its yaw, its HP or its pose changed (model.MobStep).
@@ -796,7 +797,7 @@ func playerSteps(ss []model.PlayerStep) []PlayerStep {
 	}
 	out := make([]PlayerStep, len(ss))
 	for i, s := range ss {
-		out[i] = PlayerStep{Slot: s.Slot, DX: s.DX, DY: s.DY, DZ: s.DZ, VX: s.VX, VY: s.VY, VZ: s.VZ, HX: s.HX, HZ: s.HZ, OnGround: s.OnGround, HP: s.HP, Sprint: s.Sprint, Held: s.Held, Aim: s.Aim, Flying: s.Flying}
+		out[i] = PlayerStep{Slot: s.Slot, DX: s.DX, DY: s.DY, DZ: s.DZ, VX: s.VX, VY: s.VY, VZ: s.VZ, HX: s.HX, HZ: s.HZ, OnGround: s.OnGround, HP: s.HP, Sprint: s.Sprint, Held: s.Held, Aim: s.Aim, Flying: s.Flying, Climbing: s.Climbing}
 	}
 	return out
 }

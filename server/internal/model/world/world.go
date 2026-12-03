@@ -248,6 +248,7 @@ type PlayerStep struct {
 	HP, Sprint, Held   *int32
 	Aim                *float32
 	Flying             *bool
+	Climbing           *bool
 }
 
 // MobStep is a mob's change when only where it is, its yaw, its HP or its pose changed: whole centimetres from its last place, and the fields that differ. X and Z, in metres, file it in a cell.

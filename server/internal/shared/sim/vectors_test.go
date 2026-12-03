@@ -44,6 +44,7 @@ type inputRun struct {
 	Breaks     bool          `json:"breaks,omitempty"`
 	EndsSprint bool          `json:"ends_sprint,omitempty"`
 	EndsFlight bool          `json:"ends_flight,omitempty"`
+	EndsClimb  bool          `json:"ends_climb,omitempty"`
 	Plunges    bool          `json:"plunges,omitempty"`
 	Move       *moveStart    `json:"move,omitempty"`
 	Fighting   bool          `json:"fighting,omitempty"`
@@ -95,6 +96,7 @@ var requiredVectors = []string{
 	"deep-walk-stops-at-bank", "deep-jump-stops-in-air", "deep-dash-stops-at-bank", "deep-leap-stops-at-bank", "deep-blink-stops-short",
 	"deep-ford-crosses", "deep-slides-into-ford", "deep-walks-out", "deep-corners-west-bank", "deep-corners-east-bank",
 	"flight-three-beats", "flight-press-too-early", "flight-held-jump", "flight-glide", "flight-ceiling", "flight-faster", "flight-off-plateau", "flight-walk-off-plateau", "flight-face-shuts-from-below", "flight-ring-wall", "flight-plunge", "flight-ends-on-skill", "flight-combat-folds", "flight-never-without-params",
+	"climb-grab-cylinder", "climb-push-just-short", "climb-push-just-enough", "climb-along-into-box", "climb-along-toward-water", "climb-mantle-blocked", "climb-push-off-beats", "climb-brush-past", "climb-low-top", "climb-not-climbable", "climb-down", "climb-along-box", "climb-mantle-box", "climb-mantle-cylinder", "climb-push-off", "climb-held-lets-go", "climb-ends-on-press", "climb-combat", "climb-faster", "climb-never-without-params",
 	"bake-tiny-seam-sprint", "bake-tiny-house-seam", "bake-tiny-river-bank", "bake-tiny-ford", "bake-tiny-blink-seam",
 	"bake-steep-cliff", "bake-steep-cliff-leap", "bake-steep-ring", "bake-steep-off-plateau", "bake-steep-road-up", "bake-steep-ridge",
 }
@@ -518,6 +520,7 @@ func scenarios() []vector {
 	vs = append(vs, enemyScenarios()...)
 	vs = append(vs, walkScenarios()...)
 	vs = append(vs, flightScenarios()...)
+	vs = append(vs, climbScenarios()...)
 	vs = append(vs, regionScenarios()...)
 	return append(vs, bakeScenarios()...)
 }
@@ -681,6 +684,9 @@ func replay(v vector) []sim.State {
 		}
 		if run.EndsFlight {
 			s = sim.EndFlight(s)
+		}
+		if run.EndsClimb {
+			s = sim.EndClimb(s)
 		}
 		if run.Plunges {
 			s = sim.Plunge(s, p)

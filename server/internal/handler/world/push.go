@@ -79,7 +79,7 @@ func playerViews(ps []world.PlayerView) []*clientv1.PlayerView {
 			Team: int32(p.Team), Bot: p.Bot, //nolint:gosec // 0, 1 or 2
 			Sprint: int32(st.Sprint), //nolint:gosec // a sprint's count stops at its start, a few hundred sub-steps
 			Walk:   st.Walk,
-			Flying: st.Flying, Beats: int32(st.Beats), Ceiling: st.Ceiling, Jumped: st.Jumped, Pressed: st.Pressed, Plunging: st.Plunging, //nolint:gosec // three beats at most
+			Flying: st.Flying, Beats: int32(st.Beats), Ceiling: st.Ceiling, Jumped: st.Jumped, Pressed: st.Pressed, Plunging: st.Plunging, Climb: climbOf(st.Climb), //nolint:gosec // three beats at most
 			Look: lookOf(p.Look),
 		})
 	}
@@ -100,7 +100,7 @@ func playerSteps(ss []world.PlayerStep) []*clientv1.PlayerStep {
 	}
 	out := make([]*clientv1.PlayerStep, len(ss))
 	for i, s := range ss {
-		out[i] = &clientv1.PlayerStep{Slot: s.Slot, Dx: s.DX, Dy: s.DY, Dz: s.DZ, Vx: s.VX, Vy: s.VY, Vz: s.VZ, Hx: s.HX, Hz: s.HZ, OnGround: s.OnGround, Hp: s.HP, Sprint: s.Sprint, Held: s.Held, Aim: s.Aim, Flying: s.Flying}
+		out[i] = &clientv1.PlayerStep{Slot: s.Slot, Dx: s.DX, Dy: s.DY, Dz: s.DZ, Vx: s.VX, Vy: s.VY, Vz: s.VZ, Hx: s.HX, Hz: s.HZ, OnGround: s.OnGround, Hp: s.HP, Sprint: s.Sprint, Held: s.Held, Aim: s.Aim, Flying: s.Flying, Climbing: s.Climbing}
 	}
 	return out
 }
@@ -633,4 +633,12 @@ func questLog(log map[string]world.Quest) []*clientv1.QuestState {
 		out = append(out, questProto(id, log[id]))
 	}
 	return out
+}
+
+// climbOf is a hold on a climb on the wire, nil when it holds nothing.
+func climbOf(c sim.Cling) *clientv1.Climb {
+	if c == (sim.Cling{}) {
+		return nil
+	}
+	return &clientv1.Climb{Kind: int32(c.Kind), Index: int32(c.Index), Push: int32(c.Push), Mantle: int32(c.Mantle), Nx: c.NX, Nz: c.NZ} //nolint:gosec // counts of sub-steps
 }
