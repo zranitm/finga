@@ -20,6 +20,8 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/loot"
@@ -749,6 +751,11 @@ func (nobody) ChannelStopped(string, int) {}
 // AddMany refuses.
 func (nobody) AddMany(context.Context, model.GrantCall) (model.Granted, error) {
 	return model.Granted{}, errNobody
+}
+
+// Charged finds nothing.
+func (nobody) Charged(context.Context, kernel.CharacterID, string, uuid.UUID) (model.Wallet, bool, error) {
+	return model.Wallet{}, false, nil
 }
 
 // Debit refuses.

@@ -40,6 +40,7 @@ type Character struct {
 	Points        gamedata.Stats // spent in each stat; the own stats are the class's starting stats plus these
 	UnspentPoints int
 	FreeResetUsed bool
+	PaidResets    int // the resets after the free one it has paid for
 	HP            int
 	Energy        int
 	MapID         string
@@ -103,6 +104,7 @@ type Checkpoint struct {
 	Points        gamedata.Stats
 	UnspentPoints int
 	FreeResetUsed bool
+	PaidResets    int
 	Quests        []Quest // every quest the character has; a stored one not listed goes
 
 	UnspentSkillPoints int

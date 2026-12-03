@@ -19,6 +19,7 @@ type Character struct {
 	Points             gamedata.Stats // spent in each stat
 	UnspentPoints      int
 	FreeResetUsed      bool
+	PaidResets         int            // the resets after the free one it has paid for
 	OwnStats           gamedata.Stats // the starting stats plus the points, without equipment
 	UnspentSkillPoints int
 	HP, MaxHP          int
@@ -101,6 +102,7 @@ type Checkpoint struct {
 	Points             gamedata.Stats
 	UnspentPoints      int
 	FreeResetUsed      bool
+	PaidResets         int
 	Quests             []Quest // every quest the character has; a stored one not listed goes
 	UnspentSkillPoints int
 	Skills             []SkillPoints // every skill with points; a stored one not listed keeps its own
@@ -136,7 +138,7 @@ func (t SkillTimer) model() model.SkillTimer {
 func (cp Checkpoint) model() model.Checkpoint {
 	out := model.Checkpoint{
 		ID: cp.ID, Class: cp.Class, MapID: cp.MapID, X: cp.X, Y: cp.Y, Z: cp.Z, Yaw: cp.Yaw, HP: cp.HP, Energy: cp.Energy, Level: cp.Level, Exp: cp.Exp,
-		Points: cp.Points, UnspentPoints: cp.UnspentPoints, FreeResetUsed: cp.FreeResetUsed, UnspentSkillPoints: cp.UnspentSkillPoints,
+		Points: cp.Points, UnspentPoints: cp.UnspentPoints, FreeResetUsed: cp.FreeResetUsed, PaidResets: cp.PaidResets, UnspentSkillPoints: cp.UnspentSkillPoints,
 	}
 	for _, q := range cp.Quests {
 		out.Quests = append(out.Quests, q.model())

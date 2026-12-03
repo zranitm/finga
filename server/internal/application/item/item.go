@@ -12,6 +12,7 @@ import (
 	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/pkg/idempotency/idempotencypg"
@@ -49,6 +50,7 @@ type useCases interface {
 	Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
+	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
 }
 
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
@@ -348,4 +350,12 @@ func (m *Module) Balance(ctx context.Context, character kernel.CharacterID) (_ i
 	ctx, call := m.calls.Start(ctx, "Balance")
 	defer call.End(&err)
 	return m.svc.Balance(ctx, character)
+}
+
+// Charged is what a cause moved in the character's wallet, the gold and the balance it left; false when it moved none: a charge whose answer the caller missed is found by its cause ID.
+func (m *Module) Charged(ctx context.Context, character kernel.CharacterID, cause GoldCause, id uuid.UUID) (_ Wallet, found bool, err error) {
+	ctx, call := m.calls.Start(ctx, "Charged")
+	defer call.End(&err)
+	w, found, err := m.svc.Charged(ctx, character, cause, id)
+	return Wallet{Balance: w.Balance, Delta: w.Delta}, found, err
 }

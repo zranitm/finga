@@ -245,3 +245,33 @@ func TestTheDatabaseHoldsGoldToItsCauses(t *testing.T) {
 		}
 	}
 }
+
+// A charge is found by its cause and key: the gold it moved and the balance it left, whichever way it moved; a cause that moved nothing is not found.
+func TestAChargeIsFoundByItsCauseID(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	credit, debit := h.gold(uuidv7.NewString(), 90, model.GoldQuest), h.gold(uuidv7.NewString(), 40, model.GoldReset)
+	if _, err := h.svc.Credit(ctx, h.actor, credit); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.Debit(ctx, h.actor, debit); err != nil {
+		t.Fatal(err)
+	}
+	got, found, err := h.svc.Charged(ctx, h.actor.Character, model.GoldReset, debit.CauseID)
+	if err != nil || !found || got.Balance != 50 || got.Delta != -40 {
+		t.Fatalf("the reset's charge: %+v, %v, %v; want -40 leaving 50", got, found, err)
+	}
+	if got, found, err := h.svc.Charged(ctx, h.actor.Character, model.GoldQuest, credit.CauseID); err != nil || !found || got.Delta != 90 {
+		t.Fatalf("the quest's credit: %+v, %v, %v", got, found, err)
+	}
+	if _, found, _ := h.svc.Charged(ctx, h.actor.Character, model.GoldReset, uuidv7.New()); found {
+		t.Fatal("a cause that moved nothing was found")
+	}
+	if _, found, _ := h.svc.Charged(ctx, kernel.NewCharacterID(), model.GoldReset, debit.CauseID); found {
+		t.Fatal("another character's wallet was read")
+	}
+	if _, _, err := h.svc.Charged(ctx, h.actor.Character, "loot", debit.CauseID); !errors.Is(err, model.ErrBadGoldCause) {
+		t.Fatalf("an unknown cause: %v", err)
+	}
+}

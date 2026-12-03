@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
+
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 )
@@ -54,6 +56,8 @@ type HandIns interface {
 // Wallet is the item module's gold, called from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable, and one the wallet can't cover is kernel.ErrNotEnoughGold.
 type Wallet interface {
 	Debit(ctx context.Context, c model.DebitCall) (model.Wallet, error)
+	// Charged is what the cause with that key moved in the character's wallet; false when it moved none, as a charge made and never answered is found.
+	Charged(ctx context.Context, id kernel.CharacterID, cause string, key uuid.UUID) (model.Wallet, bool, error)
 }
 
 // Feats is the item module's grant of feats' pieces to an account, a piece it has already changing nothing, called from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable.

@@ -78,6 +78,10 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	if err != nil {
 		return model.View{}, err
 	}
+	resetPaid, err := w.resetPaid(ctx, c)
+	if err != nil {
+		return model.View{}, err
+	}
 	w.grantStarter(ctx, account, id)
 	worn, err := w.worn(ctx, id) // after the grant, so starter equipment counts
 	if err != nil {
@@ -107,7 +111,7 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	defer landed()
 	c = w.placed(ctx, c)
 	log := c.Quests.Clone() // the view's: from the join on, the map's tick changes the player's
-	p := model.Player{ID: c.ID, Account: account, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills, HP: c.HP, Energy: c.Energy, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, Connection: conn, Worn: worn, Look: look, Quests: c.Quests, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(), HandedIn: handedIn}
+	p := model.Player{ID: c.ID, Account: account, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills, HP: c.HP, Energy: c.Energy, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, Connection: conn, Worn: worn, Look: look, Quests: c.Quests, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(), HandedIn: handedIn, ResetPaid: resetPaid}
 	at := w.presences.place(id, presence{inst: inst, conn: conn, account: account, sink: sink})
 	answerCtx, cancel := answerOf(ctx)
 	defer cancel()
@@ -156,6 +160,20 @@ func (w *World) look(ctx context.Context, id kernel.CharacterID) (model.Look, er
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	return w.deps.Wardrobe.Look(ctx, id)
+}
+
+// resetPaid is the charge of the reset after the free one that the item module holds and the character never had applied, nil for none: the world missed its reply, as when the player left between the charge and the answer, and the join applies the reset. Only a character with the free reset used can have one.
+func (w *World) resetPaid(ctx context.Context, c model.Character) (*model.Wallet, error) {
+	if !c.Points.FreeResetUsed {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	wallet, found, err := w.deps.Wallet.Charged(ctx, c.ID, "reset", model.ResetKey(c.ID, c.Points.PaidResets+1))
+	if err != nil || !found {
+		return nil, err
+	}
+	return &wallet, nil
 }
 
 // handedIn asks the item module about the next completion of each active quest, which pays gold and so is handed in there, so one handed in while the world missed the reply still finishes.

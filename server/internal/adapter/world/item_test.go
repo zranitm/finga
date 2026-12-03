@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
 	model "finga/internal/model/world"
@@ -36,6 +38,7 @@ type itemFake struct {
 	accounts []kernel.AccountID
 	grants   [][]item.PieceGrant
 	debits   []item.GoldRequest
+	charges  [][2]any
 
 	batch     item.Batch
 	result    item.Result
@@ -45,6 +48,15 @@ type itemFake struct {
 	handedIn  func(asked []item.Completion) []item.HandedIn
 	granted   []item.PieceGrant
 	err       error
+}
+
+func (f *itemFake) Charged(_ context.Context, owner kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error) {
+	f.owners = append(f.owners, owner)
+	f.charges = append(f.charges, [2]any{cause, id})
+	if f.result.Wallet == nil {
+		return item.Wallet{}, false, f.err
+	}
+	return *f.result.Wallet, true, f.err
 }
 
 func (f *itemFake) Debit(_ context.Context, a item.Actor, r item.GoldRequest) (item.Result, error) {
@@ -373,6 +385,22 @@ func TestDebitChargesUnderTheCallsKey(t *testing.T) {
 		t.Fatalf("a short wallet arrived as %v", err)
 	}
 	if _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Debit(t.Context(), c); !errors.Is(err, transient.ErrUnavailable) {
+		t.Fatalf("a failure arrived as %v; want it transient", err)
+	}
+}
+
+// A join's question about a charge goes to the item module with the cause and key, and the answer comes back as the gold it moved; a charge not held is false, and a failure that is no rule is unavailable.
+func TestChargedFindsACauseByItsKey(t *testing.T) {
+	key, id := uuidv7.New(), kernel.NewCharacterID()
+	f := &itemFake{result: item.Result{Wallet: &item.Wallet{Balance: 700, Delta: -300}}}
+	got, found, err := adapter.NewEquipment(f).Charged(t.Context(), id, "reset", key)
+	if err != nil || !found || got != (model.Wallet{Balance: 700, Delta: -300}) || !reflect.DeepEqual(f.charges, [][2]any{{item.GoldReset, key}}) || f.owners[0] != id {
+		t.Fatalf("got %+v, %v, %v; asked %+v", got, found, err, f.charges)
+	}
+	if _, found, err := adapter.NewEquipment(&itemFake{}).Charged(t.Context(), id, "reset", key); err != nil || found {
+		t.Fatalf("a charge not held: %v, %v", found, err)
+	}
+	if _, _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Charged(t.Context(), id, "reset", key); !errors.Is(err, transient.ErrUnavailable) {
 		t.Fatalf("a failure arrived as %v; want it transient", err)
 	}
 }

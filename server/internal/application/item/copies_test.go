@@ -146,6 +146,16 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				return out
 			})
 		},
+		"Charged's answer": func() []string {
+			return copytest.Diff(copytest.Match{}, func(w model.Wallet) Wallet {
+				f.wallet, f.found = w, true
+				out, found, err := m.Charged(ctx, actor.Character, GoldReset, uuidv7.New())
+				if err != nil || !found || f.owner != actor.Character {
+					t.Fatalf("asked after %v's charge: %v, found %v", f.owner, err, found)
+				}
+				return out
+			})
+		},
 		"Credit's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
 			return copytest.Diff(match, func(a asked[GoldRequest]) sent[GoldInput] {

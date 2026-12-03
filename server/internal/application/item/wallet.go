@@ -94,6 +94,14 @@ func (s *cases) Balance(ctx context.Context, character kernel.CharacterID) (int6
 	return s.store.Balance(ctx, character)
 }
 
+// Charged is what cause id changed in the character's wallet, so a charge whose answer the caller missed is found by its key.
+func (s *cases) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
+	if !model.GoldDebits[cause] && !model.GoldCredits[cause] {
+		return model.Wallet{}, false, model.ErrBadGoldCause
+	}
+	return s.store.Charged(ctx, character, cause, id)
+}
+
 func (s *cases) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
 	if err := in.check(true); err != nil {
 		return Changes{}, err

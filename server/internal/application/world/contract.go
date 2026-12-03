@@ -91,6 +91,7 @@ type Points struct {
 	Spent         gamedata.Stats
 	Unspent       int
 	FreeResetUsed bool
+	PaidResets    int
 }
 
 // Skills are the skill points invested, by skill, those unspent, and each skill's chosen trait.

@@ -9,6 +9,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
@@ -114,28 +116,62 @@ func TestResettingPoints(t *testing.T) {
 	})
 }
 
-// fakeWallet is the item module's wallet: it takes what it holds and refuses the rest, as the real one does.
+// fakeWallet is the item module's wallet: it takes what it holds and refuses the rest, holds each charge under its key, answers a key it holds with the charge it made, as the real one does, and refuses a key used for another amount.
 type fakeWallet struct {
 	mu      sync.Mutex
 	balance int64
 	calls   []model.DebitCall
+	held    map[uuid.UUID]model.DebitCall
+	paid    map[uuid.UUID]model.Wallet
+	gate    chan struct{} // when set, each charge waits for it to close
 }
 
-func (f *fakeWallet) Debit(_ context.Context, c model.DebitCall) (model.Wallet, error) {
+func (f *fakeWallet) Debit(ctx context.Context, c model.DebitCall) (model.Wallet, error) {
+	if f.gate != nil {
+		select {
+		case <-f.gate:
+		case <-ctx.Done():
+			return model.Wallet{}, ctx.Err()
+		}
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, c)
+	if before, ok := f.held[c.Key]; ok {
+		if before.Amount != c.Amount {
+			return model.Wallet{}, kernel.ErrIdempotencyKeyReused
+		}
+		return f.paid[c.Key], nil
+	}
 	if f.balance < c.Amount {
 		return model.Wallet{}, kernel.ErrNotEnoughGold
 	}
 	f.balance -= c.Amount
-	return model.Wallet{Balance: f.balance, Delta: -c.Amount}, nil
+	if f.held == nil {
+		f.held, f.paid = map[uuid.UUID]model.DebitCall{}, map[uuid.UUID]model.Wallet{}
+	}
+	f.held[c.Key], f.paid[c.Key] = c, model.Wallet{Balance: f.balance, Delta: -c.Amount}
+	return f.paid[c.Key], nil
+}
+
+func (f *fakeWallet) Charged(_ context.Context, _ kernel.CharacterID, _ string, key uuid.UUID) (model.Wallet, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w, ok := f.paid[key]
+	return w, ok, nil
 }
 
 func (f *fakeWallet) made() []model.DebitCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.calls)
+}
+
+// charges is how many charges the wallet took, each key once.
+func (f *fakeWallet) charges() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.held)
 }
 
 // After the free reset, a reset costs the character's level times the rate in gold: the wallet is charged under a key, then the reset applies; a wallet that can't cover it, or a count that changed, changes nothing.
@@ -165,19 +201,81 @@ func TestAResetAfterTheFreeOneCostsGold(t *testing.T) {
 			t.Fatal(err)
 		}
 		calls := wallet.made()
-		if len(calls) != 2 || calls[1].Amount != cost || calls[1].Cause != "reset" || calls[1].Key != calls[1].CauseID || calls[1].Character != p.ID {
-			t.Fatalf("charges %+v; want the second, of %d for a reset, under its own key", calls, cost)
+		if len(calls) != 2 || calls[1].Amount != cost || calls[1].Cause != "reset" || calls[1].Key != calls[1].CauseID || calls[1].Key != model.ResetKey(p.ID, 1) || calls[1].Character != p.ID {
+			t.Fatalf("charges %+v; want the second, of %d for a reset, under the first paid reset's key", calls, cost)
 		}
 		told := eventsOf[model.WalletChanged](s)
 		if len(told) != 1 || told[0].Balance != 1000-cost || told[0].Delta != -cost || told[0].Cause != "reset" {
 			t.Fatalf("wallet events %+v; want the reset's cost told", told)
 		}
-		want := model.Points{Unspent: 10, FreeResetUsed: true}
+		want := model.Points{Unspent: 10, FreeResetUsed: true, PaidResets: 1}
 		if changed := eventsOf[model.StatsChanged](s); len(changed) != 1 || changed[0].Sheet == nil || changed[0].Sheet.Points != want {
-			t.Fatalf("stats changed %+v; want every point unspent", changed)
+			t.Fatalf("stats changed %+v; want every point unspent, the reset counted", changed)
 		}
 		if saved := cps.Drain(); len(saved) != 1 || saved[0].Points != want {
 			t.Fatalf("checkpoints %+v; want the reset saved at once", saved)
+		}
+	})
+}
+
+// A player who leaves between the charge and its answer loses nothing: the charge is held once under its key, and the join that follows, which finds it by the key, applies the reset and counts it, so the next press is charged again under the next key.
+func TestAChargeThePlayerLeftBeforeItsAnswerIsAppliedAtTheNextJoin(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		wallet := &fakeWallet{balance: 1000, gate: make(chan struct{})}
+		inst, _, _, p := atLevel3With(t, model.Points{Spent: gamedata.Stats{VIT: 8}, Unspent: 2, FreeResetUsed: true}, 300, worldtest.Options{Wallet: wallet, ItemCalls: runningPool(t)})
+		done := make(chan error, 1)
+		go func() { done <- inst.ResetPoints(context.Background(), p.ID, "c1", 2) }()
+		tick(1)
+		_ = inst.Leave(p.ID, "", nil)
+		tick(1)
+		close(wallet.gate)
+		tick(3)
+		if err := <-done; !errors.Is(err, transient.ErrUnavailable) {
+			t.Fatalf("a reset answered after the player left: %v", err)
+		}
+		key := model.ResetKey(p.ID, 1)
+		charge, found, _ := wallet.Charged(context.Background(), p.ID, "reset", key)
+		if !found || wallet.charges() != 1 || charge.Delta != -300 {
+			t.Fatalf("charges %d, found %v %+v; want the one charge held under the first key", wallet.charges(), found, charge)
+		}
+		// the world's join finds the charge by its key and hands it to the map's join
+		rejoin := p
+		rejoin.Points = model.Points{Spent: gamedata.Stats{VIT: 8}, Unspent: 2, FreeResetUsed: true}
+		rejoin.ResetPaid = &charge
+		rejoin.Connection = "c2"
+		cps := &worldtest.Checkpoints{}
+		inst2, stop := worldtest.Run(t, worldtest.LoadData(t), cps, worldtest.Options{Wallet: wallet, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+		defer stop()
+		s := join(t, inst2, rejoin)
+		want := model.Points{Unspent: 10, FreeResetUsed: true, PaidResets: 1}
+		if saved := cps.Drain(); len(saved) != 1 || saved[0].Points != want {
+			t.Fatalf("checkpoints %+v; want the reset applied and counted at the join", saved)
+		}
+		if told := eventsOf[model.WalletChanged](s); len(told) != 1 || told[0].Delta != -300 || told[0].Cause != "reset" {
+			t.Fatalf("wallet events %+v", told)
+		}
+	})
+}
+
+// A reset pressed again after a try-again, when its charge was made at another cost (the level rose in between), is not charged twice: the wallet refuses the key's reuse, the world finds the charge it holds, and the reset applies on that.
+func TestAChargeMadeAtAnotherCostIsFoundNotTakenAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		wallet := &fakeWallet{balance: 1000}
+		inst, s, _, p := atLevel3With(t, model.Points{Spent: gamedata.Stats{VIT: 8}, Unspent: 2, FreeResetUsed: true}, 300, worldtest.Options{Wallet: wallet, ItemCalls: runningPool(t)})
+		key := model.ResetKey(p.ID, 1)
+		wallet.held = map[uuid.UUID]model.DebitCall{key: {Key: key, Amount: 200}} // charged at level 2
+		wallet.paid = map[uuid.UUID]model.Wallet{key: {Balance: 800, Delta: -200}}
+		done := make(chan error, 1)
+		go func() { done <- inst.ResetPoints(context.Background(), p.ID, "c1", 2) }()
+		tick(3)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if wallet.charges() != 1 {
+			t.Fatalf("%d charges; want the one made before", wallet.charges())
+		}
+		if told := eventsOf[model.WalletChanged](s); len(told) != 1 || told[0].Delta != -200 {
+			t.Fatalf("wallet events %+v; want the held charge's", told)
 		}
 	})
 }

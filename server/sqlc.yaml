@@ -44,6 +44,7 @@ sql:
       - internal/migration/00010_character_skill_traits.sql
       - internal/migration/00011_character_skill_bar_eight.sql
       - internal/migration/00015_character_waypoints.sql
+      - internal/migration/00018_character_paid_resets.sql
     queries: internal/repository/character/queries
     gen:
       go:

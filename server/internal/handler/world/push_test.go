@@ -116,6 +116,7 @@ func sheetMatch(m copytest.Match, from, to string) copytest.Match {
 	m.Renames[from+".Skills.Points"] = to + ".Skills.Invested"
 	m.Renames[from+".Buffs.Left"] = to + ".Buffs.LeftMs"
 	m.Skip[from+".Points.FreeResetUsed"] = "the sheet says whether the reset is left: TestTheSheetSaysWhetherTheFreeResetIsLeft"
+	m.Skip[from+".Points.PaidResets"] = "the count keys the next paid reset's charge, which the client never needs"
 	m.Computed[to+".Points.FreeResetLeft"] = "FreeResetUsed negated: TestTheSheetSaysWhetherTheFreeResetIsLeft"
 	return m
 }

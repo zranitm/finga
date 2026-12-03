@@ -3,6 +3,8 @@ package item
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	model "finga/internal/model/item"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
@@ -21,6 +23,8 @@ type Store interface {
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 	// Balance is the character's gold, 0 when it has no wallet.
 	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
+	// Charged is what a cause made of the character's wallet: the gold it moved and the balance it left; false when the cause hasn't moved any.
+	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
 }
 
 // UnitOfWork is everything bound to one transaction.

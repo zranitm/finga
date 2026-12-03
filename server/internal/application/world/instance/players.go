@@ -164,6 +164,11 @@ func (i *Instance) add(j *joinMsg) {
 		}
 	}
 	p.HandedIn = nil
+	if w := p.ResetPaid; w != nil {
+		i.applyPaidReset(p, *w)
+		i.log.Info("a reset the world missed the reply of was applied at the join", "character_id", p.ID)
+		p.ResetPaid = nil
+	}
 	j.done <- nil
 }
 

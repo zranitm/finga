@@ -139,7 +139,7 @@ func toCharacter(r db.Character) model.Character {
 		ID: kernel.CharacterID(r.ID), AccountID: kernel.AccountID(r.AccountID), Name: r.Name, Class: kernel.Class(r.Class),
 		Level: int(r.Level), Exp: r.Exp,
 		Points:        gamedata.Stats{STR: int(r.StrPoints), DEX: int(r.DexPoints), INT: int(r.IntPoints), AGI: int(r.AgiPoints), VIT: int(r.VitPoints)},
-		UnspentPoints: int(r.UnspentPoints), FreeResetUsed: r.FreeResetUsed, HP: int(r.Hp), Energy: int(r.Energy),
+		UnspentPoints: int(r.UnspentPoints), FreeResetUsed: r.FreeResetUsed, PaidResets: int(r.PaidResets), HP: int(r.Hp), Energy: int(r.Energy),
 		MapID: r.MapID, X: float64(r.PosX), Y: float64(r.PosY), Z: float64(r.PosZ), Yaw: r.Yaw, UpdatedAt: r.UpdatedAt.Time(),
 		UnspentSkillPoints: int(r.UnspentSkillPoints), SkillBar: r.SkillBar,
 	}
@@ -190,7 +190,7 @@ func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 		ID: uuid.UUID(cp.ID), Class: cp.Class.String(), MapID: cp.MapID, PosX: float32(cp.X), PosY: float32(cp.Y), PosZ: float32(cp.Z), Yaw: cp.Yaw,
 		Hp: int32(cp.HP), Energy: int16(cp.Energy), Level: int32(cp.Level), Exp: cp.Exp, //nolint:gosec // HP, energy and levels fit
 		StrPoints: int32(cp.Points.STR), DexPoints: int32(cp.Points.DEX), IntPoints: int32(cp.Points.INT), //nolint:gosec // points are small
-		AgiPoints: int32(cp.Points.AGI), VitPoints: int32(cp.Points.VIT), UnspentPoints: int32(cp.UnspentPoints), FreeResetUsed: cp.FreeResetUsed, //nolint:gosec // points are small
+		AgiPoints: int32(cp.Points.AGI), VitPoints: int32(cp.Points.VIT), UnspentPoints: int32(cp.UnspentPoints), FreeResetUsed: cp.FreeResetUsed, PaidResets: int32(cp.PaidResets), //nolint:gosec // points are small
 		UnspentSkillPoints: int32(cp.UnspentSkillPoints), //nolint:gosec // points are small
 		Now:                r.now,
 	})

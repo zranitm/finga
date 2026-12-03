@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/item"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
@@ -28,6 +30,7 @@ type ItemModule interface {
 	Look(ctx context.Context, character kernel.CharacterID) (item.Look, error)
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []item.PieceGrant) ([]item.PieceGrant, error)
 	Debit(ctx context.Context, actor item.Actor, r item.GoldRequest) (item.Result, error)
+	Charged(ctx context.Context, character kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error)
 }
 
 // Loot adapts the item module to loot.Items.
@@ -150,6 +153,15 @@ func (e Equipment) Debit(ctx context.Context, c model.DebitCall) (model.Wallet, 
 		return *w, nil
 	}
 	return model.Wallet{}, nil
+}
+
+// Charged is what the cause with that key moved in the character's wallet, false when it moved none.
+func (e Equipment) Charged(ctx context.Context, id kernel.CharacterID, cause string, key uuid.UUID) (model.Wallet, bool, error) {
+	w, found, err := e.items.Charged(ctx, id, item.GoldCause(cause), key)
+	if err != nil {
+		return model.Wallet{}, false, ruleOr(err)
+	}
+	return model.Wallet{Balance: w.Balance, Delta: w.Delta}, found, nil
 }
 
 // GrantFeatPieces grants the account each feat's piece, returning those new to it.
