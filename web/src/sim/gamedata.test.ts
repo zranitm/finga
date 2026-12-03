@@ -88,8 +88,9 @@ describe('generated gamedata', () => {
   });
 
   it('actions equal actions.yaml: the cancel point, energy, a block’s arc and time in combat', () => {
-    const { combat, ...rest } = yaml('actions.yaml');
+    const { combat, plunge, ...rest } = yaml('actions.yaml'); // the plunge's strike is the world's alone
     expect(combat).toBe('5s');
+    expect(plunge).toEqual({ radius: 3, damage: 2, after: '500ms' });
     expect(actions).toEqual({ ...rest, combat_ms: 5000 });
     expect([actions.energy.per_block, actions.block.arc]).toEqual([2, 180]);
   });

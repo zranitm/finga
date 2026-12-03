@@ -1095,6 +1095,8 @@ func TestRejections(t *testing.T) {
 		{"movement constants must be positive", "movement.yaml", `gravity: 38`, `gravity: 0`, []string{"movement.yaml", "gravity"}},
 		{"a flight block with no beats", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 0, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.beats"}},
 		{"a flight block missing its sink", "movement.yaml", "snap: 0.5\n", "snap: 0.5\nflight: {beats: 3, beat: 9.9, ceiling: 5.5, open: 4, plunge: 25}\n", []string{"movement.yaml", "flight.sink"}},
+		{"actions.yaml without plunge", "actions.yaml", "plunge: {radius: 3, damage: 2, after: 500ms}\n", "", []string{"actions.yaml", "plunge"}},
+		{"a plunge of no radius", "actions.yaml", "plunge: {radius: 3, damage: 2, after: 500ms}", "plunge: {radius: 0, damage: 2, after: 500ms}", []string{"actions.yaml", "plunge"}},
 		{"a casting_speed, gone since a skill leaves movement alone", "movement.yaml", "snap: 0.5\n", "snap: 0.5\ncasting_speed: 0.5\n", []string{"movement.yaml", "casting_speed"}},
 		{"an enemy taller than a player", "movement.yaml", "enemy_height: 1.25", "enemy_height: 2", []string{"movement.yaml", "enemy_height"}},
 		{"a sprint with no walk before it", "movement.yaml", "after: 2,", "after: 0,", []string{"movement.yaml", "sprint.after"}},
