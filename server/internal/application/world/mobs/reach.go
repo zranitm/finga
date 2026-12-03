@@ -20,7 +20,7 @@ type cutOff struct {
 	is   bool
 }
 
-// cannotReach reports whether no spot on mb's rings round p is inside its leash, on ground it walks, with one of its attacks reaching p from there (climbing.md section 4). The answer holds while p stays put and for repathEvery, and it's worked out only for a mob whose attack doesn't land from where it stands.
+// cannotReach reports whether no spot on mb's rings round p is one it can walk to inside its leash, with one of its attacks reaching p from there (climbing.md section 4). The answer holds while p stays put and for repathEvery, and it's worked out only for a mob whose attack doesn't land from where it stands.
 func (a *Arena) cannotReach(mb *mob, p Body) bool {
 	c := &mb.cut
 	if c.id == p.ID && a.tick < c.tick+a.ticks(repathEvery) && nav.Distance(c.at, p.at()) <= repathMoved && math.Abs(c.y-p.Y) <= repathMoved/4 {
@@ -30,9 +30,10 @@ func (a *Arena) cannotReach(mb *mob, p Body) bool {
 	return c.is
 }
 
-// reachableFrom reports whether a spot on one of mb's rings round p, out to the one at its reach's edge, is one it may stand at and reach p from.
+// reachableFrom reports whether a spot on one of mb's rings round p, out to the one at its reach's edge, is one it may walk to within its leash and reach p from.
 func (a *Arena) reachableFrom(mb *mob, p Body) bool {
 	r := mb.def.Radius
+	a.finder.Flood(a.m.Grid(), mb.at(), r, mb.home, a.leash(mb))
 	for ring := range rings {
 		radius := ringRadius(mb, p, ring)
 		if radius-p.Radius > mb.reach() {
@@ -42,7 +43,7 @@ func (a *Arena) reachableFrom(mb *mob, p Body) bool {
 		for k := range reachSamples {
 			sin, cos := math.Sincos(float64(2*math.Pi*float64(k)) / reachSamples)
 			at := nav.Point{X: p.X + float64(radius*sin), Z: p.Z + float64(radius*cos)}
-			if !a.standable(mb, at) {
+			if !a.standable(mb, at) || !a.finder.Reached(a.m.Grid(), at) {
 				continue
 			}
 			y := a.groundAt(at.X, at.Z, mb.y, mb.params.Step)
@@ -56,7 +57,7 @@ func (a *Arena) reachableFrom(mb *mob, p Body) bool {
 	return false
 }
 
-// standable reports whether mb may stand at at: inside its leash, out of portals and towns, on ground its body fits.
+// standable reports whether mb may stand at at: inside its leash, out of portals and towns, on ground its body fits; Reached says whether it can walk there.
 func (a *Arena) standable(mb *mob, at nav.Point) bool {
 	r := mb.def.Radius
 	return nav.Distance(at, mb.home) <= a.leash(mb) && a.offPortals(at, r) && !a.inTown(at) && a.m.Grid().Fits(at, r)

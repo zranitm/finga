@@ -145,3 +145,60 @@ func TestAFieldBossGivesUpTheSameWay(t *testing.T) {
 		t.Fatalf("king %+v after %d ticks; want it given up at full HP", v, at)
 	}
 }
+
+// ground40 is flat ground 40 m square, cell 1 m, whose heights are h(x, z); deep marks the samples under water too deep to wade.
+func ground40(h func(x, z float64) float64, deep func(x, z float64) bool) sim.Geometry {
+	const n = 41
+	heights := make([]float64, 0, n*n)
+	var barrier []bool
+	for iz := range n {
+		for ix := range n {
+			heights = append(heights, h(float64(ix), float64(iz)))
+			barrier = append(barrier, deep != nil && deep(float64(ix), float64(iz)))
+		}
+	}
+	t := sim.NewTerrain(1, n, n, heights, 0.7)
+	if deep != nil {
+		t.Barrier = barrier
+	}
+	return sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: t, Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+}
+
+// A player on a terrace's top within the slime's leash, which no road leads up to, is out of its reach as a rock too high for its hop is: it gives up, healed, not the stuck give-up that leaves it hurt to be provoked again.
+func TestAMobGivesUpOnAPlayerOnATerraceItCannotWalkUp(t *testing.T) {
+	terrace := ground40(func(x, z float64) float64 {
+		if x >= 14 && x <= 26 && z >= 8 && z <= 20 {
+			return 2
+		}
+		return 0
+	}, nil)
+	a := newArena(t, meadow(t, terrace, spawn("green_slime", 1, 20, 24, 0.01)), worldtest.FixedRoll{V: 0.5})
+	p := player(20, 14)
+	p.Y = 2
+	if _, ok := one(t, a.Strike(hitBy(p, 20, 24))); !ok {
+		t.Fatal("the blow reached nothing")
+	}
+	at, _, v := gaveUp(t, a, 400, p)
+	if at == 0 || v.HP != v.MaxHP {
+		t.Fatalf("slime %+v after %d ticks; want it given up at full HP", v, at)
+	}
+}
+
+// A player across deep water within the leash is out of reach too: no spot by them is one the slime walks to.
+func TestAMobGivesUpOnAPlayerAcrossDeepWater(t *testing.T) {
+	river := ground40(func(x, _ float64) float64 {
+		if x >= 10 && x <= 14 {
+			return -1.5
+		}
+		return 0
+	}, func(x, _ float64) bool { return x >= 10 && x <= 14 })
+	a := newArena(t, meadow(t, river, spawn("green_slime", 1, 5, 20, 0.01)), worldtest.FixedRoll{V: 0.5})
+	p := player(18, 20)
+	if _, ok := one(t, a.Strike(hitBy(p, 5, 20))); !ok {
+		t.Fatal("the blow reached nothing")
+	}
+	at, _, v := gaveUp(t, a, 400, p)
+	if at == 0 || v.HP != v.MaxHP {
+		t.Fatalf("slime %+v after %d ticks; want it given up at full HP", v, at)
+	}
+}
