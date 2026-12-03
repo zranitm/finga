@@ -6454,7 +6454,9 @@ type MobView struct {
 	// The yaw it faces.
 	Yaw float32 `protobuf:"fixed32,10,opt,name=yaw,proto3" json:"yaw,omitempty"`
 	// Its statuses, sent when they change.
-	Statuses      []*StatusView `protobuf:"bytes,11,rep,name=statuses,proto3" json:"statuses,omitempty"`
+	Statuses []*StatusView `protobuf:"bytes,11,rep,name=statuses,proto3" json:"statuses,omitempty"`
+	// Walking home after giving up on a player it couldn't reach: it takes no damage till it's back in its spawn circle.
+	Evading       bool `protobuf:"varint,13,opt,name=evading,proto3" json:"evading,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6557,6 +6559,13 @@ func (x *MobView) GetStatuses() []*StatusView {
 		return x.Statuses
 	}
 	return nil
+}
+
+func (x *MobView) GetEvading() bool {
+	if x != nil {
+		return x.Evading
+	}
+	return false
 }
 
 // PouchView is a pouch or a boss's box of the player's own, which nobody else sees.
@@ -7161,7 +7170,9 @@ type Damage struct {
 	// What of amount a player's shields took; the rest came off their HP.
 	Shielded int32 `protobuf:"varint,8,opt,name=shielded,proto3" json:"shielded,omitempty"`
 	// An enemy's attack a player's block stopped: no damage, knockback, status or hit guard.
-	Block         bool `protobuf:"varint,9,opt,name=block,proto3" json:"block,omitempty"`
+	Block bool `protobuf:"varint,9,opt,name=block,proto3" json:"block,omitempty"`
+	// A blow that reached a mob walking home untouchable, after it gave up on a player it couldn't reach: no damage, energy or provoke.
+	Evade         bool `protobuf:"varint,10,opt,name=evade,proto3" json:"evade,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7255,6 +7266,13 @@ func (x *Damage) GetShielded() int32 {
 func (x *Damage) GetBlock() bool {
 	if x != nil {
 		return x.Block
+	}
+	return false
+}
+
+func (x *Damage) GetEvade() bool {
+	if x != nil {
+		return x.Evade
 	}
 	return false
 }
@@ -11097,7 +11115,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x04stop\x18\x04 \x01(\bR\x04stop\x12\x18\n" +
 	"\athrough\x18\x05 \x01(\bR\athrough\x12\x17\n" +
 	"\aclear_x\x18\x06 \x01(\x01R\x06clearX\x12\x17\n" +
-	"\aclear_z\x18\a \x01(\x01R\x06clearZ\"\x87\x02\n" +
+	"\aclear_z\x18\a \x01(\x01R\x06clearZ\"\xa1\x02\n" +
 	"\aMobView\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\f\n" +
@@ -11109,7 +11127,8 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x01z\x18\t \x01(\x01R\x01z\x12\x10\n" +
 	"\x03yaw\x18\n" +
 	" \x01(\x02R\x03yaw\x121\n" +
-	"\bstatuses\x18\v \x03(\v2\x15.client.v1.StatusViewR\bstatusesJ\x04\b\x05\x10\x06J\x04\b\f\x10\rR\x06facingR\x06immune\"\xb9\x01\n" +
+	"\bstatuses\x18\v \x03(\v2\x15.client.v1.StatusViewR\bstatuses\x12\x18\n" +
+	"\aevading\x18\r \x01(\bR\aevadingJ\x04\b\x05\x10\x06J\x04\b\f\x10\rR\x06facingR\x06immune\"\xb9\x01\n" +
 	"\tPouchView\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12(\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x14.client.v1.PouchKindR\x04kind\x12\f\n" +
@@ -11159,7 +11178,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\a_energyJ\x04\b\x04\x10\x05J\x04\b\a\x10\bJ\x04\b\b\x10\tR\x05dropsR\rremoved_dropsR\x0fcollected_drops\"6\n" +
 	"\x06Unseen\x12\x18\n" +
 	"\aplayers\x18\x01 \x03(\tR\aplayers\x12\x12\n" +
-	"\x04mobs\x18\x02 \x03(\rR\x04mobs\"\xdd\x01\n" +
+	"\x04mobs\x18\x02 \x03(\rR\x04mobs\"\xf3\x01\n" +
 	"\x06Damage\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12\x16\n" +
 	"\x06target\x18\x02 \x01(\tR\x06target\x12\x16\n" +
@@ -11169,7 +11188,9 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x05dodge\x18\x06 \x01(\bR\x05dodge\x12\x1b\n" +
 	"\tstatus_id\x18\a \x01(\tR\bstatusId\x12\x1a\n" +
 	"\bshielded\x18\b \x01(\x05R\bshielded\x12\x14\n" +
-	"\x05block\x18\t \x01(\bR\x05block\"\xa3\x01\n" +
+	"\x05block\x18\t \x01(\bR\x05block\x12\x14\n" +
+	"\x05evade\x18\n" +
+	" \x01(\bR\x05evade\"\xa3\x01\n" +
 	"\tSkillUsed\x12\x16\n" +
 	"\x06caster\x18\x01 \x01(\tR\x06caster\x12\x14\n" +
 	"\x05skill\x18\x02 \x01(\tR\x05skill\x12\x14\n" +

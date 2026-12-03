@@ -241,7 +241,14 @@ export class Combat {
     const now = this.deps.now();
     const body = this.deps.body(target) ?? this.undrawn(target, tick);
     const show = from?.kind === 'player' ? this.showing.get(from.id) : undefined;
-    if (body && show?.open && !d.miss && now < show.until && !show.targets.includes(d.target)) {
+    if (
+      body &&
+      show?.open &&
+      !d.miss &&
+      !d.evade &&
+      now < show.until &&
+      !show.targets.includes(d.target)
+    ) {
       show.targets.push(d.target); // a foe the action reached, for Arc, Volley and Fire Arrow to go to
     }
     const shot = from?.kind === 'player' ? this.shots.get(from.id) : undefined;
@@ -433,7 +440,7 @@ export class Combat {
   /** A hit shown: the player's own holds their pose and the mob it struck; each sparks and pops a number at its target, drawn or last seen. */
   private land(l: Landing, now: number): void {
     const { d, target } = l;
-    if (d.source === `p:${this.deps.me}` && !d.miss) {
+    if (d.source === `p:${this.deps.me}` && !d.miss && !d.evade) {
       this.hitStop(l.beats ?? this.myBeats, target, now);
     }
     const body = this.deps.body(target) ?? l.last;

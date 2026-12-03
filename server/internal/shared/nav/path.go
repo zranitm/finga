@@ -17,6 +17,8 @@ type Finder struct {
 	gen    uint32
 	open   queue
 	skip   []int
+	cells  []int  // a flood's queue
+	flood  window // the cells the last Flood covered, which Reached reads
 }
 
 // Path is the cell centres a body of radius r walks from from to to, to's cell last, within leash of home and through none of avoid's cells, from the nearest cell it fits if pressed into a tight one; nil if there's no way.
@@ -85,6 +87,53 @@ func (f *Finder) Path(n *Grid, from, to Point, r float64, home Point, leash floa
 		})
 	}
 	return nil
+}
+
+// Flood marks every cell a body of radius r walks to from from within leash of home, starting from the nearest cell it fits if pressed into a tight one; Reached reads the marks until the next search of any kind.
+func (f *Finder) Flood(n *Grid, from Point, r float64, home Point, leash float64) {
+	f.flood = window{}
+	if math.IsNaN(leash) || math.IsInf(leash, 0) {
+		return
+	}
+	start, ok := n.index(from)
+	w := n.window(home, leash)
+	if !ok || !w.holds(n, start) {
+		return
+	}
+	f.skip = f.skip[:0]
+	if !n.Fits(from, r) {
+		if start, ok = f.nearest(n, w, from, r, home, leash); !ok {
+			return
+		}
+	}
+	f.reset(w.size())
+	f.flood = w
+	k := w.at(n, start)
+	f.touch(k)
+	f.closed[k] = true
+	f.cells = append(f.cells[:0], start)
+	for head := 0; head < len(f.cells); head++ {
+		n.moves(f.cells[head], r, func(j int, _ bool) {
+			if !w.holds(n, j) || !within(n.centre(j), home, leash) {
+				return
+			}
+			kj := w.at(n, j)
+			if f.touch(kj); !f.closed[kj] {
+				f.closed[kj] = true
+				f.cells = append(f.cells, j)
+			}
+		})
+	}
+}
+
+// Reached reports whether p's cell was walked to by the last Flood.
+func (f *Finder) Reached(n *Grid, p Point) bool {
+	i, ok := n.index(p)
+	if !ok || !f.flood.holds(n, i) {
+		return false
+	}
+	k := f.flood.at(n, i)
+	return f.stamp[k] == f.gen && f.closed[k]
 }
 
 // nearest is the cell nearest from, within reach rings of its own, that a body of radius r fits in, inside the leash and not avoided.

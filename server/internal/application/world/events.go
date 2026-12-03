@@ -109,6 +109,7 @@ type Damage struct {
 	Miss     bool
 	Dodge    bool   // a mob's attack passing through a player's dodge
 	Block    bool   // a mob's attack a player's block stopped
+	Evade    bool   // a blow that reached a mob walking home untouchable: no damage
 	Status   string // a damage-over-time tick's status
 	Shielded int    // what of Amount a player's shields took
 }
@@ -461,6 +462,7 @@ type MobView struct {
 	MaxHP    int
 	Pose     MobPose
 	Statuses []StatusView // its abnormal statuses
+	Evading  bool         // walking home after giving up on a player it couldn't reach: untouchable
 }
 
 // MobPose is how a mob takes the blows that land on it.
@@ -678,7 +680,7 @@ func deliveryOf(e model.Event) Delivery {
 	case model.Teleport:
 		return Delivery{Tick: ev.Tick, Event: Teleport{MapID: ev.MapID, X: ev.X, Y: ev.Y, Z: ev.Z, Yaw: ev.Yaw}}
 	case model.Damage:
-		return Delivery{Tick: ev.Tick, Event: Damage{Source: EntityRef(ev.Source), Target: EntityRef(ev.Target), Amount: ev.Amount, Crit: ev.Crit, Miss: ev.Miss, Dodge: ev.Dodge, Block: ev.Block, Status: ev.Status, Shielded: ev.Shielded}}
+		return Delivery{Tick: ev.Tick, Event: Damage{Source: EntityRef(ev.Source), Target: EntityRef(ev.Target), Amount: ev.Amount, Crit: ev.Crit, Miss: ev.Miss, Dodge: ev.Dodge, Block: ev.Block, Evade: ev.Evade, Status: ev.Status, Shielded: ev.Shielded}}
 	case model.SkillUsed:
 		return Delivery{Tick: ev.Tick, Event: SkillUsed{Caster: ev.Caster, Skill: ev.Skill, Stage: ev.Stage, Trait: ev.Trait, Aim: ev.Aim, Target: EntityRef(ev.Target)}}
 	case model.AttackUsed:
@@ -836,7 +838,7 @@ func mobView(m *model.MobView) *MobView {
 func mobViewOf(m model.MobView) MobView {
 	return MobView{
 		ID: m.ID, Type: m.Type, X: m.X, Y: m.Y, Z: m.Z, Yaw: m.Yaw, HP: m.HP, MaxHP: m.MaxHP, Pose: MobPose(m.Pose),
-		Statuses: statusViews(m.Statuses),
+		Statuses: statusViews(m.Statuses), Evading: m.Evading,
 	}
 }
 

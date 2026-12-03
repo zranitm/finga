@@ -169,7 +169,7 @@ func mobView(m *world.MobView) *clientv1.MobView {
 func mobViewOf(m world.MobView) *clientv1.MobView {
 	return &clientv1.MobView{
 		Id: uint32(m.ID), Type: m.Type, X: m.X, Y: m.Y, Hp: int32(m.HP), MaxHp: int32(m.MaxHP), Pose: mobPoses[m.Pose], //nolint:gosec // mob IDs are small
-		Z: m.Z, Yaw: m.Yaw, Statuses: statusViews(m.Statuses),
+		Z: m.Z, Yaw: m.Yaw, Statuses: statusViews(m.Statuses), Evading: m.Evading,
 	}
 }
 
@@ -516,7 +516,7 @@ func chat(p world.Chat) *clientv1.ChatMessage {
 }
 
 func damage(p world.Damage) *clientv1.Damage {
-	return &clientv1.Damage{Source: entityRef(p.Source), Target: entityRef(p.Target), Amount: int32(p.Amount), Crit: p.Crit, Miss: p.Miss, Dodge: p.Dodge, Block: p.Block, StatusId: p.Status, Shielded: int32(p.Shielded)} //nolint:gosec // damage fits
+	return &clientv1.Damage{Source: entityRef(p.Source), Target: entityRef(p.Target), Amount: int32(p.Amount), Crit: p.Crit, Miss: p.Miss, Dodge: p.Dodge, Block: p.Block, Evade: p.Evade, StatusId: p.Status, Shielded: int32(p.Shielded)} //nolint:gosec // damage fits
 }
 
 func died(p world.Died) *clientv1.Died {

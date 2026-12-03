@@ -169,7 +169,8 @@ func (a *Arena) goHome(mb *mob) {
 		if mb.spawn == noSpawn && !home {
 			a.snapHome(mb)
 		}
-		mb.homing, mb.path = false, nil
+		mb.homing, mb.path, mb.evading, mb.ignored = false, nil, false, nil
+		mb.changed = true
 		mb.calm = mb.spawn == noSpawn && mb.provokedUntil <= a.tick
 		return
 	}
@@ -200,7 +201,16 @@ func (a *Arena) chase(mb *mob, p Body) {
 	if mb.pathFor != p.ID {
 		mb.path, mb.movedAt = nil, a.tick
 	}
-	if nav.Distance(p.at(), mb.home) > a.leash(mb) || a.tick > mb.movedAt+a.ticks(stuckFor) {
+	if nav.Distance(p.at(), mb.home) > a.leash(mb) {
+		a.giveUp(mb)
+		a.goHome(mb)
+		return
+	}
+	if a.tick > mb.movedAt+a.ticks(stuckFor) {
+		if a.cannotReach(mb, p) {
+			a.leaveOut(mb, p)
+			return
+		}
 		a.giveUp(mb)
 		a.goHome(mb)
 		return
@@ -214,9 +224,11 @@ func (a *Arena) chase(mb *mob, p Body) {
 		mb.pathFor, mb.pathAt, mb.pathTo, mb.stalled = p.ID, a.tick, p.at(), false
 		mb.noWay = len(mb.path) == 0
 	}
-	mb.waiting = mb.pathFor == p.ID && nav.Distance(mb.at(), mb.spot) <= arrived && !a.inReach(mb, p)
-	if mb.pathFor == p.ID && nav.Distance(mb.at(), mb.spot) <= arrived {
-		mb.movedAt, mb.noWay = a.tick, false // there, where it waits rather than gives up
+	there := mb.pathFor == p.ID && nav.Distance(mb.at(), mb.spot) <= arrived
+	reached := a.inReach(mb, p)
+	mb.waiting = there && !reached
+	if there && (reached || !a.cannotReach(mb, p)) {
+		mb.movedAt, mb.noWay = a.tick, false // there, where it waits rather than gives up, unless it can't reach them from anywhere
 	}
 	if mb.pathFor != p.ID || len(mb.path) == 0 {
 		mb.face(p)

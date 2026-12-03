@@ -60,10 +60,14 @@ export function numbersFor(
     readonly miss?: boolean;
     readonly dodge?: boolean;
     readonly block?: boolean;
+    readonly evade?: boolean;
     readonly shielded?: number;
   },
   targetIsMe: boolean,
 ): { text: string; kind: NumberKind }[] {
+  if (d.evade) {
+    return [{ text: 'Evade', kind: 'miss' }]; // a mob walking home after giving up takes nothing
+  }
   if (d.dodge) {
     return [{ text: 'DODGE', kind: 'miss' }]; // where MISS would show
   }
