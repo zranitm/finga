@@ -162,7 +162,7 @@ By layer:
 
 ## 9. Currency, when F1 arrives
 
-Nothing is built for currency now. When it is, a currency drop in a party becomes one share per eligible member at the kill, with the remainder to the killer, the way `shareExp` splits EXP. Each share is a drop of its own, with its own owner and key, so it takes exactly the path above. Its grant credits the wallet instead of adding an item (currency joins the item module, beside items, as the services split planned), and `Loot` gains a currency amount.
+Designed in [Gold, shops, trading and the marketplace](./economy.md), which builds this section. Nothing is built for currency now. When it is, a currency drop in a party becomes one share per eligible member at the kill, with the remainder to the killer, the way `shareExp` splits EXP. Each share is a drop of its own, with its own owner and key, so it takes exactly the path above. Its grant credits the wallet instead of adding an item (currency joins the item module, beside items, as the services split planned), and `Loot` gains a currency amount.
 
 ## 10. Testing
 
