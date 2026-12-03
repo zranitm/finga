@@ -31,8 +31,11 @@ const (
 	GoldReset  GoldCause = "reset"  // a paid stat reset
 )
 
-// GoldCauses are the causes a caller may name.
-var GoldCauses = map[GoldCause]bool{GoldDrop: true, GoldQuest: true, GoldBoss: true, GoldShop: true, GoldTrade: true, GoldMarket: true, GoldFee: true, GoldReset: true}
+// The causes a credit may name, which make or move gold, and a debit, which destroy or move it; the migration's CHECK holds the same two lists.
+var (
+	GoldCredits = map[GoldCause]bool{GoldDrop: true, GoldQuest: true, GoldBoss: true, GoldShop: true, GoldTrade: true, GoldMarket: true}
+	GoldDebits  = map[GoldCause]bool{GoldShop: true, GoldReset: true, GoldFee: true, GoldTrade: true, GoldMarket: true}
+)
 
 // Wallet is a character's gold after a change, and the change.
 type Wallet struct {
