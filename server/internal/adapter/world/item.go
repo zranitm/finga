@@ -39,7 +39,7 @@ func NewLoot(items ItemModule) Loot { return Loot{items: items} }
 func (l Loot) AddMany(ctx context.Context, in model.GrantCall) (model.Granted, error) {
 	drops := make([]item.AddRequest, 0, len(in.Drops))
 	for _, d := range in.Drops {
-		drops = append(drops, item.AddRequest{Key: d.Key.String(), TemplateID: d.Template, Quantity: d.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: d.Key}, Stats: cloned(d.Stats)})
+		drops = append(drops, item.AddRequest{Key: d.Key.String(), TemplateID: d.Template, Quantity: d.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: d.Key}, Stats: cloned(d.Stats), Gold: d.Gold, GoldCause: item.GoldCause(d.GoldCause)})
 	}
 	b, err := l.items.AddMany(ctx, item.Actor{Account: in.Account, Character: in.Character}, drops)
 	if err != nil {
@@ -54,11 +54,15 @@ func (l Loot) AddMany(ctx context.Context, in model.GrantCall) (model.Granted, e
 
 // grantOutcome is one drop's answer; a key reused under another fingerprint means an earlier try granted the drop.
 func grantOutcome(o item.Outcome) model.GrantOutcome {
+	var wallet *model.Wallet
+	if w := o.Wallet; w != nil {
+		wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta}
+	}
 	switch {
 	case o.Err == nil && o.Replayed:
-		return model.GrantOutcome{Kind: model.GrantReplayed, Replayed: model.Inventory{Revision: o.Result.Revision, Slots: slotsOf(o.Result.Changed)}}
+		return model.GrantOutcome{Kind: model.GrantReplayed, Replayed: model.Inventory{Revision: o.Result.Revision, Slots: slotsOf(o.Result.Changed)}, Wallet: wallet}
 	case o.Err == nil:
-		return model.GrantOutcome{Kind: model.GrantAdded}
+		return model.GrantOutcome{Kind: model.GrantAdded, Wallet: wallet}
 	case errors.Is(o.Err, kernel.ErrEquipTabFull), errors.Is(o.Err, kernel.ErrUseTabFull), errors.Is(o.Err, kernel.ErrEtcTabFull):
 		return model.GrantOutcome{Kind: model.GrantNoRoom}
 	case errors.Is(o.Err, kernel.ErrIdempotencyKeyReused):

@@ -157,6 +157,9 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 	}
 	for k, o := range b.Outcomes {
 		out.Outcomes[at[k]] = Outcome{Err: errorTable.Kernel(o.Err), Replayed: o.Replayed, Result: resultOf(o.Result)}
+		if w := o.Wallet; w != nil {
+			out.Outcomes[at[k]].Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta}
+		}
 	}
 	out.Changed, out.Revision = slotsOf(b.Changed), b.Revision
 	return out, nil

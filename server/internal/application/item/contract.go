@@ -169,7 +169,8 @@ type AddRequest struct {
 type Outcome struct {
 	Err      error
 	Replayed bool
-	Result   Result // a replayed drop's stored reply
+	Result   Result  // a replayed drop's stored reply
+	Wallet   *Wallet // a gold line's: the gold it moved and the balance it left, new or replayed
 }
 
 // Batch is what an AddMany did: each drop's outcome, in order, and the slots its new grants changed at the revision they took.

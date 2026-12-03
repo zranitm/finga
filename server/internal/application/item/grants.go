@@ -258,9 +258,10 @@ const MaxBatch = 32
 
 // DropOutcome is one drop's of a batch.
 type DropOutcome struct {
-	Err      error   // the rule that refused it; nil when it was granted
-	Replayed bool    // granted before, under its key
-	Result   Changes // a replayed drop's stored reply
+	Err      error         // the rule that refused it; nil when it was granted
+	Replayed bool          // granted before, under its key
+	Result   Changes       // a replayed drop's stored reply
+	Wallet   *model.Wallet // a gold line's: the gold it moved and the balance it left, new or replayed
 }
 
 // DropBatch is what an AddMany did: each drop's outcome, in order, and the slots its new grants changed at the revision they took.
@@ -343,9 +344,9 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	})
 	switch {
 	case err == nil && ran:
-		return batchOutcome{granted: res.Changed}, nil
+		return batchOutcome{granted: res.Changed, outcome: DropOutcome{Wallet: res.Wallet}}, nil
 	case err == nil:
-		return batchOutcome{outcome: DropOutcome{Replayed: true, Result: res}}, nil
+		return batchOutcome{outcome: DropOutcome{Replayed: true, Result: res, Wallet: res.Wallet}}, nil
 	}
 	if took {
 		*revision = 0 // undone with the savepoint
