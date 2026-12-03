@@ -36,7 +36,7 @@ func sameButMotion(a, b model.PlayerView) bool {
 }
 
 func sameMobButMotion(a, b model.MobView) bool {
-	return a.ID == b.ID && a.Type == b.Type && a.MaxHP == b.MaxHP && slices.Equal(a.Statuses, b.Statuses)
+	return a.ID == b.ID && a.Type == b.Type && a.MaxHP == b.MaxHP && a.Evading == b.Evading && slices.Equal(a.Statuses, b.Statuses)
 }
 
 // A body that came to another cell goes out as its step to those who held it in the cell it left, and whole to the rest, who see its new cell and not the old: a shifted body keeps both.

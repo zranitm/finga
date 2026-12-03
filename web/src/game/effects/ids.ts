@@ -46,9 +46,10 @@ export function hitEffects(
     readonly miss?: boolean;
     readonly dodge?: boolean;
     readonly block?: boolean;
+    readonly evade?: boolean;
   },
 ): EffectId[] {
-  if (d.miss || d.dodge) {
+  if (d.miss || d.dodge || d.evade) {
     return ['hit.miss'];
   }
   if (d.block) {

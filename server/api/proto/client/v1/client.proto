@@ -723,6 +723,8 @@ message MobView {
   repeated StatusView statuses = 11;
   reserved 12;
   reserved "immune";
+  // Walking home after giving up on a player it couldn't reach: it takes no damage till it's back in its spawn circle.
+  bool evading = 13;
 }
 
 // MobPose is how a mob takes the blows that land on it. It's resent when it changes, so a player who joins sees a downed mob.
@@ -866,6 +868,8 @@ message Damage {
   int32 shielded = 8;
   // An enemy's attack a player's block stopped: no damage, knockback, status or hit guard.
   bool block = 9;
+  // A blow that reached a mob walking home untouchable, after it gave up on a player it couldn't reach: no damage, energy or provoke.
+  bool evade = 10;
 }
 
 // SkillUsed says a character used a skill, for drawing its stage's shape; the stage is an index into the skill's stages in game data, and a trait replaces it with the trait's.
