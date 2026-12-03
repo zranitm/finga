@@ -96,12 +96,12 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 	step := float64(p.Climb.Speed * p.Dt)
 	into, along := -(float64(x*nx) + float64(z*nz)), float64(x*-nz)+float64(z*nx)
 	a := float64(along * step)
-	if px, pz := s.X+float64(a*-nz), s.Z+float64(a*nx); !g.Terrain.Barred(px, pz) && climbable(g, px-float64(nx*faceProbe), pz-float64(nz*faceProbe)) && fits(s, px, pz, c, g, p) {
-		s.X, s.Z = px, pz // along only where the face goes on
+	if px, pz := s.X+float64(a*-nz), s.Z+float64(a*nx); climbable(g, px-float64(nx*faceProbe), pz-float64(nz*faceProbe)) && fitsFace(s, px, pz, c, g, p) {
+		s.X, s.Z = px, pz // along only where the face goes on: its cells are the rock the climber hangs over, a wall's are not
 	}
 	y := s.Y + float64(into*step)
-	if px, pz := slopePoint(g, s.X, s.Z, nx, nz, y, float64(2*step)); px != s.X || pz != s.Z {
-		s.X, s.Z = px, pz // against the face, where the ground reaches its feet
+	if px, pz := slopePoint(g, s.X, s.Z, nx, nz, y, float64(2*step)); (px != s.X || pz != s.Z) && fitsFace(s, px, pz, c, g, p) {
+		s.X, s.Z = px, pz // against the face, where the ground reaches its feet, if a body may stand there
 	}
 	dx, dz, top, found := faceTop(g, s.X, s.Z, nx, nz)
 	switch floor := Ground(s.X, s.Z, y, g); {
@@ -145,4 +145,9 @@ func slopePoint(g Geometry, x, z, nx, nz, y, most float64) (float64, float64) {
 		}
 		prev = cur
 	}
+}
+
+// fitsFace is whether a climber on a face may hang at (x, z): not in a wall's cell, and clear of every solid and mob. The face's own cells are the rock it hangs over.
+func fitsFace(s State, x, z float64, c Cling, g Geometry, p Params) bool {
+	return !g.Terrain.Walled(x, z) && fitsAt(x, z, s.Y, c, g, p)
 }

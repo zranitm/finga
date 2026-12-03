@@ -877,6 +877,11 @@ function slopePoint(
   }
 }
 
+/** Whether a climber on a face may hang at (x, z): not in a wall's cell, and clear of every solid and mob. As Go's fitsFace. */
+function fitsFace(s: State, x: number, z: number, c: Cling, g: Geometry, p: Params): boolean {
+  return !walled(g.terrain, x, z) && fitsAt(x, z, s.y, c, g, p);
+}
+
 /** One sub-step on a cliff's face, as Go's climbingFace: uphill climbs, downhill descends, across moves along the contour where the face goes on, feet reaching the ground over the edge start the pull up, the ground below ends the climb, and a press pushes off downhill. */
 function climbingFace(
   s: State,
@@ -923,17 +928,13 @@ function climbingFace(
   const a = along * step;
   const px = s.x + a * -nz;
   const pz = s.z + a * nx;
-  if (
-    !barred(g.terrain, px, pz) &&
-    climbable(g, px - nx * FACE_PROBE, pz - nz * FACE_PROBE) &&
-    fits(s, px, pz, c, g, p)
-  ) {
+  if (climbable(g, px - nx * FACE_PROBE, pz - nz * FACE_PROBE) && fitsFace(s, px, pz, c, g, p)) {
     t = { ...t, x: px, z: pz }; // along only where the face goes on
   }
   const y = s.y + into * step;
   const [sx, sz] = slopePoint(g, t.x, t.z, nx, nz, y, 2 * step);
-  if (sx !== t.x || sz !== t.z) {
-    t = { ...t, x: sx, z: sz }; // against the face, where the ground reaches its feet
+  if ((sx !== t.x || sz !== t.z) && fitsFace(s, sx, sz, c, g, p)) {
+    t = { ...t, x: sx, z: sz }; // against the face, where the ground reaches its feet, if a body may stand there
   }
   const f = faceTop(g, t.x, t.z, nx, nz);
   const floor = ground(t.x, t.z, y, g);
