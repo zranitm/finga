@@ -42,7 +42,7 @@ Every item type names its slot. A ring fits either ring slot.
 
 ## Drops
 
-- Each mob type has a drop list: which items and currency it can drop, and the chance of each.
+- Each mob type has a drop list: which items it can drop, and the chance of each. Every mob also drops a little gold, by its level and rank (F1).
 - A kill drops a pouch about 1 time in 6, and an elite's about 1 time in 3, holding what that kill rolled. An item the owner's active quest still needs is rolled at its own chance, even without a pouch, and comes in one (D1).
 - A field boss leaves each eligible player their own treasure box, holding their own roll (Combat → Field bosses).
 - Every pouch belongs to one player from the moment it falls:

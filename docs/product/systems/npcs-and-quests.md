@@ -6,7 +6,7 @@
 - **What they offer:** each NPC has a name and a look, and one or more services:
   - promotion, as a class trainer (C8);
   - quests, to give and to take back;
-  - later, a shop (F2) or the marketplace (F3).
+  - a shop, at a town's shopkeeper (F2), or the marketplace, at a broker in a main town (F3).
 - **Talking:**
   - Stand within reach, about 1.9 metres, and press Talk: Z by default (B6).
   - A dialog opens with what the NPC offers.
@@ -40,7 +40,7 @@ There is no story: a quest is a task with a reward, and narrative quests stay a 
   - Items count while they're in the inventory, and handing in the quest takes them (proposal).
 - **Handing in:**
   - At the NPC the quest names, usually the one who gave it, once every objective is done.
-  - The rewards arrive at once: EXP, items, currency once F1 exists, and anything the quest unlocks, such as a promotion condition or a next quest.
+  - The rewards arrive at once: EXP, items, gold (F1), and anything the quest unlocks, such as a promotion condition or a next quest.
   - If there is no room for an item reward, the hand-in is refused, with nothing taken, until there is (the user's call of 2026-11-12):
     - The player is told how many slots to free in each tab: "Free 2 slots in your Equip tab and 1 in your Use tab to take this reward."
     - The count lets the quest's items leave first, but one frees a slot only if its whole stack goes. A reward that stacks fills the player's stacks of it first.
@@ -62,4 +62,3 @@ There is no story: a quest is a task with a reward, and narrative quests stay a 
 ## Later
 
 - Repeatable daily quests.
-- Shops at NPCs (F2), and the marketplace NPC (F3).

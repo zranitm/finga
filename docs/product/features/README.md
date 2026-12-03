@@ -86,10 +86,10 @@ What players can do, grouped by game area; each feature has its acceptance crite
 
 | Feature | Priority | Status |
 | --- | --- | --- |
-| [F1. Currency wallet](./economy/f1-currency-wallet.md) | P1 | Draft |
-| [F2. NPC shop](./economy/f2-npc-shop.md) | P1 | Draft |
-| [F3. Marketplace](./economy/f3-marketplace.md) | P1 | Draft |
-| [F4. Direct trade](./economy/f4-direct-trade.md) | P2 | Draft |
+| [F1. Currency wallet](./economy/f1-currency-wallet.md) | P1 | Agreed |
+| [F2. NPC shop](./economy/f2-npc-shop.md) | P1 | Agreed |
+| [F3. Marketplace](./economy/f3-marketplace.md) | P1 | Agreed |
+| [F4. Direct trade](./economy/f4-direct-trade.md) | P1 | Agreed |
 | [F5. Trade history and price charts](./economy/f5-trade-history-and-price-charts.md) | P1 | Draft |
 | [F6. Leaderboards](./economy/f6-leaderboards.md) | P2 | Draft |
 

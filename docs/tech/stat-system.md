@@ -117,7 +117,7 @@ classes:                   # base values per class; per_level grows them
   - Otherwise every point goes back to unspent (`points_per_level × (level − 1)`), the flag is set, and the world re-derives.
   - A worn item may become inactive, which is proposal 7 in the product pages.
   - It sends `StatsChanged` and checkpoints.
-  - When currency arrives (F1), a paid reset becomes an economic action: the item module charges the wallet under an idempotency key, and the world applies the reset after the charge commits.
+  - When currency arrives (F1), a paid reset becomes an economic action: the item module charges the wallet under an idempotency key, and the world applies the reset after the charge commits. The price is the character's level × 100 gold ([economy.md](./economy.md) section 2).
 - **Auto-assign runs in the client,** so the world never has to read the account setting at join, which would be one more dependency for it. When the account setting is on and a `LevelUp` arrives, the client spends every unspent point by its class's split, as the Auto-assign button does, with the `expected_unspent` from the `LevelUp`. Level-ups only happen while playing, so the client is always there to do it.
   - Two `LevelUp`s close together send two requests; the first is refused with `POINTS_CHANGED`, and the second spends everything.
   - The client reads the settings at login, so the switch is known before the first level-up.
