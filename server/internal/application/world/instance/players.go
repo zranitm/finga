@@ -1,6 +1,7 @@
 package instance
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -63,10 +64,10 @@ type player struct {
 	invulnUntil   uint64   // shown: a hit's blink
 	nextHit       uint64   // a mob's attack hits again from this tick, after a hit or MISS
 	moveMark      *moveMark
-	sprintEnds    []uint32 // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
-	flightEnds    []uint32 // likewise a skill pressed, which ends the flight
-	plungeAts     []uint32 // likewise an attack pressed, which starts a plunge if the body is flying
-	dodgeFrom     uint64   // a skill's dodge runs from this tick until dodgeUntil
+	sprintEnds    []uint32     // ascending: an attack or skill pressed after each input, which ends the sprint's count from the first stepped past it
+	flightEnds    []uint32     // likewise a skill pressed, which ends the flight
+	attackMarks   []attackMark // ascending by input: an attack pressed after each, which the body stepped to it answers: a plunge if it is flying there, else a basic attack
+	dodgeFrom     uint64       // a skill's dodge runs from this tick until dodgeUntil
 	dodgeUntil    uint64
 	dodged        bool // a mob's attack has passed through a dodge, the latest in the frame acking dodgedSeq
 	dodgedSeq     uint32
@@ -244,18 +245,39 @@ func (p *player) pressedSkill() {
 	p.flightEnds = p.mark(p.flightEnds)
 }
 
-// pressedAttack is an attack's press: a flier's dives from the same input the sprint's count ends at.
-func (p *player) pressedAttack() {
+// attackMark is an attack pressed after input after, with its aim and lock: the input past it decides what it is, as the client decides it on the body it predicts there.
+type attackMark struct {
+	after  uint32
+	aim    float32
+	target model.EntityRef
+}
+
+// pressedAttack is an attack's press: the sprint's count ends from the same input, and the body stepped to it dives if it is flying there, else swings. With no input waiting, that body is the one now, so a swing is queued at once, as it always was.
+func (p *player) pressedAttack(aim float32, target model.EntityRef) {
 	p.pressed()
-	p.plungeAts = p.mark(p.plungeAts)
+	if len(p.pending) == 0 && !p.state.Flying {
+		p.attackQueued, p.attackAim, p.attackTarget = true, aim, target
+		return
+	}
+	m := attackMark{after: p.after(), aim: aim, target: target}
+	at, _ := slices.BinarySearchFunc(p.attackMarks, m.after, func(k attackMark, after uint32) int { return cmp.Compare(k.after, after) })
+	for at < len(p.attackMarks) && p.attackMarks[at].after == m.after {
+		at++ // presses on one input keep their order
+	}
+	p.attackMarks = slices.Insert(p.attackMarks, at, m)
+}
+
+// after is the newest input the world has had, which a press just now comes after.
+func (p *player) after() uint32 {
+	if n := len(p.pending); n > 0 {
+		return p.pending[n-1].seq
+	}
+	return p.lastSeq
 }
 
 // mark is marks with the input after the newest the world has had added.
 func (p *player) mark(marks []uint32) []uint32 {
-	after := p.lastSeq
-	if n := len(p.pending); n > 0 {
-		after = p.pending[n-1].seq
-	}
+	after := p.after()
 	if at, dup := slices.BinarySearch(marks, after); !dup {
 		marks = slices.Insert(marks, at, after)
 	}
@@ -324,15 +346,21 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 		if !p.dead && !hold {
 			moves := i.movement(p)
 			g := i.geometry(p).Blocking(i.blockersFor(p))
-			var ended, ends, dives bool
+			var ended, ends bool
 			if p.sprintEnds, ended = passed(p.sprintEnds, p.lastSeq); ended {
 				p.state = sim.EndSprint(p.state)
 			}
 			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
 				p.state = sim.EndFlight(p.state)
 			}
-			if p.plungeAts, dives = passed(p.plungeAts, p.lastSeq); dives {
-				p.state = sim.Plunge(p.state, moves)
+			for len(p.attackMarks) > 0 && p.attackMarks[0].after < p.lastSeq {
+				m := p.attackMarks[0]
+				p.attackMarks = p.attackMarks[1:]
+				if p.state.Flying {
+					p.state = sim.Plunge(p.state, moves)
+				} else {
+					p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
+				}
 			}
 			plunging := p.state.Plunging
 			if m := p.moveMark; m != nil && m.after < p.lastSeq {

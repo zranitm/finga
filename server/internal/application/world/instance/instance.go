@@ -429,10 +429,7 @@ func (i *Instance) drain() {
 			}
 		case attackMsg:
 			if p, ok := i.players[m.id]; ok && !i.away(m.id) {
-				p.pressedAttack()
-				if !p.state.Flying { // a flier's attack is the plunge, from the input after the press
-					p.attackQueued, p.attackAim, p.attackTarget = true, m.aim, m.target
-				}
+				p.pressedAttack(m.aim, m.target)
 			}
 		case settleMsg:
 			i.settle(i.ground.Settle(m.result))
