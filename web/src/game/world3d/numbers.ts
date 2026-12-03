@@ -14,6 +14,7 @@ const STYLE: Readonly<Record<NumberKind, string>> = {
   miss: 'color:#b0b0c4;font:600 14px sans-serif',
   taken: 'color:#ff5a5a;font:700 15px sans-serif',
   healHp: 'color:#6fdc6f;font:700 15px sans-serif',
+  gold: 'color:#f0b23a;font:700 15px sans-serif',
   dot: 'color:#f4f4f8;font:600 12px sans-serif', // small, in its status's colour as spawned
   shield: `color:#${SHIELD.toString(16)};font:700 14px sans-serif`,
 };

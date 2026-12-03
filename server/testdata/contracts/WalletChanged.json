@@ -2,6 +2,7 @@
   "wallet_changed": {
     "gold": "140",
     "delta": "12",
-    "cause": "drop"
+    "cause": "drop",
+    "mob": 7
   }
 }

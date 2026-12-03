@@ -443,6 +443,7 @@ type Blow struct {
 
 // Kill is a mob a strike killed, as its drops and its EXP need it.
 type Kill struct {
+	ID      uint64 // the mob's own, as the clients know it
 	Mob     gamedata.Mob
 	X, Y, Z float64
 }
@@ -469,7 +470,7 @@ func (a *Arena) Strike(s Strike) []Blow {
 			mb.changed = true
 			if mb.hp <= 0 {
 				a.remove(mb)
-				b.Killed = &Kill{Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
+				b.Killed = &Kill{ID: mb.id, Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
 			} else {
 				mb.statuses.Wake(a.tick)
 				a.react(mb, s.Aim, s.By, s.Push)
