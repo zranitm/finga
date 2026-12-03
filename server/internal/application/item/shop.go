@@ -152,7 +152,7 @@ func (s *cases) shopSell(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 	if err := uow.Sales().Trim(ctx, owner, econ.Buyback); err != nil {
 		return Changes{}, err
 	}
-	paid, err := s.credit(ctx, uow, owner, GoldInput{Amount: total, Cause: model.GoldShop, CauseID: key})
+	paid, err := s.credit(ctx, uow, owner, GoldInput{Amount: total + 1, Cause: model.GoldShop, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}
