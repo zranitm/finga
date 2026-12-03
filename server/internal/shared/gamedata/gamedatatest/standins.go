@@ -53,6 +53,7 @@ npcs:
   - {id: magician_trainer, at: [66, 50], yaw: 270}
   - {id: bowman_trainer, at: [46, 62], yaw: 0}
   - {id: willowbrook_shopkeeper, at: [58, 40], yaw: 180}
+  - {id: willowbrook_broker, at: [58, 48], yaw: 180}
   - {id: fernbridge_shopkeeper, at: [46, 72], yaw: 180}
 pieces:
   - {model: tree_oak, at: [80, 110], yaw: 0}
@@ -171,6 +172,7 @@ waypoints:
 npcs:
   - {id: oasis_guide, at: [120, 130], yaw: 90}
   - {id: palmwater_shopkeeper, at: [128, 130], yaw: 180}
+  - {id: palmwater_broker, at: [128, 138], yaw: 180}
 gates:
   - {name: south_gate, at: [40, 18], radius: 1.6, to: {region: willowmere, gate: north_pass}}
   - {name: hollow_mouth, at: [20, 62], radius: 1.6, to: {region: spore_caves, gate: mouth}}
@@ -290,6 +292,7 @@ npcs:
   - {id: mountain_guide, at: [30, 30], yaw: 90}
   - {id: hearth_keeper, at: [180, 170], yaw: 90}
   - {id: emberhold_shopkeeper, at: [38, 30], yaw: 180}
+  - {id: emberhold_broker, at: [38, 38], yaw: 180}
   - {id: last_hearth_shopkeeper, at: [172, 170], yaw: 180}
 gates:
   - {name: west_pass, at: [20, 40], radius: 1.6, to: {region: sunreach, gate: east_pass}}

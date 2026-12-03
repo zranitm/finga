@@ -78,7 +78,11 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		inv = model.Inventory{Revision: uint64(revision), Items: items, Gold: gold} //nolint:gosec // a revision is never negative
+		goldRevision, err := q.WalletRevision(ctx, uuid.UUID(owner))
+		if err != nil {
+			return err
+		}
+		inv = model.Inventory{Revision: uint64(revision), Items: items, Gold: gold, GoldRevision: goldRevision} //nolint:gosec // a revision is never negative
 		return nil
 	}, dbx.Observed(p.obs), dbx.Snapshot())
 	if err != nil {
@@ -125,7 +129,7 @@ func (p *Postgres) Charged(ctx context.Context, character kernel.CharacterID, ca
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
-		out, found = model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta}, err == nil
+		out, found = model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta, Revision: row.ID}, err == nil
 		return err
 	}, dbx.Observed(p.obs))
 	if err != nil {

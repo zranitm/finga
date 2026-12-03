@@ -55,6 +55,7 @@ import { inventory } from '@/state/inventory';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { mapView } from '@/state/map-view';
 import type { Spot as MapSpot } from '@/state/map-view';
+import { market } from '@/state/market';
 import { nearby } from '@/state/nearby';
 import { isMember, party } from '@/state/party';
 import type { PartyState } from '@/state/party';
@@ -2478,22 +2479,26 @@ export class World {
     }
   }
 
-  /** The shop closes, as the dialog does, once the player dies, walks out of its shopkeeper's reach, or leaves its map; the world checks the reach on every call. */
+  /** The shop and the marketplace close, as the dialog does, once the player dies, walks out of the shopkeeper's or broker's reach, or leaves its map; the world checks the reach on every call. */
   private closeShopOutOfReach(): void {
-    if (!ui.getState().windows.includes('shop')) {
-      return;
-    }
-    const id = shop.getState().npcId;
-    const npc = id ? npcById(id) : undefined;
     const p = this.predictor?.state;
-    if (
-      !npc ||
-      !p ||
-      npc.map !== this.mapId ||
-      this.reachTo(npc, p) > npcData.talk_reach ||
-      this.transitionState.dead
-    ) {
-      ui.getState().closeWindow('shop');
+    for (const [name, id] of [
+      ['shop', shop.getState().npcId],
+      ['market', market.getState().npcId],
+    ] as const) {
+      if (!ui.getState().windows.includes(name)) {
+        continue;
+      }
+      const npc = id ? npcById(id) : undefined;
+      if (
+        !npc ||
+        !p ||
+        npc.map !== this.mapId ||
+        this.reachTo(npc, p) > npcData.talk_reach ||
+        this.transitionState.dead
+      ) {
+        ui.getState().closeWindow(name);
+      }
     }
   }
 
@@ -2672,6 +2677,7 @@ export class World {
         character.getState().setDead(true);
         ui.getState().closeWindow('npc');
         ui.getState().closeWindow('shop');
+        ui.getState().closeWindow('market');
         return;
       case 'respawn-here':
         this.myDodge = null;

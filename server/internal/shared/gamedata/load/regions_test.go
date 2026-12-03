@@ -413,3 +413,21 @@ func TestAShopsGearMayBeOneLevelOverItsRegionsTopHuntingLevel(t *testing.T) {
 		t.Fatalf("a level 7 cap in Vale's shop: %v", err)
 	}
 }
+
+func TestABrokerStandsInATownOnly(t *testing.T) {
+	t.Parallel()
+	build := func(at string) error {
+		files := regioned(t)
+		files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    broker: true\n", 1)
+		files["regions/town.yaml"] = strings.Replace(files["regions/town.yaml"], "  - {id: hunter, at: [90, 30], yaw: 180}\n", "", 1)
+		files["regions/vale.yaml"] = strings.Replace(vale, "start:", "npcs:\n  - {id: hunter, at: "+at+", yaw: 180}\nstart:", 1)
+		_, err := load.Dir(write(t, files))
+		return err
+	}
+	if err := build("[70, 40]"); err != nil { // Vale's town
+		t.Fatalf("a broker in Vale's town: %v", err)
+	}
+	if err := build("[60, 80]"); err == nil || !strings.Contains(err.Error(), "hunter") || !strings.Contains(err.Error(), "outside a town") { // its meadow
+		t.Fatalf("a broker in Vale's meadow: %v", err)
+	}
+}

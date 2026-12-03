@@ -3129,3 +3129,75 @@ func TestTheShopsCommands(t *testing.T) {
 		})
 	})
 }
+
+// The marketplace's commands go to the world, which checks the broker and answers once the player has the slots and the gold: a browse and the seller's own list answer with every listing's fields, and a refusal reaches the player as its code.
+func TestTheMarketsCommands(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		listing := world.Listing{ID: uuidv7.New(), Seller: kernel.NewCharacterID(), Template: "iron_sword", Quantity: 1, Price: 400, Stats: &progression.ItemStats{PhysicalAttack: 11}, State: "open", ListedAt: now, Expires: now.Add(time.Hour), Fee: 0}
+		h := newHarness(t)
+		h.world.listings = []world.Listing{listing}
+		h.world.mine = world.MarketMine{Listings: []world.Listing{listing}, Waiting: []world.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}}}
+		c := h.dial(t)
+		c.hello(tokenAlice, aylaID)
+		c.expect("Welcome")
+		c.expect("Snapshot")
+		part(t, "MarketSearch answers with the listings and their rolls, and passes every filter", func() {
+			c.send(wsconn.Message{ReqID: "m-1", Data: &clientv1.MarketSearch{NpcId: "willowbrook_broker", Kinds: []string{"weapon"}, Name: "sword", MinLevel: 3, MaxPrice: 500, Stat: "physical_attack", MinStat: 5, Sort: "price", Page: 2}})
+			r := c.expect("Response").Data.(*clientv1.Response)
+			l := r.GetMarket().GetListings()
+			if !r.GetOk() || len(l) != 1 || l[0].GetListingId() != listing.ID.String() || l[0].GetPrice() != 400 || l[0].GetStats().GetPhysicalAttack() != 11 || l[0].GetExpiresAtMs() != listing.Expires.UnixMilli() || l[0].GetSellerId() != listing.Seller.String() {
+				t.Fatalf("the browse: %+v", r)
+			}
+			got := h.world.shopCalls[0].search
+			if got.Name != "sword" || got.MinLevel != 3 || got.MaxPrice != 500 || got.Stat != "physical_attack" || got.MinStat != 5 || got.Sort != "price" || got.Page != 2 || len(got.Kinds) != 1 || got.Kinds[0] != "weapon" {
+				t.Fatalf("the world was asked %+v", got)
+			}
+		})
+		part(t, "MarketMine answers with the player's listings and what waits at Collect", func() {
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "m-2", Data: &clientv1.MarketMine{NpcId: "willowbrook_broker"}})
+			r := c.expect("Response").Data.(*clientv1.Response)
+			if m := r.GetMine(); !r.GetOk() || len(m.GetListings()) != 1 || len(m.GetWaiting()) != 1 || m.GetWaiting()[0].GetTemplate() != "slime_gel" || m.GetWaiting()[0].GetQuantity() != 3 {
+				t.Fatalf("the seller's own: %+v", r)
+			}
+		})
+		part(t, "a listing, an unlisting, a buy and a collect go to the world as sent, under their keys", func() {
+			item := kernel.NewItemID()
+			for i, m := range []proto.Message{
+				&clientv1.MarketList{IdempotencyKey: "k-1", NpcId: "willowbrook_broker", ItemId: item.String(), Quantity: 2, Price: 90},
+				&clientv1.MarketUnlist{IdempotencyKey: "k-2", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
+				&clientv1.MarketBuy{IdempotencyKey: "k-3", NpcId: "willowbrook_broker", ListingId: listing.ID.String()},
+				&clientv1.MarketCollect{IdempotencyKey: "k-4", NpcId: "willowbrook_broker"},
+			} {
+				time.Sleep(time.Second) // under the inventory limit
+				c.send(wsconn.Message{ReqID: "c-" + strconv.Itoa(i), Data: m})
+				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+					t.Fatalf("%T: %+v", m, r)
+				}
+			}
+			calls := h.world.shopCalls[2:]
+			if len(calls) != 4 || calls[0].method != "MarketList" || calls[0].item != item || calls[0].quantity != 2 || calls[0].price != 90 || calls[0].key != "k-1" ||
+				calls[1].method != "MarketUnlist" || calls[1].listing != listing.ID || calls[2].method != "MarketBuy" || calls[2].listing != listing.ID || calls[3].method != "MarketCollect" || calls[3].key != "k-4" {
+				t.Fatalf("the world got %+v", calls)
+			}
+		})
+		part(t, "a refusal reaches the player as its code, a bad listing ID as LISTING_GONE", func() {
+			h.world.mu.Lock()
+			h.world.shopErr = kernel.ErrListingGone
+			h.world.mu.Unlock()
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.MarketBuy{IdempotencyKey: "k-5", NpcId: "willowbrook_broker", ListingId: listing.ID.String()}})
+			r := c.expect("Response").Data.(*clientv1.Response)
+			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
+				t.Fatalf("a refused buy: %+v", r)
+			}
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.MarketUnlist{IdempotencyKey: "k-6", NpcId: "willowbrook_broker", ListingId: "not-a-uuid"}})
+			r = c.expect("Response").Data.(*clientv1.Response)
+			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
+				t.Fatalf("a bad listing ID: %+v", r)
+			}
+		})
+	})
+}

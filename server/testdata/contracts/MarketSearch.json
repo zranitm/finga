@@ -1,0 +1,22 @@
+{
+  "req": "r-39",
+  "market_search": {
+    "npc_id": "willowbrook_broker",
+    "kinds": [
+      "weapon",
+      "potion"
+    ],
+    "name": "sword",
+    "min_level": 3,
+    "max_level": 12,
+    "min_stars": 1,
+    "max_stars": 3,
+    "class": "warrior",
+    "min_price": "10",
+    "max_price": "5000",
+    "stat": "physical_attack",
+    "min_stat": 8,
+    "sort": "unit_price",
+    "page": 1
+  }
+}

@@ -26,7 +26,7 @@ func welcomeInventory(w model.Welcome, out *clientv1.Welcome) {
 	if !ok {
 		return
 	}
-	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold = inventoryItems(inv), worn(inv), inv.Revision, inv.Gold
+	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold, out.GoldRevision = inventoryItems(inv), worn(inv), inv.Revision, inv.Gold, inv.GoldRevision
 }
 
 // inventoryItems are the items in the character's tabs, an empty list when it has none.

@@ -179,3 +179,15 @@ func sheetOf(s model.Sheet) Sheet {
 func questOf(q model.Quest) Quest {
 	return Quest{Status: QuestStatus(q.Status), Progress: slices.Clone(q.Progress), TimesFinished: q.TimesFinished}
 }
+
+// MarketSearch is a browse of the marketplace, as the model has it.
+type MarketSearch = model.MarketSearch
+
+// Listing is an item offered on the marketplace.
+type Listing = model.Listing
+
+// MarketMine is a seller's own listings and what waits at their Collect.
+type MarketMine = model.MarketMine
+
+// WaitingItem is an item at Collect.
+type WaitingItem = model.WaitingItem

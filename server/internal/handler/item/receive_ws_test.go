@@ -23,6 +23,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 			"Pieces":                 "only a hand-in, which the world asks for, gives pieces",
 			"Look":                   "a move or a discard changes no look",
 			"Wallet":                 "a move or a discard moves no gold",
+			"Sold":                   "a market buy tells its seller, which no inventory change carries",
 		},
 	}
 	if got := copytest.Diff[item.Result, *clientv1.InventoryChanged](match, inventoryChanged); len(got) > 0 {
@@ -59,12 +60,12 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		}
 	}
 	tabs := copytest.Match{Renames: itemRenames("Items", "")}
-	tabs.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold"}
+	tabs.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold", "GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold"}
 	if got := copytest.Diff(tabs, inventory(false)); len(got) > 0 {
 		t.Errorf("in tabs: %v", got)
 	}
 	wornM := copytest.Match{Renames: itemRenames("Items", "")}
-	wornM.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold"}
+	wornM.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold", "GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold"}
 	wornM.Skip["Items.EquipSlot"] = "it names the equip slot, which the slot carries"
 	if got := copytest.Diff(wornM, inventory(true)); len(got) > 0 {
 		t.Errorf("worn: %v", got)
@@ -74,9 +75,9 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 // The gold a character holds reaches the client in its Welcome, beside its items.
 func TestAnInventoryCarriesItsGold(t *testing.T) {
 	var out clientv1.Welcome
-	welcomeInventory(model.Welcome{Inventory: item.Inventory{Gold: 1234}}, &out)
-	if out.GetGold() != 1234 {
-		t.Fatalf("the Welcome holds %d gold, want 1234", out.GetGold())
+	welcomeInventory(model.Welcome{Inventory: item.Inventory{Gold: 1234, GoldRevision: 77}}, &out)
+	if out.GetGold() != 1234 || out.GetGoldRevision() != 77 {
+		t.Fatalf("the Welcome holds %d gold at revision %d, want 1234 at 77", out.GetGold(), out.GetGoldRevision())
 	}
 }
 

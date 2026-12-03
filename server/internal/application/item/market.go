@@ -211,14 +211,18 @@ func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, 
 // MarketBuy buys a whole listing, in one transaction: the row is locked, so two buyers take turns and the second finds it gone. The buyer pays the price; the seller is credited it, offline or not, less the fee, which is destroyed.
 func (s *cases) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error) {
 	var res Changes
+	var sold *model.SoldNotice // what the seller is told comes from the run itself, never the stored reply, so a replayed buy tells no one twice
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
+		sold = nil
 		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
 			res, err := s.marketBuy(ctx, uow, actor.Character, in.Listing)
+			sold = res.Sold
 			return revised(ctx, uow, actor.Character, res, err)
 		})
 		return err
 	})
+	res.Sold = sold
 	return res, err
 }
 
@@ -254,15 +258,22 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 	pay := func() (Changes, error) {
 		return s.debit(ctx, uow, buyer, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 	}
+	var sellerBalance, sellerRevision int64
 	earn := func() error {
-		if _, err := s.credit(ctx, uow, l.Seller, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID}); err != nil {
+		got, err := s.credit(ctx, uow, l.Seller, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		if err != nil {
 			return err
 		}
+		sellerBalance, sellerRevision = got.Wallet.Balance, got.Wallet.Revision
 		if fee == 0 {
 			return nil
 		}
-		_, err := s.debit(ctx, uow, l.Seller, GoldInput{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
-		return err
+		got, err = s.debit(ctx, uow, l.Seller, GoldInput{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
+		if err != nil {
+			return err
+		}
+		sellerBalance, sellerRevision = got.Wallet.Balance, got.Wallet.Revision
+		return nil
 	}
 	var paid Changes
 	if l.Seller.String() < buyer.String() { // the two wallets in id order, so buyers and sellers who trade with each other don't deadlock
@@ -297,7 +308,7 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 		return Changes{}, err
 	}
 	it.Owner, it.Tab, it.Slot = buyer, tmpl.Tab, slot
-	return Changes{Changed: []model.Slot{slotOf(it)}, Wallet: paid.Wallet}, nil
+	return Changes{Changed: []model.Slot{slotOf(it)}, Wallet: paid.Wallet, Sold: &model.SoldNotice{Seller: seller, Listing: l.ID, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Fee: fee, Balance: sellerBalance, Revision: sellerRevision}}, nil
 }
 
 // CollectItems moves what waits at Collect into the inventory, each item in the first free slot of its tab; what doesn't fit stays.
@@ -398,4 +409,9 @@ func (s *cases) Listings(ctx context.Context, search model.Search) ([]model.List
 // MyListings is the seller's open and sold listings.
 func (s *cases) MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error) {
 	return s.store.MyListings(ctx, seller, s.content.Economy().Market.Page)
+}
+
+// Waiting is what waits at Collect for the character.
+func (s *cases) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
+	return s.store.Waiting(ctx, owner)
 }
