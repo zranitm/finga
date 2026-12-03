@@ -18,6 +18,7 @@ import { pvpProfile } from '@/state/pvp-profile';
 import { quests } from '@/state/quests';
 import { session } from '@/state/session';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import { statuses } from '@/state/statuses';
 import { target } from '@/state/target';
@@ -35,6 +36,7 @@ export function resetStores(): void {
     energy,
     inventory,
     wallet,
+    shop,
     party,
     quests,
     chat,

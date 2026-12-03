@@ -89,7 +89,11 @@ type RequestType =
   | 'pvpForfeit'
   | 'takeLoot'
   | 'setLook'
-  | 'addToWardrobe';
+  | 'addToWardrobe'
+  | 'shopOpen'
+  | 'shopBuy'
+  | 'shopSell'
+  | 'shopBuyBack';
 type ActionType = 'attack';
 
 /** A server message as handlers see it: the body's case and value, with the envelope's req and tick. */

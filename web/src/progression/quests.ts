@@ -40,6 +40,7 @@ export interface Npc {
   readonly gives: readonly string[];
   readonly takes: readonly string[];
   readonly lines: readonly string[]; // what it says when talked to
+  readonly shop?: { readonly potions: readonly string[]; readonly gear: readonly string[] }; // what it sells, if it keeps a shop
 }
 
 const allQuests: readonly Quest[] = quests;

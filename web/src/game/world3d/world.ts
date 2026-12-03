@@ -62,6 +62,7 @@ import { picksInReach, pouches } from '@/state/pouches';
 import { awayIn, countdownTicks, pvp, sideOf, walled } from '@/state/pvp';
 import { questPlayer, quests } from '@/state/quests';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import type { ShownStatus } from '@/state/statuses';
 import { statuses as shownStatuses } from '@/state/statuses';
@@ -686,6 +687,7 @@ export class World {
     this.unveil();
     this.combat?.frame(now);
     this.closeDialogOutOfReach();
+    this.closeShopOutOfReach();
     this.reachPouches();
     this.showPrompt();
     skillBar.getState().endBuffs(now);
@@ -2466,6 +2468,25 @@ export class World {
     }
   }
 
+  /** The shop closes, as the dialog does, once the player dies, walks out of its shopkeeper's reach, or leaves its map; the world checks the reach on every call. */
+  private closeShopOutOfReach(): void {
+    if (!ui.getState().windows.includes('shop')) {
+      return;
+    }
+    const id = shop.getState().npcId;
+    const npc = id ? npcById(id) : undefined;
+    const p = this.predictor?.state;
+    if (
+      !npc ||
+      !p ||
+      npc.map !== this.mapId ||
+      this.reachTo(npc, p) > npcData.talk_reach ||
+      this.transitionState.dead
+    ) {
+      ui.getState().closeWindow('shop');
+    }
+  }
+
   /** The talk key's prompt over the portal the player stands in, else over the NPC in reach whose dialog isn't open (key-bindings.md section 6). */
   private showPrompt(): void {
     const p = this.predictor?.state;
@@ -2640,6 +2661,7 @@ export class World {
         skillBar.getState().endBuffs(); // the world ends them at death
         character.getState().setDead(true);
         ui.getState().closeWindow('npc');
+        ui.getState().closeWindow('shop');
         return;
       case 'respawn-here':
         this.myDodge = null;
