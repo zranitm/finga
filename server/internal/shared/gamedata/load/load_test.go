@@ -1136,6 +1136,7 @@ func TestRejections(t *testing.T) {
 		{"a shop potion that isn't a potion", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {potions: [slime_gel]}\n", []string{"npcs.yaml", "hunter", "slime_gel", "potion"}},
 		{"a shop's gear that isn't gear", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [red_potion]}\n", []string{"npcs.yaml", "hunter", "red_potion", "weapon or armour"}},
 		{"a shop selling one item twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [wooden_sword, wooden_sword]}\n", []string{"npcs.yaml", "hunter", "twice"}},
+		{"a broker that keeps a shop", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    broker: true\n    shop: {gear: [wooden_sword]}\n", []string{"npcs.yaml", "hunter", "broker"}},
 		{"an NPC with an empty line", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [\"\"]\n", []string{"npcs.yaml", "hunter", "line"}},
 		{"an NPC saying a line twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [Hi., Hi.]\n", []string{"npcs.yaml", "hunter", "twice"}},
 		{"skill points per level below one", "stats.yaml", `skill_points_per_level: 5`, `skill_points_per_level: 0`, []string{"stats.yaml", "skill_points_per_level"}},
@@ -1951,5 +1952,27 @@ func TestTheShippedMarketRules(t *testing.T) {
 		if got := m.Fee(price); got != want {
 			t.Errorf("a sale of %d destroys %d, want %d", price, got, want)
 		}
+	}
+}
+
+func TestTheShippedBrokers(t *testing.T) {
+	t.Parallel()
+	d, err := load.Dir("../../../../data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"willowbrook_broker": "willowmere", "palmwater_broker": "sunreach", "emberhold_broker": "hoarfell"}
+	brokers := 0
+	for _, n := range d.NPCs() {
+		if !n.Broker {
+			continue
+		}
+		brokers++
+		if region, ok := want[n.ID]; !ok || n.MapID != region || n.Shop != nil || len(n.Gives)+len(n.Takes) != 0 {
+			t.Errorf("broker %s on %s with shop %v and quests %v %v", n.ID, n.MapID, n.Shop, n.Gives, n.Takes)
+		}
+	}
+	if brokers != len(want) {
+		t.Errorf("%d brokers, want %d", brokers, len(want))
 	}
 }

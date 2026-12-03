@@ -11,6 +11,7 @@ type NPC struct {
 	Gives   []string     // quest IDs
 	Takes   []string     // quest IDs handed in to it
 	Shop    *Shop        // what it sells; nil for an NPC that keeps no shop
+	Broker  bool         // opens the marketplace, which every region and channel shares
 	MapID   string
 	At      Point   // where it stands
 	Yaw     float64 // the way it faces, radians from north toward east

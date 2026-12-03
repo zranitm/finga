@@ -98,3 +98,24 @@ npcs:
     lines:
       - "The last stall on the mountain. Buy before you go up."
       - "Everything costs more than it should; nothing else is for sale."
+  - id: willowbrook_broker
+    name: Willowbrook Broker
+    look: guide
+    broker: true
+    lines:
+      - "Sell what you don't need to whoever wants it, and buy what others found."
+      - "I keep a fifth of a twentieth of every sale. Nobody gets to haggle with me."
+  - id: palmwater_broker
+    name: Palmwater Broker
+    look: guide
+    broker: true
+    lines:
+      - "Every region's goods pass through the three of us."
+      - "List an item, set a price, and come back when it's sold."
+  - id: emberhold_broker
+    name: Emberhold Broker
+    look: guide
+    broker: true
+    lines:
+      - "The marketplace reaches every channel and every region."
+      - "Unsold goods wait at Collect after a week."
