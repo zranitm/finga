@@ -132,3 +132,58 @@ func atSpawn(data *gamedata.Data, name string) model.Player {
 	at := worldtest.Town(data).PlayerSpawn
 	return worldtest.NewPlayer(name, at.X, at.Z)
 }
+
+// A shop call asks the world for the shop of an NPC within reach, each time: the player's place is the world's, so the stock and the reach are checked here.
+func TestShopIsTheShopOfAnNPCWithinReach(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{CheckpointInterval: time.Hour})
+		defer stop()
+		p := besideNPC(t, data, "Ayla", "willowbrook_shopkeeper")
+		p.Level, p.Connection = 2, "c1"
+		join(t, inst, p)
+		shop := func(conn, npc string) (gamedata.Shop, error) {
+			s, err := inst.Shop(context.Background(), p.ID, conn, npc)
+			tick(1)
+			return s, err
+		}
+		got, err := shop("c1", "willowbrook_shopkeeper")
+		want, _ := data.NPC("willowbrook_shopkeeper")
+		if err != nil || !reflect.DeepEqual(got, *want.Shop) {
+			t.Fatalf("shop %+v, %v; want %+v", got, err, *want.Shop)
+		}
+		for _, c := range []struct {
+			name, conn, npc string
+			want            error
+		}{
+			{"an NPC that keeps no shop", "c1", "town_guide", model.ErrNpcOutOfReach},
+			{"an NPC on another map", "c1", "palmwater_shopkeeper", model.ErrNpcOutOfReach},
+			{"no such NPC", "c1", "nobody", model.ErrNpcOutOfReach},
+			{"a connection that doesn't hold the character", "c2", "willowbrook_shopkeeper", transient.ErrUnavailable},
+		} {
+			if _, err := shop(c.conn, c.npc); !errors.Is(err, c.want) {
+				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
+			}
+		}
+		worldtest.Walk(inst, p.ID, 0, sim.Input{Right: true}, 10) // 2.5 m aside: out of reach
+		if _, err := shop("c1", "willowbrook_shopkeeper"); !errors.Is(err, model.ErrNpcOutOfReach) {
+			t.Fatalf("out of reach: %v", err)
+		}
+	})
+}
+
+func TestShopWhileDeadIsRefused(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+		defer stop()
+		tick(1)
+		p := warriorAt(nextToSlime)
+		p.HP, p.Connection = 1, "c1"
+		untilDead(t, join(t, inst, p), p.ID)
+		tick(1)
+		if _, err := inst.Shop(context.Background(), p.ID, "c1", "willowbrook_shopkeeper"); !errors.Is(err, model.ErrCharacterDead) {
+			t.Fatalf("err = %v, want ErrCharacterDead", err)
+		}
+	})
+}

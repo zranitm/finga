@@ -467,6 +467,8 @@ func (i *Instance) drain() {
 			}
 		case switchMsg:
 			i.startSwitch(m)
+		case shopMsg:
+			i.shop(m)
 		case talkMsg:
 			i.atSeq(m.id, m.seq, func() { i.talk(m) }, func(err error) { m.done <- err })
 		case questMsg:

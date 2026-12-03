@@ -143,6 +143,16 @@ func (w *World) Talk(ctx context.Context, id kernel.CharacterID, conn, npc strin
 	return w.wait(id, conn, func(i *instance.Instance) error { return i.Talk(ctx, id, conn, npc, seq) })
 }
 
+// Shop is the shop of an NPC within reach of the character on its map.
+func (w *World) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (shop gamedata.Shop, err error) {
+	err = w.wait(id, conn, func(i *instance.Instance) error {
+		var err error
+		shop, err = i.Shop(ctx, id, conn, npc)
+		return err
+	})
+	return shop, err
+}
+
 // AcceptQuest takes a quest the NPC within reach gives, and returns once it is in the log.
 func (w *World) AcceptQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error {
 	return w.wait(id, conn, func(i *instance.Instance) error { return i.AcceptQuest(ctx, id, conn, npc, quest, seq) })

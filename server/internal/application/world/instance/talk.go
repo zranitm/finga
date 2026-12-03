@@ -52,6 +52,51 @@ func (i *Instance) talk(m talkMsg) {
 	m.done <- nil
 }
 
+// shopMsg asks for the shop of an NPC within reach; done hears it, or why not.
+type shopMsg struct {
+	id   kernel.CharacterID
+	conn string
+	npc  string
+	done chan shopAnswer
+}
+
+type shopAnswer struct {
+	shop gamedata.Shop
+	err  error
+}
+
+func (shopMsg) message() {}
+
+// Shop is the shop of an NPC within reach of the player on this map: a shop call checks it each time, so a player who walked away is refused, and its stock is the NPC's.
+func (i *Instance) Shop(ctx context.Context, id kernel.CharacterID, conn, npc string) (gamedata.Shop, error) {
+	m := shopMsg{id: id, conn: conn, npc: npc, done: make(chan shopAnswer, 1)}
+	if err := i.post(m); err != nil {
+		return gamedata.Shop{}, err
+	}
+	select {
+	case a := <-m.done:
+		return a.shop, a.err
+	case <-ctx.Done():
+		return gamedata.Shop{}, ctx.Err()
+	case <-i.stopped:
+		return gamedata.Shop{}, model.ErrStopped
+	}
+}
+
+func (i *Instance) shop(m shopMsg) {
+	p, err := i.alive(m.id, m.conn)
+	if err != nil {
+		m.done <- shopAnswer{err: err}
+		return
+	}
+	npc, ok := i.reachable(p, m.npc)
+	if !ok || npc.Shop == nil { // an NPC that keeps no shop is no shopkeeper within reach
+		m.done <- shopAnswer{err: model.ErrNpcOutOfReach}
+		return
+	}
+	m.done <- shopAnswer{shop: *npc.Shop}
+}
+
 // alive is a living player on this map through conn.
 func (i *Instance) alive(id kernel.CharacterID, conn string) (*player, error) {
 	p, ok := i.players[id]
