@@ -1904,3 +1904,14 @@ func TestTheShippedShops(t *testing.T) {
 		}
 	}
 }
+
+func TestAShopSellsNoJewellery(t *testing.T) {
+	t.Parallel()
+	files := fixture()
+	files["items.yaml"] = strings.Replace(files["items.yaml"], "  - {id: slime_gel,", "  - {id: gold_ring, name: Gold Ring, tab: equip, slot: ring, price: 100, stars: 1, description: \"A ring.\", stats: {physical_defense: [1, 2]}}\n  - {id: slime_gel,", 1)
+	files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    shop: {gear: [gold_ring]}\n", 1)
+	_, err := load.Dir(write(t, files))
+	if err == nil || !strings.Contains(err.Error(), "gold_ring") || !strings.Contains(err.Error(), "jewellery") {
+		t.Fatalf("a shop selling a ring: %v", err)
+	}
+}
