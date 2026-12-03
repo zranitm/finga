@@ -128,6 +128,20 @@ type QuestHandIn struct {
 	UpdatedAt   dbx.Stamp
 }
 
+type ShopSale struct {
+	ID          uuid.UUID
+	KeyID       uuid.UUID
+	CharacterID uuid.UUID
+	ItemID      uuid.UUID
+	TemplateID  string
+	Quantity    int32
+	Price       int64
+	State       string
+	SoldAt      time.Time
+	CreatedAt   dbx.Stamp
+	UpdatedAt   dbx.Stamp
+}
+
 type StarterGrant struct {
 	CharacterID uuid.UUID
 	CreatedAt   dbx.Stamp

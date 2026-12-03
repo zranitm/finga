@@ -37,6 +37,7 @@ type fakeCases struct {
 	granted   []model.PieceGrant
 	look      model.Look
 	balance   int64
+	sales     []model.ShopSale
 	err       error
 	calls     int
 }
@@ -57,6 +58,36 @@ func (f *fakeCases) Balance(_ context.Context, character kernel.CharacterID) (in
 	f.calls++
 	f.owner = character
 	return f.balance, f.err
+}
+
+func (f *fakeCases) ShopBuy(_ context.Context, actor model.Actor, in ShopBuyInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) ShopSell(_ context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) BuyBack(_ context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
+	f.calls++
+	f.actor, f.in = actor, in
+	return f.result, f.err
+}
+
+func (f *fakeCases) OpenSales(_ context.Context, owner kernel.CharacterID) ([]model.ShopSale, error) {
+	f.calls++
+	f.owner = owner
+	return f.sales, f.err
+}
+
+func (f *fakeCases) ClearBuyBack(_ context.Context, owner kernel.CharacterID) error {
+	f.calls++
+	f.owner = owner
+	return f.err
 }
 
 func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
@@ -226,6 +257,40 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}
 		wantChanged(t, res)
 	})
+	t.Run("ShopBuy, ShopSell and BuyBack pass their requests as they are", func(t *testing.T) {
+		sale := uuidv7.New()
+		for _, tt := range []struct {
+			call func() (Result, error)
+			want any
+		}{
+			{func() (Result, error) {
+				return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key, TemplateID: "red_potion", Quantity: 3})
+			}, ShopBuyInput{Key: key, TemplateID: "red_potion", Quantity: 3}},
+			{func() (Result, error) {
+				return m.BuyBack(ctx, actor, BuyBackRequest{Key: key, Sale: sale})
+			}, BuyBackInput{Key: key, Sale: sale}},
+		} {
+			res, err := tt.call()
+			if err != nil || f.in != tt.want {
+				t.Fatalf("sent %+v, want %+v, err %v", f.in, tt.want, err)
+			}
+			wantChanged(t, res)
+		}
+		ids := []kernel.ItemID{sword.ID, worn.ID}
+		res, err := m.ShopSell(ctx, actor, ShopSellRequest{Key: key, ItemIDs: ids})
+		if in, ok := f.in.(ShopSellInput); err != nil || !ok || in.Key != key || !slices.Equal(in.ItemIDs, ids) {
+			t.Fatalf("sent %+v, err %v", f.in, err)
+		}
+		wantChanged(t, res)
+		f.sales = []model.ShopSale{{ID: sale, Template: "wooden_sword", Quantity: 1, Price: 56, Stats: sword.Stats}}
+		got, err := m.Sales(ctx, actor.Character)
+		if err != nil || f.owner != actor.Character || !slices.Equal(got, []Sale{{ID: sale, Template: "wooden_sword", Quantity: 1, Price: 56, Stats: sword.Stats}}) {
+			t.Fatalf("sales %+v for %v, err %v", got, f.owner, err)
+		}
+		if err := m.ClearBuyBack(ctx, actor.Character); err != nil || f.owner != actor.Character {
+			t.Fatalf("clear for %v, err %v", f.owner, err)
+		}
+	})
 	t.Run("Move, Discard, DiscardMany and Use pass their requests as they are", func(t *testing.T) {
 		for _, tt := range []struct {
 			call func() (Result, error)
@@ -346,6 +411,9 @@ func TestAMalformedRequestNeverReachesTheModule(t *testing.T) {
 		{"a Move", func() error { _, err := m.Move(ctx, actor, MoveRequest{Key: "nope"}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a Discard", func() error { _, err := m.Discard(ctx, actor, DiscardRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a DiscardMany", func() error { _, err := m.DiscardMany(ctx, actor, DiscardManyRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a ShopBuy", func() error { _, err := m.ShopBuy(ctx, actor, ShopBuyRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a ShopSell", func() error { _, err := m.ShopSell(ctx, actor, ShopSellRequest{}); return err }, kernel.ErrBadIdempotencyKey},
+		{"a BuyBack", func() error { _, err := m.BuyBack(ctx, actor, BuyBackRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"a Use", func() error { _, _, err := m.Use(ctx, actor, UseRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"an Equip", func() error { _, err := m.Equip(ctx, actor, EquipRequest{}); return err }, kernel.ErrBadIdempotencyKey},
 		{"an Unequip", func() error { _, err := m.Unequip(ctx, actor, UnequipRequest{}); return err }, kernel.ErrBadIdempotencyKey},

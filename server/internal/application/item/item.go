@@ -49,6 +49,11 @@ type useCases interface {
 	Credit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	Balance(ctx context.Context, character kernel.CharacterID) (int64, error)
+	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
+	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
+	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
+	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
+	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
 }
 
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
@@ -348,4 +353,56 @@ func (m *Module) Balance(ctx context.Context, character kernel.CharacterID) (_ i
 	ctx, call := m.calls.Start(ctx, "Balance")
 	defer call.End(&err)
 	return m.svc.Balance(ctx, character)
+}
+
+// ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.
+func (m *Module) ShopBuy(ctx context.Context, actor Actor, r ShopBuyRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "ShopBuy")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.ShopBuy(ctx, model.Actor(actor), ShopBuyInput(r))
+	return resultOf(res), err
+}
+
+// ShopSell sells whole items or stacks to a shop for a share of their price, all of them or none.
+func (m *Module) ShopSell(ctx context.Context, actor Actor, r ShopSellRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "ShopSell")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.ShopSell(ctx, model.Actor(actor), ShopSellInput(r))
+	return resultOf(res), err
+}
+
+// BuyBack takes back an item sold, for the price the shop paid.
+func (m *Module) BuyBack(ctx context.Context, actor Actor, r BuyBackRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "BuyBack")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.BuyBack(ctx, model.Actor(actor), BuyBackInput(r))
+	return resultOf(res), err
+}
+
+// Sales lists what the character may buy back, newest first.
+func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) (_ []Sale, err error) {
+	ctx, call := m.calls.Start(ctx, "Sales")
+	defer call.End(&err)
+	found, err := m.svc.OpenSales(ctx, owner)
+	out := make([]Sale, 0, len(found))
+	for _, s := range found {
+		out = append(out, Sale{ID: s.ID, Template: s.Template, Quantity: s.Quantity, Price: s.Price, Stats: s.Stats})
+	}
+	return out, err
+}
+
+// ClearBuyBack empties the character's buy-back list, at log-out and login.
+func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) (err error) {
+	ctx, call := m.calls.Start(ctx, "ClearBuyBack")
+	defer call.End(&err)
+	return m.svc.ClearBuyBack(ctx, owner)
 }

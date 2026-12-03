@@ -104,6 +104,7 @@ const (
 	CauseStarter   CauseType = "starter"
 	CauseQuest     CauseType = "quest"
 	CausePromotion CauseType = "promotion" // a trainer's gift; the cause ID is the gift's key
+	CauseShop      CauseType = "shop"      // bought from a shop or bought back, sold to one; the cause ID is the call's key, a buy-back's the sale's
 )
 
 // Cause is the origin of a change: a drop, a player action, character creation, a quest handed in, or a promotion's gift.
@@ -128,6 +129,7 @@ const (
 	EventHandedIn   EventKind = "handed_in"
 	EventUsed       EventKind = "used"
 	EventCollected  EventKind = "collected" // its last one, added to the wardrobe
+	EventSold       EventKind = "sold"      // sold to a shop, which leaves it destroyed
 )
 
 // Event is one line of an item's history.
