@@ -19,11 +19,10 @@ export const wallet = defineStore<WalletState>((set, get) => ({
     set({ gold: d.gold, revision: d.goldRevision });
   },
   applyWalletChanged: (d) => {
-    // A change stored before revisions has none (0) and applies as it comes; a numbered one older than what is shown is a late arrival.
-    if (d.revision !== 0n && d.revision < get().revision) {
-      return;
+    if (d.revision <= get().revision) {
+      return; // at or below the newest heard: a late arrival, or a repeat
     }
-    set({ gold: d.gold, revision: d.revision === 0n ? get().revision : d.revision });
+    set({ gold: d.gold, revision: d.revision });
   },
   clear: () => {
     set({ gold: 0n, revision: 0n });

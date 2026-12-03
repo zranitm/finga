@@ -9251,7 +9251,7 @@ type WalletChanged struct {
 	Cause string                 `protobuf:"bytes,3,opt,name=cause,proto3" json:"cause,omitempty"`
 	// The mob a kill's gold dropped from, which the client shows its number over; 0 for none.
 	Mob uint32 `protobuf:"varint,4,opt,name=mob,proto3" json:"mob,omitempty"`
-	// The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold. 0 from a change stored before revisions.
+	// The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold.
 	Revision      int64 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

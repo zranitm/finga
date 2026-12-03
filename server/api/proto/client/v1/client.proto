@@ -1125,7 +1125,7 @@ message WalletChanged {
   string cause = 3;
   // The mob a kill's gold dropped from, which the client shows its number over; 0 for none.
   uint32 mob = 4;
-  // The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold. 0 from a change stored before revisions.
+  // The revision of the balance, which only grows: the client keeps the newest it has heard, so a change that arrives late, by another map or lane, never shows older gold.
   int64 revision = 5;
 }
 

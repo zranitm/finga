@@ -27,7 +27,7 @@ type reply struct {
 type replyWallet struct {
 	Balance  int64 `json:"balance"`
 	Delta    int64 `json:"delta"`
-	Revision int64 `json:"revision,omitempty"` // 0 in a reply stored before wallets had revisions
+	Revision int64 `json:"revision,omitempty"`
 }
 
 // replyLook is a look, its picks as piece ids.

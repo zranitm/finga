@@ -206,7 +206,7 @@ describe('wiring', () => {
     {
       name: 'WalletChanged',
       push: (ws: FakeWebSocket) => {
-        ws.push('walletChanged', { gold: 214n, delta: 14n, cause: 'drop' });
+        ws.push('walletChanged', { gold: 214n, delta: 14n, cause: 'drop', revision: 1n });
       },
       check: () => {
         expect(wallet.getState().gold).toBe(214n);
