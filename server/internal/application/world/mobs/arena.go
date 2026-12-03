@@ -56,9 +56,8 @@ type mob struct {
 	movedAt    uint64               // the last tick it got anywhere, or had no need to
 	wentAt     uint64               // wandering or going home, the last tick it stood progressStep from where it stood the time before
 	wentFrom   nav.Point            // where it stood then
-	homing     bool                 // led past its leash: walking home, blind to players until it's back in its circle
+	homing     bool                 // gave up: walking home, blind to players, at full HP and untouchable until it's back in its circle
 	calm       bool                 // a standing boss nobody has hit since it was last home: it sees no one
-	evading    bool                 // it gave up on players it couldn't reach: at full HP and untouchable till it's home
 	ignored    []kernel.CharacterID // players it can't reach, out of its reckoning till it's home or has no target
 	waiting    bool                 // at its spot by its target on its last chase, its target out of its reach
 	cut        cutOff               // whether it can't reach its target, as last worked out
@@ -113,7 +112,7 @@ func (mb *mob) blocker() sim.Blocker {
 func (mb *mob) view() model.MobView {
 	return model.MobView{
 		ID: mb.id, Type: mb.def.ID, X: mb.x, Y: mb.y, Z: mb.z, Yaw: mb.yaw, HP: mb.hp, MaxHP: mb.def.HP, Pose: mb.pose,
-		Statuses: mb.statuses.Shown(), Evading: mb.evading,
+		Statuses: mb.statuses.Shown(), Evading: mb.homing,
 	}
 }
 
@@ -453,7 +452,7 @@ func (a *Arena) Strike(s Strike) []Blow {
 	hit := a.reached(s)
 	blows := make([]Blow, 0, len(hit))
 	for _, mb := range hit {
-		if mb.evading { // untouchable on its way home: no damage, no provoke, no energy
+		if mb.homing { // untouchable on its way home: no damage, no provoke, no energy
 			blows = append(blows, Blow{Damage: model.Damage{Tick: a.tick, Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Evade: true}})
 			continue
 		}

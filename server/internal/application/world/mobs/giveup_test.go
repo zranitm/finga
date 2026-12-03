@@ -202,3 +202,41 @@ func TestAMobGivesUpOnAPlayerAcrossDeepWater(t *testing.T) {
 		t.Fatalf("slime %+v after %d ticks; want it given up at full HP", v, at)
 	}
 }
+
+// atFullHPAndUntouchable is whether v walks home healed: its HP full and the Evading mark up.
+func atFullHPAndUntouchable(v model.MobView) bool { return v.HP == v.MaxHP && v.Evading }
+
+// Every give-up heals: one past its leash, as a player kites it out, leaves it at full HP at once, untouchable on the way home (a blow shows Evade, gives no damage), and awake and hurtable once it's there.
+func TestAMobKitedPastItsLeashGivesUpHealedAndUntouchable(t *testing.T) {
+	a := alone(t, "green_slime")
+	home := a.Views()[0]
+	p := player(20, 39) // 19 m from its circle, past its leash of 16
+	hit, ok := one(t, a.Strike(hitBy(p, home.X, home.Z)))
+	if !ok || hit.Dealt == 0 || a.Views()[0].HP == a.Views()[0].MaxHP {
+		t.Fatalf("blow %+v; want a hit that hurt it", hit)
+	}
+	var v model.MobView
+	for n := uint64(1); n <= 10 && !v.Evading; n++ { // the blow's flinch holds it a few ticks first
+		a.Step(n, []mobs.Body{p}, nil)
+		v = a.Views()[0]
+	}
+	if !atFullHPAndUntouchable(v) {
+		t.Fatalf("slime %+v after the kite; want it at full HP, untouchable", v)
+	}
+	evaded, _ := one(t, a.Strike(hitBy(p, v.X, v.Z)))
+	if !evaded.Damage.Evade || evaded.Dealt != 0 || a.Views()[0].HP != v.MaxHP {
+		t.Fatalf("blow %+v on its way home; want Evade, no damage", evaded)
+	}
+	for n := uint64(12); n < 300 && a.Views()[0].Evading; n++ {
+		a.Step(n, []mobs.Body{p}, nil)
+		if bitten(a, p.ID) {
+			t.Fatalf("tick %d: the slime that gave up bit a player", n)
+		}
+	}
+	if v := a.Views()[0]; v.Evading || v.HP != v.MaxHP {
+		t.Fatalf("slime %+v after getting home; want it hurtable at full HP", v)
+	}
+	if again, _ := one(t, a.Strike(hitBy(p, a.Views()[0].X, a.Views()[0].Z))); again.Damage.Evade || again.Dealt == 0 {
+		t.Fatalf("blow %+v once it's home; want it to hurt", again)
+	}
+}

@@ -157,6 +157,27 @@ func join(t *testing.T, inst *instance.Instance, p model.Player) *worldtest.Sink
 	return s
 }
 
+// untilHome lets the map run till none of the mobs s sees is walking home untouchable, as a mob that gave up is.
+func untilHome(s *worldtest.Sink) {
+	for range 200 {
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		if views := mobsIn(s); len(views) == 1 && !evading(views) {
+			return
+		}
+	}
+}
+
+// evading reports whether any of the mobs is walking home untouchable.
+func evading(views map[uint64]model.MobView) bool {
+	for _, m := range views {
+		if m.Evading {
+			return true
+		}
+	}
+	return false
+}
+
 func mobsIn(s *worldtest.Sink) map[uint64]model.MobView {
 	seen := map[uint64]model.MobView{}
 	for _, e := range s.All() {
@@ -277,6 +298,7 @@ func TestAttacks(t *testing.T) {
 			}
 			_ = inst.Leave(idOf(t, behind), "", nil)
 			near := join(t, inst, warriorAt(nextToSlime))
+			untilHome(near) // the slime that lost the others gave up as the map woke: untouchable till it's home
 			_ = inst.Attack(idOf(t, near), 0, model.EntityRef{})
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
@@ -291,6 +313,7 @@ func TestAttacks(t *testing.T) {
 
 		{ // the Bowman's shot reaches 13.125 m along its aim
 			s := join(t, inst, bowmanAt(farFromSlime))
+			untilHome(s) // the warrior left, so the slime gave up
 			_ = inst.Attack(idOf(t, s), 0, model.EntityRef{})
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
@@ -607,7 +630,7 @@ func TestTheSameRollsGiveTheSameFight(t *testing.T) {
 			s := join(t, inst, bowmanAt(farFromSlime))
 			for range 40 {
 				_ = inst.Attack(idOf(t, s), 0, model.EntityRef{})
-				time.Sleep(4 * worldtest.TickInterval)
+				time.Sleep(10 * worldtest.TickInterval)
 				synctest.Wait()
 			}
 			out = damages(s)

@@ -43,28 +43,33 @@ func bit(a *Arena, id kernel.CharacterID) bool {
 	return false
 }
 
-// A boss hit all the way home is still provoked when it gets there: it stays awake and fights on past the provoke, rather than turning calm while it chases.
-func TestABossHitAllTheWayHomeStaysAwake(t *testing.T) {
+// A boss that gave up and is hit all the way home takes nothing: every blow shows Evade, none provokes it, and it gets there at full HP and calm, never fighting on past the provoke.
+func TestABossHitAllTheWayHomeIsUntouchableAndCalmAtHome(t *testing.T) {
 	a, k, p := homing(t)
-	var tick, last uint64
+	k.hp = k.def.HP / 2 // hurt before it gave up: giving up healed it
+	a.giveUp(k)
+	var tick uint64
 	for ; tick < 2000 && nav.Distance(k.at(), k.home) > k.homeR; tick++ {
 		p.X, p.Z = k.x, k.z-3 // following it, behind
 		if tick%20 == 0 {
-			a.Strike(Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1}, Aim: model.Aim{X: p.X, Z: p.Z}})
-			last = tick
+			blows := a.Strike(Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1}, Aim: model.Aim{X: p.X, Z: p.Z}})
+			if len(blows) != 1 || !blows[0].Damage.Evade || blows[0].Dealt != 0 {
+				t.Fatalf("tick %d: blows %+v on its way home; want Evade, no damage", tick, blows)
+			}
 		}
 		a.Step(tick+1, []Body{p}, nil)
 	}
 	if nav.Distance(k.at(), k.home) > k.homeR {
 		t.Fatalf("the king at %v never got home", k.at())
 	}
-	after := false // bitten once the last blow's provoke is long over
 	for end := tick + 400; tick < end; tick++ {
 		a.Step(tick+1, []Body{p}, nil)
-		after = after || tick > last+a.ticks(a.data.MobRules().Provoke)+40 && bit(a, p.ID)
+		if bit(a, p.ID) && tick > a.ticks(a.data.MobRules().Provoke) {
+			t.Fatal("the king bit a player beside it, provoked by blows it evaded")
+		}
 	}
-	if k.calm || !after {
-		t.Fatalf("calm %v, bit after the provoke %v; want it awake, fighting the player beside it", k.calm, after)
+	if !k.calm || k.hp != k.def.HP || k.homing {
+		t.Fatalf("calm %v, HP %d of %d, homing %v; want it calm at home, at full HP", k.calm, k.hp, k.def.HP, k.homing)
 	}
 }
 
