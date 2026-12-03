@@ -4,7 +4,17 @@ import path from 'node:path';
 
 import type { Input } from '@/sim/input';
 import { indexed } from '@/sim/solids';
-import { blink, dash, endFlight, endSprint, faster, fighting, plunge, step } from '@/sim/step';
+import {
+  blink,
+  dash,
+  endClimb,
+  endFlight,
+  endSprint,
+  faster,
+  fighting,
+  plunge,
+  step,
+} from '@/sim/step';
 import type { Blocker, Geometry, Mobs, Params, Slow, State } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 import type { Terrain } from '@/sim/terrain';
@@ -32,6 +42,7 @@ export interface Vector {
     readonly breaks?: boolean;
     readonly ends_sprint?: boolean;
     readonly ends_flight?: boolean;
+    readonly ends_climb?: boolean;
     readonly plunges?: boolean;
     readonly fighting?: boolean;
     readonly move?: {
@@ -101,6 +112,9 @@ export function replay(v: Vector, ground: Geometry): State[] {
     }
     if (run.ends_flight) {
       s = endFlight(s);
+    }
+    if (run.ends_climb) {
+      s = endClimb(s);
     }
     if (run.plunges) {
       s = plunge(s, p);
