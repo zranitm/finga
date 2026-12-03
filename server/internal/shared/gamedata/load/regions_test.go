@@ -1,6 +1,7 @@
 package load_test
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -392,4 +393,23 @@ func TestRegionRejections(t *testing.T) {
 			t.Fatalf("error %v", err)
 		}
 	})
+}
+
+func TestAShopsGearMayBeOneLevelOverItsRegionsTopHuntingLevel(t *testing.T) {
+	t.Parallel()
+	build := func(capLevel int) error {
+		files := regioned(t)
+		files["items.yaml"] = strings.Replace(files["items.yaml"], "leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100,", fmt.Sprintf("leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, min_level: %d,", capLevel), 1)
+		files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    shop: {gear: [leather_cap]}\n", 1)
+		files["regions/town.yaml"] = strings.Replace(files["regions/town.yaml"], "  - {id: hunter, at: [90, 30], yaw: 180}\n", "", 1)
+		files["regions/vale.yaml"] = strings.Replace(vale, "start:", "npcs:\n  - {id: hunter, at: [70, 40], yaw: 180}\nstart:", 1)
+		_, err := load.Dir(write(t, files))
+		return err
+	}
+	if err := build(6); err != nil { // Vale's hunting levels top at 5
+		t.Fatalf("a level 6 cap in Vale's shop: %v", err)
+	}
+	if err := build(7); err == nil || !strings.Contains(err.Error(), "leather_cap") || !strings.Contains(err.Error(), "top hunting level 5") {
+		t.Fatalf("a level 7 cap in Vale's shop: %v", err)
+	}
 }

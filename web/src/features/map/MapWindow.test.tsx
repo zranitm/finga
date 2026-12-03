@@ -213,8 +213,9 @@ describe('MapWindow', () => {
         .mark({ me: { x: 490, z: 490, yaw: 0 }, party: [], lock: null, boss: null });
     });
     render(<MapWindow socket={idle} layoutOf={layoutOf} onClose={vi.fn()} />);
-    expect(texts(screen.getByRole('img', { name: 'Sunreach' }), '.map-label-npc')).toEqual([
+    expect(texts(screen.getByRole('img', { name: 'Sunreach' }), '.map-label-npc').sort()).toEqual([
       'Oasis Guide',
+      'Palmwater Shopkeeper', // a shop is named, so players find it
     ]);
     const guide = npcs.npcs.find((n) => n.id === 'oasis_guide')!;
     const labels = mapLabels(
@@ -261,7 +262,7 @@ describe('MapWindow', () => {
       'To Hoarfell',
       'To Willowmere',
     ]);
-    expect(texts(svg, '.map-label-npc')).toEqual(['Oasis Guide']);
+    expect(texts(svg, '.map-label-npc').sort()).toEqual(['Oasis Guide', 'Palmwater Shopkeeper']);
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('group', { name: 'World' })).toBeInTheDocument();
   });
