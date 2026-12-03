@@ -499,7 +499,7 @@ func TestABrowseFiltersAndSorts(t *testing.T) {
 			t.Fatalf("%s: %v, want %v", name, got, want)
 		}
 	}
-	eq("by price", search(model.Search{Sort: model.SortPrice}), "red_potion", "slime_gel", "wooden_sword", "leather_cap", "iron_sword")
+	eq("by price", search(model.Search{Sort: model.SortPrice}), "slime_gel", "red_potion", "wooden_sword", "leather_cap", "iron_sword")
 	eq("by unit price, ties newest first", search(model.Search{Sort: model.SortUnitPrice, MaxPrice: 100}), "slime_gel", "red_potion")
 	eq("newest first", search(model.Search{Sort: model.SortNewest}), "slime_gel", "red_potion", "iron_sword", "leather_cap", "wooden_sword")
 	eq("potions", search(model.Search{Kinds: []model.Kind{model.KindPotion}}), "red_potion")

@@ -71,6 +71,9 @@ const texts: Record<ErrorCode, string> = {
   [ERR.PIECE_NOT_COLLECTED]: 'You haven’t collected that piece.',
   [ERR.WRONG_WEAPON_KIND]: 'Your class can’t hold that weapon look.',
   [ERR.NOT_ENOUGH_GOLD]: 'You don’t have that much gold.',
+  [ERR.LISTING_GONE]: 'That listing is gone.',
+  [ERR.OWN_LISTING]: 'You can’t buy your own listing.',
+  [ERR.TOO_MANY_LISTINGS]: 'You have the most listings already.',
 
   [ERR.CHARACTER_DEAD]: 'You can’t do that while dead.',
   [ERR.NOT_ENOUGH_POINTS]: 'You don’t have that many points.',
