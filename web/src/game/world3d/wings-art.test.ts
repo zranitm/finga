@@ -183,6 +183,7 @@ describe('the wings’ looks', () => {
     wings_butterfly: 'Butterfly',
     wings_dragon: 'Dragon',
     wings_crystal: 'Crystal',
+    wings_spirit: 'Feathered',
   };
 
   it('name each pair’s two halves, and are wings', () => {
@@ -193,18 +194,21 @@ describe('the wings’ looks', () => {
         meshes: [`${kind}_Wing_L`, `${kind}_Wing_R`],
       });
     }
-    expect(Object.entries(PIECE_LOOKS).filter(([, p]) => p.slot === 'wings').length).toBe(6);
+    expect(Object.entries(PIECE_LOOKS).filter(([, p]) => p.slot === 'wings').length).toBe(7); // six candidates and the spirit pair
   });
 
-  it('glow on the dragon’s and the crystal’s only, and Raven recolours the feathered pair’s own swatches', () => {
+  it('glow on the dragon’s, the crystal’s and the spirit pair’s only, and Raven and the spirit pair recolour the feathered pair’s own swatches', () => {
     expect(
       Object.keys(pairs)
         .filter((k) => PIECE_LOOKS[k]!.glow)
         .sort(),
-    ).toEqual(['wings_crystal', 'wings_dragon']);
+    ).toEqual(['wings_crystal', 'wings_dragon', 'wings_spirit']);
     expect(PIECE_LOOKS.wings_raven!.colourway).toBe('wings_raven');
-    expect(Object.keys(COLOURWAYS.wings_raven!.swatches).sort()).toEqual(
-      [CELLS.feather[0], CELLS.featherTip[0], CELLS.featherShade[0]].sort(),
-    );
+    expect(PIECE_LOOKS.wings_spirit!.colourway).toBe('wings_spirit');
+    for (const key of ['wings_raven', 'wings_spirit']) {
+      expect(Object.keys(COLOURWAYS[key]!.swatches).sort(), key).toEqual(
+        [CELLS.feather[0], CELLS.featherTip[0], CELLS.featherShade[0]].sort(),
+      );
+    }
   });
 });
