@@ -55,4 +55,26 @@ describe('the wardrobe’s pieces (outfits.md section 3)', () => {
       'Feat: no_such_feat', // one the data lacks: its id
     ]);
   });
+
+  it('has six prestige wings, each got a different way: two feats, two bosses, two ranks, in words that read', () => {
+    const wings = pieces.filter((p) => p.slot === 'wings');
+    expect(wings.map((p) => p.id)).toEqual([
+      'feather_wings',
+      'butterfly_wings',
+      'bat_wings',
+      'raven_wings',
+      'dragon_wings',
+      'crystal_wings',
+    ]);
+    expect(wings.map((p) => howToGet(p))).toEqual([
+      ['Feat: Reach level 30'],
+      ['Feat: Win 25 PvP matches'],
+      ['Dropped by Crypt Warden'],
+      ['Dropped by Shade Lord'],
+      ['Reach Diamond in 1v1 or 3v3'],
+      ['Reach Master in 1v1 or 3v3'],
+    ]);
+    expect(piecesFor('wings', 'warrior')).toHaveLength(6); // every class wears them
+    expect(wings.map((p) => p.stars)).toEqual([4, 4, 5, 5, 5, 6]);
+  });
 });

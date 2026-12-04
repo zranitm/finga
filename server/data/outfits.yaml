@@ -31,9 +31,18 @@ pieces:
   - {id: crimson_helm,    slot: headwear, name: Crimson Helm,    stars: 3, look: knight_helmet_crimson, from: [{feat: first_boss}]}
   - {id: veteran_plate,   slot: outfit,   name: Veteran's Plate, stars: 3, look: knight_veteran,        from: [{feat: promoted}]}
   - {id: victors_horns,   slot: headwear, name: Victor's Horns,  stars: 3, look: barbarian_hat_victor,  from: [{feat: first_pvp_win}]}
+  # The prestige wings (outfits.md section 1): the hardest bosses, the top ranks and late feats.
+  - {id: feather_wings, slot: wings, name: Feathered Wings, stars: 4, look: wings_feather,   from: [{feat: level_30}]}
+  - {id: butterfly_wings, slot: wings, name: Butterfly Wings, stars: 4, look: wings_butterfly, from: [{feat: pvp_wins_25}]}
+  - {id: bat_wings,     slot: wings, name: Bat Wings,       stars: 5, look: wings_bat,       from: [{boss: crypt_warden, chance: 0.02}]}
+  - {id: raven_wings,   slot: wings, name: Raven Wings,     stars: 5, look: wings_raven,     from: [{boss: shade_lord, chance: 0.02}]}
+  - {id: dragon_wings,  slot: wings, name: Dragon Wings,    stars: 5, look: wings_dragon,    from: [{rank: diamond}]}
+  - {id: crystal_wings, slot: wings, name: Crystal Wings,   stars: 6, look: wings_crystal,   from: [{rank: master}]}
 # Feats: each one condition the server sees as it happens (level, boss, promoted, quest, or pvp_wins: a count of the character's wins over every mode), giving its pieces the first time an account meets it; a lost grant comes the next time it's met.
 feats:
   - {id: level_10,      name: Reach level 10,      when: {level: 10}}
   - {id: first_boss,    name: Beat a field boss,   when: {boss: any}}
   - {id: promoted,      name: Take a second class, when: {promoted: true}}
   - {id: first_pvp_win, name: Win a PvP match,     when: {pvp_wins: 1}}
+  - {id: level_30,      name: Reach level 30,      when: {level: 30}}
+  - {id: pvp_wins_25,   name: Win 25 PvP matches,  when: {pvp_wins: 25}}
