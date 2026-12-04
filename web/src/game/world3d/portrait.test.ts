@@ -7,12 +7,13 @@ import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock, MockInstance } from 'vitest';
 
-import { pieces } from '@/progression/pieces';
+import { outfits } from '@/gamedata/outfits';
 import { OWN_LOOK } from '@/state/wardrobe';
 import type { Picks, Portrait } from '@/state/wardrobe';
 
 import type { Figure } from './body';
 import { Figures } from './figures';
+import { PIECE_LOOKS } from './outfit-looks';
 import { Portraits } from './portrait';
 
 const MODELS = path.resolve(process.cwd(), 'public/models');
@@ -83,6 +84,16 @@ const counts = () => ({
   materials: scene.materials.length,
   textures: engine.getLoadedTexturesCache().length,
 });
+
+/** The first piece of each distinct set of meshes in its parts file (a colourway of the same meshes is no other model): it's the figures and textures that could leak, not the ids, so a catalogue's growth in pieces over the same models adds no time. */
+function onePerModel<P extends { id: string; look: string }>(all: readonly P[]): P[] {
+  const seen = new Set<string>();
+  return all.filter((p) => {
+    const look = PIECE_LOOKS[p.look];
+    const key = look ? `${look.file}|${look.meshes.join(',')}` : p.id;
+    return !seen.has(key) && seen.add(key);
+  });
+}
 
 describe('portraits (outfits.md section 7)', () => {
   it('draw a figure each frame into the game canvas’s corner at its own canvas’s size, and copy that out', async () => {
@@ -202,9 +213,9 @@ describe('portraits (outfits.md section 7)', () => {
     const looks: Picks[] = [
       OWN_LOOK,
       { ...OWN_LOOK, hideHeadwear: true },
-      ...pieces
-        .filter((p) => p.slot !== 'weapon' || p.kind === 'one_handed')
-        .map((p) => ({ ...OWN_LOOK, [p.slot]: p.id })),
+      ...onePerModel(
+        outfits.pieces.filter((p) => p.slot !== 'weapon' || p.kind === 'one_handed'),
+      ).map((p) => ({ ...OWN_LOOK, [p.slot]: p.id })),
     ];
     const tryAll = async () => {
       const p = portraits.portrait(windowCanvas());
