@@ -208,3 +208,41 @@ func TestScatterKeepsOffAWideSetPiece(t *testing.T) {
 		t.Fatalf("%d trees; want the meadow full of them", trees)
 	}
 }
+
+// A roof's eaves are a height over the ground at the box's centre, as Top is: between the ground and the top, and for a plan's house the kit's share of the house's height up from the ground.
+func TestEveryBoxWithEavesHasThemBetweenItsGroundAndItsTop(t *testing.T) {
+	k := shippedKit(t)
+	seen := 0
+	for name, e := range everyRegion(t) {
+		g := e.region.Geometry
+		for _, b := range g.Boxes {
+			if b.Eaves <= 0 {
+				continue
+			}
+			seen++
+			if ground := g.Terrain.Height(b.X, b.Z); !(float64(b.Eaves) > ground && b.Eaves < b.Top) {
+				t.Errorf("%s: the box at (%.2f, %.2f) has ground %.2f, eaves %.2f and top %.2f; want ground < eaves < top", name, b.X, b.Z, ground, b.Eaves, b.Top)
+			}
+		}
+		for _, pc := range e.plan.Pieces {
+			h := pc.House
+			if h == nil {
+				continue
+			}
+			x, z := float64(f32(h.Area[0]+float64(h.Area[2]/2))), float64(f32(h.Area[1]+float64(h.Area[3]/2)))
+			want := float64(k.Models[h.Model].Box.Eaves) * h.Height
+			if want == 0 {
+				continue
+			}
+			ground := g.Terrain.Height(x, z)
+			for _, b := range g.Boxes {
+				if float64(b.X) == x && float64(b.Z) == z && math.Abs(float64(b.Eaves)-ground-want) > 1e-3 {
+					t.Errorf("%s: the house at (%.2f, %.2f) has eaves %.3f over ground %.3f; want %.3f up", name, x, z, b.Eaves, ground, want)
+				}
+			}
+		}
+	}
+	if seen == 0 {
+		t.Fatal("no box with eaves in any region; the check holds nothing")
+	}
+}

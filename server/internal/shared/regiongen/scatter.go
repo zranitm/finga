@@ -122,15 +122,20 @@ func (b *builder) cylinder(x, z, r, height float64, climb bool, placed *solidsNe
 	placed.add(x, z, r)
 }
 
-// box adds a box solid at (x, z), halfW across its yaw and halfD along it, height above the ground at its centre.
+// box adds a box solid at (x, z), halfW across its yaw and halfD along it, height above the ground at its centre; its eaves, when it has a roof, are that far up from the ground too.
 func (b *builder) box(x, z, halfW, halfD, yaw, height, eaves float64, climb bool, placed *solidsNear) {
 	ux, uz := mapfile.Axis(yaw)
 	g := &b.r.Geometry
-	g.Boxes = append(g.Boxes, sim.Box{X: x, Z: z, HalfW: f32(halfW), HalfD: f32(halfD), UX: f32(ux), UZ: f32(uz), Top: f32(g.Terrain.Height(x, z) + height), Climb: climb, Eaves: f32(eaves)})
+	ground := g.Terrain.Height(x, z)
+	var eavesAt float64
+	if eaves > 0 {
+		eavesAt = ground + eaves
+	}
+	g.Boxes = append(g.Boxes, sim.Box{X: x, Z: z, HalfW: f32(halfW), HalfD: f32(halfD), UX: f32(ux), UZ: f32(uz), Top: f32(ground + height), Climb: climb, Eaves: f32(eavesAt)})
 	placed.add(x, z, math.Sqrt(float64(halfW*halfW)+float64(halfD*halfD)))
 }
 
-// eaves is the height of a box solid's walls where it has a roof, over height: its share of it, from the kit; 0 for a flat top or no box.
+// eaves is the height of a box solid's walls where it has a roof, over the ground, from height: its share of it, from the kit; 0 for a flat top or no box.
 func (s Solid) eaves(height float64) float64 {
 	if s.Box == nil {
 		return 0

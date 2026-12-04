@@ -48,6 +48,13 @@ func house() sim.Geometry {
 	return g
 }
 
+// raisedHouse is house on ground 5 m up: its top and eaves are heights over the sea as the bake writes them, the ridge at 10 m and the walls ending at 8.
+func raisedHouse() sim.Geometry {
+	g := ground(16, 12, 4, func(_, _ float64) float64 { return 5 })
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 10, Eaves: 8, Climb: true}}
+	return g
+}
+
 // ringWall is a terrace's steep side marked as the ring is: a wall at any height, no face.
 func ringWall() sim.Geometry {
 	g := terrace(8, 0, 12)
@@ -135,6 +142,8 @@ func climbScenarios() []vector {
 			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: runs(sim.Input{Left: true}, 300, still, 40)}),
 		with(vector{Name: "climb-roof-long-side", Notes: "Up a house's long side to its ridge: the climb is a wall up to the 5 m ridge, and the pull up comes out on the ridge line across the roof, standing.",
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 40)}),
+		with(vector{Name: "climb-roof-raised", Notes: "A house on ground 5 m up, its eaves and ridge measured from sea level as the bake writes them: pushing into the long wall stops at it and grabs, the climb keeps the feet on the roof, and the pull up ends standing on the ridge at 10 m.",
+			Geometry: raisedHouse(), Start: standing(9, 5, 3.625), Inputs: runs(up, 169, still, 40)}),
 		with(vector{Name: "climb-roof-gable-end", Notes: "Up a house's gable end: the pull up comes out 0.6 m in from the end, on the ridge.",
 			Geometry: house(), Start: standing(5.625, 0, 6), Inputs: runs(sim.Input{Right: true}, 170, still, 40)}),
 		with(vector{Name: "climb-roof-gable-end-off-centre", Notes: "Up a house's gable end a metre off its middle: the wall's top there is the gable's edge, and from it the climber follows the edge in toward the ridge, never above the triangle, and is pulled up onto the ridge.",
@@ -282,6 +291,31 @@ func TestAClimberUpALongSideFollowsTheRoof(t *testing.T) {
 	last := states[len(states)-1]
 	if on == 0 || !touched || !last.OnGround || last.Y != b.Top {
 		t.Fatalf("%d sub-steps on the roof, touched %v, ended %+v; want it up the roof and standing on the ridge", on, touched, last)
+	}
+}
+
+// A house on raised ground: the wall stops a body walking into it and the climb follows the roof over the sea-level heights, ending standing on the ridge.
+func TestAClimberUpAHouseOnRaisedGroundFollowsItsRoof(t *testing.T) {
+	b := raisedHouse().Boxes[0]
+	states := replay(scenario(t, "climb-roof-raised"))
+	grabbed, on := false, 0
+	for i, s := range states {
+		if s.Climb.Kind == 1 {
+			if !grabbed && math.Abs(s.Z-(b.Z-b.HalfD-0.375)) > 1e-3 {
+				t.Fatalf("sub-step %d: grabbed at z %.3f; want it stopped at the wall", i+1, s.Z)
+			}
+			grabbed = true
+		}
+		if s.Climb.Kind == 1 && s.Y > b.Eaves+0.3 {
+			on++
+			if off := math.Abs(s.Y - b.RoofAt(s.X, s.Z)); off > 0.1 && s.Climb.Mantle == 0 {
+				t.Fatalf("sub-step %d: feet at %.3f over the roof at %.3f", i+1, s.Y, b.RoofAt(s.X, s.Z))
+			}
+		}
+	}
+	last := states[len(states)-1]
+	if !grabbed || on == 0 || !last.OnGround || last.Y != b.Top {
+		t.Fatalf("grabbed %v, %d sub-steps on the roof, ended %+v; want it up the roof and standing on the ridge at %.1f", grabbed, on, last, b.Top)
 	}
 }
 
