@@ -207,8 +207,11 @@ func fits(s State, x, z float64, c Cling, g Geometry, p Params) bool {
 	return fitsAt(x, z, s.Y, c, g, p)
 }
 
-// fitsAt is whether a body with feet at y stands at (x, z) overlapping no solid but the one c holds, whose top is over a step above y, and no mob.
+// fitsAt is whether a body with feet at y stands at (x, z) in no wall cell, overlapping no solid but the one c holds, whose top is over a step above y, and no mob.
 func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
+	if g.Terrain.Walled(x, z) { // deep water, the ring and a cave's rock are walls at any height: no climb ends in one
+		return false
+	}
 	r := p.Radius - touches
 	x0, z0, x1, z1 := x-p.Radius, z-p.Radius, x+p.Radius, z+p.Radius
 	boxes := g.near(false, x0, z0, x1, z1)

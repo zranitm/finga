@@ -11,13 +11,6 @@ import (
 	"finga/internal/shared/sim"
 )
 
-// wings is p with the flight and the climb docs/tech/flight.md and climbing.md give: the data holds neither until these map tests are proven.
-func wings(p sim.Params) sim.Params {
-	p.Flight = sim.Flight{Beats: 3, Beat: 9.9, Ceiling: 5.5, Sink: 2, Open: 4, Plunge: 25}
-	p.Climb = sim.Climb{Grab: 0.3, Speed: 2, Above: 2.2, Mantle: 0.4}
-	return p
-}
-
 // glide is a body flying from the top of a solid at (x, z), feet at y, in way (wx, wz): three beats pressed at each rise's top, then held on that way till it lands or 40 s pass. It returns where it came down, and fails the test if it ever stands in a wall cell, deep water or the ring.
 func glide(t *testing.T, g sim.Geometry, p sim.Params, x, y, z, wx, wz float64) (landed sim.State, ok bool) {
 	t.Helper()
@@ -108,7 +101,7 @@ func homeFrom(g sim.Geometry, grid *nav.Grid, back nav.Reached, p sim.Params, x,
 // The player's flood flies and climbs (flight.md section 8, climbing.md section 8): from the top of every climbable solid a flier takes off in sixteen ways, and in none of them stands in the ring, deep water or a cave's rock, whatever the height. What it lands on, up on a solid or on the ground, it walks, jumps, falls or climbs home from: the climb adds a way down every face within its reach and off every climbable top.
 func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 	data := gamedatatest.Full(t)
-	p := wings(shipped(t).params)
+	p := shipped(t).params
 	rise := fastRise(data, p)
 	for id, plan := range shippedRegions(t) {
 		if plan.Under != "" {
@@ -169,7 +162,7 @@ func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 // A player who climbs down a face or off a top, as well as walks, jumps and falls, still comes home from every cell the start walks to: the climb only adds ways out, so the one-way pockets of the walk-only test (TestNoRegionHasAOneWayPocket, which stays as it is) stay no worse.
 func TestEveryCellTheStartWalksToLeadsHomeWithTheClimbToo(t *testing.T) {
 	data := gamedatatest.Full(t)
-	p := wings(shipped(t).params)
+	p := shipped(t).params
 	rise := fastRise(data, p)
 	for id, plan := range shippedRegions(t) {
 		t.Run(id, func(t *testing.T) {

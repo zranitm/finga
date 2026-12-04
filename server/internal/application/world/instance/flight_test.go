@@ -14,18 +14,10 @@ import (
 	"finga/internal/shared/sim"
 )
 
-// wings is the movement data with a flight block, which the shipped data has none of until the climbing maps are proven (flight.md section 4).
-func wings(t *testing.T) func(string) string {
-	t.Helper()
-	return func(s string) string {
-		return s + "flight: {beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}\n"
-	}
-}
-
 // flight.md section 5: a flier out of combat who presses attack dives straight down in place of the class's attack, and on landing strikes the mobs within 3 m once, at twice the basic attack, as a basic attack's action.
 func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -72,7 +64,7 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 // A skill pressed in flight ends it from the input after the press: the body falls the rest of the way.
 func TestASkillPressedInFlightEndsIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -103,7 +95,7 @@ func TestASkillPressedInFlightEndsIt(t *testing.T) {
 // A place below has no wings, in spite of the data: a jump pressed again in the air does nothing there.
 func TestAPlaceBelowHasNoWings(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		m := arena(t, 0)
 		m.Under = "above"
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
@@ -136,7 +128,7 @@ func flyUp(inst *instance.Instance, id kernel.CharacterID, seq uint32) uint32 {
 // plungeOver flies a warrior north from z 0 over a map holding spawns, presses attack at the first input at 3.3 m or lower, and lets the dive land: where it did, and the sink's events.
 func plungeOver(t *testing.T, spawns ...gamedata.Spawn) (z float64, s *worldtest.Sink, id kernel.CharacterID, seq uint32, inst *instance.Instance) {
 	t.Helper()
-	data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+	data := worldtest.LoadData(t)
 	m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: spawns, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
 	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 	t.Cleanup(stop)
@@ -204,7 +196,7 @@ func TestAPlungeOntoNothingStartsNoFight(t *testing.T) {
 // An attack decides what it is at the input after its press, on the body stepped to it: with the beat's input still waiting, the body flies there and the press dives, swinging nothing.
 func TestAnAttackPressedWithTheBeatStillPendingDives(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -241,7 +233,7 @@ func dived(s *worldtest.Sink, id kernel.CharacterID) bool {
 // With the landing's input still waiting, the body has landed by the press's input, so the attack is a basic attack, swung once.
 func TestAnAttackPressedWithTheLandingStillPendingSwings(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -323,7 +315,7 @@ func TestThePlungeStrikeIsTwiceABasicAttackWithEnergyAndCombat(t *testing.T) {
 // A plain jump's attack, with no beat pressed, is a basic attack: the wings never opened.
 func TestAnAttackInAPlainJumpIsABasicAttack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -342,7 +334,7 @@ func TestAnAttackInAPlainJumpIsABasicAttack(t *testing.T) {
 // A hit folds a flier: the mob's blow puts them in combat, and the next input steps them with no wings.
 func TestAHitFoldsAFlier(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, arena(t, 0), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -366,7 +358,7 @@ func TestAHitFoldsAFlier(t *testing.T) {
 // A match never flies, whatever the data says: a fighter's second press of jump in the air does nothing.
 func TestAMatchNeverFlies(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"movement.yaml": wings(t)})
+		data := worldtest.LoadData(t)
 		inst, ayla, _, as, _, stop := twoFighters(t, data, &worldtest.Results{})
 		defer stop()
 		hop, rest := sim.Input{Jump: true}, sim.Input{}
