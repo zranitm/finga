@@ -71,6 +71,7 @@ What players can do, grouped by game area; each feature has its acceptance crite
 | [D7. Item details and comparison](./items-and-inventory/d7-item-details-and-comparison.md) | P1 | Draft |
 | [D8. Outfits and wardrobe](./items-and-inventory/d8-outfits.md) | P1 | Agreed |
 | [D9. Getting outfits](./items-and-inventory/d9-getting-outfits.md) | P1 | Agreed |
+| [D10. Weapon enhancement](./items-and-inventory/d10-weapon-enhancement.md) | P1 | Agreed |
 
 ## E. Social
 

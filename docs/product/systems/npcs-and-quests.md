@@ -6,7 +6,7 @@
 - **What they offer:** each NPC has a name and a look, and one or more services:
   - promotion, as a class trainer (C8);
   - quests, to give and to take back;
-  - a shop, at a town's shopkeeper (F2), or the marketplace, at a broker in a main town (F3).
+  - a shop, at a town's shopkeeper (F2), the marketplace, at a broker in a main town (F3), or the forge, at a blacksmith in a main town (D10).
 - **Talking:**
   - Stand within reach, about 1.9 metres, and press Talk: Z by default (B6).
   - A dialog opens with what the NPC offers.
