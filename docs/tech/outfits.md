@@ -202,6 +202,7 @@ Changing looks in combat is `IN_COMBAT` (330037), the code a trait change in com
   - Headwear and face pieces parent to `head`, and a weapon look to `handslot.r`, in place of the class's weapon.
   - Wings parent to `chest`, and the outfit's cape hides while they're worn (below).
   - The swing trail follows the weapon shown. The afterimage copies the look.
+  - A weapon look takes the glow and trail colour of the worn weapon's enhancement ([Weapon enhancement](./enhancement.md) section 3).
 - **Files:** `npm run models` writes:
   - beside today's class files, a parts file per source file: meshes only, no clips, with every mesh a piece uses;
   - the Skeletons pack's files;

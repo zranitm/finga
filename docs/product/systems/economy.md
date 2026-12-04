@@ -12,7 +12,7 @@ How gold, shops, trading and the marketplace work. The build's design is [Gold, 
 
 - **Sources (gold enters the game):** mob drops, field bosses' boxes, quest rewards, and selling to shops.
 - **Gold drops** are collected automatically like items (Items → Drops). In a party, each one is split evenly among the living members on the map (Social → Party).
-- **Sinks (gold leaves the game):** buying from shops, stat resets after the free one, and the marketplace's fee on each sale.
+- **Sinks (gold leaves the game):** buying from shops, stat resets after the free one, the marketplace's fee on each sale, and every try at the blacksmith's forge (D10).
 - **Transfers (gold moves between players):** marketplace sales, and direct trades.
 - **Goal:** over time, sinks roughly balance sources, so prices stay stable. The starting rates aim for an hour of hunting to pay for that hour's potions with about half left to save, and are tuned from play.
 
