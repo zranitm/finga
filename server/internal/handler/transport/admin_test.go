@@ -51,6 +51,10 @@ func (adminModules) Add(context.Context, item.Actor, item.AddRequest) (item.Resu
 	return item.Result{}, nil
 }
 
+func (adminModules) UnlockPieces(context.Context, kernel.AccountID, []string) ([]string, error) {
+	return nil, nil
+}
+
 func adminCall(t *testing.T, m adminModules, method, path, body string) (int, string, string) {
 	t.Helper()
 	var logs bytes.Buffer
