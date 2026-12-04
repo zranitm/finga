@@ -815,6 +815,9 @@ function fits(s: State, x: number, z: number, c: Cling, g: Geometry, p: Params):
 
 /** Whether a body with feet at y stands at (x, z) overlapping no solid but the one c holds, whose top is over a step above y, and no mob. As Go's fitsAt. */
 function fitsAt(x: number, z: number, y: number, c: Cling, g: Geometry, p: Params): boolean {
+  if (walled(g.terrain, x, z)) {
+    return false; // deep water, the ring and a cave's rock are walls at any height: no climb ends in one
+  }
   const r = p.radius - TOUCHES;
   const x0 = x - p.radius;
   const z0 = z - p.radius;

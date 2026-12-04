@@ -12,14 +12,6 @@ import (
 	"finga/internal/shared/sim"
 )
 
-// climbs is the movement data with a climb block and flight's, which the shipped data has none of until the maps are proven (climbing.md section 5).
-func climbs(t *testing.T) map[string]func(string) string {
-	t.Helper()
-	return map[string]func(string) string{"movement.yaml": func(s string) string {
-		return s + "climb: {grab: 0.3, speed: 2, above: 2.2, mantle: 0.4}\nflight: {beats: 3, beat: 9.9, ceiling: 5.5, sink: 2, open: 4, plunge: 25}\n"
-	}}
-}
-
 // rock is the arena with a climbable box 4 m tall whose south face is at z 5, out of the slime's sight; under, if set, makes it a place below.
 func rock(t *testing.T, under string) *gamedata.Map {
 	t.Helper()
@@ -32,7 +24,7 @@ func rock(t *testing.T, under string) *gamedata.Map {
 // climbing.md section 6: a player who pushes into a climbable surface grabs on after 0.3 s and climbs it, and the world tells it as the player's own state.
 func TestAPlayerWalkingIntoARockGrabsOnAndClimbs(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, climbs(t))
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, rock(t, ""), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -51,7 +43,7 @@ func TestAnAttackOrASkillPressedLetsGoOfAClimb(t *testing.T) {
 	for _, press := range []string{"attack", "skill"} {
 		t.Run(press, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				data := worldtest.LoadDataWith(t, climbs(t))
+				data := worldtest.LoadData(t)
 				inst, stop := worldtest.RunMap(t, data, rock(t, ""), nil, worldtest.Options{})
 				defer stop()
 				tick(1)
@@ -85,7 +77,7 @@ func TestAnAttackOrASkillPressedLetsGoOfAClimb(t *testing.T) {
 // A place below never climbs, whatever the data says.
 func TestAPlaceBelowHasNoClimbing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, climbs(t))
+		data := worldtest.LoadData(t)
 		inst, stop := worldtest.RunMap(t, data, rock(t, "above"), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -101,7 +93,7 @@ func TestAPlaceBelowHasNoClimbing(t *testing.T) {
 // flight.md section 2: the dive is the action. A skill or an attack pressed in it is refused, and the strike lands alone.
 func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, climbs(t))
+		data := worldtest.LoadData(t)
 		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: []gamedata.Spawn{slimeNorth(arenaX, 38)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 		defer stop()
@@ -136,7 +128,7 @@ func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 // A skill is judged for the dive on the body as the input it was pressed during leaves it, as the client judges it: pressed during the input that lands the dive, it goes ahead, sent before the world has stepped that input; pressed during one the dive is still under way after, it is refused.
 func TestASkillPressedAsTheDiveLandsGoesAhead(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadDataWith(t, climbs(t))
+		data := worldtest.LoadData(t)
 		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: []gamedata.Spawn{slimeNorth(arenaX, 38)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 		defer stop()

@@ -46,12 +46,31 @@ func shippedParams() (sim.Params, error) {
 		Step         float64 `yaml:"step"`
 		MaxSlope     float64 `yaml:"max_slope"`
 		Snap         float64 `yaml:"snap"`
+		Sprint       struct {
+			After float64 `yaml:"after"`
+			Speed float64 `yaml:"speed"`
+		} `yaml:"sprint"`
+		Flight struct {
+			Beats   int     `yaml:"beats"`
+			Beat    float64 `yaml:"beat"`
+			Ceiling float64 `yaml:"ceiling"`
+			Sink    float64 `yaml:"sink"`
+			Open    float64 `yaml:"open"`
+			Plunge  float64 `yaml:"plunge"`
+		} `yaml:"flight"`
+		Climb struct {
+			Grab   float64 `yaml:"grab"`
+			Speed  float64 `yaml:"speed"`
+			Above  float64 `yaml:"above"`
+			Mantle float64 `yaml:"mantle"`
+		} `yaml:"climb"`
 	}
 	if err := yaml.Unmarshal(raw, &m); err != nil {
 		return sim.Params{}, err
 	}
 	return sim.Params{Dt: m.Dt, WalkSpeed: m.WalkSpeed, JumpVelocity: m.JumpVelocity, Gravity: m.Gravity, MaxFallSpeed: m.MaxFallSpeed,
-		Radius: m.Radius, Height: m.Height, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap}, nil
+		Radius: m.Radius, Height: m.Height, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap,
+		Sprint: sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed}, Flight: sim.Flight(m.Flight), Climb: sim.Climb(m.Climb)}, nil
 }
 
 type shippedData struct {

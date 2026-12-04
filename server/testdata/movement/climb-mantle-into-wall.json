@@ -1,0 +1,3336 @@
+{
+  "name": "climb-mantle-into-wall",
+  "notes": "Up a box's west face to its top, which reaches over deep water: the pull up would end in a wall cell, so it is refused and the body stays at the edge, hanging.",
+  "params": {
+    "dt": 0.016666666666666666,
+    "walk_speed": 5,
+    "jump_velocity": 12.34,
+    "gravity": 38,
+    "max_fall_speed": 22.5,
+    "radius": 0.375,
+    "height": 1.75,
+    "step": 0.3,
+    "max_slope": 0.7,
+    "snap": 0.5,
+    "sprint": {
+      "after": 2,
+      "speed": 1.6
+    },
+    "climb": {
+      "grab": 0.3,
+      "speed": 2,
+      "above": 2.2,
+      "mantle": 0.4
+    }
+  },
+  "geometry": {
+    "size_x": 16,
+    "size_z": 12,
+    "terrain": {
+      "cell": 1,
+      "nx": 17,
+      "nz": 13,
+      "heights": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "barrier": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "boxes": [
+      {
+        "x": 7,
+        "z": 6,
+        "half_w": 2,
+        "half_d": 2,
+        "ux": 1,
+        "uz": 0,
+        "top": 4,
+        "climb": true
+      }
+    ],
+    "cylinders": []
+  },
+  "start": {
+    "x": 4.625,
+    "y": 0,
+    "z": 6,
+    "vx": 0,
+    "vy": 0,
+    "vz": 0,
+    "on_ground": true,
+    "hx": 0,
+    "hz": 1
+  },
+  "inputs": [
+    {
+      "input": {
+        "right": true
+      },
+      "repeat": 160
+    },
+    {
+      "input": {},
+      "repeat": 40
+    }
+  ],
+  "expected": [
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 1,
+      "climb": {
+        "push": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 2,
+      "climb": {
+        "push": 2
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 3,
+      "climb": {
+        "push": 3
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 4,
+      "climb": {
+        "push": 4
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 5,
+      "climb": {
+        "push": 5
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 6,
+      "climb": {
+        "push": 6
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 7,
+      "climb": {
+        "push": 7
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 8,
+      "climb": {
+        "push": 8
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 9,
+      "climb": {
+        "push": 9
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 10,
+      "climb": {
+        "push": 10
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 11,
+      "climb": {
+        "push": 11
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 12,
+      "climb": {
+        "push": 12
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 13,
+      "climb": {
+        "push": 13
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 14,
+      "climb": {
+        "push": 14
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 15,
+      "climb": {
+        "push": 15
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 16,
+      "climb": {
+        "push": 16
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": true,
+      "hx": 1,
+      "hz": 0,
+      "sprint": 17,
+      "climb": {
+        "push": 17
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": 0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.03333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.06666666666666667,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.1,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.13333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.16666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.19999999999999998,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.2333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.26666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.3,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.3333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.36666666666666664,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.39999999999999997,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.4333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.4666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.49999999999999994,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.5333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.5666666666666667,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.6,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.6333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.6666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.7,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.7333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.7666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.7999999999999999,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.8333333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.8666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.8999999999999999,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.9333333333333332,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.9666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 0.9999999999999999,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.0333333333333332,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.0666666666666667,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.1,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.1333333333333335,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.166666666666667,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.2000000000000004,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.2333333333333338,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.2666666666666673,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.3000000000000007,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.3333333333333341,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.3666666666666676,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.400000000000001,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.4333333333333345,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.466666666666668,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.5000000000000013,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.5333333333333348,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.5666666666666682,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.6000000000000016,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.633333333333335,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.6666666666666685,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.700000000000002,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.7333333333333354,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.7666666666666688,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.8000000000000023,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.8333333333333357,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.8666666666666691,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.9000000000000026,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.933333333333336,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 1.9666666666666694,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.0000000000000027,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.033333333333336,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.066666666666669,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.1000000000000023,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.1333333333333355,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.1666666666666687,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.200000000000002,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.233333333333335,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.2666666666666684,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.3000000000000016,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.333333333333335,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.366666666666668,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.4000000000000012,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.4333333333333345,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.4666666666666677,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.500000000000001,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.533333333333334,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.5666666666666673,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.6000000000000005,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.6333333333333337,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.666666666666667,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.7,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.7333333333333334,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.7666666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.8,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.833333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.8666666666666663,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.8999999999999995,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.9333333333333327,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.966666666666666,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 2.999999999999999,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.0333333333333323,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.0666666666666655,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.0999999999999988,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.133333333333332,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.166666666666665,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.1999999999999984,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.2333333333333316,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.266666666666665,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.299999999999998,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.3333333333333313,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.3666666666666645,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.3999999999999977,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.433333333333331,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.466666666666664,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.4999999999999973,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.5333333333333306,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.5666666666666638,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.599999999999997,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.63333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.6666666666666634,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.6999999999999966,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.73333333333333,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.766666666666663,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.7999999999999963,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.8333333333333295,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.8666666666666627,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.899999999999996,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.933333333333329,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.9666666666666623,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 3.9999999999999956,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    },
+    {
+      "x": 4.625,
+      "y": 4,
+      "z": 6,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "on_ground": false,
+      "hx": 1,
+      "hz": -0,
+      "climb": {
+        "kind": 1
+      }
+    }
+  ]
+}
