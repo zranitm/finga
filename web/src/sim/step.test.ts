@@ -147,6 +147,7 @@ const required = [
   'climb-face-back-terrace',
   'climb-face-back-slope',
   'climb-face-lip',
+  'climb-face-walk-up',
   'climb-face-low',
   'climb-face-along',
   'climb-face-down',

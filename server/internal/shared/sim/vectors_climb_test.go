@@ -148,6 +148,8 @@ func climbScenarios() []vector {
 			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 300}, {Input: still, Repeat: 40}, {Input: sim.Input{Right: true}, Repeat: 90, Fighting: true}}}),
 		with(vector{Name: "climb-face-lip", Notes: "A slope that keeps rising past the last cell its face marks: the climber, over the face's last cell with the ground still below the top, goes on up past the cells before it lets go, never let go standing in a face cell.",
 			Geometry: lipped(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 330, still, 40)}),
+		with(vector{Name: "climb-face-walk-up", Notes: "A body standing in a face's cell, let go mid-face and in combat, walks into the face for two seconds: the face is steeper than a walk climbs, so it never gets up onto the top.",
+			Geometry: terrace(8, 0, 12), Start: standing(10.9, 3, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 120, Fighting: true}}}),
 		with(vector{Name: "climb-face-ring", Notes: "Steep ground marked as a wall, as the ring or a river bank is, carries no face mark: pushing into it never grabs.",
 			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-slope", Notes: "A face that rises 8 m over 6 m: the climber follows the slope, its feet on the ground all the way up, and is pulled up over the edge from there.",
@@ -301,6 +303,18 @@ func TestAClimberOverTheFacesLipIsNeverLetGoInItsCells(t *testing.T) {
 	last := states[len(states)-1]
 	if !climbed || !last.OnGround || last.Climb.Kind != 0 || g.Terrain.Barred(last.X, last.Z) || last.Y < 3 {
 		t.Fatalf("climbed %v, ended %+v; want it let go on open ground high up the slope", climbed, last)
+	}
+}
+
+// A body let go mid-face cannot walk up out of the face's cells onto the top: the way past "no room above" is closed.
+func TestABodyInAFaceCellCannotWalkUpOntoTheTop(t *testing.T) {
+	states := replay(scenario(t, "climb-face-walk-up"))
+	most := 0.0
+	for _, s := range states {
+		most = max(most, s.Y)
+	}
+	if most > 4 {
+		t.Fatalf("walked up to %.2f m from 3 m; want it never higher than where it stood plus what a step reaches", most)
 	}
 }
 
