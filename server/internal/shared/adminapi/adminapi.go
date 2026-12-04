@@ -19,6 +19,7 @@ const (
 	PathProgress  = "/admin/characters/{id}/progress"  // PUT: set its progress
 	PathItems     = "/admin/characters/{id}/items"     // GET: its items; POST: grant one
 	PathWaypoints = "/admin/characters/{id}/waypoints" // POST: find waypoints, adding those not found yet
+	PathPieces    = "/admin/characters/{id}/pieces"    // POST: unlock pieces in the account's wardrobe, adding those it lacks
 )
 
 // Character is a character's progress.
@@ -50,6 +51,16 @@ type Progress struct {
 // Waypoints are the waypoints to find, by id across every region: added to the character's, the found ones as they are, none taken away. Set only while the character is offline, as progress is.
 type Waypoints struct {
 	IDs []string `json:"waypoints"`
+}
+
+// Pieces are the wardrobe pieces to unlock, by id: added to the character's account's wardrobe, those it has as they are, none taken away.
+type Pieces struct {
+	IDs []string `json:"pieces"`
+}
+
+// Unlocked is how many of the pieces were new to the wardrobe.
+type Unlocked struct {
+	Added int `json:"added"`
 }
 
 // Quest is a character's state of one quest.
@@ -116,6 +127,13 @@ func (c Client) SetProgress(ctx context.Context, token, id string, p Progress) e
 // FindWaypoints adds the waypoints to the token's account's character id's found ones; one found already is kept as it is.
 func (c Client) FindWaypoints(ctx context.Context, token, id string, ids []string) error {
 	return c.do(ctx, http.MethodPost, "/admin/characters/"+url.PathEscape(id)+"/waypoints", token, Waypoints{IDs: ids}, nil)
+}
+
+// UnlockPieces adds the pieces to the wardrobe of the token's account's character id, whatever their sources; one held already is kept as it is. It gives how many it added.
+func (c Client) UnlockPieces(ctx context.Context, token, id string, ids []string) (int, error) {
+	var out Unlocked
+	err := c.do(ctx, http.MethodPost, "/admin/characters/"+url.PathEscape(id)+"/pieces", token, Pieces{IDs: ids}, &out)
+	return out.Added, err
 }
 
 // Items are the items of the token's account's character id.

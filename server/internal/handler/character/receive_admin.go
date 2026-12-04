@@ -19,10 +19,11 @@ type adminCharacters interface {
 	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (character.Loaded, error)
 }
 
-// adminItems reads and grants a character's items.
+// adminItems reads and grants a character's items, and unlocks its account's wardrobe.
 type adminItems interface {
 	Inventory(ctx context.Context, owner kernel.CharacterID) (item.Inventory, error)
 	Add(ctx context.Context, actor item.Actor, r item.AddRequest) (item.Result, error)
+	UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
 }
 
 // AdminDeps are what the character's admin routes call: the character, which item's inventory the routes read and grant into.
@@ -44,6 +45,7 @@ func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 		a.Handle("GET "+adminapi.PathCharacter, s.character)
 		a.Handle("GET "+adminapi.PathItems, s.items)
 		a.Handle("POST "+adminapi.PathItems, s.grant)
+		a.Handle("POST "+adminapi.PathPieces, s.pieces)
 	}
 }
 
@@ -106,4 +108,23 @@ func (s *adminRoutes) grant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *adminRoutes) pieces(w http.ResponseWriter, r *http.Request) {
+	_, account, _, err := transport.AdminOwned(r, s.Characters.Load)
+	if err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	var in adminapi.Pieces
+	if err := transport.AdminDecode(w, r, &in); err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	added, err := s.Items.UnlockPieces(r.Context(), account, in.IDs)
+	if err != nil {
+		s.admin.Fail(w, r, fmt.Errorf("%w: %w", transport.ErrAdminBadBody, err))
+		return
+	}
+	transport.AdminWrite(w, http.StatusOK, adminapi.Unlocked{Added: len(added)})
 }

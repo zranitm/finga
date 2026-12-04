@@ -37,6 +37,7 @@ type fakeCases struct {
 	account   kernel.AccountID
 	pieces    []model.Piece
 	granted   []model.PieceGrant
+	unlocked  []string
 	look      model.Look
 	sales     []model.ShopSale
 	listings  []model.Listing
@@ -153,6 +154,12 @@ func (f *fakeCases) GrantPieces(_ context.Context, account kernel.AccountID, gra
 	f.calls++
 	f.account, f.in = account, grants
 	return f.granted, f.err
+}
+
+func (f *fakeCases) UnlockPieces(_ context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
+	f.calls++
+	f.account, f.in = account, pieces
+	return f.unlocked, f.err
 }
 
 func (f *fakeCases) Pieces(_ context.Context, account kernel.AccountID) ([]model.Piece, error) {
@@ -405,6 +412,14 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			t.Fatalf("found %+v asking %+v, err %v", found, f.asked, err)
 		}
 		wantChanged(t, found[0].Result)
+	})
+	t.Run("UnlockPieces", func(t *testing.T) {
+		f.unlocked = []string{"mage_robe"}
+		added, err := m.UnlockPieces(ctx, actor.Account, []string{"knight_plate", "mage_robe"})
+		in, ok := f.in.([]string)
+		if err != nil || !ok || f.account != actor.Account || !slices.Equal(in, []string{"knight_plate", "mage_robe"}) || !slices.Equal(added, []string{"mage_robe"}) {
+			t.Fatalf("sent %+v for %v, added %v, err %v", f.in, f.account, added, err)
+		}
 	})
 	t.Run("GrantPieces", func(t *testing.T) {
 		f.granted = []model.PieceGrant{{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}}

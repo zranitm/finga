@@ -166,6 +166,53 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
+// An admin's unlock puts any piece in the wardrobe, a boss's included, under its own cause, once and with no event or notice; a refused call changes nothing, and no player path can name the cause.
+func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	t.Run("a boss's piece and a rank's, with the admin cause and no event", func(t *testing.T) {
+		added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"knight_plate", "helm_silver"})
+		if err != nil || !slices.Equal(added, []string{"knight_plate", "helm_silver"}) {
+			t.Fatalf("added %v, err %v", added, err)
+		}
+		pieces, err := h.store.Pieces(ctx, h.actor.Account)
+		if err != nil || len(pieces) != 2 || pieces[0].Cause != model.PieceFromAdmin || pieces[1].Cause != model.PieceFromAdmin || pieces[0].Item != nil {
+			t.Fatalf("wardrobe %+v, err %v", pieces, err)
+		}
+		if h.count(t, `SELECT count(*) FROM item_events`) != 0 || h.count(t, `SELECT count(*) FROM outbox`) != 0 {
+			t.Fatal("an unlock wrote an event or a notice")
+		}
+	})
+	t.Run("again, beside another: only the other is new", func(t *testing.T) {
+		added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"knight_plate", "mage_robe"})
+		if err != nil || !slices.Equal(added, []string{"mage_robe"}) || h.count(t, `SELECT count(*) FROM account_pieces`) != 3 {
+			t.Fatalf("added %v, err %v", added, err)
+		}
+	})
+	t.Run("a piece the wardrobe has by another cause stays as it was", func(t *testing.T) {
+		gold := model.PieceGrant{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}
+		if _, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{gold}); err != nil {
+			t.Fatal(err)
+		}
+		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"helm_gold"}); err != nil || len(added) != 0 || h.count(t, `SELECT count(*) FROM account_pieces WHERE piece_id = 'helm_gold' AND cause_type = 'rank'`) != 1 {
+			t.Fatalf("added %v, err %v; want the rank entry kept", added, err)
+		}
+	})
+	t.Run("an unknown piece refuses the whole call", func(t *testing.T) {
+		before := h.count(t, `SELECT count(*) FROM account_pieces`)
+		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); err == nil || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
+			t.Fatalf("added %v, err %v; want a refusal and no change", added, err)
+		}
+	})
+	t.Run("a grant can't name the admin cause", func(t *testing.T) {
+		if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{{Piece: "oak_wand", Cause: model.PieceFromAdmin, Ref: "unlock"}}); err == nil {
+			t.Fatalf("granted %+v under the admin cause", added)
+		}
+	})
+	checkInvariants(t, h.pool, h.data)
+}
+
 // failing is a store whose transactions fail at the inventory's revision, an add's last write, so a test sees the writes before it undone.
 type failing struct{ application.Store }
 
