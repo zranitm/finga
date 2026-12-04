@@ -29,7 +29,7 @@ import { Models } from './models';
 import { PIECE_LOOKS, colourwayFile, partsFile } from './outfit-looks';
 import type { PieceLook } from './outfit-looks';
 import { linearOf, Palette } from './toon';
-import { FLAPS, sameJoints, WING_EASE_MS, wingState } from './wear';
+import { FLAPS, sameJoints, STROKE_MS, STROKE_OPEN, WING_EASE_MS, wingState } from './wear';
 
 const MODELS = path.resolve(process.cwd(), 'public/models');
 const FRAME_MS = 16;
@@ -579,6 +579,68 @@ describe('wings worn', () => {
     expect(wingState(SPRINT, false)).toBe('sprinting');
     expect(wingState({ pace: 'sprint', onGround: false }, false)).toBe('air');
     expect(wingState(SPRINT, true)).toBe('folded');
+  });
+
+  it('read flight from the gait: open and gliding in the air by wings, folded in a dive or an action', () => {
+    const flying: Gait = {
+      pace: 'walk',
+      onGround: false,
+      air: { flying: true, dive: false, vy: 0 },
+    };
+    const dive: Gait = {
+      pace: 'still',
+      onGround: false,
+      air: { flying: false, dive: true, vy: -25 },
+    };
+    expect(wingState(flying, false)).toBe('flying');
+    expect(wingState(dive, false)).toBe('folded');
+    expect(wingState(flying, true)).toBe('folded'); // an action folds them in flight too
+    expect(wingState({ pace: 'still', onGround: false }, false)).toBe('air'); // an ordinary fall is not flight
+  });
+
+  it('spread flat to glide, and beat once on a rise: down to 20° and back over 0.3 s, each beat its own', async () => {
+    const b = await make({ ...classLook('warrior'), wear: [TEST_WINGS] });
+    const { left } = hinges(b);
+    const air = (vy: number): Gait => ({
+      pace: 'walk',
+      onGround: false,
+      air: { flying: true, dive: false, vy },
+    });
+    let now = run(b, 0, 400, air(0));
+    expect(Math.abs(openOf(left, 1) - FLAPS.flying.open)).toBeLessThanOrEqual(
+      FLAPS.flying.swing + 1e-9,
+    );
+    const glide = openOf(left, 1);
+    b.update(now, FRAME_MS, air(6), true); // a rise 6 m/s faster than the frame before: a beat
+    now += FRAME_MS;
+    const low = [];
+    for (let t = 0; t < STROKE_MS; t += FRAME_MS) {
+      b.update(now + t, FRAME_MS, air(6), true);
+      low.push(openOf(left, 1));
+    }
+    expect(Math.min(...low)).toBeLessThan(STROKE_OPEN + 25); // down near the stroke's low
+    expect(Math.min(...low)).toBeGreaterThanOrEqual(STROKE_OPEN - 1e-9);
+    now = run(b, now + STROKE_MS + FRAME_MS, 200, air(6));
+    expect(Math.abs(openOf(left, 1) - FLAPS.flying.open)).toBeLessThanOrEqual(
+      FLAPS.flying.swing + 1e-9,
+    ); // back up
+    expect(glide).toBeGreaterThan(Math.min(...low));
+    b.dispose();
+  });
+
+  it('fold at once for a dive', async () => {
+    const b = await make({ ...classLook('warrior'), wear: [TEST_WINGS] });
+    const { left } = hinges(b);
+    const dive: Gait = {
+      pace: 'still',
+      onGround: false,
+      air: { flying: false, dive: true, vy: -25 },
+    };
+    const fly: Gait = { pace: 'still', onGround: false, air: { flying: true, dive: false, vy: 0 } };
+    const now = run(b, 0, 400, fly);
+    run(b, now, WING_EASE_MS + 2 * FRAME_MS, dive);
+    expect(openOf(left, 1)).toBeCloseTo(FLAPS.folded.open, 9);
+    b.dispose();
   });
 
   it('carry their pose into the afterimage', async () => {

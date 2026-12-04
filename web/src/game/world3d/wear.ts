@@ -195,6 +195,7 @@ export const FLAPS = {
   moving: { beatMs: 1200, swing: 10, open: 60 },
   sprinting: { beatMs: 600, swing: 16, open: 45 }, // swept back
   air: { beatMs: 1600, swing: 12, open: 80 },
+  flying: { beatMs: 2000, swing: 8, open: 90 }, // gliding, spread flat (flight.md section 7)
   folded: { swing: 0, open: 10 },
 } as const;
 
@@ -202,11 +203,16 @@ export type WingState = keyof typeof FLAPS;
 
 export const WING_EASE_MS = 150;
 
+/** A wingbeat: one stroke down to this angle open and back up, over STROKE_MS. */
+export const STROKE_OPEN = 20;
+export const STROKE_MS = 300;
+
 const RAD = Math.PI / 180;
 
 /** The wings' state for a body's gait, folded while it acts, flinches, falls or lies dead, so they never hide its pose. */
 export function wingState(gait: Gait, acting: boolean): WingState {
-  if (acting) return 'folded';
+  if (acting || gait.air?.dive) return 'folded'; // a dive folds them at once
+  if (gait.air?.flying) return 'flying';
   if (!gait.onGround) return 'air';
   switch (gait.pace) {
     case 'still':
@@ -224,13 +230,21 @@ export class Wings {
   private readonly from: Flap = { ...FLAPS.standing };
   private readonly now: Flap = { ...FLAPS.standing };
   private changedAt = -Infinity;
+  private strokeAt = -Infinity; // when the last wingbeat's stroke began
+  private at = 0; // the clock of the last update
   private phase = 0; // of the beat, in beats
 
   constructor(private readonly hinges: readonly Hinge[]) {
     this.turn();
   }
 
+  /** Starts a stroke now: down to STROKE_OPEN and back over STROKE_MS, while the wings are open to fly. */
+  beat(now: number): void {
+    this.strokeAt = now;
+  }
+
   update(now: number, dtMs: number, state: WingState): void {
+    this.at = now;
     if (state !== this.state) {
       this.state = state;
       Object.assign(this.from, this.now);
@@ -249,7 +263,12 @@ export class Wings {
   /** Turns each half back from spread flat by its open angle less 90, about the chest's up axis; a swing never takes it past either. */
   private turn(): void {
     const swung = this.now.open + this.now.swing * Math.sin(2 * Math.PI * this.phase);
-    const open = Math.min(90, Math.max(0, swung));
+    const into = this.state === 'flying' ? (this.at - this.strokeAt) / STROKE_MS : 1;
+    const stroke = into >= 0 && into < 1 ? Math.sin(Math.PI * into) : 0;
+    const open = Math.min(
+      90,
+      Math.max(0, stroke > 0 ? swung - (swung - STROKE_OPEN) * stroke : swung),
+    );
     for (const h of this.hinges) {
       h.node.rotation.y = h.side * (90 - open) * RAD;
     }
