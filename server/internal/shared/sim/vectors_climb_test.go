@@ -41,6 +41,19 @@ func sloped() sim.Geometry {
 	return g
 }
 
+// lipped is a slope that keeps rising past the last cell its face marks: 8 m over 6 m from x 12 to 6, the cells from x 9 to 12 marked, so the climber meets the face's end before the ground's top.
+func lipped() sim.Geometry {
+	g := ground(30, 12, 1, func(x, _ float64) float64 { return 8 * max(0, min((12-x)/6, 1)) })
+	t := &g.Terrain
+	t.Face = make([]bool, t.NX*t.NZ)
+	for iz := range t.NZ {
+		for ix := 10; ix <= 11; ix++ {
+			t.Face[iz*t.NX+ix] = true
+		}
+	}
+	return g
+}
+
 // house is a climbable box 6 m long and 4 m across at (9, 6), its walls 3 m tall and a gable rising to a ridge along its length at 5 m.
 func house() sim.Geometry {
 	g := ground(16, 12, 4, func(_, _ float64) float64 { return 0 })
@@ -143,6 +156,14 @@ func climbScenarios() []vector {
 			Geometry: rocks(), Start: intoPillar, Inputs: runs(up, 60, sim.Input{Jump: true}, 1, still, 6, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 14, sim.Input{Jump: true}, 1, still, 100)},
 		with(vector{Name: "climb-face-up", Notes: "Walking west into a terrace's face 8 m high: after 0.3 s of pushing the body grabs on, climbs the face at 2 m/s, is pulled up over its edge, and stands on the terrace 0.6 m in from it.",
 			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 296, still, 40)}),
+		with(vector{Name: "climb-face-back-terrace", Notes: "Up a terrace's face and pulled up, then the body fights and pushes back toward the face for a second: it stays on top, the pull up having ended clear of the face's cells.",
+			Geometry: terrace(8, 0, 12), Start: standing(14, 0, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 296}, {Input: still, Repeat: 40}, {Input: sim.Input{Right: true}, Repeat: 90, Fighting: true}}}),
+		with(vector{Name: "climb-face-back-slope", Notes: "The same up a face that rises 8 m over 6 m: the pull up ends clear of every cell the face marks, and a body pushing back toward it, fighting, stays on top.",
+			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 300}, {Input: still, Repeat: 40}, {Input: sim.Input{Right: true}, Repeat: 90, Fighting: true}}}),
+		with(vector{Name: "climb-face-lip", Notes: "A slope that keeps rising past the last cell its face marks: the climber, over the face's last cell with the ground still below the top, goes on up past the cells before it lets go, never let go standing in a face cell.",
+			Geometry: lipped(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 330, still, 40)}),
+		with(vector{Name: "climb-face-walk-up", Notes: "A body standing in a face's cell, let go mid-face and in combat, walks into the face for two seconds: the face is steeper than a walk climbs, so it never gets up onto the top.",
+			Geometry: terrace(8, 0, 12), Start: standing(10.9, 3, 6), Inputs: []inputRun{{Input: sim.Input{Left: true}, Repeat: 120, Fighting: true}}}),
 		with(vector{Name: "climb-face-ring", Notes: "Steep ground marked as a wall, as the ring or a river bank is, carries no face mark: pushing into it never grabs.",
 			Geometry: ringWall(), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-slope", Notes: "A face that rises 8 m over 6 m: the climber follows the slope, its feet on the ground all the way up, and is pulled up over the edge from there.",
@@ -264,6 +285,67 @@ func TestAClimberDownAFaceReachesTheGroundAndLetsGo(t *testing.T) {
 	if !onFace || !last.OnGround || last.Climb.Kind != 0 || last.Y != 0 {
 		t.Fatalf("on the face %v, then %+v; want down to the ground, let go", onFace, last)
 	}
+}
+
+// After a face's pull up the body stands on top, clear of every cell the face marks, and fighting it cannot walk back off the edge.
+func TestAPulledUpBodyIsClearOfTheFaceAndCannotWalkBackOff(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		g    sim.Geometry
+	}{{"climb-face-back-terrace", terrace(8, 0, 12)}, {"climb-face-back-slope", sloped()}} {
+		states := replay(scenario(t, c.name))
+		top := 0.0
+		for _, s := range states {
+			top = max(top, s.Y)
+		}
+		last := states[len(states)-1]
+		if top < 7.9 || !last.OnGround || last.Y < top-1e-9 {
+			t.Fatalf("%s: highest %.2f, ended %+v; want it on top where it was pulled up", c.name, top, last)
+		}
+		for i, s := range states {
+			if s.Climb.Mantle == 0 && i > 0 && states[i-1].Climb.Mantle == 1 && !clearFootprint(c.g, s.X, s.Z) {
+				t.Fatalf("%s: pulled up to (%.3f, %.3f), a barred cell under its footprint", c.name, s.X, s.Z)
+			}
+		}
+	}
+}
+
+// Over a face's last cell with the ground still rising, the climber goes on past the cells before it lets go: it never stands in a face's cell, from where fighting it could walk back off.
+func TestAClimberOverTheFacesLipIsNeverLetGoInItsCells(t *testing.T) {
+	g := lipped()
+	states := replay(scenario(t, "climb-face-lip"))
+	climbed := false
+	for _, s := range states {
+		climbed = climbed || s.Climb.Kind == 3
+	}
+	last := states[len(states)-1]
+	if !climbed || !last.OnGround || last.Climb.Kind != 0 || g.Terrain.Barred(last.X, last.Z) || last.Y < 3 {
+		t.Fatalf("climbed %v, ended %+v; want it let go on open ground high up the slope", climbed, last)
+	}
+}
+
+// A body let go mid-face cannot walk up out of the face's cells onto the top: the way past "no room above" is closed.
+func TestABodyInAFaceCellCannotWalkUpOntoTheTop(t *testing.T) {
+	states := replay(scenario(t, "climb-face-walk-up"))
+	most := 0.0
+	for _, s := range states {
+		most = max(most, s.Y)
+	}
+	if most > 4 {
+		t.Fatalf("walked up to %.2f m from 3 m; want it never higher than where it stood plus what a step reaches", most)
+	}
+}
+
+// clearFootprint is whether no cell under a body of the climbing params' radius at (x, z) is barred: its middle and its edge's eight points.
+func clearFootprint(g sim.Geometry, x, z float64) bool {
+	r := climbing.Radius
+	d := r * math.Sqrt2 / 2
+	for _, o := range [...][2]float64{{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}, {d, d}, {d, -d}, {-d, d}, {-d, -d}} {
+		if g.Terrain.Barred(x+o[0], z+o[1]) {
+			return false
+		}
+	}
+	return true
 }
 
 // ridgeLine is the roof of house(), seen from the test: the box and its roof's height where a body at (x, z) is.
