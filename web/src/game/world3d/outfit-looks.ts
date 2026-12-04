@@ -16,6 +16,7 @@ export interface PieceLook {
   readonly colourway?: string; // a COLOURWAYS key, whose atlas its meshes are drawn in
   readonly ownHead?: boolean; // a body that comes with its own head, which takes the place of the wearer's, and under which a hooded head is not swapped
   readonly glow?: boolean; // prestige wings', drawn in the lit band only, with a rim
+  readonly spirit?: boolean; // the wings a body with none flies on (flight.md section 7): no wardrobe piece, shown only in flight
   readonly fit?: Readonly<Record<string, Fit>>; // by the wearer's model file, where it sits wrong on that body
 }
 
@@ -277,6 +278,15 @@ export const PIECE_LOOKS: Readonly<Record<string, PieceLook>> = {
   wings_butterfly: { slot: 'wings', file: WINGS, meshes: pair('Butterfly') },
   wings_dragon: { slot: 'wings', file: WINGS, meshes: pair('Dragon'), glow: true },
   wings_crystal: { slot: 'wings', file: WINGS, meshes: pair('Crystal'), glow: true },
+  // Spirit wings, which a body wears in flight when it wears no pair: the feathered shape in white and pale sky blue, glowing so it reads from afar. Not in the wardrobe.
+  wings_spirit: {
+    slot: 'wings',
+    file: WINGS,
+    meshes: pair('Feathered'),
+    colourway: 'wings_spirit',
+    glow: true,
+    spirit: true,
+  },
 };
 
 export const COLOURWAYS: Readonly<Record<string, Colourway>> = {
@@ -302,6 +312,8 @@ export const COLOURWAYS: Readonly<Record<string, Colourway>> = {
   frost_goggles: { file: FACE, swatches: { '5,0': 0xcfd8e3, '6,0': 0x8fb8d8, '7,0': 0x5c7a94 } },
   // The feathered wings in raven's colours: the feathers, their tips and the shade between.
   wings_raven: { file: WINGS, swatches: { '1,0': 0x2b2b33, '2,0': 0x5a4a7a, '3,0': 0x1c1c22 } },
+  // The spirit wings: white feathers, pale sky-blue tips and a pale blue shade between.
+  wings_spirit: { file: WINGS, swatches: { '1,0': 0xf4f8ff, '2,0': 0x9fd4f0, '3,0': 0xcde6f6 } },
   // The draft catalogue's colourways. Each file's roles: main is the swatch covering most of the piece, trim the detail beside it, accent the cloth or cape.
   // Knight: plate 3,0, the steel detail 7,0, cape and tabard 0,1; a helmet has the first two.
   knight_steel: { file: KNIGHT, swatches: { '3,0': 0x7d8fa6, '7,0': 0xd9dee6, '0,1': 0x3c4a5e } },
