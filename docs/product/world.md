@@ -4,7 +4,7 @@
 
 - **The world is three large regions,** each about 1 km across, in the manner of Blade & Soul (B10). A region is seamless: players walk, sprint and fight across it with no loading. A short load comes only between regions.
 - **Areas:** each region is divided into named areas, each with its own mobs, level range and field boss. Higher ranges sit further from the region's first town.
-- **Towns:** safe areas inside a region. No mobs and no combat; NPCs and a shopkeeper (F2); a region's main town also has a broker for the marketplace (F3).
+- **Towns:** safe areas inside a region. No mobs and no combat; NPCs and a shopkeeper (F2); a region's main town also has a broker for the marketplace (F3) and a blacksmith (D10).
 - **Camps:** the places in an area where mobs live, and how many at most.
 - **Waypoints:** found by walking past them; players teleport between the ones they've found, and get back up at the nearest one after dying (B11).
 - **Gates:** a mountain pass at a region's edge leads to the next region.

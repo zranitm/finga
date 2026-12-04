@@ -23,7 +23,8 @@
 - **Where it goes:**
   - shops: potions and gear;
   - stat resets after the free one, which C6 always meant to charge for;
-  - the marketplace's fee, 5% of each sale.
+  - the marketplace's fee, 5% of each sale;
+  - weapon enhancement's tries ([Weapon enhancement](./enhancement.md)).
 - **Starting values,** in `economy.yaml`, tuned after the live test against one aim: an hour of hunting pays for that hour's potions with about half left to save.
 
   | What | Gold |
@@ -132,7 +133,7 @@ Wallets, shops, trades and listings live in the item module, beside the items th
   - A wallet never goes below 0.
   - An item is in exactly one place: an inventory, worn, listed, held in a trade, waiting at Collect, or destroyed.
   - A trade or a sale moves exactly what both sides saw, or nothing.
-  - Gold is made only by a drop, a quest, a boss box or a shop buying. It leaves only to a shop selling, a stat reset or the market's fee.
+  - Gold is made only by a drop, a quest, a boss box or a shop buying. It leaves only to a shop selling, a stat reset, the market's fee or an enhancement's try (enhancement.md).
 - **Integrity checks** (`itemtest/invariants.go` gains): every wallet's balance equals the sum of its events; every sold listing's three events (buyer's debit, seller's credit, the fee) add up to zero; nothing is lost or made in trades.
 
 ## 7. The world and the gateway

@@ -21,10 +21,11 @@ The screens players see and the keys they use. This is the input for the design 
 | **Wardrobe** | O: the account's outfit pieces by slot (outfit, headwear, face, weapon look, wings), collected ones lit and the rest greyed with how to get them; try any on the character shown, wear collected ones, hide headwear (D8, D9) | P1 |
 | **Item details** | Hover an item to see its stars, stats, and requirements, compared with what's worn | P1 |
 | **NPC shop** | From a town's shopkeeper: Buy, Sell and Buy back, at fixed prices (F2) | P1 |
+| **Forge** | From a main town's blacksmith: a weapon's next level, its chances and cost, the attack before and after, Enhance, and a warning before a try that can break (D10) | P1 |
 | **Trade** | Both players' offers of items and gold, Lock and Confirm (F4) | P1 |
 | **Skill window** | See every skill you can learn as a grid of icons, by class, with each skill's details on a card when hovered; spend skill points, follow evolutions, choose each active skill's trait out of combat (C20); drag active skills to the skill bar by their icons | P1 |
 | **Skill bar** | Assign skills to keys; each key shows the skill's icon, its energy cost, and a sweep with the seconds left while it cools down (C16), and a small diamond when the skill uses its extra trait (C20) | P1 |
-| **NPC dialog** | Talk to an NPC: promotions, quests to take and hand in, a shopkeeper's Shop and a broker's Marketplace | P1 |
+| **NPC dialog** | Talk to an NPC: promotions, quests to take and hand in, a shopkeeper's Shop, a broker's Marketplace and a blacksmith's Forge | P1 |
 | **Quest log** | See active quests and their progress; abandon one | P1 |
 | **Arena window** | V: queue for 1v1, 3v3 or 15v15 and see each mode's rating, rank and record; the 1v1 and 3v3 leaderboards (I1, I4). In a match, the match bar at the top centre shows rounds or scores and the time, and each enemy has a frame at the right | P1 |
 

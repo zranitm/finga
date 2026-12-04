@@ -23,9 +23,11 @@ import type { Hold } from '../systems/hit-stop';
 
 import type { Beats } from './beats';
 import { BLEND_MS, Fades, layered } from './blend';
+import { CYCLE_MS, Limbs, reaches } from './limbs';
 import type { ModelLook } from './looks';
 import { clipsOf } from './model-looks';
 import type { ActionPose } from './model-looks';
+import type { Air, ClimbMove } from './poses';
 import { upperBody } from './rig';
 import type { Joint } from './rig';
 import { Swing } from './swing';
@@ -38,6 +40,11 @@ const MOVING = 'moving';
 const SPRINT_PLAY = 1.3; // a sprint plays the run this much faster (large-regions.md section 7)
 const LEAN = (8 * Math.PI) / 180; // and leans forward this far, from the feet
 const LEAN_MS = 60; // a lean eases most of the way in this, as a turn does
+const GLIDE_LEAN = (20 * Math.PI) / 180; // a glide leans this far into its way (flight.md section 7)
+const GLIDE_LEAN_MS = 150;
+const RISING = 0.5; // m/s: rising faster than this stands upright, as it does from a beat
+const PULL_MS = 600; // a pull-up's arms take about this long to come down
+const BEAT_RISE = 3; // m/s: a rise this much faster than the last frame's is a wingbeat
 
 /** A clip's whole-body group, or its lower body's when it has an upper one. */
 interface Layer {
@@ -95,6 +102,10 @@ export interface Figure {
 export interface Gait {
   readonly pace: 'still' | 'walk' | 'run' | 'sprint';
   readonly onGround: boolean;
+  /** In the air by its wings or diving; unset otherwise. */
+  readonly air?: Air;
+  /** Holding a climbable surface; unset otherwise. */
+  readonly climb?: ClimbMove;
 }
 
 export const STILL: Gait = { pace: 'still', onGround: true };
@@ -144,6 +155,10 @@ export class Body implements Figure {
   private readonly split: boolean;
   private readonly swing: Swing | null;
   private readonly wings: Wings | null;
+  private readonly limbs: Limbs | null; // a climber's arms and legs, when the rig has them
+  private climbPhase = 0; // of a climb's cycle, in cycles
+  private climbLeft = 0; // the largest pull-up count seen, to tell how far through one is
+  private lastVy = 0; // the last update's vertical speed, to tell a wingbeat
   private readonly skeletons: readonly Skeleton[];
   private readonly posed = new Map<string, Share>(); // by clip, while it has weight
   private readonly loops = new Map<string, { phase: number; lengthMs: number }>(); // each locomotion clip's place in its loop, on the body's own clock
@@ -217,6 +232,7 @@ export class Body implements Figure {
       : undefined;
     this.swing = weapon ? new Swing(scene, weapon) : null;
     this.wings = dressed.hinges.length > 0 ? new Wings(dressed.hinges) : null;
+    this.limbs = Limbs.of(model);
 
     const upper = look.spine ? upperBody(jointsOf(model), look.spine) : new Set<string>();
     this.split = upper.size > 0;
@@ -393,22 +409,27 @@ export class Body implements Figure {
     }
     const { clips } = this.look;
     this.locomotion.only(
-      !gait.onGround
-        ? clips.fall
-        : gait.pace === 'still'
-          ? clips.idle
-          : gait.pace === 'walk'
-            ? clips.walk
-            : clips.run,
+      gait.climb
+        ? clips.idle
+        : !gait.onGround
+          ? clips.fall
+          : gait.pace === 'still'
+            ? clips.idle
+            : gait.pace === 'walk'
+              ? clips.walk
+              : clips.run,
     );
     const sprinting = gait.pace === 'sprint';
     for (const [clip, loop] of this.loops) {
       const rate = sprinting && clip === clips.run ? SPRINT_PLAY : 1;
       loop.phase = (loop.phase + (dtMs * rate) / loop.lengthMs) % 1;
     }
+    const gliding = gait.air?.flying === true && gait.pace !== 'still' && gait.air.vy <= RISING;
+    const leanMs = gait.air ? GLIDE_LEAN_MS : LEAN_MS;
     this.lean.rotation.x +=
-      ((sprinting ? LEAN : 0) - this.lean.rotation.x) * Math.min(1, dtMs / LEAN_MS);
-    this.moving.aim(MOVING, gait.pace !== 'still' || !gait.onGround ? 1 : 0);
+      ((sprinting ? LEAN : gliding ? GLIDE_LEAN : 0) - this.lean.rotation.x) *
+      Math.min(1, dtMs / leanMs);
+    this.moving.aim(MOVING, !gait.climb && (gait.pace !== 'still' || !gait.onGround) ? 1 : 0);
     this.actions.step(dtMs);
     this.locomotion.step(dtMs);
     this.moving.step(dtMs);
@@ -440,8 +461,39 @@ export class Body implements Figure {
         });
       }
     }
+    if (gait.air?.flying && gait.air.vy - this.lastVy >= BEAT_RISE) {
+      this.wings?.beat(now);
+    }
+    this.lastVy = gait.air?.vy ?? 0;
+    this.climb(gait.climb, dtMs, posed);
     this.swing?.update(heldTime(this.held, now));
     this.wings?.update(now, dtMs, wingState(gait, this.current !== null || this.waiting !== null));
+  }
+
+  /** A climb's reach, over the clips just posed: the cycle goes on while the body moves on the surface, holds while it hangs, and a pull-up draws the arms down. */
+  private climb(move: ClimbMove | undefined, dtMs: number, posed: boolean): void {
+    if (!move) {
+      this.climbLeft = 0;
+      return;
+    }
+    if (move === 'up' || move === 'down' || move === 'side') {
+      this.climbPhase = (this.climbPhase + dtMs / CYCLE_MS) % 1;
+    }
+    if (move !== 'pull') {
+      this.climbLeft = 0;
+    }
+    if (!posed || !this.limbs) {
+      return;
+    }
+    const pull = move === 'pull' ? this.pullShare(dtMs) : 0;
+    const { l, r } = reaches(move, this.climbPhase, pull);
+    this.limbs.reach(l, r);
+  }
+
+  /** How far through the pull-up the body is, by the time it has spent in it. */
+  private pullShare(dtMs: number): number {
+    this.climbLeft += dtMs;
+    return this.climbLeft / PULL_MS;
   }
 
   cast(on: boolean): void {
