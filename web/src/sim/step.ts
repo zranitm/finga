@@ -850,6 +850,7 @@ function fitsAt(x: number, z: number, y: number, c: Cling, g: Geometry, p: Param
 /** A face's search step along the way, and the most steps. As Go's faceReach and faceSteps. */
 const FACE_REACH = 0.25;
 const FACE_STEPS = 36;
+const FACE_MORE = 12;
 /** The step between the points that follow a face's slope. */
 const SLOPE_STEP = 0.05;
 /** How far past a body's centre a face's cell is looked for. */
@@ -883,26 +884,54 @@ function climbable(g: Geometry, x: number, z: number): boolean {
   return faced(g.terrain, x, z) && !walled(g.terrain, x, z);
 }
 
-/** Where a pull up from (x, z) up the face with way downhill (nx, nz) comes out: the way to go and the ground where it ends 0.6 m in from the face's edge; null when the face runs on past FACE_STEPS or that ground is barred. As Go's faceTop. */
+/** Where a pull up from (x, z) up the face with way downhill (nx, nz) comes out: the way to go and the ground where it ends 0.6 m in from the face's edge, null when the face runs on past FACE_STEPS; room is whether the body's footprint there is clear of every barred cell, the end moving in up to FACE_MORE steps until it is. As Go's faceTop. */
 function faceTop(
   g: Geometry,
   x: number,
   z: number,
   nx: number,
   nz: number,
-): { dx: number; dz: number; top: number } | null {
+  r: number,
+): { dx: number; dz: number; top: number; room: boolean } | null {
   for (let i = 1; i <= FACE_STEPS; i++) {
     const d = i * FACE_REACH;
-    if (!barred(g.terrain, x - nx * d, z - nz * d)) {
-      const dx = -(nx * (d + MANTLE_INSET));
-      const dz = -(nz * (d + MANTLE_INSET));
-      if (barred(g.terrain, x + dx, z + dz)) {
-        return null;
-      }
-      return { dx, dz, top: height(g.terrain, x + dx, z + dz) };
+    if (barred(g.terrain, x - nx * d, z - nz * d)) {
+      continue;
     }
+    for (let j = 0; j <= FACE_MORE; j++) {
+      const e = d + MANTLE_INSET + j * FACE_REACH;
+      const dx = -(nx * e);
+      const dz = -(nz * e);
+      if (clearFootprint(g, x + dx, z + dz, r)) {
+        return { dx, dz, top: height(g.terrain, x + dx, z + dz), room: true };
+      }
+    }
+    const dx = -(nx * (d + MANTLE_INSET));
+    const dz = -(nz * (d + MANTLE_INSET));
+    return { dx, dz, top: height(g.terrain, x + dx, z + dz), room: false };
   }
   return null;
+}
+
+/** Whether no barred cell lies under a body of radius r at (x, z): its middle and eight points round its edge. As Go's clearFootprint. */
+function clearFootprint(g: Geometry, x: number, z: number, r: number): boolean {
+  const d = r * DIAGONAL;
+  for (const [ox, oz] of [
+    [0, 0],
+    [r, 0],
+    [-r, 0],
+    [0, r],
+    [0, -r],
+    [d, d],
+    [d, -d],
+    [-d, d],
+    [-d, -d],
+  ] as const) {
+    if (barred(g.terrain, x + ox, z + oz)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** The way downhill of the face a body at s pushing (x, z) walks into: its cell just ahead, the body outside every barred cell, and its top more than above over the feet. As Go's facing. */
@@ -919,7 +948,7 @@ function facing(s: State, x: number, z: number, g: Geometry, p: Params): [number
   if (!n) {
     return null;
   }
-  const f = faceTop(g, s.x, s.z, n[0], n[1]);
+  const f = faceTop(g, s.x, s.z, n[0], n[1], p.radius);
   return f && f.top > s.y + p.climb!.above ? n : null;
 }
 
@@ -984,8 +1013,12 @@ function climbingFace(
     }
     return { ...t, climb: cling({ ...c, mantle: left }) };
   }
-  const ax = s.x - cnx * FACE_PROBE;
-  const az = s.z - cnz * FACE_PROBE;
+  let ax = s.x - cnx * FACE_PROBE;
+  let az = s.z - cnz * FACE_PROBE;
+  if (!climbable(g, ax, az)) {
+    ax = s.x; // at the face's lip the probe is past its cells while the body is still over them
+    az = s.z;
+  }
   const n = climbable(g, ax, az) ? faceNormal(g, ax, az, -cnx, -cnz) : null;
   if (!n) {
     return omit(s, 'climb');
@@ -1017,11 +1050,11 @@ function climbingFace(
   if ((sx !== t.x || sz !== t.z) && fitsFace(s, sx, sz, c, g, p)) {
     t = { ...t, x: sx, z: sz }; // against the face, where the ground reaches its feet, if a body may stand there
   }
-  const f = faceTop(g, t.x, t.z, nx, nz);
+  const f = faceTop(g, t.x, t.z, nx, nz, p.radius);
   const floor = ground(t.x, t.z, y, g);
   if (f && y >= f.top) {
-    if (fitsAt(t.x + f.dx, t.z + f.dz, f.top, c, g, p)) {
-      // pulled up only onto ground with room
+    if (f.room && fitsAt(t.x + f.dx, t.z + f.dz, f.top, c, g, p)) {
+      // pulled up only onto ground with room, clear of the face's cells
       return {
         ...t,
         y: f.top,
