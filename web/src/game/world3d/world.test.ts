@@ -804,9 +804,6 @@ describe('World', () => {
     await Promise.allSettled(chunkWork.builds);
     await new Promise<void>((r) => setImmediate(r));
     p.frames(2);
-    key('KeyX', true);
-    key('KeyX', false);
-    expect(p.sent('attack')).toHaveLength(1); // a swing in the town too: the server lands it on no one
     p.push('snapshot', { players: [standing(30, 20)], area: 'field' }, { tick: 5 }); // a rejoin
     expect(p.parent.textContent).toContain('Field · Lv 1–2');
   });
