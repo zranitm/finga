@@ -7,7 +7,7 @@ import { Modal } from '@/components/Modal';
 import { carried, carry } from '@/features/shared/drag';
 import { Gold } from '@/features/shared/Gold';
 import { ItemDetails, useItemHover } from '@/features/shared/ItemHover';
-import { itemName, starClass, starMarks, starsOf } from '@/features/shared/items';
+import { itemName, starClass } from '@/features/shared/items';
 import { ItemTile, ItemTileContent } from '@/features/shared/ItemTile';
 import { useItemRequests } from '@/features/shared/useItemRequests';
 import { WorldWindow } from '@/features/shared/WorldWindow';
@@ -33,26 +33,17 @@ const tabLabels: Readonly<Record<Tab, string>> = { equip: 'Equip', use: 'Use', e
 
 const DISCARD_MANY = 'discard-many'; // the one batch discard's pending request
 const TILES_SHOWN = 8; // the batch confirm draws this many tiles, then "+N more"
-const NAMED_STARS = 4; // the batch confirm names every ticked item of this many stars or more
 
-const listed = new Intl.ListFormat('en', { type: 'conjunction' });
-
-/** The batch confirm: how many items, naming the rare ones so a misclick on one shows. */
+/** The batch confirm's question: how many items; the tiles above it show which. */
 function discardQuestion(items: readonly ItemView[]): string {
-  const rare = new Map<string, number>();
-  for (const it of items) {
-    if (starsOf(it.template) >= NAMED_STARS) {
-      rare.set(it.template, (rare.get(it.template) ?? 0) + 1);
-    }
-  }
-  const names = [...rare].map(([t, n]) => `${itemName(t)} ${starMarks(t)}${n > 1 ? ` x${n}` : ''}`);
-  const count = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
-  return names.length === 0
-    ? `Discard ${count}?`
-    : `Discard ${count}, including ${listed.format(names)}?`;
+  return `Discard ${items.length} ${items.length === 1 ? 'item' : 'items'}?`;
 }
 
-/** The item a single confirm is about: its tile, name and stars. */
+/** The single discard's question: the tile above shows which item, so no name. */
+const discardOne = (item: ItemView): string =>
+  item.quantity > 1 ? `Discard these ${item.quantity}?` : 'Discard this item?';
+
+/** The item a confirm is about: its tile alone, with its rarity border and quantity. */
 function ConfirmItem({ item }: { readonly item: ItemView }) {
   return (
     <div className="confirm-item">
@@ -61,9 +52,6 @@ function ConfirmItem({ item }: { readonly item: ItemView }) {
         quantity={item.quantity}
         tab={isTab(item.tab) ? item.tab : undefined}
       />
-      <span className={`confirm-name ${starClass(item.template)}`}>
-        {itemName(item.template)} {starMarks(item.template)}
-      </span>
     </div>
   );
 }
@@ -475,7 +463,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
       {confirmDiscard && (
         <Modal title="Discard" onClose={() => setConfirmDiscard(null)}>
           <ConfirmItem item={confirmDiscard} />
-          <p>Discard {itemName(confirmDiscard.template)}?</p>
+          <p>{discardOne(confirmDiscard)}</p>
           <div className="confirm-buttons">
             <Button variant="danger" onClick={() => discard(confirmDiscard)}>
               Yes, discard

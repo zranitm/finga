@@ -29,7 +29,11 @@ const pieceByKind: Readonly<Record<string, string>> = {
   crossbow: weaponByClass.bowman!,
   headwear: equipByKind.hat!,
   outfit: equipByKind.top!,
+  wings: 'lorc/feathered-wing',
 };
+
+/** A piece whose item has an icon of its own, over its slot's. */
+const pieceIcons: Readonly<Record<string, string>> = { bat_wings: 'lorc/bat-wing' };
 
 const byTemplate: Readonly<Record<string, string>> = {
   red_potion: 'lorc/potion-ball',
@@ -77,7 +81,9 @@ const byTemplate: Readonly<Record<string, string>> = {
 export function itemIcon(template: string): string | undefined {
   const piece = pieceOfItem(template);
   if (piece) {
-    return pieceByKind[piece.slot === 'weapon' ? (piece.kind ?? '') : piece.slot];
+    return (
+      pieceIcons[piece.id] ?? pieceByKind[piece.slot === 'weapon' ? (piece.kind ?? '') : piece.slot]
+    );
   }
   const t = templateOf(template);
   if (t?.tab !== 'equip') {

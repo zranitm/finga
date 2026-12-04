@@ -151,7 +151,7 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	if c.Kind == climbFace {
 		return climbingFace(s, x, z, press, g, p)
 	}
-	if c.Kind == climbBox && g.Boxes[c.Index].Eaves > 0 {
+	if c.Kind == climbBox && g.Boxes[c.Index].Roof {
 		return climbingRoof(s, x, z, press, g, p, g.Boxes[c.Index])
 	}
 	_, _, nx, nz, _, inset, top, ok := surface(g, c.Kind, c.Index, s.X, s.Z)
@@ -244,7 +244,7 @@ func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
 
 // boxInset is how far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top.
 func boxInset(b Box, nx, nz float64) float64 {
-	if b.Eaves <= 0 {
+	if !b.Roof {
 		return min(mantleInset, b.HalfW, b.HalfD)
 	}
 	ax, az := b.UX, b.UZ // the ridge's way, along the longer side

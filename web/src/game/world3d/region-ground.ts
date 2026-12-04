@@ -107,9 +107,9 @@ export class RegionGround {
       fileCylinder(this.buckets, i, this.cylinders[i]);
     });
     c.boxes.index.forEach((i, j) => {
-      const [x, z, half_w, half_d, ux, uz, top, climb, eaves] = c.boxes.at.subarray(
-        9 * j,
-        9 * j + 9,
+      const [x, z, half_w, half_d, ux, uz, top, climb, eaves, roof] = c.boxes.at.subarray(
+        10 * j,
+        10 * j + 10,
       );
       this.boxes[i] = {
         x: x!,
@@ -120,7 +120,7 @@ export class RegionGround {
         uz: uz!,
         top: top!,
         ...(climb === 1 && { climb: true }),
-        ...(eaves !== undefined && eaves > 0 && { eaves }),
+        ...(roof === 1 && { roof: true, eaves: eaves! }),
       };
       fileBox(this.buckets, i, this.boxes[i]);
     });
