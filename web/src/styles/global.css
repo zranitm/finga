@@ -925,10 +925,6 @@ body {
   gap: 10px;
   margin-bottom: 8px;
 }
-.confirm-name {
-  color: var(--star, var(--text));
-  font-weight: 600;
-}
 .confirm-tiles {
   display: flex;
   flex-wrap: wrap;

@@ -65,7 +65,11 @@ describe('generated gamedata', () => {
       'crimson_helm',
       'veteran_plate',
       'victors_horns',
-    ]);
+      'feather_wings',
+      'butterfly_wings',
+      'dragon_wings',
+      'crystal_wings',
+    ]); // the feats' and ranks' wings; the two bosses' are items
     expect(items).toHaveLength(raw.length + pieces.length);
     raw.forEach((source, k) => {
       const item = items[k]!;

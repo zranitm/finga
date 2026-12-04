@@ -184,3 +184,64 @@ func TestEveryCellTheStartWalksToLeadsHomeWithTheClimbToo(t *testing.T) {
 		})
 	}
 }
+
+// A face's pull up ends on open ground: from the foot of a sample of each shipped region's faces, a body pushing up the face that is pulled up stands with its middle outside the face's cells, so fighting it cannot walk back off the edge (flight.md section 3).
+func TestEveryFacePullUpEndsOutsideTheFacesCells(t *testing.T) {
+	data := gamedatatest.Full(t)
+	p := wings(shipped(t).params)
+	for id, plan := range shippedRegions(t) {
+		if plan.Under != "" {
+			continue
+		}
+		t.Run(id, func(t *testing.T) {
+			m, _ := data.Map(id)
+			g := m.Geometry
+			links := faceLinks(g)
+			ended := 0
+			for i := 0; i < len(links); i += 3 {
+				down, up := links[i][0], links[i][1]
+				wx, wz := up.X-down.X, up.Z-down.Z
+				in := sim.Input{Right: wx > 0.3*math.Hypot(wx, wz), Left: wx < -0.3*math.Hypot(wx, wz), Up: wz > 0.3*math.Hypot(wx, wz), Down: wz < -0.3*math.Hypot(wx, wz)}
+				y0 := g.Terrain.Height(down.X, down.Z)
+				s := sim.State{X: down.X, Y: y0, Z: down.Z, OnGround: true, HX: wx, HZ: wz}
+				climbed, mantled := false, false
+				for range int(12 / p.Dt) {
+					s = sim.Step(s, in, g, p)
+					climbed = climbed || s.Climb.Kind == 3
+					mantled = mantled || s.Climb.Mantle > 0
+					if climbed && s.Climb.Kind == 0 && s.OnGround {
+						break
+					}
+				}
+				if !mantled || s.Climb.Kind != 0 || !s.OnGround || s.Y < y0+1.5 {
+					continue // not pulled up: a face this push does not climb, or one with no room above to be pulled onto
+				}
+				ended++
+				if g.Terrain.Barred(s.X, s.Z) {
+					t.Errorf("a climb from the foot (%.2f, %.2f) is pulled up to (%.3f, %.3f), %.2f m up, in a barred cell", down.X, down.Z, s.X, s.Z, s.Y)
+				}
+			}
+			if id == "sunreach" && ended < 5 {
+				t.Fatalf("%d faces and %d pull ups; the check has nothing to hold", len(links), ended)
+			}
+		})
+	}
+}
+
+// The Icefall's face in Hoarfell, climbed from (610, 315) with the up key held: the body ends the climb standing on the ground above it, out of the face's cells, so it cannot walk back down it (flight.md section 3).
+func TestTheIcefallClimbEndsOnTheGroundAboveOutOfItsFace(t *testing.T) {
+	data := gamedatatest.Full(t)
+	p := wings(shipped(t).params)
+	m, _ := data.Map("hoarfell")
+	g := m.Geometry
+	s := sim.State{X: 610, Y: g.Terrain.Height(610, 315), Z: 315, OnGround: true, HZ: 1}
+	for range int(20 / p.Dt) {
+		s = sim.Step(s, sim.Input{Up: true}, g, p)
+	}
+	if g.Terrain.Barred(s.X, s.Z) {
+		t.Fatalf("the climb ended at (%.3f, %.3f), %.2f m up, standing in a barred cell; want it on the ground above, out of the face", s.X, s.Z, s.Y)
+	}
+	if !s.OnGround || s.Climb.Kind != 0 || s.Y < g.Terrain.Height(610, 315)+8 {
+		t.Fatalf("the climb ended %+v; want it standing high above the foot", s)
+	}
+}
