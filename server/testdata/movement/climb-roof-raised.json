@@ -63,6 +63,7 @@
         "uz": 0,
         "top": 10,
         "climb": true,
+        "roof": true,
         "eaves": 8
       }
     ],

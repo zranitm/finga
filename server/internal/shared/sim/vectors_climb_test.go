@@ -44,14 +44,21 @@ func sloped() sim.Geometry {
 // house is a climbable box 6 m long and 4 m across at (9, 6), its walls 3 m tall and a gable rising to a ridge along its length at 5 m.
 func house() sim.Geometry {
 	g := ground(16, 12, 4, func(_, _ float64) float64 { return 0 })
-	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 5, Eaves: 3, Climb: true}}
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 5, Eaves: 3, Roof: true, Climb: true}}
 	return g
 }
 
 // raisedHouse is house on ground 5 m up: its top and eaves are heights over the sea as the bake writes them, the ridge at 10 m and the walls ending at 8.
 func raisedHouse() sim.Geometry {
 	g := ground(16, 12, 4, func(_, _ float64) float64 { return 5 })
-	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 10, Eaves: 8, Climb: true}}
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: 10, Eaves: 8, Roof: true, Climb: true}}
+	return g
+}
+
+// sunkenHouse is house on ground 6 m below the sea: its ridge at -1 and its eaves at -3, both under 0, so a roof is told from a flat top by its flag and not by its eaves' value.
+func sunkenHouse() sim.Geometry {
+	g := ground(16, 12, 4, func(_, _ float64) float64 { return -6 })
+	g.Boxes = []sim.Box{{X: 9, Z: 6, HalfW: 3, HalfD: 2, UX: 1, Top: -1, Eaves: -3, Roof: true, Climb: true}}
 	return g
 }
 
@@ -144,6 +151,8 @@ func climbScenarios() []vector {
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 40)}),
 		with(vector{Name: "climb-roof-raised", Notes: "A house on ground 5 m up, its eaves and ridge measured from sea level as the bake writes them: pushing into the long wall stops at it and grabs, the climb keeps the feet on the roof, and the pull up ends standing on the ridge at 10 m.",
 			Geometry: raisedHouse(), Start: standing(9, 5, 3.625), Inputs: runs(up, 169, still, 40)}),
+		with(vector{Name: "climb-roof-sunken", Notes: "A house on ground 6 m below the sea, its eaves at -3 and ridge at -1: the roof is a roof though its eaves are under 0, and the climb up the long wall ends standing on the ridge.",
+			Geometry: sunkenHouse(), Start: standing(9, -6, 3.625), Inputs: runs(up, 169, still, 40)}),
 		with(vector{Name: "climb-roof-gable-end", Notes: "Up a house's gable end: the pull up comes out 0.6 m in from the end, on the ridge.",
 			Geometry: house(), Start: standing(5.625, 0, 6), Inputs: runs(sim.Input{Right: true}, 170, still, 40)}),
 		with(vector{Name: "climb-roof-gable-end-off-centre", Notes: "Up a house's gable end a metre off its middle: the wall's top there is the gable's edge, and from it the climber follows the edge in toward the ridge, never above the triangle, and is pulled up onto the ridge.",
@@ -316,6 +325,19 @@ func TestAClimberUpAHouseOnRaisedGroundFollowsItsRoof(t *testing.T) {
 	last := states[len(states)-1]
 	if !grabbed || on == 0 || !last.OnGround || last.Y != b.Top {
 		t.Fatalf("grabbed %v, %d sub-steps on the roof, ended %+v; want it up the roof and standing on the ridge at %.1f", grabbed, on, last, b.Top)
+	}
+}
+
+// A house whose eaves come out under 0 is still a roof: its gable slopes from the eaves to the ridge and the climb ends standing on the ridge.
+func TestAClimberUpAHouseWithEavesUnderZeroFollowsItsRoof(t *testing.T) {
+	b := sunkenHouse().Boxes[0]
+	if b.RoofAt(b.X, b.Z+b.HalfD) != b.Eaves || b.RoofAt(b.X, b.Z) != b.Top {
+		t.Fatalf("roof at the eaves %.2f and the ridge %.2f; want %.2f and %.2f", b.RoofAt(b.X, b.Z+b.HalfD), b.RoofAt(b.X, b.Z), b.Eaves, b.Top)
+	}
+	states := replay(scenario(t, "climb-roof-sunken"))
+	last := states[len(states)-1]
+	if !last.OnGround || last.Y != b.Top {
+		t.Fatalf("ended %+v; want it standing on the ridge at %.1f", last, b.Top)
 	}
 }
 
