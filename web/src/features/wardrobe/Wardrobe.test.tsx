@@ -93,7 +93,15 @@ describe('the wardrobe (outfits.md section 7)', () => {
       ['Bronze Sword', 'greyed'],
     ]); // no wand, knife or crossbow for a Warrior
     await tab('Wings');
-    expect(tiles()).toEqual([['None', 'lit']]);
+    expect(tiles()).toEqual([
+      ['None', 'lit'],
+      ['Feathered Wings', 'greyed'],
+      ['Butterfly Wings', 'greyed'],
+      ['Bat Wings', 'greyed'],
+      ['Raven Wings', 'greyed'],
+      ['Dragon Wings', 'greyed'],
+      ['Crystal Wings', 'greyed'],
+    ]); // six prestige pairs, none collected
   });
 
   it('tries anything on, the figure dressed as picked; Wear sends the collected picks alone, and Reset goes back to what’s worn', async () => {

@@ -244,9 +244,9 @@ describe('InventoryWindow', () => {
     await user.click(screen.getByRole('tab', { name: 'Use' }));
     await user.click(cell('Red Potion x5'));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(screen.getByRole('dialog', { name: 'Discard' })).toHaveTextContent(
-      'Discard Red Potion?',
-    );
+    const ask = screen.getByRole('dialog', { name: 'Discard' });
+    expect(ask).toHaveTextContent('Discard these 5?');
+    expect(ask).not.toHaveTextContent('Red Potion'); // the tile says which
     await user.click(screen.getByRole('button', { name: 'Keep' }));
     expect(calls).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Discard' }));
@@ -258,7 +258,7 @@ describe('InventoryWindow', () => {
     expect(String(calls[0]!.d.idempotencyKey)).toMatch(/^k-/);
   });
 
-  it("the discard confirm is a window of its own with the item's tile and name; Esc keeps it", async () => {
+  it("the discard confirm is a window of its own with the item's tile and no name; Esc keeps it", async () => {
     const { calls } = setup([ok]);
     await user.click(screen.getByRole('tab', { name: 'Use' }));
     await user.click(cell('Red Potion x5'));
@@ -266,7 +266,8 @@ describe('InventoryWindow', () => {
     const ask = screen.getByRole('dialog', { name: 'Discard' });
     expect(ask.closest('.inventory')).toBeNull();
     expect(ask.querySelector('.item-tile.slot-use.stars-1')).toHaveTextContent('5');
-    expect(ask.querySelector('.confirm-name')).toHaveTextContent('Red Potion');
+    expect(ask.querySelector('.confirm-name')).toBeNull();
+    expect(ask).not.toHaveTextContent(/Red Potion|★/);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Discard' })).toBeNull();
     expect(calls).toHaveLength(0);
@@ -343,7 +344,7 @@ describe('InventoryWindow', () => {
       expect(screen.getByRole('button', { name: 'Select all' })).toBeDisabled(); // an empty tab
     });
 
-    it('the confirm names a four-star item Select all ticked', async () => {
+    it('the confirm names no item, even a five-star one Select all ticked', async () => {
       const pendant = {
         itemId: 'i-pendant',
         template: 'starlight_pendant',
@@ -358,9 +359,9 @@ describe('InventoryWindow', () => {
       await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all' }));
       await user.click(discardButton());
-      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
-        'Discard 3 items, including Starlight Pendant ★★★★★?',
-      );
+      const ask = screen.getByRole('dialog', { name: 'Discard items' });
+      expect(ask).toHaveTextContent('Discard 3 items?');
+      expect(ask).not.toHaveTextContent(/Starlight Pendant|★/);
     });
 
     it('one confirm sends every ticked item, stacks whole, in one request with one key; once done, select mode ends', async () => {
@@ -393,7 +394,7 @@ describe('InventoryWindow', () => {
       expect(cell('Wooden Sword x1')).not.toHaveAttribute('aria-selected');
     });
 
-    it('the confirm names every ticked item of four stars or more', async () => {
+    it('the confirm names no rare item either, only the count', async () => {
       const ring = (n: number) => ({
         itemId: `i-ring-${n}`,
         template: 'gold_ring',
@@ -420,14 +421,14 @@ describe('InventoryWindow', () => {
       await user.click(screen.getAllByRole('gridcell', { name: 'Gold Ring x1' })[0]!);
       await user.click(discardButton());
       expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
-        'Discard 2 items, including Gold Ring ★★★★?',
+        'Discard 2 items?',
       );
       await user.click(screen.getAllByRole('gridcell', { name: 'Gold Ring x1' })[1]!);
       await user.click(cell('Starlight Pendant x1'));
       await user.click(discardButton());
-      expect(screen.getByRole('dialog', { name: 'Discard items' })).toHaveTextContent(
-        'Discard 4 items, including Gold Ring ★★★★ x2 and Starlight Pendant ★★★★★?',
-      );
+      const ask = screen.getByRole('dialog', { name: 'Discard items' });
+      expect(ask).toHaveTextContent('Discard 4 items?');
+      expect(ask).not.toHaveTextContent(/Gold Ring|Starlight Pendant|★/);
     });
 
     it('the batch confirm shows the ticked items\' tiles, at most eight, then "+N more"', async () => {

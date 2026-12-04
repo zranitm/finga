@@ -36,4 +36,9 @@ describe('item icons', () => {
     const listed = [...licensed.matchAll(/^\| (items\/\S+\.svg) /gm)].map((m) => m[1]!);
     expect(listed.filter((f) => !used.has(f))).toEqual([]);
   });
+
+  it('gives the two wings an item holds their icons: the bat’s own, and the feathered wing for the raven', () => {
+    expect(itemIcon('piece.bat_wings')).toBe('lorc/bat-wing');
+    expect(itemIcon('piece.raven_wings')).toBe('lorc/feathered-wing');
+  });
 });
