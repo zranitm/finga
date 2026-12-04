@@ -73,6 +73,8 @@ describe('a wardrobe piece in the inventory (outfits.md section 7)', () => {
     await user.click(button('Add to wardrobe')!);
     const ask = screen.getByRole('dialog', { name: 'Add to wardrobe' });
     expect(ask).toHaveTextContent("Add Knight's Plate to your wardrobe? It can’t be traded after.");
+    expect(ask.querySelector('.confirm-item .item-tile')).not.toBeNull();
+    expect(ask.querySelector('.confirm-item')?.textContent).toBe(''); // the tile alone: the question names the piece
     await user.click(within(ask).getByRole('button', { name: 'Keep' }));
     expect(calls).toEqual([]);
     await user.click(button('Add to wardrobe')!);
