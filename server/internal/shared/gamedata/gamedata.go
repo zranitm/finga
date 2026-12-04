@@ -51,6 +51,7 @@ type Parts struct {
 	Pieces          []Piece
 	Feats           []Feat
 	Economy         Economy
+	Enhance         Enhance
 }
 
 // Data is everything loaded, read-only once built.

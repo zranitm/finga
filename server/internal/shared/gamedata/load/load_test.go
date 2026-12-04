@@ -70,6 +70,28 @@ gold:
 market: {fee_percent: 5, max_listings: 20, life: 168h, page: 50}
 star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000]
 `,
+		"enhance.yaml": `
+gold_rate: 20
+levels:
+  - {success: 100, break: 0, share: 3, stones: 1}
+  - {success: 95, break: 0, share: 3, stones: 1}
+  - {success: 90, break: 0, share: 3, stones: 1}
+  - {success: 85, break: 0, share: 3, stones: 2}
+  - {success: 80, break: 0, share: 3, stones: 2}
+  - {success: 70, break: 0, share: 4, stones: 2}
+  - {success: 60, break: 0, share: 4, stones: 3}
+  - {success: 50, break: 0, share: 4, stones: 3}
+  - {success: 45, break: 0, share: 4, stones: 3}
+  - {success: 40, break: 0, share: 4, stones: 4}
+  - {success: 30, break: 5, share: 6, stones: 4}
+  - {success: 25, break: 10, share: 6, stones: 4}
+  - {success: 20, break: 15, share: 6, stones: 5}
+  - {success: 15, break: 20, share: 6, stones: 5}
+  - {success: 10, break: 25, share: 6, stones: 5}
+grades:
+  - {item: rough_whetstone, from: 1, to: 30}
+essence: {item: spirit_essence, from: 11}
+`,
 		"actions.yaml": `
 cancel: 0.85
 ready: 0.85
@@ -177,6 +199,8 @@ items:
   - {id: leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, stars: 1, description: "A cap.", requires: {str: 8, vit: 6}, stats: {physical_defense: [3, 4], move_speed: [5, 10], hp_regen: [1, 2]}}
   - {id: red_potion, name: Red Potion, tab: use, heal_hp: 50, price: 100, stars: 1, description: "A red tonic."}
   - {id: slime_gel, name: Slime Gel, tab: etc, price: 100, stars: 2, description: "Sticky."}
+  - {id: rough_whetstone, name: Rough Whetstone, tab: etc, price: 40, stars: 2, description: "Coarse."}
+  - {id: spirit_essence, name: Spirit Essence, tab: etc, price: 2000, stars: 5, description: "A wisp."}
 `,
 		"statuses.yaml": `
 super_armor: {hard: immune, others: 0.5}
@@ -1109,6 +1133,16 @@ func TestRejections(t *testing.T) {
 		{"a sprint with no walk before it", "movement.yaml", "after: 2,", "after: 0,", []string{"movement.yaml", "sprint.after"}},
 		{"a sprint no faster than the walk", "movement.yaml", "speed: 1.6}", "speed: 1}", []string{"movement.yaml", "sprint.speed"}},
 		{"no active quest allowed", "quests.yaml", `max_active: 20`, `max_active: 0`, []string{"quests.yaml", "max_active"}},
+		{"a try that can't succeed", "enhance.yaml", "{success: 95,", "{success: 0,", []string{"enhance.yaml", "level 2", "success"}},
+		{"a chance that rises with the level", "enhance.yaml", "{success: 90,", "{success: 99,", []string{"enhance.yaml", "level 3", "rise"}},
+		{"a sure try that can break", "enhance.yaml", "{success: 100, break: 0,", "{success: 100, break: 5,", []string{"enhance.yaml", "level 1", "can't break"}},
+		{"a try that takes no stones", "enhance.yaml", "break: 0, share: 3, stones: 1}\n  - {success: 95", "break: 0, share: 3, stones: 0}\n  - {success: 95", []string{"enhance.yaml", "level 1", "stones"}},
+		{"14 tries", "enhance.yaml", "  - {success: 10, break: 25, share: 6, stones: 5}\n", "", []string{"enhance.yaml", "levels", "15"}},
+		{"no gold rate", "enhance.yaml", "gold_rate: 20", "gold_rate: 0", []string{"enhance.yaml", "gold_rate"}},
+		{"a whetstone that isn't an item", "enhance.yaml", "{item: rough_whetstone, from: 1, to: 30}", "{item: pebble, from: 1, to: 30}", []string{"enhance.yaml", "pebble"}},
+		{"grades that skip a level", "enhance.yaml", "from: 1, to: 30}", "from: 2, to: 30}", []string{"enhance.yaml", "gap"}},
+		{"an essence that isn't an item", "enhance.yaml", "essence: {item: spirit_essence,", "essence: {item: wisp,", []string{"enhance.yaml", "wisp"}},
+		{"an essence from no level", "enhance.yaml", "from: 11}", "from: 16}", []string{"enhance.yaml", "essence from"}},
 		{"no chat line allowed", "chat.yaml", `line_max: 120`, `line_max: 0`, []string{"chat.yaml", "line_max"}},
 		{"a pouch's life must be positive", "loot.yaml", `pouch_life: 60s`, `pouch_life: 0s`, []string{"loot.yaml", "pouch_life"}},
 		{"a box's life must be positive", "loot.yaml", `box_life: 2m`, `box_life: -1s`, []string{"loot.yaml", "box_life"}},

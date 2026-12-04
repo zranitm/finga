@@ -124,3 +124,7 @@ Every skill, status, item and HUD icon here is from [game-icons.net](https://gam
 | items/lorc/vulture.svg                     | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/vulture.html                  |
 | items/lorc/wizard-staff.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/wizard-staff.html             |
 | items/lorc/wolf-head.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/wolf-head.html                |
+| items/delapouite/stone-pile.svg            | Delapouite  | CC BY 3.0 | https://game-icons.net/1x1/delapouite/stone-pile.html         |
+| items/lorc/metal-bar.svg                   | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/metal-bar.html                |
+| items/lorc/crystal-bars.svg                | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/crystal-bars.html             |
+| items/lorc/magic-swirl.svg                 | Lorc        | CC BY 3.0 | https://game-icons.net/1x1/lorc/magic-swirl.html              |
