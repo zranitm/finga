@@ -119,6 +119,19 @@ func shore() sim.Geometry {
 	return g
 }
 
+// overWater is a climbable box 4 m long whose top reaches over deep water from x 6: its west face is on dry ground, and a pull up onto it would end in a wall cell.
+func overWater() sim.Geometry {
+	g := ground(16, 12, 1, func(_, _ float64) float64 { return 0 })
+	g.Terrain.Barrier = make([]bool, g.Terrain.NX*g.Terrain.NZ)
+	for iz := range g.Terrain.NZ {
+		for ix := 6; ix < g.Terrain.NX; ix++ {
+			g.Terrain.Barrier[iz*g.Terrain.NX+ix] = true
+		}
+	}
+	g.Boxes = []sim.Box{{X: 7, Z: 6, HalfW: 2, HalfD: 2, UX: 1, Top: 4, Climb: true}}
+	return g
+}
+
 // crated is a box with a crate standing on its top where a pull up would end.
 func crated() sim.Geometry {
 	g := rocks()
@@ -150,6 +163,8 @@ func climbScenarios() []vector {
 			Geometry: abutting(), Start: standing(9, 0, 4.625), Inputs: runs(up, 78, sim.Input{Right: true}, 120, still, 5)}),
 		with(vector{Name: "climb-along-toward-water", Notes: "Along a pillar toward deep water: the body stops where the next step would stand in a wall cell, and stays on the wall.",
 			Geometry: shore(), Start: standing(5.5, 0, 4.5), Inputs: runs(up, 78, sim.Input{Right: true}, 30, still, 5)}),
+		with(vector{Name: "climb-mantle-into-wall", Notes: "Up a box's west face to its top, which reaches over deep water: the pull up would end in a wall cell, so it is refused and the body stays at the edge, hanging.",
+			Geometry: overWater(), Start: standing(4.625, 0, 6), Inputs: runs(sim.Input{Right: true}, 160, still, 40)}),
 		with(vector{Name: "climb-mantle-blocked", Notes: "Up a box to its top where a crate stands on the spot a pull up ends: no room, so the body stays at the edge, hanging.",
 			Geometry: crated(), Start: standing(9, 0, 4.625), Inputs: runs(up, 150, still, 40)}),
 		{Name: "climb-push-off-beats", Notes: "A push off the wall, then three presses of jump in the air: the beats stop at the ceiling counted from the height it pushed off at.", Params: climbingWinged,
@@ -438,5 +453,19 @@ func TestAClimberUpAnOffCentreGableEndFollowsItsEdge(t *testing.T) {
 	last := states[len(states)-1]
 	if !last.OnGround || last.Y != b.Top {
 		t.Fatalf("ended %+v; want it standing on the ridge at %.1f", last, b.Top)
+	}
+}
+
+// No climber ever stands in a wall cell, whatever it climbs: a pull up onto a top over deep water is refused.
+func TestAClimberNeverEndsInAWallCell(t *testing.T) {
+	v := scenario(t, "climb-mantle-into-wall")
+	states := replay(v)
+	for i, s := range states {
+		if v.Geometry.Terrain.Walled(s.X, s.Z) {
+			t.Fatalf("sub-step %d: the climber is in a wall cell at (%.2f, %.2f), %.2f m up", i+1, s.X, s.Z, s.Y)
+		}
+	}
+	if last := states[len(states)-1]; last.Y < 3.9 {
+		t.Fatalf("ended %+v; want it up at the top's edge, hanging", last)
 	}
 }

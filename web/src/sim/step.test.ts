@@ -160,6 +160,7 @@ const required = [
   'climb-along-into-box',
   'climb-along-toward-water',
   'climb-mantle-blocked',
+  'climb-mantle-into-wall',
   'climb-push-off-beats',
   'climb-brush-past',
   'climb-low-top',
