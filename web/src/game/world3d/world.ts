@@ -2041,8 +2041,8 @@ export class World {
   /** A fresh press or a held key attacks as soon as an attack may start: at a cancelable skill's cancel point, or as the running action ends; a held key never goes ahead of a press waiting for its moment. */
   private attack(fresh: boolean): void {
     const clock = this.actions;
-    if (this.inTown() || this.walledUp || !this.free() || !clock || this.restrained().act) {
-      return; // the server runs no combat in towns or before a round, and drops an attack a status stops
+    if (this.walledUp || !this.free() || !clock || this.restrained().act) {
+      return; // the server runs no combat before a round, and drops an attack a status stops
     }
     if (this.predictor?.state.plunging) {
       return; // a dive is the action: the world answers no attack in it
@@ -2278,7 +2278,6 @@ export class World {
             }
           : null;
       },
-      inTown: () => this.inTown(),
       notStarted: () => this.walledUp,
       diving: () => this.predictor?.state.plunging === true,
       tickMs: this.timing.tickMs,

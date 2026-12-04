@@ -806,12 +806,12 @@ describe('World', () => {
     p.frames(2);
     key('KeyX', true);
     key('KeyX', false);
-    expect(p.sent('attack')).toEqual([]); // the town's
+    expect(p.sent('attack')).toHaveLength(1); // a swing in the town too: the server lands it on no one
     p.push('snapshot', { players: [standing(30, 20)], area: 'field' }, { tick: 5 }); // a rejoin
     expect(p.parent.textContent).toContain('Field · Lv 1–2');
   });
 
-  it('names the region’s area the player steps into along the top, and in a town area, as a snapshot or a step names it, holds the lock, attacks and skills that harm, as in a town', async () => {
+  it('names the region’s area the player steps into along the top, and in a town area, as a snapshot or a step names it, holds the lock alone: attacks and skills go as anywhere, the server landing them on no one', async () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const p = await playing(REGIONED, 30, 20);
     character.getState().applyWelcome(
@@ -838,13 +838,21 @@ describe('World', () => {
       key(code, true);
       key(code, false);
     };
-    const held = () => [target.getState().target, p.sent('attack'), p.sent('useSkill')];
+    const sent = () => [
+      target.getState().target,
+      p.sent('attack').length,
+      p.sent('useSkill').length,
+    ];
     p.push('snapshot', { players: [standing(30, 20)], mobs: pack, area: 'square' }, { tick: 2 }); // a rejoin in the town
     frames(p, 3, 6, pack);
-    press('KeyX');
     press('KeyQ');
     p.frames(2);
-    expect(held()).toEqual([null, [], []]);
+    expect(sent()).toEqual([null, 0, 1]); // a skill goes, no lock held
+    p.live(20);
+    press('KeyX');
+    p.frames(2);
+    expect(sent()).toEqual([null, 1, 1]); // and a swing
+    p.live(20);
     expect(mapView.getState().area).toBe('square'); // for the map views' crowns
     p.push('areaEntered', { area: 'field' });
     frames(p, 7, 8, pack);
@@ -852,15 +860,14 @@ describe('World', () => {
     expect(mapView.getState().area).toBe('field');
     expect(target.getState().target?.ref).toBe('m:1');
     press('KeyX');
-    expect(p.sent('attack')).toHaveLength(1);
+    expect(p.sent('attack')).toHaveLength(2);
     p.live(20); // the swing over
     p.push('areaEntered', { area: 'square' });
     frames(p, 29, 30, pack);
     expect(p.parent.textContent).toContain('Market Square');
     press('KeyX');
-    press('KeyQ');
     p.frames(2);
-    expect(held()).toEqual([null, [expect.anything()], []]);
+    expect(sent()).toEqual([null, 3, 1]); // back in the town: the swing goes, still no lock
   });
 
   it('lights a cave region by its torches: no sun and so no sun shadows, its ground sampling the light map, a round shadow under each body', async () => {

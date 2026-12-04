@@ -27,7 +27,7 @@ From the product pages:
   - Each point strengthens a skill, and set totals evolve it into a new form. **The totals and forms change often, so they must be data only.**
   - Beginner and class skills have no cap, and there are no resets.
   - Active skills go on a 1–6 skill bar and cost energy, with cooldowns. Passive skills are always on. Since [Key bindings](./key-bindings.md), the bar has eight keys, Q W E R A S D F by default.
-  - Damaging skills follow the combat rules and can't be used in towns.
+  - Damaging skills follow the combat rules; in a town they can be used and land on no one.
 - **Beginner:** the same starting stats and gear for everyone. Beginner weapons fit every class.
 
 From the code, the rules this design keeps:
@@ -188,7 +188,7 @@ skills:
   1. `CHARACTER_DEAD` while dead;
   2. `SKILL_NOT_LEARNED` for a skill with no points, one the data doesn't have, or one the class can't learn;
   3. `SKILL_PASSIVE` for a passive skill;
-  4. `NOT_IN_TOWN` for a damaging skill in a town; a heal or a buff works there;
+  4. (a damaging or status skill in a town is no longer refused: it is accepted and lands on no one, as `strike` and `afflict` check where their player stands;)
   5. `SKILL_COOLING_DOWN` during the skill's cooldown;
   6. `NOT_ENOUGH_ENERGY` when energy is short of the stage's cost;
   7. `HP_FULL` for a heal with no one hurt to heal.
@@ -255,7 +255,7 @@ skills:
   - `SKILL_POINTS_CHANGED`;
   - `SKILL_NOT_LEARNABLE`;
   - `BAD_SKILL_POINTS`: a negative number, or no points at all;
-  - `SKILL_NOT_LEARNED`, `SKILL_PASSIVE`, `NOT_IN_TOWN`, `SKILL_COOLING_DOWN` and `NOT_ENOUGH_ENERGY`, a used skill's refusals (330018 to 330022), and `SKILL_WAITING` (330023), another use already waiting for the turn;
+  - `SKILL_NOT_LEARNED`, `SKILL_PASSIVE`, `SKILL_COOLING_DOWN` and `NOT_ENOUGH_ENERGY`, a used skill's refusals (330018 to 330022; `NOT_IN_TOWN`, 330020, stays in the catalog unused, as the codes count up with no gap), and `SKILL_WAITING` (330023), another use already waiting for the turn;
   - `PROMOTION_CONDITIONS_UNMET` (330024): "You don't meet every condition yet.";
   - `NOT_YOUR_NEXT_CLASS` (330025): the trainer doesn't train that class, or it isn't the next one for the character's.
   - In area 12, the characters: `BAD_SKILL_BAR` (120007).
@@ -292,7 +292,7 @@ skills:
 - **The combat channel** says "Strike evolved into Heavy Strike!" when a `StatsChanged` moves a skill to a later stage.
 - **input:** six `skill1`–`skill6` actions in both presets (keys 1 to 6), and a `skills` action (K). Since [Key bindings](./key-bindings.md), eight, on Q W E R A S D F by default, and no presets.
 - **game:**
-  - **a skill key** (`SkillKeys`, beside the potion keys) checks what the client knows: points, a passive, damage in a town, its own cooldown count, and the energy shown. Each says why the key did nothing: a press during a cooldown once a cooldown, and one short of energy once until a press finds enough. Energy is checked at the press's moment (below), so a held press counts what the attack before it gave.
+  - **a skill key** (`SkillKeys`, beside the potion keys) checks what the client knows: points, a passive, its own cooldown count, and the energy shown. Each says why the key did nothing: a press during a cooldown once a cooldown, and one short of energy once until a press finds enough. Energy is checked at the press's moment (below), so a held press counts what the attack before it gave.
     - **The action clock** (`game/systems/actions.ts`, from [Animation cancel](animation-cancel.md#7-client)) says when a skill may start. A key pressed before then is held, and checked again when its moment comes. A newer press takes its place, and the attack key, held or pressed, holds back while one waits.
     - Then it sends `UseSkill`, starts the skill's action and cooldown, takes its energy off the pips, and draws its shape, all at once.
     - **A refusal** gives the action and the energy back and shows the client's words for the code. It undoes the cooldown too, except for `SKILL_COOLING_DOWN`: the world says the skill isn't ready, so it doesn't look ready.

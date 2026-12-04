@@ -644,8 +644,8 @@ func TestAStatusSkillHurtsNothingAndATownRefusesIt(t *testing.T) {
 		p := statusCaster()
 		p.X, p.Z = town.PlayerSpawn.X, town.PlayerSpawn.Z
 		join(t, inst, p)
-		if err := cast(inst, p.ID, "glare"); !errors.Is(err, model.ErrNotInTown) {
-			t.Fatalf("a status skill in a town: %v, want NOT_IN_TOWN", err)
+		if err := cast(inst, p.ID, "glare"); err != nil {
+			t.Fatalf("a status skill in a town: %v, want it accepted", err)
 		}
 	})
 }
