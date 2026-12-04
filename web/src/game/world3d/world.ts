@@ -135,7 +135,6 @@ import { Overlay } from './overlay';
 import { Pacing } from './pacing';
 import { buildPlace, fade, fogFor } from './place';
 import type { Place } from './place';
-import { withPoses } from './poses';
 import { PouchMarks } from './pouch';
 import { PrepWall } from './prep-wall';
 import type { RegionArea } from './region-bake';
@@ -1259,7 +1258,7 @@ export class World {
     const y = a.y + (b.y - a.y) * f + (c?.y ?? 0) * left;
     const z = a.z + (b.z - a.z) * f + (c?.z ?? 0) * left;
     const aim = this.myAim && now < this.myAim.until ? this.myAim.yaw : yawOf(b.hx, b.hz);
-    me.draw(x, y, z, aim, now, dtMs, withPoses(gaitAt(speed, b.on_ground, b.sprint), b));
+    me.draw(x, y, z, aim, now, dtMs, gaitAt(speed, b.on_ground, b.sprint));
     me.pose(this.transitionState.dead ? 'dead' : 'up', now);
     me.show(this.flash.shown(now));
     const dodge = this.myDodge;
@@ -1314,7 +1313,7 @@ export class World {
         aim && now < aim.until ? aim.yaw : yawOf(s.hx, s.hz),
         now,
         dtMs,
-        withPoses(gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint), s),
+        gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint),
       );
       v.pose(this.deadRemotes.has(id) ? 'dead' : 'up', now);
       const edge = this.edgeOf(`p:${id}`, s.x);

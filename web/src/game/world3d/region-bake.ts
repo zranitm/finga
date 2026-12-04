@@ -1,7 +1,7 @@
 // A region's bake as cmd/regionbake writes it (large-regions.md section 3): region.json, the 8 m overview, the 64 m chunks and a cave's light map, all little-endian.
 
 /** The bake format this client reads; any other is refused. */
-export const BAKE_FORMAT = 6;
+export const BAKE_FORMAT = 5;
 
 /** Which bake of which region: its id, and the hash its folder is named by. */
 export interface RegionRef {
@@ -95,7 +95,7 @@ export interface ChunkSolids {
   readonly at: Float32Array;
 }
 
-/** One chunk: n samples a side, its edges shared with its neighbours; (n+2)² heights, a border a sample wide round its own; n² colours and terrain marks (1 a wall, 2 a cliff's face); and the props and solids whose centres it holds, cylinders as x, z, radius, top and climb flag, boxes as x, z, half width, half depth, ux, uz, top, climb flag, eaves and roof flag. */
+/** One chunk: n samples a side, its edges shared with its neighbours; (n+2)² heights, a border a sample wide round its own; n² colours and terrain marks (1 a wall, 2 a cliff's face); and the props and solids whose centres it holds, cylinders as x, z, radius, top and climb flag, boxes as x, z, half width, half depth, ux, uz, top, climb flag and eaves. */
 export interface Chunk {
   readonly cx: number;
   readonly cz: number;
@@ -272,7 +272,7 @@ export function readChunk(buf: ArrayBuffer): Chunk {
     return { index, at: numbers };
   };
   const cylinders = solids(5);
-  const boxes = solids(10);
+  const boxes = solids(9);
   if (at !== buf.byteLength) {
     throw new Error(`chunk ${cx}_${cz} runs ${buf.byteLength - at} bytes past its end`);
   }

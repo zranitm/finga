@@ -137,8 +137,6 @@ const required = [
   'flight-never-without-params',
   'climb-grab-cylinder',
   'climb-roof-long-side',
-  'climb-roof-raised',
-  'climb-roof-sunken',
   'climb-roof-gable-end',
   'climb-roof-gable-end-off-centre',
   'climb-roof-ridge-walk',

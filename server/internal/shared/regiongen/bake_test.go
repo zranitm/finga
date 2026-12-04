@@ -122,12 +122,12 @@ func TestTheBakeReadsBackAsTheRegion(t *testing.T) {
 			}
 			for range rd.u32() {
 				i := rd.u32()
-				var v [10]float64
+				var v [9]float64
 				for k := range v {
 					v[k] = rd.f32()
 				}
 				inChunk(v[0], v[1])
-				if o := r.Geometry.Boxes[i]; [10]float64{o.X, o.Z, o.HalfW, o.HalfD, o.UX, o.UZ, o.Top, climbFlag(o.Climb), o.Eaves, climbFlag(o.Roof)} != v || seenBox[i] {
+				if o := r.Geometry.Boxes[i]; [9]float64{o.X, o.Z, o.HalfW, o.HalfD, o.UX, o.UZ, o.Top, climbFlag(o.Climb), o.Eaves} != v || seenBox[i] {
 					t.Fatalf("chunk %d_%d holds a box that isn't the region's %d, or is again", cx, cz, i)
 				}
 				seenBox[i] = true

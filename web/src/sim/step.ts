@@ -158,7 +158,6 @@ export interface Box {
   /** A player climbs it, out of combat; absent when not. */
   readonly climb?: boolean;
   /** A house's: the height its walls end at, over which a gable rises to top along the long side; absent for a flat top. */
-  readonly roof?: boolean;
   readonly eaves?: number;
 }
 
@@ -732,7 +731,7 @@ function holds(b: Box, x: number, z: number): boolean {
 
 /** The height of the box's top over (x, z): top for a flat box, and for a house the gable rising from the eaves at its long sides to the ridge along its middle. As Go's roofAt. */
 function roofAt(b: Box, x: number, z: number): number {
-  if (!b.roof) {
+  if (!b.eaves || b.eaves <= 0) {
     return b.top;
   }
   const dx = x - b.x;
@@ -744,8 +743,7 @@ function roofAt(b: Box, x: number, z: number): number {
     across = Math.abs(u) / b.half_w;
   }
   across = Math.min(across, 1);
-  const eaves = b.eaves ?? 0;
-  return eaves + (b.top - eaves) * (1 - across);
+  return b.eaves + (b.top - b.eaves) * (1 - across);
 }
 
 /** How steep the gable is: a rise per metre from the eaves to the ridge across the short half. */
@@ -755,7 +753,7 @@ function roofSlope(b: Box): number {
 
 /** Whether the box is higher than y where a body at (x, z) meets it: its top over the nearest point of its footprint, so a roof's low edge lets a body above the eaves over it. As Go's holdsAbove. */
 function holdsAbove(b: Box, x: number, z: number, y: number): boolean {
-  if (!b.roof) {
+  if (!b.eaves || b.eaves <= 0) {
     return b.top > y;
   }
   const dx = x - b.x;
@@ -769,7 +767,7 @@ function holdsAbove(b: Box, x: number, z: number, y: number): boolean {
 
 /** How far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top. As Go's boxInset. */
 function boxInset(b: Box, nx: number, nz: number): number {
-  if (!b.roof) {
+  if (!b.eaves || b.eaves <= 0) {
     return Math.min(MANTLE_INSET, b.half_w, b.half_d);
   }
   let ax = b.ux;
@@ -1201,7 +1199,7 @@ function climbing(s: State, input: Input, walk: boolean, g: Geometry, p: Params)
   const kind = c.kind!;
   const index = c.index ?? 0;
   const base = omit(s, 'sprint', 'walk', 'pressed');
-  if (kind === 1 && g.boxes[index]!.roof) {
+  if (kind === 1 && (g.boxes[index]!.eaves ?? 0) > 0) {
     return climbingRoof(
       {
         ...base,
@@ -1446,7 +1444,7 @@ function slide(
   const h = height(g.terrain, x, z);
   for (const i of near(g, false, x, z, x, z)) {
     const b = g.boxes[i]!;
-    if (b.roof && holds(b, x, z) && roofSlope(b) > p.max_slope) {
+    if (b.eaves && b.eaves > 0 && holds(b, x, z) && roofSlope(b) > p.max_slope) {
       // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
       if (holds(b, s.x, s.z) && roofAt(b, x, z) > s.y) {
         return [0, false, -1, mob];

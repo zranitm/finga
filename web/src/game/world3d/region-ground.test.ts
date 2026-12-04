@@ -68,9 +68,9 @@ describe("a region's ground, built from its chunks", () => {
         });
       });
       c.boxes.index.forEach((i, j) => {
-        const [x, z, half_w, half_d, ux, uz, top, climb, eaves, roof] = c.boxes.at.subarray(
-          10 * j,
-          10 * j + 10,
+        const [x, z, half_w, half_d, ux, uz, top, climb, eaves] = c.boxes.at.subarray(
+          9 * j,
+          9 * j + 9,
         );
         expect(g.geometry.boxes[i]).toEqual({
           x,
@@ -81,7 +81,7 @@ describe("a region's ground, built from its chunks", () => {
           uz,
           top,
           ...(climb === 1 && { climb: true }),
-          ...(roof === 1 && { roof: true, eaves: eaves! }),
+          ...(eaves! > 0 && { eaves }),
         });
       });
     }

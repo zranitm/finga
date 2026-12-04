@@ -2,9 +2,9 @@ package sim
 
 import "math"
 
-// RoofAt is the height of the box's top over (x, z): Top for a flat box, and for a house, which has a Roof, the gable that rises from the eaves at its long sides to the ridge, Top, along its middle line. The point is taken inside the footprint.
+// RoofAt is the height of the box's top over (x, z): Top for a flat box, and for a house, whose Eaves are over zero, the gable that rises from the eaves at its long sides to the ridge, Top, along its middle line. The point is taken inside the footprint.
 func (b Box) RoofAt(x, z float64) float64 {
-	if !b.Roof {
+	if b.Eaves <= 0 {
 		return b.Top
 	}
 	dx, dz := x-b.X, z-b.Z
@@ -25,7 +25,7 @@ func (b Box) roofSlope() float64 {
 
 // holdsAbove reports whether the box is higher than y where a body at (x, z) meets it: its top over the nearest point of its footprint to (x, z), which is (x, z) itself inside it. A roof's low edge lets a body above the eaves over it.
 func (b Box) holdsAbove(x, z, y float64) bool {
-	if !b.Roof {
+	if b.Eaves <= 0 {
 		return b.Top > y
 	}
 	dx, dz := x-b.X, z-b.Z
