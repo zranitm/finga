@@ -198,6 +198,8 @@ func climbScenarios() []vector {
 			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: runs(sim.Input{Left: true}, 300, still, 40)}),
 		with(vector{Name: "climb-roof-long-side", Notes: "Up a house's long side to its ridge: the climb is a wall up to the 5 m ridge, and the pull up comes out on the ridge line across the roof, standing.",
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 40)}),
+		{Name: "climb-roof-pace-ridge", Notes: "Up a house's long side at 1.09 times the pace: the sub-step that reaches the ridge ends the climb standing on the ridge line at the ridge's height, as at any pace, and the keys let go there.", Params: climbing, SpeedFactor: 1.09,
+			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(sim.Input{Up: true}, 169, still, 40)},
 		with(vector{Name: "climb-roof-raised", Notes: "A house on ground 5 m up, its eaves and ridge measured from sea level as the bake writes them: pushing into the long wall stops at it and grabs, the climb keeps the feet on the roof, and the pull up ends standing on the ridge at 10 m.",
 			Geometry: raisedHouse(), Start: standing(9, 5, 3.625), Inputs: runs(up, 169, still, 40)}),
 		with(vector{Name: "climb-roof-sunken", Notes: "A house on ground 6 m below the sea, its eaves at -3 and ridge at -1: the roof is a roof though its eaves are under 0, and the climb up the long wall ends standing on the ridge.",
@@ -502,6 +504,28 @@ func TestAFaceClimbToTheTopEndsInThePullUpAtAnyPace(t *testing.T) {
 		}
 		if !mantled {
 			t.Errorf("at %.2f times the pace the climb ended with no pull up", f)
+		}
+	}
+}
+
+// A climb up a house's long side ends, in the very sub-step it reaches the ridge, standing on the ridge line at the ridge's height, whatever the pace, though the key stays held: the body walks on from there as any does, and a climber who holds the key past the ridge goes down the far side, which is the player's to stop.
+func TestAHouseClimbEndsStandingOnTheRidgeAtAnyPace(t *testing.T) {
+	for f := 1.0; f <= 1.6; f += 0.01 {
+		v := vector{Name: "x", Params: climbing, SpeedFactor: f, Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(sim.Input{Up: true}, 260)}
+		var prev sim.State
+		ended := false
+		for _, s := range replay(v) {
+			if prev.Climb.Kind != 0 && s.Climb.Kind == 0 && s.Climb.Mantle == 0 {
+				ended = true
+				if !s.OnGround || math.Abs(s.Y-5) > 1e-9 || math.Abs(s.Z-6) > 1e-9 {
+					t.Errorf("at %.2f times the pace the climb ended at z %.4f y %.4f on ground %v; want standing on the ridge line (z 6) at 5 m", f, s.Z, s.Y, s.OnGround)
+				}
+				break
+			}
+			prev = s
+		}
+		if !ended {
+			t.Errorf("at %.2f times the pace the climb never ended", f)
 		}
 	}
 }
