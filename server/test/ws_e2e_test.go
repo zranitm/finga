@@ -162,6 +162,19 @@ func TestWalkTogether(t *testing.T) {
 				unseen = unseen || slices.Contains(d.GetUnseen().GetPlayers(), robin.ID)
 			}
 		}
+		// DIAG: read on, for 10 more seconds of the world's time, for the removal, and say where in her stream it comes.
+		var late uint64
+		for g := ayla.Game(10 * time.Second); ; {
+			m, ok := g.Next()
+			if !ok {
+				break
+			}
+			if d, is := m.Data.(*clientv1.Delta); is && slices.Contains(d.RemovedPlayers, robin.ID) {
+				late = m.Tick
+				break
+			}
+		}
+		t.Logf("DIAG: the removal came at tick %d of her stream (0: not within 10 s more); her read position at the budget's end was %d, and her last tick before the close %d", late, last, before)
 		// Whether the world let go of him, and how long after the budget it took, tells a close that was never handled from a removal that was lost.
 		heldAtBudget := held()
 		stillHeld, waited := heldAtBudget, time.Duration(0)
