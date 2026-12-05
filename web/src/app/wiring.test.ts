@@ -451,6 +451,43 @@ describe('wiring', () => {
     expect(pvp.getState().outcome).toBeNull();
   });
 
+  it('the invited of a trade answers its invite: an unopened state doesn’t take the invite or open the window, and the open one does', async () => {
+    const { ws } = await connectedSocket();
+    ws.push('tradeInvited', {
+      tradeId: 't1',
+      fromId: 'c-robin',
+      fromName: 'Robin',
+      expiresTick: 900n,
+    });
+    ws.push('tradeState', {
+      tradeId: 't1',
+      open: false,
+      sides: [{ characterId: 'c-robin' }, { characterId: 'c-ayla' }],
+    });
+    expect(trade.getState().invite?.fromName).toBe('Robin');
+    expect(trade.getState().trade).toBeNull();
+    expect(ui.getState().windows).not.toContain('trade');
+    ws.push('tradeState', {
+      tradeId: 't1',
+      open: true,
+      sides: [{ characterId: 'c-robin' }, { characterId: 'c-ayla' }],
+    });
+    expect(trade.getState().trade?.open).toBe(true);
+    expect(trade.getState().invite).toBeNull();
+    expect(ui.getState().windows).toContain('trade');
+  });
+
+  it('the inviter of a trade sees it, waiting, as soon as it is told', async () => {
+    const { ws } = await connectedSocket();
+    ws.push('tradeState', {
+      tradeId: 't2',
+      open: false,
+      sides: [{ characterId: 'c-ayla' }, { characterId: 'c-robin' }],
+    });
+    expect(trade.getState().trade?.open).toBe(false);
+    expect(ui.getState().windows).toContain('trade');
+  });
+
   it('a party taken out of the queue by one member’s answer names that member to the others; the player’s own answer says its own, or nothing for a decline', async () => {
     const { ws } = await connectedSocket();
     ws.push('partyState', {

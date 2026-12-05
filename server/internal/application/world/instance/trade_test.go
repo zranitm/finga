@@ -511,3 +511,34 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 		}
 	})
 }
+
+// The invited hears of an unopened trade by its invite alone, and the state only once they accept: a state before it opens a window with nothing to answer in, and the invite could never be accepted.
+func TestTheInvitedHearsTheInviteAloneUntilTheyAccept(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(eventsOf[model.TradeInvited](r.bobS)); got != 1 {
+			t.Fatalf("%d invites for the invited", got)
+		}
+		if got := eventsOf[model.TradeState](r.bobS); len(got) != 0 {
+			t.Fatalf("the invited heard %d trade states before accepting: %+v", len(got), got)
+		}
+		if got := eventsOf[model.TradeState](r.annS); len(got) != 1 || got[0].Open {
+			t.Fatalf("the inviter's states %+v; want the one, unopened", got)
+		}
+		id := eventsOf[model.TradeInvited](r.bobS)[0].Trade
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true}); err != nil {
+			t.Fatal(err)
+		}
+		for name, s := range map[string]*worldtest.Sink{"the inviter": r.annS, "the invited": r.bobS} {
+			if st := lastTradeState(s); !st.Open {
+				t.Errorf("%s's last state %+v; want it open", name, st)
+			}
+		}
+		if got := eventsOf[model.TradeState](r.bobS); len(got) != 1 {
+			t.Errorf("the invited heard %d states; want the open one alone", len(got))
+		}
+	})
+}
