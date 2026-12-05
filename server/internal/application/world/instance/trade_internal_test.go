@@ -1,6 +1,7 @@
 package instance
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -80,5 +81,16 @@ func TestCombatDoesntEndASwapAlreadyRunning(t *testing.T) {
 	i.stampFights()
 	if len(endedFor(a)) != 0 || a.trade == nil || len(i.trades) != 1 {
 		t.Fatal("combat ended a trade whose swap runs")
+	}
+}
+
+// An inviter in combat is refused with the trade's own refusal, not the trait and look one, whose text says nothing of trading.
+func TestAnInviterInCombatIsRefusedWithTheTradesOwnError(t *testing.T) {
+	i, a, b, _, _ := tradeBetween(t)
+	i.endTrade(a.trade, model.TradeCancelled)
+	a.combatUntil = i.tick + 100
+	err := i.inviteToTrade(a, b.ID)
+	if !errors.Is(err, model.ErrTradeCombat) || errors.Is(err, model.ErrInCombat) {
+		t.Fatalf("an inviter in combat: %v; want ErrTradeCombat alone", err)
 	}
 }

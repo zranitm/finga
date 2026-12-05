@@ -22,6 +22,11 @@ describe('error codes', () => {
     expect(Object.entries(ERR)).toEqual(catalog.map(({ code, name }) => [name, code]));
   });
 
+  it('an inviter in combat is told they can’t trade, not that they can’t change traits or looks', () => {
+    expect(errorText(ERR.TRADE_IN_COMBAT)).toBe('You can’t trade in combat.');
+    expect(errorText(ERR.TRADE_IN_COMBAT)).not.toBe(errorText(ERR.IN_COMBAT));
+  });
+
   it('a code this client doesn’t know shows its number, so it reaches support', () => {
     expect(isErrorCode(220999)).toBe(false);
     expect(errorText(220999)).toBe('Something went wrong (error 220999).');

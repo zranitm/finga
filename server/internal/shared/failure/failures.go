@@ -142,6 +142,7 @@ var (
 	TradeBadOffer           = Public{330053, "TRADE_BAD_OFFER", "an offer holds an item twice, a count below one, too many items, or gold below nothing"}
 	TradeApart              = Public{330054, "TRADE_APART", "you are too far apart to trade"}
 	ItemHeld                = Public{330055, "ITEM_HELD", "that item is offered in an open trade"}
+	TradeCombat             = Public{330056, "TRADE_IN_COMBAT", "you can't trade in combat"}
 )
 
 // 44: parties and chat.

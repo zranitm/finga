@@ -948,3 +948,19 @@ func TestTheMarketsCallsReachTheItemModuleAndBack(t *testing.T) {
 		t.Fatalf("a refusal: %v", err)
 	}
 }
+
+// A swap refused for one side's room or gold keeps the side it names, and stays a rule: the world resends a swap whose answer is unknown (transient), so a refusal turned into one would go again for ever with both sides locked.
+func TestASwapRefusedForASideKeepsItsSideAndStaysARule(t *testing.T) {
+	who := kernel.NewCharacterID()
+	for name, rule := range map[string]error{"a full tab": kernel.ErrEquipTabFull, "too little gold": kernel.ErrNotEnoughGold} {
+		f := &itemFake{err: &kernel.Lacks{Character: who, Err: fmt.Errorf("%w: %w", rule, errors.New("the model's cause"))}}
+		_, err := adapter.NewEquipment(f).Swap(context.Background(), model.TradeCall{Key: "k"})
+		if errors.Is(err, transient.ErrUnavailable) {
+			t.Fatalf("%s: the refusal became unavailable, which the world sends again: %v", name, err)
+		}
+		lack, ok := errors.AsType[*kernel.Lacks](err)
+		if !ok || lack.Character != who || !errors.Is(err, rule) {
+			t.Fatalf("%s: %v; want the refusal for %v, still %v", name, err, who, rule)
+		}
+	}
+}

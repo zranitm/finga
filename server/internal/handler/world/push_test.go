@@ -22,16 +22,17 @@ import (
 
 // worldEnums take a valid value of their own, as an unknown one reads as the zero one; the maps between them have their own tests.
 var worldEnums = map[reflect.Type]any{
-	reflect.TypeFor[world.LootKind]():       world.LootLeft,
-	reflect.TypeFor[world.PouchKind]():      world.PouchBox,
-	reflect.TypeFor[world.QuestChange]():    world.QuestHandedIn,
-	reflect.TypeFor[world.QuestStatus]():    world.QuestFinished,
-	reflect.TypeFor[world.OfferState]():     world.OfferUnmet, // so the conditions it lacks go too
-	reflect.TypeFor[world.ConditionKind]():  world.ConditionSkill,
-	reflect.TypeFor[world.MobPose]():        world.Down,
-	reflect.TypeFor[world.TeleportCancel](): world.TeleportHit,
-	reflect.TypeFor[world.MatchPhase]():     world.PhaseResult,
-	reflect.TypeFor[world.PieceCause]():     world.PieceFromFeat,
+	reflect.TypeFor[world.LootKind]():           world.LootLeft,
+	reflect.TypeFor[world.PouchKind]():          world.PouchBox,
+	reflect.TypeFor[world.QuestChange]():        world.QuestHandedIn,
+	reflect.TypeFor[world.QuestStatus]():        world.QuestFinished,
+	reflect.TypeFor[world.OfferState]():         world.OfferUnmet, // so the conditions it lacks go too
+	reflect.TypeFor[world.ConditionKind]():      world.ConditionSkill,
+	reflect.TypeFor[world.MobPose]():            world.Down,
+	reflect.TypeFor[world.TeleportCancel]():     world.TeleportHit,
+	reflect.TypeFor[world.MatchPhase]():         world.PhaseResult,
+	reflect.TypeFor[world.PieceCause]():         world.PieceFromFeat,
+	reflect.TypeFor[world.TradeRefusalReason](): world.RefusedNotEnoughGold,
 }
 
 // enumMapped is why an enum's value is no copy: the wire's enum is numbered by its own.
@@ -203,7 +204,8 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 		},
 		"TradeState": func() []string {
 			m := match()
-			with(m.Renames, map[string]string{"Trade": "TradeId", "Sides.Character": "Sides.CharacterId", "Sides.Items.ID": "Sides.Items.ItemId"})
+			with(m.Renames, map[string]string{"Trade": "TradeId", "Sides.Character": "Sides.CharacterId", "Sides.Items.ID": "Sides.Items.ItemId", "Refused.Character": "Refused.CharacterId"})
+			m.Skip["Refused.Reason"], m.Computed["Refused.Reason"] = enumMapped, enumMapped // by name: TestTradeRefusalsReachTheClientByName
 			for f, w := range map[string]string{"STR": "Str", "DEX": "Dex", "INT": "Int", "AGI": "Agi", "VIT": "Vit", "MaxHP": "MaxHp", "HPRegen": "HpRegen"} {
 				m.Renames["Sides.Items.Stats."+f] = "Sides.Items.Stats." + w
 			}
@@ -632,6 +634,22 @@ func TestEnhancedResultsReachTheClientByName(t *testing.T) {
 		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
 			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
 		}
+	}
+}
+
+func TestTradeRefusalsReachTheClientByName(t *testing.T) {
+	who := kernel.NewCharacterID()
+	for why, want := range map[world.TradeRefusalReason]clientv1.TradeRefusalReason{
+		world.RefusedEquipTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_EQUIP_TAB_FULL, world.RefusedUseTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_USE_TAB_FULL,
+		world.RefusedEtcTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_ETC_TAB_FULL, world.RefusedNotEnoughGold: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD,
+	} {
+		got := tradeState(world.TradeState{Refused: &world.TradeRefusal{Character: who, Reason: why}}).GetRefused()
+		if got.GetReason() != want || got.GetCharacterId() != who.String() {
+			t.Errorf("%s reached the client as %v for %v; want %v for %v", why, got.GetReason(), got.GetCharacterId(), want, who)
+		}
+	}
+	if tradeState(world.TradeState{}).GetRefused() != nil {
+		t.Error("a state with no refusal carries one")
 	}
 }
 

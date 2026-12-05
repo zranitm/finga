@@ -92,6 +92,7 @@ const texts: Record<ErrorCode, string> = {
   [ERR.TRADE_BAD_OFFER]: 'That isn’t a valid offer.',
   [ERR.TRADE_APART]: 'You’re too far apart to trade.',
   [ERR.ITEM_HELD]: 'That item is offered in a trade.',
+  [ERR.TRADE_IN_COMBAT]: 'You can’t trade in combat.',
   [ERR.QUEST_UNAVAILABLE]: 'That quest isn’t offered here.',
   [ERR.QUEST_CONDITIONS_UNMET]: 'You don’t meet that quest’s conditions yet.',
   [ERR.QUEST_ALREADY_ACTIVE]: 'You have that quest already.',

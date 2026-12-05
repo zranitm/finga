@@ -906,6 +906,61 @@ func (MatchOutcome) EnumDescriptor() ([]byte, []int) {
 	return file_client_v1_client_proto_rawDescGZIP(), []int{15}
 }
 
+type TradeRefusalReason int32
+
+const (
+	TradeRefusalReason_TRADE_REFUSAL_REASON_UNSPECIFIED     TradeRefusalReason = 0
+	TradeRefusalReason_TRADE_REFUSAL_REASON_EQUIP_TAB_FULL  TradeRefusalReason = 1
+	TradeRefusalReason_TRADE_REFUSAL_REASON_USE_TAB_FULL    TradeRefusalReason = 2
+	TradeRefusalReason_TRADE_REFUSAL_REASON_ETC_TAB_FULL    TradeRefusalReason = 3
+	TradeRefusalReason_TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD TradeRefusalReason = 4
+)
+
+// Enum value maps for TradeRefusalReason.
+var (
+	TradeRefusalReason_name = map[int32]string{
+		0: "TRADE_REFUSAL_REASON_UNSPECIFIED",
+		1: "TRADE_REFUSAL_REASON_EQUIP_TAB_FULL",
+		2: "TRADE_REFUSAL_REASON_USE_TAB_FULL",
+		3: "TRADE_REFUSAL_REASON_ETC_TAB_FULL",
+		4: "TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD",
+	}
+	TradeRefusalReason_value = map[string]int32{
+		"TRADE_REFUSAL_REASON_UNSPECIFIED":     0,
+		"TRADE_REFUSAL_REASON_EQUIP_TAB_FULL":  1,
+		"TRADE_REFUSAL_REASON_USE_TAB_FULL":    2,
+		"TRADE_REFUSAL_REASON_ETC_TAB_FULL":    3,
+		"TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD": 4,
+	}
+)
+
+func (x TradeRefusalReason) Enum() *TradeRefusalReason {
+	p := new(TradeRefusalReason)
+	*p = x
+	return p
+}
+
+func (x TradeRefusalReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TradeRefusalReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_client_v1_client_proto_enumTypes[16].Descriptor()
+}
+
+func (TradeRefusalReason) Type() protoreflect.EnumType {
+	return &file_client_v1_client_proto_enumTypes[16]
+}
+
+func (x TradeRefusalReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TradeRefusalReason.Descriptor instead.
+func (TradeRefusalReason) EnumDescriptor() ([]byte, []int) {
+	return file_client_v1_client_proto_rawDescGZIP(), []int{16}
+}
+
 // TradeEnd is why a trade ended.
 type TradeEnd int32
 
@@ -955,11 +1010,11 @@ func (x TradeEnd) String() string {
 }
 
 func (TradeEnd) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[16].Descriptor()
+	return file_client_v1_client_proto_enumTypes[17].Descriptor()
 }
 
 func (TradeEnd) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[16]
+	return &file_client_v1_client_proto_enumTypes[17]
 }
 
 func (x TradeEnd) Number() protoreflect.EnumNumber {
@@ -968,7 +1023,7 @@ func (x TradeEnd) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TradeEnd.Descriptor instead.
 func (TradeEnd) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{16}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{17}
 }
 
 // ClientMessage is one frame from the browser. Hot messages take field numbers below 16, a one-byte tag.
@@ -13406,8 +13461,10 @@ type TradeState struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	TradeId string                 `protobuf:"bytes,1,opt,name=trade_id,json=tradeId,proto3" json:"trade_id,omitempty"`
 	// The invited has accepted.
-	Open          bool         `protobuf:"varint,2,opt,name=open,proto3" json:"open,omitempty"`
-	Sides         []*TradeSide `protobuf:"bytes,3,rep,name=sides,proto3" json:"sides,omitempty"`
+	Open  bool         `protobuf:"varint,2,opt,name=open,proto3" json:"open,omitempty"`
+	Sides []*TradeSide `protobuf:"bytes,3,rep,name=sides,proto3" json:"sides,omitempty"`
+	// Set on the state a refused swap sends: the trade is open and unlocked again, and this is whose tab or wallet fell short.
+	Refused       *TradeRefusal `protobuf:"bytes,4,opt,name=refused,proto3" json:"refused,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -13463,6 +13520,66 @@ func (x *TradeState) GetSides() []*TradeSide {
 	return nil
 }
 
+func (x *TradeState) GetRefused() *TradeRefusal {
+	if x != nil {
+		return x.Refused
+	}
+	return nil
+}
+
+// TradeRefusal is a swap's refusal for one side: that side lacks room or gold.
+type TradeRefusal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CharacterId   string                 `protobuf:"bytes,1,opt,name=character_id,json=characterId,proto3" json:"character_id,omitempty"`
+	Reason        TradeRefusalReason     `protobuf:"varint,2,opt,name=reason,proto3,enum=client.v1.TradeRefusalReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TradeRefusal) Reset() {
+	*x = TradeRefusal{}
+	mi := &file_client_v1_client_proto_msgTypes[157]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TradeRefusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TradeRefusal) ProtoMessage() {}
+
+func (x *TradeRefusal) ProtoReflect() protoreflect.Message {
+	mi := &file_client_v1_client_proto_msgTypes[157]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TradeRefusal.ProtoReflect.Descriptor instead.
+func (*TradeRefusal) Descriptor() ([]byte, []int) {
+	return file_client_v1_client_proto_rawDescGZIP(), []int{157}
+}
+
+func (x *TradeRefusal) GetCharacterId() string {
+	if x != nil {
+		return x.CharacterId
+	}
+	return ""
+}
+
+func (x *TradeRefusal) GetReason() TradeRefusalReason {
+	if x != nil {
+		return x.Reason
+	}
+	return TradeRefusalReason_TRADE_REFUSAL_REASON_UNSPECIFIED
+}
+
 // TradeEnded tells a player their trade is over; done is the swap, otherwise nothing changed hands.
 type TradeEnded struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -13474,7 +13591,7 @@ type TradeEnded struct {
 
 func (x *TradeEnded) Reset() {
 	*x = TradeEnded{}
-	mi := &file_client_v1_client_proto_msgTypes[157]
+	mi := &file_client_v1_client_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13486,7 +13603,7 @@ func (x *TradeEnded) String() string {
 func (*TradeEnded) ProtoMessage() {}
 
 func (x *TradeEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[157]
+	mi := &file_client_v1_client_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13499,7 +13616,7 @@ func (x *TradeEnded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TradeEnded.ProtoReflect.Descriptor instead.
 func (*TradeEnded) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{157}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *TradeEnded) GetTradeId() string {
@@ -13529,7 +13646,7 @@ type Explored struct {
 
 func (x *Explored) Reset() {
 	*x = Explored{}
-	mi := &file_client_v1_client_proto_msgTypes[158]
+	mi := &file_client_v1_client_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13541,7 +13658,7 @@ func (x *Explored) String() string {
 func (*Explored) ProtoMessage() {}
 
 func (x *Explored) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[158]
+	mi := &file_client_v1_client_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13554,7 +13671,7 @@ func (x *Explored) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Explored.ProtoReflect.Descriptor instead.
 func (*Explored) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{158}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *Explored) GetPlace() string {
@@ -14577,12 +14694,16 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x05items\x18\x03 \x03(\v2\x13.client.v1.ItemViewR\x05items\x12\x12\n" +
 	"\x04gold\x18\x04 \x01(\x03R\x04gold\x12\x16\n" +
 	"\x06locked\x18\x05 \x01(\bR\x06locked\x12\x1c\n" +
-	"\tconfirmed\x18\x06 \x01(\bR\tconfirmed\"g\n" +
+	"\tconfirmed\x18\x06 \x01(\bR\tconfirmed\"\x9a\x01\n" +
 	"\n" +
 	"TradeState\x12\x19\n" +
 	"\btrade_id\x18\x01 \x01(\tR\atradeId\x12\x12\n" +
 	"\x04open\x18\x02 \x01(\bR\x04open\x12*\n" +
-	"\x05sides\x18\x03 \x03(\v2\x14.client.v1.TradeSideR\x05sides\"T\n" +
+	"\x05sides\x18\x03 \x03(\v2\x14.client.v1.TradeSideR\x05sides\x121\n" +
+	"\arefused\x18\x04 \x01(\v2\x17.client.v1.TradeRefusalR\arefused\"h\n" +
+	"\fTradeRefusal\x12!\n" +
+	"\fcharacter_id\x18\x01 \x01(\tR\vcharacterId\x125\n" +
+	"\x06reason\x18\x02 \x01(\x0e2\x1d.client.v1.TradeRefusalReasonR\x06reason\"T\n" +
 	"\n" +
 	"TradeEnded\x12\x19\n" +
 	"\btrade_id\x18\x01 \x01(\tR\atradeId\x12+\n" +
@@ -14677,7 +14798,13 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x19MATCH_OUTCOME_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11MATCH_OUTCOME_WIN\x10\x01\x12\x16\n" +
 	"\x12MATCH_OUTCOME_LOSS\x10\x02\x12\x16\n" +
-	"\x12MATCH_OUTCOME_DRAW\x10\x03*\xbc\x01\n" +
+	"\x12MATCH_OUTCOME_DRAW\x10\x03*\xdb\x01\n" +
+	"\x12TradeRefusalReason\x12$\n" +
+	" TRADE_REFUSAL_REASON_UNSPECIFIED\x10\x00\x12'\n" +
+	"#TRADE_REFUSAL_REASON_EQUIP_TAB_FULL\x10\x01\x12%\n" +
+	"!TRADE_REFUSAL_REASON_USE_TAB_FULL\x10\x02\x12%\n" +
+	"!TRADE_REFUSAL_REASON_ETC_TAB_FULL\x10\x03\x12(\n" +
+	"$TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD\x10\x04*\xbc\x01\n" +
 	"\bTradeEnd\x12\x19\n" +
 	"\x15TRADE_END_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTRADE_END_DONE\x10\x01\x12\x17\n" +
@@ -14700,8 +14827,8 @@ func file_client_v1_client_proto_rawDescGZIP() []byte {
 	return file_client_v1_client_proto_rawDescData
 }
 
-var file_client_v1_client_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
-var file_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 162)
+var file_client_v1_client_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
+var file_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 163)
 var file_client_v1_client_proto_goTypes = []any{
 	(ChatChannel)(0),             // 0: client.v1.ChatChannel
 	(KickReason)(0),              // 1: client.v1.KickReason
@@ -14719,390 +14846,394 @@ var file_client_v1_client_proto_goTypes = []any{
 	(PvpOfferGoneReason)(0),      // 13: client.v1.PvpOfferGoneReason
 	(MatchPhase)(0),              // 14: client.v1.MatchPhase
 	(MatchOutcome)(0),            // 15: client.v1.MatchOutcome
-	(TradeEnd)(0),                // 16: client.v1.TradeEnd
-	(*ClientMessage)(nil),        // 17: client.v1.ClientMessage
-	(*ServerMessage)(nil),        // 18: client.v1.ServerMessage
-	(*Hello)(nil),                // 19: client.v1.Hello
-	(*Input)(nil),                // 20: client.v1.Input
-	(*Attack)(nil),               // 21: client.v1.Attack
-	(*TakeLoot)(nil),             // 22: client.v1.TakeLoot
-	(*LootPick)(nil),             // 23: client.v1.LootPick
-	(*PickAnswer)(nil),           // 24: client.v1.PickAnswer
-	(*EnterPortal)(nil),          // 25: client.v1.EnterPortal
-	(*Teleport)(nil),             // 26: client.v1.Teleport
-	(*SwitchChannel)(nil),        // 27: client.v1.SwitchChannel
-	(*Channels)(nil),             // 28: client.v1.Channels
-	(*Bosses)(nil),               // 29: client.v1.Bosses
-	(*ChatSend)(nil),             // 30: client.v1.ChatSend
-	(*PartyInvite)(nil),          // 31: client.v1.PartyInvite
-	(*PartyRespond)(nil),         // 32: client.v1.PartyRespond
-	(*PartyLeave)(nil),           // 33: client.v1.PartyLeave
-	(*PartyKick)(nil),            // 34: client.v1.PartyKick
-	(*PartyPromote)(nil),         // 35: client.v1.PartyPromote
-	(*InventoryMove)(nil),        // 36: client.v1.InventoryMove
-	(*InventoryDiscard)(nil),     // 37: client.v1.InventoryDiscard
-	(*AddToWardrobe)(nil),        // 38: client.v1.AddToWardrobe
-	(*SetLook)(nil),              // 39: client.v1.SetLook
-	(*InventoryDiscardMany)(nil), // 40: client.v1.InventoryDiscardMany
-	(*ShopOpen)(nil),             // 41: client.v1.ShopOpen
-	(*ShopBuy)(nil),              // 42: client.v1.ShopBuy
-	(*ShopSell)(nil),             // 43: client.v1.ShopSell
-	(*ShopBuyBack)(nil),          // 44: client.v1.ShopBuyBack
-	(*MarketSearch)(nil),         // 45: client.v1.MarketSearch
-	(*MarketMine)(nil),           // 46: client.v1.MarketMine
-	(*MarketList)(nil),           // 47: client.v1.MarketList
-	(*MarketUnlist)(nil),         // 48: client.v1.MarketUnlist
-	(*MarketBuy)(nil),            // 49: client.v1.MarketBuy
-	(*MarketCollect)(nil),        // 50: client.v1.MarketCollect
-	(*MarketListing)(nil),        // 51: client.v1.MarketListing
-	(*MarketPage)(nil),           // 52: client.v1.MarketPage
-	(*CollectItem)(nil),          // 53: client.v1.CollectItem
-	(*MarketMineAnswer)(nil),     // 54: client.v1.MarketMineAnswer
-	(*MarketSold)(nil),           // 55: client.v1.MarketSold
-	(*ShopStock)(nil),            // 56: client.v1.ShopStock
-	(*ShopItem)(nil),             // 57: client.v1.ShopItem
-	(*ShopSale)(nil),             // 58: client.v1.ShopSale
-	(*Equip)(nil),                // 59: client.v1.Equip
-	(*Enhance)(nil),              // 60: client.v1.Enhance
-	(*Enhanced)(nil),             // 61: client.v1.Enhanced
-	(*UseItem)(nil),              // 62: client.v1.UseItem
-	(*Unequip)(nil),              // 63: client.v1.Unequip
-	(*SpendPoints)(nil),          // 64: client.v1.SpendPoints
-	(*SpendSkillPoints)(nil),     // 65: client.v1.SpendSkillPoints
-	(*ChooseTrait)(nil),          // 66: client.v1.ChooseTrait
-	(*UseSkill)(nil),             // 67: client.v1.UseSkill
-	(*SkillWay)(nil),             // 68: client.v1.SkillWay
-	(*Promote)(nil),              // 69: client.v1.Promote
-	(*ResetPoints)(nil),          // 70: client.v1.ResetPoints
-	(*Talk)(nil),                 // 71: client.v1.Talk
-	(*AcceptQuest)(nil),          // 72: client.v1.AcceptQuest
-	(*AbandonQuest)(nil),         // 73: client.v1.AbandonQuest
-	(*HandInQuest)(nil),          // 74: client.v1.HandInQuest
-	(*Ping)(nil),                 // 75: client.v1.Ping
-	(*Stats)(nil),                // 76: client.v1.Stats
-	(*CharacterView)(nil),        // 77: client.v1.CharacterView
-	(*StatSheet)(nil),            // 78: client.v1.StatSheet
-	(*BuffView)(nil),             // 79: client.v1.BuffView
-	(*SkillPoints)(nil),          // 80: client.v1.SkillPoints
-	(*Points)(nil),               // 81: client.v1.Points
-	(*DerivedStats)(nil),         // 82: client.v1.DerivedStats
-	(*ItemView)(nil),             // 83: client.v1.ItemView
-	(*ItemStats)(nil),            // 84: client.v1.ItemStats
-	(*EquipSlot)(nil),            // 85: client.v1.EquipSlot
-	(*PartyMember)(nil),          // 86: client.v1.PartyMember
-	(*PartyView)(nil),            // 87: client.v1.PartyView
-	(*Welcome)(nil),              // 88: client.v1.Welcome
-	(*MissedMatch)(nil),          // 89: client.v1.MissedMatch
-	(*SkillTimer)(nil),           // 90: client.v1.SkillTimer
-	(*PlayerView)(nil),           // 91: client.v1.PlayerView
-	(*Climb)(nil),                // 92: client.v1.Climb
-	(*PlayerStep)(nil),           // 93: client.v1.PlayerStep
-	(*MobStep)(nil),              // 94: client.v1.MobStep
-	(*Look)(nil),                 // 95: client.v1.Look
-	(*SlowWalk)(nil),             // 96: client.v1.SlowWalk
-	(*StatusView)(nil),           // 97: client.v1.StatusView
-	(*SkillMove)(nil),            // 98: client.v1.SkillMove
-	(*MobView)(nil),              // 99: client.v1.MobView
-	(*PouchView)(nil),            // 100: client.v1.PouchView
-	(*PouchItem)(nil),            // 101: client.v1.PouchItem
-	(*Snapshot)(nil),             // 102: client.v1.Snapshot
-	(*FieldBoss)(nil),            // 103: client.v1.FieldBoss
-	(*FieldBossGone)(nil),        // 104: client.v1.FieldBossGone
-	(*Delta)(nil),                // 105: client.v1.Delta
-	(*Unseen)(nil),               // 106: client.v1.Unseen
-	(*Damage)(nil),               // 107: client.v1.Damage
-	(*SkillUsed)(nil),            // 108: client.v1.SkillUsed
-	(*AttackUsed)(nil),           // 109: client.v1.AttackUsed
-	(*MobAttacked)(nil),          // 110: client.v1.MobAttacked
-	(*Died)(nil),                 // 111: client.v1.Died
-	(*Respawned)(nil),            // 112: client.v1.Respawned
-	(*ExpGained)(nil),            // 113: client.v1.ExpGained
-	(*WalletChanged)(nil),        // 114: client.v1.WalletChanged
-	(*LevelUp)(nil),              // 115: client.v1.LevelUp
-	(*Promoted)(nil),             // 116: client.v1.Promoted
-	(*InventorySlot)(nil),        // 117: client.v1.InventorySlot
-	(*InventoryChanged)(nil),     // 118: client.v1.InventoryChanged
-	(*Loot)(nil),                 // 119: client.v1.Loot
-	(*LootItem)(nil),             // 120: client.v1.LootItem
-	(*StatsChanged)(nil),         // 121: client.v1.StatsChanged
-	(*SkillTimers)(nil),          // 122: client.v1.SkillTimers
-	(*MapChange)(nil),            // 123: client.v1.MapChange
-	(*ChatMessage)(nil),          // 124: client.v1.ChatMessage
-	(*PartyState)(nil),           // 125: client.v1.PartyState
-	(*AreaEntered)(nil),          // 126: client.v1.AreaEntered
-	(*WaypointFound)(nil),        // 127: client.v1.WaypointFound
-	(*PiecesAdded)(nil),          // 128: client.v1.PiecesAdded
-	(*AddedPiece)(nil),           // 129: client.v1.AddedPiece
-	(*PartySpots)(nil),           // 130: client.v1.PartySpots
-	(*PartySpot)(nil),            // 131: client.v1.PartySpot
-	(*PartyInvited)(nil),         // 132: client.v1.PartyInvited
-	(*Response)(nil),             // 133: client.v1.Response
-	(*ChannelList)(nil),          // 134: client.v1.ChannelList
-	(*ChannelLoad)(nil),          // 135: client.v1.ChannelLoad
-	(*BossList)(nil),             // 136: client.v1.BossList
-	(*AreaBoss)(nil),             // 137: client.v1.AreaBoss
-	(*TeleportCancelled)(nil),    // 138: client.v1.TeleportCancelled
-	(*Kicked)(nil),               // 139: client.v1.Kicked
-	(*Pong)(nil),                 // 140: client.v1.Pong
-	(*NpcDialog)(nil),            // 141: client.v1.NpcDialog
-	(*PromotionOffer)(nil),       // 142: client.v1.PromotionOffer
-	(*PromotionCondition)(nil),   // 143: client.v1.PromotionCondition
-	(*QuestOffer)(nil),           // 144: client.v1.QuestOffer
-	(*QuestConditions)(nil),      // 145: client.v1.QuestConditions
-	(*QuestTurnIn)(nil),          // 146: client.v1.QuestTurnIn
-	(*QuestState)(nil),           // 147: client.v1.QuestState
-	(*QuestChanged)(nil),         // 148: client.v1.QuestChanged
-	(*PvpQueue)(nil),             // 149: client.v1.PvpQueue
-	(*PvpLeaveQueue)(nil),        // 150: client.v1.PvpLeaveQueue
-	(*PvpAnswer)(nil),            // 151: client.v1.PvpAnswer
-	(*PvpForfeit)(nil),           // 152: client.v1.PvpForfeit
-	(*PvpQueued)(nil),            // 153: client.v1.PvpQueued
-	(*PvpUnqueued)(nil),          // 154: client.v1.PvpUnqueued
-	(*PvpOffer)(nil),             // 155: client.v1.PvpOffer
-	(*PvpOfferGone)(nil),         // 156: client.v1.PvpOfferGone
-	(*MatchState)(nil),           // 157: client.v1.MatchState
-	(*MatchSide)(nil),            // 158: client.v1.MatchSide
-	(*MatchFighter)(nil),         // 159: client.v1.MatchFighter
-	(*CapturePoint)(nil),         // 160: client.v1.CapturePoint
-	(*ArenaBar)(nil),             // 161: client.v1.ArenaBar
-	(*MatchEnded)(nil),           // 162: client.v1.MatchEnded
-	(*PvpRatingChange)(nil),      // 163: client.v1.PvpRatingChange
-	(*TradeInvite)(nil),          // 164: client.v1.TradeInvite
-	(*TradeRespond)(nil),         // 165: client.v1.TradeRespond
-	(*TradeOfferItem)(nil),       // 166: client.v1.TradeOfferItem
-	(*TradeOffer)(nil),           // 167: client.v1.TradeOffer
-	(*TradeLock)(nil),            // 168: client.v1.TradeLock
-	(*TradeConfirm)(nil),         // 169: client.v1.TradeConfirm
-	(*TradeCancel)(nil),          // 170: client.v1.TradeCancel
-	(*TradeInvited)(nil),         // 171: client.v1.TradeInvited
-	(*TradeSide)(nil),            // 172: client.v1.TradeSide
-	(*TradeState)(nil),           // 173: client.v1.TradeState
-	(*TradeEnded)(nil),           // 174: client.v1.TradeEnded
-	(*Explored)(nil),             // 175: client.v1.Explored
-	nil,                          // 176: client.v1.SpendSkillPoints.PointsEntry
-	nil,                          // 177: client.v1.SkillPoints.InvestedEntry
-	nil,                          // 178: client.v1.SkillPoints.TraitsEntry
+	(TradeRefusalReason)(0),      // 16: client.v1.TradeRefusalReason
+	(TradeEnd)(0),                // 17: client.v1.TradeEnd
+	(*ClientMessage)(nil),        // 18: client.v1.ClientMessage
+	(*ServerMessage)(nil),        // 19: client.v1.ServerMessage
+	(*Hello)(nil),                // 20: client.v1.Hello
+	(*Input)(nil),                // 21: client.v1.Input
+	(*Attack)(nil),               // 22: client.v1.Attack
+	(*TakeLoot)(nil),             // 23: client.v1.TakeLoot
+	(*LootPick)(nil),             // 24: client.v1.LootPick
+	(*PickAnswer)(nil),           // 25: client.v1.PickAnswer
+	(*EnterPortal)(nil),          // 26: client.v1.EnterPortal
+	(*Teleport)(nil),             // 27: client.v1.Teleport
+	(*SwitchChannel)(nil),        // 28: client.v1.SwitchChannel
+	(*Channels)(nil),             // 29: client.v1.Channels
+	(*Bosses)(nil),               // 30: client.v1.Bosses
+	(*ChatSend)(nil),             // 31: client.v1.ChatSend
+	(*PartyInvite)(nil),          // 32: client.v1.PartyInvite
+	(*PartyRespond)(nil),         // 33: client.v1.PartyRespond
+	(*PartyLeave)(nil),           // 34: client.v1.PartyLeave
+	(*PartyKick)(nil),            // 35: client.v1.PartyKick
+	(*PartyPromote)(nil),         // 36: client.v1.PartyPromote
+	(*InventoryMove)(nil),        // 37: client.v1.InventoryMove
+	(*InventoryDiscard)(nil),     // 38: client.v1.InventoryDiscard
+	(*AddToWardrobe)(nil),        // 39: client.v1.AddToWardrobe
+	(*SetLook)(nil),              // 40: client.v1.SetLook
+	(*InventoryDiscardMany)(nil), // 41: client.v1.InventoryDiscardMany
+	(*ShopOpen)(nil),             // 42: client.v1.ShopOpen
+	(*ShopBuy)(nil),              // 43: client.v1.ShopBuy
+	(*ShopSell)(nil),             // 44: client.v1.ShopSell
+	(*ShopBuyBack)(nil),          // 45: client.v1.ShopBuyBack
+	(*MarketSearch)(nil),         // 46: client.v1.MarketSearch
+	(*MarketMine)(nil),           // 47: client.v1.MarketMine
+	(*MarketList)(nil),           // 48: client.v1.MarketList
+	(*MarketUnlist)(nil),         // 49: client.v1.MarketUnlist
+	(*MarketBuy)(nil),            // 50: client.v1.MarketBuy
+	(*MarketCollect)(nil),        // 51: client.v1.MarketCollect
+	(*MarketListing)(nil),        // 52: client.v1.MarketListing
+	(*MarketPage)(nil),           // 53: client.v1.MarketPage
+	(*CollectItem)(nil),          // 54: client.v1.CollectItem
+	(*MarketMineAnswer)(nil),     // 55: client.v1.MarketMineAnswer
+	(*MarketSold)(nil),           // 56: client.v1.MarketSold
+	(*ShopStock)(nil),            // 57: client.v1.ShopStock
+	(*ShopItem)(nil),             // 58: client.v1.ShopItem
+	(*ShopSale)(nil),             // 59: client.v1.ShopSale
+	(*Equip)(nil),                // 60: client.v1.Equip
+	(*Enhance)(nil),              // 61: client.v1.Enhance
+	(*Enhanced)(nil),             // 62: client.v1.Enhanced
+	(*UseItem)(nil),              // 63: client.v1.UseItem
+	(*Unequip)(nil),              // 64: client.v1.Unequip
+	(*SpendPoints)(nil),          // 65: client.v1.SpendPoints
+	(*SpendSkillPoints)(nil),     // 66: client.v1.SpendSkillPoints
+	(*ChooseTrait)(nil),          // 67: client.v1.ChooseTrait
+	(*UseSkill)(nil),             // 68: client.v1.UseSkill
+	(*SkillWay)(nil),             // 69: client.v1.SkillWay
+	(*Promote)(nil),              // 70: client.v1.Promote
+	(*ResetPoints)(nil),          // 71: client.v1.ResetPoints
+	(*Talk)(nil),                 // 72: client.v1.Talk
+	(*AcceptQuest)(nil),          // 73: client.v1.AcceptQuest
+	(*AbandonQuest)(nil),         // 74: client.v1.AbandonQuest
+	(*HandInQuest)(nil),          // 75: client.v1.HandInQuest
+	(*Ping)(nil),                 // 76: client.v1.Ping
+	(*Stats)(nil),                // 77: client.v1.Stats
+	(*CharacterView)(nil),        // 78: client.v1.CharacterView
+	(*StatSheet)(nil),            // 79: client.v1.StatSheet
+	(*BuffView)(nil),             // 80: client.v1.BuffView
+	(*SkillPoints)(nil),          // 81: client.v1.SkillPoints
+	(*Points)(nil),               // 82: client.v1.Points
+	(*DerivedStats)(nil),         // 83: client.v1.DerivedStats
+	(*ItemView)(nil),             // 84: client.v1.ItemView
+	(*ItemStats)(nil),            // 85: client.v1.ItemStats
+	(*EquipSlot)(nil),            // 86: client.v1.EquipSlot
+	(*PartyMember)(nil),          // 87: client.v1.PartyMember
+	(*PartyView)(nil),            // 88: client.v1.PartyView
+	(*Welcome)(nil),              // 89: client.v1.Welcome
+	(*MissedMatch)(nil),          // 90: client.v1.MissedMatch
+	(*SkillTimer)(nil),           // 91: client.v1.SkillTimer
+	(*PlayerView)(nil),           // 92: client.v1.PlayerView
+	(*Climb)(nil),                // 93: client.v1.Climb
+	(*PlayerStep)(nil),           // 94: client.v1.PlayerStep
+	(*MobStep)(nil),              // 95: client.v1.MobStep
+	(*Look)(nil),                 // 96: client.v1.Look
+	(*SlowWalk)(nil),             // 97: client.v1.SlowWalk
+	(*StatusView)(nil),           // 98: client.v1.StatusView
+	(*SkillMove)(nil),            // 99: client.v1.SkillMove
+	(*MobView)(nil),              // 100: client.v1.MobView
+	(*PouchView)(nil),            // 101: client.v1.PouchView
+	(*PouchItem)(nil),            // 102: client.v1.PouchItem
+	(*Snapshot)(nil),             // 103: client.v1.Snapshot
+	(*FieldBoss)(nil),            // 104: client.v1.FieldBoss
+	(*FieldBossGone)(nil),        // 105: client.v1.FieldBossGone
+	(*Delta)(nil),                // 106: client.v1.Delta
+	(*Unseen)(nil),               // 107: client.v1.Unseen
+	(*Damage)(nil),               // 108: client.v1.Damage
+	(*SkillUsed)(nil),            // 109: client.v1.SkillUsed
+	(*AttackUsed)(nil),           // 110: client.v1.AttackUsed
+	(*MobAttacked)(nil),          // 111: client.v1.MobAttacked
+	(*Died)(nil),                 // 112: client.v1.Died
+	(*Respawned)(nil),            // 113: client.v1.Respawned
+	(*ExpGained)(nil),            // 114: client.v1.ExpGained
+	(*WalletChanged)(nil),        // 115: client.v1.WalletChanged
+	(*LevelUp)(nil),              // 116: client.v1.LevelUp
+	(*Promoted)(nil),             // 117: client.v1.Promoted
+	(*InventorySlot)(nil),        // 118: client.v1.InventorySlot
+	(*InventoryChanged)(nil),     // 119: client.v1.InventoryChanged
+	(*Loot)(nil),                 // 120: client.v1.Loot
+	(*LootItem)(nil),             // 121: client.v1.LootItem
+	(*StatsChanged)(nil),         // 122: client.v1.StatsChanged
+	(*SkillTimers)(nil),          // 123: client.v1.SkillTimers
+	(*MapChange)(nil),            // 124: client.v1.MapChange
+	(*ChatMessage)(nil),          // 125: client.v1.ChatMessage
+	(*PartyState)(nil),           // 126: client.v1.PartyState
+	(*AreaEntered)(nil),          // 127: client.v1.AreaEntered
+	(*WaypointFound)(nil),        // 128: client.v1.WaypointFound
+	(*PiecesAdded)(nil),          // 129: client.v1.PiecesAdded
+	(*AddedPiece)(nil),           // 130: client.v1.AddedPiece
+	(*PartySpots)(nil),           // 131: client.v1.PartySpots
+	(*PartySpot)(nil),            // 132: client.v1.PartySpot
+	(*PartyInvited)(nil),         // 133: client.v1.PartyInvited
+	(*Response)(nil),             // 134: client.v1.Response
+	(*ChannelList)(nil),          // 135: client.v1.ChannelList
+	(*ChannelLoad)(nil),          // 136: client.v1.ChannelLoad
+	(*BossList)(nil),             // 137: client.v1.BossList
+	(*AreaBoss)(nil),             // 138: client.v1.AreaBoss
+	(*TeleportCancelled)(nil),    // 139: client.v1.TeleportCancelled
+	(*Kicked)(nil),               // 140: client.v1.Kicked
+	(*Pong)(nil),                 // 141: client.v1.Pong
+	(*NpcDialog)(nil),            // 142: client.v1.NpcDialog
+	(*PromotionOffer)(nil),       // 143: client.v1.PromotionOffer
+	(*PromotionCondition)(nil),   // 144: client.v1.PromotionCondition
+	(*QuestOffer)(nil),           // 145: client.v1.QuestOffer
+	(*QuestConditions)(nil),      // 146: client.v1.QuestConditions
+	(*QuestTurnIn)(nil),          // 147: client.v1.QuestTurnIn
+	(*QuestState)(nil),           // 148: client.v1.QuestState
+	(*QuestChanged)(nil),         // 149: client.v1.QuestChanged
+	(*PvpQueue)(nil),             // 150: client.v1.PvpQueue
+	(*PvpLeaveQueue)(nil),        // 151: client.v1.PvpLeaveQueue
+	(*PvpAnswer)(nil),            // 152: client.v1.PvpAnswer
+	(*PvpForfeit)(nil),           // 153: client.v1.PvpForfeit
+	(*PvpQueued)(nil),            // 154: client.v1.PvpQueued
+	(*PvpUnqueued)(nil),          // 155: client.v1.PvpUnqueued
+	(*PvpOffer)(nil),             // 156: client.v1.PvpOffer
+	(*PvpOfferGone)(nil),         // 157: client.v1.PvpOfferGone
+	(*MatchState)(nil),           // 158: client.v1.MatchState
+	(*MatchSide)(nil),            // 159: client.v1.MatchSide
+	(*MatchFighter)(nil),         // 160: client.v1.MatchFighter
+	(*CapturePoint)(nil),         // 161: client.v1.CapturePoint
+	(*ArenaBar)(nil),             // 162: client.v1.ArenaBar
+	(*MatchEnded)(nil),           // 163: client.v1.MatchEnded
+	(*PvpRatingChange)(nil),      // 164: client.v1.PvpRatingChange
+	(*TradeInvite)(nil),          // 165: client.v1.TradeInvite
+	(*TradeRespond)(nil),         // 166: client.v1.TradeRespond
+	(*TradeOfferItem)(nil),       // 167: client.v1.TradeOfferItem
+	(*TradeOffer)(nil),           // 168: client.v1.TradeOffer
+	(*TradeLock)(nil),            // 169: client.v1.TradeLock
+	(*TradeConfirm)(nil),         // 170: client.v1.TradeConfirm
+	(*TradeCancel)(nil),          // 171: client.v1.TradeCancel
+	(*TradeInvited)(nil),         // 172: client.v1.TradeInvited
+	(*TradeSide)(nil),            // 173: client.v1.TradeSide
+	(*TradeState)(nil),           // 174: client.v1.TradeState
+	(*TradeRefusal)(nil),         // 175: client.v1.TradeRefusal
+	(*TradeEnded)(nil),           // 176: client.v1.TradeEnded
+	(*Explored)(nil),             // 177: client.v1.Explored
+	nil,                          // 178: client.v1.SpendSkillPoints.PointsEntry
+	nil,                          // 179: client.v1.SkillPoints.InvestedEntry
+	nil,                          // 180: client.v1.SkillPoints.TraitsEntry
 }
 var file_client_v1_client_proto_depIdxs = []int32{
-	20,  // 0: client.v1.ClientMessage.input:type_name -> client.v1.Input
-	21,  // 1: client.v1.ClientMessage.attack:type_name -> client.v1.Attack
-	25,  // 2: client.v1.ClientMessage.enter_portal:type_name -> client.v1.EnterPortal
-	75,  // 3: client.v1.ClientMessage.ping:type_name -> client.v1.Ping
-	30,  // 4: client.v1.ClientMessage.chat_send:type_name -> client.v1.ChatSend
-	36,  // 5: client.v1.ClientMessage.inventory_move:type_name -> client.v1.InventoryMove
-	37,  // 6: client.v1.ClientMessage.inventory_discard:type_name -> client.v1.InventoryDiscard
-	31,  // 7: client.v1.ClientMessage.party_invite:type_name -> client.v1.PartyInvite
-	32,  // 8: client.v1.ClientMessage.party_respond:type_name -> client.v1.PartyRespond
-	33,  // 9: client.v1.ClientMessage.party_leave:type_name -> client.v1.PartyLeave
-	34,  // 10: client.v1.ClientMessage.party_kick:type_name -> client.v1.PartyKick
-	35,  // 11: client.v1.ClientMessage.party_promote:type_name -> client.v1.PartyPromote
-	19,  // 12: client.v1.ClientMessage.hello:type_name -> client.v1.Hello
-	59,  // 13: client.v1.ClientMessage.equip:type_name -> client.v1.Equip
-	63,  // 14: client.v1.ClientMessage.unequip:type_name -> client.v1.Unequip
-	64,  // 15: client.v1.ClientMessage.spend_points:type_name -> client.v1.SpendPoints
-	70,  // 16: client.v1.ClientMessage.reset_points:type_name -> client.v1.ResetPoints
-	71,  // 17: client.v1.ClientMessage.talk:type_name -> client.v1.Talk
-	72,  // 18: client.v1.ClientMessage.accept_quest:type_name -> client.v1.AcceptQuest
-	73,  // 19: client.v1.ClientMessage.abandon_quest:type_name -> client.v1.AbandonQuest
-	74,  // 20: client.v1.ClientMessage.hand_in_quest:type_name -> client.v1.HandInQuest
-	62,  // 21: client.v1.ClientMessage.use_item:type_name -> client.v1.UseItem
-	65,  // 22: client.v1.ClientMessage.spend_skill_points:type_name -> client.v1.SpendSkillPoints
-	67,  // 23: client.v1.ClientMessage.use_skill:type_name -> client.v1.UseSkill
-	69,  // 24: client.v1.ClientMessage.promote:type_name -> client.v1.Promote
-	40,  // 25: client.v1.ClientMessage.inventory_discard_many:type_name -> client.v1.InventoryDiscardMany
-	26,  // 26: client.v1.ClientMessage.teleport:type_name -> client.v1.Teleport
-	66,  // 27: client.v1.ClientMessage.choose_trait:type_name -> client.v1.ChooseTrait
-	149, // 28: client.v1.ClientMessage.pvp_queue:type_name -> client.v1.PvpQueue
-	150, // 29: client.v1.ClientMessage.pvp_leave_queue:type_name -> client.v1.PvpLeaveQueue
-	151, // 30: client.v1.ClientMessage.pvp_answer:type_name -> client.v1.PvpAnswer
-	152, // 31: client.v1.ClientMessage.pvp_forfeit:type_name -> client.v1.PvpForfeit
-	38,  // 32: client.v1.ClientMessage.add_to_wardrobe:type_name -> client.v1.AddToWardrobe
-	39,  // 33: client.v1.ClientMessage.set_look:type_name -> client.v1.SetLook
-	22,  // 34: client.v1.ClientMessage.take_loot:type_name -> client.v1.TakeLoot
-	27,  // 35: client.v1.ClientMessage.switch_channel:type_name -> client.v1.SwitchChannel
-	28,  // 36: client.v1.ClientMessage.channels:type_name -> client.v1.Channels
-	29,  // 37: client.v1.ClientMessage.bosses:type_name -> client.v1.Bosses
-	41,  // 38: client.v1.ClientMessage.shop_open:type_name -> client.v1.ShopOpen
-	42,  // 39: client.v1.ClientMessage.shop_buy:type_name -> client.v1.ShopBuy
-	43,  // 40: client.v1.ClientMessage.shop_sell:type_name -> client.v1.ShopSell
-	44,  // 41: client.v1.ClientMessage.shop_buy_back:type_name -> client.v1.ShopBuyBack
-	45,  // 42: client.v1.ClientMessage.market_search:type_name -> client.v1.MarketSearch
-	46,  // 43: client.v1.ClientMessage.market_mine:type_name -> client.v1.MarketMine
-	47,  // 44: client.v1.ClientMessage.market_list:type_name -> client.v1.MarketList
-	48,  // 45: client.v1.ClientMessage.market_unlist:type_name -> client.v1.MarketUnlist
-	49,  // 46: client.v1.ClientMessage.market_buy:type_name -> client.v1.MarketBuy
-	50,  // 47: client.v1.ClientMessage.market_collect:type_name -> client.v1.MarketCollect
-	60,  // 48: client.v1.ClientMessage.enhance:type_name -> client.v1.Enhance
-	164, // 49: client.v1.ClientMessage.trade_invite:type_name -> client.v1.TradeInvite
-	165, // 50: client.v1.ClientMessage.trade_respond:type_name -> client.v1.TradeRespond
-	167, // 51: client.v1.ClientMessage.trade_offer:type_name -> client.v1.TradeOffer
-	168, // 52: client.v1.ClientMessage.trade_lock:type_name -> client.v1.TradeLock
-	169, // 53: client.v1.ClientMessage.trade_confirm:type_name -> client.v1.TradeConfirm
-	170, // 54: client.v1.ClientMessage.trade_cancel:type_name -> client.v1.TradeCancel
-	105, // 55: client.v1.ServerMessage.delta:type_name -> client.v1.Delta
-	107, // 56: client.v1.ServerMessage.damage:type_name -> client.v1.Damage
-	140, // 57: client.v1.ServerMessage.pong:type_name -> client.v1.Pong
-	133, // 58: client.v1.ServerMessage.response:type_name -> client.v1.Response
-	118, // 59: client.v1.ServerMessage.inventory_changed:type_name -> client.v1.InventoryChanged
-	113, // 60: client.v1.ServerMessage.exp_gained:type_name -> client.v1.ExpGained
-	111, // 61: client.v1.ServerMessage.died:type_name -> client.v1.Died
-	112, // 62: client.v1.ServerMessage.respawned:type_name -> client.v1.Respawned
-	124, // 63: client.v1.ServerMessage.chat_message:type_name -> client.v1.ChatMessage
-	102, // 64: client.v1.ServerMessage.snapshot:type_name -> client.v1.Snapshot
-	123, // 65: client.v1.ServerMessage.map_change:type_name -> client.v1.MapChange
-	125, // 66: client.v1.ServerMessage.party_state:type_name -> client.v1.PartyState
-	132, // 67: client.v1.ServerMessage.party_invited:type_name -> client.v1.PartyInvited
-	115, // 68: client.v1.ServerMessage.level_up:type_name -> client.v1.LevelUp
-	88,  // 69: client.v1.ServerMessage.welcome:type_name -> client.v1.Welcome
-	139, // 70: client.v1.ServerMessage.kicked:type_name -> client.v1.Kicked
-	121, // 71: client.v1.ServerMessage.stats_changed:type_name -> client.v1.StatsChanged
-	119, // 72: client.v1.ServerMessage.loot:type_name -> client.v1.Loot
-	141, // 73: client.v1.ServerMessage.npc_dialog:type_name -> client.v1.NpcDialog
-	148, // 74: client.v1.ServerMessage.quest_changed:type_name -> client.v1.QuestChanged
-	108, // 75: client.v1.ServerMessage.skill_used:type_name -> client.v1.SkillUsed
-	116, // 76: client.v1.ServerMessage.promoted:type_name -> client.v1.Promoted
-	103, // 77: client.v1.ServerMessage.field_boss:type_name -> client.v1.FieldBoss
-	104, // 78: client.v1.ServerMessage.field_boss_gone:type_name -> client.v1.FieldBossGone
-	109, // 79: client.v1.ServerMessage.attack_used:type_name -> client.v1.AttackUsed
-	110, // 80: client.v1.ServerMessage.mob_attacked:type_name -> client.v1.MobAttacked
-	138, // 81: client.v1.ServerMessage.teleport_cancelled:type_name -> client.v1.TeleportCancelled
-	153, // 82: client.v1.ServerMessage.pvp_queued:type_name -> client.v1.PvpQueued
-	154, // 83: client.v1.ServerMessage.pvp_unqueued:type_name -> client.v1.PvpUnqueued
-	155, // 84: client.v1.ServerMessage.pvp_offer:type_name -> client.v1.PvpOffer
-	156, // 85: client.v1.ServerMessage.pvp_offer_gone:type_name -> client.v1.PvpOfferGone
-	157, // 86: client.v1.ServerMessage.match_state:type_name -> client.v1.MatchState
-	162, // 87: client.v1.ServerMessage.match_ended:type_name -> client.v1.MatchEnded
-	130, // 88: client.v1.ServerMessage.party_spots:type_name -> client.v1.PartySpots
-	126, // 89: client.v1.ServerMessage.area_entered:type_name -> client.v1.AreaEntered
-	161, // 90: client.v1.ServerMessage.arena_bar:type_name -> client.v1.ArenaBar
-	127, // 91: client.v1.ServerMessage.waypoint_found:type_name -> client.v1.WaypointFound
-	128, // 92: client.v1.ServerMessage.pieces_added:type_name -> client.v1.PiecesAdded
-	114, // 93: client.v1.ServerMessage.wallet_changed:type_name -> client.v1.WalletChanged
-	55,  // 94: client.v1.ServerMessage.market_sold:type_name -> client.v1.MarketSold
-	61,  // 95: client.v1.ServerMessage.enhanced:type_name -> client.v1.Enhanced
-	171, // 96: client.v1.ServerMessage.trade_invited:type_name -> client.v1.TradeInvited
-	173, // 97: client.v1.ServerMessage.trade_state:type_name -> client.v1.TradeState
-	174, // 98: client.v1.ServerMessage.trade_ended:type_name -> client.v1.TradeEnded
-	175, // 99: client.v1.ServerMessage.explored:type_name -> client.v1.Explored
-	23,  // 100: client.v1.TakeLoot.picks:type_name -> client.v1.LootPick
-	23,  // 101: client.v1.PickAnswer.pick:type_name -> client.v1.LootPick
+	21,  // 0: client.v1.ClientMessage.input:type_name -> client.v1.Input
+	22,  // 1: client.v1.ClientMessage.attack:type_name -> client.v1.Attack
+	26,  // 2: client.v1.ClientMessage.enter_portal:type_name -> client.v1.EnterPortal
+	76,  // 3: client.v1.ClientMessage.ping:type_name -> client.v1.Ping
+	31,  // 4: client.v1.ClientMessage.chat_send:type_name -> client.v1.ChatSend
+	37,  // 5: client.v1.ClientMessage.inventory_move:type_name -> client.v1.InventoryMove
+	38,  // 6: client.v1.ClientMessage.inventory_discard:type_name -> client.v1.InventoryDiscard
+	32,  // 7: client.v1.ClientMessage.party_invite:type_name -> client.v1.PartyInvite
+	33,  // 8: client.v1.ClientMessage.party_respond:type_name -> client.v1.PartyRespond
+	34,  // 9: client.v1.ClientMessage.party_leave:type_name -> client.v1.PartyLeave
+	35,  // 10: client.v1.ClientMessage.party_kick:type_name -> client.v1.PartyKick
+	36,  // 11: client.v1.ClientMessage.party_promote:type_name -> client.v1.PartyPromote
+	20,  // 12: client.v1.ClientMessage.hello:type_name -> client.v1.Hello
+	60,  // 13: client.v1.ClientMessage.equip:type_name -> client.v1.Equip
+	64,  // 14: client.v1.ClientMessage.unequip:type_name -> client.v1.Unequip
+	65,  // 15: client.v1.ClientMessage.spend_points:type_name -> client.v1.SpendPoints
+	71,  // 16: client.v1.ClientMessage.reset_points:type_name -> client.v1.ResetPoints
+	72,  // 17: client.v1.ClientMessage.talk:type_name -> client.v1.Talk
+	73,  // 18: client.v1.ClientMessage.accept_quest:type_name -> client.v1.AcceptQuest
+	74,  // 19: client.v1.ClientMessage.abandon_quest:type_name -> client.v1.AbandonQuest
+	75,  // 20: client.v1.ClientMessage.hand_in_quest:type_name -> client.v1.HandInQuest
+	63,  // 21: client.v1.ClientMessage.use_item:type_name -> client.v1.UseItem
+	66,  // 22: client.v1.ClientMessage.spend_skill_points:type_name -> client.v1.SpendSkillPoints
+	68,  // 23: client.v1.ClientMessage.use_skill:type_name -> client.v1.UseSkill
+	70,  // 24: client.v1.ClientMessage.promote:type_name -> client.v1.Promote
+	41,  // 25: client.v1.ClientMessage.inventory_discard_many:type_name -> client.v1.InventoryDiscardMany
+	27,  // 26: client.v1.ClientMessage.teleport:type_name -> client.v1.Teleport
+	67,  // 27: client.v1.ClientMessage.choose_trait:type_name -> client.v1.ChooseTrait
+	150, // 28: client.v1.ClientMessage.pvp_queue:type_name -> client.v1.PvpQueue
+	151, // 29: client.v1.ClientMessage.pvp_leave_queue:type_name -> client.v1.PvpLeaveQueue
+	152, // 30: client.v1.ClientMessage.pvp_answer:type_name -> client.v1.PvpAnswer
+	153, // 31: client.v1.ClientMessage.pvp_forfeit:type_name -> client.v1.PvpForfeit
+	39,  // 32: client.v1.ClientMessage.add_to_wardrobe:type_name -> client.v1.AddToWardrobe
+	40,  // 33: client.v1.ClientMessage.set_look:type_name -> client.v1.SetLook
+	23,  // 34: client.v1.ClientMessage.take_loot:type_name -> client.v1.TakeLoot
+	28,  // 35: client.v1.ClientMessage.switch_channel:type_name -> client.v1.SwitchChannel
+	29,  // 36: client.v1.ClientMessage.channels:type_name -> client.v1.Channels
+	30,  // 37: client.v1.ClientMessage.bosses:type_name -> client.v1.Bosses
+	42,  // 38: client.v1.ClientMessage.shop_open:type_name -> client.v1.ShopOpen
+	43,  // 39: client.v1.ClientMessage.shop_buy:type_name -> client.v1.ShopBuy
+	44,  // 40: client.v1.ClientMessage.shop_sell:type_name -> client.v1.ShopSell
+	45,  // 41: client.v1.ClientMessage.shop_buy_back:type_name -> client.v1.ShopBuyBack
+	46,  // 42: client.v1.ClientMessage.market_search:type_name -> client.v1.MarketSearch
+	47,  // 43: client.v1.ClientMessage.market_mine:type_name -> client.v1.MarketMine
+	48,  // 44: client.v1.ClientMessage.market_list:type_name -> client.v1.MarketList
+	49,  // 45: client.v1.ClientMessage.market_unlist:type_name -> client.v1.MarketUnlist
+	50,  // 46: client.v1.ClientMessage.market_buy:type_name -> client.v1.MarketBuy
+	51,  // 47: client.v1.ClientMessage.market_collect:type_name -> client.v1.MarketCollect
+	61,  // 48: client.v1.ClientMessage.enhance:type_name -> client.v1.Enhance
+	165, // 49: client.v1.ClientMessage.trade_invite:type_name -> client.v1.TradeInvite
+	166, // 50: client.v1.ClientMessage.trade_respond:type_name -> client.v1.TradeRespond
+	168, // 51: client.v1.ClientMessage.trade_offer:type_name -> client.v1.TradeOffer
+	169, // 52: client.v1.ClientMessage.trade_lock:type_name -> client.v1.TradeLock
+	170, // 53: client.v1.ClientMessage.trade_confirm:type_name -> client.v1.TradeConfirm
+	171, // 54: client.v1.ClientMessage.trade_cancel:type_name -> client.v1.TradeCancel
+	106, // 55: client.v1.ServerMessage.delta:type_name -> client.v1.Delta
+	108, // 56: client.v1.ServerMessage.damage:type_name -> client.v1.Damage
+	141, // 57: client.v1.ServerMessage.pong:type_name -> client.v1.Pong
+	134, // 58: client.v1.ServerMessage.response:type_name -> client.v1.Response
+	119, // 59: client.v1.ServerMessage.inventory_changed:type_name -> client.v1.InventoryChanged
+	114, // 60: client.v1.ServerMessage.exp_gained:type_name -> client.v1.ExpGained
+	112, // 61: client.v1.ServerMessage.died:type_name -> client.v1.Died
+	113, // 62: client.v1.ServerMessage.respawned:type_name -> client.v1.Respawned
+	125, // 63: client.v1.ServerMessage.chat_message:type_name -> client.v1.ChatMessage
+	103, // 64: client.v1.ServerMessage.snapshot:type_name -> client.v1.Snapshot
+	124, // 65: client.v1.ServerMessage.map_change:type_name -> client.v1.MapChange
+	126, // 66: client.v1.ServerMessage.party_state:type_name -> client.v1.PartyState
+	133, // 67: client.v1.ServerMessage.party_invited:type_name -> client.v1.PartyInvited
+	116, // 68: client.v1.ServerMessage.level_up:type_name -> client.v1.LevelUp
+	89,  // 69: client.v1.ServerMessage.welcome:type_name -> client.v1.Welcome
+	140, // 70: client.v1.ServerMessage.kicked:type_name -> client.v1.Kicked
+	122, // 71: client.v1.ServerMessage.stats_changed:type_name -> client.v1.StatsChanged
+	120, // 72: client.v1.ServerMessage.loot:type_name -> client.v1.Loot
+	142, // 73: client.v1.ServerMessage.npc_dialog:type_name -> client.v1.NpcDialog
+	149, // 74: client.v1.ServerMessage.quest_changed:type_name -> client.v1.QuestChanged
+	109, // 75: client.v1.ServerMessage.skill_used:type_name -> client.v1.SkillUsed
+	117, // 76: client.v1.ServerMessage.promoted:type_name -> client.v1.Promoted
+	104, // 77: client.v1.ServerMessage.field_boss:type_name -> client.v1.FieldBoss
+	105, // 78: client.v1.ServerMessage.field_boss_gone:type_name -> client.v1.FieldBossGone
+	110, // 79: client.v1.ServerMessage.attack_used:type_name -> client.v1.AttackUsed
+	111, // 80: client.v1.ServerMessage.mob_attacked:type_name -> client.v1.MobAttacked
+	139, // 81: client.v1.ServerMessage.teleport_cancelled:type_name -> client.v1.TeleportCancelled
+	154, // 82: client.v1.ServerMessage.pvp_queued:type_name -> client.v1.PvpQueued
+	155, // 83: client.v1.ServerMessage.pvp_unqueued:type_name -> client.v1.PvpUnqueued
+	156, // 84: client.v1.ServerMessage.pvp_offer:type_name -> client.v1.PvpOffer
+	157, // 85: client.v1.ServerMessage.pvp_offer_gone:type_name -> client.v1.PvpOfferGone
+	158, // 86: client.v1.ServerMessage.match_state:type_name -> client.v1.MatchState
+	163, // 87: client.v1.ServerMessage.match_ended:type_name -> client.v1.MatchEnded
+	131, // 88: client.v1.ServerMessage.party_spots:type_name -> client.v1.PartySpots
+	127, // 89: client.v1.ServerMessage.area_entered:type_name -> client.v1.AreaEntered
+	162, // 90: client.v1.ServerMessage.arena_bar:type_name -> client.v1.ArenaBar
+	128, // 91: client.v1.ServerMessage.waypoint_found:type_name -> client.v1.WaypointFound
+	129, // 92: client.v1.ServerMessage.pieces_added:type_name -> client.v1.PiecesAdded
+	115, // 93: client.v1.ServerMessage.wallet_changed:type_name -> client.v1.WalletChanged
+	56,  // 94: client.v1.ServerMessage.market_sold:type_name -> client.v1.MarketSold
+	62,  // 95: client.v1.ServerMessage.enhanced:type_name -> client.v1.Enhanced
+	172, // 96: client.v1.ServerMessage.trade_invited:type_name -> client.v1.TradeInvited
+	174, // 97: client.v1.ServerMessage.trade_state:type_name -> client.v1.TradeState
+	176, // 98: client.v1.ServerMessage.trade_ended:type_name -> client.v1.TradeEnded
+	177, // 99: client.v1.ServerMessage.explored:type_name -> client.v1.Explored
+	24,  // 100: client.v1.TakeLoot.picks:type_name -> client.v1.LootPick
+	24,  // 101: client.v1.PickAnswer.pick:type_name -> client.v1.LootPick
 	0,   // 102: client.v1.ChatSend.channel:type_name -> client.v1.ChatChannel
-	95,  // 103: client.v1.SetLook.look:type_name -> client.v1.Look
-	84,  // 104: client.v1.MarketListing.stats:type_name -> client.v1.ItemStats
-	51,  // 105: client.v1.MarketPage.listings:type_name -> client.v1.MarketListing
-	84,  // 106: client.v1.CollectItem.stats:type_name -> client.v1.ItemStats
-	51,  // 107: client.v1.MarketMineAnswer.listings:type_name -> client.v1.MarketListing
-	53,  // 108: client.v1.MarketMineAnswer.waiting:type_name -> client.v1.CollectItem
-	57,  // 109: client.v1.ShopStock.items:type_name -> client.v1.ShopItem
-	58,  // 110: client.v1.ShopStock.buy_back:type_name -> client.v1.ShopSale
-	84,  // 111: client.v1.ShopSale.stats:type_name -> client.v1.ItemStats
+	96,  // 103: client.v1.SetLook.look:type_name -> client.v1.Look
+	85,  // 104: client.v1.MarketListing.stats:type_name -> client.v1.ItemStats
+	52,  // 105: client.v1.MarketPage.listings:type_name -> client.v1.MarketListing
+	85,  // 106: client.v1.CollectItem.stats:type_name -> client.v1.ItemStats
+	52,  // 107: client.v1.MarketMineAnswer.listings:type_name -> client.v1.MarketListing
+	54,  // 108: client.v1.MarketMineAnswer.waiting:type_name -> client.v1.CollectItem
+	58,  // 109: client.v1.ShopStock.items:type_name -> client.v1.ShopItem
+	59,  // 110: client.v1.ShopStock.buy_back:type_name -> client.v1.ShopSale
+	85,  // 111: client.v1.ShopSale.stats:type_name -> client.v1.ItemStats
 	2,   // 112: client.v1.Enhanced.result:type_name -> client.v1.EnhanceResult
-	76,  // 113: client.v1.SpendPoints.points:type_name -> client.v1.Stats
-	176, // 114: client.v1.SpendSkillPoints.points:type_name -> client.v1.SpendSkillPoints.PointsEntry
-	68,  // 115: client.v1.UseSkill.way:type_name -> client.v1.SkillWay
-	76,  // 116: client.v1.CharacterView.stats:type_name -> client.v1.Stats
-	78,  // 117: client.v1.CharacterView.sheet:type_name -> client.v1.StatSheet
-	76,  // 118: client.v1.StatSheet.primary:type_name -> client.v1.Stats
-	76,  // 119: client.v1.StatSheet.primary_worn:type_name -> client.v1.Stats
-	82,  // 120: client.v1.StatSheet.derived:type_name -> client.v1.DerivedStats
-	82,  // 121: client.v1.StatSheet.derived_worn:type_name -> client.v1.DerivedStats
-	81,  // 122: client.v1.StatSheet.points:type_name -> client.v1.Points
-	76,  // 123: client.v1.StatSheet.primary_skills:type_name -> client.v1.Stats
-	82,  // 124: client.v1.StatSheet.derived_skills:type_name -> client.v1.DerivedStats
-	80,  // 125: client.v1.StatSheet.skills:type_name -> client.v1.SkillPoints
-	79,  // 126: client.v1.StatSheet.buffs:type_name -> client.v1.BuffView
-	177, // 127: client.v1.SkillPoints.invested:type_name -> client.v1.SkillPoints.InvestedEntry
-	178, // 128: client.v1.SkillPoints.traits:type_name -> client.v1.SkillPoints.TraitsEntry
-	76,  // 129: client.v1.Points.spent:type_name -> client.v1.Stats
-	84,  // 130: client.v1.ItemView.stats:type_name -> client.v1.ItemStats
-	83,  // 131: client.v1.EquipSlot.item:type_name -> client.v1.ItemView
-	86,  // 132: client.v1.PartyView.members:type_name -> client.v1.PartyMember
-	77,  // 133: client.v1.Welcome.character:type_name -> client.v1.CharacterView
-	83,  // 134: client.v1.Welcome.inventory:type_name -> client.v1.ItemView
-	87,  // 135: client.v1.Welcome.party:type_name -> client.v1.PartyView
-	85,  // 136: client.v1.Welcome.equipment:type_name -> client.v1.EquipSlot
-	147, // 137: client.v1.Welcome.quests:type_name -> client.v1.QuestState
-	90,  // 138: client.v1.Welcome.skill_timers:type_name -> client.v1.SkillTimer
-	89,  // 139: client.v1.Welcome.missed_matches:type_name -> client.v1.MissedMatch
+	77,  // 113: client.v1.SpendPoints.points:type_name -> client.v1.Stats
+	178, // 114: client.v1.SpendSkillPoints.points:type_name -> client.v1.SpendSkillPoints.PointsEntry
+	69,  // 115: client.v1.UseSkill.way:type_name -> client.v1.SkillWay
+	77,  // 116: client.v1.CharacterView.stats:type_name -> client.v1.Stats
+	79,  // 117: client.v1.CharacterView.sheet:type_name -> client.v1.StatSheet
+	77,  // 118: client.v1.StatSheet.primary:type_name -> client.v1.Stats
+	77,  // 119: client.v1.StatSheet.primary_worn:type_name -> client.v1.Stats
+	83,  // 120: client.v1.StatSheet.derived:type_name -> client.v1.DerivedStats
+	83,  // 121: client.v1.StatSheet.derived_worn:type_name -> client.v1.DerivedStats
+	82,  // 122: client.v1.StatSheet.points:type_name -> client.v1.Points
+	77,  // 123: client.v1.StatSheet.primary_skills:type_name -> client.v1.Stats
+	83,  // 124: client.v1.StatSheet.derived_skills:type_name -> client.v1.DerivedStats
+	81,  // 125: client.v1.StatSheet.skills:type_name -> client.v1.SkillPoints
+	80,  // 126: client.v1.StatSheet.buffs:type_name -> client.v1.BuffView
+	179, // 127: client.v1.SkillPoints.invested:type_name -> client.v1.SkillPoints.InvestedEntry
+	180, // 128: client.v1.SkillPoints.traits:type_name -> client.v1.SkillPoints.TraitsEntry
+	77,  // 129: client.v1.Points.spent:type_name -> client.v1.Stats
+	85,  // 130: client.v1.ItemView.stats:type_name -> client.v1.ItemStats
+	84,  // 131: client.v1.EquipSlot.item:type_name -> client.v1.ItemView
+	87,  // 132: client.v1.PartyView.members:type_name -> client.v1.PartyMember
+	78,  // 133: client.v1.Welcome.character:type_name -> client.v1.CharacterView
+	84,  // 134: client.v1.Welcome.inventory:type_name -> client.v1.ItemView
+	88,  // 135: client.v1.Welcome.party:type_name -> client.v1.PartyView
+	86,  // 136: client.v1.Welcome.equipment:type_name -> client.v1.EquipSlot
+	148, // 137: client.v1.Welcome.quests:type_name -> client.v1.QuestState
+	91,  // 138: client.v1.Welcome.skill_timers:type_name -> client.v1.SkillTimer
+	90,  // 139: client.v1.Welcome.missed_matches:type_name -> client.v1.MissedMatch
 	15,  // 140: client.v1.MissedMatch.result:type_name -> client.v1.MatchOutcome
 	3,   // 141: client.v1.SkillTimer.kind:type_name -> client.v1.SkillTimerKind
-	98,  // 142: client.v1.PlayerView.move:type_name -> client.v1.SkillMove
-	96,  // 143: client.v1.PlayerView.slow:type_name -> client.v1.SlowWalk
-	97,  // 144: client.v1.PlayerView.statuses:type_name -> client.v1.StatusView
-	95,  // 145: client.v1.PlayerView.look:type_name -> client.v1.Look
-	92,  // 146: client.v1.PlayerView.climb:type_name -> client.v1.Climb
+	99,  // 142: client.v1.PlayerView.move:type_name -> client.v1.SkillMove
+	97,  // 143: client.v1.PlayerView.slow:type_name -> client.v1.SlowWalk
+	98,  // 144: client.v1.PlayerView.statuses:type_name -> client.v1.StatusView
+	96,  // 145: client.v1.PlayerView.look:type_name -> client.v1.Look
+	93,  // 146: client.v1.PlayerView.climb:type_name -> client.v1.Climb
 	4,   // 147: client.v1.MobStep.pose:type_name -> client.v1.MobPose
 	4,   // 148: client.v1.MobView.pose:type_name -> client.v1.MobPose
-	97,  // 149: client.v1.MobView.statuses:type_name -> client.v1.StatusView
+	98,  // 149: client.v1.MobView.statuses:type_name -> client.v1.StatusView
 	5,   // 150: client.v1.PouchView.kind:type_name -> client.v1.PouchKind
-	101, // 151: client.v1.PouchView.items:type_name -> client.v1.PouchItem
-	84,  // 152: client.v1.PouchItem.stats:type_name -> client.v1.ItemStats
-	91,  // 153: client.v1.Snapshot.players:type_name -> client.v1.PlayerView
-	99,  // 154: client.v1.Snapshot.mobs:type_name -> client.v1.MobView
-	100, // 155: client.v1.Snapshot.pouches:type_name -> client.v1.PouchView
-	103, // 156: client.v1.Snapshot.field_boss:type_name -> client.v1.FieldBoss
-	104, // 157: client.v1.Snapshot.field_boss_gone:type_name -> client.v1.FieldBossGone
-	99,  // 158: client.v1.Snapshot.boss:type_name -> client.v1.MobView
-	91,  // 159: client.v1.Delta.players:type_name -> client.v1.PlayerView
-	99,  // 160: client.v1.Delta.mobs:type_name -> client.v1.MobView
-	100, // 161: client.v1.Delta.pouches:type_name -> client.v1.PouchView
-	106, // 162: client.v1.Delta.unseen:type_name -> client.v1.Unseen
-	99,  // 163: client.v1.Delta.boss:type_name -> client.v1.MobView
-	93,  // 164: client.v1.Delta.steps:type_name -> client.v1.PlayerStep
-	94,  // 165: client.v1.Delta.mob_steps:type_name -> client.v1.MobStep
-	77,  // 166: client.v1.LevelUp.character:type_name -> client.v1.CharacterView
-	77,  // 167: client.v1.Promoted.character:type_name -> client.v1.CharacterView
-	83,  // 168: client.v1.InventorySlot.item:type_name -> client.v1.ItemView
-	117, // 169: client.v1.InventoryChanged.slots:type_name -> client.v1.InventorySlot
-	85,  // 170: client.v1.InventoryChanged.equipment:type_name -> client.v1.EquipSlot
+	102, // 151: client.v1.PouchView.items:type_name -> client.v1.PouchItem
+	85,  // 152: client.v1.PouchItem.stats:type_name -> client.v1.ItemStats
+	92,  // 153: client.v1.Snapshot.players:type_name -> client.v1.PlayerView
+	100, // 154: client.v1.Snapshot.mobs:type_name -> client.v1.MobView
+	101, // 155: client.v1.Snapshot.pouches:type_name -> client.v1.PouchView
+	104, // 156: client.v1.Snapshot.field_boss:type_name -> client.v1.FieldBoss
+	105, // 157: client.v1.Snapshot.field_boss_gone:type_name -> client.v1.FieldBossGone
+	100, // 158: client.v1.Snapshot.boss:type_name -> client.v1.MobView
+	92,  // 159: client.v1.Delta.players:type_name -> client.v1.PlayerView
+	100, // 160: client.v1.Delta.mobs:type_name -> client.v1.MobView
+	101, // 161: client.v1.Delta.pouches:type_name -> client.v1.PouchView
+	107, // 162: client.v1.Delta.unseen:type_name -> client.v1.Unseen
+	100, // 163: client.v1.Delta.boss:type_name -> client.v1.MobView
+	94,  // 164: client.v1.Delta.steps:type_name -> client.v1.PlayerStep
+	95,  // 165: client.v1.Delta.mob_steps:type_name -> client.v1.MobStep
+	78,  // 166: client.v1.LevelUp.character:type_name -> client.v1.CharacterView
+	78,  // 167: client.v1.Promoted.character:type_name -> client.v1.CharacterView
+	84,  // 168: client.v1.InventorySlot.item:type_name -> client.v1.ItemView
+	118, // 169: client.v1.InventoryChanged.slots:type_name -> client.v1.InventorySlot
+	86,  // 170: client.v1.InventoryChanged.equipment:type_name -> client.v1.EquipSlot
 	6,   // 171: client.v1.Loot.kind:type_name -> client.v1.LootKind
-	120, // 172: client.v1.Loot.items:type_name -> client.v1.LootItem
-	78,  // 173: client.v1.StatsChanged.sheet:type_name -> client.v1.StatSheet
-	122, // 174: client.v1.StatsChanged.timers:type_name -> client.v1.SkillTimers
-	90,  // 175: client.v1.SkillTimers.timers:type_name -> client.v1.SkillTimer
+	121, // 172: client.v1.Loot.items:type_name -> client.v1.LootItem
+	79,  // 173: client.v1.StatsChanged.sheet:type_name -> client.v1.StatSheet
+	123, // 174: client.v1.StatsChanged.timers:type_name -> client.v1.SkillTimers
+	91,  // 175: client.v1.SkillTimers.timers:type_name -> client.v1.SkillTimer
 	0,   // 176: client.v1.ChatMessage.channel:type_name -> client.v1.ChatChannel
-	87,  // 177: client.v1.PartyState.party:type_name -> client.v1.PartyView
-	103, // 178: client.v1.AreaEntered.field_boss:type_name -> client.v1.FieldBoss
-	104, // 179: client.v1.AreaEntered.field_boss_gone:type_name -> client.v1.FieldBossGone
-	129, // 180: client.v1.PiecesAdded.pieces:type_name -> client.v1.AddedPiece
-	131, // 181: client.v1.PartySpots.spots:type_name -> client.v1.PartySpot
-	24,  // 182: client.v1.Response.picks:type_name -> client.v1.PickAnswer
-	134, // 183: client.v1.Response.channels:type_name -> client.v1.ChannelList
-	136, // 184: client.v1.Response.bosses:type_name -> client.v1.BossList
-	56,  // 185: client.v1.Response.shop:type_name -> client.v1.ShopStock
-	52,  // 186: client.v1.Response.market:type_name -> client.v1.MarketPage
-	54,  // 187: client.v1.Response.mine:type_name -> client.v1.MarketMineAnswer
-	135, // 188: client.v1.ChannelList.channels:type_name -> client.v1.ChannelLoad
-	137, // 189: client.v1.BossList.bosses:type_name -> client.v1.AreaBoss
+	88,  // 177: client.v1.PartyState.party:type_name -> client.v1.PartyView
+	104, // 178: client.v1.AreaEntered.field_boss:type_name -> client.v1.FieldBoss
+	105, // 179: client.v1.AreaEntered.field_boss_gone:type_name -> client.v1.FieldBossGone
+	130, // 180: client.v1.PiecesAdded.pieces:type_name -> client.v1.AddedPiece
+	132, // 181: client.v1.PartySpots.spots:type_name -> client.v1.PartySpot
+	25,  // 182: client.v1.Response.picks:type_name -> client.v1.PickAnswer
+	135, // 183: client.v1.Response.channels:type_name -> client.v1.ChannelList
+	137, // 184: client.v1.Response.bosses:type_name -> client.v1.BossList
+	57,  // 185: client.v1.Response.shop:type_name -> client.v1.ShopStock
+	53,  // 186: client.v1.Response.market:type_name -> client.v1.MarketPage
+	55,  // 187: client.v1.Response.mine:type_name -> client.v1.MarketMineAnswer
+	136, // 188: client.v1.ChannelList.channels:type_name -> client.v1.ChannelLoad
+	138, // 189: client.v1.BossList.bosses:type_name -> client.v1.AreaBoss
 	7,   // 190: client.v1.TeleportCancelled.reason:type_name -> client.v1.TeleportCancelReason
 	1,   // 191: client.v1.Kicked.reason:type_name -> client.v1.KickReason
-	144, // 192: client.v1.NpcDialog.gives:type_name -> client.v1.QuestOffer
-	146, // 193: client.v1.NpcDialog.takes:type_name -> client.v1.QuestTurnIn
-	142, // 194: client.v1.NpcDialog.promotion:type_name -> client.v1.PromotionOffer
-	143, // 195: client.v1.PromotionOffer.conditions:type_name -> client.v1.PromotionCondition
+	145, // 192: client.v1.NpcDialog.gives:type_name -> client.v1.QuestOffer
+	147, // 193: client.v1.NpcDialog.takes:type_name -> client.v1.QuestTurnIn
+	143, // 194: client.v1.NpcDialog.promotion:type_name -> client.v1.PromotionOffer
+	144, // 195: client.v1.PromotionOffer.conditions:type_name -> client.v1.PromotionCondition
 	8,   // 196: client.v1.PromotionCondition.kind:type_name -> client.v1.PromotionConditionKind
 	9,   // 197: client.v1.QuestOffer.state:type_name -> client.v1.QuestOfferState
-	145, // 198: client.v1.QuestOffer.unmet:type_name -> client.v1.QuestConditions
+	146, // 198: client.v1.QuestOffer.unmet:type_name -> client.v1.QuestConditions
 	10,  // 199: client.v1.QuestState.status:type_name -> client.v1.QuestStatus
 	11,  // 200: client.v1.QuestChanged.change:type_name -> client.v1.QuestChange
-	147, // 201: client.v1.QuestChanged.quest:type_name -> client.v1.QuestState
+	148, // 201: client.v1.QuestChanged.quest:type_name -> client.v1.QuestState
 	12,  // 202: client.v1.PvpUnqueued.reason:type_name -> client.v1.PvpUnqueueReason
 	13,  // 203: client.v1.PvpOfferGone.reason:type_name -> client.v1.PvpOfferGoneReason
 	14,  // 204: client.v1.MatchState.phase:type_name -> client.v1.MatchPhase
-	158, // 205: client.v1.MatchState.sides:type_name -> client.v1.MatchSide
-	160, // 206: client.v1.MatchState.points:type_name -> client.v1.CapturePoint
-	159, // 207: client.v1.MatchSide.fighters:type_name -> client.v1.MatchFighter
+	159, // 205: client.v1.MatchState.sides:type_name -> client.v1.MatchSide
+	161, // 206: client.v1.MatchState.points:type_name -> client.v1.CapturePoint
+	160, // 207: client.v1.MatchSide.fighters:type_name -> client.v1.MatchFighter
 	15,  // 208: client.v1.MatchEnded.result:type_name -> client.v1.MatchOutcome
-	163, // 209: client.v1.MatchEnded.rating:type_name -> client.v1.PvpRatingChange
-	166, // 210: client.v1.TradeOffer.items:type_name -> client.v1.TradeOfferItem
-	83,  // 211: client.v1.TradeSide.items:type_name -> client.v1.ItemView
-	172, // 212: client.v1.TradeState.sides:type_name -> client.v1.TradeSide
-	16,  // 213: client.v1.TradeEnded.reason:type_name -> client.v1.TradeEnd
-	214, // [214:214] is the sub-list for method output_type
-	214, // [214:214] is the sub-list for method input_type
-	214, // [214:214] is the sub-list for extension type_name
-	214, // [214:214] is the sub-list for extension extendee
-	0,   // [0:214] is the sub-list for field type_name
+	164, // 209: client.v1.MatchEnded.rating:type_name -> client.v1.PvpRatingChange
+	167, // 210: client.v1.TradeOffer.items:type_name -> client.v1.TradeOfferItem
+	84,  // 211: client.v1.TradeSide.items:type_name -> client.v1.ItemView
+	173, // 212: client.v1.TradeState.sides:type_name -> client.v1.TradeSide
+	175, // 213: client.v1.TradeState.refused:type_name -> client.v1.TradeRefusal
+	16,  // 214: client.v1.TradeRefusal.reason:type_name -> client.v1.TradeRefusalReason
+	17,  // 215: client.v1.TradeEnded.reason:type_name -> client.v1.TradeEnd
+	216, // [216:216] is the sub-list for method output_type
+	216, // [216:216] is the sub-list for method input_type
+	216, // [216:216] is the sub-list for extension type_name
+	216, // [216:216] is the sub-list for extension extendee
+	0,   // [0:216] is the sub-list for field type_name
 }
 
 func init() { file_client_v1_client_proto_init() }
@@ -15224,8 +15355,8 @@ func file_client_v1_client_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_client_v1_client_proto_rawDesc), len(file_client_v1_client_proto_rawDesc)),
-			NumEnums:      17,
-			NumMessages:   162,
+			NumEnums:      18,
+			NumMessages:   163,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

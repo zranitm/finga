@@ -42,6 +42,15 @@ func ReasonOf(err error) (string, bool) {
 	return "", false
 }
 
+// Lacks is a refusal that names the character it is the problem of: a trade's swap refused for one side's full tab or empty wallet. It keeps the refusal it wraps, which errors.Is still finds.
+type Lacks struct {
+	Character CharacterID
+	Err       error
+}
+
+func (l *Lacks) Error() string { return l.Err.Error() }
+func (l *Lacks) Unwrap() error { return l.Err }
+
 // IsRule reports whether err breaks a rule no retry passes; a retryable one, a module busy or stopping, may pass later.
 func IsRule(err error) bool {
 	if r, ok := errors.AsType[*Rule](err); ok {

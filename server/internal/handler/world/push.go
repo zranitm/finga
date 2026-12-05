@@ -681,6 +681,13 @@ func tradeInvited(p world.TradeInvited) *clientv1.TradeInvited {
 
 func tradeState(p world.TradeState) *clientv1.TradeState {
 	out := &clientv1.TradeState{TradeId: p.Trade.String(), Open: p.Open}
+	if r := p.Refused; r != nil {
+		reasons := map[world.TradeRefusalReason]clientv1.TradeRefusalReason{
+			world.RefusedEquipTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_EQUIP_TAB_FULL, world.RefusedUseTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_USE_TAB_FULL,
+			world.RefusedEtcTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_ETC_TAB_FULL, world.RefusedNotEnoughGold: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD,
+		}
+		out.Refused = &clientv1.TradeRefusal{CharacterId: r.Character.String(), Reason: reasons[r.Reason]}
+	}
 	for _, s := range p.Sides {
 		side := &clientv1.TradeSide{CharacterId: s.Character.String(), Name: s.Name, Gold: s.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
 		for k := range s.Items {

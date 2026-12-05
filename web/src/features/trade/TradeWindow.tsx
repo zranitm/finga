@@ -10,9 +10,11 @@ import { WorldWindow } from '@/features/shared/WorldWindow';
 import { economy } from '@/gamedata/economy';
 import { useModalWindow } from '@/lib/useModalWindow';
 import type { GameSocket } from '@/net/socket';
+import { TradeRefusalReason } from '@/protocol/messages';
 import type { ItemView } from '@/protocol/messages';
 import { inventory, isTab, tabs } from '@/state/inventory';
 import { trade } from '@/state/trade';
+import type { TradeView } from '@/state/trade';
 import { wallet } from '@/state/wallet';
 
 export interface TradeWindowProps {
@@ -23,10 +25,50 @@ export interface TradeWindowProps {
 
 const TRADE_X = 420;
 
-/** What a player typed in the gold box, held to what they have: the box shows the most they can give as they type past it. */
+/** What a player asked for in the gold box, held to what they have; anything that isn't a finite number is nothing, so none can reach BigInt as NaN or Infinity. */
+function askedGold(typed: string, balance: bigint): bigint {
+  const n = Math.floor(Number(typed));
+  const asked = BigInt(Number.isFinite(n) ? Math.max(0, n) : 0);
+  return asked > balance ? balance : asked;
+}
+
+/** The gold box's text as they type past what they hold, an enormous number included: the balance, which is the most they can give. */
 function cappedGold(typed: string, balance: bigint): string {
   const n = Math.floor(Number(typed));
-  return Number.isFinite(n) && n > 0 && BigInt(n) > balance ? balance.toString() : typed;
+  return n === Infinity || (Number.isFinite(n) && n > 0 && BigInt(n) > balance)
+    ? balance.toString()
+    : typed;
+}
+
+const LACKS: Readonly<
+  Partial<Record<TradeRefusalReason, readonly [string, (name: string) => string]>>
+> = {
+  [TradeRefusalReason.EQUIP_TAB_FULL]: [
+    'Your Equip tab is full.',
+    (n) => `${n}’s Equip tab is full.`,
+  ],
+  [TradeRefusalReason.USE_TAB_FULL]: ['Your Use tab is full.', (n) => `${n}’s Use tab is full.`],
+  [TradeRefusalReason.ETC_TAB_FULL]: ['Your Etc tab is full.', (n) => `${n}’s Etc tab is full.`],
+  [TradeRefusalReason.NOT_ENOUGH_GOLD]: [
+    'You don’t have that much gold.',
+    (n) => `${n} doesn’t have that much gold.`,
+  ],
+};
+
+/** Whose problem a refused swap was, in the words of the one reading: both players are sent it, whoever confirmed last. */
+function refusalText(
+  refused: TradeView['refused'],
+  me: string,
+  sides: readonly { readonly characterId: string; readonly name: string }[],
+): string | null {
+  const words = refused ? LACKS[refused.reason] : undefined;
+  if (!refused || !words) {
+    return null;
+  }
+  if (refused.characterId === me) {
+    return words[0];
+  }
+  return words[1](sides.find((s) => s.characterId === refused.characterId)?.name ?? 'They');
 }
 
 export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
@@ -96,8 +138,7 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
     if (gold === null) {
       return;
     }
-    const asked = BigInt(Math.max(0, Math.floor(Number(gold)) || 0));
-    const n = asked > balance ? balance : asked;
+    const n = askedGold(gold, balance);
     setGold(null);
     if (n !== mine.gold) {
       void offer(items, n);
@@ -107,6 +148,7 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
   const hovered =
     [...mine.items, ...theirs.items].find((it) => it.itemId === hover.hovered?.key) ?? null;
   const both = mine.locked && theirs.locked;
+  const refusal = refusalText(current.refused, me, current.sides);
   const full = mine.items.length >= economy.trade_slots;
 
   if (!current.open) {
@@ -270,6 +312,11 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
             Cancel
           </Button>
         </div>
+        {refusal && (
+          <p className="error" role="alert">
+            {refusal}
+          </p>
+        )}
         {problem && (
           <p className="error" role="alert">
             {problem}

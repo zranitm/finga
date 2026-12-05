@@ -1750,6 +1750,22 @@ message TradeState {
   // The invited has accepted.
   bool open = 2;
   repeated TradeSide sides = 3;
+  // Set on the state a refused swap sends: the trade is open and unlocked again, and this is whose tab or wallet fell short.
+  TradeRefusal refused = 4;
+}
+
+// TradeRefusal is a swap's refusal for one side: that side lacks room or gold.
+message TradeRefusal {
+  string character_id = 1;
+  TradeRefusalReason reason = 2;
+}
+
+enum TradeRefusalReason {
+  TRADE_REFUSAL_REASON_UNSPECIFIED = 0;
+  TRADE_REFUSAL_REASON_EQUIP_TAB_FULL = 1;
+  TRADE_REFUSAL_REASON_USE_TAB_FULL = 2;
+  TRADE_REFUSAL_REASON_ETC_TAB_FULL = 3;
+  TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD = 4;
 }
 
 // TradeEnded tells a player their trade is over; done is the swap, otherwise nothing changed hands.

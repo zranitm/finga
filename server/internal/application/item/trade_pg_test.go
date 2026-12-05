@@ -116,8 +116,12 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 	} {
 		beforeA, beforeB := h.snapshot(t, ann), h.snapshot(t, bob)
 		goldA, goldB := h.goldOf(t, ann), h.goldOf(t, bob)
-		if _, _, err := h.trade(uuidv7.NewString(), ann, bob, c.give, c.take, c.goldA, c.goldB); !errors.Is(err, c.want) {
+		_, _, err := h.trade(uuidv7.NewString(), ann, bob, c.give, c.take, c.goldA, c.goldB)
+		if !errors.Is(err, c.want) {
 			t.Errorf("%s: %v; want %v", c.name, err, c.want)
+		}
+		if errors.Is(c.want, model.ErrNotEnoughGold) && lacking(err) != ann.Character { // the world tells both players whose wallet it was
+			t.Errorf("%s: refused for %v; want the giver, %v", c.name, lacking(err), ann.Character)
 		}
 		if len(h.snapshot(t, ann)) != len(beforeA) || len(h.snapshot(t, bob)) != len(beforeB) || h.goldOf(t, ann) != goldA || h.goldOf(t, bob) != goldB {
 			t.Errorf("%s moved something", c.name)
@@ -127,6 +131,14 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 		t.Errorf("a trade with oneself: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
+}
+
+// lacking is the character a refused trade names as the one short of room or gold.
+func lacking(err error) kernel.CharacterID {
+	if l, ok := errors.AsType[*kernel.Lacks](err); ok {
+		return l.Character
+	}
+	return kernel.CharacterID{}
 }
 
 // fillEquip gives a player swords until their Equip tab is full, and returns them.
@@ -146,8 +158,12 @@ func TestATradeIntoAFullTabIsRefused(t *testing.T) {
 	ann, bob := h.actor, h.other()
 	sword := h.give(t, ann, "iron_sword", 1)
 	h.fillEquip(t, bob, model.SlotsPerTab)
-	if _, _, err := h.trade(uuidv7.NewString(), ann, bob, []application.TradeItem{{ItemID: sword.ID, Quantity: 1}}, nil, 0, 0); !errors.Is(err, model.ErrEquipTabFull) {
+	_, _, err := h.trade(uuidv7.NewString(), ann, bob, []application.TradeItem{{ItemID: sword.ID, Quantity: 1}}, nil, 0, 0)
+	if !errors.Is(err, model.ErrEquipTabFull) {
 		t.Fatalf("a full Equip tab: %v; want ErrEquipTabFull", err)
+	}
+	if lacking(err) != bob.Character { // the world tells both players whose tab it was
+		t.Fatalf("refused for %v; want the receiver with the full tab, %v", lacking(err), bob.Character)
 	}
 	if h.heldBy(t, ann, "iron_sword") != 1 || h.heldBy(t, bob, "iron_sword") != 0 {
 		t.Fatal("the sword moved though the trade was refused")

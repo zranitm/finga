@@ -79,6 +79,7 @@ var statuses = map[failure.Public]int{
 	failure.TradeBadOffer:           http.StatusUnprocessableEntity,
 	failure.TradeApart:              http.StatusConflict,
 	failure.ItemHeld:                http.StatusConflict,
+	failure.TradeCombat:             http.StatusConflict,
 	failure.QuestUnavailable:        http.StatusConflict,
 	failure.QuestConditionsUnmet:    http.StatusConflict,
 	failure.QuestAlreadyActive:      http.StatusConflict,

@@ -15,6 +15,7 @@ var (
 	ErrTradeOrder               = NewRule("trade_order")
 	ErrTradeBadOffer            = NewRule("trade_bad_offer")
 	ErrTradeApart               = NewRule("trade_apart")
+	ErrTradeCombat              = NewRule("trade_combat")
 	ErrItemHeld                 = NewRule("item_held")
 	ErrQuestUnavailable         = NewRule("quest_unavailable")
 	ErrQuestConditionsUnmet     = NewRule("quest_conditions_unmet")
