@@ -37,6 +37,8 @@ import { ShopWindow } from '@/features/shop/ShopWindow';
 import { watchArenaBuild } from '@/features/skills/saveArenaBuild';
 import { watchSkillBar } from '@/features/skills/saveSkillBar';
 import { SkillWindow } from '@/features/skills/SkillWindow';
+import { TradeInviteToast } from '@/features/trade/TradeInviteToast';
+import { TradeWindow } from '@/features/trade/TradeWindow';
 import { loadWardrobe } from '@/features/wardrobe/load';
 import { Wardrobe } from '@/features/wardrobe/Wardrobe';
 import type { Character } from '@/net/rest';
@@ -200,6 +202,7 @@ function WorldOverlay({
   const lootOpen = ui.use((s) => s.windows.includes('loot'));
   const shopOpen = ui.use((s) => s.windows.includes('shop'));
   const marketOpen = ui.use((s) => s.windows.includes('market'));
+  const tradeOpen = ui.use((s) => s.windows.includes('trade'));
   const wardrobeOpen = ui.use((s) => s.windows.includes('wardrobe'));
   const me = characterStore.use((s) => s.character?.id ?? '');
   const board = useMemo(() => boardReader(rest), [rest]); // kept while the window closes and opens
@@ -261,6 +264,7 @@ function WorldOverlay({
         <EnemyFrames />
       </div>
       <InviteToasts socket={socket} />
+      <TradeInviteToast socket={socket} />
       <ChatBox socket={socket} rest={rest} />
       <div className="windows">
         {partyOpen && (
@@ -299,6 +303,9 @@ function WorldOverlay({
         {npcOpen && <NpcWindow socket={socket} onClose={() => ui.getState().closeWindow('npc')} />}
         {shopOpen && (
           <ShopWindow socket={socket} onClose={() => ui.getState().closeWindow('shop')} />
+        )}
+        {tradeOpen && (
+          <TradeWindow socket={socket} me={me} onClose={() => ui.getState().closeWindow('trade')} />
         )}
         {marketOpen && (
           <MarketWindow socket={socket} onClose={() => ui.getState().closeWindow('market')} />

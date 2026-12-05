@@ -14,7 +14,8 @@ export type WindowName =
   | 'settings'
   | 'wardrobe'
   | 'shop'
-  | 'market';
+  | 'market'
+  | 'trade';
 
 export interface UiState {
   /** The open windows, the top-most last. */

@@ -21,6 +21,7 @@ import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
 import { SLOTS_PER_TAB, inventory, isTab, tabs } from '@/state/inventory';
 import type { Tab } from '@/state/inventory';
+import { heldItemIds, trade } from '@/state/trade';
 import { ui } from '@/state/ui';
 import { wardrobe } from '@/state/wardrobe';
 
@@ -70,6 +71,10 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
   const collected = wardrobe.use((s) => s.collected);
   const { pending, notice, setNotice, run, retry } = useItemRequests('inventory');
   const hover = useItemHover<{ tab: Tab; slot: number }>();
+  const held = heldItemIds(
+    trade.use((s) => s.trade),
+    character.use((s) => s.character?.id),
+  );
 
   const move = (item: ItemView, toTab: Tab, slot: number) => {
     if (toTab !== item.tab) {
@@ -297,7 +302,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
                 aria-selected={ticking && item ? isTicked : undefined}
                 className={`slot${item ? ` slot-${item.tab} ${starClass(item.template)}` : ''}${isPending ? ' slot-pending' : ''}${
                   item?.itemId === selected ? ' slot-selected' : ''
-                }${isTicked ? ' slot-ticked' : ''}`}
+                }${isTicked ? ' slot-ticked' : ''}${item && held.has(item.itemId) ? ' slot-held' : ''}`}
                 draggable={item !== null && !isPending && !ticking}
                 {...hover.bind({ tab, slot }, item, tab === 'equip')}
                 onDragStart={(e) => {

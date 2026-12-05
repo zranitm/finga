@@ -2640,3 +2640,50 @@ body {
   flex-wrap: wrap;
   align-items: flex-end;
 }
+
+/* A trade (economy.md section 4): two sides of items and gold, and an offered item dimmed in the bags. */
+.trade {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 420px;
+}
+.trade-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.trade-side {
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 6px;
+}
+.trade-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trade-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trade-count {
+  width: 56px;
+}
+.trade-gold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trade-bag {
+  max-height: 180px;
+  overflow-y: auto;
+}
+.slot-held {
+  opacity: 0.45;
+  outline: 1px dashed var(--panel-border);
+}

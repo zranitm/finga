@@ -99,7 +99,13 @@ type RequestType =
   | 'marketList'
   | 'marketUnlist'
   | 'marketBuy'
-  | 'marketCollect';
+  | 'marketCollect'
+  | 'tradeInvite'
+  | 'tradeRespond'
+  | 'tradeOffer'
+  | 'tradeLock'
+  | 'tradeConfirm'
+  | 'tradeCancel';
 type ActionType = 'attack';
 
 /** A server message as handlers see it: the body's case and value, with the envelope's req and tick. */
