@@ -131,7 +131,7 @@ const adminUnlock = "unlock"
 func (s *cases) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	for _, id := range pieces {
 		if _, ok := s.content.Piece(id); !ok {
-			return nil, fmt.Errorf("item: no piece %q", id)
+			return nil, model.ErrUnknownPiece
 		}
 	}
 	var added []string
