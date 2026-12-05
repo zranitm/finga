@@ -253,11 +253,11 @@ export function wireSocket(socket: GameSocket): () => void {
       combatLog.getState().applyWalletChanged(m.d);
     }),
     socket.on('marketSold', (m) => {
-      const { template, quantity, price } = m.d;
+      const { template, quantity, price, fee } = m.d;
       toasts
         .getState()
         .push(
-          `Sold ${quantity > 1 ? `${quantity} × ` : ''}${itemName(template)} for ${goldText(price)} gold.`,
+          `Sold: ${quantity > 1 ? `${quantity} × ` : ''}${itemName(template)} for ${goldText(price)} gold (fee ${goldText(fee)})`,
           'info',
         );
     }),

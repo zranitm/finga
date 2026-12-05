@@ -227,7 +227,7 @@ describe('wiring', () => {
         }),
       check: () =>
         expect(toasts.getState().toasts.map((t) => t.text)).toContain(
-          'Sold 10 × Red Potion for 400 gold.',
+          'Sold: 10 × Red Potion for 400 gold (fee 20)',
         ),
     },
     {
