@@ -292,6 +292,7 @@ class Drawn {
         this.figure?.dispose();
         this.figure = f;
         f.cast(this.casting); // before any frame draws it
+        f.enhance(this.glowing);
         if (this.posed.p !== 'up') {
           f.pose(this.posed.p, this.posed.at); // taken while it loaded
         }
@@ -302,6 +303,14 @@ class Drawn {
 
   /** When the world's clock last saw it diving, for the strike that follows its landing. */
   diveAt = -Infinity;
+
+  private glowing = 0; // the enhancement level of its weapon, which a figure made later takes up
+
+  /** The level of the weapon it holds, for its glow; the figure drawn now and any made after take it. */
+  enhance(level: number): void {
+    this.glowing = level;
+    this.figure?.enhance(level);
+  }
 
   /** Draws it at (x, y, z) turned toward yaw, its gait by gait, or else by how far it moved since the last frame. */
   draw(x: number, y: number, z: number, yaw: number, now: number, dtMs: number, gait?: Gait): void {
@@ -1263,6 +1272,7 @@ export class World {
     const y = a.y + (b.y - a.y) * f + (c?.y ?? 0) * left;
     const z = a.z + (b.z - a.z) * f + (c?.z ?? 0) * left;
     const aim = this.myAim && now < this.myAim.until ? this.myAim.yaw : yawOf(b.hx, b.hz);
+    me.enhance(this.latestMe?.look?.weaponEnhancement ?? 0);
     const gait = withPoses(gaitAt(speed, b.on_ground, b.sprint), b);
     me.draw(x, y, z, aim, now, dtMs, gait);
     this.dives(this.deps.player.characterId, me, gait, { x, y, z });
@@ -1311,6 +1321,7 @@ export class World {
         changed = true;
       }
       v.dress(cls, look, this.dressing);
+      v.enhance(look?.weaponEnhancement ?? 0);
       v.pinned = this.lockedId === `p:${id}`;
       const aim = this.remoteAims.get(id);
       const gait = withPoses(gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint), s);
