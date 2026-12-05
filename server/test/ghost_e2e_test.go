@@ -66,39 +66,3 @@ func TestGhostHunt(t *testing.T) {
 		t.Fatalf("%d of 40 removals never reached Ayla", misses)
 	}
 }
-
-// TestGhostBacklog is M1's reading with her socket left unread for 4 s first, as the earlier subtests leave it on a slow runner: the 3 s read from her last read tick ends before the removal, which then comes. Temporary.
-func TestGhostBacklog(t *testing.T) {
-	t.Parallel()
-	s := newStack(t)
-	token, aylaID := s.CreateCharacter(t, "backwatch", "Watcher", "warrior")
-	ayla := s.Connect(t, aylaID)
-	ayla.Hello(token)
-	tok, id := s.CreateCharacter(t, "backghost", "Ghost", "bowman")
-	robin := s.Connect(t, id)
-	robin.Hello(tok)
-	if _, ok := ayla.Position(robin.ID, 3*time.Second); !ok {
-		t.Fatal("Ayla never saw him join")
-	}
-	robin.Drain(300 * time.Millisecond)
-	time.Sleep(4 * time.Second) // her socket unread: 80 ticks pile up
-	before := ayla.Tick()
-	_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
-	find := func(budget time.Duration) uint64 {
-		for g := ayla.Game(budget); ; {
-			m, ok := g.Next()
-			if !ok {
-				return 0
-			}
-			if d, is := m.Data.(*clientv1.Delta); is && slices.Contains(d.RemovedPlayers, robin.ID) {
-				return m.Tick
-			}
-		}
-	}
-	first := find(3 * time.Second)
-	later := find(10 * time.Second)
-	t.Logf("DIAG backlog: read from tick %d; the removal within the 3 s budget: tick %d; later: tick %d", before, first, later)
-	if first != 0 || later == 0 {
-		t.Fatalf("budget read found it at %d, the longer one at %d; want the 3 s read to miss it and the removal to come later (the backlog)", first, later)
-	}
-}

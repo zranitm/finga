@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"math"
 	"net/http"
 	"slices"
@@ -21,8 +22,17 @@ import (
 // viewSpeedGrain is what another player's speed on the wire is good to: half a millimetre a second, the wire's whole units (large-regions.md section 5).
 const viewSpeedGrain = 0.0005
 
-func TestWalkTogether(t *testing.T) {
+func TestWalkTogether(t *testing.T) { t.Parallel(); walkTogether(t) }
+
+// TestWalkTogetherMany is the same scenario in eight stacks at once, to sample the flake under contention. Temporary.
+func TestWalkTogetherMany(t *testing.T) {
 	t.Parallel()
+	for k := range 8 {
+		t.Run(fmt.Sprintf("copy%d", k), func(t *testing.T) { t.Parallel(); walkTogether(t) })
+	}
+}
+
+func walkTogether(t *testing.T) {
 	s := newStack(t)
 	data, err := load.Dir(s.Data)
 	if err != nil {
