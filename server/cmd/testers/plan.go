@@ -73,7 +73,7 @@ type seed struct {
 func plan(data *gamedata.Data, t tester) (seed, error) {
 	start := data.StartClass()
 	if t.stage == fresh {
-		return seed{class: start, level: 1, waypoints: shippedWaypoints(data), pieces: allPieces(data), forge: forgeKit(data)}, nil
+		return seed{class: start, level: 1, waypoints: shippedWaypoints(data), pieces: allPieces(data)}, nil
 	}
 	future, ok := data.Class(t.future)
 	if !ok || future.Promotion.Level < 1 {

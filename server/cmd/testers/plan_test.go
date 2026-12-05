@@ -239,7 +239,7 @@ func TestTheNewTesterIsLeftAsCreated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 || len(sd.quests) != 0 || len(sd.gear) != 0 {
+	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 || len(sd.quests) != 0 || len(sd.gear) != 0 || sd.forge.gold != 0 || len(sd.forge.materials) != 0 {
 		t.Errorf("%+v; want a Beginner at level 1 with nothing more but its waypoints", sd)
 	}
 }
@@ -394,6 +394,9 @@ func TestEveryTesterIsStockedForTheForgeFromTheData(t *testing.T) {
 		sd, err := plan(data, tr)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if tr.stage == fresh {
+			continue // a new player's start, pinned in TestTheNewTesterIsLeftAsCreated
 		}
 		if sd.forge.gold != 100_000 || !slices.Equal(sd.forge.materials, want) {
 			t.Errorf("%s: forge %+v; want 100000 gold and %v", tr.username, sd.forge, want)
