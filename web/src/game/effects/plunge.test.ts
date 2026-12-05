@@ -72,20 +72,29 @@ describe('the plunge’s look (flight.md section 7)', () => {
     stop();
   });
 
-  it('draws a streak above a diving body that follows it down, and stop takes it away', () => {
+  it('draws a thin streak above a diving body, three segments fading toward the top, that follows it down, and stop takes it away', () => {
     let at = { x: 4, y: 6, z: 20, radius: 0.4, height: 1.8 };
     const stop = fx.play('plunge.dive', { x: at.x, y: at.y, z: at.z, yaw: 0, follow: () => at });
     const lines = () => named('line');
-    expect(lines()).toHaveLength(1);
+    expect(lines()).toHaveLength(3);
     now = 1016;
     fx.update(now);
     const top = (m: Mesh) => m.getBoundingInfo().boundingBox.maximumWorld.y;
-    const before = top(lines()[0]!);
+    const width = (m: Mesh) => {
+      const box = m.getBoundingInfo().boundingBox;
+      return box.maximumWorld.x - box.minimumWorld.x;
+    };
+    const before = lines().map(top);
+    expect(before).toEqual([...before].sort((a, b) => a - b)); // segment after segment, up the streak
+    expect(lines().map((m) => m.visibility)).toEqual([0.8, 0.5, 0.25]); // fading toward its top
+    expect(Math.max(...lines().map(width))).toBeLessThan(0.07); // thin: radius 0.03 at the foot
     at = { ...at, y: 2 }; // it has fallen 4 m
     now = 1032;
     fx.update(now);
-    lines()[0]!.refreshBoundingInfo({});
-    expect(top(lines()[0]!)).toBeLessThan(before - 3);
+    for (const m of lines()) {
+      m.refreshBoundingInfo({});
+    }
+    expect(top(lines()[2]!)).toBeLessThan(before[2]! - 3);
     stop();
     expect(lines()).toHaveLength(0);
   });

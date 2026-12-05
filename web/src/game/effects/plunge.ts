@@ -37,20 +37,30 @@ export const plungeStrike: Drawn = (fx, o, now) => {
 };
 
 const STREAK_M = 3; // how far up a diver's streak reaches behind it
-const STREAK_POINTS = 5;
 const STREAK_COLOR = 0xe8f4ff;
 const DIVE_MAX_MS = 4000; // a dive from the ceiling ends in well under this; the world stops the look at the landing
+/** The streak's segments from the body up: each thinner and fainter, so it fades toward its top. */
+const SEGMENTS = [
+  { radius: 0.03, alpha: 0.8 },
+  { radius: 0.025, alpha: 0.5 },
+  { radius: 0.02, alpha: 0.25 },
+] as const;
 
-/** A streak straight up from the diving body, tapering: a thin line behind it that follows it down. */
+/** A thin streak straight up from the diving body, fading toward its top, that follows it down. */
 export const plungeDive: Drawn = (fx, o, now) => {
-  const line = new Line(fx, STREAK_COLOR, STREAK_POINTS, 0.07);
-  return animate(fx, now, now + DIVE_MAX_MS, [line], () => {
+  const lines = SEGMENTS.map((s) => new Line(fx, STREAK_COLOR, 2, s.radius));
+  return animate(fx, now, now + DIVE_MAX_MS, lines, () => {
     const at = o.follow?.() ?? o;
-    const points = Array.from({ length: STREAK_POINTS }, (_, i) => ({
-      x: at.x,
-      y: at.y + 0.9 + (STREAK_M * i) / (STREAK_POINTS - 1),
-      z: at.z,
-    }));
-    line.draw(points, 0.8);
+    lines.forEach((line, i) => {
+      const from = at.y + 0.9 + (STREAK_M * i) / SEGMENTS.length;
+      const to = at.y + 0.9 + (STREAK_M * (i + 1)) / SEGMENTS.length;
+      line.draw(
+        [
+          { x: at.x, y: from, z: at.z },
+          { x: at.x, y: to, z: at.z },
+        ],
+        SEGMENTS[i]!.alpha,
+      );
+    });
   });
 };

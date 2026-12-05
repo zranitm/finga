@@ -634,6 +634,27 @@ describe('wings worn', () => {
     b.dispose();
   });
 
+  it('are drawn larger in flight, eased in with the open, and back to their size at rest once it ends', async () => {
+    const b = await make({ ...classLook('warrior'), wear: [TEST_WINGS] });
+    const { left } = hinges(b);
+    const air = (vy: number): Gait => ({
+      pace: 'walk',
+      onGround: false,
+      air: { flying: true, dive: false, vy },
+    });
+    let now = run(b, 0, 300, STILL);
+    const rest = left.scaling.x;
+    expect(FLAPS.flying.scale).toBeGreaterThan(1); // larger than at rest: about 1.3
+    now = run(b, now, WING_EASE_MS / 2, air(0));
+    expect(left.scaling.x).toBeGreaterThan(rest);
+    expect(left.scaling.x).toBeLessThan(rest * FLAPS.flying.scale); // part-way
+    now = run(b, now, WING_EASE_MS * 2, air(0));
+    expect(left.scaling.x).toBeCloseTo(rest * FLAPS.flying.scale, 9);
+    run(b, now, WING_EASE_MS * 2, STILL);
+    expect(left.scaling.x).toBeCloseTo(rest, 9);
+    b.dispose();
+  });
+
   it('fold at once for a dive', async () => {
     const b = await make({ ...classLook('warrior'), wear: [TEST_WINGS] });
     const { left } = hinges(b);
@@ -667,10 +688,10 @@ describe('wings worn', () => {
       now = run(b, now, FRAME_MS * 3, FLY);
       expect(l.isEnabled() && r.isEnabled()).toBe(true); // growing
       expect(l.scaling.x).toBeGreaterThan(0);
-      expect(l.scaling.x).toBeLessThan(1);
+      expect(l.scaling.x).toBeLessThan(FLAPS.flying.scale);
       expect(cape(b).isEnabled()).toBe(false);
       now = run(b, now, WING_EASE_MS + 2 * FRAME_MS, FLY);
-      expect(l.scaling.x).toBeCloseTo(1, 9);
+      expect(l.scaling.x).toBeCloseTo(FLAPS.flying.scale, 9); // grown, and larger in flight than at rest
       expect(openOf(l, 1)).toBeGreaterThan(FLAPS.flying.open - FLAPS.flying.swing - 1e-9); // spread flat, gliding
       run(b, now, WING_EASE_MS + 2 * FRAME_MS, JUMP); // flight over: a plain fall
       expect([l.isEnabled(), r.isEnabled(), cape(b).isEnabled()]).toEqual([false, false, true]);
