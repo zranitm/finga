@@ -25,7 +25,11 @@ type Log struct {
 	mu     sync.Mutex
 	addrs  map[string]string
 	logged chan struct{} // closed and replaced on each listening record
+	kept   []string      // the last keptMax "diag:" records, as lines, for a test to print when it fails
 }
+
+// keptMax is how many diagnostic records a Log keeps.
+const keptMax = 3000
 
 // NewLog makes an empty Log.
 func NewLog() *Log { return &Log{addrs: map[string]string{}, logged: make(chan struct{})} }
@@ -35,6 +39,13 @@ func (l *Log) Logger() *slog.Logger { return slog.New(l.Handler()) }
 
 // Handler is l as a slog.Handler, to combine with another.
 func (l *Log) Handler() slog.Handler { return listening{l} }
+
+// Kept is the diagnostic records ("diag:" messages) logged so far, a line each, the oldest first.
+func (l *Log) Kept() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return strings.Join(l.kept, "\n")
+}
 
 func (l *Log) reset() {
 	l.mu.Lock()
@@ -64,6 +75,21 @@ func (listening) Enabled(context.Context, slog.Level) bool { return true }
 
 // Handle keeps a "listening" record's address under its listener's name.
 func (h listening) Handle(_ context.Context, r slog.Record) error {
+	if strings.HasPrefix(r.Message, "diag:") {
+		var b strings.Builder
+		b.WriteString(r.Message)
+		r.Attrs(func(a slog.Attr) bool {
+			b.WriteString(" " + a.Key + "=" + a.Value.String())
+			return true
+		})
+		h.log.mu.Lock()
+		h.log.kept = append(h.log.kept, b.String())
+		if len(h.log.kept) > keptMax {
+			h.log.kept = h.log.kept[len(h.log.kept)-keptMax:]
+		}
+		h.log.mu.Unlock()
+		return nil
+	}
 	if r.Message != "listening" {
 		return nil
 	}

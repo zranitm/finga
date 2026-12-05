@@ -175,6 +175,9 @@ func (n *interest) crowded(c int, tick uint64) bool {
 	return n.slow[c]
 }
 
+// has is whether b is on the map.
+func (n *interest) has(b body) bool { _, on := n.where[b]; return on }
+
 // lift takes b off the map; its last cell, false if it wasn't on it.
 func (n *interest) lift(b body) (int, bool) {
 	c, on := n.where[b]
@@ -229,15 +232,21 @@ func (n *interest) changesIn(f *model.Frame, c int) *model.Part {
 func (i *Instance) cut(players []model.PlayerView, steps []model.PlayerStep, shiftedPlayers []shiftedPlayer, mobs []model.MobView, mobSteps []model.MobStep, shiftedMobs []shiftedMob, removedMobs []uint64) *model.Frame {
 	n := i.interest
 	removed := n.departed(i)
+	if len(removed) > 0 {
+		i.log.Debug("diag: cut removes", "tick", i.tick, "removed", len(removed), "whole", n.whole, "players", len(i.order))
+	}
 	if n.whole {
 		return &model.Frame{Tick: i.tick, Parts: []model.Part{{Players: players, Steps: steps, Mobs: mobs, MobSteps: mobSteps, Removed: removed, RemovedMobs: removedMobs}}}
 	}
 	n.begin()
 	f := &model.Frame{Tick: i.tick}
 	for _, id := range removed {
-		if c, on := n.lift(playerOf(id)); on {
+		c, on := n.lift(playerOf(id))
+		i.log.Debug("diag: lifted", "tick", i.tick, "id", id.String()[:8], "on", on, "cell", c)
+		if on {
 			part := n.changesIn(f, c)
 			part.Removed = append(part.Removed, id)
+			i.log.Debug("diag: removal filed", "tick", i.tick, "cell", c, "part", n.changes[c], "parts", len(f.Parts))
 		}
 	}
 	leave := func(id uint64) bool {
@@ -383,6 +392,10 @@ func (i *Instance) follow(f *model.Frame, id kernel.CharacterID, all *[]int) ([]
 		unseen = append(unseen, b)
 	}
 	for _, g := range n.gone {
+		_, wasSeen := w.seen[g.b]
+		if g.b.kind == playerBody {
+			i.log.Debug("diag: follow gone", "tick", i.tick, "watcher", id.String()[:8], "gone", g.b.player.String()[:8], "seen", wasSeen, "center", n.where[playerOf(id)], "watchCell", w.cell, "goneCell", g.cell, "sees(center)", n.sees(n.where[playerOf(id)], g.cell), "sees(watch)", n.sees(w.cell, g.cell), "changes", n.changes[g.cell])
+		}
 		if _, s := w.seen[g.b]; s {
 			delete(w.seen, g.b)
 			if !n.sees(center, g.cell) { // its cell, in the last frame's block, sends the removal with its changes while the block still holds it

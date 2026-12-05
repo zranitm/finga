@@ -182,6 +182,11 @@ func (s *Stack) start() {
 		s.T.Fatal(err)
 	}
 	log := runnertest.NewLog()
+	s.T.Cleanup(func() {
+		if s.T.Failed() {
+			s.T.Logf("the game's diagnostic records:\n%s", log.Kept())
+		}
+	})
 	h, err := host.New(host.Options{Name: "finga", Settings: settings, Logger: log.Logger(), Registry: prometheus.NewRegistry()})
 	if err != nil {
 		s.T.Fatal(err)

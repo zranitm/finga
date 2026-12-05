@@ -76,6 +76,15 @@ func (i *Instance) sendFrame(frame *model.Frame, own map[kernel.CharacterID]mode
 	for _, id := range i.order {
 		p := i.players[id]
 		parts, unseen := i.follow(frame, id, &all)
+		if len(i.interest.gone) > 0 {
+			var carries []int
+			for _, k := range parts {
+				if len(frame.Parts[k].Removed) > 0 {
+					carries = append(carries, k)
+				}
+			}
+			i.log.Debug("diag: recipient", "tick", i.tick, "id", id.String()[:8], "parts", len(parts), "framePartsWithRemoved", len(carries), "unseen", unseen != nil)
+		}
 		r := model.Recipient{Character: id, Connection: p.Connection, Parts: parts, AckSeq: p.lastSeq, Unseen: unseen, Pouches: i.ground.Changes(id)}
 		if v, ok := own[id]; ok && !framedWhole(frame, parts, id) {
 			r.Own = &v

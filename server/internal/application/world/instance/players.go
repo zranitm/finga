@@ -236,6 +236,7 @@ func (i *Instance) detach(id kernel.CharacterID) {
 	delete(i.players, id)
 	i.order = slices.DeleteFunc(i.order, func(x kernel.CharacterID) bool { return x == id })
 	i.count.Add(-1)
+	i.log.Debug("diag: detach", "tick", i.tick, "id", id.String()[:8], "framed", !p.joined, "placed", i.interest.has(playerOf(id)), "watchers", len(i.interest.watches), "whole", i.interest.whole)
 	i.interest.leave(id, !p.joined)
 	i.arena.DropBy(id) // their damage over time ends with them
 }
