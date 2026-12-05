@@ -160,6 +160,11 @@ func (w *World) ShopOpen(ctx context.Context, id kernel.CharacterID, conn, npc s
 	return opened, err
 }
 
+// Trade applies one message of the character's about a trade, on its map.
+func (w *World) Trade(ctx context.Context, id kernel.CharacterID, conn string, act model.TradeAct) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.Trade(ctx, id, conn, act) })
+}
+
 // ShopBuy buys a count of one of the NPC's items.
 func (w *World) ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error {
 	return w.wait(id, conn, func(i *instance.Instance) error { return i.ShopBuy(ctx, id, conn, npc, key, template, quantity) })

@@ -233,7 +233,7 @@ func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
 	for k, s := range sides {
 		call.Gave[k] = model.TradeGiver{Account: s.Account, Character: s.ID, Gold: run.Sides[k].Offer.Gold}
 		for _, it := range run.Sides[k].Offer.Items {
-			call.Gave[k].Items = append(call.Gave[k].Items, model.TradeAsk{Item: it.Item, Quantity: it.Quantity})
+			call.Gave[k].Items = append(call.Gave[k].Items, model.TradeAsk{Item: it.ID, Quantity: it.Quantity})
 		}
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
@@ -314,10 +314,11 @@ func (i *Instance) breakTrade(p *player, why model.TradeEnd) {
 
 // tellTrade sends the trade as it stands to both players on the map.
 func (i *Instance) tellTrade(run *tradeRun) {
-	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open, Sides: run.Sides}
+	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open}
 	for k, s := range run.Sides {
+		st.Sides[k] = model.TradeSideView{Character: s.Character, Items: s.Offer.Items, Gold: s.Offer.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
 		if p, ok := i.players[s.Character]; ok {
-			st.Names[k] = p.Name
+			st.Sides[k].Name = p.Name
 		}
 	}
 	for _, s := range run.Sides {

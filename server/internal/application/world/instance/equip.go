@@ -67,7 +67,7 @@ func (i *Instance) startEquip(m equipMsg) {
 	case p.dead:
 		m.done <- model.ErrCharacterDead
 		return
-	case m.equip != nil && i.held(p, m.equip.Item):
+	case (m.equip != nil && i.held(p, m.equip.Item)) || (m.enhance != nil && i.held(p, m.enhance.Item)):
 		m.done <- model.ErrItemHeld
 		return
 	}

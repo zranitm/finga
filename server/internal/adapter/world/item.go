@@ -454,7 +454,7 @@ func (e Equipment) Offered(ctx context.Context, who kernel.CharacterID, asked []
 			return nil, kernel.ErrBadQuantity
 		}
 		it := inv.Items[k]
-		out = append(out, model.TradeItem{Item: it.ID, Template: it.TemplateID, Quantity: a.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
+		out = append(out, model.TradeItem{ID: it.ID, Template: it.TemplateID, Quantity: a.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
 	}
 	return out, nil
 }

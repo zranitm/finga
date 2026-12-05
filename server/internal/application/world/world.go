@@ -14,6 +14,7 @@ import (
 
 	"finga/config"
 	adapter "finga/internal/adapter/world"
+	"finga/internal/application/world/holds"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/loot"
@@ -37,6 +38,7 @@ type Module struct {
 	deliver  *hub.Hub[Delivery]
 	results  *results
 	tickRate int
+	holds    *holds.Holds
 }
 
 // service is the module's application, as the facade calls it.
@@ -68,6 +70,7 @@ type service interface {
 	Talk(ctx context.Context, id kernel.CharacterID, conn, npc string, seq uint32) error
 	ShopOpen(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.ShopOpened, error)
 	ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error
+	Trade(ctx context.Context, id kernel.CharacterID, conn string, act model.TradeAct) error
 	ShopSell(ctx context.Context, id kernel.CharacterID, conn, npc, key string, items []kernel.ItemID) error
 	ShopBuyBack(ctx context.Context, id kernel.CharacterID, conn, npc, key string, sale uuid.UUID) error
 	MarketSearch(ctx context.Context, id kernel.CharacterID, conn, npc string, s model.MarketSearch) ([]model.Listing, error)
@@ -109,6 +112,7 @@ type ports struct {
 		instance.Looks
 		instance.Potions
 		instance.Shopping
+		instance.Trading
 		game.HandedIns
 		game.Wardrobe
 	}
@@ -150,6 +154,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 	}
 	parties := party.NewCopy(party.Deps{Social: others.social, Logger: log}, party.Options{World: d.ID})
 	equipment := others.equipment
+	held := holds.New()
 	outcomes := newResults(func(r model.MatchResult) {
 		log.ErrorContext(context.Background(), "a match's outcome found no room to wait; it goes unrated", "match_id", r.Match)
 	})
@@ -168,6 +173,8 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		Looks:        equipment,
 		Potions:      equipment,
 		Shopping:     equipment,
+		Trading:      equipment,
+		Holds:        held,
 		HandedIns:    equipment,
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
@@ -193,7 +200,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Module{calls: calls, svc: maps, deliver: hub.New[Delivery](deliverQueue), results: outcomes, tickRate: cfg.TickRateHz}, nil
+	return &Module{calls: calls, svc: maps, deliver: hub.New[Delivery](deliverQueue), results: outcomes, tickRate: cfg.TickRateHz, holds: held}, nil
 }
 
 // wholeSteps refuses a rate whose tick splits a movement step, as the client predicts in whole steps; the rate, unlike the interval, is exact.
@@ -450,6 +457,18 @@ func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (_ model.
 	ctx, call := m.calls.Start(ctx, "ShopOpen")
 	defer call.End(&err)
 	return m.svc.ShopOpen(ctx, p.Character, p.Conn, npc)
+}
+
+// Trade applies one message of the player's about a trade; a confirm that finishes it answers once the swap has applied.
+func (m *Module) Trade(ctx context.Context, p Presence, act model.TradeAct) (err error) {
+	ctx, call := m.calls.Start(ctx, "Trade")
+	defer call.End(&err)
+	return m.svc.Trade(ctx, p.Character, p.Conn, act)
+}
+
+// Held is whether the character offered any of the items in an open trade, which they may not touch until it ends.
+func (m *Module) Held(character kernel.CharacterID, items ...kernel.ItemID) bool {
+	return m.holds.Any(character, items...)
 }
 
 // ShopBuy buys a count of one of the NPC's items, and answers once the character has the items and its gold; an item the NPC doesn't sell is model.ErrNotInStock.

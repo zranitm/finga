@@ -22,6 +22,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/application/world/holds"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/loot"
@@ -452,6 +453,8 @@ type Options struct {
 	Looks              instance.Looks
 	Potions            instance.Potions
 	Shopping           instance.Shopping
+	Trading            instance.Trading
+	Holds              *holds.Holds
 	Notify             instance.Notifier
 	ItemCalls          *itemcalls.Pool
 	Parties            instance.Parties
@@ -513,6 +516,12 @@ func (o Options) Fill() Options {
 	if o.Shopping == nil {
 		o.Shopping = nobody{}
 	}
+	if o.Trading == nil {
+		o.Trading = nobody{}
+	}
+	if o.Holds == nil {
+		o.Holds = holds.New()
+	}
 	if o.ItemCalls == nil {
 		o.ItemCalls = itemcalls.NewPool(itemcalls.Deps{Observer: nobody{}, Panics: DiscardPanics()}, itemcalls.Options{Workers: 1})
 	}
@@ -551,7 +560,7 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, Notify: o.Notify, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, Trading: o.Trading, Holds: o.Holds, Notify: o.Notify, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
 }
 
 // Checkpoints records what a map puts for saving.
@@ -769,6 +778,16 @@ func (nobody) BuyBack(context.Context, model.ShopCall) (model.ShopResult, error)
 // Sales has no shop to call.
 func (nobody) Sales(context.Context, kernel.CharacterID) ([]model.ShopSale, error) {
 	return nil, transient.ErrUnavailable
+}
+
+// Offered has no item module to read.
+func (nobody) Offered(context.Context, kernel.CharacterID, []model.TradeAsk, int64) ([]model.TradeItem, error) {
+	return nil, transient.ErrUnavailable
+}
+
+// Swap has no item module to call.
+func (nobody) Swap(context.Context, model.TradeCall) (model.Traded, error) {
+	return model.Traded{}, transient.ErrUnavailable
 }
 
 // SaveDropped counts nothing.

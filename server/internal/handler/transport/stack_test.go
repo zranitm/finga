@@ -7,9 +7,11 @@ import (
 	"errors"
 	"finga/internal/shared/failure"
 	"fmt"
+	"github.com/google/uuid"
 	"log/slog"
 	"math"
 	"net/http"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -1099,6 +1101,77 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			c.send(wsconn.Message{ReqID: "r-bad", Data: &clientv1.Enhance{IdempotencyKey: "k-bad", NpcId: "willowbrook_blacksmith", ItemId: "nope"}})
 			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(failure.BadID.Code) || len(h.world.enhanceCalls()) != before {
 				t.Fatalf("response %+v, calls %d from %d", r, len(h.world.enhanceCalls()), before)
+			}
+		})
+		part(t, "a trade's messages go to the world as the sender's acts, and a malformed ID is BAD_ID without reaching it", func() {
+			trade := uuid.New()
+			other := kernel.NewCharacterID()
+			for k, m := range []struct {
+				data any
+				want world.TradeAct
+			}{
+				{&clientv1.TradeInvite{TargetId: other.String()}, world.TradeAct{Kind: world.TradeInvite, Target: other}},
+				{&clientv1.TradeRespond{TradeId: trade.String(), Accept: true}, world.TradeAct{Kind: world.TradeRespond, Trade: trade, Accept: true}},
+				{&clientv1.TradeOffer{TradeId: trade.String(), Items: []*clientv1.TradeOfferItem{{ItemId: sword.ID.String(), Quantity: 2}}, Gold: 50}, world.TradeAct{Kind: world.TradeSet, Trade: trade, Items: []world.TradeAsk{{Item: sword.ID, Quantity: 2}}, Gold: 50}},
+				{&clientv1.TradeLock{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeLock, Trade: trade}},
+				{&clientv1.TradeConfirm{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeConfirm, Trade: trade}},
+				{&clientv1.TradeCancel{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeCancel, Trade: trade}},
+			} {
+				time.Sleep(time.Second)
+				c.send(wsconn.Message{ReqID: "t-" + strconv.Itoa(k), Data: m.data})
+				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+					t.Fatalf("trade message %d: %+v", k, r)
+				}
+				if got := h.world.tradeActs(); len(got) != k+1 || !reflect.DeepEqual(got[k], m.want) {
+					t.Fatalf("trade acts %+v; want %+v last", got, m.want)
+				}
+			}
+			before := len(h.world.tradeActs())
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "t-bad", Data: &clientv1.TradeLock{TradeId: "nope"}})
+			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || len(h.world.tradeActs()) != before {
+				t.Fatalf("a malformed trade id: %+v, acts %d from %d", r, len(h.world.tradeActs()), before)
+			}
+		})
+		part(t, "a trade's events reach the client with both sides, their items and gold", func() {
+			trade := uuid.New()
+			h.world.push(aylaID, 40, world.TradeInvited{Trade: trade, From: brunoID, Name: "Bob", Expires: 900})
+			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() || e.GetFromId() != brunoID.String() || e.GetFromName() != "Bob" || e.GetExpiresTick() != 900 {
+				t.Fatalf("invited %+v", e)
+			}
+			h.world.push(aylaID, 41, world.TradeState{Trade: trade, Open: true, Sides: [2]world.TradeSide{
+				{Character: brunoID, Name: "Bob", Items: []world.SlotItem{{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3}}, Gold: 20, Locked: true},
+				{Character: aylaID, Name: "Ayla", Confirmed: true},
+			}})
+			st := c.expect("TradeState").Data.(*clientv1.TradeState)
+			if st.GetTradeId() != trade.String() || !st.GetOpen() || len(st.GetSides()) != 2 || st.Sides[0].GetName() != "Bob" || st.Sides[0].GetGold() != 20 || !st.Sides[0].GetLocked() || !st.Sides[1].GetConfirmed() ||
+				len(st.Sides[0].Items) != 1 || st.Sides[0].Items[0].GetTemplate() != "iron_sword" || st.Sides[0].Items[0].GetEnhancement() != 3 || st.Sides[0].Items[0].GetTab() != "" {
+				t.Fatalf("state %+v", st)
+			}
+			for _, r := range []struct {
+				why  world.TradeEnd
+				want clientv1.TradeEnd
+			}{{"done", clientv1.TradeEnd_TRADE_END_DONE}, {"cancelled", clientv1.TradeEnd_TRADE_END_CANCELLED}, {"expired", clientv1.TradeEnd_TRADE_END_EXPIRED}, {"combat", clientv1.TradeEnd_TRADE_END_COMBAT}, {"died", clientv1.TradeEnd_TRADE_END_DIED}, {"left", clientv1.TradeEnd_TRADE_END_LEFT}, {"apart", clientv1.TradeEnd_TRADE_END_APART}} {
+				h.world.push(aylaID, 42, world.TradeEnded{Trade: trade, Reason: r.why})
+				if e := c.expect("TradeEnded").Data.(*clientv1.TradeEnded); e.GetReason() != r.want || e.GetTradeId() != trade.String() {
+					t.Fatalf("ended %+v; want %v", e, r.want)
+				}
+			}
+		})
+		part(t, "an item offered in a trade is refused by a move, a discard and a wardrobe add as ITEM_HELD, without reaching the item module", func() {
+			h.world.holdItems(sword.ID)
+			defer h.world.holdItems()
+			for k, m := range []any{
+				&clientv1.InventoryMove{IdempotencyKey: "k-h1", ItemId: sword.ID.String(), Tab: "equip", Slot: 3},
+				&clientv1.InventoryDiscard{IdempotencyKey: "k-h2", ItemId: sword.ID.String(), Quantity: 1},
+				&clientv1.InventoryDiscardMany{IdempotencyKey: "k-h3", ItemIds: []string{sword.ID.String()}},
+				&clientv1.AddToWardrobe{IdempotencyKey: "k-h4", ItemId: sword.ID.String()},
+			} {
+				time.Sleep(time.Second)
+				c.send(wsconn.Message{ReqID: "h-" + strconv.Itoa(k), Data: m})
+				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(failure.ItemHeld.Code) {
+					t.Fatalf("held item, message %d: %+v", k, r)
+				}
 			}
 		})
 		part(t, "the world's Enhanced reaches the client with its chances and rolls", func() {

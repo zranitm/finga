@@ -195,6 +195,28 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
 			return copytest.Diff(named[world.Enhanced, clientv1.Enhanced](m), enhanced)
 		},
+		"TradeInvited": func() []string {
+			m := match()
+			m.Renames["Trade"], m.Renames["From"], m.Renames["Name"], m.Renames["Expires"] = "TradeId", "FromId", "FromName", "ExpiresTick"
+			return copytest.Diff(named[world.TradeInvited, clientv1.TradeInvited](m), tradeInvited)
+		},
+		"TradeState": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"Trade": "TradeId", "Sides.Character": "Sides.CharacterId", "Sides.Items.ID": "Sides.Items.ItemId"})
+			for f, w := range map[string]string{"STR": "Str", "DEX": "Dex", "INT": "Int", "AGI": "Agi", "VIT": "Vit", "MaxHP": "MaxHp", "HPRegen": "HpRegen"} {
+				m.Renames["Sides.Items.Stats."+f] = "Sides.Items.Stats." + w
+			}
+			for _, f := range []string{"Sides.Items.Tab", "Sides.Items.Slot"} {
+				m.Computed[f] = "an offered item sits in no slot"
+			}
+			return copytest.Diff(named[world.TradeState, clientv1.TradeState](m), tradeState)
+		},
+		"TradeEnded": func() []string {
+			m := match()
+			m.Renames["Trade"] = "TradeId"
+			m.Skip["Reason"], m.Computed["Reason"] = enumMapped, enumMapped // by name: TestTradeEndsReachTheClientByName
+			return copytest.Diff(named[world.TradeEnded, clientv1.TradeEnded](m), tradeEnded)
+		},
 		"MarketSold": func() []string {
 			m := match()
 			m.Renames["Balance"] = "Gold"
@@ -608,6 +630,17 @@ func TestEnhancedResultsReachTheClientByName(t *testing.T) {
 	} {
 		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
 			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
+		}
+	}
+}
+
+func TestTradeEndsReachTheClientByName(t *testing.T) {
+	for why, want := range map[world.TradeEnd]clientv1.TradeEnd{
+		"done": clientv1.TradeEnd_TRADE_END_DONE, "cancelled": clientv1.TradeEnd_TRADE_END_CANCELLED, "expired": clientv1.TradeEnd_TRADE_END_EXPIRED,
+		"combat": clientv1.TradeEnd_TRADE_END_COMBAT, "died": clientv1.TradeEnd_TRADE_END_DIED, "left": clientv1.TradeEnd_TRADE_END_LEFT, "apart": clientv1.TradeEnd_TRADE_END_APART,
+	} {
+		if got := tradeEnded(world.TradeEnded{Reason: why}).GetReason(); got != want {
+			t.Errorf("%s reached the client as %v; want %v", why, got, want)
 		}
 	}
 }

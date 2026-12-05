@@ -65,6 +65,12 @@ message ClientMessage {
     MarketBuy market_buy = 50;
     MarketCollect market_collect = 51;
     Enhance enhance = 52;
+    TradeInvite trade_invite = 53;
+    TradeRespond trade_respond = 54;
+    TradeOffer trade_offer = 55;
+    TradeLock trade_lock = 56;
+    TradeConfirm trade_confirm = 57;
+    TradeCancel trade_cancel = 58;
   }
 }
 
@@ -123,6 +129,9 @@ message ServerMessage {
     WalletChanged wallet_changed = 43;
     MarketSold market_sold = 44;
     Enhanced enhanced = 45;
+    TradeInvited trade_invited = 46;
+    TradeState trade_state = 47;
+    TradeEnded trade_ended = 48;
   }
 }
 
@@ -1669,4 +1678,88 @@ message PvpRatingChange {
   string rank_after = 4;
   // Placement matches still to play, 0 once placed.
   int32 placement_left = 5;
+}
+
+// TradeInvite asks a player on the same map, within 10 m, to trade; answered once the invite is out. The other hears TradeInvited and has 30 s to answer.
+message TradeInvite {
+  string target_id = 1;
+}
+
+// TradeRespond accepts or declines a trade's invite; accepted, both players hear TradeState.
+message TradeRespond {
+  string trade_id = 1;
+  bool accept = 2;
+}
+
+// TradeOfferItem is an item of the sender's inventory, and how many of a stack, put up in a trade.
+message TradeOfferItem {
+  string item_id = 1;
+  int32 quantity = 2;
+}
+
+// TradeOffer replaces the sender's side of an open trade: up to 8 items, and gold. Any change unlocks both sides.
+message TradeOffer {
+  string trade_id = 1;
+  repeated TradeOfferItem items = 2;
+  int64 gold = 3;
+}
+
+// TradeLock locks the sender's side as it stands.
+message TradeLock {
+  string trade_id = 1;
+}
+
+// TradeConfirm confirms, once both sides are locked; the confirm that is the second answers once the swap has applied, InventoryChanged and WalletChanged first.
+message TradeConfirm {
+  string trade_id = 1;
+}
+
+// TradeCancel ends a trade, open or invited, with nothing swapped.
+message TradeCancel {
+  string trade_id = 1;
+}
+
+// TradeInvited tells a player another invited them to trade; expires_tick is the server tick the invite lapses.
+message TradeInvited {
+  string trade_id = 1;
+  string from_id = 2;
+  string from_name = 3;
+  uint64 expires_tick = 4;
+}
+
+// TradeSide is one side of a trade as both players see it.
+message TradeSide {
+  string character_id = 1;
+  string name = 2;
+  // Each item with its template, count, rolled stats and level; tab and slot are empty.
+  repeated ItemView items = 3;
+  int64 gold = 4;
+  bool locked = 5;
+  bool confirmed = 6;
+}
+
+// TradeState is a trade as it stands, sent to both players at every change; the inviter's side is first.
+message TradeState {
+  string trade_id = 1;
+  // The invited has accepted.
+  bool open = 2;
+  repeated TradeSide sides = 3;
+}
+
+// TradeEnded tells a player their trade is over; done is the swap, otherwise nothing changed hands.
+message TradeEnded {
+  string trade_id = 1;
+  TradeEnd reason = 2;
+}
+
+// TradeEnd is why a trade ended.
+enum TradeEnd {
+  TRADE_END_UNSPECIFIED = 0;
+  TRADE_END_DONE = 1;
+  TRADE_END_CANCELLED = 2;
+  TRADE_END_EXPIRED = 3;
+  TRADE_END_COMBAT = 4;
+  TRADE_END_DIED = 5;
+  TRADE_END_LEFT = 6;
+  TRADE_END_APART = 7;
 }

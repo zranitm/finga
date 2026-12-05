@@ -108,7 +108,7 @@ func TestAStrangerDoesNothingInATrade(t *testing.T) {
 func TestHeldIsTheItemsASideOffered(t *testing.T) {
 	tr, ann, bob := open(t)
 	a, b := kernel.NewItemID(), kernel.NewItemID()
-	_ = tr.Offer(ann, model.TradeOffer{Items: []model.TradeItem{{Item: a, Quantity: 1}, {Item: b, Quantity: 3}}})
+	_ = tr.Offer(ann, model.TradeOffer{Items: []model.TradeItem{{ID: a, Quantity: 1}, {ID: b, Quantity: 3}}})
 	if got := tr.Held(ann); len(got) != 2 || got[0] != a || got[1] != b {
 		t.Errorf("held %v", got)
 	}

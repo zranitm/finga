@@ -64,6 +64,7 @@ const spanPrefix = "ws."
 var sampled = map[string]bool{
 	"Hello": true, "InventoryMove": true, "InventoryDiscard": true, "InventoryDiscardMany": true, "Equip": true, "Enhance": true, "Unequip": true, "AddToWardrobe": true, "SetLook": true, "TakeLoot": true, "UseItem": true, "SpendPoints": true, "ResetPoints": true, "SpendSkillPoints": true, "ChooseTrait": true, "UseSkill": true, "Teleport": true, "SwitchChannel": true, "Channels": true, "Bosses": true, "Promote": true, "ChatSend": true,
 	"PartyInvite": true, "PartyRespond": true, "PartyLeave": true, "PartyKick": true, "PartyPromote": true,
+	"TradeInvite": true, "TradeRespond": true, "TradeOffer": true, "TradeLock": true, "TradeConfirm": true, "TradeCancel": true,
 	"ShopOpen": true, "ShopBuy": true, "ShopSell": true, "ShopBuyBack": true,
 	"MarketSearch": true, "MarketMine": true, "MarketList": true, "MarketUnlist": true, "MarketBuy": true, "MarketCollect": true,
 	"Talk": true, "AcceptQuest": true, "AbandonQuest": true, "HandInQuest": true,

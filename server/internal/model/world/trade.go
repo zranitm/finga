@@ -36,7 +36,7 @@ const (
 
 // TradeItem is an offered item as the other side sees it: whole, or the count of a stack offered.
 type TradeItem struct {
-	Item        kernel.ItemID
+	ID          kernel.ItemID
 	Template    string
 	Quantity    int
 	Stats       *progression.ItemStats
@@ -147,7 +147,7 @@ func (t *Trade) Held(who kernel.CharacterID) []kernel.ItemID {
 	}
 	ids := make([]kernel.ItemID, 0, len(t.Sides[k].Offer.Items))
 	for _, it := range t.Sides[k].Offer.Items {
-		ids = append(ids, it.Item)
+		ids = append(ids, it.ID)
 	}
 	return ids
 }
@@ -232,8 +232,17 @@ type TradeState struct {
 	Tick  uint64
 	Trade uuid.UUID
 	Open  bool // the invited accepted
-	Sides [2]TradeSide
-	Names [2]string
+	Sides [2]TradeSideView
+}
+
+// TradeSideView is a side of a trade with its player's name, as the players are told it.
+type TradeSideView struct {
+	Character kernel.CharacterID
+	Name      string
+	Items     []TradeItem
+	Gold      int64
+	Locked    bool
+	Confirmed bool
 }
 
 // TradeEnded tells a player their trade is over, and why; Done is the swap.
