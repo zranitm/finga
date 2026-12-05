@@ -51,6 +51,7 @@
   - hides markers on dark cells;
   - shows "Explored N%" in the map window's header;
   - shows the notice at 100%.
+  - **As built:** `state/explored.ts` holds the server's map from `Explored` (cut into the place's grid once the scene has drawn the place and its size is known) and runs `sim/explore.ts`'s reveal on the scene's predicted position whenever its cell changes, once the ground within 22 m is loaded. The rock the reveal reads is worked out from the baked barrier marks as it is near (two of four points a half-cell in, as `explore.PlaceOf`; `place-long-hall.json` pins the two readers to each other), and the count rises by each open cell a flood adds, which is as the server counts the reachable ones. The dark is `features/map/ExploredMask.tsx`, a blurred layer of the unexplored cells' rectangles in the map's metres over the ground and under the labels and the moving marks; camps, gates, NPCs and crowns are drawn only where their cell is uncovered, labels and waypoint marks by their anchor's cell; the percentage is the count over the reachable cells, rounded down so 100% is only everything; the notice is a toast when the count first reaches the reachable cells in this visit, and none when the place joins already complete.
 - **A rejoin** takes the server's bitmap, which may be up to 10 s behind the client's after a crash. The next steps uncover the rest again.
 - **The World tab is unchanged.** It charts regions, not the inside of places.
 

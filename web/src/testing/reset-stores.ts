@@ -5,6 +5,7 @@ import { combat } from '@/state/combat';
 import { combatLog } from '@/state/combat-log';
 import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
+import { explored } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import { fighters } from '@/state/fighters';
 import { forge } from '@/state/forge';
@@ -59,6 +60,7 @@ export function resetStores(): void {
     target,
     statuses,
     mapView,
+    explored,
     teleport,
     pvp,
     fighters,

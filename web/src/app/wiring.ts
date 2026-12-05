@@ -27,6 +27,7 @@ import { combat } from '@/state/combat';
 import { combatLog } from '@/state/combat-log';
 import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
+import { explored } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
@@ -130,6 +131,7 @@ export function wireSocket(socket: GameSocket): () => void {
       ui.getState().closeWindow('market');
       ui.getState().closeWindow('trade');
       trade.getState().clear();
+      explored.getState().clear();
       ui.getState().closeWindow('forge');
       shop.getState().clear();
       market.getState().clear();
@@ -309,10 +311,14 @@ export function wireSocket(socket: GameSocket): () => void {
           );
       }
     }),
+    socket.on('explored', (m) => {
+      explored.getState().applyExplored(m.d);
+    }),
     socket.on('mapChange', (m) => {
       teleport.getState().end(); // the bar and the glow end with the old map
       combat.getState().clear();
       pouches.getState().clear(); // the new map's Snapshot brings its own
+      explored.getState().clear(); // a place below's own Explored follows its Snapshot
       if (!isMatchMap(m.d.mapId)) {
         leaveMatch();
       }

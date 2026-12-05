@@ -17,6 +17,7 @@ import { mobName, withChannel } from '@/progression/names';
 import { levelsOf, placesBelow } from '@/progression/places';
 import type { ChannelList } from '@/protocol/messages';
 import { character } from '@/state/character';
+import { explored, litAt } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import type { BossDown } from '@/state/field-boss';
 import { mapView } from '@/state/map-view';
@@ -309,7 +310,13 @@ function Plan({
   const current = mapView.use((s) => s.mapId);
   const size = mapView.use((s) => s.size);
   const shown = mapView.use((s) => s.waypoints);
-  const marks = layout?.waypoints ?? (map.id === current ? shown : []);
+  const held = explored.use((s) => s.held);
+  explored.use((s) => s.revision);
+  const dark = !layout && map.id === current && held?.place === current ? held : null; // the player's own place below keeps a map
+  const lit = (x: number, z: number) => litAt(dark, dark?.place ?? null, x, z);
+  const marks = (layout?.waypoints ?? (map.id === current ? shown : [])).filter((w) =>
+    lit(w.x, w.z),
+  );
   const me = mapView.use((s) => s.me);
   const down = fieldBoss.use((s) => s.down);
   const area = mapView.use((s) => s.area);
@@ -354,18 +361,20 @@ function Plan({
         view={view}
         {...(layout && { other: { id: map.id, ...layout } })}
       >
-        {labels.map((l, i) => (
-          <text
-            key={i}
-            className={`map-label map-label-${l.kind}`}
-            x={l.x / scale}
-            y={l.bottom / scale}
-            fontSize={LABEL_PX / scale}
-            textAnchor="middle"
-          >
-            {l.down ? <BackIn down={l.down} /> : l.text}
-          </text>
-        ))}
+        {labels
+          .filter((l) => l.kind === 'me' || lit(l.x / scale, sz - l.bottom / scale))
+          .map((l, i) => (
+            <text
+              key={i}
+              className={`map-label map-label-${l.kind}`}
+              x={l.x / scale}
+              y={l.bottom / scale}
+              fontSize={LABEL_PX / scale}
+              textAnchor="middle"
+            >
+              {l.down ? <BackIn down={l.down} /> : l.text}
+            </text>
+          ))}
         <WaypointMarks
           waypoints={marks}
           unit={1 / scale}
@@ -404,6 +413,19 @@ function Plan({
   );
 }
 
+/** How much of a place below the player has uncovered, of the ground they can reach from its gates; nothing on a map that keeps none. */
+function ExploredLine({ place }: { readonly place: string }) {
+  const held = explored.use((s) => s.held);
+  const done = explored.use((s) => s.explored);
+  const total = explored.use((s) => s.reachable);
+  if (held?.place !== place || total <= 0) {
+    return null;
+  }
+  return (
+    <p className="map-explored">Explored {Math.floor((100 * Math.min(done, total)) / total)}%</p>
+  );
+}
+
 function ThisMap({ socket, layoutOf, onClose }: WorldProps) {
   const mapId = mapView.use((s) => s.mapId);
   const channel = mapView.use((s) => s.channel);
@@ -419,6 +441,7 @@ function ThisMap({ socket, layoutOf, onClose }: WorldProps) {
   return (
     <>
       {channel > 0 && <Channels socket={socket} onClose={onClose} />}
+      <ExploredLine place={map.id} />
       {/* keyed so a new map's plan starts whole */}
       <Plan key={map.id} map={map} others={others} picked={pick?.id ?? null} onPick={setPicked} />
       {below.length > 0 && <Below places={below} picked={pick?.id ?? null} onPick={setPicked} />}

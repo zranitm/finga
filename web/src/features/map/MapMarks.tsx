@@ -10,6 +10,7 @@ import { placesBelow } from '@/progression/places';
 import { MARKER_TEXT, markerFor } from '@/progression/quests';
 import type { Marker } from '@/progression/quests';
 import { character } from '@/state/character';
+import { explored, litAt } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import { mapView } from '@/state/map-view';
 import type { MapGround } from '@/state/map-view';
@@ -17,6 +18,7 @@ import { pvp, sideOf } from '@/state/pvp';
 
 import { crownsOf } from './crowns';
 import type { Crown } from './crowns';
+import { ExploredMask } from './ExploredMask';
 
 const SPAWN_DEFAULT = 0x9a9a9a; // an untinted mob's circle
 const CROWN = '-1,0.6 -1,-0.6 -0.5,0 0,-0.9 0.5,0 1,-0.6 1,0.6'; // a boss's mark, a unit round its middle
@@ -196,10 +198,14 @@ export function MapMarks({
     () => new Set(mapId === null ? [] : placesBelow(mapId).map((m) => m.id)),
     [mapId],
   ); // the gates down, once a map
+  const held = explored.use((s) => s.held);
+  explored.use((s) => s.revision); // a step into a new cell redraws the dark
   const map = maps.find((m) => m.id === mapId);
   if (!map) {
     return null;
   }
+  const dark = other === undefined && held !== null && held.place === current ? held : null; // only the player's own place below keeps one
+  const lit = (x: number, z: number) => litAt(dark, dark?.place ?? null, x, z); // a camp, a gate, an NPC or a crown shows once its spot is uncovered
   const [sx, sz] = other?.size ?? size;
   const { me, party, lock, boss } =
     mapId === current ? marks : { me: null, party: [], lock: null, boss: null }; // the client tracks positions only here
@@ -223,54 +229,58 @@ export function MapMarks({
           strokeWidth={unit}
         />
       ))}
-      {map.spawns.map((s, i) => {
-        const tint = hex(mobById(s.mob)?.look.tint ?? SPAWN_DEFAULT);
-        return (
-          <circle
-            key={`s${i}`}
-            className="map-spawn"
-            data-mob={s.mob}
-            cx={s.x}
-            cy={y(s.z)}
-            r={s.radius}
-            fill={tint}
-            fillOpacity={0.25}
-            stroke={tint}
-            strokeWidth={unit}
-          />
-        );
-      })}
-      {map.portals.map((p) => {
-        if (below.has(p.to)) {
+      {map.spawns
+        .filter((s) => lit(s.x, s.z))
+        .map((s, i) => {
+          const tint = hex(mobById(s.mob)?.look.tint ?? SPAWN_DEFAULT);
           return (
-            <path
-              key={p.name}
-              className="map-portal map-cave"
-              data-to={p.to}
-              d={CAVE_MOUTH}
-              transform={`translate(${p.x} ${y(p.z)}) scale(${2 * dot})`}
-              fill="#1a1a22"
-              stroke="#7ac7ff"
-              strokeWidth={0.25}
+            <circle
+              key={`s${i}`}
+              className="map-spawn"
+              data-mob={s.mob}
+              cx={s.x}
+              cy={y(s.z)}
+              r={s.radius}
+              fill={tint}
+              fillOpacity={0.25}
+              stroke={tint}
+              strokeWidth={unit}
             />
           );
-        }
-        return (
-          <circle
-            key={p.name}
-            className="map-portal"
-            data-to={p.to}
-            cx={p.x}
-            cy={y(p.z)}
-            r={Math.max(p.radius, 2 * dot)}
-            fill="none"
-            stroke="#7ac7ff"
-            strokeWidth={2 * unit}
-          />
-        );
-      })}
+        })}
+      {map.portals
+        .filter((p) => lit(p.x, p.z))
+        .map((p) => {
+          if (below.has(p.to)) {
+            return (
+              <path
+                key={p.name}
+                className="map-portal map-cave"
+                data-to={p.to}
+                d={CAVE_MOUTH}
+                transform={`translate(${p.x} ${y(p.z)}) scale(${2 * dot})`}
+                fill="#1a1a22"
+                stroke="#7ac7ff"
+                strokeWidth={0.25}
+              />
+            );
+          }
+          return (
+            <circle
+              key={p.name}
+              className="map-portal"
+              data-to={p.to}
+              cx={p.x}
+              cy={y(p.z)}
+              r={Math.max(p.radius, 2 * dot)}
+              fill="none"
+              stroke="#7ac7ff"
+              strokeWidth={2 * unit}
+            />
+          );
+        })}
       {npcs.npcs
-        .filter((n) => n.map === mapId)
+        .filter((n) => n.map === mapId && lit(n.x, n.z))
         .map((n) => {
           const marker = markers.get(n.id);
           return (
@@ -292,16 +302,25 @@ export function MapMarks({
           );
         })}
       {map.points.length > 0 && <Battle map={map} unit={unit} y={y} />}
-      {spots.map((c) => (
-        <polygon
-          key={`${c.x} ${c.z}`}
-          className={c.down ? 'map-boss map-boss-down' : 'map-boss-spot'}
-          data-mob={c.mob}
-          points={CROWN}
-          transform={`translate(${c.x} ${y(c.z)}) scale(${2 * dot})`}
-          fill={c.down ? '#8a8a8a' : '#e04040'}
+      {spots
+        .filter((c) => lit(c.x, c.z))
+        .map((c) => (
+          <polygon
+            key={`${c.x} ${c.z}`}
+            className={c.down ? 'map-boss map-boss-down' : 'map-boss-spot'}
+            data-mob={c.mob}
+            points={CROWN}
+            transform={`translate(${c.x} ${y(c.z)}) scale(${2 * dot})`}
+            fill={c.down ? '#8a8a8a' : '#e04040'}
+          />
+        ))}
+      {dark && (
+        <ExploredMask
+          seen={dark.seen}
+          size={[sx, sz]}
+          view={view ?? { x: 0, y: 0, w: sx, h: sz }}
         />
-      ))}
+      )}
       {children}
       <g className="map-live" style={{ pointerEvents: 'none' }}>
         {/* drawn over the marks, but a click goes through to a mark under it */}
