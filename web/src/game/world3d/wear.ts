@@ -198,16 +198,17 @@ interface Flap {
   beatMs: number;
   swing: number;
   open: number;
+  scale: number; // how large the pair is drawn, a multiple of its size at rest
 }
 
 /** Each state's flap (outfits.md section 6); folded keeps its beat, with no swing. */
 export const FLAPS = {
-  standing: { beatMs: 2400, swing: 6, open: 55 },
-  moving: { beatMs: 1200, swing: 10, open: 60 },
-  sprinting: { beatMs: 600, swing: 16, open: 45 }, // swept back
-  air: { beatMs: 1600, swing: 12, open: 80 },
-  flying: { beatMs: 2000, swing: 8, open: 90 }, // gliding, spread flat (flight.md section 7)
-  folded: { swing: 0, open: 10 },
+  standing: { beatMs: 2400, swing: 6, open: 55, scale: 1 },
+  moving: { beatMs: 1200, swing: 10, open: 60, scale: 1 },
+  sprinting: { beatMs: 600, swing: 16, open: 45, scale: 1 }, // swept back
+  air: { beatMs: 1600, swing: 12, open: 80, scale: 1 },
+  flying: { beatMs: 2000, swing: 8, open: 90, scale: 1.3 }, // gliding, spread flat and drawn larger, so a pair reads as a span beside the big head (flight.md section 7)
+  folded: { swing: 0, open: 10, scale: 1 },
 } as const;
 
 export type WingState = keyof typeof FLAPS;
@@ -244,8 +245,12 @@ export class Wings {
   private strokeAt = -Infinity; // when the last wingbeat's stroke began
   private at = 0; // the clock of the last update
   private phase = 0; // of the beat, in beats
+  private readonly base: readonly Vector3[]; // each hinge's size at rest
+  /** How much of its size the pair shows, 0 to 1: the spirit wings grow from the back by it. */
+  grow = 1;
 
   constructor(private readonly hinges: readonly Hinge[]) {
+    this.base = hinges.map((h) => h.node.scaling.clone());
     this.turn();
   }
 
@@ -267,6 +272,7 @@ export class Wings {
     this.now.beatMs = this.from.beatMs + (toBeat - this.from.beatMs) * k;
     this.now.swing = this.from.swing + (to.swing - this.from.swing) * k;
     this.now.open = this.from.open + (to.open - this.from.open) * k;
+    this.now.scale = this.from.scale + (to.scale - this.from.scale) * k;
     this.phase = (this.phase + dtMs / this.now.beatMs) % 1;
     this.turn();
   }
@@ -280,9 +286,10 @@ export class Wings {
       90,
       Math.max(0, stroke > 0 ? swung - (swung - STROKE_OPEN) * stroke : swung),
     );
-    for (const h of this.hinges) {
+    this.hinges.forEach((h, i) => {
+      h.node.scaling.copyFrom(this.base[i]!).scaleInPlace(this.now.scale * this.grow);
       h.node.rotation.y = h.side * (90 - open) * RAD;
-    }
+    });
   }
 }
 
@@ -290,7 +297,6 @@ export class Wings {
 export class Spirit {
   readonly wings: Wings;
   private grow = 0; // 0 away to 1 grown
-  private readonly base: readonly Vector3[];
   private readonly capes: readonly { readonly node: TransformNode; readonly was: boolean }[];
 
   constructor(
@@ -298,7 +304,7 @@ export class Spirit {
     capes: readonly TransformNode[],
   ) {
     this.wings = new Wings(hinges);
-    this.base = hinges.map((h) => h.node.scaling.clone());
+    this.wings.grow = 0;
     this.capes = capes.map((node) => ({ node, was: node.isEnabled() }));
   }
 
@@ -310,10 +316,10 @@ export class Spirit {
   update(now: number, dtMs: number, state: WingState, show: boolean): void {
     const was = this.grow;
     this.grow = Math.min(1, Math.max(0, this.grow + ((show ? 1 : -1) * dtMs) / WING_EASE_MS));
-    this.hinges.forEach((h, i) => {
-      h.node.scaling.copyFrom(this.base[i]!).scaleInPlace(this.grow);
+    this.wings.grow = this.grow; // the pair's size at the time, which Wings draws with its flap's
+    for (const h of this.hinges) {
       h.node.setEnabled(this.grow > 0);
-    });
+    }
     if (this.grow > 0) {
       this.wings.update(now, dtMs, state);
     }
