@@ -760,6 +760,33 @@ describe('fade', () => {
     expect(ink(scene.getMeshByName(model)!)?.isEnabled()).toBe(true);
   });
 
+  it('keeps a climber in sight (climbing.md section 7): the solid between the camera and a climber on its far face fades at every height up the face, at both zooms, and not for one on its near face', async () => {
+    const map = await mapOf('yard');
+    const place = await buildPlace(scene, map, lighting, new Models(scene, source));
+    const house = solidLook(place, map.solids[0]!);
+    const model = map.solids[0]!.model;
+    const x = (house.min.x + house.max.x) / 2;
+    const heights = [0.25, 0.5, 0.75].map((k) => house.min.y + (house.max.y - house.min.y) * k);
+    const climber = (feetY: number, z: number, zoom: number): [Vector3, Vector3] => {
+      const camera = cameraAt(x, feetY + CHEST_M, z, zoom, new Vector3());
+      return [camera, new Vector3(x, feetY + movement.height, z)]; // the head, as the world fades toward it
+    };
+    for (const zoom of [0, 0.5, 1]) {
+      for (const feetY of heights) {
+        fadeIn(place, ...climber(feetY, house.max.z + 0.4, zoom), SETTLED); // north of it: the camera looks north over the house's far face
+        expect(
+          faded().map((m) => m.name),
+          `far, ${feetY.toFixed(1)} m, zoom ${zoom}`,
+        ).toContain(model);
+        fadeIn(place, ...climber(feetY, house.min.z - 0.4, zoom), SETTLED); // on the face toward the camera
+        expect(
+          faded().map((m) => m.name),
+          `near, ${feetY.toFixed(1)} m, zoom ${zoom}`,
+        ).not.toContain(model);
+      }
+    }
+  });
+
   it('steps a solid toward how the camera wants it, one alpha each 50 ms: 1, 0.65, 0.3, 0.15, 0, and back the same way', async () => {
     const map = await mapOf('yard');
     const place = await buildPlace(scene, map, lighting, new Models(scene, source));
