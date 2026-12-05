@@ -13,6 +13,7 @@ import type { GameSocket } from '@/net/socket';
 import type { ItemView } from '@/protocol/messages';
 import { inventory, isTab, tabs } from '@/state/inventory';
 import { trade } from '@/state/trade';
+import { wallet } from '@/state/wallet';
 
 export interface TradeWindowProps {
   readonly socket: Pick<GameSocket, 'request'>;
@@ -22,9 +23,16 @@ export interface TradeWindowProps {
 
 const TRADE_X = 420;
 
+/** What a player typed in the gold box, held to what they have: the box shows the most they can give as they type past it. */
+function cappedGold(typed: string, balance: bigint): string {
+  const n = Math.floor(Number(typed));
+  return Number.isFinite(n) && n > 0 && BigInt(n) > balance ? balance.toString() : typed;
+}
+
 export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
   const current = trade.use((s) => s.trade);
   const slots = inventory.use((s) => s.slots);
+  const balance = wallet.use((s) => s.gold);
   const hover = useItemHover<string>();
   const [problem, setProblem] = useState<string | null>(null);
   const [gold, setGold] = useState<string | null>(null);
@@ -88,10 +96,11 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
     if (gold === null) {
       return;
     }
-    const n = Math.max(0, Math.floor(Number(gold)) || 0);
+    const asked = BigInt(Math.max(0, Math.floor(Number(gold)) || 0));
+    const n = asked > balance ? balance : asked;
     setGold(null);
-    if (BigInt(n) !== mine.gold) {
-      void offer(items, BigInt(n));
+    if (n !== mine.gold) {
+      void offer(items, n);
     }
   };
 
@@ -166,9 +175,10 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
               <input
                 type="number"
                 min={0}
+                max={balance.toString()}
                 aria-label="Gold you give"
                 value={gold ?? mine.gold.toString()}
-                onChange={(e) => setGold(e.target.value)}
+                onChange={(e) => setGold(cappedGold(e.target.value, balance))}
                 onBlur={commitGold}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {

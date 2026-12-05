@@ -10,11 +10,13 @@ import {
   TradeInvitedSchema,
   TradeSideSchema,
   TradeStateSchema,
+  WalletChangedSchema,
   WelcomeSchema,
 } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
 import { trade } from '@/state/trade';
+import { wallet } from '@/state/wallet';
 import { resetStores } from '@/testing/reset-stores';
 import { user } from '@/testing/user';
 
@@ -53,9 +55,12 @@ function setup(view: ReturnType<typeof state>) {
         level: 5,
       }),
       inventory: [sword, potion],
+      gold: 500n,
+      goldRevision: 1n,
     });
     character.getState().applyWelcome(welcome);
     inventory.getState().applyWelcome(welcome);
+    wallet.getState().applyWelcome(welcome);
     trade.getState().applyState(view);
   });
   render(<TradeWindow socket={{ request } as never} me="c1" onClose={onClose} />);
@@ -109,6 +114,37 @@ describe('TradeWindow', () => {
     await user.type(gold, '75');
     fireEvent.blur(gold);
     expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 75n } });
+  });
+
+  it('the gold box holds what the wallet holds: typing past it shows the balance, and it is what is offered', async () => {
+    const { calls } = setup(state(true, side('c1', 'Ayla'), side('c2', 'Bruno')));
+    const gold = screen.getByLabelText('Gold you give');
+    expect(gold).toHaveAttribute('max', '500');
+    await user.clear(gold);
+    await user.type(gold, '9999');
+    expect(gold).toHaveValue(500);
+    fireEvent.blur(gold);
+    expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 500n } });
+    await user.clear(gold);
+    await user.type(gold, '500');
+    fireEvent.blur(gold);
+    expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 500n } });
+  });
+
+  it('gold spent while the box is being typed in is still held to the wallet when it commits', async () => {
+    const { calls } = setup(state(true, side('c1', 'Ayla'), side('c2', 'Bruno')));
+    const gold = screen.getByLabelText('Gold you give');
+    await user.clear(gold);
+    await user.type(gold, '400');
+    act(() =>
+      wallet
+        .getState()
+        .applyWalletChanged(
+          create(WalletChangedSchema, { gold: 100n, delta: -400n, cause: 'shop', revision: 2n }),
+        ),
+    );
+    fireEvent.blur(gold);
+    expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 100n } });
   });
 
   it('a stack’s count is held to what the bags have, and taking an item back sends the rest', async () => {
