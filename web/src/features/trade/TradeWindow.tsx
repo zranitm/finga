@@ -25,14 +25,14 @@ export interface TradeWindowProps {
 
 const TRADE_X = 420;
 
-/** What a player asked for in the gold box, held to what they have; anything that isn't a finite number is nothing, so no entry can reach BigInt as Infinity. */
+/** What a player asked for in the gold box, held to what they have; anything that isn't a finite number is nothing, so none can reach BigInt as NaN or Infinity. */
 function askedGold(typed: string, balance: bigint): bigint {
   const n = Math.floor(Number(typed));
   const asked = BigInt(Number.isFinite(n) ? Math.max(0, n) : 0);
   return asked > balance ? balance : asked;
 }
 
-/** The gold box's text as they type past what they hold, a number too big to count included: the balance, which is the most they can give. */
+/** The gold box's text as they type past what they hold, an enormous number included: the balance, which is the most they can give. */
 function cappedGold(typed: string, balance: bigint): string {
   const n = Math.floor(Number(typed));
   return n === Infinity || (Number.isFinite(n) && n > 0 && BigInt(n) > balance)

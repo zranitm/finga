@@ -140,6 +140,7 @@ func TestEachKernelErrorReachesTheClientByName(t *testing.T) {
 		{kernel.ErrTradeOrder, "TRADE_ORDER", none},
 		{kernel.ErrTradeBadOffer, "TRADE_BAD_OFFER", none},
 		{kernel.ErrTradeApart, "TRADE_APART", none},
+		{kernel.ErrTradeCombat, "TRADE_IN_COMBAT", none},
 		{kernel.ErrItemHeld, "ITEM_HELD", none},
 		{kernel.ErrQuestUnavailable, "QUEST_UNAVAILABLE", none},
 		{kernel.ErrQuestConditionsUnmet, "QUEST_CONDITIONS_UNMET", none},

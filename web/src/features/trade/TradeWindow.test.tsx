@@ -186,10 +186,10 @@ describe('TradeWindow', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('a gold box set to a number too big to count shows and gives all the wallet holds, and a hugely negative one gives nothing', () => {
+  it('a gold box set to an enormous number shows and gives all the wallet holds, and a hugely negative one gives nothing', () => {
     const { calls } = setup(state(true, side('c1', 'Ayla'), side('c2', 'Bruno')));
     const gold = screen.getByLabelText('Gold you give');
-    fireEvent.change(gold, { target: { value: '1e400' } }); // typing it keystroke by keystroke never reaches it: 1e is no number
+    fireEvent.change(gold, { target: { value: '1e308' } }); // past 1e308 a number input holds no value at all, so none reaches BigInt as Infinity
     expect(gold).toHaveValue(500);
     fireEvent.blur(gold);
     expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 500n } });
@@ -198,7 +198,7 @@ describe('TradeWindow', () => {
         .getState()
         .applyState(state(true, side('c1', 'Ayla', { gold: 500n }), side('c2', 'Bruno'))),
     );
-    fireEvent.change(gold, { target: { value: '-1e400' } });
+    fireEvent.change(gold, { target: { value: '-1e308' } });
     fireEvent.blur(gold);
     expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 0n } });
   });
