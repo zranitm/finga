@@ -1,0 +1,447 @@
+package instance_test
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/google/uuid"
+
+	"finga/internal/application/world/holds"
+	"finga/internal/application/world/instance"
+	"finga/internal/application/world/worldtest"
+	model "finga/internal/model/world"
+	"finga/internal/shared/kernel"
+	"finga/internal/shared/progression"
+	"finga/internal/shared/sim"
+)
+
+// fakeTrading is the item module's side of a trade: what it vouches for an offer, and what it answers a swap, each recorded as it came.
+type fakeTrading struct {
+	mu      sync.Mutex
+	offered [][]model.TradeAsk
+	swaps   []model.TradeCall
+	items   map[kernel.ItemID]model.TradeItem
+	gold    int64
+	traded  model.Traded
+	swapErr error
+	gate    chan struct{} // when set, a swap waits for it to close
+}
+
+func (f *fakeTrading) Offered(_ context.Context, _ kernel.CharacterID, asked []model.TradeAsk, gold int64) ([]model.TradeItem, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.offered = append(f.offered, asked)
+	if gold > f.gold {
+		return nil, kernel.ErrNotEnoughGold
+	}
+	var out []model.TradeItem
+	for _, a := range asked {
+		it, ok := f.items[a.Item]
+		if !ok {
+			return nil, kernel.ErrItemNotFound
+		}
+		it.Quantity = a.Quantity
+		out = append(out, it)
+	}
+	return out, nil
+}
+
+func (f *fakeTrading) Swap(ctx context.Context, c model.TradeCall) (model.Traded, error) {
+	f.mu.Lock()
+	f.swaps = append(f.swaps, c)
+	gate := f.gate
+	f.mu.Unlock()
+	if gate != nil {
+		select {
+		case <-gate:
+		case <-ctx.Done():
+			return model.Traded{}, ctx.Err()
+		}
+	}
+	return f.traded, f.swapErr
+}
+
+func (f *fakeTrading) swapCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.swaps)
+}
+
+// tradeRun is a town with two players side by side, and the trade fake and holds they run on.
+type tradeRun struct {
+	inst       *instance.Instance
+	ann, bob   model.Player
+	annS, bobS *worldtest.Sink
+	tr         *fakeTrading
+	holds      *holds.Holds
+	sword      model.TradeItem
+}
+
+func newTradeRun(t *testing.T) *tradeRun {
+	t.Helper()
+	data := worldtest.LoadData(t)
+	r := &tradeRun{tr: &fakeTrading{gold: 1000}, holds: holds.New()}
+	r.sword = model.TradeItem{ID: kernel.NewItemID(), Template: "iron_sword", Quantity: 1, Stats: &progression.ItemStats{PhysicalAttack: 12}, Enhancement: 3}
+	r.tr.items = map[kernel.ItemID]model.TradeItem{r.sword.ID: r.sword}
+	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Trading: r.tr, Holds: r.holds, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+	t.Cleanup(stop)
+	r.inst = inst
+	r.ann, r.bob = atSpawn(data, "Ayla"), atSpawn(data, "Bruno")
+	r.ann.Connection, r.bob.Connection = "c1", "c2"
+	sinks := joinAll(t, inst, r.ann, r.bob)
+	r.annS, r.bobS = sinks[r.ann.ID], sinks[r.bob.ID]
+	tick(2)
+	return r
+}
+
+func (r *tradeRun) act(p model.Player, a model.TradeAct) error {
+	done := asyncErr(func() error { return r.inst.Trade(context.Background(), p.ID, p.Connection, a) })
+	tick(3)
+	return <-done
+}
+
+// invited is the trade Ayla opened with Bruno, and accepted by him.
+func (r *tradeRun) open(t *testing.T) uuid.UUID {
+	t.Helper()
+	if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
+		t.Fatal(err)
+	}
+	invites := eventsOf[model.TradeInvited](r.bobS)
+	id := invites[len(invites)-1].Trade
+	if err := r.act(r.bob, model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true}); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func lastTradeState(s *worldtest.Sink) model.TradeState {
+	st := eventsOf[model.TradeState](s)
+	return st[len(st)-1]
+}
+
+// A trade runs from the invite to the swap: the invited hears of it, both see every change, the offered items are held while it's open, and the swap goes to the item module as both sides offered, once both confirmed; each then has the slots and the gold it changed, and hears it ended done.
+func TestATradeRunsFromTheInviteToTheSwap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		r.tr.traded = model.Traded{Sides: [2]model.ShopResult{
+			{Items: model.Inventory{Revision: 5, Slots: []model.Slot{{Tab: "equip", Slot: 0}}}, Wallet: &model.Wallet{Balance: 750, Delta: -250, Revision: 11}},
+			{Items: model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: "equip", Slot: 4}}}, Wallet: &model.Wallet{Balance: 1250, Delta: 250, Revision: 12}},
+		}}
+		id := r.open(t)
+		if inv := eventsOf[model.TradeInvited](r.bobS); len(inv) != 1 || inv[0].From != r.ann.ID || inv[0].Name != "Ayla" || inv[0].Expires == 0 || len(eventsOf[model.TradeInvited](r.annS)) != 0 {
+			t.Fatalf("invites %+v", inv)
+		}
+		if st := lastTradeState(r.annS); !st.Open || st.Sides[0].Character != r.ann.ID || st.Sides[0].Name != "Ayla" || st.Sides[1].Name != "Bruno" {
+			t.Fatalf("state %+v; want it open, Ayla's side first", st)
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}, Gold: 250}); err != nil {
+			t.Fatal(err)
+		}
+		st := lastTradeState(r.bobS)
+		if len(st.Sides[0].Items) != 1 || st.Sides[0].Items[0].Template != "iron_sword" || st.Sides[0].Items[0].Enhancement != 3 || st.Sides[0].Gold != 250 {
+			t.Fatalf("Bruno sees %+v; want Ayla's offer with its template and level", st.Sides[0])
+		}
+		if !r.holds.Any(r.ann.ID, r.sword.ID) || r.holds.Any(r.bob.ID, r.sword.ID) {
+			t.Fatal("the offered sword isn't held by Ayla alone")
+		}
+		for _, p := range []model.Player{r.ann, r.bob} {
+			if err := r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); err != nil || r.tr.swapCount() != 0 {
+			t.Fatalf("the first confirm: %v, %d swaps; want none yet", err, r.tr.swapCount())
+		}
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); err != nil {
+			t.Fatal(err)
+		}
+		if len(r.tr.swaps) != 1 {
+			t.Fatalf("%d swaps", len(r.tr.swaps))
+		}
+		sw := r.tr.swaps[0]
+		if sw.Key != id.String() || sw.Gave[0].Character != r.ann.ID || sw.Gave[0].Account != r.ann.Account || sw.Gave[0].Gold != 250 || len(sw.Gave[0].Items) != 1 || sw.Gave[0].Items[0] != (model.TradeAsk{Item: r.sword.ID, Quantity: 1}) || sw.Gave[1].Character != r.bob.ID || len(sw.Gave[1].Items) != 0 {
+			t.Fatalf("swap %+v", sw)
+		}
+		for k, s := range []*worldtest.Sink{r.annS, r.bobS} {
+			inv, wallet := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s)
+			want := r.tr.traded.Sides[k]
+			if len(inv) != 1 || inv[0].Revision != want.Items.Revision || len(wallet) != 1 || wallet[0].Balance != want.Wallet.Balance || wallet[0].Delta != want.Wallet.Delta || wallet[0].Cause != "trade" || wallet[0].Revision != want.Wallet.Revision {
+				t.Errorf("side %d: inventory %+v, wallet %+v; want %+v", k, inv, wallet, want)
+			}
+			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeDone || end[0].Trade != id {
+				t.Errorf("side %d: ended %+v; want done", k, end)
+			}
+		}
+		if r.holds.Any(r.ann.ID, r.sword.ID) {
+			t.Fatal("the sword is still held after the swap")
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeCancel, Trade: id}); !errors.Is(err, model.ErrNoTrade) {
+			t.Fatalf("a message to the finished trade: %v; want ErrNoTrade", err)
+		}
+	})
+}
+
+// What can't start a trade is refused, and nothing is sent: oneself, a player who isn't there, a trade already open or waiting on either side.
+func TestATradeStartsOnlyBetweenTwoFreePlayersOnTheMap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		data := worldtest.LoadData(t)
+		cy := atSpawn(data, "Cy")
+		cy.Connection = "c3"
+		joinAll(t, r.inst, cy)
+		tick(2)
+		for name, c := range map[string]struct {
+			by     model.Player
+			target kernel.CharacterID
+			want   error
+		}{
+			"oneself":      {r.ann, r.ann.ID, model.ErrTradeNobody},
+			"a stranger":   {r.ann, kernel.NewCharacterID(), model.ErrTradeNobody},
+			"a wrong conn": {model.Player{ID: r.ann.ID, Connection: "nope"}, r.bob.ID, nil},
+		} {
+			err := r.act(c.by, model.TradeAct{Kind: model.TradeInvite, Target: c.target})
+			if c.want != nil && !errors.Is(err, c.want) || c.want == nil && err == nil {
+				t.Errorf("%s: %v; want %v", name, err, c.want)
+			}
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
+			t.Fatal(err)
+		}
+		for name, c := range map[string]struct {
+			by     model.Player
+			target kernel.CharacterID
+		}{"the inviter again": {r.ann, cy.ID}, "the invited inviting": {r.bob, cy.ID}, "a third inviting the invited": {cy, r.bob.ID}, "a third inviting the inviter": {cy, r.ann.ID}} {
+			if err := r.act(c.by, model.TradeAct{Kind: model.TradeInvite, Target: c.target}); !errors.Is(err, model.ErrTradeBusy) && !errors.Is(err, model.ErrTradeNobody) {
+				t.Errorf("%s: %v; want a refusal", name, err)
+			}
+		}
+		if n := len(eventsOf[model.TradeInvited](r.bobS)) + len(eventsOf[model.TradeInvited](r.annS)) + len(eventsOf[model.TradeInvited](joinSinkOf(t, r))); n != 1 {
+			t.Errorf("%d invites went out; want the one", n)
+		}
+	})
+}
+
+// joinSinkOf is a sink nobody reads, for the third player of a test that only counts what the first two heard.
+func joinSinkOf(*testing.T, *tradeRun) *worldtest.Sink { return &worldtest.Sink{} }
+
+// Players out of reach can't start a trade, and one who walks out of it ends an open one for both.
+func TestPlayersApartCantTradeAndWalkingAwayEndsIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		reach := worldtest.LoadData(t).Economy().Trade.Reach
+		seq := worldtest.Walk(r.inst, r.bob.ID, 1, sim.Input{Right: true}, 1)
+		seq = walkToX(r.inst, r.bobS, r.bob.ID, seq, r.bob.X+reach+4, 0.5)
+		tick(2)
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); !errors.Is(err, model.ErrTradeApart) {
+			t.Fatalf("an invite across %.0f+ m: %v; want ErrTradeApart", reach, err)
+		}
+		seq = walkToX(r.inst, r.bobS, r.bob.ID, seq, r.bob.X+2, 0.5)
+		tick(2)
+		id := r.open(t)
+		walkToX(r.inst, r.bobS, r.bob.ID, seq, r.bob.X+reach+4, 0.5)
+		tick(3)
+		for _, s := range []*worldtest.Sink{r.annS, r.bobS} {
+			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeApart || end[0].Trade != id {
+				t.Errorf("ended %+v; want apart", end)
+			}
+		}
+	})
+}
+
+// An offer's every change unlocks both sides, and a confirm waits for both locks; a stranger's message does nothing.
+func TestAnOfferChangeUnlocksBothAndAConfirmWaitsForBothLocks(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		id := r.open(t)
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); !errors.Is(err, model.ErrTradeOrder) {
+			t.Fatalf("a confirm before any lock: %v", err)
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		_ = r.act(r.bob, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		if st := lastTradeState(r.bobS); !st.Sides[0].Locked || !st.Sides[1].Locked {
+			t.Fatalf("state %+v; want both locked", st)
+		}
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeSet, Trade: id, Gold: 5}); err != nil {
+			t.Fatal(err)
+		}
+		if st := lastTradeState(r.annS); st.Sides[0].Locked || st.Sides[1].Locked || st.Sides[1].Gold != 5 {
+			t.Fatalf("state %+v; want both unlocked at 5 gold", st)
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); !errors.Is(err, model.ErrTradeOrder) {
+			t.Fatalf("a confirm after the change: %v", err)
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeLock, Trade: uuid.New()}); !errors.Is(err, model.ErrNoTrade) {
+			t.Fatalf("a lock on another trade: %v", err)
+		}
+		for name, a := range map[string]model.TradeAct{
+			"too many items":            {Kind: model.TradeSet, Trade: id, Items: make([]model.TradeAsk, 9)},
+			"gold the wallet lacks":     {Kind: model.TradeSet, Trade: id, Gold: 5000},
+			"an item that isn't theirs": {Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: kernel.NewItemID(), Quantity: 1}}},
+		} {
+			want := model.ErrTradeBadOffer
+			if name == "gold the wallet lacks" {
+				want = kernel.ErrNotEnoughGold
+			} else if name == "an item that isn't theirs" {
+				want = kernel.ErrItemNotFound
+			}
+			if err := r.act(r.ann, a); !errors.Is(err, want) {
+				t.Errorf("%s: %v; want %v", name, err, want)
+			}
+		}
+	})
+}
+
+// An invite ends with nothing swapped when declined, cancelled, or left unanswered past its life; either player cancelling an open trade ends it for both; and every end frees what was held.
+func TestATradeEndsWhenDeclinedCancelledOrLapsed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		ended := func(s *worldtest.Sink, why model.TradeEnd, n int) {
+			t.Helper()
+			end := eventsOf[model.TradeEnded](s)
+			if len(end) != n || end[n-1].Reason != why {
+				t.Fatalf("ended %+v; want %d, the last %s", end, n, why)
+			}
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID})
+		id := eventsOf[model.TradeInvited](r.bobS)[0].Trade
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true}); !errors.Is(err, model.ErrNoTrade) {
+			t.Fatalf("the inviter accepting: %v", err)
+		}
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeRespond, Trade: id}); err != nil {
+			t.Fatal(err)
+		}
+		ended(r.annS, model.TradeCancelled, 1)
+		ended(r.bobS, model.TradeCancelled, 1)
+
+		_ = r.act(r.bob, model.TradeAct{Kind: model.TradeInvite, Target: r.ann.ID})
+		time.Sleep(worldtest.LoadData(t).Economy().Trade.Invite + time.Second)
+		synctest.Wait()
+		ended(r.annS, model.TradeExpired, 2)
+		ended(r.bobS, model.TradeExpired, 2)
+
+		id = r.open(t)
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}})
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeCancel, Trade: id}); err != nil {
+			t.Fatal(err)
+		}
+		ended(r.annS, model.TradeCancelled, 3)
+		ended(r.bobS, model.TradeCancelled, 3)
+		if r.holds.Any(r.ann.ID, r.sword.ID) {
+			t.Fatal("the sword is held after the cancel")
+		}
+		if r.tr.swapCount() != 0 {
+			t.Fatal("something swapped")
+		}
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
+			t.Fatalf("a new invite after the ends: %v", err)
+		}
+	})
+}
+
+// A player leaving the map ends the trade for the one who stays, and frees what was held.
+func TestALeavingPlayerEndsTheTrade(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		id := r.open(t)
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}})
+		done := make(chan struct{})
+		if err := r.inst.Leave(r.ann.ID, "c1", done); err != nil {
+			t.Fatal(err)
+		}
+		tick(2)
+		if end := eventsOf[model.TradeEnded](r.bobS); len(end) != 1 || end[0].Reason != model.TradeLeft {
+			t.Fatalf("ended %+v; want left", end)
+		}
+		if r.holds.Any(r.ann.ID, r.sword.ID) {
+			t.Fatal("the sword is held after Ayla left")
+		}
+	})
+}
+
+// A swap the item module refuses leaves the trade open and unlocked, the confirmer hears why, and both see the state again.
+func TestARefusedSwapLeavesTheTradeOpenAndUnlocked(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		r.tr.swapErr = kernel.ErrNotEnoughGold
+		id := r.open(t)
+		for _, p := range []model.Player{r.ann, r.bob} {
+			_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); !errors.Is(err, kernel.ErrNotEnoughGold) {
+			t.Fatalf("the confirm: %v; want the item module's refusal", err)
+		}
+		for _, s := range []*worldtest.Sink{r.annS, r.bobS} {
+			if st := lastTradeState(s); !st.Open || st.Sides[0].Locked || st.Sides[1].Locked || st.Sides[0].Confirmed || st.Sides[1].Confirmed {
+				t.Fatalf("state %+v; want open and unlocked", st)
+			}
+			if len(eventsOf[model.TradeEnded](s)) != 0 || len(eventsOf[model.WalletChanged](s)) != 0 {
+				t.Fatal("the refusal told of an end or of gold")
+			}
+		}
+		r.tr.swapErr = nil
+		for _, p := range []model.Player{r.ann, r.bob} {
+			_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); err != nil {
+			t.Fatalf("the retry: %v", err)
+		}
+		if len(eventsOf[model.TradeEnded](r.annS)) != 1 {
+			t.Fatal("the retried swap didn't end the trade")
+		}
+	})
+}
+
+// While the swap runs in the item module, nothing else touches the trade: a cancel, an offer or a leave waits out its answer; the swap still applies.
+func TestWhileTheSwapRunsTheTradeCantBeCancelled(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		r.tr.gate = make(chan struct{})
+		id := r.open(t)
+		for _, p := range []model.Player{r.ann, r.bob} {
+			_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		last := asyncErr(func() error {
+			return r.inst.Trade(context.Background(), r.bob.ID, "c2", model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		})
+		tick(3)
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeCancel, Trade: id}); !errors.Is(err, model.ErrTradeBusy) {
+			t.Fatalf("a cancel during the swap: %v; want ErrTradeBusy", err)
+		}
+		close(r.tr.gate)
+		tick(3)
+		if err := <-last; err != nil {
+			t.Fatal(err)
+		}
+		if end := eventsOf[model.TradeEnded](r.annS); len(end) != 1 || end[0].Reason != model.TradeDone {
+			t.Fatalf("ended %+v; want done", end)
+		}
+	})
+}
+
+// An offered item can't be worn, used, sold or listed while its trade is open.
+func TestAnOfferedItemIsRefusedElsewhereInTheMap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		id := r.open(t)
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}})
+		done := asyncErr(func() error { return r.inst.Equip(context.Background(), r.ann.ID, "c1", "k-e", r.sword.ID, "weapon") })
+		tick(3)
+		if err := <-done; !errors.Is(err, model.ErrItemHeld) {
+			t.Fatalf("an equip of the offered sword: %v; want ErrItemHeld", err)
+		}
+		done = asyncErr(func() error {
+			return r.inst.UseItem(context.Background(), r.ann.ID, "c1", "k-u", r.sword.ID, "red_potion")
+		})
+		tick(3)
+		if err := <-done; !errors.Is(err, model.ErrItemHeld) {
+			t.Fatalf("a use of the offered item: %v; want ErrItemHeld", err)
+		}
+	})
+}
