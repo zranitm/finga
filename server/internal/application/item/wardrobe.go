@@ -124,6 +124,33 @@ func (s *cases) GrantPieces(ctx context.Context, account kernel.AccountID, grant
 	return added, err
 }
 
+// adminUnlock is the ref an admin's unlock names, as a rank or a quest names its own.
+const adminUnlock = "unlock"
+
+// UnlockPieces puts each piece in the account's wardrobe, in one transaction, for the admin's unlock: any piece in the catalogue, none by its sources. It gives back those the wardrobe lacked; the rest stay as they were.
+func (s *cases) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
+	for _, id := range pieces {
+		if _, ok := s.content.Piece(id); !ok {
+			return nil, fmt.Errorf("item: no piece %q", id)
+		}
+	}
+	var added []string
+	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+		added = nil // a retried transaction starts again
+		for _, id := range pieces {
+			ok, err := uow.Wardrobe().Grant(ctx, account, model.PieceGrant{Piece: id, Cause: model.PieceFromAdmin, Ref: adminUnlock})
+			if err != nil {
+				return err
+			}
+			if ok {
+				added = append(added, id)
+			}
+		}
+		return nil
+	})
+	return added, err
+}
+
 // grantable is whether g names a source its piece has: the rank, the quest or the feat that gives it.
 func (s *cases) grantable(g model.PieceGrant) bool {
 	p, ok := s.content.Piece(g.Piece)
