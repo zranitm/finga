@@ -14,7 +14,7 @@ import { Body, STILL, sunShadows } from './body';
 import type { Gait, Lighting } from './body';
 import { classLook } from './looks';
 import { Models } from './models';
-import { airOf, climbMove, DIVE_SPEED, withPoses } from './poses';
+import { airOf, climbMove, DIVE_GRACE_MS, DIVE_SPEED, struckFromDive, withPoses } from './poses';
 import type { PoseState } from './poses';
 import { Palette } from './toon';
 
@@ -60,6 +60,13 @@ describe('which pose a state picks (flight.md and climbing.md section 7)', () =>
       ...WALK,
       air: { flying: true, dive: false, vy: 0 },
     });
+  });
+
+  it('takes an attack the world announces within a round trip of a dive as its strike, and one long after, or of a body never seen diving, as a basic attack', () => {
+    expect(struckFromDive(5000, 5000)).toBe(true);
+    expect(struckFromDive(5000 + DIVE_GRACE_MS, 5000)).toBe(true);
+    expect(struckFromDive(5000 + DIVE_GRACE_MS + 1, 5000)).toBe(false);
+    expect(struckFromDive(5000, -Infinity)).toBe(false);
   });
 
   it('reaches a remote figure through the interpolation: flying, a dive and a climb come from the nearer state', () => {

@@ -6,8 +6,8 @@ export interface ActionClip {
   readonly strike: number;
 }
 
-/** The clip an action plays: a basic attack's, a skill's, or a block's guard (C21). */
-export type ActionPose = 'attack' | 'skill' | 'block';
+/** The clip an action plays: a basic attack's, a skill's, a block's guard (C21), or a plunge's strike (flight.md section 7). */
+export type ActionPose = 'attack' | 'skill' | 'block' | 'plunge';
 
 export interface Clips {
   readonly idle: string;
@@ -19,6 +19,7 @@ export interface Clips {
   readonly attack?: ActionClip;
   readonly skill?: ActionClip;
   readonly block?: ActionClip;
+  readonly plunge?: ActionClip;
 }
 
 /** A model key's look before its height and tint: its file, the gear it hides, and the part a tint colours. */
@@ -148,7 +149,7 @@ export const MODELS: Readonly<Record<string, Model>> = {
       weapon: ['1H_Axe'],
       head: ['Barbarian_Head'],
     },
-    clips: { ...KAYKIT, attack: SLICE, skill: CHOP, block: GUARD },
+    clips: { ...KAYKIT, attack: SLICE, skill: CHOP, block: GUARD, plunge: CHOP },
   },
   // The town guide: the Barbarian with hat and cape, so it doesn't pass for a Beginner.
   guide: {
@@ -171,7 +172,7 @@ export const MODELS: Readonly<Record<string, Model>> = {
       weapon: ['1H_Sword'],
       head: ['Knight_Head'],
     },
-    clips: { ...KAYKIT, attack: SLICE, skill: CHOP, block: GUARD },
+    clips: { ...KAYKIT, attack: SLICE, skill: CHOP, block: GUARD, plunge: CHOP },
   },
   rogue: {
     file: 'kaykit/Rogue.glb',
@@ -181,7 +182,7 @@ export const MODELS: Readonly<Record<string, Model>> = {
     weapon: 'Knife',
     tinted: 'Rogue_Cape',
     own: { outfit: ownBody('Rogue'), headwear: [], weapon: ['Knife'], head: ['Rogue_Head'] },
-    clips: { ...KAYKIT, attack: STAB, skill: CHOP, block: GUARD },
+    clips: { ...KAYKIT, attack: STAB, skill: CHOP, block: GUARD, plunge: CHOP },
   },
   rogue_hooded: {
     file: 'kaykit/Rogue_Hooded.glb',
@@ -196,7 +197,7 @@ export const MODELS: Readonly<Record<string, Model>> = {
       head: ['Rogue_Head_Hooded'],
     }, // a bare head keeps the hood, which is its head
     hood: { head: 'Rogue_Head_Hooded', file: 'kaykit/Rogue.glb', bare: 'Rogue_Head' },
-    clips: { ...KAYKIT, attack: SHOOT, skill: SHOOT, block: GUARD },
+    clips: { ...KAYKIT, attack: SHOOT, skill: SHOOT, block: GUARD, plunge: CHOP },
   },
   mage: {
     file: 'kaykit/Mage.glb',
@@ -210,7 +211,7 @@ export const MODELS: Readonly<Record<string, Model>> = {
       weapon: ['2H_Staff'],
       head: ['Mage_Head'],
     },
-    clips: { ...KAYKIT, attack: CAST, skill: RAISE, block: GUARD },
+    clips: { ...KAYKIT, attack: CAST, skill: RAISE, block: GUARD, plunge: CHOP },
   },
   green_blob: {
     file: 'quaternius/GreenBlob.glb',
@@ -548,6 +549,7 @@ export function clipsOf(look: { readonly clips: Clips }): string[] {
     c.attack?.clip,
     c.skill?.clip,
     c.block?.clip,
+    c.plunge?.clip,
   ];
   return [...new Set(all.filter((x): x is string => x !== undefined))];
 }
