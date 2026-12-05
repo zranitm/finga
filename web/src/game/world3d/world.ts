@@ -51,6 +51,7 @@ import { energy } from '@/state/energy';
 import { fieldBoss } from '@/state/field-boss';
 import { fighters } from '@/state/fighters';
 import type { FighterLive } from '@/state/fighters';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { mapView } from '@/state/map-view';
@@ -135,7 +136,7 @@ import { Overlay } from './overlay';
 import { Pacing } from './pacing';
 import { buildPlace, fade, fogFor } from './place';
 import type { Place } from './place';
-import { struckFromDive, withPoses } from './poses';
+import { PlungePress, struckFromDive, withPoses } from './poses';
 import { PouchMarks } from './pouch';
 import { PrepWall } from './prep-wall';
 import type { RegionArea } from './region-bake';
@@ -292,6 +293,7 @@ class Drawn {
         this.figure?.dispose();
         this.figure = f;
         f.cast(this.casting); // before any frame draws it
+        f.enhance(this.glowing);
         if (this.posed.p !== 'up') {
           f.pose(this.posed.p, this.posed.at); // taken while it loaded
         }
@@ -302,6 +304,14 @@ class Drawn {
 
   /** When the world's clock last saw it diving, for the strike that follows its landing. */
   diveAt = -Infinity;
+
+  private glowing = 0; // the enhancement level of its weapon, which a figure made later takes up
+
+  /** The level of the weapon it holds, for its glow; the figure drawn now and any made after take it. */
+  enhance(level: number): void {
+    this.glowing = level;
+    this.figure?.enhance(level);
+  }
 
   /** Draws it at (x, y, z) turned toward yaw, its gait by gait, or else by how far it moved since the last frame. */
   draw(x: number, y: number, z: number, yaw: number, now: number, dtMs: number, gait?: Gait): void {
@@ -524,6 +534,7 @@ export class World {
   } | null = null; // from the player as drawn to where a reset put them, eased away
   private readonly sender: InputSender; // the page's keys, so one held through a map change keeps walking
   private actions: ActionClock | null = null;
+  private readonly plunge = new PlungePress(); // the press that starts a dive, sent once
   private attackHeld = false; // as the keys are: held through a map change
   private readonly flash = new InvulnFlash();
   private myDodge: { readonly from: number; readonly until: number } | null = null; // the own skill's dodge, from its start as predicted
@@ -1262,6 +1273,7 @@ export class World {
     const y = a.y + (b.y - a.y) * f + (c?.y ?? 0) * left;
     const z = a.z + (b.z - a.z) * f + (c?.z ?? 0) * left;
     const aim = this.myAim && now < this.myAim.until ? this.myAim.yaw : yawOf(b.hx, b.hz);
+    me.enhance(this.latestMe?.look?.weaponEnhancement ?? 0);
     const gait = withPoses(gaitAt(speed, b.on_ground, b.sprint), b);
     me.draw(x, y, z, aim, now, dtMs, gait);
     this.dives(this.deps.player.characterId, me, gait, { x, y, z });
@@ -1310,6 +1322,7 @@ export class World {
         changed = true;
       }
       v.dress(cls, look, this.dressing);
+      v.enhance(look?.weaponEnhancement ?? 0);
       v.pinned = this.lockedId === `p:${id}`;
       const aim = this.remoteAims.get(id);
       const gait = withPoses(gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint), s);
@@ -2044,8 +2057,8 @@ export class World {
     if (this.walledUp || !this.free() || !clock || this.restrained().act) {
       return; // the server runs no combat before a round, and drops an attack a status stops
     }
-    if (this.predictor?.state.plunging) {
-      return; // a dive is the action: the world answers no attack in it
+    if (!this.plunge.allows(this.predictor?.state ?? {})) {
+      return; // a dive is the action, and a press that started one is said once
     }
     if (fresh) {
       if (!clock.press('attack', () => this.attack(true))) {
@@ -2064,6 +2077,7 @@ export class World {
     }
     this.predictor?.mark(seq, (s, _g, p) => plunge(endClimb(endSprint(s)), p)); // the world ends the sprint's count and a climb, and a flier dives, from the input after the press
     if (this.predictor?.state.flying) {
+      this.plunge.sent();
       return; // a flier's attack is the plunge: no swing to play
     }
     teleport.getState().end(); // an attack starting cancels the channel
@@ -2499,12 +2513,13 @@ export class World {
     }
   }
 
-  /** The shop and the marketplace close, as the dialog does, once the player dies, walks out of the shopkeeper's or broker's reach, or leaves its map; the world checks the reach on every call. */
+  /** The shop, the marketplace and the forge close, as the dialog does, once the player dies, walks out of the shopkeeper's, broker's or blacksmith's reach, or leaves its map; the world checks the reach on every call. */
   private closeShopOutOfReach(): void {
     const p = this.predictor?.state;
     for (const [name, id] of [
       ['shop', shop.getState().npcId],
       ['market', market.getState().npcId],
+      ['forge', forge.getState().npcId],
     ] as const) {
       if (!ui.getState().windows.includes(name)) {
         continue;

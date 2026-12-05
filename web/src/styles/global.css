@@ -2640,3 +2640,82 @@ body {
   flex-wrap: wrap;
   align-items: flex-end;
 }
+
+/* The forge (enhancement.md section 2). */
+.forge {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+}
+.forge-weapons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.forge-weapon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.forge-weapon-chosen {
+  border-color: var(--accent, #c9a64a);
+}
+.forge-numbers {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+.forge-numbers dt {
+  color: var(--muted, #9aa);
+}
+.forge-numbers dd {
+  margin: 0;
+}
+.forge-danger,
+.forge-short {
+  color: var(--danger, #e06c60);
+}
+.forge-result {
+  margin: 0;
+  font-weight: 700;
+}
+.forge-result-succeeded {
+  color: var(--good, #7ccf7c);
+}
+.forge-result-failed {
+  color: var(--muted, #9aa);
+}
+.forge-result-broken {
+  color: var(--danger, #e06c60);
+}
+.forge-hammer {
+  margin: 0;
+  animation: forge-strike 0.4s ease-in-out infinite alternate;
+}
+@keyframes forge-strike {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(3px) rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-hammer {
+    animation: none;
+  }
+}

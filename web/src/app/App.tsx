@@ -6,6 +6,7 @@ import { LoginScreen } from '@/features/auth/LoginScreen';
 import { CharacterWindow } from '@/features/character/CharacterWindow';
 import { CharactersScreen } from '@/features/characters/CharactersScreen';
 import { ChatBox } from '@/features/chat/ChatBox';
+import { ForgeWindow } from '@/features/forge/ForgeWindow';
 import { BossBar } from '@/features/hud/BossBar';
 import { ConnectionNotice } from '@/features/hud/ConnectionNotice';
 import { DeathOverlay } from '@/features/hud/DeathOverlay';
@@ -200,6 +201,7 @@ function WorldOverlay({
   const lootOpen = ui.use((s) => s.windows.includes('loot'));
   const shopOpen = ui.use((s) => s.windows.includes('shop'));
   const marketOpen = ui.use((s) => s.windows.includes('market'));
+  const forgeOpen = ui.use((s) => s.windows.includes('forge'));
   const wardrobeOpen = ui.use((s) => s.windows.includes('wardrobe'));
   const me = characterStore.use((s) => s.character?.id ?? '');
   const board = useMemo(() => boardReader(rest), [rest]); // kept while the window closes and opens
@@ -302,6 +304,9 @@ function WorldOverlay({
         )}
         {marketOpen && (
           <MarketWindow socket={socket} onClose={() => ui.getState().closeWindow('market')} />
+        )}
+        {forgeOpen && (
+          <ForgeWindow socket={socket} onClose={() => ui.getState().closeWindow('forge')} />
         )}
         {lootOpen && (
           <LootWindow socket={socket} onClose={() => ui.getState().closeWindow('loot')} />

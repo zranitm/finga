@@ -425,6 +425,7 @@ var checks = []struct {
 	{"16 shop sales match their gold", dbOnly(shopSalesMatchTheirGold)},
 	{"17 listings match their gold and items", listingsMatchTheirGoldAndItems},
 	{"18 enhancements match their tries", enhancementsMatchTheirTries},
+	{"19 trades give what they take", dbOnly(tradesBalance)},
 }
 
 // CheckInvariants runs every check against the game data's templates and returns all mismatches, each named by its check, in check order.
@@ -490,7 +491,7 @@ func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, conten
 			SELECT character_id, stone AS template_id, stones AS n FROM enhance_tries
 			UNION ALL SELECT character_id, $1::text, 1 FROM enhance_tries WHERE essence
 		) x GROUP BY character_id, template_id) t
-		FULL JOIN (SELECT i.owner_id, i.template_id, -sum(e.quantity_delta) AS n FROM item_events e JOIN items i ON i.id = e.item_id WHERE e.kind = 'used' AND e.cause_type = 'enhance' GROUP BY i.owner_id, i.template_id) e
+		FULL JOIN (SELECT e.from_owner AS owner_id, i.template_id, -sum(e.quantity_delta) AS n FROM item_events e JOIN items i ON i.id = e.item_id WHERE e.kind = 'used' AND e.cause_type = 'enhance' GROUP BY e.from_owner, i.template_id) e
 			ON e.owner_id = t.character_id AND e.template_id = t.template_id
 		WHERE coalesce(t.n, 0) <> coalesce(e.n, 0)
 		UNION ALL
@@ -508,4 +509,26 @@ func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, conten
 		out = append(out, what)
 	}
 	return out, costs.Err()
+}
+
+// tradesBalance is check 19 (economy.md section 6): a trade moves gold and never makes or destroys it, so each trade's wallet events sum to zero; and each traded event names two characters, a giver and another receiver.
+func tradesBalance(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	var out []string
+	rows, err := pool.Query(ctx, `
+		SELECT cause_id, sum(delta) FROM wallet_events WHERE cause_type = 'trade' GROUP BY cause_id HAVING sum(delta) <> 0
+		UNION ALL
+		SELECT cause_id, 0 FROM item_events WHERE kind = 'traded' AND (from_owner IS NULL OR to_owner IS NULL OR from_owner = to_owner OR cause_type <> 'trade' OR quantity_delta <> 0)`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var net int64
+		if err := rows.Scan(&id, &net); err != nil {
+			return nil, err
+		}
+		out = append(out, fmt.Sprintf("trade %s: its gold nets %d, or a traded event is not one from a character to another", id, net))
+	}
+	return out, rows.Err()
 }

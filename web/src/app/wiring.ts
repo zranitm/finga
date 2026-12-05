@@ -28,6 +28,7 @@ import { combatLog } from '@/state/combat-log';
 import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
 import { fieldBoss } from '@/state/field-boss';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { mapView } from '@/state/map-view';
 import { market } from '@/state/market';
@@ -126,8 +127,10 @@ export function wireSocket(socket: GameSocket): () => void {
       ui.getState().closeWindow('npc');
       ui.getState().closeWindow('shop');
       ui.getState().closeWindow('market');
+      ui.getState().closeWindow('forge');
       shop.getState().clear();
       market.getState().clear();
+      forge.getState().clear(); // the warning's tick lasts until the world is left
       pvp.getState().applyUnqueued(); // the queue sends its ticket again
       for (const line of missedLines(m.d)) {
         chat.getState().notice(line);
@@ -251,6 +254,9 @@ export function wireSocket(socket: GameSocket): () => void {
     socket.on('walletChanged', (m) => {
       wallet.getState().applyWalletChanged(m.d);
       combatLog.getState().applyWalletChanged(m.d);
+    }),
+    socket.on('enhanced', (m) => {
+      forge.getState().applyEnhanced(m.d);
     }),
     socket.on('marketSold', (m) => {
       const { template, quantity, price, fee } = m.d;

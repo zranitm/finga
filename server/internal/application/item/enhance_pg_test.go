@@ -392,6 +392,43 @@ func TestCheckEighteenCatchesAnEnhancementOutOfStep(t *testing.T) {
 	}
 }
 
+// enhancement.md section 2: a listing carries its weapon's level, which travels with it, and a browse can ask for a least level.
+func TestAListedWeaponKeepsItsLevelAndABrowseCanAskForAtLeastOne(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	h.supplied(t)
+	plain, raised := h.added(t, "wooden_sword"), h.added(t, "wooden_sword")
+	h.raise(t, raised.ID, 0, 4)
+	for _, id := range []kernel.ItemID{plain.ID, raised.ID} {
+		if _, err := h.list(h.actor, id, 1, 500); err != nil {
+			t.Fatal(err)
+		}
+	}
+	levels := func(min int) []int {
+		found, err := h.store.Listings(ctx, model.Search{PageSize: 50, MinEnhancement: min})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []int
+		for _, l := range found {
+			out = append(out, l.Enhancement)
+		}
+		slices.Sort(out)
+		return out
+	}
+	for min, want := range map[int][]int{0: {0, 4}, 1: {4}, 4: {4}, 5: nil} {
+		if got := levels(min); !slices.Equal(got, want) {
+			t.Errorf("a browse for at least +%d found levels %v; want %v", min, got, want)
+		}
+	}
+	for _, l := range h.mine(t, h.actor) {
+		if (l.Item == raised.ID) != (l.Enhancement == 4) {
+			t.Errorf("the seller's own listing of %s shows level %d", l.Item, l.Enhancement)
+		}
+	}
+}
+
 // The admin API raises a weapon's level with no try, only up: a worn one and a bagged one, never lower, never an armour, never past +15, never another character's; check 18 holds after it, and a try goes on from the raised level.
 func TestRaisingAnEnhancementForTheAdminOnlyRaises(t *testing.T) {
 	t.Parallel()

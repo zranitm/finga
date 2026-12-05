@@ -174,6 +174,36 @@ func (q *Queries) ListCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, e
 	return items, nil
 }
 
+const listEnhancements = `-- name: ListEnhancements :many
+SELECT id, enhancement FROM items WHERE id = ANY($1::uuid[]) AND enhancement > 0
+`
+
+type ListEnhancementsRow struct {
+	ID          uuid.UUID
+	Enhancement int16
+}
+
+// The enhancement level of each item listed that has one; a level never changes while an item is listed.
+func (q *Queries) ListEnhancements(ctx context.Context, ids []uuid.UUID) ([]ListEnhancementsRow, error) {
+	rows, err := q.db.Query(ctx, listEnhancements, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEnhancementsRow
+	for rows.Next() {
+		var i ListEnhancementsRow
+		if err := rows.Scan(&i.ID, &i.Enhancement); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExpired = `-- name: ListExpired :many
 SELECT id, seller_id FROM listings WHERE state = 'open' AND expires_at <= $1 ORDER BY expires_at LIMIT $2
 `
@@ -358,48 +388,51 @@ func (q *Queries) LockListing(ctx context.Context, id uuid.UUID) (Listing, error
 }
 
 const searchListings = `-- name: SearchListings :many
-SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
+SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > $1
-  AND (cardinality($2::text[]) = 0 OR l.kind = ANY($2::text[]))
-  AND ($3::text = '' OR position(lower($3::text) in l.name) > 0)
-  AND l.min_level >= $4::int AND ($5::int = 0 OR l.min_level <= $5::int)
-  AND l.stars >= $6::int AND ($7::int = 0 OR l.stars <= $7::int)
-  AND ($8::text = '' OR l.class = $8::text OR l.class = '')
-  AND l.price >= $9::bigint AND ($10::bigint = 0 OR l.price <= $10::bigint)
-  AND ($11::text = '' OR coalesce(CASE $11::text
+  AND i.enhancement >= $2::int
+  AND (cardinality($3::text[]) = 0 OR l.kind = ANY($3::text[]))
+  AND ($4::text = '' OR position(lower($4::text) in l.name) > 0)
+  AND l.min_level >= $5::int AND ($6::int = 0 OR l.min_level <= $6::int)
+  AND l.stars >= $7::int AND ($8::int = 0 OR l.stars <= $8::int)
+  AND ($9::text = '' OR l.class = $9::text OR l.class = '')
+  AND l.price >= $10::bigint AND ($11::bigint = 0 OR l.price <= $11::bigint)
+  AND ($12::text = '' OR coalesce(CASE $12::text
     WHEN 'str' THEN r.str WHEN 'dex' THEN r.dex WHEN 'int' THEN r."int" WHEN 'agi' THEN r.agi WHEN 'vit' THEN r.vit
     WHEN 'physical_attack' THEN r.physical_attack WHEN 'magic_attack' THEN r.magic_attack
     WHEN 'physical_defense' THEN r.physical_defense WHEN 'magic_defense' THEN r.magic_defense
     WHEN 'max_hp' THEN r.max_hp WHEN 'accuracy' THEN r.accuracy WHEN 'evasion' THEN r.evasion
     WHEN 'crit_rate' THEN r.crit_rate WHEN 'crit_damage' THEN r.crit_damage WHEN 'penetration' THEN r.penetration
     WHEN 'hp_regen' THEN r.hp_regen WHEN 'cooldown_speed' THEN r.cooldown_speed WHEN 'move_speed' THEN r.move_speed
-  END, 0) >= $12::int)
-ORDER BY (CASE $13::text WHEN 'price' THEN l.price::numeric WHEN 'unit_price' THEN l.price::numeric / l.quantity END) ASC NULLS LAST, l.listed_at DESC, l.id DESC
-LIMIT $15 OFFSET $14
+  END, 0) >= $13::int)
+ORDER BY (CASE $14::text WHEN 'price' THEN l.price::numeric WHEN 'unit_price' THEN l.price::numeric / l.quantity END) ASC NULLS LAST, l.listed_at DESC, l.id DESC
+LIMIT $16 OFFSET $15
 `
 
 type SearchListingsParams struct {
-	Now        time.Time
-	Kinds      []string
-	Name       string
-	MinLevel   int32
-	MaxLevel   int32
-	MinStars   int32
-	MaxStars   int32
-	Class      string
-	MinPrice   int64
-	MaxPrice   int64
-	Stat       string
-	MinStat    int32
-	Sort       string
-	PageOffset int32
-	PageSize   int32
+	Now            time.Time
+	MinEnhancement int32
+	Kinds          []string
+	Name           string
+	MinLevel       int32
+	MaxLevel       int32
+	MinStars       int32
+	MaxStars       int32
+	Class          string
+	MinPrice       int64
+	MaxPrice       int64
+	Stat           string
+	MinStat        int32
+	Sort           string
+	PageOffset     int32
+	PageSize       int32
 }
 
 // A browse: every filter optional (an empty list, 0 or ” leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
 func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) ([]Listing, error) {
 	rows, err := q.db.Query(ctx, searchListings,
 		arg.Now,
+		arg.MinEnhancement,
 		arg.Kinds,
 		arg.Name,
 		arg.MinLevel,

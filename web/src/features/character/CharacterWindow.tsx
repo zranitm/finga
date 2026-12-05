@@ -391,7 +391,7 @@ export function CharacterWindow({ socket, figureIn, onClose }: CharacterWindowPr
         type="button"
         aria-label={
           item
-            ? `${label}: ${itemName(item.template)}${inactive.has(slot.id) ? ', inactive' : ''}`
+            ? `${label}: ${itemName(item.template, item.enhancement)}${inactive.has(slot.id) ? ', inactive' : ''}`
             : `${label}, empty`
         }
         aria-busy={p !== undefined}
