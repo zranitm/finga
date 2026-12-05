@@ -3,6 +3,7 @@ package instance
 import (
 	"bytes"
 	"iter"
+	"log/slog"
 	"math"
 	"slices"
 
@@ -230,12 +231,17 @@ func (i *Instance) cut(players []model.PlayerView, steps []model.PlayerStep, shi
 	n := i.interest
 	removed := n.departed(i)
 	if n.whole {
+		if len(removed) > 0 {
+			slog.Warn("DIAG leave cut whole", "tick", i.tick, "removed", len(removed))
+		}
 		return &model.Frame{Tick: i.tick, Parts: []model.Part{{Players: players, Steps: steps, Mobs: mobs, MobSteps: mobSteps, Removed: removed, RemovedMobs: removedMobs}}}
 	}
 	n.begin()
 	f := &model.Frame{Tick: i.tick}
 	for _, id := range removed {
-		if c, on := n.lift(playerOf(id)); on {
+		c, on := n.lift(playerOf(id))
+		slog.Warn("DIAG leave cut", "tick", i.tick, "id", id.String(), "lifted", on, "cell", c, "watchers", len(n.watches), "whole", n.whole)
+		if on {
 			part := n.changesIn(f, c)
 			part.Removed = append(part.Removed, id)
 		}
@@ -428,6 +434,16 @@ func (i *Instance) follow(f *model.Frame, id kernel.CharacterID, all *[]int) ([]
 	}
 	if k := i.bossOf(i.players[id]); k >= 0 && n.boss[k] >= 0 {
 		*all = append(*all, n.boss[k])
+	}
+	for _, g := range n.gone {
+		if g.b.kind != playerBody {
+			continue
+		}
+		got := false
+		for _, k := range (*all)[start:] {
+			got = got || slices.Contains(f.Parts[k].Removed, g.b.player)
+		}
+		slog.Warn("DIAG removal to watcher", "tick", i.tick, "watcher", id.String(), "left", g.b.player.String(), "cell", g.cell, "center", center, "old", w.cell, "sees_new", n.sees(center, g.cell), "sees_old", n.sees(w.cell, g.cell), "got", got, "seen", func() bool { _, s := w.seen[g.b]; return s }())
 	}
 	w.cell = center
 	return (*all)[start:len(*all):len(*all)], unseenOf(unseen)
