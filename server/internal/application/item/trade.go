@@ -158,7 +158,7 @@ func (s *cases) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Chang
 				if !isFull(err) {
 					return Changes{}, Changes{}, err
 				}
-				full = err
+				full = &kernel.Lacks{Character: t.to.side.Actor.Character, Err: err}
 				stuck = append(stuck, t)
 			}
 		}
@@ -262,6 +262,9 @@ func (s *cases) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, or
 			got, err = s.debit(ctx, uow, owner, in)
 		}
 		if err != nil {
+			if !credit && errors.Is(err, model.ErrNotEnoughGold) {
+				return &kernel.Lacks{Character: owner, Err: err}
+			}
 			return err
 		}
 		if net[owner] == nil {

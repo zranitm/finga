@@ -182,6 +182,8 @@ type TradeState struct {
 	Trade uuid.UUID
 	Open  bool
 	Sides [2]TradeSide
+	// Refused names whose tab or wallet a refused swap found short; nil on any other state.
+	Refused *TradeRefusal
 }
 
 // TradeEnded tells a player their trade is over, and why.
@@ -773,7 +775,7 @@ func deliveryOf(e model.Event) Delivery {
 	case model.TradeInvited:
 		return Delivery{Tick: ev.Tick, Event: TradeInvited{Trade: ev.Trade, From: ev.From, Name: ev.Name, Expires: ev.Expires}}
 	case model.TradeState:
-		st := TradeState{Trade: ev.Trade, Open: ev.Open}
+		st := TradeState{Trade: ev.Trade, Open: ev.Open, Refused: ev.Refused}
 		for k, s := range ev.Sides {
 			side := TradeSide{Character: s.Character, Name: s.Name, Gold: s.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
 			for _, it := range s.Items {

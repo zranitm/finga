@@ -58,6 +58,7 @@ var errorTable = facade.Errors{
 	{Model: model.ErrTradeOrder, Kernel: kernel.ErrTradeOrder},
 	{Model: model.ErrTradeBadOffer, Kernel: kernel.ErrTradeBadOffer},
 	{Model: model.ErrTradeApart, Kernel: kernel.ErrTradeApart},
+	{Model: model.ErrTradeCombat, Kernel: kernel.ErrTradeCombat},
 	{Model: model.ErrItemHeld, Kernel: kernel.ErrItemHeld},
 	{Model: model.ErrQuestUnavailable, Kernel: kernel.ErrQuestUnavailable},
 	{Model: model.ErrQuestUnmet, Kernel: kernel.ErrQuestConditionsUnmet},

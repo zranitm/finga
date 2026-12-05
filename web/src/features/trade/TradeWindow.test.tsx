@@ -8,6 +8,8 @@ import {
   TradeEnd,
   TradeEndedSchema,
   TradeInvitedSchema,
+  TradeRefusalReason,
+  TradeRefusalSchema,
   TradeSideSchema,
   TradeStateSchema,
   WalletChangedSchema,
@@ -147,6 +149,60 @@ describe('TradeWindow', () => {
     expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 100n } });
   });
 
+  it('a refused swap names whose problem it was, in the words of whoever reads it', () => {
+    const refused = (characterId: string, reason: TradeRefusalReason) =>
+      create(TradeStateSchema, {
+        tradeId: 't1',
+        open: true,
+        sides: [side('c1', 'Ayla'), side('c2', 'Bruno')] as never,
+        refused: create(TradeRefusalSchema, { characterId, reason }),
+      });
+    setup(refused('c1', TradeRefusalReason.EQUIP_TAB_FULL));
+    expect(screen.getByRole('alert')).toHaveTextContent('Your Equip tab is full.');
+    for (const [reason, mine, theirs] of [
+      [TradeRefusalReason.EQUIP_TAB_FULL, 'Your Equip tab is full.', 'Bruno’s Equip tab is full.'],
+      [TradeRefusalReason.USE_TAB_FULL, 'Your Use tab is full.', 'Bruno’s Use tab is full.'],
+      [TradeRefusalReason.ETC_TAB_FULL, 'Your Etc tab is full.', 'Bruno’s Etc tab is full.'],
+      [
+        TradeRefusalReason.NOT_ENOUGH_GOLD,
+        'You don’t have that much gold.',
+        'Bruno doesn’t have that much gold.',
+      ],
+    ] as const) {
+      act(() => trade.getState().applyState(refused('c1', reason)));
+      expect(screen.getByRole('alert')).toHaveTextContent(mine);
+      act(() => trade.getState().applyState(refused('c2', reason)));
+      expect(screen.getByRole('alert')).toHaveTextContent(theirs);
+    }
+    act(() =>
+      trade.getState().applyState(
+        create(TradeStateSchema, {
+          tradeId: 't1',
+          open: true,
+          sides: [side('c1', 'Ayla'), side('c2', 'Bruno')] as never,
+        }),
+      ),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('a gold box set to a number too big to count shows and gives all the wallet holds, and a hugely negative one gives nothing', () => {
+    const { calls } = setup(state(true, side('c1', 'Ayla'), side('c2', 'Bruno')));
+    const gold = screen.getByLabelText('Gold you give');
+    fireEvent.change(gold, { target: { value: '1e400' } }); // typing it keystroke by keystroke never reaches it: 1e is no number
+    expect(gold).toHaveValue(500);
+    fireEvent.blur(gold);
+    expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 500n } });
+    act(() =>
+      trade
+        .getState()
+        .applyState(state(true, side('c1', 'Ayla', { gold: 500n }), side('c2', 'Bruno'))),
+    );
+    fireEvent.change(gold, { target: { value: '-1e400' } });
+    fireEvent.blur(gold);
+    expect(calls.at(-1)).toEqual({ t: 'tradeOffer', d: { tradeId: 't1', items: [], gold: 0n } });
+  });
+
   it('a stack’s count is held to what the bags have, and taking an item back sends the rest', async () => {
     const { calls } = setup(
       state(
@@ -232,7 +288,7 @@ describe('TradeInviteToast', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('offers the invite with its seconds, accepts or declines it, and lapses with the invite’s life', async () => {
+  it('offers the invite with its seconds, and accepts or declines it', async () => {
     const request = vi.fn(() => Promise.resolve({ ok: true }));
     act(() =>
       trade
@@ -246,12 +302,26 @@ describe('TradeInviteToast', () => {
     await user.click(screen.getByRole('button', { name: 'Decline' }));
     expect(request).toHaveBeenLastCalledWith('tradeRespond', { tradeId: 't1', accept: false });
     expect(trade.getState().invite).toBeNull();
+  });
+
+  it('hides at zero but keeps the invite, so the world’s end still finds it and says it ran out', () => {
+    const request = vi.fn(() => Promise.resolve({ ok: true }));
     act(() =>
       trade
         .getState()
         .applyInvited(create(TradeInvitedSchema, { tradeId: 't2', fromName: 'Bruno' })),
     );
+    render(<TradeInviteToast socket={{ request } as never} />);
     act(() => void vi.advanceTimersByTime(31_000));
+    expect(screen.queryByText(/invites you to trade/)).not.toBeInTheDocument();
+    expect(trade.getState().invite?.tradeId).toBe('t2');
+    let said: string | null = null;
+    act(() => {
+      said = trade
+        .getState()
+        .applyEnded(create(TradeEndedSchema, { tradeId: 't2', reason: TradeEnd.EXPIRED }));
+    });
+    expect(said).toBe('The trade invite ran out.');
     expect(trade.getState().invite).toBeNull();
   });
 

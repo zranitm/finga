@@ -18,6 +18,7 @@ var (
 	ErrTradeOrder    = errors.New("world: a side locks before the trade confirms, and both lock before either confirms")
 	ErrTradeBadOffer = errors.New("world: an offer holds an item twice, a count below one, more items than a side may offer, or gold below nothing")
 	ErrTradeApart    = errors.New("world: the two players are farther apart than a trade reaches")
+	ErrTradeCombat   = errors.New("world: a player in combat can't invite to a trade")
 )
 
 // TradeEnd is why a trade ended.
@@ -227,12 +228,31 @@ type TradeInvited struct {
 	Expires uint64
 }
 
+// TradeRefusal is why a swap was refused, and whose problem it was: the trade stays open and unlocked.
+type TradeRefusal struct {
+	Character kernel.CharacterID
+	Reason    TradeRefusalReason
+}
+
+// TradeRefusalReason is what the refused side lacks.
+type TradeRefusalReason string
+
+// The refusals a swap names a side for; any other refusal is the confirmer's alone.
+const (
+	RefusedEquipTabFull  TradeRefusalReason = "equip_tab_full"
+	RefusedUseTabFull    TradeRefusalReason = "use_tab_full"
+	RefusedEtcTabFull    TradeRefusalReason = "etc_tab_full"
+	RefusedNotEnoughGold TradeRefusalReason = "not_enough_gold"
+)
+
 // TradeState is a trade as both players see it: who is on each side, what they offer, and who has locked and confirmed. It is sent again at every change, to both.
 type TradeState struct {
 	Tick  uint64
 	Trade uuid.UUID
 	Open  bool // the invited accepted
 	Sides [2]TradeSideView
+	// Refused is set on the state a refused swap sends, to both players: whose tab or wallet it was.
+	Refused *TradeRefusal
 }
 
 // TradeSideView is a side of a trade with its player's name, as the players are told it.

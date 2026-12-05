@@ -122,7 +122,7 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	case !ok || q == p || q.dead || i.away(target) || i.inCombat(q):
 		return model.ErrTradeNobody
 	case i.inCombat(p):
-		return model.ErrInCombat
+		return model.ErrTradeCombat
 	case p.trade != nil || q.trade != nil:
 		return model.ErrTradeBusy
 	case !i.near(p, q):
@@ -286,11 +286,16 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 	}
 	m.run.swapping = false
 	if m.err != nil {
+		refusal, named := refusalOf(m.err)
 		if i.running(m.run) {
 			m.run.Unlock()
-			i.tellTrade(m.run)
+			i.sendTrade(m.run, refusal)
 		}
-		m.run.done <- m.err
+		if named {
+			m.run.done <- nil // both sides hear it in the state, each in their own words
+		} else {
+			m.run.done <- m.err
+		}
 		return
 	}
 	for k, c := range m.run.callers {
@@ -334,9 +339,34 @@ func (i *Instance) breakTrade(p *player, why model.TradeEnd) {
 	}
 }
 
+// refusalOf is whose problem a refused swap was, when the item module names a side: its tab full or its wallet short.
+func refusalOf(err error) (*model.TradeRefusal, bool) {
+	lack, ok := errors.AsType[*kernel.Lacks](err)
+	if !ok {
+		return nil, false
+	}
+	var why model.TradeRefusalReason
+	switch {
+	case errors.Is(err, kernel.ErrEquipTabFull):
+		why = model.RefusedEquipTabFull
+	case errors.Is(err, kernel.ErrUseTabFull):
+		why = model.RefusedUseTabFull
+	case errors.Is(err, kernel.ErrEtcTabFull):
+		why = model.RefusedEtcTabFull
+	case errors.Is(err, kernel.ErrNotEnoughGold):
+		why = model.RefusedNotEnoughGold
+	default:
+		return nil, false
+	}
+	return &model.TradeRefusal{Character: lack.Character, Reason: why}, true
+}
+
 // tellTrade sends the trade as it stands to both players on the map; until the invited accepts, to the inviter alone.
-func (i *Instance) tellTrade(run *tradeRun) {
-	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open}
+func (i *Instance) tellTrade(run *tradeRun) { i.sendTrade(run, nil) }
+
+// sendTrade is tellTrade with the refusal of a swap, which both players are sent with the state.
+func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
+	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open, Refused: refused}
 	for k, s := range run.Sides {
 		st.Sides[k] = model.TradeSideView{Character: s.Character, Items: s.Offer.Items, Gold: s.Offer.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
 		if p, ok := i.players[s.Character]; ok {

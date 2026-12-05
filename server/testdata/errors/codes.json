@@ -726,6 +726,12 @@
     "message": "that item is offered in an open trade"
   },
   {
+    "code": 330056,
+    "name": "TRADE_IN_COMBAT",
+    "status": 409,
+    "message": "you can't trade in combat"
+  },
+  {
     "code": 440001,
     "name": "NOT_PARTY_LEADER",
     "status": 409,

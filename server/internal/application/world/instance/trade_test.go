@@ -408,6 +408,47 @@ func TestARefusedSwapLeavesTheTradeOpenAndUnlocked(t *testing.T) {
 	})
 }
 
+// A swap refused for one side's room or gold tells both players, in the same state, whose it was and what they lack; the confirmer, who may be the other side, is not told it was theirs. The trade stays open and unlocked.
+func TestARefusedSwapNamesWhoseProblemItWasToBothPlayers(t *testing.T) {
+	for name, c := range map[string]struct {
+		cause error
+		want  model.TradeRefusalReason
+	}{
+		"an Equip tab full": {kernel.ErrEquipTabFull, model.RefusedEquipTabFull},
+		"a Use tab full":    {kernel.ErrUseTabFull, model.RefusedUseTabFull},
+		"an Etc tab full":   {kernel.ErrEtcTabFull, model.RefusedEtcTabFull},
+		"too little gold":   {kernel.ErrNotEnoughGold, model.RefusedNotEnoughGold},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				r := newTradeRun(t)
+				r.tr.swapErr = &kernel.Lacks{Character: r.ann.ID, Err: c.cause} // Ayla's problem, and Bruno confirms last
+				id := r.open(t)
+				for _, p := range []model.Player{r.ann, r.bob} {
+					_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
+				}
+				_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+				if err := r.act(r.bob, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); err != nil {
+					t.Fatalf("the confirmer is told %v; the state tells both, so the confirm answers well", err)
+				}
+				for who, s := range map[string]*worldtest.Sink{"Ayla": r.annS, "Bruno": r.bobS} {
+					st := lastTradeState(s)
+					if st.Refused == nil || st.Refused.Character != r.ann.ID || st.Refused.Reason != c.want {
+						t.Errorf("%s was sent refused %+v; want Ayla's, %s", who, st.Refused, c.want)
+					}
+					if !st.Open || st.Sides[0].Locked || st.Sides[1].Locked {
+						t.Errorf("%s: state %+v; want open and unlocked", who, st)
+					}
+				}
+				_ = r.act(r.ann, model.TradeAct{Kind: model.TradeLock, Trade: id}) // the next state carries no refusal
+				if st := lastTradeState(r.bobS); st.Refused != nil {
+					t.Errorf("a later state still names %+v", st.Refused)
+				}
+			})
+		})
+	}
+}
+
 // While the swap runs in the item module, nothing else touches the trade: a cancel, an offer or a leave waits out its answer; the swap still applies.
 func TestWhileTheSwapRunsTheTradeCantBeCancelled(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

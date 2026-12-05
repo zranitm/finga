@@ -199,6 +199,20 @@ const (
 // TradeEnd is why a trade ended.
 type TradeEnd = model.TradeEnd
 
+// TradeRefusal is whose problem a refused swap was, and what they lack.
+type TradeRefusal = model.TradeRefusal
+
+// TradeRefusalReason is what a refused swap's side lacks.
+type TradeRefusalReason = model.TradeRefusalReason
+
+// What a refused swap's side lacks.
+const (
+	RefusedEquipTabFull  = model.RefusedEquipTabFull
+	RefusedUseTabFull    = model.RefusedUseTabFull
+	RefusedEtcTabFull    = model.RefusedEtcTabFull
+	RefusedNotEnoughGold = model.RefusedNotEnoughGold
+)
+
 // MarketSearch is a browse of the marketplace, as the model has it.
 type MarketSearch = model.MarketSearch
 

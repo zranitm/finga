@@ -208,6 +208,7 @@ var ownErrors = []struct {
 	{kernel.ErrTradeOrder, TradeOrder},
 	{kernel.ErrTradeBadOffer, TradeBadOffer},
 	{kernel.ErrTradeApart, TradeApart},
+	{kernel.ErrTradeCombat, TradeCombat},
 	{kernel.ErrItemHeld, ItemHeld},
 	{kernel.ErrQuestUnavailable, QuestUnavailable},
 	{kernel.ErrQuestConditionsUnmet, QuestConditionsUnmet},

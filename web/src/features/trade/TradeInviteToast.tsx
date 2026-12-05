@@ -32,7 +32,7 @@ function Invite({
       const s = secondsLeft(invite);
       setLeft(s);
       if (s <= 0) {
-        trade.getState().dismissInvite();
+        clearInterval(id); // hidden, not dropped: the world's TradeEnded still finds the invite and says it ran out
       }
     }, 1000);
     return () => clearInterval(id);
@@ -45,6 +45,9 @@ function Invite({
       // the invite may simply have lapsed
     });
   };
+  if (left <= 0) {
+    return null;
+  }
   return (
     <div className="invites">
       <div className="invite" role="status">
