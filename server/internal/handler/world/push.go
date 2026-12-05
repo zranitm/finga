@@ -39,6 +39,7 @@ func Encoders(e *transport.Encoders) error {
 		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
 		transport.Encode(e, func(p world.Enhanced) any { return enhanced(p) }),
 		transport.Encode(e, func(p world.MarketSold) any { return marketSold(p) }),
+		transport.Encode(e, func(p world.Explored) any { return explored(p) }),
 		transport.Encode(e, func(p world.TradeInvited) any { return tradeInvited(p) }),
 		transport.Encode(e, func(p world.TradeState) any { return tradeState(p) }),
 		transport.Encode(e, func(p world.TradeEnded) any { return tradeEnded(p) }),
@@ -696,4 +697,8 @@ func tradeEnded(p world.TradeEnded) *clientv1.TradeEnded {
 		"combat": clientv1.TradeEnd_TRADE_END_COMBAT, "died": clientv1.TradeEnd_TRADE_END_DIED, "left": clientv1.TradeEnd_TRADE_END_LEFT, "apart": clientv1.TradeEnd_TRADE_END_APART,
 	}
 	return &clientv1.TradeEnded{TradeId: p.Trade.String(), Reason: reasons[p.Reason]}
+}
+
+func explored(p world.Explored) *clientv1.Explored {
+	return &clientv1.Explored{Place: p.Place, Cells: p.Cells, Explored: int32(p.Explored), Reachable: int32(p.Reachable)} //nolint:gosec // counts of cells
 }

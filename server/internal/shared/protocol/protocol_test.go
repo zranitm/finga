@@ -134,7 +134,7 @@ func TestCatalogueCoversPage4(t *testing.T) {
 	want := map[string][]string{
 		"client": {"AbandonQuest", "AcceptQuest", "AddToWardrobe", "Attack", "Bosses", "Channels", "ChatSend", "ChooseTrait", "Enhance", "EnterPortal", "Equip", "HandInQuest", "Hello", "Input", "InventoryDiscard", "InventoryDiscardMany", "InventoryMove", "MarketBuy", "MarketCollect", "MarketList", "MarketMine", "MarketSearch", "MarketUnlist",
 			"PartyInvite", "PartyKick", "PartyLeave", "PartyPromote", "PartyRespond", "Ping", "Promote", "PvpAnswer", "PvpForfeit", "PvpLeaveQueue", "PvpQueue", "ResetPoints", "SetLook", "ShopBuy", "ShopBuyBack", "ShopOpen", "ShopSell", "SpendPoints", "SpendSkillPoints", "SwitchChannel", "TakeLoot", "Talk", "Teleport", "TradeCancel", "TradeConfirm", "TradeInvite", "TradeLock", "TradeOffer", "TradeRespond", "Unequip", "UseItem", "UseSkill"},
-		"server": {"AreaEntered", "ArenaBar", "AttackUsed", "ChatMessage", "Damage", "Delta", "Died", "Enhanced", "ExpGained", "FieldBoss", "FieldBossGone", "InventoryChanged", "Kicked",
+		"server": {"AreaEntered", "ArenaBar", "AttackUsed", "ChatMessage", "Damage", "Delta", "Died", "Enhanced", "ExpGained", "Explored", "FieldBoss", "FieldBossGone", "InventoryChanged", "Kicked",
 			"LevelUp", "Loot", "MapChange", "MarketSold", "MatchEnded", "MatchState", "MobAttacked", "NpcDialog", "PartyInvited", "PartySpots", "PartyState", "PiecesAdded", "Pong", "Promoted", "PvpOffer", "PvpOfferGone", "PvpQueued", "PvpUnqueued", "QuestChanged", "Respawned", "Response", "SkillUsed", "Snapshot", "StatsChanged", "TeleportCancelled", "TradeEnded", "TradeInvited", "TradeState", "WalletChanged", "WaypointFound", "Welcome"},
 	}
 	if got := clientMessages; !slices.Equal(got, want["client"]) {

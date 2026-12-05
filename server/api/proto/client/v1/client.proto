@@ -132,6 +132,7 @@ message ServerMessage {
     TradeInvited trade_invited = 46;
     TradeState trade_state = 47;
     TradeEnded trade_ended = 48;
+    Explored explored = 49;
   }
 }
 
@@ -1767,4 +1768,12 @@ enum TradeEnd {
   TRADE_END_DIED = 5;
   TRADE_END_LEFT = 6;
   TRADE_END_APART = 7;
+}
+
+// Explored tells a player, once as they enter a place below, what they have uncovered of it: the cells of its 2 m grid as explore.Encode writes them (a format byte, then raw bits or run lengths), how many reachable cells that is, and how many there are. Nothing more is sent as they walk; the client runs the same reveal rule on its own moves.
+message Explored {
+  string place = 1;
+  bytes cells = 2;
+  int32 explored = 3;
+  int32 reachable = 4;
 }

@@ -23,8 +23,9 @@ import (
 var errNotYours = errors.New("not found")
 
 type fakeCharacters struct {
-	chars map[kernel.CharacterID]model.Character
-	slow  time.Duration // each Load takes this long
+	chars    map[kernel.CharacterID]model.Character
+	slow     time.Duration                                          // each Load takes this long
+	explored map[kernel.CharacterID]map[string]model.ExploredRecord // what each character stored of each place
 
 	mu            sync.Mutex
 	loading, most int // Loads under way now, and at most at once
@@ -379,4 +380,10 @@ func TestAJoinCountsOnTheSkillTimersOfTheLastCheckpoint(t *testing.T) {
 			t.Fatalf("the joining sheet lists buffs %+v, want %+v: Iron Body her own, War Cry from Bram, Rally ended", v.Sheet.Buffs, want)
 		}
 	})
+}
+
+// Explored is what the test stored of the place, if it did.
+func (f *fakeCharacters) Explored(_ context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error) {
+	e, ok := f.explored[id][place]
+	return e, ok, nil
 }

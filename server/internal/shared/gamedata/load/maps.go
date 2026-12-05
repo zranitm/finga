@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"finga/internal/shared/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/mapfile"
 	"finga/internal/shared/nav"
@@ -294,6 +295,14 @@ func mapOf(m *mapfile.Map, r regionParts) *gamedata.Map {
 		ID: m.ID, Name: m.Name, Kind: gamedata.MapKind(m.Kind), Start: m.Start,
 		Geometry: m.Geometry, PlayerSpawn: point(m.PlayerSpawn.At), SpawnYaw: radians(m.PlayerSpawn.Yaw), Grid: m.Grid,
 		Bake: r.bake, Areas: r.areas, AreaGrid: r.grid, Waypoints: r.waypoints, Under: r.under,
+	}
+	if r.under != "" {
+		starts := make([][2]float64, len(m.Portals))
+		for i, p := range m.Portals {
+			starts[i] = p.At
+		}
+		place := explore.PlaceOf(m.Geometry, starts)
+		out.Explore = &place
 	}
 	for _, p := range m.Portals {
 		out.Portals = append(out.Portals, gamedata.Portal{Name: p.Name, At: point(p.At), Radius: p.Radius, TargetMap: p.To.Map, TargetPortal: p.To.Portal})

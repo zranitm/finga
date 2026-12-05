@@ -76,3 +76,12 @@ type CharacterWaypoint struct {
 	CreatedAt   dbx.Stamp
 	UpdatedAt   dbx.Stamp
 }
+
+type Explored struct {
+	CharacterID uuid.UUID
+	PlaceID     string
+	Cells       []byte
+	Explored    int32
+	CreatedAt   dbx.Stamp
+	UpdatedAt   dbx.Stamp
+}

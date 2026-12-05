@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
+	"finga/internal/shared/explore"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )
@@ -271,6 +273,43 @@ func TestTwoJoinsAtOnceLeaveTheRegistryAndTheMapAgreeing(t *testing.T) {
 		synctest.Wait()
 		if _, after := seenIn(watcher, ayla.ID); after != removed+1 {
 			t.Fatalf("the town removed Ayla %d more times after both Leaves, want once: the registry named %s's presence", after-removed, other)
+		}
+	})
+}
+
+// A player coming down into a place below by a transfer, as through a gate, opens it with what they stored of it, as a join by login does.
+func TestATransferIntoAPlaceBelowOpensTheStoredMap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := runningWorld(t)
+		data := worldtest.LoadData(t)
+		cave, _ := data.Map("greyfang_cave")
+		ayla, s := at(t, "Ayla", "willowmere"), &worldtest.Sink{}
+		w.enter(t, ayla, "willowmere", "c-1", s)
+		stored := explore.New(cave.Explore.Rock.W(), cave.Explore.Rock.H())
+		far := [2]int{-1, -1}
+		for z := range stored.H() {
+			for x := range stored.W() {
+				if far[0] < 0 && cave.Explore.Reachable.Has(x, z) && math.Hypot(float64(x*2)-cave.PlayerSpawn.X, float64(z*2)-cave.PlayerSpawn.Z) > 60 {
+					far = [2]int{x, z}
+				}
+			}
+		}
+		stored.Set(far[0], far[1])
+		w.chars.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{ayla.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}}}
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		moved := worldtest.NewPlayer("Ayla", cave.PlayerSpawn.X, cave.PlayerSpawn.Z)
+		moved.ID, moved.Account, moved.Connection = ayla.ID, ayla.Account, "c-1"
+		w.Transfer(w.MapActor("willowmere"), moved, s, instance.Dest{ID: "greyfang_cave"})
+		time.Sleep(time.Second)
+		synctest.Wait()
+		heard := worldtest.Of[model.Explored](s)
+		if len(heard) != 1 {
+			t.Fatalf("%d Explored events after the transfer", len(heard))
+		}
+		cells, err := explore.Decode(heard[0].Cells, stored.W(), stored.H())
+		if err != nil || !cells.Has(far[0], far[1]) {
+			t.Fatalf("the stored cell is missing from what was told (%v)", err)
 		}
 	})
 }

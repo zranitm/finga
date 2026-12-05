@@ -80,6 +80,11 @@ func (f *fakeCases) Waypoints(_ context.Context, _ kernel.CharacterID) ([]model.
 	return []model.Waypoint{{ID: "town", FoundAt: end}}, nil
 }
 
+func (f *fakeCases) Explored(_ context.Context, _ kernel.CharacterID, place string) (model.Explored, bool, error) {
+	f.read = append(f.read, "explored")
+	return model.Explored{Place: place, Cells: []byte{1, 2}, Count: 2}, true, nil
+}
+
 func (f *fakeCases) Own(model.Character) gamedata.Stats { return own }
 
 func (f *fakeCases) Derived(model.Character) (progression.Derived, error) {

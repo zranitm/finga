@@ -195,6 +195,7 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
 			return copytest.Diff(named[world.Enhanced, clientv1.Enhanced](m), enhanced)
 		},
+		"Explored": func() []string { return copytest.Diff(named[world.Explored, clientv1.Explored](match()), explored) },
 		"TradeInvited": func() []string {
 			m := match()
 			m.Renames["Trade"], m.Renames["From"], m.Renames["Name"], m.Renames["Expires"] = "TradeId", "FromId", "FromName", "ExpiresTick"

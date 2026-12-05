@@ -17,6 +17,7 @@ import (
 	"finga/internal/application/world/loot"
 	"finga/internal/application/world/mobs"
 	model "finga/internal/model/world"
+	"finga/internal/shared/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
@@ -104,8 +105,9 @@ type Instance struct {
 	numbers  uint32               // the last number a player was given on this map, for the steps that name them
 	mobSent  map[uint64]sentMob   // each mob's baseline for its steps: the view last sent, and its place and yaw in whole units
 
-	bosses []*bossSlot // the map's field bosses, up or beaten
-	trades []*tradeRun // the trades between this map's players, in the order they began
+	bosses []*bossSlot    // the map's field bosses, up or beaten
+	trades []*tradeRun    // the trades between this map's players, in the order they began
+	place  *explore.Place // a place below's exploration grid; nil on a region and a match's map
 	// stones is, by interest cell, the waypoints whose finding circle reaches into it; nil on a map without any.
 	stones [][]int
 
@@ -249,6 +251,9 @@ func New(d Deps, t Tuning) *Instance {
 	}
 	i.bosses = bossSlots(d.Map)
 	i.stones = stonesNear(d.Map.Waypoints, i.interest)
+	if d.Match == nil {
+		i.place = d.Map.Explore
+	}
 	for _, s := range i.bosses {
 		i.raise(s) // up from the start, before anyone is here to hear it
 	}
@@ -402,6 +407,7 @@ func (i *Instance) Step(n uint64, _ time.Duration) {
 	i.trackWaypoints(time.Now())
 	i.stepBosses()
 	i.stepTrades()
+	i.stepExploring()
 	if n%i.ticksFor(time.Second) == 0 {
 		i.regen()
 		i.tellSpots()

@@ -907,3 +907,8 @@ func (nobody) Search(context.Context, model.MarketSearch) ([]model.Listing, erro
 func (nobody) Mine(context.Context, kernel.CharacterID) (model.MarketMine, error) {
 	return model.MarketMine{}, transient.ErrUnavailable
 }
+
+// Explored finds nothing: no character has explored any place.
+func (nobody) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {
+	return model.ExploredRecord{}, false, nil
+}

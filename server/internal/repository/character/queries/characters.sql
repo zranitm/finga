@@ -105,3 +105,12 @@ WHERE t.character_id = sqlc.arg(character_id)
     SELECT 1 FROM generate_subscripts(sqlc.arg(skill_ids)::text[], 1) AS k
     WHERE (sqlc.arg(skill_ids)::text[])[k] = t.skill_id AND (sqlc.arg(kinds)::text[])[k] = t.kind
   );
+
+-- name: GetExplored :one
+SELECT cells, explored FROM explored WHERE character_id = $1 AND place_id = $2;
+
+-- name: SaveExplored :exec
+-- The world holds the whole set from the moment it loaded the row, so a save replaces it.
+INSERT INTO explored (character_id, place_id, cells, explored, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (character_id, place_id) DO UPDATE SET cells = EXCLUDED.cells, explored = EXCLUDED.explored, updated_at = EXCLUDED.updated_at;
