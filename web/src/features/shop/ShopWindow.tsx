@@ -123,6 +123,7 @@ export function ShopWindow({ socket, onClose }: ShopWindowProps) {
               const equipment = t?.tab === 'equip';
               const count = equipment ? 1 : (counts[it.template] ?? 1);
               const cost = it.price * BigInt(count);
+              const short = cost > gold; // more than the player has: the row greys and its price reads red, with no note, since the red says it
               const missing = t && me ? unmet(t, me) : null;
               const unusable =
                 missing !== null && (missing.level || missing.class || missing.stats.length > 0);
@@ -134,7 +135,10 @@ export function ShopWindow({ socket, onClose }: ShopWindowProps) {
                     ? 'Your stats fall short'
                     : null;
               return (
-                <li key={it.template} className={`shop-row${unusable ? ' shop-row-off' : ''}`}>
+                <li
+                  key={it.template}
+                  className={`shop-row${unusable || short ? ' shop-row-off' : ''}`}
+                >
                   <ItemTile template={it.template} />
                   <span className={`shop-name ${starClass(it.template)}`}>
                     {itemName(it.template)} {starMarks(it.template)}
@@ -159,10 +163,12 @@ export function ShopWindow({ socket, onClose }: ShopWindowProps) {
                       }
                     />
                   )}
-                  <span className="shop-price">{cost.toLocaleString('en-US')} gold</span>
+                  <span className={`shop-price${short ? ' shop-price-short' : ''}`}>
+                    {cost.toLocaleString('en-US')} gold
+                  </span>
                   <Button
                     aria-label={`Buy ${itemName(it.template)}`}
-                    disabled={cost > gold || pending.has(`buy:${it.template}`)}
+                    disabled={short || pending.has(`buy:${it.template}`)}
                     onClick={() =>
                       run(`buy:${it.template}`, (key) =>
                         socket.request('shopBuy', {

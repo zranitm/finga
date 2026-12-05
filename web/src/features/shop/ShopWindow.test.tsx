@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { create } from '@bufbuild/protobuf';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +82,17 @@ describe('ShopWindow', () => {
     expect(rows[3]).toHaveClass('shop-row-off'); // another class's weapon
     expect(rows[3]).toHaveTextContent('Another class’s weapon');
     expect(rows[0]).not.toHaveClass('shop-row-off');
+    expect(rows[1]).toHaveClass('shop-row-off'); // a wooden sword at 225, over the 100 gold, though the Warrior may wear it
+    expect(rows[1]).not.toHaveTextContent(/Needs|Another|stats/); // no note: the price says it
+    const price = (row: HTMLElement) => within(row).getByText(/ gold$/);
+    expect(price(rows[1]!)).toHaveClass('shop-price-short'); // in the warning red
+    expect(price(rows[0]!)).not.toHaveClass('shop-price-short');
+    expect(rows[2]).toHaveTextContent('Needs level 8'); // a class, level or stat note stays on a row that is also unaffordable
+  });
+
+  it('paints a price over the gold in the warning red', () => {
+    const css = readFileSync('src/styles/global.css', 'utf8');
+    expect(css).toMatch(/\.shop-price-short \{\s*color: var\(--danger\);/);
   });
 
   it('a buy sends the count, the price follows it, and what the wallet can’t pay for is refused here', async () => {
