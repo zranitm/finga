@@ -24,6 +24,8 @@ type Store interface {
 	Timers(ctx context.Context, id kernel.CharacterID) ([]model.SkillTimer, error)
 	// Waypoints is the waypoints the character has found.
 	Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.Waypoint, error)
+	// Explored is what the character has uncovered of a place below; false when it has none yet.
+	Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error)
 }
 
 // UnitOfWork is every repository bound to one transaction.
@@ -48,6 +50,8 @@ type Repository interface {
 	SaveLevelUp(ctx context.Context, lu model.LevelUp) error
 	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
 	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
+	// SaveExplored replaces what the character has uncovered of a place below.
+	SaveExplored(ctx context.Context, id kernel.CharacterID, e model.Explored) error
 	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.
 	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 }

@@ -59,6 +59,27 @@ func (q *Queries) DropOtherSkillTimers(ctx context.Context, arg DropOtherSkillTi
 	return err
 }
 
+const getExplored = `-- name: GetExplored :one
+SELECT cells, explored FROM explored WHERE character_id = $1 AND place_id = $2
+`
+
+type GetExploredParams struct {
+	CharacterID uuid.UUID
+	PlaceID     string
+}
+
+type GetExploredRow struct {
+	Cells    []byte
+	Explored int32
+}
+
+func (q *Queries) GetExplored(ctx context.Context, arg GetExploredParams) (GetExploredRow, error) {
+	row := q.db.QueryRow(ctx, getExplored, arg.CharacterID, arg.PlaceID)
+	var i GetExploredRow
+	err := row.Scan(&i.Cells, &i.Explored)
+	return i, err
+}
+
 const getOwnedCharacter = `-- name: GetOwnedCharacter :one
 SELECT id, account_id, name, class, level, exp, str_points, dex_points, int_points, agi_points, vit_points, unspent_points, hp, map_id, pos_x, pos_y, updated_at, created_at, free_reset_used, unspent_skill_points, skill_bar, energy, pos_z, yaw, paid_resets FROM characters WHERE id = $1 AND account_id = $2
 `
@@ -496,6 +517,32 @@ func (q *Queries) SaveCheckpoint(ctx context.Context, arg SaveCheckpointParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveExplored = `-- name: SaveExplored :exec
+INSERT INTO explored (character_id, place_id, cells, explored, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+ON CONFLICT (character_id, place_id) DO UPDATE SET cells = EXCLUDED.cells, explored = EXCLUDED.explored, updated_at = EXCLUDED.updated_at
+`
+
+type SaveExploredParams struct {
+	CharacterID uuid.UUID
+	PlaceID     string
+	Cells       []byte
+	Explored    int32
+	CreatedAt   dbx.Stamp
+}
+
+// The world holds the whole set from the moment it loaded the row, so a save replaces it.
+func (q *Queries) SaveExplored(ctx context.Context, arg SaveExploredParams) error {
+	_, err := q.db.Exec(ctx, saveExplored,
+		arg.CharacterID,
+		arg.PlaceID,
+		arg.Cells,
+		arg.Explored,
+		arg.CreatedAt,
+	)
+	return err
 }
 
 const saveLevelUp = `-- name: SaveLevelUp :execrows

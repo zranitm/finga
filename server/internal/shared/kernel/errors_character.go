@@ -11,6 +11,7 @@ var (
 	ErrBadSkill           = NewRule("bad_skill")
 	ErrBadSkillTimer      = NewRule("bad_skill_timer")
 	ErrBadWaypoint        = NewRule("bad_waypoint")
+	ErrBadExplored        = NewRule("bad_explored")
 	ErrBadSkillBar        = NewRule("bad_skill_bar")
 	ErrBadCheckpoint      = NewRule("bad_checkpoint")
 )

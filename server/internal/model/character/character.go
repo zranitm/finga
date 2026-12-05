@@ -23,6 +23,7 @@ var (
 	ErrBadSkillBar      = errors.New("character: a skill bar without eight keys, or with a key holding a skill that isn't an active one in the game data, or a follow-up of the character's class")
 	ErrBadSkillTimer    = errors.New("character: a skill timer with no skill, an unknown kind, listed twice, or a buff without points")
 	ErrBadWaypoint      = errors.New("character: a found waypoint with no ID, or one listed twice")
+	ErrBadExplored      = errors.New("character: an explored place with no id, a negative count, or a bitmap too big")
 	ErrBadCheckpoint    = errors.New("character: a checkpoint or level-up with a number its column can't hold: a level below 1, a negative count, exp or HP, energy past 32767, or a position that isn't a finite float32")
 )
 
@@ -111,7 +112,18 @@ type Checkpoint struct {
 	Skills             []SkillPoints // every skill with points; a stored one not listed keeps its own
 	Timers             []SkillTimer  // every cooldown and buff still running; a stored one not listed goes
 	Waypoints          []Waypoint    // every waypoint found; a stored one not listed stays, as a find is for good
+	Explored           *Explored     // the place below the character is in, when what it has uncovered changed: written whole; nil writes none
 }
+
+// Explored is what a character has uncovered of a place below: the bitmap of 2 m cells as explore.Encode writes it, and how many reachable cells it holds.
+type Explored struct {
+	Place string
+	Cells []byte
+	Count int
+}
+
+// MaxExploredBytes is the most a stored bitmap may take: a 1 km place at 2 m a cell is 31 kB raw.
+const MaxExploredBytes = 64 << 10
 
 // Waypoint is a waypoint the character found, by its id across every region, and when.
 type Waypoint struct {
