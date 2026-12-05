@@ -70,3 +70,25 @@ export function withPoses(gait: Gait, s: PoseState): Gait {
   const air = airOf(s);
   return air ? { ...gait, air } : gait;
 }
+
+/** The attack press that starts a plunge, said once: a held key repeats the press every frame, and the dive only starts on the input after the press, so for a frame or two the body still flies and each repeat would send the press again. It speaks once, and again only after the flight and the dive are over, as a held key's next swing. */
+export class PlungePress {
+  private spoken = false;
+
+  /** Whether an attack press or a held key's repeat may send now, by the predicted body. */
+  allows(s: { readonly flying?: boolean; readonly plunging?: boolean }): boolean {
+    if (s.plunging === true) {
+      return false; // a dive is the action: the world answers no attack in it
+    }
+    if (this.spoken && s.flying === true) {
+      return false; // the press went and the dive hasn't begun
+    }
+    this.spoken = false;
+    return true;
+  }
+
+  /** A press sent from flight, which the world turns into the dive. */
+  sent(): void {
+    this.spoken = true;
+  }
+}
