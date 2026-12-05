@@ -135,7 +135,7 @@ import { Overlay } from './overlay';
 import { Pacing } from './pacing';
 import { buildPlace, fade, fogFor } from './place';
 import type { Place } from './place';
-import { struckFromDive, withPoses } from './poses';
+import { PlungePress, struckFromDive, withPoses } from './poses';
 import { PouchMarks } from './pouch';
 import { PrepWall } from './prep-wall';
 import type { RegionArea } from './region-bake';
@@ -524,6 +524,7 @@ export class World {
   } | null = null; // from the player as drawn to where a reset put them, eased away
   private readonly sender: InputSender; // the page's keys, so one held through a map change keeps walking
   private actions: ActionClock | null = null;
+  private readonly plunge = new PlungePress(); // the press that starts a dive, sent once
   private attackHeld = false; // as the keys are: held through a map change
   private readonly flash = new InvulnFlash();
   private myDodge: { readonly from: number; readonly until: number } | null = null; // the own skill's dodge, from its start as predicted
@@ -2044,8 +2045,8 @@ export class World {
     if (this.walledUp || !this.free() || !clock || this.restrained().act) {
       return; // the server runs no combat before a round, and drops an attack a status stops
     }
-    if (this.predictor?.state.plunging) {
-      return; // a dive is the action: the world answers no attack in it
+    if (!this.plunge.allows(this.predictor?.state ?? {})) {
+      return; // a dive is the action, and a press that started one is said once
     }
     if (fresh) {
       if (!clock.press('attack', () => this.attack(true))) {
@@ -2064,6 +2065,7 @@ export class World {
     }
     this.predictor?.mark(seq, (s, _g, p) => plunge(endClimb(endSprint(s)), p)); // the world ends the sprint's count and a climb, and a flier dives, from the input after the press
     if (this.predictor?.state.flying) {
+      this.plunge.sent();
       return; // a flier's attack is the plunge: no swing to play
     }
     teleport.getState().end(); // an attack starting cancels the channel
