@@ -39,4 +39,5 @@ One rule runs through every page: **the client computes, the server validates.**
 - [Climbing](./climbing.md): B15, C12; out of combat, climbing cliffs, rocks, pillars, walls and houses, and monsters giving up on a player they can't reach.
 - [Gold, shops, trading and the marketplace](./economy.md): F1 to F4; a wallet per character, shopkeepers selling potions and plain gear, face-to-face trade, and a marketplace at brokers in the main towns.
 - [Weapon enhancement](./enhancement.md): D10; a blacksmith in each main town takes weapons from +1 to +15 for gold, whetstones and essences, breaking from +11 on a failure, with a glow that grows by tier.
+- [Dungeon maps](./dungeon-maps.md): B16; inside a place below, the map shows only what the character has walked near, kept for good.
 - [The snow region](./snow-region.md): B10; Hoarfell, levels 22 to 30, a mountain climbed in terraces with the Fallen Keep on its summit, replacing the last small maps and the Crossroads.

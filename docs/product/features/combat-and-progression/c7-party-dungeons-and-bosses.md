@@ -11,3 +11,4 @@
 
 - Each party gets its own private copy of the dungeon.
 - The dungeon closes when the party leaves or time runs out.
+- Its map is uncovered as each player explores, and kept for their next run (B16).
