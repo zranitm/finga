@@ -3,6 +3,7 @@ package world_test
 import (
 	"context"
 	"errors"
+	"math"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -11,18 +12,22 @@ import (
 	"finga/internal/application/world/world"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
+	"finga/internal/shared/explore"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )
 
 // db is the character module: down, a save fails; stuck, it waits out its deadline; loadErr fails every Load.
 type db struct {
-	mu      sync.Mutex
-	chars   map[kernel.CharacterID]model.Character
-	down    bool
-	stuck   bool
-	loadErr error
-	failing int // the next saves to fail, as in a blip
+	mu          sync.Mutex
+	chars       map[kernel.CharacterID]model.Character
+	down        bool
+	stuck       bool
+	loadErr     error
+	failing     int                                                    // the next saves to fail, as in a blip
+	explored    map[kernel.CharacterID]map[string]model.ExploredRecord // what saves left of each place
+	exploredErr error                                                  // fails every Explored read
+	reads       int                                                    // the Explored reads made
 }
 
 func (d *db) Load(_ context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error) {
@@ -50,6 +55,15 @@ func (d *db) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 		c := d.chars[cp.ID]
 		c.MapID, c.X, c.Y, c.Z, c.Yaw, c.HP, c.Energy, c.Level, c.Exp, c.Points = cp.MapID, cp.X, cp.Y, cp.Z, cp.Yaw, cp.HP, cp.Energy, cp.Level, cp.Exp, cp.Points
 		d.chars[cp.ID] = c
+		if cp.Explored != nil {
+			if d.explored == nil {
+				d.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{}
+			}
+			if d.explored[cp.ID] == nil {
+				d.explored[cp.ID] = map[string]model.ExploredRecord{}
+			}
+			d.explored[cp.ID][cp.Explored.Place] = *cp.Explored
+		}
 	}
 	d.mu.Unlock()
 	switch {
@@ -388,7 +402,123 @@ func TestOfflineWaitsOutTheLastSave(t *testing.T) {
 	})
 }
 
-// Explored finds nothing: no character has explored any place.
-func (d *db) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {
-	return model.ExploredRecord{}, false, nil
+// Explored is what the saves left of a place, or the failure a test set.
+func (d *db) Explored(_ context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.reads++
+	if d.exploredErr != nil {
+		return model.ExploredRecord{}, false, d.exploredErr
+	}
+	e, ok := d.explored[id][place]
+	return e, ok, nil
+}
+
+// inCave is a character saved at the gate of Greyfang Cave, joined through c-<n>.
+func inCave(t *testing.T, d *db) model.Character {
+	t.Helper()
+	m, _ := worldtest.LoadData(t).Map("greyfang_cave")
+	p := worldtest.NewPlayer("Delver", m.PlayerSpawn.X, m.PlayerSpawn.Z)
+	c := model.Character{ID: p.ID, Account: kernel.NewAccountID(), Name: p.Name, Class: p.Class, Level: p.Level, Points: p.Points, HP: p.HP, Energy: p.Energy, MapID: "greyfang_cave", X: p.X, Y: p.Y, Z: p.Z}
+	d.mu.Lock()
+	d.chars[c.ID] = c
+	d.mu.Unlock()
+	return c
+}
+
+func exploredHeard(s *worldtest.Sink) []model.Explored {
+	var out []model.Explored
+	for _, e := range s.All() {
+		if x, ok := e.(model.Explored); ok {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// A character joining a place below opens it with what they stored of it, read as they enter; a region reads nothing; a read that fails fails the join, so the player is never started over to write their map smaller.
+func TestJoiningAPlaceBelowOpensTheStoredMap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &db{chars: map[kernel.CharacterID]model.Character{}}
+		w := dbWorld(t, d)
+		c := inCave(t, d)
+		m, _ := worldtest.LoadData(t).Map("greyfang_cave")
+		stored := explore.New(m.Explore.Rock.W(), m.Explore.Rock.H())
+		far := [2]int{-1, -1}
+		for z := range stored.H() {
+			for x := range stored.W() {
+				if far[0] < 0 && m.Explore.Reachable.Has(x, z) && math.Hypot(float64(x*2)-c.X, float64(z*2)-c.Z) > 60 {
+					far = [2]int{x, z}
+				}
+			}
+		}
+		stored.Set(far[0], far[1])
+		d.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{c.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}}}
+
+		d.exploredErr = errUnavailable
+		if _, err := w.Join(context.Background(), c.Account, c.ID, "c-0", &worldtest.Sink{}); err == nil {
+			t.Fatal("a join whose stored map couldn't be read went through")
+		}
+		d.exploredErr = nil
+		s := &worldtest.Sink{}
+		if _, err := w.Join(context.Background(), c.Account, c.ID, "c-1", s); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		heard := exploredHeard(s)
+		if len(heard) != 1 {
+			t.Fatalf("%d Explored events", len(heard))
+		}
+		cells, err := explore.Decode(heard[0].Cells, stored.W(), stored.H())
+		if err != nil || !cells.Has(far[0], far[1]) {
+			t.Fatalf("the stored cell is missing from what was told (%v)", err)
+		}
+	})
+	synctest.Test(t, func(t *testing.T) {
+		d := &db{chars: map[kernel.CharacterID]model.Character{}}
+		w := dbWorld(t, d)
+		_, s, _ := walkAway(t, w, d)
+		if d.reads != 0 || len(exploredHeard(s)) != 0 {
+			t.Fatalf("a region read %d maps and told %d", d.reads, len(exploredHeard(s)))
+		}
+	})
+}
+
+// A save still waiting is newer than the row: a character who leaves a place with the character module down and joins again gets the map they had, not the stored one.
+func TestAPendingSavesMapIsOpenedBeforeTheStoredOne(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &db{chars: map[kernel.CharacterID]model.Character{}}
+		w := dbWorld(t, d)
+		c := inCave(t, d)
+		s := &worldtest.Sink{}
+		if _, err := w.Join(context.Background(), c.Account, c.ID, "c-1", s); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		joined := exploredHeard(s)[0]
+		d.set(true, false) // the character module down: what the leave saves stays pending
+		for seq := uint32(1); seq < 40; seq++ {
+			if err := w.Input(c.ID, "c-1", seq, sim.Input{Right: seq < 38}, 0); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(worldtest.TickInterval)
+		}
+		if err := w.Leave(context.Background(), c.ID, "c-1"); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		reads := d.reads
+		s2 := &worldtest.Sink{}
+		if _, err := w.Join(context.Background(), c.Account, c.ID, "c-2", s2); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(worldtest.TickInterval)
+		synctest.Wait()
+		again := exploredHeard(s2)
+		if len(again) != 1 || again[0].Explored <= joined.Explored || d.reads != reads {
+			t.Fatalf("rejoined with %+v after %+v, %d stored reads; want the pending save's larger map, with no read of the row", again, joined, d.reads-reads)
+		}
+	})
 }
