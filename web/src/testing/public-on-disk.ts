@@ -16,6 +16,19 @@ export function mapJson(id: string): unknown {
   ) as unknown;
 }
 
+let said = false;
+
+/** Says once, in the test's output, that a file the page's public folder should hold isn't built: a fresh worktree has none, and the 404 the test then sees names only the map. */
+function unbuilt(missing: string): void {
+  if (said || existsSync(path.join(PUBLIC, 'maps'))) {
+    return;
+  }
+  said = true;
+  console.error(
+    `${missing} is missing: public/maps and public/regions are built by npm run maps, which bakes every shipped map and region, a heavy run on this machine. A local session leaves the tests that read them to CI.`,
+  );
+}
+
 /** Stubs fetch so a JSON file under public comes from disk, or maps/<id>.json from served for the ids it names, and a region's bake file from served by its path, as regions/<id>/<hash>/region.json, else from regions/ whatever its hash; vi.unstubAllGlobals takes it back. */
 export function servePublic(served: Readonly<Record<string, unknown>> = {}): void {
   vi.stubGlobal('fetch', (url: string) => {
@@ -30,6 +43,9 @@ export function servePublic(served: Readonly<Record<string, unknown>> = {}): voi
           return Promise.resolve(Response.json(served[own]));
         }
         const fixture = path.join(REGIONS, id, rel);
+        if (!existsSync(fixture) && !existsSync(path.join(PUBLIC, 'regions', id, hash, rel))) {
+          unbuilt(path.relative(process.cwd(), path.join(PUBLIC, 'regions', id, hash, rel)));
+        }
         return Promise.resolve(
           new Response(
             readFileSync(
@@ -44,6 +60,9 @@ export function servePublic(served: Readonly<Record<string, unknown>> = {}): voi
       if (file) {
         const own = path.join(PUBLIC, file);
         const fixture = id && path.join(MAPS, `${id}.json`);
+        if (!existsSync(own) && !(fixture && existsSync(fixture))) {
+          unbuilt(path.relative(process.cwd(), own));
+        }
         return Promise.resolve(
           Response.json(
             JSON.parse(
