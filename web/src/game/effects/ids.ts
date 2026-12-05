@@ -9,6 +9,7 @@ export type EffectId =
   | `attack.${string}`
   | `skill.${string}`
   | 'cancel.afterimage'
+  | `plunge.${'dive' | 'strike'}`
   | `mob.${string}`
   | `status.${string}`;
 
@@ -66,6 +67,8 @@ export const effectIds: readonly EffectId[] = [
   'hit.miss',
   'hit.block',
   'cancel.afterimage',
+  'plunge.dive',
+  'plunge.strike',
   ...classes.map((c) => attackEffect(c.id)),
   ...skills.filter((s) => s.kind === 'active').map((s) => skillEffect(s.id)),
   ...new Set(mobs.flatMap((m) => m.attacks.map((a) => mobEffect(a.name)))),

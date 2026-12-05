@@ -60,7 +60,7 @@ func regained(v, carry *int, perSecond float64, most int) bool {
 	return true
 }
 
-// resolveAttacks swings each queued attack once its player's next attack may start, so one sent a little early is not lost; a town has none, and a status that blocks acting drops it.
+// resolveAttacks swings each queued attack once its player's next attack may start, so one sent a little early is not lost; a status that blocks acting drops it. A swing in a town lands on no one (strike lands nothing from there) but gives its energy, so a combo can be practised.
 func (i *Instance) resolveAttacks() {
 	for _, id := range i.order {
 		p := i.players[id]
@@ -68,7 +68,7 @@ func (i *Instance) resolveAttacks() {
 			continue
 		}
 		p.attackQueued = false
-		if p.dead || i.m.TownAt(p.state.X, p.state.Z) || !i.fighting() || p.statuses.Blocks(gamedata.BlocksAct) {
+		if p.dead || !i.fighting() || p.statuses.Blocks(gamedata.BlocksAct) {
 			continue
 		}
 		a, power := p.class.Attack, model.PlayerAttacker(p.derived, p.class.Attack.Damage)
@@ -77,8 +77,8 @@ func (i *Instance) resolveAttacks() {
 		i.events = append(i.events, model.AttackUsed{Tick: i.tick, Attacker: p.ID, Length: length, Aim: p.aim}) // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
 		i.seenStarting(p, i.tick, length, a.Timing, false, true, a.Shape, model.EntityRef{}, gamedata.Move{})   // the next swing comes at the end, which a skill cut in at the cancel point beats; AttackUsed shows no target
 		i.begin(p, attackAction, i.tick, length, a.Timing, true, func() {
-			if i.strike(p, p.attackTarget, mobs.Strike{Shape: a.Shape, Most: 1, Power: power}, a.Damage, gamedata.Inflict{}) {
-				i.gainEnergy(p) // a basic attack that reaches a mob, hit or MISS
+			if i.strike(p, p.attackTarget, mobs.Strike{Shape: a.Shape, Most: 1, Power: power}, a.Damage, gamedata.Inflict{}) || i.m.TownAt(p.state.X, p.state.Z) {
+				i.gainEnergy(p) // a basic attack that reaches a mob, hit or MISS, or one swung in a town
 			}
 		})
 	}

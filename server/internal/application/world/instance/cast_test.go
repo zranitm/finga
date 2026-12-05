@@ -139,7 +139,6 @@ func TestASkillIsRefused(t *testing.T) {
 		{name: "when the class can't learn it", edit: func(p *model.Player) { p.Class = "beginner" }, skill: "rally", want: model.ErrSkillNotLearned},
 		{name: "when it's passive", skill: "second_wind", want: model.ErrSkillPassive},
 		{name: "when it's passive, in a town", town: true, skill: "second_wind", want: model.ErrSkillPassive},
-		{name: "when it damages, in a town", town: true, skill: "strike", want: model.ErrNotInTown},
 		{name: "during its cooldown", before: "strike", skill: "strike", want: model.ErrSkillCoolingDown},
 		{name: "short of energy", edit: func(p *model.Player) { p.Energy = 1 }, skill: "strike", want: model.ErrNotEnoughEnergy},
 		{name: "during its cooldown and short of energy", edit: func(p *model.Player) { p.Energy = 2 }, before: "strike", skill: "strike", want: model.ErrSkillCoolingDown},

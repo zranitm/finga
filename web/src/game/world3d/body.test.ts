@@ -337,6 +337,16 @@ describe('the mobs with a model', () => {
 });
 
 describe('actions', () => {
+  it('play a plunge’s strike as the overhead chop, whatever the class’s own basic attack is', async () => {
+    for (const cls of ['beginner', 'warrior', 'thief', 'bowman', 'magician']) {
+      const b = await body(classLook(cls));
+      b.act('plunge', beats(0, 0, 900));
+      frames(b, 0, BLEND_MS + FRAME_MS);
+      expect([cls, weight(SKILL)]).toEqual([cls, 1]);
+      b.dispose();
+    }
+  });
+
   it('play on the whole body while standing, and on the upper body alone while walking', async () => {
     const b = await body(classLook('beginner'));
     b.act('attack', beats(0, 0, 900));

@@ -6,9 +6,11 @@ import { Body } from './body';
 import type { Figure, Lighting } from './body';
 import type { ModelLook } from './looks';
 import type { Models } from './models';
-import { colourwayFile, partsFile } from './outfit-looks';
+import { colourwayFile, partsFile, PIECE_LOOKS } from './outfit-looks';
 import type { PieceLook } from './outfit-looks';
 import type { Worn } from './wear';
+
+const SPIRIT = PIECE_LOOKS.wings_spirit!;
 
 export class Figures {
   constructor(
@@ -19,9 +21,11 @@ export class Figures {
 
   /** A body for look, once its model's file and its pieces' parts files are in. */
   async make(look: ModelLook): Promise<Figure> {
+    const wear = look.wear ?? [];
+    const spirit = look.own && !wear.some((p) => p.slot === 'wings') ? SPIRIT : null; // a body with no pair flies on spirit wings
     const [container, ...worn] = await Promise.all([
       this.models.load(look.file),
-      ...(look.wear ?? []).map((piece) => this.wearable(piece)),
+      ...(spirit ? [...wear, spirit] : wear).map((piece) => this.wearable(piece)),
     ]);
     return new Body(this.scene, container, look, this.lighting, worn);
   }
