@@ -120,66 +120,81 @@ func TestWalkTogether(t *testing.T) {
 			}
 		}
 	})
+}
 
-	t.Run("M1/leaving-is-seen", func(t *testing.T) {
-		// The world's own view of Robin is the admin API's: it refuses a write to a character the world holds (409), and accepts one to a character it has let go. An empty waypoint write is the probe, and writes nothing.
-		admin := adminapi.Client{URL: s.Admin, HTTP: &http.Client{Timeout: 10 * time.Second}}
-		held := func() bool {
-			status, _ := e2etest.Status(admin.FindWaypoints(t.Context(), robin.Token, robin.ID, nil))
-			return status == http.StatusConflict
+// A player who leaves is gone from the sight of those who see him: his removal reaches Ayla, who sees him join, and the world lets him go. The two stand on the spawn, in one cell, so she sees him whatever the runner's speed: a body that has walked out of a player's sight was already taken from it by the Unseen that told her so, and no removal is sent to a player who doesn't see him (TestWalkTogether's players walk apart, and this was once its last subtest: a loaded runner left them out of each other's sight, and the missing removal read as a ghost).
+func TestALeavingPlayerIsSeenToGo(t *testing.T) {
+	t.Parallel()
+	s := newStack(t)
+	enter := func(username, name, class string) *e2etest.Player {
+		token, id := s.CreateCharacter(t, username, name, class)
+		p := s.Connect(t, id)
+		p.Hello(token)
+		return p
+	}
+	ayla := enter("alice", "Ayla", "warrior")
+	robin := enter("bob", "Robin", "bowman")
+	if _, ok := ayla.Position(robin.ID, 3*time.Second); !ok {
+		t.Fatal("Ayla never saw Robin join")
+	}
+	// The world's own view of Robin is the admin API's: it refuses a write to a character the world holds (409), and accepts one to a character it has let go. An empty waypoint write is the probe, and writes nothing.
+	admin := adminapi.Client{URL: s.Admin, HTTP: &http.Client{Timeout: 10 * time.Second}}
+	held := func() bool {
+		status, _ := e2etest.Status(admin.FindWaypoints(t.Context(), robin.Token, robin.ID, nil))
+		return status == http.StatusConflict
+	}
+	// Robin's stream is read dry before he goes, so a writer backed up behind a reader that stopped can't be what keeps him.
+	robin.Drain(300 * time.Millisecond)
+	if !held() {
+		t.Fatal("the world doesn't hold Robin before his close: the probe is no use")
+	}
+	before := ayla.Tick()
+	_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
+	game := ayla.Game(3 * time.Second)
+	// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen, or he was dropped from her view without a removal; and whether the world still holds him.
+	var deltas int
+	var first, last, lastSeen uint64
+	var seenAfter, unseen bool
+	for {
+		m, ok := game.Next()
+		if !ok {
+			break
 		}
-		// Robin's stream is read dry before he goes, so a writer backed up behind a reader that stopped can't be what keeps him.
-		robin.Drain(300 * time.Millisecond)
-		if !held() {
-			t.Fatal("the world doesn't hold Robin before his close: the probe is no use")
-		}
-		before := ayla.Tick()
-		_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
-		game := ayla.Game(3 * time.Second)
-		// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen, or he was dropped from her view without a removal; and whether the world still holds him.
-		var deltas int
-		var first, last, lastSeen uint64
-		var seenAfter, unseen bool
-		for {
-			m, ok := game.Next()
-			if !ok {
-				break
+		if m.Type == "Delta" {
+			d := m.Data.(*clientv1.Delta)
+			if slices.Contains(d.RemovedPlayers, robin.ID) {
+				return
 			}
-			if m.Type == "Delta" {
-				d := m.Data.(*clientv1.Delta)
-				if slices.Contains(d.RemovedPlayers, robin.ID) {
-					return
-				}
-				if deltas == 0 {
-					first = m.Tick
-				}
-				deltas, last = deltas+1, m.Tick
-				for _, v := range d.Players {
-					if v.GetId() == robin.ID {
-						seenAfter, lastSeen = true, m.Tick
-					}
-				}
-				unseen = unseen || slices.Contains(d.GetUnseen().GetPlayers(), robin.ID)
+			if deltas == 0 {
+				first = m.Tick
 			}
+			deltas, last = deltas+1, m.Tick
+			for _, v := range d.Players {
+				if v.GetId() == robin.ID {
+					seenAfter, lastSeen = true, m.Tick
+				}
+			}
+			unseen = unseen || slices.Contains(d.GetUnseen().GetPlayers(), robin.ID)
 		}
-		// Whether the world let go of him, and how long after the budget it took, tells a close that was never handled from a removal that was lost.
-		heldAtBudget := held()
-		stillHeld, waited := heldAtBudget, time.Duration(0)
-		for start := time.Now(); stillHeld && time.Since(start) < 10*time.Second; {
-			time.Sleep(100 * time.Millisecond)
-			stillHeld, waited = held(), time.Since(start)
-		}
-		// A player who joins now (at the spawn Ayla and Robin started from and walked a few metres off, well inside one block of the map's interest cells) is shown everyone the map still holds near the spawn: Robin in that Snapshot is still in the instance, a ghost the registry let go of, and his absence means it removed him and the removal never reached Ayla.
-		token, cassID := s.CreateCharacter(t, "cass", "Cass", "warrior")
-		cass := s.Connect(t, cassID)
-		_, snapshot := cass.Hello(token)
-		listed := false
-		for _, v := range snapshot.GetPlayers() {
-			listed = listed || v.GetId() == robin.ID
-		}
-		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d, her last before his close at tick %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v; the world still held him when the budget ran out: %v, and let him go %s later (10 s or more: never); a player joining after is shown Robin on the map: %v (yes: the instance still holds him, a ghost; no: it removed him and the removal never reached Ayla)",
-			deltas, first, last, before, seenAfter, lastSeen, unseen, heldAtBudget, waited, listed)
-	})
+	}
+	// Whether the world let go of him, and how long after the budget it took, tells a close that was never handled from a removal that was lost.
+	heldAtBudget := held()
+	stillHeld, waited := heldAtBudget, time.Duration(0)
+	for start := time.Now(); stillHeld && time.Since(start) < 10*time.Second; {
+		time.Sleep(100 * time.Millisecond)
+		stillHeld, waited = held(), time.Since(start)
+	}
+	// A player who joins now (at the spawn Ayla and Robin started from and walked a few metres off, well inside one block of the map's interest cells) is shown everyone the map still holds near the spawn: Robin in that Snapshot is still in the instance, a ghost the registry let go of, and his absence means it removed him and the removal never reached Ayla.
+	token, cassID := s.CreateCharacter(t, "cass", "Cass", "warrior")
+	cass := s.Connect(t, cassID)
+	_, snapshot := cass.Hello(token)
+	listed := false
+	for _, v := range snapshot.GetPlayers() {
+		listed = listed || v.GetId() == robin.ID
+	}
+	t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d, her last before his close at tick %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v; the world still held him when the budget ran out: %v, and let him go %s later (10 s or more: never); a player joining after is shown Robin on the map: %v (yes: the instance still holds him, a ghost; no: it removed him and the removal never reached Ayla)",
+		deltas, first, last, before, seenAfter, lastSeen, unseen, heldAtBudget, waited, listed)
+
 }
 
 func TestSecondLoginKicksTheFirstEndToEnd(t *testing.T) {
