@@ -325,7 +325,7 @@ func (s seeder) stockForge(ctx context.Context, token, id string, sd seed) (stri
 	if err != nil {
 		return "", err
 	}
-	steps := forgeStepsFor(s.data, sd.forge, c.Gold, items)
+	steps := sd.forgeFor(s.data, c.Gold, items)
 	if steps.none() {
 		return "", nil
 	}

@@ -239,7 +239,7 @@ func TestTheNewTesterIsLeftAsCreated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 || len(sd.quests) != 0 || len(sd.gear) != 0 || sd.forge.gold != 0 || len(sd.forge.materials) != 0 {
+	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 || len(sd.quests) != 0 || len(sd.gear) != 0 || sd.forge != nil {
 		t.Errorf("%+v; want a Beginner at level 1 with nothing more but its waypoints", sd)
 	}
 }
@@ -398,7 +398,7 @@ func TestEveryTesterIsStockedForTheForgeFromTheData(t *testing.T) {
 		if tr.stage == fresh {
 			continue // a new player's start, pinned in TestTheNewTesterIsLeftAsCreated
 		}
-		if sd.forge.gold != 100_000 || !slices.Equal(sd.forge.materials, want) {
+		if sd.forge == nil || sd.forge.gold != 100_000 || !slices.Equal(sd.forge.materials, want) {
 			t.Errorf("%s: forge %+v; want 100000 gold and %v", tr.username, sd.forge, want)
 		}
 	}
@@ -432,5 +432,25 @@ func TestTheForgeKitIsToppedUpNeverPastItAndAWornWeaponIsRaisedOnce(t *testing.T
 	}
 	if g := forgeStepsFor(data, kit, 0, []adminapi.Item{stones("rough_whetstone", 50)}); g.spare || len(g.raise) != 0 {
 		t.Errorf("no weapon worn: %+v; want no spare to copy and nothing to raise", g)
+	}
+}
+
+// A tester with no forge kit gets no forge step at all: a new player's start with a worn +0 weapon and no spare is left as it is, not raised and not given a spare, though a kit's steps would do both.
+func TestATesterWithNoForgeKitGetsNoForgeSteps(t *testing.T) {
+	data := gamedatatest.Shipped(t)
+	worn := []adminapi.Item{{ID: "club", Template: "wooden_club", Quantity: 1, EquipSlot: "weapon"}}
+	fresh, err := plan(data, testerNamed(t, "test_new"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fresh.forgeFor(data, 0, worn); !got.none() {
+		t.Fatalf("the new tester over a worn +0 weapon: %+v; want nothing", got)
+	}
+	capped, err := plan(data, testerNamed(t, "test_warrior"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := capped.forgeFor(data, 0, worn); got.none() || len(got.raise) != 1 || !got.spare {
+		t.Fatalf("a capped tester over the same: %+v; want the weapon raised and a spare", got)
 	}
 }
