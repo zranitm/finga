@@ -16,8 +16,8 @@ export interface Reach {
   readonly knee: number;
 }
 
-const HIGH: Reach = { arm: 165, thigh: 10, knee: 25 };
-const LOW: Reach = { arm: 115, thigh: 55, knee: 80 };
+const HIGH: Reach = { arm: 130, thigh: 10, knee: 25 }; // forward and up, so a hand shows past the big head from the camera behind
+const LOW: Reach = { arm: 95, thigh: 55, knee: 80 };
 
 const mix = (a: Reach, b: Reach, k: number): Reach => ({
   arm: a.arm + (b.arm - a.arm) * k,
@@ -112,7 +112,7 @@ export class Limbs {
   }
 }
 
-const ARM_SPREAD = 0.35; // how far out of the line ahead and up an arm reaches: a little, as a climber's hands go on the surface
+const ARM_SPREAD = 0.8; // how far out of the line ahead and up an arm reaches: a little, as a climber's hands go on the surface
 const LEG_SPREAD = 0.12;
 const ELBOW = 12; // degrees a forearm is bent from its arm's line
 

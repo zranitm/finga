@@ -96,7 +96,12 @@ describe('a climber’s limbs (climbing.md section 7)', () => {
     const lifted = at(b, 'wrist.l').y - at(b, 'upperarm.l').y;
     expect(lifted).toBeGreaterThan(0.15); // over the shoulder
     const ahead = at(b, 'wrist.l').subtract(at(b, 'upperarm.l'));
-    expect(Vector3.Dot(ahead, forward(b))).toBeGreaterThanOrEqual(-0.05); // not behind it
+    expect(Vector3.Dot(ahead, forward(b))).toBeGreaterThan(0.05); // forward of the shoulder, to read past the head from behind
+    const rise = ahead.y / ahead.length();
+    expect(rise).toBeGreaterThan(0.35); // up, as a reach is, but not straight up where the big head hides it:
+    expect(rise).toBeLessThan(0.8);
+    const out = Math.abs(at(b, 'wrist.l').x - at(b, 'upperarm.l').x);
+    expect(out).toBeGreaterThan(0.05); // and out to its side
     const first = at(b, 'wrist.l');
     run(b, now, 2000, CLIMB('hang'));
     expect(Vector3.Distance(first, at(b, 'wrist.l'))).toBeLessThan(0.02); // no drift from posing again and again: only the idle clip's own breathing
