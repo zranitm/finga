@@ -6,10 +6,12 @@ import { CharacterWindow } from '@/features/character/CharacterWindow';
 import { ChatBox } from '@/features/chat/ChatBox';
 import { InventoryWindow } from '@/features/inventory/InventoryWindow';
 import { MapWindow } from '@/features/map/MapWindow';
+import { ShopWindow } from '@/features/shop/ShopWindow';
 import { bindKeyboard } from '@/game/systems/keyboard';
 import { defaults } from '@/input/bindings';
 import { isTyping } from '@/input/typing';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { ui } from '@/state/ui';
 import { fakePortrait } from '@/testing/portrait';
 import { resetStores } from '@/testing/reset-stores';
@@ -22,6 +24,7 @@ function Overlay() {
   const open = ui.use((s) => s.windows.includes('inventory'));
   const characterOpen = ui.use((s) => s.windows.includes('character'));
   const mapOpen = ui.use((s) => s.windows.includes('map'));
+  const shopOpen = ui.use((s) => s.windows.includes('shop'));
   return (
     <>
       <ChatBox socket={{ send: vi.fn(() => true) } as never} rest={{ putSettings: vi.fn() }} />
@@ -36,6 +39,12 @@ function Overlay() {
           socket={{ request: vi.fn() } as never}
           figureIn={fakePortrait}
           onClose={() => ui.getState().closeWindow('character')}
+        />
+      )}
+      {shopOpen && (
+        <ShopWindow
+          socket={{ request: vi.fn(() => new Promise(() => undefined)) } as never}
+          onClose={() => ui.getState().closeWindow('shop')}
         />
       )}
       {mapOpen && (
@@ -108,6 +117,23 @@ describe('the world’s keys with windows open', () => {
     await user.keyboard('m');
     expect(mapWindow()).toBeNull();
     expect(screen.getByLabelText('Chat message')).toHaveValue('m');
+  });
+
+  it('the shop takes every game key, beside the inventory too: a held arrow presses nothing, and Esc closes the shop alone', async () => {
+    await user.keyboard('i');
+    expect(inventoryWindow()).not.toBeNull();
+    act(() => {
+      shop.getState().open('willowbrook_shopkeeper', { items: [], buyBack: [] } as never);
+      ui.getState().openWindow('shop');
+    });
+    expect(await walks()).toBe(false);
+    target.press.mockClear();
+    await user.keyboard('{ArrowUp>}');
+    await user.keyboard('{/ArrowUp}');
+    expect(target.press).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(ui.getState().windows).not.toContain('shop');
+    expect(await walks()).toBe(true); // the shop gone, the inventory open, the player walks again
   });
 
   it('the player walks with the inventory open, and I closes it again', async () => {
