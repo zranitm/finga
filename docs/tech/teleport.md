@@ -150,6 +150,6 @@ The user's choices are in section 1. These calls were made in planning and logge
 - **The channel's length** reaches the client as `limits.teleport_channel_ms`, generated from `world.yaml`, so the bar and the server read one number.
 - **The bar hides locally where the server will cancel:**
   - at a movement or jump key's press, since the next input carries it;
-  - where an attack or a skill starts on the client, rather than at the bare key. An attack key in a town starts no attack, so the server's channel runs on, and the bar stays to match.
+  - where an attack or a skill starts on the client, rather than at the bare key. An attack key in a town swings as anywhere, so the bar needs no exception there.
   - A skill the server refuses after it started on the client still hides the bar, while the channel runs on.
 - **The glow** is two rings in the portals' blue, rising from the player's feet, narrowing and fading, one after the other (`world3d/teleport-glow.ts`). It ends with the store's channel, or 0.5 s past the channel's length if neither a MapChange nor a cancel comes.

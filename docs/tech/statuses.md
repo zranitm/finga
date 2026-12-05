@@ -230,7 +230,7 @@ Other details, as built:
 - **Lose sight runs per inflicter,** as damage over time does: a mob loses sight of each who blinded it, and a second smoke doesn't end the first.
 - **A shield takes damage over time first,** as it takes a mob's blows: C17's pool takes damage before HP. **The hit guard** after a blow stops blows only; a damage-over-time tick inside it lands. (From #233's review.)
 - **A restart keeps damage over time on its beat:** it lengthens the time and takes the new attack, but the next tick stays where it was, so hits faster than the tick never hold it off. A 4 s poison every 1 s ticks 4 times, the last on its final tick.
-- **A status skill** lands on every mob its shape reaches, with no roll, and provokes it as a blow does. A buff's `on_hit` doesn't come with it, since it isn't a hit. Its damage over time takes the class's damage type. A town refuses it, as it refuses damaging skills (`NOT_IN_TOWN`).
+- **A status skill** lands on every mob its shape reaches, with no roll, and provokes it as a blow does. A buff's `on_hit` doesn't come with it, since it isn't a hit. Its damage over time takes the class's damage type. From a town it lands nothing, as `strike` does; the skill itself is accepted there.
 - **A taunt holds:** while it runs, others' blows don't take the mob's provoke. **Lose sight:** the mob doesn't see its inflicter, and their blows don't provoke it.
 - **On a mob:**
   - A status that blocks moving and acting (stun, freeze, sleep, knockdown) leaves it as it is, not even turning.
@@ -294,7 +294,7 @@ Other details, as built:
 
 **Client:**
 - **The reconcile** takes `held` and `slow`, so a stun corrects the player once and the inputs since replay held. A move's mark starts nothing on a held body.
-- **The skill keys** refuse with `CANT_ACT` or `SILENCED` before sending, in the world's order and words, told once a stretch of presses. A town refuses a status skill too, as the world does since A.
+- **The skill keys** refuse with `CANT_ACT` or `SILENCED` before sending, in the world's order and words, told once a stretch of presses. A town no longer refuses a status skill: the key sends, and the world lands it on no one.
 - **The attack key** sends nothing while acting is stopped. The world drops such an attack without an answer, so the client says nothing either.
 - **A stun ends the player's own action** on the frame that brings it, as the world ended it: the swing's look goes, a flinch plays over it, and a press held for its moment is dropped, unsent and unsaid.
 - **A status counts as running** until its end tick, by the latest tick the client has seen.

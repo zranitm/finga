@@ -57,7 +57,7 @@
 - **Actions:** using an active skill is an action, like a basic attack: one at a time, with its own length (Combat → Actions). Movement stays free while using one, and another skill waits for its end.
   - Any skill can cut off a basic attack.
   - A basic attack can cut off only the skills marked cancelable in game data.
-- **Not in towns:** damaging skills can't be used there, as with attacks.
+- **In towns:** every skill and basic attack can be used there, to practise combos, and plays as anywhere. Nothing lands on anyone, since a town is safe both ways: no mob outside is hit from inside, and no combat starts. A basic attack swung there still gives its energy.
 - **Skill points:**
   - Each level-up gives 5 skill points, separate from stat points. Points not spent are kept.
   - Points go into any skill the character's class offers, or that an earlier class offered. Beginner skills are always available.

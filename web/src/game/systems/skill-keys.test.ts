@@ -11,7 +11,6 @@ import type { Caster } from './skill-keys';
 /** A bar of Strike, Spark, Second Wind and Throw, or the slots given, at 50 ms ticks; action.stages lists the stage each press began with; a key offers what chain.live gives for its root, else the root, and a skill in chain.unkeyable can't stand on a key; chain.remembered lists each hit noted, and chain.forgotten counts the undos; each use waits until its answer is settled by hand. A skill may start until action.free says otherwise, and then its press is held in action.held; one short of energy waits for an attack's count while action.counting, held in action.awaiting. spend counts the costs taken off and given back. */
 function keys(
   caster: Partial<Caster> = {},
-  town = false,
   slots: readonly string[] = ['strike', 'spark', 'second_wind', 'throw', '', 'heal', '', ''],
   notStarted = false,
   diving = false,
@@ -58,7 +57,6 @@ function keys(
       hurtAllies: [],
       ...caster,
     }),
-    inTown: () => town,
     notStarted: () => notStarted,
     diving: () => diving,
     tickMs: 50,
@@ -120,7 +118,7 @@ const settled = () => new Promise((r) => setTimeout(r, 0));
 describe('SkillKeys', () => {
   // skill-traits.md section 5: a press predicts with the stage the world uses, the extra's once it's open.
   it('refuses a skill pressed in a dive, which is the action, with the world’s answer', () => {
-    const { k, use, notice } = keys({}, false, undefined, false, true);
+    const { k, use, notice } = keys({}, undefined, false, true);
     k.press(0);
     expect(use).not.toHaveBeenCalled();
     expect(notice.mock.calls).toEqual([['You can’t act right now.']]);
@@ -132,7 +130,6 @@ describe('SkillKeys', () => {
         invested: { strike: 25, slash_blast: 10, roll_back: 10 },
         traits: { strike: 'concussion', slash_blast: 'whirlwind', roll_back: 'dive' },
       },
-      false,
       ['strike', 'slash_blast', 'roll_back'],
     );
     k.press(0);
@@ -152,7 +149,6 @@ describe('SkillKeys', () => {
         invested: { strike: 24, slash_blast: 10 },
         traits: { strike: 'concussion', slash_blast: 'concussion' },
       },
-      false,
       ['strike', 'slash_blast'],
     );
     k.press(0);
@@ -192,7 +188,7 @@ describe('SkillKeys', () => {
     expect(notice).toHaveBeenCalledTimes(2);
   });
 
-  it('says why a key did nothing: no points, a passive, damage in a town, or energy short', () => {
+  it('says why a key did nothing: no points, a passive, or energy short', () => {
     const none = keys();
     none.k.press(3); // Throw has no points
     none.k.press(2); // Second Wind is passive
@@ -200,20 +196,13 @@ describe('SkillKeys', () => {
       ['Put a point in that skill first.'],
       ['A passive skill is always on.'],
     ]);
-    const town = keys({}, true);
-    town.k.press(0);
-    expect(town.notice).toHaveBeenCalledWith('You can’t use that in town.');
-    // A status skill puts its status on foes, so a town refuses it too.
-    const taunt = keys({ invested: { taunt: 1 } }, true, ['taunt']);
-    taunt.k.press(0);
-    expect(taunt.notice).toHaveBeenCalledWith('You can’t use that in town.');
     const short = keys({ energy: 1 }); // Bolt costs 2
     short.k.press(1);
     expect(short.notice).toHaveBeenCalledWith('Not enough energy.');
-    const early = keys({}, false, undefined, true); // a match's round not yet under way
+    const early = keys({}, undefined, true); // a match's round not yet under way
     early.k.press(5); // a heal too
     expect(early.notice).toHaveBeenCalledWith('Wait for the round to start.');
-    for (const r of [none, town, taunt, short, early]) {
+    for (const r of [none, short, early]) {
       expect(r.use).not.toHaveBeenCalled();
       expect(r.cooldowns).toEqual({});
       expect(r.spend.spent).toEqual([]);
@@ -262,7 +251,6 @@ describe('SkillKeys', () => {
           return state.silenced;
         },
       },
-      false,
       ['roll_back', 'strike'],
     );
     chain.live.roll_back = 'break_free';
@@ -281,7 +269,7 @@ describe('SkillKeys', () => {
   });
 
   it('stunned again with the break-free cooling, the escape key, still offering it, sends nothing and says it is cooling, once', () => {
-    const { k, notice, use, chain } = keys({ held: true, cantAct: true }, false, ['roll_back']);
+    const { k, notice, use, chain } = keys({ held: true, cantAct: true }, ['roll_back']);
     chain.live.roll_back = 'break_free';
     k.press(0);
     k.press(0);
@@ -352,7 +340,7 @@ describe('SkillKeys', () => {
   });
 
   it('a follow-up on a key of its own is refused before anything starts, as the world would', () => {
-    const { k, use, notice, action, chain } = keys({}, false, ['charge']);
+    const { k, use, notice, action, chain } = keys({}, ['charge']);
     chain.unkeyable.add('charge');
     k.press(0);
     expect(notice).toHaveBeenCalledWith('That follow-up isn’t ready.');
