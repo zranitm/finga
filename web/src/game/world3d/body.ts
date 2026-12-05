@@ -23,6 +23,7 @@ import type { Hold } from '../systems/hit-stop';
 
 import type { Beats } from './beats';
 import { BLEND_MS, Fades, layered } from './blend';
+import { linearTint, tierOf, WeaponGlow } from './glow';
 import { CYCLE_MS, Limbs, reaches } from './limbs';
 import type { ModelLook } from './looks';
 import { clipsOf } from './model-looks';
@@ -91,8 +92,10 @@ export interface Figure {
   afterimage(material: Material): Still | null;
   /** Draws it faded with its ink hidden, as a dodge shows it, or whole again. */
   fade(on: boolean): void;
-  /** Casts its shadow, as it does from the start, or none, which spares the shadow map its draws. */
+  /** Casts its shadow, as it does from the start, or none, which spares the shadow map its draws; an enhanced weapon's sparks and embers run only while it does. */
   cast(on: boolean): void;
+  /** The enhancement level of the weapon it holds, 0 to 15: its glow, trail and sparks by tier (enhancement.md section 3). */
+  enhance(level: number): void;
   /** Steps its clocks and blends by dtMs to now; its bones are posed only when posed, so a far or unseen one skips frames and its clips run on meanwhile, and always on its first, so it's never drawn in its rig's rest pose. */
   update(now: number, dtMs: number, gait: Gait, posed: boolean): void;
   dispose(): void;
@@ -175,6 +178,10 @@ export class Body implements Figure {
   private readonly model: TransformNode;
   private readonly lean: TransformNode; // between the root and the model, tipping the body forward as it sprints
   private readonly shades: { mesh: AbstractMesh; whole: Material; faded: Material }[] = [];
+  private readonly palette: Palette;
+  private readonly weapons: { readonly mesh: AbstractMesh; readonly base: ToonBase }[] = []; // the weapon shown, the wardrobe's look or the class's own, with the toon base each started from
+  private enhancement = 0;
+  private glow: WeaponGlow | null = null; // its sparks and embers
   private readonly casters: AbstractMesh[] = [];
   private casting = true;
   private fresh = true; // not yet posed
@@ -213,9 +220,11 @@ export class Body implements Figure {
     const dressed = dress(model, made.skeletons[0], look, worn);
     const parts = new Map(dressed.parts.map((p) => [p.mesh, p]));
     const meshes = [...own.filter((m) => m.isEnabled()), ...parts.keys()];
+    const bases = new Map<AbstractMesh, ToonBase>(); // each mesh's toon base, as the glow of an enhanced weapon starts from it
     for (const m of meshes) {
       if (m.material) {
         const base = baseOf(m.material, m.name, look, parts.get(m));
+        bases.set(m, base);
         m.material = lighting.palette.toon(base);
         const faded = lighting.palette.toon(base, FADED);
         faded.needDepthPrePass = true; // its front alone, not the parts behind it
@@ -232,6 +241,16 @@ export class Body implements Figure {
       ? (dressed.weapon ?? meshes.find((m) => m.name === look.weapon))
       : undefined;
     this.swing = weapon ? new Swing(scene, weapon) : null;
+    this.palette = lighting.palette;
+    const held = dressed.weapon
+      ? [dressed.weapon]
+      : (look.own?.weapon ?? []).flatMap((n) => meshes.filter((m) => m.name === n));
+    for (const mesh of held) {
+      const base = bases.get(mesh);
+      if (base) {
+        this.weapons.push({ mesh, base });
+      }
+    }
     const pair = dressed.hinges.filter((h) => h.spirit !== true);
     const ghost = dressed.hinges.filter((h) => h.spirit === true);
     this.wings = pair.length > 0 ? new Wings(pair) : null;
@@ -503,11 +522,40 @@ export class Body implements Figure {
     return this.climbLeft / PULL_MS;
   }
 
+  enhance(level: number): void {
+    if (level === this.enhancement) {
+      return;
+    }
+    this.enhancement = level;
+    const tier = tierOf(level);
+    for (const { mesh, base } of this.weapons) {
+      const shade = this.shades.find((s) => s.mesh === mesh);
+      if (shade) {
+        const glowing: ToonBase = tier ? { ...base, glow: true, glowTint: linearTint(tier) } : base;
+        shade.whole = this.palette.toon(glowing);
+        shade.faded = this.palette.toon(glowing, FADED);
+        (shade.faded as { needDepthPrePass: boolean }).needDepthPrePass = true;
+        mesh.material = this.faded ? shade.faded : shade.whole;
+      }
+    }
+    this.swing?.tint(
+      tier ? Color3.FromHexString(`#${tier.color.toString(16).padStart(6, '0')}`) : Color3.White(),
+    );
+    this.glow?.dispose();
+    const first = this.weapons[0]?.mesh;
+    this.glow =
+      tier && (tier.sparks || tier.embers) && first
+        ? new WeaponGlow(first.getScene(), first, tier)
+        : null;
+    this.glow?.run(this.casting);
+  }
+
   cast(on: boolean): void {
     if (on === this.casting) {
       return;
     }
     this.casting = on;
+    this.glow?.run(on);
     for (const m of this.casters) {
       if (on) {
         this.shadows?.addShadowCaster(m, false);
@@ -523,6 +571,7 @@ export class Body implements Figure {
       l.upper?.dispose();
     }
     this.swing?.dispose();
+    this.glow?.dispose();
     this.root.dispose(); // its materials stay: the palette shares them
     this.still?.root.dispose();
     for (const k of [...this.skeletons, ...(this.still?.skeletons ?? [])]) {

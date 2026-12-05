@@ -99,11 +99,13 @@ export interface ToonBase {
   readonly texture: Texture | null;
   readonly color: Color3; // linear, as glTF writes it
   readonly glow?: boolean; // drawn in the lit band only, with a rim, as prestige wings are
+  readonly glowTint?: Color3; // linear: the rim's colour and a share of the albedo's, for a glow that isn't white, as an enhanced weapon's is
   readonly vertexColors?: boolean; // times each vertex's colour, linear, as a region's ground is
 }
 
 const RIM_FROM = 0.45; // how far a surface turns from the camera before a glow's rim starts
 const RIM = 0.7; // and how much white the rim adds where the surface is edge-on
+const TINTED_RIM = 1.2; // a tinted glow's rim is stronger: a weapon is thin, and its glow must read from afar
 
 /** The vertex half both materials share: a skinned position and normal in the world, a thin instance's matrix under the mesh's, out to clip space. */
 class Skinned {
@@ -766,7 +768,7 @@ function toonMaterial(
   albedo.output.connectTo(shaded.left);
   light.connectTo(shaded.right);
   const m = new NodeMaterial(name, scene, { emitComments: false });
-  let rgb = base.glow ? rimmed(s, albedo.output, white.output) : shaded.output;
+  let rgb = base.glow ? rimmed(s, albedo.output, white.output, base.glowTint) : shaded.output;
   let facing: NodeMaterialConnectionPoint | null = null;
   if (hollow) {
     facing = facesCamera();
@@ -809,6 +811,7 @@ function rimmed(
   s: Skinned,
   albedo: NodeMaterialConnectionPoint,
   white: NodeMaterialConnectionPoint,
+  tint?: Color3,
 ): NodeMaterialConnectionPoint {
   const toCamera = new SubtractBlock('toCamera');
   s.system('cameraPosition', NodeMaterialSystemValues.CameraPosition).output.connectTo(
@@ -833,12 +836,18 @@ function rimmed(
   from.output.connectTo(soft.edge0);
   to.output.connectTo(soft.edge1);
   const strength = new InputBlock('rimStrength');
-  strength.value = RIM;
+  strength.value = tint ? TINTED_RIM : RIM;
   const amount = new MultiplyBlock('rimAmount');
   soft.output.connectTo(amount.left);
   strength.output.connectTo(amount.right);
   const light = new ScaleBlock('rimLight');
-  white.connectTo(light.input);
+  if (tint) {
+    const colour = new InputBlock('rimColor');
+    colour.value = tint;
+    colour.output.connectTo(light.input);
+  } else {
+    white.connectTo(light.input);
+  }
   amount.output.connectTo(light.factor);
   const out = new AddBlock('glowed');
   albedo.connectTo(out.left);
@@ -1076,7 +1085,7 @@ export class Palette {
   ): NodeMaterial {
     const color = base.color.clampToRef(0, 1, new Color3());
     const inside = hollow && cut && alpha === 1;
-    const key = `${base.texture?.uniqueId ?? '-'} ${color.toHexString()}${base.glow ? ' glow' : ''}${base.vertexColors ? ' vertex' : ''}${cut ? ' cut' : ''}${inside ? ' hollow' : ''}${alpha < 1 ? ` ${alpha}` : ''}${sway === null ? '' : ` sway ${sway}`}`;
+    const key = `${base.texture?.uniqueId ?? '-'} ${color.toHexString()}${base.glow ? ' glow' : ''}${base.glowTint ? ` tint ${base.glowTint.toHexString()}` : ''}${base.vertexColors ? ' vertex' : ''}${cut ? ' cut' : ''}${inside ? ' hollow' : ''}${alpha < 1 ? ` ${alpha}` : ''}${sway === null ? '' : ` sway ${sway}`}`;
     let m = this.made.get(key);
     if (!m) {
       m = toonMaterial(
