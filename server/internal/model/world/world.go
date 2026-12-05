@@ -164,6 +164,8 @@ type Player struct {
 	Quests     Quests      // travels with the player too
 	Timers     SkillTimers // travels with the player too, and the checkpoint keeps it
 	Waypoints  Waypoints   // travels with the player too, and the checkpoint keeps it
+	// Explored is what the character stored of the place below it joins, loaded as it enters; nil in a region and for a place it never explored. The map takes it at the join and never carries it on.
+	Explored *ExploredRecord
 	// HandedIn are completions the item module handed in while the world missed the reply; the map's join finishes them.
 	HandedIn []HandedIn
 	// ResetPaid is the charge of the reset after the free one that the item module holds and the world never applied; the map's join applies the reset.
@@ -515,6 +517,8 @@ type Checkpoint struct {
 	Quests    Quests // the whole log, a copy of the player's
 	Timers    SkillTimers
 	Waypoints Waypoints // every one found, a copy of the player's
+	// Explored is what the player has uncovered of the place below it is in, when that changed lately; written whole.
+	Explored *ExploredRecord
 }
 
 // InventoryChanged tells the player which slots and equip slots a committed change touched, as they stood at the inventory's Revision.

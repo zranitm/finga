@@ -146,6 +146,11 @@ func (s *cases) Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.W
 	return s.store.Waypoints(ctx, id)
 }
 
+// Explored is what the character has uncovered of a place below, if it has uncovered any; the world reads it as the character enters the place, while it is the only writer.
+func (s *cases) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error) {
+	return s.store.Explored(ctx, id, place)
+}
+
 // SaveCheckpoint persists position, HP, energy, the whole progression, every quest, every skill, every skill timer and every waypoint found, in one transaction.
 func (s *cases) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	if _, ok := s.content.Class(cp.Class); !ok {
@@ -175,6 +180,9 @@ func (s *cases) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 			return model.ErrBadSkillTimer
 		}
 		timed[key] = true
+	}
+	if e := cp.Explored; e != nil && (e.Place == "" || e.Count < 0 || len(e.Cells) == 0 || len(e.Cells) > model.MaxExploredBytes) {
+		return model.ErrBadExplored
 	}
 	found := make(map[string]bool, len(cp.Waypoints))
 	for _, w := range cp.Waypoints {

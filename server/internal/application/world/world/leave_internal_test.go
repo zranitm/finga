@@ -86,3 +86,7 @@ func TestALeaveItsCallerGaveUpOnStillClearsTheRegistry(t *testing.T) {
 		}
 	})
 }
+
+func (nothing) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {
+	return model.ExploredRecord{}, false, nil
+}

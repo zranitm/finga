@@ -147,6 +147,7 @@ func samples() []wsconn.Message {
 		{Type: "Respawned", Tick: 81296, Data: &clientv1.Respawned{CharacterId: charA, MapId: "town", X: 13, Y: 0, Hp: 125, Z: 0.5, Yaw: 1.5}},
 		{Type: "ExpGained", Data: &clientv1.ExpGained{Amount: 5, Exp: 15}},
 		{Type: "MarketSold", Data: &clientv1.MarketSold{Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Gold: 1380}},
+		{Type: "Explored", Data: &clientv1.Explored{Place: "greyfang_cave", Cells: []byte{1, 0x0a, 0x03, 0x02}, Explored: 417, Reachable: 6120}},
 		{Type: "TradeInvited", Data: &clientv1.TradeInvited{TradeId: "0192f4e0-8a11-7c2d-9e35-1b4c7d6a2f09", FromId: "0192f4e0-9b22-7d3e-8f46-2c5d8e7b3a10", FromName: "Bruno", ExpiresTick: 1800}},
 		{Type: "TradeState", Data: &clientv1.TradeState{TradeId: "0192f4e0-8a11-7c2d-9e35-1b4c7d6a2f09", Open: true, Sides: []*clientv1.TradeSide{
 			{CharacterId: "0192f4e0-9b22-7d3e-8f46-2c5d8e7b3a10", Name: "Bruno", Gold: 250, Locked: true, Items: []*clientv1.ItemView{{ItemId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08", Template: "iron_sword", Quantity: 1, Enhancement: 4}}},

@@ -30,6 +30,7 @@ type useCases interface {
 	Skills(ctx context.Context, id kernel.CharacterID) ([]model.SkillPoints, error)
 	Timers(ctx context.Context, id kernel.CharacterID) ([]model.SkillTimer, error)
 	Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.Waypoint, error)
+	Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error)
 	Own(c model.Character) gamedata.Stats
 	Derived(c model.Character) (progression.Derived, error)
 	SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error
@@ -163,6 +164,14 @@ func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) (err error) 
 	ctx, call := m.calls.Start(ctx, "SaveCheckpoint")
 	defer call.End(&err)
 	return m.svc.SaveCheckpoint(ctx, cp.model())
+}
+
+// Explored is what the character has uncovered of a place below, false when it has uncovered nothing there yet.
+func (m *Module) Explored(ctx context.Context, id kernel.CharacterID, place string) (_ Explored, found bool, err error) {
+	ctx, call := m.calls.Start(ctx, "Explored")
+	defer call.End(&err)
+	e, found, err := m.svc.Explored(ctx, id, place)
+	return Explored(e), found, err
 }
 
 // FindWaypoints adds waypoints to the character's found ones: those it has not found, with when; none it has is changed or taken away.

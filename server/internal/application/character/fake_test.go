@@ -22,12 +22,13 @@ type fakeStore struct {
 	skills  map[kernel.CharacterID]map[string]model.SkillPoints
 	timers  map[kernel.CharacterID][]model.SkillTimer
 	found   map[kernel.CharacterID][]model.Waypoint
+	explore map[kernel.CharacterID]map[string]model.Explored
 	order   []kernel.CharacterID
 	txCount int
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{chars: map[kernel.CharacterID]model.Character{}, quests: map[kernel.CharacterID]map[string]model.Quest{}, skills: map[kernel.CharacterID]map[string]model.SkillPoints{}, timers: map[kernel.CharacterID][]model.SkillTimer{}, found: map[kernel.CharacterID][]model.Waypoint{}}
+	return &fakeStore{chars: map[kernel.CharacterID]model.Character{}, quests: map[kernel.CharacterID]map[string]model.Quest{}, skills: map[kernel.CharacterID]map[string]model.SkillPoints{}, timers: map[kernel.CharacterID][]model.SkillTimer{}, found: map[kernel.CharacterID][]model.Waypoint{}, explore: map[kernel.CharacterID]map[string]model.Explored{}}
 }
 
 func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) error) error {
@@ -47,6 +48,11 @@ func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) 
 		return err
 	}
 	return nil
+}
+
+func (s *fakeStore) Explored(_ context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error) {
+	e, ok := s.explore[id][place]
+	return e, ok, nil
 }
 
 func (s *fakeStore) Quests(_ context.Context, id kernel.CharacterID) ([]model.Quest, error) {
@@ -196,7 +202,21 @@ func (r fakeRepo) SaveCheckpoint(_ context.Context, cp model.Checkpoint) error {
 		r.s.quests[cp.ID][q.ID] = q
 	}
 	r.s.timers[cp.ID] = slices.Clone(cp.Timers)
-	return r.SaveWaypoints(context.Background(), cp.ID, cp.Waypoints)
+	if err := r.SaveWaypoints(context.Background(), cp.ID, cp.Waypoints); err != nil {
+		return err
+	}
+	if cp.Explored != nil {
+		return r.SaveExplored(context.Background(), cp.ID, *cp.Explored)
+	}
+	return nil
+}
+
+func (r fakeRepo) SaveExplored(_ context.Context, id kernel.CharacterID, e model.Explored) error {
+	if r.s.explore[id] == nil {
+		r.s.explore[id] = map[string]model.Explored{}
+	}
+	r.s.explore[id][e.Place] = e
+	return nil
 }
 
 func (r fakeRepo) SaveWaypoints(_ context.Context, id kernel.CharacterID, found []model.Waypoint) error {

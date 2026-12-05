@@ -49,6 +49,7 @@ func TestEachKernelErrorReachesTheClientByName(t *testing.T) {
 		{kernel.ErrBadSkill, "INTERNAL", none},
 		{kernel.ErrBadSkillTimer, "INTERNAL", none},
 		{kernel.ErrBadWaypoint, "INTERNAL", none},
+		{kernel.ErrBadExplored, "INTERNAL", none},
 		{kernel.ErrBadSkillBar, "BAD_SKILL_BAR", none},
 		{kernel.ErrBadCheckpoint, "INTERNAL", none},
 		// item

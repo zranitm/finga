@@ -823,3 +823,8 @@ func (s *stack) npc(id string) gamedata.Point {
 	g, _ := s.data.NPC(id)
 	return g.At
 }
+
+// Explored finds nothing: no character has explored any place.
+func (c *characters) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {
+	return model.ExploredRecord{}, false, nil
+}

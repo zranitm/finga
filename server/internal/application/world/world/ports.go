@@ -10,6 +10,8 @@ import (
 // Characters loads an account's character for a join.
 type Characters interface {
 	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error)
+	// Explored is what the character stored of a place below, false when it has uncovered none of it yet.
+	Explored(ctx context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error)
 }
 
 // Starter grants starter items once; the world calls it on every join as a safety net.

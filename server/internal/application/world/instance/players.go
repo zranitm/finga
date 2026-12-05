@@ -100,6 +100,7 @@ type player struct {
 	waitingCast   *skillMsg         // a skill use waiting for its action's start
 	channel       *channel          // a teleport under way
 	trade         *tradeRun         // the trade it is in, invited or open
+	explore       *exploring        // what it has uncovered of this place, on a place below
 	buffs         map[string]buff   // by skill
 	statuses      model.Statuses
 	combatUntil   uint64         // in combat before this tick: combat's length after the latest Damage naming the player
@@ -163,6 +164,7 @@ func (i *Instance) add(j *joinMsg) {
 		i.welcome(p)
 	}
 	i.tellParty(p, i.m.ID, i.channel) // a join is a map change, and gives the party the member as the world has them
+	i.startExploring(p)
 	for _, h := range p.HandedIn {
 		if i.handedIn(p, h) {
 			i.log.Info("a hand-in the world missed finished at the join", "character_id", p.ID, "quest_id", h.Quest, "completion", h.Completion)
@@ -496,7 +498,7 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 		i.saves.Put(model.Checkpoint{ID: c.ID, Class: c.Class, MapID: b.MapID, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, HP: c.HP, Energy: c.Energy, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills.Clone(), Quests: c.Quests.Clone(), Timers: c.Timers.Clone(), Waypoints: c.Waypoints.Clone()})
 		return
 	}
-	cp := model.Checkpoint{ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, time.Now()), Waypoints: p.Waypoints.Clone()}
+	cp := model.Checkpoint{Explored: i.exploredSave(p), ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, time.Now()), Waypoints: p.Waypoints.Clone()}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken
 		town, up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		at := standOn(town, i.params, up.X, 0, up.Z, float32(yaw))

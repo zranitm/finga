@@ -82,6 +82,7 @@ var ownErrors = []struct {
 	{kernel.ErrBadSkill, Internal},
 	{kernel.ErrBadSkillTimer, Internal},
 	{kernel.ErrBadWaypoint, Internal},
+	{kernel.ErrBadExplored, Internal},
 	{kernel.ErrBadCheckpoint, Internal},
 	{kernel.ErrBadSkillBar, BadSkillBar},
 	// item

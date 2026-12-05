@@ -3,6 +3,7 @@ package character
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -134,6 +135,18 @@ func (p *Postgres) Waypoints(ctx context.Context, id kernel.CharacterID) ([]mode
 	return out, nil
 }
 
+// Explored is what the character has uncovered of a place below.
+func (p *Postgres) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error) {
+	row, err := p.q.GetExplored(ctx, db.GetExploredParams{CharacterID: uuid.UUID(id), PlaceID: place})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Explored{}, false, nil
+	}
+	if err != nil {
+		return model.Explored{}, false, failures.Classify(err)
+	}
+	return model.Explored{Place: place, Cells: row.Cells, Count: int(row.Explored)}, true, nil
+}
+
 func toCharacter(r db.Character) model.Character {
 	return model.Character{
 		ID: kernel.CharacterID(r.ID), AccountID: kernel.AccountID(r.AccountID), Name: r.Name, Class: kernel.Class(r.Class),
@@ -237,7 +250,18 @@ func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	if err := r.q.DropOtherSkillTimers(ctx, db.DropOtherSkillTimersParams{CharacterID: uuid.UUID(cp.ID), SkillIds: t.SkillIds, Kinds: t.Kinds}); err != nil {
 		return err
 	}
-	return r.SaveWaypoints(ctx, cp.ID, cp.Waypoints)
+	if err := r.SaveWaypoints(ctx, cp.ID, cp.Waypoints); err != nil {
+		return err
+	}
+	if cp.Explored != nil {
+		return r.SaveExplored(ctx, cp.ID, *cp.Explored)
+	}
+	return nil
+}
+
+// SaveExplored replaces what the character has uncovered of a place below.
+func (r repo) SaveExplored(ctx context.Context, id kernel.CharacterID, e model.Explored) error {
+	return r.q.SaveExplored(ctx, db.SaveExploredParams{CharacterID: uuid.UUID(id), PlaceID: e.Place, Cells: e.Cells, Explored: int32(e.Count), CreatedAt: r.now}) //nolint:gosec // a count of cells
 }
 
 // SaveWaypoints adds the waypoints not found yet; one found keeps its row, and when it was found.

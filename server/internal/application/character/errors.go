@@ -17,6 +17,7 @@ var errorTable = facade.Errors{
 	{Model: model.ErrBadSkill, Kernel: kernel.ErrBadSkill},
 	{Model: model.ErrBadSkillTimer, Kernel: kernel.ErrBadSkillTimer},
 	{Model: model.ErrBadWaypoint, Kernel: kernel.ErrBadWaypoint},
+	{Model: model.ErrBadExplored, Kernel: kernel.ErrBadExplored},
 	{Model: model.ErrBadCheckpoint, Kernel: kernel.ErrBadCheckpoint},
 	{Model: model.ErrBadSkillBar, Kernel: kernel.ErrBadSkillBar},
 }

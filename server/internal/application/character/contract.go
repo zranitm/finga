@@ -108,6 +108,14 @@ type Checkpoint struct {
 	Skills             []SkillPoints // every skill with points; a stored one not listed keeps its own
 	Timers             []SkillTimer  // every cooldown and buff still running; a stored one not listed goes
 	Waypoints          []Waypoint    // every waypoint found; a stored one not listed stays
+	Explored           *Explored     // what the character uncovered of the place below it is in, when that changed; written whole
+}
+
+// Explored is what a character has uncovered of a place below: the cells as explore.Encode writes them, and how many reachable ones they hold.
+type Explored struct {
+	Place string
+	Cells []byte
+	Count int
 }
 
 // LevelUp is saved right away when a character gains a level.
@@ -151,6 +159,9 @@ func (cp Checkpoint) model() model.Checkpoint {
 	}
 	for _, w := range cp.Waypoints {
 		out.Waypoints = append(out.Waypoints, model.Waypoint(w))
+	}
+	if e := cp.Explored; e != nil {
+		out.Explored = &model.Explored{Place: e.Place, Cells: e.Cells, Count: e.Count}
 	}
 	return out
 }

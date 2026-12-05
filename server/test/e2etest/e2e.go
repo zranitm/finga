@@ -75,6 +75,9 @@ func (s *Stack) gameData() (*gamedata.Data, error) {
 	return s.read, s.readErr
 }
 
+// GameData is the data the game plays, for a test that reads a map.
+func (s *Stack) GameData() (*gamedata.Data, error) { return s.gameData() }
+
 const grace = time.Second
 
 // ItemConfig is the item module's, for the game and for the module a row calls directly.

@@ -192,6 +192,14 @@ type TradeEnded struct {
 	Reason TradeEnd
 }
 
+// Explored is what the player has uncovered of the place below they entered, as it stands at the join.
+type Explored struct {
+	Place     string
+	Cells     []byte
+	Explored  int
+	Reachable int
+}
+
 // MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
 type MarketSold struct {
 	Template string
@@ -446,6 +454,7 @@ func (ExpGained) worldEvent()         {}
 func (WalletChanged) worldEvent()     {}
 func (Enhanced) worldEvent()          {}
 func (TradeInvited) worldEvent()      {}
+func (Explored) worldEvent()          {}
 func (TradeState) worldEvent()        {}
 func (TradeEnded) worldEvent()        {}
 func (MarketSold) worldEvent()        {}
@@ -772,6 +781,8 @@ func deliveryOf(e model.Event) Delivery {
 		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob, Revision: ev.Revision}}
 	case model.Enhanced:
 		return Delivery{Tick: ev.Tick, Event: Enhanced{Item: ev.Item, Result: ev.Result, From: ev.From, To: ev.To, Chance: ev.Chance, Roll: ev.Roll, BreakChance: ev.BreakChance, BreakRoll: ev.BreakRoll}}
+	case model.Explored:
+		return Delivery{Tick: ev.Tick, Event: Explored{Place: ev.Place, Cells: ev.Cells, Explored: ev.Explored, Reachable: ev.Reachable}}
 	case model.TradeInvited:
 		return Delivery{Tick: ev.Tick, Event: TradeInvited{Trade: ev.Trade, From: ev.From, Name: ev.Name, Expires: ev.Expires}}
 	case model.TradeState:
