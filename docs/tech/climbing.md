@@ -108,6 +108,7 @@ The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pin
   - Pulling up plays a short pull-up, and pushing off plays the jump's start.
   - **The clips:** the player models have no climbing clip. KayKit's animation pack, CC0, lists one on OpenGameArt, though the maker's own page calls climbing "planned". The look step checks the current download first, and that it fits the models' rig. If no clip fits, the arms and legs reach in turn, turned in code as the wings' hinges are.
 - **Keeping a climber in sight:** the camera faces north, so a climber on the far side of a house or a rock would be hidden. The cut-away that opens the ground round the player (#207) also fades a solid standing between the camera and a climber.
+  - **As built:** it needed no new code. The fade that steps a solid to 30% when it crosses the camera's line to the player's head (`fade` in `place.ts`) reads the player's own place, so it fades a solid between the camera and a climber on its far face at every height, and leaves one on the near face whole; a test pins that. The place's cut-away opens round the chest wherever it is, a climber's included. The "Evade" over a mob walking home is the Damage event's `evade` flag, drawn with the other hit marks.
 - **Monsters giving up:** "Evade" over a mob a blow reaches while it walks home, in the hit marks' place.
 - **Controls:** nothing new on the key list. Settings' hints and the screens-and-controls page say climbing is walking into a wall.
 
