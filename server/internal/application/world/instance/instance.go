@@ -150,12 +150,15 @@ type (
 		conn    string
 		equip   *model.EquipCall
 		unequip *model.UnequipCall
+		enhance *model.EnhanceCall // a forge try, at the blacksmith npc
+		npc     string
 		done    chan error
 	}
 	equippedMsg struct {
 		id     kernel.CharacterID
 		caller *player // the join that made the call, whose count of calls in flight it ends
 		result model.Equipped
+		forge  *model.Enhancing // a forge try's gold and outcome, beside what it changed
 		err    error
 		done   chan error
 	}

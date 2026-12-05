@@ -37,6 +37,7 @@ func Encoders(e *transport.Encoders) error {
 		transport.Encode(e, func(p world.Died) any { return died(p) }),
 		transport.Encode(e, func(p world.ExpGained) any { return expGained(p) }),
 		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
+		transport.Encode(e, func(p world.Enhanced) any { return enhanced(p) }),
 		transport.Encode(e, func(p world.MarketSold) any { return marketSold(p) }),
 		transport.Encode(e, func(p world.FieldBoss) any { return fieldBoss(p) }),
 		transport.Encode(e, func(p world.FieldBossGone) any { return bossGone(p) }),
@@ -81,7 +82,7 @@ func playerViews(ps []world.PlayerView) []*clientv1.PlayerView {
 			Sprint: int32(st.Sprint), //nolint:gosec // a sprint's count stops at its start, a few hundred sub-steps
 			Walk:   st.Walk,
 			Flying: st.Flying, Beats: int32(st.Beats), Ceiling: st.Ceiling, Jumped: st.Jumped, Pressed: st.Pressed, Plunging: st.Plunging, Climb: climbOf(st.Climb), //nolint:gosec // three beats at most
-			Look: lookOf(p.Look),
+			Look: lookOf(p.Look, p.WeaponEnhancement),
 		})
 	}
 	return out
@@ -122,8 +123,8 @@ func mobSteps(ss []world.MobStep) []*clientv1.MobStep {
 }
 
 // lookOf is a look on the wire: its picks, as every view carries them; the revision stays on the server, which sends only the newest.
-func lookOf(l world.Look) *clientv1.Look {
-	return &clientv1.Look{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, HideHeadwear: l.HideHeadwear, Wings: l.Wings}
+func lookOf(l world.Look, weaponLevel int) *clientv1.Look {
+	return &clientv1.Look{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, HideHeadwear: l.HideHeadwear, Wings: l.Wings, WeaponEnhancement: int32(weaponLevel)} //nolint:gosec // a level is 0 to 15
 }
 
 func slowWalk(s sim.Slow) *clientv1.SlowWalk {
@@ -532,6 +533,27 @@ func expGained(p world.ExpGained) *clientv1.ExpGained {
 
 func walletChanged(p world.WalletChanged) *clientv1.WalletChanged {
 	return &clientv1.WalletChanged{Gold: p.Balance, Delta: p.Delta, Cause: p.Cause, Mob: uint32(p.Mob), Revision: p.Revision} //nolint:gosec // mob IDs are small
+}
+
+func enhanced(p world.Enhanced) *clientv1.Enhanced {
+	out := &clientv1.Enhanced{ItemId: p.Item.String(), Result: enhanceResult(p.Result), From: int32(p.From), To: int32(p.To), Chance: int32(p.Chance), Roll: int32(p.Roll), BreakChance: int32(p.BreakChance)} //nolint:gosec // levels, chances and rolls are small
+	if p.BreakRoll != nil {
+		r := int32(*p.BreakRoll) //nolint:gosec // a roll is 0 to 99
+		out.BreakRoll = &r
+	}
+	return out
+}
+
+func enhanceResult(r string) clientv1.EnhanceResult {
+	switch r {
+	case "succeeded":
+		return clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED
+	case "failed":
+		return clientv1.EnhanceResult_ENHANCE_RESULT_FAILED
+	case "broken":
+		return clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN
+	}
+	return clientv1.EnhanceResult_ENHANCE_RESULT_UNSPECIFIED
 }
 
 func levelUp(p world.LevelUp) *clientv1.LevelUp { return &clientv1.LevelUp{Character: leveledView(p)} }

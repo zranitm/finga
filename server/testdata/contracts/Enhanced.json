@@ -1,0 +1,12 @@
+{
+  "enhanced": {
+    "item_id": "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08",
+    "result": "ENHANCE_RESULT_BROKEN",
+    "from": 12,
+    "to": 12,
+    "chance": 25,
+    "roll": 61,
+    "break_chance": 10,
+    "break_roll": 4
+  }
+}

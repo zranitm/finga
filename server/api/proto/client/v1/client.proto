@@ -64,6 +64,7 @@ message ClientMessage {
     MarketUnlist market_unlist = 49;
     MarketBuy market_buy = 50;
     MarketCollect market_collect = 51;
+    Enhance enhance = 52;
   }
 }
 
@@ -121,6 +122,7 @@ message ServerMessage {
     PiecesAdded pieces_added = 42;
     WalletChanged wallet_changed = 43;
     MarketSold market_sold = 44;
+    Enhanced enhanced = 45;
   }
 }
 
@@ -432,6 +434,41 @@ message Equip {
   string item_id = 2;
   // Needed for rings only: empty, an item takes the first empty slot of its kind, else the first.
   string equip_slot = 3;
+}
+
+// Enhance tries once to raise a weapon, worn or in the bags, one level at a blacksmith within reach: at is the level the forge window showed, so a double click never tries twice. Answered once the world applied it; InventoryChanged, StatsChanged, WalletChanged and Enhanced follow.
+message Enhance {
+  string idempotency_key = 1;
+  string npc_id = 2;
+  string item_id = 3;
+  int32 at = 4;
+}
+
+// EnhanceResult is how a forge try ended.
+enum EnhanceResult {
+  ENHANCE_RESULT_UNSPECIFIED = 0;
+  // The weapon rose a level.
+  ENHANCE_RESULT_SUCCEEDED = 1;
+  // The costs are lost; the weapon keeps its level.
+  ENHANCE_RESULT_FAILED = 2;
+  // A failure from +11 that broke the weapon, which is gone for good.
+  ENHANCE_RESULT_BROKEN = 3;
+}
+
+// Enhanced tells a player how their forge try ended: the weapon, the levels before and after, the chances and the rolls that decided it.
+message Enhanced {
+  string item_id = 1;
+  EnhanceResult result = 2;
+  int32 from = 3;
+  // The level after; a broken weapon's is its level before.
+  int32 to = 4;
+  // Percent chance of success; a roll of 0 to 99 below it succeeds.
+  int32 chance = 5;
+  int32 roll = 6;
+  // Percent chance a failure breaks the weapon; 0 below +11.
+  int32 break_chance = 7;
+  // Rolled only after a failure that can break: broken when below the break chance.
+  optional int32 break_roll = 8;
 }
 
 // UseItem drinks a potion from the Use tab; answered once its HP applies. InventoryChanged and StatsChanged come on the world's stream, before or after the Response.
@@ -872,6 +909,8 @@ message Look {
   // The headwear stays off, the class's own and a piece alike.
   bool hide_headwear = 5;
   string wings = 6;
+  // The enhancement level of the weapon the player wears, 0 to 15, for others to draw its glow; the server sets it from what is worn, and a SetLook's is ignored.
+  int32 weapon_enhancement = 7;
 }
 
 // SlowWalk is a status slowing a player's walk: factor × the walk speed for left more sub-steps.

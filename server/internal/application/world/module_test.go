@@ -121,6 +121,10 @@ func (w wears) Unequip(context.Context, model.UnequipCall) (model.Equipped, erro
 	return model.Equipped{Equipment: []model.EquipSlot{{Slot: "hat"}}, Worn: model.Worn{Revision: 3}}, w.err
 }
 
+func (wears) Enhance(context.Context, model.EnhanceCall) (model.Enhancing, error) {
+	return model.Enhancing{}, errors.New("no forge here")
+}
+
 func (wears) Worn(context.Context, kernel.CharacterID) (model.Worn, error) { return model.Worn{}, nil }
 
 func (wears) Look(context.Context, kernel.CharacterID) (model.Look, error) { return model.Look{}, nil }

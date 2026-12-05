@@ -54,7 +54,7 @@ func samples() []wsconn.Message {
 	player := func() *clientv1.PlayerView { // walking slowed
 		return &clientv1.PlayerView{Id: charA, Slot: 7, Name: "Ayla", Class: "warrior", Level: 2, X: 13, Y: 0.5, Vx: 3, OnGround: true, Hp: 250, MaxHp: 250, Z: 2.5, Vz: 4, Hx: 0.6, Hz: 0.8, Aim: 0.75,
 			Slow: &clientv1.SlowWalk{Left: 33, Factor: 0.6}, Statuses: []*clientv1.StatusView{{Id: "slow", Ends: 81246}},
-			Look: &clientv1.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true}} // the class's own headwear, hidden, and face
+			Look: &clientv1.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true, WeaponEnhancement: 12}} // the class's own headwear, hidden, and face
 	}
 	// A player just hit by a mob: in their hit guard, stunned and poisoned.
 	hurt := &clientv1.PlayerView{Id: charB, Name: "Robin", Class: "bowman", Level: 1, X: 16.875, Y: 0.375, Vy: -9.375, Hp: 90, MaxHp: 105, Invulnerable: true, Hx: -1,
@@ -147,6 +147,7 @@ func samples() []wsconn.Message {
 		{Type: "Respawned", Tick: 81296, Data: &clientv1.Respawned{CharacterId: charA, MapId: "town", X: 13, Y: 0, Hp: 125, Z: 0.5, Yaw: 1.5}},
 		{Type: "ExpGained", Data: &clientv1.ExpGained{Amount: 5, Exp: 15}},
 		{Type: "MarketSold", Data: &clientv1.MarketSold{Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Gold: 1380}},
+		{Type: "Enhanced", Data: &clientv1.Enhanced{ItemId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08", Result: clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN, From: 12, To: 12, Chance: 25, Roll: 61, BreakChance: 10, BreakRoll: proto.Int32(4)}},
 		{Type: "WalletChanged", Data: &clientv1.WalletChanged{Gold: 140, Delta: 12, Cause: "drop", Mob: 7, Revision: 9042}},
 		{Type: "LevelUp", Data: &clientv1.LevelUp{Character: view(0)}},
 		{Type: "Promoted", Data: &clientv1.Promoted{Character: view(0)}},
@@ -176,6 +177,7 @@ func samples() []wsconn.Message {
 		{Type: "MarketUnlist", ReqID: "r-42", Data: &clientv1.MarketUnlist{IdempotencyKey: "k-14", NpcId: "willowbrook_broker", ListingId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08"}},
 		{Type: "MarketBuy", ReqID: "r-43", Data: &clientv1.MarketBuy{IdempotencyKey: "k-15", NpcId: "willowbrook_broker", ListingId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08"}},
 		{Type: "MarketCollect", ReqID: "r-44", Data: &clientv1.MarketCollect{IdempotencyKey: "k-16", NpcId: "willowbrook_broker"}},
+		{Type: "Enhance", ReqID: "r-45", Data: &clientv1.Enhance{IdempotencyKey: "k-17", NpcId: "willowbrook_blacksmith", ItemId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08", At: 11}},
 		{Type: "ShopBuyBack", ReqID: "r-38", Data: &clientv1.ShopBuyBack{IdempotencyKey: "k-12", NpcId: "willowbrook_shopkeeper", SaleId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e07"}},
 		{Type: "SetLook", ReqID: "r-35", Data: &clientv1.SetLook{IdempotencyKey: "k-10", Look: &clientv1.Look{Outfit: "mage_robe", Headwear: "pointed_hat", Weapon: "oak_wand", Wings: "crystal_wings"}}},
 		{Type: "PvpQueued", Data: &clientv1.PvpQueued{Mode: "team", SinceMs: 4250, Members: []string{charA, charB}}},

@@ -31,7 +31,8 @@
         "look": {
           "outfit": "knight_plate",
           "weapon": "greatsword",
-          "hide_headwear": true
+          "hide_headwear": true,
+          "weapon_enhancement": 12
         },
         "slot": 7
       }

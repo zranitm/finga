@@ -50,6 +50,7 @@ type service interface {
 	EnterPortal(ctx context.Context, id kernel.CharacterID, conn string, seq uint32) error
 	Say(id kernel.CharacterID, conn, name, text string) error
 	Equip(ctx context.Context, id kernel.CharacterID, conn, key string, item kernel.ItemID, equipSlot string) error
+	Enhance(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, at int) error
 	SetLook(ctx context.Context, id kernel.CharacterID, conn, key string, look model.Look) error
 	TakeLoot(ctx context.Context, id kernel.CharacterID, conn string, picks []model.Pick, seq uint32) ([]model.PickAnswer, error)
 	UseItem(ctx context.Context, id kernel.CharacterID, conn, key string, item kernel.ItemID, template string) error
@@ -301,6 +302,13 @@ func (m *Module) Equip(ctx context.Context, p Presence, key string, item kernel.
 	ctx, call := m.calls.Start(ctx, "Equip")
 	defer call.End(&err)
 	return m.svc.Equip(ctx, p.Character, p.Conn, key, item, equipSlot)
+}
+
+// Enhance tries once to raise a weapon at the blacksmith within reach and answers once the result applies: the slots, the stats, the gold and the outcome come on the world's stream.
+func (m *Module) Enhance(ctx context.Context, p Presence, npc, key string, item kernel.ItemID, at int) (err error) {
+	ctx, call := m.calls.Start(ctx, "Enhance")
+	defer call.End(&err)
+	return m.svc.Enhance(ctx, p.Character, p.Conn, npc, key, item, at)
 }
 
 // SetLook wears a look and answers once everyone sees it.

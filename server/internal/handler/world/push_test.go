@@ -134,7 +134,7 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 		"Snapshot": func() []string {
 			m := match()
 			with(m.Skip, map[string]string{"MapID": "the join or the teleport names the map", "Players.Look.Revision": "the revision stays on the server"})
-			with(m.Renames, map[string]string{"FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs", "Pouches.GoneIn": "Pouches.GoneInMs", "Pouches.Items.ID": "Pouches.Items.Item"})
+			with(m.Renames, map[string]string{"Players.WeaponEnhancement": "Players.Look.WeaponEnhancement", "FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs", "Pouches.GoneIn": "Pouches.GoneInMs", "Pouches.Items.ID": "Pouches.Items.Item"})
 			return copytest.Diff(named[world.Snapshot, clientv1.Snapshot](m), snapshot)
 		},
 		"Teleport": func() []string { return copytest.Diff(named[world.Teleport, clientv1.MapChange](match()), teleport) },
@@ -294,6 +294,7 @@ func TestAFramesPartKeepsItsValues(t *testing.T) {
 	m := match()
 	with(m.Renames, map[string]string{"Removed": "RemovedPlayers", "Boss.ID": "Boss.Id", "Mobs.ID": "Mobs.Id"})
 	m.Renames["Players.Look.Revision"] = ""
+	m.Renames["Players.WeaponEnhancement"] = "Players.Look.WeaponEnhancement"
 	m.Skip["Players.Look.Revision"] = "the revision stays on the server"
 	m.Computed["AckSeq"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
 	if got := copytest.Diff(named[world.Part, clientv1.Delta](m), partDelta); len(got) > 0 {
@@ -322,6 +323,7 @@ func TestAFramesRecipientKeepsItsValues(t *testing.T) {
 func TestAPlayersOwnViewKeepsItsValues(t *testing.T) {
 	m := match()
 	m.Skip["Look.Revision"] = "the revision stays on the server"
+	m.Renames["WeaponEnhancement"] = "Look.WeaponEnhancement"
 	if got := copytest.Diff(named[world.PlayerView, clientv1.PlayerView](m), func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] }); len(got) > 0 {
 		t.Error(got)
 	}

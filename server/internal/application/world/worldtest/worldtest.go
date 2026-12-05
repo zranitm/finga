@@ -818,6 +818,11 @@ func (nobody) Unequip(context.Context, model.UnequipCall) (model.Equipped, error
 	return model.Equipped{}, errNobody
 }
 
+// Enhance refuses.
+func (nobody) Enhance(context.Context, model.EnhanceCall) (model.Enhancing, error) {
+	return model.Enhancing{}, errNobody
+}
+
 // Use refuses.
 func (nobody) Use(context.Context, model.UseCall) (model.Inventory, bool, error) {
 	return model.Inventory{}, false, errNobody
