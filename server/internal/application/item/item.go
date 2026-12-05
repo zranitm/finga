@@ -53,6 +53,7 @@ type useCases interface {
 	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
 	Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error)
 	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
+	Trade(ctx context.Context, in TradeInput) (Changes, Changes, error)
 	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
@@ -398,6 +399,17 @@ func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (_ 
 	}
 	res, err := m.svc.Enhance(ctx, model.Actor(actor), EnhanceInput(r))
 	return resultOf(res), err
+}
+
+// Trade swaps what two players offered, each side's items and gold to the other, in one transaction under the trade's key: it all happens or nothing does, and a retry answers both sides again without moving anything. A side with no room for what comes in, an item that is worn or no longer there, or gold the wallet no longer holds refuses the whole trade.
+func (m *Module) Trade(ctx context.Context, r TradeRequest) (_ Traded, err error) {
+	ctx, call := m.calls.Start(ctx, "Trade")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Traded{}, err
+	}
+	a, b, err := m.svc.Trade(ctx, TradeInput(r))
+	return Traded{A: resultOf(a), B: resultOf(b)}, err
 }
 
 // ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.

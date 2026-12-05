@@ -68,6 +68,7 @@ gold:
   quest: 40
   reset: 100
 market: {fee_percent: 5, max_listings: 20, life: 168h, page: 50}
+trade: {slots: 8, reach: 10, invite: 30s}
 star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000]
 `,
 		"enhance.yaml": `
@@ -1164,6 +1165,9 @@ func TestRejections(t *testing.T) {
 		{"an item without a price", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
 		{"an item priced 0", "items.yaml", `tab: etc, price: 100, stars: 2, `, `tab: etc, price: 0, stars: 2, `, []string{"items.yaml", "slime_gel", "price"}},
 		{"a market fee over half", "economy.yaml", "fee_percent: 5,", "fee_percent: 51,", []string{"economy.yaml", "fee_percent"}},
+		{"a trade of no items", "economy.yaml", "slots: 8", "slots: 0", []string{"economy.yaml", "trade slots"}},
+		{"a trade reach of nothing", "economy.yaml", "reach: 10", "reach: 0", []string{"economy.yaml", "trade reach"}},
+		{"an invite that never waits", "economy.yaml", "invite: 30s", "invite: 0s", []string{"economy.yaml", "trade invite"}},
 		{"no listings allowed", "economy.yaml", "max_listings: 20", "max_listings: 0", []string{"economy.yaml", "max_listings"}},
 		{"a listing that lasts a minute", "economy.yaml", "life: 168h", "life: 1m", []string{"economy.yaml", "life"}},
 		{"a page of none", "economy.yaml", "page: 50", "page: 0", []string{"economy.yaml", "page"}},
