@@ -2686,6 +2686,8 @@ body {
 .slot-held {
   opacity: 0.45;
   outline: 1px dashed var(--panel-border);
+}
+
 /* The forge (enhancement.md section 2). */
 .forge {
   display: flex;
