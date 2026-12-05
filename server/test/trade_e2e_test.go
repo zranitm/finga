@@ -67,7 +67,10 @@ func TestTwoPlayersTradeAnItemForGold(t *testing.T) {
 	trade := invited.GetTradeId()
 
 	lb.Send(wsconn.Message{ReqID: "t-2", Data: &clientv1.TradeRespond{TradeId: trade, Accept: true}})
-	ok(lb.Gather("Response", "TradeState")["Response"], "t-2")
+	ok(lb.Gather("Response", "TradeState")["Response"], "t-2") // the invited answers through the real message, and what it then hears is the open trade
+	if len(lb.Trades) != 1 || !lb.Trades[0].GetOpen() {
+		t.Fatalf("the invited heard %d trade states; want the open one alone, none while the trade was only an invite", len(lb.Trades))
+	}
 	if st := la.Expect("TradeState").Data.(*clientv1.TradeState); !st.GetOpen() || len(st.GetSides()) != 2 {
 		t.Fatalf("state %+v; want it open", st)
 	}
