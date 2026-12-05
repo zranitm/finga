@@ -117,8 +117,8 @@ export class WeaponGlow {
     ps.particleEmitterType = emit;
     ps.updateSpeed = 1 / 60; // ages in seconds at any frame rate
     ps.emitRate = rate;
-    ps.minSize = 0.04;
-    ps.maxSize = 0.1;
+    ps.minSize = 0.08;
+    ps.maxSize = 0.2;
     ps.minEmitPower = power * 0.5;
     ps.maxEmitPower = power;
     ps.minLifeTime = 0.6;

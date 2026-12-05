@@ -153,6 +153,20 @@ describe('a body’s enhanced weapon', () => {
     expect(scene.particleSystems.filter((s) => s.name === 'weapon glow')).toEqual([]);
   });
 
+  it('draws sparks and embers 8 to 20 cm across, big enough to read at the game’s zoom', async () => {
+    const b = await body('warrior');
+    const weapon = b.root.getChildMeshes(false).find((m) => m.name === weaponName('warrior'))!;
+    b.enhance(15);
+    const sizes = scene.particleSystems
+      .filter((s) => s.name === 'weapon glow' && s.emitter === weapon)
+      .map((s) => [s.minSize, s.maxSize]);
+    expect(sizes).toEqual([
+      [0.08, 0.2],
+      [0.08, 0.2],
+    ]);
+    b.dispose();
+  });
+
   it('keeps a crowd cheap: a weapon’s two streams are a few dozen particles a second at most', () => {
     expect(SPARK_RATE + EMBER_RATE).toBeLessThanOrEqual(30);
   });
