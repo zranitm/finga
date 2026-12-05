@@ -97,13 +97,11 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 		ax, az = s.X, s.Z // at the face's lip the probe is past its cells while the body is still over them: it goes on up to the top, never let go onto the face
 	}
 	if !climbable(g, ax, az) {
-		s.Climb = Cling{}
-		return s
+		return letGo(s, c, g, p)
 	}
 	nx, nz, ok := faceNormal(g, ax, az, -c.NX, -c.NZ)
 	if !ok {
-		s.Climb = Cling{}
-		return s
+		return letGo(s, c, g, p)
 	}
 	if press { // off the face, downhill with a jump's rise
 		s.Climb, s.VY, s.OnGround, s.Jumped, s.Beats = Cling{}, p.JumpVelocity, false, true, 0
@@ -139,6 +137,20 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 	default:
 		s.Y = y
 	}
+	return s
+}
+
+// arrived is how near under the top a climber's feet may be and count as there: a sub-step's rise at the fastest pace stays inside it.
+const arrived = 0.05
+
+// letGo ends a climb the body's cell no longer holds. A body whose feet have reached the ground the face comes out on, carried past the face's last cell by a long sub-step, is pulled up first, so a climb that reaches the top always ends in the pull up, on ground with room, whatever the pace; one that hasn't reached it lets go.
+func letGo(s State, c Cling, g Geometry, p Params) State {
+	if dx, dz, top, found, room := faceTop(g, s.X, s.Z, c.NX, c.NZ, p.Radius); found && room && math.Abs(top-s.Y) <= arrived && fitsAt(s.X+dx, s.Z+dz, top, c, g, p) {
+		s.Y = top
+		s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), dx, dz
+		return s
+	}
+	s.Climb = Cling{}
 	return s
 }
 
