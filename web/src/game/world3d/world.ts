@@ -48,6 +48,7 @@ import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
 import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
+import { explored } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import { fighters } from '@/state/fighters';
 import type { FighterLive } from '@/state/fighters';
@@ -181,6 +182,8 @@ const FADE_MS = 250;
 const RETRY = { baseMs: 500, capMs: 10_000, jitter: 'equal' } as const; // a map that didn't load tries again after a backoff
 const RELOAD_MS = 3000; // a broken region's notice shows this long before the page reloads
 /** The farthest one input can carry the player before the hold sees them: the longest move a skill makes, past their body's radius (large-regions.md section 10). Out of a match only a mob's 0.5 m knockback pushes a player. */
+/** The ground the reveal reads round the player: its flood and the rock touching it, a cell more than 16 m out each way. */
+const EXPLORE_GROUND_M = 22;
 const CARRY_M =
   Math.max(
     ...skills
@@ -671,6 +674,7 @@ export class World {
         this.before = predictor.state;
         predictor.subStep();
       }
+      this.explore(predictor.state);
     }
     this.pacing.next(
       this.follow.x,
@@ -836,6 +840,7 @@ export class World {
     mapView
       .getState()
       .showMap(map.id, [map.geometry.size_x, map.geometry.size_z], mapGround(map), map.waypoints);
+    explored.getState().settle(map.id, [map.geometry.size_x, map.geometry.size_z]); // the server's map of a place below, if it came first
     this.start(arriving, fx);
   }
 
@@ -961,6 +966,21 @@ export class World {
       this.veiled = false;
       this.veil.style.opacity = '0';
     }
+  }
+
+  /** Runs the reveal on the player's own predicted position, in a place below, once the ground round them is in. */
+  private explore(s: State): void {
+    const region = this.map?.region;
+    const id = this.map?.id;
+    if (
+      !region ||
+      !id ||
+      explored.getState().held?.place !== id ||
+      !region.ground.covers(s.x, s.z, EXPLORE_GROUND_M)
+    ) {
+      return; // only a place below the server sent a map of, with the ground its reveal reads in
+    }
+    explored.getState().walk(id, s.x, s.z, region.ground.geometry.terrain);
   }
 
   /** Whether the player's keys wait for the region's ground: while a chunk is missing within the farthest one input could carry them, a move under way included, and its solids' reach past that, as they travel with their centre's chunk (large-regions.md section 10). Every arrival meets it, a walk to the ground's edge too. */

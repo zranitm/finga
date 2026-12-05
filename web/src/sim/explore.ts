@@ -1,3 +1,6 @@
+import { walled } from './terrain';
+import type { Terrain } from './terrain';
+
 // The dungeon maps' reveal rule (dungeon-maps.md section 3), as server/internal/shared/explore runs it: a place's ground is cut into 2 m cells, and a body that moves into a cell uncovers every cell it can reach from there within 16 m, never through cave rock, with the rock cells that touch them to draw the walls. The client runs it on its own predicted moves to draw the map as the player walks; server/testdata/explore holds the vectors both replay.
 
 /** Metres a cell is across. */
@@ -164,4 +167,43 @@ export function decode(b: Uint8Array, w: number, h: number): Cells {
     throw new EncodingError(`runs cover ${i} of ${total} cells`);
   }
   return c;
+}
+
+/** A place's grid in cells, as the server cuts it: its metres over a cell's, rounded up. */
+export function gridOf(sizeX: number, sizeZ: number): [number, number] {
+  return [Math.ceil(sizeX / CELL_M), Math.ceil(sizeZ / CELL_M)];
+}
+
+const Q = CELL_M / 4;
+const INSET = [
+  [Q, Q],
+  [3 * Q, Q],
+  [Q, 3 * Q],
+  [3 * Q, 3 * Q],
+] as const;
+
+/** Whether cell (cx, cz) is rock, as explore.PlaceOf cuts it: two or more of the four points a half-cell in from its corners are a barrier on the baked ground. */
+export function isRock(t: Terrain, cx: number, cz: number): boolean {
+  const x0 = cx * CELL_M;
+  const z0 = cz * CELL_M;
+  let n = 0;
+  for (const [ox, oz] of INSET) {
+    if (walled(t, x0 + ox, z0 + oz)) {
+      n++;
+    }
+  }
+  return n >= 2;
+}
+
+/** The rock of a whole place of w by h cells. */
+export function rockOf(t: Terrain, w: number, h: number): Cells {
+  const rock = new Cells(w, h);
+  for (let cz = 0; cz < h; cz++) {
+    for (let cx = 0; cx < w; cx++) {
+      if (isRock(t, cx, cz)) {
+        rock.set(cx, cz);
+      }
+    }
+  }
+  return rock;
 }

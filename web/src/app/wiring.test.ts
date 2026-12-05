@@ -25,6 +25,7 @@ import { combat } from '@/state/combat';
 import { combatLog } from '@/state/combat-log';
 import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
+import { explored } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
 import { inventory } from '@/state/inventory';
 import { mapView, NO_GROUND } from '@/state/map-view';
@@ -475,6 +476,28 @@ describe('wiring', () => {
     expect(trade.getState().trade?.open).toBe(true);
     expect(trade.getState().invite).toBeNull();
     expect(ui.getState().windows).toContain('trade');
+  });
+
+  it('a place below’s Explored reaches the explored store, and a map change or a join drops it', async () => {
+    const { ws } = await connectedSocket();
+    ws.push('explored', {
+      place: 'greyfang_cave',
+      cells: new Uint8Array([1, 0xc0, 0x80, 0x03]),
+      explored: 12,
+      reachable: 80,
+    });
+    expect(explored.getState().pending?.place).toBe('greyfang_cave'); // the scene has not drawn the place yet: it waits for its size
+    expect(explored.getState().explored).toBe(0);
+    ws.push('mapChange', { mapId: 'willowmere' });
+    expect(explored.getState().pending).toBeNull();
+    ws.push('explored', {
+      place: 'greyfang_cave',
+      cells: new Uint8Array([1, 0xc0, 0x80, 0x03]),
+      explored: 12,
+      reachable: 80,
+    });
+    ws.push('welcome', welcome);
+    expect(explored.getState().pending).toBeNull();
   });
 
   it('the inviter of a trade sees it, waiting, as soon as it is told', async () => {
