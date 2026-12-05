@@ -135,7 +135,7 @@ import { Overlay } from './overlay';
 import { Pacing } from './pacing';
 import { buildPlace, fade, fogFor } from './place';
 import type { Place } from './place';
-import { withPoses } from './poses';
+import { struckFromDive, withPoses } from './poses';
 import { PouchMarks } from './pouch';
 import { PrepWall } from './prep-wall';
 import type { RegionArea } from './region-bake';
@@ -299,6 +299,9 @@ class Drawn {
       () => undefined, // nothing new to draw; made() says why
     );
   }
+
+  /** When the world's clock last saw it diving, for the strike that follows its landing. */
+  diveAt = -Infinity;
 
   /** Draws it at (x, y, z) turned toward yaw, its gait by gait, or else by how far it moved since the last frame. */
   draw(x: number, y: number, z: number, yaw: number, now: number, dtMs: number, gait?: Gait): void {
@@ -1259,7 +1262,9 @@ export class World {
     const y = a.y + (b.y - a.y) * f + (c?.y ?? 0) * left;
     const z = a.z + (b.z - a.z) * f + (c?.z ?? 0) * left;
     const aim = this.myAim && now < this.myAim.until ? this.myAim.yaw : yawOf(b.hx, b.hz);
-    me.draw(x, y, z, aim, now, dtMs, withPoses(gaitAt(speed, b.on_ground, b.sprint), b));
+    const gait = withPoses(gaitAt(speed, b.on_ground, b.sprint), b);
+    me.draw(x, y, z, aim, now, dtMs, gait);
+    this.dives(this.deps.player.characterId, me, gait, { x, y, z });
     me.pose(this.transitionState.dead ? 'dead' : 'up', now);
     me.show(this.flash.shown(now));
     const dodge = this.myDodge;
@@ -1307,15 +1312,9 @@ export class World {
       v.dress(cls, look, this.dressing);
       v.pinned = this.lockedId === `p:${id}`;
       const aim = this.remoteAims.get(id);
-      v.draw(
-        s.x,
-        s.y,
-        s.z,
-        aim && now < aim.until ? aim.yaw : yawOf(s.hx, s.hz),
-        now,
-        dtMs,
-        withPoses(gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint), s),
-      );
+      const gait = withPoses(gaitAt(Math.hypot(s.vx, s.vz), s.on_ground, s.sprint), s);
+      v.draw(s.x, s.y, s.z, aim && now < aim.until ? aim.yaw : yawOf(s.hx, s.hz), now, dtMs, gait);
+      this.dives(id, v, gait, { x: s.x, y: s.y, z: s.z });
       v.pose(this.deadRemotes.has(id) ? 'dead' : 'up', now);
       const edge = this.edgeOf(`p:${id}`, s.x);
       v.show(edge !== 'hidden');
@@ -2109,21 +2108,38 @@ export class World {
     return beats;
   }
 
-  /** Another player's basic attack, drawn over its length; the player's own, already drawn, says the world counted it. */
-  private onAttackUsed(d: Data<'attackUsed'>): void {
-    if (d.attacker === this.deps.player.characterId) {
-      this.actions?.counted();
-      return;
+  /** A body in a dive: its streak follows it, and the world's clock notes it, for the strike its landing brings. */
+  private dives(id: string, view: Drawn, gait: Gait, at: Point): void {
+    const diving = gait.air?.dive === true;
+    if (diving) {
+      view.diveAt = this.deps.now();
     }
-    const v = this.remoteViews.get(d.attacker);
-    const cls = this.remotes?.classOf(d.attacker);
+    this.combat?.dive(`p:${id}`, diving, at);
+  }
+
+  /** Another player's basic attack, drawn over its length; the player's own, already drawn, says the world counted it. A plunge's strike, the action the world sends once a dive lands, is the class's chop with a ring of dust at the landing spot, whoever's it is. */
+  private onAttackUsed(d: Data<'attackUsed'>): void {
+    const mine = d.attacker === this.deps.player.characterId;
+    if (mine) {
+      this.actions?.counted();
+    }
+    const v = mine ? this.me : this.remoteViews.get(d.attacker);
+    const cls = mine ? this.cls : this.remotes?.classOf(d.attacker);
     const at = v?.at;
     if (!v || !cls || !at) {
       return;
     }
+    const struck = struckFromDive(this.deps.now(), v.diveAt);
+    if (mine && !struck) {
+      return;
+    }
     const beats = beatsOf(attackIn(cls, d.lengthTicks), this.deps.now(), this.timing.tickMs);
-    v.act('attack', beats);
+    v.act(struck ? 'plunge' : 'attack', beats);
     this.remoteAims.set(d.attacker, { yaw: d.aim, until: beats.strikeEnd });
+    if (struck) {
+      this.combat?.plungeStrike(at);
+      return;
+    }
     this.combat?.attack(d.attacker, cls, beats, playerBody(at.x, at.y, at.z), d.aim);
   }
 

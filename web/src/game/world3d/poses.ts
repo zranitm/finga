@@ -54,6 +54,13 @@ export function airOf(s: PoseState): Air | null {
   return flying || dive ? { flying, dive, vy: s.vy } : null;
 }
 
+/** A strike this soon after a dive was last seen is that dive's: the world's action reaches the client a round trip after the landing. */
+export const DIVE_GRACE_MS = 800;
+
+/** Whether an attack the world announces at `now` is the strike of a dive last seen at `diveAt`. */
+export const struckFromDive = (now: number, diveAt: number): boolean =>
+  now - diveAt <= DIVE_GRACE_MS;
+
 /** gait with the poses a state adds: its climb, or its air; the gait itself when it has neither. */
 export function withPoses(gait: Gait, s: PoseState): Gait {
   const climb = climbMove(s);
