@@ -206,7 +206,7 @@ func (e Equipment) Collect(ctx context.Context, c model.ShopCall) (model.ShopRes
 // Search is a page of the marketplace's listings.
 func (e Equipment) Search(ctx context.Context, s model.MarketSearch) ([]model.Listing, error) {
 	found, err := e.items.MarketSearch(ctx, item.SearchRequest{Kinds: s.Kinds, Name: s.Name, MinLevel: s.MinLevel, MaxLevel: s.MaxLevel, MinStars: s.MinStars, MaxStars: s.MaxStars, Class: s.Class,
-		MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: s.MinStat, Sort: s.Sort, Page: s.Page})
+		MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: s.MinStat, MinEnhancement: s.MinEnhancement, Sort: s.Sort, Page: s.Page})
 	if err != nil {
 		return nil, ruleOr(err)
 	}
@@ -225,7 +225,7 @@ func (e Equipment) Mine(ctx context.Context, character kernel.CharacterID) (mode
 	}
 	out := model.MarketMine{Listings: listingsOf(found)}
 	for _, it := range waiting {
-		out.Waiting = append(out.Waiting, model.WaitingItem{Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats)})
+		out.Waiting = append(out.Waiting, model.WaitingItem{Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
 	}
 	return out, nil
 }
@@ -233,7 +233,7 @@ func (e Equipment) Mine(ctx context.Context, character kernel.CharacterID) (mode
 func listingsOf(found []item.Listing) []model.Listing {
 	out := make([]model.Listing, 0, len(found))
 	for _, l := range found {
-		out = append(out, model.Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: cloned(l.Stats), State: l.State, ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+		out = append(out, model.Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: cloned(l.Stats), Enhancement: l.Enhancement, State: l.State, ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
 	}
 	return out
 }

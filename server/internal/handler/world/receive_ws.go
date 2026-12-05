@@ -378,7 +378,7 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (any, error) {
 	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
 		Kinds: in.GetKinds(), Name: in.GetName(), MinLevel: int(in.GetMinLevel()), MaxLevel: int(in.GetMaxLevel()), MinStars: int(in.GetMinStars()), MaxStars: int(in.GetMaxStars()),
-		Class: kernel.Class(in.GetClass()), MinPrice: in.GetMinPrice(), MaxPrice: in.GetMaxPrice(), Stat: in.GetStat(), MinStat: int(in.GetMinStat()), Sort: in.GetSort(), Page: int(in.GetPage()),
+		Class: kernel.Class(in.GetClass()), MinPrice: in.GetMinPrice(), MaxPrice: in.GetMaxPrice(), Stat: in.GetStat(), MinStat: int(in.GetMinStat()), MinEnhancement: int(in.GetMinEnhancement()), Sort: in.GetSort(), Page: int(in.GetPage()),
 	})
 	if err != nil {
 		return nil, worldErr(err)
@@ -394,7 +394,7 @@ func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, err
 	}
 	out := &clientv1.MarketMineAnswer{Listings: marketListings(mine.Listings), Waiting: make([]*clientv1.CollectItem, 0, len(mine.Waiting))}
 	for _, w := range mine.Waiting {
-		out.Waiting = append(out.Waiting, &clientv1.CollectItem{ItemId: w.Item.String(), Template: w.Template, Quantity: uint32(w.Quantity), Stats: transport.ItemStats(w.Stats)}) //nolint:gosec // a stack is small
+		out.Waiting = append(out.Waiting, &clientv1.CollectItem{ItemId: w.Item.String(), Template: w.Template, Quantity: uint32(w.Quantity), Stats: transport.ItemStats(w.Stats), Enhancement: int32(w.Enhancement)}) //nolint:gosec // a stack and a level are small
 	}
 	return &clientv1.Response{Ok: true, Mine: out}, nil
 }
@@ -434,7 +434,7 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 	for _, l := range found {
 		m := &clientv1.MarketListing{
 			ListingId: l.ID.String(), SellerId: l.Seller.String(), Template: l.Template, Quantity: uint32(l.Quantity), Price: l.Price, //nolint:gosec // a stack is small
-			Stats: transport.ItemStats(l.Stats), State: l.State, ListedAtMs: l.ListedAt.UnixMilli(), ExpiresAtMs: l.Expires.UnixMilli(), Fee: l.Fee,
+			Stats: transport.ItemStats(l.Stats), Enhancement: int32(l.Enhancement), State: l.State, ListedAtMs: l.ListedAt.UnixMilli(), ExpiresAtMs: l.Expires.UnixMilli(), Fee: l.Fee,
 		}
 		if l.SoldAt != nil {
 			m.SoldAtMs = l.SoldAt.UnixMilli()
