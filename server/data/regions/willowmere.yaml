@@ -80,6 +80,7 @@ npcs:
   - {id: bowman_trainer, at: [530, 470], yaw: 0}
   - {id: willowbrook_shopkeeper, at: [470, 114], yaw: 180}
   - {id: willowbrook_broker, at: [477, 114], yaw: 180}
+  - {id: willowbrook_blacksmith, at: [484, 114], yaw: 180}
   - {id: fernbridge_shopkeeper, at: [505, 539], yaw: 180}
 pieces:
   - {model: well, at: [512, 118], yaw: 0}

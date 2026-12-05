@@ -1,6 +1,7 @@
 package load_test
 
 import (
+	"math"
 	"testing"
 
 	"finga/internal/shared/gamedata"
@@ -76,6 +77,40 @@ func TestEveryShippedWeaponLevelHasAGrade(t *testing.T) {
 	for _, g := range e.Grades {
 		if _, ok := data.Item(g.Item); !ok {
 			t.Errorf("grade item %s is no item", g.Item)
+		}
+	}
+}
+
+// enhancement.md section 6: a blacksmith stands in each region's main town, beside its broker, and nowhere else.
+func TestABlacksmithStandsInEachMainTownBesideItsBroker(t *testing.T) {
+	data := gamedatatest.Full(t)
+	smiths := map[string]gamedata.NPC{}
+	for _, n := range data.NPCs() {
+		if n.Blacksmith {
+			if _, twice := smiths[n.MapID]; twice {
+				t.Errorf("two blacksmiths in %s", n.MapID)
+			}
+			smiths[n.MapID] = n
+		}
+	}
+	if len(smiths) != 3 {
+		t.Fatalf("blacksmiths in %d regions; want Willowmere, Sunreach and Hoarfell", len(smiths))
+	}
+	for _, n := range data.NPCs() {
+		if !n.Broker {
+			continue
+		}
+		s, ok := smiths[n.MapID]
+		if !ok {
+			t.Errorf("%s has a broker, %s, and no blacksmith", n.MapID, n.ID)
+			continue
+		}
+		m, _ := data.Map(n.MapID)
+		if !m.TownAreaAt(s.At.X, s.At.Z) {
+			t.Errorf("blacksmith %s stands outside its town", s.ID)
+		}
+		if d := math.Hypot(s.At.X-n.At.X, s.At.Z-n.At.Z); d > 15 {
+			t.Errorf("blacksmith %s stands %.1f m from the broker %s; want them in one square", s.ID, d, n.ID)
 		}
 	}
 }
