@@ -177,7 +177,7 @@ func (i *Instance) traitNow(m skillMsg) string {
 	return ""
 }
 
-// usable is the use m asks for with trait, or why it can't go: dead, not learned, passive, damaging or a status in a town, held from acting or silenced, cooling down, short of energy, a moving skill's way not a unit vector and a length, or a heal with no one hurt to heal. A waiting use asks again at its start, as a death or the energy can change meanwhile, with the trait it was pressed with.
+// usable is the use m asks for with trait, or why it can't go: dead, not learned, passive, held from acting or silenced, cooling down, short of energy, a moving skill's way not a unit vector and a length, or a heal with no one hurt to heal. A waiting use asks again at its start, as a death or the energy can change meanwhile, with the trait it was pressed with.
 func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 	p, err := i.alive(m.id, m.conn)
 	if err != nil {
@@ -193,8 +193,6 @@ func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 		return use{}, model.ErrSkillNotLearned
 	case s.Kind == gamedata.Passive:
 		return use{}, model.ErrSkillPassive
-	case (s.Effect == gamedata.DamageEffect || s.Effect == gamedata.StatusEffect) && i.m.TownAt(p.state.X, p.state.Z):
-		return use{}, model.ErrNotInTown
 	case s.BreaksControl && !p.statuses.Hard(): // no slack: a hold that just ended leaves nothing to break
 		return use{}, model.ErrNotControlled
 	case !s.BreaksControl && p.statuses.Blocks(gamedata.BlocksAct):

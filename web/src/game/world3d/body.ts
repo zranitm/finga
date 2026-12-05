@@ -33,7 +33,7 @@ import type { Joint } from './rig';
 import { Swing } from './swing';
 import { linearOf, warm } from './toon';
 import type { Palette, ToonBase } from './toon';
-import { dress, Wings, wingState } from './wear';
+import { dress, Spirit, Wings, wingState } from './wear';
 import type { Part, Worn } from './wear';
 
 const MOVING = 'moving';
@@ -155,6 +155,7 @@ export class Body implements Figure {
   private readonly split: boolean;
   private readonly swing: Swing | null;
   private readonly wings: Wings | null;
+  private readonly spirit: Spirit | null; // the wings a body with none flies on
   private readonly limbs: Limbs | null; // a climber's arms and legs, when the rig has them
   private climbPhase = 0; // of a climb's cycle, in cycles
   private climbLeft = 0; // the largest pull-up count seen, to tell how far through one is
@@ -231,7 +232,10 @@ export class Body implements Figure {
       ? (dressed.weapon ?? meshes.find((m) => m.name === look.weapon))
       : undefined;
     this.swing = weapon ? new Swing(scene, weapon) : null;
-    this.wings = dressed.hinges.length > 0 ? new Wings(dressed.hinges) : null;
+    const pair = dressed.hinges.filter((h) => h.spirit !== true);
+    const ghost = dressed.hinges.filter((h) => h.spirit === true);
+    this.wings = pair.length > 0 ? new Wings(pair) : null;
+    this.spirit = ghost.length > 0 ? new Spirit(ghost, dressed.capes) : null;
     this.limbs = Limbs.of(model);
 
     const upper = look.spine ? upperBody(jointsOf(model), look.spine) : new Set<string>();
@@ -463,11 +467,14 @@ export class Body implements Figure {
     }
     if (gait.air?.flying && gait.air.vy - this.lastVy >= BEAT_RISE) {
       this.wings?.beat(now);
+      this.spirit?.wings.beat(now);
     }
     this.lastVy = gait.air?.vy ?? 0;
     this.climb(gait.climb, dtMs, posed);
     this.swing?.update(heldTime(this.held, now));
-    this.wings?.update(now, dtMs, wingState(gait, this.current !== null || this.waiting !== null));
+    const acting = this.current !== null || this.waiting !== null;
+    this.wings?.update(now, dtMs, wingState(gait, acting));
+    this.spirit?.update(now, dtMs, wingState(gait, acting), gait.air?.flying === true && !acting);
   }
 
   /** A climb's reach, over the clips just posed: the cycle goes on while the body moves on the surface, holds while it hangs, and a pull-up draws the arms down. */

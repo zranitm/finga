@@ -94,6 +94,7 @@ export class Combat {
   private readonly showing = new Map<string, Showing>(); // by caster
   private readonly warmed = new WeakSet<Figure>();
   private readonly mobAttacks: MobAttacks;
+  private readonly dives = new Map<string, { at: Point; stop: Stop }>(); // each diving body's streak
   private readonly mobLooks = new Map<
     number,
     { readonly swing: Swing; readonly stop: Stop; acted: boolean; blow: number }
@@ -203,6 +204,34 @@ export class Combat {
       this.options(caster, at, yaw, { beats, tier, stage, ...(lock && { lock }) }),
       this.reachedBy(caster, skill, stage),
     );
+  }
+
+  /** Whether a body is diving now, drawn from its place (x, y, z) this frame: its streak starts with the dive and follows it, and ends with it. */
+  dive(id: string, on: boolean, at: Point): void {
+    const mark = this.dives.get(id);
+    if (!on) {
+      if (mark) {
+        mark.stop();
+        this.dives.delete(id);
+      }
+      return;
+    }
+    if (mark) {
+      mark.at = at;
+      return;
+    }
+    const made: { at: Point; stop: Stop } = { at, stop: () => undefined };
+    made.stop = this.fx.play('plunge.dive', {
+      ...at,
+      yaw: 0,
+      follow: () => ({ ...made.at, radius: 0.4, height: 1.8 }),
+    });
+    this.dives.set(id, made);
+  }
+
+  /** A plunge's strike at feet `at`: the ring of dust the strike spreads over the ground; the hits come with the world's Damage events, as any basic attack's. */
+  plungeStrike(at: Point): void {
+    this.fx.play('plunge.strike', { ...at, yaw: 0 });
   }
 
   /** A player's action the world ended, as a status that stops acting does: its look goes. */
@@ -333,6 +362,7 @@ export class Combat {
   /** Another player gone from view: their look stops, and their latest damage type and shot go, so a long grind keeps none of them. */
   forget(id: string): void {
     this.cutShort(id);
+    this.dive(id, false, { x: 0, y: 0, z: 0 });
     this.lastDamage.delete(`p:${id}`);
     this.shots.delete(id);
   }
@@ -346,6 +376,9 @@ export class Combat {
       look.stop();
     }
     this.mobLooks.clear();
+    for (const id of [...this.dives.keys()]) {
+      this.dive(id, false, { x: 0, y: 0, z: 0 });
+    }
     this.mobAttacks.clear();
     this.spits = [];
     this.lastDamage.clear();

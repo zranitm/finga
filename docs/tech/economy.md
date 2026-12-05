@@ -64,7 +64,7 @@
   | An outfit piece | its stars' price |
 
 - **Buying:** a count for stackable items, up to what fits. It's all or nothing: the gold leaves and the items arrive in one transaction, or nothing happens. There must be room, and enough gold.
-- **Selling:** any item from the inventory, equipped ones excepted, one at a time or ticked together, with the confirm window the discard uses (#518).
+- **Selling:** any item from the inventory, equipped ones excepted, one at a time or ticked together. **As built:** a row's own Sell sells that item at once, with no confirm; the ticked batch asks first, in the window the discard uses (#518), and buy-back covers a slip.
 - **Buy back:** the last 10 things a character sold, at what they sold for, while they're logged in, for a misclick. The list empties at log-out.
 - **The NPCs need no change in quests.** A shopkeeper may also give quests, as any NPC.
 

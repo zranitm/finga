@@ -31,7 +31,6 @@ export interface Caster {
 export interface SkillKeysDeps {
   readonly slots: () => readonly string[];
   readonly caster: () => Caster | null;
-  readonly inTown: () => boolean;
   /** A match's round hasn't started: every skill waits for it. */
   readonly notStarted: () => boolean;
   /** Whether the player is predicted to be diving, which is the action: no skill goes in it (flight.md section 2). */
@@ -98,10 +97,6 @@ export class SkillKeys {
     }
     if (d.diving()) {
       d.notice(errorText(ERR.CANT_ACT));
-      return;
-    }
-    if ((skill.effect === 'damage' || skill.effect === 'status') && d.inTown()) {
-      d.notice(errorText(ERR.NOT_IN_TOWN));
       return;
     }
     const stopped = skill.breaks_control

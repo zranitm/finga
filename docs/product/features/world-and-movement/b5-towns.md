@@ -11,7 +11,7 @@ In a large region ([B10. Large regions](./b10-large-regions.md)) towns are areas
 
 ## Acceptance
 
-- No mobs appear in towns and no combat happens there.
+- No mobs appear in towns and no combat happens there: skills and attacks can be used (to practise combos) but land on no one.
 - Characters who die respawn in the town linked to their map.
 - The marketplace is reachable from towns, once F3 exists.
 

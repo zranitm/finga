@@ -2598,6 +2598,9 @@ body {
   color: var(--muted);
   white-space: nowrap;
 }
+.shop-price-short {
+  color: var(--danger);
+}
 .shop-count {
   width: 56px;
 }
