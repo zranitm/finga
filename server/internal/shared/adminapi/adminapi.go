@@ -15,11 +15,13 @@ import (
 
 // The paths; every request carries a player's session as a bearer token and acts only on that account's characters. Progress is set only while the character is offline: 409 character_online otherwise.
 const (
-	PathCharacter = "/admin/characters/{id}"           // GET: its progress
-	PathProgress  = "/admin/characters/{id}/progress"  // PUT: set its progress
-	PathItems     = "/admin/characters/{id}/items"     // GET: its items; POST: grant one
-	PathWaypoints = "/admin/characters/{id}/waypoints" // POST: find waypoints, adding those not found yet
-	PathPieces    = "/admin/characters/{id}/pieces"    // POST: unlock pieces in the account's wardrobe, adding those it lacks
+	PathCharacter = "/admin/characters/{id}"             // GET: its progress
+	PathProgress  = "/admin/characters/{id}/progress"    // PUT: set its progress
+	PathItems     = "/admin/characters/{id}/items"       // GET: its items; POST: grant one
+	PathWaypoints = "/admin/characters/{id}/waypoints"   // POST: find waypoints, adding those not found yet
+	PathPieces    = "/admin/characters/{id}/pieces"      // POST: unlock pieces in the account's wardrobe, adding those it lacks
+	PathGold      = "/admin/characters/{id}/gold"        // POST: credit gold, once under a key
+	PathEnhance   = "/admin/characters/{id}/enhancement" // PUT: raise a weapon's enhancement level, which no try gives; only while the character is offline
 )
 
 // Character is a character's progress.
@@ -30,6 +32,7 @@ type Character struct {
 	UnspentSkillPoints int            `json:"unspent_skill_points"`
 	Skills             map[string]int `json:"skills"`    // points in each skill that has some
 	Waypoints          []string       `json:"waypoints"` // the waypoints it has found, by id
+	Gold               int64          `json:"gold"`      // its wallet
 }
 
 // Progress puts a character at a level, with every stat point unspent and no exp, as the world's checkpoint saves it: a skill not listed keeps its points.
@@ -73,10 +76,11 @@ type Quest struct {
 
 // Item is one of a character's items.
 type Item struct {
-	ID        string `json:"id"`
-	Template  string `json:"template"`
-	Quantity  int    `json:"quantity"`
-	EquipSlot string `json:"equip_slot,omitempty"` // where it is worn; empty in the inventory
+	ID          string `json:"id"`
+	Template    string `json:"template"`
+	Quantity    int    `json:"quantity"`
+	EquipSlot   string `json:"equip_slot,omitempty"`  // where it is worn; empty in the inventory
+	Enhancement int    `json:"enhancement,omitempty"` // a weapon's level
 }
 
 // Grant gives a character an item as a drop, once under Key.
@@ -85,6 +89,18 @@ type Grant struct {
 	Template string                 `json:"template"`
 	Quantity int                    `json:"quantity"`
 	Roll     *progression.ItemStats `json:"roll,omitempty"` // required for equipment, refused on anything else
+}
+
+// GoldGrant credits a character's wallet, as a drop does, once under Key.
+type GoldGrant struct {
+	Key    string `json:"key"` // a UUID
+	Amount int64  `json:"amount"`
+}
+
+// Enhancement raises a weapon of the character's, worn or bagged, to Level; one at or above it is left as it is.
+type Enhancement struct {
+	Item  string `json:"item"`
+	Level int    `json:"level"`
 }
 
 // Error is the body of every failed answer: the rule's reason, or internal, and for a bad body or progress what is wrong.
@@ -134,6 +150,16 @@ func (c Client) UnlockPieces(ctx context.Context, token, id string, ids []string
 	var out Unlocked
 	err := c.do(ctx, http.MethodPost, "/admin/characters/"+url.PathEscape(id)+"/pieces", token, Pieces{IDs: ids}, &out)
 	return out.Added, err
+}
+
+// GrantGold credits the token's account's character id with gold, once under key.
+func (c Client) GrantGold(ctx context.Context, token, id string, g GoldGrant) error {
+	return c.do(ctx, http.MethodPost, "/admin/characters/"+url.PathEscape(id)+"/gold", token, g, nil)
+}
+
+// RaiseEnhancement raises a weapon of the token's account's character id to a level, which no try gives; it only raises, and only while the character is offline.
+func (c Client) RaiseEnhancement(ctx context.Context, token, id string, e Enhancement) error {
+	return c.do(ctx, http.MethodPut, "/admin/characters/"+url.PathEscape(id)+"/enhancement", token, e, nil)
 }
 
 // Items are the items of the token's account's character id.

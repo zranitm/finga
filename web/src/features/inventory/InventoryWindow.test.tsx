@@ -12,12 +12,14 @@ import {
   InventoryChangedSchema,
   ResponseSchema,
   ServerMessageSchema,
+  TradeStateSchema,
   WelcomeSchema,
 } from '@/protocol/messages';
 import type { Data } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { combatLog } from '@/state/combat-log';
 import { inventory } from '@/state/inventory';
+import { trade } from '@/state/trade';
 import { wallet } from '@/state/wallet';
 import { dataTransfer } from '@/testing/data-transfer';
 import { refusal } from '@/testing/refusal';
@@ -69,6 +71,24 @@ describe('InventoryWindow', () => {
     await user.click(screen.getByRole('tab', { name: 'Use' }));
     expect(cell('Red Potion x5')).toHaveTextContent('5');
     expect(itemName('nothing_like_it')).toBe('nothing_like_it');
+  });
+
+  it('dims the items the player offered in a trade, and only those', () => {
+    act(() => {
+      character
+        .getState()
+        .applyWelcome(create(WelcomeSchema, { token: 'tok', character: { id: 'c1' } }));
+      trade.getState().applyState(
+        create(TradeStateSchema, {
+          tradeId: 't1',
+          open: true,
+          sides: [{ characterId: 'c1', items: [sword] }, { characterId: 'c2' }],
+        }),
+      );
+    });
+    setup();
+    expect(cell('Wooden Sword x1')).toHaveClass('slot-held');
+    expect(cell('Leather Cap x1')).not.toHaveClass('slot-held');
   });
 
   it('shows the character’s gold in its footer, following the wallet', () => {

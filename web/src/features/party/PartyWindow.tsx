@@ -10,6 +10,7 @@ import { className } from '@/progression/classes';
 import { whereIs } from '@/progression/names';
 import { nearby } from '@/state/nearby';
 import { isMember, party } from '@/state/party';
+import { trade } from '@/state/trade';
 
 export const MAX_PARTY = 4;
 
@@ -22,6 +23,7 @@ export interface PartyWindowProps {
 export function PartyWindow({ socket, me, onClose }: PartyWindowProps) {
   const current = party.use((s) => s.party);
   const players = nearby.use((s) => s.players);
+  const trading = trade.use((s) => s.trade !== null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +41,6 @@ export function PartyWindow({ socket, me, onClose }: PartyWindowProps) {
 
   const leader = current !== null && current.leader === me;
   const full = current !== null && current.members.length >= MAX_PARTY;
-  const invitable = players.filter((p) => !isMember(current, p.id));
 
   return (
     <WorldWindow name="party" title="Party" onClose={onClose} initialX={940} initialY={80}>
@@ -99,21 +100,30 @@ export function PartyWindow({ socket, me, onClose }: PartyWindowProps) {
           </Button>
         )}
         <h3>Nearby</h3>
-        {invitable.length === 0 ? (
+        {players.length === 0 ? (
           <p className="muted">Nobody else on this map.</p>
         ) : (
           <ul className="party-nearby" aria-label="Nearby players">
-            {invitable.map((p) => (
+            {players.map((p) => (
               <li key={p.id}>
                 <span>{p.name}</span>
+                {!isMember(current, p.id) && (
+                  <Button
+                    variant="quiet"
+                    disabled={busy || full}
+                    onClick={() =>
+                      void run(() => socket.request('partyInvite', { characterId: p.id }))
+                    }
+                  >
+                    Invite
+                  </Button>
+                )}
                 <Button
                   variant="quiet"
-                  disabled={busy || full}
-                  onClick={() =>
-                    void run(() => socket.request('partyInvite', { characterId: p.id }))
-                  }
+                  disabled={busy || trading}
+                  onClick={() => void run(() => socket.request('tradeInvite', { targetId: p.id }))}
                 >
-                  Invite
+                  Trade
                 </Button>
               </li>
             ))}

@@ -51,6 +51,14 @@ func (adminModules) Add(context.Context, item.Actor, item.AddRequest) (item.Resu
 	return item.Result{}, nil
 }
 
+func (adminModules) AddMany(context.Context, item.Actor, []item.AddRequest) (item.Batch, error) {
+	return item.Batch{Outcomes: []item.Outcome{{}}}, nil
+}
+
+func (adminModules) RaiseEnhancement(context.Context, kernel.CharacterID, kernel.ItemID, int) (item.Result, error) {
+	return item.Result{}, nil
+}
+
 func (adminModules) UnlockPieces(context.Context, kernel.AccountID, []string) ([]string, error) {
 	return nil, nil
 }
@@ -60,7 +68,7 @@ func adminCall(t *testing.T, m adminModules, method, path, body string) (int, st
 	var logs bytes.Buffer
 	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
-		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m}),
+		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer token")
@@ -109,7 +117,7 @@ func TestAnAdminRouteWithoutAValidTokenIsUnauthenticated(t *testing.T) {
 	m := adminModules{validate: kernel.ErrUnauthenticated}
 	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
-		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m}),
+		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
 	for name, auth := range map[string]string{"no header": "", "not a bearer": "Basic abc", "a refused token": "Bearer nope"} {
 		req := httptest.NewRequest(http.MethodGet, "/admin/characters/not-an-id", nil) // a path no route could parse: the check must come first
