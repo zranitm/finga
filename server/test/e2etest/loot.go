@@ -38,6 +38,7 @@ type Looter struct {
 	Gone      map[uint32]bool                // pouches seen go: emptied, or their life ended
 	FellAt    map[uint32]uint64              // the tick of the frame that first carried each pouch Seen
 	Loots     []*clientv1.Loot
+	Explored  []*clientv1.Explored // every Explored heard: one as the player enters a place below, none while they walk
 	Failures  []*clientv1.Response
 	taking    string    // the request ID of the TakeLoot Farm waits on
 	nextTake  time.Time // Farm takes no sooner, as a player's presses come
@@ -122,6 +123,8 @@ func (l *Looter) Observe(m wsconn.Message) {
 		}
 	case *clientv1.Snapshot:
 		l.enter(d)
+	case *clientv1.Explored:
+		l.Explored = append(l.Explored, d)
 	case *clientv1.InventoryChanged:
 		l.Inventory++
 	case *clientv1.Response:

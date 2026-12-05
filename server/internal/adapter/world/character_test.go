@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -278,5 +279,30 @@ func TestCharactersFailWhatTheyCannotJoin(t *testing.T) {
 				t.Fatalf("got %v", err)
 			}
 		})
+	}
+}
+
+// The map of the place a player is in goes to the character module with the checkpoint, whole; a checkpoint with none sends none; and the stored map of a place is read back as the world has it, or not found.
+func TestTheExploredMapTravelsBothWays(t *testing.T) {
+	f := &characterFake{explored: character.Explored{Place: "greyfang_cave", Cells: []byte{1, 5, 6}, Count: 12}}
+	saver, chars := adapter.NewSaver(f), adapter.NewCharacters(f)
+	if err := saver.SaveCheckpoint(context.Background(), model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner", Explored: &model.ExploredRecord{Place: "greyfang_cave", Cells: []byte{1, 5, 6}, Count: 12}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saver.SaveCheckpoint(context.Background(), model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.saved[0].Explored; got == nil || got.Place != "greyfang_cave" || !slices.Equal(got.Cells, []byte{1, 5, 6}) || got.Count != 12 {
+		t.Fatalf("the checkpoint carried %+v", got)
+	}
+	if f.saved[1].Explored != nil {
+		t.Fatalf("a checkpoint with no map carried %+v", f.saved[1].Explored)
+	}
+	got, found, err := chars.Explored(context.Background(), kernel.NewCharacterID(), "greyfang_cave")
+	if err != nil || !found || got.Place != "greyfang_cave" || got.Count != 12 || !slices.Equal(got.Cells, []byte{1, 5, 6}) {
+		t.Fatalf("read back %+v (found %v, %v)", got, found, err)
+	}
+	if _, found, _ := chars.Explored(context.Background(), kernel.NewCharacterID(), "sunken_shrine"); found {
+		t.Fatal("a place never explored was found")
 	}
 }
