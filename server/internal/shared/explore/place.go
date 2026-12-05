@@ -17,7 +17,7 @@ type Place struct {
 func PlaceOf(g sim.Geometry, starts [][2]float64) Place {
 	w, h := int(math.Ceil(g.SizeX/CellM)), int(math.Ceil(g.SizeZ/CellM))
 	rock := New(w, h)
-	const q = CellM / 4
+	const q = float64(CellM) / 4
 	for cz := range h {
 		for cx := range w {
 			x0, z0 := float64(cx*CellM), float64(cz*CellM)
