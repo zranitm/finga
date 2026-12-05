@@ -20,6 +20,11 @@ type economyYAML struct {
 		Life        time.Duration `yaml:"life"`
 		Page        int           `yaml:"page"`
 	} `yaml:"market"`
+	Trade struct {
+		Slots  int           `yaml:"slots"`
+		Reach  float64       `yaml:"reach"`
+		Invite time.Duration `yaml:"invite"`
+	} `yaml:"trade"`
 	StarPrices []int64 `yaml:"star_prices"`
 	Gold       struct {
 		Kill struct {
@@ -64,6 +69,14 @@ func (l *loader) loadEconomy(dir string) error {
 	case m.Page < 1 || m.Page > 200:
 		return fmt.Errorf("%s: market page must be 1 to 200", economyFile)
 	}
+	switch t := f.Trade; {
+	case t.Slots < 1 || t.Slots > 24:
+		return fmt.Errorf("%s: trade slots must be 1 to 24", economyFile)
+	case !(t.Reach >= 2 && t.Reach <= 50):
+		return fmt.Errorf("%s: trade reach must be 2 to 50 metres", economyFile)
+	case t.Invite < time.Second:
+		return fmt.Errorf("%s: trade invite must be at least a second", economyFile)
+	}
 	g := f.Gold
 	for _, c := range []struct {
 		name  string
@@ -78,6 +91,7 @@ func (l *loader) loadEconomy(dir string) error {
 	}
 	l.economy = gamedata.Economy{ShopBuyDivisor: f.Shop.BuyDivisor, Buyback: f.Shop.Buyback, StarPrices: f.StarPrices,
 		Market: gamedata.Market{FeePercent: m.FeePercent, MaxListings: m.MaxListings, Life: m.Life, Page: m.Page},
+		Trade:  gamedata.Trade{Slots: f.Trade.Slots, Reach: f.Trade.Reach, Invite: f.Trade.Invite},
 		Gold:   gamedata.Gold{KillNormal: g.Kill.Normal, KillElite: g.Kill.Elite, KillSpread: g.Kill.Spread, Box: g.Box, Quest: g.Quest, Reset: g.Reset}}
 	return nil
 }

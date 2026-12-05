@@ -12,4 +12,8 @@ market:
   max_listings: 20  # a character's open listings at most
   life: 168h        # a listing lasts this long, then its item waits at Collect
   page: 50          # the listings a search answers with
+trade:
+  slots: 8     # the items one side offers at most
+  reach: 10    # metres: the two players must stay this near
+  invite: 30s  # how long an invite waits for its answer
 star_prices: [150, 1200, 5000, 15000, 40000, 100000, 250000] # an outfit piece's price by its stars, 1 to 7

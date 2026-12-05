@@ -112,6 +112,7 @@ const (
 	CausePromotion CauseType = "promotion" // a trainer's gift; the cause ID is the gift's key
 	CauseMarket    CauseType = "market"    // listed, unlisted, sold or moved by the marketplace; the cause ID is the listing
 	CauseShop      CauseType = "shop"      // bought from a shop or bought back, sold to one; the cause ID is the call's key, a buy-back's the sale's
+	CauseTrade     CauseType = "trade"     // given or taken in a direct trade; the cause ID is the trade
 	CauseEnhance   CauseType = "enhance"   // a forge try's whetstones and essence, its weapon's new level or breaking; the cause ID is the try's key
 )
 
@@ -138,6 +139,7 @@ const (
 	EventUsed       EventKind = "used"
 	EventCollected  EventKind = "collected" // its last one, added to the wardrobe
 	EventSold       EventKind = "sold"      // sold to a shop, which leaves it destroyed; on the marketplace, to its buyer, with no change of quantity
+	EventTraded     EventKind = "traded"    // given to the other side of a direct trade, whole or the part of a stack
 	EventListed     EventKind = "listed"    // offered on the marketplace: no change of quantity
 	EventUnlisted   EventKind = "unlisted"  // back from the marketplace, to the inventory or to Collect
 	EventEnhanced   EventKind = "enhanced"  // a weapon's level rose: no change of quantity

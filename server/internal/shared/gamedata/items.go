@@ -83,6 +83,14 @@ type Economy struct {
 	StarPrices     []int64 // an outfit piece's price by its stars, 1 to 7
 	Gold           Gold    // what kills, boss boxes, quests and resets pay or cost
 	Market         Market  // the marketplace's fee, limit and life
+	Trade          Trade   // a direct trade's size, reach and invite
+}
+
+// Trade is a direct trade's rules (economy.md section 4).
+type Trade struct {
+	Slots  int           // the items one side offers at most
+	Reach  float64       // metres the two players may be apart
+	Invite time.Duration // how long an invite waits for its answer
 }
 
 // Market is the marketplace's rules (economy.md section 5).

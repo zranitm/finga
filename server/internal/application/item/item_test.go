@@ -60,6 +60,12 @@ func (f *fakeCases) Charged(_ context.Context, character kernel.CharacterID, cau
 	return f.wallet, f.found, f.err
 }
 
+func (f *fakeCases) Trade(_ context.Context, in TradeInput) (Changes, Changes, error) {
+	f.calls++
+	f.in = in
+	return f.result, f.result, f.err
+}
+
 func (f *fakeCases) Enhance(_ context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
