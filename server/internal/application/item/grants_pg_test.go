@@ -43,7 +43,7 @@ func newHarness(t *testing.T) *harness {
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
 	store := repository.NewPostgres(pool, nil)
-	return &harness{pool: pool, store: store, svc: application.NewCases(application.CasesDeps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)}), data: data, actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}}
+	return &harness{pool: pool, store: store, svc: application.NewCases(application.CasesDeps{Store: store, Content: data, Dice: application.SystemDice(), Logger: slog.New(slog.DiscardHandler)}), data: data, actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}}
 }
 
 func (h *harness) add(t *testing.T, key, template string, qty int) application.Changes {

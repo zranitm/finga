@@ -16,6 +16,7 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
+	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 )
 
@@ -819,4 +820,43 @@ func TestTheMatchIsToldOnceATickAsTheTickLeftIt(t *testing.T) {
 			}
 		}
 	})
+}
+
+// pvp.md: everyone in a match has the kit's stats, whatever they wear outside it, and enhancement.md section 5 has a weapon's enhancement add nothing there: a fighter in a +15 sword has the attack of one in none.
+func TestAMatchIgnoresAWeaponsEnhancement(t *testing.T) {
+	attackOf := func(level int) float64 {
+		var attack float64
+		synctest.Test(t, func(t *testing.T) {
+			data := worldtest.LoadData(t)
+			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
+			ayla.Worn = model.Worn{Revision: 1, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level}}}
+			inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: &worldtest.Results{}})
+			defer stop()
+			sink := &worldtest.Sink{}
+			if err := inst.Join(context.Background(), ayla, sink); err != nil {
+				t.Fatal(err)
+			}
+			sleep(worldtest.TickInterval)
+			sheets := worldtest.Of[model.StatsChanged](sink)
+			if len(sheets) == 0 || sheets[0].Sheet == nil {
+				t.Fatal("no sheet on arrival")
+			}
+			attack = sheets[0].Sheet.Derived.PhysicalAttack
+		})
+		return attack
+	}
+	plain, enhanced := attackOf(0), attackOf(15)
+	if plain != enhanced {
+		t.Fatalf("a +15 sword gives %v attack in a match, a plain one %v; want the same", enhanced, plain)
+	}
+	// and outside a match the same sword does count, so the check holds something
+	data := worldtest.LoadData(t)
+	warrior, _ := data.Class(kernel.Class("warrior"))
+	of := func(level int) float64 {
+		w := model.Worn{Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level}}}
+		return instance.StatsOf(data, warrior, 5, model.Points{}, model.Skills{}, w, progression.ItemStats{}, worldtest.TickInterval).Derived.PhysicalAttack
+	}
+	if of(15) <= of(0) {
+		t.Fatalf("a +15 sword gives %v outside a match, a plain one %v; want more", of(15), of(0))
+	}
 }

@@ -3,6 +3,7 @@ package item
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"finga/config"
@@ -82,6 +83,7 @@ type Deps struct {
 	Data   *gamedata.Data
 	Pool   *pgxpool.Pool // the process's database, for its outbox and key retention
 	Store  Store         // its persistence, which the wiring builds on Pool
+	Dice   Dice          // the forge's random source, which the wiring chooses
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
@@ -127,7 +129,10 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Logger: log})
+	if d.Dice == nil {
+		return nil, errors.New("item: the module needs a random source for the forge")
+	}
+	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Logger: log, Dice: d.Dice})
 	m.Task("market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()
