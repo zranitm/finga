@@ -58,6 +58,8 @@ type seed struct {
 	waypoints []string
 	// pieces are every wardrobe piece in the data, whatever its source, unlocked.
 	pieces []string
+	// forge is what the forge takes and a weapon at the top level: gold and materials topped up, the worn weapon at +15.
+	forge forgeSeed
 	// unspent and unspentSkills are the level's points, which stats and skills then spend.
 	unspent, unspentSkills int
 	stats                  gamedata.Stats
@@ -77,7 +79,7 @@ func plan(data *gamedata.Data, t tester) (seed, error) {
 	if !ok || future.Promotion.Level < 1 {
 		return seed{}, fmt.Errorf("%s: no promotion to %q in the data", t.username, t.future)
 	}
-	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data)}
+	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data), forge: forgeKit(data)}
 	if t.stage == capped {
 		s.class, s.level = future, data.LevelCap()
 	}
@@ -230,4 +232,85 @@ func shippedWaypoints(data *gamedata.Data) []string {
 		}
 	}
 	return ids
+}
+
+// forgeSeed is what a tester holds to try the forge (enhancement.md section 7): gold and each material topped up to an amount, never past it, and its worn weapon at the highest level.
+type forgeSeed struct {
+	gold      int64
+	materials []material
+}
+
+// material is an item a tester is topped up to.
+type material struct {
+	item  string
+	count int
+}
+
+// The amounts a tester holds: gold, each grade's whetstone and the spirit essence.
+const (
+	forgeGold     = 100_000
+	forgeStones   = 50
+	forgeEssences = 20
+)
+
+// forgeKit is the gold, a stack of every whetstone grade and of the essence, read from the data so a new grade is stocked on the next run.
+func forgeKit(data *gamedata.Data) forgeSeed {
+	rules := data.Enhance()
+	k := forgeSeed{gold: forgeGold}
+	for _, g := range rules.Grades {
+		k.materials = append(k.materials, material{g.Item, forgeStones})
+	}
+	k.materials = append(k.materials, material{rules.Essence.Item, forgeEssences})
+	return k
+}
+
+// forgeSteps is what a tester still lacks of the kit, from its wallet and its items: the gold to credit, each material's shortfall with what is held (which keys the grant, so a rerun after nothing changed repeats none), and the worn weapons below the highest level. A spare weapon, a bagged one at +0 to try the forge with, is wanted when none is bagged.
+type forgeSteps struct {
+	gold    int64
+	stock   []restock
+	raise   []string
+	spare   bool
+	spareOf string // the worn weapon's template, which the spare copies
+}
+
+type restock struct {
+	material
+	held int
+}
+
+func forgeStepsFor(data *gamedata.Data, k forgeSeed, gold int64, items []adminapi.Item) forgeSteps {
+	var s forgeSteps
+	s.gold = max(k.gold-gold, 0)
+	for _, m := range k.materials {
+		held := 0
+		for _, it := range items {
+			if it.Template == m.item {
+				held += it.Quantity
+			}
+		}
+		if held < m.count {
+			s.stock = append(s.stock, restock{material{m.item, m.count - held}, held})
+		}
+	}
+	bagged := false
+	for _, it := range items {
+		tmpl, ok := data.Item(it.Template)
+		if !ok || tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
+			continue
+		}
+		if it.EquipSlot == "" {
+			bagged = true
+			continue
+		}
+		s.spareOf = it.Template
+		if it.Enhancement < gamedata.MaxEnhancement {
+			s.raise = append(s.raise, it.ID)
+		}
+	}
+	s.spare = !bagged && s.spareOf != ""
+	return s
+}
+
+func (s forgeSteps) none() bool {
+	return s.gold == 0 && len(s.stock) == 0 && len(s.raise) == 0 && !s.spare
 }

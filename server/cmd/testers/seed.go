@@ -17,6 +17,7 @@ import (
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
+	"finga/internal/shared/progression"
 	"finga/pkg/uuidv7"
 )
 
@@ -92,6 +93,13 @@ func (s seeder) keep(ctx context.Context, t tester) (string, error) {
 	}
 	if played != "" {
 		did += ", " + played
+	}
+	forged, err := s.stockForge(ctx, token, id, sd)
+	if err != nil {
+		return "", fmt.Errorf("forge: %w", err)
+	}
+	if forged != "" {
+		did += ", " + forged
 	}
 	set, err := s.fillBar(ctx, token, id, ch.SkillBar, sd)
 	if err != nil {
@@ -305,4 +313,71 @@ func toWear(items []adminapi.Item, gear []piece) []wearing {
 		bag[p.template] = bag[p.template][1:]
 	}
 	return out
+}
+
+// stockForge tops the character up to the forge's kit and raises its worn weapon to the highest level, only adding: gold and materials to their amounts, never past them, a spare weapon at +0 when none is bagged, and the worn weapon's level, which waits for a character still on a map as progress does.
+func (s seeder) stockForge(ctx context.Context, token, id string, sd seed) (string, error) {
+	c, err := s.admin.Character(ctx, token, id)
+	if err != nil {
+		return "", err
+	}
+	items, err := s.admin.Items(ctx, token, id)
+	if err != nil {
+		return "", err
+	}
+	steps := forgeStepsFor(s.data, sd.forge, c.Gold, items)
+	if steps.none() {
+		return "", nil
+	}
+	owner, err := uuid.Parse(id)
+	if err != nil {
+		return "", err
+	}
+	var did []string
+	if steps.gold > 0 {
+		key := uuidv7.Derived(owner, "testers:forge-gold:"+strconv.FormatInt(c.Gold, 10)).String()
+		if err := s.admin.GrantGold(ctx, token, id, adminapi.GoldGrant{Key: key, Amount: steps.gold}); err != nil {
+			return "", fmt.Errorf("gold: %w", err)
+		}
+		did = append(did, fmt.Sprintf("%d gold", steps.gold))
+	}
+	for _, r := range steps.stock {
+		key := uuidv7.Derived(owner, "testers:forge:"+r.item+":"+strconv.Itoa(r.held)).String()
+		if err := s.admin.Grant(ctx, token, id, adminapi.Grant{Key: key, Template: r.item, Quantity: r.count}); err != nil {
+			return "", fmt.Errorf("%s: %w", r.item, err)
+		}
+		did = append(did, fmt.Sprintf("%d %s", r.count, r.item))
+	}
+	if steps.spare {
+		tmpl, _ := s.data.Item(steps.spareOf)
+		roll := progression.Lowest(tmpl.Rolls)
+		key := uuidv7.Derived(owner, "testers:forge-spare").String()
+		if err := s.admin.Grant(ctx, token, id, adminapi.Grant{Key: key, Template: steps.spareOf, Quantity: 1, Roll: &roll}); err != nil {
+			return "", fmt.Errorf("spare weapon: %w", err)
+		}
+		did = append(did, "a spare "+steps.spareOf)
+	}
+	for _, weapon := range steps.raise {
+		if err := s.raise(ctx, token, id, weapon); err != nil {
+			return "", fmt.Errorf("enhancement: %w", err)
+		}
+		did = append(did, "weapon at +15")
+	}
+	return "forge stocked: " + strings.Join(did, ", "), nil
+}
+
+// raise raises a weapon to the highest level, waiting for a character still on a map to leave it, as progress does.
+func (s seeder) raise(ctx context.Context, token, id, weapon string) error {
+	deadline := time.Now().Add(leaveWait)
+	for {
+		err := s.admin.RaiseEnhancement(ctx, token, id, adminapi.Enhancement{Item: weapon, Level: gamedata.MaxEnhancement})
+		if e, ok := errors.AsType[adminapi.StatusError](err); !ok || e.Status != http.StatusConflict || time.Now().After(deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"finga/internal/application/character"
+	"finga/internal/application/item"
 	"finga/internal/handler/transport"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata"
@@ -21,6 +22,11 @@ type adminCharacters interface {
 	FindWaypoints(ctx context.Context, id kernel.CharacterID, found []character.Waypoint) error
 }
 
+// adminItems raises a weapon's enhancement level.
+type adminItems interface {
+	RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (item.Result, error)
+}
+
 // adminWorld runs a write the world would overwrite while it holds the character.
 type adminWorld interface {
 	Offline(ctx context.Context, id kernel.CharacterID, do func(ctx context.Context) error) (bool, error)
@@ -31,6 +37,7 @@ type AdminDeps struct {
 	Data       *gamedata.Data
 	Characters adminCharacters
 	World      adminWorld
+	Items      adminItems
 }
 
 // adminRoutes serves a character's progress write to the admin API.
@@ -45,6 +52,7 @@ func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 		s := &adminRoutes{AdminDeps: d, admin: a}
 		a.Handle("PUT "+adminapi.PathProgress, s.progress)
 		a.Handle("POST "+adminapi.PathWaypoints, s.waypoints)
+		a.Handle("PUT "+adminapi.PathEnhance, s.enhancement)
 	}
 }
 
@@ -154,4 +162,35 @@ func (s *adminRoutes) allowed(p adminapi.Progress) error {
 		}
 	}
 	return nil
+}
+
+// enhancement raises a weapon of a character's to a level, while the world does not hold it: the stats a worn weapon counts are the world's to read at its next join. One at or above the level is left as it is.
+func (s *adminRoutes) enhancement(w http.ResponseWriter, r *http.Request) {
+	id, _, _, err := transport.AdminOwned(r, s.Characters.Load)
+	if err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	var in adminapi.Enhancement
+	if err := transport.AdminDecode(w, r, &in); err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	weapon, err := kernel.ParseItemID(in.Item)
+	if err != nil || in.Level < 0 {
+		s.admin.Fail(w, r, fmt.Errorf("%w: an item id and a level from 0", transport.ErrAdminBadBody))
+		return
+	}
+	ran, err := s.World.Offline(r.Context(), id, func(ctx context.Context) error {
+		_, err := s.Items.RaiseEnhancement(ctx, id, weapon, in.Level)
+		return err
+	})
+	switch {
+	case err != nil:
+		s.admin.Fail(w, r, err)
+	case !ran:
+		s.admin.Fail(w, r, transport.ErrAdminOnline)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
