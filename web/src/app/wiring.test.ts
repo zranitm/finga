@@ -27,14 +27,17 @@ import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
 import { explored } from '@/state/explored';
 import { fieldBoss } from '@/state/field-boss';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { mapView, NO_GROUND } from '@/state/map-view';
+import { market } from '@/state/market';
 import { party } from '@/state/party';
 import { pouches } from '@/state/pouches';
 import { pvp } from '@/state/pvp';
 import { quests } from '@/state/quests';
 import { session } from '@/state/session';
 import { settings } from '@/state/settings';
+import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
@@ -476,6 +479,38 @@ describe('wiring', () => {
     expect(trade.getState().trade?.open).toBe(true);
     expect(trade.getState().invite).toBeNull();
     expect(ui.getState().windows).toContain('trade');
+  });
+
+  it('a map change closes what belongs to the old map: an open trade and invite, a shop, a broker, a forge and an NPC dialog', async () => {
+    const { ws } = await connectedSocket();
+    ws.push('tradeInvited', {
+      tradeId: 't0',
+      fromId: 'c-robin',
+      fromName: 'Robin',
+      expiresTick: 900n,
+    });
+    ws.push('tradeState', {
+      tradeId: 't1',
+      open: true,
+      sides: [{ characterId: 'c-robin' }, { characterId: 'c-ayla' }],
+    });
+    shop.getState().open('smith', { items: [], buyBack: [] } as never);
+    market.getState().open('broker');
+    forge.getState().open('smith');
+    for (const w of ['shop', 'market', 'forge', 'npc'] as const) {
+      ui.getState().openWindow(w);
+    }
+    expect(ui.getState().windows).toEqual(
+      expect.arrayContaining(['trade', 'shop', 'market', 'forge', 'npc']),
+    );
+    ws.push('mapChange', { mapId: 'forest' });
+    expect(ui.getState().windows).toEqual([]);
+    expect([trade.getState().trade, trade.getState().invite]).toEqual([null, null]);
+    expect([shop.getState().npcId, market.getState().npcId, forge.getState().npcId]).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('a place below’s Explored reaches the explored store, and a map change or a join drops it', async () => {

@@ -105,6 +105,17 @@ function swapBlock(cls: string): void {
   }
 }
 
+/** The windows and stores tied to the map the player is on: they end with it, on a join and on a map change. */
+function closeMapWindows(): void {
+  for (const w of ['npc', 'shop', 'market', 'trade', 'forge'] as const) {
+    ui.getState().closeWindow(w);
+  }
+  trade.getState().clear();
+  shop.getState().clear();
+  market.getState().clear();
+  forge.getState().clear(); // the warning's tick lasts until the world is left
+}
+
 export function wireSocket(socket: GameSocket): () => void {
   // The quests ready to hand in: one that becomes ready gets a line in the Combat tab.
   let ready = new Set<string>();
@@ -126,16 +137,8 @@ export function wireSocket(socket: GameSocket): () => void {
       wallet.getState().applyWelcome(m.d);
       quests.getState().applyWelcome(m.d);
       waypoints.getState().applyWelcome(m.d.waypoints);
-      ui.getState().closeWindow('npc');
-      ui.getState().closeWindow('shop');
-      ui.getState().closeWindow('market');
-      ui.getState().closeWindow('trade');
-      trade.getState().clear();
+      closeMapWindows();
       explored.getState().clear();
-      ui.getState().closeWindow('forge');
-      shop.getState().clear();
-      market.getState().clear();
-      forge.getState().clear(); // the warning's tick lasts until the world is left
       pvp.getState().applyUnqueued(); // the queue sends its ticket again
       for (const line of missedLines(m.d)) {
         chat.getState().notice(line);
@@ -318,6 +321,7 @@ export function wireSocket(socket: GameSocket): () => void {
       teleport.getState().end(); // the bar and the glow end with the old map
       combat.getState().clear();
       pouches.getState().clear(); // the new map's Snapshot brings its own
+      closeMapWindows(); // a shop, a broker, a forge and a trade are the old map's
       explored.getState().clear(); // a place below's own Explored follows its Snapshot
       if (!isMatchMap(m.d.mapId)) {
         leaveMatch();
