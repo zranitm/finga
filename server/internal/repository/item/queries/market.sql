@@ -27,8 +27,9 @@ SELECT * FROM listings WHERE seller_id = sqlc.arg(seller_id) AND state IN ('open
 
 -- name: SearchListings :many
 -- A browse: every filter optional (an empty list, 0 or '' leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
-SELECT l.* FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
+SELECT l.* FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > sqlc.arg(now)
+  AND i.enhancement >= sqlc.arg(min_enhancement)::int
   AND (cardinality(sqlc.arg(kinds)::text[]) = 0 OR l.kind = ANY(sqlc.arg(kinds)::text[]))
   AND (sqlc.arg(name)::text = '' OR position(lower(sqlc.arg(name)::text) in l.name) > 0)
   AND l.min_level >= sqlc.arg(min_level)::int AND (sqlc.arg(max_level)::int = 0 OR l.min_level <= sqlc.arg(max_level)::int)
@@ -72,3 +73,7 @@ UPDATE items SET owner_id = sqlc.arg(owner_id), location = 'inventory', tab = sq
 -- name: ListCollect :many
 -- What waits at Collect for the owner, oldest first.
 SELECT * FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id;
+
+-- name: ListEnhancements :many
+-- The enhancement level of each item listed that has one; a level never changes while an item is listed.
+SELECT id, enhancement FROM items WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND enhancement > 0;

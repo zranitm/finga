@@ -141,10 +141,19 @@ func withListedRolls(ctx context.Context, q *db.Queries, rows []db.Listing) ([]m
 	for _, r := range rolls {
 		byItem[r.ItemID] = statsOf(r)
 	}
+	levels, err := q.ListEnhancements(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	enhanced := make(map[uuid.UUID]int, len(levels))
+	for _, e := range levels {
+		enhanced[e.ID] = int(e.Enhancement)
+	}
 	out := make([]model.Listing, 0, len(rows))
 	for _, r := range rows {
 		l := listingOf(r)
 		l.Stats = byItem[r.ItemID]
+		l.Enhancement = enhanced[r.ItemID]
 		out = append(out, l)
 	}
 	return out, nil
@@ -166,7 +175,7 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 		rows, err := q.SearchListings(ctx, db.SearchListingsParams{
 			Now: time.Now(), Kinds: kinds, Name: strings.ToLower(s.Name),
 			MinLevel: int32(s.MinLevel), MaxLevel: int32(s.MaxLevel), MinStars: int32(s.MinStars), MaxStars: int32(s.MaxStars), //nolint:gosec // levels and stars are small
-			Class: string(s.Class), MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: int32(s.MinStat), Sort: sort, //nolint:gosec // a stat is small
+			Class: string(s.Class), MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: int32(s.MinStat), MinEnhancement: int32(s.MinEnhancement), Sort: sort, //nolint:gosec // a stat and a level are small
 			PageSize: int32(s.PageSize), PageOffset: int32(s.Page * s.PageSize), //nolint:gosec // a page is small
 		})
 		if err != nil {

@@ -496,6 +496,41 @@ const economy = {
   ),
 };
 
+// enhance.yaml: weapon enhancement's tables, for the forge window's numbers: each level's chances, attack share and stones, the gold rate, the whetstone grade by weapon level, and the essence.
+const enhanceFile = must(load('enhance.yaml'), isRecord, 'enhance.yaml');
+const enhance = {
+  gold_rate: must(enhanceFile.gold_rate, isNumber, 'enhance.yaml gold_rate'),
+  levels: must(enhanceFile.levels, isArray, 'enhance.yaml levels').map((raw) => {
+    const l = must(raw, isRecord, 'an enhance level');
+    return {
+      success: must(l.success, isNumber, 'enhance success'),
+      break: must(l.break, isNumber, 'enhance break'),
+      share: must(l.share, isNumber, 'enhance share'),
+      stones: must(l.stones, isNumber, 'enhance stones'),
+    };
+  }),
+  grades: must(enhanceFile.grades, isArray, 'enhance.yaml grades').map((raw) => {
+    const g = must(raw, isRecord, 'an enhance grade');
+    return {
+      item: must(g.item, isString, 'enhance grade item'),
+      from: must(g.from, isNumber, 'enhance grade from'),
+      to: must(g.to, isNumber, 'enhance grade to'),
+    };
+  }),
+  essence: {
+    item: must(
+      must(enhanceFile.essence, isRecord, 'enhance.yaml essence').item,
+      isString,
+      'enhance essence item',
+    ),
+    from: must(
+      must(enhanceFile.essence, isRecord, 'enhance.yaml essence').from,
+      isNumber,
+      'enhance essence from',
+    ),
+  },
+};
+
 // npcs.yaml, each NPC with the map that places it: at x east and z north in metres, facing its yaw, radians from north toward east.
 const npcsFile = must(load('npcs.yaml'), isRecord, 'npcs.yaml');
 const placed = new Map<string, { map: string; x: number; z: number; yaw: number }>();
@@ -838,6 +873,7 @@ const files: Record<string, unknown> = {
     .sort((a, b) => a.join(' ').localeCompare(b.join(' '))),
   'loot.ts': loot,
   'economy.ts': economy,
+  'enhance.ts': enhance,
   'actions.ts': actions,
   'stats.ts': stats,
   'npcs.ts': npcs,

@@ -43,6 +43,11 @@ export class Swing {
     this.trail.isVisible = false;
   }
 
+  /** The ribbon's colour: white, or an enhanced weapon's tier's. */
+  tint(color: Color3): void {
+    this.material.emissiveColor = color;
+  }
+
   /** The action whose strike the ribbon shows. */
   follow(beats: Beats): void {
     this.beats = beats;

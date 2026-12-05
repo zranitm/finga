@@ -425,19 +425,20 @@ type CollectRequest struct{ Key string }
 
 // SearchRequest is a browse: every filter optional, the page counted from 0.
 type SearchRequest struct {
-	Kinds    []string // equipment by its slot kind, potion, material or piece
-	Name     string
-	MinLevel int
-	MaxLevel int
-	MinStars int
-	MaxStars int
-	Class    kernel.Class
-	MinPrice int64
-	MaxPrice int64
-	Stat     string // a rolled stat's name
-	MinStat  int
-	Sort     string // price, unit_price or newest
-	Page     int
+	Kinds          []string // equipment by its slot kind, potion, material or piece
+	Name           string
+	MinLevel       int
+	MaxLevel       int
+	MinStars       int
+	MaxStars       int
+	Class          kernel.Class
+	MinPrice       int64
+	MaxPrice       int64
+	Stat           string // a rolled stat's name
+	MinStat        int
+	MinEnhancement int    // a weapon enhanced to at least this level
+	Sort           string // price, unit_price or newest
+	Page           int
 }
 
 func (r SearchRequest) model() model.Search {
@@ -446,28 +447,29 @@ func (r SearchRequest) model() model.Search {
 		kinds = append(kinds, model.Kind(k))
 	}
 	return model.Search{Kinds: kinds, Name: r.Name, MinLevel: r.MinLevel, MaxLevel: r.MaxLevel, MinStars: r.MinStars, MaxStars: r.MaxStars, Class: r.Class,
-		MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, Stat: r.Stat, MinStat: r.MinStat, Sort: model.SortBy(r.Sort), Page: r.Page}
+		MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, Stat: r.Stat, MinStat: r.MinStat, MinEnhancement: r.MinEnhancement, Sort: model.SortBy(r.Sort), Page: r.Page}
 }
 
 // Listing is an item offered on the marketplace.
 type Listing struct {
-	ID       uuid.UUID
-	Seller   kernel.CharacterID
-	Template string
-	Quantity int
-	Price    int64
-	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
-	State    string                 // open or sold
-	ListedAt time.Time
-	Expires  time.Time
-	SoldAt   *time.Time
-	Fee      int64 // what its sale destroyed
+	ID          uuid.UUID
+	Seller      kernel.CharacterID
+	Template    string
+	Quantity    int
+	Price       int64
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	Enhancement int                    // a weapon's level
+	State       string                 // open or sold
+	ListedAt    time.Time
+	Expires     time.Time
+	SoldAt      *time.Time
+	Fee         int64 // what its sale destroyed
 }
 
 func listingsOf(found []model.Listing) []Listing {
 	out := make([]Listing, 0, len(found))
 	for _, l := range found {
-		out = append(out, Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: l.Stats, State: string(l.State), ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+		out = append(out, Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: l.Stats, Enhancement: l.Enhancement, State: string(l.State), ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
 	}
 	return out
 }

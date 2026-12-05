@@ -210,7 +210,7 @@ export function ShopWindow({ socket, onClose }: ShopWindowProps) {
                     tab={isTab(it.tab) ? it.tab : undefined}
                   />
                   <span className={`shop-name ${starClass(it.template)}`}>
-                    {itemName(it.template)} {starMarks(it.template)}
+                    {itemName(it.template, it.enhancement)} {starMarks(it.template)}
                   </span>
                   <span className="shop-price">
                     {sellPrice(it.template, it.quantity).toLocaleString('en-US')} gold
