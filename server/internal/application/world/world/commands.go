@@ -81,6 +81,11 @@ func (w *World) Equip(ctx context.Context, id kernel.CharacterID, conn, key stri
 	return w.wait(id, conn, func(i *instance.Instance) error { return i.Equip(ctx, id, conn, key, item, equipSlot) })
 }
 
+// Enhance tries once to raise a weapon at the blacksmith within reach, on the character's map, and returns once the result applies there.
+func (w *World) Enhance(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, at int) error {
+	return w.wait(id, conn, func(i *instance.Instance) error { return i.Enhance(ctx, id, conn, npc, key, item, at) })
+}
+
 // TakeLoot takes picked items from the player's own pouches, and returns what each pick came to.
 func (w *World) TakeLoot(ctx context.Context, id kernel.CharacterID, conn string, picks []model.Pick, seq uint32) (answers []model.PickAnswer, err error) {
 	err = w.wait(id, conn, func(i *instance.Instance) error {

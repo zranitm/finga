@@ -28,6 +28,8 @@ type fakeEquipment struct {
 	mu       sync.Mutex
 	equips   []model.EquipCall
 	unequips []model.UnequipCall
+	enhances []model.EnhanceCall
+	forged   model.Enhancing // what a forge try answers with
 	answer   model.Equipped
 	err      error
 	gate     chan struct{}
@@ -45,6 +47,18 @@ func (f *fakeEquipment) Unequip(ctx context.Context, c model.UnequipCall) (model
 	f.unequips = append(f.unequips, c)
 	f.mu.Unlock()
 	return f.wait(ctx)
+}
+
+func (f *fakeEquipment) Enhance(ctx context.Context, c model.EnhanceCall) (model.Enhancing, error) {
+	f.mu.Lock()
+	f.enhances = append(f.enhances, c)
+	f.mu.Unlock()
+	if _, err := f.wait(ctx); err != nil {
+		return model.Enhancing{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.forged, nil
 }
 
 func (f *fakeEquipment) wait(ctx context.Context) (model.Equipped, error) {

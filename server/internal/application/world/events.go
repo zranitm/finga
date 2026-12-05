@@ -146,6 +146,17 @@ type WalletChanged struct {
 	Revision int64 // the revision of the balance: only a newer one replaces what the client shows
 }
 
+// Enhanced is a forge try's outcome: the weapon, how it ended (succeeded, failed or broken), the levels before and after, and the chances and rolls that decided it.
+type Enhanced struct {
+	Item        kernel.ItemID
+	Result      string
+	From, To    int
+	Chance      int
+	Roll        int
+	BreakChance int
+	BreakRoll   *int
+}
+
 // MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
 type MarketSold struct {
 	Template string
@@ -398,6 +409,7 @@ func (Died) worldEvent()              {}
 func (Respawned) worldEvent()         {}
 func (ExpGained) worldEvent()         {}
 func (WalletChanged) worldEvent()     {}
+func (Enhanced) worldEvent()          {}
 func (MarketSold) worldEvent()        {}
 func (LevelUp) worldEvent()           {}
 func (Promoted) worldEvent()          {}
@@ -434,6 +446,8 @@ type PlayerView struct {
 	Team         int // its side in a match, 1 or 2; 0 outside one
 	Bot          bool
 	Look         Look
+	// WeaponEnhancement is the level of the weapon it wears, for others to draw its glow.
+	WeaponEnhancement int
 }
 
 // PlayerStep is a player's change when only where it is and how it moves changed: whole centimetres from its last place and the fields that differ (model.PlayerStep).
@@ -718,6 +732,8 @@ func deliveryOf(e model.Event) Delivery {
 		return Delivery{Tick: ev.Tick, Event: ExpGained{Amount: ev.Amount, Exp: ev.Exp}}
 	case model.WalletChanged:
 		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob, Revision: ev.Revision}}
+	case model.Enhanced:
+		return Delivery{Tick: ev.Tick, Event: Enhanced{Item: ev.Item, Result: ev.Result, From: ev.From, To: ev.To, Chance: ev.Chance, Roll: ev.Roll, BreakChance: ev.BreakChance, BreakRoll: ev.BreakRoll}}
 	case model.MarketSold:
 		return Delivery{Tick: ev.Tick, Event: MarketSold{Template: ev.Template, Quantity: ev.Quantity, Price: ev.Price, Fee: ev.Fee, Balance: ev.Balance}}
 	case model.TeleportCancelled:
@@ -799,7 +815,7 @@ func playerViews(ps []model.PlayerView) []PlayerView {
 		out[i] = PlayerView{
 			ID: p.ID, Slot: p.Slot, Name: p.Name, Class: p.Class, Level: p.Level, HP: p.HP, MaxHP: p.MaxHP, Dead: p.Dead,
 			Invulnerable: p.Invulnerable, Dodging: p.Dodging, Shield: p.Shield, State: p.State, Aim: p.Aim,
-			Statuses: statusViews(p.Statuses), Team: p.Team, Bot: p.Bot, Look: Look(p.Look),
+			Statuses: statusViews(p.Statuses), Team: p.Team, Bot: p.Bot, Look: Look(p.Look), WeaponEnhancement: p.WeaponEnhancement,
 		}
 	}
 	return out

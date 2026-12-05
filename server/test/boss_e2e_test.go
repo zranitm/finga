@@ -32,6 +32,8 @@ const kingSlimeDrops = `      - {item: red_potion, chance: 1, min: 2, max: 4}
       - {item: work_gloves, chance: 0.45, min: 1, max: 1}
       - {item: wooden_pendant, chance: 0.3, min: 1, max: 1}
       - {item: copper_ring, chance: 0.3, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 1, min: 5, max: 5}
+      - {item: spirit_essence, chance: 0.5, min: 1, max: 1}
 `
 
 // fightBoss has the fighters walk up to the boss's side, within reach metres of its middle across the ground, and attack it until each hears it fall.

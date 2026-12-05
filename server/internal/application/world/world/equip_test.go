@@ -39,6 +39,10 @@ func (capEquipment) Unequip(context.Context, model.UnequipCall) (model.Equipped,
 	return model.Equipped{}, errors.New("not here")
 }
 
+func (capEquipment) Enhance(context.Context, model.EnhanceCall) (model.Enhancing, error) {
+	return model.Enhancing{}, errors.New("not here")
+}
+
 func wearingWorld(t *testing.T, ayla model.Character, o worldtest.Options) (*worldtest.World, func()) {
 	t.Helper()
 	o.Characters = &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}}

@@ -23,6 +23,7 @@ type ItemModule interface {
 	Use(ctx context.Context, actor item.Actor, r item.UseRequest) (item.Result, bool, error)
 	GrantStarter(ctx context.Context, actor item.Actor) (item.Result, error)
 	Equip(ctx context.Context, actor item.Actor, r item.EquipRequest) (item.Result, error)
+	Enhance(ctx context.Context, actor item.Actor, r item.EnhanceRequest) (item.Result, error)
 	Unequip(ctx context.Context, actor item.Actor, r item.UnequipRequest) (item.Result, error)
 	HandIn(ctx context.Context, actor item.Actor, r item.HandInRequest) (item.Result, error)
 	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []item.Completion) ([]item.HandedIn, error)
@@ -112,6 +113,19 @@ func (e Equipment) Unequip(ctx context.Context, c model.UnequipCall) (model.Equi
 		return model.Equipped{}, ruleOr(err)
 	}
 	return equipped(res), nil
+}
+
+// Enhance tries once to raise a weapon, worn or in the bags.
+func (e Equipment) Enhance(ctx context.Context, c model.EnhanceCall) (model.Enhancing, error) {
+	res, err := e.items.Enhance(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.EnhanceRequest{Key: c.Key, ItemID: c.Item, At: c.At})
+	if err != nil {
+		return model.Enhancing{}, ruleOr(err)
+	}
+	out := model.Enhancing{Equipped: equipped(res), Wallet: walletOf(res.Wallet)}
+	if x := res.Enhanced; x != nil {
+		out.Outcome = model.Enhanced{Item: c.Item, Result: string(x.Result), From: x.From, To: x.To, Chance: x.Chance, Roll: x.Roll, BreakChance: x.BreakChance, BreakRoll: x.BreakRoll}
+	}
+	return out, nil
 }
 
 // Use takes one of a usable item from its stack, refused when the item isn't the template named.

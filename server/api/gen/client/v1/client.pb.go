@@ -135,6 +135,62 @@ func (KickReason) EnumDescriptor() ([]byte, []int) {
 	return file_client_v1_client_proto_rawDescGZIP(), []int{1}
 }
 
+// EnhanceResult is how a forge try ended.
+type EnhanceResult int32
+
+const (
+	EnhanceResult_ENHANCE_RESULT_UNSPECIFIED EnhanceResult = 0
+	// The weapon rose a level.
+	EnhanceResult_ENHANCE_RESULT_SUCCEEDED EnhanceResult = 1
+	// The costs are lost; the weapon keeps its level.
+	EnhanceResult_ENHANCE_RESULT_FAILED EnhanceResult = 2
+	// A failure from +11 that broke the weapon, which is gone for good.
+	EnhanceResult_ENHANCE_RESULT_BROKEN EnhanceResult = 3
+)
+
+// Enum value maps for EnhanceResult.
+var (
+	EnhanceResult_name = map[int32]string{
+		0: "ENHANCE_RESULT_UNSPECIFIED",
+		1: "ENHANCE_RESULT_SUCCEEDED",
+		2: "ENHANCE_RESULT_FAILED",
+		3: "ENHANCE_RESULT_BROKEN",
+	}
+	EnhanceResult_value = map[string]int32{
+		"ENHANCE_RESULT_UNSPECIFIED": 0,
+		"ENHANCE_RESULT_SUCCEEDED":   1,
+		"ENHANCE_RESULT_FAILED":      2,
+		"ENHANCE_RESULT_BROKEN":      3,
+	}
+)
+
+func (x EnhanceResult) Enum() *EnhanceResult {
+	p := new(EnhanceResult)
+	*p = x
+	return p
+}
+
+func (x EnhanceResult) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EnhanceResult) Descriptor() protoreflect.EnumDescriptor {
+	return file_client_v1_client_proto_enumTypes[2].Descriptor()
+}
+
+func (EnhanceResult) Type() protoreflect.EnumType {
+	return &file_client_v1_client_proto_enumTypes[2]
+}
+
+func (x EnhanceResult) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EnhanceResult.Descriptor instead.
+func (EnhanceResult) EnumDescriptor() ([]byte, []int) {
+	return file_client_v1_client_proto_rawDescGZIP(), []int{2}
+}
+
 type SkillTimerKind int32
 
 const (
@@ -168,11 +224,11 @@ func (x SkillTimerKind) String() string {
 }
 
 func (SkillTimerKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[2].Descriptor()
+	return file_client_v1_client_proto_enumTypes[3].Descriptor()
 }
 
 func (SkillTimerKind) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[2]
+	return &file_client_v1_client_proto_enumTypes[3]
 }
 
 func (x SkillTimerKind) Number() protoreflect.EnumNumber {
@@ -181,7 +237,7 @@ func (x SkillTimerKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SkillTimerKind.Descriptor instead.
 func (SkillTimerKind) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{2}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{3}
 }
 
 // MobPose is how a mob takes the blows that land on it. It's resent when it changes, so a player who joins sees a downed mob.
@@ -225,11 +281,11 @@ func (x MobPose) String() string {
 }
 
 func (MobPose) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[3].Descriptor()
+	return file_client_v1_client_proto_enumTypes[4].Descriptor()
 }
 
 func (MobPose) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[3]
+	return &file_client_v1_client_proto_enumTypes[4]
 }
 
 func (x MobPose) Number() protoreflect.EnumNumber {
@@ -238,7 +294,7 @@ func (x MobPose) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MobPose.Descriptor instead.
 func (MobPose) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{3}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{4}
 }
 
 // PouchKind is what a pouch is.
@@ -277,11 +333,11 @@ func (x PouchKind) String() string {
 }
 
 func (PouchKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[4].Descriptor()
+	return file_client_v1_client_proto_enumTypes[5].Descriptor()
 }
 
 func (PouchKind) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[4]
+	return &file_client_v1_client_proto_enumTypes[5]
 }
 
 func (x PouchKind) Number() protoreflect.EnumNumber {
@@ -290,7 +346,7 @@ func (x PouchKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PouchKind.Descriptor instead.
 func (PouchKind) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{4}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{5}
 }
 
 // LootKind is what became of a pouch's items.
@@ -329,11 +385,11 @@ func (x LootKind) String() string {
 }
 
 func (LootKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[5].Descriptor()
+	return file_client_v1_client_proto_enumTypes[6].Descriptor()
 }
 
 func (LootKind) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[5]
+	return &file_client_v1_client_proto_enumTypes[6]
 }
 
 func (x LootKind) Number() protoreflect.EnumNumber {
@@ -342,7 +398,7 @@ func (x LootKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LootKind.Descriptor instead.
 func (LootKind) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{5}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{6}
 }
 
 // TeleportCancelReason is what ended a teleport channel.
@@ -389,11 +445,11 @@ func (x TeleportCancelReason) String() string {
 }
 
 func (TeleportCancelReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[6].Descriptor()
+	return file_client_v1_client_proto_enumTypes[7].Descriptor()
 }
 
 func (TeleportCancelReason) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[6]
+	return &file_client_v1_client_proto_enumTypes[7]
 }
 
 func (x TeleportCancelReason) Number() protoreflect.EnumNumber {
@@ -402,7 +458,7 @@ func (x TeleportCancelReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TeleportCancelReason.Descriptor instead.
 func (TeleportCancelReason) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{6}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{7}
 }
 
 type PromotionConditionKind int32
@@ -447,11 +503,11 @@ func (x PromotionConditionKind) String() string {
 }
 
 func (PromotionConditionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[7].Descriptor()
+	return file_client_v1_client_proto_enumTypes[8].Descriptor()
 }
 
 func (PromotionConditionKind) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[7]
+	return &file_client_v1_client_proto_enumTypes[8]
 }
 
 func (x PromotionConditionKind) Number() protoreflect.EnumNumber {
@@ -460,7 +516,7 @@ func (x PromotionConditionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PromotionConditionKind.Descriptor instead.
 func (PromotionConditionKind) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{7}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{8}
 }
 
 // QuestOfferState is where a quest an NPC gives stands for the character.
@@ -505,11 +561,11 @@ func (x QuestOfferState) String() string {
 }
 
 func (QuestOfferState) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[8].Descriptor()
+	return file_client_v1_client_proto_enumTypes[9].Descriptor()
 }
 
 func (QuestOfferState) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[8]
+	return &file_client_v1_client_proto_enumTypes[9]
 }
 
 func (x QuestOfferState) Number() protoreflect.EnumNumber {
@@ -518,7 +574,7 @@ func (x QuestOfferState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuestOfferState.Descriptor instead.
 func (QuestOfferState) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{8}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{9}
 }
 
 // QuestStatus is where a character stands with a quest of its log.
@@ -556,11 +612,11 @@ func (x QuestStatus) String() string {
 }
 
 func (QuestStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[9].Descriptor()
+	return file_client_v1_client_proto_enumTypes[10].Descriptor()
 }
 
 func (QuestStatus) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[9]
+	return &file_client_v1_client_proto_enumTypes[10]
 }
 
 func (x QuestStatus) Number() protoreflect.EnumNumber {
@@ -569,7 +625,7 @@ func (x QuestStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuestStatus.Descriptor instead.
 func (QuestStatus) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{9}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{10}
 }
 
 // QuestChange is what happened to a quest, for the combat channel's line.
@@ -612,11 +668,11 @@ func (x QuestChange) String() string {
 }
 
 func (QuestChange) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[10].Descriptor()
+	return file_client_v1_client_proto_enumTypes[11].Descriptor()
 }
 
 func (QuestChange) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[10]
+	return &file_client_v1_client_proto_enumTypes[11]
 }
 
 func (x QuestChange) Number() protoreflect.EnumNumber {
@@ -625,7 +681,7 @@ func (x QuestChange) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuestChange.Descriptor instead.
 func (QuestChange) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{10}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{11}
 }
 
 type PvpUnqueueReason int32
@@ -671,11 +727,11 @@ func (x PvpUnqueueReason) String() string {
 }
 
 func (PvpUnqueueReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[11].Descriptor()
+	return file_client_v1_client_proto_enumTypes[12].Descriptor()
 }
 
 func (PvpUnqueueReason) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[11]
+	return &file_client_v1_client_proto_enumTypes[12]
 }
 
 func (x PvpUnqueueReason) Number() protoreflect.EnumNumber {
@@ -684,7 +740,7 @@ func (x PvpUnqueueReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PvpUnqueueReason.Descriptor instead.
 func (PvpUnqueueReason) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{11}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{12}
 }
 
 type PvpOfferGoneReason int32
@@ -720,11 +776,11 @@ func (x PvpOfferGoneReason) String() string {
 }
 
 func (PvpOfferGoneReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[12].Descriptor()
+	return file_client_v1_client_proto_enumTypes[13].Descriptor()
 }
 
 func (PvpOfferGoneReason) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[12]
+	return &file_client_v1_client_proto_enumTypes[13]
 }
 
 func (x PvpOfferGoneReason) Number() protoreflect.EnumNumber {
@@ -733,7 +789,7 @@ func (x PvpOfferGoneReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PvpOfferGoneReason.Descriptor instead.
 func (PvpOfferGoneReason) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{12}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{13}
 }
 
 type MatchPhase int32
@@ -782,11 +838,11 @@ func (x MatchPhase) String() string {
 }
 
 func (MatchPhase) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[13].Descriptor()
+	return file_client_v1_client_proto_enumTypes[14].Descriptor()
 }
 
 func (MatchPhase) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[13]
+	return &file_client_v1_client_proto_enumTypes[14]
 }
 
 func (x MatchPhase) Number() protoreflect.EnumNumber {
@@ -795,7 +851,7 @@ func (x MatchPhase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MatchPhase.Descriptor instead.
 func (MatchPhase) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{13}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{14}
 }
 
 type MatchOutcome int32
@@ -834,11 +890,11 @@ func (x MatchOutcome) String() string {
 }
 
 func (MatchOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_client_v1_client_proto_enumTypes[14].Descriptor()
+	return file_client_v1_client_proto_enumTypes[15].Descriptor()
 }
 
 func (MatchOutcome) Type() protoreflect.EnumType {
-	return &file_client_v1_client_proto_enumTypes[14]
+	return &file_client_v1_client_proto_enumTypes[15]
 }
 
 func (x MatchOutcome) Number() protoreflect.EnumNumber {
@@ -847,7 +903,7 @@ func (x MatchOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MatchOutcome.Descriptor instead.
 func (MatchOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{14}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{15}
 }
 
 // ClientMessage is one frame from the browser. Hot messages take field numbers below 16, a one-byte tag.
@@ -907,6 +963,7 @@ type ClientMessage struct {
 	//	*ClientMessage_MarketUnlist
 	//	*ClientMessage_MarketBuy
 	//	*ClientMessage_MarketCollect
+	//	*ClientMessage_Enhance
 	Body          isClientMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1395,6 +1452,15 @@ func (x *ClientMessage) GetMarketCollect() *MarketCollect {
 	return nil
 }
 
+func (x *ClientMessage) GetEnhance() *Enhance {
+	if x != nil {
+		if x, ok := x.Body.(*ClientMessage_Enhance); ok {
+			return x.Enhance
+		}
+	}
+	return nil
+}
+
 type isClientMessage_Body interface {
 	isClientMessage_Body()
 }
@@ -1591,6 +1657,10 @@ type ClientMessage_MarketCollect struct {
 	MarketCollect *MarketCollect `protobuf:"bytes,51,opt,name=market_collect,json=marketCollect,proto3,oneof"`
 }
 
+type ClientMessage_Enhance struct {
+	Enhance *Enhance `protobuf:"bytes,52,opt,name=enhance,proto3,oneof"`
+}
+
 func (*ClientMessage_Input) isClientMessage_Body() {}
 
 func (*ClientMessage_Attack) isClientMessage_Body() {}
@@ -1687,6 +1757,8 @@ func (*ClientMessage_MarketBuy) isClientMessage_Body() {}
 
 func (*ClientMessage_MarketCollect) isClientMessage_Body() {}
 
+func (*ClientMessage_Enhance) isClientMessage_Body() {}
+
 // ServerMessage is one frame to the browser.
 type ServerMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1736,6 +1808,7 @@ type ServerMessage struct {
 	//	*ServerMessage_PiecesAdded
 	//	*ServerMessage_WalletChanged
 	//	*ServerMessage_MarketSold
+	//	*ServerMessage_Enhanced
 	Body          isServerMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2152,6 +2225,15 @@ func (x *ServerMessage) GetMarketSold() *MarketSold {
 	return nil
 }
 
+func (x *ServerMessage) GetEnhanced() *Enhanced {
+	if x != nil {
+		if x, ok := x.Body.(*ServerMessage_Enhanced); ok {
+			return x.Enhanced
+		}
+	}
+	return nil
+}
+
 type isServerMessage_Body interface {
 	isServerMessage_Body()
 }
@@ -2316,6 +2398,10 @@ type ServerMessage_MarketSold struct {
 	MarketSold *MarketSold `protobuf:"bytes,44,opt,name=market_sold,json=marketSold,proto3,oneof"`
 }
 
+type ServerMessage_Enhanced struct {
+	Enhanced *Enhanced `protobuf:"bytes,45,opt,name=enhanced,proto3,oneof"`
+}
+
 func (*ServerMessage_Delta) isServerMessage_Body() {}
 
 func (*ServerMessage_Damage) isServerMessage_Body() {}
@@ -2395,6 +2481,8 @@ func (*ServerMessage_PiecesAdded) isServerMessage_Body() {}
 func (*ServerMessage_WalletChanged) isServerMessage_Body() {}
 
 func (*ServerMessage_MarketSold) isServerMessage_Body() {}
+
+func (*ServerMessage_Enhanced) isServerMessage_Body() {}
 
 // Hello is the first message, within 5 seconds of connecting.
 type Hello struct {
@@ -4832,6 +4920,180 @@ func (x *Equip) GetEquipSlot() string {
 	return ""
 }
 
+// Enhance tries once to raise a weapon, worn or in the bags, one level at a blacksmith within reach: at is the level the forge window showed, so a double click never tries twice. Answered once the world applied it; InventoryChanged, StatsChanged, WalletChanged and Enhanced follow.
+type Enhance struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	NpcId          string                 `protobuf:"bytes,2,opt,name=npc_id,json=npcId,proto3" json:"npc_id,omitempty"`
+	ItemId         string                 `protobuf:"bytes,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	At             int32                  `protobuf:"varint,4,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Enhance) Reset() {
+	*x = Enhance{}
+	mi := &file_client_v1_client_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Enhance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Enhance) ProtoMessage() {}
+
+func (x *Enhance) ProtoReflect() protoreflect.Message {
+	mi := &file_client_v1_client_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Enhance.ProtoReflect.Descriptor instead.
+func (*Enhance) Descriptor() ([]byte, []int) {
+	return file_client_v1_client_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *Enhance) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *Enhance) GetNpcId() string {
+	if x != nil {
+		return x.NpcId
+	}
+	return ""
+}
+
+func (x *Enhance) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *Enhance) GetAt() int32 {
+	if x != nil {
+		return x.At
+	}
+	return 0
+}
+
+// Enhanced tells a player how their forge try ended: the weapon, the levels before and after, the chances and the rolls that decided it.
+type Enhanced struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	ItemId string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Result EnhanceResult          `protobuf:"varint,2,opt,name=result,proto3,enum=client.v1.EnhanceResult" json:"result,omitempty"`
+	From   int32                  `protobuf:"varint,3,opt,name=from,proto3" json:"from,omitempty"`
+	// The level after; a broken weapon's is its level before.
+	To int32 `protobuf:"varint,4,opt,name=to,proto3" json:"to,omitempty"`
+	// Percent chance of success; a roll of 0 to 99 below it succeeds.
+	Chance int32 `protobuf:"varint,5,opt,name=chance,proto3" json:"chance,omitempty"`
+	Roll   int32 `protobuf:"varint,6,opt,name=roll,proto3" json:"roll,omitempty"`
+	// Percent chance a failure breaks the weapon; 0 below +11.
+	BreakChance int32 `protobuf:"varint,7,opt,name=break_chance,json=breakChance,proto3" json:"break_chance,omitempty"`
+	// Rolled only after a failure that can break: broken when below the break chance.
+	BreakRoll     *int32 `protobuf:"varint,8,opt,name=break_roll,json=breakRoll,proto3,oneof" json:"break_roll,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Enhanced) Reset() {
+	*x = Enhanced{}
+	mi := &file_client_v1_client_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Enhanced) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Enhanced) ProtoMessage() {}
+
+func (x *Enhanced) ProtoReflect() protoreflect.Message {
+	mi := &file_client_v1_client_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Enhanced.ProtoReflect.Descriptor instead.
+func (*Enhanced) Descriptor() ([]byte, []int) {
+	return file_client_v1_client_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *Enhanced) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *Enhanced) GetResult() EnhanceResult {
+	if x != nil {
+		return x.Result
+	}
+	return EnhanceResult_ENHANCE_RESULT_UNSPECIFIED
+}
+
+func (x *Enhanced) GetFrom() int32 {
+	if x != nil {
+		return x.From
+	}
+	return 0
+}
+
+func (x *Enhanced) GetTo() int32 {
+	if x != nil {
+		return x.To
+	}
+	return 0
+}
+
+func (x *Enhanced) GetChance() int32 {
+	if x != nil {
+		return x.Chance
+	}
+	return 0
+}
+
+func (x *Enhanced) GetRoll() int32 {
+	if x != nil {
+		return x.Roll
+	}
+	return 0
+}
+
+func (x *Enhanced) GetBreakChance() int32 {
+	if x != nil {
+		return x.BreakChance
+	}
+	return 0
+}
+
+func (x *Enhanced) GetBreakRoll() int32 {
+	if x != nil && x.BreakRoll != nil {
+		return *x.BreakRoll
+	}
+	return 0
+}
+
 // UseItem drinks a potion from the Use tab; answered once its HP applies. InventoryChanged and StatsChanged come on the world's stream, before or after the Response.
 type UseItem struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -4845,7 +5107,7 @@ type UseItem struct {
 
 func (x *UseItem) Reset() {
 	*x = UseItem{}
-	mi := &file_client_v1_client_proto_msgTypes[43]
+	mi := &file_client_v1_client_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4857,7 +5119,7 @@ func (x *UseItem) String() string {
 func (*UseItem) ProtoMessage() {}
 
 func (x *UseItem) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[43]
+	mi := &file_client_v1_client_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4870,7 +5132,7 @@ func (x *UseItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseItem.ProtoReflect.Descriptor instead.
 func (*UseItem) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{43}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *UseItem) GetIdempotencyKey() string {
@@ -4907,7 +5169,7 @@ type Unequip struct {
 
 func (x *Unequip) Reset() {
 	*x = Unequip{}
-	mi := &file_client_v1_client_proto_msgTypes[44]
+	mi := &file_client_v1_client_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4919,7 +5181,7 @@ func (x *Unequip) String() string {
 func (*Unequip) ProtoMessage() {}
 
 func (x *Unequip) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[44]
+	mi := &file_client_v1_client_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4932,7 +5194,7 @@ func (x *Unequip) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unequip.ProtoReflect.Descriptor instead.
 func (*Unequip) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{44}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *Unequip) GetIdempotencyKey() string {
@@ -4969,7 +5231,7 @@ type SpendPoints struct {
 
 func (x *SpendPoints) Reset() {
 	*x = SpendPoints{}
-	mi := &file_client_v1_client_proto_msgTypes[45]
+	mi := &file_client_v1_client_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4981,7 +5243,7 @@ func (x *SpendPoints) String() string {
 func (*SpendPoints) ProtoMessage() {}
 
 func (x *SpendPoints) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[45]
+	mi := &file_client_v1_client_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4994,7 +5256,7 @@ func (x *SpendPoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendPoints.ProtoReflect.Descriptor instead.
 func (*SpendPoints) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{45}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *SpendPoints) GetExpectedUnspent() int32 {
@@ -5024,7 +5286,7 @@ type SpendSkillPoints struct {
 
 func (x *SpendSkillPoints) Reset() {
 	*x = SpendSkillPoints{}
-	mi := &file_client_v1_client_proto_msgTypes[46]
+	mi := &file_client_v1_client_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5036,7 +5298,7 @@ func (x *SpendSkillPoints) String() string {
 func (*SpendSkillPoints) ProtoMessage() {}
 
 func (x *SpendSkillPoints) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[46]
+	mi := &file_client_v1_client_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5049,7 +5311,7 @@ func (x *SpendSkillPoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendSkillPoints.ProtoReflect.Descriptor instead.
 func (*SpendSkillPoints) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{46}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SpendSkillPoints) GetExpectedUnspent() int32 {
@@ -5078,7 +5340,7 @@ type ChooseTrait struct {
 
 func (x *ChooseTrait) Reset() {
 	*x = ChooseTrait{}
-	mi := &file_client_v1_client_proto_msgTypes[47]
+	mi := &file_client_v1_client_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5090,7 +5352,7 @@ func (x *ChooseTrait) String() string {
 func (*ChooseTrait) ProtoMessage() {}
 
 func (x *ChooseTrait) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[47]
+	mi := &file_client_v1_client_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5103,7 +5365,7 @@ func (x *ChooseTrait) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChooseTrait.ProtoReflect.Descriptor instead.
 func (*ChooseTrait) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{47}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ChooseTrait) GetSkill() string {
@@ -5139,7 +5401,7 @@ type UseSkill struct {
 
 func (x *UseSkill) Reset() {
 	*x = UseSkill{}
-	mi := &file_client_v1_client_proto_msgTypes[48]
+	mi := &file_client_v1_client_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5151,7 +5413,7 @@ func (x *UseSkill) String() string {
 func (*UseSkill) ProtoMessage() {}
 
 func (x *UseSkill) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[48]
+	mi := &file_client_v1_client_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5164,7 +5426,7 @@ func (x *UseSkill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseSkill.ProtoReflect.Descriptor instead.
 func (*UseSkill) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{48}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *UseSkill) GetSkill() string {
@@ -5214,7 +5476,7 @@ type SkillWay struct {
 
 func (x *SkillWay) Reset() {
 	*x = SkillWay{}
-	mi := &file_client_v1_client_proto_msgTypes[49]
+	mi := &file_client_v1_client_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5226,7 +5488,7 @@ func (x *SkillWay) String() string {
 func (*SkillWay) ProtoMessage() {}
 
 func (x *SkillWay) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[49]
+	mi := &file_client_v1_client_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5239,7 +5501,7 @@ func (x *SkillWay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillWay.ProtoReflect.Descriptor instead.
 func (*SkillWay) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{49}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SkillWay) GetX() float64 {
@@ -5274,7 +5536,7 @@ type Promote struct {
 
 func (x *Promote) Reset() {
 	*x = Promote{}
-	mi := &file_client_v1_client_proto_msgTypes[50]
+	mi := &file_client_v1_client_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5286,7 +5548,7 @@ func (x *Promote) String() string {
 func (*Promote) ProtoMessage() {}
 
 func (x *Promote) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[50]
+	mi := &file_client_v1_client_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5299,7 +5561,7 @@ func (x *Promote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Promote.ProtoReflect.Descriptor instead.
 func (*Promote) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{50}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *Promote) GetNpcId() string {
@@ -5327,7 +5589,7 @@ type ResetPoints struct {
 
 func (x *ResetPoints) Reset() {
 	*x = ResetPoints{}
-	mi := &file_client_v1_client_proto_msgTypes[51]
+	mi := &file_client_v1_client_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5339,7 +5601,7 @@ func (x *ResetPoints) String() string {
 func (*ResetPoints) ProtoMessage() {}
 
 func (x *ResetPoints) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[51]
+	mi := &file_client_v1_client_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5352,7 +5614,7 @@ func (x *ResetPoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetPoints.ProtoReflect.Descriptor instead.
 func (*ResetPoints) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{51}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ResetPoints) GetExpectedUnspent() int32 {
@@ -5372,7 +5634,7 @@ type Talk struct {
 
 func (x *Talk) Reset() {
 	*x = Talk{}
-	mi := &file_client_v1_client_proto_msgTypes[52]
+	mi := &file_client_v1_client_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5384,7 +5646,7 @@ func (x *Talk) String() string {
 func (*Talk) ProtoMessage() {}
 
 func (x *Talk) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[52]
+	mi := &file_client_v1_client_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5397,7 +5659,7 @@ func (x *Talk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Talk.ProtoReflect.Descriptor instead.
 func (*Talk) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{52}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *Talk) GetNpcId() string {
@@ -5418,7 +5680,7 @@ type AcceptQuest struct {
 
 func (x *AcceptQuest) Reset() {
 	*x = AcceptQuest{}
-	mi := &file_client_v1_client_proto_msgTypes[53]
+	mi := &file_client_v1_client_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5430,7 +5692,7 @@ func (x *AcceptQuest) String() string {
 func (*AcceptQuest) ProtoMessage() {}
 
 func (x *AcceptQuest) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[53]
+	mi := &file_client_v1_client_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5443,7 +5705,7 @@ func (x *AcceptQuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptQuest.ProtoReflect.Descriptor instead.
 func (*AcceptQuest) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{53}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AcceptQuest) GetNpcId() string {
@@ -5470,7 +5732,7 @@ type AbandonQuest struct {
 
 func (x *AbandonQuest) Reset() {
 	*x = AbandonQuest{}
-	mi := &file_client_v1_client_proto_msgTypes[54]
+	mi := &file_client_v1_client_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5482,7 +5744,7 @@ func (x *AbandonQuest) String() string {
 func (*AbandonQuest) ProtoMessage() {}
 
 func (x *AbandonQuest) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[54]
+	mi := &file_client_v1_client_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5495,7 +5757,7 @@ func (x *AbandonQuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbandonQuest.ProtoReflect.Descriptor instead.
 func (*AbandonQuest) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{54}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *AbandonQuest) GetQuestId() string {
@@ -5516,7 +5778,7 @@ type HandInQuest struct {
 
 func (x *HandInQuest) Reset() {
 	*x = HandInQuest{}
-	mi := &file_client_v1_client_proto_msgTypes[55]
+	mi := &file_client_v1_client_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5528,7 +5790,7 @@ func (x *HandInQuest) String() string {
 func (*HandInQuest) ProtoMessage() {}
 
 func (x *HandInQuest) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[55]
+	mi := &file_client_v1_client_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5541,7 +5803,7 @@ func (x *HandInQuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandInQuest.ProtoReflect.Descriptor instead.
 func (*HandInQuest) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{55}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *HandInQuest) GetNpcId() string {
@@ -5568,7 +5830,7 @@ type Ping struct {
 
 func (x *Ping) Reset() {
 	*x = Ping{}
-	mi := &file_client_v1_client_proto_msgTypes[56]
+	mi := &file_client_v1_client_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5580,7 +5842,7 @@ func (x *Ping) String() string {
 func (*Ping) ProtoMessage() {}
 
 func (x *Ping) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[56]
+	mi := &file_client_v1_client_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5593,7 +5855,7 @@ func (x *Ping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ping.ProtoReflect.Descriptor instead.
 func (*Ping) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{56}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *Ping) GetClientTime() int64 {
@@ -5616,7 +5878,7 @@ type Stats struct {
 
 func (x *Stats) Reset() {
 	*x = Stats{}
-	mi := &file_client_v1_client_proto_msgTypes[57]
+	mi := &file_client_v1_client_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5628,7 +5890,7 @@ func (x *Stats) String() string {
 func (*Stats) ProtoMessage() {}
 
 func (x *Stats) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[57]
+	mi := &file_client_v1_client_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5641,7 +5903,7 @@ func (x *Stats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Stats.ProtoReflect.Descriptor instead.
 func (*Stats) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{57}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *Stats) GetStr() int32 {
@@ -5700,7 +5962,7 @@ type CharacterView struct {
 
 func (x *CharacterView) Reset() {
 	*x = CharacterView{}
-	mi := &file_client_v1_client_proto_msgTypes[58]
+	mi := &file_client_v1_client_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5712,7 +5974,7 @@ func (x *CharacterView) String() string {
 func (*CharacterView) ProtoMessage() {}
 
 func (x *CharacterView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[58]
+	mi := &file_client_v1_client_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5725,7 +5987,7 @@ func (x *CharacterView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CharacterView.ProtoReflect.Descriptor instead.
 func (*CharacterView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{58}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *CharacterView) GetId() string {
@@ -5819,7 +6081,7 @@ type StatSheet struct {
 
 func (x *StatSheet) Reset() {
 	*x = StatSheet{}
-	mi := &file_client_v1_client_proto_msgTypes[59]
+	mi := &file_client_v1_client_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5831,7 +6093,7 @@ func (x *StatSheet) String() string {
 func (*StatSheet) ProtoMessage() {}
 
 func (x *StatSheet) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[59]
+	mi := &file_client_v1_client_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5844,7 +6106,7 @@ func (x *StatSheet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatSheet.ProtoReflect.Descriptor instead.
 func (*StatSheet) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{59}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *StatSheet) GetPrimary() *Stats {
@@ -5930,7 +6192,7 @@ type BuffView struct {
 
 func (x *BuffView) Reset() {
 	*x = BuffView{}
-	mi := &file_client_v1_client_proto_msgTypes[60]
+	mi := &file_client_v1_client_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5942,7 +6204,7 @@ func (x *BuffView) String() string {
 func (*BuffView) ProtoMessage() {}
 
 func (x *BuffView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[60]
+	mi := &file_client_v1_client_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5955,7 +6217,7 @@ func (x *BuffView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuffView.ProtoReflect.Descriptor instead.
 func (*BuffView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{60}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *BuffView) GetSkill() string {
@@ -6000,7 +6262,7 @@ type SkillPoints struct {
 
 func (x *SkillPoints) Reset() {
 	*x = SkillPoints{}
-	mi := &file_client_v1_client_proto_msgTypes[61]
+	mi := &file_client_v1_client_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6012,7 +6274,7 @@ func (x *SkillPoints) String() string {
 func (*SkillPoints) ProtoMessage() {}
 
 func (x *SkillPoints) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[61]
+	mi := &file_client_v1_client_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6025,7 +6287,7 @@ func (x *SkillPoints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillPoints.ProtoReflect.Descriptor instead.
 func (*SkillPoints) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{61}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *SkillPoints) GetUnspent() int32 {
@@ -6061,7 +6323,7 @@ type Points struct {
 
 func (x *Points) Reset() {
 	*x = Points{}
-	mi := &file_client_v1_client_proto_msgTypes[62]
+	mi := &file_client_v1_client_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6073,7 +6335,7 @@ func (x *Points) String() string {
 func (*Points) ProtoMessage() {}
 
 func (x *Points) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[62]
+	mi := &file_client_v1_client_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6086,7 +6348,7 @@ func (x *Points) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Points.ProtoReflect.Descriptor instead.
 func (*Points) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{62}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *Points) GetUnspent() int32 {
@@ -6132,7 +6394,7 @@ type DerivedStats struct {
 
 func (x *DerivedStats) Reset() {
 	*x = DerivedStats{}
-	mi := &file_client_v1_client_proto_msgTypes[63]
+	mi := &file_client_v1_client_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6144,7 +6406,7 @@ func (x *DerivedStats) String() string {
 func (*DerivedStats) ProtoMessage() {}
 
 func (x *DerivedStats) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[63]
+	mi := &file_client_v1_client_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6157,7 +6419,7 @@ func (x *DerivedStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DerivedStats.ProtoReflect.Descriptor instead.
 func (*DerivedStats) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{63}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *DerivedStats) GetPhysicalAttack() float64 {
@@ -6270,7 +6532,7 @@ type ItemView struct {
 
 func (x *ItemView) Reset() {
 	*x = ItemView{}
-	mi := &file_client_v1_client_proto_msgTypes[64]
+	mi := &file_client_v1_client_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6282,7 +6544,7 @@ func (x *ItemView) String() string {
 func (*ItemView) ProtoMessage() {}
 
 func (x *ItemView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[64]
+	mi := &file_client_v1_client_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6295,7 +6557,7 @@ func (x *ItemView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemView.ProtoReflect.Descriptor instead.
 func (*ItemView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{64}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ItemView) GetItemId() string {
@@ -6374,7 +6636,7 @@ type ItemStats struct {
 
 func (x *ItemStats) Reset() {
 	*x = ItemStats{}
-	mi := &file_client_v1_client_proto_msgTypes[65]
+	mi := &file_client_v1_client_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6386,7 +6648,7 @@ func (x *ItemStats) String() string {
 func (*ItemStats) ProtoMessage() {}
 
 func (x *ItemStats) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[65]
+	mi := &file_client_v1_client_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6399,7 +6661,7 @@ func (x *ItemStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemStats.ProtoReflect.Descriptor instead.
 func (*ItemStats) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{65}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ItemStats) GetPhysicalAttack() int32 {
@@ -6539,7 +6801,7 @@ type EquipSlot struct {
 
 func (x *EquipSlot) Reset() {
 	*x = EquipSlot{}
-	mi := &file_client_v1_client_proto_msgTypes[66]
+	mi := &file_client_v1_client_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6551,7 +6813,7 @@ func (x *EquipSlot) String() string {
 func (*EquipSlot) ProtoMessage() {}
 
 func (x *EquipSlot) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[66]
+	mi := &file_client_v1_client_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6564,7 +6826,7 @@ func (x *EquipSlot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EquipSlot.ProtoReflect.Descriptor instead.
 func (*EquipSlot) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{66}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *EquipSlot) GetEquipSlot() string {
@@ -6599,7 +6861,7 @@ type PartyMember struct {
 
 func (x *PartyMember) Reset() {
 	*x = PartyMember{}
-	mi := &file_client_v1_client_proto_msgTypes[67]
+	mi := &file_client_v1_client_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6611,7 +6873,7 @@ func (x *PartyMember) String() string {
 func (*PartyMember) ProtoMessage() {}
 
 func (x *PartyMember) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[67]
+	mi := &file_client_v1_client_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6624,7 +6886,7 @@ func (x *PartyMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartyMember.ProtoReflect.Descriptor instead.
 func (*PartyMember) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{67}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *PartyMember) GetCharacterId() string {
@@ -6700,7 +6962,7 @@ type PartyView struct {
 
 func (x *PartyView) Reset() {
 	*x = PartyView{}
-	mi := &file_client_v1_client_proto_msgTypes[68]
+	mi := &file_client_v1_client_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6712,7 +6974,7 @@ func (x *PartyView) String() string {
 func (*PartyView) ProtoMessage() {}
 
 func (x *PartyView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[68]
+	mi := &file_client_v1_client_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6725,7 +6987,7 @@ func (x *PartyView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartyView.ProtoReflect.Descriptor instead.
 func (*PartyView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{68}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *PartyView) GetLeader() string {
@@ -6783,7 +7045,7 @@ type Welcome struct {
 
 func (x *Welcome) Reset() {
 	*x = Welcome{}
-	mi := &file_client_v1_client_proto_msgTypes[69]
+	mi := &file_client_v1_client_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6795,7 +7057,7 @@ func (x *Welcome) String() string {
 func (*Welcome) ProtoMessage() {}
 
 func (x *Welcome) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[69]
+	mi := &file_client_v1_client_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6808,7 +7070,7 @@ func (x *Welcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Welcome.ProtoReflect.Descriptor instead.
 func (*Welcome) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{69}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *Welcome) GetToken() string {
@@ -6947,7 +7209,7 @@ type MissedMatch struct {
 
 func (x *MissedMatch) Reset() {
 	*x = MissedMatch{}
-	mi := &file_client_v1_client_proto_msgTypes[70]
+	mi := &file_client_v1_client_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6959,7 +7221,7 @@ func (x *MissedMatch) String() string {
 func (*MissedMatch) ProtoMessage() {}
 
 func (x *MissedMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[70]
+	mi := &file_client_v1_client_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6972,7 +7234,7 @@ func (x *MissedMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissedMatch.ProtoReflect.Descriptor instead.
 func (*MissedMatch) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{70}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *MissedMatch) GetMode() string {
@@ -7019,7 +7281,7 @@ type SkillTimer struct {
 
 func (x *SkillTimer) Reset() {
 	*x = SkillTimer{}
-	mi := &file_client_v1_client_proto_msgTypes[71]
+	mi := &file_client_v1_client_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7031,7 +7293,7 @@ func (x *SkillTimer) String() string {
 func (*SkillTimer) ProtoMessage() {}
 
 func (x *SkillTimer) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[71]
+	mi := &file_client_v1_client_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7044,7 +7306,7 @@ func (x *SkillTimer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillTimer.ProtoReflect.Descriptor instead.
 func (*SkillTimer) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{71}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *SkillTimer) GetSkill() string {
@@ -7145,7 +7407,7 @@ type PlayerView struct {
 
 func (x *PlayerView) Reset() {
 	*x = PlayerView{}
-	mi := &file_client_v1_client_proto_msgTypes[72]
+	mi := &file_client_v1_client_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7157,7 +7419,7 @@ func (x *PlayerView) String() string {
 func (*PlayerView) ProtoMessage() {}
 
 func (x *PlayerView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[72]
+	mi := &file_client_v1_client_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7170,7 +7432,7 @@ func (x *PlayerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerView.ProtoReflect.Descriptor instead.
 func (*PlayerView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{72}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *PlayerView) GetId() string {
@@ -7447,7 +7709,7 @@ type Climb struct {
 
 func (x *Climb) Reset() {
 	*x = Climb{}
-	mi := &file_client_v1_client_proto_msgTypes[73]
+	mi := &file_client_v1_client_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7459,7 +7721,7 @@ func (x *Climb) String() string {
 func (*Climb) ProtoMessage() {}
 
 func (x *Climb) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[73]
+	mi := &file_client_v1_client_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7472,7 +7734,7 @@ func (x *Climb) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Climb.ProtoReflect.Descriptor instead.
 func (*Climb) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{73}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *Climb) GetKind() int32 {
@@ -7544,7 +7806,7 @@ type PlayerStep struct {
 
 func (x *PlayerStep) Reset() {
 	*x = PlayerStep{}
-	mi := &file_client_v1_client_proto_msgTypes[74]
+	mi := &file_client_v1_client_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7556,7 +7818,7 @@ func (x *PlayerStep) String() string {
 func (*PlayerStep) ProtoMessage() {}
 
 func (x *PlayerStep) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[74]
+	mi := &file_client_v1_client_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7569,7 +7831,7 @@ func (x *PlayerStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerStep.ProtoReflect.Descriptor instead.
 func (*PlayerStep) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{74}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *PlayerStep) GetSlot() uint32 {
@@ -7700,7 +7962,7 @@ type MobStep struct {
 
 func (x *MobStep) Reset() {
 	*x = MobStep{}
-	mi := &file_client_v1_client_proto_msgTypes[75]
+	mi := &file_client_v1_client_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7712,7 +7974,7 @@ func (x *MobStep) String() string {
 func (*MobStep) ProtoMessage() {}
 
 func (x *MobStep) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[75]
+	mi := &file_client_v1_client_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7725,7 +7987,7 @@ func (x *MobStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobStep.ProtoReflect.Descriptor instead.
 func (*MobStep) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{75}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *MobStep) GetId() uint32 {
@@ -7785,15 +8047,17 @@ type Look struct {
 	Face     string                 `protobuf:"bytes,3,opt,name=face,proto3" json:"face,omitempty"`
 	Weapon   string                 `protobuf:"bytes,4,opt,name=weapon,proto3" json:"weapon,omitempty"`
 	// The headwear stays off, the class's own and a piece alike.
-	HideHeadwear  bool   `protobuf:"varint,5,opt,name=hide_headwear,json=hideHeadwear,proto3" json:"hide_headwear,omitempty"`
-	Wings         string `protobuf:"bytes,6,opt,name=wings,proto3" json:"wings,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	HideHeadwear bool   `protobuf:"varint,5,opt,name=hide_headwear,json=hideHeadwear,proto3" json:"hide_headwear,omitempty"`
+	Wings        string `protobuf:"bytes,6,opt,name=wings,proto3" json:"wings,omitempty"`
+	// The enhancement level of the weapon the player wears, 0 to 15, for others to draw its glow; the server sets it from what is worn, and a SetLook's is ignored.
+	WeaponEnhancement int32 `protobuf:"varint,7,opt,name=weapon_enhancement,json=weaponEnhancement,proto3" json:"weapon_enhancement,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Look) Reset() {
 	*x = Look{}
-	mi := &file_client_v1_client_proto_msgTypes[76]
+	mi := &file_client_v1_client_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7805,7 +8069,7 @@ func (x *Look) String() string {
 func (*Look) ProtoMessage() {}
 
 func (x *Look) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[76]
+	mi := &file_client_v1_client_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7818,7 +8082,7 @@ func (x *Look) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Look.ProtoReflect.Descriptor instead.
 func (*Look) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{76}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *Look) GetOutfit() string {
@@ -7863,6 +8127,13 @@ func (x *Look) GetWings() string {
 	return ""
 }
 
+func (x *Look) GetWeaponEnhancement() int32 {
+	if x != nil {
+		return x.WeaponEnhancement
+	}
+	return 0
+}
+
 // SlowWalk is a status slowing a player's walk: factor × the walk speed for left more sub-steps.
 type SlowWalk struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -7874,7 +8145,7 @@ type SlowWalk struct {
 
 func (x *SlowWalk) Reset() {
 	*x = SlowWalk{}
-	mi := &file_client_v1_client_proto_msgTypes[77]
+	mi := &file_client_v1_client_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7886,7 +8157,7 @@ func (x *SlowWalk) String() string {
 func (*SlowWalk) ProtoMessage() {}
 
 func (x *SlowWalk) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[77]
+	mi := &file_client_v1_client_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7899,7 +8170,7 @@ func (x *SlowWalk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlowWalk.ProtoReflect.Descriptor instead.
 func (*SlowWalk) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{77}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *SlowWalk) GetLeft() int32 {
@@ -7927,7 +8198,7 @@ type StatusView struct {
 
 func (x *StatusView) Reset() {
 	*x = StatusView{}
-	mi := &file_client_v1_client_proto_msgTypes[78]
+	mi := &file_client_v1_client_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7939,7 +8210,7 @@ func (x *StatusView) String() string {
 func (*StatusView) ProtoMessage() {}
 
 func (x *StatusView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[78]
+	mi := &file_client_v1_client_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7952,7 +8223,7 @@ func (x *StatusView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusView.ProtoReflect.Descriptor instead.
 func (*StatusView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{78}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *StatusView) GetId() string {
@@ -7985,7 +8256,7 @@ type SkillMove struct {
 
 func (x *SkillMove) Reset() {
 	*x = SkillMove{}
-	mi := &file_client_v1_client_proto_msgTypes[79]
+	mi := &file_client_v1_client_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7997,7 +8268,7 @@ func (x *SkillMove) String() string {
 func (*SkillMove) ProtoMessage() {}
 
 func (x *SkillMove) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[79]
+	mi := &file_client_v1_client_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8010,7 +8281,7 @@ func (x *SkillMove) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillMove.ProtoReflect.Descriptor instead.
 func (*SkillMove) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{79}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *SkillMove) GetVx() float64 {
@@ -8085,7 +8356,7 @@ type MobView struct {
 
 func (x *MobView) Reset() {
 	*x = MobView{}
-	mi := &file_client_v1_client_proto_msgTypes[80]
+	mi := &file_client_v1_client_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8097,7 +8368,7 @@ func (x *MobView) String() string {
 func (*MobView) ProtoMessage() {}
 
 func (x *MobView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[80]
+	mi := &file_client_v1_client_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8110,7 +8381,7 @@ func (x *MobView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobView.ProtoReflect.Descriptor instead.
 func (*MobView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{80}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *MobView) GetId() uint32 {
@@ -8209,7 +8480,7 @@ type PouchView struct {
 
 func (x *PouchView) Reset() {
 	*x = PouchView{}
-	mi := &file_client_v1_client_proto_msgTypes[81]
+	mi := &file_client_v1_client_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8221,7 +8492,7 @@ func (x *PouchView) String() string {
 func (*PouchView) ProtoMessage() {}
 
 func (x *PouchView) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[81]
+	mi := &file_client_v1_client_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8234,7 +8505,7 @@ func (x *PouchView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PouchView.ProtoReflect.Descriptor instead.
 func (*PouchView) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{81}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *PouchView) GetId() uint32 {
@@ -8301,7 +8572,7 @@ type PouchItem struct {
 
 func (x *PouchItem) Reset() {
 	*x = PouchItem{}
-	mi := &file_client_v1_client_proto_msgTypes[82]
+	mi := &file_client_v1_client_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8313,7 +8584,7 @@ func (x *PouchItem) String() string {
 func (*PouchItem) ProtoMessage() {}
 
 func (x *PouchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[82]
+	mi := &file_client_v1_client_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8326,7 +8597,7 @@ func (x *PouchItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PouchItem.ProtoReflect.Descriptor instead.
 func (*PouchItem) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{82}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *PouchItem) GetItem() uint32 {
@@ -8380,7 +8651,7 @@ type Snapshot struct {
 
 func (x *Snapshot) Reset() {
 	*x = Snapshot{}
-	mi := &file_client_v1_client_proto_msgTypes[83]
+	mi := &file_client_v1_client_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8392,7 +8663,7 @@ func (x *Snapshot) String() string {
 func (*Snapshot) ProtoMessage() {}
 
 func (x *Snapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[83]
+	mi := &file_client_v1_client_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8405,7 +8676,7 @@ func (x *Snapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Snapshot.ProtoReflect.Descriptor instead.
 func (*Snapshot) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{83}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *Snapshot) GetPlayers() []*PlayerView {
@@ -8477,7 +8748,7 @@ type FieldBoss struct {
 
 func (x *FieldBoss) Reset() {
 	*x = FieldBoss{}
-	mi := &file_client_v1_client_proto_msgTypes[84]
+	mi := &file_client_v1_client_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8489,7 +8760,7 @@ func (x *FieldBoss) String() string {
 func (*FieldBoss) ProtoMessage() {}
 
 func (x *FieldBoss) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[84]
+	mi := &file_client_v1_client_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8502,7 +8773,7 @@ func (x *FieldBoss) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldBoss.ProtoReflect.Descriptor instead.
 func (*FieldBoss) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{84}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *FieldBoss) GetMobId() uint32 {
@@ -8534,7 +8805,7 @@ type FieldBossGone struct {
 
 func (x *FieldBossGone) Reset() {
 	*x = FieldBossGone{}
-	mi := &file_client_v1_client_proto_msgTypes[85]
+	mi := &file_client_v1_client_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8546,7 +8817,7 @@ func (x *FieldBossGone) String() string {
 func (*FieldBossGone) ProtoMessage() {}
 
 func (x *FieldBossGone) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[85]
+	mi := &file_client_v1_client_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8559,7 +8830,7 @@ func (x *FieldBossGone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldBossGone.ProtoReflect.Descriptor instead.
 func (*FieldBossGone) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{85}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *FieldBossGone) GetMobId() uint32 {
@@ -8612,7 +8883,7 @@ type Delta struct {
 
 func (x *Delta) Reset() {
 	*x = Delta{}
-	mi := &file_client_v1_client_proto_msgTypes[86]
+	mi := &file_client_v1_client_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8624,7 +8895,7 @@ func (x *Delta) String() string {
 func (*Delta) ProtoMessage() {}
 
 func (x *Delta) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[86]
+	mi := &file_client_v1_client_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8637,7 +8908,7 @@ func (x *Delta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Delta.ProtoReflect.Descriptor instead.
 func (*Delta) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{86}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *Delta) GetAckSeq() uint32 {
@@ -8735,7 +9006,7 @@ type Unseen struct {
 
 func (x *Unseen) Reset() {
 	*x = Unseen{}
-	mi := &file_client_v1_client_proto_msgTypes[87]
+	mi := &file_client_v1_client_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8747,7 +9018,7 @@ func (x *Unseen) String() string {
 func (*Unseen) ProtoMessage() {}
 
 func (x *Unseen) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[87]
+	mi := &file_client_v1_client_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8760,7 +9031,7 @@ func (x *Unseen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unseen.ProtoReflect.Descriptor instead.
 func (*Unseen) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{87}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *Unseen) GetPlayers() []string {
@@ -8801,7 +9072,7 @@ type Damage struct {
 
 func (x *Damage) Reset() {
 	*x = Damage{}
-	mi := &file_client_v1_client_proto_msgTypes[88]
+	mi := &file_client_v1_client_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8813,7 +9084,7 @@ func (x *Damage) String() string {
 func (*Damage) ProtoMessage() {}
 
 func (x *Damage) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[88]
+	mi := &file_client_v1_client_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8826,7 +9097,7 @@ func (x *Damage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Damage.ProtoReflect.Descriptor instead.
 func (*Damage) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{88}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *Damage) GetSource() string {
@@ -8917,7 +9188,7 @@ type SkillUsed struct {
 
 func (x *SkillUsed) Reset() {
 	*x = SkillUsed{}
-	mi := &file_client_v1_client_proto_msgTypes[89]
+	mi := &file_client_v1_client_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8929,7 +9200,7 @@ func (x *SkillUsed) String() string {
 func (*SkillUsed) ProtoMessage() {}
 
 func (x *SkillUsed) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[89]
+	mi := &file_client_v1_client_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8942,7 +9213,7 @@ func (x *SkillUsed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillUsed.ProtoReflect.Descriptor instead.
 func (*SkillUsed) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{89}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *SkillUsed) GetCaster() string {
@@ -9001,7 +9272,7 @@ type AttackUsed struct {
 
 func (x *AttackUsed) Reset() {
 	*x = AttackUsed{}
-	mi := &file_client_v1_client_proto_msgTypes[90]
+	mi := &file_client_v1_client_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9013,7 +9284,7 @@ func (x *AttackUsed) String() string {
 func (*AttackUsed) ProtoMessage() {}
 
 func (x *AttackUsed) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[90]
+	mi := &file_client_v1_client_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9026,7 +9297,7 @@ func (x *AttackUsed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttackUsed.ProtoReflect.Descriptor instead.
 func (*AttackUsed) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{90}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *AttackUsed) GetAttacker() string {
@@ -9068,7 +9339,7 @@ type MobAttacked struct {
 
 func (x *MobAttacked) Reset() {
 	*x = MobAttacked{}
-	mi := &file_client_v1_client_proto_msgTypes[91]
+	mi := &file_client_v1_client_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9080,7 +9351,7 @@ func (x *MobAttacked) String() string {
 func (*MobAttacked) ProtoMessage() {}
 
 func (x *MobAttacked) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[91]
+	mi := &file_client_v1_client_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9093,7 +9364,7 @@ func (x *MobAttacked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MobAttacked.ProtoReflect.Descriptor instead.
 func (*MobAttacked) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{91}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *MobAttacked) GetMob() uint32 {
@@ -9151,7 +9422,7 @@ type Died struct {
 
 func (x *Died) Reset() {
 	*x = Died{}
-	mi := &file_client_v1_client_proto_msgTypes[92]
+	mi := &file_client_v1_client_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9163,7 +9434,7 @@ func (x *Died) String() string {
 func (*Died) ProtoMessage() {}
 
 func (x *Died) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[92]
+	mi := &file_client_v1_client_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9176,7 +9447,7 @@ func (x *Died) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Died.ProtoReflect.Descriptor instead.
 func (*Died) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{92}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *Died) GetCharacterId() string {
@@ -9224,7 +9495,7 @@ type Respawned struct {
 
 func (x *Respawned) Reset() {
 	*x = Respawned{}
-	mi := &file_client_v1_client_proto_msgTypes[93]
+	mi := &file_client_v1_client_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9236,7 +9507,7 @@ func (x *Respawned) String() string {
 func (*Respawned) ProtoMessage() {}
 
 func (x *Respawned) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[93]
+	mi := &file_client_v1_client_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9249,7 +9520,7 @@ func (x *Respawned) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Respawned.ProtoReflect.Descriptor instead.
 func (*Respawned) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{93}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *Respawned) GetCharacterId() string {
@@ -9312,7 +9583,7 @@ type ExpGained struct {
 
 func (x *ExpGained) Reset() {
 	*x = ExpGained{}
-	mi := &file_client_v1_client_proto_msgTypes[94]
+	mi := &file_client_v1_client_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9324,7 +9595,7 @@ func (x *ExpGained) String() string {
 func (*ExpGained) ProtoMessage() {}
 
 func (x *ExpGained) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[94]
+	mi := &file_client_v1_client_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9337,7 +9608,7 @@ func (x *ExpGained) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpGained.ProtoReflect.Descriptor instead.
 func (*ExpGained) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{94}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *ExpGained) GetAmount() int64 {
@@ -9370,7 +9641,7 @@ type WalletChanged struct {
 
 func (x *WalletChanged) Reset() {
 	*x = WalletChanged{}
-	mi := &file_client_v1_client_proto_msgTypes[95]
+	mi := &file_client_v1_client_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9382,7 +9653,7 @@ func (x *WalletChanged) String() string {
 func (*WalletChanged) ProtoMessage() {}
 
 func (x *WalletChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[95]
+	mi := &file_client_v1_client_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9395,7 +9666,7 @@ func (x *WalletChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletChanged.ProtoReflect.Descriptor instead.
 func (*WalletChanged) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{95}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *WalletChanged) GetGold() int64 {
@@ -9443,7 +9714,7 @@ type LevelUp struct {
 
 func (x *LevelUp) Reset() {
 	*x = LevelUp{}
-	mi := &file_client_v1_client_proto_msgTypes[96]
+	mi := &file_client_v1_client_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9455,7 +9726,7 @@ func (x *LevelUp) String() string {
 func (*LevelUp) ProtoMessage() {}
 
 func (x *LevelUp) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[96]
+	mi := &file_client_v1_client_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9468,7 +9739,7 @@ func (x *LevelUp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LevelUp.ProtoReflect.Descriptor instead.
 func (*LevelUp) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{96}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *LevelUp) GetCharacter() *CharacterView {
@@ -9488,7 +9759,7 @@ type Promoted struct {
 
 func (x *Promoted) Reset() {
 	*x = Promoted{}
-	mi := &file_client_v1_client_proto_msgTypes[97]
+	mi := &file_client_v1_client_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9500,7 +9771,7 @@ func (x *Promoted) String() string {
 func (*Promoted) ProtoMessage() {}
 
 func (x *Promoted) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[97]
+	mi := &file_client_v1_client_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9513,7 +9784,7 @@ func (x *Promoted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Promoted.ProtoReflect.Descriptor instead.
 func (*Promoted) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{97}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *Promoted) GetCharacter() *CharacterView {
@@ -9535,7 +9806,7 @@ type InventorySlot struct {
 
 func (x *InventorySlot) Reset() {
 	*x = InventorySlot{}
-	mi := &file_client_v1_client_proto_msgTypes[98]
+	mi := &file_client_v1_client_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9547,7 +9818,7 @@ func (x *InventorySlot) String() string {
 func (*InventorySlot) ProtoMessage() {}
 
 func (x *InventorySlot) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[98]
+	mi := &file_client_v1_client_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9560,7 +9831,7 @@ func (x *InventorySlot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventorySlot.ProtoReflect.Descriptor instead.
 func (*InventorySlot) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{98}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *InventorySlot) GetTab() string {
@@ -9597,7 +9868,7 @@ type InventoryChanged struct {
 
 func (x *InventoryChanged) Reset() {
 	*x = InventoryChanged{}
-	mi := &file_client_v1_client_proto_msgTypes[99]
+	mi := &file_client_v1_client_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9609,7 +9880,7 @@ func (x *InventoryChanged) String() string {
 func (*InventoryChanged) ProtoMessage() {}
 
 func (x *InventoryChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[99]
+	mi := &file_client_v1_client_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9622,7 +9893,7 @@ func (x *InventoryChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryChanged.ProtoReflect.Descriptor instead.
 func (*InventoryChanged) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{99}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *InventoryChanged) GetSlots() []*InventorySlot {
@@ -9662,7 +9933,7 @@ type Loot struct {
 
 func (x *Loot) Reset() {
 	*x = Loot{}
-	mi := &file_client_v1_client_proto_msgTypes[100]
+	mi := &file_client_v1_client_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9674,7 +9945,7 @@ func (x *Loot) String() string {
 func (*Loot) ProtoMessage() {}
 
 func (x *Loot) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[100]
+	mi := &file_client_v1_client_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9687,7 +9958,7 @@ func (x *Loot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Loot.ProtoReflect.Descriptor instead.
 func (*Loot) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{100}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *Loot) GetKind() LootKind {
@@ -9743,7 +10014,7 @@ type LootItem struct {
 
 func (x *LootItem) Reset() {
 	*x = LootItem{}
-	mi := &file_client_v1_client_proto_msgTypes[101]
+	mi := &file_client_v1_client_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9755,7 +10026,7 @@ func (x *LootItem) String() string {
 func (*LootItem) ProtoMessage() {}
 
 func (x *LootItem) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[101]
+	mi := &file_client_v1_client_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9768,7 +10039,7 @@ func (x *LootItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LootItem.ProtoReflect.Descriptor instead.
 func (*LootItem) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{101}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *LootItem) GetTemplate() string {
@@ -9799,7 +10070,7 @@ type StatsChanged struct {
 
 func (x *StatsChanged) Reset() {
 	*x = StatsChanged{}
-	mi := &file_client_v1_client_proto_msgTypes[102]
+	mi := &file_client_v1_client_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9811,7 +10082,7 @@ func (x *StatsChanged) String() string {
 func (*StatsChanged) ProtoMessage() {}
 
 func (x *StatsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[102]
+	mi := &file_client_v1_client_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9824,7 +10095,7 @@ func (x *StatsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatsChanged.ProtoReflect.Descriptor instead.
 func (*StatsChanged) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{102}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *StatsChanged) GetSheet() *StatSheet {
@@ -9865,7 +10136,7 @@ type SkillTimers struct {
 
 func (x *SkillTimers) Reset() {
 	*x = SkillTimers{}
-	mi := &file_client_v1_client_proto_msgTypes[103]
+	mi := &file_client_v1_client_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9877,7 +10148,7 @@ func (x *SkillTimers) String() string {
 func (*SkillTimers) ProtoMessage() {}
 
 func (x *SkillTimers) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[103]
+	mi := &file_client_v1_client_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9890,7 +10161,7 @@ func (x *SkillTimers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillTimers.ProtoReflect.Descriptor instead.
 func (*SkillTimers) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{103}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *SkillTimers) GetTimers() []*SkillTimer {
@@ -9916,7 +10187,7 @@ type MapChange struct {
 
 func (x *MapChange) Reset() {
 	*x = MapChange{}
-	mi := &file_client_v1_client_proto_msgTypes[104]
+	mi := &file_client_v1_client_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9928,7 +10199,7 @@ func (x *MapChange) String() string {
 func (*MapChange) ProtoMessage() {}
 
 func (x *MapChange) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[104]
+	mi := &file_client_v1_client_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9941,7 +10212,7 @@ func (x *MapChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MapChange.ProtoReflect.Descriptor instead.
 func (*MapChange) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{104}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *MapChange) GetMapId() string {
@@ -9992,7 +10263,7 @@ type ChatMessage struct {
 
 func (x *ChatMessage) Reset() {
 	*x = ChatMessage{}
-	mi := &file_client_v1_client_proto_msgTypes[105]
+	mi := &file_client_v1_client_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10004,7 +10275,7 @@ func (x *ChatMessage) String() string {
 func (*ChatMessage) ProtoMessage() {}
 
 func (x *ChatMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[105]
+	mi := &file_client_v1_client_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10017,7 +10288,7 @@ func (x *ChatMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatMessage.ProtoReflect.Descriptor instead.
 func (*ChatMessage) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{105}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *ChatMessage) GetChannel() ChatChannel {
@@ -10058,7 +10329,7 @@ type PartyState struct {
 
 func (x *PartyState) Reset() {
 	*x = PartyState{}
-	mi := &file_client_v1_client_proto_msgTypes[106]
+	mi := &file_client_v1_client_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10070,7 +10341,7 @@ func (x *PartyState) String() string {
 func (*PartyState) ProtoMessage() {}
 
 func (x *PartyState) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[106]
+	mi := &file_client_v1_client_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10083,7 +10354,7 @@ func (x *PartyState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartyState.ProtoReflect.Descriptor instead.
 func (*PartyState) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{106}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *PartyState) GetParty() *PartyView {
@@ -10107,7 +10378,7 @@ type AreaEntered struct {
 
 func (x *AreaEntered) Reset() {
 	*x = AreaEntered{}
-	mi := &file_client_v1_client_proto_msgTypes[107]
+	mi := &file_client_v1_client_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10119,7 +10390,7 @@ func (x *AreaEntered) String() string {
 func (*AreaEntered) ProtoMessage() {}
 
 func (x *AreaEntered) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[107]
+	mi := &file_client_v1_client_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10132,7 +10403,7 @@ func (x *AreaEntered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AreaEntered.ProtoReflect.Descriptor instead.
 func (*AreaEntered) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{107}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *AreaEntered) GetArea() string {
@@ -10166,7 +10437,7 @@ type WaypointFound struct {
 
 func (x *WaypointFound) Reset() {
 	*x = WaypointFound{}
-	mi := &file_client_v1_client_proto_msgTypes[108]
+	mi := &file_client_v1_client_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10178,7 +10449,7 @@ func (x *WaypointFound) String() string {
 func (*WaypointFound) ProtoMessage() {}
 
 func (x *WaypointFound) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[108]
+	mi := &file_client_v1_client_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10191,7 +10462,7 @@ func (x *WaypointFound) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaypointFound.ProtoReflect.Descriptor instead.
 func (*WaypointFound) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{108}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *WaypointFound) GetWaypoint() string {
@@ -10211,7 +10482,7 @@ type PiecesAdded struct {
 
 func (x *PiecesAdded) Reset() {
 	*x = PiecesAdded{}
-	mi := &file_client_v1_client_proto_msgTypes[109]
+	mi := &file_client_v1_client_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10223,7 +10494,7 @@ func (x *PiecesAdded) String() string {
 func (*PiecesAdded) ProtoMessage() {}
 
 func (x *PiecesAdded) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[109]
+	mi := &file_client_v1_client_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10236,7 +10507,7 @@ func (x *PiecesAdded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PiecesAdded.ProtoReflect.Descriptor instead.
 func (*PiecesAdded) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{109}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *PiecesAdded) GetPieces() []*AddedPiece {
@@ -10256,7 +10527,7 @@ type AddedPiece struct {
 
 func (x *AddedPiece) Reset() {
 	*x = AddedPiece{}
-	mi := &file_client_v1_client_proto_msgTypes[110]
+	mi := &file_client_v1_client_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10268,7 +10539,7 @@ func (x *AddedPiece) String() string {
 func (*AddedPiece) ProtoMessage() {}
 
 func (x *AddedPiece) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[110]
+	mi := &file_client_v1_client_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10281,7 +10552,7 @@ func (x *AddedPiece) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddedPiece.ProtoReflect.Descriptor instead.
 func (*AddedPiece) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{110}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *AddedPiece) GetId() string {
@@ -10308,7 +10579,7 @@ type PartySpots struct {
 
 func (x *PartySpots) Reset() {
 	*x = PartySpots{}
-	mi := &file_client_v1_client_proto_msgTypes[111]
+	mi := &file_client_v1_client_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10320,7 +10591,7 @@ func (x *PartySpots) String() string {
 func (*PartySpots) ProtoMessage() {}
 
 func (x *PartySpots) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[111]
+	mi := &file_client_v1_client_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10333,7 +10604,7 @@ func (x *PartySpots) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartySpots.ProtoReflect.Descriptor instead.
 func (*PartySpots) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{111}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *PartySpots) GetSpots() []*PartySpot {
@@ -10355,7 +10626,7 @@ type PartySpot struct {
 
 func (x *PartySpot) Reset() {
 	*x = PartySpot{}
-	mi := &file_client_v1_client_proto_msgTypes[112]
+	mi := &file_client_v1_client_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10367,7 +10638,7 @@ func (x *PartySpot) String() string {
 func (*PartySpot) ProtoMessage() {}
 
 func (x *PartySpot) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[112]
+	mi := &file_client_v1_client_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10380,7 +10651,7 @@ func (x *PartySpot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartySpot.ProtoReflect.Descriptor instead.
 func (*PartySpot) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{112}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *PartySpot) GetCharacterId() string {
@@ -10415,7 +10686,7 @@ type PartyInvited struct {
 
 func (x *PartyInvited) Reset() {
 	*x = PartyInvited{}
-	mi := &file_client_v1_client_proto_msgTypes[113]
+	mi := &file_client_v1_client_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10427,7 +10698,7 @@ func (x *PartyInvited) String() string {
 func (*PartyInvited) ProtoMessage() {}
 
 func (x *PartyInvited) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[113]
+	mi := &file_client_v1_client_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10440,7 +10711,7 @@ func (x *PartyInvited) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartyInvited.ProtoReflect.Descriptor instead.
 func (*PartyInvited) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{113}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *PartyInvited) GetInviteId() string {
@@ -10488,7 +10759,7 @@ type Response struct {
 
 func (x *Response) Reset() {
 	*x = Response{}
-	mi := &file_client_v1_client_proto_msgTypes[114]
+	mi := &file_client_v1_client_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10500,7 +10771,7 @@ func (x *Response) String() string {
 func (*Response) ProtoMessage() {}
 
 func (x *Response) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[114]
+	mi := &file_client_v1_client_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10513,7 +10784,7 @@ func (x *Response) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Response.ProtoReflect.Descriptor instead.
 func (*Response) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{114}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *Response) GetOk() bool {
@@ -10583,7 +10854,7 @@ type ChannelList struct {
 
 func (x *ChannelList) Reset() {
 	*x = ChannelList{}
-	mi := &file_client_v1_client_proto_msgTypes[115]
+	mi := &file_client_v1_client_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10595,7 +10866,7 @@ func (x *ChannelList) String() string {
 func (*ChannelList) ProtoMessage() {}
 
 func (x *ChannelList) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[115]
+	mi := &file_client_v1_client_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10608,7 +10879,7 @@ func (x *ChannelList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelList.ProtoReflect.Descriptor instead.
 func (*ChannelList) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{115}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *ChannelList) GetChannels() []*ChannelLoad {
@@ -10636,7 +10907,7 @@ type ChannelLoad struct {
 
 func (x *ChannelLoad) Reset() {
 	*x = ChannelLoad{}
-	mi := &file_client_v1_client_proto_msgTypes[116]
+	mi := &file_client_v1_client_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10648,7 +10919,7 @@ func (x *ChannelLoad) String() string {
 func (*ChannelLoad) ProtoMessage() {}
 
 func (x *ChannelLoad) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[116]
+	mi := &file_client_v1_client_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10661,7 +10932,7 @@ func (x *ChannelLoad) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelLoad.ProtoReflect.Descriptor instead.
 func (*ChannelLoad) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{116}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *ChannelLoad) GetChannel() uint32 {
@@ -10688,7 +10959,7 @@ type BossList struct {
 
 func (x *BossList) Reset() {
 	*x = BossList{}
-	mi := &file_client_v1_client_proto_msgTypes[117]
+	mi := &file_client_v1_client_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10700,7 +10971,7 @@ func (x *BossList) String() string {
 func (*BossList) ProtoMessage() {}
 
 func (x *BossList) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[117]
+	mi := &file_client_v1_client_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10713,7 +10984,7 @@ func (x *BossList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BossList.ProtoReflect.Descriptor instead.
 func (*BossList) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{117}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *BossList) GetBosses() []*AreaBoss {
@@ -10735,7 +11006,7 @@ type AreaBoss struct {
 
 func (x *AreaBoss) Reset() {
 	*x = AreaBoss{}
-	mi := &file_client_v1_client_proto_msgTypes[118]
+	mi := &file_client_v1_client_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10747,7 +11018,7 @@ func (x *AreaBoss) String() string {
 func (*AreaBoss) ProtoMessage() {}
 
 func (x *AreaBoss) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[118]
+	mi := &file_client_v1_client_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10760,7 +11031,7 @@ func (x *AreaBoss) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AreaBoss.ProtoReflect.Descriptor instead.
 func (*AreaBoss) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{118}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *AreaBoss) GetArea() string {
@@ -10794,7 +11065,7 @@ type TeleportCancelled struct {
 
 func (x *TeleportCancelled) Reset() {
 	*x = TeleportCancelled{}
-	mi := &file_client_v1_client_proto_msgTypes[119]
+	mi := &file_client_v1_client_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10806,7 +11077,7 @@ func (x *TeleportCancelled) String() string {
 func (*TeleportCancelled) ProtoMessage() {}
 
 func (x *TeleportCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[119]
+	mi := &file_client_v1_client_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10819,7 +11090,7 @@ func (x *TeleportCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeleportCancelled.ProtoReflect.Descriptor instead.
 func (*TeleportCancelled) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{119}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *TeleportCancelled) GetReason() TeleportCancelReason {
@@ -10839,7 +11110,7 @@ type Kicked struct {
 
 func (x *Kicked) Reset() {
 	*x = Kicked{}
-	mi := &file_client_v1_client_proto_msgTypes[120]
+	mi := &file_client_v1_client_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10851,7 +11122,7 @@ func (x *Kicked) String() string {
 func (*Kicked) ProtoMessage() {}
 
 func (x *Kicked) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[120]
+	mi := &file_client_v1_client_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10864,7 +11135,7 @@ func (x *Kicked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Kicked.ProtoReflect.Descriptor instead.
 func (*Kicked) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{120}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *Kicked) GetReason() KickReason {
@@ -10884,7 +11155,7 @@ type Pong struct {
 
 func (x *Pong) Reset() {
 	*x = Pong{}
-	mi := &file_client_v1_client_proto_msgTypes[121]
+	mi := &file_client_v1_client_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10896,7 +11167,7 @@ func (x *Pong) String() string {
 func (*Pong) ProtoMessage() {}
 
 func (x *Pong) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[121]
+	mi := &file_client_v1_client_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10909,7 +11180,7 @@ func (x *Pong) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pong.ProtoReflect.Descriptor instead.
 func (*Pong) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{121}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *Pong) GetClientTime() int64 {
@@ -10942,7 +11213,7 @@ type NpcDialog struct {
 
 func (x *NpcDialog) Reset() {
 	*x = NpcDialog{}
-	mi := &file_client_v1_client_proto_msgTypes[122]
+	mi := &file_client_v1_client_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10954,7 +11225,7 @@ func (x *NpcDialog) String() string {
 func (*NpcDialog) ProtoMessage() {}
 
 func (x *NpcDialog) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[122]
+	mi := &file_client_v1_client_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10967,7 +11238,7 @@ func (x *NpcDialog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NpcDialog.ProtoReflect.Descriptor instead.
 func (*NpcDialog) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{122}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *NpcDialog) GetNpcId() string {
@@ -11009,7 +11280,7 @@ type PromotionOffer struct {
 
 func (x *PromotionOffer) Reset() {
 	*x = PromotionOffer{}
-	mi := &file_client_v1_client_proto_msgTypes[123]
+	mi := &file_client_v1_client_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11021,7 +11292,7 @@ func (x *PromotionOffer) String() string {
 func (*PromotionOffer) ProtoMessage() {}
 
 func (x *PromotionOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[123]
+	mi := &file_client_v1_client_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11034,7 +11305,7 @@ func (x *PromotionOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionOffer.ProtoReflect.Descriptor instead.
 func (*PromotionOffer) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{123}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *PromotionOffer) GetClass() string {
@@ -11065,7 +11336,7 @@ type PromotionCondition struct {
 
 func (x *PromotionCondition) Reset() {
 	*x = PromotionCondition{}
-	mi := &file_client_v1_client_proto_msgTypes[124]
+	mi := &file_client_v1_client_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11077,7 +11348,7 @@ func (x *PromotionCondition) String() string {
 func (*PromotionCondition) ProtoMessage() {}
 
 func (x *PromotionCondition) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[124]
+	mi := &file_client_v1_client_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11090,7 +11361,7 @@ func (x *PromotionCondition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionCondition.ProtoReflect.Descriptor instead.
 func (*PromotionCondition) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{124}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *PromotionCondition) GetKind() PromotionConditionKind {
@@ -11132,7 +11403,7 @@ type QuestOffer struct {
 
 func (x *QuestOffer) Reset() {
 	*x = QuestOffer{}
-	mi := &file_client_v1_client_proto_msgTypes[125]
+	mi := &file_client_v1_client_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11144,7 +11415,7 @@ func (x *QuestOffer) String() string {
 func (*QuestOffer) ProtoMessage() {}
 
 func (x *QuestOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[125]
+	mi := &file_client_v1_client_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11157,7 +11428,7 @@ func (x *QuestOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestOffer.ProtoReflect.Descriptor instead.
 func (*QuestOffer) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{125}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *QuestOffer) GetQuestId() string {
@@ -11196,7 +11467,7 @@ type QuestConditions struct {
 
 func (x *QuestConditions) Reset() {
 	*x = QuestConditions{}
-	mi := &file_client_v1_client_proto_msgTypes[126]
+	mi := &file_client_v1_client_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11208,7 +11479,7 @@ func (x *QuestConditions) String() string {
 func (*QuestConditions) ProtoMessage() {}
 
 func (x *QuestConditions) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[126]
+	mi := &file_client_v1_client_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11221,7 +11492,7 @@ func (x *QuestConditions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestConditions.ProtoReflect.Descriptor instead.
 func (*QuestConditions) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{126}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *QuestConditions) GetLevel() int32 {
@@ -11256,7 +11527,7 @@ type QuestTurnIn struct {
 
 func (x *QuestTurnIn) Reset() {
 	*x = QuestTurnIn{}
-	mi := &file_client_v1_client_proto_msgTypes[127]
+	mi := &file_client_v1_client_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11268,7 +11539,7 @@ func (x *QuestTurnIn) String() string {
 func (*QuestTurnIn) ProtoMessage() {}
 
 func (x *QuestTurnIn) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[127]
+	mi := &file_client_v1_client_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11281,7 +11552,7 @@ func (x *QuestTurnIn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestTurnIn.ProtoReflect.Descriptor instead.
 func (*QuestTurnIn) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{127}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *QuestTurnIn) GetQuestId() string {
@@ -11313,7 +11584,7 @@ type QuestState struct {
 
 func (x *QuestState) Reset() {
 	*x = QuestState{}
-	mi := &file_client_v1_client_proto_msgTypes[128]
+	mi := &file_client_v1_client_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11325,7 +11596,7 @@ func (x *QuestState) String() string {
 func (*QuestState) ProtoMessage() {}
 
 func (x *QuestState) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[128]
+	mi := &file_client_v1_client_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11338,7 +11609,7 @@ func (x *QuestState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestState.ProtoReflect.Descriptor instead.
 func (*QuestState) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{128}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *QuestState) GetQuestId() string {
@@ -11380,7 +11651,7 @@ type QuestChanged struct {
 
 func (x *QuestChanged) Reset() {
 	*x = QuestChanged{}
-	mi := &file_client_v1_client_proto_msgTypes[129]
+	mi := &file_client_v1_client_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11392,7 +11663,7 @@ func (x *QuestChanged) String() string {
 func (*QuestChanged) ProtoMessage() {}
 
 func (x *QuestChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[129]
+	mi := &file_client_v1_client_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11405,7 +11676,7 @@ func (x *QuestChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestChanged.ProtoReflect.Descriptor instead.
 func (*QuestChanged) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{129}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *QuestChanged) GetChange() QuestChange {
@@ -11432,7 +11703,7 @@ type PvpQueue struct {
 
 func (x *PvpQueue) Reset() {
 	*x = PvpQueue{}
-	mi := &file_client_v1_client_proto_msgTypes[130]
+	mi := &file_client_v1_client_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11444,7 +11715,7 @@ func (x *PvpQueue) String() string {
 func (*PvpQueue) ProtoMessage() {}
 
 func (x *PvpQueue) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[130]
+	mi := &file_client_v1_client_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11457,7 +11728,7 @@ func (x *PvpQueue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpQueue.ProtoReflect.Descriptor instead.
 func (*PvpQueue) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{130}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *PvpQueue) GetMode() string {
@@ -11476,7 +11747,7 @@ type PvpLeaveQueue struct {
 
 func (x *PvpLeaveQueue) Reset() {
 	*x = PvpLeaveQueue{}
-	mi := &file_client_v1_client_proto_msgTypes[131]
+	mi := &file_client_v1_client_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11488,7 +11759,7 @@ func (x *PvpLeaveQueue) String() string {
 func (*PvpLeaveQueue) ProtoMessage() {}
 
 func (x *PvpLeaveQueue) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[131]
+	mi := &file_client_v1_client_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11501,7 +11772,7 @@ func (x *PvpLeaveQueue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpLeaveQueue.ProtoReflect.Descriptor instead.
 func (*PvpLeaveQueue) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{131}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{133}
 }
 
 // PvpAnswer accepts or declines a PvpOffer.
@@ -11515,7 +11786,7 @@ type PvpAnswer struct {
 
 func (x *PvpAnswer) Reset() {
 	*x = PvpAnswer{}
-	mi := &file_client_v1_client_proto_msgTypes[132]
+	mi := &file_client_v1_client_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11527,7 +11798,7 @@ func (x *PvpAnswer) String() string {
 func (*PvpAnswer) ProtoMessage() {}
 
 func (x *PvpAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[132]
+	mi := &file_client_v1_client_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11540,7 +11811,7 @@ func (x *PvpAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpAnswer.ProtoReflect.Descriptor instead.
 func (*PvpAnswer) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{132}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *PvpAnswer) GetOffer() string {
@@ -11566,7 +11837,7 @@ type PvpForfeit struct {
 
 func (x *PvpForfeit) Reset() {
 	*x = PvpForfeit{}
-	mi := &file_client_v1_client_proto_msgTypes[133]
+	mi := &file_client_v1_client_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11578,7 +11849,7 @@ func (x *PvpForfeit) String() string {
 func (*PvpForfeit) ProtoMessage() {}
 
 func (x *PvpForfeit) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[133]
+	mi := &file_client_v1_client_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11591,7 +11862,7 @@ func (x *PvpForfeit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpForfeit.ProtoReflect.Descriptor instead.
 func (*PvpForfeit) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{133}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{135}
 }
 
 // PvpQueued says the player is in a mode's queue: on joining, to each member of a party ticket, and again each time waiting_room flips.
@@ -11610,7 +11881,7 @@ type PvpQueued struct {
 
 func (x *PvpQueued) Reset() {
 	*x = PvpQueued{}
-	mi := &file_client_v1_client_proto_msgTypes[134]
+	mi := &file_client_v1_client_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11622,7 +11893,7 @@ func (x *PvpQueued) String() string {
 func (*PvpQueued) ProtoMessage() {}
 
 func (x *PvpQueued) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[134]
+	mi := &file_client_v1_client_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11635,7 +11906,7 @@ func (x *PvpQueued) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpQueued.ProtoReflect.Descriptor instead.
 func (*PvpQueued) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{134}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *PvpQueued) GetMode() string {
@@ -11678,7 +11949,7 @@ type PvpUnqueued struct {
 
 func (x *PvpUnqueued) Reset() {
 	*x = PvpUnqueued{}
-	mi := &file_client_v1_client_proto_msgTypes[135]
+	mi := &file_client_v1_client_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11690,7 +11961,7 @@ func (x *PvpUnqueued) String() string {
 func (*PvpUnqueued) ProtoMessage() {}
 
 func (x *PvpUnqueued) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[135]
+	mi := &file_client_v1_client_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11703,7 +11974,7 @@ func (x *PvpUnqueued) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpUnqueued.ProtoReflect.Descriptor instead.
 func (*PvpUnqueued) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{135}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *PvpUnqueued) GetReason() PvpUnqueueReason {
@@ -11735,7 +12006,7 @@ type PvpOffer struct {
 
 func (x *PvpOffer) Reset() {
 	*x = PvpOffer{}
-	mi := &file_client_v1_client_proto_msgTypes[136]
+	mi := &file_client_v1_client_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11747,7 +12018,7 @@ func (x *PvpOffer) String() string {
 func (*PvpOffer) ProtoMessage() {}
 
 func (x *PvpOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[136]
+	mi := &file_client_v1_client_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11760,7 +12031,7 @@ func (x *PvpOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpOffer.ProtoReflect.Descriptor instead.
 func (*PvpOffer) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{136}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *PvpOffer) GetOffer() string {
@@ -11804,7 +12075,7 @@ type PvpOfferGone struct {
 
 func (x *PvpOfferGone) Reset() {
 	*x = PvpOfferGone{}
-	mi := &file_client_v1_client_proto_msgTypes[137]
+	mi := &file_client_v1_client_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11816,7 +12087,7 @@ func (x *PvpOfferGone) String() string {
 func (*PvpOfferGone) ProtoMessage() {}
 
 func (x *PvpOfferGone) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[137]
+	mi := &file_client_v1_client_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11829,7 +12100,7 @@ func (x *PvpOfferGone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpOfferGone.ProtoReflect.Descriptor instead.
 func (*PvpOfferGone) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{137}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *PvpOfferGone) GetOffer() string {
@@ -11877,7 +12148,7 @@ type MatchState struct {
 
 func (x *MatchState) Reset() {
 	*x = MatchState{}
-	mi := &file_client_v1_client_proto_msgTypes[138]
+	mi := &file_client_v1_client_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11889,7 +12160,7 @@ func (x *MatchState) String() string {
 func (*MatchState) ProtoMessage() {}
 
 func (x *MatchState) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[138]
+	mi := &file_client_v1_client_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11902,7 +12173,7 @@ func (x *MatchState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchState.ProtoReflect.Descriptor instead.
 func (*MatchState) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{138}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *MatchState) GetMatch() string {
@@ -11978,7 +12249,7 @@ type MatchSide struct {
 
 func (x *MatchSide) Reset() {
 	*x = MatchSide{}
-	mi := &file_client_v1_client_proto_msgTypes[139]
+	mi := &file_client_v1_client_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11990,7 +12261,7 @@ func (x *MatchSide) String() string {
 func (*MatchSide) ProtoMessage() {}
 
 func (x *MatchSide) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[139]
+	mi := &file_client_v1_client_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12003,7 +12274,7 @@ func (x *MatchSide) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchSide.ProtoReflect.Descriptor instead.
 func (*MatchSide) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{139}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *MatchSide) GetFighters() []*MatchFighter {
@@ -12028,7 +12299,7 @@ type MatchFighter struct {
 
 func (x *MatchFighter) Reset() {
 	*x = MatchFighter{}
-	mi := &file_client_v1_client_proto_msgTypes[140]
+	mi := &file_client_v1_client_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12040,7 +12311,7 @@ func (x *MatchFighter) String() string {
 func (*MatchFighter) ProtoMessage() {}
 
 func (x *MatchFighter) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[140]
+	mi := &file_client_v1_client_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12053,7 +12324,7 @@ func (x *MatchFighter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchFighter.ProtoReflect.Descriptor instead.
 func (*MatchFighter) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{140}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *MatchFighter) GetId() string {
@@ -12107,7 +12378,7 @@ type CapturePoint struct {
 
 func (x *CapturePoint) Reset() {
 	*x = CapturePoint{}
-	mi := &file_client_v1_client_proto_msgTypes[141]
+	mi := &file_client_v1_client_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12119,7 +12390,7 @@ func (x *CapturePoint) String() string {
 func (*CapturePoint) ProtoMessage() {}
 
 func (x *CapturePoint) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[141]
+	mi := &file_client_v1_client_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12132,7 +12403,7 @@ func (x *CapturePoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapturePoint.ProtoReflect.Descriptor instead.
 func (*CapturePoint) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{141}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *CapturePoint) GetId() string {
@@ -12173,7 +12444,7 @@ type ArenaBar struct {
 
 func (x *ArenaBar) Reset() {
 	*x = ArenaBar{}
-	mi := &file_client_v1_client_proto_msgTypes[142]
+	mi := &file_client_v1_client_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12185,7 +12456,7 @@ func (x *ArenaBar) String() string {
 func (*ArenaBar) ProtoMessage() {}
 
 func (x *ArenaBar) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[142]
+	mi := &file_client_v1_client_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12198,7 +12469,7 @@ func (x *ArenaBar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArenaBar.ProtoReflect.Descriptor instead.
 func (*ArenaBar) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{142}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ArenaBar) GetSkillBar() []string {
@@ -12228,7 +12499,7 @@ type MatchEnded struct {
 
 func (x *MatchEnded) Reset() {
 	*x = MatchEnded{}
-	mi := &file_client_v1_client_proto_msgTypes[143]
+	mi := &file_client_v1_client_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12240,7 +12511,7 @@ func (x *MatchEnded) String() string {
 func (*MatchEnded) ProtoMessage() {}
 
 func (x *MatchEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[143]
+	mi := &file_client_v1_client_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12253,7 +12524,7 @@ func (x *MatchEnded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchEnded.ProtoReflect.Descriptor instead.
 func (*MatchEnded) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{143}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *MatchEnded) GetResult() MatchOutcome {
@@ -12314,7 +12585,7 @@ type PvpRatingChange struct {
 
 func (x *PvpRatingChange) Reset() {
 	*x = PvpRatingChange{}
-	mi := &file_client_v1_client_proto_msgTypes[144]
+	mi := &file_client_v1_client_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12326,7 +12597,7 @@ func (x *PvpRatingChange) String() string {
 func (*PvpRatingChange) ProtoMessage() {}
 
 func (x *PvpRatingChange) ProtoReflect() protoreflect.Message {
-	mi := &file_client_v1_client_proto_msgTypes[144]
+	mi := &file_client_v1_client_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12339,7 +12610,7 @@ func (x *PvpRatingChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PvpRatingChange.ProtoReflect.Descriptor instead.
 func (*PvpRatingChange) Descriptor() ([]byte, []int) {
-	return file_client_v1_client_proto_rawDescGZIP(), []int{144}
+	return file_client_v1_client_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *PvpRatingChange) GetBefore() int32 {
@@ -12381,7 +12652,7 @@ var File_client_v1_client_proto protoreflect.FileDescriptor
 
 const file_client_v1_client_proto_rawDesc = "" +
 	"\n" +
-	"\x16client/v1/client.proto\x12\tclient.v1\"\xfb\x15\n" +
+	"\x16client/v1/client.proto\x12\tclient.v1\"\xab\x16\n" +
 	"\rClientMessage\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\rR\x03seq\x12\x10\n" +
 	"\x03req\x18\x02 \x01(\tR\x03req\x12(\n" +
@@ -12440,8 +12711,9 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\rmarket_unlist\x181 \x01(\v2\x17.client.v1.MarketUnlistH\x00R\fmarketUnlist\x125\n" +
 	"\n" +
 	"market_buy\x182 \x01(\v2\x14.client.v1.MarketBuyH\x00R\tmarketBuy\x12A\n" +
-	"\x0emarket_collect\x183 \x01(\v2\x18.client.v1.MarketCollectH\x00R\rmarketCollectB\x06\n" +
-	"\x04bodyJ\x04\b\x05\x10\x06R\apick_up\"\xb1\x12\n" +
+	"\x0emarket_collect\x183 \x01(\v2\x18.client.v1.MarketCollectH\x00R\rmarketCollect\x12.\n" +
+	"\aenhance\x184 \x01(\v2\x12.client.v1.EnhanceH\x00R\aenhanceB\x06\n" +
+	"\x04bodyJ\x04\b\x05\x10\x06R\apick_up\"\xe4\x12\n" +
 	"\rServerMessage\x12\x10\n" +
 	"\x03req\x18\x01 \x01(\tR\x03req\x12\x12\n" +
 	"\x04tick\x18\x02 \x01(\rR\x04tick\x12(\n" +
@@ -12497,7 +12769,8 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\fpieces_added\x18* \x01(\v2\x16.client.v1.PiecesAddedH\x00R\vpiecesAdded\x12A\n" +
 	"\x0ewallet_changed\x18+ \x01(\v2\x18.client.v1.WalletChangedH\x00R\rwalletChanged\x128\n" +
 	"\vmarket_sold\x18, \x01(\v2\x15.client.v1.MarketSoldH\x00R\n" +
-	"marketSoldB\x06\n" +
+	"marketSold\x121\n" +
+	"\benhanced\x18- \x01(\v2\x13.client.v1.EnhancedH\x00R\benhancedB\x06\n" +
 	"\x04bodyJ\x04\b\x05\x10\x06J\x04\b\x1c\x10\x1dR\n" +
 	"correctionR\fannouncement\"k\n" +
 	"\x05Hello\x12\x14\n" +
@@ -12668,7 +12941,23 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\x12\x1d\n" +
 	"\n" +
-	"equip_slot\x18\x03 \x01(\tR\tequipSlot\"g\n" +
+	"equip_slot\x18\x03 \x01(\tR\tequipSlot\"r\n" +
+	"\aEnhance\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x15\n" +
+	"\x06npc_id\x18\x02 \x01(\tR\x05npcId\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\tR\x06itemId\x12\x0e\n" +
+	"\x02at\x18\x04 \x01(\x05R\x02at\"\xfb\x01\n" +
+	"\bEnhanced\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x120\n" +
+	"\x06result\x18\x02 \x01(\x0e2\x18.client.v1.EnhanceResultR\x06result\x12\x12\n" +
+	"\x04from\x18\x03 \x01(\x05R\x04from\x12\x0e\n" +
+	"\x02to\x18\x04 \x01(\x05R\x02to\x12\x16\n" +
+	"\x06chance\x18\x05 \x01(\x05R\x06chance\x12\x12\n" +
+	"\x04roll\x18\x06 \x01(\x05R\x04roll\x12!\n" +
+	"\fbreak_chance\x18\a \x01(\x05R\vbreakChance\x12\"\n" +
+	"\n" +
+	"break_roll\x18\b \x01(\x05H\x00R\tbreakRoll\x88\x01\x01B\r\n" +
+	"\v_break_roll\"g\n" +
 	"\aUseItem\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\x12\x1a\n" +
@@ -12959,14 +13248,15 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x04pose\x18\a \x01(\x0e2\x12.client.v1.MobPoseH\x02R\x04pose\x88\x01\x01B\x06\n" +
 	"\x04_yawB\x05\n" +
 	"\x03_hpB\a\n" +
-	"\x05_pose\"\xa1\x01\n" +
+	"\x05_pose\"\xd0\x01\n" +
 	"\x04Look\x12\x16\n" +
 	"\x06outfit\x18\x01 \x01(\tR\x06outfit\x12\x1a\n" +
 	"\bheadwear\x18\x02 \x01(\tR\bheadwear\x12\x12\n" +
 	"\x04face\x18\x03 \x01(\tR\x04face\x12\x16\n" +
 	"\x06weapon\x18\x04 \x01(\tR\x06weapon\x12#\n" +
 	"\rhide_headwear\x18\x05 \x01(\bR\fhideHeadwear\x12\x14\n" +
-	"\x05wings\x18\x06 \x01(\tR\x05wings\"6\n" +
+	"\x05wings\x18\x06 \x01(\tR\x05wings\x12-\n" +
+	"\x12weapon_enhancement\x18\a \x01(\x05R\x11weaponEnhancement\"6\n" +
 	"\bSlowWalk\x12\x12\n" +
 	"\x04left\x18\x01 \x01(\x05R\x04left\x12\x16\n" +
 	"\x06factor\x18\x02 \x01(\x01R\x06factor\"0\n" +
@@ -13315,7 +13605,12 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x1aKICK_REASON_SERVER_RESTART\x10\x03\x12\x15\n" +
 	"\x11KICK_REASON_ABUSE\x10\x04\x12\x1f\n" +
 	"\x1bKICK_REASON_UNAUTHENTICATED\x10\x05\x12\x1f\n" +
-	"\x1bKICK_REASON_SESSION_EXPIRED\x10\x06*l\n" +
+	"\x1bKICK_REASON_SESSION_EXPIRED\x10\x06*\x83\x01\n" +
+	"\rEnhanceResult\x12\x1e\n" +
+	"\x1aENHANCE_RESULT_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18ENHANCE_RESULT_SUCCEEDED\x10\x01\x12\x19\n" +
+	"\x15ENHANCE_RESULT_FAILED\x10\x02\x12\x19\n" +
+	"\x15ENHANCE_RESULT_BROKEN\x10\x03*l\n" +
 	"\x0eSkillTimerKind\x12 \n" +
 	"\x1cSKILL_TIMER_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SKILL_TIMER_KIND_COOLDOWN\x10\x01\x12\x19\n" +
@@ -13397,376 +13692,382 @@ func file_client_v1_client_proto_rawDescGZIP() []byte {
 	return file_client_v1_client_proto_rawDescData
 }
 
-var file_client_v1_client_proto_enumTypes = make([]protoimpl.EnumInfo, 15)
-var file_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 148)
+var file_client_v1_client_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
+var file_client_v1_client_proto_msgTypes = make([]protoimpl.MessageInfo, 150)
 var file_client_v1_client_proto_goTypes = []any{
 	(ChatChannel)(0),             // 0: client.v1.ChatChannel
 	(KickReason)(0),              // 1: client.v1.KickReason
-	(SkillTimerKind)(0),          // 2: client.v1.SkillTimerKind
-	(MobPose)(0),                 // 3: client.v1.MobPose
-	(PouchKind)(0),               // 4: client.v1.PouchKind
-	(LootKind)(0),                // 5: client.v1.LootKind
-	(TeleportCancelReason)(0),    // 6: client.v1.TeleportCancelReason
-	(PromotionConditionKind)(0),  // 7: client.v1.PromotionConditionKind
-	(QuestOfferState)(0),         // 8: client.v1.QuestOfferState
-	(QuestStatus)(0),             // 9: client.v1.QuestStatus
-	(QuestChange)(0),             // 10: client.v1.QuestChange
-	(PvpUnqueueReason)(0),        // 11: client.v1.PvpUnqueueReason
-	(PvpOfferGoneReason)(0),      // 12: client.v1.PvpOfferGoneReason
-	(MatchPhase)(0),              // 13: client.v1.MatchPhase
-	(MatchOutcome)(0),            // 14: client.v1.MatchOutcome
-	(*ClientMessage)(nil),        // 15: client.v1.ClientMessage
-	(*ServerMessage)(nil),        // 16: client.v1.ServerMessage
-	(*Hello)(nil),                // 17: client.v1.Hello
-	(*Input)(nil),                // 18: client.v1.Input
-	(*Attack)(nil),               // 19: client.v1.Attack
-	(*TakeLoot)(nil),             // 20: client.v1.TakeLoot
-	(*LootPick)(nil),             // 21: client.v1.LootPick
-	(*PickAnswer)(nil),           // 22: client.v1.PickAnswer
-	(*EnterPortal)(nil),          // 23: client.v1.EnterPortal
-	(*Teleport)(nil),             // 24: client.v1.Teleport
-	(*SwitchChannel)(nil),        // 25: client.v1.SwitchChannel
-	(*Channels)(nil),             // 26: client.v1.Channels
-	(*Bosses)(nil),               // 27: client.v1.Bosses
-	(*ChatSend)(nil),             // 28: client.v1.ChatSend
-	(*PartyInvite)(nil),          // 29: client.v1.PartyInvite
-	(*PartyRespond)(nil),         // 30: client.v1.PartyRespond
-	(*PartyLeave)(nil),           // 31: client.v1.PartyLeave
-	(*PartyKick)(nil),            // 32: client.v1.PartyKick
-	(*PartyPromote)(nil),         // 33: client.v1.PartyPromote
-	(*InventoryMove)(nil),        // 34: client.v1.InventoryMove
-	(*InventoryDiscard)(nil),     // 35: client.v1.InventoryDiscard
-	(*AddToWardrobe)(nil),        // 36: client.v1.AddToWardrobe
-	(*SetLook)(nil),              // 37: client.v1.SetLook
-	(*InventoryDiscardMany)(nil), // 38: client.v1.InventoryDiscardMany
-	(*ShopOpen)(nil),             // 39: client.v1.ShopOpen
-	(*ShopBuy)(nil),              // 40: client.v1.ShopBuy
-	(*ShopSell)(nil),             // 41: client.v1.ShopSell
-	(*ShopBuyBack)(nil),          // 42: client.v1.ShopBuyBack
-	(*MarketSearch)(nil),         // 43: client.v1.MarketSearch
-	(*MarketMine)(nil),           // 44: client.v1.MarketMine
-	(*MarketList)(nil),           // 45: client.v1.MarketList
-	(*MarketUnlist)(nil),         // 46: client.v1.MarketUnlist
-	(*MarketBuy)(nil),            // 47: client.v1.MarketBuy
-	(*MarketCollect)(nil),        // 48: client.v1.MarketCollect
-	(*MarketListing)(nil),        // 49: client.v1.MarketListing
-	(*MarketPage)(nil),           // 50: client.v1.MarketPage
-	(*CollectItem)(nil),          // 51: client.v1.CollectItem
-	(*MarketMineAnswer)(nil),     // 52: client.v1.MarketMineAnswer
-	(*MarketSold)(nil),           // 53: client.v1.MarketSold
-	(*ShopStock)(nil),            // 54: client.v1.ShopStock
-	(*ShopItem)(nil),             // 55: client.v1.ShopItem
-	(*ShopSale)(nil),             // 56: client.v1.ShopSale
-	(*Equip)(nil),                // 57: client.v1.Equip
-	(*UseItem)(nil),              // 58: client.v1.UseItem
-	(*Unequip)(nil),              // 59: client.v1.Unequip
-	(*SpendPoints)(nil),          // 60: client.v1.SpendPoints
-	(*SpendSkillPoints)(nil),     // 61: client.v1.SpendSkillPoints
-	(*ChooseTrait)(nil),          // 62: client.v1.ChooseTrait
-	(*UseSkill)(nil),             // 63: client.v1.UseSkill
-	(*SkillWay)(nil),             // 64: client.v1.SkillWay
-	(*Promote)(nil),              // 65: client.v1.Promote
-	(*ResetPoints)(nil),          // 66: client.v1.ResetPoints
-	(*Talk)(nil),                 // 67: client.v1.Talk
-	(*AcceptQuest)(nil),          // 68: client.v1.AcceptQuest
-	(*AbandonQuest)(nil),         // 69: client.v1.AbandonQuest
-	(*HandInQuest)(nil),          // 70: client.v1.HandInQuest
-	(*Ping)(nil),                 // 71: client.v1.Ping
-	(*Stats)(nil),                // 72: client.v1.Stats
-	(*CharacterView)(nil),        // 73: client.v1.CharacterView
-	(*StatSheet)(nil),            // 74: client.v1.StatSheet
-	(*BuffView)(nil),             // 75: client.v1.BuffView
-	(*SkillPoints)(nil),          // 76: client.v1.SkillPoints
-	(*Points)(nil),               // 77: client.v1.Points
-	(*DerivedStats)(nil),         // 78: client.v1.DerivedStats
-	(*ItemView)(nil),             // 79: client.v1.ItemView
-	(*ItemStats)(nil),            // 80: client.v1.ItemStats
-	(*EquipSlot)(nil),            // 81: client.v1.EquipSlot
-	(*PartyMember)(nil),          // 82: client.v1.PartyMember
-	(*PartyView)(nil),            // 83: client.v1.PartyView
-	(*Welcome)(nil),              // 84: client.v1.Welcome
-	(*MissedMatch)(nil),          // 85: client.v1.MissedMatch
-	(*SkillTimer)(nil),           // 86: client.v1.SkillTimer
-	(*PlayerView)(nil),           // 87: client.v1.PlayerView
-	(*Climb)(nil),                // 88: client.v1.Climb
-	(*PlayerStep)(nil),           // 89: client.v1.PlayerStep
-	(*MobStep)(nil),              // 90: client.v1.MobStep
-	(*Look)(nil),                 // 91: client.v1.Look
-	(*SlowWalk)(nil),             // 92: client.v1.SlowWalk
-	(*StatusView)(nil),           // 93: client.v1.StatusView
-	(*SkillMove)(nil),            // 94: client.v1.SkillMove
-	(*MobView)(nil),              // 95: client.v1.MobView
-	(*PouchView)(nil),            // 96: client.v1.PouchView
-	(*PouchItem)(nil),            // 97: client.v1.PouchItem
-	(*Snapshot)(nil),             // 98: client.v1.Snapshot
-	(*FieldBoss)(nil),            // 99: client.v1.FieldBoss
-	(*FieldBossGone)(nil),        // 100: client.v1.FieldBossGone
-	(*Delta)(nil),                // 101: client.v1.Delta
-	(*Unseen)(nil),               // 102: client.v1.Unseen
-	(*Damage)(nil),               // 103: client.v1.Damage
-	(*SkillUsed)(nil),            // 104: client.v1.SkillUsed
-	(*AttackUsed)(nil),           // 105: client.v1.AttackUsed
-	(*MobAttacked)(nil),          // 106: client.v1.MobAttacked
-	(*Died)(nil),                 // 107: client.v1.Died
-	(*Respawned)(nil),            // 108: client.v1.Respawned
-	(*ExpGained)(nil),            // 109: client.v1.ExpGained
-	(*WalletChanged)(nil),        // 110: client.v1.WalletChanged
-	(*LevelUp)(nil),              // 111: client.v1.LevelUp
-	(*Promoted)(nil),             // 112: client.v1.Promoted
-	(*InventorySlot)(nil),        // 113: client.v1.InventorySlot
-	(*InventoryChanged)(nil),     // 114: client.v1.InventoryChanged
-	(*Loot)(nil),                 // 115: client.v1.Loot
-	(*LootItem)(nil),             // 116: client.v1.LootItem
-	(*StatsChanged)(nil),         // 117: client.v1.StatsChanged
-	(*SkillTimers)(nil),          // 118: client.v1.SkillTimers
-	(*MapChange)(nil),            // 119: client.v1.MapChange
-	(*ChatMessage)(nil),          // 120: client.v1.ChatMessage
-	(*PartyState)(nil),           // 121: client.v1.PartyState
-	(*AreaEntered)(nil),          // 122: client.v1.AreaEntered
-	(*WaypointFound)(nil),        // 123: client.v1.WaypointFound
-	(*PiecesAdded)(nil),          // 124: client.v1.PiecesAdded
-	(*AddedPiece)(nil),           // 125: client.v1.AddedPiece
-	(*PartySpots)(nil),           // 126: client.v1.PartySpots
-	(*PartySpot)(nil),            // 127: client.v1.PartySpot
-	(*PartyInvited)(nil),         // 128: client.v1.PartyInvited
-	(*Response)(nil),             // 129: client.v1.Response
-	(*ChannelList)(nil),          // 130: client.v1.ChannelList
-	(*ChannelLoad)(nil),          // 131: client.v1.ChannelLoad
-	(*BossList)(nil),             // 132: client.v1.BossList
-	(*AreaBoss)(nil),             // 133: client.v1.AreaBoss
-	(*TeleportCancelled)(nil),    // 134: client.v1.TeleportCancelled
-	(*Kicked)(nil),               // 135: client.v1.Kicked
-	(*Pong)(nil),                 // 136: client.v1.Pong
-	(*NpcDialog)(nil),            // 137: client.v1.NpcDialog
-	(*PromotionOffer)(nil),       // 138: client.v1.PromotionOffer
-	(*PromotionCondition)(nil),   // 139: client.v1.PromotionCondition
-	(*QuestOffer)(nil),           // 140: client.v1.QuestOffer
-	(*QuestConditions)(nil),      // 141: client.v1.QuestConditions
-	(*QuestTurnIn)(nil),          // 142: client.v1.QuestTurnIn
-	(*QuestState)(nil),           // 143: client.v1.QuestState
-	(*QuestChanged)(nil),         // 144: client.v1.QuestChanged
-	(*PvpQueue)(nil),             // 145: client.v1.PvpQueue
-	(*PvpLeaveQueue)(nil),        // 146: client.v1.PvpLeaveQueue
-	(*PvpAnswer)(nil),            // 147: client.v1.PvpAnswer
-	(*PvpForfeit)(nil),           // 148: client.v1.PvpForfeit
-	(*PvpQueued)(nil),            // 149: client.v1.PvpQueued
-	(*PvpUnqueued)(nil),          // 150: client.v1.PvpUnqueued
-	(*PvpOffer)(nil),             // 151: client.v1.PvpOffer
-	(*PvpOfferGone)(nil),         // 152: client.v1.PvpOfferGone
-	(*MatchState)(nil),           // 153: client.v1.MatchState
-	(*MatchSide)(nil),            // 154: client.v1.MatchSide
-	(*MatchFighter)(nil),         // 155: client.v1.MatchFighter
-	(*CapturePoint)(nil),         // 156: client.v1.CapturePoint
-	(*ArenaBar)(nil),             // 157: client.v1.ArenaBar
-	(*MatchEnded)(nil),           // 158: client.v1.MatchEnded
-	(*PvpRatingChange)(nil),      // 159: client.v1.PvpRatingChange
-	nil,                          // 160: client.v1.SpendSkillPoints.PointsEntry
-	nil,                          // 161: client.v1.SkillPoints.InvestedEntry
-	nil,                          // 162: client.v1.SkillPoints.TraitsEntry
+	(EnhanceResult)(0),           // 2: client.v1.EnhanceResult
+	(SkillTimerKind)(0),          // 3: client.v1.SkillTimerKind
+	(MobPose)(0),                 // 4: client.v1.MobPose
+	(PouchKind)(0),               // 5: client.v1.PouchKind
+	(LootKind)(0),                // 6: client.v1.LootKind
+	(TeleportCancelReason)(0),    // 7: client.v1.TeleportCancelReason
+	(PromotionConditionKind)(0),  // 8: client.v1.PromotionConditionKind
+	(QuestOfferState)(0),         // 9: client.v1.QuestOfferState
+	(QuestStatus)(0),             // 10: client.v1.QuestStatus
+	(QuestChange)(0),             // 11: client.v1.QuestChange
+	(PvpUnqueueReason)(0),        // 12: client.v1.PvpUnqueueReason
+	(PvpOfferGoneReason)(0),      // 13: client.v1.PvpOfferGoneReason
+	(MatchPhase)(0),              // 14: client.v1.MatchPhase
+	(MatchOutcome)(0),            // 15: client.v1.MatchOutcome
+	(*ClientMessage)(nil),        // 16: client.v1.ClientMessage
+	(*ServerMessage)(nil),        // 17: client.v1.ServerMessage
+	(*Hello)(nil),                // 18: client.v1.Hello
+	(*Input)(nil),                // 19: client.v1.Input
+	(*Attack)(nil),               // 20: client.v1.Attack
+	(*TakeLoot)(nil),             // 21: client.v1.TakeLoot
+	(*LootPick)(nil),             // 22: client.v1.LootPick
+	(*PickAnswer)(nil),           // 23: client.v1.PickAnswer
+	(*EnterPortal)(nil),          // 24: client.v1.EnterPortal
+	(*Teleport)(nil),             // 25: client.v1.Teleport
+	(*SwitchChannel)(nil),        // 26: client.v1.SwitchChannel
+	(*Channels)(nil),             // 27: client.v1.Channels
+	(*Bosses)(nil),               // 28: client.v1.Bosses
+	(*ChatSend)(nil),             // 29: client.v1.ChatSend
+	(*PartyInvite)(nil),          // 30: client.v1.PartyInvite
+	(*PartyRespond)(nil),         // 31: client.v1.PartyRespond
+	(*PartyLeave)(nil),           // 32: client.v1.PartyLeave
+	(*PartyKick)(nil),            // 33: client.v1.PartyKick
+	(*PartyPromote)(nil),         // 34: client.v1.PartyPromote
+	(*InventoryMove)(nil),        // 35: client.v1.InventoryMove
+	(*InventoryDiscard)(nil),     // 36: client.v1.InventoryDiscard
+	(*AddToWardrobe)(nil),        // 37: client.v1.AddToWardrobe
+	(*SetLook)(nil),              // 38: client.v1.SetLook
+	(*InventoryDiscardMany)(nil), // 39: client.v1.InventoryDiscardMany
+	(*ShopOpen)(nil),             // 40: client.v1.ShopOpen
+	(*ShopBuy)(nil),              // 41: client.v1.ShopBuy
+	(*ShopSell)(nil),             // 42: client.v1.ShopSell
+	(*ShopBuyBack)(nil),          // 43: client.v1.ShopBuyBack
+	(*MarketSearch)(nil),         // 44: client.v1.MarketSearch
+	(*MarketMine)(nil),           // 45: client.v1.MarketMine
+	(*MarketList)(nil),           // 46: client.v1.MarketList
+	(*MarketUnlist)(nil),         // 47: client.v1.MarketUnlist
+	(*MarketBuy)(nil),            // 48: client.v1.MarketBuy
+	(*MarketCollect)(nil),        // 49: client.v1.MarketCollect
+	(*MarketListing)(nil),        // 50: client.v1.MarketListing
+	(*MarketPage)(nil),           // 51: client.v1.MarketPage
+	(*CollectItem)(nil),          // 52: client.v1.CollectItem
+	(*MarketMineAnswer)(nil),     // 53: client.v1.MarketMineAnswer
+	(*MarketSold)(nil),           // 54: client.v1.MarketSold
+	(*ShopStock)(nil),            // 55: client.v1.ShopStock
+	(*ShopItem)(nil),             // 56: client.v1.ShopItem
+	(*ShopSale)(nil),             // 57: client.v1.ShopSale
+	(*Equip)(nil),                // 58: client.v1.Equip
+	(*Enhance)(nil),              // 59: client.v1.Enhance
+	(*Enhanced)(nil),             // 60: client.v1.Enhanced
+	(*UseItem)(nil),              // 61: client.v1.UseItem
+	(*Unequip)(nil),              // 62: client.v1.Unequip
+	(*SpendPoints)(nil),          // 63: client.v1.SpendPoints
+	(*SpendSkillPoints)(nil),     // 64: client.v1.SpendSkillPoints
+	(*ChooseTrait)(nil),          // 65: client.v1.ChooseTrait
+	(*UseSkill)(nil),             // 66: client.v1.UseSkill
+	(*SkillWay)(nil),             // 67: client.v1.SkillWay
+	(*Promote)(nil),              // 68: client.v1.Promote
+	(*ResetPoints)(nil),          // 69: client.v1.ResetPoints
+	(*Talk)(nil),                 // 70: client.v1.Talk
+	(*AcceptQuest)(nil),          // 71: client.v1.AcceptQuest
+	(*AbandonQuest)(nil),         // 72: client.v1.AbandonQuest
+	(*HandInQuest)(nil),          // 73: client.v1.HandInQuest
+	(*Ping)(nil),                 // 74: client.v1.Ping
+	(*Stats)(nil),                // 75: client.v1.Stats
+	(*CharacterView)(nil),        // 76: client.v1.CharacterView
+	(*StatSheet)(nil),            // 77: client.v1.StatSheet
+	(*BuffView)(nil),             // 78: client.v1.BuffView
+	(*SkillPoints)(nil),          // 79: client.v1.SkillPoints
+	(*Points)(nil),               // 80: client.v1.Points
+	(*DerivedStats)(nil),         // 81: client.v1.DerivedStats
+	(*ItemView)(nil),             // 82: client.v1.ItemView
+	(*ItemStats)(nil),            // 83: client.v1.ItemStats
+	(*EquipSlot)(nil),            // 84: client.v1.EquipSlot
+	(*PartyMember)(nil),          // 85: client.v1.PartyMember
+	(*PartyView)(nil),            // 86: client.v1.PartyView
+	(*Welcome)(nil),              // 87: client.v1.Welcome
+	(*MissedMatch)(nil),          // 88: client.v1.MissedMatch
+	(*SkillTimer)(nil),           // 89: client.v1.SkillTimer
+	(*PlayerView)(nil),           // 90: client.v1.PlayerView
+	(*Climb)(nil),                // 91: client.v1.Climb
+	(*PlayerStep)(nil),           // 92: client.v1.PlayerStep
+	(*MobStep)(nil),              // 93: client.v1.MobStep
+	(*Look)(nil),                 // 94: client.v1.Look
+	(*SlowWalk)(nil),             // 95: client.v1.SlowWalk
+	(*StatusView)(nil),           // 96: client.v1.StatusView
+	(*SkillMove)(nil),            // 97: client.v1.SkillMove
+	(*MobView)(nil),              // 98: client.v1.MobView
+	(*PouchView)(nil),            // 99: client.v1.PouchView
+	(*PouchItem)(nil),            // 100: client.v1.PouchItem
+	(*Snapshot)(nil),             // 101: client.v1.Snapshot
+	(*FieldBoss)(nil),            // 102: client.v1.FieldBoss
+	(*FieldBossGone)(nil),        // 103: client.v1.FieldBossGone
+	(*Delta)(nil),                // 104: client.v1.Delta
+	(*Unseen)(nil),               // 105: client.v1.Unseen
+	(*Damage)(nil),               // 106: client.v1.Damage
+	(*SkillUsed)(nil),            // 107: client.v1.SkillUsed
+	(*AttackUsed)(nil),           // 108: client.v1.AttackUsed
+	(*MobAttacked)(nil),          // 109: client.v1.MobAttacked
+	(*Died)(nil),                 // 110: client.v1.Died
+	(*Respawned)(nil),            // 111: client.v1.Respawned
+	(*ExpGained)(nil),            // 112: client.v1.ExpGained
+	(*WalletChanged)(nil),        // 113: client.v1.WalletChanged
+	(*LevelUp)(nil),              // 114: client.v1.LevelUp
+	(*Promoted)(nil),             // 115: client.v1.Promoted
+	(*InventorySlot)(nil),        // 116: client.v1.InventorySlot
+	(*InventoryChanged)(nil),     // 117: client.v1.InventoryChanged
+	(*Loot)(nil),                 // 118: client.v1.Loot
+	(*LootItem)(nil),             // 119: client.v1.LootItem
+	(*StatsChanged)(nil),         // 120: client.v1.StatsChanged
+	(*SkillTimers)(nil),          // 121: client.v1.SkillTimers
+	(*MapChange)(nil),            // 122: client.v1.MapChange
+	(*ChatMessage)(nil),          // 123: client.v1.ChatMessage
+	(*PartyState)(nil),           // 124: client.v1.PartyState
+	(*AreaEntered)(nil),          // 125: client.v1.AreaEntered
+	(*WaypointFound)(nil),        // 126: client.v1.WaypointFound
+	(*PiecesAdded)(nil),          // 127: client.v1.PiecesAdded
+	(*AddedPiece)(nil),           // 128: client.v1.AddedPiece
+	(*PartySpots)(nil),           // 129: client.v1.PartySpots
+	(*PartySpot)(nil),            // 130: client.v1.PartySpot
+	(*PartyInvited)(nil),         // 131: client.v1.PartyInvited
+	(*Response)(nil),             // 132: client.v1.Response
+	(*ChannelList)(nil),          // 133: client.v1.ChannelList
+	(*ChannelLoad)(nil),          // 134: client.v1.ChannelLoad
+	(*BossList)(nil),             // 135: client.v1.BossList
+	(*AreaBoss)(nil),             // 136: client.v1.AreaBoss
+	(*TeleportCancelled)(nil),    // 137: client.v1.TeleportCancelled
+	(*Kicked)(nil),               // 138: client.v1.Kicked
+	(*Pong)(nil),                 // 139: client.v1.Pong
+	(*NpcDialog)(nil),            // 140: client.v1.NpcDialog
+	(*PromotionOffer)(nil),       // 141: client.v1.PromotionOffer
+	(*PromotionCondition)(nil),   // 142: client.v1.PromotionCondition
+	(*QuestOffer)(nil),           // 143: client.v1.QuestOffer
+	(*QuestConditions)(nil),      // 144: client.v1.QuestConditions
+	(*QuestTurnIn)(nil),          // 145: client.v1.QuestTurnIn
+	(*QuestState)(nil),           // 146: client.v1.QuestState
+	(*QuestChanged)(nil),         // 147: client.v1.QuestChanged
+	(*PvpQueue)(nil),             // 148: client.v1.PvpQueue
+	(*PvpLeaveQueue)(nil),        // 149: client.v1.PvpLeaveQueue
+	(*PvpAnswer)(nil),            // 150: client.v1.PvpAnswer
+	(*PvpForfeit)(nil),           // 151: client.v1.PvpForfeit
+	(*PvpQueued)(nil),            // 152: client.v1.PvpQueued
+	(*PvpUnqueued)(nil),          // 153: client.v1.PvpUnqueued
+	(*PvpOffer)(nil),             // 154: client.v1.PvpOffer
+	(*PvpOfferGone)(nil),         // 155: client.v1.PvpOfferGone
+	(*MatchState)(nil),           // 156: client.v1.MatchState
+	(*MatchSide)(nil),            // 157: client.v1.MatchSide
+	(*MatchFighter)(nil),         // 158: client.v1.MatchFighter
+	(*CapturePoint)(nil),         // 159: client.v1.CapturePoint
+	(*ArenaBar)(nil),             // 160: client.v1.ArenaBar
+	(*MatchEnded)(nil),           // 161: client.v1.MatchEnded
+	(*PvpRatingChange)(nil),      // 162: client.v1.PvpRatingChange
+	nil,                          // 163: client.v1.SpendSkillPoints.PointsEntry
+	nil,                          // 164: client.v1.SkillPoints.InvestedEntry
+	nil,                          // 165: client.v1.SkillPoints.TraitsEntry
 }
 var file_client_v1_client_proto_depIdxs = []int32{
-	18,  // 0: client.v1.ClientMessage.input:type_name -> client.v1.Input
-	19,  // 1: client.v1.ClientMessage.attack:type_name -> client.v1.Attack
-	23,  // 2: client.v1.ClientMessage.enter_portal:type_name -> client.v1.EnterPortal
-	71,  // 3: client.v1.ClientMessage.ping:type_name -> client.v1.Ping
-	28,  // 4: client.v1.ClientMessage.chat_send:type_name -> client.v1.ChatSend
-	34,  // 5: client.v1.ClientMessage.inventory_move:type_name -> client.v1.InventoryMove
-	35,  // 6: client.v1.ClientMessage.inventory_discard:type_name -> client.v1.InventoryDiscard
-	29,  // 7: client.v1.ClientMessage.party_invite:type_name -> client.v1.PartyInvite
-	30,  // 8: client.v1.ClientMessage.party_respond:type_name -> client.v1.PartyRespond
-	31,  // 9: client.v1.ClientMessage.party_leave:type_name -> client.v1.PartyLeave
-	32,  // 10: client.v1.ClientMessage.party_kick:type_name -> client.v1.PartyKick
-	33,  // 11: client.v1.ClientMessage.party_promote:type_name -> client.v1.PartyPromote
-	17,  // 12: client.v1.ClientMessage.hello:type_name -> client.v1.Hello
-	57,  // 13: client.v1.ClientMessage.equip:type_name -> client.v1.Equip
-	59,  // 14: client.v1.ClientMessage.unequip:type_name -> client.v1.Unequip
-	60,  // 15: client.v1.ClientMessage.spend_points:type_name -> client.v1.SpendPoints
-	66,  // 16: client.v1.ClientMessage.reset_points:type_name -> client.v1.ResetPoints
-	67,  // 17: client.v1.ClientMessage.talk:type_name -> client.v1.Talk
-	68,  // 18: client.v1.ClientMessage.accept_quest:type_name -> client.v1.AcceptQuest
-	69,  // 19: client.v1.ClientMessage.abandon_quest:type_name -> client.v1.AbandonQuest
-	70,  // 20: client.v1.ClientMessage.hand_in_quest:type_name -> client.v1.HandInQuest
-	58,  // 21: client.v1.ClientMessage.use_item:type_name -> client.v1.UseItem
-	61,  // 22: client.v1.ClientMessage.spend_skill_points:type_name -> client.v1.SpendSkillPoints
-	63,  // 23: client.v1.ClientMessage.use_skill:type_name -> client.v1.UseSkill
-	65,  // 24: client.v1.ClientMessage.promote:type_name -> client.v1.Promote
-	38,  // 25: client.v1.ClientMessage.inventory_discard_many:type_name -> client.v1.InventoryDiscardMany
-	24,  // 26: client.v1.ClientMessage.teleport:type_name -> client.v1.Teleport
-	62,  // 27: client.v1.ClientMessage.choose_trait:type_name -> client.v1.ChooseTrait
-	145, // 28: client.v1.ClientMessage.pvp_queue:type_name -> client.v1.PvpQueue
-	146, // 29: client.v1.ClientMessage.pvp_leave_queue:type_name -> client.v1.PvpLeaveQueue
-	147, // 30: client.v1.ClientMessage.pvp_answer:type_name -> client.v1.PvpAnswer
-	148, // 31: client.v1.ClientMessage.pvp_forfeit:type_name -> client.v1.PvpForfeit
-	36,  // 32: client.v1.ClientMessage.add_to_wardrobe:type_name -> client.v1.AddToWardrobe
-	37,  // 33: client.v1.ClientMessage.set_look:type_name -> client.v1.SetLook
-	20,  // 34: client.v1.ClientMessage.take_loot:type_name -> client.v1.TakeLoot
-	25,  // 35: client.v1.ClientMessage.switch_channel:type_name -> client.v1.SwitchChannel
-	26,  // 36: client.v1.ClientMessage.channels:type_name -> client.v1.Channels
-	27,  // 37: client.v1.ClientMessage.bosses:type_name -> client.v1.Bosses
-	39,  // 38: client.v1.ClientMessage.shop_open:type_name -> client.v1.ShopOpen
-	40,  // 39: client.v1.ClientMessage.shop_buy:type_name -> client.v1.ShopBuy
-	41,  // 40: client.v1.ClientMessage.shop_sell:type_name -> client.v1.ShopSell
-	42,  // 41: client.v1.ClientMessage.shop_buy_back:type_name -> client.v1.ShopBuyBack
-	43,  // 42: client.v1.ClientMessage.market_search:type_name -> client.v1.MarketSearch
-	44,  // 43: client.v1.ClientMessage.market_mine:type_name -> client.v1.MarketMine
-	45,  // 44: client.v1.ClientMessage.market_list:type_name -> client.v1.MarketList
-	46,  // 45: client.v1.ClientMessage.market_unlist:type_name -> client.v1.MarketUnlist
-	47,  // 46: client.v1.ClientMessage.market_buy:type_name -> client.v1.MarketBuy
-	48,  // 47: client.v1.ClientMessage.market_collect:type_name -> client.v1.MarketCollect
-	101, // 48: client.v1.ServerMessage.delta:type_name -> client.v1.Delta
-	103, // 49: client.v1.ServerMessage.damage:type_name -> client.v1.Damage
-	136, // 50: client.v1.ServerMessage.pong:type_name -> client.v1.Pong
-	129, // 51: client.v1.ServerMessage.response:type_name -> client.v1.Response
-	114, // 52: client.v1.ServerMessage.inventory_changed:type_name -> client.v1.InventoryChanged
-	109, // 53: client.v1.ServerMessage.exp_gained:type_name -> client.v1.ExpGained
-	107, // 54: client.v1.ServerMessage.died:type_name -> client.v1.Died
-	108, // 55: client.v1.ServerMessage.respawned:type_name -> client.v1.Respawned
-	120, // 56: client.v1.ServerMessage.chat_message:type_name -> client.v1.ChatMessage
-	98,  // 57: client.v1.ServerMessage.snapshot:type_name -> client.v1.Snapshot
-	119, // 58: client.v1.ServerMessage.map_change:type_name -> client.v1.MapChange
-	121, // 59: client.v1.ServerMessage.party_state:type_name -> client.v1.PartyState
-	128, // 60: client.v1.ServerMessage.party_invited:type_name -> client.v1.PartyInvited
-	111, // 61: client.v1.ServerMessage.level_up:type_name -> client.v1.LevelUp
-	84,  // 62: client.v1.ServerMessage.welcome:type_name -> client.v1.Welcome
-	135, // 63: client.v1.ServerMessage.kicked:type_name -> client.v1.Kicked
-	117, // 64: client.v1.ServerMessage.stats_changed:type_name -> client.v1.StatsChanged
-	115, // 65: client.v1.ServerMessage.loot:type_name -> client.v1.Loot
-	137, // 66: client.v1.ServerMessage.npc_dialog:type_name -> client.v1.NpcDialog
-	144, // 67: client.v1.ServerMessage.quest_changed:type_name -> client.v1.QuestChanged
-	104, // 68: client.v1.ServerMessage.skill_used:type_name -> client.v1.SkillUsed
-	112, // 69: client.v1.ServerMessage.promoted:type_name -> client.v1.Promoted
-	99,  // 70: client.v1.ServerMessage.field_boss:type_name -> client.v1.FieldBoss
-	100, // 71: client.v1.ServerMessage.field_boss_gone:type_name -> client.v1.FieldBossGone
-	105, // 72: client.v1.ServerMessage.attack_used:type_name -> client.v1.AttackUsed
-	106, // 73: client.v1.ServerMessage.mob_attacked:type_name -> client.v1.MobAttacked
-	134, // 74: client.v1.ServerMessage.teleport_cancelled:type_name -> client.v1.TeleportCancelled
-	149, // 75: client.v1.ServerMessage.pvp_queued:type_name -> client.v1.PvpQueued
-	150, // 76: client.v1.ServerMessage.pvp_unqueued:type_name -> client.v1.PvpUnqueued
-	151, // 77: client.v1.ServerMessage.pvp_offer:type_name -> client.v1.PvpOffer
-	152, // 78: client.v1.ServerMessage.pvp_offer_gone:type_name -> client.v1.PvpOfferGone
-	153, // 79: client.v1.ServerMessage.match_state:type_name -> client.v1.MatchState
-	158, // 80: client.v1.ServerMessage.match_ended:type_name -> client.v1.MatchEnded
-	126, // 81: client.v1.ServerMessage.party_spots:type_name -> client.v1.PartySpots
-	122, // 82: client.v1.ServerMessage.area_entered:type_name -> client.v1.AreaEntered
-	157, // 83: client.v1.ServerMessage.arena_bar:type_name -> client.v1.ArenaBar
-	123, // 84: client.v1.ServerMessage.waypoint_found:type_name -> client.v1.WaypointFound
-	124, // 85: client.v1.ServerMessage.pieces_added:type_name -> client.v1.PiecesAdded
-	110, // 86: client.v1.ServerMessage.wallet_changed:type_name -> client.v1.WalletChanged
-	53,  // 87: client.v1.ServerMessage.market_sold:type_name -> client.v1.MarketSold
-	21,  // 88: client.v1.TakeLoot.picks:type_name -> client.v1.LootPick
-	21,  // 89: client.v1.PickAnswer.pick:type_name -> client.v1.LootPick
-	0,   // 90: client.v1.ChatSend.channel:type_name -> client.v1.ChatChannel
-	91,  // 91: client.v1.SetLook.look:type_name -> client.v1.Look
-	80,  // 92: client.v1.MarketListing.stats:type_name -> client.v1.ItemStats
-	49,  // 93: client.v1.MarketPage.listings:type_name -> client.v1.MarketListing
-	80,  // 94: client.v1.CollectItem.stats:type_name -> client.v1.ItemStats
-	49,  // 95: client.v1.MarketMineAnswer.listings:type_name -> client.v1.MarketListing
-	51,  // 96: client.v1.MarketMineAnswer.waiting:type_name -> client.v1.CollectItem
-	55,  // 97: client.v1.ShopStock.items:type_name -> client.v1.ShopItem
-	56,  // 98: client.v1.ShopStock.buy_back:type_name -> client.v1.ShopSale
-	80,  // 99: client.v1.ShopSale.stats:type_name -> client.v1.ItemStats
-	72,  // 100: client.v1.SpendPoints.points:type_name -> client.v1.Stats
-	160, // 101: client.v1.SpendSkillPoints.points:type_name -> client.v1.SpendSkillPoints.PointsEntry
-	64,  // 102: client.v1.UseSkill.way:type_name -> client.v1.SkillWay
-	72,  // 103: client.v1.CharacterView.stats:type_name -> client.v1.Stats
-	74,  // 104: client.v1.CharacterView.sheet:type_name -> client.v1.StatSheet
-	72,  // 105: client.v1.StatSheet.primary:type_name -> client.v1.Stats
-	72,  // 106: client.v1.StatSheet.primary_worn:type_name -> client.v1.Stats
-	78,  // 107: client.v1.StatSheet.derived:type_name -> client.v1.DerivedStats
-	78,  // 108: client.v1.StatSheet.derived_worn:type_name -> client.v1.DerivedStats
-	77,  // 109: client.v1.StatSheet.points:type_name -> client.v1.Points
-	72,  // 110: client.v1.StatSheet.primary_skills:type_name -> client.v1.Stats
-	78,  // 111: client.v1.StatSheet.derived_skills:type_name -> client.v1.DerivedStats
-	76,  // 112: client.v1.StatSheet.skills:type_name -> client.v1.SkillPoints
-	75,  // 113: client.v1.StatSheet.buffs:type_name -> client.v1.BuffView
-	161, // 114: client.v1.SkillPoints.invested:type_name -> client.v1.SkillPoints.InvestedEntry
-	162, // 115: client.v1.SkillPoints.traits:type_name -> client.v1.SkillPoints.TraitsEntry
-	72,  // 116: client.v1.Points.spent:type_name -> client.v1.Stats
-	80,  // 117: client.v1.ItemView.stats:type_name -> client.v1.ItemStats
-	79,  // 118: client.v1.EquipSlot.item:type_name -> client.v1.ItemView
-	82,  // 119: client.v1.PartyView.members:type_name -> client.v1.PartyMember
-	73,  // 120: client.v1.Welcome.character:type_name -> client.v1.CharacterView
-	79,  // 121: client.v1.Welcome.inventory:type_name -> client.v1.ItemView
-	83,  // 122: client.v1.Welcome.party:type_name -> client.v1.PartyView
-	81,  // 123: client.v1.Welcome.equipment:type_name -> client.v1.EquipSlot
-	143, // 124: client.v1.Welcome.quests:type_name -> client.v1.QuestState
-	86,  // 125: client.v1.Welcome.skill_timers:type_name -> client.v1.SkillTimer
-	85,  // 126: client.v1.Welcome.missed_matches:type_name -> client.v1.MissedMatch
-	14,  // 127: client.v1.MissedMatch.result:type_name -> client.v1.MatchOutcome
-	2,   // 128: client.v1.SkillTimer.kind:type_name -> client.v1.SkillTimerKind
-	94,  // 129: client.v1.PlayerView.move:type_name -> client.v1.SkillMove
-	92,  // 130: client.v1.PlayerView.slow:type_name -> client.v1.SlowWalk
-	93,  // 131: client.v1.PlayerView.statuses:type_name -> client.v1.StatusView
-	91,  // 132: client.v1.PlayerView.look:type_name -> client.v1.Look
-	88,  // 133: client.v1.PlayerView.climb:type_name -> client.v1.Climb
-	3,   // 134: client.v1.MobStep.pose:type_name -> client.v1.MobPose
-	3,   // 135: client.v1.MobView.pose:type_name -> client.v1.MobPose
-	93,  // 136: client.v1.MobView.statuses:type_name -> client.v1.StatusView
-	4,   // 137: client.v1.PouchView.kind:type_name -> client.v1.PouchKind
-	97,  // 138: client.v1.PouchView.items:type_name -> client.v1.PouchItem
-	80,  // 139: client.v1.PouchItem.stats:type_name -> client.v1.ItemStats
-	87,  // 140: client.v1.Snapshot.players:type_name -> client.v1.PlayerView
-	95,  // 141: client.v1.Snapshot.mobs:type_name -> client.v1.MobView
-	96,  // 142: client.v1.Snapshot.pouches:type_name -> client.v1.PouchView
-	99,  // 143: client.v1.Snapshot.field_boss:type_name -> client.v1.FieldBoss
-	100, // 144: client.v1.Snapshot.field_boss_gone:type_name -> client.v1.FieldBossGone
-	95,  // 145: client.v1.Snapshot.boss:type_name -> client.v1.MobView
-	87,  // 146: client.v1.Delta.players:type_name -> client.v1.PlayerView
-	95,  // 147: client.v1.Delta.mobs:type_name -> client.v1.MobView
-	96,  // 148: client.v1.Delta.pouches:type_name -> client.v1.PouchView
-	102, // 149: client.v1.Delta.unseen:type_name -> client.v1.Unseen
-	95,  // 150: client.v1.Delta.boss:type_name -> client.v1.MobView
-	89,  // 151: client.v1.Delta.steps:type_name -> client.v1.PlayerStep
-	90,  // 152: client.v1.Delta.mob_steps:type_name -> client.v1.MobStep
-	73,  // 153: client.v1.LevelUp.character:type_name -> client.v1.CharacterView
-	73,  // 154: client.v1.Promoted.character:type_name -> client.v1.CharacterView
-	79,  // 155: client.v1.InventorySlot.item:type_name -> client.v1.ItemView
-	113, // 156: client.v1.InventoryChanged.slots:type_name -> client.v1.InventorySlot
-	81,  // 157: client.v1.InventoryChanged.equipment:type_name -> client.v1.EquipSlot
-	5,   // 158: client.v1.Loot.kind:type_name -> client.v1.LootKind
-	116, // 159: client.v1.Loot.items:type_name -> client.v1.LootItem
-	74,  // 160: client.v1.StatsChanged.sheet:type_name -> client.v1.StatSheet
-	118, // 161: client.v1.StatsChanged.timers:type_name -> client.v1.SkillTimers
-	86,  // 162: client.v1.SkillTimers.timers:type_name -> client.v1.SkillTimer
-	0,   // 163: client.v1.ChatMessage.channel:type_name -> client.v1.ChatChannel
-	83,  // 164: client.v1.PartyState.party:type_name -> client.v1.PartyView
-	99,  // 165: client.v1.AreaEntered.field_boss:type_name -> client.v1.FieldBoss
-	100, // 166: client.v1.AreaEntered.field_boss_gone:type_name -> client.v1.FieldBossGone
-	125, // 167: client.v1.PiecesAdded.pieces:type_name -> client.v1.AddedPiece
-	127, // 168: client.v1.PartySpots.spots:type_name -> client.v1.PartySpot
-	22,  // 169: client.v1.Response.picks:type_name -> client.v1.PickAnswer
-	130, // 170: client.v1.Response.channels:type_name -> client.v1.ChannelList
-	132, // 171: client.v1.Response.bosses:type_name -> client.v1.BossList
-	54,  // 172: client.v1.Response.shop:type_name -> client.v1.ShopStock
-	50,  // 173: client.v1.Response.market:type_name -> client.v1.MarketPage
-	52,  // 174: client.v1.Response.mine:type_name -> client.v1.MarketMineAnswer
-	131, // 175: client.v1.ChannelList.channels:type_name -> client.v1.ChannelLoad
-	133, // 176: client.v1.BossList.bosses:type_name -> client.v1.AreaBoss
-	6,   // 177: client.v1.TeleportCancelled.reason:type_name -> client.v1.TeleportCancelReason
-	1,   // 178: client.v1.Kicked.reason:type_name -> client.v1.KickReason
-	140, // 179: client.v1.NpcDialog.gives:type_name -> client.v1.QuestOffer
-	142, // 180: client.v1.NpcDialog.takes:type_name -> client.v1.QuestTurnIn
-	138, // 181: client.v1.NpcDialog.promotion:type_name -> client.v1.PromotionOffer
-	139, // 182: client.v1.PromotionOffer.conditions:type_name -> client.v1.PromotionCondition
-	7,   // 183: client.v1.PromotionCondition.kind:type_name -> client.v1.PromotionConditionKind
-	8,   // 184: client.v1.QuestOffer.state:type_name -> client.v1.QuestOfferState
-	141, // 185: client.v1.QuestOffer.unmet:type_name -> client.v1.QuestConditions
-	9,   // 186: client.v1.QuestState.status:type_name -> client.v1.QuestStatus
-	10,  // 187: client.v1.QuestChanged.change:type_name -> client.v1.QuestChange
-	143, // 188: client.v1.QuestChanged.quest:type_name -> client.v1.QuestState
-	11,  // 189: client.v1.PvpUnqueued.reason:type_name -> client.v1.PvpUnqueueReason
-	12,  // 190: client.v1.PvpOfferGone.reason:type_name -> client.v1.PvpOfferGoneReason
-	13,  // 191: client.v1.MatchState.phase:type_name -> client.v1.MatchPhase
-	154, // 192: client.v1.MatchState.sides:type_name -> client.v1.MatchSide
-	156, // 193: client.v1.MatchState.points:type_name -> client.v1.CapturePoint
-	155, // 194: client.v1.MatchSide.fighters:type_name -> client.v1.MatchFighter
-	14,  // 195: client.v1.MatchEnded.result:type_name -> client.v1.MatchOutcome
-	159, // 196: client.v1.MatchEnded.rating:type_name -> client.v1.PvpRatingChange
-	197, // [197:197] is the sub-list for method output_type
-	197, // [197:197] is the sub-list for method input_type
-	197, // [197:197] is the sub-list for extension type_name
-	197, // [197:197] is the sub-list for extension extendee
-	0,   // [0:197] is the sub-list for field type_name
+	19,  // 0: client.v1.ClientMessage.input:type_name -> client.v1.Input
+	20,  // 1: client.v1.ClientMessage.attack:type_name -> client.v1.Attack
+	24,  // 2: client.v1.ClientMessage.enter_portal:type_name -> client.v1.EnterPortal
+	74,  // 3: client.v1.ClientMessage.ping:type_name -> client.v1.Ping
+	29,  // 4: client.v1.ClientMessage.chat_send:type_name -> client.v1.ChatSend
+	35,  // 5: client.v1.ClientMessage.inventory_move:type_name -> client.v1.InventoryMove
+	36,  // 6: client.v1.ClientMessage.inventory_discard:type_name -> client.v1.InventoryDiscard
+	30,  // 7: client.v1.ClientMessage.party_invite:type_name -> client.v1.PartyInvite
+	31,  // 8: client.v1.ClientMessage.party_respond:type_name -> client.v1.PartyRespond
+	32,  // 9: client.v1.ClientMessage.party_leave:type_name -> client.v1.PartyLeave
+	33,  // 10: client.v1.ClientMessage.party_kick:type_name -> client.v1.PartyKick
+	34,  // 11: client.v1.ClientMessage.party_promote:type_name -> client.v1.PartyPromote
+	18,  // 12: client.v1.ClientMessage.hello:type_name -> client.v1.Hello
+	58,  // 13: client.v1.ClientMessage.equip:type_name -> client.v1.Equip
+	62,  // 14: client.v1.ClientMessage.unequip:type_name -> client.v1.Unequip
+	63,  // 15: client.v1.ClientMessage.spend_points:type_name -> client.v1.SpendPoints
+	69,  // 16: client.v1.ClientMessage.reset_points:type_name -> client.v1.ResetPoints
+	70,  // 17: client.v1.ClientMessage.talk:type_name -> client.v1.Talk
+	71,  // 18: client.v1.ClientMessage.accept_quest:type_name -> client.v1.AcceptQuest
+	72,  // 19: client.v1.ClientMessage.abandon_quest:type_name -> client.v1.AbandonQuest
+	73,  // 20: client.v1.ClientMessage.hand_in_quest:type_name -> client.v1.HandInQuest
+	61,  // 21: client.v1.ClientMessage.use_item:type_name -> client.v1.UseItem
+	64,  // 22: client.v1.ClientMessage.spend_skill_points:type_name -> client.v1.SpendSkillPoints
+	66,  // 23: client.v1.ClientMessage.use_skill:type_name -> client.v1.UseSkill
+	68,  // 24: client.v1.ClientMessage.promote:type_name -> client.v1.Promote
+	39,  // 25: client.v1.ClientMessage.inventory_discard_many:type_name -> client.v1.InventoryDiscardMany
+	25,  // 26: client.v1.ClientMessage.teleport:type_name -> client.v1.Teleport
+	65,  // 27: client.v1.ClientMessage.choose_trait:type_name -> client.v1.ChooseTrait
+	148, // 28: client.v1.ClientMessage.pvp_queue:type_name -> client.v1.PvpQueue
+	149, // 29: client.v1.ClientMessage.pvp_leave_queue:type_name -> client.v1.PvpLeaveQueue
+	150, // 30: client.v1.ClientMessage.pvp_answer:type_name -> client.v1.PvpAnswer
+	151, // 31: client.v1.ClientMessage.pvp_forfeit:type_name -> client.v1.PvpForfeit
+	37,  // 32: client.v1.ClientMessage.add_to_wardrobe:type_name -> client.v1.AddToWardrobe
+	38,  // 33: client.v1.ClientMessage.set_look:type_name -> client.v1.SetLook
+	21,  // 34: client.v1.ClientMessage.take_loot:type_name -> client.v1.TakeLoot
+	26,  // 35: client.v1.ClientMessage.switch_channel:type_name -> client.v1.SwitchChannel
+	27,  // 36: client.v1.ClientMessage.channels:type_name -> client.v1.Channels
+	28,  // 37: client.v1.ClientMessage.bosses:type_name -> client.v1.Bosses
+	40,  // 38: client.v1.ClientMessage.shop_open:type_name -> client.v1.ShopOpen
+	41,  // 39: client.v1.ClientMessage.shop_buy:type_name -> client.v1.ShopBuy
+	42,  // 40: client.v1.ClientMessage.shop_sell:type_name -> client.v1.ShopSell
+	43,  // 41: client.v1.ClientMessage.shop_buy_back:type_name -> client.v1.ShopBuyBack
+	44,  // 42: client.v1.ClientMessage.market_search:type_name -> client.v1.MarketSearch
+	45,  // 43: client.v1.ClientMessage.market_mine:type_name -> client.v1.MarketMine
+	46,  // 44: client.v1.ClientMessage.market_list:type_name -> client.v1.MarketList
+	47,  // 45: client.v1.ClientMessage.market_unlist:type_name -> client.v1.MarketUnlist
+	48,  // 46: client.v1.ClientMessage.market_buy:type_name -> client.v1.MarketBuy
+	49,  // 47: client.v1.ClientMessage.market_collect:type_name -> client.v1.MarketCollect
+	59,  // 48: client.v1.ClientMessage.enhance:type_name -> client.v1.Enhance
+	104, // 49: client.v1.ServerMessage.delta:type_name -> client.v1.Delta
+	106, // 50: client.v1.ServerMessage.damage:type_name -> client.v1.Damage
+	139, // 51: client.v1.ServerMessage.pong:type_name -> client.v1.Pong
+	132, // 52: client.v1.ServerMessage.response:type_name -> client.v1.Response
+	117, // 53: client.v1.ServerMessage.inventory_changed:type_name -> client.v1.InventoryChanged
+	112, // 54: client.v1.ServerMessage.exp_gained:type_name -> client.v1.ExpGained
+	110, // 55: client.v1.ServerMessage.died:type_name -> client.v1.Died
+	111, // 56: client.v1.ServerMessage.respawned:type_name -> client.v1.Respawned
+	123, // 57: client.v1.ServerMessage.chat_message:type_name -> client.v1.ChatMessage
+	101, // 58: client.v1.ServerMessage.snapshot:type_name -> client.v1.Snapshot
+	122, // 59: client.v1.ServerMessage.map_change:type_name -> client.v1.MapChange
+	124, // 60: client.v1.ServerMessage.party_state:type_name -> client.v1.PartyState
+	131, // 61: client.v1.ServerMessage.party_invited:type_name -> client.v1.PartyInvited
+	114, // 62: client.v1.ServerMessage.level_up:type_name -> client.v1.LevelUp
+	87,  // 63: client.v1.ServerMessage.welcome:type_name -> client.v1.Welcome
+	138, // 64: client.v1.ServerMessage.kicked:type_name -> client.v1.Kicked
+	120, // 65: client.v1.ServerMessage.stats_changed:type_name -> client.v1.StatsChanged
+	118, // 66: client.v1.ServerMessage.loot:type_name -> client.v1.Loot
+	140, // 67: client.v1.ServerMessage.npc_dialog:type_name -> client.v1.NpcDialog
+	147, // 68: client.v1.ServerMessage.quest_changed:type_name -> client.v1.QuestChanged
+	107, // 69: client.v1.ServerMessage.skill_used:type_name -> client.v1.SkillUsed
+	115, // 70: client.v1.ServerMessage.promoted:type_name -> client.v1.Promoted
+	102, // 71: client.v1.ServerMessage.field_boss:type_name -> client.v1.FieldBoss
+	103, // 72: client.v1.ServerMessage.field_boss_gone:type_name -> client.v1.FieldBossGone
+	108, // 73: client.v1.ServerMessage.attack_used:type_name -> client.v1.AttackUsed
+	109, // 74: client.v1.ServerMessage.mob_attacked:type_name -> client.v1.MobAttacked
+	137, // 75: client.v1.ServerMessage.teleport_cancelled:type_name -> client.v1.TeleportCancelled
+	152, // 76: client.v1.ServerMessage.pvp_queued:type_name -> client.v1.PvpQueued
+	153, // 77: client.v1.ServerMessage.pvp_unqueued:type_name -> client.v1.PvpUnqueued
+	154, // 78: client.v1.ServerMessage.pvp_offer:type_name -> client.v1.PvpOffer
+	155, // 79: client.v1.ServerMessage.pvp_offer_gone:type_name -> client.v1.PvpOfferGone
+	156, // 80: client.v1.ServerMessage.match_state:type_name -> client.v1.MatchState
+	161, // 81: client.v1.ServerMessage.match_ended:type_name -> client.v1.MatchEnded
+	129, // 82: client.v1.ServerMessage.party_spots:type_name -> client.v1.PartySpots
+	125, // 83: client.v1.ServerMessage.area_entered:type_name -> client.v1.AreaEntered
+	160, // 84: client.v1.ServerMessage.arena_bar:type_name -> client.v1.ArenaBar
+	126, // 85: client.v1.ServerMessage.waypoint_found:type_name -> client.v1.WaypointFound
+	127, // 86: client.v1.ServerMessage.pieces_added:type_name -> client.v1.PiecesAdded
+	113, // 87: client.v1.ServerMessage.wallet_changed:type_name -> client.v1.WalletChanged
+	54,  // 88: client.v1.ServerMessage.market_sold:type_name -> client.v1.MarketSold
+	60,  // 89: client.v1.ServerMessage.enhanced:type_name -> client.v1.Enhanced
+	22,  // 90: client.v1.TakeLoot.picks:type_name -> client.v1.LootPick
+	22,  // 91: client.v1.PickAnswer.pick:type_name -> client.v1.LootPick
+	0,   // 92: client.v1.ChatSend.channel:type_name -> client.v1.ChatChannel
+	94,  // 93: client.v1.SetLook.look:type_name -> client.v1.Look
+	83,  // 94: client.v1.MarketListing.stats:type_name -> client.v1.ItemStats
+	50,  // 95: client.v1.MarketPage.listings:type_name -> client.v1.MarketListing
+	83,  // 96: client.v1.CollectItem.stats:type_name -> client.v1.ItemStats
+	50,  // 97: client.v1.MarketMineAnswer.listings:type_name -> client.v1.MarketListing
+	52,  // 98: client.v1.MarketMineAnswer.waiting:type_name -> client.v1.CollectItem
+	56,  // 99: client.v1.ShopStock.items:type_name -> client.v1.ShopItem
+	57,  // 100: client.v1.ShopStock.buy_back:type_name -> client.v1.ShopSale
+	83,  // 101: client.v1.ShopSale.stats:type_name -> client.v1.ItemStats
+	2,   // 102: client.v1.Enhanced.result:type_name -> client.v1.EnhanceResult
+	75,  // 103: client.v1.SpendPoints.points:type_name -> client.v1.Stats
+	163, // 104: client.v1.SpendSkillPoints.points:type_name -> client.v1.SpendSkillPoints.PointsEntry
+	67,  // 105: client.v1.UseSkill.way:type_name -> client.v1.SkillWay
+	75,  // 106: client.v1.CharacterView.stats:type_name -> client.v1.Stats
+	77,  // 107: client.v1.CharacterView.sheet:type_name -> client.v1.StatSheet
+	75,  // 108: client.v1.StatSheet.primary:type_name -> client.v1.Stats
+	75,  // 109: client.v1.StatSheet.primary_worn:type_name -> client.v1.Stats
+	81,  // 110: client.v1.StatSheet.derived:type_name -> client.v1.DerivedStats
+	81,  // 111: client.v1.StatSheet.derived_worn:type_name -> client.v1.DerivedStats
+	80,  // 112: client.v1.StatSheet.points:type_name -> client.v1.Points
+	75,  // 113: client.v1.StatSheet.primary_skills:type_name -> client.v1.Stats
+	81,  // 114: client.v1.StatSheet.derived_skills:type_name -> client.v1.DerivedStats
+	79,  // 115: client.v1.StatSheet.skills:type_name -> client.v1.SkillPoints
+	78,  // 116: client.v1.StatSheet.buffs:type_name -> client.v1.BuffView
+	164, // 117: client.v1.SkillPoints.invested:type_name -> client.v1.SkillPoints.InvestedEntry
+	165, // 118: client.v1.SkillPoints.traits:type_name -> client.v1.SkillPoints.TraitsEntry
+	75,  // 119: client.v1.Points.spent:type_name -> client.v1.Stats
+	83,  // 120: client.v1.ItemView.stats:type_name -> client.v1.ItemStats
+	82,  // 121: client.v1.EquipSlot.item:type_name -> client.v1.ItemView
+	85,  // 122: client.v1.PartyView.members:type_name -> client.v1.PartyMember
+	76,  // 123: client.v1.Welcome.character:type_name -> client.v1.CharacterView
+	82,  // 124: client.v1.Welcome.inventory:type_name -> client.v1.ItemView
+	86,  // 125: client.v1.Welcome.party:type_name -> client.v1.PartyView
+	84,  // 126: client.v1.Welcome.equipment:type_name -> client.v1.EquipSlot
+	146, // 127: client.v1.Welcome.quests:type_name -> client.v1.QuestState
+	89,  // 128: client.v1.Welcome.skill_timers:type_name -> client.v1.SkillTimer
+	88,  // 129: client.v1.Welcome.missed_matches:type_name -> client.v1.MissedMatch
+	15,  // 130: client.v1.MissedMatch.result:type_name -> client.v1.MatchOutcome
+	3,   // 131: client.v1.SkillTimer.kind:type_name -> client.v1.SkillTimerKind
+	97,  // 132: client.v1.PlayerView.move:type_name -> client.v1.SkillMove
+	95,  // 133: client.v1.PlayerView.slow:type_name -> client.v1.SlowWalk
+	96,  // 134: client.v1.PlayerView.statuses:type_name -> client.v1.StatusView
+	94,  // 135: client.v1.PlayerView.look:type_name -> client.v1.Look
+	91,  // 136: client.v1.PlayerView.climb:type_name -> client.v1.Climb
+	4,   // 137: client.v1.MobStep.pose:type_name -> client.v1.MobPose
+	4,   // 138: client.v1.MobView.pose:type_name -> client.v1.MobPose
+	96,  // 139: client.v1.MobView.statuses:type_name -> client.v1.StatusView
+	5,   // 140: client.v1.PouchView.kind:type_name -> client.v1.PouchKind
+	100, // 141: client.v1.PouchView.items:type_name -> client.v1.PouchItem
+	83,  // 142: client.v1.PouchItem.stats:type_name -> client.v1.ItemStats
+	90,  // 143: client.v1.Snapshot.players:type_name -> client.v1.PlayerView
+	98,  // 144: client.v1.Snapshot.mobs:type_name -> client.v1.MobView
+	99,  // 145: client.v1.Snapshot.pouches:type_name -> client.v1.PouchView
+	102, // 146: client.v1.Snapshot.field_boss:type_name -> client.v1.FieldBoss
+	103, // 147: client.v1.Snapshot.field_boss_gone:type_name -> client.v1.FieldBossGone
+	98,  // 148: client.v1.Snapshot.boss:type_name -> client.v1.MobView
+	90,  // 149: client.v1.Delta.players:type_name -> client.v1.PlayerView
+	98,  // 150: client.v1.Delta.mobs:type_name -> client.v1.MobView
+	99,  // 151: client.v1.Delta.pouches:type_name -> client.v1.PouchView
+	105, // 152: client.v1.Delta.unseen:type_name -> client.v1.Unseen
+	98,  // 153: client.v1.Delta.boss:type_name -> client.v1.MobView
+	92,  // 154: client.v1.Delta.steps:type_name -> client.v1.PlayerStep
+	93,  // 155: client.v1.Delta.mob_steps:type_name -> client.v1.MobStep
+	76,  // 156: client.v1.LevelUp.character:type_name -> client.v1.CharacterView
+	76,  // 157: client.v1.Promoted.character:type_name -> client.v1.CharacterView
+	82,  // 158: client.v1.InventorySlot.item:type_name -> client.v1.ItemView
+	116, // 159: client.v1.InventoryChanged.slots:type_name -> client.v1.InventorySlot
+	84,  // 160: client.v1.InventoryChanged.equipment:type_name -> client.v1.EquipSlot
+	6,   // 161: client.v1.Loot.kind:type_name -> client.v1.LootKind
+	119, // 162: client.v1.Loot.items:type_name -> client.v1.LootItem
+	77,  // 163: client.v1.StatsChanged.sheet:type_name -> client.v1.StatSheet
+	121, // 164: client.v1.StatsChanged.timers:type_name -> client.v1.SkillTimers
+	89,  // 165: client.v1.SkillTimers.timers:type_name -> client.v1.SkillTimer
+	0,   // 166: client.v1.ChatMessage.channel:type_name -> client.v1.ChatChannel
+	86,  // 167: client.v1.PartyState.party:type_name -> client.v1.PartyView
+	102, // 168: client.v1.AreaEntered.field_boss:type_name -> client.v1.FieldBoss
+	103, // 169: client.v1.AreaEntered.field_boss_gone:type_name -> client.v1.FieldBossGone
+	128, // 170: client.v1.PiecesAdded.pieces:type_name -> client.v1.AddedPiece
+	130, // 171: client.v1.PartySpots.spots:type_name -> client.v1.PartySpot
+	23,  // 172: client.v1.Response.picks:type_name -> client.v1.PickAnswer
+	133, // 173: client.v1.Response.channels:type_name -> client.v1.ChannelList
+	135, // 174: client.v1.Response.bosses:type_name -> client.v1.BossList
+	55,  // 175: client.v1.Response.shop:type_name -> client.v1.ShopStock
+	51,  // 176: client.v1.Response.market:type_name -> client.v1.MarketPage
+	53,  // 177: client.v1.Response.mine:type_name -> client.v1.MarketMineAnswer
+	134, // 178: client.v1.ChannelList.channels:type_name -> client.v1.ChannelLoad
+	136, // 179: client.v1.BossList.bosses:type_name -> client.v1.AreaBoss
+	7,   // 180: client.v1.TeleportCancelled.reason:type_name -> client.v1.TeleportCancelReason
+	1,   // 181: client.v1.Kicked.reason:type_name -> client.v1.KickReason
+	143, // 182: client.v1.NpcDialog.gives:type_name -> client.v1.QuestOffer
+	145, // 183: client.v1.NpcDialog.takes:type_name -> client.v1.QuestTurnIn
+	141, // 184: client.v1.NpcDialog.promotion:type_name -> client.v1.PromotionOffer
+	142, // 185: client.v1.PromotionOffer.conditions:type_name -> client.v1.PromotionCondition
+	8,   // 186: client.v1.PromotionCondition.kind:type_name -> client.v1.PromotionConditionKind
+	9,   // 187: client.v1.QuestOffer.state:type_name -> client.v1.QuestOfferState
+	144, // 188: client.v1.QuestOffer.unmet:type_name -> client.v1.QuestConditions
+	10,  // 189: client.v1.QuestState.status:type_name -> client.v1.QuestStatus
+	11,  // 190: client.v1.QuestChanged.change:type_name -> client.v1.QuestChange
+	146, // 191: client.v1.QuestChanged.quest:type_name -> client.v1.QuestState
+	12,  // 192: client.v1.PvpUnqueued.reason:type_name -> client.v1.PvpUnqueueReason
+	13,  // 193: client.v1.PvpOfferGone.reason:type_name -> client.v1.PvpOfferGoneReason
+	14,  // 194: client.v1.MatchState.phase:type_name -> client.v1.MatchPhase
+	157, // 195: client.v1.MatchState.sides:type_name -> client.v1.MatchSide
+	159, // 196: client.v1.MatchState.points:type_name -> client.v1.CapturePoint
+	158, // 197: client.v1.MatchSide.fighters:type_name -> client.v1.MatchFighter
+	15,  // 198: client.v1.MatchEnded.result:type_name -> client.v1.MatchOutcome
+	162, // 199: client.v1.MatchEnded.rating:type_name -> client.v1.PvpRatingChange
+	200, // [200:200] is the sub-list for method output_type
+	200, // [200:200] is the sub-list for method input_type
+	200, // [200:200] is the sub-list for extension type_name
+	200, // [200:200] is the sub-list for extension extendee
+	0,   // [0:200] is the sub-list for field type_name
 }
 
 func init() { file_client_v1_client_proto_init() }
@@ -13823,6 +14124,7 @@ func file_client_v1_client_proto_init() {
 		(*ClientMessage_MarketUnlist)(nil),
 		(*ClientMessage_MarketBuy)(nil),
 		(*ClientMessage_MarketCollect)(nil),
+		(*ClientMessage_Enhance)(nil),
 	}
 	file_client_v1_client_proto_msgTypes[1].OneofWrappers = []any{
 		(*ServerMessage_Delta)(nil),
@@ -13865,18 +14167,20 @@ func file_client_v1_client_proto_init() {
 		(*ServerMessage_PiecesAdded)(nil),
 		(*ServerMessage_WalletChanged)(nil),
 		(*ServerMessage_MarketSold)(nil),
+		(*ServerMessage_Enhanced)(nil),
 	}
 	file_client_v1_client_proto_msgTypes[44].OneofWrappers = []any{}
-	file_client_v1_client_proto_msgTypes[74].OneofWrappers = []any{}
-	file_client_v1_client_proto_msgTypes[75].OneofWrappers = []any{}
-	file_client_v1_client_proto_msgTypes[86].OneofWrappers = []any{}
+	file_client_v1_client_proto_msgTypes[46].OneofWrappers = []any{}
+	file_client_v1_client_proto_msgTypes[76].OneofWrappers = []any{}
+	file_client_v1_client_proto_msgTypes[77].OneofWrappers = []any{}
+	file_client_v1_client_proto_msgTypes[88].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_client_v1_client_proto_rawDesc), len(file_client_v1_client_proto_rawDesc)),
-			NumEnums:      15,
-			NumMessages:   148,
+			NumEnums:      16,
+			NumMessages:   150,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
