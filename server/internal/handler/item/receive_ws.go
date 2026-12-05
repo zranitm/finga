@@ -21,17 +21,23 @@ type Items interface {
 	AddToWardrobe(ctx context.Context, actor item.Actor, r item.WardrobeRequest) (item.Result, error)
 }
 
+// Holds is which items a character offered in an open trade, which no inventory command may touch.
+type Holds interface {
+	Held(character kernel.CharacterID, items ...kernel.ItemID) bool
+}
+
 // itemCallFor is all a call to the item module for a command may take: inside the 5 s a command is given, so the command answers unavailable rather than failing at that deadline.
 const itemCallFor = 3500 * time.Millisecond
 
 // ws is the module's client messages: client to server.
 type ws struct {
 	items Items
+	holds Holds
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(items Items) transport.Routes {
-	h := &ws{items: items}
+func WSRoutes(items Items, holds Holds) transport.Routes {
+	h := &ws{items: items, holds: holds}
 	return func(r *transport.Receiver) {
 		transport.Handle(r, "InventoryMove", h.inventoryMove, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "InventoryDiscard", h.inventoryDiscard, r.Command(transport.LimitInventory, r.Respond)...)
@@ -55,6 +61,9 @@ func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (an
 	if err != nil {
 		return nil, err
 	}
+	if h.held(c, id) {
+		return nil, kernel.ErrItemHeld
+	}
 	res, err := within(c.Ctx, "a move", func(ctx context.Context) (item.Result, error) {
 		return h.items.Move(ctx, actorOf(c), item.MoveRequest{Key: in.GetIdempotencyKey(), ItemID: id, Tab: gamedata.Tab(in.GetTab()), Slot: int(in.GetSlot())})
 	})
@@ -65,6 +74,9 @@ func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscar
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
+	}
+	if h.held(c, id) {
+		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
 		return h.items.Discard(ctx, actorOf(c), item.DiscardRequest{Key: in.GetIdempotencyKey(), ItemID: id, Quantity: int(in.GetQuantity())})
@@ -81,6 +93,9 @@ func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDi
 		}
 		ids = append(ids, id)
 	}
+	if h.held(c, ids...) {
+		return nil, kernel.ErrItemHeld
+	}
 	res, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
 		return h.items.DiscardMany(ctx, actorOf(c), item.DiscardManyRequest{Key: in.GetIdempotencyKey(), ItemIDs: ids})
 	})
@@ -92,6 +107,9 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (an
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
+	}
+	if h.held(c, id) {
+		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a wardrobe add", func(ctx context.Context) (item.Result, error) {
 		return h.items.AddToWardrobe(ctx, actorOf(c), item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id})
@@ -109,4 +127,9 @@ func changed(res item.Result, err error) (any, error) {
 		return nil, err
 	}
 	return inventoryChanged(res), nil
+}
+
+// held is whether the character offered any of ids in an open trade.
+func (h *ws) held(c *transport.Context, ids ...kernel.ItemID) bool {
+	return h.holds.Held(actorOf(c).Character, ids...)
 }

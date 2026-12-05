@@ -22,6 +22,10 @@ func (i *Instance) startUse(m useMsg) {
 		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
 		return
 	}
+	if i.held(p, m.call.Item) {
+		m.done <- model.ErrItemHeld
+		return
+	}
 	if err := i.canUse(p, m.call.Template); err != nil {
 		m.done <- err
 		return

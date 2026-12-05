@@ -100,7 +100,7 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins: public.CORSOrigins, HelloTimeout: cfg.WS.HelloTimeout, CommandQueue: cfg.WS.CommandQueue,
 		Observer: socket, Logger: log, Panics: rec, Traces: h.Traces,
-	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
+	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}

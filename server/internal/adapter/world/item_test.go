@@ -49,6 +49,8 @@ type itemFake struct {
 	unlists    []item.UnlistRequest
 	marketBuys []item.MarketBuyRequest
 	collects   []item.CollectRequest
+	trades     []item.TradeRequest
+	traded     item.Traded
 	searches   []item.SearchRequest
 	sales      []item.Sale
 	listings   []item.Listing
@@ -141,6 +143,11 @@ func (f *itemFake) MarketBuy(_ context.Context, a item.Actor, r item.MarketBuyRe
 	f.actors = append(f.actors, a)
 	f.marketBuys = append(f.marketBuys, r)
 	return f.result, f.err
+}
+
+func (f *itemFake) Trade(_ context.Context, r item.TradeRequest) (item.Traded, error) {
+	f.trades = append(f.trades, r)
+	return f.traded, f.err
 }
 
 func (f *itemFake) MarketCollect(_ context.Context, a item.Actor, r item.CollectRequest) (item.Result, error) {

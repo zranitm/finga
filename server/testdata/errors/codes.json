@@ -684,6 +684,48 @@
     "message": "you're not at a gate"
   },
   {
+    "code": 330049,
+    "name": "TRADE_NOBODY",
+    "status": 409,
+    "message": "that player isn't here, near enough or free to trade"
+  },
+  {
+    "code": 330050,
+    "name": "TRADE_BUSY",
+    "status": 409,
+    "message": "one of you is in a trade already, or has an invite waiting"
+  },
+  {
+    "code": 330051,
+    "name": "NO_TRADE",
+    "status": 409,
+    "message": "that trade isn't open, or it ended"
+  },
+  {
+    "code": 330052,
+    "name": "TRADE_ORDER",
+    "status": 409,
+    "message": "lock your side before confirming, and both sides lock before either confirms"
+  },
+  {
+    "code": 330053,
+    "name": "TRADE_BAD_OFFER",
+    "status": 422,
+    "message": "an offer holds an item twice, a count below one, too many items, or gold below nothing"
+  },
+  {
+    "code": 330054,
+    "name": "TRADE_APART",
+    "status": 409,
+    "message": "you are too far apart to trade"
+  },
+  {
+    "code": 330055,
+    "name": "ITEM_HELD",
+    "status": 409,
+    "message": "that item is offered in an open trade"
+  },
+  {
     "code": 440001,
     "name": "NOT_PARTY_LEADER",
     "status": 409,

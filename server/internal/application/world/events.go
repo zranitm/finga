@@ -4,6 +4,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -155,6 +157,37 @@ type Enhanced struct {
 	Roll        int
 	BreakChance int
 	BreakRoll   *int
+}
+
+// TradeInvited tells a player another invited them to trade, until the tick it lapses.
+type TradeInvited struct {
+	Trade   uuid.UUID
+	From    kernel.CharacterID
+	Name    string
+	Expires uint64
+}
+
+// TradeSide is one side of a trade as both players see it.
+type TradeSide struct {
+	Character kernel.CharacterID
+	Name      string
+	Items     []SlotItem
+	Gold      int64
+	Locked    bool
+	Confirmed bool
+}
+
+// TradeState is a trade as it stands, told to both players at every change; the inviter's side is first.
+type TradeState struct {
+	Trade uuid.UUID
+	Open  bool
+	Sides [2]TradeSide
+}
+
+// TradeEnded tells a player their trade is over, and why.
+type TradeEnded struct {
+	Trade  uuid.UUID
+	Reason TradeEnd
 }
 
 // MarketSold tells a seller a listing of theirs sold: what, for how much, the fee destroyed and their gold after.
@@ -410,6 +443,9 @@ func (Respawned) worldEvent()         {}
 func (ExpGained) worldEvent()         {}
 func (WalletChanged) worldEvent()     {}
 func (Enhanced) worldEvent()          {}
+func (TradeInvited) worldEvent()      {}
+func (TradeState) worldEvent()        {}
+func (TradeEnded) worldEvent()        {}
 func (MarketSold) worldEvent()        {}
 func (LevelUp) worldEvent()           {}
 func (Promoted) worldEvent()          {}
@@ -734,6 +770,20 @@ func deliveryOf(e model.Event) Delivery {
 		return Delivery{Tick: ev.Tick, Event: WalletChanged{Balance: ev.Balance, Delta: ev.Delta, Cause: ev.Cause, Mob: ev.Mob, Revision: ev.Revision}}
 	case model.Enhanced:
 		return Delivery{Tick: ev.Tick, Event: Enhanced{Item: ev.Item, Result: ev.Result, From: ev.From, To: ev.To, Chance: ev.Chance, Roll: ev.Roll, BreakChance: ev.BreakChance, BreakRoll: ev.BreakRoll}}
+	case model.TradeInvited:
+		return Delivery{Tick: ev.Tick, Event: TradeInvited{Trade: ev.Trade, From: ev.From, Name: ev.Name, Expires: ev.Expires}}
+	case model.TradeState:
+		st := TradeState{Trade: ev.Trade, Open: ev.Open}
+		for k, s := range ev.Sides {
+			side := TradeSide{Character: s.Character, Name: s.Name, Gold: s.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
+			for _, it := range s.Items {
+				side.Items = append(side.Items, SlotItem(it))
+			}
+			st.Sides[k] = side
+		}
+		return Delivery{Tick: ev.Tick, Event: st}
+	case model.TradeEnded:
+		return Delivery{Tick: ev.Tick, Event: TradeEnded{Trade: ev.Trade, Reason: ev.Reason}}
 	case model.MarketSold:
 		return Delivery{Tick: ev.Tick, Event: MarketSold{Template: ev.Template, Quantity: ev.Quantity, Price: ev.Price, Fee: ev.Fee, Balance: ev.Balance}}
 	case model.TeleportCancelled:

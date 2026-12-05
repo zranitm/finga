@@ -29,6 +29,8 @@ type World interface {
 	Bosses(ctx context.Context, p world.Presence) ([]world.AreaBoss, error)
 	Equip(ctx context.Context, p world.Presence, key string, item kernel.ItemID, equipSlot string) error
 	Enhance(ctx context.Context, p world.Presence, npc, key string, item kernel.ItemID, at int) error
+	Trade(ctx context.Context, p world.Presence, act world.TradeAct) error
+	Held(character kernel.CharacterID, items ...kernel.ItemID) bool
 	SetLook(ctx context.Context, p world.Presence, key string, look world.Look) error
 	TakeLoot(ctx context.Context, p world.Presence, picks []world.Pick) ([]world.PickAnswer, error)
 	UseItem(ctx context.Context, p world.Presence, key string, item kernel.ItemID, template string) error
@@ -75,6 +77,12 @@ func WSRoutes(w World) transport.Routes {
 		transport.Handle(r, "Bosses", h.bosses, r.Command(transport.LimitBosses, r.Respond)...)
 		transport.Handle(r, "Equip", h.equip, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "Enhance", h.enhance, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeInvite", h.tradeInvite, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeRespond", h.tradeRespond, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeOffer", h.tradeOffer, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeLock", h.tradeLock, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeConfirm", h.tradeConfirm, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "TradeCancel", h.tradeCancel, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "Unequip", h.unequip, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "UseItem", h.useItem, r.Command(transport.LimitPotion, r.Respond)...)
 		transport.Handle(r, "SetLook", h.setLook, r.Command(transport.LimitInventory, r.Respond)...)
@@ -442,4 +450,51 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 		out = append(out, m)
 	}
 	return out
+}
+
+func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (any, error) {
+	if tradeID != "" {
+		id, err := uuid.Parse(tradeID)
+		if err != nil {
+			return nil, err
+		}
+		act.Trade = id
+	}
+	return nil, worldErr(h.world.Trade(c.Ctx, presence(c), act))
+}
+
+func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (any, error) {
+	target, err := kernel.ParseCharacterID(in.GetTargetId())
+	if err != nil {
+		return nil, err
+	}
+	return h.trade(c, world.TradeAct{Kind: world.TradeInvite, Target: target}, "")
+}
+
+func (h *ws) tradeRespond(c *transport.Context, in *clientv1.TradeRespond) (any, error) {
+	return h.trade(c, world.TradeAct{Kind: world.TradeRespond, Accept: in.GetAccept()}, in.GetTradeId())
+}
+
+func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (any, error) {
+	items := make([]world.TradeAsk, 0, len(in.GetItems()))
+	for _, it := range in.GetItems() {
+		id, err := kernel.ParseItemID(it.GetItemId())
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, world.TradeAsk{Item: id, Quantity: int(it.GetQuantity())})
+	}
+	return h.trade(c, world.TradeAct{Kind: world.TradeSet, Items: items, Gold: in.GetGold()}, in.GetTradeId())
+}
+
+func (h *ws) tradeLock(c *transport.Context, in *clientv1.TradeLock) (any, error) {
+	return h.trade(c, world.TradeAct{Kind: world.TradeLock}, in.GetTradeId())
+}
+
+func (h *ws) tradeConfirm(c *transport.Context, in *clientv1.TradeConfirm) (any, error) {
+	return h.trade(c, world.TradeAct{Kind: world.TradeConfirm}, in.GetTradeId())
+}
+
+func (h *ws) tradeCancel(c *transport.Context, in *clientv1.TradeCancel) (any, error) {
+	return h.trade(c, world.TradeAct{Kind: world.TradeCancel}, in.GetTradeId())
 }

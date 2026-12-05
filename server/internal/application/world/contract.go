@@ -180,6 +180,25 @@ func questOf(q model.Quest) Quest {
 	return Quest{Status: QuestStatus(q.Status), Progress: slices.Clone(q.Progress), TimesFinished: q.TimesFinished}
 }
 
+// TradeAct is one message of a player's about a trade.
+type TradeAct = model.TradeAct
+
+// TradeAsk is an item and a count a player asked to put up.
+type TradeAsk = model.TradeAsk
+
+// The kinds of message a player sends about a trade.
+const (
+	TradeInvite  = model.TradeInvite
+	TradeRespond = model.TradeRespond
+	TradeSet     = model.TradeSet
+	TradeLock    = model.TradeLock
+	TradeConfirm = model.TradeConfirm
+	TradeCancel  = model.TradeCancel
+)
+
+// TradeEnd is why a trade ended.
+type TradeEnd = model.TradeEnd
+
 // MarketSearch is a browse of the marketplace, as the model has it.
 type MarketSearch = model.MarketSearch
 

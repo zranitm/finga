@@ -39,6 +39,9 @@ func Encoders(e *transport.Encoders) error {
 		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
 		transport.Encode(e, func(p world.Enhanced) any { return enhanced(p) }),
 		transport.Encode(e, func(p world.MarketSold) any { return marketSold(p) }),
+		transport.Encode(e, func(p world.TradeInvited) any { return tradeInvited(p) }),
+		transport.Encode(e, func(p world.TradeState) any { return tradeState(p) }),
+		transport.Encode(e, func(p world.TradeEnded) any { return tradeEnded(p) }),
 		transport.Encode(e, func(p world.FieldBoss) any { return fieldBoss(p) }),
 		transport.Encode(e, func(p world.FieldBossGone) any { return bossGone(p) }),
 		transport.Encode(e, func(p world.Framed) any {
@@ -669,4 +672,28 @@ func climbOf(c sim.Cling) *clientv1.Climb {
 		return nil
 	}
 	return &clientv1.Climb{Kind: int32(c.Kind), Index: int32(c.Index), Push: int32(c.Push), Mantle: int32(c.Mantle), Nx: c.NX, Nz: c.NZ} //nolint:gosec // counts of sub-steps
+}
+
+func tradeInvited(p world.TradeInvited) *clientv1.TradeInvited {
+	return &clientv1.TradeInvited{TradeId: p.Trade.String(), FromId: p.From.String(), FromName: p.Name, ExpiresTick: p.Expires}
+}
+
+func tradeState(p world.TradeState) *clientv1.TradeState {
+	out := &clientv1.TradeState{TradeId: p.Trade.String(), Open: p.Open}
+	for _, s := range p.Sides {
+		side := &clientv1.TradeSide{CharacterId: s.Character.String(), Name: s.Name, Gold: s.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
+		for k := range s.Items {
+			side.Items = append(side.Items, slotItem(&s.Items[k], "", 0))
+		}
+		out.Sides = append(out.Sides, side)
+	}
+	return out
+}
+
+func tradeEnded(p world.TradeEnded) *clientv1.TradeEnded {
+	reasons := map[world.TradeEnd]clientv1.TradeEnd{
+		"done": clientv1.TradeEnd_TRADE_END_DONE, "cancelled": clientv1.TradeEnd_TRADE_END_CANCELLED, "expired": clientv1.TradeEnd_TRADE_END_EXPIRED,
+		"combat": clientv1.TradeEnd_TRADE_END_COMBAT, "died": clientv1.TradeEnd_TRADE_END_DIED, "left": clientv1.TradeEnd_TRADE_END_LEFT, "apart": clientv1.TradeEnd_TRADE_END_APART,
+	}
+	return &clientv1.TradeEnded{TradeId: p.Trade.String(), Reason: reasons[p.Reason]}
 }

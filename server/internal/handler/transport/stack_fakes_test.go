@@ -202,6 +202,8 @@ type fakeWorld struct {
 	says       []sayCall
 	equips     []equipCall
 	enhances   []enhanceCall
+	trades     []world.TradeAct
+	holding    []kernel.ItemID
 	looks      []lookCall
 	takes      [][]world.Pick
 	taken      []world.PickAnswer // TakeLoot answers with them
@@ -635,6 +637,28 @@ func (f *fakeWorld) Enhance(_ context.Context, p world.Presence, npc, key string
 	defer f.mu.Unlock()
 	f.enhances = append(f.enhances, enhanceCall{p: p, npc: npc, key: key, item: it, at: at})
 	return f.equipErr
+}
+
+func (f *fakeWorld) Trade(_ context.Context, _ world.Presence, act world.TradeAct) error {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.trades = append(f.trades, act)
+	return f.equipErr
+}
+
+func (f *fakeWorld) tradeActs() []world.TradeAct { return copied(&f.mu, &f.trades) }
+
+func (f *fakeWorld) Held(_ kernel.CharacterID, items ...kernel.ItemID) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.ContainsFunc(items, func(id kernel.ItemID) bool { return slices.Contains(f.holding, id) })
+}
+
+func (f *fakeWorld) holdItems(items ...kernel.ItemID) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.holding = items
 }
 
 func (f *fakeWorld) Unequip(_ context.Context, p world.Presence, key, equipSlot string, toSlot *int) error {

@@ -67,6 +67,9 @@ func (i *Instance) startEquip(m equipMsg) {
 	case p.dead:
 		m.done <- model.ErrCharacterDead
 		return
+	case (m.equip != nil && i.held(p, m.equip.Item)) || (m.enhance != nil && i.held(p, m.enhance.Item)):
+		m.done <- model.ErrItemHeld
+		return
 	}
 	var forge *model.Enhancing                                 // a forge try's answer, written by its worker before it posts its message
 	var call func(ctx context.Context) (model.Equipped, error) // its values read here, on the tick

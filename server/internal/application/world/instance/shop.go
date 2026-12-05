@@ -175,6 +175,10 @@ func (i *Instance) startShop(m shopMsg) {
 		m.done <- shopAnswer{err: model.ErrNotInStock}
 		return
 	}
+	if (m.kind == shopSell && i.held(p, m.call.Items...)) || (m.kind == marketList && i.held(p, m.call.Item)) {
+		m.done <- shopAnswer{err: model.ErrItemHeld}
+		return
+	}
 	c := m.call
 	c.Account, c.Character = p.Account, p.ID
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
