@@ -110,8 +110,12 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	}
 	defer landed()
 	c = w.placed(ctx, c)
+	stored, err := w.explored(ctx, id, c.MapID, unsaved, pending)
+	if err != nil {
+		return model.View{}, err
+	}
 	log := c.Quests.Clone() // the view's: from the join on, the map's tick changes the player's
-	p := model.Player{ID: c.ID, Account: account, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills, HP: c.HP, Energy: c.Energy, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, Connection: conn, Worn: worn, Look: look, Quests: c.Quests, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(), HandedIn: handedIn, ResetPaid: resetPaid}
+	p := model.Player{ID: c.ID, Account: account, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills, HP: c.HP, Energy: c.Energy, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, Connection: conn, Worn: worn, Look: look, Quests: c.Quests, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(), Explored: stored, HandedIn: handedIn, ResetPaid: resetPaid}
 	at := w.presences.place(id, presence{inst: inst, conn: conn, account: account, sink: sink})
 	answerCtx, cancel := answerOf(ctx)
 	defer cancel()
@@ -299,6 +303,25 @@ func (w *World) placed(ctx context.Context, c model.Character) model.Character {
 	w.deps.Logger.WarnContext(ctx, "a saved position the map can't hold; the character starts at its spawn", "character_id", c.ID, "map_id", c.MapID, "x", c.X, "y", c.Y, "z", c.Z)
 	c.X, c.Y, c.Z, c.Yaw = m.PlayerSpawn.X, 0, m.PlayerSpawn.Z, float32(m.SpawnYaw)
 	return c
+}
+
+// explored is what the character stored of the map it joins when that is a place below, nil on any other: a save still waiting counts first, being newer than the row, and a stored map that can't be read fails the join, which the caller tries again, since a player started over would write their map smaller.
+func (w *World) explored(ctx context.Context, id kernel.CharacterID, mapID string, unsaved model.Checkpoint, pending bool) (*model.ExploredRecord, error) {
+	if m, ok := w.data.Map(mapID); !ok || m.Explore == nil {
+		return nil, nil
+	}
+	if pending && unsaved.Explored != nil && unsaved.Explored.Place == mapID {
+		rec := *unsaved.Explored
+		rec.Cells = slices.Clone(rec.Cells)
+		return &rec, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	rec, found, err := w.deps.Characters.Explored(ctx, id, mapID)
+	if err != nil || !found {
+		return nil, err
+	}
+	return &rec, nil
 }
 
 // withCheckpoint is c as cp left it; the skills, quests and waypoints are copies, as the saver may still read cp's.

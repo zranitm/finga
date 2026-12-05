@@ -23,11 +23,19 @@ type characterFake struct {
 	loadedAc kernel.AccountID
 	loaded   character.Loaded
 	err      error
+	explored character.Explored // what Explored answers, found when it names a place
 }
 
 func (f *characterFake) Load(_ context.Context, id kernel.CharacterID, account kernel.AccountID) (character.Loaded, error) {
 	f.loadedID, f.loadedAc = id, account
 	return f.loaded, f.err
+}
+
+func (f *characterFake) Explored(_ context.Context, _ kernel.CharacterID, place string) (character.Explored, bool, error) {
+	if f.explored.Place != place {
+		return character.Explored{}, false, f.err
+	}
+	return f.explored, true, f.err
 }
 
 func (f *characterFake) SaveCheckpoint(_ context.Context, cp character.Checkpoint) error {

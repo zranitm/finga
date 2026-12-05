@@ -380,3 +380,8 @@ func TestAJoinCountsOnTheSkillTimersOfTheLastCheckpoint(t *testing.T) {
 		}
 	})
 }
+
+// Explored finds nothing: no character has explored any place.
+func (f *fakeCharacters) Explored(context.Context, kernel.CharacterID, string) (model.ExploredRecord, bool, error) {
+	return model.ExploredRecord{}, false, nil
+}

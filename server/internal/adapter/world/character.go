@@ -18,6 +18,7 @@ import (
 type CharacterModule interface {
 	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (character.Loaded, error)
 	SaveCheckpoint(ctx context.Context, cp character.Checkpoint) error
+	Explored(ctx context.Context, id kernel.CharacterID, place string) (character.Explored, bool, error)
 }
 
 // Saver adapts the character module to world.Saver.
@@ -32,7 +33,7 @@ func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 		ID: cp.ID, Class: cp.Class, MapID: cp.MapID, X: cp.X, Y: cp.Y, Z: cp.Z, Yaw: cp.Yaw, HP: cp.HP, Energy: cp.Energy, Level: cp.Level, Exp: cp.Exp,
 		Points: cp.Points.Spent, UnspentPoints: cp.Points.Unspent, FreeResetUsed: cp.Points.FreeResetUsed, PaidResets: cp.Points.PaidResets,
 		Quests: questsOf(cp.Quests), UnspentSkillPoints: cp.Skills.Unspent, Skills: skillsOf(cp.Skills), Timers: timersOf(cp.Timers),
-		Waypoints: waypointsOf(cp.Waypoints),
+		Waypoints: waypointsOf(cp.Waypoints), Explored: exploredOf(cp.Explored),
 	})
 }
 
@@ -118,6 +119,20 @@ func (l Characters) Load(ctx context.Context, id kernel.CharacterID, account ker
 		HP:     ch.HP, Energy: ch.Energy, MapID: ch.MapID, X: ch.X, Y: ch.Y, Z: ch.Z, Yaw: ch.Yaw, Quests: log,
 		Timers: timersFrom(loaded.Timers), Waypoints: waypointsFrom(loaded.Waypoints),
 	}, nil
+}
+
+// exploredOf is what a checkpoint carries of the place below its player is in; nil when it carries none.
+func exploredOf(e *model.ExploredRecord) *character.Explored {
+	if e == nil {
+		return nil
+	}
+	return &character.Explored{Place: e.Place, Cells: e.Cells, Count: e.Count}
+}
+
+// Explored is what the character stored of a place below, false when it has uncovered none of it yet.
+func (l Characters) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error) {
+	e, found, err := l.c.Explored(ctx, id, place)
+	return model.ExploredRecord(e), found, err
 }
 
 // waypointsFrom is the waypoints found as loaded.

@@ -77,6 +77,10 @@ func (w *World) arrive(ctx context.Context, p model.Player, sink instance.Sink, 
 	if !w.presences.holds(p.ID, at.gen) {
 		return errReplaced
 	}
+	unsaved, pending := w.saves.Get(p.ID)
+	if p.Explored, err = w.explored(ctx, p.ID, at.inst.MapID(), unsaved, pending); err != nil {
+		return err
+	}
 	err = at.inst.Join(ctx, p, sink)
 	switch {
 	case err == nil:
