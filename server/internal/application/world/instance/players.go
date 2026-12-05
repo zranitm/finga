@@ -231,7 +231,6 @@ func (i *Instance) detach(id kernel.CharacterID) {
 	if m := p.waitingCast; m != nil {
 		m.done <- fmt.Errorf("%w: the character left the map before its skill's turn", transient.ErrUnavailable)
 	}
-	i.breakTrade(p, model.TradeLeft)
 	delete(i.players, id)
 	i.order = slices.DeleteFunc(i.order, func(x kernel.CharacterID) bool { return x == id })
 	i.count.Add(-1)

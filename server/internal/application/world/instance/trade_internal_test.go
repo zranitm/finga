@@ -16,6 +16,7 @@ import (
 func tradeBetween(t *testing.T) (i *Instance, a, b *player, run *tradeRun, item kernel.ItemID) {
 	t.Helper()
 	a, b = &player{}, &player{}
+	a.Level = 1
 	a.ID, b.ID = kernel.NewCharacterID(), kernel.NewCharacterID()
 	i = &Instance{
 		data: gamedatatest.Shipped(t), tuning: Tuning{TickInterval: 50 * time.Millisecond}, tick: 10, deps: Services{Holds: holds.New()},
@@ -57,7 +58,7 @@ func TestCombatAndDeathEndATrade(t *testing.T) {
 	}{
 		"a hit taken":    {fight, model.TradeCombat},
 		"a mob attacked": {swing, model.TradeCombat},
-		"a death":        {func(i *Instance, a, b *player) { i.breakTrade(a, model.TradeDied) }, model.TradeDied},
+		"a death":        {func(i *Instance, a, b *player) { i.kill(a) }, model.TradeDied},
 	} {
 		i, a, b, run, item := tradeBetween(t)
 		c.do(i, a, b)
