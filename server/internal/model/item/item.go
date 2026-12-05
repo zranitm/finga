@@ -113,6 +113,7 @@ const (
 	CauseMarket    CauseType = "market"    // listed, unlisted, sold or moved by the marketplace; the cause ID is the listing
 	CauseShop      CauseType = "shop"      // bought from a shop or bought back, sold to one; the cause ID is the call's key, a buy-back's the sale's
 	CauseEnhance   CauseType = "enhance"   // a forge try's whetstones and essence, its weapon's new level or breaking; the cause ID is the try's key
+	CauseAdmin     CauseType = "admin"     // a level the admin API raised a weapon to, which no try gave
 )
 
 // Cause is the origin of a change: a drop, a player action, character creation, a quest handed in, or a promotion's gift.

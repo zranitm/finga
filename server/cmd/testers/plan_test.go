@@ -385,3 +385,49 @@ func TestEveryTesterUnlocksEveryPieceInTheData(t *testing.T) {
 		})
 	}
 }
+
+// enhancement.md section 7: every tester is stocked to try the forge: 100,000 gold, 50 of each whetstone and 20 spirit essences, read from the data.
+func TestEveryTesterIsStockedForTheForgeFromTheData(t *testing.T) {
+	data := gamedatatest.Shipped(t)
+	want := []material{{"rough_whetstone", 50}, {"fine_whetstone", 50}, {"starsteel_whetstone", 50}, {"spirit_essence", 20}}
+	for _, tr := range testers {
+		sd, err := plan(data, tr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sd.forge.gold != 100_000 || !slices.Equal(sd.forge.materials, want) {
+			t.Errorf("%s: forge %+v; want 100000 gold and %v", tr.username, sd.forge, want)
+		}
+	}
+}
+
+func TestTheForgeKitIsToppedUpNeverPastItAndAWornWeaponIsRaisedOnce(t *testing.T) {
+	data := gamedatatest.Shipped(t)
+	kit := forgeKit(data)
+	worn := adminapi.Item{ID: "club", Template: "wooden_club", Quantity: 1, EquipSlot: "weapon"}
+	stones := func(template string, n int) adminapi.Item {
+		return adminapi.Item{ID: "i-" + template, Template: template, Quantity: n}
+	}
+	full := []adminapi.Item{
+		{ID: "club", Template: "wooden_club", Quantity: 1, EquipSlot: "weapon", Enhancement: 15},
+		{ID: "spare", Template: "wooden_club", Quantity: 1},
+		stones("rough_whetstone", 50), stones("fine_whetstone", 70), stones("starsteel_whetstone", 50), stones("spirit_essence", 20),
+	}
+	if got := forgeStepsFor(data, kit, 100_000, full); !got.none() {
+		t.Errorf("a stocked tester: %+v; want nothing, a second run changing nothing", got)
+	}
+	got := forgeStepsFor(data, kit, 99_990, []adminapi.Item{worn, stones("rough_whetstone", 18), stones("spirit_essence", 3), stones("spirit_essence", 4)})
+	if got.gold != 10 || !slices.Equal(got.raise, []string{"club"}) || !got.spare || got.spareOf != "wooden_club" {
+		t.Errorf("a tester short of the kit: %+v", got)
+	}
+	want := []restock{{material{"rough_whetstone", 32}, 18}, {material{"fine_whetstone", 50}, 0}, {material{"starsteel_whetstone", 50}, 0}, {material{"spirit_essence", 13}, 7}}
+	if !slices.Equal(got.stock, want) {
+		t.Errorf("restock %+v; want %+v (the essence in two stacks counted together; none past 50 and 20)", got.stock, want)
+	}
+	if forgeStepsFor(data, kit, 200_000, full).gold != 0 {
+		t.Error("gold past the amount was credited")
+	}
+	if g := forgeStepsFor(data, kit, 0, []adminapi.Item{stones("rough_whetstone", 50)}); g.spare || len(g.raise) != 0 {
+		t.Errorf("no weapon worn: %+v; want no spare to copy and nothing to raise", g)
+	}
+}

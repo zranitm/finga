@@ -442,14 +442,15 @@ func CheckInvariants(ctx context.Context, pool *pgxpool.Pool, content Content) (
 	return all, nil
 }
 
-// enhancementsMatchTheirTries is check 18 (enhancement.md section 4): a level sits only on a weapon and equals its succeeded tries, a weapon that broke is destroyed with a broken event as its last and none other has one, each try's gold and materials were taken by the events of its key and by no others, and a try's rolls decide its result.
+// enhancementsMatchTheirTries is check 18 (enhancement.md section 4): a level sits only on a weapon and equals its succeeded tries (or, once the admin API raised it, is at least that), a weapon that broke is destroyed with a broken event as its last and none other has one, each try's gold and materials were taken by the events of its key and by no others, and a try's rolls decide its result.
 func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, content Content) ([]string, error) {
 	var out []string
 	rows, err := pool.Query(ctx, `
-		SELECT i.id, i.template_id, i.enhancement, i.location, coalesce(t.won, 0), coalesce(t.broke, 0), coalesce(last.kind, '')
+		SELECT i.id, i.template_id, i.enhancement, i.location, coalesce(t.won, 0), coalesce(t.broke, 0), coalesce(last.kind, ''), raised.n
 		FROM items i
 		LEFT JOIN (SELECT item_id, count(*) FILTER (WHERE result = 'succeeded') AS won, count(*) FILTER (WHERE result = 'broken') AS broke FROM enhance_tries GROUP BY item_id) t ON t.item_id = i.id
 		LEFT JOIN LATERAL (SELECT kind FROM item_events e WHERE e.item_id = i.id ORDER BY e.id DESC LIMIT 1) last ON true
+		LEFT JOIN LATERAL (SELECT count(*) AS n FROM item_events e WHERE e.item_id = i.id AND e.kind = 'enhanced' AND e.cause_type = 'admin') raised ON true
 		WHERE i.enhancement > 0 OR t.item_id IS NOT NULL OR last.kind = 'broken'
 		ORDER BY i.id`)
 	if err != nil {
@@ -459,16 +460,16 @@ func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, conten
 	for rows.Next() {
 		var id uuid.UUID
 		var template, location, last string
-		var level, won, broke int
-		if err := rows.Scan(&id, &template, &level, &location, &won, &broke, &last); err != nil {
+		var level, won, broke, raised int
+		if err := rows.Scan(&id, &template, &level, &location, &won, &broke, &last, &raised); err != nil {
 			return nil, err
 		}
 		tmpl, ok := content.Item(template)
 		switch {
 		case level > 0 && (!ok || tmpl.Slot != gamedata.Weapon):
 			out = append(out, fmt.Sprintf("item %s: level %d on %s, which is no weapon", id, level, template))
-		case level != won:
-			out = append(out, fmt.Sprintf("item %s: level %d, but %d succeeded tries", id, level, won))
+		case level != won && !(raised > 0 && level > won): // the admin API may raise a level no try gave, never lower one
+			out = append(out, fmt.Sprintf("item %s: level %d, but %d succeeded tries and %d admin raises", id, level, won, raised))
 		case (broke > 0) != (last == "broken"):
 			out = append(out, fmt.Sprintf("item %s: %d broken tries, last event %q", id, broke, last))
 		case broke > 0 && location != "destroyed":

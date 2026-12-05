@@ -52,6 +52,7 @@ type useCases interface {
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
 	Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error)
+	RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error)
 	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
 	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
@@ -397,6 +398,14 @@ func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (_ 
 		return Result{}, err
 	}
 	res, err := m.svc.Enhance(ctx, model.Actor(actor), EnhanceInput(r))
+	return resultOf(res), err
+}
+
+// RaiseEnhancement raises a weapon of the character's to a level for the admin API: it only raises, and the rise is no try. The world must not hold the character.
+func (m *Module) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "RaiseEnhancement")
+	defer call.End(&err)
+	res, err := m.svc.RaiseEnhancement(ctx, owner, id, level)
 	return resultOf(res), err
 }
 

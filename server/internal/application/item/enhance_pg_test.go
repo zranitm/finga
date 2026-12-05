@@ -391,3 +391,51 @@ func TestCheckEighteenCatchesAnEnhancementOutOfStep(t *testing.T) {
 		})
 	}
 }
+
+// The admin API raises a weapon's level with no try, only up: a worn one and a bagged one, never lower, never an armour, never past +15, never another character's; check 18 holds after it, and a try goes on from the raised level.
+func TestRaisingAnEnhancementForTheAdminOnlyRaises(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	h.supplied(t)
+	sword, spare := h.added(t, "wooden_sword"), h.added(t, "wooden_sword")
+	if _, err := h.equip(uuidv7.NewString(), sword.ID, "weapon", 1); err != nil {
+		t.Fatal(err)
+	}
+	cap := h.added(t, "leather_cap")
+	theirs := h.give(t, h.other(), "wooden_sword", 1)
+	raise := func(id kernel.ItemID, level int) (application.Changes, error) {
+		return h.svc.RaiseEnhancement(ctx, h.actor.Character, id, level)
+	}
+	res, err := raise(sword.ID, 15)
+	if err != nil || len(res.Equipment) != 1 || res.Equipment[0].Item.Enhancement != 15 || h.level(t, sword.ID) != 15 {
+		t.Fatalf("a worn weapon raised: %+v, %v", res, err)
+	}
+	if _, err := raise(spare.ID, 7); err != nil || h.level(t, spare.ID) != 7 {
+		t.Fatalf("a bagged weapon raised: %v, level %d", err, h.level(t, spare.ID))
+	}
+	events := h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'enhanced' AND cause_type = 'admin'`)
+	if res, err := raise(sword.ID, 3); err != nil || res.Revision != 0 || h.level(t, sword.ID) != 15 || h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'enhanced' AND cause_type = 'admin'`) != events {
+		t.Fatalf("a lower level: %+v, %v; want it left as it is, with no event", res, err)
+	}
+	for name, c := range map[string]struct {
+		id    kernel.ItemID
+		level int
+		want  error
+	}{
+		"an armour":              {cap.ID, 3, model.ErrNotAWeapon},
+		"another's weapon":       {theirs.ID, 3, model.ErrNotFound},
+		"past the highest level": {spare.ID, 16, model.ErrMaxEnhanced},
+		"an item that isn't":     {kernel.NewItemID(), 3, model.ErrNotFound},
+	} {
+		if _, err := raise(c.id, c.level); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v; want %v", name, err, c.want)
+		}
+	}
+	checkInvariants(t, h.pool, h.data)
+	h.rolling(0) // a certain-or-not roll of 0 succeeds at any chance
+	if res, err := h.enhance(uuidv7.NewString(), spare.ID, 7); err != nil || res.Enhanced.To != 8 {
+		t.Fatalf("a try from the raised level: %+v, %v", res.Enhanced, err)
+	}
+	checkInvariants(t, h.pool, h.data)
+}
