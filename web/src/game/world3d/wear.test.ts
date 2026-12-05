@@ -17,6 +17,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { classes } from '@/gamedata/classes';
+import { outfits } from '@/gamedata/outfits';
 import { HINGE, SPAN, TEST_WINGS, wingsFile } from '@/testing/wings-fixture';
 
 import type { Beats } from './beats';
@@ -99,7 +100,8 @@ const JOINT: Readonly<Record<string, string>> = { headwear: 'head', weapon: 'han
 
 describe('an outfit piece worn', () => {
   const bySlot = new Map<string, [string, PieceLook][]>();
-  for (const entry of Object.entries(PIECE_LOOKS)) {
+  const wardrobe = Object.entries(PIECE_LOOKS).filter(([, p]) => p.spirit !== true); // the spirit wings are worn by their own rule, below
+  for (const entry of wardrobe) {
     bySlot.set(entry[1].slot, [...(bySlot.get(entry[1].slot) ?? []), entry]);
   }
   const slots = [...bySlot.values()];
@@ -109,7 +111,7 @@ describe('an outfit piece worn', () => {
   );
 
   it('wears every piece in some figure', () => {
-    expect(new Set(sets.flat().map(([key]) => key))).toEqual(new Set(Object.keys(PIECE_LOOKS)));
+    expect(new Set(sets.flat().map(([key]) => key))).toEqual(new Set(wardrobe.map(([key]) => key)));
   });
 
   it.each(classes.map((c) => c.id))(
@@ -438,7 +440,11 @@ describe('wings worn', () => {
     b.dispose();
   });
 
-  it.each(Object.keys(PIECE_LOOKS).filter((k) => PIECE_LOOKS[k]!.slot === 'wings'))(
+  it.each(
+    Object.keys(PIECE_LOOKS).filter(
+      (k) => PIECE_LOOKS[k]!.slot === 'wings' && !PIECE_LOOKS[k]!.spirit,
+    ),
+  )(
     'make no change to a body’s size: %s stands the figure as its class does, and its own meshes lie where they did',
     async (key) => {
       for (const cls of ['warrior', 'thief']) {
@@ -641,6 +647,80 @@ describe('wings worn', () => {
     run(b, now, WING_EASE_MS + 2 * FRAME_MS, dive);
     expect(openOf(left, 1)).toBeCloseTo(FLAPS.folded.open, 9);
     b.dispose();
+  });
+
+  describe('the spirit wings a body with none flies on (flight.md section 7)', () => {
+    const FLY: Gait = { pace: 'walk', onGround: false, air: { flying: true, dive: false, vy: 0 } };
+    const DIVE: Gait = {
+      pace: 'still',
+      onGround: false,
+      air: { flying: false, dive: true, vy: -25 },
+    };
+    const hinge = (b: Body, side: 'L' | 'R') => nodesOf(b).get(`Feathered_Wing_${side} hinge`)!;
+    const cape = (b: Body) => nodesOf(b).get('Knight_Cape')!;
+
+    it('stay away on the ground, grow from the back over 150 ms in flight, and shrink away when it ends, the cape hidden while they show', async () => {
+      const b = await make(classLook('warrior'));
+      const { l, r } = { l: hinge(b, 'L'), r: hinge(b, 'R') };
+      let now = run(b, 0, 300, STILL);
+      expect([l.isEnabled(), r.isEnabled(), cape(b).isEnabled()]).toEqual([false, false, true]);
+      now = run(b, now, FRAME_MS * 3, FLY);
+      expect(l.isEnabled() && r.isEnabled()).toBe(true); // growing
+      expect(l.scaling.x).toBeGreaterThan(0);
+      expect(l.scaling.x).toBeLessThan(1);
+      expect(cape(b).isEnabled()).toBe(false);
+      now = run(b, now, WING_EASE_MS + 2 * FRAME_MS, FLY);
+      expect(l.scaling.x).toBeCloseTo(1, 9);
+      expect(openOf(l, 1)).toBeGreaterThan(FLAPS.flying.open - FLAPS.flying.swing - 1e-9); // spread flat, gliding
+      run(b, now, WING_EASE_MS + 2 * FRAME_MS, JUMP); // flight over: a plain fall
+      expect([l.isEnabled(), r.isEnabled(), cape(b).isEnabled()]).toEqual([false, false, true]);
+      b.dispose();
+    });
+
+    it('are not for a dive, which has none showing, nor for a figure that wears a pair of its own', async () => {
+      const b = await make(classLook('warrior'));
+      run(b, 0, 600, DIVE);
+      expect(hinge(b, 'L').isEnabled()).toBe(false);
+      b.dispose();
+      const own = await make({ ...classLook('warrior'), wear: [TEST_WINGS] });
+      const nodes = [...nodesOf(own).keys()].filter((n) => n.startsWith('Feathered_Wing'));
+      expect(nodes).toEqual([]); // no spirit pair beside the worn one
+      expect(cape(own).isEnabled()).toBe(false); // the worn pair takes the cape's place, as before
+      own.dispose();
+    });
+
+    it('beat as the worn ones do: down to 20° and back on a rise', async () => {
+      const b = await make(classLook('warrior'));
+      const l = hinge(b, 'L');
+      const air = (vy: number): Gait => ({
+        pace: 'walk',
+        onGround: false,
+        air: { flying: true, dive: false, vy },
+      });
+      let now = run(b, 0, 500, air(0));
+      b.update(now, FRAME_MS, air(6), true);
+      now += FRAME_MS;
+      const low: number[] = [];
+      for (let t = 0; t < STROKE_MS; t += FRAME_MS) {
+        b.update(now + t, FRAME_MS, air(6), true);
+        low.push(openOf(l, 1));
+      }
+      expect(Math.min(...low)).toBeLessThan(STROKE_OPEN + 25);
+      b.dispose();
+    });
+
+    it('are drawn in the colourway and glow, and the figures have them whatever their class: not a wardrobe piece', async () => {
+      const b = await make(classLook('thief'));
+      const m = mesh(b, 'Feathered_Wing_L worn')!;
+      expect((m.material as NodeMaterial).name).toContain('glow');
+      const plain = await make(classLook('thief'));
+      expect(textureOf(m)).not.toBe(textureOf(mesh(plain, 'Rogue_Body')!)); // the colourway's atlas
+      plain.dispose();
+      b.dispose();
+      expect(Object.values(outfits.pieces).some((p) => (p.look as string) === 'wings_spirit')).toBe(
+        false,
+      );
+    });
   });
 
   it('carry their pose into the afterimage', async () => {

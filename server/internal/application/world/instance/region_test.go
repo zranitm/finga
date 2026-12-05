@@ -2,7 +2,6 @@ package instance_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"testing"
@@ -152,29 +151,39 @@ func TestAPlayerIsToldTheAreaTheyStandIn(t *testing.T) {
 	})
 }
 
-// A region's town is safe (large-regions.md section 6): there a player's skills that harm and their basic attacks are refused, as in a town map; out of it they aren't.
-func TestNobodyFightsInARegionsTown(t *testing.T) {
+// A region's town is safe both ways (large-regions.md section 6): a player's skills and basic attacks there are accepted, swing and cost what they do anywhere, but land on no one, a mob just outside the town in their shape included, and start no combat; out of the town they hit it.
+func TestNobodyIsHurtByAPlayerInARegionsTown(t *testing.T) {
 	for _, town := range []bool{true, false} {
 		synctest.Test(t, func(t *testing.T) {
 			m := vale(t)
-			m.Spawns = nil
+			m.Spawns[0].At.Z = townLine + 1.2 // a mob just outside the town's edge, in a swing's reach
 			inst, stop := worldtest.RunMap(t, skillData(t), m, nil, worldtest.Options{})
 			defer stop()
-			p := caster(spawnZ)
+			time.Sleep(worldtest.TickInterval)
+			synctest.Wait()
+			p := caster(townLine - 0.5)
+			p.Energy = 4
 			if !town {
-				p.Z = townLine + 2
+				p.Z = townLine + 0.5
 			}
 			s := join(t, inst, p)
 			err := cast(inst, p.ID, "strike")
 			tick(40) // past the strike, so an attack starts on its own
 			_ = inst.Attack(p.ID, 0, model.EntityRef{})
-			tick(2)
+			tick(30)
 			swung := len(eventsOf[model.AttackUsed](s)) > 0
-			switch {
-			case town && (!errors.Is(err, model.ErrNotInTown) || swung):
-				t.Fatalf("in the town: strike %v, attack swung %v; want NOT_IN_TOWN and no swing", err, swung)
-			case !town && (err != nil || !swung):
-				t.Fatalf("in the field: strike %v, attack swung %v; want both", err, swung)
+			if err != nil || !swung {
+				t.Fatalf("strike %v, attack swung %v; want both accepted (in the town: %v)", err, swung, town)
+			}
+			hurt := len(damages(s)) > 0
+			for _, mb := range mobsIn(s) {
+				hurt = hurt || mb.HP != mb.MaxHP
+			}
+			if hurt == town {
+				t.Fatalf("in the town %v: someone was hurt: %v; want a mob hurt only from the field", town, hurt)
+			}
+			if e := energiesTold(s); town && (len(e) < 2 || e[len(e)-1] <= p.Energy) {
+				t.Fatalf("energies told %v from %d after a strike and a swing in the town; want the swing's energy told on top", e, p.Energy)
 			}
 		})
 	}

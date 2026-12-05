@@ -107,6 +107,39 @@ func TestTheAdminAPI(t *testing.T) {
 		}
 	})
 
+	t.Run("pieces", func(t *testing.T) {
+		count := func(q string, args ...any) (n int) {
+			if err := s.DB.QueryRow(context.Background(), q, args...).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		// a boss's piece and a rank's: no player path grants either from here, the admin's unlock gives any
+		if n, err := admin.UnlockPieces(ctx, ada, id, []string{"knight_plate", "helm_silver"}); err != nil || n != 2 {
+			t.Fatalf("unlocked %d (%v); want both", n, err)
+		}
+		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1 AND p.cause_type = 'admin' AND p.item_id IS NULL`, id); n != 2 {
+			t.Fatalf("%d admin entries in Ada's wardrobe; want 2", n)
+		}
+		if n, err := admin.UnlockPieces(ctx, ada, id, []string{"helm_silver", "veteran_plate"}); err != nil || n != 1 { // again, with one more: only the new is added
+			t.Fatalf("unlocked %d (%v); want only the one Ada lacked", n, err)
+		}
+		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`, id); n != 3 {
+			t.Fatalf("%d pieces after the second unlock; want three, none twice and none lost", n)
+		}
+		if n := count(`SELECT count(*) FROM item_events WHERE kind = 'collected'`); n != 0 {
+			t.Fatalf("%d collected events; an unlock writes none", n)
+		}
+		for name, ids := range map[string][]string{"an unknown piece": {"no_such_piece"}, "one known and one unknown": {"mage_robe", "no_such_piece"}} {
+			if code, _ := e2etest.Status(unlock(ctx, admin, ada, id, ids)); code < 400 || code >= 500 {
+				t.Errorf("%s: %d; want a refusal", name, code)
+			}
+		}
+		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`, id); n != 3 {
+			t.Fatalf("%d pieces after the refusals; want the three still, the whole call refused", n)
+		}
+	})
+
 	t.Run("items", func(t *testing.T) {
 		before := s.InventoryTotals(t, id)["red_potion"]
 		key := uuidv7.NewString()
@@ -164,7 +197,11 @@ func TestTheAdminAPI(t *testing.T) {
 			"GET character":  func(token, id string) error { _, err := admin.Character(ctx, token, id); return err },
 			"PUT progress":   func(token, id string) error { return admin.SetProgress(ctx, token, id, progress) },
 			"POST waypoints": func(token, id string) error { return admin.FindWaypoints(ctx, token, id, []string{"oakshade"}) },
-			"GET items":      func(token, id string) error { _, err := admin.Items(ctx, token, id); return err },
+			"POST pieces": func(token, id string) error {
+				_, err := admin.UnlockPieces(ctx, token, id, []string{"helm_silver"})
+				return err
+			},
+			"GET items": func(token, id string) error { _, err := admin.Items(ctx, token, id); return err },
 			"POST a grant": func(token, id string) error {
 				return admin.Grant(ctx, token, id, adminapi.Grant{Key: uuidv7.NewString(), Template: "red_potion", Quantity: 1})
 			},
@@ -192,6 +229,12 @@ func TestTheAdminAPI(t *testing.T) {
 			t.Errorf("a grant under a bad key: %v; want 400 bad_body", err)
 		}
 	})
+}
+
+// unlock is UnlockPieces for its error alone.
+func unlock(ctx context.Context, admin adminapi.Client, token, id string, ids []string) error {
+	_, err := admin.UnlockPieces(ctx, token, id, ids)
+	return err
 }
 
 // The admin API listens only when the config enables it.

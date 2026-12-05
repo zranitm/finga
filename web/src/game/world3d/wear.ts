@@ -2,6 +2,7 @@
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import type { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -28,12 +29,14 @@ export interface Dressed {
   readonly parts: readonly Part[];
   readonly weapon: AbstractMesh | null; // the weapon look's, in place of the class's own
   readonly hinges: readonly Hinge[];
+  readonly capes: readonly TransformNode[]; // the body's own capes, which the spirit wings hide while they show
 }
 
 /** A wing half's hinge, and the side its half spreads to: 1 for the model's +x, -1 for its -x. */
 export interface Hinge {
   readonly node: TransformNode;
   readonly side: 1 | -1;
+  readonly spirit?: boolean; // a half of the spirit wings, which show only in flight
 }
 
 /** The joint a piece made in code hangs on, by its slot: the pieces' meshes lie in that joint's axes at the root of their file. */
@@ -54,7 +57,7 @@ export function dress(
   worn: readonly Worn[],
 ): Dressed {
   if (worn.length === 0 && !look.bareHead) {
-    return { parts: [], weapon: null, hinges: [] };
+    return { parts: [], weapon: null, hinges: [], capes: [] };
   }
   const own = look.own;
   if (!own || !skeleton) {
@@ -66,7 +69,7 @@ export function dress(
       nodes.set(n.name, n);
     }
   }
-  const winged = worn.some((w) => w.piece.slot === 'wings');
+  const winged = worn.some((w) => w.piece.slot === 'wings' && w.piece.spirit !== true); // spirit wings take the cape's place only while they show
   const hidden = [
     ...worn.flatMap((w) =>
       w.piece.slot === 'face' || w.piece.slot === 'wings' ? [] : own[w.piece.slot],
@@ -113,7 +116,12 @@ export function dress(
       }
     }
   }
-  return { parts, weapon, hinges };
+  return {
+    parts,
+    weapon,
+    hinges,
+    capes: [...nodes].filter(([name]) => isCape(name)).map(([, n]) => n),
+  };
 }
 
 /** Whether two rigs name the same joints in the same order, so a mesh skinned to one is skinned to the other. */
@@ -177,7 +185,10 @@ function mounted(
   mesh.setEnabled(true);
   if (wing) {
     const middle = source.getBoundingInfo().boundingBox.center.x;
-    hinges.push({ node, side: middle < 0 ? -1 : 1 });
+    hinges.push({ node, side: middle < 0 ? -1 : 1, ...(piece.spirit && { spirit: true }) });
+    if (piece.spirit) {
+      node.setEnabled(false); // grown by Spirit when the body flies
+    }
   }
   return mesh;
 }
@@ -271,6 +282,45 @@ export class Wings {
     );
     for (const h of this.hinges) {
       h.node.rotation.y = h.side * (90 - open) * RAD;
+    }
+  }
+}
+
+/** A body's spirit wings (flight.md section 7): grown from its back over WING_EASE_MS as it flies and folded away as it stops, flapping as any pair does while they show; the body's own capes hide meanwhile. */
+export class Spirit {
+  readonly wings: Wings;
+  private grow = 0; // 0 away to 1 grown
+  private readonly base: readonly Vector3[];
+  private readonly capes: readonly { readonly node: TransformNode; readonly was: boolean }[];
+
+  constructor(
+    private readonly hinges: readonly Hinge[],
+    capes: readonly TransformNode[],
+  ) {
+    this.wings = new Wings(hinges);
+    this.base = hinges.map((h) => h.node.scaling.clone());
+    this.capes = capes.map((node) => ({ node, was: node.isEnabled() }));
+  }
+
+  /** Whether any of them shows. */
+  get shown(): boolean {
+    return this.grow > 0;
+  }
+
+  update(now: number, dtMs: number, state: WingState, show: boolean): void {
+    const was = this.grow;
+    this.grow = Math.min(1, Math.max(0, this.grow + ((show ? 1 : -1) * dtMs) / WING_EASE_MS));
+    this.hinges.forEach((h, i) => {
+      h.node.scaling.copyFrom(this.base[i]!).scaleInPlace(this.grow);
+      h.node.setEnabled(this.grow > 0);
+    });
+    if (this.grow > 0) {
+      this.wings.update(now, dtMs, state);
+    }
+    if (was > 0 !== this.grow > 0) {
+      for (const c of this.capes) {
+        c.node.setEnabled(this.grow > 0 ? false : c.was);
+      }
     }
   }
 }

@@ -48,7 +48,7 @@ var (
 
 	ErrSkillNotLearned  = errors.New("world: the character has no points in that skill, or its class can't learn it")
 	ErrSkillPassive     = errors.New("world: a passive skill is always on and can't be used")
-	ErrNotInTown        = errors.New("world: a damaging or status skill can't be used in a town")
+	ErrNotInTown        = errors.New("world: a damaging or status skill can't be used in a town") // reserved: nothing returns it since a town accepts every skill
 	ErrSkillCoolingDown = errors.New("world: the skill is still cooling down")
 	ErrNotEnoughEnergy  = errors.New("world: not enough energy for the skill")
 	ErrSkillWaiting     = errors.New("world: another skill use already waits for the next action turn")

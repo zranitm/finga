@@ -9,12 +9,13 @@ import (
 // PieceCause says what gave an account a piece.
 type PieceCause string
 
-// The causes: an item added, a PvP rank's piece the first time the account reached it, a quest's piece with its hand-in, or a feat's the first time the account did it.
+// The causes: an item added, a PvP rank's piece the first time the account reached it, a quest's piece with its hand-in, a feat's the first time the account did it, or an admin's unlock, which any piece has and only the admin route gives.
 const (
 	PieceFromItem  PieceCause = "item"
 	PieceFromRank  PieceCause = "rank"
 	PieceFromQuest PieceCause = "quest"
 	PieceFromFeat  PieceCause = "feat"
+	PieceFromAdmin PieceCause = "admin"
 )
 
 // PieceGrant is a piece given outright for Cause, Ref naming which rank, quest or feat.

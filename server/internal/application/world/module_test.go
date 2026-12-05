@@ -641,7 +641,6 @@ func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 		{"with no points in it", ayla, "c1", "throw", kernel.ErrSkillNotLearned},
 		{"a passive", ayla, "c1", "second_wind", kernel.ErrSkillPassive},
 		{"short of energy, Strike having spent it", ayla, "c1", "spark", kernel.ErrNotEnoughEnergy},
-		{"damaging, in a town", bo, "c2", "strike", kernel.ErrNotInTown},
 	} {
 		if err := use(c.who, c.conn, c.skill); !errors.Is(err, c.want) {
 			t.Fatalf("%s: %v, want %v", c.name, err, c.want)

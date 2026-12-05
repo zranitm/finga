@@ -56,6 +56,8 @@ type seed struct {
 	quests []adminapi.Quest
 	// waypoints are every one of the regions a player reaches from the start, found.
 	waypoints []string
+	// pieces are every wardrobe piece in the data, whatever its source, unlocked.
+	pieces []string
 	// unspent and unspentSkills are the level's points, which stats and skills then spend.
 	unspent, unspentSkills int
 	stats                  gamedata.Stats
@@ -69,13 +71,13 @@ type seed struct {
 func plan(data *gamedata.Data, t tester) (seed, error) {
 	start := data.StartClass()
 	if t.stage == fresh {
-		return seed{class: start, level: 1, waypoints: shippedWaypoints(data)}, nil
+		return seed{class: start, level: 1, waypoints: shippedWaypoints(data), pieces: allPieces(data)}, nil
 	}
 	future, ok := data.Class(t.future)
 	if !ok || future.Promotion.Level < 1 {
 		return seed{}, fmt.Errorf("%s: no promotion to %q in the data", t.username, t.future)
 	}
-	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data)}
+	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data)}
 	if t.stage == capped {
 		s.class, s.level = future, data.LevelCap()
 	}
@@ -192,6 +194,15 @@ func potions(data *gamedata.Data) []piece {
 		return nil
 	}
 	return []piece{{template: best.ID, quantity: best.MaxStack}}
+}
+
+// allPieces is every piece of the wardrobe, in the data's order, read from the data so a new piece unlocks on the next run.
+func allPieces(data *gamedata.Data) []string {
+	var out []string
+	for _, p := range data.Pieces() {
+		out = append(out, p.ID)
+	}
+	return out
 }
 
 // shippedWaypoints is every waypoint of the regions a player reaches from the start by gates, in the data's order: the shipped regions and their places below, never the test region or any other nothing leads to.
