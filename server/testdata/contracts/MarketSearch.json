@@ -17,6 +17,7 @@
     "stat": "physical_attack",
     "min_stat": 8,
     "sort": "unit_price",
-    "page": 1
+    "page": 1,
+    "min_enhancement": 5
   }
 }

@@ -3869,10 +3869,12 @@ type MarketSearch struct {
 	Stat    string `protobuf:"bytes,11,opt,name=stat,proto3" json:"stat,omitempty"`
 	MinStat int32  `protobuf:"varint,12,opt,name=min_stat,json=minStat,proto3" json:"min_stat,omitempty"`
 	// price, unit_price or newest.
-	Sort          string `protobuf:"bytes,13,opt,name=sort,proto3" json:"sort,omitempty"`
-	Page          uint32 `protobuf:"varint,14,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Sort string `protobuf:"bytes,13,opt,name=sort,proto3" json:"sort,omitempty"`
+	Page uint32 `protobuf:"varint,14,opt,name=page,proto3" json:"page,omitempty"`
+	// A weapon enhanced to at least this level; 0 leaves it out.
+	MinEnhancement int32 `protobuf:"varint,15,opt,name=min_enhancement,json=minEnhancement,proto3" json:"min_enhancement,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MarketSearch) Reset() {
@@ -3999,6 +4001,13 @@ func (x *MarketSearch) GetSort() string {
 func (x *MarketSearch) GetPage() uint32 {
 	if x != nil {
 		return x.Page
+	}
+	return 0
+}
+
+func (x *MarketSearch) GetMinEnhancement() int32 {
+	if x != nil {
+		return x.MinEnhancement
 	}
 	return 0
 }
@@ -4318,7 +4327,9 @@ type MarketListing struct {
 	// Unset until it sold.
 	SoldAtMs int64 `protobuf:"varint,10,opt,name=sold_at_ms,json=soldAtMs,proto3" json:"sold_at_ms,omitempty"`
 	// What its sale destroyed.
-	Fee           int64 `protobuf:"varint,11,opt,name=fee,proto3" json:"fee,omitempty"`
+	Fee int64 `protobuf:"varint,11,opt,name=fee,proto3" json:"fee,omitempty"`
+	// A weapon's enhancement level, 0 to 15.
+	Enhancement   int32 `protobuf:"varint,12,opt,name=enhancement,proto3" json:"enhancement,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4430,6 +4441,13 @@ func (x *MarketListing) GetFee() int64 {
 	return 0
 }
 
+func (x *MarketListing) GetEnhancement() int32 {
+	if x != nil {
+		return x.Enhancement
+	}
+	return 0
+}
+
 // MarketPage is a page of listings.
 type MarketPage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4482,6 +4500,7 @@ type CollectItem struct {
 	Template      string                 `protobuf:"bytes,2,opt,name=template,proto3" json:"template,omitempty"`
 	Quantity      uint32                 `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	Stats         *ItemStats             `protobuf:"bytes,4,opt,name=stats,proto3" json:"stats,omitempty"`
+	Enhancement   int32                  `protobuf:"varint,5,opt,name=enhancement,proto3" json:"enhancement,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4542,6 +4561,13 @@ func (x *CollectItem) GetStats() *ItemStats {
 		return x.Stats
 	}
 	return nil
+}
+
+func (x *CollectItem) GetEnhancement() int32 {
+	if x != nil {
+		return x.Enhancement
+	}
+	return 0
 }
 
 // MarketMineAnswer is a seller's own listings, open and sold, newest first, and what waits at their Collect.
@@ -12851,7 +12877,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\vShopBuyBack\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x15\n" +
 	"\x06npc_id\x18\x02 \x01(\tR\x05npcId\x12\x17\n" +
-	"\asale_id\x18\x03 \x01(\tR\x06saleId\"\xea\x02\n" +
+	"\asale_id\x18\x03 \x01(\tR\x06saleId\"\x93\x03\n" +
 	"\fMarketSearch\x12\x15\n" +
 	"\x06npc_id\x18\x01 \x01(\tR\x05npcId\x12\x14\n" +
 	"\x05kinds\x18\x02 \x03(\tR\x05kinds\x12\x12\n" +
@@ -12867,7 +12893,8 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\x04stat\x18\v \x01(\tR\x04stat\x12\x19\n" +
 	"\bmin_stat\x18\f \x01(\x05R\aminStat\x12\x12\n" +
 	"\x04sort\x18\r \x01(\tR\x04sort\x12\x12\n" +
-	"\x04page\x18\x0e \x01(\rR\x04page\"#\n" +
+	"\x04page\x18\x0e \x01(\rR\x04page\x12'\n" +
+	"\x0fmin_enhancement\x18\x0f \x01(\x05R\x0eminEnhancement\"#\n" +
 	"\n" +
 	"MarketMine\x12\x15\n" +
 	"\x06npc_id\x18\x01 \x01(\tR\x05npcId\"\x97\x01\n" +
@@ -12890,7 +12917,7 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"listing_id\x18\x03 \x01(\tR\tlistingId\"O\n" +
 	"\rMarketCollect\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x15\n" +
-	"\x06npc_id\x18\x02 \x01(\tR\x05npcId\"\xd1\x02\n" +
+	"\x06npc_id\x18\x02 \x01(\tR\x05npcId\"\xf3\x02\n" +
 	"\rMarketListing\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x1b\n" +
@@ -12906,15 +12933,17 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\n" +
 	"sold_at_ms\x18\n" +
 	" \x01(\x03R\bsoldAtMs\x12\x10\n" +
-	"\x03fee\x18\v \x01(\x03R\x03fee\"B\n" +
+	"\x03fee\x18\v \x01(\x03R\x03fee\x12 \n" +
+	"\venhancement\x18\f \x01(\x05R\venhancement\"B\n" +
 	"\n" +
 	"MarketPage\x124\n" +
-	"\blistings\x18\x01 \x03(\v2\x18.client.v1.MarketListingR\blistings\"\x8a\x01\n" +
+	"\blistings\x18\x01 \x03(\v2\x18.client.v1.MarketListingR\blistings\"\xac\x01\n" +
 	"\vCollectItem\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x1a\n" +
 	"\btemplate\x18\x02 \x01(\tR\btemplate\x12\x1a\n" +
 	"\bquantity\x18\x03 \x01(\rR\bquantity\x12*\n" +
-	"\x05stats\x18\x04 \x01(\v2\x14.client.v1.ItemStatsR\x05stats\"z\n" +
+	"\x05stats\x18\x04 \x01(\v2\x14.client.v1.ItemStatsR\x05stats\x12 \n" +
+	"\venhancement\x18\x05 \x01(\x05R\venhancement\"z\n" +
 	"\x10MarketMineAnswer\x124\n" +
 	"\blistings\x18\x01 \x03(\v2\x18.client.v1.MarketListingR\blistings\x120\n" +
 	"\awaiting\x18\x02 \x03(\v2\x16.client.v1.CollectItemR\awaiting\"\x80\x01\n" +

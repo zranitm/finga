@@ -51,6 +51,7 @@ import { energy } from '@/state/energy';
 import { fieldBoss } from '@/state/field-boss';
 import { fighters } from '@/state/fighters';
 import type { FighterLive } from '@/state/fighters';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { mapView } from '@/state/map-view';
@@ -2499,12 +2500,13 @@ export class World {
     }
   }
 
-  /** The shop and the marketplace close, as the dialog does, once the player dies, walks out of the shopkeeper's or broker's reach, or leaves its map; the world checks the reach on every call. */
+  /** The shop, the marketplace and the forge close, as the dialog does, once the player dies, walks out of the shopkeeper's, broker's or blacksmith's reach, or leaves its map; the world checks the reach on every call. */
   private closeShopOutOfReach(): void {
     const p = this.predictor?.state;
     for (const [name, id] of [
       ['shop', shop.getState().npcId],
       ['market', market.getState().npcId],
+      ['forge', forge.getState().npcId],
     ] as const) {
       if (!ui.getState().windows.includes(name)) {
         continue;

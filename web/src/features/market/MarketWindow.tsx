@@ -78,6 +78,7 @@ export interface Filters {
   readonly maxPrice: string;
   readonly stat: string;
   readonly minStat: string;
+  readonly minEnhancement: string;
   readonly sort: string;
 }
 
@@ -93,6 +94,7 @@ export const noFilters: Filters = {
   maxPrice: '',
   stat: '',
   minStat: '',
+  minEnhancement: '',
   sort: 'newest',
 };
 
@@ -113,6 +115,7 @@ export function searchOf(npcId: string, f: Filters, page: number) {
     maxPrice: BigInt(whole(f.maxPrice)),
     stat: f.stat,
     minStat: f.stat ? whole(f.minStat) : 0,
+    minEnhancement: Math.min(whole(f.minEnhancement), 15),
     sort: f.sort,
     page,
   };
@@ -124,7 +127,13 @@ const each = (l: MarketListing): string =>
 
 /** A listing as the item card reads an item: its template, count and roll. */
 const viewOf = (l: MarketListing): ItemView =>
-  ({ itemId: l.listingId, template: l.template, quantity: l.quantity, stats: l.stats }) as ItemView;
+  ({
+    itemId: l.listingId,
+    template: l.template,
+    quantity: l.quantity,
+    stats: l.stats,
+    enhancement: l.enhancement,
+  }) as ItemView;
 
 export function MarketWindow({ socket, onClose }: MarketWindowProps) {
   useModalWindow(onClose);
@@ -262,7 +271,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
     >
       <ItemTile template={l.template} quantity={l.quantity} />
       <span className={`shop-name ${starClass(l.template)}`}>
-        {itemName(l.template)} {starMarks(l.template)}
+        {itemName(l.template, l.enhancement)} {starMarks(l.template)}
         {note && <span className="muted"> {note}</span>}
       </span>
       <span className="shop-price">
@@ -337,6 +346,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
                 statChoices.map((s) => ({ id: s, label: s.replace('_', ' ') })),
               )}
               {input('at least', 'minStat', true)}
+              {input('Enhanced to at least', 'minEnhancement', true)}
               {select('Sort', 'sort', sorts, '')}
               <Button type="submit">Search</Button>
             </form>
@@ -345,7 +355,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
                 listingRow(
                   l,
                   <Button
-                    aria-label={`Buy ${itemName(l.template)}`}
+                    aria-label={`Buy ${itemName(l.template, l.enhancement)}`}
                     disabled={l.price > balance || pending.has(`buy:${l.listingId}`)}
                     onClick={() => buy(l)}
                   >

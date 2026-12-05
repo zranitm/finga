@@ -7,6 +7,7 @@ import { connection } from '@/state/connection';
 import { energy } from '@/state/energy';
 import { fieldBoss } from '@/state/field-boss';
 import { fighters } from '@/state/fighters';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { mapView } from '@/state/map-view';
@@ -38,6 +39,7 @@ export function resetStores(): void {
     inventory,
     wallet,
     market,
+    forge,
     shop,
     party,
     quests,

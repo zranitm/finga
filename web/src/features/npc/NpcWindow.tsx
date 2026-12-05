@@ -23,6 +23,7 @@ import type {
   QuestOffer,
 } from '@/protocol/messages';
 import { character } from '@/state/character';
+import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import type { Slots, Tab } from '@/state/inventory';
 import { market } from '@/state/market';
@@ -74,6 +75,7 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
   const lines = npcById(npc)?.lines ?? [];
   const shopkeeper = npcById(npc)?.shop !== undefined;
   const broker = npcById(npc)?.broker === true;
+  const blacksmith = npcById(npc)?.blacksmith === true;
   const takes = dialog.takes.flatMap((t) => questById(t.questId) ?? []);
   // A quest under way that this NPC also takes back shows once, under Hand in.
   const gives = dialog.gives.filter(
@@ -125,6 +127,17 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
             }}
           >
             Marketplace
+          </Button>
+        )}
+        {blacksmith && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              forge.getState().open(npc);
+              ui.getState().openWindow('forge');
+            }}
+          >
+            Forge
           </Button>
         )}
         {dialog.promotion && (

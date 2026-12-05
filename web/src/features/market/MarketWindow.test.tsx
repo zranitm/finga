@@ -128,6 +128,9 @@ describe('MarketWindow', () => {
       page: 2,
     });
     expect(searchOf('b', { ...noFilters, minStat: '7' }, 0).minStat).toBe(0); // a threshold with no stat is no filter
+    expect(searchOf('b', { ...noFilters, minEnhancement: '9' }, 0).minEnhancement).toBe(9);
+    expect(searchOf('b', { ...noFilters, minEnhancement: '40' }, 0).minEnhancement).toBe(15); // +15 is the highest level
+    expect(searchOf('b', noFilters, 0).minEnhancement).toBe(0); // an empty field leaves it out
   });
 
   it('lists a chosen item for a price, the count held to what is carried', async () => {

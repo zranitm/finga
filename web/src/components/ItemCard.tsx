@@ -1,6 +1,7 @@
 // What one copy of an item is; the caller decides what to compare it with and what the character misses.
 import { equipSlots } from '@/gamedata/equip-slots';
 import { className } from '@/progression/classes';
+import { bonus } from '@/progression/enhance';
 import { primaryKeys } from '@/progression/stats';
 import type { PrimaryKey } from '@/progression/stats';
 import type { ItemView } from '@/protocol/messages';
@@ -71,12 +72,18 @@ export function ItemCard({ template: t, view, unmet, changes, heading }: ItemCar
   const rows = itemStats.filter(
     (info) => t.stats?.[info.data] !== undefined || changes?.[info.key] !== undefined,
   );
+  const name = view.enhancement > 0 ? `+${view.enhancement} ${t.name}` : t.name;
+  /** What the weapon's enhancement adds to the attack it rolled. */
+  const extra = (key: StatKey) =>
+    view.enhancement > 0 && (key === 'physicalAttack' || key === 'magicAttack')
+      ? bonus(view.stats?.[key] ?? 0, view.enhancement)
+      : 0;
   const forClass = t.class === undefined ? undefined : className(t.class);
   const required = primaryKeys.filter((k) => (t.requires?.[k] ?? 0) > 0);
   return (
-    <div className="item-card" role="group" aria-label={heading ? `${heading}: ${t.name}` : t.name}>
+    <div className="item-card" role="group" aria-label={heading ? `${heading}: ${name}` : name}>
       {heading && <div className="item-card-heading">{heading}</div>}
-      <div className={`item-card-name stars-${t.stars}`}>{t.name}</div>
+      <div className={`item-card-name stars-${t.stars}`}>{name}</div>
       <div className="item-card-type">
         <span role="img" aria-label={`${t.stars} stars`}>
           {'★'.repeat(t.stars)}
@@ -108,7 +115,13 @@ export function ItemCard({ template: t, view, unmet, changes, heading }: ItemCar
                 {range && (
                   <>
                     {' '}
-                    {statText(info, view.stats?.[info.key] ?? 0)}{' '}
+                    {statText(info, view.stats?.[info.key] ?? 0)}
+                    {extra(info.key) > 0 && (
+                      <span className="stat-gain" aria-label={`from +${view.enhancement}`}>
+                        {' '}
+                        +{extra(info.key)}
+                      </span>
+                    )}{' '}
                     <span className="stat-range">
                       ({statText(info, range[0])}–{statText(info, range[1])})
                     </span>
