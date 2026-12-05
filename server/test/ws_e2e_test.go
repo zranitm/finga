@@ -123,18 +123,33 @@ func TestWalkTogether(t *testing.T) {
 	t.Run("M1/leaving-is-seen", func(t *testing.T) {
 		_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
 		game := ayla.Game(3 * time.Second)
+		// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen (his close never reached the world), or he was dropped from her view without a removal.
+		var deltas int
+		var first, last, lastSeen uint64
+		var seenAfter, unseen bool
 		for {
 			m, ok := game.Next()
 			if !ok {
 				break
 			}
 			if m.Type == "Delta" {
-				if slices.Contains(m.Data.(*clientv1.Delta).RemovedPlayers, robin.ID) {
+				d := m.Data.(*clientv1.Delta)
+				if slices.Contains(d.RemovedPlayers, robin.ID) {
 					return
 				}
+				if deltas == 0 {
+					first = m.Tick
+				}
+				deltas, last = deltas+1, m.Tick
+				for _, v := range d.Players {
+					if v.GetId() == robin.ID {
+						seenAfter, lastSeen = true, m.Tick
+					}
+				}
+				unseen = unseen || slices.Contains(d.GetUnseen().GetPlayers(), robin.ID)
 			}
 		}
-		t.Fatal("Ayla never saw Robin leave")
+		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v", deltas, first, last, seenAfter, lastSeen, unseen)
 	})
 }
 
