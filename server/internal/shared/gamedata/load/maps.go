@@ -240,7 +240,7 @@ func (l *loader) linkMaps() error {
 			if err := l.shopLevels(placed, l.regions[m.ID]); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
-			if err := brokerInTown(placed, l.regions[m.ID]); err != nil {
+			if err := serviceInTown(placed, l.regions[m.ID]); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
 		}
@@ -381,14 +381,15 @@ func (l *loader) shopLevels(n *gamedata.NPC, r regionParts) error {
 	return nil
 }
 
-// brokerInTown refuses a broker that stands outside a town of a region: the marketplace is visited in a main town, as the overview's session loop has it.
-func brokerInTown(n *gamedata.NPC, r regionParts) error {
-	if !n.Broker {
+// serviceInTown refuses a broker or a blacksmith that stands outside a town of a region: the marketplace and the forge are visited in a town, as the overview's session loop has it.
+func serviceInTown(n *gamedata.NPC, r regionParts) error {
+	role := map[bool]string{n.Broker: "broker", n.Blacksmith: "blacksmith"}[true]
+	if !n.Broker && !n.Blacksmith {
 		return nil
 	}
 	k := r.grid.Holding(n.At.X, n.At.Z)
 	if k < 0 || k >= len(r.areas) || r.areas[k].Kind != gamedata.Town {
-		return fmt.Errorf("broker %s stands outside a town", n.ID)
+		return fmt.Errorf("%s %s stands outside a town", role, n.ID)
 	}
 	return nil
 }

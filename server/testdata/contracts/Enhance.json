@@ -1,0 +1,9 @@
+{
+  "req": "r-45",
+  "enhance": {
+    "idempotency_key": "k-17",
+    "npc_id": "willowbrook_blacksmith",
+    "item_id": "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08",
+    "at": 11
+  }
+}

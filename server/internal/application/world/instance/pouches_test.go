@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -157,6 +158,14 @@ func (f *fakeItems) items() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.granted)
+}
+
+// slimeDropsData is the game data with the arena slime's drops as these tests count them: its gel and its potion, without the whetstone a region's mobs now drop (enhancement.md section 6).
+func slimeDropsData(t testing.TB) *gamedata.Data {
+	t.Helper()
+	return worldtest.LoadDataWith(t, map[string]func(string) string{"mobs.yaml": func(s string) string {
+		return strings.Replace(s, "      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}\n", "", 1) // green_slime's, the file's first
+	}})
 }
 
 // pouchesIn are the player's own pouches on the ground as s saw them.
@@ -327,7 +336,7 @@ func settle(d time.Duration) {
 
 // A kill leaves its killer one pouch where the slime died, holding its whole roll when the pouch's chance passes, else only what an active quest of theirs collects; nobody else hears of it.
 func TestAKillLeavesItsKillerAPouch(t *testing.T) {
-	data := worldtest.LoadData(t)
+	data := slimeDropsData(t)
 	collecting := model.Quests{"sticky_samples": {Status: model.QuestActive, Progress: []int{0}}}
 	tests := []struct {
 		name   string
@@ -374,7 +383,7 @@ func TestAKillLeavesItsKillerAPouch(t *testing.T) {
 // A take grants the picked items to their owner as one call: they hear their inventory and the line, the emptied pouch goes, and nobody else hears a thing.
 func TestATakeGrantsThePouchToItsOwner(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		inst, stop := runLootArena(t, data, items, 0.1) // a gel and a potion
 		defer stop()
@@ -417,7 +426,7 @@ func TestATakeGrantsThePouchToItsOwner(t *testing.T) {
 // A player joining sees only their own pouches: a stranger's Snapshot has none, and the owner's, joining again, has theirs.
 func TestAJoinSeesOnlyTheJoinersPouches(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		inst, stop := runLootArena(t, data, newFakeItems(), 0.1)
 		defer stop()
 		settle(worldtest.TickInterval)
@@ -440,7 +449,7 @@ func TestAJoinSeesOnlyTheJoinersPouches(t *testing.T) {
 // A party's pouch goes to its next member alive on the map, and each member there hears what it took.
 func TestAPartysPouchGoesToItsNextMemberOnTheMap(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		killer, mate, dead := warriorAt(nextToSlime), warriorAt(16), warriorAt(nextToSlime)
 		dead.HP = 1 // comes alone into the slime's reach and dies to its hop, so it goes after no one else first
@@ -474,7 +483,7 @@ func TestAPartysPouchGoesToItsNextMemberOnTheMap(t *testing.T) {
 // The world refuses a take of a dead player, and one of a pouch beyond reach of where the server has the player.
 func TestATakeIsRefusedDeadOrOutOfReach(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		inst, stop := runLootArena(t, data, items, 0.1)
 		defer stop()
@@ -504,7 +513,7 @@ func TestATakeIsRefusedDeadOrOutOfReach(t *testing.T) {
 // A full tab leaves the item in its pouch, answered with the tab; once there's room it's taken.
 func TestAFullTabLeavesTheItemInItsPouch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		items.full = true
 		inst, stop := runLootArena(t, data, items, 0.3, worldtest.Options{}) // a gel, for the quest
@@ -533,7 +542,7 @@ func TestAFullTabLeavesTheItemInItsPouch(t *testing.T) {
 // A take whose reply was lost is tried again under its key: one item, and the owner gets its stored reply.
 func TestARetriedGrantGivesOneItem(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		items.lostReplies = 1
 		inst, stop := runLootArena(t, data, items, 0.1)
@@ -557,7 +566,7 @@ func TestARetriedGrantGivesOneItem(t *testing.T) {
 // An item module that never answers costs a take two timeouts: its items stay taken, asked again under their keys, and are taken once it answers.
 func TestAHungItemServiceDelaysTheTake(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		items.hang = true
 		inst, stop := runLootArena(t, data, items, 0.1)
@@ -584,7 +593,7 @@ func TestAHungItemServiceDelaysTheTake(t *testing.T) {
 // A take whose grant starts late, the queues and ticks before it having taken most of the server's 5 s, answers each pick unavailable half a second before the command's deadline, never with the deadline, which the server would answer as a fault for the whole take; its items stay taken, and come once the module answers.
 func TestALateTakeAnswersEachPickUnavailableBeforeItsDeadline(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		items.hang = true
 		inst, stop := runLootArena(t, data, items, 0.1)
@@ -614,7 +623,7 @@ func TestAnOwnerWhoLeftStillGetsWhatTheyTook(t *testing.T) {
 	for _, leave := range []string{"portal", "logout"} {
 		t.Run(leave, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				data := worldtest.LoadData(t)
+				data := slimeDropsData(t)
 				items := newFakeItems()
 				items.gate = make(chan struct{})
 				inst, stop := runLootArena(t, data, items, 0.1, worldtest.Options{Transfer: &transferRecorder{}})
@@ -648,7 +657,7 @@ func TestAnOwnerWhoLeftStillGetsWhatTheyTook(t *testing.T) {
 // A pouch nobody takes is gone at the end of its minute, and its owner hears what was left.
 func TestAPouchLeftAMinuteIsGone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		inst, stop := runLootArena(t, data, newFakeItems(), 0.1)
 		defer stop()
 		settle(worldtest.TickInterval)
@@ -671,7 +680,7 @@ func TestAPouchLeftAMinuteIsGone(t *testing.T) {
 // A grant that finishes after its map stopped, with the map's inbox full, does not hold up the shutdown.
 func TestAGrantAfterItsMapStoppedDoesNotHangTheWorkers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		data := worldtest.LoadData(t)
+		data := slimeDropsData(t)
 		items := newFakeItems()
 		items.gate = make(chan struct{})
 		workers := itemcalls.NewPool(itemcalls.Deps{Observer: idleJobs{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 2})

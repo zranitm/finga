@@ -1180,6 +1180,8 @@ func TestRejections(t *testing.T) {
 		{"a shop potion that isn't a potion", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {potions: [slime_gel]}\n", []string{"npcs.yaml", "hunter", "slime_gel", "potion"}},
 		{"a shop's gear that isn't gear", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [red_potion]}\n", []string{"npcs.yaml", "hunter", "red_potion", "weapon or armour"}},
 		{"a shop selling one item twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    shop: {gear: [wooden_sword, wooden_sword]}\n", []string{"npcs.yaml", "hunter", "twice"}},
+		{"a blacksmith that keeps a shop", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    blacksmith: true\n    shop: {gear: [wooden_sword]}\n", []string{"npcs.yaml", "hunter", "blacksmith"}},
+		{"a blacksmith that is a broker", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    blacksmith: true\n    broker: true\n", []string{"npcs.yaml", "hunter", "blacksmith"}},
 		{"a broker that keeps a shop", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    broker: true\n    shop: {gear: [wooden_sword]}\n", []string{"npcs.yaml", "hunter", "broker"}},
 		{"an NPC with an empty line", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [\"\"]\n", []string{"npcs.yaml", "hunter", "line"}},
 		{"an NPC saying a line twice", "npcs.yaml", "    look: hunter\n", "    look: hunter\n    lines: [Hi., Hi.]\n", []string{"npcs.yaml", "hunter", "twice"}},

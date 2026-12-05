@@ -134,7 +134,7 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 		"Snapshot": func() []string {
 			m := match()
 			with(m.Skip, map[string]string{"MapID": "the join or the teleport names the map", "Players.Look.Revision": "the revision stays on the server"})
-			with(m.Renames, map[string]string{"FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs", "Pouches.GoneIn": "Pouches.GoneInMs", "Pouches.Items.ID": "Pouches.Items.Item"})
+			with(m.Renames, map[string]string{"Players.WeaponEnhancement": "Players.Look.WeaponEnhancement", "FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs", "Pouches.GoneIn": "Pouches.GoneInMs", "Pouches.Items.ID": "Pouches.Items.Item"})
 			return copytest.Diff(named[world.Snapshot, clientv1.Snapshot](m), snapshot)
 		},
 		"Teleport": func() []string { return copytest.Diff(named[world.Teleport, clientv1.MapChange](match()), teleport) },
@@ -188,6 +188,12 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m := match()
 			m.Renames["Balance"] = "Gold"
 			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
+		},
+		"Enhanced": func() []string {
+			m := match()
+			m.Renames["Item"] = "ItemId"
+			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
+			return copytest.Diff(named[world.Enhanced, clientv1.Enhanced](m), enhanced)
 		},
 		"MarketSold": func() []string {
 			m := match()
@@ -294,6 +300,7 @@ func TestAFramesPartKeepsItsValues(t *testing.T) {
 	m := match()
 	with(m.Renames, map[string]string{"Removed": "RemovedPlayers", "Boss.ID": "Boss.Id", "Mobs.ID": "Mobs.Id"})
 	m.Renames["Players.Look.Revision"] = ""
+	m.Renames["Players.WeaponEnhancement"] = "Players.Look.WeaponEnhancement"
 	m.Skip["Players.Look.Revision"] = "the revision stays on the server"
 	m.Computed["AckSeq"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
 	if got := copytest.Diff(named[world.Part, clientv1.Delta](m), partDelta); len(got) > 0 {
@@ -322,6 +329,7 @@ func TestAFramesRecipientKeepsItsValues(t *testing.T) {
 func TestAPlayersOwnViewKeepsItsValues(t *testing.T) {
 	m := match()
 	m.Skip["Look.Revision"] = "the revision stays on the server"
+	m.Renames["WeaponEnhancement"] = "Look.WeaponEnhancement"
 	if got := copytest.Diff(named[world.PlayerView, clientv1.PlayerView](m), func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] }); len(got) > 0 {
 		t.Error(got)
 	}
@@ -587,5 +595,19 @@ func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
 func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
 	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest || pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
 		t.Fatalf("the causes are %v, the item module's %q and %q", pieceCauses, item.PieceFromQuest, item.PieceFromFeat)
+	}
+}
+
+// A forge try's result reaches the client as its enum, each of the three, and an unknown one as unspecified.
+func TestEnhancedResultsReachTheClientByName(t *testing.T) {
+	for result, want := range map[string]clientv1.EnhanceResult{
+		"succeeded": clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
+		"failed":    clientv1.EnhanceResult_ENHANCE_RESULT_FAILED,
+		"broken":    clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
+		"":          clientv1.EnhanceResult_ENHANCE_RESULT_UNSPECIFIED,
+	} {
+		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
+			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
+		}
 	}
 }

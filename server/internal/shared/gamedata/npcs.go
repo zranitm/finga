@@ -4,17 +4,18 @@ import "finga/internal/shared/kernel"
 
 // NPC is a character placed on one map that offers services: quests to give and take back, and a promotion for a trainer.
 type NPC struct {
-	ID      string
-	Name    string
-	Look    string       // the client's art key
-	Trainer kernel.Class // the class it promotes to; empty for none
-	Gives   []string     // quest IDs
-	Takes   []string     // quest IDs handed in to it
-	Shop    *Shop        // what it sells; nil for an NPC that keeps no shop
-	Broker  bool         // opens the marketplace, which every region and channel shares
-	MapID   string
-	At      Point   // where it stands
-	Yaw     float64 // the way it faces, radians from north toward east
+	ID         string
+	Name       string
+	Look       string       // the client's art key
+	Trainer    kernel.Class // the class it promotes to; empty for none
+	Gives      []string     // quest IDs
+	Takes      []string     // quest IDs handed in to it
+	Shop       *Shop        // what it sells; nil for an NPC that keeps no shop
+	Broker     bool         // opens the marketplace, which every region and channel shares
+	Blacksmith bool         // opens the forge, which raises weapons
+	MapID      string
+	At         Point   // where it stands
+	Yaw        float64 // the way it faces, radians from north toward east
 }
 
 // Shop is a shopkeeper's stock, which never runs out: potions, and plain gear (economy.md section 3).

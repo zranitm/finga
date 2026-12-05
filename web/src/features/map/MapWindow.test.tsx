@@ -215,7 +215,8 @@ describe('MapWindow', () => {
     render(<MapWindow socket={idle} layoutOf={layoutOf} onClose={vi.fn()} />);
     expect(texts(screen.getByRole('img', { name: 'Sunreach' }), '.map-label-npc').sort()).toEqual([
       'Oasis Guide',
-      'Palmwater Broker', // a shop and the marketplace are named, so players find them
+      'Palmwater Blacksmith',
+      'Palmwater Broker', // a shop, the marketplace and the forge are named, so players find them
       'Palmwater Shopkeeper',
     ]);
     const guide = npcs.npcs.find((n) => n.id === 'oasis_guide')!;
@@ -265,6 +266,7 @@ describe('MapWindow', () => {
     ]);
     expect(texts(svg, '.map-label-npc').sort()).toEqual([
       'Oasis Guide',
+      'Palmwater Blacksmith',
       'Palmwater Broker',
       'Palmwater Shopkeeper',
     ]);

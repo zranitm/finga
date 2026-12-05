@@ -28,6 +28,7 @@ type World interface {
 	Channels(ctx context.Context, p world.Presence) (world.Channels, error)
 	Bosses(ctx context.Context, p world.Presence) ([]world.AreaBoss, error)
 	Equip(ctx context.Context, p world.Presence, key string, item kernel.ItemID, equipSlot string) error
+	Enhance(ctx context.Context, p world.Presence, npc, key string, item kernel.ItemID, at int) error
 	SetLook(ctx context.Context, p world.Presence, key string, look world.Look) error
 	TakeLoot(ctx context.Context, p world.Presence, picks []world.Pick) ([]world.PickAnswer, error)
 	UseItem(ctx context.Context, p world.Presence, key string, item kernel.ItemID, template string) error
@@ -73,6 +74,7 @@ func WSRoutes(w World) transport.Routes {
 		transport.Handle(r, "Channels", h.channels, r.Command(transport.LimitChannels, r.Respond)...)
 		transport.Handle(r, "Bosses", h.bosses, r.Command(transport.LimitBosses, r.Respond)...)
 		transport.Handle(r, "Equip", h.equip, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(r, "Enhance", h.enhance, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "Unequip", h.unequip, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "UseItem", h.useItem, r.Command(transport.LimitPotion, r.Respond)...)
 		transport.Handle(r, "SetLook", h.setLook, r.Command(transport.LimitInventory, r.Respond)...)
@@ -180,6 +182,15 @@ func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (any, error) {
 		return nil, err
 	}
 	return nil, worldErr(h.world.Equip(c.Ctx, presence(c), in.GetIdempotencyKey(), id, in.GetEquipSlot()))
+}
+
+// enhance answers once the world applied the try; the slots, the stats, the gold and the outcome come on the world's stream, before or after the answer.
+func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (any, error) {
+	id, err := kernel.ParseItemID(in.GetItemId())
+	if err != nil {
+		return nil, err
+	}
+	return nil, worldErr(h.world.Enhance(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetAt())))
 }
 
 func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (any, error) {

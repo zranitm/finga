@@ -997,6 +997,27 @@ function fitsFace(s: State, x: number, z: number, c: Cling, g: Geometry, p: Para
   return !walled(g.terrain, x, z) && fitsAt(x, z, s.y, c, g, p);
 }
 
+/** How near under the top a climber's feet may be and count as there. As Go's arrived. */
+const ARRIVED = 0.05;
+
+/** Ends a climb the body's cell no longer holds: a body whose feet reached the ground the face comes out on is pulled up first, so a climb that reaches the top always ends in the pull up whatever the pace; one that hasn't lets go. As Go's letGo. */
+function letGo(s: State, c: Cling, g: Geometry, p: Params): State {
+  const f = faceTop(g, s.x, s.z, c.nx ?? 0, c.nz ?? 0, p.radius);
+  if (
+    f &&
+    f.room &&
+    Math.abs(f.top - s.y) <= ARRIVED &&
+    fitsAt(s.x + f.dx, s.z + f.dz, f.top, c, g, p)
+  ) {
+    return {
+      ...s,
+      y: f.top,
+      climb: cling({ ...c, mantle: climbSteps(p.climb!.mantle, p), nx: f.dx, nz: f.dz }),
+    };
+  }
+  return omit(s, 'climb');
+}
+
 /** One sub-step on a cliff's face, as Go's climbingFace: uphill climbs, downhill descends, across moves along the contour where the face goes on, feet reaching the ground over the edge start the pull up, the ground below ends the climb, and a press pushes off downhill. */
 function climbingFace(
   s: State,
@@ -1026,7 +1047,7 @@ function climbingFace(
   }
   const n = climbable(g, ax, az) ? faceNormal(g, ax, az, -cnx, -cnz) : null;
   if (!n) {
-    return omit(s, 'climb');
+    return letGo(s, c, g, p);
   }
   const [nx, nz] = n;
   if (press) {

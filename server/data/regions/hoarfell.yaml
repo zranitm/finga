@@ -70,6 +70,7 @@ npcs:
   - {id: hearth_keeper, at: [604, 604], yaw: 90}
   - {id: emberhold_shopkeeper, at: [150, 252], yaw: 180}
   - {id: emberhold_broker, at: [157, 252], yaw: 180}
+  - {id: emberhold_blacksmith, at: [164, 252], yaw: 180}
   - {id: last_hearth_shopkeeper, at: [596, 616], yaw: 180}
 pieces:
   - {model: well, at: [140, 232], yaw: 0}

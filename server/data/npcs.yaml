@@ -119,3 +119,24 @@ npcs:
     lines:
       - "The marketplace reaches every channel and every region."
       - "Unsold goods wait at Collect after a week."
+  - id: willowbrook_blacksmith
+    name: Willowbrook Blacksmith
+    look: guide
+    blacksmith: true
+    lines:
+      - "Bring me a weapon, whetstones and gold, and I'll try to make it better."
+      - "Past +10 a weapon can break. I warn everyone once."
+  - id: palmwater_blacksmith
+    name: Palmwater Blacksmith
+    look: guide
+    blacksmith: true
+    lines:
+      - "A fine edge takes a fine stone. Keep your whetstones dry."
+      - "The sun does half the work on this forge."
+  - id: emberhold_blacksmith
+    name: Emberhold Blacksmith
+    look: guide
+    blacksmith: true
+    lines:
+      - "Starsteel stones for starsteel weapons, and not a gram less."
+      - "I've watched strong blades snap at the last try. Don't be proud."

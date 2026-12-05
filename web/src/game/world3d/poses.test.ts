@@ -14,7 +14,15 @@ import { Body, STILL, sunShadows } from './body';
 import type { Gait, Lighting } from './body';
 import { classLook } from './looks';
 import { Models } from './models';
-import { airOf, climbMove, DIVE_GRACE_MS, DIVE_SPEED, struckFromDive, withPoses } from './poses';
+import {
+  airOf,
+  climbMove,
+  DIVE_GRACE_MS,
+  DIVE_SPEED,
+  PlungePress,
+  struckFromDive,
+  withPoses,
+} from './poses';
 import type { PoseState } from './poses';
 import { Palette } from './toon';
 
@@ -67,6 +75,34 @@ describe('which pose a state picks (flight.md and climbing.md section 7)', () =>
     expect(struckFromDive(5000 + DIVE_GRACE_MS, 5000)).toBe(true);
     expect(struckFromDive(5000 + DIVE_GRACE_MS + 1, 5000)).toBe(false);
     expect(struckFromDive(5000, -Infinity)).toBe(false);
+  });
+
+  it('says a plunge’s press once: the held key’s repeats while the body still flies or dives send nothing, and the next swing comes after the landing', () => {
+    const press = new PlungePress();
+    const sent: number[] = [];
+    // A press and a held key's repeat each frame, as the world drives it: 13 ms apart, three frames before the dive's mark applies.
+    const frame = (n: number, body: { flying?: boolean; plunging?: boolean }) => {
+      if (press.allows(body)) {
+        sent.push(n);
+        if (body.flying === true) {
+          press.sent();
+        }
+      }
+    };
+    frame(0, { flying: true });
+    frame(1, { flying: true });
+    frame(2, { flying: true });
+    frame(3, { plunging: true });
+    frame(4, { plunging: true });
+    expect(sent).toEqual([0]); // one `attack` for the whole press
+    frame(5, {}); // landed, the key still down: a held key's next swing
+    frame(6, {});
+    expect(sent).toEqual([0, 5, 6]);
+    frame(7, { flying: true }); // a fresh press in a new flight is its own
+    frame(8, { flying: true });
+    expect(sent).toEqual([0, 5, 6, 7]);
+    expect(new PlungePress().allows({ flying: true })).toBe(true); // the first press from flight goes
+    expect(new PlungePress().allows({ plunging: true })).toBe(false); // none from inside a dive
   });
 
   it('reaches a remote figure through the interpolation: flying, a dive and a climb come from the nearer state', () => {

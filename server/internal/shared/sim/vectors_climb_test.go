@@ -54,6 +54,19 @@ func lipped() sim.Geometry {
 	return g
 }
 
+// shortMarked is a slope that reaches its top a metre past the last cell its face marks: 8 m over 6 m from x 20 to 14, the cells from x 15 to 20 marked, so a long sub-step carries the climber past the marks before its feet are up.
+func shortMarked() sim.Geometry {
+	g := ground(40, 12, 1, func(x, _ float64) float64 { return 8 * max(0, min((20-x)/6, 1)) })
+	t := &g.Terrain
+	t.Face = make([]bool, t.NX*t.NZ)
+	for iz := range t.NZ {
+		for ix := 15; ix <= 20; ix++ {
+			t.Face[iz*t.NX+ix] = true
+		}
+	}
+	return g
+}
+
 // house is a climbable box 6 m long and 4 m across at (9, 6), its walls 3 m tall and a gable rising to a ridge along its length at 5 m.
 func house() sim.Geometry {
 	g := ground(16, 12, 4, func(_, _ float64) float64 { return 0 })
@@ -185,6 +198,8 @@ func climbScenarios() []vector {
 			Geometry: sloped(), Start: standing(17, 0, 6), Inputs: runs(sim.Input{Left: true}, 300, still, 40)}),
 		with(vector{Name: "climb-roof-long-side", Notes: "Up a house's long side to its ridge: the climb is a wall up to the 5 m ridge, and the pull up comes out on the ridge line across the roof, standing.",
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 40)}),
+		{Name: "climb-roof-pace-ridge", Notes: "Up a house's long side at 1.09 times the pace: the sub-step that reaches the ridge ends the climb standing on the ridge line at the ridge's height, as at any pace, and the keys let go there.", Params: climbing, SpeedFactor: 1.09,
+			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(sim.Input{Up: true}, 169, still, 40)},
 		with(vector{Name: "climb-roof-raised", Notes: "A house on ground 5 m up, its eaves and ridge measured from sea level as the bake writes them: pushing into the long wall stops at it and grabs, the climb keeps the feet on the roof, and the pull up ends standing on the ridge at 10 m.",
 			Geometry: raisedHouse(), Start: standing(9, 5, 3.625), Inputs: runs(up, 169, still, 40)}),
 		with(vector{Name: "climb-roof-sunken", Notes: "A house on ground 6 m below the sea, its eaves at -3 and ridge at -1: the roof is a roof though its eaves are under 0, and the climb up the long wall ends standing on the ridge.",
@@ -197,6 +212,8 @@ func climbScenarios() []vector {
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 30, sim.Input{Right: true}, 20, still, 10)}),
 		with(vector{Name: "climb-roof-fall-off", Notes: "Walking south off the ridge onto the roof's slope, steeper than a walk climbs: the body falls and slides down it, never glued to it, and walking back up it is refused.",
 			Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(up, 169, still, 30, down, 40, up, 20, still, 40)}),
+		{Name: "climb-face-pace-lip", Notes: "A slope whose face marks end a metre short of its top, climbed at 1.09 times the pace: a long sub-step carries the body past the last mark with its feet at the top, and the climb ends in the pull up, onto ground with room, as at any pace.", Params: climbing, SpeedFactor: 1.09,
+			Geometry: shortMarked(), Start: standing(21, 0, 6), Inputs: runs(sim.Input{Left: true}, 400, still, 40)},
 		with(vector{Name: "climb-face-low", Notes: "A terrace's face 2 m tall, under the 2.2 m a jump reaches: pushing into it never grabs.",
 			Geometry: terrace(2, 0, 12), Start: standing(14, 0, 6), Inputs: runs(sim.Input{Left: true}, 90, still, 5)}),
 		with(vector{Name: "climb-face-along", Notes: "Up the face, then north along it: along the contour to where the face's marks end, and no farther.",
@@ -467,5 +484,48 @@ func TestAClimberNeverEndsInAWallCell(t *testing.T) {
 	}
 	if last := states[len(states)-1]; last.Y < 3.9 {
 		t.Fatalf("ended %+v; want it up at the top's edge, hanging", last)
+	}
+}
+
+// A face climb that reaches the top ends in the pull up whatever the pace: the climber is never let go short of it onto the ground with no pull up, though its sub-steps reach past the face's last mark.
+func TestAFaceClimbToTheTopEndsInThePullUpAtAnyPace(t *testing.T) {
+	var base vector
+	for _, v := range climbScenarios() {
+		if v.Name == "climb-face-pace-lip" {
+			base = v
+		}
+	}
+	for f := 1.0; f <= 1.6; f += 0.01 {
+		v := base
+		v.SpeedFactor = f
+		mantled := false
+		for _, s := range replay(v) {
+			mantled = mantled || s.Climb.Mantle > 0
+		}
+		if !mantled {
+			t.Errorf("at %.2f times the pace the climb ended with no pull up", f)
+		}
+	}
+}
+
+// A climb up a house's long side ends, in the very sub-step it reaches the ridge, standing on the ridge line at the ridge's height, whatever the pace, though the key stays held: the body walks on from there as any does, and a climber who holds the key past the ridge goes down the far side, which is the player's to stop.
+func TestAHouseClimbEndsStandingOnTheRidgeAtAnyPace(t *testing.T) {
+	for f := 1.0; f <= 1.6; f += 0.01 {
+		v := vector{Name: "x", Params: climbing, SpeedFactor: f, Geometry: house(), Start: standing(9, 0, 3.625), Inputs: runs(sim.Input{Up: true}, 260)}
+		var prev sim.State
+		ended := false
+		for _, s := range replay(v) {
+			if prev.Climb.Kind != 0 && s.Climb.Kind == 0 && s.Climb.Mantle == 0 {
+				ended = true
+				if !s.OnGround || math.Abs(s.Y-5) > 1e-9 || math.Abs(s.Z-6) > 1e-9 {
+					t.Errorf("at %.2f times the pace the climb ended at z %.4f y %.4f on ground %v; want standing on the ridge line (z 6) at 5 m", f, s.Z, s.Y, s.OnGround)
+				}
+				break
+			}
+			prev = s
+		}
+		if !ended {
+			t.Errorf("at %.2f times the pace the climb never ended", f)
+		}
 	}
 }
