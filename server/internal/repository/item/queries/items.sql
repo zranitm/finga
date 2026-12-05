@@ -65,3 +65,6 @@ RETURNING revision;
 
 -- name: InventoryRevision :one
 SELECT coalesce((SELECT revision FROM inventory_revisions WHERE owner_id = $1), 0)::bigint AS revision;
+
+-- name: SetEnhancement :execrows
+UPDATE items SET enhancement = sqlc.arg(enhancement), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);

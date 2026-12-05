@@ -54,6 +54,7 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		wallets: wallets{q: q, now: now},
 		sales:   sales{q: q, now: now},
 		market:  market{q: q, now: now},
+		tries:   tries{q: q, now: now},
 	}
 }
 
@@ -150,6 +151,7 @@ type unitOfWork struct {
 	wallets wallets
 	sales   sales
 	market  market
+	tries   tries
 }
 
 // Items is the item repository bound to the transaction.
@@ -178,6 +180,9 @@ func (u unitOfWork) Sales() application.Sales { return u.sales }
 
 // Market is the marketplace bound to the transaction.
 func (u unitOfWork) Market() application.Market { return u.market }
+
+// Tries is the forge's record of tries bound to the transaction.
+func (u unitOfWork) Tries() application.Tries { return u.tries }
 
 // Savepoint runs fn under a savepoint, rolled back to when fn fails; only one is open at a time.
 func (u unitOfWork) Savepoint(ctx context.Context, fn func() error) error {
@@ -293,6 +298,12 @@ func (r repo) SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, s
 // SetEquipped wears an item in an equip slot.
 func (r repo) SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error {
 	n, err := r.q.SetEquipped(ctx, db.SetEquippedParams{ID: uuid.UUID(id), EquipSlot: &equipSlot, Now: r.now})
+	return dbx.RowsOrNotFound(n, err)
+}
+
+// SetEnhancement sets a weapon's level.
+func (r repo) SetEnhancement(ctx context.Context, id kernel.ItemID, level int) error {
+	n, err := r.q.SetEnhancement(ctx, db.SetEnhancementParams{ID: uuid.UUID(id), Enhancement: int16(level), Now: r.now}) //nolint:gosec // a level is 0 to 15
 	return dbx.RowsOrNotFound(n, err)
 }
 
@@ -432,7 +443,7 @@ func withRolls(ctx context.Context, q *db.Queries, rows []db.Item) ([]model.Item
 }
 
 func toItem(r db.Item) model.Item {
-	it := model.Item{ID: kernel.ItemID(r.ID), TemplateID: r.TemplateID, Owner: kernel.CharacterID(r.OwnerID), Quantity: int(r.Quantity)}
+	it := model.Item{ID: kernel.ItemID(r.ID), TemplateID: r.TemplateID, Owner: kernel.CharacterID(r.OwnerID), Quantity: int(r.Quantity), Enhancement: int(r.Enhancement)}
 	if r.Tab != nil {
 		it.Tab = gamedata.Tab(*r.Tab)
 	}

@@ -49,6 +49,7 @@ type useCases interface {
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
 	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
+	Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error)
 	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
 	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
@@ -373,6 +374,17 @@ func (m *Module) Charged(ctx context.Context, character kernel.CharacterID, caus
 	defer call.End(&err)
 	w, found, err := m.svc.Charged(ctx, character, cause, id)
 	return Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}, found, err
+}
+
+// Enhance tries once to raise a weapon, worn or in the bags, a level: it takes the gold and the materials, rolls the result and a break from +11, and keeps the try with its chances and rolls, in one transaction. A retried key replays its answer with no second roll.
+func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (_ Result, err error) {
+	ctx, call := m.calls.Start(ctx, "Enhance")
+	defer call.End(&err)
+	if err := checkKey(r.Key); err != nil {
+		return Result{}, err
+	}
+	res, err := m.svc.Enhance(ctx, model.Actor(actor), EnhanceInput(r))
+	return resultOf(res), err
 }
 
 // ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.

@@ -49,4 +49,7 @@ var errorTable = facade.Errors{
 	{Model: model.ErrListingGone, Kernel: kernel.ErrListingGone},
 	{Model: model.ErrOwnListing, Kernel: kernel.ErrOwnListing},
 	{Model: model.ErrTooManyListings, Kernel: kernel.ErrTooManyListings},
+	{Model: model.ErrNotAWeapon, Kernel: kernel.ErrNotAWeapon},
+	{Model: model.ErrEnhanceStale, Kernel: kernel.ErrEnhanceStale},
+	{Model: model.ErrMaxEnhanced, Kernel: kernel.ErrMaxEnhanced},
 }

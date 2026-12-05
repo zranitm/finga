@@ -167,7 +167,7 @@ func (q *Queries) InventoryRevision(ctx context.Context, ownerID uuid.UUID) (int
 }
 
 const listInventory = `-- name: ListInventory :many
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items
 WHERE owner_id = $1 AND location IN ('inventory', 'equipped')
 ORDER BY tab NULLS LAST, slot, equip_slot
 `
@@ -193,6 +193,7 @@ func (q *Queries) ListInventory(ctx context.Context, ownerID uuid.UUID) ([]Item,
 			&i.UpdatedAt,
 			&i.CreatedAt,
 			&i.EquipSlot,
+			&i.Enhancement,
 		); err != nil {
 			return nil, err
 		}
@@ -252,7 +253,7 @@ func (q *Queries) ListRolls(ctx context.Context, ids []uuid.UUID) ([]ItemRoll, e
 }
 
 const lockInventory = `-- name: LockInventory :many
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items
 WHERE owner_id = $1 AND location IN ('inventory', 'equipped')
 ORDER BY id
 FOR UPDATE
@@ -279,6 +280,7 @@ func (q *Queries) LockInventory(ctx context.Context, ownerID uuid.UUID) ([]Item,
 			&i.UpdatedAt,
 			&i.CreatedAt,
 			&i.EquipSlot,
+			&i.Enhancement,
 		); err != nil {
 			return nil, err
 		}
@@ -291,7 +293,7 @@ func (q *Queries) LockInventory(ctx context.Context, ownerID uuid.UUID) ([]Item,
 }
 
 const lockOwnedItem = `-- name: LockOwnedItem :one
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items WHERE id = $1 AND owner_id = $2 FOR UPDATE
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items WHERE id = $1 AND owner_id = $2 FOR UPDATE
 `
 
 type LockOwnedItemParams struct {
@@ -313,6 +315,7 @@ func (q *Queries) LockOwnedItem(ctx context.Context, arg LockOwnedItemParams) (I
 		&i.UpdatedAt,
 		&i.CreatedAt,
 		&i.EquipSlot,
+		&i.Enhancement,
 	)
 	return i, err
 }
@@ -359,6 +362,24 @@ type RecordStarterGrantParams struct {
 // Zero rows: the character already has its kit.
 func (q *Queries) RecordStarterGrant(ctx context.Context, arg RecordStarterGrantParams) (int64, error) {
 	result, err := q.db.Exec(ctx, recordStarterGrant, arg.CharacterID, arg.Now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setEnhancement = `-- name: SetEnhancement :execrows
+UPDATE items SET enhancement = $1, updated_at = $2 WHERE id = $3
+`
+
+type SetEnhancementParams struct {
+	Enhancement int16
+	Now         dbx.Stamp
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetEnhancement(ctx context.Context, arg SetEnhancementParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setEnhancement, arg.Enhancement, arg.Now, arg.ID)
 	if err != nil {
 		return 0, err
 	}

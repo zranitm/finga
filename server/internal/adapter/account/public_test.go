@@ -93,6 +93,9 @@ func TestEachKernelErrorReachesTheClientByName(t *testing.T) {
 		{kernel.ErrListingGone, "LISTING_GONE", none},
 		{kernel.ErrOwnListing, "OWN_LISTING", none},
 		{kernel.ErrTooManyListings, "TOO_MANY_LISTINGS", none},
+		{kernel.ErrNotAWeapon, "NOT_A_WEAPON", none},
+		{kernel.ErrEnhanceStale, "ENHANCE_STALE", none},
+		{kernel.ErrMaxEnhanced, "MAX_ENHANCED", none},
 		// social
 		{kernel.ErrNotPartyLeader, "NOT_PARTY_LEADER", none},
 		{kernel.ErrPartyFull, "PARTY_FULL", none},

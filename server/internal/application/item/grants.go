@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,6 +87,7 @@ type Changes struct {
 	Look      *model.Look       // a look worn, or the one a trainer's gift left
 	Wallet    *model.Wallet     // the gold a credit or a debit moved, and the balance it left
 	Sold      *model.SoldNotice // a market buy: what the seller is to hear; never stored, so a replayed buy tells no one twice
+	Enhanced  *model.Enhanced   // a forge try's outcome
 }
 
 // A fingerprint is a command's values in fixed order; a value added later goes in only when set, so old retries match.
@@ -160,18 +162,32 @@ type cases struct {
 	store   Store
 	content Content
 	log     *slog.Logger
+	dice    Dice
 }
+
+// Dice is the module's random source: a whole number from 0 up to n, not including it.
+type Dice interface{ IntN(n int) int }
+
+type globalDice struct{}
+
+// IntN draws from the process's random source.
+func (globalDice) IntN(n int) int { return rand.IntN(n) }
 
 // casesDeps are what the use cases is built over.
 type casesDeps struct {
 	Store   Store
 	Content Content
 	Logger  *slog.Logger
+	Dice    Dice // nil: math/rand/v2's
 }
 
 // newCases wires the use cases over deps.
 func newCases(deps casesDeps) *cases {
-	return &cases{store: deps.Store, content: deps.Content, log: deps.Logger}
+	dice := deps.Dice
+	if dice == nil {
+		dice = globalDice{}
+	}
+	return &cases{store: deps.Store, content: deps.Content, log: deps.Logger, dice: dice}
 }
 
 // Inventory lists the character's items, at the revision they show; equipment with no roll reads as its lowest until the owner's next change writes it.

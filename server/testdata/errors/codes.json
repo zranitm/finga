@@ -378,6 +378,24 @@
     "message": "you have the most listings already"
   },
   {
+    "code": 220037,
+    "name": "NOT_A_WEAPON",
+    "status": 400,
+    "message": "only a weapon can be enhanced"
+  },
+  {
+    "code": 220038,
+    "name": "ENHANCE_STALE",
+    "status": 409,
+    "message": "that weapon is not at the level you tried from"
+  },
+  {
+    "code": 220039,
+    "name": "MAX_ENHANCED",
+    "status": 409,
+    "message": "that weapon is at the highest level"
+  },
+  {
     "code": 330001,
     "name": "CHARACTER_DEAD",
     "status": 409,

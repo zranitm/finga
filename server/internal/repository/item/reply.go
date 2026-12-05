@@ -21,6 +21,18 @@ type reply struct {
 	Pieces    []string        `json:"pieces,omitempty"`
 	Look      *replyLook      `json:"look,omitempty"`
 	Wallet    *replyWallet    `json:"wallet,omitempty"`
+	Enhanced  *replyEnhanced  `json:"enhanced,omitempty"`
+}
+
+// replyEnhanced is a forge try's outcome.
+type replyEnhanced struct {
+	Result      string `json:"result"`
+	From        int    `json:"from"`
+	To          int    `json:"to"`
+	Chance      int    `json:"chance"`
+	Roll        int    `json:"roll"`
+	BreakChance int    `json:"break_chance,omitempty"`
+	BreakRoll   *int   `json:"break_roll,omitempty"`
 }
 
 // replyWallet is gold a credit or a debit moved, and the balance it left.
@@ -53,14 +65,15 @@ type replyWornSlot struct {
 }
 
 type replyItem struct {
-	ID         string      `json:"ID"`
-	TemplateID string      `json:"TemplateID"`
-	Owner      string      `json:"Owner"`
-	Tab        string      `json:"Tab"`
-	Slot       int         `json:"Slot"`
-	Quantity   int         `json:"Quantity"`
-	Stats      *replyStats `json:"Stats,omitempty"`
-	EquipSlot  string      `json:"EquipSlot,omitempty"`
+	ID          string      `json:"ID"`
+	TemplateID  string      `json:"TemplateID"`
+	Owner       string      `json:"Owner"`
+	Tab         string      `json:"Tab"`
+	Slot        int         `json:"Slot"`
+	Quantity    int         `json:"Quantity"`
+	Stats       *replyStats `json:"Stats,omitempty"`
+	EquipSlot   string      `json:"EquipSlot,omitempty"`
+	Enhancement int         `json:"Enhancement,omitempty"`
 }
 
 // replyStats is a roll; a stat at 0 is left out.
@@ -93,6 +106,9 @@ func encodeReply(res application.Changes) ([]byte, error) {
 	if w := res.Wallet; w != nil {
 		r.Wallet = &replyWallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
+	if e := res.Enhanced; e != nil {
+		r.Enhanced = &replyEnhanced{Result: string(e.Result), From: e.From, To: e.To, Chance: e.Chance, Roll: e.Roll, BreakChance: e.BreakChance, BreakRoll: e.BreakRoll}
+	}
 	if res.Changed != nil {
 		r.Changed = make([]replySlot, 0, len(res.Changed))
 	}
@@ -112,7 +128,7 @@ func encodeItem(it *model.Item) *replyItem {
 	if it == nil {
 		return nil
 	}
-	out := &replyItem{ID: it.ID.String(), TemplateID: it.TemplateID, Owner: it.Owner.String(), Tab: string(it.Tab), Slot: it.Slot, Quantity: it.Quantity, EquipSlot: it.EquipSlot}
+	out := &replyItem{ID: it.ID.String(), TemplateID: it.TemplateID, Owner: it.Owner.String(), Tab: string(it.Tab), Slot: it.Slot, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
 	if st := it.Stats; st != nil {
 		out.Stats = &replyStats{
 			STR: st.STR, DEX: st.DEX, INT: st.INT, AGI: st.AGI, VIT: st.VIT,
@@ -137,6 +153,9 @@ func decodeReply(raw []byte) (application.Changes, error) {
 	}
 	if w := r.Wallet; w != nil {
 		res.Wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
+	}
+	if e := r.Enhanced; e != nil {
+		res.Enhanced = &model.Enhanced{Result: model.EnhanceResult(e.Result), From: e.From, To: e.To, Chance: e.Chance, Roll: e.Roll, BreakChance: e.BreakChance, BreakRoll: e.BreakRoll}
 	}
 	if r.Changed != nil {
 		res.Changed = make([]model.Slot, 0, len(r.Changed))
@@ -177,7 +196,7 @@ func decodeItem(ri *replyItem) (*model.Item, error) {
 	if err != nil {
 		return nil, fmt.Errorf("item: stored reply: %w", err)
 	}
-	it := &model.Item{ID: id, TemplateID: ri.TemplateID, Owner: owner, Tab: gamedata.Tab(ri.Tab), Slot: ri.Slot, Quantity: ri.Quantity, EquipSlot: ri.EquipSlot}
+	it := &model.Item{ID: id, TemplateID: ri.TemplateID, Owner: owner, Tab: gamedata.Tab(ri.Tab), Slot: ri.Slot, Quantity: ri.Quantity, EquipSlot: ri.EquipSlot, Enhancement: ri.Enhancement}
 	if st := ri.Stats; st != nil {
 		it.Stats = &progression.ItemStats{
 			STR: st.STR, DEX: st.DEX, INT: st.INT, AGI: st.AGI, VIT: st.VIT,

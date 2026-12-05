@@ -47,6 +47,7 @@ type UnitOfWork interface {
 	Wallets() Wallets
 	Sales() Sales
 	Market() Market
+	Tries() Tries
 	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
 	Savepoint(ctx context.Context, fn func() error) error
 }
@@ -70,6 +71,13 @@ type Repository interface {
 	NextRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error)
 	// RollOf is the roll an item has, nil when it has none; a destroyed item keeps its roll.
 	RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error)
+	// SetEnhancement sets a weapon's level.
+	SetEnhancement(ctx context.Context, id kernel.ItemID, level int) error
+}
+
+// Tries keeps every forge try with its chances and rolls.
+type Tries interface {
+	Record(ctx context.Context, t model.EnhanceTry) error
 }
 
 // EventRepository appends to the item history.
@@ -175,5 +183,6 @@ type Content interface {
 	EquipSlot(id string) (gamedata.EquipSlot, bool)
 	Piece(id string) (gamedata.Piece, bool)
 	Economy() gamedata.Economy
+	Enhance() gamedata.Enhance
 	PieceIn(item string) (gamedata.Piece, bool)
 }

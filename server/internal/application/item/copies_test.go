@@ -61,6 +61,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}) },
 		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
 		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
+		"Enhance":       func() (Result, error) { return m.Enhance(ctx, actor, EnhanceRequest{Key: key}) },
 		"ShopBuy":       func() (Result, error) { return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key}) },
 		"ShopSell":      func() (Result, error) { return m.ShopSell(ctx, actor, ShopSellRequest{Key: key}) },
 		"BuyBack":       func() (Result, error) { return m.BuyBack(ctx, actor, BuyBackRequest{Key: key}) },
@@ -173,6 +174,16 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 					t.Fatal(err)
 				}
 				return sent[GoldInput]{f.actor, f.in.(GoldInput)}
+			})
+		},
+		"Enhance's request": func() []string {
+			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			return copytest.Diff(match, func(a asked[EnhanceRequest]) sent[EnhanceInput] {
+				a.Req.Key = key
+				if _, err := m.Enhance(ctx, a.Actor, a.Req); err != nil {
+					t.Fatal(err)
+				}
+				return sent[EnhanceInput]{f.actor, f.in.(EnhanceInput)}
 			})
 		},
 		"ShopBuy's request": func() []string {
