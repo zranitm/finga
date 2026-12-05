@@ -1,67 +1,78 @@
-// The dark over what a place below has not uncovered (dungeon-maps.md section 5): its unexplored 2 m cells in one soft-edged layer over the baked ground, so the map reads as uncovered, not cut out; the 3D view is untouched.
-import type { Cells } from '@/sim/explore';
+// The dark over what a place below has not uncovered (dungeon-maps.md section 5): one pixel a 2 m cell, drawn once into an image when the cells change and stretched over the map, so the browser's smooth scaling gives the soft edge and a position update, ten a second while walking, draws nothing new. The 3D view is untouched.
+import { useMemo } from 'react';
+
 import { CELL_M } from '@/sim/explore';
+import type { Cells } from '@/sim/explore';
 
-import type { MapBox } from './MapMarks';
+const DARK = [7, 7, 11] as const;
+const DARK_ALPHA = 240; // a little of the ground still shows through, as dark
 
-const DARK = '#07070b';
-const FEATHER_M = 1.2; // the dark fades over a couple of metres
-const FEATHER_ID = 'explored-feather';
-
-/** The unexplored cells of `seen` within `view`, a run of each row as one rectangle: the map's metres, x east and y south from its north edge, on a map `sz` metres north. */
-export function darkRuns(
-  seen: Cells,
-  sz: number,
-  view: MapBox,
-): { x: number; y: number; w: number }[] {
-  const out: { x: number; y: number; w: number }[] = [];
-  // a cell's row cz covers y from sz - (cz + 1) × CELL_M to sz - cz × CELL_M
-  const cz0 = Math.max(Math.floor((sz - view.y - view.h) / CELL_M) - 1, 0);
-  const cz1 = Math.min(Math.ceil((sz - view.y) / CELL_M) + 1, seen.h - 1);
-  const cx0 = Math.max(Math.floor(view.x / CELL_M) - 1, 0);
-  const cx1 = Math.min(Math.ceil((view.x + view.w) / CELL_M) + 1, seen.w - 1);
-  for (let cz = cz0; cz <= cz1; cz++) {
-    let start = -1;
-    for (let cx = cx0; cx <= cx1 + 1; cx++) {
-      const dark = cx <= cx1 && !seen.has(cx, cz);
-      if (dark && start < 0) {
-        start = cx;
-      } else if (!dark && start >= 0) {
-        out.push({ x: start * CELL_M, y: sz - (cz + 1) * CELL_M, w: (cx - start) * CELL_M });
-        start = -1;
+/** The mask as pixels, a cell a pixel, its north row first as the map's y runs south: dark where `seen` has not uncovered the cell, clear where it has. */
+export function maskPixels(seen: Cells): {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray<ArrayBuffer>;
+} {
+  const { w, h } = seen;
+  const data = new Uint8ClampedArray(new ArrayBuffer(w * h * 4));
+  for (let cz = 0; cz < h; cz++) {
+    const row = h - 1 - cz;
+    for (let cx = 0; cx < w; cx++) {
+      if (!seen.has(cx, cz)) {
+        const at = (row * w + cx) * 4;
+        data[at] = DARK[0];
+        data[at + 1] = DARK[1];
+        data[at + 2] = DARK[2];
+        data[at + 3] = DARK_ALPHA;
       }
     }
   }
-  return out;
+  return { width: w, height: h, data };
 }
 
+/** The mask as an image's URL, or '' on a page that can't draw one. */
+export function maskUrl(seen: Cells): string {
+  if (typeof ImageData === 'undefined') {
+    return '';
+  }
+  const p = maskPixels(seen);
+  const canvas = document.createElement('canvas');
+  canvas.width = p.width;
+  canvas.height = p.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return '';
+  }
+  ctx.putImageData(new ImageData(p.data, p.width, p.height), 0, 0);
+  return canvas.toDataURL();
+}
+
+/** The dark over a map of `size` metres east and north, laid on the grid of 2 m cells it was drawn from, which a size that isn't a whole number of them overhangs on the north: its north row's top at the map's north edge, as the cells' metres have it; redrawn only when `revision`, which the cells' changes bump, or the cells themselves change. */
 export function ExploredMask({
   seen,
-  size: [sx, sz],
-  view,
+  revision,
+  size: [, sz],
 }: {
   readonly seen: Cells;
+  readonly revision: number;
   readonly size: readonly [number, number];
-  readonly view: MapBox;
 }) {
-  const runs = darkRuns(seen, sz, view);
+  // `seen` is changed in place, so its revision is what says it changed
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const url = useMemo(() => maskUrl(seen), [seen, revision]);
+  if (!url) {
+    return null;
+  }
   return (
-    <g className="map-dark" style={{ pointerEvents: 'none' }}>
-      <defs>
-        <filter id={FEATHER_ID} x="-2%" y="-2%" width="104%" height="104%">
-          <feGaussianBlur stdDeviation={FEATHER_M} />
-        </filter>
-      </defs>
-      <g filter={`url(#${FEATHER_ID})`} fill={DARK} fillOpacity={0.94}>
-        {/* past the map's edges, so the feather doesn't lighten them */}
-        <rect x={-8} y={-8} width={sx + 16} height={8} />
-        <rect x={-8} y={sz} width={sx + 16} height={8} />
-        <rect x={-8} y={0} width={8} height={sz} />
-        <rect x={sx} y={0} width={8} height={sz} />
-        {runs.map((r) => (
-          <rect key={`${r.x} ${r.y}`} x={r.x} y={r.y} width={r.w} height={CELL_M} />
-        ))}
-      </g>
-    </g>
+    <image
+      className="map-dark"
+      href={url}
+      x={0}
+      y={sz - seen.h * CELL_M}
+      width={seen.w * CELL_M}
+      height={seen.h * CELL_M}
+      preserveAspectRatio="none"
+      style={{ pointerEvents: 'none' }}
+    />
   );
 }

@@ -199,7 +199,7 @@ export function MapMarks({
     [mapId],
   ); // the gates down, once a map
   const held = explored.use((s) => s.held);
-  explored.use((s) => s.revision); // a step into a new cell redraws the dark
+  const revision = explored.use((s) => s.revision); // a step into a new cell redraws the dark
   const map = maps.find((m) => m.id === mapId);
   if (!map) {
     return null;
@@ -314,13 +314,7 @@ export function MapMarks({
             fill={c.down ? '#8a8a8a' : '#e04040'}
           />
         ))}
-      {dark && (
-        <ExploredMask
-          seen={dark.seen}
-          size={[sx, sz]}
-          view={view ?? { x: 0, y: 0, w: sx, h: sz }}
-        />
-      )}
+      {dark && <ExploredMask seen={dark.seen} revision={revision} size={[sx, sz]} />}
       {children}
       <g className="map-live" style={{ pointerEvents: 'none' }}>
         {/* drawn over the marks, but a click goes through to a mark under it */}
