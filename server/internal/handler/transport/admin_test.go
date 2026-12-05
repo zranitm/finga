@@ -23,7 +23,7 @@ import (
 )
 
 // modules fail where a test says.
-type adminModules struct{ validate, load, inventory error }
+type adminModules struct{ validate, load, inventory, unlock error }
 
 func (m adminModules) Validate(context.Context, string) (kernel.AccountID, error) {
 	return kernel.NewAccountID(), m.validate
@@ -59,8 +59,8 @@ func (adminModules) RaiseEnhancement(context.Context, kernel.CharacterID, kernel
 	return item.Result{}, nil
 }
 
-func (adminModules) UnlockPieces(context.Context, kernel.AccountID, []string) ([]string, error) {
-	return nil, nil
+func (m adminModules) UnlockPieces(context.Context, kernel.AccountID, []string) ([]string, error) {
+	return nil, m.unlock
 }
 
 func adminCall(t *testing.T, m adminModules, method, path, body string) (int, string, string) {
@@ -128,6 +128,24 @@ func TestAnAdminRouteWithoutAValidTokenIsUnauthenticated(t *testing.T) {
 		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("%s: %d, want 401", name, rec.Code)
+		}
+	}
+}
+
+// Unlocking pieces refuses an unknown piece as the caller's body, 400, and answers a store's failure as one: 503 when it is down, 500 when it breaks; neither is the caller's to fix by changing the body.
+func TestUnlockingPiecesAnswersAStoresFailureAsOne(t *testing.T) {
+	pieces := "/admin/characters/" + kernel.NewCharacterID().String() + "/pieces"
+	for name, c := range map[string]struct {
+		err    error
+		status int
+		reason string
+	}{
+		"an unknown piece":   {kernel.ErrUnknownPiece, http.StatusBadRequest, "bad_body"},
+		"a store down":       {fmt.Errorf("%w: no database", transient.ErrUnavailable), http.StatusServiceUnavailable, "unavailable"},
+		"a store that broke": {errors.New("boom"), http.StatusInternalServerError, "internal"},
+	} {
+		if status, reason, _ := adminCall(t, adminModules{unlock: c.err}, http.MethodPost, pieces, `{"pieces": ["x"]}`); status != c.status || reason != c.reason {
+			t.Errorf("%s: %d %q; want %d %q", name, status, reason, c.status, c.reason)
 		}
 	}
 }

@@ -201,7 +201,7 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 	})
 	t.Run("an unknown piece refuses the whole call", func(t *testing.T) {
 		before := h.count(t, `SELECT count(*) FROM account_pieces`)
-		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); err == nil || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
+		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); !errors.Is(err, model.ErrUnknownPiece) || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
 			t.Fatalf("added %v, err %v; want a refusal and no change", added, err)
 		}
 	})

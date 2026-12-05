@@ -129,8 +129,11 @@ func (s *adminRoutes) pieces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	added, err := s.Items.UnlockPieces(r.Context(), account, in.IDs)
+	if kernel.IsRule(err) { // a piece the data doesn't have: the caller's body
+		err = fmt.Errorf("%w: %w", transport.ErrAdminBadBody, err)
+	}
 	if err != nil {
-		s.admin.Fail(w, r, fmt.Errorf("%w: %w", transport.ErrAdminBadBody, err))
+		s.admin.Fail(w, r, err)
 		return
 	}
 	transport.AdminWrite(w, http.StatusOK, adminapi.Unlocked{Added: len(added)})
