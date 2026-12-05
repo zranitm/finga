@@ -22,10 +22,6 @@ export interface TradeWindowProps {
 
 const TRADE_X = 420;
 
-/** An item's name, with a weapon's level before it. */
-const named = (it: ItemView) =>
-  `${it.enhancement > 0 ? `+${it.enhancement} ` : ''}${itemName(it.template)}`;
-
 export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
   const current = trade.use((s) => s.trade);
   const slots = inventory.use((s) => s.slots);
@@ -141,7 +137,7 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
                     tab={isTab(it.tab) ? it.tab : undefined}
                   />
                   <span className={starClass(it.template)}>
-                    {named(it)} {starMarks(it.template)}
+                    {itemName(it.template, it.enhancement)} {starMarks(it.template)}
                   </span>
                   {stockOf(it.itemId) > 1 && (
                     <input
@@ -200,7 +196,7 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
                     tab={isTab(it.tab) ? it.tab : undefined}
                   />
                   <span className={starClass(it.template)}>
-                    {named(it)} {starMarks(it.template)}
+                    {itemName(it.template, it.enhancement)} {starMarks(it.template)}
                   </span>
                 </li>
               ))}
@@ -229,7 +225,7 @@ export function TradeWindow({ socket, me, onClose }: TradeWindowProps) {
                     tab={isTab(it.tab) ? it.tab : undefined}
                   />
                   <span className={starClass(it.template)}>
-                    {named(it)} {starMarks(it.template)}
+                    {itemName(it.template, it.enhancement)} {starMarks(it.template)}
                   </span>
                   <Button
                     variant="quiet"

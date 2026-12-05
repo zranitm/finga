@@ -217,7 +217,7 @@ export function ForgeWindow({ socket, onClose }: ForgeWindowProps) {
               checked={dontAsk}
               onChange={(e) => setDontAsk(e.target.checked)}
             />{' '}
-            Don’t ask again until I log out
+            Don’t ask again until I log out or reconnect
           </label>
           <div className="modal-actions">
             <Button
