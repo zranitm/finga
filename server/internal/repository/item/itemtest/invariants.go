@@ -468,7 +468,7 @@ func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, conten
 		switch {
 		case level > 0 && (!ok || tmpl.Slot != gamedata.Weapon):
 			out = append(out, fmt.Sprintf("item %s: level %d on %s, which is no weapon", id, level, template))
-		case level != won && !(raised > 0 && level > won): // the admin API may raise a level no try gave, never lower one
+		case level != won && (raised == 0 || level < won): // the admin API may raise a level no try gave, never lower one
 			out = append(out, fmt.Sprintf("item %s: level %d, but %d succeeded tries and %d admin raises", id, level, won, raised))
 		case (broke > 0) != (last == "broken"):
 			out = append(out, fmt.Sprintf("item %s: %d broken tries, last event %q", id, broke, last))

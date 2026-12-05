@@ -87,7 +87,7 @@ func (s *adminRoutes) items(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]adminapi.Item, len(inv.Items))
 	for i, it := range inv.Items {
-		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot}
+		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
 	}
 	transport.AdminWrite(w, http.StatusOK, out)
 }
