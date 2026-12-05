@@ -156,6 +156,8 @@ export interface LookWire {
   readonly weapon: string;
   readonly wings: string;
   readonly hideHeadwear: boolean;
+  /** The enhancement level of the weapon worn, 0 to 15, for others to draw its glow. */
+  readonly weaponEnhancement?: number;
 }
 
 export interface RemoteWire extends ServerState {

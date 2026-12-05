@@ -296,7 +296,9 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
                 type="button"
                 role="gridcell"
                 aria-label={
-                  item ? `${itemName(item.template)} x${item.quantity}` : `empty slot ${slot + 1}`
+                  item
+                    ? `${itemName(item.template, item.enhancement)} x${item.quantity}`
+                    : `empty slot ${slot + 1}`
                 }
                 aria-busy={isPending}
                 aria-selected={ticking && item ? isTicked : undefined}
@@ -350,7 +352,7 @@ export function InventoryWindow({ socket, onClose }: InventoryWindowProps) {
         {selectedItem && (
           <div className="inventory-detail">
             <span>
-              {itemName(selectedItem.template)}
+              {itemName(selectedItem.template, selectedItem.enhancement)}
               {selectedItem.quantity > 1 ? ` x${selectedItem.quantity}` : ''}
             </span>
             {selectedPending?.retryable ? (

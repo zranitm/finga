@@ -11,42 +11,45 @@ import (
 
 // Listing is an item offered on the marketplace, as a browse or a seller's own list shows it.
 type Listing struct {
-	ID       uuid.UUID
-	Seller   kernel.CharacterID
-	Template string
-	Quantity int
-	Price    int64
-	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
-	State    string                 // open or sold
-	ListedAt time.Time
-	Expires  time.Time
-	SoldAt   *time.Time
-	Fee      int64 // what its sale destroyed
+	ID          uuid.UUID
+	Seller      kernel.CharacterID
+	Template    string
+	Quantity    int
+	Price       int64
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	Enhancement int                    // a weapon's level
+	State       string                 // open or sold
+	ListedAt    time.Time
+	Expires     time.Time
+	SoldAt      *time.Time
+	Fee         int64 // what its sale destroyed
 }
 
 // MarketSearch is a browse: every filter optional, the page counted from 0.
 type MarketSearch struct {
-	Kinds    []string
-	Name     string
-	MinLevel int
-	MaxLevel int
-	MinStars int
-	MaxStars int
-	Class    kernel.Class
-	MinPrice int64
-	MaxPrice int64
-	Stat     string
-	MinStat  int
-	Sort     string
-	Page     int
+	Kinds          []string
+	Name           string
+	MinLevel       int
+	MaxLevel       int
+	MinStars       int
+	MaxStars       int
+	Class          kernel.Class
+	MinPrice       int64
+	MaxPrice       int64
+	Stat           string
+	MinStat        int
+	MinEnhancement int
+	Sort           string
+	Page           int
 }
 
 // WaitingItem is an item at Collect.
 type WaitingItem struct {
-	Item     kernel.ItemID
-	Template string
-	Quantity int
-	Stats    *progression.ItemStats
+	Item        kernel.ItemID
+	Template    string
+	Quantity    int
+	Stats       *progression.ItemStats
+	Enhancement int
 }
 
 // MarketMine is a seller's open and sold listings and what waits at their Collect.

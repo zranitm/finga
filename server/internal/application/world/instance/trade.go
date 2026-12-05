@@ -2,6 +2,7 @@ package instance
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -34,11 +35,9 @@ type offeredMsg struct {
 
 // swappedMsg is the item module's answer to a swap, which the tick applies.
 type swappedMsg struct {
-	run     *tradeRun
-	callers [2]*player
-	traded  model.Traded
-	err     error
-	done    chan error
+	run    *tradeRun
+	traded model.Traded
+	err    error
 }
 
 func (tradeMsg) message()   {}
@@ -49,6 +48,10 @@ func (swappedMsg) message() {}
 type tradeRun struct {
 	*model.Trade
 	swapping bool
+	call     model.TradeCall // built once, at the confirm that completed the trade, and sent again unchanged until the item module answers
+	callers  [2]*player      // the two players it keeps on the map while the swap is out
+	done     chan error      // the confirmer's, answered once the swap has an outcome
+	resend   bool            // the swap's last try found every worker busy: the tick sends it again
 }
 
 // Trade is a player's message about a trade: an invite, an answer, an offer, a lock, a confirm or a cancel; it returns once it applies. A confirm that finishes the trade waits for the swap.
@@ -228,38 +231,58 @@ func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
 		done <- model.ErrNoTrade
 		return
 	}
-	call := model.TradeCall{Key: run.ID.String()}
-	for k, s := range sides {
-		call.Gave[k] = model.TradeGiver{Account: s.Account, Character: s.ID, Gold: run.Sides[k].Offer.Gold}
+	run.call = model.TradeCall{Key: run.ID.String()}
+	for k, side := range sides {
+		run.call.Gave[k] = model.TradeGiver{Account: side.Account, Character: side.ID, Gold: run.Sides[k].Offer.Gold}
 		for _, it := range run.Sides[k].Offer.Items {
-			call.Gave[k].Items = append(call.Gave[k].Items, model.TradeAsk{Item: it.ID, Quantity: it.Quantity})
+			run.call.Gave[k].Items = append(run.call.Gave[k].Items, model.TradeAsk{Item: it.ID, Quantity: it.Quantity})
 		}
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
-		traded, err := itemCall(ctx, "the trade", func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) })
-		select {
-		case i.inbox <- swappedMsg{run: run, callers: sides, traded: traded, err: err, done: done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
-	if !submitted {
+	run.callers, run.done = sides, done
+	run.swapping = true
+	if !i.sendSwap(run) {
+		run.swapping = false
 		run.Unlock()
 		i.tellTrade(run)
 		done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
-		return
 	}
-	run.swapping = true
-	for _, s := range sides {
-		s.itemCalls++
+}
+
+// sendSwap has a worker make the trade's call, the same call each time: the item module keeps its answer under the trade's key, so a swap that committed before its answer was lost is answered again, never made twice. The players stay on the map until it settles; false when every worker is busy.
+func (i *Instance) sendSwap(run *tradeRun) bool {
+	call := run.call
+	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+		traded, err := itemCall(ctx, "the trade", func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) })
+		select {
+		case i.inbox <- swappedMsg{run: run, traded: traded, err: err}:
+		case <-ctx.Done(): // the map stopped first; its inbox may never drain
+		}
+	})
+	if submitted {
+		for _, c := range run.callers {
+			if p, ok := i.players[c.ID]; ok && p == c {
+				p.itemCalls++
+			}
+		}
 	}
+	return submitted
+}
+
+// unanswered is a swap whose outcome isn't known: the item module may have committed it before the answer was lost, or not yet.
+func unanswered(err error) bool {
+	return errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
 }
 
 // settleSwapped tells each side what the swap changed and ends the trade; a swap the item module refused leaves the trade open and unlocked, and its confirmer hears why.
 func (i *Instance) settleSwapped(m swappedMsg) {
-	for _, c := range m.callers {
+	for _, c := range m.run.callers {
 		if p, ok := i.players[c.ID]; ok && p == c {
 			p.itemCalls--
 		}
+	}
+	if m.err != nil && unanswered(m.err) { // the swap stays out, both sides locked and confirmed, and goes again: its answer is the real one
+		m.run.resend = !i.sendSwap(m.run)
+		return
 	}
 	m.run.swapping = false
 	if m.err != nil {
@@ -267,10 +290,10 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 			m.run.Unlock()
 			i.tellTrade(m.run)
 		}
-		m.done <- m.err
+		m.run.done <- m.err
 		return
 	}
-	for k, c := range m.callers {
+	for k, c := range m.run.callers {
 		p, ok := i.players[c.ID]
 		if !ok {
 			continue // the item module took what it took: the next join's Welcome holds it
@@ -284,7 +307,7 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 		}
 	}
 	i.endTrade(m.run, model.TradeDone)
-	m.done <- nil
+	m.run.done <- nil
 }
 
 // endTrade closes a trade: both players, those still on the map, hear why, and its items are free again.
@@ -331,6 +354,7 @@ func (i *Instance) tellTrade(run *tradeRun) {
 func (i *Instance) stepTrades() {
 	for _, run := range slices.Clone(i.trades) {
 		if run.swapping {
+			run.resend = run.resend && !i.sendSwap(run)
 			continue
 		}
 		a, b := i.players[run.Sides[0].Character], i.players[run.Sides[1].Character]

@@ -8,8 +8,10 @@ export function templateOf(id: string): ItemTemplate | undefined {
   return templates.find((t) => t.id === id);
 }
 
-export function itemName(template: string): string {
-  return templateOf(template)?.name ?? template;
+/** The item's name, "+7 Iron Sword" for a weapon enhanced to +7. */
+export function itemName(template: string, enhancement = 0): string {
+  const name = templateOf(template)?.name ?? template;
+  return enhancement > 0 ? `+${enhancement} ${name}` : name;
 }
 
 /** An icon until there is item art: the name's initials. */

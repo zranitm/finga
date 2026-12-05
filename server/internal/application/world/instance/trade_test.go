@@ -17,6 +17,7 @@ import (
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
+	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 )
 
@@ -29,6 +30,7 @@ type fakeTrading struct {
 	gold    int64
 	traded  model.Traded
 	swapErr error
+	lose    int           // the swaps whose answer is lost: each commits, then answers unavailable
 	gate    chan struct{} // when set, a swap waits for it to close
 }
 
@@ -55,7 +57,14 @@ func (f *fakeTrading) Swap(ctx context.Context, c model.TradeCall) (model.Traded
 	f.mu.Lock()
 	f.swaps = append(f.swaps, c)
 	gate := f.gate
+	lost := f.lose > 0
+	if lost {
+		f.lose--
+	}
 	f.mu.Unlock()
+	if lost {
+		return model.Traded{}, transient.ErrUnavailable
+	}
 	if gate != nil {
 		select {
 		case <-gate:
@@ -444,6 +453,61 @@ func TestAnOfferedItemIsRefusedElsewhereInTheMap(t *testing.T) {
 		tick(3)
 		if err := <-done; !errors.Is(err, model.ErrItemHeld) {
 			t.Fatalf("a use of the offered item: %v; want ErrItemHeld", err)
+		}
+	})
+}
+
+// A swap whose answer is lost (the item module may have committed it) stays out, both sides locked and confirmed, and goes again unchanged: the replay's answer is the trade's end, once, with each side's slots and gold and the holds freed; the players never see it unlocked or refused.
+func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		r.tr.lose = 2
+		r.tr.traded = model.Traded{Sides: [2]model.ShopResult{
+			{Items: model.Inventory{Revision: 5, Slots: []model.Slot{{Tab: "equip", Slot: 0}}}, Wallet: &model.Wallet{Balance: 750, Delta: -250, Revision: 11}},
+			{Items: model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: "equip", Slot: 4}}}, Wallet: &model.Wallet{Balance: 1250, Delta: 250, Revision: 12}},
+		}}
+		id := r.open(t)
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}, Gold: 250})
+		for _, p := range []model.Player{r.ann, r.bob} {
+			_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
+		}
+		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		states := len(eventsOf[model.TradeState](r.annS))
+		done := asyncErr(func() error {
+			return r.inst.Trade(context.Background(), r.bob.ID, "c2", model.TradeAct{Kind: model.TradeConfirm, Trade: id})
+		})
+		tick(2)
+		if len(eventsOf[model.TradeEnded](r.annS)) != 0 || r.holds.Any(r.ann.ID, r.sword.ID) == false {
+			t.Fatal("the trade ended or freed its items before the swap had an answer")
+		}
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if r.tr.swapCount() != 3 {
+			t.Fatalf("%d swaps; want the one and two more", r.tr.swapCount())
+		}
+		for k, sw := range r.tr.swaps {
+			if k > 0 && (sw.Key != r.tr.swaps[0].Key || sw.Gave[0].Gold != r.tr.swaps[0].Gave[0].Gold || len(sw.Gave[0].Items) != 1) {
+				t.Fatalf("swap %d was %+v; want the first call again", k, sw)
+			}
+		}
+		for k, s := range []*worldtest.Sink{r.annS, r.bobS} {
+			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeDone {
+				t.Errorf("side %d: ended %+v; want done once", k, end)
+			}
+			if inv, w := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s); len(inv) != 1 || len(w) != 1 {
+				t.Errorf("side %d: %d inventory and %d wallet changes; want one each", k, len(inv), len(w))
+			}
+		}
+		for _, st := range eventsOf[model.TradeState](r.annS)[states:] {
+			if !st.Sides[0].Locked || !st.Sides[1].Locked {
+				t.Fatalf("the trade was shown unlocked while its swap was out: %+v", st)
+			}
+		}
+		if r.holds.Any(r.ann.ID, r.sword.ID) {
+			t.Fatal("the sword is held after the trade ended")
 		}
 	})
 }
