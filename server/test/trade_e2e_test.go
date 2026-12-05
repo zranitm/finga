@@ -37,7 +37,7 @@ func TestTwoPlayersTradeAnItemForGold(t *testing.T) {
 	give(ann, "red_potion", 10, 0)
 	give(bob, "", 0, 500)
 	var potion string
-	if err := s.DB.QueryRow(ctx, `SELECT id FROM items WHERE owner_id = $1 AND template_id = 'red_potion' AND location = 'inventory'`, ann).Scan(&potion); err != nil {
+	if err := s.DB.QueryRow(ctx, `SELECT id FROM items WHERE owner_id = $1 AND template_id = 'red_potion' AND location = 'inventory' ORDER BY quantity DESC LIMIT 1`, ann).Scan(&potion); err != nil {
 		t.Fatal(err)
 	}
 	gold := func(id string) (n int64) {
@@ -46,6 +46,8 @@ func TestTwoPlayersTradeAnItemForGold(t *testing.T) {
 		}
 		return n
 	}
+	_, annBefore, _ := s.ItemTotals(t, ann, "red_potion") // the starter kit's too
+	_, bobBefore, _ := s.ItemTotals(t, bob, "red_potion")
 	la, _ := s.Hello(t, annToken, ann)
 	lb, _ := s.Hello(t, bobToken, bob)
 	ok := func(m wsconn.Message, req string) {
@@ -111,11 +113,11 @@ func TestTwoPlayersTradeAnItemForGold(t *testing.T) {
 	if e := ga["TradeEnded"].Data.(*clientv1.TradeEnded); e.GetReason() != clientv1.TradeEnd_TRADE_END_DONE {
 		t.Fatalf("Ann's end %+v", e)
 	}
-	if _, q, _ := s.ItemTotals(t, ann, "red_potion"); q != 6 {
-		t.Fatalf("Ann holds %d red potions; want 6", q)
+	if _, q, _ := s.ItemTotals(t, ann, "red_potion"); q != annBefore-4 {
+		t.Fatalf("Ann holds %d red potions; want %d, four fewer", q, annBefore-4)
 	}
-	if _, q, _ := s.ItemTotals(t, bob, "red_potion"); q != 4 {
-		t.Fatalf("Bob holds %d red potions; want 4", q)
+	if _, q, _ := s.ItemTotals(t, bob, "red_potion"); q != bobBefore+4 {
+		t.Fatalf("Bob holds %d red potions; want %d, four more", q, bobBefore+4)
 	}
 	if gold(ann) != 300 || gold(bob) != 200 {
 		t.Fatalf("gold: Ann %d, Bob %d; want 300 and 200", gold(ann), gold(bob))
