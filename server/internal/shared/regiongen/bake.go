@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"finga/internal/shared/explore"
 	"finga/internal/shared/sim"
 )
 
@@ -225,6 +226,11 @@ func (r *Region) meta() ([]byte, error) {
 		Boxes     int     `json:"boxes"`
 		Reach     float64 `json:"reach"` // the farthest any solid reaches from its centre, so from the chunk that carries it
 	}
+	type exploring struct {
+		W         int `json:"w"`         // the grid's cells across, 2 m each
+		H         int `json:"h"`         // and down
+		Reachable int `json:"reachable"` // the open cells a player reaches from the gates: what an Explored percentage is of
+	}
 	m := struct {
 		Format    int        `json:"format"`
 		Name      string     `json:"name"`
@@ -247,7 +253,8 @@ func (r *Region) meta() ([]byte, error) {
 		NPCs      []NPC      `json:"npcs"`
 		Gates     []Gate     `json:"gates"`
 		Start     Place      `json:"start"`
-		Lights    []Flame    `json:"lights"` // each torch's flame, for its flicker; light.bin holds their light
+		Lights    []Flame    `json:"lights"`            // each torch's flame, for its flicker; light.bin holds their light
+		Explore   *exploring `json:"explore,omitempty"` // a place below's exploration grid; the land has none
 	}{
 		Format: Format, Name: p.Name, Under: p.Under, Sky: p.Look.Sky, Lights: nonNil(r.Flames), Size: p.Size, Cell: p.Cell, Chunk: chunkM, Overview: overviewM, Heights: r.Heights,
 		Solids: solids{len(r.Geometry.Cylinders), len(r.Geometry.Boxes), solidReach(r.Geometry)},
@@ -255,6 +262,10 @@ func (r *Region) meta() ([]byte, error) {
 		Rivers: []river{}, Lakes: []lake{},
 	}
 	m.Chunks[0], m.Chunks[1] = r.chunks()
+	if p.Under != "" {
+		pl := r.Exploration()
+		m.Explore = &exploring{W: pl.Rock.W(), H: pl.Rock.H(), Reachable: pl.Total}
+	}
 	for i, name := range r.Palette {
 		m.Palette = append(m.Palette, colour{name, fmt.Sprintf("#%06x", r.RGB[i])})
 	}
@@ -387,4 +398,13 @@ func climbFlag(climb bool) float64 {
 		return 1
 	}
 	return 0
+}
+
+// Exploration is the place's exploration grid (dungeon-maps.md section 3): its rock and the open cells reached from its gates; the bake keeps the count so a change to either moves the bake's hash.
+func (r *Region) Exploration() explore.Place {
+	starts := make([][2]float64, len(r.Plan.Gates))
+	for i, g := range r.Plan.Gates {
+		starts[i] = g.At
+	}
+	return explore.PlaceOf(r.Geometry, starts)
 }

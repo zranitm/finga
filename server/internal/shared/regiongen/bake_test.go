@@ -341,3 +341,35 @@ func TestACavesBakeCarriesItsLight(t *testing.T) {
 		t.Errorf("small's region.json under %q with lights %v, light.bin baked %v; want none of them", m.Under, m.Lights, slices.ContainsFunc(small.Files, func(f File) bool { return f.Path == "light.bin" }))
 	}
 }
+
+// A place below's region.json carries its exploration grid (dungeon-maps.md section 3): its size in 2 m cells and the open cells reached from its gates, which the bake's hash holds; the land carries none, and a place's count is what its Exploration says.
+func TestAPlaceBelowsBakeCarriesItsReachableCells(t *testing.T) {
+	places := 0
+	for name, e := range everyRegion(t) {
+		b, err := e.region.Bake()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var meta struct {
+			Under   string `json:"under"`
+			Explore *struct{ W, H, Reachable int }
+		}
+		if err := json.Unmarshal(fileOf(t, b, "region.json").Data, &meta); err != nil {
+			t.Fatal(err)
+		}
+		if e.plan.Under == "" {
+			if meta.Explore != nil {
+				t.Errorf("%s: the land carries an exploration grid", name)
+			}
+			continue
+		}
+		places++
+		pl := e.region.Exploration()
+		if meta.Explore == nil || meta.Explore.W != pl.Rock.W() || meta.Explore.H != pl.Rock.H() || meta.Explore.Reachable != pl.Total || pl.Total == 0 {
+			t.Errorf("%s: region.json says %+v; want %d by %d with %d reachable", name, meta.Explore, pl.Rock.W(), pl.Rock.H(), pl.Total)
+		}
+	}
+	if places == 0 {
+		t.Fatal("no place below among the plans")
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"finga/internal/shared/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
 )
@@ -58,6 +59,29 @@ func TestAPlaceBelowLoadsUnderItsRegion(t *testing.T) {
 	v, _ := d.Map("vale")
 	if h.Kind != gamedata.Region || h.Under != "vale" || v.Under != "" {
 		t.Fatalf("hollow a %s under %q, vale under %q; want a region under vale, and vale under none", h.Kind, h.Under, v.Under)
+	}
+}
+
+// A place below carries its exploration grid, the open cells reached from its gate counted for its percentage; the land and a map carry none.
+func TestAPlaceBelowCarriesItsExplorationGrid(t *testing.T) {
+	d, err := load.Dir(write(t, deep(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, _ := d.Map("hollow")
+	v, _ := d.Map("vale")
+	if v.Explore != nil {
+		t.Fatal("the land has an exploration grid")
+	}
+	if h.Explore == nil || h.Explore.Total < 100 || h.Explore.Rock.W() != 64 || h.Explore.Rock.H() != 64 {
+		t.Fatalf("hollow's grid %+v; want 64 by 64 cells with the hall reached", h.Explore)
+	}
+	gx, gz := explore.CellOf(h.Portals[0].At.X, h.Portals[0].At.Z)
+	if !h.Explore.Reachable.Has(gx, gz) {
+		t.Fatal("the gate's own cell isn't reachable")
+	}
+	if h.Explore.Total >= h.Explore.Rock.W()*h.Explore.Rock.H() {
+		t.Fatal("rock is counted as ground a player reaches")
 	}
 }
 
