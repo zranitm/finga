@@ -1,0 +1,9 @@
+{
+ "name": "tie",
+ "notes": "Eight empty cells: the raw bits and the runs are two bytes each, and a tie goes to the raw bits.",
+ "rows": [
+  "........"
+ ],
+ "format": "raw",
+ "data": "AAA="
+}

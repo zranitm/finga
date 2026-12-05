@@ -1,0 +1,35 @@
+{
+ "name": "diagonal-wall",
+ "notes": "A wall of cells touching only at their corners: the flood moves by the four sides of a cell, so it doesn't squeeze between them, and the far side stays dark but for the wall itself.",
+ "rock": [
+  "........#",
+  ".......#.",
+  "......#..",
+  ".....#...",
+  "....#....",
+  "...#.....",
+  "..#......",
+  ".#.......",
+  "#........"
+ ],
+ "visits": [
+  {
+   "cell": [
+    2,
+    2
+   ],
+   "added": 45,
+   "explored": [
+    "........#",
+    ".......#~",
+    "......#~~",
+    ".....#~~~",
+    "....#~~~~",
+    "...#~~~~~",
+    "..#~~~~~~",
+    ".#~~~~~~~",
+    "#~~~~~~~~"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "name": "full",
+ "notes": "Everything uncovered: a run of none, then one of all.",
+ "rows": [
+  "#######",
+  "#######",
+  "#######",
+  "#######",
+  "#######"
+ ],
+ "format": "runs",
+ "data": "AQAj"
+}

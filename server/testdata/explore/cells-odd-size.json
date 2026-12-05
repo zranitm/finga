@@ -1,0 +1,15 @@
+{
+ "name": "odd-size",
+ "notes": "A grid whose cells don't fill the last byte, with the first and the last cell set.",
+ "rows": [
+  "#............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "............#"
+ ],
+ "format": "runs",
+ "data": "AQABWQE="
+}
