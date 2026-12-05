@@ -125,25 +125,32 @@ describe('a body’s enhanced weapon', () => {
 
   it('gives off sparks from +11 and embers from +14, both at +15, and only while the body is within reach of the camera', async () => {
     const b = await body('warrior');
-    const running = () => b.weaponGlow?.running ?? { sparks: false, embers: false };
-    for (const [level, sparks, embers] of [
-      [10, false, false],
-      [11, true, false],
-      [13, true, false],
-      [14, false, true],
-      [15, true, true],
-      [0, false, false],
+    const weapon = b.root.getChildMeshes(false).find((m) => m.name === weaponName('warrior'))!;
+    // What the scene holds: each stream is a particle system of the weapon, by its emit rate.
+    const streams = () =>
+      scene.particleSystems
+        .filter((s) => s.name === 'weapon glow' && s.emitter === weapon)
+        .map((s) => s.emitRate)
+        .sort((a, c) => a - c);
+    for (const [level, rates] of [
+      [10, []],
+      [11, [SPARK_RATE]],
+      [13, [SPARK_RATE]],
+      [14, [EMBER_RATE]],
+      [15, [EMBER_RATE, SPARK_RATE]],
+      [0, []],
     ] as const) {
       b.enhance(level);
-      expect([level, running()]).toEqual([level, { sparks, embers }]);
+      expect([level, streams()]).toEqual([level, rates]);
     }
     b.enhance(15);
     b.cast(false); // past 25 m: no particles, so a crowd's cost stays bounded
-    expect(running()).toEqual({ sparks: false, embers: false });
+    expect(streams()).toEqual([0, 0]);
     b.cast(true);
-    expect(running()).toEqual({ sparks: true, embers: true });
+    expect(streams()).toEqual([EMBER_RATE, SPARK_RATE]);
     b.enhance(0);
     b.dispose();
+    expect(scene.particleSystems.filter((s) => s.name === 'weapon glow')).toEqual([]);
   });
 
   it('keeps a crowd cheap: a weapon’s two streams are a few dozen particles a second at most', () => {

@@ -550,11 +550,6 @@ export class Body implements Figure {
     this.glow?.run(this.casting);
   }
 
-  /** The weapon's sparks and embers, for a test to read; null with none. */
-  get weaponGlow(): WeaponGlow | null {
-    return this.glow;
-  }
-
   cast(on: boolean): void {
     if (on === this.casting) {
       return;

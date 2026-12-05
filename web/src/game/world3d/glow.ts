@@ -84,7 +84,7 @@ const color4 = (hex: number, a: number) =>
 export class WeaponGlow {
   private readonly sparks: ParticleSystem | null;
   private readonly embers: ParticleSystem | null;
-  private going = false; // whether the streams are asked to run: a stopped system keeps its last particles a moment
+  private readonly rates = new Map<ParticleSystem, number>(); // each stream's rate while it runs
 
   constructor(scene: Scene, weapon: AbstractMesh, tier: Tier) {
     const box = weapon.getBoundingInfo().boundingBox;
@@ -128,29 +128,15 @@ export class WeaponGlow {
     ps.colorDead = color4(color, 0);
     ps.gravity = new Vector3(0, rise, 0);
     ps.blendMode = ParticleSystem.BLENDMODE_ADD;
+    this.rates.set(ps, rate);
+    ps.start(); // always started: it makes nothing at an emit rate of 0, and the particles it made fade out as they are
     return ps;
   }
 
-  /** Whether a stream is making particles. */
-  get running(): { readonly sparks: boolean; readonly embers: boolean } {
-    return {
-      sparks: this.sparks !== null && this.going,
-      embers: this.embers !== null && this.going,
-    };
-  }
-
-  /** Starts or stops both streams: they run while the body is within reach of the camera, as the cast shadows do. */
+  /** Lets both streams make particles, or none: they run while the body is within reach of the camera, as the cast shadows do; what they made fades out on its own. */
   run(on: boolean): void {
-    this.going = on;
-    for (const ps of [this.sparks, this.embers]) {
-      if (!ps) {
-        continue;
-      }
-      if (on && !ps.isStarted()) {
-        ps.start();
-      } else if (!on && ps.isStarted()) {
-        ps.stop();
-      }
+    for (const [ps, rate] of this.rates) {
+      ps.emitRate = on ? rate : 0;
     }
   }
 
