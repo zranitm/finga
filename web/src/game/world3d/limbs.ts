@@ -112,7 +112,7 @@ export class Limbs {
   }
 }
 
-const ARM_SPREAD = 0.8; // how far out of the line ahead and up an arm reaches: a little, as a climber's hands go on the surface
+const ARM_SPREAD = 0.8; // how far out to its side an arm reaches, for each unit it reaches ahead: wide, so a hand shows past the big head from the camera behind the climber
 const LEG_SPREAD = 0.12;
 const ELBOW = 12; // degrees a forearm is bent from its arm's line
 
