@@ -45,6 +45,7 @@ type useCases interface {
 	AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeInput) (Changes, error)
 	SetLook(ctx context.Context, actor model.Actor, in LookInput) (Changes, error)
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []model.PieceGrant) ([]model.PieceGrant, error)
+	UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
@@ -324,6 +325,13 @@ func (m *Module) GrantPieces(ctx context.Context, account kernel.AccountID, gran
 		out = append(out, PieceGrant{Piece: g.Piece, Cause: string(g.Cause), Ref: g.Ref})
 	}
 	return out, err
+}
+
+// UnlockPieces puts each of the pieces in the account's wardrobe for the admin's unlock, whatever its source, in one transaction, giving back those new to it; a piece the wardrobe has stays as it was, and a piece not in the catalogue refuses the whole call. The testers' seed calls it; no player path does.
+func (m *Module) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) (_ []string, err error) {
+	ctx, call := m.calls.Start(ctx, "UnlockPieces")
+	defer call.End(&err)
+	return m.svc.UnlockPieces(ctx, account, pieces)
 }
 
 // SetLook wears five picks, each checked against the catalogue, the account's wardrobe and the class's weapon kind.

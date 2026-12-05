@@ -363,3 +363,25 @@ func TestTopUpDrinksUntilTheWorldSaysHPIsFull(t *testing.T) {
 		t.Errorf("drank %d with %v; want the first error back", n, err)
 	}
 }
+
+func TestEveryTesterUnlocksEveryPieceInTheData(t *testing.T) {
+	data := gamedatatest.Shipped(t)
+	var want []string
+	for _, p := range data.Pieces() {
+		want = append(want, p.ID)
+	}
+	if len(want) < 20 {
+		t.Fatalf("%d pieces in the data; the check has nothing to hold", len(want))
+	}
+	for _, tr := range testers {
+		t.Run(tr.username, func(t *testing.T) {
+			sd, err := plan(data, tr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(sd.pieces, want) {
+				t.Errorf("unlocks %d pieces; want every one of the data's %d, whatever its source", len(sd.pieces), len(want))
+			}
+		})
+	}
+}

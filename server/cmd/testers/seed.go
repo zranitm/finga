@@ -72,6 +72,13 @@ func (s seeder) keep(ctx context.Context, t tester) (string, error) {
 	if found > 0 {
 		did += fmt.Sprintf(", %d waypoints found", found)
 	}
+	unlocked, err := s.admin.UnlockPieces(ctx, token, id, sd.pieces)
+	if err != nil {
+		return "", fmt.Errorf("wardrobe: %w", err)
+	}
+	if unlocked > 0 {
+		did += fmt.Sprintf(", %d pieces unlocked", unlocked)
+	}
 	added, err := s.give(ctx, token, id, append(sd.gear, sd.potions...))
 	if err != nil {
 		return "", fmt.Errorf("items: %w", err)
