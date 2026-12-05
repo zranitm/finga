@@ -38,7 +38,7 @@ type Looter struct {
 	Gone      map[uint32]bool                // pouches seen go: emptied, or their life ended
 	FellAt    map[uint32]uint64              // the tick of the frame that first carried each pouch Seen
 	Loots     []*clientv1.Loot
-	Explored  []*clientv1.Explored // every Explored heard: one as the player enters a place below, none while they walk
+	Explored  []*clientv1.Explored   // every Explored heard: one as the player enters a place below, none while they walk
 	Trades    []*clientv1.TradeState // every TradeState heard
 	Failures  []*clientv1.Response
 	taking    string    // the request ID of the TakeLoot Farm waits on
