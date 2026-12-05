@@ -35,10 +35,32 @@ const forSale = [listing('l-1', 'red_potion', 10, 400n), listing('l-2', 'iron_sw
 const sword = { itemId: 'i-sword', template: 'wooden_sword', tab: 'equip', slot: 0, quantity: 1 };
 const potion = { itemId: 'i-potion', template: 'red_potion', tab: 'use', slot: 0, quantity: 5 };
 
-function setup(gold = 1000n) {
+interface Answers {
+  readonly gate?: Promise<void>;
+  readonly empty?: boolean;
+  readonly fail?: boolean;
+}
+
+function setup(gold = 1000n, answers: Answers = {}) {
   const calls: SentRequest[] = [];
-  const request = vi.fn((t: string, d: Record<string, unknown>) => {
+  const request = vi.fn(async (t: string, d: Record<string, unknown>) => {
     calls.push({ t, d });
+    if (t === 'marketSearch' || t === 'marketMine') {
+      await answers.gate;
+      if (answers.fail) {
+        throw new Error('offline');
+      }
+      if (answers.empty) {
+        return create(ResponseSchema, {
+          ok: true,
+          market: { listings: [] },
+          mine: { listings: [], waiting: [] },
+        });
+      }
+    }
+    return answered(t);
+  });
+  function answered(t: string) {
     if (t === 'marketSearch') {
       return Promise.resolve(create(ResponseSchema, { ok: true, market: { listings: forSale } }));
     }
@@ -57,7 +79,7 @@ function setup(gold = 1000n) {
       );
     }
     return Promise.resolve(create(ResponseSchema, { ok: true }));
-  });
+  }
   act(() => {
     const welcome = create(WelcomeSchema, {
       token: 't',
@@ -163,6 +185,43 @@ describe('MarketWindow', () => {
     expect(await screen.findByText('Leather Cap', { exact: false })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Collect' }));
     await waitFor(() => expect(calls.some((c) => c.t === 'marketCollect')).toBe(true));
+  });
+
+  describe.each([
+    ['Browse', 'browse', 'Nothing matches.'],
+    ['My listings', 'mine', 'You have no listings.'],
+    ['Collect', 'collect', 'Nothing is waiting for you.'],
+  ])('the %s tab', (name, _id, nothing) => {
+    const open = async () => {
+      if (name !== 'Browse') {
+        await user.click(screen.getByRole('tab', { name }));
+      }
+    };
+
+    it('says Loading… until the first answer, then the nothing line for an empty one', async () => {
+      const answers: (() => void)[] = [];
+      const gate = new Promise<void>((resolve) => answers.push(resolve));
+      setup(1000n, { gate, empty: true });
+      await open();
+      expect(screen.getByText('Loading…')).toBeInTheDocument();
+      expect(screen.queryByText(nothing)).toBeNull();
+      if (name === 'Collect') {
+        expect(screen.getByRole('button', { name: 'Collect' })).toBeDisabled();
+      }
+      await act(async () => {
+        answers.forEach((answer) => answer());
+        await gate;
+      });
+      expect(await screen.findByText(nothing)).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+    });
+
+    it('ends the loading line when the first request fails', async () => {
+      setup(1000n, { fail: true });
+      await open();
+      expect(await screen.findByText(nothing)).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+    });
   });
 
   it('styles its fields and the shop’s count box dark, like the game’s other inputs', () => {

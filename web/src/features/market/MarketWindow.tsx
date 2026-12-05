@@ -143,9 +143,9 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
   const [tab, setTab] = useState<MarketTab>('browse');
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [page, setPage] = useState(0);
-  const [found, setFound] = useState<readonly MarketListing[]>([]);
-  const [mine, setMine] = useState<readonly MarketListing[]>([]);
-  const [waiting, setWaiting] = useState<readonly CollectItem[]>([]);
+  const [found, setFound] = useState<readonly MarketListing[] | null>(null);
+  const [mine, setMine] = useState<readonly MarketListing[] | null>(null);
+  const [waiting, setWaiting] = useState<readonly CollectItem[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [count, setCount] = useState('1');
   const [price, setPrice] = useState('');
@@ -162,7 +162,8 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
         setFound(r.market?.listings ?? []);
         setPage(at);
       } catch {
-        // the page stays as it was until the next answer
+        // the page stays as it was until the next answer; a first look ends empty
+        setFound((was) => was ?? []);
       }
     },
     [socket, npcId],
@@ -176,7 +177,9 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
       setMine(r.mine?.listings ?? []);
       setWaiting(r.mine?.waiting ?? []);
     } catch {
-      // the lists stay as they were until the next answer
+      // the lists stay as they were until the next answer; a first look ends empty
+      setMine((was) => was ?? []);
+      setWaiting((was) => was ?? []);
     }
   }, [socket, npcId]);
 
@@ -282,7 +285,9 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
     </li>
   );
 
-  const hovered = [...found, ...mine].find((l) => l.listingId === hover.hovered?.key);
+  const hovered = [...(found ?? []), ...(mine ?? [])].find(
+    (l) => l.listingId === hover.hovered?.key,
+  );
 
   return (
     <WorldWindow
@@ -351,7 +356,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
               <Button type="submit">Search</Button>
             </form>
             <ul className="shop-rows" aria-label="Listings">
-              {found.map((l) =>
+              {found?.map((l) =>
                 listingRow(
                   l,
                   <Button
@@ -363,7 +368,8 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
                   </Button>,
                 ),
               )}
-              {found.length === 0 && <li className="muted">Nothing matches.</li>}
+              {found === null && <li className="muted">Loading…</li>}
+              {found?.length === 0 && <li className="muted">Nothing matches.</li>}
             </ul>
             <div className="market-pages">
               <Button
@@ -376,7 +382,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
               <span className="muted">Page {page + 1}</span>
               <Button
                 variant="quiet"
-                disabled={found.length < PAGE_SIZE}
+                disabled={(found?.length ?? 0) < PAGE_SIZE}
                 onClick={() => void search(page + 1, filters)}
               >
                 Next
@@ -448,7 +454,7 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
         )}
         {tab === 'mine' && (
           <ul className="shop-rows" aria-label="Your listings">
-            {mine.map((l) =>
+            {mine?.map((l) =>
               listingRow(
                 l,
                 l.state === 'open' ? (
@@ -464,13 +470,14 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
                 l.state === 'sold' ? `Sold, fee ${gold(l.fee)}` : undefined,
               ),
             )}
-            {mine.length === 0 && <li className="muted">You have no listings.</li>}
+            {mine === null && <li className="muted">Loading…</li>}
+            {mine?.length === 0 && <li className="muted">You have no listings.</li>}
           </ul>
         )}
         {tab === 'collect' && (
           <>
             <ul className="shop-rows" aria-label="Waiting">
-              {waiting.map((c) => (
+              {waiting?.map((c) => (
                 <li key={c.itemId} className="shop-row">
                   <ItemTile template={c.template} quantity={c.quantity} />
                   <span className={`shop-name ${starClass(c.template)}`}>
@@ -478,10 +485,11 @@ export function MarketWindow({ socket, onClose }: MarketWindowProps) {
                   </span>
                 </li>
               ))}
-              {waiting.length === 0 && <li className="muted">Nothing is waiting for you.</li>}
+              {waiting === null && <li className="muted">Loading…</li>}
+              {waiting?.length === 0 && <li className="muted">Nothing is waiting for you.</li>}
             </ul>
             <div className="shop-foot">
-              <Button disabled={waiting.length === 0 || pending.has('collect')} onClick={collect}>
+              <Button disabled={!waiting?.length || pending.has('collect')} onClick={collect}>
                 Collect
               </Button>
             </div>
