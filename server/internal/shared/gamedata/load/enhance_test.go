@@ -142,10 +142,10 @@ func TestEveryRegionsMobsDropItsWhetstoneAndEliteAndBossesTheMore(t *testing.T) 
 			t.Errorf("%s in %s drops no %s", id, region, stone)
 		case mob.Boss && (d.Chance != 1 || d.Min != 5 || d.Max != 5):
 			t.Errorf("boss %s drops %+v of %s; want five, always", id, d, stone)
-		case mob.Elite && !mob.Boss && d.Chance != 0.75:
-			t.Errorf("elite %s drops %s at %v; want 1 elite kill in 4 (0.75 of a pouch of a third)", id, stone, d.Chance)
-		case !mob.Elite && !mob.Boss && d.Chance != 0.6:
-			t.Errorf("%s drops %s at %v; want 1 kill in 10 (0.6 of a pouch of a sixth)", id, stone, d.Chance)
+		case mob.Elite && !mob.Boss && d.Chance != 0.8:
+			t.Errorf("elite %s drops %s at %v; want about 1 elite kill in 4 (0.8 of a pouch of a third)", id, stone, d.Chance)
+		case !mob.Elite && !mob.Boss && d.Chance != 0.5:
+			t.Errorf("%s drops %s at %v; want about 1 kill in 12 (0.5 of a pouch of a sixth; an elite's is 1.6 times it, as the balance test holds elites to about twice the gear they share)", id, stone, d.Chance)
 		}
 		e, has := dropOf(mob, essence)
 		switch {

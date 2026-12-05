@@ -43,7 +43,7 @@ mobs:
     drops:
       - {item: slime_gel, chance: 0.9, min: 1, max: 2}
       - {item: red_potion, chance: 0.225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: orange_mushroom
     name: Orange Mushroom
     level: 4
@@ -70,7 +70,7 @@ mobs:
       - {item: work_gloves, chance: 0.045, min: 1, max: 1}
       - {item: wooden_pendant, chance: 0.03, min: 1, max: 1}
       - {item: copper_ring, chance: 0.03, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: wild_boar
     name: Wild Boar
     level: 10
@@ -100,7 +100,7 @@ mobs:
       - {item: iron_helm, chance: 0.045, min: 1, max: 1}
       - {item: travelers_boots, chance: 0.045, min: 1, max: 1}
       - {item: chain_leggings, chance: 0.03, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: cave_bat
     name: Cave Bat
     level: 12
@@ -139,7 +139,7 @@ mobs:
       - {item: runed_wand, chance: 0.0045, min: 1, max: 1}
       - {item: plate_armor, chance: 0.0045, min: 1, max: 1}
       - {item: moonstone_ring, chance: 0.003, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: piranha
     name: Piranha
     level: 9
@@ -165,7 +165,7 @@ mobs:
       - {item: iron_dagger, chance: 0.045, min: 1, max: 1}
       - {item: willow_wand, chance: 0.045, min: 1, max: 1}
       - {item: copper_earrings, chance: 0.045, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: lionfish
     name: Lionfish
     level: 10
@@ -191,7 +191,7 @@ mobs:
       - {item: travelers_boots, chance: 0.045, min: 1, max: 1}
       - {item: copper_earrings, chance: 0.045, min: 1, max: 1}
       - {item: hunters_gloves, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: swordfish
     name: Swordfish
     level: 10
@@ -218,7 +218,7 @@ mobs:
       - {item: willow_wand, chance: 0.045, min: 1, max: 1}
       - {item: chain_leggings, chance: 0.03, min: 1, max: 1}
       - {item: chain_mail, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
   - id: goblin_shark
     name: Goblin Shark
     elite: true
@@ -250,7 +250,7 @@ mobs:
       - {item: longbow, chance: 0.0225, min: 1, max: 1}
       - {item: stiletto, chance: 0.0225, min: 1, max: 1}
       - {item: crystal_wand, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   # The green region's new mobs, a normal mob and its elite for each of its four areas, unplaced till the region is (green-region.md section 4).
   - id: oak_birb
@@ -281,7 +281,7 @@ mobs:
       - {item: hunting_bow, chance: 0.0225, min: 1, max: 1}
       - {item: iron_dagger, chance: 0.0225, min: 1, max: 1}
       - {item: willow_wand, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
 
   - id: great_birb
     name: Great Birb
@@ -313,7 +313,7 @@ mobs:
       - {item: hunting_bow, chance: 0.045, min: 1, max: 1}
       - {item: iron_dagger, chance: 0.045, min: 1, max: 1}
       - {item: willow_wand, chance: 0.045, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
 
   - id: puffcap
@@ -343,7 +343,7 @@ mobs:
       - {item: willow_wand, chance: 0.045, min: 1, max: 1}
       - {item: iron_helm, chance: 0.0225, min: 1, max: 1}
       - {item: travelers_boots, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
 
   - id: toadcap_toad
     name: Toadcap Toad
@@ -374,7 +374,7 @@ mobs:
       - {item: willow_wand, chance: 0.09, min: 1, max: 1}
       - {item: iron_helm, chance: 0.045, min: 1, max: 1}
       - {item: travelers_boots, chance: 0.045, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
 
   - id: glub
@@ -402,7 +402,7 @@ mobs:
       - {item: chain_leggings, chance: 0.045, min: 1, max: 1}
       - {item: hunters_gloves, chance: 0.0225, min: 1, max: 1}
       - {item: chain_mail, chance: 0.015, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
 
   - id: twin_glub
     name: Twin Glub
@@ -431,7 +431,7 @@ mobs:
       - {item: chain_leggings, chance: 0.09, min: 1, max: 1}
       - {item: hunters_gloves, chance: 0.045, min: 1, max: 1}
       - {item: chain_mail, chance: 0.03, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
 
   - id: cliff_orc
@@ -461,7 +461,7 @@ mobs:
       - {item: longbow, chance: 0.0225, min: 1, max: 1}
       - {item: stiletto, chance: 0.0225, min: 1, max: 1}
       - {item: crystal_wand, chance: 0.0225, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}
 
   - id: greyfang_raptor
     name: Greyfang Raptor
@@ -492,7 +492,7 @@ mobs:
       - {item: longbow, chance: 0.045, min: 1, max: 1}
       - {item: stiletto, chance: 0.045, min: 1, max: 1}
       - {item: crystal_wand, chance: 0.045, min: 1, max: 1}
-      - {item: rough_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: rough_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
 
   - id: spore_slime
@@ -526,7 +526,7 @@ mobs:
       - {item: stiletto, chance: 0.003, min: 1, max: 1}
       - {item: silver_pendant, chance: 0.003, min: 1, max: 1}
       - {item: silver_earrings, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: mossback_snail
     name: Mossback Snail
     level: 13
@@ -560,7 +560,7 @@ mobs:
       - {item: stiletto, chance: 0.006, min: 1, max: 1}
       - {item: silver_pendant, chance: 0.006, min: 1, max: 1}
       - {item: silver_earrings, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: dust_moth
     name: Dust Moth
@@ -591,7 +591,7 @@ mobs:
       - {item: silver_pendant, chance: 0.0375, min: 1, max: 1}
       - {item: silver_earrings, chance: 0.003, min: 1, max: 1}
       - {item: silver_ring, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: toadstool_rat
     name: Toadstool Rat
     level: 15
@@ -623,7 +623,7 @@ mobs:
       - {item: silver_pendant, chance: 0.075, min: 1, max: 1}
       - {item: silver_earrings, chance: 0.006, min: 1, max: 1}
       - {item: silver_ring, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: glow_slime
     name: Glow Slime
@@ -654,7 +654,7 @@ mobs:
       - {item: silver_ring, chance: 0.003, min: 1, max: 1}
       - {item: knight_helm, chance: 0.003, min: 1, max: 1}
       - {item: plate_greaves, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: elder_snail
     name: Elder Snail
     level: 17
@@ -686,7 +686,7 @@ mobs:
       - {item: silver_ring, chance: 0.006, min: 1, max: 1}
       - {item: knight_helm, chance: 0.006, min: 1, max: 1}
       - {item: plate_greaves, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: sand_mouse
     name: Sand Mouse
@@ -718,7 +718,7 @@ mobs:
       - {item: runed_wand, chance: 0.003, min: 1, max: 1}
       - {item: shadow_kris, chance: 0.003, min: 1, max: 1}
       - {item: plate_boots, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: shellback_scarab
     name: Shellback Scarab
     level: 19
@@ -751,7 +751,7 @@ mobs:
       - {item: runed_wand, chance: 0.006, min: 1, max: 1}
       - {item: shadow_kris, chance: 0.006, min: 1, max: 1}
       - {item: plate_boots, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: dust_vulture
     name: Dust Vulture
@@ -784,7 +784,7 @@ mobs:
       - {item: plate_boots, chance: 0.003, min: 1, max: 1}
       - {item: plate_gauntlets, chance: 0.003, min: 1, max: 1}
       - {item: gold_pendant, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: sun_slime
     name: Sun Slime
     level: 21
@@ -818,7 +818,7 @@ mobs:
       - {item: plate_boots, chance: 0.006, min: 1, max: 1}
       - {item: plate_gauntlets, chance: 0.006, min: 1, max: 1}
       - {item: gold_pendant, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: tomb_rat
     name: Tomb Rat
@@ -851,7 +851,7 @@ mobs:
       - {item: plate_gauntlets, chance: 0.003, min: 1, max: 1}
       - {item: gold_pendant, chance: 0.003, min: 1, max: 1}
       - {item: gold_earrings, chance: 0.003, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.5, min: 1, max: 1}
   - id: ruin_wisp
     name: Ruin Wisp
     level: 22
@@ -885,7 +885,7 @@ mobs:
       - {item: plate_gauntlets, chance: 0.006, min: 1, max: 1}
       - {item: gold_pendant, chance: 0.006, min: 1, max: 1}
       - {item: gold_earrings, chance: 0.006, min: 1, max: 1}
-      - {item: fine_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: fine_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: frost_slime
     name: Frost Slime
@@ -912,7 +912,7 @@ mobs:
       - {item: plate_gauntlets, chance: 0.0375, min: 1, max: 1}
       - {item: knight_helm, chance: 0.0375, min: 1, max: 1}
       - {item: gold_earrings, chance: 0.003, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.5, min: 1, max: 1}
   - id: snow_weasel
     name: Snow Weasel
     level: 24
@@ -940,7 +940,7 @@ mobs:
       - {item: plate_gauntlets, chance: 0.075, min: 1, max: 1}
       - {item: knight_helm, chance: 0.075, min: 1, max: 1}
       - {item: gold_earrings, chance: 0.006, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: icewing
     name: Icewing
@@ -966,7 +966,7 @@ mobs:
       - {item: gold_earrings, chance: 0.0375, min: 1, max: 1}
       - {item: mythril_helm, chance: 0.003, min: 1, max: 1}
       - {item: wind_boots, chance: 0.003, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.5, min: 1, max: 1}
   - id: glacier_snail
     name: Glacier Snail
     level: 27
@@ -993,7 +993,7 @@ mobs:
       - {item: gold_earrings, chance: 0.075, min: 1, max: 1}
       - {item: mythril_helm, chance: 0.006, min: 1, max: 1}
       - {item: wind_boots, chance: 0.006, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: crystal_slime
     name: Crystal Slime
@@ -1025,7 +1025,7 @@ mobs:
       - {item: mythril_plate, chance: 0.003, min: 1, max: 1}
       - {item: starlight_earrings, chance: 0.003, min: 1, max: 1}
       - {item: starlight_ring, chance: 0.003, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.5, min: 1, max: 1}
   - id: rime_rat
     name: Rime Rat
     level: 30
@@ -1058,7 +1058,7 @@ mobs:
       - {item: mythril_plate, chance: 0.006, min: 1, max: 1}
       - {item: starlight_earrings, chance: 0.006, min: 1, max: 1}
       - {item: starlight_ring, chance: 0.006, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: shade_bat
     name: Shade Bat
@@ -1097,7 +1097,7 @@ mobs:
       - {item: whisper_edge, chance: 0.0015, min: 1, max: 1}
       - {item: void_scepter, chance: 0.0015, min: 1, max: 1}
       - {item: eclipse_ring, chance: 0.0015, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.6, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.5, min: 1, max: 1}
   - id: gloom_slime
     name: Gloom Slime
     level: 33
@@ -1137,7 +1137,7 @@ mobs:
       - {item: whisper_edge, chance: 0.003, min: 1, max: 1}
       - {item: void_scepter, chance: 0.003, min: 1, max: 1}
       - {item: eclipse_ring, chance: 0.003, min: 1, max: 1}
-      - {item: starsteel_whetstone, chance: 0.75, min: 1, max: 1}
+      - {item: starsteel_whetstone, chance: 0.8, min: 1, max: 1}
       - {item: spirit_essence, chance: 0.03, min: 1, max: 1}
   - id: king_slime
     name: King Slime
