@@ -1,6 +1,7 @@
 // The dark over what a place below has not uncovered (dungeon-maps.md section 5): one pixel a 2 m cell, drawn once into an image when the cells change and stretched over the map, so the browser's smooth scaling gives the soft edge and a position update, ten a second while walking, draws nothing new. The 3D view is untouched.
 import { useMemo } from 'react';
 
+import { CELL_M } from '@/sim/explore';
 import type { Cells } from '@/sim/explore';
 
 const DARK = [7, 7, 11] as const;
@@ -46,11 +47,11 @@ export function maskUrl(seen: Cells): string {
   return canvas.toDataURL();
 }
 
-/** The dark over a map of `size` metres east and north: redrawn only when `revision`, which the cells' changes bump, or the cells themselves change. */
+/** The dark over a map of `size` metres east and north, laid on the grid of 2 m cells it was drawn from, which a size that isn't a whole number of them overhangs on the north: its north row's top at the map's north edge, as the cells' metres have it; redrawn only when `revision`, which the cells' changes bump, or the cells themselves change. */
 export function ExploredMask({
   seen,
   revision,
-  size: [sx, sz],
+  size: [, sz],
 }: {
   readonly seen: Cells;
   readonly revision: number;
@@ -67,9 +68,9 @@ export function ExploredMask({
       className="map-dark"
       href={url}
       x={0}
-      y={0}
-      width={sx}
-      height={sz}
+      y={sz - seen.h * CELL_M}
+      width={seen.w * CELL_M}
+      height={seen.h * CELL_M}
       preserveAspectRatio="none"
       style={{ pointerEvents: 'none' }}
     />

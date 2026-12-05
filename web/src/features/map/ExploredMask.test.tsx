@@ -82,6 +82,21 @@ describe('ExploredMask', () => {
     expect(alpha(drawn[1]!, 5, 0)).toBe(0); // the northmost row, cell row 3
   });
 
+  it('lies on the grid of 2 m cells, not stretched to a size that isn’t a whole number of them', () => {
+    const { container } = render(
+      <svg>
+        <ExploredMask seen={seen()} revision={1} size={[11, 7]} />
+      </svg>,
+    ); // 6 by 4 cells of a 11 by 7 m place: the south row's bottom at the south edge, the north row's top a metre past the north
+    const image = container.querySelector('image')!;
+    expect(['x', 'y', 'width', 'height'].map((a) => image.getAttribute(a))).toEqual([
+      '0',
+      '-1',
+      '12',
+      '8',
+    ]);
+  });
+
   it('draws nothing on a page that can’t draw an image', () => {
     vi.unstubAllGlobals();
     const { container } = render(mask(seen(), 1));
