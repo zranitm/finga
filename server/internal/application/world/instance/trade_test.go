@@ -17,6 +17,7 @@ import (
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
+	"finga/pkg/uuidv7"
 )
 
 // fakeTrading is the item module's side of a trade: what it vouches for an offer, and what it answers a swap, each recorded as it came.
@@ -274,7 +275,7 @@ func TestAnOfferChangeUnlocksBothAndAConfirmWaitsForBothLocks(t *testing.T) {
 		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); !errors.Is(err, model.ErrTradeOrder) {
 			t.Fatalf("a confirm after the change: %v", err)
 		}
-		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeLock, Trade: uuid.New()}); !errors.Is(err, model.ErrNoTrade) {
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeLock, Trade: uuidv7.New()}); !errors.Is(err, model.ErrNoTrade) {
 			t.Fatalf("a lock on another trade: %v", err)
 		}
 		for name, a := range map[string]model.TradeAct{
@@ -283,9 +284,10 @@ func TestAnOfferChangeUnlocksBothAndAConfirmWaitsForBothLocks(t *testing.T) {
 			"an item that isn't theirs": {Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: kernel.NewItemID(), Quantity: 1}}},
 		} {
 			want := model.ErrTradeBadOffer
-			if name == "gold the wallet lacks" {
+			switch name {
+			case "gold the wallet lacks":
 				want = kernel.ErrNotEnoughGold
-			} else if name == "an item that isn't theirs" {
+			case "an item that isn't theirs":
 				want = kernel.ErrItemNotFound
 			}
 			if err := r.act(r.ann, a); !errors.Is(err, want) {

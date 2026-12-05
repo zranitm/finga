@@ -7,7 +7,6 @@ import (
 	"errors"
 	"finga/internal/shared/failure"
 	"fmt"
-	"github.com/google/uuid"
 	"log/slog"
 	"math"
 	"net/http"
@@ -1104,7 +1103,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			}
 		})
 		part(t, "a trade's messages go to the world as the sender's acts, and a malformed ID is BAD_ID without reaching it", func() {
-			trade := uuid.New()
+			trade := uuidv7.New()
 			other := kernel.NewCharacterID()
 			for k, m := range []struct {
 				data any
@@ -1134,7 +1133,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			}
 		})
 		part(t, "a trade's events reach the client with both sides, their items and gold", func() {
-			trade := uuid.New()
+			trade := uuidv7.New()
 			h.world.push(aylaID, 40, world.TradeInvited{Trade: trade, From: brunoID, Name: "Bob", Expires: 900})
 			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() || e.GetFromId() != brunoID.String() || e.GetFromName() != "Bob" || e.GetExpiresTick() != 900 {
 				t.Fatalf("invited %+v", e)

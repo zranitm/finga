@@ -4,16 +4,15 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
-
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
+	"finga/pkg/uuidv7"
 )
 
 func open(t *testing.T) (*model.Trade, kernel.CharacterID, kernel.CharacterID) {
 	t.Helper()
 	ann, bob := kernel.NewCharacterID(), kernel.NewCharacterID()
-	tr := model.Invite(uuid.New(), ann, bob, 100)
+	tr := model.Invite(uuidv7.New(), ann, bob, 100)
 	if err := tr.Accept(bob); err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +22,7 @@ func open(t *testing.T) (*model.Trade, kernel.CharacterID, kernel.CharacterID) {
 // Only the player invited accepts, once; nothing is offered, locked or confirmed before.
 func TestOnlyTheInvitedAcceptsAndNothingGoesBeforeIt(t *testing.T) {
 	ann, bob := kernel.NewCharacterID(), kernel.NewCharacterID()
-	tr := model.Invite(uuid.New(), ann, bob, 100)
+	tr := model.Invite(uuidv7.New(), ann, bob, 100)
 	if err := tr.Offer(ann, model.TradeOffer{Gold: 5}); !errors.Is(err, model.ErrNoTrade) {
 		t.Errorf("an offer before the answer: %v", err)
 	}

@@ -72,8 +72,7 @@ func (i *Instance) startTrade(m tradeMsg) {
 		m.done <- err
 		return
 	}
-	switch m.act.Kind {
-	case model.TradeInvite:
+	if m.act.Kind == model.TradeInvite {
 		m.done <- i.inviteToTrade(p, m.act.Target)
 		return
 	}

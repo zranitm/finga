@@ -4,12 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-
 	"finga/internal/application/world/holds"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
+	"finga/pkg/uuidv7"
 )
 
 // tradeBetween is an instance with two players in an open trade, one offering an item.
@@ -22,7 +21,7 @@ func tradeBetween(t *testing.T) (i *Instance, a, b *player, run *tradeRun, item 
 		data: gamedatatest.Shipped(t), tuning: Tuning{TickInterval: 50 * time.Millisecond}, tick: 10, deps: Services{Holds: holds.New()},
 		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b}, order: []kernel.CharacterID{a.ID, b.ID},
 	}
-	run = &tradeRun{Trade: model.Invite(uuid.New(), a.ID, b.ID, 99)}
+	run = &tradeRun{Trade: model.Invite(uuidv7.New(), a.ID, b.ID, 99)}
 	_ = run.Accept(b.ID)
 	item = kernel.NewItemID()
 	_ = run.Offer(a.ID, model.TradeOffer{Items: []model.TradeItem{{ID: item, Quantity: 1}}})
