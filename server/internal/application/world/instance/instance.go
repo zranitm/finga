@@ -12,6 +12,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 
+	"finga/internal/application/world/holds"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/loot"
 	"finga/internal/application/world/mobs"
@@ -49,7 +50,9 @@ type Services struct {
 	Looks     Looks
 	Potions   Potions
 	Shopping  Shopping
-	Notify    Notifier // tells a player on another map of a sale of their listing; nil tells no one
+	Trading   Trading
+	Holds     *holds.Holds // the items open trades hold; nil holds none
+	Notify    Notifier     // tells a player on another map of a sale of their listing; nil tells no one
 	ItemCalls *itemcalls.Pool
 	Traces    trace.TracerProvider // starts each grant call's trace
 }
@@ -102,6 +105,7 @@ type Instance struct {
 	mobSent  map[uint64]sentMob   // each mob's baseline for its steps: the view last sent, and its place and yaw in whole units
 
 	bosses []*bossSlot // the map's field bosses, up or beaten
+	trades []*tradeRun // the trades between this map's players, in the order they began
 	// stones is, by interest cell, the waypoints whose finding circle reaches into it; nil on a map without any.
 	stones [][]int
 
@@ -394,6 +398,7 @@ func (i *Instance) Step(n uint64, _ time.Duration) {
 	i.trackAreas()
 	i.trackWaypoints(time.Now())
 	i.stepBosses()
+	i.stepTrades()
 	if n%i.ticksFor(time.Second) == 0 {
 		i.regen()
 		i.tellSpots()
@@ -479,6 +484,12 @@ func (i *Instance) drain() {
 			i.startShop(m)
 		case shopDoneMsg:
 			i.settleShop(m)
+		case tradeMsg:
+			i.startTrade(m)
+		case offeredMsg:
+			i.settleOffered(m)
+		case swappedMsg:
+			i.settleSwapped(m)
 		case soldMsg:
 			i.settleSold(m)
 		case talkMsg:

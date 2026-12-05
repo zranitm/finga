@@ -62,6 +62,9 @@ func (i *Instance) startEquip(m equipMsg) {
 	case p.dead:
 		m.done <- model.ErrCharacterDead
 		return
+	case m.equip != nil && i.held(p, m.equip.Item):
+		m.done <- model.ErrItemHeld
+		return
 	}
 	var call func(ctx context.Context) (model.Equipped, error) // its values read here, on the tick
 	if m.unequip != nil {

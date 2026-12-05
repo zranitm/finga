@@ -232,6 +232,7 @@ func (i *Instance) kill(p *player) {
 	p.statuses.Clear()
 	p.state.Held, p.state.Slow = 0, sim.Slow{}
 	i.cancelTeleport(p, model.TeleportDied)
+	i.breakTrade(p, model.TradeDied)
 	progress := progression.DeathPenalty(i.data, progression.Progress{Level: p.Level, Exp: p.Exp})
 	if progress.Exp != p.Exp {
 		p.private = append(p.private, model.ExpGained{Tick: i.tick, Amount: progress.Exp - p.Exp, Exp: progress.Exp})

@@ -37,6 +37,7 @@ type ItemModule interface {
 	MarketUnlist(ctx context.Context, actor item.Actor, r item.UnlistRequest) (item.Result, error)
 	MarketBuy(ctx context.Context, actor item.Actor, r item.MarketBuyRequest) (item.Result, error)
 	MarketCollect(ctx context.Context, actor item.Actor, r item.CollectRequest) (item.Result, error)
+	Trade(ctx context.Context, r item.TradeRequest) (item.Traded, error)
 	MarketSearch(ctx context.Context, s item.SearchRequest) ([]item.Listing, error)
 	MarketMine(ctx context.Context, seller kernel.CharacterID) ([]item.Listing, error)
 	MarketWaiting(ctx context.Context, owner kernel.CharacterID) ([]item.Item, error)
@@ -416,4 +417,55 @@ func NewStarter(items ItemModule) Starter { return Starter{items: items} }
 func (s Starter) GrantStarter(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) error {
 	_, err := s.items.GrantStarter(ctx, item.Actor{Account: account, Character: id})
 	return err
+}
+
+// Offered reads what the character holds of the items asked, as the other side of a trade will see them: an item that isn't theirs is not found, one worn is refused, and a count over the stack's or gold over the wallet's is refused too.
+func (e Equipment) Offered(ctx context.Context, who kernel.CharacterID, asked []model.TradeAsk, gold int64) ([]model.TradeItem, error) {
+	inv, err := e.items.Inventory(ctx, who)
+	if err != nil {
+		return nil, ruleOr(err)
+	}
+	if gold > inv.Gold {
+		return nil, kernel.ErrNotEnoughGold
+	}
+	out := make([]model.TradeItem, 0, len(asked))
+	for _, a := range asked {
+		k := slices.IndexFunc(inv.Items, func(it item.Item) bool { return it.ID == a.Item })
+		switch {
+		case k < 0:
+			return nil, kernel.ErrItemNotFound
+		case inv.Items[k].EquipSlot != "":
+			return nil, kernel.ErrItemWorn
+		case a.Quantity > inv.Items[k].Quantity:
+			return nil, kernel.ErrBadQuantity
+		}
+		it := inv.Items[k]
+		out = append(out, model.TradeItem{Item: it.ID, Template: it.TemplateID, Quantity: a.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
+	}
+	return out, nil
+}
+
+// Swap gives each side what the other offered, all or nothing, once under the call's key.
+func (e Equipment) Swap(ctx context.Context, c model.TradeCall) (model.Traded, error) {
+	req := item.TradeRequest{Key: c.Key}
+	for k, g := range c.Gave {
+		side := item.TradeSide{Actor: item.Actor{Account: g.Account, Character: g.Character}, Gold: g.Gold}
+		for _, a := range g.Items {
+			side.Items = append(side.Items, item.TradeItem{ItemID: a.Item, Quantity: a.Quantity})
+		}
+		if k == 0 {
+			req.A = side
+		} else {
+			req.B = side
+		}
+	}
+	res, err := e.items.Trade(ctx, req)
+	if err != nil {
+		return model.Traded{}, ruleOr(err)
+	}
+	return model.Traded{Sides: [2]model.ShopResult{shopSideOf(res.A), shopSideOf(res.B)}}, nil
+}
+
+func shopSideOf(res item.Result) model.ShopResult {
+	return model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
 }

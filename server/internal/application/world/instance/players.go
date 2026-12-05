@@ -99,6 +99,7 @@ type player struct {
 	skillReady    map[string]uint64 // the tick each skill's cooldown ends
 	waitingCast   *skillMsg         // a skill use waiting for its action's start
 	channel       *channel          // a teleport under way
+	trade         *tradeRun         // the trade it is in, invited or open
 	buffs         map[string]buff   // by skill
 	statuses      model.Statuses
 	combatUntil   uint64         // in combat before this tick: combat's length after the latest Damage naming the player
@@ -230,6 +231,7 @@ func (i *Instance) detach(id kernel.CharacterID) {
 	if m := p.waitingCast; m != nil {
 		m.done <- fmt.Errorf("%w: the character left the map before its skill's turn", transient.ErrUnavailable)
 	}
+	i.breakTrade(p, model.TradeLeft)
 	delete(i.players, id)
 	i.order = slices.DeleteFunc(i.order, func(x kernel.CharacterID) bool { return x == id })
 	i.count.Add(-1)

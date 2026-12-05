@@ -83,6 +83,7 @@ func (i *Instance) stampFights() {
 		for _, side := range []model.EntityRef{d.Source, d.Target} {
 			if p := i.players[side.Player]; !side.IsMob() && p != nil {
 				p.combatUntil = until
+				i.breakTrade(p, model.TradeCombat)
 			}
 		}
 	}

@@ -135,6 +135,13 @@ var (
 	TeleportUnknownWaypoint = Public{330046, "TELEPORT_UNKNOWN_WAYPOINT", "there's no such waypoint"}
 	TeleportNotFound        = Public{330047, "TELEPORT_NOT_FOUND", "you haven't found that waypoint yet"}
 	NotAtAGate              = Public{330048, "NOT_AT_A_GATE", "you're not at a gate"}
+	TradeNobody             = Public{330049, "TRADE_NOBODY", "that player isn't here, near enough or free to trade"}
+	TradeBusy               = Public{330050, "TRADE_BUSY", "one of you is in a trade already, or has an invite waiting"}
+	NoTrade                 = Public{330051, "NO_TRADE", "that trade isn't open, or it ended"}
+	TradeOrder              = Public{330052, "TRADE_ORDER", "lock your side before confirming, and both sides lock before either confirms"}
+	TradeBadOffer           = Public{330053, "TRADE_BAD_OFFER", "an offer holds an item twice, a count below one, too many items, or gold below nothing"}
+	TradeApart              = Public{330054, "TRADE_APART", "you are too far apart to trade"}
+	ItemHeld                = Public{330055, "ITEM_HELD", "that item is offered in an open trade"}
 )
 
 // 44: parties and chat.
