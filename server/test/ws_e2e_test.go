@@ -169,8 +169,16 @@ func TestWalkTogether(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 			stillHeld, waited = held(), time.Since(start)
 		}
-		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d, her last before his close at tick %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v; the world still held him when the budget ran out: %v, and let him go %s later (10 s or more: never)",
-			deltas, first, last, before, seenAfter, lastSeen, unseen, heldAtBudget, waited)
+		// A player who joins now is shown everyone the map still holds near the spawn: Robin in that Snapshot is still in the instance, a ghost the registry let go of, and his absence means it removed him and the removal never reached Ayla.
+		token, cassID := s.CreateCharacter(t, "cass", "Cass", "warrior")
+		cass := s.Connect(t, cassID)
+		_, snapshot := cass.Hello(token)
+		listed := false
+		for _, v := range snapshot.GetPlayers() {
+			listed = listed || v.GetId() == robin.ID
+		}
+		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d, her last before his close at tick %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v; the world still held him when the budget ran out: %v, and let him go %s later (10 s or more: never); a player joining after is shown Robin on the map: %v (yes: the instance still holds him, a ghost; no: it removed him and the removal never reached Ayla)",
+			deltas, first, last, before, seenAfter, lastSeen, unseen, heldAtBudget, waited, listed)
 	})
 }
 
