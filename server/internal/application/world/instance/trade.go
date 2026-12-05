@@ -334,7 +334,7 @@ func (i *Instance) breakTrade(p *player, why model.TradeEnd) {
 	}
 }
 
-// tellTrade sends the trade as it stands to both players on the map.
+// tellTrade sends the trade as it stands to both players on the map; until the invited accepts, to the inviter alone.
 func (i *Instance) tellTrade(run *tradeRun) {
 	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open}
 	for k, s := range run.Sides {
@@ -343,7 +343,10 @@ func (i *Instance) tellTrade(run *tradeRun) {
 			st.Sides[k].Name = p.Name
 		}
 	}
-	for _, s := range run.Sides {
+	for k, s := range run.Sides {
+		if k == 1 && !run.Open {
+			continue // the invited hears of an unopened trade by its invite alone, which is what they answer; the state follows once they accept
+		}
 		if p, ok := i.players[s.Character]; ok {
 			p.private = append(p.private, st)
 		}

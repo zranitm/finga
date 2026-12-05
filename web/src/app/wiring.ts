@@ -181,8 +181,12 @@ export function wireSocket(socket: GameSocket): () => void {
       trade.getState().applyInvited(m.d);
     }),
     socket.on('tradeState', (m) => {
-      trade.getState().applyState(m.d);
-      ui.getState().openWindow('trade');
+      // An unopened trade is the inviter's to wait on; the invited answers its invite and sees the trade once it is open.
+      const inviter = m.d.sides[0]?.characterId === character.getState().character?.id;
+      if (m.d.open || inviter) {
+        trade.getState().applyState(m.d);
+        ui.getState().openWindow('trade');
+      }
     }),
     socket.on('tradeEnded', (m) => {
       const why = trade.getState().applyEnded(m.d);
