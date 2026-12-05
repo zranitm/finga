@@ -37,13 +37,14 @@ type Cause struct {
 
 // Item is an item in an inventory slot, or worn in an equip slot.
 type Item struct {
-	ID         kernel.ItemID
-	TemplateID string
-	Tab        gamedata.Tab
-	Slot       int
-	Quantity   int
-	Stats      *progression.ItemStats // what it rolled; nil for anything but equipment
-	EquipSlot  string                 // where it is worn; empty in the inventory, where Tab and Slot say where it is
+	ID          kernel.ItemID
+	TemplateID  string
+	Tab         gamedata.Tab
+	Slot        int
+	Quantity    int
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	EquipSlot   string                 // where it is worn; empty in the inventory, where Tab and Slot say where it is
+	Enhancement int                    // a weapon's level, 0 to 15
 }
 
 // Inventory is a character's items as they stood at Revision, the count of their changes.
@@ -73,11 +74,22 @@ type Result struct {
 	Equipment []EquipSlot // the equip slots an equip, an unequip or a starter grant changed
 	Worn      []Item      // after an equip or unequip, every item worn
 	Revision  uint64
-	Piece     string   // the piece an add to the wardrobe made
-	Pieces    []string // the pieces a hand-in gave, each new to the account
-	Look      *Look    // a look worn, or the one a trainer's gift left
-	Wallet    *Wallet  // the gold a credit or a debit moved, a gold line of an AddMany included
-	Sold      *Sold    // a market buy: what its seller is to hear
+	Piece     string    // the piece an add to the wardrobe made
+	Pieces    []string  // the pieces a hand-in gave, each new to the account
+	Look      *Look     // a look worn, or the one a trainer's gift left
+	Wallet    *Wallet   // the gold a credit or a debit moved, a gold line of an AddMany included
+	Sold      *Sold     // a market buy: what its seller is to hear
+	Enhanced  *Enhanced // a forge try's outcome
+}
+
+// Enhanced is a forge try's outcome, as the model keeps it.
+type Enhanced = model.Enhanced
+
+// EnhanceRequest tries to raise a weapon one level: the level At is the one its window showed, so a double click never tries twice.
+type EnhanceRequest struct {
+	Key    string
+	ItemID kernel.ItemID
+	At     int
 }
 
 // Sold is what a market sale's seller is told: what sold, for how much, the fee destroyed and their gold after.
@@ -104,14 +116,15 @@ type GoldCause = model.GoldCause
 
 // The gold causes (economy.md section 6).
 const (
-	GoldDrop   = model.GoldDrop
-	GoldQuest  = model.GoldQuest
-	GoldBoss   = model.GoldBoss
-	GoldShop   = model.GoldShop
-	GoldTrade  = model.GoldTrade
-	GoldMarket = model.GoldMarket
-	GoldFee    = model.GoldFee
-	GoldReset  = model.GoldReset
+	GoldDrop    = model.GoldDrop
+	GoldQuest   = model.GoldQuest
+	GoldBoss    = model.GoldBoss
+	GoldShop    = model.GoldShop
+	GoldTrade   = model.GoldTrade
+	GoldMarket  = model.GoldMarket
+	GoldFee     = model.GoldFee
+	GoldReset   = model.GoldReset
+	GoldEnhance = model.GoldEnhance
 )
 
 // GoldRequest credits or debits gold, under an idempotency key; CauseID is the drop, quest, trade or listing it is for.
@@ -341,7 +354,7 @@ func (r HandInRequest) input() HandInInput {
 }
 
 func itemOf(it model.Item) Item {
-	return Item{ID: it.ID, TemplateID: it.TemplateID, Tab: it.Tab, Slot: it.Slot, Quantity: it.Quantity, Stats: it.Stats, EquipSlot: it.EquipSlot}
+	return Item{ID: it.ID, TemplateID: it.TemplateID, Tab: it.Tab, Slot: it.Slot, Quantity: it.Quantity, Stats: it.Stats, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
 }
 
 func itemsOf(its []model.Item) []Item {
@@ -376,6 +389,7 @@ func resultOf(res Changes) Result {
 	if n := res.Sold; n != nil {
 		out.Sold = &Sold{Seller: n.Seller, Listing: n.Listing, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance, Revision: n.Revision}
 	}
+	out.Enhanced = res.Enhanced
 	if res.Look != nil {
 		look := Look(*res.Look)
 		out.Look = &look

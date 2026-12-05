@@ -138,7 +138,7 @@ func (q *Queries) InsertListing(ctx context.Context, arg InsertListingParams) er
 }
 
 const listCollect = `-- name: ListCollect :many
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id
 `
 
 // What waits at Collect for the owner, oldest first.
@@ -162,6 +162,7 @@ func (q *Queries) ListCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, e
 			&i.UpdatedAt,
 			&i.CreatedAt,
 			&i.EquipSlot,
+			&i.Enhancement,
 		); err != nil {
 			return nil, err
 		}
@@ -259,7 +260,7 @@ func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListings
 }
 
 const lockCollect = `-- name: LockCollect :many
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id FOR UPDATE
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id FOR UPDATE
 `
 
 // What waits at Collect for the owner, oldest first, locked.
@@ -283,6 +284,7 @@ func (q *Queries) LockCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, e
 			&i.UpdatedAt,
 			&i.CreatedAt,
 			&i.EquipSlot,
+			&i.Enhancement,
 		); err != nil {
 			return nil, err
 		}
@@ -295,7 +297,7 @@ func (q *Queries) LockCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, e
 }
 
 const lockItemIn = `-- name: LockItemIn :one
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot FROM items WHERE id = $1 AND location = $2 FOR UPDATE
+SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items WHERE id = $1 AND location = $2 FOR UPDATE
 `
 
 type LockItemInParams struct {
@@ -318,6 +320,7 @@ func (q *Queries) LockItemIn(ctx context.Context, arg LockItemInParams) (Item, e
 		&i.UpdatedAt,
 		&i.CreatedAt,
 		&i.EquipSlot,
+		&i.Enhancement,
 	)
 	return i, err
 }

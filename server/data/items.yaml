@@ -140,6 +140,10 @@ items:
   - {id: orange_potion, name: Orange Potion, tab: use, heal_hp: 150, stars: 2, price: 120, description: "Thick and bitter, and worth it."}
   - {id: white_potion, name: White Potion, tab: use, heal_hp: 300, stars: 3, price: 300, description: "Clear as snowmelt, and it closes wounds as fast."}
   # etc
+  - {id: rough_whetstone, name: Rough Whetstone, tab: etc, stars: 2, price: 40, description: "A coarse stone, good enough to put an edge back."}
+  - {id: fine_whetstone, name: Fine Whetstone, tab: etc, stars: 3, price: 150, description: "Smooth and even, for a blade that has earned it."}
+  - {id: starsteel_whetstone, name: Starsteel Whetstone, tab: etc, stars: 4, price: 400, description: "Ground from fallen starsteel, and it hums on the blade."}
+  - {id: spirit_essence, name: Spirit Essence, tab: etc, stars: 5, price: 2000, description: "A wisp that gives a weapon the nerve to climb higher."}
   - {id: slime_gel, name: Slime Gel, tab: etc, stars: 1, price: 8, description: "Sticky, cold, and faintly glowing."}
   - {id: mushroom_cap, name: Mushroom Cap, tab: etc, stars: 1, price: 32, description: "The springy cap of a wandering mushroom."}
   - {id: boar_tusk, name: Boar Tusk, tab: etc, stars: 1, price: 80, description: "A curved tusk, still sharp."}

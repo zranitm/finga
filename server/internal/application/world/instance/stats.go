@@ -23,6 +23,7 @@ type Content interface {
 	StatRules() gamedata.StatRules
 	StartClass() gamedata.Class
 	Skill(id string) (gamedata.Skill, bool)
+	Enhance() gamedata.Enhance
 }
 
 // StatsOf counts a character of class at level with points and skills, wearing worn, under buffs, on a map ticking every tick: the own stats are the starting stats every character has plus the points spent, a worn item adds only while those meet its requirements, and passive skills and buffs add their bonus as the skills' share.
@@ -31,12 +32,22 @@ func StatsOf(data Content, class gamedata.Class, level int, points model.Points,
 	items := make([]progression.WornItem, 0, len(worn.Items))
 	for _, w := range worn.Items {
 		if it, ok := data.Item(w.Template); ok {
-			items = append(items, progression.WornItem{Item: it, Stats: w.Stats})
+			items = append(items, progression.WornItem{Item: it, Stats: enhanced(data.Enhance(), w)})
 		}
 	}
 	sheet := progression.SheetOf(data.StatRules(), class.ID, level, own, progression.Active(items, level, class, own), progression.Passives(learned(data, class, skills)).Plus(buffs))
 	length := model.TicksIn(class.Attack.Length, tick)
 	return Stats{Own: own, Derived: sheet.Derived, Sheet: model.Sheet{Sheet: sheet, Points: points, Skills: skills.Clone(), AttackLengthTicks: length}}
+}
+
+// enhanced is a worn weapon's roll with its enhancement's share added to the attack it rolled, rounded down: its physical attack, its magic attack, or both when it rolled both.
+func enhanced(rules gamedata.Enhance, w model.WornItem) progression.ItemStats {
+	s := w.Stats
+	if w.Enhancement > 0 {
+		s.PhysicalAttack += rules.Bonus(s.PhysicalAttack, w.Enhancement)
+		s.MagicAttack += rules.Bonus(s.MagicAttack, w.Enhancement)
+	}
+	return s
 }
 
 // stats are p's stats, their sheet listing the buffs running on them.

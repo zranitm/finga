@@ -637,6 +637,8 @@ message ItemView {
   int32 quantity = 5;
   // What it rolled when it dropped; set for equipment only.
   ItemStats stats = 6;
+  // A weapon's enhancement level, 0 to 15; 0 for anything else.
+  int32 enhancement = 7;
 }
 
 // ItemStats are what one equipment item gives, a whole number per stat: rates, crit damage and penetration in tenths of a percent, regen in tenths of a point a second.

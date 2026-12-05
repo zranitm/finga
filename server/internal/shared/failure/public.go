@@ -126,6 +126,9 @@ var ownErrors = []struct {
 	{kernel.ErrListingGone, ListingGone},
 	{kernel.ErrOwnListing, OwnListing},
 	{kernel.ErrTooManyListings, TooManyListings},
+	{kernel.ErrNotAWeapon, NotAWeapon},
+	{kernel.ErrEnhanceStale, EnhanceStale},
+	{kernel.ErrMaxEnhanced, MaxEnhanced},
 	// social
 	{kernel.ErrNotPartyLeader, NotPartyLeader},
 	{kernel.ErrPartyFull, PartyFull},

@@ -79,6 +79,9 @@ var (
 	ListingGone          = Public{220034, "LISTING_GONE", "that listing is gone"}
 	OwnListing           = Public{220035, "OWN_LISTING", "you can't buy your own listing"}
 	TooManyListings      = Public{220036, "TOO_MANY_LISTINGS", "you have the most listings already"}
+	NotAWeapon           = Public{220037, "NOT_A_WEAPON", "only a weapon can be enhanced"}
+	EnhanceStale         = Public{220038, "ENHANCE_STALE", "that weapon is not at the level you tried from"}
+	MaxEnhanced          = Public{220039, "MAX_ENHANCED", "that weapon is at the highest level"}
 )
 
 // 33: the world and quests.

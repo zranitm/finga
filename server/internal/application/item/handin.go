@@ -154,44 +154,11 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	now := time.Now()
 	var changed []model.Slot
 	for _, t := range in.Take {
-		var stacks []*model.Item
-		held := 0
-		for k := range inv {
-			if it := &inv[k]; !it.Worn() && it.TemplateID == t.Item && it.Quantity > 0 {
-				stacks, held = append(stacks, it), held+it.Quantity
-			}
+		slots, err := s.takeStacks(ctx, uow, owner, inv, t.Item, t.Quantity, model.EventHandedIn, model.NoticeHandedIn, cause, now)
+		if err != nil {
+			return Changes{}, err
 		}
-		if held < t.Quantity {
-			return Changes{}, model.ErrNotEnoughItems
-		}
-		slices.SortStableFunc(stacks, func(a, b *model.Item) int {
-			return cmp.Or(cmp.Compare(a.Quantity, b.Quantity), cmp.Compare(a.Tab, b.Tab), cmp.Compare(a.Slot, b.Slot))
-		})
-		left := t.Quantity
-		for _, it := range stacks {
-			take := min(it.Quantity, left)
-			if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventHandedIn, QuantityDelta: -take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
-				return Changes{}, err
-			}
-			if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeHandedIn, Item: *it, Quantity: -take, Cause: cause, OccurredAt: now}); err != nil {
-				return Changes{}, err
-			}
-			it.Quantity -= take
-			if it.Quantity == 0 {
-				if err := uow.Items().Destroy(ctx, it.ID); err != nil {
-					return Changes{}, err
-				}
-				changed = merged(changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
-			} else {
-				if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
-					return Changes{}, err
-				}
-				changed = merged(changed, slotOf(*it))
-			}
-			if left -= take; left == 0 {
-				break
-			}
-		}
+		changed = merged(changed, slots...)
 	}
 	for k, g := range in.Give {
 		res, err := s.add(ctx, uow, owner, gives[k], g.Quantity, g.Stats, cause)
@@ -219,6 +186,50 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 		res.Wallet = paid.Wallet
 	}
 	return res, nil
+}
+
+// takeStacks takes quantity of a template from the stacks of inv that aren't worn, smallest first, each an event of kind with its notice and the cause, and gives the slots it changed; ErrNotEnoughItems when they hold less. It updates inv's items as it goes, so a second take from the same stacks sees what the first left.
+func (s *cases) takeStacks(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, inv []model.Item, template string, quantity int, kind model.EventKind, notice model.NoticeKind, cause model.Cause, now time.Time) ([]model.Slot, error) {
+	var stacks []*model.Item
+	held := 0
+	for k := range inv {
+		if it := &inv[k]; !it.Worn() && it.TemplateID == template && it.Quantity > 0 {
+			stacks, held = append(stacks, it), held+it.Quantity
+		}
+	}
+	if held < quantity {
+		return nil, model.ErrNotEnoughItems
+	}
+	slices.SortStableFunc(stacks, func(a, b *model.Item) int {
+		return cmp.Or(cmp.Compare(a.Quantity, b.Quantity), cmp.Compare(a.Tab, b.Tab), cmp.Compare(a.Slot, b.Slot))
+	})
+	var changed []model.Slot
+	left := quantity
+	for _, it := range stacks {
+		take := min(it.Quantity, left)
+		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: -take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+			return nil, err
+		}
+		if err := uow.Notices().Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -take, Cause: cause, OccurredAt: now}); err != nil {
+			return nil, err
+		}
+		it.Quantity -= take
+		if it.Quantity == 0 {
+			if err := uow.Items().Destroy(ctx, it.ID); err != nil {
+				return nil, err
+			}
+			changed = merged(changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
+		} else {
+			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+				return nil, err
+			}
+			changed = merged(changed, slotOf(*it))
+		}
+		if left -= take; left == 0 {
+			break
+		}
+	}
+	return changed, nil
 }
 
 // merged puts each slot in out, in place of the one already there for its tab and slot, so each place shows how it ends.

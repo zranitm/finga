@@ -730,6 +730,7 @@ func unlooked(m copytest.Match, from string) copytest.Match {
 	m.Skip[from+".Look"] = "only a look or a trainer's gift changes the look"
 	m.Skip[from+".Wallet"] = "only a credit, a debit or a gold line moves gold; the outcome carries a gold line's"
 	m.Skip[from+".Sold"] = "only a market buy tells a seller, which TestTheMarketsCallsReachTheItemModuleAndBack reads"
+	m.Skip[from+".Enhanced"] = "only a forge try has an outcome, which the forge's own answer carries"
 	return m
 }
 

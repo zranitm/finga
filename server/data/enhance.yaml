@@ -1,0 +1,23 @@
+# Weapon enhancement (docs/tech/enhancement.md section 6). The try for level n is levels[n-1]: its chance of success and, for a failure, of breaking the weapon, the percent of the weapon's rolled attack it adds on top of the levels before it, and the whetstones it takes.
+gold_rate: 20 # a try costs the weapon's level times this times the level tried for
+levels:
+  - {success: 100, break: 0, share: 3, stones: 1}
+  - {success: 95, break: 0, share: 3, stones: 1}
+  - {success: 90, break: 0, share: 3, stones: 1}
+  - {success: 85, break: 0, share: 3, stones: 2}
+  - {success: 80, break: 0, share: 3, stones: 2}
+  - {success: 70, break: 0, share: 4, stones: 2}
+  - {success: 60, break: 0, share: 4, stones: 3}
+  - {success: 50, break: 0, share: 4, stones: 3}
+  - {success: 45, break: 0, share: 4, stones: 3}
+  - {success: 40, break: 0, share: 4, stones: 4}
+  - {success: 30, break: 5, share: 6, stones: 4}
+  - {success: 25, break: 10, share: 6, stones: 4}
+  - {success: 20, break: 15, share: 6, stones: 5}
+  - {success: 15, break: 20, share: 6, stones: 5}
+  - {success: 10, break: 25, share: 6, stones: 5}
+grades: # the whetstone a weapon takes, by its level
+  - {item: rough_whetstone, from: 1, to: 13}
+  - {item: fine_whetstone, from: 14, to: 21}
+  - {item: starsteel_whetstone, from: 22, to: 30}
+essence: {item: spirit_essence, from: 11} # one each try from this level

@@ -6261,7 +6261,9 @@ type ItemView struct {
 	Slot     int32  `protobuf:"varint,4,opt,name=slot,proto3" json:"slot,omitempty"`
 	Quantity int32  `protobuf:"varint,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	// What it rolled when it dropped; set for equipment only.
-	Stats         *ItemStats `protobuf:"bytes,6,opt,name=stats,proto3" json:"stats,omitempty"`
+	Stats *ItemStats `protobuf:"bytes,6,opt,name=stats,proto3" json:"stats,omitempty"`
+	// A weapon's enhancement level, 0 to 15; 0 for anything else.
+	Enhancement   int32 `protobuf:"varint,7,opt,name=enhancement,proto3" json:"enhancement,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6336,6 +6338,13 @@ func (x *ItemView) GetStats() *ItemStats {
 		return x.Stats
 	}
 	return nil
+}
+
+func (x *ItemView) GetEnhancement() int32 {
+	if x != nil {
+		return x.Enhancement
+	}
+	return 0
 }
 
 // ItemStats are what one equipment item gives, a whole number per stat: rates, crit damage and penetration in tenths of a percent, regen in tenths of a point a second.
@@ -12777,14 +12786,15 @@ const file_client_v1_client_proto_rawDesc = "" +
 	"\bhp_regen\x18\f \x01(\x01R\ahpRegen\x12%\n" +
 	"\x0ecooldown_speed\x18\x0f \x01(\x01R\rcooldownSpeed\x12\x1d\n" +
 	"\n" +
-	"move_speed\x18\x10 \x01(\x01R\tmoveSpeedJ\x04\b\x0e\x10\x0fJ\x04\b\b\x10\tJ\x04\b\r\x10\x0eR\fattack_speedR\x06max_mpR\bmp_regen\"\xad\x01\n" +
+	"move_speed\x18\x10 \x01(\x01R\tmoveSpeedJ\x04\b\x0e\x10\x0fJ\x04\b\b\x10\tJ\x04\b\r\x10\x0eR\fattack_speedR\x06max_mpR\bmp_regen\"\xcf\x01\n" +
 	"\bItemView\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x1a\n" +
 	"\btemplate\x18\x02 \x01(\tR\btemplate\x12\x10\n" +
 	"\x03tab\x18\x03 \x01(\tR\x03tab\x12\x12\n" +
 	"\x04slot\x18\x04 \x01(\x05R\x04slot\x12\x1a\n" +
 	"\bquantity\x18\x05 \x01(\x05R\bquantity\x12*\n" +
-	"\x05stats\x18\x06 \x01(\v2\x14.client.v1.ItemStatsR\x05stats\"\xc1\x04\n" +
+	"\x05stats\x18\x06 \x01(\v2\x14.client.v1.ItemStatsR\x05stats\x12 \n" +
+	"\venhancement\x18\a \x01(\x05R\venhancement\"\xc1\x04\n" +
 	"\tItemStats\x12'\n" +
 	"\x0fphysical_attack\x18\x01 \x01(\x05R\x0ephysicalAttack\x12)\n" +
 	"\x10physical_defense\x18\x02 \x01(\x05R\x0fphysicalDefense\x12\x10\n" +

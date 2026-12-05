@@ -1,0 +1,151 @@
+package item
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	model "finga/internal/model/item"
+	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
+	"finga/pkg/idempotency"
+)
+
+const scopeEnhance = "item.enhance"
+
+// EnhanceInput tries once to raise a weapon a level; At is the level the weapon was at when the window showed the try, so a double click never tries twice.
+type EnhanceInput struct {
+	Key    string
+	ItemID kernel.ItemID
+	At     int
+}
+
+func (in EnhanceInput) fingerprint(c kernel.CharacterID) []byte {
+	return idempotency.Fingerprint("item.enhance/1", c.String(), in.ItemID.String(), strconv.Itoa(in.At))
+}
+
+// Enhance takes a try's gold and materials, rolls its result, applies it and keeps the try with its chances and rolls, in one transaction. A weapon not at the level asked, not the character's or not a weapon, a weapon at +15, or too little gold or materials changes nothing; a retried key replays the answer without rolling again.
+func (s *cases) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
+	var res Changes
+	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+		var err error
+		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeEnhance, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+			res, err := s.enhance(ctx, uow, actor.Character, in)
+			return revised(ctx, uow, actor.Character, res, err)
+		})
+		return err
+	})
+	return res, err
+}
+
+func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in EnhanceInput) (Changes, error) {
+	inv, err := s.lockInventory(ctx, uow, owner) // the inventory's lock, then the wallet's, as a shop buy takes them
+	if err != nil {
+		return Changes{}, err
+	}
+	at := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
+	if at == nil || at.Quantity == 0 {
+		return Changes{}, model.ErrNotFound // someone else's, listed or gone
+	}
+	weapon := *at
+	tmpl, ok := s.content.Item(weapon.TemplateID)
+	if !ok {
+		return Changes{}, model.ErrUnknownItem
+	}
+	if tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
+		return Changes{}, model.ErrNotAWeapon
+	}
+	switch {
+	case weapon.Enhancement != in.At:
+		return Changes{}, model.ErrEnhanceStale
+	case weapon.Enhancement >= gamedata.MaxEnhancement:
+		return Changes{}, model.ErrMaxEnhanced
+	}
+	rules := s.content.Enhance()
+	try, ok := rules.TryFor(tmpl.MinLevel, weapon.Enhancement)
+	if !ok {
+		return Changes{}, model.ErrNotAWeapon // no whetstone grade takes its level; the loader guarantees every weapon one
+	}
+	key, now := keyID(in.Key), time.Now()
+	cause := model.Cause{Type: model.CauseEnhance, ID: key}
+	paid, err := s.debit(ctx, uow, owner, GoldInput{Amount: try.Gold, Cause: model.GoldEnhance, CauseID: key})
+	if err != nil {
+		return Changes{}, err
+	}
+	var res Changes
+	res.Wallet = paid.Wallet
+	taken, err := s.takeStacks(ctx, uow, owner, inv, try.Stone, try.Stones, model.EventUsed, model.NoticeUsed, cause, now)
+	if err != nil {
+		return Changes{}, err
+	}
+	res.Changed = taken
+	if try.Essence {
+		more, err := s.takeStacks(ctx, uow, owner, inv, rules.Essence.Item, 1, model.EventUsed, model.NoticeUsed, cause, now)
+		if err != nil {
+			return Changes{}, err
+		}
+		res.Changed = merged(res.Changed, more...)
+	}
+
+	out := rollTry(s.dice, try, weapon.Enhancement)
+	res.Enhanced = &out
+
+	switch out.Result {
+	case model.EnhanceSucceeded:
+		if err := uow.Items().SetEnhancement(ctx, weapon.ID, out.To); err != nil {
+			return Changes{}, err
+		}
+		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
+			return Changes{}, err
+		}
+		weapon.Enhancement = out.To
+	case model.EnhanceBroke:
+		if weapon.Worn() { // it leaves the slot first, so the worn items still match their equip events
+			if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventUnequipped, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+				return Changes{}, err
+			}
+		}
+		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventBroken, QuantityDelta: -weapon.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+			return Changes{}, err
+		}
+		if err := uow.Items().Destroy(ctx, weapon.ID); err != nil {
+			return Changes{}, err
+		}
+	}
+	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
+		return Changes{}, err
+	}
+	if err := uow.Tries().Record(ctx, model.EnhanceTry{Key: key, Character: owner, Item: weapon.ID, Template: weapon.TemplateID, Enhanced: out, Gold: try.Gold, Stone: try.Stone, Stones: try.Stones, Essence: try.Essence, TriedAt: now}); err != nil {
+		return Changes{}, err
+	}
+	switch {
+	case weapon.Worn() && out.Result == model.EnhanceBroke:
+		res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot}}
+	case weapon.Worn():
+		res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot, Item: &weapon}}
+	case out.Result == model.EnhanceBroke:
+		res.Changed = merged(res.Changed, model.Slot{Tab: weapon.Tab, Slot: weapon.Slot})
+	default:
+		res.Changed = merged(res.Changed, slotOf(weapon))
+	}
+	return res, nil
+}
+
+// rollTry rolls a try from level from: a roll of 0 to 99 below the chance succeeds, and a failure of a try that can break rolls again, broken when that is below the break chance. Each roll is one draw, so a try that can't break draws once.
+func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
+	out := model.Enhanced{From: from, To: from, Chance: try.Success, BreakChance: try.Break, Roll: dice.IntN(100)}
+	switch {
+	case out.Roll < try.Success:
+		out.Result, out.To = model.EnhanceSucceeded, try.To
+	case try.Break > 0:
+		r := dice.IntN(100)
+		out.BreakRoll = &r
+		out.Result = model.EnhanceFailed
+		if r < try.Break {
+			out.Result = model.EnhanceBroke
+		}
+	default:
+		out.Result = model.EnhanceFailed
+	}
+	return out
+}

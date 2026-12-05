@@ -66,7 +66,7 @@ func inventoryChanged(res item.Result) *clientv1.InventoryChanged {
 
 // itemView is an item on the wire, in the tab and slot the item module names for it (a worn item's are empty).
 func itemView(it item.Item) *clientv1.ItemView {
-	return &clientv1.ItemView{ItemId: it.ID.String(), Template: it.TemplateID, Tab: string(it.Tab), Slot: int32(it.Slot), Quantity: int32(it.Quantity), Stats: transport.ItemStats(it.Stats)} //nolint:gosec // a slot and a stack are small
+	return &clientv1.ItemView{ItemId: it.ID.String(), Template: it.TemplateID, Tab: string(it.Tab), Slot: int32(it.Slot), Quantity: int32(it.Quantity), Stats: transport.ItemStats(it.Stats), Enhancement: int32(it.Enhancement)} //nolint:gosec // a slot and a stack are small
 }
 
 // pieceAdded tells of the wardrobe piece an item gave, as the item's.

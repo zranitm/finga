@@ -50,6 +50,9 @@ var (
 	ErrWrongLookSlot  = errors.New("item: a look's pick is a piece of another slot")
 	ErrNotCollected   = errors.New("item: a look's pick is a piece the wardrobe hasn't collected")
 	ErrWrongKind      = errors.New("item: a weapon look of a kind the class doesn't hold")
+	ErrNotAWeapon     = errors.New("item: only a weapon is enhanced")
+	ErrEnhanceStale   = errors.New("item: the weapon isn't at the level the try was asked for")
+	ErrMaxEnhanced    = errors.New("item: the weapon is at the highest level")
 )
 
 // TabFull is the error for tab having no free slot.
@@ -83,14 +86,15 @@ type Inventory struct {
 
 // Item is an item instance in an inventory slot, or worn in an equip slot.
 type Item struct {
-	ID         kernel.ItemID
-	TemplateID string
-	Owner      kernel.CharacterID
-	Tab        gamedata.Tab
-	Slot       int
-	Quantity   int
-	Stats      *progression.ItemStats // what it rolled; nil for anything but equipment
-	EquipSlot  string                 // where it is worn; empty in the inventory, where Tab and Slot say where it is
+	ID          kernel.ItemID
+	TemplateID  string
+	Owner       kernel.CharacterID
+	Tab         gamedata.Tab
+	Slot        int
+	Quantity    int
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	EquipSlot   string                 // where it is worn; empty in the inventory, where Tab and Slot say where it is
+	Enhancement int                    // a weapon's level, 0 to 15; 0 for anything else
 }
 
 // Worn reports whether the item is worn.
@@ -108,6 +112,7 @@ const (
 	CausePromotion CauseType = "promotion" // a trainer's gift; the cause ID is the gift's key
 	CauseMarket    CauseType = "market"    // listed, unlisted, sold or moved by the marketplace; the cause ID is the listing
 	CauseShop      CauseType = "shop"      // bought from a shop or bought back, sold to one; the cause ID is the call's key, a buy-back's the sale's
+	CauseEnhance   CauseType = "enhance"   // a forge try's whetstones and essence, its weapon's new level or breaking; the cause ID is the try's key
 )
 
 // Cause is the origin of a change: a drop, a player action, character creation, a quest handed in, or a promotion's gift.
@@ -135,6 +140,8 @@ const (
 	EventSold       EventKind = "sold"      // sold to a shop, which leaves it destroyed; on the marketplace, to its buyer, with no change of quantity
 	EventListed     EventKind = "listed"    // offered on the marketplace: no change of quantity
 	EventUnlisted   EventKind = "unlisted"  // back from the marketplace, to the inventory or to Collect
+	EventEnhanced   EventKind = "enhanced"  // a weapon's level rose: no change of quantity
+	EventBroken     EventKind = "broken"    // a weapon broke in a forge try, which leaves it destroyed
 )
 
 // Event is one line of an item's history.

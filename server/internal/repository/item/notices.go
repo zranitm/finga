@@ -23,6 +23,7 @@ var eventTypes = map[model.NoticeKind]string{
 	model.NoticeCollected:  "ItemCollected",
 	model.NoticeSold:       "ItemSold",
 	model.NoticeMarketSold: "MarketSold",
+	model.NoticeEnhanced:   "ItemEnhanced",
 }
 
 // itemEvent is the payload other services read.

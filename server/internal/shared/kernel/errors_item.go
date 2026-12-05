@@ -43,4 +43,7 @@ var (
 	ErrListingGone          = NewRule("listing_gone")
 	ErrOwnListing           = NewRule("own_listing")
 	ErrTooManyListings      = NewRule("too_many_listings")
+	ErrNotAWeapon           = NewRule("not_a_weapon")
+	ErrEnhanceStale         = NewRule("enhance_stale")
+	ErrMaxEnhanced          = NewRule("max_enhanced")
 )

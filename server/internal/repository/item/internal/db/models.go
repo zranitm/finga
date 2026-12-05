@@ -34,6 +34,27 @@ type CharacterLook struct {
 	UpdatedAt    dbx.Stamp
 }
 
+type EnhanceTry struct {
+	ID          int64
+	KeyID       uuid.UUID
+	CharacterID uuid.UUID
+	ItemID      uuid.UUID
+	TemplateID  string
+	FromLevel   int16
+	Result      string
+	Chance      int16
+	Roll        int16
+	BreakChance int16
+	BreakRoll   *int16
+	Gold        int64
+	Stone       string
+	Stones      int16
+	Essence     bool
+	TriedAt     time.Time
+	CreatedAt   dbx.Stamp
+	UpdatedAt   dbx.Stamp
+}
+
 type IdempotencyKey struct {
 	Owner       string
 	Scope       string
@@ -52,16 +73,17 @@ type InventoryRevision struct {
 }
 
 type Item struct {
-	ID         uuid.UUID
-	TemplateID string
-	OwnerID    uuid.UUID
-	Location   string
-	Tab        *string
-	Slot       *int32
-	Quantity   int32
-	UpdatedAt  dbx.Stamp
-	CreatedAt  dbx.Stamp
-	EquipSlot  *string
+	ID          uuid.UUID
+	TemplateID  string
+	OwnerID     uuid.UUID
+	Location    string
+	Tab         *string
+	Slot        *int32
+	Quantity    int32
+	UpdatedAt   dbx.Stamp
+	CreatedAt   dbx.Stamp
+	EquipSlot   *string
+	Enhancement int16
 }
 
 type ItemEvent struct {

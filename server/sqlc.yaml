@@ -64,6 +64,7 @@ sql:
       - internal/migration/00020_item_shop.sql
       - internal/migration/00021_item_market.sql
       - internal/migration/00022_item_piece_admin.sql
+      - internal/migration/00023_item_enhancement.sql
     queries: internal/repository/item/queries
     gen:
       go:

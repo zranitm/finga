@@ -15,6 +15,7 @@ const (
 	NoticeCollected  NoticeKind = "collected"
 	NoticeSold       NoticeKind = "sold"
 	NoticeMarketSold NoticeKind = "market_sold" // a listing sold: the seller hears, online or not
+	NoticeEnhanced   NoticeKind = "enhanced"    // a forge try: the weapon after it, or as it was when it broke
 )
 
 // Notice tells other services about one item's change; it commits with the change.
