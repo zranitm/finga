@@ -59,7 +59,7 @@ type seed struct {
 	// pieces are every wardrobe piece in the data, whatever its source, unlocked.
 	pieces []string
 	// forge is what the forge takes and a weapon at the top level: gold and materials topped up, the worn weapon at +15.
-	forge forgeSeed
+	forge *forgeSeed // nil for a tester left as a new player's start: the forge steps are none, whatever it holds
 	// unspent and unspentSkills are the level's points, which stats and skills then spend.
 	unspent, unspentSkills int
 	stats                  gamedata.Stats
@@ -79,7 +79,7 @@ func plan(data *gamedata.Data, t tester) (seed, error) {
 	if !ok || future.Promotion.Level < 1 {
 		return seed{}, fmt.Errorf("%s: no promotion to %q in the data", t.username, t.future)
 	}
-	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data), forge: forgeKit(data)}
+	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data), forge: kit(data)}
 	if t.stage == capped {
 		s.class, s.level = future, data.LevelCap()
 	}
@@ -252,6 +252,20 @@ const (
 	forgeStones   = 50
 	forgeEssences = 20
 )
+
+// kit is forgeKit as a pointer, for a tester that has one.
+func kit(data *gamedata.Data) *forgeSeed {
+	k := forgeKit(data)
+	return &k
+}
+
+// forgeFor is what a seed's character still lacks of its forge kit: nothing at all when it has none, whatever it wears and holds.
+func (sd seed) forgeFor(data *gamedata.Data, gold int64, items []adminapi.Item) forgeSteps {
+	if sd.forge == nil {
+		return forgeSteps{}
+	}
+	return forgeStepsFor(data, *sd.forge, gold, items)
+}
 
 // forgeKit is the gold, a stack of every whetstone grade and of the essence, read from the data so a new grade is stocked on the next run.
 func forgeKit(data *gamedata.Data) forgeSeed {
