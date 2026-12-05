@@ -161,3 +161,49 @@ func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
 	}
 	return out
 }
+
+// RaiseEnhancement raises a weapon the character owns, worn or bagged, to level, for the admin API: it only raises, so a weapon already at or above level is left as it is, with no event; the rise is an enhanced event of the admin cause, no try. A level over the highest is ErrMaxEnhanced, an item that is no weapon ErrNotAWeapon.
+func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error) {
+	if level > gamedata.MaxEnhancement {
+		return Changes{}, model.ErrMaxEnhanced
+	}
+	var res Changes
+	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+		res = Changes{}
+		inv, err := s.lockInventory(ctx, uow, owner)
+		if err != nil {
+			return err
+		}
+		at := find(inv, func(it model.Item) bool { return it.ID == id })
+		if at == nil || at.Quantity == 0 {
+			return model.ErrNotFound
+		}
+		weapon := *at
+		if tmpl, ok := s.content.Item(weapon.TemplateID); !ok || tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
+			return model.ErrNotAWeapon
+		}
+		if level <= weapon.Enhancement {
+			return nil
+		}
+		now := time.Now()
+		cause := model.Cause{Type: model.CauseAdmin}
+		if err := uow.Items().SetEnhancement(ctx, weapon.ID, level); err != nil {
+			return err
+		}
+		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
+			return err
+		}
+		weapon.Enhancement = level
+		if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
+			return err
+		}
+		if weapon.Worn() {
+			res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot, Item: &weapon}}
+		} else {
+			res.Changed = []model.Slot{slotOf(weapon)}
+		}
+		res, err = revised(ctx, uow, owner, res, nil)
+		return err
+	})
+	return res, err
+}

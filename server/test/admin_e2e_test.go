@@ -14,6 +14,7 @@ import (
 	"finga/internal/dependencies"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/host"
+	"finga/internal/shared/progression"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
@@ -167,6 +168,77 @@ func TestTheAdminAPI(t *testing.T) {
 		}
 	})
 
+	t.Run("gold and a weapon's enhancement", func(t *testing.T) {
+		before, err := admin.Character(ctx, ada, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gold := adminapi.GoldGrant{Key: uuidv7.NewString(), Amount: 500}
+		for range 2 { // credited once under its key
+			if err := admin.GrantGold(ctx, ada, id, gold); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if after, err := admin.Character(ctx, ada, id); err != nil || after.Gold != before.Gold+500 {
+			t.Fatalf("gold %d, then %d (%v); want 500 more, credited once", before.Gold, after.Gold, err)
+		}
+		for name, g := range map[string]adminapi.GoldGrant{"no gold": {Key: uuidv7.NewString()}, "a bad key": {Key: "nope", Amount: 5}} {
+			if code, reason := e2etest.Status(admin.GrantGold(ctx, ada, id, g)); code != http.StatusBadRequest || reason != "bad_body" {
+				t.Errorf("%s: %d %s; want 400 bad_body", name, code, reason)
+			}
+		}
+
+		if err := admin.Grant(ctx, ada, id, adminapi.Grant{Key: uuidv7.NewString(), Template: "wooden_sword", Quantity: 1, Roll: &progression.ItemStats{PhysicalAttack: 10}}); err != nil {
+			t.Fatal(err)
+		}
+		var sword string
+		items, err := admin.Items(ctx, ada, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var potion string
+		for _, it := range items {
+			switch it.Template {
+			case "wooden_sword":
+				sword = it.ID
+			case "red_potion":
+				potion = it.ID
+			}
+		}
+		if err := admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: sword, Level: 9}); err != nil {
+			t.Fatal(err)
+		}
+		if err := admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: sword, Level: 4}); err != nil { // only up
+			t.Fatal(err)
+		}
+		level := func() (n int) {
+			if err := s.DB.QueryRow(context.Background(), `SELECT enhancement FROM items WHERE id = $1`, sword).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		if n := level(); n != 9 {
+			t.Fatalf("the sword at +%d; want +9, a lower level leaving it as it is", n)
+		}
+		listed, _ := admin.Items(ctx, ada, id)
+		if !slices.ContainsFunc(listed, func(it adminapi.Item) bool { return it.ID == sword && it.Enhancement == 9 }) {
+			t.Fatalf("items %+v; want the sword listed at +9", listed)
+		}
+		for name, e := range map[string]adminapi.Enhancement{
+			"a potion":      {Item: potion, Level: 3},
+			"past +15":      {Item: sword, Level: 16},
+			"an unknown id": {Item: uuidv7.NewString(), Level: 3},
+			"a bad id":      {Item: "nope", Level: 3},
+		} {
+			if code, _ := e2etest.Status(admin.RaiseEnhancement(ctx, ada, id, e)); code < 400 || code >= 500 {
+				t.Errorf("%s: %d; want a refusal", name, code)
+			}
+		}
+		if n := level(); n != 9 {
+			t.Fatalf("the sword at +%d after the refusals; want +9", n)
+		}
+	})
+
 	t.Run("a character on a map", func(t *testing.T) {
 		p, _ := s.Join(t, ada, id)
 		ada = p.Token // Hello rotated it
@@ -175,6 +247,9 @@ func TestTheAdminAPI(t *testing.T) {
 		}
 		if code, reason := e2etest.Status(admin.FindWaypoints(ctx, ada, id, []string{"sunmeadow_east"})); code != http.StatusConflict || reason != "character_online" {
 			t.Fatalf("waypoints for Ada on a map: %d %s; want 409 character_online", code, reason)
+		}
+		if code, reason := e2etest.Status(admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: uuidv7.NewString(), Level: 3})); code != http.StatusConflict || reason != "character_online" {
+			t.Fatalf("an enhancement for Ada on a map: %d %s; want 409 character_online", code, reason)
 		}
 		_ = p.Conn.Close(websocket.StatusNormalClosure, "bye")
 		deadline := time.Now().Add(10 * time.Second)
@@ -197,6 +272,12 @@ func TestTheAdminAPI(t *testing.T) {
 			"GET character":  func(token, id string) error { _, err := admin.Character(ctx, token, id); return err },
 			"PUT progress":   func(token, id string) error { return admin.SetProgress(ctx, token, id, progress) },
 			"POST waypoints": func(token, id string) error { return admin.FindWaypoints(ctx, token, id, []string{"oakshade"}) },
+			"PUT enhancement": func(token, id string) error {
+				return admin.RaiseEnhancement(ctx, token, id, adminapi.Enhancement{Item: uuidv7.NewString(), Level: 1})
+			},
+			"POST gold": func(token, id string) error {
+				return admin.GrantGold(ctx, token, id, adminapi.GoldGrant{Key: uuidv7.NewString(), Amount: 5})
+			},
 			"POST pieces": func(token, id string) error {
 				_, err := admin.UnlockPieces(ctx, token, id, []string{"helm_silver"})
 				return err

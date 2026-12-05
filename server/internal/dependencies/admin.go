@@ -33,7 +33,7 @@ func buildAdmin(h *host.Host, cfg config.Config, data *gamedata.Data, accounts *
 		Log: m.Logger,
 	},
 		handlercharacter.AdminRoutes(handlercharacter.AdminDeps{Characters: characters, Items: items}),
-		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps}),
+		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps, Items: items}),
 	)
 	h.Serve("admin", cfg.Admin.Addr, admin)
 	return nil

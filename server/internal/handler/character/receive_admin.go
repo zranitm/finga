@@ -24,6 +24,7 @@ type adminItems interface {
 	Inventory(ctx context.Context, owner kernel.CharacterID) (item.Inventory, error)
 	Add(ctx context.Context, actor item.Actor, r item.AddRequest) (item.Result, error)
 	UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
+	AddMany(ctx context.Context, actor item.Actor, drops []item.AddRequest) (item.Batch, error)
 }
 
 // AdminDeps are what the character's admin routes call: the character, which item's inventory the routes read and grant into.
@@ -46,11 +47,12 @@ func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 		a.Handle("GET "+adminapi.PathItems, s.items)
 		a.Handle("POST "+adminapi.PathItems, s.grant)
 		a.Handle("POST "+adminapi.PathPieces, s.pieces)
+		a.Handle("POST "+adminapi.PathGold, s.gold)
 	}
 }
 
 func (s *adminRoutes) character(w http.ResponseWriter, r *http.Request) {
-	_, _, loaded, err := transport.AdminOwned(r, s.Characters.Load)
+	id, _, loaded, err := transport.AdminOwned(r, s.Characters.Load)
 	if err != nil {
 		s.admin.Fail(w, r, err)
 		return
@@ -64,7 +66,12 @@ func (s *adminRoutes) character(w http.ResponseWriter, r *http.Request) {
 	for i, wp := range loaded.Waypoints {
 		found[i] = wp.ID
 	}
-	transport.AdminWrite(w, http.StatusOK, adminapi.Character{Class: string(c.Class), Level: c.Level, UnspentPoints: c.UnspentPoints, UnspentSkillPoints: c.UnspentSkillPoints, Skills: skills, Waypoints: found})
+	inv, err := s.Items.Inventory(r.Context(), id)
+	if err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	transport.AdminWrite(w, http.StatusOK, adminapi.Character{Class: string(c.Class), Level: c.Level, UnspentPoints: c.UnspentPoints, UnspentSkillPoints: c.UnspentSkillPoints, Skills: skills, Waypoints: found, Gold: inv.Gold})
 }
 
 func (s *adminRoutes) items(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +87,7 @@ func (s *adminRoutes) items(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]adminapi.Item, len(inv.Items))
 	for i, it := range inv.Items {
-		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot}
+		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
 	}
 	transport.AdminWrite(w, http.StatusOK, out)
 }
@@ -127,4 +134,32 @@ func (s *adminRoutes) pieces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	transport.AdminWrite(w, http.StatusOK, adminapi.Unlocked{Added: len(added)})
+}
+
+// gold credits a character's wallet as a drop does, once under its key: a retried call changes nothing.
+func (s *adminRoutes) gold(w http.ResponseWriter, r *http.Request) {
+	id, account, _, err := transport.AdminOwned(r, s.Characters.Load)
+	if err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	var in adminapi.GoldGrant
+	if err := transport.AdminDecode(w, r, &in); err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	key, err := uuid.Parse(in.Key)
+	if err != nil || in.Amount < 1 {
+		s.admin.Fail(w, r, fmt.Errorf("%w: a key and a positive amount", transport.ErrAdminBadBody))
+		return
+	}
+	batch, err := s.Items.AddMany(r.Context(), item.Actor{Account: account, Character: id}, []item.AddRequest{{Key: in.Key, Gold: in.Amount, GoldCause: item.GoldDrop, Cause: item.Cause{Type: item.CauseDrop, ID: key}}})
+	if err == nil && len(batch.Outcomes) == 1 {
+		err = batch.Outcomes[0].Err
+	}
+	if err != nil {
+		s.admin.Fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
