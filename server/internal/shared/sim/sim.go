@@ -108,7 +108,8 @@ type Box struct {
 	UZ    float64 `json:"uz"`
 	Top   float64 `json:"top"`
 	Climb bool    `json:"climb,omitempty"` // a player climbs it, out of combat
-	Eaves float64 `json:"eaves,omitempty"` // a house's: the height its walls end at, over which a gable rises to Top along the long side; 0 for a flat top
+	Roof  bool    `json:"roof,omitempty"`  // a house's: a gable rises to Top along the long side from Eaves; a flat top has none
+	Eaves float64 `json:"eaves,omitempty"` // a roof's: the height over the sea its walls end at, as Top is, which may be below 0
 }
 
 // Cylinder is an upright cylinder up to Top.
@@ -598,7 +599,7 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 	steep, h := g.Terrain.Steep(x, z, alongZ), g.Terrain.Height(x, z)
 	roofs := g.near(false, x, z, x, z)
 	for i, ok := roofs.next(); ok; i, ok = roofs.next() {
-		if b := g.Boxes[i]; b.Eaves > 0 && b.Holds(x, z) && b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
+		if b := g.Boxes[i]; b.Roof && b.Holds(x, z) && b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
 			if b.Holds(s.X, s.Z) && b.RoofAt(x, z) > s.Y {
 				return 0, false, -1, mob
 			}

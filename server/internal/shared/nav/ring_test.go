@@ -135,7 +135,7 @@ func TestNoMoveGetsOntoARegionsRing(t *testing.T) {
 				if !found {
 					t.Fatal("no spot at the face a player fits")
 				}
-				flier := wings(p)
+				flier := p
 				for _, up := range []float64{0, stand, tallest} { // and flying: a jump, three beats at each rise's top, the way to the ring held 40 s
 					s := sim.State{X: best.X, Y: g.Terrain.Height(best.X, best.Z) + up, Z: best.Z, OnGround: true, HX: side.x, HZ: side.z}
 					for i := range int(40 / p.Dt) {

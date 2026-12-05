@@ -383,10 +383,18 @@ func TestLeaveRemovesOnlyThroughTheConnectionThatJoined(t *testing.T) {
 	ayla, bo := s.character("Ayla"), s.character("Bo")
 	s.join(t, "gw-1", "conn-a", ayla)
 	s.join(t, "gw-1", "conn-b", bo)
-	until(t, gw, "Bo's snapshot", func(d world.Delivery) bool {
+	snap := until(t, gw, "Bo's snapshot", func(d world.Delivery) bool {
 		_, ok := d.Event.(world.Snapshot)
 		return ok && d.Character == bo.ID
-	})
+	}).Event.(world.Snapshot)
+	// A removal tells only those a snapshot or a frame has shown the player to: one who leaves in the tick she joined, before its frame, is never announced. A joiner of that tick isn't in Bo's snapshot, so wait for her to come to him in a frame.
+	if _, shown := playerIn(snap.Players, ayla.ID); !shown {
+		until(t, gw, "Bo seeing Ayla", func(d world.Delivery) bool {
+			f := frame(d)
+			_, named := playerIn(playersIn(f), ayla.ID)
+			return named && recipientIn(f, bo.ID) != nil
+		})
+	}
 	if err := s.world.Leave(s.ctx, world.Presence{Character: ayla.ID, Conn: "conn-old"}); err != nil {
 		t.Fatal(err)
 	}

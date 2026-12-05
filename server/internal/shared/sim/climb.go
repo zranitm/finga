@@ -151,7 +151,7 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	if c.Kind == climbFace {
 		return climbingFace(s, x, z, press, g, p)
 	}
-	if c.Kind == climbBox && g.Boxes[c.Index].Eaves > 0 {
+	if c.Kind == climbBox && g.Boxes[c.Index].Roof {
 		return climbingRoof(s, x, z, press, g, p, g.Boxes[c.Index])
 	}
 	_, _, nx, nz, _, inset, top, ok := surface(g, c.Kind, c.Index, s.X, s.Z)
@@ -207,8 +207,11 @@ func fits(s State, x, z float64, c Cling, g Geometry, p Params) bool {
 	return fitsAt(x, z, s.Y, c, g, p)
 }
 
-// fitsAt is whether a body with feet at y stands at (x, z) overlapping no solid but the one c holds, whose top is over a step above y, and no mob.
+// fitsAt is whether a body with feet at y stands at (x, z) in no wall cell, overlapping no solid but the one c holds, whose top is over a step above y, and no mob.
 func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
+	if g.Terrain.Walled(x, z) { // deep water, the ring and a cave's rock are walls at any height: no climb ends in one
+		return false
+	}
 	r := p.Radius - touches
 	x0, z0, x1, z1 := x-p.Radius, z-p.Radius, x+p.Radius, z+p.Radius
 	boxes := g.near(false, x0, z0, x1, z1)
@@ -241,7 +244,7 @@ func fitsAt(x, z, y float64, c Cling, g Geometry, p Params) bool {
 
 // boxInset is how far in a pull up onto box b comes out from its edge where the way out is (nx, nz): onto a house's ridge, across the short half from a long side, else 0.6 m, or the middle of a small top.
 func boxInset(b Box, nx, nz float64) float64 {
-	if b.Eaves <= 0 {
+	if !b.Roof {
 		return min(mantleInset, b.HalfW, b.HalfD)
 	}
 	ax, az := b.UX, b.UZ // the ridge's way, along the longer side

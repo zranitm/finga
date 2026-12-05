@@ -22,12 +22,13 @@ export interface Mix<S> {
   ahead(s: S, ms: number): S;
 }
 
-/** The ground flag, the heading, the sprint's count and the open wings come from the nearer state. */
+/** The ground flag, the heading, the sprint's count, the open wings, a dive and a climb come from the nearer state. */
 export function blend(a: State, b: State, f: number): State {
   const near = f < 0.5 ? a : b;
   return {
     ...(near.sprint && { sprint: near.sprint }),
     ...(near.flying && { flying: true }),
+    ...(near.plunging && { plunging: true }),
     ...(near.climb && { climb: near.climb }),
     x: a.x + (b.x - a.x) * f,
     y: a.y + (b.y - a.y) * f,
