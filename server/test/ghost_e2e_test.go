@@ -29,13 +29,20 @@ func TestGhostHunt(t *testing.T) {
 			t.Fatalf("round %d: Ayla never saw %s join", k, name)
 		}
 		robin.Drain(100 * time.Millisecond)
-		if k%2 == 1 {
-			robin.Send(wsconn.Message{Seq: robin.NextSeq(), Data: &clientv1.Input{Left: true}})
-			robin.Drain(300 * time.Millisecond)
+		ayla.Drain(100 * time.Millisecond)
+		// As TestWalkTogether leaves them: both walk a second, Robin sending ten inputs a tick, then stop and settle.
+		dir := func(right bool) *clientv1.Input { return &clientv1.Input{Right: right, Left: !right} }
+		toward := k%2 == 0
+		for range 20 {
+			ayla.Send(wsconn.Message{Seq: ayla.NextSeq(), Data: dir(toward)})
+			for range 10 {
+				robin.Send(wsconn.Message{Seq: robin.NextSeq(), Data: dir(k%3 != 0)})
+			}
+			ayla.Reach(ayla.Tick() + 1)
 		}
-		if k%4 >= 2 {
-			ayla.Send(wsconn.Message{Seq: ayla.NextSeq(), Data: &clientv1.Input{Right: k%8 < 4}})
-		}
+		ayla.Send(wsconn.Message{Seq: ayla.NextSeq(), Data: &clientv1.Input{}})
+		robin.Send(wsconn.Message{Seq: robin.NextSeq(), Data: &clientv1.Input{}})
+		robin.Drain(300 * time.Millisecond)
 		before := ayla.Tick()
 		_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
 		game := ayla.Game(2 * time.Second)
