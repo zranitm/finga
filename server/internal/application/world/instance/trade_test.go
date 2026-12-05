@@ -14,6 +14,7 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
+	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
@@ -88,20 +89,28 @@ type tradeRun struct {
 	annS, bobS *worldtest.Sink
 	tr         *fakeTrading
 	holds      *holds.Holds
+	moves      *transferRecorder
 	sword      model.TradeItem
 }
 
 func newTradeRun(t *testing.T) *tradeRun {
 	t.Helper()
 	data := worldtest.LoadData(t)
-	r := &tradeRun{tr: &fakeTrading{gold: 1000}, holds: holds.New()}
+	return newTradeRunOn(t, data, worldtest.Town(data), 0, nil)
+}
+
+// newTradeRunOn is a trade run on from, in its channel, Ayla having found the waypoints.
+func newTradeRunOn(t *testing.T, data *gamedata.Data, from *gamedata.Map, channel int, found model.Waypoints) *tradeRun {
+	t.Helper()
+	r := &tradeRun{tr: &fakeTrading{gold: 1000}, holds: holds.New(), moves: &transferRecorder{}}
 	r.sword = model.TradeItem{ID: kernel.NewItemID(), Template: "iron_sword", Quantity: 1, Stats: &progression.ItemStats{PhysicalAttack: 12}, Enhancement: 3}
 	r.tr.items = map[kernel.ItemID]model.TradeItem{r.sword.ID: r.sword}
-	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Trading: r.tr, Holds: r.holds, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+	inst, stop := worldtest.RunMap(t, data, from, nil, worldtest.Options{Trading: r.tr, Holds: r.holds, Transfer: r.moves, ItemCalls: runningPool(t), CheckpointInterval: time.Hour, Channel: channel})
 	t.Cleanup(stop)
 	r.inst = inst
-	r.ann, r.bob = atSpawn(data, "Ayla"), atSpawn(data, "Bruno")
+	r.ann, r.bob = worldtest.NewPlayer("Ayla", from.PlayerSpawn.X, from.PlayerSpawn.Z), worldtest.NewPlayer("Bruno", from.PlayerSpawn.X, from.PlayerSpawn.Z)
 	r.ann.Connection, r.bob.Connection = "c1", "c2"
+	r.ann.Waypoints = found
 	sinks := joinAll(t, inst, r.ann, r.bob)
 	r.annS, r.bobS = sinks[r.ann.ID], sinks[r.bob.ID]
 	tick(2)
@@ -371,6 +380,67 @@ func TestALeavingPlayerEndsTheTrade(t *testing.T) {
 			t.Fatal("the sword is held after Ayla left")
 		}
 	})
+}
+
+// A player teleported out of a trade, to another map or another channel, hears it ended left before the map changes, the other side hears it the same tick, and the holds are free.
+func TestATeleportingPlayerEndsTheTradeBeforeTheMapChanges(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		from     string
+		channel  int
+		waypoint string
+	}{
+		{"to another map", "town", 0, "palmwater"},
+		{"to another channel", "test_region", 2, "west"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				data := worldtest.LoadData(t)
+				from := worldtest.Town(data)
+				if c.from != "town" {
+					from, _ = data.Map(c.from)
+				}
+				r := newTradeRunOn(t, data, from, c.channel, model.Waypoints{c.waypoint: time.Now()})
+				id := r.open(t)
+				_ = r.act(r.ann, model.TradeAct{Kind: model.TradeSet, Trade: id, Items: []model.TradeAsk{{Item: r.sword.ID, Quantity: 1}}})
+				if !r.holds.Any(r.ann.ID, r.sword.ID) {
+					t.Fatal("the sword isn't held in the open trade")
+				}
+				done := teleportAsync(r.inst, r.ann.ID, c.waypoint, 0)
+				tick(1)
+				if err := <-done; err != nil {
+					t.Fatal(err)
+				}
+				tick(channelTicks(data))
+				ended, moved := -1, -1
+				for k, e := range r.annS.All() {
+					switch e.(type) {
+					case model.TradeEnded:
+						ended = k
+					case model.Teleport:
+						moved = k
+					}
+				}
+				if ended < 0 || moved < 0 || ended > moved {
+					t.Fatalf("Ayla's events: the trade ended at %d, the teleport at %d; want it ended first", ended, moved)
+				}
+				if end := eventsOf[model.TradeEnded](r.annS); len(end) != 1 || end[0].Reason != model.TradeLeft {
+					t.Fatalf("Ayla's ends %+v; want one, left", end)
+				}
+				mine, theirs := eventsOf[model.TradeEnded](r.annS), eventsOf[model.TradeEnded](r.bobS)
+				if len(theirs) != 1 || theirs[0].Reason != model.TradeLeft || theirs[0].Tick != mine[0].Tick {
+					t.Fatalf("Bruno's ends %+v; want one, left, on Ayla's tick %d", theirs, mine[0].Tick)
+				}
+				if r.holds.Any(r.ann.ID, r.sword.ID) {
+					t.Fatal("the sword is held after Ayla left")
+				}
+				if r.moves.mu.Lock(); len(r.moves.dests) != 1 {
+					t.Fatalf("handed off %+v; want one", r.moves.dests)
+				}
+				r.moves.mu.Unlock()
+			})
+		})
+	}
 }
 
 // A swap the item module refuses leaves the trade open and unlocked, the confirmer hears why, and both see the state again.

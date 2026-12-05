@@ -85,6 +85,7 @@ func (i *Instance) handOffTo(p *player, target *gamedata.Map, x, z float64, yaw 
 
 // leave sends moved off to dest, on target's ground at (x, z) for feet at y, then tells them first what they'd hear on arriving; it checkpoints them there, but one going into a match here, so a crash lands them where they'd be after it.
 func (i *Instance) leave(p *player, target *gamedata.Map, x, y, z float64, yaw float32, moved model.Player, dest Dest, first ...model.Event) {
+	i.breakTrade(p, model.TradeLeft) // while p is still here to be told, ahead of the map change
 	i.flush(p)
 	at := standOn(target, i.params, x, y, z, yaw)
 	p.sink.Send(model.Teleport{Tick: i.tick, MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw})
