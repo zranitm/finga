@@ -1,0 +1,40 @@
+{
+ "name": "invalid",
+ "notes": "Byte strings a 5 by 3 grid (15 cells) can't read: each must be refused.",
+ "w": 5,
+ "h": 3,
+ "bad": [
+  {
+   "why": "empty",
+   "data": ""
+  },
+  {
+   "why": "an unknown format",
+   "data": "AgAA"
+  },
+  {
+   "why": "raw bits of the wrong length",
+   "data": "AAE="
+  },
+  {
+   "why": "raw bits with a cell set past the grid",
+   "data": "AACA"
+  },
+  {
+   "why": "runs that cover fewer cells than the grid",
+   "data": "AQ4="
+  },
+  {
+   "why": "runs that cover more cells than the grid",
+   "data": "ARA="
+  },
+  {
+   "why": "a run that doesn't end",
+   "data": "AYA="
+  },
+  {
+   "why": "a run past the grid",
+   "data": "AQMU"
+  }
+ ]
+}

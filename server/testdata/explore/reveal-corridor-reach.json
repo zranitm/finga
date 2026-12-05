@@ -1,0 +1,23 @@
+{
+ "name": "corridor-reach",
+ "notes": "A straight one-wide corridor of 30 cells: standing at its end uncovers the 9 cells within 16 m, the corridor's walls beside them, and nothing further.",
+ "rock": [
+  "##############################",
+  "..............................",
+  "##############################"
+ ],
+ "visits": [
+  {
+   "cell": [
+    0,
+    1
+   ],
+   "added": 29,
+   "explored": [
+    "##########~~~~~~~~~~~~~~~~~~~~",
+    ".........~~~~~~~~~~~~~~~~~~~~~",
+    "##########~~~~~~~~~~~~~~~~~~~~"
+   ]
+  }
+ ]
+}
