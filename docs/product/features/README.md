@@ -30,6 +30,7 @@ What players can do, grouped by game area; each feature has its acceptance crite
 | [B13. Underground and underwater](./world-and-movement/b13-underground-and-underwater.md) | P1 | Agreed |
 | [B14. Flight](./world-and-movement/b14-flight.md) | P1 | Agreed |
 | [B15. Climbing](./world-and-movement/b15-climbing.md) | P1 | Agreed |
+| [B16. Dungeon maps](./world-and-movement/b16-dungeon-maps.md) | P1 | Agreed |
 
 ## C. Combat and progression
 

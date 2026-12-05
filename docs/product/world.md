@@ -8,7 +8,7 @@
 - **Camps:** the places in an area where mobs live, and how many at most.
 - **Waypoints:** found by walking past them; players teleport between the ones they've found, and get back up at the nearest one after dying (B11).
 - **Gates:** a mountain pass at a region's edge leads to the next region.
-- **Underground and underwater:** a cave or a sunken place entered from a region, through a cave mouth or a dive spot, with a short load. Each is one of its region's areas (B13).
+- **Underground and underwater:** a cave or a sunken place entered from a region, through a cave mouth or a dive spot, with a short load. Each is one of its region's areas (B13). Its map starts dark and fills in as each character explores, kept for their next visit (B16).
 - **Channels:** each region runs in channels, independent copies, so a crowd never fills one (B4). Players see only those in their own region and channel, and only within view.
 
 ## What a region contains
