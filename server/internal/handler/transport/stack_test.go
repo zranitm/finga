@@ -1065,6 +1065,54 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				t.Fatal("the world was called")
 			}
 		})
+		part(t, "Enhance goes to the world as the sender with its blacksmith and level, answering once it applied", func() {
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "f-1", Data: &clientv1.Enhance{IdempotencyKey: "k-10", NpcId: "willowbrook_blacksmith", ItemId: sword.ID.String(), At: 11}})
+			if r := c.expect("Response"); r.ReqID != "f-1" || !r.Data.(*clientv1.Response).GetOk() {
+				t.Fatalf("response %+v", r)
+			}
+			got := h.world.enhanceCalls()
+			if len(got) != 1 || got[0].p.Character != aylaID || got[0].npc != "willowbrook_blacksmith" || got[0].key != "k-10" || got[0].item != sword.ID || got[0].at != 11 {
+				t.Fatalf("enhances %+v", got)
+			}
+		})
+		part(t, "a refusal answers the item module's rule, and a malformed item ID is BAD_ID without reaching the world", func() {
+			for _, tt := range []struct {
+				err  error
+				code failure.Public
+			}{
+				{refusal(kernel.ErrEnhanceStale), failure.EnhanceStale},
+				{refusal(kernel.ErrNotAWeapon), failure.NotAWeapon},
+				{refusal(kernel.ErrMaxEnhanced), failure.MaxEnhanced},
+				{refusal(kernel.ErrNotEnoughGold), failure.NotEnoughGold},
+			} {
+				time.Sleep(time.Second)
+				h.world.failEquips(tt.err)
+				c.send(wsconn.Message{ReqID: "r-" + tt.code.Name, Data: &clientv1.Enhance{IdempotencyKey: "k-" + tt.code.Name, NpcId: "willowbrook_blacksmith", ItemId: sword.ID.String()}})
+				if r := c.expect("Response"); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
+					t.Fatalf("response %+v, want %s", r, tt.code.Name)
+				}
+			}
+			h.world.failEquips(nil)
+			before := len(h.world.enhanceCalls())
+			time.Sleep(time.Second)
+			c.send(wsconn.Message{ReqID: "r-bad", Data: &clientv1.Enhance{IdempotencyKey: "k-bad", NpcId: "willowbrook_blacksmith", ItemId: "nope"}})
+			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(failure.BadID.Code) || len(h.world.enhanceCalls()) != before {
+				t.Fatalf("response %+v, calls %d from %d", r, len(h.world.enhanceCalls()), before)
+			}
+		})
+		part(t, "the world's Enhanced reaches the client with its chances and rolls", func() {
+			roll := 2
+			h.world.push(aylaID, 30, world.Enhanced{Item: sword.ID, Result: "broken", From: 11, To: 11, Chance: 30, Roll: 60, BreakChance: 5, BreakRoll: &roll})
+			e := c.expect("Enhanced").Data.(*clientv1.Enhanced)
+			if e.GetItemId() != sword.ID.String() || e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN || e.GetFrom() != 11 || e.GetTo() != 11 || e.GetChance() != 30 || e.GetRoll() != 60 || e.GetBreakChance() != 5 || e.BreakRoll == nil || e.GetBreakRoll() != 2 {
+				t.Fatalf("enhanced %+v", e)
+			}
+			h.world.push(aylaID, 31, world.Enhanced{Item: sword.ID, Result: "succeeded", From: 0, To: 1, Chance: 100, Roll: 7})
+			if e := c.expect("Enhanced").Data.(*clientv1.Enhanced); e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED || e.BreakRoll != nil || e.GetTo() != 1 {
+				t.Fatalf("enhanced %+v; want a success with no break roll", e)
+			}
+		})
 	})
 }
 

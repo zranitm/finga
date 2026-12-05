@@ -1,6 +1,7 @@
 package load_test
 
 import (
+	"math"
 	"testing"
 
 	"finga/internal/shared/gamedata"
@@ -76,6 +77,111 @@ func TestEveryShippedWeaponLevelHasAGrade(t *testing.T) {
 	for _, g := range e.Grades {
 		if _, ok := data.Item(g.Item); !ok {
 			t.Errorf("grade item %s is no item", g.Item)
+		}
+	}
+}
+
+// enhancement.md section 6: a blacksmith stands in each region's main town, beside its broker, and nowhere else.
+func TestABlacksmithStandsInEachMainTownBesideItsBroker(t *testing.T) {
+	data := gamedatatest.Full(t)
+	smiths := map[string]gamedata.NPC{}
+	for _, n := range data.NPCs() {
+		if n.Blacksmith {
+			if _, twice := smiths[n.MapID]; twice {
+				t.Errorf("two blacksmiths in %s", n.MapID)
+			}
+			smiths[n.MapID] = n
+		}
+	}
+	if len(smiths) != 3 {
+		t.Fatalf("blacksmiths in %d regions; want Willowmere, Sunreach and Hoarfell", len(smiths))
+	}
+	for _, n := range data.NPCs() {
+		if !n.Broker {
+			continue
+		}
+		s, ok := smiths[n.MapID]
+		if !ok {
+			t.Errorf("%s has a broker, %s, and no blacksmith", n.MapID, n.ID)
+			continue
+		}
+		m, _ := data.Map(n.MapID)
+		if !m.TownAreaAt(s.At.X, s.At.Z) {
+			t.Errorf("blacksmith %s stands outside its town", s.ID)
+		}
+		if d := math.Hypot(s.At.X-n.At.X, s.At.Z-n.At.Z); d > 15 {
+			t.Errorf("blacksmith %s stands %.1f m from the broker %s; want them in one square", s.ID, d, n.ID)
+		}
+	}
+}
+
+// enhancement.md section 6: every mob of a region, and of the places below it, drops that region's whetstone; an elite adds a spirit essence, and a field boss's box holds five stones and an essence half the time.
+func TestEveryRegionsMobsDropItsWhetstoneAndEliteAndBossesTheMore(t *testing.T) {
+	data := gamedatatest.Full(t)
+	grade := map[string]string{"willowmere": "rough_whetstone", "sunreach": "fine_whetstone", "hoarfell": "starsteel_whetstone"}
+	essence := data.Enhance().Essence.Item
+	dropOf := func(mob gamedata.Mob, item string) (gamedata.Drop, bool) {
+		for _, d := range mob.Drops {
+			if d.Item == item {
+				return d, true
+			}
+		}
+		return gamedata.Drop{}, false
+	}
+	checked := map[string]bool{}
+	check := func(region, id string) {
+		stone, ok := grade[region]
+		mob, found := data.Mob(id)
+		if !ok || !found || checked[region+id] {
+			return
+		}
+		checked[region+id] = true
+		d, has := dropOf(mob, stone)
+		switch {
+		case !has:
+			t.Errorf("%s in %s drops no %s", id, region, stone)
+		case mob.Boss && (d.Chance != 1 || d.Min != 5 || d.Max != 5):
+			t.Errorf("boss %s drops %+v of %s; want five, always", id, d, stone)
+		case mob.Elite && !mob.Boss && d.Chance != 0.8:
+			t.Errorf("elite %s drops %s at %v; want about 1 elite kill in 4 (0.8 of a pouch of a third)", id, stone, d.Chance)
+		case !mob.Elite && !mob.Boss && d.Chance != 0.5:
+			t.Errorf("%s drops %s at %v; want about 1 kill in 12 (0.5 of a pouch of a sixth; an elite's is 1.6 times it, as the balance test holds elites to about twice the gear they share)", id, stone, d.Chance)
+		}
+		e, has := dropOf(mob, essence)
+		switch {
+		case mob.Boss && (!has || e.Chance != 0.5):
+			t.Errorf("boss %s drops %+v of the essence; want half the time", id, e)
+		case mob.Elite && !mob.Boss && (!has || e.Chance != 0.03):
+			t.Errorf("elite %s drops %+v of the essence; want about 1 kill in 100", id, e)
+		case !mob.Elite && !mob.Boss && has:
+			t.Errorf("normal mob %s drops the spirit essence", id)
+		}
+	}
+	for _, m := range data.Maps() {
+		region := m.ID
+		if m.Under != "" {
+			region = m.Under
+		}
+		for _, s := range m.Spawns {
+			check(region, s.Mob)
+		}
+		for _, a := range m.Areas {
+			if a.Boss != nil {
+				check(region, a.Boss.Mob)
+			}
+		}
+	}
+	if len(checked) < 40 {
+		t.Fatalf("%d mobs checked; the check has nothing to hold", len(checked))
+	}
+	for _, stone := range grade {
+		any := false
+		for _, mob := range data.Mobs() {
+			_, has := dropOf(mob, stone)
+			any = any || has
+		}
+		if !any {
+			t.Errorf("no mob drops %s", stone)
 		}
 	}
 }

@@ -24,9 +24,9 @@ import (
 	"finga/test/e2etest"
 )
 
-// slimesDrop has a green slime drop rows, in mobs.yaml's form, instead of its gel and potion.
+// slimesDrop has a green slime drop rows, in mobs.yaml's form, instead of its gel, potion and whetstone.
 func slimesDrop(rows string) e2etest.DataEdit {
-	return e2etest.DataEdit{File: "mobs.yaml", Old: "      - {item: slime_gel, chance: 0.9, min: 1, max: 2}\n      - {item: red_potion, chance: 0.225, min: 1, max: 1}\n", New: rows}
+	return e2etest.DataEdit{File: "mobs.yaml", Old: "      - {item: slime_gel, chance: 0.9, min: 1, max: 2}\n      - {item: red_potion, chance: 0.225, min: 1, max: 1}\n      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}\n", New: rows}
 }
 
 const (
@@ -66,7 +66,7 @@ func TestLootAndKeep(t *testing.T) {
 			t.Fatalf("pouch %+v, the killer at (%v, %v)", pouch, killer.X, killer.Z)
 		}
 		for _, it := range pouch.GetItems() {
-			if it.GetQuantity() < 1 || (it.GetTemplate() != "slime_gel" && it.GetTemplate() != "red_potion") {
+			if it.GetQuantity() < 1 || !slices.Contains([]string{"slime_gel", "red_potion", "rough_whetstone"}, it.GetTemplate()) {
 				t.Fatalf("pouch %+v holds %+v", pouch, it)
 			}
 		}

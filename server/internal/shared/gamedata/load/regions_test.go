@@ -416,18 +416,24 @@ func TestAShopsGearMayBeOneLevelOverItsRegionsTopHuntingLevel(t *testing.T) {
 
 func TestABrokerStandsInATownOnly(t *testing.T) {
 	t.Parallel()
+	for _, role := range []string{"broker", "blacksmith"} {
+		t.Run(role, func(t *testing.T) { standsInATownOnly(t, role) })
+	}
+}
+
+func standsInATownOnly(t *testing.T, role string) {
 	build := func(at string) error {
 		files := regioned(t)
-		files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    broker: true\n", 1)
+		files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    "+role+": true\n", 1)
 		files["regions/town.yaml"] = strings.Replace(files["regions/town.yaml"], "  - {id: hunter, at: [90, 30], yaw: 180}\n", "", 1)
 		files["regions/vale.yaml"] = strings.Replace(vale, "start:", "npcs:\n  - {id: hunter, at: "+at+", yaw: 180}\nstart:", 1)
 		_, err := load.Dir(write(t, files))
 		return err
 	}
 	if err := build("[70, 40]"); err != nil { // Vale's town
-		t.Fatalf("a broker in Vale's town: %v", err)
+		t.Fatalf("a %s in Vale's town: %v", role, err)
 	}
-	if err := build("[60, 80]"); err == nil || !strings.Contains(err.Error(), "hunter") || !strings.Contains(err.Error(), "outside a town") { // its meadow
-		t.Fatalf("a broker in Vale's meadow: %v", err)
+	if err := build("[60, 80]"); err == nil || !strings.Contains(err.Error(), "hunter") || !strings.Contains(err.Error(), role) || !strings.Contains(err.Error(), "outside a town") { // its meadow
+		t.Fatalf("a %s in Vale's meadow: %v", role, err)
 	}
 }

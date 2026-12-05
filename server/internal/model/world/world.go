@@ -235,6 +235,8 @@ type PlayerView struct {
 	Team     int          // its side in a match, 1 or 2; 0 outside one
 	Bot      bool
 	Look     Look // its picks; the revision stays in the world
+	// WeaponEnhancement is the level of the weapon it wears, 0 to 15, for others to draw its glow; derived whenever a view is made. In a match it is the weapon worn outside it, which the kit's stats ignore and the look still shows.
+	WeaponEnhancement int
 }
 
 // PlayerStep is a player's change when only where it is and how it moves changed since the view or step of it that the frame before had: whole centimetres from its last place, and the fields that differ. X and Z, in metres, file it in a cell.
@@ -579,6 +581,36 @@ type UnequipCall struct {
 	Key       string
 	EquipSlot string
 	ToSlot    *int
+}
+
+// EnhanceCall tries once to raise a weapon at a blacksmith; At is the level the forge window showed, so a double click never tries twice.
+type EnhanceCall struct {
+	Account   kernel.AccountID
+	Character kernel.CharacterID
+	Key       string
+	Item      kernel.ItemID
+	At        int
+}
+
+// Enhanced is a forge try's outcome, which the player is told: the weapon, how it ended, the levels before and after, and the chances and rolls that decided it.
+type Enhanced struct {
+	Tick        uint64
+	Item        kernel.ItemID
+	Result      string // succeeded, failed or broken
+	From, To    int
+	Chance      int  // percent chance of success
+	Roll        int  // 0 to 99: a success when below Chance
+	BreakChance int  // percent chance a failure breaks the weapon
+	BreakRoll   *int // rolled after a failure that can break
+}
+
+func (Enhanced) event() {}
+
+// Enhancing is what a forge try changed: the slots and what is worn after it, the gold it cost, and its outcome.
+type Enhancing struct {
+	Equipped
+	Wallet  *Wallet
+	Outcome Enhanced
 }
 
 // Equipped is what an equip or unequip changed, with all that is worn after it.

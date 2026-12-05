@@ -21,6 +21,11 @@ func (i *Instance) Unequip(ctx context.Context, id kernel.CharacterID, conn, key
 	return i.askEquip(ctx, equipMsg{id: id, conn: conn, unequip: &model.UnequipCall{Key: key, EquipSlot: equipSlot, ToSlot: toSlot}})
 }
 
+// Enhance tries once to raise a weapon at the blacksmith within reach, and returns once the player has what it changed and its outcome.
+func (i *Instance) Enhance(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, at int) error {
+	return i.askEquip(ctx, equipMsg{id: id, conn: conn, npc: npc, enhance: &model.EnhanceCall{Key: key, Item: item, At: at}})
+}
+
 func (i *Instance) askEquip(ctx context.Context, m equipMsg) error {
 	m.done = make(chan error, 1)
 	return i.askItem(ctx, m, m.done, "an equip")
@@ -66,12 +71,27 @@ func (i *Instance) startEquip(m equipMsg) {
 		m.done <- model.ErrItemHeld
 		return
 	}
+	var forge *model.Enhancing                                 // a forge try's answer, written by its worker before it posts its message
 	var call func(ctx context.Context) (model.Equipped, error) // its values read here, on the tick
-	if m.unequip != nil {
+	switch {
+	case m.enhance != nil:
+		npc, ok := i.reachable(p, m.npc)
+		if !ok || !npc.Blacksmith { // an NPC of another sort is no blacksmith
+			m.done <- model.ErrNpcOutOfReach
+			return
+		}
+		c := *m.enhance
+		c.Account, c.Character = p.Account, p.ID
+		call = func(ctx context.Context) (model.Equipped, error) {
+			res, err := i.deps.Equipment.Enhance(ctx, c)
+			forge = &res
+			return res.Equipped, err
+		}
+	case m.unequip != nil:
 		c := *m.unequip
 		c.Account, c.Character = p.Account, p.ID
 		call = func(ctx context.Context) (model.Equipped, error) { return i.deps.Equipment.Unequip(ctx, c) }
-	} else {
+	default:
 		c := *m.equip
 		c.Account, c.Character, c.Level, c.Class, c.Stats = p.Account, p.ID, p.Level, p.Class, i.stats(p).Own
 		call = func(ctx context.Context) (model.Equipped, error) { return i.deps.Equipment.Equip(ctx, c) }
@@ -79,7 +99,7 @@ func (i *Instance) startEquip(m equipMsg) {
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := itemCall(ctx, "the equip", call)
 		select {
-		case i.inbox <- equippedMsg{id: m.id, caller: p, result: result, err: err, done: m.done}:
+		case i.inbox <- equippedMsg{id: m.id, caller: p, result: result, forge: forge, err: err, done: m.done}:
 		case <-ctx.Done(): // the map stopped first; its inbox may never drain
 		}
 	})
@@ -98,6 +118,14 @@ func (i *Instance) settleEquip(m equippedMsg) {
 	}
 	if ok && m.err == nil && m.result.Worn.Revision > p.Worn.Revision {
 		i.putOn(p, m.result)
+	}
+	if ok && m.err == nil && m.forge != nil { // the gold the try cost, then how it ended
+		if w := m.forge.Wallet; w != nil {
+			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision})
+		}
+		out := m.forge.Outcome
+		out.Tick = i.tick
+		p.private = append(p.private, out)
 	}
 	m.done <- m.err
 }

@@ -201,6 +201,7 @@ type fakeWorld struct {
 	portals    []world.Presence
 	says       []sayCall
 	equips     []equipCall
+	enhances   []enhanceCall
 	looks      []lookCall
 	takes      [][]world.Pick
 	taken      []world.PickAnswer // TakeLoot answers with them
@@ -277,6 +278,13 @@ type (
 		key       string
 		item      kernel.ItemID
 		equipSlot string
+	}
+	enhanceCall struct {
+		p    world.Presence
+		npc  string
+		key  string
+		item kernel.ItemID
+		at   int
 	}
 	lookCall struct {
 		p    world.Presence
@@ -489,6 +497,8 @@ func (f *fakeWorld) pointsCalls() ([]spendCall, []resetCall) {
 	return copied(&f.mu, &f.spends), copied(&f.mu, &f.resets)
 }
 
+func (f *fakeWorld) enhanceCalls() []enhanceCall { return copied(&f.mu, &f.enhances) }
+
 func (f *fakeWorld) equipCalls() ([]equipCall, []unequipCall) {
 	return copied(&f.mu, &f.equips), copied(&f.mu, &f.unequips)
 }
@@ -616,6 +626,14 @@ func (f *fakeWorld) Equip(_ context.Context, p world.Presence, key string, it ke
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.equips = append(f.equips, equipCall{p: p, key: key, item: it, equipSlot: equipSlot})
+	return f.equipErr
+}
+
+func (f *fakeWorld) Enhance(_ context.Context, p world.Presence, npc, key string, it kernel.ItemID, at int) error {
+	f.ops.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.enhances = append(f.enhances, enhanceCall{p: p, npc: npc, key: key, item: it, at: at})
 	return f.equipErr
 }
 

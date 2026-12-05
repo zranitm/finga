@@ -467,8 +467,22 @@ func (i *Instance) view(p *player) model.PlayerView {
 	return model.PlayerView{
 		ID: p.ID, Slot: p.number, Name: p.Name, Class: p.Class, Level: p.Level, HP: p.HP, MaxHP: p.derived.MaxHP, Dead: p.dead, Invulnerable: p.invulnUntil > i.tick,
 		Dodging: p.dodging(i.tick), Shield: p.shield(), State: p.state, Aim: p.aim,
-		Statuses: p.statuses.Shown(), Team: i.side(p.ID), Bot: p.bot != nil, Look: p.Look,
+		Statuses: p.statuses.Shown(), Team: i.side(p.ID), Bot: p.bot != nil, Look: p.Look, WeaponEnhancement: i.weaponLevel(p),
 	}
+}
+
+// weaponLevel is the enhancement level of the weapon the player wears, which others draw the glow of. In a match it is the weapon they wear outside it: the kit's stats ignore the level, while the look still shows it.
+func (i *Instance) weaponLevel(p *player) int {
+	worn := p.Worn
+	if p.Back != nil {
+		worn = p.Back.Player.Worn
+	}
+	for _, w := range worn.Items {
+		if it, ok := i.data.Item(w.Template); ok && it.Slot == gamedata.Weapon {
+			return w.Enhancement
+		}
+	}
+	return 0
 }
 
 // checkpoint never blocks: saves keeps each character's newest checkpoint until it is saved.

@@ -118,6 +118,18 @@ func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if err := uow.Tries().Record(ctx, model.EnhanceTry{Key: key, Character: owner, Item: weapon.ID, Template: weapon.TemplateID, Enhanced: out, Gold: try.Gold, Stone: try.Stone, Stones: try.Stones, Essence: try.Essence, TriedAt: now}); err != nil {
 		return Changes{}, err
 	}
+	for _, it := range inv { // what the character wears now, for the world to count their stats from
+		if !it.Worn() {
+			continue
+		}
+		switch {
+		case it.ID == weapon.ID && out.Result == model.EnhanceBroke:
+		case it.ID == weapon.ID:
+			res.Worn = append(res.Worn, weapon)
+		default:
+			res.Worn = append(res.Worn, it)
+		}
+	}
 	switch {
 	case weapon.Worn() && out.Result == model.EnhanceBroke:
 		res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot}}

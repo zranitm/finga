@@ -13,6 +13,7 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
+	"finga/internal/shared/progression"
 	"finga/pkg/transient"
 )
 
@@ -236,5 +237,56 @@ func TestABotJoinsInItsLook(t *testing.T) {
 	class, _ := data.Class(bot.Class)
 	if got, want := botLookOf(t, data, bot), model.BotLook(data.Pieces(), class.Weapon, bot.ID); got != want {
 		t.Fatalf("the bot shows %+v, want %+v", got, want)
+	}
+}
+
+// enhancement.md section 3: others draw a weapon's glow from its level in the player's view, in a match too, where the kit's stats ignore the level and the look still shows it.
+func TestAPlayersViewCarriesTheLevelOfTheWeaponTheyWear(t *testing.T) {
+	levelIn := func(worn model.Worn, inMatch bool) int {
+		var level int
+		synctest.Test(t, func(t *testing.T) {
+			data := worldtest.LoadData(t)
+			sink := &worldtest.Sink{}
+			if inMatch {
+				ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
+				ayla.Back = &model.Return{Player: model.Player{ID: ayla.ID, Worn: worn}} // as a player sent into a match carries where they came from
+				ayla.Worn = worn
+				inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: &worldtest.Results{}})
+				defer stop()
+				if err := inst.Join(context.Background(), ayla, sink); err != nil {
+					t.Fatal(err)
+				}
+				sleep(worldtest.TickInterval)
+				v, _ := sink.Own(ayla.ID)
+				level = v.WeaponEnhancement
+				return
+			}
+			inst, stop := worldtest.Run(t, data, nil, worldtest.Options{})
+			defer stop()
+			p := atSpawn(data, "Ayla")
+			p.Connection, p.Worn = "c1", worn
+			s := join(t, inst, p)
+			v, _ := s.Own(p.ID)
+			level = v.WeaponEnhancement
+		})
+		return level
+	}
+	sword := func(level int) model.Worn {
+		return model.Worn{Revision: 1, Items: []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}, Enhancement: 3}, {Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}, Enhancement: level}}}
+	}
+	for _, c := range []struct {
+		name    string
+		worn    model.Worn
+		inMatch bool
+		want    int
+	}{
+		{"a +9 sword", sword(9), false, 9},
+		{"a plain sword", sword(0), false, 0},
+		{"nothing worn", model.Worn{}, false, 0},
+		{"a +15 sword in a match", sword(15), true, 15},
+	} {
+		if got := levelIn(c.worn, c.inMatch); got != c.want {
+			t.Errorf("%s: view level %d; want %d (the cap's level is no weapon's)", c.name, got, c.want)
+		}
 	}
 }

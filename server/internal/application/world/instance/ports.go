@@ -46,6 +46,7 @@ type Mover interface {
 type Equipment interface {
 	Equip(ctx context.Context, c model.EquipCall) (model.Equipped, error)
 	Unequip(ctx context.Context, c model.UnequipCall) (model.Equipped, error)
+	Enhance(ctx context.Context, c model.EnhanceCall) (model.Enhancing, error)
 }
 
 // HandIns is the item module's hand-in, called from the item-call pool, never inside a tick; a failure that is no rule is transient.ErrUnavailable.

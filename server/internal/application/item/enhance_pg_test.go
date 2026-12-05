@@ -171,10 +171,18 @@ func TestABrokenWornWeaponEmptiesItsSlot(t *testing.T) {
 	if got := h.held(t, sword.ID); got.EquipSlot != "weapon" || got.Enhancement != 10 {
 		t.Fatalf("the weapon is %+v; want worn at +10", got)
 	}
+	h.rolling(0) // +11, which a worn weapon's result lists among what is worn
+	up, err := h.enhance(uuidv7.NewString(), sword.ID, 10)
+	if err != nil || up.Enhanced.Result != model.EnhanceSucceeded || len(up.Worn) != 1 || up.Worn[0].ID != sword.ID || up.Worn[0].Enhancement != 11 || len(up.Equipment) != 1 || up.Equipment[0].Item == nil || up.Equipment[0].Item.Enhancement != 11 {
+		t.Fatalf("the try: %+v, worn %+v, equipment %+v, %v", up.Enhanced, up.Worn, up.Equipment, err)
+	}
 	h.rolling(99, 0)
-	res, err := h.enhance(uuidv7.NewString(), sword.ID, 10)
+	res, err := h.enhance(uuidv7.NewString(), sword.ID, 11)
 	if err != nil || res.Enhanced.Result != model.EnhanceBroke {
 		t.Fatalf("the try: %+v, %v", res.Enhanced, err)
+	}
+	if len(res.Worn) != 0 {
+		t.Fatalf("worn %+v after the weapon broke; want nothing", res.Worn)
 	}
 	if len(res.Equipment) != 1 || res.Equipment[0].Slot != "weapon" || res.Equipment[0].Item != nil {
 		t.Fatalf("equipment %+v; want the weapon slot emptied", res.Equipment)

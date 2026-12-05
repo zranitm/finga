@@ -10,6 +10,7 @@ import (
 	"github.com/coder/websocket"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/protocol"
 	"finga/internal/shared/sim"
@@ -121,9 +122,21 @@ func TestWalkTogether(t *testing.T) {
 	})
 
 	t.Run("M1/leaving-is-seen", func(t *testing.T) {
+		// The world's own view of Robin is the admin API's: it refuses a write to a character the world holds (409), and accepts one to a character it has let go. An empty waypoint write is the probe, and writes nothing.
+		admin := adminapi.Client{URL: s.Admin, HTTP: &http.Client{Timeout: 10 * time.Second}}
+		held := func() bool {
+			status, _ := e2etest.Status(admin.FindWaypoints(t.Context(), robin.Token, robin.ID, nil))
+			return status == http.StatusConflict
+		}
+		// Robin's stream is read dry before he goes, so a writer backed up behind a reader that stopped can't be what keeps him.
+		robin.Drain(300 * time.Millisecond)
+		if !held() {
+			t.Fatal("the world doesn't hold Robin before his close: the probe is no use")
+		}
+		before := ayla.Tick()
 		_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
 		game := ayla.Game(3 * time.Second)
-		// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen (his close never reached the world), or he was dropped from her view without a removal.
+		// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen, or he was dropped from her view without a removal; and whether the world still holds him.
 		var deltas int
 		var first, last, lastSeen uint64
 		var seenAfter, unseen bool
@@ -149,7 +162,15 @@ func TestWalkTogether(t *testing.T) {
 				unseen = unseen || slices.Contains(d.GetUnseen().GetPlayers(), robin.ID)
 			}
 		}
-		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v", deltas, first, last, seenAfter, lastSeen, unseen)
+		// Whether the world let go of him, and how long after the budget it took, tells a close that was never handled from a removal that was lost.
+		heldAtBudget := held()
+		stillHeld, waited := heldAtBudget, time.Duration(0)
+		for start := time.Now(); stillHeld && time.Since(start) < 10*time.Second; {
+			time.Sleep(100 * time.Millisecond)
+			stillHeld, waited = held(), time.Since(start)
+		}
+		t.Fatalf("Ayla never saw Robin leave: %d deltas came, ticks %d to %d, her last before his close at tick %d; Robin was in her views after his close: %v (last at tick %d); dropped from her view as unseen: %v; the world still held him when the budget ran out: %v, and let him go %s later (10 s or more: never)",
+			deltas, first, last, before, seenAfter, lastSeen, unseen, heldAtBudget, waited)
 	})
 }
 

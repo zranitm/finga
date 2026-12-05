@@ -32,6 +32,7 @@ type itemFake struct {
 	uses     []item.UseRequest
 	equips   []item.EquipRequest
 	unequips []item.UnequipRequest
+	enhances []item.EnhanceRequest
 	handIns  []item.HandInRequest
 	lookups  [][]item.Completion
 	looks    []item.LookRequest
@@ -183,6 +184,12 @@ func (f *itemFake) Equip(_ context.Context, a item.Actor, r item.EquipRequest) (
 func (f *itemFake) Unequip(_ context.Context, a item.Actor, r item.UnequipRequest) (item.Result, error) {
 	f.actors = append(f.actors, a)
 	f.unequips = append(f.unequips, r)
+	return f.result, f.err
+}
+
+func (f *itemFake) Enhance(_ context.Context, a item.Actor, r item.EnhanceRequest) (item.Result, error) {
+	f.actors = append(f.actors, a)
+	f.enhances = append(f.enhances, r)
 	return f.result, f.err
 }
 
@@ -360,6 +367,39 @@ func TestEquipmentWearsWithTheLiveLevelAndClass(t *testing.T) {
 		Slots:     []model.Slot{{Tab: gamedata.Equip, Slot: 4}},
 		Equipment: []model.EquipSlot{{Slot: "weapon", Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &swordRoll}}, {Slot: "hat"}},
 		Worn:      model.Worn{Revision: 21, Items: []model.WornItem{{Template: "iron_sword", Stats: swordRoll}, {Template: "leather_cap", Stats: hatRoll}}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got  %+v\nwant %+v", got, want)
+	}
+}
+
+// A forge try goes to the item module as the character's, and comes back as what it changed, what is worn after it, its gold and its outcome, with the weapon's level on the slot it names.
+func TestEquipmentEnhancesAndReadsTheTryBack(t *testing.T) {
+	sword := kernel.NewItemID()
+	roll := progression.ItemStats{PhysicalAttack: 10}
+	breakRoll := 3
+	f := &itemFake{result: item.Result{
+		Revision:  8,
+		Changed:   []item.Slot{{Tab: gamedata.Etc, Slot: 2}},
+		Equipment: []item.EquipSlot{{Slot: "weapon", Item: &item.Item{ID: sword, TemplateID: "iron_sword", Quantity: 1, Stats: &roll, EquipSlot: "weapon", Enhancement: 12}}},
+		Worn:      []item.Item{{ID: sword, TemplateID: "iron_sword", Stats: &roll, EquipSlot: "weapon", Enhancement: 12}},
+		Wallet:    &item.Wallet{Balance: 500, Delta: -400, Revision: 9},
+		Enhanced:  &item.Enhanced{Result: "succeeded", From: 11, To: 12, Chance: 25, Roll: 3, BreakChance: 10, BreakRoll: &breakRoll},
+	}}
+	account, id := kernel.NewAccountID(), kernel.NewCharacterID()
+	got, err := adapter.NewEquipment(f).Enhance(t.Context(), model.EnhanceCall{Account: account, Character: id, Key: "k-4", Item: sword, At: 11})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []item.EnhanceRequest{{Key: "k-4", ItemID: sword, At: 11}}; !reflect.DeepEqual(f.enhances, want) || f.actors[0] != (item.Actor{Account: account, Character: id}) {
+		t.Fatalf("sent %+v for %+v", f.enhances, f.actors)
+	}
+	want := model.Enhancing{
+		Slots:     []model.Slot{{Tab: gamedata.Etc, Slot: 2}},
+		Equipment: []model.EquipSlot{{Slot: "weapon", Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &roll, Enhancement: 12}}},
+		Worn:      model.Worn{Revision: 8, Items: []model.WornItem{{Template: "iron_sword", Stats: roll, Enhancement: 12}}},
+		Wallet:    &model.Wallet{Balance: 500, Delta: -400, Revision: 9},
+		Outcome:   model.Enhanced{Item: sword, Result: "succeeded", From: 11, To: 12, Chance: 25, Roll: 3, BreakChance: 10, BreakRoll: &breakRoll},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
@@ -551,6 +591,7 @@ func TestEquipmentFailuresKeepARuleAndOtherwiseAreTransient(t *testing.T) {
 	calls := map[string]func(e adapter.Equipment) error{
 		"Equip":   func(e adapter.Equipment) error { _, err := e.Equip(ctx, model.EquipCall{}); return err },
 		"Unequip": func(e adapter.Equipment) error { _, err := e.Unequip(ctx, model.UnequipCall{}); return err },
+		"Enhance": func(e adapter.Equipment) error { _, err := e.Enhance(ctx, model.EnhanceCall{}); return err },
 		"Use":     func(e adapter.Equipment) error { _, _, err := e.Use(ctx, model.UseCall{}); return err },
 		"HandIn":  func(e adapter.Equipment) error { _, err := e.HandIn(ctx, model.HandInCall{}); return err },
 		"Give":    func(e adapter.Equipment) error { _, err := e.Give(ctx, model.GiftCall{}); return err },
