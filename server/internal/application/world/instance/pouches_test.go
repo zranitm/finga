@@ -164,7 +164,7 @@ func (f *fakeItems) items() int {
 func slimeDropsData(t testing.TB) *gamedata.Data {
 	t.Helper()
 	return worldtest.LoadDataWith(t, map[string]func(string) string{"mobs.yaml": func(s string) string {
-		return strings.Replace(s, "      - {item: rough_whetstone, chance: 0.6, min: 1, max: 1}\n", "", 1) // green_slime's, the file's first
+		return strings.Replace(s, "      - {item: rough_whetstone, chance: 0.5, min: 1, max: 1}\n", "", 1) // green_slime's, the file's first
 	}})
 }
 

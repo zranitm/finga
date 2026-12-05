@@ -189,6 +189,12 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Renames["Balance"] = "Gold"
 			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
 		},
+		"Enhanced": func() []string {
+			m := match()
+			m.Renames["Item"] = "ItemId"
+			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
+			return copytest.Diff(named[world.Enhanced, clientv1.Enhanced](m), enhanced)
+		},
 		"MarketSold": func() []string {
 			m := match()
 			m.Renames["Balance"] = "Gold"
@@ -589,5 +595,19 @@ func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
 func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
 	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest || pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
 		t.Fatalf("the causes are %v, the item module's %q and %q", pieceCauses, item.PieceFromQuest, item.PieceFromFeat)
+	}
+}
+
+// A forge try's result reaches the client as its enum, each of the three, and an unknown one as unspecified.
+func TestEnhancedResultsReachTheClientByName(t *testing.T) {
+	for result, want := range map[string]clientv1.EnhanceResult{
+		"succeeded": clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
+		"failed":    clientv1.EnhanceResult_ENHANCE_RESULT_FAILED,
+		"broken":    clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
+		"":          clientv1.EnhanceResult_ENHANCE_RESULT_UNSPECIFIED,
+	} {
+		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
+			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
+		}
 	}
 }
