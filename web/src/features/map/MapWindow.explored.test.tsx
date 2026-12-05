@@ -1,10 +1,12 @@
 // The map views over a place below (dungeon-maps.md section 5): dark where nothing is uncovered, its camps, gates and crowns shown once their spots are, the player's and the party's dots always, and the window's header saying how much is explored.
 import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { terrain } from '@/sim/terrain';
 import { explored } from '@/state/explored';
 import { mapView, NO_GROUND } from '@/state/map-view';
+import { drawsImages } from '@/testing/canvas-image';
+import type { Drawn } from '@/testing/canvas-image';
 import { resetStores } from '@/testing/reset-stores';
 
 import { MapMarks } from './MapMarks';
@@ -48,7 +50,15 @@ function plan() {
 }
 
 describe('a place below’s map views', () => {
-  beforeEach(() => resetStores());
+  let drawn: Drawn[];
+  beforeEach(() => {
+    resetStores();
+    drawn = drawsImages();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('draws the dark over what nothing has uncovered, and its camps only where they are uncovered', () => {
     enter();
@@ -145,5 +155,28 @@ describe('a place below’s map views', () => {
       <MapWindow socket={{ request, sequence: 1 } as never} layoutOf={vi.fn()} onClose={vi.fn()} />,
     );
     expect(screen.getByText('Explored 99%')).toBeInTheDocument();
+  });
+
+  it('the minimap draws the dark once while the player walks, and runs no filter for it', () => {
+    enter();
+    walk(70, 108);
+    act(() =>
+      mapView.getState().mark({ me: { x: 70, z: 108, yaw: 0 }, party: [], lock: null, boss: null }),
+    );
+    render(<Minimap />);
+    const svg = screen.getByRole('img', { name: 'Minimap' });
+    const first = svg.querySelector('.map-dark');
+    const before = drawn.length;
+    for (let x = 71; x < 76; x += 0.5) {
+      // ten position updates a second, inside cells already uncovered
+      act(() =>
+        mapView.getState().mark({ me: { x, z: 108, yaw: 0 }, party: [], lock: null, boss: null }),
+      );
+    }
+    expect(drawn).toHaveLength(before);
+    expect(svg.querySelector('.map-dark')).toBe(first);
+    expect(svg.querySelector('feGaussianBlur, filter, [filter]')).toBeNull();
+    walk(76, 108); // a step into a new cell uncovers more
+    expect(drawn.length).toBeGreaterThan(before);
   });
 });
