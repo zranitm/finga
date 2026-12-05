@@ -26,6 +26,7 @@ import { statuses } from '@/state/statuses';
 import { target } from '@/state/target';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
+import { trade } from '@/state/trade';
 import { ui } from '@/state/ui';
 import { wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
@@ -51,6 +52,7 @@ export function resetStores(): void {
     keyboardLayout,
     ui,
     toasts,
+    trade,
     nearby,
     skillBar,
     fieldBoss,

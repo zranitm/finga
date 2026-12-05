@@ -37,6 +37,7 @@ import { settings } from '@/state/settings';
 import { skillBar } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
+import { trade } from '@/state/trade';
 import { ui } from '@/state/ui';
 import { wallet } from '@/state/wallet';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
@@ -152,6 +153,30 @@ describe('wiring', () => {
       push: (ws: FakeWebSocket) =>
         ws.push('partyInvited', { inviteId: 'inv-1', from: 'c-robin', fromName: 'Robin' }),
       check: () => expect(party.getState().invites[0]?.fromName).toBe('Robin'),
+    },
+    {
+      name: 'TradeInvited',
+      push: (ws: FakeWebSocket) =>
+        ws.push('tradeInvited', {
+          tradeId: 't1',
+          fromId: 'c-robin',
+          fromName: 'Robin',
+          expiresTick: 900n,
+        }),
+      check: () => expect(trade.getState().invite?.fromName).toBe('Robin'),
+    },
+    {
+      name: 'TradeState opens the trade window',
+      push: (ws: FakeWebSocket) =>
+        ws.push('tradeState', {
+          tradeId: 't1',
+          open: true,
+          sides: [{ characterId: 'c-ayla' }, { characterId: 'c-robin' }],
+        }),
+      check: () => {
+        expect(trade.getState().trade?.tradeId).toBe('t1');
+        expect(ui.getState().windows).toContain('trade');
+      },
     },
     {
       name: 'ChatMessage, heard in the region channel the player is in',
