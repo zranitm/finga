@@ -80,7 +80,7 @@ func (i *Instance) stepExploring() {
 // exploredSave is the map to write with a checkpoint taken now: the whole of it while it changed lately, so what a newer checkpoint replaces isn't lost; nil when nothing changed lately.
 func (i *Instance) exploredSave(p *player) *model.ExploredRecord {
 	e := p.explore
-	if e == nil || !(e.dirty || i.tick < e.carry) {
+	if e == nil || (!e.dirty && i.tick >= e.carry) {
 		return nil
 	}
 	if e.dirty {

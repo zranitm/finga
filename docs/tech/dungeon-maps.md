@@ -28,7 +28,7 @@
   - Each time a body moves into a new cell, every cell reachable from it within 16 m is uncovered: a flood over cells that aren't cave rock, its distance capped by the straight line from the player.
   - So rock stops it as walls stop sight, and a cell across a thin wall stays dark.
   - The rock cells touching an uncovered open cell are uncovered too, to draw the walls.
-- **What's reachable:** a place's reachable cells are the player's flood from its gates on the walk grid (as nav floods today). The bake works them out once, and they're the percentage's count.
+- **What's reachable:** a place's reachable cells are the player's flood from its gates on the walk grid (as nav floods today). The bake works them out once, and they're the percentage's count. **As built:** a cell is rock when two of the four points a half-cell in from its corners are a barrier (deep water, a cave's rock), and the reachable cells are a 4-way flood of the open cells from each gate's cell (`explore.PlaceOf`), not nav's walk grid, so the bake and the world need no walk grid and the client can read the same rock from the baked barrier marks; the bake's `region.json` carries the grid's size and the reachable count, so its hash moves when either does.
 - **One rule, two places:** the server runs it to keep the record, and the client runs it to draw the map as the player walks, so nothing is sent while walking. Both are `explore.Reveal`, in Go and TypeScript, pinned by shared vectors, as the sim is.
 
 ## 4. The server
@@ -37,14 +37,14 @@
 - **The world:**
   - loads a character's row when they enter a place below;
   - runs the reveal when they move into a new cell;
-  - writes the row, when changed, at most every 10 s, and when they leave the place or log out.
+  - writes the row, when changed, at most every 10 s, and when they leave the place or log out. **As built:** a changed map is put as a checkpoint at once and then at most every 10 s while it keeps changing, and every checkpoint taken within two checkpoint intervals of a change carries it too, so a newer checkpoint replacing one not yet saved never loses it; a join reads a pending save before the row.
   - A crash loses at most the last 10 s of uncovering, which the next walk uncovers again.
 - **Which places:** every map whose plan has `under:` set, and later any whose plan says `explore: true`, as C7's dungeons will. A region never runs it.
 - **Cost:** a flood of at most about 200 cells when a player enters a new cell, and one small write every 10 s while they explore.
 
 ## 5. The wire and the client
 
-- **On entering a place below,** the welcome or the place's join carries `Explored{place, cells, explored, reachable}`, the bitmap compressed. Nothing more is sent while the player walks.
+- **On entering a place below,** the place's join carries `Explored{place, cells, explored, reachable}`, the bitmap as `explore.Encode` writes it. **As built:** it goes once, after the Snapshot, to the player who entered; the stored row is read as they enter, by login or by a gate, and a row that can't be read fails the join, which is tried again, so a player is never started over to write their map smaller. Nothing more is sent while the player walks.
 - **The client:**
   - keeps the bitmap, runs the same reveal on its own predicted moves, and draws with it;
   - draws the minimap and the map window's place map through a mask from the bitmap, dark where nothing is uncovered and feathered at the edge, over the place's baked tiles (map-views.md sections 5 and 6);
