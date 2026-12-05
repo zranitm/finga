@@ -180,11 +180,11 @@ func (s *cases) unlist(ctx context.Context, uow UnitOfWork, owner kernel.Charact
 	if err := uow.Market().Close(ctx, l.ID, model.ListingCancelled); err != nil {
 		return Changes{}, err
 	}
-	return s.giveBack(ctx, uow, inv, l, time.Now())
+	return s.giveBack(ctx, uow, inv, l, time.Now(), true)
 }
 
-// giveBack returns the item of a closed listing to its seller's inventory, or to Collect when its tab has no free slot.
-func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, l model.Listing, now time.Time) (Changes, error) {
+// giveBack returns the item of a closed listing: to its seller's inventory when toBag and its tab has a free slot, else to Collect.
+func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, l model.Listing, now time.Time, toBag bool) (Changes, error) {
 	it, err := uow.Market().LockItem(ctx, l.Item, locationListed)
 	if err != nil {
 		return Changes{}, err
@@ -195,7 +195,7 @@ func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, 
 	}
 	var res Changes
 	owner := l.Seller
-	if slot, free := freeSlot(inv, tmpl.Tab); free {
+	if slot, free := freeSlot(inv, tmpl.Tab); free && toBag {
 		if err := uow.Market().Hand(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
 			return Changes{}, err
 		}
@@ -358,7 +358,7 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	return res, nil
 }
 
-// ExpireDue ends the listings past their life, at most limit: each item goes back to its seller's inventory, or to Collect, and one a buyer got first is left alone. It counts those it expired.
+// ExpireDue ends the listings past their life, at most limit: each item goes to Collect, whatever room the seller's bags have (economy.md section 5), and one a buyer got first is left alone. It counts those it expired.
 func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
 	due, err := s.store.ExpiredListings(ctx, now, limit)
 	if err != nil {
@@ -379,7 +379,7 @@ func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, e
 			if err := uow.Market().Close(ctx, l.ID, model.ListingExpired); err != nil {
 				return err
 			}
-			res, err := s.giveBack(ctx, uow, inv, l, now)
+			res, err := s.giveBack(ctx, uow, inv, l, now, false)
 			if err != nil {
 				return err
 			}

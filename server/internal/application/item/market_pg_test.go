@@ -398,7 +398,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
-// A listing past its life is expired by the sweep: its item goes back to the seller, and one sold in the meantime is left alone.
+// A listing past its life is expired by the sweep: its item waits at Collect, though the seller's bag has room, and one sold in the meantime is left alone.
 func TestTheSweepExpiresWhatIsPastItsLife(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -429,11 +429,50 @@ func TestTheSweepExpiresWhatIsPastItsLife(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("the sweep expired %d, %v, want the one open past its life", n, err)
 	}
-	if h.heldBy(t, h.actor, "iron_sword") != 1 || h.heldBy(t, buyer, "wooden_club") != 1 || h.locationOf(t, fresh.ID) != "listed" {
+	if h.heldBy(t, h.actor, "iron_sword") != 0 || h.locationOf(t, old.ID) != "collect" || h.heldBy(t, buyer, "wooden_club") != 1 || h.locationOf(t, fresh.ID) != "listed" {
 		t.Fatal("the sweep moved the wrong items")
 	}
 	if n, err := h.svc.ExpireDue(ctx, time.Now(), 100); err != nil || n != 0 {
 		t.Fatalf("a second sweep expired %d, %v", n, err)
+	}
+	checkInvariants(t, h.pool, h.data)
+}
+
+// An item leaves the market two ways, and each goes where the design says (economy.md section 5): a cancel with room in the bag puts it back there, an expiry sends it to Collect whatever room the bag has, from where Collect brings it back.
+func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	cancelled := h.give(t, h.actor, "iron_sword", 1)
+	expiring := h.give(t, h.actor, "wooden_sword", 1)
+	for _, it := range []model.Item{cancelled, expiring} {
+		if _, err := h.list(h.actor, it.ID, 1, 100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var cancelID uuid.UUID
+	for _, l := range h.mine(t, h.actor) {
+		if l.Template == "iron_sword" {
+			cancelID = l.ID
+		}
+	}
+	if _, err := h.svc.Unlist(ctx, h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: cancelID}); err != nil {
+		t.Fatal(err)
+	}
+	if h.locationOf(t, cancelled.ID) != "inventory" || h.heldBy(t, h.actor, "iron_sword") != 1 {
+		t.Fatalf("a cancel with room: the sword is %s, %d held; want it back in the bag", h.locationOf(t, cancelled.ID), h.heldBy(t, h.actor, "iron_sword"))
+	}
+	if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = now() - interval '1 hour' WHERE template_id = 'wooden_sword'`); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := h.svc.ExpireDue(ctx, time.Now(), 100); err != nil || n != 1 {
+		t.Fatalf("the sweep expired %d, %v", n, err)
+	}
+	if h.locationOf(t, expiring.ID) != "collect" || h.heldBy(t, h.actor, "wooden_sword") != 0 {
+		t.Fatalf("an expiry with room in the bag: the sword is %s, %d held; want it at Collect", h.locationOf(t, expiring.ID), h.heldBy(t, h.actor, "wooden_sword"))
+	}
+	if res, err := h.svc.CollectItems(ctx, h.actor, application.CollectInput{Key: uuidv7.NewString()}); err != nil || len(res.Changed) != 1 || h.locationOf(t, expiring.ID) != "inventory" {
+		t.Fatalf("collect: %d changed, the sword %s, %v; want it brought to the bag", len(res.Changed), h.locationOf(t, expiring.ID), err)
 	}
 	checkInvariants(t, h.pool, h.data)
 }
