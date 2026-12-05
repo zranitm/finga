@@ -481,11 +481,14 @@ const loot = {
   box_life_ms: durationMs(lootFile.box_life, 'loot.yaml box_life'),
 };
 
-// economy.yaml: what a stat reset costs, a multiple of the character's level in gold, for the character window's button; what a shop pays, a share of an item's price; and an outfit piece's price by its stars.
+// economy.yaml: a trade's slots and how long its invite waits; what a stat reset costs, a multiple of the character's level in gold, for the character window's button; what a shop pays, a share of an item's price; and an outfit piece's price by its stars.
 const economyFile = must(load('economy.yaml'), isRecord, 'economy.yaml');
 const shopFile = must(economyFile.shop, isRecord, 'economy.yaml shop');
+const tradeFile = must(economyFile.trade, isRecord, 'economy.yaml trade');
 const economy = {
   shop_buy_divisor: must(shopFile.buy_divisor, isNumber, 'economy.yaml shop buy_divisor'),
+  trade_slots: must(tradeFile.slots, isNumber, 'economy.yaml trade slots'),
+  trade_invite_ms: durationMs(tradeFile.invite, 'economy.yaml trade invite'),
   star_prices: must(economyFile.star_prices, isArray, 'economy.yaml star_prices').map((p) =>
     must(p, isNumber, 'a star price'),
   ),

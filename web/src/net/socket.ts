@@ -100,6 +100,12 @@ type RequestType =
   | 'marketUnlist'
   | 'marketBuy'
   | 'marketCollect'
+  | 'tradeInvite'
+  | 'tradeRespond'
+  | 'tradeOffer'
+  | 'tradeLock'
+  | 'tradeConfirm'
+  | 'tradeCancel'
   | 'enhance';
 type ActionType = 'attack';
 

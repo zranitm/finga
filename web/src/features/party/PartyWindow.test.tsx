@@ -3,9 +3,10 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERR } from '@/protocol/errors';
-import { PartyInvitedSchema, PartyStateSchema } from '@/protocol/messages';
+import { PartyInvitedSchema, PartyStateSchema, TradeStateSchema } from '@/protocol/messages';
 import { nearby } from '@/state/nearby';
 import { party } from '@/state/party';
+import { trade } from '@/state/trade';
 import { refusal } from '@/testing/refusal';
 import { resetStores } from '@/testing/reset-stores';
 import { user } from '@/testing/user';
@@ -69,6 +70,27 @@ describe('PartyWindow', () => {
     expect(buttons).toHaveLength(2);
     await user.click(buttons[1]!); // sorted by name: Bruno, Robin
     expect(calls).toEqual([{ t: 'partyInvite', d: { characterId: 'c-robin' } }]);
+  });
+
+  it('Trade beside each nearby player sends TradeInvite, party members included, and waits while a trade is on', async () => {
+    const { socket, calls } = fakeSocket();
+    render(<PartyWindow socket={socket} me="c-ayla" onClose={vi.fn()} />);
+    act(() =>
+      party
+        .getState()
+        .applyPartyState(partyOf('c-ayla', [member('c-ayla', 'Ayla'), member('c-robin', 'Robin')])),
+    );
+    const trades = screen.getAllByRole('button', { name: 'Trade' });
+    expect(trades).toHaveLength(2); // Robin is a member and still can be traded with
+    expect(screen.getAllByRole('button', { name: 'Invite' })).toHaveLength(1);
+    await user.click(trades[1]!);
+    expect(calls).toEqual([{ t: 'tradeInvite', d: { targetId: 'c-robin' } }]);
+    act(() => trade.getState().applyState(create(TradeStateSchema, { tradeId: 't', sides: [] })));
+    expect(
+      screen
+        .getAllByRole('button', { name: 'Trade' })
+        .every((b) => (b as HTMLButtonElement).disabled),
+    ).toBe(true);
   });
 
   it('a PartyState with four members disables invite, and one with no party closes the panel', () => {

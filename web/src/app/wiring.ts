@@ -43,6 +43,7 @@ import { skillBar } from '@/state/skill-bar';
 import type { ActiveBuff, Cooldown } from '@/state/skill-bar';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
+import { trade } from '@/state/trade';
 import { ui } from '@/state/ui';
 import { goldText, wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
@@ -127,6 +128,8 @@ export function wireSocket(socket: GameSocket): () => void {
       ui.getState().closeWindow('npc');
       ui.getState().closeWindow('shop');
       ui.getState().closeWindow('market');
+      ui.getState().closeWindow('trade');
+      trade.getState().clear();
       ui.getState().closeWindow('forge');
       shop.getState().clear();
       market.getState().clear();
@@ -173,6 +176,20 @@ export function wireSocket(socket: GameSocket): () => void {
     }),
     socket.on('partyInvited', (m) => {
       party.getState().applyPartyInvited(m.d);
+    }),
+    socket.on('tradeInvited', (m) => {
+      trade.getState().applyInvited(m.d);
+    }),
+    socket.on('tradeState', (m) => {
+      trade.getState().applyState(m.d);
+      ui.getState().openWindow('trade');
+    }),
+    socket.on('tradeEnded', (m) => {
+      const why = trade.getState().applyEnded(m.d);
+      if (why !== null) {
+        ui.getState().closeWindow('trade');
+        toasts.getState().push(why, 'info');
+      }
     }),
     socket.on('partySpots', (m) => {
       party.getState().applyPartySpots(m.d);
@@ -462,6 +479,7 @@ export function leaveCharacter(): void {
   inventory.getState().clear();
   wallet.getState().clear();
   party.getState().clear();
+  trade.getState().clear();
   quests.getState().clear();
   chat.getState().clear();
   combatLog.getState().clear();

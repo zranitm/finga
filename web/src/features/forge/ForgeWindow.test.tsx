@@ -131,7 +131,7 @@ describe('ForgeWindow', () => {
     expect(screen.queryByRole('dialog', { name: warning })).toBeNull();
     expect(calls).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Enhance' }));
-    await user.click(screen.getByLabelText('Don’t ask again until I log out'));
+    await user.click(screen.getByLabelText('Don’t ask again until I log out or reconnect'));
     await user.click(screen.getByRole('button', { name: 'Try' }));
     expect(withoutKeys(calls)).toEqual([
       { t: 'enhance', d: { npcId: 'willowbrook_blacksmith', itemId: 'i-sword', at: 11 } },

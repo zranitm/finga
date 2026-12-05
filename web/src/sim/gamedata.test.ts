@@ -89,14 +89,17 @@ describe('generated gamedata', () => {
     );
   });
 
-  it('the economy equals economy.yaml: what a reset costs, what a shop pays and a piece costs by its stars', () => {
+  it('the economy equals economy.yaml: what a reset costs, what a shop pays, a trade’s slots and invite, and a piece costs by its stars', () => {
     const raw = yaml('economy.yaml') as {
       gold: { reset: number };
       shop: { buy_divisor: number };
+      trade: { slots: number };
       star_prices: number[];
     };
     expect(economy).toEqual({
       shop_buy_divisor: raw.shop.buy_divisor,
+      trade_slots: raw.trade.slots,
+      trade_invite_ms: 30_000, // economy.yaml's 30s
       star_prices: raw.star_prices,
       reset_rate: raw.gold.reset,
     });

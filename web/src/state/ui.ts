@@ -15,6 +15,7 @@ export type WindowName =
   | 'wardrobe'
   | 'shop'
   | 'market'
+  | 'trade'
   | 'forge';
 
 export interface UiState {
