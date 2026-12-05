@@ -169,7 +169,7 @@ func TestWalkTogether(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 			stillHeld, waited = held(), time.Since(start)
 		}
-		// A player who joins now is shown everyone the map still holds near the spawn: Robin in that Snapshot is still in the instance, a ghost the registry let go of, and his absence means it removed him and the removal never reached Ayla.
+		// A player who joins now (at the spawn Ayla and Robin started from and walked a few metres off, well inside one block of the map's interest cells) is shown everyone the map still holds near the spawn: Robin in that Snapshot is still in the instance, a ghost the registry let go of, and his absence means it removed him and the removal never reached Ayla.
 		token, cassID := s.CreateCharacter(t, "cass", "Cass", "warrior")
 		cass := s.Connect(t, cassID)
 		_, snapshot := cass.Hello(token)
