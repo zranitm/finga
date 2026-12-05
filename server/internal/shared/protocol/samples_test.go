@@ -171,7 +171,7 @@ func samples() []wsconn.Message {
 		{Type: "ShopOpen", ReqID: "r-35", Data: &clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"}},
 		{Type: "ShopBuy", ReqID: "r-36", Data: &clientv1.ShopBuy{IdempotencyKey: "k-10", NpcId: "willowbrook_shopkeeper", Template: "red_potion", Quantity: 5}},
 		{Type: "ShopSell", ReqID: "r-37", Data: &clientv1.ShopSell{IdempotencyKey: "k-11", NpcId: "willowbrook_shopkeeper", ItemIds: []string{item1, item2}}},
-		{Type: "MarketSearch", ReqID: "r-39", Data: &clientv1.MarketSearch{NpcId: "willowbrook_broker", Kinds: []string{"weapon", "potion"}, Name: "sword", MinLevel: 3, MaxLevel: 12, MinStars: 1, MaxStars: 3, Class: "warrior", MinPrice: 10, MaxPrice: 5000, Stat: "physical_attack", MinStat: 8, Sort: "unit_price", Page: 1}},
+		{Type: "MarketSearch", ReqID: "r-39", Data: &clientv1.MarketSearch{NpcId: "willowbrook_broker", Kinds: []string{"weapon", "potion"}, Name: "sword", MinLevel: 3, MaxLevel: 12, MinStars: 1, MaxStars: 3, Class: "warrior", MinPrice: 10, MaxPrice: 5000, Stat: "physical_attack", MinStat: 8, MinEnhancement: 5, Sort: "unit_price", Page: 1}},
 		{Type: "MarketMine", ReqID: "r-40", Data: &clientv1.MarketMine{NpcId: "willowbrook_broker"}},
 		{Type: "MarketList", ReqID: "r-41", Data: &clientv1.MarketList{IdempotencyKey: "k-13", NpcId: "willowbrook_broker", ItemId: item1, Quantity: 2, Price: 450}},
 		{Type: "MarketUnlist", ReqID: "r-42", Data: &clientv1.MarketUnlist{IdempotencyKey: "k-14", NpcId: "willowbrook_broker", ListingId: "0192f4e0-7c1a-7b3e-8d41-5f6a9c2b1e08"}},

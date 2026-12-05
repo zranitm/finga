@@ -322,6 +322,8 @@ message MarketSearch {
   // price, unit_price or newest.
   string sort = 13;
   uint32 page = 14;
+  // A weapon enhanced to at least this level; 0 leaves it out.
+  int32 min_enhancement = 15;
 }
 
 // MarketMine asks a broker within reach for the player's own listings, open and sold, and what waits at their Collect.
@@ -376,6 +378,8 @@ message MarketListing {
   int64 sold_at_ms = 10;
   // What its sale destroyed.
   int64 fee = 11;
+  // A weapon's enhancement level, 0 to 15.
+  int32 enhancement = 12;
 }
 
 // MarketPage is a page of listings.
@@ -389,6 +393,7 @@ message CollectItem {
   string template = 2;
   uint32 quantity = 3;
   ItemStats stats = 4;
+  int32 enhancement = 5;
 }
 
 // MarketMineAnswer is a seller's own listings, open and sold, newest first, and what waits at their Collect.
