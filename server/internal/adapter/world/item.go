@@ -355,7 +355,7 @@ func wornOf(items []item.Item, revision uint64) model.Worn {
 	out := model.Worn{Revision: revision}
 	for _, it := range items {
 		if it.Stats != nil && it.EquipSlot != "" {
-			out.Items = append(out.Items, model.WornItem{Template: it.TemplateID, Stats: *it.Stats})
+			out.Items = append(out.Items, model.WornItem{Template: it.TemplateID, Stats: *it.Stats, Enhancement: it.Enhancement})
 		}
 	}
 	return out
@@ -386,7 +386,7 @@ func slotItem(it *item.Item) *model.SlotItem {
 	if it == nil {
 		return nil
 	}
-	return &model.SlotItem{ID: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats)}
+	return &model.SlotItem{ID: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement}
 }
 
 // cloned is a copy of a roll, so neither module sees the other change it.

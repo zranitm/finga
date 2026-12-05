@@ -554,10 +554,11 @@ type Slot struct {
 
 // SlotItem is the item in a slot after the change.
 type SlotItem struct {
-	ID       kernel.ItemID
-	Template string
-	Quantity int
-	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
+	ID          kernel.ItemID
+	Template    string
+	Quantity    int
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	Enhancement int                    // a weapon's level, 0 to 15
 }
 
 // EquipSlot is one equip slot a change touched; Item is nil when it emptied.

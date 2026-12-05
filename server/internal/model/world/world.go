@@ -108,8 +108,9 @@ type LookCall struct {
 
 // WornItem is one worn item: its template and roll.
 type WornItem struct {
-	Template string
-	Stats    progression.ItemStats
+	Template    string
+	Stats       progression.ItemStats
+	Enhancement int // a weapon's level, 0 to 15, which adds its share to the attack it rolled
 }
 
 // ResetKey is the key and cause ID of a character's count-th paid reset's charge: derived, so the item module holds one charge for it however often it is asked, and a charge the world missed the reply of is found by it.
@@ -537,10 +538,11 @@ type Slot struct {
 
 // SlotItem is the item in a slot after the change.
 type SlotItem struct {
-	ID       kernel.ItemID
-	Template string
-	Quantity int
-	Stats    *progression.ItemStats // what it rolled; nil for anything but equipment
+	ID          kernel.ItemID
+	Template    string
+	Quantity    int
+	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
+	Enhancement int                    // a weapon's level, 0 to 15
 }
 
 // EquipSlot is one equip slot a change touched; Item is nil when it emptied.

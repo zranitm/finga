@@ -74,6 +74,9 @@ const texts: Record<ErrorCode, string> = {
   [ERR.LISTING_GONE]: 'That listing is gone.',
   [ERR.OWN_LISTING]: 'You can’t buy your own listing.',
   [ERR.TOO_MANY_LISTINGS]: 'You have the most listings already.',
+  [ERR.NOT_A_WEAPON]: 'Only a weapon can be enhanced.',
+  [ERR.ENHANCE_STALE]: 'That weapon is not at the level you tried from.',
+  [ERR.MAX_ENHANCED]: 'That weapon is at the highest level.',
 
   [ERR.CHARACTER_DEAD]: 'You can’t do that while dead.',
   [ERR.NOT_ENOUGH_POINTS]: 'You don’t have that many points.',

@@ -317,3 +317,34 @@ func TestStatsOfCountsOnlyTheWornItemsWhoseRequirementsAreMet(t *testing.T) {
 		t.Fatalf("sheet points %+v", met.Sheet.Points)
 	}
 }
+
+// enhancement.md section 5: a worn weapon's enhancement adds its share of the attack it rolled, rounded down, to the stats; armour and a weapon with none add nothing.
+func TestStatsOfAddsAWornWeaponsEnhancementToItsAttack(t *testing.T) {
+	data := worldtest.LoadData(t)
+	warrior, _ := data.Class(kernel.Class("warrior"))
+	mage, _ := data.Class(kernel.Class("magician"))
+	of := func(class gamedata.Class, level int, w model.WornItem) progression.Derived {
+		s := instance.StatsOf(data, class, 3, model.Points{}, model.Skills{}, model.Worn{Items: []model.WornItem{w}}, progression.ItemStats{}, worldtest.TickInterval)
+		return s.Sheet.DerivedWorn
+	}
+	sword := func(level int) model.WornItem {
+		return model.WornItem{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level}
+	}
+	base := of(warrior, 3, sword(0)).PhysicalAttack
+	for level, want := range map[int]int{1: 3, 5: 15, 10: 35, 15: 65} {
+		if got := of(warrior, 3, sword(level)).PhysicalAttack - base; got != float64(want) {
+			t.Errorf("+%d adds %v to a rolled 100; want %d", level, got, want)
+		}
+	}
+	if got := of(warrior, 3, model.WornItem{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 17}, Enhancement: 3}).PhysicalAttack - 17; got != 1 {
+		t.Errorf("+3 adds %v to a rolled 17; want 9%% rounded down to 1", got)
+	}
+	staff := model.WornItem{Template: "oak_wand", Stats: progression.ItemStats{MagicAttack: 40}, Enhancement: 15}
+	if got := of(mage, 3, staff).MagicAttack; got != 40+26 {
+		t.Errorf("a +15 staff rolled 40 has magic attack %v; want 66", got)
+	}
+	cap := model.WornItem{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}, Enhancement: 15}
+	if got, plain := of(warrior, 3, cap), of(warrior, 3, model.WornItem{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}}); got != plain {
+		t.Errorf("an enhanced cap counts %+v; want what a plain one does, %+v", got, plain)
+	}
+}

@@ -46,7 +46,7 @@ UPDATE items SET location = 'inventory', tab = sqlc.arg(tab), slot = sqlc.arg(sl
 UPDATE items SET location = 'equipped', equip_slot = sqlc.arg(equip_slot), tab = NULL, slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 
 -- name: DestroyItem :execrows
-UPDATE items SET location = 'destroyed', quantity = 0, tab = NULL, slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
+UPDATE items SET location = 'destroyed', quantity = 0, tab = NULL, slot = NULL, equip_slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 
 -- name: InsertItemEvent :exec
 INSERT INTO item_events (item_id, kind, quantity_delta, from_owner, to_owner, cause_type, cause_id, quest_id, occurred_at, created_at, updated_at)

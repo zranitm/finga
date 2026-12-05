@@ -24,6 +24,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 			"Look":                   "a move or a discard changes no look",
 			"Wallet":                 "a move or a discard moves no gold",
 			"Sold":                   "a market buy tells its seller, which no inventory change carries",
+			"Enhanced":               "a forge try's outcome comes in the forge's own answer",
 		},
 	}
 	if got := copytest.Diff[item.Result, *clientv1.InventoryChanged](match, inventoryChanged); len(got) > 0 {

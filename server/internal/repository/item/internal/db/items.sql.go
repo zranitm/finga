@@ -14,7 +14,7 @@ import (
 )
 
 const destroyItem = `-- name: DestroyItem :execrows
-UPDATE items SET location = 'destroyed', quantity = 0, tab = NULL, slot = NULL, updated_at = $1 WHERE id = $2
+UPDATE items SET location = 'destroyed', quantity = 0, tab = NULL, slot = NULL, equip_slot = NULL, updated_at = $1 WHERE id = $2
 `
 
 type DestroyItemParams struct {

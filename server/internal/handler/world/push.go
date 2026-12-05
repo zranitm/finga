@@ -389,7 +389,7 @@ func inventoryChanged(ic world.InventoryChanged) *clientv1.InventoryChanged {
 }
 
 func slotItem(it *world.SlotItem, tab string, slot int) *clientv1.ItemView {
-	return &clientv1.ItemView{ItemId: it.ID.String(), Template: it.Template, Tab: tab, Slot: int32(slot), Quantity: int32(it.Quantity), Stats: transport.ItemStats(it.Stats)} //nolint:gosec // a slot and a stack are small
+	return &clientv1.ItemView{ItemId: it.ID.String(), Template: it.Template, Tab: tab, Slot: int32(slot), Quantity: int32(it.Quantity), Stats: transport.ItemStats(it.Stats), Enhancement: int32(it.Enhancement)} //nolint:gosec // a slot and a stack are small
 }
 
 // statsChanged is the player's HP, and the sheet or the timers when they changed; the time left on each timer is as of now.
