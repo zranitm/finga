@@ -14,6 +14,50 @@ function watched(answer: () => Promise<Settings> = () => Promise.resolve({})) {
   return { putSettings, notice, stop };
 }
 
+// First in the file: a read waits for every save under way, and a save an earlier test left out would hold it.
+describe('an account whose settings were not read', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetStores();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('sends nothing when its read fails, so another account\u2019s keys never PUT onto it', async () => {
+    settings.getState().setKeys({ attack: 'KeyB' }); // the previous account's, as this browser last played them
+    settings.getState().reset();
+    expect(settings.getState().loaded).toBe(false);
+    const putSettings = vi.fn<(s: Settings) => Promise<Settings>>(() => Promise.resolve({}));
+    const getSettings = vi.fn(() => Promise.reject(new RestError(0, 'network', 'No answer.')));
+    const stop = watchPlaySettings({ putSettings }, vi.fn());
+    await loadSettings({ getSettings, putSettings });
+    settings.getState().setZoom(0.5); // the new account changes the zoom
+    vi.advanceTimersByTime(2000);
+    expect(putSettings).not.toHaveBeenCalled();
+    expect(settings.getState().zoom).toBe(0.5); // it applies here
+    expect(await saveSettings({ putSettings })).toBeNull();
+    expect(putSettings).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('sends a change made while its first read was out, once the read succeeded', async () => {
+    settings.getState().reset();
+    const putSettings = vi.fn<(s: Settings) => Promise<Settings>>(() => Promise.resolve({}));
+    let answer: (s: Settings) => void = () => undefined;
+    const getSettings = vi.fn(() => new Promise<Settings>((resolve) => (answer = resolve)));
+    const reading = loadSettings({ getSettings, putSettings });
+    await vi.waitFor(() => expect(getSettings).toHaveBeenCalledOnce());
+    settings.getState().setZoom(0.75);
+    answer({ keys: { attack: 'KeyB' }, zoom: 0.25 });
+    await reading;
+    expect(settings.getState().loaded).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(putSettings.mock.calls.map(([s]) => [s.zoom, s.keys])).toEqual([
+      [0.75, { attack: 'KeyB' }],
+    ]);
+  });
+});
+
 describe('saving the zoom and walk mode', () => {
   beforeEach(() => {
     localStorage.clear();
