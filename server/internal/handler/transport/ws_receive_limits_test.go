@@ -141,7 +141,7 @@ func TestAPingFloodIsRefusedBeyondItsBurst(t *testing.T) {
 	})
 }
 
-// A chat flood is refused at the transport past its burst of 6, before it is queued, traced or read by the social module; in normal use the module's own bucket answers first.
+// A chat flood is refused at the transport past its burst of 6, answered though the lines carry no request ID, before it is queued, traced or read by the social module; in normal use the module's own bucket answers first.
 func TestAChatFloodIsRefusedBeforeTheModule(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarnessOn(t, newFakeWorld())
@@ -149,8 +149,8 @@ func TestAChatFloodIsRefusedBeforeTheModule(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
 		const sent = 20
-		for i := range sent {
-			c.send(wsconn.Message{ReqID: fmt.Sprintf("c-%d", i), Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "flood"}})
+		for range sent {
+			c.send(wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "flood"}})
 		}
 		c.send(wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}}) // the read loop answers a Ping after every refusal before it
 		refused := 0
