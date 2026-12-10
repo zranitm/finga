@@ -75,27 +75,32 @@ var errMalformed = errors.New("api: malformed request body")
 func Decode(c *gin.Context, v any) error {
 	// net/http lifts the deadline when the body ends; a recorder in tests has no connection to set it on.
 	_ = http.NewResponseController(c.Writer).SetReadDeadline(time.Now().Add(bodyReadTimeout))
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
+	err := decodeJSON(c, v, maxBodyBytes)
+	if err == nil {
+		return nil
+	}
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		WritePublic(c, failure.BodyTooLarge)
+	} else if errors.Is(err, os.ErrDeadlineExceeded) {
+		WritePublic(c, failure.BodyTimeout)
+	} else {
+		WritePublic(c, failure.MalformedBody)
+	}
+	return err
+}
+
+// decodeJSON reads one JSON document of at most limit bytes into v, refusing trailing data and unknown fields; it answers nothing.
+func decodeJSON(c *gin.Context, v any, limit int64) error {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 	dec := json.NewDecoder(c.Request.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			WritePublic(c, failure.BodyTooLarge)
-			return err
-		}
-		if errors.Is(err, os.ErrDeadlineExceeded) {
-			WritePublic(c, failure.BodyTimeout)
-			return err
-		}
-		WritePublic(c, failure.MalformedBody)
 		return err
 	}
 	if dec.More() {
-		WritePublic(c, failure.MalformedBody)
 		return errMalformed
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		WritePublic(c, failure.MalformedBody)
 		return errMalformed
 	}
 	return nil

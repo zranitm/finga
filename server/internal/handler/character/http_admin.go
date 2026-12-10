@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
 	"finga/internal/application/character"
@@ -43,21 +44,21 @@ type adminRoutes struct {
 func AdminRoutes(d AdminDeps) transport.AdminRoutes {
 	return func(a *transport.Admin) {
 		s := &adminRoutes{AdminDeps: d, admin: a}
-		a.Handle("GET "+adminapi.PathCharacter, s.character)
-		a.Handle("GET "+adminapi.PathItems, s.items)
-		a.Handle("POST "+adminapi.PathItems, s.grant)
-		a.Handle("POST "+adminapi.PathPieces, s.pieces)
-		a.Handle("POST "+adminapi.PathGold, s.gold)
+		a.Handle(http.MethodGet, adminapi.PathCharacter, s.character)
+		a.Handle(http.MethodGet, adminapi.PathItems, s.items)
+		a.Handle(http.MethodPost, adminapi.PathItems, s.grant)
+		a.Handle(http.MethodPost, adminapi.PathPieces, s.pieces)
+		a.Handle(http.MethodPost, adminapi.PathGold, s.gold)
 	}
 }
 
-func (s *adminRoutes) character(w http.ResponseWriter, r *http.Request) {
-	id, _, loaded, err := transport.AdminOwned(r, s.Characters.Load)
+func (s *adminRoutes) character(c *gin.Context) {
+	id, _, loaded, err := transport.AdminOwned(c, s.Characters.Load)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	c := loaded.Character
+	ch := loaded.Character
 	skills := make(map[string]int, len(loaded.Skills))
 	for _, sk := range loaded.Skills {
 		skills[sk.ID] = sk.Points
@@ -66,103 +67,103 @@ func (s *adminRoutes) character(w http.ResponseWriter, r *http.Request) {
 	for i, wp := range loaded.Waypoints {
 		found[i] = wp.ID
 	}
-	inv, err := s.Items.Inventory(r.Context(), id)
+	inv, err := s.Items.Inventory(c.Request.Context(), id)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	transport.AdminWrite(w, http.StatusOK, adminapi.Character{Class: string(c.Class), Level: c.Level, UnspentPoints: c.UnspentPoints, UnspentSkillPoints: c.UnspentSkillPoints, Skills: skills, Waypoints: found, Gold: inv.Gold})
+	transport.WriteJSON(c, http.StatusOK, adminapi.Character{Class: string(ch.Class), Level: ch.Level, UnspentPoints: ch.UnspentPoints, UnspentSkillPoints: ch.UnspentSkillPoints, Skills: skills, Waypoints: found, Gold: inv.Gold})
 }
 
-func (s *adminRoutes) items(w http.ResponseWriter, r *http.Request) {
-	id, _, _, err := transport.AdminOwned(r, s.Characters.Load)
+func (s *adminRoutes) items(c *gin.Context) {
+	id, _, _, err := transport.AdminOwned(c, s.Characters.Load)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	inv, err := s.Items.Inventory(r.Context(), id)
+	inv, err := s.Items.Inventory(c.Request.Context(), id)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
 	out := make([]adminapi.Item, len(inv.Items))
 	for i, it := range inv.Items {
 		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
 	}
-	transport.AdminWrite(w, http.StatusOK, out)
+	transport.WriteJSON(c, http.StatusOK, out)
 }
 
-func (s *adminRoutes) grant(w http.ResponseWriter, r *http.Request) {
-	id, account, _, err := transport.AdminOwned(r, s.Characters.Load)
+func (s *adminRoutes) grant(c *gin.Context) {
+	id, account, _, err := transport.AdminOwned(c, s.Characters.Load)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
 	var g adminapi.Grant
-	if err := transport.AdminDecode(w, r, &g); err != nil {
-		s.admin.Fail(w, r, err)
+	if err := transport.AdminDecode(c, &g); err != nil {
+		s.admin.Fail(c, err)
 		return
 	}
 	key, err := uuid.Parse(g.Key)
 	if err != nil {
-		s.admin.Fail(w, r, fmt.Errorf("%w: key: %w", transport.ErrAdminBadBody, err))
+		s.admin.Fail(c, fmt.Errorf("%w: key: %w", transport.ErrAdminBadBody, err))
 		return
 	}
-	if _, err := s.Items.Add(r.Context(), item.Actor{Account: account, Character: id}, item.AddRequest{
+	if _, err := s.Items.Add(c.Request.Context(), item.Actor{Account: account, Character: id}, item.AddRequest{
 		Key: g.Key, TemplateID: g.Template, Quantity: g.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: key}, Stats: g.Roll,
 	}); err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	c.Status(http.StatusNoContent)
 }
 
-func (s *adminRoutes) pieces(w http.ResponseWriter, r *http.Request) {
-	_, account, _, err := transport.AdminOwned(r, s.Characters.Load)
+func (s *adminRoutes) pieces(c *gin.Context) {
+	_, account, _, err := transport.AdminOwned(c, s.Characters.Load)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.Pieces
-	if err := transport.AdminDecode(w, r, &in); err != nil {
-		s.admin.Fail(w, r, err)
+	if err := transport.AdminDecode(c, &in); err != nil {
+		s.admin.Fail(c, err)
 		return
 	}
-	added, err := s.Items.UnlockPieces(r.Context(), account, in.IDs)
+	added, err := s.Items.UnlockPieces(c.Request.Context(), account, in.IDs)
 	if kernel.IsRule(err) { // a piece the data doesn't have: the caller's body
 		err = fmt.Errorf("%w: %w", transport.ErrAdminBadBody, err)
 	}
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	transport.AdminWrite(w, http.StatusOK, adminapi.Unlocked{Added: len(added)})
+	transport.WriteJSON(c, http.StatusOK, adminapi.Unlocked{Added: len(added)})
 }
 
 // gold credits a character's wallet as a drop does, once under its key: a retried call changes nothing.
-func (s *adminRoutes) gold(w http.ResponseWriter, r *http.Request) {
-	id, account, _, err := transport.AdminOwned(r, s.Characters.Load)
+func (s *adminRoutes) gold(c *gin.Context) {
+	id, account, _, err := transport.AdminOwned(c, s.Characters.Load)
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
 	var in adminapi.GoldGrant
-	if err := transport.AdminDecode(w, r, &in); err != nil {
-		s.admin.Fail(w, r, err)
+	if err := transport.AdminDecode(c, &in); err != nil {
+		s.admin.Fail(c, err)
 		return
 	}
 	key, err := uuid.Parse(in.Key)
 	if err != nil || in.Amount < 1 {
-		s.admin.Fail(w, r, fmt.Errorf("%w: a key and a positive amount", transport.ErrAdminBadBody))
+		s.admin.Fail(c, fmt.Errorf("%w: a key and a positive amount", transport.ErrAdminBadBody))
 		return
 	}
-	batch, err := s.Items.AddMany(r.Context(), item.Actor{Account: account, Character: id}, []item.AddRequest{{Key: in.Key, Gold: in.Amount, GoldCause: item.GoldDrop, Cause: item.Cause{Type: item.CauseDrop, ID: key}}})
+	batch, err := s.Items.AddMany(c.Request.Context(), item.Actor{Account: account, Character: id}, []item.AddRequest{{Key: in.Key, Gold: in.Amount, GoldCause: item.GoldDrop, Cause: item.Cause{Type: item.CauseDrop, ID: key}}})
 	if err == nil && len(batch.Outcomes) == 1 {
 		err = batch.Outcomes[0].Err
 	}
 	if err != nil {
-		s.admin.Fail(w, r, err)
+		s.admin.Fail(c, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	c.Status(http.StatusNoContent)
 }
