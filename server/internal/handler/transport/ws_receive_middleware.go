@@ -40,7 +40,11 @@ func (h *Receiver) helloFirst(c *Context) {
 func (h *Receiver) limited(l Limit) Step {
 	return func(c *Context) {
 		if !c.Session.allow(l, time.Now()) {
-			replyError(c, failure.RateLimited)
+			if l.answered {
+				c.Session.out.Reply(c.Message.ReqID, RefusalResponse(failure.RateLimited))
+			} else {
+				replyError(c, failure.RateLimited)
+			}
 			return
 		}
 		c.Next()

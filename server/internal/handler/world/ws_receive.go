@@ -456,7 +456,7 @@ func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (an
 	if tradeID != "" {
 		id, err := uuid.Parse(tradeID)
 		if err != nil {
-			return nil, err
+			return nil, kernel.ErrBadID
 		}
 		act.Trade = id
 	}

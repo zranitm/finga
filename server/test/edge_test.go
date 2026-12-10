@@ -60,6 +60,14 @@ func TestEdge(t *testing.T) {
 		t.Fatalf("10 logins from one address passed the edge")
 	})
 
+	t.Run("a registration from the address that used its logins up is limited too, as a plain rate limit", func(t *testing.T) {
+		body := fmt.Sprintf(`{"username":"edgeacct%s","password":"a long enough password"}`, run)
+		status, _, got := edgeCall(t, http.MethodPost, url+"/api/accounts", body)
+		if want := fmt.Sprintf(`{"code":%d,"message":"slow down"}`, code("RATE_LIMITED")); status != http.StatusTooManyRequests || got != want {
+			t.Fatalf("registration: status %d: %s, want 429 %s", status, got, want)
+		}
+	})
+
 	t.Run("only logging in counts as a login: logging out everywhere still reaches the server", func(t *testing.T) {
 		if status, _, got := edgeCall(t, http.MethodDelete, url+"/api/sessions", ""); status != http.StatusUnauthorized {
 			t.Fatalf("status %d: %s, want the server's 401 for a missing token", status, got)

@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read   # checkout is all any job asks of the token
+
 jobs:
   # The checks that read the code and the history; the tests run beside them, in go.
   go-lint:

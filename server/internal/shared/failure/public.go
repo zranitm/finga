@@ -2,6 +2,7 @@
 package failure
 
 import (
+	"context"
 	"errors"
 
 	"finga/internal/shared/kernel"
@@ -234,8 +235,8 @@ func PublicOf(err error) Public {
 			return row.pub
 		}
 	}
-	if errors.Is(err, transient.ErrUnavailable) {
-		return Unavailable // a module down or busy for now
+	if errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return Unavailable // a module down or busy for now, or a call its caller abandoned or that ran out of time
 	}
 	return Internal
 }

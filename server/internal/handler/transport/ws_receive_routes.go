@@ -21,6 +21,7 @@ type Limit struct {
 	group     string
 	perSecond float64
 	burst     int
+	answered  bool    // a refusal is answered even to a message with no request ID, as RespondOnError answers a failure
 	perTick   float64 // when set, the rate and burst follow the world's tick rate: perTick a tick
 }
 
@@ -30,16 +31,18 @@ var (
 	LimitAttack    = Limit{group: "attack", perSecond: 10, burst: 10}
 	LimitSkill     = Limit{group: "skill", perSecond: 5, burst: 8} // eight bar keys at once; each skill's cooldown bounds it further
 	LimitPortal    = Limit{group: "portal", perSecond: 2, burst: 2}
-	LimitTeleport  = Limit{group: "teleport", perSecond: 2, burst: 2}  // teleports and channel switches together
-	LimitChannels  = Limit{group: "channels", perSecond: 1, burst: 3}  // the map window asks every 5 s while open
-	LimitBosses    = Limit{group: "bosses", perSecond: 1, burst: 3}    // so does a region's map window
-	LimitInventory = Limit{group: "inventory", perSecond: 5, burst: 5} // moves, discards, equips and unequips together
-	LimitPotion    = Limit{group: "potion", perSecond: 5, burst: 5}    // potions have no cooldown, so this is the only bound on drinking
-	LimitParty     = Limit{group: "party", perSecond: 2, burst: 5}     // the five party commands together; a leader may use each at once
-	LimitPoints    = Limit{group: "points", perSecond: 2, burst: 4}    // spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
-	LimitDialog    = Limit{group: "dialog", perSecond: 5, burst: 5}    // talks and the three quest commands together
-	LimitPvp       = Limit{group: "pvp", perSecond: 2, burst: 4}       // queueing, leaving, answering and forfeiting together
-	LimitLoot      = Limit{group: "loot", perSecond: 5, burst: 5}      // takes: a click on a row, or Take all
+	LimitTeleport  = Limit{group: "teleport", perSecond: 2, burst: 2}             // teleports and channel switches together
+	LimitChannels  = Limit{group: "channels", perSecond: 1, burst: 3}             // the map window asks every 5 s while open
+	LimitBosses    = Limit{group: "bosses", perSecond: 1, burst: 3}               // so does a region's map window
+	LimitPing      = Limit{group: "ping", perSecond: 1, burst: 3}                 // the client pings every 15 s
+	LimitChat      = Limit{group: "chat", perSecond: 2, burst: 6, answered: true} // above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
+	LimitInventory = Limit{group: "inventory", perSecond: 5, burst: 5}            // moves, discards, equips and unequips together
+	LimitPotion    = Limit{group: "potion", perSecond: 5, burst: 5}               // potions have no cooldown, so this is the only bound on drinking
+	LimitParty     = Limit{group: "party", perSecond: 2, burst: 5}                // the five party commands together; a leader may use each at once
+	LimitPoints    = Limit{group: "points", perSecond: 2, burst: 4}               // spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
+	LimitDialog    = Limit{group: "dialog", perSecond: 5, burst: 5}               // talks and the three quest commands together
+	LimitPvp       = Limit{group: "pvp", perSecond: 2, burst: 4}                  // queueing, leaving, answering and forfeiting together
+	LimitLoot      = Limit{group: "loot", perSecond: 5, burst: 5}                 // takes: a click on a row, or Take all
 )
 
 // assumedTickRate sizes a per-tick limit until a join reports the world's rate.
@@ -97,7 +100,7 @@ func (h *Receiver) build(routes []Routes) {
 	// Unrouted messages are refused in order, behind the commands queued before them.
 	r.NoRoute(h.Queued, h.Joined, h.notImplemented)
 	h.router = r
-	Handle(h, "Ping", h.ping)
+	Handle(h, "Ping", h.ping, h.limited(LimitPing))
 	for _, add := range routes {
 		add(h)
 	}
