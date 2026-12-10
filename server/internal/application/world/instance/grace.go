@@ -134,7 +134,11 @@ func (i *Instance) dropAway() {
 	}
 	for _, id := range out {
 		mt.fighters[id].away = 0
-		conn := i.players[id].Connection
+		p, ok := i.players[id]
+		if !ok {
+			continue
+		}
+		conn := p.Connection
 		i.remove(id)
 		i.mover.Dropped(i, id, conn)
 	}

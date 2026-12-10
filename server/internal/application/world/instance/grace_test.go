@@ -410,3 +410,30 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 		})
 	}
 }
+
+// A held fighter whose match ends within their grace, and who reloads, is refused a rejoin and taken off by the plain join: when their grace ends the world drops nobody, and its task goes on.
+func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
+		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		defer stop()
+		holdOf(t, f.inst, ayla)
+		sleep(11 * time.Second)
+		if err := f.inst.Forfeit(context.Background(), robin.ID, robin.Connection); err != nil {
+			t.Fatal(err)
+		}
+		sleep(time.Second)
+		if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+			t.Fatalf("rejoin in the result: %v, want ErrNotInMatch", err)
+		}
+		done := make(chan struct{})
+		if err := f.inst.Leave(ayla.ID, ayla.Connection, done); err != nil { // the plain join's takeOff
+			t.Fatal(err)
+		}
+		if err := f.inst.Wait(context.Background(), done); err != nil {
+			t.Fatal(err)
+		}
+		sleep(f.grace) // a panic in the world's task, at the grace's end, takes the test down
+	})
+}

@@ -64,6 +64,25 @@ func TestABiteLandsOnlyOnAPlayerStillInItsArc(t *testing.T) {
 	}
 }
 
+// A mob whose interest cell no player watches finishes the swing it began, and it lands on a player standing in its reach.
+func TestASleepingMobFinishesItsSwingOnAPlayerInReach(t *testing.T) {
+	a := boarAt(t, open(), 20, 20)
+	v := a.Views()[0]
+	p := player(20, v.Z-1.3)
+	_, next := windup(t, a, []mobs.Body{p}, 1)
+	asleep := make([]bool, 16) // no cell awake
+	var hits []mobs.Hit
+	for n := next; n < next+12; n++ { // the windup's 600 ms
+		a.Step(n, []mobs.Body{p}, asleep)
+		for _, l := range a.Landings() {
+			hits = append(hits, l.Hits...)
+		}
+	}
+	if len(hits) == 0 || hits[0].Player != p.ID {
+		t.Fatalf("hits %+v; want the swing it began landing on the player in its reach", hits)
+	}
+}
+
 // A hop's landing is fixed at the windup, touching its target: it lands there on them, and on nobody who stepped aside.
 func TestAHopLandsTouchingWhereItsTargetStood(t *testing.T) {
 	for _, stays := range []bool{true, false} {

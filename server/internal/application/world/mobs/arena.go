@@ -219,7 +219,7 @@ func (a *Arena) Step(n uint64, players []Body, awake []bool) {
 		if awake == nil || awake[mb.cell] {
 			a.turn(mb, players)
 		} else {
-			a.doze(mb)
+			a.doze(mb, players)
 		}
 	}
 	a.spread()
@@ -313,19 +313,19 @@ func (a *Arena) Rest(n uint64) {
 	a.start(n, nil)
 	a.runStatuses()
 	for _, mb := range a.mobs {
-		a.doze(mb)
+		a.doze(mb, nil)
 	}
 }
 
 // doze is a sleeping mob's turn: a push, an act and a walk home under way go on, and one after someone, or a standing boss still awake, gives up as with nobody left to fight; but it looks for nobody and doesn't wander.
-func (a *Arena) doze(mb *mob) {
+func (a *Arena) doze(mb *mob, players []Body) {
 	mb.near, mb.waiting, mb.claimFor = false, false, kernel.CharacterID{}
 	a.settle(mb)
 	if a.pushed(mb) {
 		return
 	}
 	if mb.attack >= 0 {
-		a.advance(mb, nil)
+		a.advance(mb, players)
 		return
 	}
 	if !mb.homing && (mb.target != kernel.CharacterID{} || mb.spawn == noSpawn && !mb.calm) {
