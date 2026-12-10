@@ -114,3 +114,29 @@ func TestGroupedCommandsShareOneBudget(t *testing.T) {
 		})
 	}
 }
+
+// A Ping has a small budget too: three at one instant, a second's refill after; the rest are answered rate_limited.
+func TestAPingFloodIsRefusedBeyondItsBurst(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarnessOn(t, newFakeWorld())
+		c := h.dial(t)
+		c.hello(tokenAlice, aylaID)
+		c.expect("Snapshot")
+		for i := range 6 {
+			c.send(wsconn.Message{ReqID: fmt.Sprintf("p-%d", i), Data: &clientv1.Ping{}})
+		}
+		pongs, refused := 0, 0
+		for pongs+refused < 6 {
+			m, _ := c.read()
+			if m.Type == "Pong" {
+				pongs++
+			}
+			if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(failure.RateLimited.Code) {
+				refused++
+			}
+		}
+		if pongs != 3 || refused != 3 {
+			t.Fatalf("%d pongs and %d refusals of 6 pings at one instant, want 3 and 3", pongs, refused)
+		}
+	})
+}

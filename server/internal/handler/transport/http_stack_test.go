@@ -769,3 +769,20 @@ func TestLogoutEverywhere(t *testing.T) {
 		assertError(t, h.do("DELETE", "/api/sessions", "", nil), http.StatusUnauthorized, failure.Unauthenticated)
 	})
 }
+
+func TestAnAbandonedCallAnswers503AndWarns(t *testing.T) {
+	for name, cause := range map[string]error{"canceled": context.Canceled, "out of time": context.DeadlineExceeded} {
+		h := newRestHarness()
+		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
+			return nil, fmt.Errorf("list characters: %w", cause)
+		}
+		assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusServiceUnavailable, failure.Unavailable)
+		var l map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
+			t.Fatalf("%s: log %q: %v", name, h.logs.String(), err)
+		}
+		if l["level"] != "WARN" {
+			t.Fatalf("%s: log line %v, want level WARN", name, l)
+		}
+	}
+}

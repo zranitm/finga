@@ -33,6 +33,7 @@ var (
 	LimitTeleport  = Limit{group: "teleport", perSecond: 2, burst: 2}  // teleports and channel switches together
 	LimitChannels  = Limit{group: "channels", perSecond: 1, burst: 3}  // the map window asks every 5 s while open
 	LimitBosses    = Limit{group: "bosses", perSecond: 1, burst: 3}    // so does a region's map window
+	LimitPing      = Limit{group: "ping", perSecond: 1, burst: 3}      // the client pings every 15 s
 	LimitInventory = Limit{group: "inventory", perSecond: 5, burst: 5} // moves, discards, equips and unequips together
 	LimitPotion    = Limit{group: "potion", perSecond: 5, burst: 5}    // potions have no cooldown, so this is the only bound on drinking
 	LimitParty     = Limit{group: "party", perSecond: 2, burst: 5}     // the five party commands together; a leader may use each at once
@@ -97,7 +98,7 @@ func (h *Receiver) build(routes []Routes) {
 	// Unrouted messages are refused in order, behind the commands queued before them.
 	r.NoRoute(h.Queued, h.Joined, h.notImplemented)
 	h.router = r
-	Handle(h, "Ping", h.ping)
+	Handle(h, "Ping", h.ping, h.limited(LimitPing))
 	for _, add := range routes {
 		add(h)
 	}

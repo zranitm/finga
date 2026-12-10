@@ -1,6 +1,7 @@
 package failure_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -21,6 +22,8 @@ func TestPublicOf(t *testing.T) {
 		{"a malformed ID from the server's own parsing", fmt.Errorf("item: %w", kernel.ErrBadID), failure.BadID},
 		{"an unknown class from the server's own parsing", kernel.ErrUnknownClass, failure.UnknownClass},
 		{"a Hello whose token or character is not the account's", fmt.Errorf("hello: %w", failure.ErrHelloRejected), failure.Unauthenticated},
+		{"a call the caller abandoned", fmt.Errorf("list: %w", context.Canceled), failure.Unavailable},
+		{"a call that ran out of time", fmt.Errorf("list: %w", context.DeadlineExceeded), failure.Unavailable},
 		{"anything else is internal", errors.New("dial tcp: connection refused"), failure.Internal},
 	}
 	for _, tt := range tests {

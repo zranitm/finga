@@ -2,6 +2,7 @@ package world
 
 import (
 	"errors"
+	"finga/internal/model/world"
 	"finga/internal/shared/failure"
 	"finga/internal/shared/kernel"
 	"math"
@@ -40,5 +41,13 @@ func TestAWorldCommandMissingAClassIsInternal(t *testing.T) {
 	}
 	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != failure.NotEnoughEnergy {
 		t.Fatalf("another world rule is %s", got.Name)
+	}
+}
+
+// A trade id that isn't a UUID is the caller's malformed id, not an internal failure that logs on every message.
+func TestABadTradeIDIsABadID(t *testing.T) {
+	_, err := (&ws{}).trade(nil, world.TradeAct{}, "not-a-trade")
+	if got := failure.PublicOf(err); got != failure.BadID {
+		t.Fatalf("a bad trade id is %s", got.Name)
 	}
 }
