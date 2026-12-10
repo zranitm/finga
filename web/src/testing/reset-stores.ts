@@ -72,4 +72,5 @@ export function resetStores(): void {
   ]) {
     store.reset();
   }
+  settings.getState().setLoaded(true); // a test starts as an account whose settings were read; one about the read starts from false
 }

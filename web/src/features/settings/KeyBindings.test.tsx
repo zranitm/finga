@@ -93,7 +93,7 @@ describe('KeyBindings', () => {
     listen('Attack');
     press('KeyB');
     const getSettings = vi.fn(() => Promise.resolve(saved));
-    await act(() => loadSettings({ getSettings })); // inside the save's delay
+    await act(() => loadSettings({ getSettings, putSettings })); // inside the save's delay
     expect(putSettings).toHaveBeenCalledOnce();
     expect(settings.getState().keys).toEqual({ attack: 'KeyB' });
   });

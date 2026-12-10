@@ -1,7 +1,9 @@
 import { create } from '@bufbuild/protobuf';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RequestError } from '@/net/socket';
+import { ERR } from '@/protocol/errors';
 import {
   CharacterViewSchema,
   ItemViewSchema,
@@ -17,6 +19,7 @@ import {
 } from '@/protocol/messages';
 import { character } from '@/state/character';
 import { inventory } from '@/state/inventory';
+import { toasts } from '@/state/toasts';
 import { trade } from '@/state/trade';
 import { wallet } from '@/state/wallet';
 import { resetStores } from '@/testing/reset-stores';
@@ -287,6 +290,31 @@ describe('TradeInviteToast', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
   afterEach(() => vi.useRealTimers());
+
+  it('a refused accept shows the refusal; a refused decline says nothing', async () => {
+    const request = vi.fn(() =>
+      Promise.reject(new RequestError(ERR.TRADE_BUSY, 'One of you is already in a trade.')),
+    );
+    act(() =>
+      trade
+        .getState()
+        .applyInvited(create(TradeInvitedSchema, { tradeId: 't1', fromName: 'Bruno' })),
+    );
+    render(<TradeInviteToast socket={{ request } as never} />);
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    expect(toasts.getState().toasts).toEqual([]);
+    act(() =>
+      trade
+        .getState()
+        .applyInvited(create(TradeInvitedSchema, { tradeId: 't2', fromName: 'Bruno' })),
+    );
+    await user.click(screen.getByRole('button', { name: 'Accept' }));
+    await waitFor(() =>
+      expect(toasts.getState().toasts.map((x) => x.text)).toEqual([
+        'One of you is already in a trade.',
+      ]),
+    );
+  });
 
   it('offers the invite with its seconds, and accepts or declines it', async () => {
     const request = vi.fn(() => Promise.resolve({ ok: true }));

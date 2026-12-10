@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/Button';
+import { problemOf } from '@/features/shared/problem';
 import type { GameSocket } from '@/net/socket';
 import { party } from '@/state/party';
 import type { Invite } from '@/state/party';
+import { toasts } from '@/state/toasts';
 
 export const INVITE_SECONDS = 30;
 
@@ -46,9 +48,13 @@ function InviteItem({
 
   const respond = (accept: boolean) => {
     party.getState().dismissInvite(invite.inviteId);
-    void socket.request('partyRespond', { inviteId: invite.inviteId, accept }).catch(() => {
-      // No toast: the invite may simply have expired.
-    });
+    void socket
+      .request('partyRespond', { inviteId: invite.inviteId, accept })
+      .catch((err: unknown) => {
+        if (accept) {
+          toasts.getState().push(problemOf(err)); // a refused accept says why, as an invite that expired or a full party
+        }
+      });
   };
 
   return (
