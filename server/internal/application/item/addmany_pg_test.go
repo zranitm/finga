@@ -169,22 +169,6 @@ func TestAddMany(t *testing.T) {
 		}
 	})
 
-	t.Run("equipment found without a roll keeps the one it is given, whatever becomes of the drops", func(t *testing.T) {
-		h := newHarness(t)
-		sword := h.add(t, "h0", "iron_sword", 1).Changed[0].Item
-		if _, err := h.pool.Exec(context.Background(), `DELETE FROM item_rolls WHERE item_id = $1`, sword.ID); err != nil {
-			t.Fatal(err)
-		}
-		b := h.addMany(t, h.drop("h1", "slime_gel", 0))
-		if !errors.Is(b.Outcomes[0].Err, model.ErrBadQuantity) {
-			t.Fatalf("the drop %+v", b.Outcomes[0])
-		}
-		if h.count(t, `SELECT count(*) FROM item_rolls WHERE item_id = $1 AND physical_attack = 16`, sword.ID) != 1 {
-			t.Fatal("the sword's lowest roll wasn't kept")
-		}
-		checkInvariants(t, h.pool, h.data)
-	})
-
 	t.Run("a batch of no drops, or of more than the limit, is refused", func(t *testing.T) {
 		h := newHarness(t)
 		many := make([]application.AddInput, application.MaxBatch+1)

@@ -42,6 +42,11 @@ UPDATE items SET quantity = sqlc.arg(quantity), updated_at = sqlc.arg(now) WHERE
 -- Puts an item in an inventory slot, taking it off if it was worn.
 UPDATE items SET location = 'inventory', tab = sqlc.arg(tab), slot = sqlc.arg(slot), equip_slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 
+-- name: RestoreItem :execrows
+-- A destroyed item back in an inventory slot with its quantity: the row's own checks tie the location to the quantity and the slot, so all change at once.
+UPDATE items SET location = 'inventory', tab = sqlc.arg(tab), slot = sqlc.arg(slot), quantity = sqlc.arg(quantity), equip_slot = NULL, updated_at = sqlc.arg(now)
+WHERE id = sqlc.arg(id) AND location = 'destroyed';
+
 -- name: SetEquipped :execrows
 UPDATE items SET location = 'equipped', equip_slot = sqlc.arg(equip_slot), tab = NULL, slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 

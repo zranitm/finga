@@ -67,6 +67,8 @@ type Repository interface {
 	SetQuantity(ctx context.Context, id kernel.ItemID, quantity int) error
 	// SetSlot puts an item in an inventory slot, taking it off if it was worn.
 	SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot int) error
+	// Restore puts a destroyed item back in an inventory slot, with its quantity.
+	Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error
 	SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error
 	Destroy(ctx context.Context, id kernel.ItemID) error
 	// NextRevision counts one more change to the owner's inventory and returns the count.

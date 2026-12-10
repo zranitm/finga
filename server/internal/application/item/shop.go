@@ -217,10 +217,7 @@ func (s *cases) restore(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if !ok {
 		return Changes{}, model.TabFull(tmpl.Tab)
 	}
-	if err := uow.Items().SetQuantity(ctx, sold.Item, sold.Quantity); err != nil {
-		return Changes{}, err
-	}
-	if err := uow.Items().SetSlot(ctx, sold.Item, tmpl.Tab, slot); err != nil {
+	if err := uow.Items().Restore(ctx, sold.Item, tmpl.Tab, slot, sold.Quantity); err != nil {
 		return Changes{}, err
 	}
 	stats, err := uow.Items().RollOf(ctx, sold.Item)
