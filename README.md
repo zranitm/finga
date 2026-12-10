@@ -233,8 +233,10 @@ Compose and the deploy run that one binary:
   per-account and per-message rate limits and the per-connection command queue,
   the outbox, and the registries a module adds its routes and encoders to), and
   each module's own handler, `handler/<module>`, holds its messages and routes
-  (`receive*.go`, client to server) and its pushes' encoders (`push*.go`, server
-  to client). A handler holds no database and no game rules: each message type is
+  (`ws_receive*.go`, client to server), its pushes' encoders (`ws_push*.go`,
+  server to client) and its HTTP routes (`http_*.go`); a file's prefix names its
+  protocol, and receive and push exist only for the WebSocket, whose two
+  directions are separate. A handler holds no database and no game rules: each message type is
   one route with its middleware (Hello first, rate limit, the queue, the reply) on
   `pkg/wsrouter`, a router for WebSocket messages as Gin is for HTTP, and one
   handler that turns the message into a call on its own module's facade, the
