@@ -161,11 +161,11 @@ func TestThePlungeStrikeReachesThreeMetresAndNoFurther(t *testing.T) {
 			t.Fatalf("landed at %.4f; want %.4f as over the empty arena", z, landed)
 		}
 		var near, far uint64
-		for mid, m := range mobsIn(s) {
+		for _, m := range worldtest.Of[model.Snapshot](s)[0].Mobs { // as the join showed them: the slime hit dies, and goes from what the screen holds
 			if m.X > arenaX {
-				near = mid
+				near = m.ID
 			} else {
-				far = mid
+				far = m.ID
 			}
 		}
 		hit := map[uint64]bool{}

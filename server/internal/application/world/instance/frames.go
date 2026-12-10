@@ -49,7 +49,7 @@ func (i *Instance) broadcast(changed []kernel.CharacterID) {
 			ok = ok && p.sink.Send(e)
 		}
 		p.private = p.private[:0]
-		p.joined = false
+		p.joined, p.framed = false, true
 		p.changed = false
 		if !ok {
 			dropped = append(dropped, id)
