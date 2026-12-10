@@ -230,7 +230,7 @@ type endsOutbox struct {
 
 func (o *endsOutbox) End(r model.EndReason) { o.reasons = append(o.reasons, r) }
 
-// A session that ended because the character logged in elsewhere is no logout, whatever ends it after: the second End changes nothing, and the login's expiry first is the logout.
+// A session that ended because the character logged in elsewhere is no logout, whatever the login's expiry adds after; the expiry first, or alone, is the logout.
 func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 	for name, tt := range map[string]struct {
 		ends       []model.EndReason
@@ -238,8 +238,8 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 		wantReason []model.EndReason
 	}{
 		"expired alone":           {[]model.EndReason{model.EndSessionExpired}, true, []model.EndReason{model.EndSessionExpired}},
-		"elsewhere, then expired": {[]model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}, false, []model.EndReason{model.EndLoggedInElsewhere}},
-		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, []model.EndReason{model.EndSessionExpired}},
+		"elsewhere, then expired": {[]model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}, false, []model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}},
+		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})

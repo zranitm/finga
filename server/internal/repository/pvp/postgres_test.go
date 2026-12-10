@@ -3,6 +3,7 @@ package pvp
 import (
 	"context"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -111,5 +112,43 @@ func TestTheNextMatchReadsTheRowsOfTheLast(t *testing.T) {
 	saw := record(model.Rating{Mu: 28, Sigma: 7.5, Shown: 1180, Matches: 2, Wins: 2})
 	if got := saw[ayla]; got.Mu != 27 || got.Matches != 1 || got.Wins != 1 {
 		t.Fatalf("the second match saw %+v, want the first's row", got)
+	}
+}
+
+// Two matches of a character with no rating yet, recorded at once, both count: the second's rating builds on the first's, not on the same start, though neither finds a row to lock until the rows are made.
+func TestTwoFirstMatchesRecordedAtOnceBothCount(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	store := NewPostgres(cluster.DB(t), nil)
+	ayla := kernel.NewCharacterID()
+	var started sync.WaitGroup
+	started.Add(2)
+	record := func() error {
+		var once sync.Once // a transaction that retries rates again
+		_, err := store.Record(ctx, model.Match{ID: kernel.NewMatchID(), Mode: "duel", Started: t0, Ended: t0, Winner: 1}, []kernel.CharacterID{ayla}, func(before map[kernel.CharacterID]model.Rating) model.Rated {
+			once.Do(started.Done)
+			waited := make(chan struct{})
+			go func() { started.Wait(); close(waited) }()
+			select {
+			case <-waited: // both rate on what they found: without a lock held, both reach here at once
+			case <-time.After(2 * time.Second): // the other waits on this one's lock
+			}
+			next := before[ayla]
+			next.Mu, next.Sigma, next.Matches, next.Wins = 25, 8, next.Matches+1, next.Wins+1
+			return model.Rated{After: map[kernel.CharacterID]model.Rating{ayla: next}, Fighters: []model.Fighter{{Side: 1, Character: ayla, Before: before[ayla], After: next}}}
+		})
+		return err
+	}
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i := range errs {
+		wg.Go(func() { errs[i] = record() })
+	}
+	wg.Wait()
+	if errs[0] != nil || errs[1] != nil {
+		t.Fatalf("records: %v, %v", errs[0], errs[1])
+	}
+	if got, ok, err := store.Rating(ctx, ayla, "duel"); err != nil || !ok || got.Matches != 2 || got.Wins != 2 {
+		t.Fatalf("after two matches at once: %+v, %v, %v; want 2 matches and 2 wins", got, ok, err)
 	}
 }

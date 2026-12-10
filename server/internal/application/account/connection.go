@@ -22,8 +22,8 @@ type Connection struct {
 	ctx       context.Context
 	cancel    context.CancelFunc
 	isActive  atomic.Bool
-	ending    atomic.Bool   // an End came; later ones change nothing
-	loggedOut atomic.Bool   // the End that took effect was the login's: a logout, never a drop
+	elsewhere atomic.Bool   // an End said the character logged in elsewhere: its connection is a drop, whatever login's end comes after
+	loggedOut atomic.Bool   // an End was the login's: a logout, never a drop
 	tickRate  atomic.Int32  // the world's ticks a second, from the latest join; 0 before one
 	joinSeq   atomic.Uint64 // the world's sequence of the latest join, which social orders logins by
 	rejoin    atomic.Bool   // a rejoin is waiting to start, so another asked for meanwhile is the same one
@@ -80,17 +80,19 @@ func (s *Connection) DeliverSocial(d model.Delivery) { s.deliver(d, false) }
 
 func (s *Connection) deliver(d model.Delivery, world bool) {
 	if !s.out.deliver(held{d, world}) {
-		s.End(model.EndDeliveryBacklog)
+		s.outbox.End(model.EndDeliveryBacklog)
 	}
 }
 
-// End ends the player's session; the first End wins, and a later one, whatever its reason, changes nothing: a session that ended because it was logged in elsewhere is no logout.
+// End ends the player's session; the first End wins. The login's expiry is a logout unless the session already ended for the character's login elsewhere, whose newer connection took the character on: the older one's logout would then take them off their map and forfeit their match.
 func (s *Connection) End(reason model.EndReason) {
-	if !s.ending.CompareAndSwap(false, true) {
-		return
-	}
-	if reason == model.EndSessionExpired {
-		s.loggedOut.Store(true)
+	switch reason {
+	case model.EndLoggedInElsewhere:
+		s.elsewhere.Store(true)
+	case model.EndSessionExpired:
+		if !s.elsewhere.Load() {
+			s.loggedOut.Store(true)
+		}
 	}
 	s.outbox.End(reason)
 }

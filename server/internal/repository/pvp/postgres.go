@@ -61,12 +61,18 @@ func (p *Postgres) Record(ctx context.Context, match model.Match, characters []k
 		for _, c := range characters {
 			ids = append(ids, uuid.UUID(c))
 		}
+		if err := q.EnsureRatings(ctx, db.EnsureRatingsParams{Mode: match.Mode, Characters: ids, Now: now}); err != nil {
+			return err
+		}
 		rows, err := q.LockRatings(ctx, db.LockRatingsParams{Mode: match.Mode, Characters: ids})
 		if err != nil {
 			return err
 		}
 		before := make(map[kernel.CharacterID]model.Rating, len(rows))
 		for _, r := range rows {
+			if r.Matches == 0 {
+				continue // the row that holds the lock for a character with no rating yet
+			}
 			before[kernel.CharacterID(r.CharacterID)] = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
 		}
 		rated := rate(before)

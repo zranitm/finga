@@ -125,7 +125,7 @@ func (r *Connections) Open(connID string, o Outbox) *Connection {
 	draining := r.draining.Load() // under the lock, so Drain cannot miss this connection
 	r.mu.Unlock()
 	if draining {
-		s.End(model.EndServerRestart)
+		o.End(model.EndServerRestart)
 	}
 	return s
 }
