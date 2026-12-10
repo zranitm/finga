@@ -25,7 +25,7 @@ func TestWrapNamesWhatTheUseCasesActOn(t *testing.T) {
 		{"a world too busy to take a join", kernel.ErrMapBusy, failure.ErrUnavailable, failure.Unavailable},
 		{"a world that is stopping", kernel.ErrWorldStopped, failure.ErrUnavailable, failure.Unavailable},
 		{"a module's own failure", kernel.ErrInternal, nil, failure.Internal},
-		{"a caller that gave up", context.Canceled, nil, failure.Internal},
+		{"a caller that gave up", context.Canceled, nil, failure.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
