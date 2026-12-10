@@ -96,15 +96,32 @@ describe('chunks built on workers', () => {
     expect(kept).toMatchObject({ status: 'fulfilled' });
   });
 
-  it('ends its workers at close, leaving what they were asked unanswered, and starts new ones at the next chunk', async () => {
+  it('replaces a worker that stopped, so a chunk asked again is built by a live one', async () => {
+    const chunks = workerChunks(1);
+    await chunks.build(request(0, 0));
+    const [first] = FakeWorker.made;
+    FakeWorker.failing = chunkFile(1, 0);
+    await expect(chunks.build(request(1, 0))).rejects.toThrow('chunk worker: it stopped');
+    expect(first!.ended).toBe(true);
+    expect(FakeWorker.made.length).toBe(2);
+    FakeWorker.failing = '-';
+    expect((await chunks.build(request(1, 0))).cx).toBe(1); // the retry reaches the fresh one
+    expect(FakeWorker.made[1]!.asked.length).toBe(1);
+  });
+
+  it('ends its workers at close, failing what they were asked, and starts new ones at the next chunk', async () => {
     const chunks = workerChunks(2);
     chunks.close(); // none started yet
     expect(FakeWorker.made).toEqual([]);
     await chunks.build(request(0, 0));
     const first = [...FakeWorker.made];
     let answered = false;
-    void chunks.build(request(1, 0)).then(() => (answered = true));
+    const closed = chunks.build(request(1, 0)).then(
+      () => (answered = true),
+      (err: Error) => err.message,
+    );
     chunks.close();
+    await expect(closed).resolves.toBe('chunk workers closed'); // asked, then closed: it is failed, not left waiting
     expect(first.map((w) => w.ended)).toEqual([true, true]);
     await Promise.all(first.flatMap((w) => w.work)); // the fake still answers; the pool lets it go
     await new Promise<void>((r) => setImmediate(r));

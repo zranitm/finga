@@ -63,6 +63,25 @@ describe('InputSender', () => {
     expect(s.tickStart(0)).toEqual(second);
   });
 
+  it('an input the socket did not send begins no tick: it answers null, and a jump tapped stays for the next', () => {
+    let open = false;
+    const sent: { input: Input; tick: number }[] = [];
+    const s = new InputSender({
+      send: (input, tick) => {
+        if (open) sent.push({ input, tick });
+        return open;
+      },
+      walk: () => false,
+    });
+    s.press('jump');
+    s.release('jump');
+    expect(s.tickStart(0)).toBeNull();
+    expect(s.tickStart(0)).toBeNull();
+    open = true;
+    expect(s.tickStart(0)).toEqual({ ...noInput, jump: true });
+    expect(sent.map((x) => x.tick)).toEqual([3]); // the refused ones took their numbers
+  });
+
   it('releaseAll drops every held key and a jump tapped this tick', () => {
     const { s } = sender();
     s.press('left');

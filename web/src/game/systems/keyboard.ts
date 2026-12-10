@@ -37,7 +37,7 @@ function shortcut(
 }
 
 export function bindKeyboard(opts: KeyboardOptions): () => void {
-  const pressed = new Set<string>(); // held keys pressed and not let go of since, by code
+  const pressed = new Map<string, Action>(); // held keys pressed and not let go of since, by code, with the action each pressed: a rebind while held must not lose the key up
   const mods = new Set<string>(); // the Ctrl and Alt keys down, by code, bound or not
   const bound = (code: string) => actionFor(code, opts.keys()) !== undefined;
   const letGo = () => {
@@ -66,7 +66,7 @@ export function bindKeyboard(opts: KeyboardOptions): () => void {
       return; // a repeat presses only a key a release-all let go of while it was held
     }
     if (isHeld(action)) {
-      pressed.add(e.code);
+      pressed.set(e.code, action);
       opts.target.press(action, e.repeat);
     } else {
       opts.onAction?.(action);
@@ -81,10 +81,10 @@ export function bindKeyboard(opts: KeyboardOptions): () => void {
       e.preventDefault(); // a focused button takes Space on its key up
     }
     mods.delete(e.code);
-    const action = heldFor(e);
+    const action = pressed.get(e.code) ?? heldFor(e); // the action it pressed, else the table's: a key up with no press seen still lets go
     if (action !== undefined) {
       pressed.delete(e.code);
-      opts.target.release(action); // even while typing, so no key sticks
+      opts.target.release(action); // the action it pressed, even rebound since, and even while typing, so no key sticks
     }
   };
   const blur = () => {

@@ -77,6 +77,15 @@ describe('bindKeyboard', () => {
     },
   );
 
+  it('a key held while its action is rebound lets go of the action it pressed, so it never sticks', () => {
+    const { target, state, key } = setup();
+    key('keydown', 'ArrowLeft');
+    expect(target.press).toHaveBeenCalledWith('left', false);
+    state.keys = { ...defaults, left: ['KeyA'] }; // rebound while ArrowLeft is down: the table no longer knows it
+    key('keyup', 'ArrowLeft');
+    expect(target.release).toHaveBeenCalledWith('left');
+  });
+
   it('attack is held like movement: its down presses it once, its repeats add nothing, its up releases it', () => {
     const { target, onAction, key } = setup();
     key('keydown', 'KeyX');
