@@ -34,6 +34,7 @@ var (
 	LimitChannels  = Limit{group: "channels", perSecond: 1, burst: 3}  // the map window asks every 5 s while open
 	LimitBosses    = Limit{group: "bosses", perSecond: 1, burst: 3}    // so does a region's map window
 	LimitPing      = Limit{group: "ping", perSecond: 1, burst: 3}      // the client pings every 15 s
+	LimitChat      = Limit{group: "chat", perSecond: 2, burst: 6}      // above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
 	LimitInventory = Limit{group: "inventory", perSecond: 5, burst: 5} // moves, discards, equips and unequips together
 	LimitPotion    = Limit{group: "potion", perSecond: 5, burst: 5}    // potions have no cooldown, so this is the only bound on drinking
 	LimitParty     = Limit{group: "party", perSecond: 2, burst: 5}     // the five party commands together; a leader may use each at once

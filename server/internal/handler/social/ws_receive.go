@@ -40,8 +40,8 @@ func WSRoutes(s Social, chat Chat) transport.Routes {
 		transport.Handle(r, "PartyLeave", h.partyLeave, r.Command(transport.LimitParty, r.Respond)...)
 		transport.Handle(r, "PartyKick", h.partyKick, r.Command(transport.LimitParty, r.Respond)...)
 		transport.Handle(r, "PartyPromote", h.partyPromote, r.Command(transport.LimitParty, r.Respond)...)
-		// No limit here: the social module answers chat_rate_limited itself.
-		transport.Handle(r, "ChatSend", h.chatSend, r.Queued, r.Traced, r.Joined, r.Within, r.RespondOnError)
+		// The social module answers chat_rate_limited itself; the transport's limit, above its bucket, only bounds a flood before it fills the queue and the trace store.
+		transport.Handle(r, "ChatSend", h.chatSend, r.Command(transport.LimitChat, r.RespondOnError)...)
 	}
 }
 
