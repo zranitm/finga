@@ -353,11 +353,18 @@ func (i *Instance) fullIn(f *model.Frame, c int) int {
 	for _, b := range n.cells[c] {
 		switch b.kind {
 		case playerBody:
-			v := i.shown(i.players[b.player])
+			p, ok := i.players[b.player]
+			if !ok {
+				continue // gone since it was filed
+			}
+			v := i.shown(p)
 			i.toldPlayer(v)
 			part.Players = append(part.Players, v)
 		case mobBody:
-			v, _ := i.arena.View(b.id)
+			v, ok := i.arena.View(b.id)
+			if !ok {
+				continue
+			}
 			i.toldMob(v)
 			part.Mobs = append(part.Mobs, v)
 		}
@@ -496,8 +503,7 @@ func (i *Instance) watchFrom(p *player, snap *model.Snapshot) {
 	}
 	for c := range n.block(center) {
 		for _, b := range n.cells[c] {
-			if b.kind == mobBody {
-				v, _ := i.arena.View(b.id)
+			if v, ok := i.arena.View(b.id); b.kind == mobBody && ok {
 				i.toldMob(v)
 				snap.Mobs = append(snap.Mobs, v)
 				w.seen[b] = struct{}{}

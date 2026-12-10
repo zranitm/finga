@@ -49,8 +49,9 @@ type player struct {
 	starved  int // ticks in a row with no queued input
 	deep     int // ticks in a row its queue held more than inputKeep
 	moved    bool
-	waiting  bool // a step of motion alone is held back to its tick, so the player is stepped again whether or not it moved
-	joined   bool
+	waiting  bool   // a step of motion alone is held back to its tick, so the player is stepped again whether or not it moved
+	joined   bool   // new to the next frame: joined, or rejoined, since the last
+	framed   bool   // a frame has carried them, so the others hold them until a cut takes them off
 	slot     uint64 // checkpointed on the ticks equal to it mod ticksPer
 
 	class         gamedata.Class
@@ -236,7 +237,7 @@ func (i *Instance) detach(id kernel.CharacterID) {
 	delete(i.players, id)
 	i.order = slices.DeleteFunc(i.order, func(x kernel.CharacterID) bool { return x == id })
 	i.count.Add(-1)
-	i.interest.leave(id, !p.joined)
+	i.interest.leave(id, p.framed)
 	i.arena.DropBy(id) // their damage over time ends with them
 }
 
