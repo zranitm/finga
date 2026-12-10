@@ -13,18 +13,9 @@ SELECT id, account_id, token_hash, previous_token_hash, rotated_at, created_at, 
 FROM sessions
 WHERE id = $1;
 
--- name: LockSession :one
-SELECT id, account_id, token_hash, previous_token_hash, rotated_at, created_at, expires_at, revoked_at
-FROM sessions
-WHERE id = $1
-FOR UPDATE;
-
 -- name: RotateSessionToken :execrows
 UPDATE sessions SET previous_token_hash = token_hash, token_hash = sqlc.arg(token_hash), rotated_at = sqlc.arg(rotated_at), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND revoked_at IS NULL;
-
--- name: ConsumePreviousToken :execrows
-UPDATE sessions SET rotated_at = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id) AND revoked_at IS NULL;
 
 -- name: ExtendSession :execrows
 UPDATE sessions SET expires_at = sqlc.arg(expires_at), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id) AND revoked_at IS NULL;

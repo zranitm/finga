@@ -189,6 +189,72 @@ func (s *social) list() []string {
 	return append([]string(nil), s.calls...)
 }
 
+// offlinePvp records whom the pvp module was told went offline.
+type offlinePvp struct {
+	noPvp
+	mu   sync.Mutex
+	told []kernel.CharacterID
+}
+
+func (p *offlinePvp) Offline(_ context.Context, id kernel.CharacterID) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.told = append(p.told, id)
+	return nil
+}
+
+// A close of a connection a newer one replaced leaves the pvp queue and offer to the newer one; the character's own close takes them.
+func TestAReplacedConnectionsCloseLeavesThePvpQueueAlone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pvp := &offlinePvp{}
+		r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Pvp: pvp, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+		ayla := kernel.NewCharacterID()
+		older := play(t, r, "c-1", ayla)
+		newer := play(t, r, "c-2", ayla)
+		r.Close(older)
+		if len(pvp.told) != 0 {
+			t.Fatalf("pvp told %v offline by a replaced connection's close, want nobody", pvp.told)
+		}
+		r.Close(newer)
+		if len(pvp.told) != 1 || pvp.told[0] != ayla {
+			t.Fatalf("pvp told %v after the playing connection closed, want Ayla", pvp.told)
+		}
+	})
+}
+
+// endsOutbox records the reasons it is ended with.
+type endsOutbox struct {
+	outbox
+	reasons []model.EndReason
+}
+
+func (o *endsOutbox) End(r model.EndReason) { o.reasons = append(o.reasons, r) }
+
+// A session that ended because the character logged in elsewhere is no logout, whatever ends it after: the second End changes nothing, and the login's expiry first is the logout.
+func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
+	for name, tt := range map[string]struct {
+		ends       []model.EndReason
+		wantOut    bool
+		wantReason []model.EndReason
+	}{
+		"expired alone":           {[]model.EndReason{model.EndSessionExpired}, true, []model.EndReason{model.EndSessionExpired}},
+		"elsewhere, then expired": {[]model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}, false, []model.EndReason{model.EndLoggedInElsewhere}},
+		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, []model.EndReason{model.EndSessionExpired}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+			out := &endsOutbox{}
+			s := r.Open("c-1", out)
+			for _, e := range tt.ends {
+				s.End(e)
+			}
+			if s.LoggedOut() != tt.wantOut || !slices.Equal(out.reasons, tt.wantReason) {
+				t.Fatalf("logged out %v, outbox ended with %v; want %v and %v", s.LoggedOut(), out.reasons, tt.wantOut, tt.wantReason)
+			}
+		})
+	}
+}
+
 // A registration again that comes after the connection closed sends nothing: the close's Offline has the last word.
 func TestAClosedConnectionIsNotRegisteredAgain(t *testing.T) {
 	soc := &social{}

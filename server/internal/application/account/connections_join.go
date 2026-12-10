@@ -190,13 +190,13 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 			return
 		}
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
-		s.outbox.End(model.EndRejoinFailed)
+		s.End(model.EndRejoinFailed)
 		return
 	}
 	if was := s.tickRate.Swap(int32(joined.TickRateHz)); was != int32(joined.TickRateHz) { //nolint:gosec // a tick rate is small
 		s.out.abort() // the client predicts at the rate its Welcome gave, so it reconnects for the new one
 		r.deps.Logger.InfoContext(ctx, "rejoined at another tick rate; the client reconnects", "character_id", s.Character(), "from_hz", was, "to_hz", joined.TickRateHz)
-		s.outbox.End(model.EndTickRateChanged)
+		s.End(model.EndTickRateChanged)
 		return
 	}
 	// The whole screen again, as a login gets it but with no token, ahead of the stream: pushes sent while it was broken may be lost.
@@ -204,7 +204,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	if err != nil {
 		s.out.abort()
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
-		s.outbox.End(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
+		s.End(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
 		return
 	}
 	r.mu.Lock()

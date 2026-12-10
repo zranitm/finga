@@ -42,7 +42,7 @@ const (
 	idleTTL            = 7 * 24 * time.Hour  // a session ends after this long unused
 	maxLifetime        = 30 * 24 * time.Hour // and never lives longer than this from login
 	extendEvery        = 10 * time.Minute    // the idle expiry is pushed at most this often
-	rotationGrace      = 60 * time.Second    // the token retired by a rotation works once within this
+	rotationGrace      = 60 * time.Second    // the token retired by a rotation works within this
 	loginRatePerMinute = 5                   // per username
 	loginBurst         = 5
 )
@@ -93,7 +93,7 @@ func newCases(deps casesDeps) (*cases, error) {
 
 // Register creates an account; the repository only ever sees the password hash.
 func (s *cases) Register(ctx context.Context, in RegisterInput) (model.Account, error) {
-	if len(in.Username) < usernameMin || len(in.Username) > usernameMax || !usernameRe.MatchString(in.Username) {
+	if !wellFormed(in.Username) {
 		return model.Account{}, model.ErrBadUsername
 	}
 	if len(in.Password) < passwordMin || len(in.Password) > passwordMax {
@@ -111,8 +111,16 @@ func (s *cases) Register(ctx context.Context, in RegisterInput) (model.Account, 
 	return model.Account{ID: a.ID, Username: a.Username, Settings: a.Settings, CreatedAt: created}, nil
 }
 
-// Login throttles per username, verifies the credentials and issues a session token.
+// wellFormed reports whether name has the shape a username is registered in.
+func wellFormed(name string) bool {
+	return len(name) >= usernameMin && len(name) <= usernameMax && usernameRe.MatchString(name)
+}
+
+// Login throttles per username, verifies the credentials and issues a session token. A username no registration could have made is bad credentials, with the dummy hash's time, and takes no bucket: the throttle stores a key per username for ten minutes, which a public route must not give to any string.
 func (s *cases) Login(ctx context.Context, in LoginInput) (string, error) {
+	if !wellFormed(in.Username) {
+		return "", s.unknown(ctx, in.Password)
+	}
 	if !s.byUser.Allow(strings.ToLower(in.Username)) {
 		return "", model.ErrRateLimited
 	}
@@ -128,10 +136,7 @@ func (s *cases) Verify(ctx context.Context, username, pw string) (kernel.Account
 	creds, err := s.store.FindByUsername(ctx, username)
 	if err != nil {
 		if errors.Is(err, model.ErrNotFound) {
-			if _, err := s.hasher.Verify(ctx, s.dummy, pw); errors.Is(err, password.ErrBusy) {
-				return kernel.AccountID{}, model.ErrBusy
-			}
-			return kernel.AccountID{}, model.ErrUnauthenticated
+			return kernel.AccountID{}, s.unknown(ctx, pw)
 		}
 		return kernel.AccountID{}, err
 	}
@@ -151,6 +156,14 @@ func (s *cases) Verify(ctx context.Context, username, pw string) (kernel.Account
 		}
 	}
 	return creds.Account.ID, nil
+}
+
+// unknown is the answer for a username nobody has: the dummy hash is verified, so it takes what a known one takes, and the credentials are bad.
+func (s *cases) unknown(ctx context.Context, pw string) error {
+	if _, err := s.hasher.Verify(ctx, s.dummy, pw); errors.Is(err, password.ErrBusy) {
+		return model.ErrBusy
+	}
+	return model.ErrUnauthenticated
 }
 
 // rehash stores the verified password at the configured cost; with no hash slot free, the next login does.
@@ -194,7 +207,7 @@ func (s *cases) Issue(ctx context.Context, accountID kernel.AccountID) (string, 
 	}
 }
 
-// Validate resolves a token to its session and slides the expiry; the rotated-out token passes once in the grace period.
+// Validate resolves a token to its session and slides the expiry; the rotated-out token passes in the grace period.
 func (s *cases) Validate(ctx context.Context, token string) (model.Principal, error) {
 	hash := sha256.Sum256([]byte(token))
 	session, err := s.store.FindActiveSession(ctx, hash[:])
@@ -209,7 +222,7 @@ func (s *cases) Validate(ctx context.Context, token string) (model.Principal, er
 		return model.Principal{}, model.ErrUnauthenticated
 	}
 	if !bytes.Equal(session.TokenHash, hash[:]) {
-		if err := s.consumePrevious(ctx, session.ID, hash[:], now); err != nil {
+		if err := s.previous(ctx, session, now); err != nil {
 			return model.Principal{}, err
 		}
 	}
@@ -219,36 +232,18 @@ func (s *cases) Validate(ctx context.Context, token string) (model.Principal, er
 	return model.Principal{AccountID: session.AccountID, SessionID: session.ID}, nil
 }
 
-// consumePrevious lets the old token through once in the grace, under the row lock; any other use revokes the session.
-func (s *cases) consumePrevious(ctx context.Context, id kernel.SessionID, hash []byte, now time.Time) error {
-	reuse := false
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		cur, err := uow.Sessions().Lock(ctx, id)
-		if err != nil {
-			return err
-		}
-		if cur.RevokedAt != nil || !bytes.Equal(cur.PreviousTokenHash, hash) {
-			return model.ErrUnauthenticated // revoked, or rotated again, since the read
-		}
-		if cur.RotatedAt == nil || !now.Before(cur.RotatedAt.Add(rotationGrace)) {
-			reuse = true
-			return nil
-		}
-		return uow.Sessions().ConsumePrevious(ctx, id)
-	})
-	if errors.Is(err, model.ErrNotFound) {
-		return model.ErrUnauthenticated
+// previous lets the old token through while the grace lasts, any number of times, as a Hello retried after a lost Welcome or two calls across a reconnect's rotation both carry it; a use after the grace revokes the session.
+func (s *cases) previous(ctx context.Context, session model.Session, now time.Time) error {
+	if session.RotatedAt != nil && now.Before(session.RotatedAt.Add(rotationGrace)) {
+		return nil
 	}
-	if err != nil || !reuse {
-		return err
-	}
-	if err := s.revoke(ctx, id, now, ReasonTokenReuse); err != nil {
+	if err := s.revoke(ctx, session.ID, now, ReasonTokenReuse); err != nil {
 		return err
 	}
 	return model.ErrUnauthenticated
 }
 
-// Rotate issues a session's next token; the old one stays valid once within the grace period.
+// Rotate issues a session's next token; the old one stays valid within the grace period.
 func (s *cases) Rotate(ctx context.Context, sessionID kernel.SessionID) (string, error) {
 	token, hash, err := newToken()
 	if err != nil {

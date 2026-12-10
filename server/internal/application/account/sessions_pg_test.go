@@ -97,8 +97,8 @@ func TestConcurrentLoginsLeaveExactlyOneActiveSession(t *testing.T) {
 	}
 }
 
-// The retired token works once within the grace, however many requests race with it; the rest are reuse.
-func TestTheRetiredTokenWorksOnceUnderARace(t *testing.T) {
+// The retired token works every time within the grace, however many requests race with it, and the session stays active.
+func TestTheRetiredTokenWorksThroughTheGraceUnderARace(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	svc, pool := newPGCases(t)
@@ -128,14 +128,14 @@ func TestTheRetiredTokenWorksOnceUnderARace(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if got := ok.Load(); got != 1 {
-		t.Fatalf("the retired token validated %d times, want once", got)
+	if got := ok.Load(); got != n {
+		t.Fatalf("the retired token validated %d times of %d, want all", got, n)
 	}
 	var revoked bool
 	if err := pool.QueryRow(ctx, `SELECT revoked_at IS NOT NULL FROM sessions WHERE id = $1`, p.SessionID).Scan(&revoked); err != nil {
 		t.Fatal(err)
 	}
-	if !revoked {
-		t.Fatal("the reuse left the session active")
+	if revoked {
+		t.Fatal("a use inside the grace revoked the session")
 	}
 }

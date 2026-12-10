@@ -206,21 +206,6 @@ func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []
 	return nil
 }
 
-// Lock reads the session FOR UPDATE.
-func (r sessionRepo) Lock(ctx context.Context, id kernel.SessionID) (model.Session, error) {
-	row, err := r.q.LockSession(ctx, uuid.UUID(id))
-	if err != nil {
-		return model.Session{}, failures.Classify(err)
-	}
-	return sessionOf(db.FindSessionByIDRow(row)), nil
-}
-
-// ConsumePrevious ends the grace for the previous token.
-func (r sessionRepo) ConsumePrevious(ctx context.Context, id kernel.SessionID) error {
-	_, err := r.q.ConsumePreviousToken(ctx, db.ConsumePreviousTokenParams{ID: uuid.UUID(id), Now: r.now})
-	return failures.Classify(err)
-}
-
 // DeleteEnded deletes the sessions over since before, oldest first, limit at a time.
 func (r sessionRepo) DeleteEnded(ctx context.Context, before time.Time, limit int) (int64, error) {
 	n, err := r.q.DeleteEndedSessions(ctx, db.DeleteEndedSessionsParams{EndedBefore: before, MaxRows: int32(limit)}) //nolint:gosec // a configured batch

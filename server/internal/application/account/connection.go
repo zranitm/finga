@@ -22,7 +22,8 @@ type Connection struct {
 	ctx       context.Context
 	cancel    context.CancelFunc
 	isActive  atomic.Bool
-	loggedOut atomic.Bool   // an End was the login's: a logout, never a drop
+	ending    atomic.Bool   // an End came; later ones change nothing
+	loggedOut atomic.Bool   // the End that took effect was the login's: a logout, never a drop
 	tickRate  atomic.Int32  // the world's ticks a second, from the latest join; 0 before one
 	joinSeq   atomic.Uint64 // the world's sequence of the latest join, which social orders logins by
 	rejoin    atomic.Bool   // a rejoin is waiting to start, so another asked for meanwhile is the same one
@@ -79,12 +80,15 @@ func (s *Connection) DeliverSocial(d model.Delivery) { s.deliver(d, false) }
 
 func (s *Connection) deliver(d model.Delivery, world bool) {
 	if !s.out.deliver(held{d, world}) {
-		s.outbox.End(model.EndDeliveryBacklog)
+		s.End(model.EndDeliveryBacklog)
 	}
 }
 
-// End ends the player's session; the first End wins.
+// End ends the player's session; the first End wins, and a later one, whatever its reason, changes nothing: a session that ended because it was logged in elsewhere is no logout.
 func (s *Connection) End(reason model.EndReason) {
+	if !s.ending.CompareAndSwap(false, true) {
+		return
+	}
 	if reason == model.EndSessionExpired {
 		s.loggedOut.Store(true)
 	}

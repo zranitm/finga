@@ -314,6 +314,16 @@ func TestLoginThrottling(t *testing.T) {
 			}
 		})
 	})
+	t.Run("a username no registration could have made is bad credentials and takes no bucket", func(t *testing.T) {
+		svc := newCases(t, newFakeStore())
+		for _, name := range []string{strings.Repeat("a", 64<<10), "ab", "has space", "bad-name"} {
+			for i := range 10 {
+				if _, err := svc.Login(ctx, application.LoginInput{Username: name, Password: "wrong"}); !errors.Is(err, model.ErrUnauthenticated) {
+					t.Fatalf("%.10q attempt %d: %v, want bad credentials every time, never rate_limited", name, i, err)
+				}
+			}
+		}
+	})
 	t.Run("one username's throttle leaves the others alone: per-IP limits are the edge's (nginx)", func(t *testing.T) {
 		svc := newCases(t, newFakeStore())
 		register(t, svc, "alice", "correct horse")
