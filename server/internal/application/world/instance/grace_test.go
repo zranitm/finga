@@ -411,26 +411,24 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 	}
 }
 
-// A blow wound up as the match is decided lands on nobody: outside a round's fight attacks are refused, and the queued one is no exception, or it would down a winner after the result.
-func TestAWindUpQueuedWhenTheMatchIsDecidedLandsOnNobody(t *testing.T) {
-	for _, decided := range []bool{false, true} {
+// A blow wound up as a round ends on time lands on nobody: the fighters stand through the Between phase and into the next round, and a hit queued before the end must not land on one of them there. A blow the same distance from landing in the middle of the round does, as the control shows.
+func TestAWindUpQueuedAtARoundsEndDoesNotLandAfterIt(t *testing.T) {
+	for _, atEnd := range []bool{false, true} {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
-			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-			f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+			inst, ayla, robin, as, rs, stop := twoFighters(t, data, &worldtest.Results{})
 			defer stop()
-			as, rs := f.sinks[ayla.ID], f.sinks[robin.ID]
+			start := time.Now()
 			robinAt, _ := rs.Own(robin.ID)
-			walkTo(f.inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
-			_ = f.inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
-			if decided {
-				if err := f.inst.Forfeit(context.Background(), robin.ID, robin.Connection); err != nil { // the match is decided as the blow winds up
-					t.Fatal(err)
-				}
+			walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
+			length := data.Pvp().Modes[0].Rounds.Length
+			if atEnd {
+				sleep(length - time.Since(start) - 2*worldtest.TickInterval)
 			}
-			sleep(2 * time.Second)
-			if n := len(damages(as)); (n > 0) == decided {
-				t.Fatalf("match decided %v: %d hits landed, want hits only while the fight goes on", decided, n)
+			_ = inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
+			sleep(2 * data.Pvp().Rounds.Between)
+			if n := len(damages(rs)); (n > 0) == atEnd {
+				t.Fatalf("a blow at the round's end %v: %d hits landed, want hits only for the blow in mid-round", atEnd, n)
 			}
 		})
 	}
