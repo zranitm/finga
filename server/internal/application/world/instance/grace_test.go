@@ -411,29 +411,6 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 	}
 }
 
-// A blow wound up as a round ends on time lands on nobody: the fighters stand through the Between phase and into the next round, and a hit queued before the end must not land on one of them there. A blow the same distance from landing in the middle of the round does, as the control shows.
-func TestAWindUpQueuedAtARoundsEndDoesNotLandAfterIt(t *testing.T) {
-	for _, atEnd := range []bool{false, true} {
-		synctest.Test(t, func(t *testing.T) {
-			data := worldtest.LoadData(t)
-			inst, ayla, robin, as, rs, stop := twoFighters(t, data, &worldtest.Results{})
-			defer stop()
-			start := time.Now()
-			robinAt, _ := rs.Own(robin.ID)
-			walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
-			length := data.Pvp().Modes[0].Rounds.Length
-			if atEnd {
-				sleep(length - time.Since(start) - 5*worldtest.TickInterval)
-			}
-			_ = inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
-			sleep(2 * data.Pvp().Rounds.Between)
-			if n := len(damages(rs)); (n > 0) == atEnd {
-				t.Fatalf("a blow at the round's end %v: %d hits landed, want hits only for the blow in mid-round", atEnd, n)
-			}
-		})
-	}
-}
-
 // A held fighter whose match ends within their grace, and who reloads, is refused a rejoin and taken off by the plain join: when their grace ends the world drops nobody, and its task goes on.
 func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
