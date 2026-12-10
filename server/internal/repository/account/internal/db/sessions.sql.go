@@ -13,23 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const consumePreviousToken = `-- name: ConsumePreviousToken :execrows
-UPDATE sessions SET rotated_at = NULL, updated_at = $1 WHERE id = $2 AND revoked_at IS NULL
-`
-
-type ConsumePreviousTokenParams struct {
-	Now dbx.Stamp
-	ID  uuid.UUID
-}
-
-func (q *Queries) ConsumePreviousToken(ctx context.Context, arg ConsumePreviousTokenParams) (int64, error) {
-	result, err := q.db.Exec(ctx, consumePreviousToken, arg.Now, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteEndedSessions = `-- name: DeleteEndedSessions :execrows
 DELETE FROM sessions WHERE id IN (
   SELECT ended.id FROM sessions AS ended
@@ -161,40 +144,6 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.Now,
 	)
 	return err
-}
-
-const lockSession = `-- name: LockSession :one
-SELECT id, account_id, token_hash, previous_token_hash, rotated_at, created_at, expires_at, revoked_at
-FROM sessions
-WHERE id = $1
-FOR UPDATE
-`
-
-type LockSessionRow struct {
-	ID                uuid.UUID
-	AccountID         uuid.UUID
-	TokenHash         []byte
-	PreviousTokenHash []byte
-	RotatedAt         *time.Time
-	CreatedAt         dbx.Stamp
-	ExpiresAt         time.Time
-	RevokedAt         *time.Time
-}
-
-func (q *Queries) LockSession(ctx context.Context, id uuid.UUID) (LockSessionRow, error) {
-	row := q.db.QueryRow(ctx, lockSession, id)
-	var i LockSessionRow
-	err := row.Scan(
-		&i.ID,
-		&i.AccountID,
-		&i.TokenHash,
-		&i.PreviousTokenHash,
-		&i.RotatedAt,
-		&i.CreatedAt,
-		&i.ExpiresAt,
-		&i.RevokedAt,
-	)
-	return i, err
 }
 
 const revokeAccountSessions = `-- name: RevokeAccountSessions :execrows

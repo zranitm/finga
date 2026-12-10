@@ -58,9 +58,6 @@ type SessionWrites interface {
 type SessionRepository interface {
 	SessionWrites
 	Insert(ctx context.Context, s model.Session) error
-	// Lock reads the session and holds its row until the transaction ends.
-	Lock(ctx context.Context, id kernel.SessionID) (model.Session, error)
-	ConsumePrevious(ctx context.Context, id kernel.SessionID) error
 }
 
 // Notifier hears of ended sessions, after they commit, so their connections close; it must not block.

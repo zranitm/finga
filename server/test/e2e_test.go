@@ -98,7 +98,7 @@ func TestAcceptance(t *testing.T) {
 		s.MustStatus(s.Call("GET", "/api/characters", token, nil), http.StatusUnauthorized)
 	})
 
-	t.Run("A1/hello-rotates-the-token-reuse-ends-the-session-and-logout-everywhere-kicks", func(t *testing.T) {
+	t.Run("A1/hello-rotates-the-token-the-old-one-keeps-working-in-the-grace-and-logout-everywhere-kicks", func(t *testing.T) {
 		t.Parallel()
 		s := newStack(t)
 		p := s.Enter(t, "erin", "Erin", "warrior")
@@ -113,15 +113,12 @@ func TestAcceptance(t *testing.T) {
 		if w.Token == "" || w.Token == token {
 			t.Fatalf("welcome token %q", w.Token)
 		}
-		// The rotated token works; the one sent in Hello works once more.
+		// The rotated token works; the one sent in Hello keeps working through the grace, however often it is sent again (a retried Hello, calls across a reconnect). A use after the grace revokes the session: the pg tests, on their clock.
 		s.MustStatus(s.Call("GET", "/api/characters", w.Token, nil), http.StatusOK)
-		s.MustStatus(s.Call("GET", "/api/characters", token, nil), http.StatusOK)
-		// Reusing the retired token ends the session and kills the rotated token too.
-		s.MustStatus(s.Call("GET", "/api/characters", token, nil), http.StatusUnauthorized)
-		if k := q.Expect("Kicked").Data.(*clientv1.Kicked); k.Reason != clientv1.KickReason_KICK_REASON_SESSION_EXPIRED {
-			t.Fatalf("kicked for %s", k.Reason)
+		for range 3 {
+			s.MustStatus(s.Call("GET", "/api/characters", token, nil), http.StatusOK)
 		}
-		s.MustStatus(s.Call("GET", "/api/characters", w.Token, nil), http.StatusUnauthorized)
+		s.MustStatus(s.Call("GET", "/api/characters", w.Token, nil), http.StatusOK)
 
 		r := s.Enter(t, "fay", "Fay", "bowman")
 		s.MustStatus(s.Call("DELETE", "/api/sessions", r.Token, nil), http.StatusNoContent)

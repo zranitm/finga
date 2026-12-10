@@ -96,7 +96,7 @@ type Session struct {
 	ID        kernel.SessionID
 	AccountID kernel.AccountID
 	TokenHash []byte // SHA-256 of the token
-	// PreviousTokenHash is the token retired at RotatedAt; RotatedAt clears once it is used.
+	// PreviousTokenHash is the token retired at RotatedAt; its grace runs from RotatedAt.
 	PreviousTokenHash []byte
 	RotatedAt         *time.Time
 	CreatedAt         time.Time

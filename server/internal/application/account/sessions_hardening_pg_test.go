@@ -78,7 +78,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	t.Run("the retired token works once inside the grace; a second use is reuse and ends the session", func(t *testing.T) {
+	t.Run("the retired token works any number of times inside the grace; a use after it is reuse and ends the session", func(t *testing.T) {
 		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
 			token, _ := loginAs(t, svc, "alice")
 			p, err := svc.Validate(ctx, token)
@@ -90,14 +90,17 @@ func TestRotationGraceAndReuse(t *testing.T) {
 				t.Fatalf("rotate: %q, %v", rotated, err)
 			}
 			time.Sleep(30 * time.Second)
-			if q, err := svc.Validate(ctx, token); err != nil || q.SessionID != p.SessionID {
-				t.Fatalf("old token inside the grace: %+v, %v", q, err)
+			for range 3 { // a Hello retried after a lost Welcome, calls across a reconnect's rotation
+				if q, err := svc.Validate(ctx, token); err != nil || q.SessionID != p.SessionID {
+					t.Fatalf("old token inside the grace: %+v, %v", q, err)
+				}
 			}
 			if _, err := svc.Validate(ctx, rotated); err != nil {
-				t.Fatalf("the current token after the old one was used once: %v", err)
+				t.Fatalf("the current token after the old one was used: %v", err)
 			}
+			time.Sleep(31 * time.Second)
 			if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
-				t.Fatalf("old token a second time: %v", err)
+				t.Fatalf("old token after the grace: %v", err)
 			}
 			if _, err := svc.Validate(ctx, rotated); !errors.Is(err, model.ErrUnauthenticated) {
 				t.Fatalf("the current token after a reuse: %v", err)

@@ -139,9 +139,11 @@ func (r *Connections) Close(s *Connection) (online bool) {
 		r.unclosed--
 		r.mu.Unlock()
 	}()
-	if r.remove(s) {
+	if joined, current := r.remove(s); joined {
 		r.leaveAs(ctx, s)
-		r.unqueue(ctx, s)
+		if current {
+			r.unqueue(ctx, s) // a newer connection of the character has its queue entry and offer, which this one's close must not take
+		}
 	}
 	if !s.Active() {
 		return false
@@ -150,8 +152,8 @@ func (r *Connections) Close(s *Connection) (online bool) {
 	return true
 }
 
-// remove forgets a session whose connection closed and stops its rejoin; joined reports whether it claimed a character, which its caller then takes off its map.
-func (r *Connections) remove(s *Connection) (joined bool) {
+// remove forgets a session whose connection closed and stops its rejoin; joined reports whether it claimed a character, which its caller then takes off its map, and current whether it was still the one playing them.
+func (r *Connections) remove(s *Connection) (joined, current bool) {
 	s.cancel()
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -166,11 +168,12 @@ func (r *Connections) remove(s *Connection) (joined bool) {
 	}
 	if r.byCharacter[who.character.ID] == s {
 		delete(r.byCharacter, who.character.ID)
+		current = true
 	}
 	if r.bySession[who.sessionID] == s {
 		delete(r.bySession, who.sessionID)
 	}
-	return !who.character.ID.IsZero()
+	return !who.character.ID.IsZero(), current
 }
 
 // ByConn is the session of the connection named connID; nil when none.
