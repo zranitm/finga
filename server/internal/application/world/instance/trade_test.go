@@ -653,3 +653,18 @@ func TestTheInvitedHearsTheInviteAloneUntilTheyAccept(t *testing.T) {
 		}
 	})
 }
+
+// A character whose items are held by a swap still in flight on another map is in no new trade: the new trade's end would clear the holds the swap still needs.
+func TestATradeIsRefusedWhileTheCharactersSwapIsPendingElsewhere(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newTradeRun(t)
+		r.holds.Set(r.bob.ID, []kernel.ItemID{kernel.NewItemID()}) // Bruno's swap, on another map
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); !errors.Is(err, model.ErrTradeBusy) {
+			t.Fatalf("an invite to Bruno: %v, want ErrTradeBusy", err)
+		}
+		r.holds.Clear(r.bob.ID)
+		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
+			t.Fatalf("an invite once his swap settled: %v", err)
+		}
+	})
+}

@@ -123,8 +123,8 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 		return model.ErrTradeNobody
 	case i.inCombat(p):
 		return model.ErrTradeCombat
-	case p.trade != nil || q.trade != nil:
-		return model.ErrTradeBusy
+	case p.trade != nil || q.trade != nil || i.holding(p) || i.holding(q):
+		return model.ErrTradeBusy // holds that are not this map's trade's are a swap on another map still in the item module's hands, which a new trade's end would clear
 	case !i.near(p, q):
 		return model.ErrTradeApart
 	}
@@ -136,6 +136,9 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	i.tellTrade(run)
 	return nil
 }
+
+// holding is whether p's items are held, which for a player in no trade here is a trade elsewhere whose swap is in flight.
+func (i *Instance) holding(p *player) bool { return i.deps.Holds != nil && i.deps.Holds.Holding(p.ID) }
 
 // near is whether two players stand within a trade's reach, in 3D.
 func (i *Instance) near(p, q *player) bool {
@@ -151,6 +154,9 @@ func (i *Instance) answerTrade(run *tradeRun, p *player, accept bool) error {
 		}
 		i.endTrade(run, model.TradeCancelled)
 		return nil
+	}
+	if i.holding(p) {
+		return model.ErrTradeBusy
 	}
 	if err := run.Accept(p.ID); err != nil {
 		return err

@@ -24,3 +24,19 @@ func TestHoldsAreOneCharactersAndClear(t *testing.T) {
 		t.Fatal("Clear releases it")
 	}
 }
+
+func TestHoldingIsWhetherAnythingIsHeld(t *testing.T) {
+	h := holds.New()
+	who := kernel.NewCharacterID()
+	if h.Holding(who) {
+		t.Fatal("a character with nothing held is holding")
+	}
+	h.Set(who, []kernel.ItemID{kernel.NewItemID()})
+	if !h.Holding(who) {
+		t.Fatal("a character with an item held is not holding")
+	}
+	h.Clear(who)
+	if h.Holding(who) {
+		t.Fatal("a cleared character is holding")
+	}
+}
