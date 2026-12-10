@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ERR } from '@/protocol/errors';
 import { restClientOn } from '@/testing/fake-fetch';
 import type { FetchLike, HttpResponse } from '@/testing/fake-fetch';
 
-import { RestError } from './rest';
+import { REQUEST_TIMEOUT_MS, RestError } from './rest';
 import type { RestClient } from './rest';
 import { clearToken, getToken, setToken } from './token';
 
@@ -385,5 +385,71 @@ describe('rest client', () => {
     setToken('tok-old');
     await expect(client.logout()).rejects.toBeInstanceOf(RestError);
     expect(getToken()).toBeNull();
+  });
+});
+
+describe('a call that stalls', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    clearToken();
+  });
+
+  const stalled = (reply: (signal: AbortSignal) => Promise<HttpResponse>): FetchLike => {
+    return (_url, init) => reply(init.signal!);
+  };
+  const neverAnswers = (signal: AbortSignal) =>
+    new Promise<HttpResponse>((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+
+  it('ends as a network RestError after the timeout, which the callers already show', async () => {
+    vi.useFakeTimers();
+    const client = restClientOn(stalled(neverAnswers));
+    const outcome = client.listCharacters().then(
+      () => null,
+      (err: unknown) => err,
+    );
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    let settled = false;
+    void outcome.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const err = await outcome;
+    expect(err).toBeInstanceOf(RestError);
+    expect(err).toMatchObject({ status: 0, code: 'network' });
+  });
+
+  it('is given up too when the answer starts and its body stalls', async () => {
+    vi.useFakeTimers();
+    const client = restClientOn(
+      stalled((signal) =>
+        Promise.resolve({
+          status: 200,
+          ok: true,
+          json: () =>
+            new Promise<unknown>((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new Error('aborted')));
+            }),
+        }),
+      ),
+    );
+    const outcome = client.listCharacters().then(
+      () => null,
+      (err: unknown) => err,
+    );
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    expect(await outcome).toMatchObject({ status: 0, code: 'network' });
+  });
+
+  it('keeps no timer after an answer', async () => {
+    vi.useFakeTimers();
+    const client = restClientOn(
+      stalled(() =>
+        Promise.resolve({ status: 200, ok: true, json: () => Promise.resolve({ characters: [] }) }),
+      ),
+    );
+    await client.listCharacters();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -67,8 +67,10 @@ export function LoginScreen({ rest, onLoggedIn }: LoginScreenProps) {
         aria-label={mode === 'login' ? 'Log in' : 'Sign up'}
       >
         <h1>Finga</h1>
-        {status === 'kicked' && kick !== null && (
-          <p className="notice">{kickMessages[kick] ?? closedByServer}</p>
+        {status === 'kicked' && (
+          <p className="notice">
+            {(kick === null ? undefined : kickMessages[kick]) ?? closedByServer}
+          </p>
         )}
         <label className="field">
           Username

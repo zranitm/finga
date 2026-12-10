@@ -133,6 +133,9 @@ export interface RestClient {
   onLimited(hear: () => void): () => void;
 }
 
+/** A call that has not answered by then is given up, so a screen waiting on it ends in an error it can show. */
+export const REQUEST_TIMEOUT_MS = 10_000;
+
 export function createRestClient(): RestClient {
   const limited = new Set<() => void>();
   async function call<T>(
@@ -149,14 +152,31 @@ export function createRestClient(): RestClient {
     if (token !== null) {
       headers.Authorization = `Bearer ${token}`;
     }
-    let res: Response;
+    // The timer covers the body too: an answer that stalls half way is given up like one that never came.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     try {
-      res = await fetch(env.apiOrigin + path, {
+      return await answer<T>(method, path, abort.signal, {
         method,
         headers,
         ...(body !== undefined && { body: JSON.stringify(body) }),
         ...extra,
+        signal: abort.signal,
       });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function answer<T>(
+    method: string,
+    path: string,
+    signal: AbortSignal,
+    init: RequestInit,
+  ): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetch(env.apiOrigin + path, init);
     } catch (err) {
       console.info(
         `finga: ${method} ${path} reached no server: ${err instanceof Error ? err.message : String(err)}`,
@@ -173,6 +193,10 @@ export function createRestClient(): RestClient {
     try {
       parsed = await res.json();
     } catch {
+      if (signal.aborted) {
+        console.info(`finga: ${method} ${path} stopped answering`);
+        throw new RestError(0, 'network', noAnswerText.network);
+      }
       console.info(`finga: ${method} ${path} answered ${res.status} with a body that is not JSON`);
       throw new RestError(res.status, 'malformed', noAnswerText.malformed);
     }
