@@ -53,7 +53,7 @@ type ItemStats struct {
 	MaxHP           int `json:"max_hp,omitempty"`
 	Accuracy        int `json:"accuracy,omitempty"`
 	Evasion         int `json:"evasion,omitempty"`
-	CritRate        int `json:"crit,omitempty"`
+	CritRate        int `json:"crit_rate,omitempty"`
 	CritDamage      int `json:"crit_damage,omitempty"`
 	Penetration     int `json:"penetration,omitempty"`
 	HPRegen         int `json:"hp_regen,omitempty"`
