@@ -81,7 +81,7 @@ func (p *Postgres) Settings(ctx context.Context, id kernel.AccountID) (model.Set
 }
 
 // Accounts is the single-statement account writes bound to the pool, stamped at this call.
-func (p *Postgres) Accounts() application.AccountWrites { return accountRepo{q: p.q, now: dbx.Now()} }
+func (p *Postgres) Accounts() application.Writes { return accountRepo{q: p.q, now: dbx.Now()} }
 
 // Sessions is the single-statement session writes bound to the pool, stamped at this call.
 func (p *Postgres) Sessions() application.SessionWrites { return sessionRepo{q: p.q, now: dbx.Now()} }

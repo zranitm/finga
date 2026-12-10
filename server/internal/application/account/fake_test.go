@@ -38,7 +38,7 @@ func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) 
 }
 
 // Accounts and Sessions are the direct writes: each takes the lock a transaction would.
-func (s *fakeStore) Accounts() application.AccountWrites { return directAccounts{s} }
+func (s *fakeStore) Accounts() application.Writes        { return directAccounts{s} }
 func (s *fakeStore) Sessions() application.SessionWrites { return directSessions{s} }
 
 type directAccounts struct{ s *fakeStore }

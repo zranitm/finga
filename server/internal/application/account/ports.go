@@ -12,7 +12,7 @@ import (
 type Store interface {
 	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
 	// Accounts and Sessions are the single-statement writes bound to the pool, each stamped at this call.
-	Accounts() AccountWrites
+	Accounts() Writes
 	Sessions() SessionWrites
 	FindByUsername(ctx context.Context, username string) (model.Credentials, error)
 	// FindActiveSession finds the unrevoked session whose current or previous token has this hash.
@@ -27,8 +27,8 @@ type UnitOfWork interface {
 	Sessions() SessionRepository
 }
 
-// AccountWrites are the accounts table's writes that are one statement each.
-type AccountWrites interface {
+// Writes are the accounts table's writes that are one statement each.
+type Writes interface {
 	// Insert returns the account's created_at.
 	Insert(ctx context.Context, a model.NewAccount) (time.Time, error)
 	UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error
@@ -38,7 +38,7 @@ type AccountWrites interface {
 
 // Repository writes the accounts table.
 type Repository interface {
-	AccountWrites
+	Writes
 	// Lock takes the account's row lock, serialising logins per account.
 	Lock(ctx context.Context, id kernel.AccountID) error
 }
