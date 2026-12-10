@@ -104,12 +104,7 @@ func (s *cases) Register(ctx context.Context, in RegisterInput) (model.Account, 
 		return model.Account{}, busy(err)
 	}
 	a := model.NewAccount{ID: kernel.NewAccountID(), Username: in.Username, PasswordHash: hash}
-	var created time.Time
-	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
-		var err error
-		created, err = uow.Accounts().Insert(ctx, a)
-		return err
-	})
+	created, err := s.store.Accounts().Insert(ctx, a)
 	if err != nil {
 		return model.Account{}, err
 	}
@@ -167,9 +162,7 @@ func (s *cases) rehash(ctx context.Context, creds model.Credentials, pw string) 
 	if err != nil {
 		return err
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Accounts().ReplaceHash(ctx, creds.Account.ID, creds.PasswordHash, hash)
-	})
+	return s.store.Accounts().ReplaceHash(ctx, creds.Account.ID, creds.PasswordHash, hash)
 }
 
 // Issue starts a session and returns its token, replacing older sessions under the account lock; a unique-index race retries once.
@@ -262,10 +255,7 @@ func (s *cases) Rotate(ctx context.Context, sessionID kernel.SessionID) (string,
 		return "", err
 	}
 	now := time.Now()
-	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Sessions().Rotate(ctx, sessionID, hash, now)
-	})
-	if err != nil {
+	if err = s.store.Sessions().Rotate(ctx, sessionID, hash, now); err != nil {
 		if errors.Is(err, model.ErrNotFound) {
 			return "", model.ErrUnauthenticated
 		}
@@ -297,10 +287,7 @@ func (s *cases) Revoke(ctx context.Context, sessionID kernel.SessionID) error {
 // RevokeAll logs out everywhere.
 func (s *cases) RevokeAll(ctx context.Context, accountID kernel.AccountID) error {
 	now := time.Now()
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Sessions().RevokeAll(ctx, accountID, now)
-	})
-	if err != nil {
+	if err := s.store.Sessions().RevokeAll(ctx, accountID, now); err != nil {
 		return err
 	}
 	s.notifier.AccountRevoked(ctx, accountID, ReasonLogout)
@@ -308,10 +295,7 @@ func (s *cases) RevokeAll(ctx context.Context, accountID kernel.AccountID) error
 }
 
 func (s *cases) revoke(ctx context.Context, id kernel.SessionID, now time.Time, reason string) error {
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Sessions().Revoke(ctx, id, now)
-	})
-	if err != nil {
+	if err := s.store.Sessions().Revoke(ctx, id, now); err != nil {
 		return err
 	}
 	s.notifier.SessionRevoked(ctx, id, reason)
@@ -320,13 +304,7 @@ func (s *cases) revoke(ctx context.Context, id kernel.SessionID, now time.Time, 
 
 // PruneSessions deletes at most limit sessions that ended, revoked or expired, before before; it reports how many.
 func (s *cases) PruneSessions(ctx context.Context, before time.Time, limit int) (int64, error) {
-	var n int64
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		var err error
-		n, err = uow.Sessions().DeleteEnded(ctx, before, limit)
-		return err
-	})
-	return n, err
+	return s.store.Sessions().DeleteEnded(ctx, before, limit)
 }
 
 // expiry is the idle period from now, capped at the lifetime from creation.
@@ -348,9 +326,7 @@ func (s *cases) extend(ctx context.Context, session model.Session, now time.Time
 	if !until.After(session.ExpiresAt) {
 		return nil
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Sessions().Extend(ctx, session.ID, until)
-	})
+	return s.store.Sessions().Extend(ctx, session.ID, until)
 }
 
 // Settings reads an account's settings.
@@ -363,9 +339,7 @@ func (s *cases) UpdateSettings(ctx context.Context, id kernel.AccountID, st mode
 	if err := st.Check(); err != nil {
 		return err
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Accounts().UpdateSettings(ctx, id, st)
-	})
+	return s.store.Accounts().UpdateSettings(ctx, id, st)
 }
 
 func newToken() (token string, hash []byte, err error) {

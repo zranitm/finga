@@ -158,6 +158,9 @@ func toCharacter(r db.Character) model.Character {
 	}
 }
 
+// Saves is the single-statement writes bound to the pool, stamped at this call.
+func (p *Postgres) Saves() application.Saves { return repo{q: p.q, now: dbx.Now()} }
+
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
 type unitOfWork struct {
 	q   *db.Queries
@@ -271,7 +274,7 @@ func (r repo) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []
 		w.WaypointIds = append(w.WaypointIds, f.ID)
 		w.FoundAts = append(w.FoundAts, f.FoundAt)
 	}
-	return r.q.SaveWaypoints(ctx, w)
+	return failures.Classify(r.q.SaveWaypoints(ctx, w))
 }
 
 // SaveLevelUp updates level, EXP, points and HP; no row is pgx.ErrNoRows.
@@ -283,13 +286,13 @@ func (r repo) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
 		Hp:  int32(lu.HP), //nolint:gosec // HP fits
 		Now: r.now,
 	})
-	return dbx.RowsOrNotFound(n, err)
+	return failures.Classify(dbx.RowsOrNotFound(n, err))
 }
 
 // SetSkillBar replaces the character's skill bar, if the account owns it; otherwise ErrNotFound.
 func (r repo) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
 	n, err := r.q.SetSkillBar(ctx, db.SetSkillBarParams{ID: uuid.UUID(id), AccountID: uuid.UUID(account), SkillBar: bar, Now: r.now})
-	return dbx.RowsOrNotFound(n, err)
+	return failures.Classify(dbx.RowsOrNotFound(n, err))
 }
 
 const constraintName = "characters_name_key"

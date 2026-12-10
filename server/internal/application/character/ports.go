@@ -8,9 +8,11 @@ import (
 	"finga/internal/shared/kernel"
 )
 
-// Store reads on the pool and writes only through InTx.
+// Store reads and writes single statements on the pool, and several that must land together through InTx.
 type Store interface {
 	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	// Saves are the single-statement writes bound to the pool, stamped at this call.
+	Saves() Saves
 	List(ctx context.Context, account kernel.AccountID) ([]model.Character, error)
 	// Load returns ErrNotFound for another account's character, so ownership and existence look alike.
 	Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error)
@@ -39,21 +41,26 @@ type StarterItems interface {
 	Retryable(err error) bool
 }
 
+// Saves are the character table's writes that are one statement each.
+type Saves interface {
+	SaveLevelUp(ctx context.Context, lu model.LevelUp) error
+	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
+	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
+	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.
+	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
+}
+
 // Repository writes the characters table.
 type Repository interface {
+	Saves
 	// CountLocked counts the account's characters, holding the account's lock until the transaction ends.
 	CountLocked(ctx context.Context, account kernel.AccountID) (int, error)
 	// Insert returns the character as stored, with its updated_at.
 	Insert(ctx context.Context, c model.Character) (model.Character, error)
 	// SaveCheckpoint writes the character's row and its quests as listed, and deletes any other quest of it.
 	SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error
-	SaveLevelUp(ctx context.Context, lu model.LevelUp) error
-	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
-	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
 	// SaveExplored replaces what the character has uncovered of a place below.
 	SaveExplored(ctx context.Context, id kernel.CharacterID, e model.Explored) error
-	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.
-	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 }
 
 // Content is what the use cases need from game data.

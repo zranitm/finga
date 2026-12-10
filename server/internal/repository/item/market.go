@@ -14,7 +14,6 @@ import (
 	"finga/internal/repository/item/internal/db"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/dbx"
 )
 
@@ -127,36 +126,13 @@ func listingOf(r db.Listing) model.Listing {
 	return l
 }
 
-// withListedRolls gives each listing the roll of the item it offers.
-func withListedRolls(ctx context.Context, q *db.Queries, rows []db.Listing) ([]model.Listing, error) {
-	ids := make([]uuid.UUID, 0, len(rows))
-	for _, r := range rows {
-		ids = append(ids, r.ItemID)
-	}
-	rolls, err := q.ListRolls(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	byItem := make(map[uuid.UUID]*progression.ItemStats, len(rolls))
-	for _, r := range rolls {
-		byItem[r.ItemID] = statsOf(r)
-	}
-	levels, err := q.ListEnhancements(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	enhanced := make(map[uuid.UUID]int, len(levels))
-	for _, e := range levels {
-		enhanced[e.ID] = int(e.Enhancement)
-	}
-	out := make([]model.Listing, 0, len(rows))
-	for _, r := range rows {
-		l := listingOf(r)
-		l.Stats = byItem[r.ItemID]
-		l.Enhancement = enhanced[r.ItemID]
-		out = append(out, l)
-	}
-	return out, nil
+// listedOf is a listing joined with its item's enhancement and roll.
+func listedOf(l db.Listing, enhancement int16, roll []byte) (model.Listing, error) {
+	out := listingOf(l)
+	out.Enhancement = int(enhancement)
+	var err error
+	out.Stats, err = rollOf(roll)
+	return out, err
 }
 
 // Listings is a browse of the open listings.
@@ -169,78 +145,69 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 	if sort == "" {
 		sort = string(model.SortNewest)
 	}
-	var out []model.Listing
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		rows, err := q.SearchListings(ctx, db.SearchListingsParams{
-			Now: time.Now(), Kinds: kinds, Name: strings.ToLower(s.Name),
-			MinLevel: int32(s.MinLevel), MaxLevel: int32(s.MaxLevel), MinStars: int32(s.MinStars), MaxStars: int32(s.MaxStars), //nolint:gosec // levels and stars are small
-			Class: string(s.Class), MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: int32(s.MinStat), MinEnhancement: int32(s.MinEnhancement), Sort: sort, //nolint:gosec // a stat and a level are small
-			PageSize: int32(s.PageSize), PageOffset: int32(s.Page * s.PageSize), //nolint:gosec // a page is small
-		})
-		if err != nil {
-			return err
-		}
-		out, err = withListedRolls(ctx, q, rows)
-		return err
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.SearchListings(ctx, db.SearchListingsParams{
+		Now: time.Now(), Kinds: kinds, Name: strings.ToLower(s.Name),
+		MinLevel: int32(s.MinLevel), MaxLevel: int32(s.MaxLevel), MinStars: int32(s.MinStars), MaxStars: int32(s.MaxStars), //nolint:gosec // levels and stars are small
+		Class: string(s.Class), MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: int32(s.MinStat), MinEnhancement: int32(s.MinEnhancement), Sort: sort, //nolint:gosec // a stat and a level are small
+		PageSize: int32(s.PageSize), PageOffset: int32(s.Page * s.PageSize), //nolint:gosec // a page is small
+	})
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	out := make([]model.Listing, 0, len(rows))
+	for _, r := range rows {
+		l, err := listedOf(r.Listing, r.Enhancement, r.Roll)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
 	}
 	return out, nil
 }
 
 // MyListings is the seller's open and sold listings, newest first.
 func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error) {
-	var out []model.Listing
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		rows, err := q.ListSellerListings(ctx, db.ListSellerListingsParams{SellerID: uuid.UUID(seller), Max: int32(max)}) //nolint:gosec // a page is small
-		if err != nil {
-			return err
-		}
-		out, err = withListedRolls(ctx, q, rows)
-		return err
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.ListSellerListings(ctx, db.ListSellerListingsParams{SellerID: uuid.UUID(seller), Max: int32(max)}) //nolint:gosec // a page is small
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	out := make([]model.Listing, 0, len(rows))
+	for _, r := range rows {
+		l, err := listedOf(r.Listing, r.Enhancement, r.Roll)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
 	}
 	return out, nil
 }
 
 // ExpiredListings are the open listings past their expiry.
 func (p *Postgres) ExpiredListings(ctx context.Context, now time.Time, limit int) ([]application.ExpiredListing, error) {
-	var out []application.ExpiredListing
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		rows, err := db.New(tx).ListExpired(ctx, db.ListExpiredParams{ExpiresAt: now, Limit: int32(limit)}) //nolint:gosec // a batch is small
-		if err != nil {
-			return err
-		}
-		for _, r := range rows {
-			out = append(out, application.ExpiredListing{ID: r.ID, Seller: kernel.CharacterID(r.SellerID)})
-		}
-		return nil
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.ListExpired(ctx, db.ListExpiredParams{ExpiresAt: now, Limit: int32(limit)}) //nolint:gosec // a batch is small
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	var out []application.ExpiredListing
+	for _, r := range rows {
+		out = append(out, application.ExpiredListing{ID: r.ID, Seller: kernel.CharacterID(r.SellerID)})
 	}
 	return out, nil
 }
 
 // Waiting is what waits at Collect for the owner.
 func (p *Postgres) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
-	var out []model.Item
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		rows, err := q.ListCollect(ctx, uuid.UUID(owner))
-		if err != nil {
-			return err
-		}
-		out, err = withRolls(ctx, q, rows)
-		return err
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.ListCollect(ctx, uuid.UUID(owner))
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	out := make([]model.Item, 0, len(rows))
+	for _, r := range rows {
+		it := toItem(r.Item)
+		if it.Stats, err = rollOf(r.Roll); err != nil {
+			return nil, err
+		}
+		out = append(out, it)
 	}
 	return out, nil
 }

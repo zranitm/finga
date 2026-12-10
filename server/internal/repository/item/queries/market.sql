@@ -23,11 +23,14 @@ SELECT id, seller_id FROM listings WHERE state = 'open' AND expires_at <= $1 ORD
 
 -- name: ListSellerListings :many
 -- A seller's own: those open, and those sold, newest first.
-SELECT * FROM listings WHERE seller_id = sqlc.arg(seller_id) AND state IN ('open', 'sold') ORDER BY listed_at DESC, id DESC LIMIT sqlc.arg(max);
+SELECT sqlc.embed(l), i.enhancement, to_jsonb(r) AS roll
+FROM listings l JOIN items i ON i.id = l.item_id LEFT JOIN item_rolls r ON r.item_id = l.item_id
+WHERE l.seller_id = sqlc.arg(seller_id) AND l.state IN ('open', 'sold') ORDER BY l.listed_at DESC, l.id DESC LIMIT sqlc.arg(max);
 
 -- name: SearchListings :many
 -- A browse: every filter optional (an empty list, 0 or '' leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
-SELECT l.* FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
+SELECT sqlc.embed(l), i.enhancement, to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > sqlc.arg(now)
   AND i.enhancement >= sqlc.arg(min_enhancement)::int
   AND (cardinality(sqlc.arg(kinds)::text[]) = 0 OR l.kind = ANY(sqlc.arg(kinds)::text[]))
@@ -71,9 +74,8 @@ UPDATE items SET location = 'collect', tab = NULL, slot = NULL, equip_slot = NUL
 UPDATE items SET owner_id = sqlc.arg(owner_id), location = 'inventory', tab = sqlc.arg(tab), slot = sqlc.arg(slot), equip_slot = NULL, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 
 -- name: ListCollect :many
--- What waits at Collect for the owner, oldest first.
-SELECT * FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id;
+-- What waits at Collect for the owner, oldest first, each with its roll if it has one.
+SELECT sqlc.embed(i), to_jsonb(r) AS roll
+FROM items i LEFT JOIN item_rolls r ON r.item_id = i.id
+WHERE i.owner_id = $1 AND i.location = 'collect' ORDER BY i.created_at, i.id;
 
--- name: ListEnhancements :many
--- The enhancement level of each item listed that has one; a level never changes while an item is listed.
-SELECT id, enhancement FROM items WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND enhancement > 0;

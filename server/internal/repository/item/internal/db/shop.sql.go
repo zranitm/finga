@@ -64,7 +64,9 @@ func (q *Queries) InsertShopSale(ctx context.Context, arg InsertShopSaleParams) 
 }
 
 const listOpenShopSales = `-- name: ListOpenShopSales :many
-SELECT id, key_id, character_id, item_id, template_id, quantity, price, state, sold_at, created_at, updated_at FROM shop_sales WHERE character_id = $1 AND state = 'open' ORDER BY sold_at DESC, id DESC LIMIT $2
+SELECT s.id, s.key_id, s.character_id, s.item_id, s.template_id, s.quantity, s.price, s.state, s.sold_at, s.created_at, s.updated_at, to_jsonb(r) AS roll
+FROM shop_sales s LEFT JOIN item_rolls r ON r.item_id = s.item_id
+WHERE s.character_id = $1 AND s.state = 'open' ORDER BY s.sold_at DESC, s.id DESC LIMIT $2
 `
 
 type ListOpenShopSalesParams struct {
@@ -72,28 +74,34 @@ type ListOpenShopSalesParams struct {
 	Max         int32
 }
 
+type ListOpenShopSalesRow struct {
+	ShopSale ShopSale
+	Roll     []byte
+}
+
 // The character's sales still open, newest first: the buy-back list.
-func (q *Queries) ListOpenShopSales(ctx context.Context, arg ListOpenShopSalesParams) ([]ShopSale, error) {
+func (q *Queries) ListOpenShopSales(ctx context.Context, arg ListOpenShopSalesParams) ([]ListOpenShopSalesRow, error) {
 	rows, err := q.db.Query(ctx, listOpenShopSales, arg.CharacterID, arg.Max)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ShopSale
+	var items []ListOpenShopSalesRow
 	for rows.Next() {
-		var i ShopSale
+		var i ListOpenShopSalesRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.KeyID,
-			&i.CharacterID,
-			&i.ItemID,
-			&i.TemplateID,
-			&i.Quantity,
-			&i.Price,
-			&i.State,
-			&i.SoldAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.ShopSale.ID,
+			&i.ShopSale.KeyID,
+			&i.ShopSale.CharacterID,
+			&i.ShopSale.ItemID,
+			&i.ShopSale.TemplateID,
+			&i.ShopSale.Quantity,
+			&i.ShopSale.Price,
+			&i.ShopSale.State,
+			&i.ShopSale.SoldAt,
+			&i.ShopSale.CreatedAt,
+			&i.ShopSale.UpdatedAt,
+			&i.Roll,
 		); err != nil {
 			return nil, err
 		}

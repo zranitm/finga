@@ -80,6 +80,12 @@ func (p *Postgres) Settings(ctx context.Context, id kernel.AccountID) (model.Set
 	return s, nil
 }
 
+// Accounts is the single-statement account writes bound to the pool, stamped at this call.
+func (p *Postgres) Accounts() application.AccountWrites { return accountRepo{q: p.q, now: dbx.Now()} }
+
+// Sessions is the single-statement session writes bound to the pool, stamped at this call.
+func (p *Postgres) Sessions() application.SessionWrites { return sessionRepo{q: p.q, now: dbx.Now()} }
+
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
 type unitOfWork struct {
 	q   *db.Queries
@@ -106,7 +112,7 @@ func (r accountRepo) Insert(ctx context.Context, a model.NewAccount) (time.Time,
 	err = r.q.InsertAccount(ctx, db.InsertAccountParams{
 		ID: uuid.UUID(a.ID), Username: a.Username, PasswordHash: a.PasswordHash, Settings: settings, Now: r.now,
 	})
-	return r.now.Time(), err
+	return r.now.Time(), failures.Classify(err)
 }
 
 // Lock takes the account row lock.
@@ -122,19 +128,16 @@ func (r accountRepo) UpdateSettings(ctx context.Context, id kernel.AccountID, s 
 		return err
 	}
 	n, err := r.q.UpdateSettings(ctx, db.UpdateSettingsParams{ID: uuid.UUID(id), Settings: settings, Now: r.now})
-	if err != nil {
-		return err
+	if err == nil && n == 0 {
+		err = pgx.ErrNoRows
 	}
-	if n == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
+	return failures.Classify(err)
 }
 
 // ReplaceHash swaps the password hash while it is still old; zero rows means it changed since, which is fine.
 func (r accountRepo) ReplaceHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
 	_, err := r.q.ReplacePasswordHash(ctx, db.ReplacePasswordHashParams{ID: uuid.UUID(id), OldHash: old, NewHash: hash, Now: r.now})
-	return err
+	return failures.Classify(err)
 }
 
 type sessionRepo struct {
@@ -152,13 +155,13 @@ func (r sessionRepo) Insert(ctx context.Context, s model.Session) error {
 // RevokeAll ends every active session of the account.
 func (r sessionRepo) RevokeAll(ctx context.Context, accountID kernel.AccountID, at time.Time) error {
 	_, err := r.q.RevokeAccountSessions(ctx, db.RevokeAccountSessionsParams{AccountID: uuid.UUID(accountID), RevokedAt: &at, Now: r.now})
-	return err
+	return failures.Classify(err)
 }
 
 // Revoke ends one session; zero rows is fine, the session is ended either way.
 func (r sessionRepo) Revoke(ctx context.Context, id kernel.SessionID, at time.Time) error {
 	_, err := r.q.RevokeSession(ctx, db.RevokeSessionParams{ID: uuid.UUID(id), RevokedAt: &at, Now: r.now})
-	return err
+	return failures.Classify(err)
 }
 
 const (

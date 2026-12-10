@@ -49,7 +49,7 @@ func (s sales) Trim(ctx context.Context, owner kernel.CharacterID, keep int) err
 // ClearAll clears every open sale of the owner.
 func (s sales) ClearAll(ctx context.Context, owner kernel.CharacterID) error {
 	_, err := s.q.CloseOpenShopSales(ctx, db.CloseOpenShopSalesParams{CharacterID: uuid.UUID(owner), Now: s.now})
-	return err
+	return failures.Classify(err)
 }
 
 func saleOf(r db.ShopSale) model.ShopSale {

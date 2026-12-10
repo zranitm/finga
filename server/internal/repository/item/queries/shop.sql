@@ -4,7 +4,9 @@ VALUES (sqlc.arg(id), sqlc.arg(key_id), sqlc.arg(character_id), sqlc.arg(item_id
 
 -- name: ListOpenShopSales :many
 -- The character's sales still open, newest first: the buy-back list.
-SELECT * FROM shop_sales WHERE character_id = sqlc.arg(character_id) AND state = 'open' ORDER BY sold_at DESC, id DESC LIMIT sqlc.arg(max);
+SELECT sqlc.embed(s), to_jsonb(r) AS roll
+FROM shop_sales s LEFT JOIN item_rolls r ON r.item_id = s.item_id
+WHERE s.character_id = sqlc.arg(character_id) AND s.state = 'open' ORDER BY s.sold_at DESC, s.id DESC LIMIT sqlc.arg(max);
 
 -- name: LockOpenShopSale :one
 -- One open sale of the character, locked so two buy-backs of it never both pass.

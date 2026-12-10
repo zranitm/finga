@@ -208,9 +208,7 @@ func (s *cases) FindWaypoints(ctx context.Context, id kernel.CharacterID, found 
 		}
 		seen[w.ID] = true
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Characters().SaveWaypoints(ctx, id, found)
-	})
+	return s.store.Saves().SaveWaypoints(ctx, id, found)
 }
 
 // SaveLevelUp persists a level-up right away.
@@ -218,9 +216,7 @@ func (s *cases) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
 	if !lu.Fits() {
 		return model.ErrBadCheckpoint
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Characters().SaveLevelUp(ctx, lu)
-	})
+	return s.store.Saves().SaveLevelUp(ctx, lu)
 }
 
 // SetSkillBar stores which skill sits on each key; each is empty or an active skill in the game data, whether or not the character has learned it, as the world refuses those it hasn't, and none a follow-up of the character's class, which rides on its root's key as the client keeps it.
@@ -243,9 +239,7 @@ func (s *cases) SetSkillBar(ctx context.Context, id kernel.CharacterID, account 
 			return model.ErrBadSkillBar
 		}
 	}
-	return s.store.InTx(ctx, func(uow UnitOfWork) error {
-		return uow.Characters().SetSkillBar(ctx, id, account, bar)
-	})
+	return s.store.Saves().SetSkillBar(ctx, id, account, bar)
 }
 
 // Own is a character's own stats: the starting stats everyone shares, plus the points they spent.

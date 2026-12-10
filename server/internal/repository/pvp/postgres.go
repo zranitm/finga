@@ -19,12 +19,13 @@ import (
 // Postgres is the module's store; every error it returns is classified.
 type Postgres struct {
 	pool *pgxpool.Pool
+	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
 // NewPostgres builds the store over a pool, telling obs about each transaction.
 func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, obs: obs}
+	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // failures has no row or constraint a caller can break: timeouts and outages are transient.ErrUnavailable.
@@ -32,21 +33,14 @@ var failures = dbx.Errors{}
 
 // Rating is the character's rating in mode, false when they have none yet.
 func (p *Postgres) Rating(ctx context.Context, id kernel.CharacterID, mode string) (model.Rating, bool, error) {
-	var out model.Rating
-	found := false
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		r, err := db.New(tx).Rating(ctx, db.RatingParams{CharacterID: uuid.UUID(id), Mode: mode})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		found = true
-		out = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
-		return nil
-	}, dbx.Observed(p.obs))
-	return out, found, failures.Classify(err)
+	r, err := p.q.Rating(ctx, db.RatingParams{CharacterID: uuid.UUID(id), Mode: mode})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Rating{}, false, nil
+	}
+	if err != nil {
+		return model.Rating{}, false, failures.Classify(err)
+	}
+	return model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}, true, nil
 }
 
 // Record stores match once, in one transaction: the match row, whose id makes a repeat do nothing, the characters' ratings locked and rated, and each fighter's row. It gives back each fighter's rating before and after; a repeat gives the characters' as the first stored them.
@@ -107,20 +101,16 @@ func (p *Postgres) Record(ctx context.Context, match model.Match, characters []k
 
 // Untold is each stored match the character was away from at its end and hasn't been told of.
 func (p *Postgres) Untold(ctx context.Context, id kernel.CharacterID) ([]model.Untold, error) {
-	var out []model.Untold
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		c := uuid.UUID(id)
-		rows, err := db.New(tx).Untold(ctx, &c)
-		if err != nil {
-			return err
-		}
-		out = make([]model.Untold, 0, len(rows))
-		for _, r := range rows {
-			out = append(out, model.Untold{Match: kernel.MatchID(r.ID), Mode: r.Mode, Ended: r.EndedAt, Winner: int(r.Winner), Side: int(r.Side), Left: r.LeftMatch})
-		}
-		return nil
-	}, dbx.Observed(p.obs))
-	return out, failures.Classify(err)
+	c := uuid.UUID(id)
+	rows, err := p.q.Untold(ctx, &c)
+	if err != nil {
+		return nil, failures.Classify(err)
+	}
+	out := make([]model.Untold, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, model.Untold{Match: kernel.MatchID(r.ID), Mode: r.Mode, Ended: r.EndedAt, Winner: int(r.Winner), Side: int(r.Side), Left: r.LeftMatch})
+	}
+	return out, nil
 }
 
 // MarkTold marks the character told of matches, as a node handed them their outcomes.
@@ -129,11 +119,8 @@ func (p *Postgres) MarkTold(ctx context.Context, id kernel.CharacterID, matches 
 	for _, m := range matches {
 		ids = append(ids, uuid.UUID(m))
 	}
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		c := uuid.UUID(id)
-		return db.New(tx).MarkTold(ctx, db.MarkToldParams{Now: dbx.Now(), CharacterID: &c, Matches: ids})
-	}, dbx.Observed(p.obs))
-	return failures.Classify(err)
+	c := uuid.UUID(id)
+	return failures.Classify(p.q.MarkTold(ctx, db.MarkToldParams{Now: dbx.Now(), CharacterID: &c, Matches: ids}))
 }
 
 // stored is match's characters as it stored them: their ratings before and after, with their record as it is now.
@@ -155,71 +142,54 @@ func stored(ctx context.Context, q *db.Queries, match model.Match) ([]model.Figh
 
 // Ratings are the character's ratings by mode, those they have.
 func (p *Postgres) Ratings(ctx context.Context, id kernel.CharacterID) (map[string]model.Rating, error) {
-	out := map[string]model.Rating{}
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		rows, err := db.New(tx).Ratings(ctx, uuid.UUID(id))
-		for _, r := range rows {
-			out[r.Mode] = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
-		}
-		return err
-	}, dbx.Observed(p.obs))
-	return out, failures.Classify(err)
+	rows, err := p.q.Ratings(ctx, uuid.UUID(id))
+	if err != nil {
+		return nil, failures.Classify(err)
+	}
+	out := make(map[string]model.Rating, len(rows))
+	for _, r := range rows {
+		out[r.Mode] = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
+	}
+	return out, nil
 }
 
 // Board is the most placed ratings of mode, highest first, a tie in character order.
 func (p *Postgres) Board(ctx context.Context, mode string, most int) ([]model.Ranked, error) {
-	var out []model.Ranked
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		rows, err := db.New(tx).Board(ctx, db.BoardParams{Mode: mode, Most: int32(most)}) //nolint:gosec // a board's length
-		out = make([]model.Ranked, 0, len(rows))
-		for _, r := range rows {
-			out = append(out, model.Ranked{Character: kernel.CharacterID(r.CharacterID), Rating: model.Rating{
-				Shown: int(r.Shown), Placed: true, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws),
-			}})
-		}
-		return err
-	}, dbx.Observed(p.obs))
-	return out, failures.Classify(err)
+	rows, err := p.q.Board(ctx, db.BoardParams{Mode: mode, Most: int32(most)}) //nolint:gosec // a board's length
+	if err != nil {
+		return nil, failures.Classify(err)
+	}
+	out := make([]model.Ranked, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, model.Ranked{Character: kernel.CharacterID(r.CharacterID), Rating: model.Rating{
+			Shown: int(r.Shown), Placed: true, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws),
+		}})
+	}
+	return out, nil
 }
 
 // Above counts the placed ratings of mode higher than shown.
 func (p *Postgres) Above(ctx context.Context, mode string, shown int) (int, error) {
-	var n int64
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-		n, err = db.New(tx).Above(ctx, db.AboveParams{Mode: mode, Shown: int32(shown)}) //nolint:gosec // a rating fits
-		return err
-	}, dbx.Observed(p.obs))
+	n, err := p.q.Above(ctx, db.AboveParams{Mode: mode, Shown: int32(shown)}) //nolint:gosec // a rating fits
 	return int(n), failures.Classify(err)
 }
 
 // Build is the character's saved arena build, false when they've saved none.
 func (p *Postgres) Build(ctx context.Context, id kernel.CharacterID) (model.Build, bool, error) {
-	var out model.Build
-	found := false
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		r, err := db.New(tx).Build(ctx, uuid.UUID(id))
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		found = true
-		out = model.Build{Bar: r.SkillBar, Revision: int(r.Revision)}
-		return json.Unmarshal(r.Traits, &out.Traits)
-	}, dbx.Observed(p.obs))
-	return out, found, failures.Classify(err)
+	r, err := p.q.Build(ctx, uuid.UUID(id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Build{}, false, nil
+	}
+	if err != nil {
+		return model.Build{}, false, failures.Classify(err)
+	}
+	out := model.Build{Bar: r.SkillBar, Revision: int(r.Revision)}
+	return out, true, json.Unmarshal(r.Traits, &out.Traits)
 }
 
 // PutBuild saves the character's arena build, giving back its revision: one more than the last save's.
 func (p *Postgres) PutBuild(ctx context.Context, id kernel.CharacterID, b model.Build) (int, error) {
 	traits, _ := json.Marshal(b.Traits) // a map of strings always marshals
-	var revision int32
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-		revision, err = db.New(tx).PutBuild(ctx, db.PutBuildParams{CharacterID: uuid.UUID(id), SkillBar: b.Bar, Traits: traits, Now: dbx.Now()})
-		return err
-	}, dbx.Observed(p.obs))
+	revision, err := p.q.PutBuild(ctx, db.PutBuildParams{CharacterID: uuid.UUID(id), SkillBar: b.Bar, Traits: traits, Now: dbx.Now()})
 	return int(revision), failures.Classify(err)
 }
