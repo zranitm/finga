@@ -13,6 +13,7 @@ import (
 	hcharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
+	"finga/internal/shared/adminapi"
 	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
@@ -78,5 +79,56 @@ func TestAnUnknownAdminPathAndMethodAnswerPlainText(t *testing.T) {
 	wrong := adminAnswer(adminModules{}, http.MethodDelete, "/admin/characters/"+id, "")
 	if wrong.Code != 405 || wrong.Body.String() != "Method Not Allowed\n" || wrong.Header().Get("Allow") != "GET, HEAD" {
 		t.Errorf("wrong method: %d %q Allow %q", wrong.Code, wrong.Body.String(), wrong.Header().Get("Allow"))
+	}
+}
+
+// Without a valid token every path answers 401, the paths no route has and the methods a route lacks too, so the API doesn't show which paths exist.
+func TestWithoutATokenEveryPathAnswersUnauthenticated(t *testing.T) {
+	m := adminModules{}
+	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.DiscardHandler)},
+		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
+		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
+	)
+	id := kernel.NewCharacterID().String()
+	for _, c := range []struct{ method, path string }{
+		{http.MethodGet, "/admin/nothing"},
+		{http.MethodGet, "/"},
+		{http.MethodDelete, "/admin/characters/" + id},
+		{http.MethodGet, "/admin/characters/" + id + "/nothing"},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(c.method, c.path, nil))
+		if rec.Code != http.StatusUnauthorized || rec.Body.String() != "{\"reason\":\"unauthenticated\"}\n" {
+			t.Errorf("%s %s: %d %q; want 401 unauthenticated", c.method, c.path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// A body takes one JSON document: anything after it is a bad body.
+func TestATrailingDocumentIsABadBody(t *testing.T) {
+	waypoints := "/admin/characters/" + kernel.NewCharacterID().String() + "/waypoints"
+	for _, body := range []string{`{"waypoints": []} {"waypoints": []}`, `{"waypoints": []} junk`} {
+		rec := adminAnswer(adminModules{}, http.MethodPost, waypoints, body)
+		if rec.Code != http.StatusBadRequest || rec.Body.String() != `{"reason":"bad_body","detail":"bad_body: api: malformed request body"}`+"\n" {
+			t.Errorf("%q: %d %q; want 400 bad_body", body, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := adminAnswer(adminModules{}, http.MethodPost, waypoints, `{"waypoints": []}`+"\n"); rec.Code != http.StatusNoContent {
+		t.Errorf("a document and a newline: %d %q, want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// The modules' admin routes are built together on one engine, which Gin refuses at startup if two collide; each answers its own path.
+func TestEveryAdminRouteIsRouted(t *testing.T) {
+	id := kernel.NewCharacterID().String()
+	for _, r := range []struct{ method, path string }{
+		{http.MethodGet, adminapi.PathCharacter}, {http.MethodGet, adminapi.PathItems}, {http.MethodPost, adminapi.PathItems},
+		{http.MethodPost, adminapi.PathPieces}, {http.MethodPost, adminapi.PathGold}, {http.MethodPut, adminapi.PathProgress},
+		{http.MethodPost, adminapi.PathWaypoints}, {http.MethodPut, adminapi.PathEnhance},
+	} {
+		rec := adminAnswer(adminModules{}, r.method, strings.ReplaceAll(r.path, "{id}", id), "not json")
+		if rec.Code == http.StatusNotFound && strings.HasPrefix(rec.Body.String(), "404 page") || rec.Code == http.StatusMethodNotAllowed {
+			t.Errorf("%s %s is not routed: %d", r.method, r.path, rec.Code)
+		}
 	}
 }
