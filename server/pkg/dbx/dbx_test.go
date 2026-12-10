@@ -273,6 +273,21 @@ func TestErrorsClassify(t *testing.T) {
 	}
 }
 
+func TestClassifyLeavesAClassifiedErrorAsItIs(t *testing.T) {
+	t.Parallel()
+	notFound, taken := errors.New("not found"), errors.New("name taken")
+	classes := dbx.Errors{NotFound: notFound, Constraints: map[string]error{"characters_name_key": taken}}
+	for name, err := range map[string]error{
+		"no row":       classes.Classify(pgx.ErrNoRows),
+		"a constraint": classes.Classify(&pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"}),
+		"unavailable":  classes.Classify(&pgconn.PgError{Code: "55P03"}),
+	} {
+		if got := classes.Classify(err); got != err { //nolint:errorlint // classified once means the very error
+			t.Errorf("%s: classified again as %v, want %v as it was", name, got, err)
+		}
+	}
+}
+
 func TestRowsOrNotFound(t *testing.T) {
 	t.Parallel()
 	failed := errors.New("boom")
