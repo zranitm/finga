@@ -93,7 +93,7 @@ func New(d Deps, t Tuning) *World {
 	data := d.Data
 	w := &World{
 		data: data, deps: d, instances: map[string]*instance.Instance{}, presences: newPresences(), locks: keylock.New[kernel.CharacterID](),
-		saves:        coalesce.New(func(cp model.Checkpoint) kernel.CharacterID { return cp.ID }),
+		saves:        coalesce.NewMerging(func(cp model.Checkpoint) kernel.CharacterID { return cp.ID }, keepExplored),
 		flushTimeout: t.FlushTimeout, tick: t.TickInterval,
 		channels: channels{cap: t.ChannelCap, idle: t.ChannelIdle, regions: map[string]*region{}, observer: d.Channels},
 	}
@@ -177,4 +177,12 @@ func (w *World) Run(ctx context.Context) error {
 // Save retries the maps' checkpoints until Run has stopped them, then each one left until it lands or the flush budget ends; it outlasts ctx, as the last checkpoints come after.
 func (w *World) Save(context.Context) error {
 	return w.persistence()
+}
+
+// keepExplored is what a checkpoint that replaces one not yet saved takes of it: a cave's explored cells, which a newer checkpoint without them would otherwise lose to a database outage that outlasts the instance's carrying of them.
+func keepExplored(old, cp model.Checkpoint) model.Checkpoint {
+	if cp.Explored == nil {
+		cp.Explored = old.Explored
+	}
+	return cp
 }

@@ -55,6 +55,14 @@ func retried[T any](ctx context.Context, log *slog.Logger, what string, who []an
 	return out, tries, err
 }
 
+// answerTo hands a worker's answer to the map's tick; once the map has stopped its inbox may never drain, so it gives up then.
+func (i *Instance) answerTo(ctx context.Context, m message) {
+	select {
+	case i.inbox <- m:
+	case <-ctx.Done():
+	}
+}
+
 // itemCall runs call inside callFor; one the item module doesn't answer in time is unavailable, which the server answers as such, not as its own deadline, a fault.
 func itemCall[T any](ctx context.Context, what string, call func(context.Context) (T, error)) (T, error) {
 	return transient.Within(ctx, callFor, "the item module, asked for "+what, call)

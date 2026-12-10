@@ -31,6 +31,13 @@ func (h *Holds) Set(who kernel.CharacterID, ids []kernel.ItemID) {
 // Clear releases everything who holds.
 func (h *Holds) Clear(who kernel.CharacterID) { h.Set(who, nil) }
 
+// Holding reports whether who holds anything: an open trade of theirs, here or on another map, is offering items, as a swap still in the item module's hands is.
+func (h *Holds) Holding(who kernel.CharacterID) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return len(h.by[who]) > 0
+}
+
 // Any reports whether who holds any of ids.
 func (h *Holds) Any(who kernel.CharacterID, ids ...kernel.ItemID) bool {
 	h.mu.RLock()

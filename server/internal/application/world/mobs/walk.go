@@ -164,12 +164,12 @@ func (a *Arena) giveUp(mb *mob) {
 	mb.setOff(a.tick)
 }
 
-// goHome walks a mob that gave up back into its circle, blind to players; getting nowhere too long, caught on something or pushed back as far as it walks, it stops and wanders. A standing boss caught is put back at its spot, and is calm there unless a blow on the way still provokes it.
+// goHome walks a mob that gave up back into its circle, blind to players; getting nowhere too long, caught on something or pushed back as far as it walks, it stops and wanders. A standing boss caught, or any mob caught beyond its leash, is put back at its spot, a boss calm there unless a blow on the way still provokes it.
 func (a *Arena) goHome(mb *mob) {
 	home := nav.Distance(mb.at(), mb.home) <= mb.homeR
 	if home || a.tick > mb.wentAt+a.ticks(stuckFor) {
-		if mb.spawn == noSpawn && !home {
-			a.snapHome(mb)
+		if !home && (mb.spawn == noSpawn || a.strayed(mb)) {
+			a.snapHome(mb) // one stuck inside its leash wanders from where it is; past it, it would give up again from the same spot, healed and untouchable, for ever
 		}
 		mb.homing, mb.path, mb.ignored = false, nil, nil
 		mb.changed = true

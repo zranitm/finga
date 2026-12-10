@@ -96,13 +96,13 @@ func (i *Instance) startEquip(m equipMsg) {
 		c.Account, c.Character, c.Level, c.Class, c.Stats = p.Account, p.ID, p.Level, p.Class, i.stats(p).Own
 		call = func(ctx context.Context) (model.Equipped, error) { return i.deps.Equipment.Equip(ctx, c) }
 	}
+	settle := func(ctx context.Context, result model.Equipped, err error) {
+		i.answerTo(ctx, equippedMsg{id: m.id, caller: p, result: result, forge: forge, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := itemCall(ctx, "the equip", call)
-		select {
-		case i.inbox <- equippedMsg{id: m.id, caller: p, result: result, forge: forge, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, result, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Equipped{}, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return

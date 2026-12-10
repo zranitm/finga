@@ -123,8 +123,8 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 		return model.ErrTradeNobody
 	case i.inCombat(p):
 		return model.ErrTradeCombat
-	case p.trade != nil || q.trade != nil:
-		return model.ErrTradeBusy
+	case p.trade != nil || q.trade != nil || i.holding(p) || i.holding(q):
+		return model.ErrTradeBusy // holds that are not this map's trade's are a swap on another map still in the item module's hands, which a new trade's end would clear
 	case !i.near(p, q):
 		return model.ErrTradeApart
 	}
@@ -136,6 +136,9 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	i.tellTrade(run)
 	return nil
 }
+
+// holding is whether p's items are held, which for a player in no trade here is a trade elsewhere whose swap is in flight.
+func (i *Instance) holding(p *player) bool { return i.deps.Holds != nil && i.deps.Holds.Holding(p.ID) }
 
 // near is whether two players stand within a trade's reach, in 3D.
 func (i *Instance) near(p, q *player) bool {
@@ -151,6 +154,9 @@ func (i *Instance) answerTrade(run *tradeRun, p *player, accept bool) error {
 		}
 		i.endTrade(run, model.TradeCancelled)
 		return nil
+	}
+	if i.holding(p) {
+		return model.ErrTradeBusy
 	}
 	if err := run.Accept(p.ID); err != nil {
 		return err
@@ -170,15 +176,15 @@ func (i *Instance) askOffer(run *tradeRun, p *player, m tradeMsg) {
 		m.done <- err
 		return
 	}
+	settle := func(ctx context.Context, items []model.TradeItem, err error) {
+		i.answerTo(ctx, offeredMsg{id: p.ID, caller: p, run: run, offer: model.TradeOffer{Items: items, Gold: gold}, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		items, err := itemCall(ctx, "the offer", func(ctx context.Context) ([]model.TradeItem, error) {
 			return i.deps.Trading.Offered(ctx, p.ID, asked, gold)
 		})
-		select {
-		case i.inbox <- offeredMsg{id: p.ID, caller: p, run: run, offer: model.TradeOffer{Items: items, Gold: gold}, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, items, err)
+	}, func(ctx context.Context, err error) { settle(ctx, nil, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return
@@ -251,13 +257,13 @@ func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
 // sendSwap has a worker make the trade's call, the same call each time: the item module keeps its answer under the trade's key, so a swap that committed before its answer was lost is answered again, never made twice. The players stay on the map until it settles; false when every worker is busy.
 func (i *Instance) sendSwap(run *tradeRun) bool {
 	call := run.call
+	settle := func(ctx context.Context, traded model.Traded, err error) {
+		i.answerTo(ctx, swappedMsg{run: run, traded: traded, err: err})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		traded, err := itemCall(ctx, "the trade", func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) })
-		select {
-		case i.inbox <- swappedMsg{run: run, traded: traded, err: err}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, traded, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Traded{}, err) })
 	if submitted {
 		for _, c := range run.callers {
 			if p, ok := i.players[c.ID]; ok && p == c {

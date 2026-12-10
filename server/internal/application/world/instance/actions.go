@@ -55,11 +55,15 @@ func (i *Instance) landAt(p *player, at uint64, land func()) {
 	p.windUps = append(p.windUps, windUp{at: at, land: land})
 }
 
-// landWindUps lands each hit whose tick has come, before this tick's skills and attacks.
+// landWindUps lands each hit whose tick has come, before this tick's skills and attacks; outside a match's fight they are dropped.
 func (i *Instance) landWindUps() {
 	for _, id := range i.order {
 		p := i.players[id]
 		if len(p.windUps) == 0 {
+			continue
+		}
+		if !i.fighting() {
+			p.windUps = nil // outside a round's fight no blow lands, and none queued waits for the next
 			continue
 		}
 		due := slices.DeleteFunc(slices.Clone(p.windUps), func(w windUp) bool { return w.at > i.tick })

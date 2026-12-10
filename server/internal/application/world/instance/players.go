@@ -222,7 +222,7 @@ func (i *Instance) remove(id kernel.CharacterID) {
 	i.leftMatch(id, &body)
 }
 
-// detach drops a player without a checkpoint; the caller has saved one. A skill use still waiting for its turn hears it won't go.
+// detach drops a player without a checkpoint; the caller has saved one. A skill use still waiting for its turn, and a hand-off to a match waiting for an item call, hear it won't go.
 func (i *Instance) detach(id kernel.CharacterID) {
 	p := i.players[id]
 	for _, done := range p.portalWaiting {
@@ -233,6 +233,10 @@ func (i *Instance) detach(id kernel.CharacterID) {
 	}
 	if m := p.waitingCast; m != nil {
 		m.done <- fmt.Errorf("%w: the character left the map before its skill's turn", transient.ErrUnavailable)
+	}
+	if m := p.toMatch; m != nil {
+		p.toMatch = nil
+		m.done <- fmt.Errorf("%w: the character left the map before the match took them", transient.ErrUnavailable)
 	}
 	delete(i.players, id)
 	i.order = slices.DeleteFunc(i.order, func(x kernel.CharacterID) bool { return x == id })

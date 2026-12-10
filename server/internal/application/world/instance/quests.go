@@ -155,13 +155,13 @@ func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 	completion := entry.TimesFinished + 1
 	take, give := quests.Items(i.data, q, i.between)
 	call := model.HandInCall{Account: p.Account, Character: p.ID, Quest: q.ID, Completion: completion, Take: take, Give: give, Pieces: q.Rewards.Pieces, Gold: quests.Gold(i.data, q)}
+	settle := func(ctx context.Context, result model.HandedIn, err error) {
+		i.answerTo(ctx, handedInMsg{id: call.Character, caller: p, quest: q.ID, completion: completion, result: result, err: err, done: m.done}) // p only as who called, never read here
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := i.callHandIn(ctx, call)
-		select {
-		case i.inbox <- handedInMsg{id: call.Character, caller: p, quest: q.ID, completion: completion, result: result, err: err, done: m.done}: // p only as who called, never read here
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, result, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.HandedIn{}, err) })
 	if !submitted {
 		return fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 	}

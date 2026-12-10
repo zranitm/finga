@@ -18,6 +18,7 @@ import (
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
+	"finga/pkg/transient"
 )
 
 // fighterFrom is a level 5 warrior on the town map, as the world hands one to a match: with their return point.
@@ -859,4 +860,45 @@ func TestAMatchIgnoresAWeaponsEnhancement(t *testing.T) {
 	if of(15) <= of(0) {
 		t.Fatalf("a +15 sword gives %v outside a match, a plain one %v; want more", of(15), of(0))
 	}
+}
+
+// A hand-off to a match that waits on an item call is answered when the player leaves the map first: its caller learns at once that they are gone, instead of waiting out its own deadline while the match's other fighters land late.
+func TestAHandOffWaitingOnAnItemCallIsAnsweredWhenThePlayerLeaves(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
+		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+		defer stop()
+		p := atSpawn(data, "Ayla")
+		p.Connection = "c1"
+		join(t, inst, p)
+		_ = equipAsync(inst, p.ID, "c1")
+		tick(1)
+		ring, _ := data.Map("ring")
+		asked := make(chan error, 1)
+		start := time.Now()
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			asked <- inst.ToMatch(ctx, p.ID, "m-1", ring.ID, ring.Sides[0][0])
+		}()
+		tick(1)
+		left := make(chan struct{})
+		if err := inst.Leave(p.ID, "c1", left); err != nil {
+			t.Fatal(err)
+		}
+		if err := inst.Wait(context.Background(), left); err != nil {
+			t.Fatal(err)
+		}
+		tick(1)
+		select {
+		case err := <-asked:
+			if !errors.Is(err, transient.ErrUnavailable) || time.Since(start) > time.Second {
+				t.Fatalf("ToMatch answered %v after %v, want the character gone at once", err, time.Since(start))
+			}
+		default:
+			t.Fatal("ToMatch unanswered a tick after the player left")
+		}
+		close(eq.gate)
+	})
 }

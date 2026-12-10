@@ -33,6 +33,7 @@ type fakeEquipment struct {
 	answer   model.Equipped
 	err      error
 	gate     chan struct{}
+	boom     bool // the call panics
 }
 
 func (f *fakeEquipment) Equip(ctx context.Context, c model.EquipCall) (model.Equipped, error) {
@@ -62,6 +63,9 @@ func (f *fakeEquipment) Enhance(ctx context.Context, c model.EnhanceCall) (model
 }
 
 func (f *fakeEquipment) wait(ctx context.Context) (model.Equipped, error) {
+	if f.boom {
+		panic("the item module broke")
+	}
 	f.mu.Lock()
 	gate := f.gate
 	f.mu.Unlock()
@@ -399,4 +403,39 @@ func moved(tr *transferRecorder) int {
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
 	return len(tr.moved)
+}
+
+// A panic in an item call settles its caller with an error, as a failure would, and brings down what the call held: the player is no longer held back from a match by a call that will never answer.
+func TestAPanickingItemCallSettlesItsCaller(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		eq := &fakeEquipment{answer: sword(), boom: true}
+		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+		defer stop()
+		p := atSpawn(data, "Ayla")
+		p.Connection = "c1"
+		join(t, inst, p)
+		done := equipAsync(inst, p.ID, "c1")
+		tick(2)
+		select {
+		case err := <-done:
+			if err == nil {
+				t.Fatal("the equip of a panicking item module answered nothing wrong")
+			}
+		default:
+			t.Fatal("the caller of a panicking item call was never answered")
+		}
+		ring, _ := data.Map("ring")
+		handed := make(chan error, 1)
+		go func() { handed <- inst.ToMatch(context.Background(), p.ID, "m-1", ring.ID, ring.Sides[0][0]) }()
+		tick(2)
+		select {
+		case err := <-handed:
+			if err != nil {
+				t.Fatalf("the hand-off after the panicked call: %v", err)
+			}
+		default:
+			t.Fatal("the hand-off waits on a call that panicked: the player's call count never came down")
+		}
+	})
 }

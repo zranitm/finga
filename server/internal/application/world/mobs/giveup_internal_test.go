@@ -61,3 +61,24 @@ func TestAStuckChaseGivesUpHealed(t *testing.T) {
 		t.Fatalf("homing %v at %d of %d HP; want a stuck chase given up, healed", k.homing, k.hp, k.def.HP)
 	}
 }
+
+// A mob stuck on its way home beyond its leash is put home, not left to give up again where it stands: at full HP and evading, for ever. One stuck inside its leash wanders from where it is.
+func TestAMobStuckBeyondItsLeashIsSnappedHome(t *testing.T) {
+	for _, beyond := range []bool{true, false} {
+		a, k, _ := hurtSlime(t)
+		x := 20 + a.leash(k) + 3
+		if !beyond {
+			x = 20 + k.homeR + 0.5
+		}
+		k.x, k.homing, k.wentAt = x, true, 0
+		a.tick = a.ticks(stuckFor) + 5
+		if got := a.strayed(k); got != beyond {
+			t.Fatalf("beyond %v: strayed %v, the setup is wrong", beyond, got)
+		}
+		a.goHome(k)
+		atHome := nav.Distance(k.at(), k.home) <= k.homeR
+		if k.homing || atHome != beyond {
+			t.Fatalf("beyond %v: homing %v, home %v; want it stopped, and home only if it was beyond its leash", beyond, k.homing, atHome)
+		}
+	}
+}
