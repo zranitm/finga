@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -572,6 +573,49 @@ func TestABrowsePastTheLastPageFindsNothing(t *testing.T) {
 		if err != nil || len(found) != 0 {
 			t.Fatalf("page %d: %d listings, %v; want none", page, len(found), err)
 		}
+	}
+}
+
+// A listing asks at most the cap, which keeps its fee inside an int64; one more is a bad amount.
+func TestAListingsPriceIsCapped(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	over, at := h.give(t, h.actor, "iron_sword", 1), h.give(t, h.actor, "wooden_sword", 1)
+	if _, err := h.list(h.actor, over.ID, 1, model.MaxListingPrice+1); !errors.Is(err, model.ErrBadAmount) {
+		t.Fatalf("a price over the cap: %v, want ErrBadAmount", err)
+	}
+	if _, err := h.list(h.actor, at.ID, 1, model.MaxListingPrice); err != nil {
+		t.Fatalf("a price at the cap: %v", err)
+	}
+}
+
+// A browse names each kind once, finds nothing for a kind or a name the game has none of, and so reaches the database with a short list however many a frame carried.
+func TestABrowseIsBoundedByWhatTheGameHas(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	it := h.give(t, h.actor, "iron_sword", 1)
+	if _, err := h.list(h.actor, it.ID, 1, 900); err != nil {
+		t.Fatal(err)
+	}
+	count := func(s model.Search) int {
+		found, err := h.svc.Listings(context.Background(), s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(found)
+	}
+	many := slices.Repeat([]model.Kind{"weapon"}, 8000)
+	if n := count(model.Search{Kinds: many}); n != 1 {
+		t.Errorf("8000 copies of one kind found %d, want the one listing", n)
+	}
+	if n := count(model.Search{Kinds: []model.Kind{"weapon", "no_such_kind"}}); n != 0 {
+		t.Errorf("an unknown kind found %d, want nothing", n)
+	}
+	if n := count(model.Search{Name: strings.Repeat("a", 16<<10)}); n != 0 {
+		t.Errorf("a name longer than any item's found %d, want nothing", n)
+	}
+	if n := count(model.Search{Name: "iron"}); n != 1 {
+		t.Errorf("a name in range found %d, want the listing", n)
 	}
 }
 

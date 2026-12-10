@@ -160,7 +160,7 @@ func (s *cases) shopSell(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 	return res, nil
 }
 
-// BuyBack makes the item of an open sale again, with the roll it had, for the price the shop paid, in one transaction. A sale bought back, cleared or another's is model.ErrNotFound.
+// BuyBack gives the item of an open sale back, as it was (a piece of equipment is the very item, its roll and level kept), for the price the shop paid, in one transaction. A sale bought back, cleared or another's is model.ErrNotFound.
 func (s *cases) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -186,11 +186,13 @@ func (s *cases) buyBack(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if !ok {
 		return Changes{}, model.ErrUnknownItem
 	}
-	stats, err := uow.Items().RollOf(ctx, sold.Item)
-	if err != nil {
-		return Changes{}, err
+	cause := model.Cause{Type: model.CauseShop, ID: sold.ID}
+	var res Changes
+	if tmpl.MaxStack > 1 {
+		res, err = s.add(ctx, uow, owner, tmpl, sold.Quantity, nil, cause)
+	} else {
+		res, err = s.restore(ctx, uow, owner, tmpl, sold, cause)
 	}
-	res, err := s.add(ctx, uow, owner, tmpl, sold.Quantity, stats, model.Cause{Type: model.CauseShop, ID: sold.ID})
 	if err != nil {
 		return Changes{}, err
 	}
@@ -203,6 +205,37 @@ func (s *cases) buyBack(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 		return Changes{}, err
 	}
 	return res, nil
+}
+
+// restore gives back the very item that was sold, a piece of equipment that is not stacked: its roll and its level are the row's own, destroyed not deleted, so it is what it was.
+func (s *cases) restore(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, sold model.ShopSale, cause model.Cause) (Changes, error) {
+	inv, err := s.lockInventory(ctx, uow, owner)
+	if err != nil {
+		return Changes{}, err
+	}
+	slot, ok := freeSlot(inv, tmpl.Tab)
+	if !ok {
+		return Changes{}, model.TabFull(tmpl.Tab)
+	}
+	if err := uow.Items().SetQuantity(ctx, sold.Item, sold.Quantity); err != nil {
+		return Changes{}, err
+	}
+	if err := uow.Items().SetSlot(ctx, sold.Item, tmpl.Tab, slot); err != nil {
+		return Changes{}, err
+	}
+	stats, err := uow.Items().RollOf(ctx, sold.Item)
+	if err != nil {
+		return Changes{}, err
+	}
+	it := model.Item{ID: sold.Item, TemplateID: tmpl.ID, Owner: owner, Tab: tmpl.Tab, Slot: slot, Quantity: sold.Quantity, Stats: stats}
+	now := time.Now()
+	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCreated, QuantityDelta: it.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		return Changes{}, err
+	}
+	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
+		return Changes{}, err
+	}
+	return Changes{Changed: []model.Slot{slotOf(it)}}, nil
 }
 
 // OpenSales is what the character may buy back, newest first.

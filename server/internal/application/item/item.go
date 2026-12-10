@@ -533,13 +533,6 @@ func (m *Module) MarketMine(ctx context.Context, seller kernel.CharacterID) (_ [
 	return listingsOf(found), err
 }
 
-// ExpireListings ends the listings past their life, a batch at a time, as the sweeper does each minute; it counts those it expired.
-func (m *Module) ExpireListings(ctx context.Context, now time.Time) (_ int, err error) {
-	ctx, call := m.calls.Start(ctx, "ExpireListings")
-	defer call.End(&err)
-	return m.svc.ExpireDue(ctx, now, expireBatch)
-}
-
 // MarketWaiting is what waits at the character's Collect, oldest first.
 func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) (_ []Item, err error) {
 	ctx, call := m.calls.Start(ctx, "MarketWaiting")

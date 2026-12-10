@@ -96,25 +96,26 @@ func (q *Queries) InsertListedItem(ctx context.Context, arg InsertListedItemPara
 }
 
 const insertListing = `-- name: InsertListing :exec
-INSERT INTO listings (id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, state, listed_at, expires_at, fee, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'open', $12, $13, 0, $14, $14)
+INSERT INTO listings (id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, enhancement, state, listed_at, expires_at, fee, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'open', $13, $14, 0, $15, $15)
 `
 
 type InsertListingParams struct {
-	ID         uuid.UUID
-	SellerID   uuid.UUID
-	ItemID     uuid.UUID
-	TemplateID string
-	Quantity   int32
-	Price      int64
-	Kind       string
-	MinLevel   int32
-	Stars      int32
-	Class      string
-	Name       string
-	ListedAt   time.Time
-	ExpiresAt  time.Time
-	Now        dbx.Stamp
+	ID          uuid.UUID
+	SellerID    uuid.UUID
+	ItemID      uuid.UUID
+	TemplateID  string
+	Quantity    int32
+	Price       int64
+	Kind        string
+	MinLevel    int32
+	Stars       int32
+	Class       string
+	Name        string
+	Enhancement int16
+	ListedAt    time.Time
+	ExpiresAt   time.Time
+	Now         dbx.Stamp
 }
 
 func (q *Queries) InsertListing(ctx context.Context, arg InsertListingParams) error {
@@ -130,6 +131,7 @@ func (q *Queries) InsertListing(ctx context.Context, arg InsertListingParams) er
 		arg.Stars,
 		arg.Class,
 		arg.Name,
+		arg.Enhancement,
 		arg.ListedAt,
 		arg.ExpiresAt,
 		arg.Now,
@@ -218,8 +220,8 @@ func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]Lis
 }
 
 const listSellerListings = `-- name: ListSellerListings :many
-SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, i.enhancement, to_jsonb(r) AS roll
-FROM listings l JOIN items i ON i.id = l.item_id LEFT JOIN item_rolls r ON r.item_id = l.item_id
+SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, l.enhancement, to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
 WHERE l.seller_id = $1 AND l.state IN ('open', 'sold') ORDER BY l.listed_at DESC, l.id DESC LIMIT $2
 `
 
@@ -229,9 +231,8 @@ type ListSellerListingsParams struct {
 }
 
 type ListSellerListingsRow struct {
-	Listing     Listing
-	Enhancement int16
-	Roll        []byte
+	Listing Listing
+	Roll    []byte
 }
 
 // A seller's own: those open, and those sold, newest first.
@@ -264,7 +265,7 @@ func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListings
 			&i.Listing.Fee,
 			&i.Listing.CreatedAt,
 			&i.Listing.UpdatedAt,
-			&i.Enhancement,
+			&i.Listing.Enhancement,
 			&i.Roll,
 		); err != nil {
 			return nil, err
@@ -344,7 +345,7 @@ func (q *Queries) LockItemIn(ctx context.Context, arg LockItemInParams) (Item, e
 }
 
 const lockListing = `-- name: LockListing :one
-SELECT id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, state, listed_at, expires_at, buyer_id, sold_at, fee, created_at, updated_at FROM listings WHERE id = $1 FOR UPDATE
+SELECT id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, state, listed_at, expires_at, buyer_id, sold_at, fee, created_at, updated_at, enhancement FROM listings WHERE id = $1 FOR UPDATE
 `
 
 // One listing, locked, whatever its state: the buy, the cancel and the sweeper all take this row first, so only one of them wins.
@@ -371,15 +372,16 @@ func (q *Queries) LockListing(ctx context.Context, id uuid.UUID) (Listing, error
 		&i.Fee,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Enhancement,
 	)
 	return i, err
 }
 
 const searchListings = `-- name: SearchListings :many
-SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, i.enhancement, to_jsonb(r) AS roll
-FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
+SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, l.enhancement, to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > $1
-  AND i.enhancement >= $2::int
+  AND l.enhancement >= $2::int
   AND (cardinality($3::text[]) = 0 OR l.kind = ANY($3::text[]))
   AND ($4::text = '' OR position(lower($4::text) in l.name) > 0)
   AND l.min_level >= $5::int AND ($6::int = 0 OR l.min_level <= $6::int)
@@ -418,9 +420,8 @@ type SearchListingsParams struct {
 }
 
 type SearchListingsRow struct {
-	Listing     Listing
-	Enhancement int16
-	Roll        []byte
+	Listing Listing
+	Roll    []byte
 }
 
 // A browse: every filter optional (an empty list, 0 or ” leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
@@ -470,7 +471,7 @@ func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) 
 			&i.Listing.Fee,
 			&i.Listing.CreatedAt,
 			&i.Listing.UpdatedAt,
-			&i.Enhancement,
+			&i.Listing.Enhancement,
 			&i.Roll,
 		); err != nil {
 			return nil, err

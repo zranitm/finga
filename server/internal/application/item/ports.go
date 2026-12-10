@@ -184,6 +184,7 @@ type Market interface {
 // Content is what the use cases need from game data.
 type Content interface {
 	Item(id string) (gamedata.Item, bool)
+	Items() []gamedata.Item
 	Class(id kernel.Class) (gamedata.Class, bool)
 	StartClass() gamedata.Class
 	EquipSlots() []gamedata.EquipSlot

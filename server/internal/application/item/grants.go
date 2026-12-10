@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -163,6 +164,7 @@ type cases struct {
 	content Content
 	log     *slog.Logger
 	dice    Dice
+	browse  func() browsable // what a browse may name, from the game data
 }
 
 // Dice is the module's random source: a whole number from 0 up to n, not including it.
@@ -186,48 +188,19 @@ type casesDeps struct {
 
 // newCases wires the use cases over deps.
 func newCases(deps casesDeps) *cases {
-	return &cases{store: deps.Store, content: deps.Content, log: deps.Logger, dice: deps.Dice}
+	s := &cases{store: deps.Store, content: deps.Content, log: deps.Logger, dice: deps.Dice}
+	s.browse = sync.OnceValue(s.browsable)
+	return s
 }
 
-// Inventory lists the character's items, at the revision they show; equipment with no roll reads as its lowest until the owner's next change writes it.
+// Inventory lists the character's items, at the revision they show.
 func (s *cases) Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error) {
-	inv, err := s.store.Inventory(ctx, owner)
-	if err != nil {
-		return model.Inventory{}, err
-	}
-	s.unrolled(inv.Items)
-	return inv, nil
+	return s.store.Inventory(ctx, owner)
 }
 
-// lockInventory locks the owner's inventory, writing the lowest roll for equipment that has none.
+// lockInventory locks the owner's inventory.
 func (s *cases) lockInventory(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) ([]model.Item, error) {
-	inv, err := uow.Items().LockInventory(ctx, owner)
-	if err != nil {
-		return nil, err
-	}
-	for _, it := range s.unrolled(inv) {
-		if err := uow.Items().AddRoll(ctx, it.ID, *it.Stats); err != nil {
-			return nil, err
-		}
-		s.log.WarnContext(ctx, "equipment had no roll; it now has its template's lowest", "item_id", it.ID, "template", it.TemplateID)
-	}
-	return inv, nil
-}
-
-// unrolled gives equipment with no roll its template's lowest, the rule migration 00008 used for older gear, and returns those items.
-// Only a build from before rolls writes such an item, as when an old and a new binary run against one database.
-func (s *cases) unrolled(inv []model.Item) []model.Item {
-	var out []model.Item
-	for i := range inv {
-		tmpl, ok := s.content.Item(inv[i].TemplateID)
-		if inv[i].Stats != nil || !ok || tmpl.Tab != gamedata.Equip {
-			continue
-		}
-		lowest := progression.Lowest(tmpl.Rolls)
-		inv[i].Stats = &lowest
-		out = append(out, inv[i])
-	}
-	return out
+	return uow.Items().LockInventory(ctx, owner)
 }
 
 // Add fills stacks with room, then the first free slot; a full inventory writes nothing.
