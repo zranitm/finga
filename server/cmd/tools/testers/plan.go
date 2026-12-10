@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"finga/cmd/internal/spend"
+	"finga/cmd/tools/internal/spend"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"

@@ -8,7 +8,7 @@ WORKDIR /src/server
 COPY --from=server go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY --from=server . .
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build go run ./cmd/mapjson -data data -out /out/maps && go run ./cmd/regionbake -data data -out /out/regions
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build go run ./cmd/tools/mapjson -data data -out /out/maps && go run ./cmd/tools/regionbake -data data -out /out/regions
 
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src/web

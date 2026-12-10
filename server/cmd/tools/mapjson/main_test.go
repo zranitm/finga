@@ -16,10 +16,10 @@ import (
 // Each shipped map is written with the geometry the server builds, number for number, its models in step, its portals' targets, and nothing of its areas' bosses; a region with no geometry or models, and its bake named as the server names it, whose chunks hold its ground.
 func TestEveryMapIsWrittenAsTheServerBuildsIt(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "maps")
-	if err := run("../../data", out); err != nil {
+	if err := run("../../../data", out); err != nil {
 		t.Fatal(err)
 	}
-	d, err := load.Dir("../../data")
+	d, err := load.Dir("../../../data")
 	if err != nil {
 		t.Fatal(err)
 	}

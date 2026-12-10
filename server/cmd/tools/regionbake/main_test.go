@@ -20,11 +20,11 @@ var update = flag.Bool("update", false, "rewrite the web client's fixtures from 
 
 // clientFixtures are the bakes the web client's tests read, their tiles aside, by plan: the tiny one, one as steep as the wide plan gets for the movement vectors, a small cave below tiny for its light map, a small sea below it for its look, and one with a terrace and a shelf for the cut-away sweeps.
 var clientFixtures = map[string]string{
-	tinyPlan:                "../../../web/src/testing/regions/tiny",
-	"testdata/steep.yaml":   "../../../web/src/testing/regions/steep",
-	"testdata/hollow.yaml":  "../../../web/src/testing/regions/hollow",
-	"testdata/shoal.yaml":   "../../../web/src/testing/regions/shoal",
-	"testdata/terrace.yaml": "../../../web/src/testing/regions/terrace",
+	tinyPlan:                "../../../../web/src/testing/regions/tiny",
+	"testdata/steep.yaml":   "../../../../web/src/testing/regions/steep",
+	"testdata/hollow.yaml":  "../../../../web/src/testing/regions/hollow",
+	"testdata/shoal.yaml":   "../../../../web/src/testing/regions/shoal",
+	"testdata/terrace.yaml": "../../../../web/src/testing/regions/terrace",
 }
 
 // A plan's bake lands under <id>/<hash>/, each file as the region bakes it, a tile as its pixels; a stale bake goes and nothing else under out is touched; the preview lands as <id>.png.
@@ -40,7 +40,7 @@ func TestABakeIsWrittenUnderItsHash(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := run("../../data", out, preview, tinyPlan); err != nil {
+	if err := run("../../../data", out, preview, tinyPlan); err != nil {
 		t.Fatal(err)
 	}
 	b := bakeOf(t, tinyPlan)
@@ -78,7 +78,7 @@ func TestABakeIsWrittenUnderItsHash(t *testing.T) {
 
 // Without somewhere to write, or with bad data or a bad plan, it writes nothing.
 func TestNothingIsWrittenWithoutAPlaceOrWithBadData(t *testing.T) {
-	if err := run("../../data", "", "", tinyPlan); err == nil {
+	if err := run("../../../data", "", "", tinyPlan); err == nil {
 		t.Error("no error without -out or -preview")
 	}
 	out := filepath.Join(t.TempDir(), "regions")
@@ -89,7 +89,7 @@ func TestNothingIsWrittenWithoutAPlaceOrWithBadData(t *testing.T) {
 	if err := os.WriteFile(bad, []byte("name: bad\nhills: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := run("../../data", out, "", bad); err == nil {
+	if err := run("../../../data", out, "", bad); err == nil {
 		t.Error("no error from a bad plan")
 	}
 	if _, err := os.Stat(filepath.Join(out, "bad")); !os.IsNotExist(err) {
@@ -107,7 +107,7 @@ func bakeOf(t *testing.T, plan string) regiongen.Bake {
 	if err != nil {
 		t.Fatal(err)
 	}
-	kraw, err := os.ReadFile("../../data/kit.yaml")
+	kraw, err := os.ReadFile("../../../data/kit.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func bakeOf(t *testing.T, plan string) regiongen.Bake {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, err := load.Movement("../../data")
+	body, err := load.Movement("../../../data")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestABakeIsRenamedIntoPlaceWhole(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(half, "chunks"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := run("../../data", out, "", tinyPlan); err != nil {
+	if err := run("../../../data", out, "", tinyPlan); err != nil {
 		t.Fatal(err)
 	}
 	left, err := filepath.Glob(filepath.Join(out, "*", "*"+partSuffix))
@@ -181,7 +181,7 @@ func checkFixture(t *testing.T, b regiongen.Bake, clientFixture string) {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(raw, f.Data) {
-			t.Errorf("%s differs from its bake's (go test ./cmd/regionbake -run TestTheClientsFixturesAreTheTestBakes -update)", f.Path)
+			t.Errorf("%s differs from its bake's (go test ./cmd/tools/regionbake -run TestTheClientsFixturesAreTheTestBakes -update)", f.Path)
 		}
 	}
 	var got []string

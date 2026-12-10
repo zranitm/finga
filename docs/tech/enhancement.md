@@ -122,14 +122,14 @@
 
 ## 7. Test accounts
 
-- `make testers` (cmd/testers, through the admin API on loopback) sets the weapons, worn and spare, of every tester but TestNew, which stays a new player's start, to +15.
+- `make testers` (cmd/tools/testers, through the admin API on loopback) sets the weapons, worn and spare, of every tester but TestNew, which stays a new player's start, to +15.
 - It also gives each one:
   - a spare weapon at +0, to try the forge;
   - 100,000 gold;
   - 50 of each whetstone;
   - 20 Spirit Essences.
 - As every testers' grant, it's idempotent: a tester already at +15 changes nothing, and gold and materials are topped up to those amounts, never past them.
-- The admin API gains the calls it needs, and they ship with cmd/testers as their caller, as the waypoint grant's did.
+- The admin API gains the calls it needs, and they ship with cmd/tools/testers as their caller, as the waypoint grant's did.
 
 ## 8. Tests
 

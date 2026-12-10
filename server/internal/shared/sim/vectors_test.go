@@ -534,7 +534,7 @@ func baked(name string) sim.Geometry {
 		}
 		return raw
 	}
-	p, err := regiongen.Decode(read(filepath.Join("../../../cmd/regionbake/testdata", name+".yaml")))
+	p, err := regiongen.Decode(read(filepath.Join("../../../cmd/tools/regionbake/testdata", name+".yaml")))
 	if err != nil {
 		panic(err)
 	}

@@ -312,7 +312,7 @@ func TestGearIsWornWhereItsSlotDoesntHoldItAlready(t *testing.T) {
 }
 
 func TestRefusalsAreTheGamesOwnCodes(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/errors/codes.json")
+	raw, err := os.ReadFile("../../../testdata/errors/codes.json")
 	if err != nil {
 		t.Fatal(err)
 	}

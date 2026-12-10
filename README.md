@@ -95,7 +95,7 @@ them: run `make testers` again for the same accounts. On a stack that has
 them it changes nothing, but it logs each one in to check, which ends a
 session open on that account. It runs in a one-off container on the stack's
 own network and refuses a game that isn't on this machine. Under `make run`,
-run it as `cd server && go run ./cmd/testers`.
+run it as `cd server && go run ./cmd/tools/testers`.
 
 Without Docker, run Postgres yourself, start the binaries, and serve the
 client with the Vite dev server (see Client):
@@ -197,7 +197,7 @@ make edge    # nginx limits each client address, the server does not; run it las
 The tests that need a database start a Postgres container through
 Testcontainers, one per package (set `PGTEST_URL` to use a server you run
 yourself). `make test-go` and `make cover-go` start one for the whole run
-instead, through `cmd/pgtest`, and remove it when the run ends. Among them:
+instead, through `cmd/tools/pgtest`, and remove it when the run ends. Among them:
 
 - property tests over the inventory rules (`pgregory.net/rapid`) with the
   Stage 1 item invariants checked after every run;

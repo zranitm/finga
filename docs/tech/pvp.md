@@ -422,7 +422,7 @@ bots:
      - It uses the next skill of its build's `order` that's ready and paid for, its shape reaching past any dash to the lock, else it attacks.
      - It aims off by up to `aim` degrees.
   6. **Move:** it walks the nav path toward where the rules want it.
-- **Walking:** `internal/shared/steer` is cmd/bot's walker, and both cmd/bot and the server's bots walk with it: `Walker`, `KeysToward`, `YawTo` and `Stall`. A path keeps `gamedata.BotPathMargin`, 0.25 m, beyond a player's radius where it can. The movement loader checks that sum against the walk grid's steps.
+- **Walking:** `internal/shared/steer` is cmd/tools/bot's walker, and both cmd/tools/bot and the server's bots walk with it: `Walker`, `KeysToward`, `YawTo` and `Stall`. A path keeps `gamedata.BotPathMargin`, 0.25 m, beyond a player's radius where it can. The movement loader checks that sum against the walk grid's steps.
   - **As built (step 6c):**
     - A battle's bots path on their side's walk grid, built from the geometry that keeps them out of the other side's base, and built with the other grids as the world starts.
     - A waypoint counts as reached within 0.6 of the distance the body moved since the walker's last call, at least 0.3 m and at most 1 m. A bot sprinting out of combat moves 0.84 m between its decisions, past the 0.3 m reach of a path's half-metre cells. It swung round a waypoint it stepped past or beside, crawling, and in 3v3 too. Walkers called each frame move less than half a metre a call, so they keep 0.3 m.
@@ -934,7 +934,7 @@ The user's choices are in section 1. These calls were made in planning and logge
     - But it has 5 importing modules, and the bots would use 2 of its 20 node types.
     - A priority list in the bots package does the job with nothing to vet.
   - **Open Match** (Google's matchmaker): it runs on Kubernetes, far beyond one queue in one process.
-- **Bots as outside clients,** as cmd/bot is: each bot would need a login, a websocket and a server round trip per decision. In-process bots press the same keys at none of that cost.
+- **Bots as outside clients,** as cmd/tools/bot is: each bot would need a login, a websocket and a server round trip per decision. In-process bots press the same keys at none of that cost.
 - **Bots as mobs:** mobs have attacks, not skills, energy, chains or blocks. A bot as a player fights by the players' rules.
 - **Own stats in matches:** the user chose equal stats.
 - **One rating for every mode:** the user chose one each for 1v1 and 3v3.

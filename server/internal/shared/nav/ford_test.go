@@ -76,7 +76,7 @@ func banks(t *testing.T, g sim.Geometry, p sim.Params, river *regiongen.River, a
 func everyPlan(t *testing.T) map[string]regiongen.Plan {
 	t.Helper()
 	plans := shippedRegions(t)
-	for _, glob := range []string{"../regiongen/testdata/*.yaml", "../../../cmd/regionbake/testdata/*.yaml"} {
+	for _, glob := range []string{"../regiongen/testdata/*.yaml", "../../../cmd/tools/regionbake/testdata/*.yaml"} {
 		files, err := filepath.Glob(glob)
 		if err != nil {
 			t.Fatal(err)

@@ -1,4 +1,4 @@
-// A region's bake as cmd/regionbake writes it (large-regions.md section 3): region.json, the 8 m overview, the 64 m chunks and a cave's light map, all little-endian.
+// A region's bake as cmd/tools/regionbake writes it (large-regions.md section 3): region.json, the 8 m overview, the 64 m chunks and a cave's light map, all little-endian.
 
 /** The bake format this client reads; any other is refused. */
 export const BAKE_FORMAT = 6;

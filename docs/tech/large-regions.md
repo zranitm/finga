@@ -43,7 +43,7 @@ What grows with area or crowds, found in the code before step 2; step 2a has sin
 | **Movement** (`sim.slide`, `Ground`, `Map.Holds`) | Scans every box, cylinder and blocker, per player, per sub-step | O(players × solids), with thousands of trees |
 | **Mobs** (`mobs.Arena.Step`) | Every mob runs every tick while one player is on the map. `spread` is O(mobs²); `yield`, sight and `reached` scan every mob or player | Mobs a kilometre away still think |
 | **Nav** (`nav.New`) | O(cells × solids), lazily on first use | Billions of steps; about 80 MB at 20 B a cell |
-| **Map data to the client** (`cmd/mapjson`) | One JSON with every height | About 4 M numbers |
+| **Map data to the client** (`cmd/tools/mapjson`) | One JSON with every height | About 4 M numbers |
 | **Client terrain** (`groundMeshes`) | One mesh of every sample, built at load | About 8 M triangles, no LOD |
 | **Client props** | Thin instances per model across the map; a see-through clone and a per-frame `fade` test for each tall prop | Never culled; tens of thousands of looks tested each frame |
 | **Shadows** | One 2048 map fitted to the whole map | About 0.5 m a texel, blurry |
@@ -245,7 +245,7 @@ biomes:
   - **Measured:** `testdata/wide.yaml` is a 1 km plan laid out as a real region: 21,244 props and 8,535 cylinders. On the reference Mac it generates in 0.25 s, and its walk grid takes 1.0 s more. CI's arm64 job prints the generation's time in each run, the bake included: 0.48 s for it and the 256 m plan together, on #291's first run.
   - **Boot budget:** a 1 km region is generated and its grid built within 3 s, and all three regions within 10 s. Past that, the server reads the bake rather than generating (below).
 
-### The bake: `cmd/regionbake`
+### The bake: `cmd/tools/regionbake`
 
 - **The server generates; the client reads the bake.**
   - **Server:** builds each region from its plan at load, once per process. Every channel shares it, and its walk grid is built as the world starts, as the maps' grids are. Nothing is built on a tick.
@@ -254,7 +254,7 @@ biomes:
   - **This reverses the plan** (section 15, call 11), which had both sides read one bake. Generating on the server needs no artifact to build and ship with it, and the server can't run on a bake older than its plan. Generation is cheap, and the exactness was needed anyway, for the golden hashes to match on arm64.
 - **Where it's built:** `npm run maps` and the web image's build write it to `web/public/regions/<id>/<hash>/`, a build artifact, not committed.
   - `<hash>` is the first 16 hex digits of the bake's hash. From step 4b the server names the hash it built, so a client never reads a bake older than its region.
-    - **As built (step 4b-1):** the loader bakes each region it generates and keeps the folder's name as `gamedata.Map.Bake` (`regiongen.Bake.Folder`, which regionbake names its folder by too). `cmd/mapjson` writes a region's JSON from it: its sky and gates, and `region: {id, hash}`, with no models, since the bake draws its solids and props. From 4b-2b it has no geometry either: the client's sim reads the ground and solids from the bake's chunks (section 10).
+    - **As built (step 4b-1):** the loader bakes each region it generates and keeps the folder's name as `gamedata.Map.Bake` (`regiongen.Bake.Folder`, which regionbake names its folder by too). `cmd/tools/mapjson` writes a region's JSON from it: its sky and gates, and `region: {id, hash}`, with no models, since the bake draws its solids and props. From 4b-2b it has no geometry either: the client's sim reads the ground and solids from the bake's chunks (section 10).
     - **Measured** on the reference Mac at 1 km: generating takes 0.32–0.38 s and baking every file 46–48 ms, so the full hash is named at boot. The 256 m test region takes 12 ms and 2 ms, and its walk grid 68 ms, built as the world starts.
   - A new bake clears the old ones. Each is written to `<hash>.part` and renamed whole, so a crash leaves nothing that looks complete. The next run clears it.
 - **The files,** all little-endian. A run of float32s starts on a 4-byte boundary, so a reader can view it in place:
@@ -307,7 +307,7 @@ biomes:
   - **The list** (`Channels`, client message 40) answers with each open channel's players, those on their way included, and the cap, in `Response.channels`. The client turns players against the cap into words. It has its own limit, one a second with a burst of 3.
   - **The client always knows its channel:** `Snapshot.channel` (8) comes with every join and map change. A hand-off's `MapChange` goes out before the channel is picked, so it carries none.
   - **The party frame:** `PartyMember.channel` (9) comes from the member's map through the social module. A hand-off tells 0 until the landing's join tells the channel picked.
-  - **Metrics:** the tick metrics gain a `channel` label (0 off regions), and `finga_channels_open{region}` counts the open channels. The dashboard splits ticks by channel, and cmd/bot's report keys a region's channels apart.
+  - **Metrics:** the tick metrics gain a `channel` label (0 off regions), and `finga_channels_open{region}` counts the open channels. The dashboard splits ticks by channel, and cmd/tools/bot's report keys a region's channels apart.
   - **Tests:**
     - the pick's rules and the sweep's clock, as units;
     - through a running World: joins filling channels, a party's channel first then the least full, a teleport in, an idle channel closing and its number opened again while the first stays, a death in channel 2 getting up there, the four refusals, a switch landing at the same spot, another cancelled, and a cancelled switch keeping its channel open;
@@ -456,7 +456,7 @@ biomes:
     - `gamedata.Map.Grid` is the built grid, made by the loader.
     - On today's maps every fit check and walk move is unchanged: 2,065,952 cell-radius pairs and 12,892,986 moves, compared old against new.
     - A 1 km region's grid with 22,000 solids builds in 1.9 s and holds 12 MB, against about 6 minutes scanned.
-  - Long trips go by a **road graph,** from the plan's roads, waypoints and gates. Mobs never walk far, and cmd/bot uses it for trips across a region.
+  - Long trips go by a **road graph,** from the plan's roads, waypoints and gates. Mobs never walk far, and cmd/tools/bot uses it for trips across a region.
 
 ### Sleep
 
@@ -487,7 +487,7 @@ Built with step 1, which says who watches a cell.
 - **The target,** on one region channel at its cap of 150 players and about 400 mobs:
   - tick p99 under 20 ms of its 50 ms;
   - each client downstream under 40 kB/s in a busy fight, with a 150-player crowd in view (`BenchmarkAClumpWalking`: all 150 walking in one block).
-- **The test:** a soak with cmd/bot's players (section 13), whose tick p99, overruns and bytes are read from the ops metrics. `world.channels.cap` is set from it.
+- **The test:** a soak with cmd/tools/bot's players (section 13), whose tick p99, overruns and bytes are read from the ops metrics. `world.channels.cap` is set from it.
 - **The inbox** (4096, 1024 drained a tick) holds about 4× a full channel's input rate. The soak checks `ErrBusy` stays at zero.
 
 ## 6. Areas, towns and what was per map
@@ -918,7 +918,7 @@ Built with step 1, which says who watches a cell.
     - eleven movement vectors on two test plans' bakes, which Go replays on its generated ground and the client on a `RegionGround` from the chunks, to the bit. The tiny plan's: its seam, a house over it, its river and ford, a blink stopped by an oak a neighbouring chunk carries. The steep plan's, as steep as the wide plan gets (its ring a 42.9 m step in a cell, the wide plan's 42.1 m): cliffs, the barrier at a cliff's top, the road up it, a ridge;
     - the world: the hold on arrival, its radius pinned at a missing chunk's edge, the veil, the notice let go with the region, a gate's label lowered onto the river bed, the reload once chunks fail every try, and none from a try failing after the player has left.
 
-## 11. cmd/bot
+## 11. cmd/tools/bot
 
 - **Plans by areas and camps:** a hunting spot is a camp in an area of the bot's band.
 - **Long trips** follow the road graph to the camp's nearest waypoint, then nav near the camp. Once the waypoint is found, the bot teleports.
@@ -1067,7 +1067,7 @@ Built with step 1, which says who watches a cell.
    - 5c: label and bar limits, and tiles for the map views.
      - In a region, This map crowns each area's boss: its spot from the generated map data, and its time back from a `bosses` query, asked for as This map shows, as the channels are.
 6. **Waypoints and teleport:** finding, storage, `Teleport{waypoint}`, and the map views' waypoints.
-7. **The soak:** cmd/bot on regions, and the budget run. `world.channels.cap` is set.
+7. **The soak:** cmd/tools/bot on regions, and the budget run. `world.channels.cap` is set.
    - As built: the bots (section 11). The budget run and the road graph wait for a full-sized region.
    - Hollow cut models (3d-world.md section 10) cost about 0.25 ms on a dense woods view. If regions run tight, the per-instance swap is the fix: only the instances an opening shows draw hollow.
 8. **The green region:** its design first, then its build.

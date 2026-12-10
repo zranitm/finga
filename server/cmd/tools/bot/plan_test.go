@@ -182,7 +182,7 @@ type codeEntry struct {
 
 func serverCodes(t *testing.T) []codeEntry {
 	t.Helper()
-	raw, err := os.ReadFile("../../testdata/errors/codes.json")
+	raw, err := os.ReadFile("../../../testdata/errors/codes.json")
 	if err != nil {
 		t.Fatal(err)
 	}

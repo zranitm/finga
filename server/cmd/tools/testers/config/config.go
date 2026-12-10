@@ -2,9 +2,9 @@
 package config
 
 // Dir is the config directory, relative to server/ (or /app in the image).
-const Dir = "cmd/testers/config"
+const Dir = "cmd/tools/testers/config"
 
-// Config is cmd/testers/config/config.yaml.
+// Config is cmd/tools/testers/config/config.yaml.
 type Config struct {
 	DataDir string `mapstructure:"data_dir" validate:"required"`
 	// Server is where the accounts sign up and play: loopback or a Compose service, unless Remote.

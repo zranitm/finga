@@ -1,4 +1,4 @@
-// A map as the client walks and draws it (3d-world.md section 4), read from the JSON server/cmd/mapjson writes: Go's numbers as they are, so the sim meets the same solids.
+// A map as the client walks and draws it (3d-world.md section 4), read from the JSON server/cmd/tools/mapjson writes: Go's numbers as they are, so the sim meets the same solids.
 import { movement } from '@/gamedata/movement';
 import { indexed } from '@/sim/solids';
 import { ground } from '@/sim/step';
