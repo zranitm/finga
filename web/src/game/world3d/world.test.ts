@@ -3505,7 +3505,7 @@ describe('World', () => {
           frame();
         }
       };
-      return frames;
+      return Object.assign(frames, { p });
     };
 
     it('stays on the map views and says so on a map cut by cells: where last drawn till the server speaks, then as long as it lists them, online and on the map', async () => {
@@ -3532,6 +3532,18 @@ describe('World', () => {
       party.getState().applyPartyState(party3({ mapId: REGIONED, online: true }));
       frames(6, { players: [standing(20, 24, 'c-robin', 'thief')] });
       expect(seen()).toEqual({ marked: [['c-robin', 20, 24]], statuses: { 'c-robin': [] } });
+    });
+
+    it('forgets where it was last drawn when the map changes: on the next they are marked only where the server lists them', async () => {
+      const frames = await on(REGIONED);
+      frames(7, { players: [standing(16, 22, 'c-robin', 'thief')] });
+      frames(5, { unseen: { players: ['c-robin'] } });
+      expect(seen().marked).toEqual([['c-robin', 16, 22]]); // where last drawn
+      changeMap(frames.p, { mapId: FLAT, x: 4, y: 0, z: 20, yaw: 0 });
+      party.getState().applyPartyState(party3({ mapId: FLAT, online: true }));
+      await vi.waitFor(() => expect(mapView.getState().mapId).toBe(FLAT));
+      frames(4);
+      expect(seen().marked).toEqual([]); // the old map's spot is not the new map's
     });
 
     it('is marked at the gate down to the place below it’s in, or up from the one the player’s in, as a ring, on the same channel and online; its statuses aren’t here', async () => {

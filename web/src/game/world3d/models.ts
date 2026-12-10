@@ -23,6 +23,8 @@ export function fetchLoader(): void {
 export class Models {
   private readonly containers = new Map<string, Promise<AssetContainer>>();
   private readonly atlases = new Map<string, Texture>();
+  private readonly loaded = new Set<AssetContainer>(); // the containers that finished, to dispose
+  private disposed = false;
 
   constructor(
     private readonly scene: Scene,
@@ -49,8 +51,17 @@ export class Models {
           },
         },
       });
-      this.containers.set(file, c);
-      c.catch(() => this.containers.delete(file));
+      const made = c.then((container) => {
+        if (this.disposed) {
+          container.dispose(); // it finished after the map was torn down
+        } else {
+          this.loaded.add(container);
+        }
+        return container;
+      });
+      this.containers.set(file, made);
+      made.catch(() => this.containers.delete(file));
+      c = made;
     }
     return c;
   }
@@ -73,6 +84,20 @@ export class Models {
       this.atlases.set(file, t);
     }
     return t;
+  }
+
+  /** Lets go of every container and atlas, as a map's teardown does: a scene's disposal leaves them held. One still loading is disposed when it finishes. */
+  dispose(): void {
+    this.disposed = true;
+    for (const container of this.loaded) {
+      container.dispose();
+    }
+    this.loaded.clear();
+    for (const atlas of this.atlases.values()) {
+      atlas.dispose();
+    }
+    this.atlases.clear();
+    this.containers.clear();
   }
 }
 

@@ -11,7 +11,7 @@ type ChunkAnswer =
   | { readonly id: number; readonly chunk: BuiltChunk }
   | { readonly id: number; readonly error: string };
 
-/** A source spreading chunks over count workers, started at its first request and ended by close; a worker that fails fails what it was asked. */
+/** A source spreading chunks over count workers, started at its first request and ended by close, which fails what was still asked; a worker that fails fails what it was asked and is replaced. */
 export function workerChunks(count: number): ChunkSource {
   const waiting = new Map<
     number,
@@ -19,28 +19,32 @@ export function workerChunks(count: number): ChunkSource {
   >();
   let pool: Worker[] = [];
   let next = 0;
-  const start = (): Worker[] =>
-    Array.from({ length: count }, (_, w) => {
-      const worker = new Worker(new URL('./chunk-worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }: MessageEvent<ChunkAnswer>) => {
-        const asked = waiting.get(data.id);
-        waiting.delete(data.id);
-        if ('chunk' in data) {
-          asked?.resolve(data.chunk);
-        } else {
-          asked?.reject(new Error(data.error));
+  const spawn = (w: number): Worker => {
+    const worker = new Worker(new URL('./chunk-worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<ChunkAnswer>) => {
+      const asked = waiting.get(data.id);
+      waiting.delete(data.id);
+      if ('chunk' in data) {
+        asked?.resolve(data.chunk);
+      } else {
+        asked?.reject(new Error(data.error));
+      }
+    };
+    worker.onerror = (e) => {
+      for (const [id, asked] of waiting) {
+        if (id % count === w) {
+          waiting.delete(id);
+          asked.reject(new Error(`chunk worker: ${e.message}`));
         }
-      };
-      worker.onerror = (e) => {
-        for (const [id, asked] of waiting) {
-          if (id % count === w) {
-            waiting.delete(id);
-            asked.reject(new Error(`chunk worker: ${e.message}`));
-          }
-        }
-      };
-      return worker;
-    });
+      }
+      if (pool[w] === worker) {
+        worker.terminate(); // a stopped worker is let go, and the next chunk it would have had starts a fresh one
+        pool[w] = spawn(w);
+      }
+    };
+    return worker;
+  };
+  const start = (): Worker[] => Array.from({ length: count }, (_, w) => spawn(w));
   return {
     build: (req) =>
       new Promise((resolve, reject) => {
@@ -56,6 +60,9 @@ export function workerChunks(count: number): ChunkSource {
         worker.terminate();
       }
       pool = [];
+      for (const asked of waiting.values()) {
+        asked.reject(new Error('chunk workers closed')); // whoever waits hears it, not for ever
+      }
       waiting.clear();
     },
   };

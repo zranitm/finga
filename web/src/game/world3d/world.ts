@@ -462,6 +462,7 @@ export class World {
   private scene: Scene | null = null;
   private camera: TargetCamera | null = null;
   private figures: Figures | null = null;
+  private models: Models | null = null; // the map's files loaded, which the scene's disposal leaves held
   private lighting: Lighting | null = null;
   private roundShadows: RoundShadows | null = null; // a cave's, which has no sun
   private flames: Flames | null = null; // its torches'
@@ -668,6 +669,9 @@ export class World {
         if (step.tickStart) {
           const view = this.renderClock.viewAt(now);
           const input = sender.tickStart(view, held); // sends it, so the socket's sequence is its own
+          if (input === null) {
+            continue; // not sent, as while the connection is down: no tick is predicted on a frozen sequence
+          }
           this.heldNow = input;
           predictor.beginTick(this.deps.socket.sequence, input, view);
         }
@@ -767,6 +771,7 @@ export class World {
       return this.build(arriving, visit); // a MapChange or Welcome named another while it loaded
     }
     const scene = new Scene(this.deps.engine);
+    const models = new Models(scene, this.deps.models);
     let place: Place;
     let lighting: Lighting;
     let round: RoundShadows | null;
@@ -787,7 +792,6 @@ export class World {
           : sunLighting(scene, map);
       rays = sea ? new SeaRays(scene, lighting.palette) : null;
       round = cave && new RoundShadows(scene, lighting.palette, map);
-      const models = new Models(scene, this.deps.models);
       seaBubbles = sea ? new SeaBubbles(scene) : null;
       fish = sea ? new FishSchools(scene, lighting.palette, models, map.geometry) : null;
       flames = cave && new Flames(scene, lighting.palette, models, cave.region.lights);
@@ -802,20 +806,24 @@ export class World {
           })
         : await buildPlace(scene, map, lighting, models);
     } catch (err) {
+      models.dispose();
       scene.dispose();
       throw err;
     }
     if (visit !== this.visit) {
       place.dispose();
+      models.dispose();
       scene.dispose();
       return;
     }
     if (arriving.mapId !== id) {
       place.dispose();
+      models.dispose();
       scene.dispose();
       return this.build(arriving, visit);
     }
     this.scene = scene;
+    this.models = models;
     this.lighting = lighting;
     this.roundShadows = round;
     this.flames = flames;
@@ -2860,6 +2868,8 @@ export class World {
     this.walledUp = false;
     this.keptSide = 0;
     this.remoteLooks = new Map();
+    this.leftSight.clear(); // where a member was last drawn is the old map's
+    this.lastTick = 0; // the next map's clock is its own
     target.getState().show(null);
     mapView.getState().clear();
     this.lockedAt = null;
@@ -2888,6 +2898,8 @@ export class World {
     this.pouchMarks = null;
     this.lighting = null;
     this.map = null;
+    this.models?.dispose(); // the containers hold the files' meshes, skeletons and textures, which no scene owns
+    this.models = null;
     this.scene?.dispose();
     this.scene = null;
   }

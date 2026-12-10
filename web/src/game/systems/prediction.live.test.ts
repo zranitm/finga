@@ -124,6 +124,9 @@ async function play(ticks: number, gapAt = -1, gapTicks = 0): Promise<Run> {
       }
     }
     const input = sender.tickStart(0);
+    if (input === null) {
+      throw new Error('the socket refused the input');
+    }
     predictor.beginTick(socket.sequence, input, 0);
     for (let i = 0; i < STEPS; i++) {
       predictor.subStep();

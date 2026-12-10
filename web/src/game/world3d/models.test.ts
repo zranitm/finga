@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { AssetContainer } from '@babylonjs/core/assetContainer';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Logger } from '@babylonjs/core/Misc/logger';
@@ -48,6 +48,21 @@ describe('Models', () => {
     ]);
     expect(a).toBe(b);
     expect(asked).toEqual(['quaternius/Mushnub.glb']);
+  });
+
+  it('dispose lets go of every container loaded, and one still loading as it finishes', async () => {
+    const models = new Models(
+      scene,
+      (file) => new Uint8Array(readFileSync(path.join(MODELS, file))),
+    );
+    await models.load('quaternius/Mushnub.glb');
+    const disposed = vi.spyOn(AssetContainer.prototype, 'dispose');
+    const pending = models.load('quaternius/Big_Bunny.glb'); // not finished yet
+    models.dispose();
+    expect(disposed).toHaveBeenCalledTimes(1);
+    await pending;
+    expect(disposed).toHaveBeenCalledTimes(2);
+    disposed.mockRestore();
   });
 
   it('loads every model without a warning, none with a clip started', async () => {

@@ -362,7 +362,7 @@ export class Combat {
   /** Another player gone from view: their look stops, and their latest damage type and shot go, so a long grind keeps none of them. */
   forget(id: string): void {
     this.cutShort(id);
-    this.dive(id, false, { x: 0, y: 0, z: 0 });
+    this.dive(`p:${id}`, false, { x: 0, y: 0, z: 0 }); // dives are keyed by ref, as the world draws them
     this.lastDamage.delete(`p:${id}`);
     this.shots.delete(id);
   }

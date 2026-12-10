@@ -44,12 +44,14 @@ export class InputSender {
     return this.opts.walk() ? { ...jumped, walk: true } : jumped;
   }
 
-  /** Sends this tick's input, with view, the tick of the mobs drawn as it's predicted; every key let go while held, the walk mode kept. */
-  tickStart(view: number, held = false): Input {
+  /** Sends this tick's input, with view, the tick of the mobs drawn as it's predicted; every key let go while held, the walk mode kept. Null when it could not be sent: the caller begins no predicted tick for it, and a jump tapped stays latched. */
+  tickStart(view: number, held = false): Input | null {
     const input = held ? this.letGo() : this.sample();
+    this.tick++; // a refused send still takes its number, so they stay consecutive when the socket reopens
+    if (!this.opts.send(input, this.tick, view)) {
+      return null; // a jump tapped stays latched for the next
+    }
     this.jumpLatched = false;
-    this.tick++;
-    this.opts.send(input, this.tick, view);
     return input;
   }
 }
