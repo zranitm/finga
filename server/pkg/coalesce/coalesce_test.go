@@ -219,3 +219,36 @@ func TestConcurrentPutsComeOutInOrder(t *testing.T) {
 		}
 	}
 }
+
+func merging() *coalesce.Queue[string, save] {
+	return coalesce.NewMerging(func(s save) string { return s.key }, func(old, v save) save {
+		if v.n == 0 {
+			v.n = old.n // what the newer lacks, the older carried
+		}
+		return v
+	})
+}
+
+func TestAMergingQueueKeepsWhatTheReplacedValueCarried(t *testing.T) {
+	q := merging()
+	q.Put(save{"a", 7})
+	q.Put(save{"a", 0})
+	take(t, q, save{"a", 7})
+	q.Put(save{"b", 7})
+	q.Put(save{"b", 9})
+	take(t, q, save{"b", 9})
+}
+
+func TestAMergingQueueKeepsWhatAFailedSaveCarriedWhenANewerCameMeanwhile(t *testing.T) {
+	q := merging()
+	q.Put(save{"a", 7})
+	got, _ := q.Take()
+	q.Put(save{"a", 0}) // while the first is out
+	q.Done(got, true)   // and it failed
+	take(t, q, save{"a", 7})
+	q.Put(save{"b", 7})
+	got, _ = q.Take()
+	q.Put(save{"b", 0})
+	q.Done(got, false) // it landed: nothing is carried on
+	take(t, q, save{"b", 0})
+}

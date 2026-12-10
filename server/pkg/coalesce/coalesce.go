@@ -6,6 +6,7 @@ import "sync"
 // Queue holds each key's newest value until a consumer takes it.
 type Queue[K comparable, V any] struct {
 	key   func(V) K
+	merge func(old, v V) V // what a value replacing one not yet saved keeps of it; nil keeps nothing
 	ready chan struct{}
 
 	mu      sync.Mutex
@@ -19,11 +20,21 @@ func New[K comparable, V any](key func(V) K) *Queue[K, V] {
 	return &Queue[K, V]{key: key, ready: make(chan struct{}, 1), waiting: map[K]V{}, taken: map[K]V{}}
 }
 
+// NewMerging makes a queue that keys each value with key, and in which a value that replaces one not yet handled becomes merge(old, v), so what the older carried and the newer lacks isn't lost with it.
+func NewMerging[K comparable, V any](key func(V) K, merge func(old, v V) V) *Queue[K, V] {
+	q := New(key)
+	q.merge = merge
+	return q
+}
+
 // Put makes v its key's newest value; one still waiting is replaced and keeps its place in line.
 func (q *Queue[K, V]) Put(v V) {
 	k := q.key(v)
 	q.mu.Lock()
-	_, queued := q.waiting[k]
+	old, queued := q.waiting[k]
+	if queued && q.merge != nil {
+		v = q.merge(old, v)
+	}
 	_, out := q.taken[k]
 	q.waiting[k] = v
 	joins := !queued && !out
@@ -67,9 +78,12 @@ func (q *Queue[K, V]) Done(v V, retry bool) {
 		return
 	}
 	delete(q.taken, k)
-	_, newer := q.waiting[k]
-	if !newer && retry {
+	newest, newer := q.waiting[k]
+	switch {
+	case !newer && retry:
 		q.waiting[k] = old
+	case newer && retry && q.merge != nil:
+		q.waiting[k] = q.merge(old, newest) // the retried one is not saved: what it carried goes on
 	}
 	queued := newer || retry
 	if queued {
