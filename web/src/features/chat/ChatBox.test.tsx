@@ -104,6 +104,22 @@ describe('ChatBox', () => {
     expect(input()).toHaveValue('');
   });
 
+  it('a line the socket did not send stays in the draft, with the chat open, and says it is not connected', async () => {
+    const { send, input } = setup();
+    send.mockReturnValue(false);
+    await user.type(input(), 'hello all{Enter}');
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(input()).toHaveValue('hello all');
+    expect(isOpen()).toBe(true);
+    expect(toasts.getState().toasts.map((t) => t.text)).toEqual([
+      'Not connected: your message was not sent.',
+    ]);
+    send.mockReturnValue(true);
+    await user.type(input(), '{Enter}');
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(isOpen()).toBe(false);
+  });
+
   it.each([
     { name: 'an Enter that commits an IME composition', init: { key: 'Enter', isComposing: true } },
     { name: 'the same Enter as Safari reports it', init: { key: 'Enter', keyCode: 229 } },

@@ -134,6 +134,7 @@ describe('NpcWindow', () => {
 
     quests.getState().applyNpcDialog(create(NpcDialogSchema, { npcId: 'willowbrook_shopkeeper' }));
     const { socket, calls } = fakeSocket([{ ok: true, shop: stock }]);
+    act(() => ui.getState().openWindow('npc'));
     render(<NpcWindow socket={socket} onClose={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Shop' }));
     expect(calls).toEqual([{ t: 'shopOpen', d: { npcId: 'willowbrook_shopkeeper' } }]);
@@ -141,6 +142,23 @@ describe('NpcWindow', () => {
     expect(shop.getState().npcId).toBe('willowbrook_shopkeeper');
     expect(shop.getState().stock).toBe(stock);
     expect(screen.getByRole('dialog', { name: 'Willowbrook Shopkeeper' })).toBeInTheDocument(); // the dialog stays
+  });
+
+  it('a ShopOpen answer that comes after the dialog closed, as a teleport or a reconnect closes it, opens no shop', async () => {
+    welcome(1, []);
+    quests.getState().applyNpcDialog(create(NpcDialogSchema, { npcId: 'willowbrook_shopkeeper' }));
+    act(() => ui.getState().openWindow('npc'));
+    let answer: (r: object) => void = () => undefined;
+    const request = vi.fn(() => new Promise<object>((resolve) => (answer = resolve)));
+    render(<NpcWindow socket={{ request } as never} onClose={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Shop' }));
+    act(() => ui.getState().closeWindow('npc')); // the map changed: wiring closes it
+    await act(async () => {
+      answer({ ok: true, shop: create(ShopStockSchema, { items: [] }) });
+      await Promise.resolve();
+    });
+    expect(ui.getState().windows).not.toContain('shop');
+    expect(shop.getState().npcId).toBeNull();
   });
 
   it('shows a Marketplace button for a broker only, which opens the marketplace, and the dialog sits left of where the shop and marketplace open', async () => {

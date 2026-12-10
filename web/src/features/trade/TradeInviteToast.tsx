@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/Button';
+import { problemOf } from '@/features/shared/problem';
 import { economy } from '@/gamedata/economy';
 import type { GameSocket } from '@/net/socket';
+import { toasts } from '@/state/toasts';
 import { trade } from '@/state/trade';
 import type { TradeInvite } from '@/state/trade';
 
@@ -41,9 +43,13 @@ function Invite({
     if (!accept) {
       trade.getState().dismissInvite();
     }
-    void socket.request('tradeRespond', { tradeId: invite.tradeId, accept }).catch(() => {
-      // the invite may simply have lapsed
-    });
+    void socket
+      .request('tradeRespond', { tradeId: invite.tradeId, accept })
+      .catch((err: unknown) => {
+        if (accept) {
+          toasts.getState().push(problemOf(err)); // a refused accept says why, as a lapsed or busy trade
+        }
+      });
   };
   if (left <= 0) {
     return null;

@@ -24,6 +24,8 @@ export interface SettingsState {
   setZoom(zoom: number): void;
   setWalk(on: boolean): void;
   setKeys(keys: Readonly<Record<string, string>>): void;
+  /** Leaving the account: its values are gone, so the next account's start from the defaults, not from these. */
+  reset(): void;
 }
 
 /** The keys this browser last played on, so the first frame uses them before GET /api/settings answers; none when the cache is missing or bad. */
@@ -41,13 +43,20 @@ function cachedKeys(): Readonly<Record<string, string>> {
   }
 }
 
-export const settings = defineStore<SettingsState>((set) => ({
+const defaults = () => ({
   autoAssignPoints: false,
   chatPinned: false,
   showMinimap: true,
   zoom: 0,
   walk: false,
   keys: cachedKeys(),
+});
+
+export const settings = defineStore<SettingsState>((set) => ({
+  ...defaults(),
+  reset: () => {
+    set(defaults());
+  },
   setAutoAssignPoints: (autoAssignPoints) => {
     set({ autoAssignPoints });
   },

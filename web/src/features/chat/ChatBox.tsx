@@ -92,7 +92,10 @@ export function ChatBox({ socket, rest }: ChatBoxProps) {
     if (text === '' || over) {
       return;
     }
-    socket.send('chatSend', { channel, text });
+    if (!socket.send('chatSend', { channel, text })) {
+      toasts.getState().push('Not connected: your message was not sent.'); // the draft stays, to send once the connection is back
+      return;
+    }
     setDraft('');
     input.current?.blur();
   };

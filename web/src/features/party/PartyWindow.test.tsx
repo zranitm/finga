@@ -2,10 +2,12 @@ import { create } from '@bufbuild/protobuf';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RequestError } from '@/net/socket';
 import { ERR } from '@/protocol/errors';
 import { PartyInvitedSchema, PartyStateSchema, TradeStateSchema } from '@/protocol/messages';
 import { nearby } from '@/state/nearby';
 import { party } from '@/state/party';
+import { toasts } from '@/state/toasts';
 import { trade } from '@/state/trade';
 import { refusal } from '@/testing/refusal';
 import { resetStores } from '@/testing/reset-stores';
@@ -212,6 +214,19 @@ describe('InviteToasts', () => {
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(party.getState().invites).toEqual([]);
+  });
+
+  it('a refused accept shows the refusal', async () => {
+    const request = vi.fn(() =>
+      Promise.reject(new RequestError(ERR.PARTY_FULL, 'The party is full.')),
+    );
+    render(<InviteToasts socket={{ request } as never} />);
+    act(() => party.getState().applyPartyInvited(invited('inv-4', 'c-robin', 'Robin')));
+    await act(async () => {
+      screen.getByRole('button', { name: 'Accept' }).click();
+      await Promise.resolve();
+    });
+    expect(toasts.getState().toasts.map((t) => t.text)).toEqual(['The party is full.']);
   });
 
   it('decline sends PartyRespond with accept false', () => {

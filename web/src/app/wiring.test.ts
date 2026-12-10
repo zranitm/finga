@@ -50,7 +50,7 @@ import { FakeWebSocket } from '@/testing/fake-socket';
 import type { ServerInit } from '@/testing/fake-socket';
 import { resetStores } from '@/testing/reset-stores';
 
-import { applyStatus, leaveCharacter, wireSocket } from './wiring';
+import { applyStatus, leaveCharacter, leaveWorld, wireSocket } from './wiring';
 
 const ayla = {
   id: 'c-ayla',
@@ -479,6 +479,39 @@ describe('wiring', () => {
     expect(trade.getState().trade?.open).toBe(true);
     expect(trade.getState().invite).toBeNull();
     expect(ui.getState().windows).toContain('trade');
+  });
+
+  it('logging out forgets the account\u2019s settings, so the next one\u2019s failed read keeps the defaults, not these', () => {
+    settings.getState().setZoom(0.8);
+    settings.getState().setWalk(true);
+    settings.getState().setChatPinned(true);
+    settings.getState().setAutoAssignPoints(true);
+    settings.getState().setShowMinimap(false);
+    leaveWorld();
+    expect(settings.getState()).toMatchObject({
+      zoom: 0,
+      walk: false,
+      chatPinned: false,
+      autoAssignPoints: false,
+      showMinimap: true,
+    });
+  });
+
+  it('a Welcome ends a teleport bar a drop left running: the world drops a channel with its player', async () => {
+    const { ws } = await connectedSocket();
+    teleport.getState().start({ waypoint: 'west', name: 'West Field' });
+    ws.push('welcome', welcome); // the reconnect's
+    expect(teleport.getState().to).toBeNull();
+  });
+
+  it('the forge warning\u2019s tick lasts through map changes and ends when the world is left', async () => {
+    const { ws } = await connectedSocket();
+    forge.getState().open('smith');
+    forge.getState().setSkipWarning(true);
+    ws.push('mapChange', { mapId: 'forest' });
+    expect(forge.getState()).toMatchObject({ npcId: null, skipWarning: true });
+    leaveCharacter();
+    expect(forge.getState().skipWarning).toBe(false);
   });
 
   it('a map change closes what belongs to the old map: an open trade and invite, a shop, a broker, a forge and an NPC dialog', async () => {

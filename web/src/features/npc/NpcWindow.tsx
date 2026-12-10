@@ -106,7 +106,11 @@ export function NpcWindow({ socket, onClose }: NpcWindowProps) {
               setProblem(null);
               socket.request('shopOpen', { npcId: npc }).then(
                 (r) => {
-                  if (r.shop) {
+                  // A late answer, after a teleport or a reconnect closed this dialog, opens nothing on the new map.
+                  const here =
+                    ui.getState().windows.includes('npc') &&
+                    quests.getState().dialog?.npcId === npc;
+                  if (here && r.shop) {
                     shop.getState().open(npc, r.shop);
                     ui.getState().openWindow('shop');
                   }

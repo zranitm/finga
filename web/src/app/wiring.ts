@@ -113,7 +113,7 @@ function closeMapWindows(): void {
   trade.getState().clear();
   shop.getState().clear();
   market.getState().clear();
-  forge.getState().clear(); // the warning's tick lasts until the world is left
+  forge.getState().close(); // the warning's tick lasts until the world is left
 }
 
 export function wireSocket(socket: GameSocket): () => void {
@@ -132,6 +132,7 @@ export function wireSocket(socket: GameSocket): () => void {
     socket.on('welcome', (m) => {
       character.getState().applyWelcome(m.d);
       combat.getState().clear(); // a join starts out of combat, as the world's clock does
+      teleport.getState().end(); // a drop took the channel with the player (detach), so a join starts with none
       energy.getState().welcome(m.d.character?.energy ?? 0);
       inventory.getState().applyWelcome(m.d);
       wallet.getState().applyWelcome(m.d);
@@ -494,6 +495,7 @@ export function leaveCharacter(): void {
   wallet.getState().clear();
   party.getState().clear();
   trade.getState().clear();
+  forge.getState().clear();
   quests.getState().clear();
   chat.getState().clear();
   combatLog.getState().clear();
@@ -508,5 +510,6 @@ export function leaveCharacter(): void {
 /** Logged out or ended: the character and the session go. */
 export function leaveWorld(): void {
   leaveCharacter();
+  settings.getState().reset(); // the next account's are its own; a failed read must not keep these
   session.getState().logOut();
 }
