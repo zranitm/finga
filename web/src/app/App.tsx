@@ -43,6 +43,7 @@ import { TradeWindow } from '@/features/trade/TradeWindow';
 import { loadWardrobe } from '@/features/wardrobe/load';
 import { Wardrobe } from '@/features/wardrobe/Wardrobe';
 import type { Character } from '@/net/rest';
+import { SocketClosedError } from '@/net/socket';
 import { ERR, errorText } from '@/protocol/errors';
 import { arenaBuild } from '@/state/arena-build';
 import { character as characterStore } from '@/state/character';
@@ -132,6 +133,9 @@ function LoggedIn({ svc, account }: { readonly svc: Services; readonly account: 
                 });
               },
               (err: unknown) => {
+                if (err instanceof SocketClosedError) {
+                  return; // the player left while it connected: nothing failed
+                }
                 console.info(
                   `finga: joining failed: ${err instanceof Error ? err.message : String(err)}`,
                 );

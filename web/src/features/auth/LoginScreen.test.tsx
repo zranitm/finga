@@ -140,6 +140,17 @@ describe('LoginScreen', () => {
     expect(isTyping(document.activeElement)).toBe(false);
   });
 
+  it('a close the server made with no Kicked, as a refused message is, still says so, not a bare login', () => {
+    connection.getState().setConnection('kicked');
+    render(
+      <LoginScreen
+        rest={restClientOn(fakeFetch(() => ({ status: 500 })).fetch)}
+        onLoggedIn={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('The server closed the connection.')).toBeInTheDocument();
+  });
+
   it('a kick reason this client does not know still says the server closed the connection', () => {
     connection.getState().setConnection('kicked', { kick: 99 as KickReason });
     render(

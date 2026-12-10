@@ -8,7 +8,7 @@ import type { Data } from '@/protocol/messages';
 import type { Input } from '@/sim/input';
 import { FakeWebSocket } from '@/testing/fake-socket';
 
-import { GameSocket, PROTOCOL_VERSION, RequestError } from './socket';
+import { GameSocket, PROTOCOL_VERSION, RequestError, SocketClosedError } from './socket';
 import type { SocketOptions, SocketStatus, StatusEvent } from './socket';
 import { clearToken, getToken, setToken } from './token';
 
@@ -332,6 +332,40 @@ describe('GameSocket', () => {
     });
   });
 
+  it('a handler that throws is logged and the rest still hear the frame, and Welcome still resolves connect', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const socket = newSocket();
+    const heard: string[] = [];
+    socket.on('welcome', () => {
+      throw new Error('a store broke');
+    });
+    socket.on('welcome', (m) => heard.push(m.d.mapId));
+    setToken('tok-login');
+    const p = socket.connect('c1');
+    const ws = FakeWebSocket.latest();
+    ws.open();
+    ws.push('welcome', welcome);
+    await expect(p).resolves.toMatchObject({ mapId: 'town' });
+    expect(heard).toEqual(['town']);
+    expect(error).toHaveBeenCalledTimes(1);
+    ws.push('welcome', welcome); // an ordinary frame takes the same path
+    expect(heard).toEqual(['town', 'town']);
+    error.mockRestore();
+  });
+
+  it('close() while connecting rejects the pending connect, and a later Welcome does not resolve it', async () => {
+    const socket = newSocket();
+    setToken('tok-login');
+    const p = socket.connect('c1');
+    const settled = p.then(
+      () => 'resolved',
+      (err: unknown) => err,
+    );
+    FakeWebSocket.latest().open();
+    socket.close();
+    expect(await settled).toBeInstanceOf(SocketClosedError);
+  });
+
   describe('closes', () => {
     it.each([
       { name: 'close 4002 (no pong)', code: 4002, kick: undefined },
@@ -511,7 +545,7 @@ describe('GameSocket', () => {
     it('close() while still connecting closes that socket too, and nothing reconnects', async () => {
       const socket = newSocket();
       setToken('tok-login');
-      void socket.connect('c1'); // left pending: the caller has moved on
+      socket.connect('c1').catch(() => undefined); // the caller has moved on, and the close rejects it
       const ws = FakeWebSocket.latest();
       socket.close();
       expect(ws.closedWith).toEqual({ code: 1000, reason: 'bye' });

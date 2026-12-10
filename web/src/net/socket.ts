@@ -27,6 +27,14 @@ export const CLOSE_NO_PONG = 4002;
 export const CLOSE_KICKED = 4003;
 export const CLOSE_BAD_MESSAGE = 4004;
 
+/** What a connect still waiting for its Welcome is rejected with when the caller closes the socket: nothing failed, it moved on. */
+export class SocketClosedError extends Error {
+  constructor() {
+    super('connect: the socket was closed');
+    this.name = 'SocketClosedError';
+  }
+}
+
 export type SocketStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'closed';
 
 /** Why the socket is closed for good. */
@@ -158,6 +166,8 @@ export class GameSocket {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private attempt = 0;
   private pendingKick: KickReason | null = null;
+  /** Rejects the connect still waiting for its Welcome, which a close would otherwise leave pending. */
+  private refuseConnect: ((err: Error) => void) | null = null;
 
   private seq = 0;
   private lastInputTick: number | null = null;
@@ -207,6 +217,8 @@ export class GameSocket {
       ws.close(1000, 'bye');
     }
     this.failPending('disconnected', 'the connection was closed');
+    this.refuseConnect?.(new SocketClosedError());
+    this.refuseConnect = null;
     this.setStatus({ status: 'closed', reason: 'user' });
   }
 
@@ -297,6 +309,7 @@ export class GameSocket {
         reject(new Error('connect: no character or token'));
         return;
       }
+      this.refuseConnect = reject;
       this.setStatus({
         status: this.attempt > 0 ? 'reconnecting' : 'connecting',
         attempt: this.attempt,
@@ -323,6 +336,7 @@ export class GameSocket {
         }
         if (msg.body.case === 'welcome' && !welcomed) {
           welcomed = true;
+          this.refuseConnect = null;
           clearTimeout(helloTimer);
           setToken(msg.body.value.token);
           this.attempt = 0;
@@ -521,7 +535,12 @@ export class GameSocket {
     if (set) {
       const received = { t: msg.body.case, req: msg.req, tick: msg.tick, d: msg.body.value };
       for (const h of set) {
-        h(received);
+        try {
+          h(received);
+        } catch (err) {
+          // One handler's bug must not skip the rest, or leave a Welcome's connect pending.
+          console.error(`finga: a ${msg.body.case} handler threw`, err);
+        }
       }
     }
   }
