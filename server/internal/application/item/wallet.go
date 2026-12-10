@@ -92,6 +92,9 @@ func (s *cases) credit(ctx context.Context, uow UnitOfWork, owner kernel.Charact
 }
 
 func (s *cases) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
+	if err := in.check(false); err != nil {
+		return Changes{}, err
+	}
 	balance, err := uow.Wallets().Debit(ctx, owner, in.Amount)
 	if err != nil {
 		return Changes{}, err

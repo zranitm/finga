@@ -126,25 +126,26 @@ type ItemRoll struct {
 }
 
 type Listing struct {
-	ID         uuid.UUID
-	SellerID   uuid.UUID
-	ItemID     uuid.UUID
-	TemplateID string
-	Quantity   int32
-	Price      int64
-	Kind       string
-	MinLevel   int32
-	Stars      int32
-	Class      string
-	Name       string
-	State      string
-	ListedAt   time.Time
-	ExpiresAt  time.Time
-	BuyerID    *uuid.UUID
-	SoldAt     *time.Time
-	Fee        int64
-	CreatedAt  dbx.Stamp
-	UpdatedAt  dbx.Stamp
+	ID          uuid.UUID
+	SellerID    uuid.UUID
+	ItemID      uuid.UUID
+	TemplateID  string
+	Quantity    int32
+	Price       int64
+	Kind        string
+	MinLevel    int32
+	Stars       int32
+	Class       string
+	Name        string
+	State       string
+	ListedAt    time.Time
+	ExpiresAt   time.Time
+	BuyerID     *uuid.UUID
+	SoldAt      *time.Time
+	Fee         int64
+	CreatedAt   dbx.Stamp
+	UpdatedAt   dbx.Stamp
+	Enhancement int16
 }
 
 type Outbox struct {

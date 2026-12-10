@@ -52,6 +52,9 @@ type Listing struct {
 	Fee         int64 // what the sale destroyed; 0 until it sold
 }
 
+// MaxListingPrice is the most a listing asks: a quadrillion, which keeps the fee (a share of at most 50%) and every sum of prices far inside an int64. The economy has no maximum of its own.
+const MaxListingPrice int64 = 1_000_000_000_000_000
+
 // Kind is what a browse filters on: equipment by its slot kind, potions, materials and outfit pieces.
 type Kind string
 
@@ -102,7 +105,6 @@ type Search struct {
 	Sort           SortBy
 	Page           int
 	PageSize       int
-	Requester      kernel.CharacterID // whose own listings the search leaves out, nil for none
 }
 
 // SoldNotice is what the seller hears of a sale, online or not: what sold and for how much, the fee included.

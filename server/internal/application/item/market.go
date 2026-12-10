@@ -2,6 +2,8 @@ package item
 
 import (
 	"context"
+	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -9,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	model "finga/internal/model/item"
+	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/idempotency"
 	"finga/pkg/uuidv7"
@@ -67,7 +70,7 @@ func (in CollectInput) fingerprint(c kernel.CharacterID) []byte {
 // List takes an item, or part of a stack, out of the inventory and offers it for price, for the market's life: the character's open listings are at most the market's limit. A worn item is refused.
 func (s *cases) List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error) {
 	switch {
-	case in.Price < 1:
+	case in.Price < 1 || in.Price > model.MaxListingPrice:
 		return Changes{}, model.ErrBadAmount
 	case in.Quantity < 1:
 		return Changes{}, model.ErrBadQuantity
@@ -140,7 +143,7 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	l := model.Listing{
 		ID: id, Seller: owner, Item: listed.ID, Template: it.TemplateID, Quantity: in.Quantity, Price: in.Price,
 		Kind: model.KindOf(tmpl, isPiece), Level: tmpl.MinLevel, Stars: tmpl.Stars, Class: tmpl.Class, Name: strings.ToLower(tmpl.Name),
-		State: model.ListingOpen, ListedAt: now, Expires: now.Add(market.Life),
+		Enhancement: it.Enhancement, State: model.ListingOpen, ListedAt: now, Expires: now.Add(market.Life),
 	}
 	if err := uow.Market().Insert(ctx, l); err != nil {
 		return Changes{}, err
@@ -339,7 +342,8 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	for _, it := range waiting {
 		tmpl, ok := s.content.Item(it.TemplateID)
 		if !ok {
-			return Changes{}, model.ErrUnknownItem
+			s.log.WarnContext(ctx, "an item waiting at Collect has a template the game no longer has; it stays", "item_id", it.ID, "template", it.TemplateID)
+			continue
 		}
 		slot, free := freeSlot(inv, tmpl.Tab)
 		if !free {
@@ -358,7 +362,7 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	return res, nil
 }
 
-// ExpireDue ends the listings past their life, at most limit: each item goes to Collect, whatever room the seller's bags have (economy.md section 5), and one a buyer got first is left alone. It counts those it expired.
+// ExpireDue ends the listings past their life, at most limit: each item goes to Collect, whatever room the seller's bags have (economy.md section 5), and one a buyer got first is left alone. It counts those it expired; one that fails is logged and left for the next sweep, so it stalls none of the others.
 func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
 	due, err := s.store.ExpiredListings(ctx, now, limit)
 	if err != nil {
@@ -389,8 +393,12 @@ func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, e
 			done = true
 			return nil
 		})
+		if ctx.Err() != nil {
+			return expired, ctx.Err()
+		}
 		if err != nil {
-			return expired, err
+			s.log.ErrorContext(ctx, "a listing past its life could not be expired; the others go on", "listing_id", d.ID, "seller", d.Seller, "error", err)
+			continue
 		}
 		if done {
 			expired++
@@ -399,10 +407,42 @@ func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, e
 	return expired, nil
 }
 
-// Listings is a browse of the marketplace, a page of the market's size.
+// browsable is what a browse may name: the kinds a listing is kept under and the longest name it can have, so one frame cannot carry thousands of kinds or a name no listing holds into the query.
+type browsable struct {
+	kinds   map[model.Kind]bool
+	maxName int
+}
+
+func (s *cases) browsable() browsable {
+	b := browsable{kinds: map[model.Kind]bool{model.KindPotion: true, model.KindMaterial: true, model.KindPiece: true}}
+	for _, it := range s.content.Items() {
+		if it.Tab == gamedata.Equip {
+			b.kinds[model.Kind(it.Slot)] = true
+		}
+		b.maxName = max(b.maxName, len(it.Name))
+	}
+	return b
+}
+
+// Listings is a browse of the marketplace, a page of the market's size. The kinds asked are each once, and one the game has none of, or a name longer than any item's, finds nothing without reaching the database.
 func (s *cases) Listings(ctx context.Context, search model.Search) ([]model.Listing, error) {
+	b := s.browse()
+	if len(search.Name) > b.maxName {
+		return []model.Listing{}, nil
+	}
+	search.Kinds = slices.Clone(search.Kinds)
+	slices.Sort(search.Kinds)
+	search.Kinds = slices.Compact(search.Kinds)
+	for _, k := range search.Kinds {
+		if !b.kinds[k] {
+			return []model.Listing{}, nil
+		}
+	}
 	search.PageSize = s.content.Economy().Market.Page
 	search.Page = max(search.Page, 0)
+	if search.Page > math.MaxInt32/search.PageSize {
+		return []model.Listing{}, nil // no such page: its offset would overflow the query's
+	}
 	return s.store.Listings(ctx, search)
 }
 

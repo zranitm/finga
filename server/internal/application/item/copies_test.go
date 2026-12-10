@@ -279,7 +279,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"MarketSearch's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Computed: map[string]string{
 				"In.Kinds": "a kind is a string on the facade and a Kind in the module", "In.Sort": "a sort is a string on the facade and a SortBy in the module",
-				"In.PageSize": "the module sets the page's size from the market's rules", "In.Requester": "no browse names a requester yet",
+				"In.PageSize": "the module sets the page's size from the market's rules",
 			}}
 			return copytest.Diff(match, func(a searchAsked) searchSent {
 				if _, err := m.MarketSearch(ctx, a.Req); err != nil {

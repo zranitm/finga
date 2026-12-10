@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	model "finga/internal/model/item"
+	"finga/internal/shared/kernel"
 )
 
 // Gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee; trades and the market move it. A credit or a debit for the other direction's cause is refused before it reaches the database, a gold line of a batch included.
@@ -36,5 +37,15 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 	}
 	if err := (GoldInput{Amount: 0, Cause: model.GoldDrop}).check(true); !errors.Is(err, model.ErrBadAmount) {
 		t.Errorf("an amount of 0: %v", err)
+	}
+}
+
+// The debit under a use case refuses an amount that is not positive, as a credit does: a negative debit would pay the character.
+func TestADebitOfNoGoldOrLessIsRefused(t *testing.T) {
+	s := &cases{}
+	for _, amount := range []int64{0, -1, -9_000_000_000_000_000_000} {
+		if _, err := s.debit(t.Context(), nil, kernel.NewCharacterID(), GoldInput{Amount: amount, Cause: model.GoldMarket}); !errors.Is(err, model.ErrBadAmount) {
+			t.Errorf("a debit of %d: %v, want ErrBadAmount", amount, err)
+		}
 	}
 }

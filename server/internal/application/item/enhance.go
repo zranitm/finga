@@ -26,6 +26,7 @@ func (in EnhanceInput) fingerprint(c kernel.CharacterID) []byte {
 
 // Enhance takes a try's gold and materials, rolls its result, applies it and keeps the try with its chances and rolls, in one transaction. A weapon not at the level asked, not the character's or not a weapon, a weapon at +15, or too little gold or materials changes nothing; a retried key replays the answer without rolling again.
 func (s *cases) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
+	in.Key = keyID(in.Key).String() // "k-<uuid>" and "<uuid>" are one key: the try's unique index sees the UUID alone
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error

@@ -29,7 +29,8 @@ func (m market) Insert(ctx context.Context, l model.Listing) error {
 		Quantity: int32(l.Quantity), //nolint:gosec // quantities are small
 		Price:    l.Price, Kind: string(l.Kind),
 		MinLevel: int32(l.Level), Stars: int32(l.Stars), //nolint:gosec // levels and stars are small
-		Class: string(l.Class), Name: l.Name, ListedAt: l.ListedAt, ExpiresAt: l.Expires, Now: m.now,
+		Class: string(l.Class), Name: l.Name, Enhancement: int16(l.Enhancement), //nolint:gosec // a level is 0 to 15
+		ListedAt: l.ListedAt, ExpiresAt: l.Expires, Now: m.now,
 	})
 }
 
@@ -116,7 +117,7 @@ func (m market) Hand(ctx context.Context, id kernel.ItemID, owner kernel.Charact
 func listingOf(r db.Listing) model.Listing {
 	l := model.Listing{
 		ID: r.ID, Seller: kernel.CharacterID(r.SellerID), Item: kernel.ItemID(r.ItemID), Template: r.TemplateID, Quantity: int(r.Quantity), Price: r.Price,
-		Kind: model.Kind(r.Kind), Level: int(r.MinLevel), Stars: int(r.Stars), Class: kernel.Class(r.Class), Name: r.Name,
+		Kind: model.Kind(r.Kind), Level: int(r.MinLevel), Stars: int(r.Stars), Class: kernel.Class(r.Class), Name: r.Name, Enhancement: int(r.Enhancement),
 		State: model.ListingState(r.State), ListedAt: r.ListedAt, Expires: r.ExpiresAt, SoldAt: r.SoldAt, Fee: r.Fee,
 	}
 	if r.BuyerID != nil {
@@ -126,10 +127,9 @@ func listingOf(r db.Listing) model.Listing {
 	return l
 }
 
-// listedOf is a listing joined with its item's enhancement and roll.
-func listedOf(l db.Listing, enhancement int16, roll []byte) (model.Listing, error) {
+// listedOf is a listing joined with its item's roll.
+func listedOf(l db.Listing, roll []byte) (model.Listing, error) {
 	out := listingOf(l)
-	out.Enhancement = int(enhancement)
 	var err error
 	out.Stats, err = rollOf(roll)
 	return out, err
@@ -156,7 +156,7 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 	}
 	out := make([]model.Listing, 0, len(rows))
 	for _, r := range rows {
-		l, err := listedOf(r.Listing, r.Enhancement, r.Roll)
+		l, err := listedOf(r.Listing, r.Roll)
 		if err != nil {
 			return nil, err
 		}
@@ -173,7 +173,7 @@ func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, ma
 	}
 	out := make([]model.Listing, 0, len(rows))
 	for _, r := range rows {
-		l, err := listedOf(r.Listing, r.Enhancement, r.Roll)
+		l, err := listedOf(r.Listing, r.Roll)
 		if err != nil {
 			return nil, err
 		}
