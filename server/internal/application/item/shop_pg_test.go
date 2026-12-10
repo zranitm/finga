@@ -203,7 +203,7 @@ func TestABuyBackRestoresTheRollAndTakesWhatTheShopPaid(t *testing.T) {
 		t.Fatalf("the buy-back: %+v, %v", res.Wallet, err)
 	}
 	back := h.inventoryItem(t, "iron_sword")
-	if back.Stats == nil || *back.Stats != *sword.Stats || back.ID == sword.ID {
+	if back.Stats == nil || *back.Stats != *sword.Stats || back.ID != sword.ID {
 		t.Fatalf("the sword came back as %+v (sold %+v)", back, sword)
 	}
 	if h.balance(t) != 1 || len(h.sales(t)) != 0 {
@@ -217,6 +217,28 @@ func TestABuyBackRestoresTheRollAndTakesWhatTheShopPaid(t *testing.T) {
 	}
 	if _, err := h.buyBack(uuidv7.NewString(), uuidv7.New()); !errors.Is(err, model.ErrNotFound) {
 		t.Fatalf("a buy-back of no sale: %v, want ErrNotFound", err)
+	}
+	checkInvariants(t, h.pool, h.data)
+}
+
+// An enhanced weapon sold and bought back is what was sold: the same item, with its roll and its level.
+func TestABuyBackGivesAnEnhancedWeaponBackAtItsLevel(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	sword := h.added(t, "iron_sword")
+	if _, err := h.svc.RaiseEnhancement(context.Background(), h.actor.Character, sword.ID, 7); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.sell(uuidv7.NewString(), sword.ID); err != nil {
+		t.Fatal(err)
+	}
+	h.funded(t, 1)
+	if _, err := h.buyBack(uuidv7.NewString(), h.sales(t)[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	back := h.inventoryItem(t, "iron_sword")
+	if back.ID != sword.ID || back.Enhancement != 7 || back.Stats == nil || *back.Stats != *sword.Stats || h.level(t, sword.ID) != 7 {
+		t.Fatalf("the sword came back as %+v at level %d, want %+v at 7", back, h.level(t, sword.ID), sword)
 	}
 	checkInvariants(t, h.pool, h.data)
 }

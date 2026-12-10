@@ -95,6 +95,24 @@ func (q *Queries) Build(ctx context.Context, characterID uuid.UUID) (BuildRow, e
 	return i, err
 }
 
+const ensureRatings = `-- name: EnsureRatings :exec
+INSERT INTO pvp_ratings (character_id, mode, mu, sigma, shown, placed, matches, wins, losses, draws, created_at, updated_at)
+SELECT c, $1, 0, 1, 0, false, 0, 0, 0, 0, $2, $2 FROM unnest($3::uuid[]) AS c
+ON CONFLICT (character_id, mode) DO NOTHING
+`
+
+type EnsureRatingsParams struct {
+	Mode       string
+	Now        dbx.Stamp
+	Characters []uuid.UUID
+}
+
+// A row for each character with none in the mode, with no match and no standing (sigma only has to be above 0), so the lock that follows holds a row for every one of them: a character's first two matches, recorded at once, otherwise lock nothing and overwrite each other. A row with no match is not a rating: it is never listed, and is read as none.
+func (q *Queries) EnsureRatings(ctx context.Context, arg EnsureRatingsParams) error {
+	_, err := q.db.Exec(ctx, ensureRatings, arg.Mode, arg.Now, arg.Characters)
+	return err
+}
+
 const lockRatings = `-- name: LockRatings :many
 SELECT character_id, mu, sigma, matches, wins, losses, draws FROM pvp_ratings
 WHERE mode = $1 AND character_id = ANY($2::uuid[])
@@ -228,7 +246,7 @@ func (q *Queries) PutRating(ctx context.Context, arg PutRatingParams) error {
 }
 
 const rating = `-- name: Rating :one
-SELECT mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = $2
+SELECT mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = $2 AND matches > 0
 `
 
 type RatingParams struct {
@@ -260,7 +278,7 @@ func (q *Queries) Rating(ctx context.Context, arg RatingParams) (RatingRow, erro
 }
 
 const ratings = `-- name: Ratings :many
-SELECT mode, mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1
+SELECT mode, mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND matches > 0
 `
 
 type RatingsRow struct {

@@ -1,10 +1,16 @@
 -- name: Rating :one
-SELECT mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = $2;
+SELECT mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = $2 AND matches > 0;
 
 -- name: RecordMatch :execrows
 INSERT INTO pvp_matches (id, mode, started_at, ended_at, winner, created_at, updated_at)
 VALUES (sqlc.arg(id), sqlc.arg(mode), sqlc.arg(started_at), sqlc.arg(ended_at), sqlc.arg(winner), sqlc.arg(now), sqlc.arg(now))
 ON CONFLICT (id) DO NOTHING;
+
+-- name: EnsureRatings :exec
+-- A row for each character with none in the mode, with no match and no standing (sigma only has to be above 0), so the lock that follows holds a row for every one of them: a character's first two matches, recorded at once, otherwise lock nothing and overwrite each other. A row with no match is not a rating: it is never listed, and is read as none.
+INSERT INTO pvp_ratings (character_id, mode, mu, sigma, shown, placed, matches, wins, losses, draws, created_at, updated_at)
+SELECT c, sqlc.arg(mode), 0, 1, 0, false, 0, 0, 0, 0, sqlc.arg(now), sqlc.arg(now) FROM unnest(sqlc.arg(characters)::uuid[]) AS c
+ON CONFLICT (character_id, mode) DO NOTHING;
 
 -- name: LockRatings :many
 SELECT character_id, mu, sigma, matches, wins, losses, draws FROM pvp_ratings
@@ -40,7 +46,7 @@ WHERE f.match_id = sqlc.arg(match_id)
 ORDER BY f.side, f.slot;
 
 -- name: Ratings :many
-SELECT mode, mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1;
+SELECT mode, mu, sigma, matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND matches > 0;
 
 -- name: Board :many
 -- The placed ratings of mode, highest first, read in order from pvp_ratings_board.

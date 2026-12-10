@@ -161,11 +161,11 @@ func TestThePlungeStrikeReachesThreeMetresAndNoFurther(t *testing.T) {
 			t.Fatalf("landed at %.4f; want %.4f as over the empty arena", z, landed)
 		}
 		var near, far uint64
-		for mid, m := range mobsIn(s) {
+		for _, m := range worldtest.Of[model.Snapshot](s)[0].Mobs { // as the join showed them: the slime hit dies, and goes from what the screen holds
 			if m.X > arenaX {
-				near = mid
+				near = m.ID
 			} else {
-				far = mid
+				far = m.ID
 			}
 		}
 		hit := map[uint64]bool{}
@@ -385,6 +385,71 @@ func TestAnAttackPressedWithInputsWaitingSwingsThoughNoneFollow(t *testing.T) {
 		tick(10)
 		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
 			t.Fatalf("%d swings; want the press answered once the inputs ran out", len(used))
+		}
+	})
+}
+
+// A mob a plunge kills is sent as removed: the plunge lands before the arena's step, and its removal must not be wiped by it, or every client that saw the mob keeps it and a later join holds a mob that is gone.
+func TestAMobAPlungeKillsIsRemovedFromEveryScreen(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, id, _, inst := plungeOver(t, slimeNorth(arenaX, landed))
+		tick(5)
+		var kills int
+		for _, e := range s.All() {
+			if g, ok := e.(model.ExpGained); ok && g.Amount > 0 {
+				kills++
+			}
+		}
+		var dive []model.Damage
+		for _, d := range damages(s) {
+			if d.Source.Player == id && !d.Miss {
+				dive = append(dive, d)
+			}
+		}
+		held := mobsIn(s)
+		fresh := join(t, inst, warriorAt(0.5))
+		tick(2)
+		if kills == 0 || len(dive) == 0 {
+			t.Fatalf("the dive hit %+v and gave exp %d times, want it to kill the slime", dive, kills)
+		}
+		if len(held) != len(mobsIn(fresh)) {
+			t.Fatalf("the plunge killed the slime (exp %d) but the holder still holds %d mobs and a fresh join %d", kills, len(held), len(mobsIn(fresh)))
+		}
+	})
+}
+
+// On a map cut into cells a mob a plunge killed leaves its cell, and a later join near it is sent no mob that is gone.
+func TestAMobAPlungeKillsIsNotSentToALaterJoinOnACutMap(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(256), Spawns: []gamedata.Spawn{slimeNorth(arenaX, landed)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
+		defer stop()
+		tick(1)
+		s := join(t, inst, warriorAt(0.5))
+		id := idOf(t, s)
+		seq := flyUp(inst, id, 0)
+		for viewAfter(t, s, id, seq).Y > 3.3 {
+			seq = worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 1)
+		}
+		_ = inst.Attack(id, 0, model.EntityRef{})
+		worldtest.Walk(inst, id, seq, sim.Input{Up: true}, 2)
+		tick(10)
+		kills := 0
+		for _, e := range s.All() {
+			if g, ok := e.(model.ExpGained); ok && g.Amount > 0 {
+				kills++
+			}
+		}
+		fresh := join(t, inst, warriorAt(5))
+		snaps := worldtest.Of[model.Snapshot](fresh)
+		if kills == 0 {
+			t.Fatal("the dive killed nothing")
+		}
+		for _, v := range snaps[0].Mobs {
+			if v.ID == 0 {
+				t.Fatalf("the fresh join was sent a zero mob view %+v", v)
+			}
 		}
 	})
 }

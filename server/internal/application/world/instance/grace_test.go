@@ -437,3 +437,42 @@ func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testi
 		sleep(f.grace) // a panic in the world's task, at the grace's end, takes the test down
 	})
 }
+
+// A fighter who returns within the grace and leaves on the same tick or the next goes out to the others as removed, as one who leaves with no rejoin does: a ghost of them must not stay on a screen, nor a body in a cell.
+func TestAFighterWhoRejoinsAndLeavesIsRemovedFromTheOthers(t *testing.T) {
+	for _, sameTick := range []bool{false, true} {
+		synctest.Test(t, func(t *testing.T) {
+			data := worldtest.LoadData(t)
+			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
+			f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+			defer stop()
+			rs := f.sinks[robin.ID]
+			holdOf(t, f.inst, ayla)
+			sleep(time.Second)
+			back := &worldtest.Sink{}
+			done := make(chan error, 1)
+			go func() {
+				_, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", back)
+				done <- err
+			}()
+			synctest.Wait() // the rejoin is in the inbox, waiting for the tick
+			if !sameTick {
+				sleep(worldtest.TickInterval)
+			}
+			_ = f.inst.Leave(ayla.ID, "c-Ayla-again", nil)
+			sleep(5 * worldtest.TickInterval)
+			if err := <-done; err != nil {
+				t.Fatalf("rejoin: %v", err)
+			}
+			removed := false
+			for _, d := range rs.Deltas() {
+				if slices.Contains(d.Removed, ayla.ID) || slices.Contains(d.Unseen.Players, ayla.ID) {
+					removed = true
+				}
+			}
+			if !removed {
+				t.Errorf("same tick %v: Robin never told Ayla left; a ghost stays on his screen", sameTick)
+			}
+		})
+	}
+}

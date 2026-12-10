@@ -368,6 +368,34 @@ func (q *Queries) RecordStarterGrant(ctx context.Context, arg RecordStarterGrant
 	return result.RowsAffected(), nil
 }
 
+const restoreItem = `-- name: RestoreItem :execrows
+UPDATE items SET location = 'inventory', tab = $1, slot = $2, quantity = $3, equip_slot = NULL, updated_at = $4
+WHERE id = $5 AND location = 'destroyed'
+`
+
+type RestoreItemParams struct {
+	Tab      *string
+	Slot     *int32
+	Quantity int32
+	Now      dbx.Stamp
+	ID       uuid.UUID
+}
+
+// A destroyed item back in an inventory slot with its quantity: the row's own checks tie the location to the quantity and the slot, so all change at once.
+func (q *Queries) RestoreItem(ctx context.Context, arg RestoreItemParams) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreItem,
+		arg.Tab,
+		arg.Slot,
+		arg.Quantity,
+		arg.Now,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setEnhancement = `-- name: SetEnhancement :execrows
 UPDATE items SET enhancement = $1, updated_at = $2 WHERE id = $3
 `

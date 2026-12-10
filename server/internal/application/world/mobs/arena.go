@@ -150,7 +150,7 @@ type Arena struct {
 	mobs    []*mob // spawn order, so id order; removed on death
 	spawns  []spawnState
 	nextMob uint64
-	removed []uint64        // this tick's
+	removed []uint64        // since the last frame's
 	unseen  []model.MobView // this tick's removed that no frame showed, as they were
 	hit     gamedata.HitCurve
 	history [History]framed // by tick mod History
@@ -338,7 +338,7 @@ func (a *Arena) doze(mb *mob, players []Body) {
 
 func (a *Arena) start(n uint64, players []Body) {
 	a.tick, a.searches = n, searches
-	a.removed, a.started, a.landings, a.dots = a.removed[:0], a.started[:0], a.landings[:0], a.dots[:0]
+	a.started, a.landings, a.dots = a.started[:0], a.landings[:0], a.dots[:0]
 	a.players = players
 	a.near.set(players)
 	clear(a.playerAt)
@@ -572,8 +572,9 @@ func (a *Arena) Changes() (changed []model.MobView, removed []uint64) {
 		}
 	}
 	changed = append(changed, a.unseen...)
+	removed = slices.Clone(a.removed)
 	a.Unwatched()
-	return changed, slices.Clone(a.removed)
+	return changed, removed
 }
 
 // Unwatched ends a tick no player saw as Changes does, without its views: it keeps the frame for BlockersAt and clears the marks.
@@ -585,7 +586,7 @@ func (a *Arena) Unwatched() {
 		mb.changed, mb.told = false, true
 	}
 	kept.blocking.Set(kept.blockers, a.m.Geometry.SizeX, a.m.Geometry.SizeZ)
-	a.unseen = a.unseen[:0]
+	a.unseen, a.removed = a.unseen[:0], a.removed[:0] // a mob removed before the next tick's step, as a plunge's kill is, still counts for the next frame
 }
 
 // BodyAt is mob id's body as tick t's frame left it, as a sim blocker; false if that frame isn't kept or held no such mob.

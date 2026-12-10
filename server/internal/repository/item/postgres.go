@@ -287,6 +287,13 @@ func (r repo) SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, s
 	return dbx.RowsOrNotFound(n, err)
 }
 
+// Restore puts a destroyed item back in an inventory slot, with its quantity.
+func (r repo) Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error {
+	t, s := string(tab), int32(slot)                                                                                                  //nolint:gosec // slots are small
+	n, err := r.q.RestoreItem(ctx, db.RestoreItemParams{ID: uuid.UUID(id), Tab: &t, Slot: &s, Quantity: int32(quantity), Now: r.now}) //nolint:gosec // quantities are small
+	return dbx.RowsOrNotFound(n, err)
+}
+
 // SetEquipped wears an item in an equip slot.
 func (r repo) SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error {
 	n, err := r.q.SetEquipped(ctx, db.SetEquippedParams{ID: uuid.UUID(id), EquipSlot: &equipSlot, Now: r.now})

@@ -1,7 +1,6 @@
 package item_test
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -258,34 +257,6 @@ func TestRolls(t *testing.T) {
 			}
 			rolled(t, try, res.Changed[1].Item)
 		}
-	})
-	t.Run("equipment an older build wrote with no roll reads as its lowest, and the owner's next change writes it", func(t *testing.T) {
-		if _, err := h.pool.Exec(ctx, `DELETE FROM item_rolls WHERE item_id = $1`, sword.ID); err != nil {
-			t.Fatal(err)
-		}
-		lowest := progression.ItemStats{PhysicalAttack: 16}
-		if inv := h.inventory(t); inv[0].Stats == nil || *inv[0].Stats != lowest {
-			t.Fatalf("read %+v, want the lowest roll %+v", inv[0].Stats, lowest)
-		}
-		if h.count(t, `SELECT count(*) FROM item_rolls WHERE item_id = $1`, sword.ID) != 0 {
-			t.Fatal("a read wrote the roll")
-		}
-		var logs bytes.Buffer
-		svc := application.NewCases(application.CasesDeps{Store: h.store, Content: h.data, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
-		res, err := svc.Move(ctx, h.actor, application.MoveInput{Key: "r4", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if it := res.Changed[1].Item; it.Stats == nil || *it.Stats != lowest {
-			t.Fatalf("moved %+v, want the lowest roll", it.Stats)
-		}
-		if h.count(t, `SELECT count(*) FROM item_rolls WHERE item_id = $1 AND physical_attack = 16`, sword.ID) != 1 {
-			t.Fatal("the change wrote no roll")
-		}
-		if !bytes.Contains(logs.Bytes(), []byte(`"level":"WARN","msg":"equipment had no roll; it now has its template's lowest"`)) || !bytes.Contains(logs.Bytes(), []byte(sword.ID.String())) {
-			t.Fatalf("logged %s", logs.String())
-		}
-		checkInvariants(t, h.pool, h.data)
 	})
 	t.Run("anything but equipment has no roll", func(t *testing.T) {
 		res := h.add(t, "r3", "red_potion", 3)

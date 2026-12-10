@@ -1,6 +1,6 @@
 -- name: InsertListing :exec
-INSERT INTO listings (id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, state, listed_at, expires_at, fee, created_at, updated_at)
-VALUES (sqlc.arg(id), sqlc.arg(seller_id), sqlc.arg(item_id), sqlc.arg(template_id), sqlc.arg(quantity), sqlc.arg(price), sqlc.arg(kind), sqlc.arg(min_level), sqlc.arg(stars), sqlc.arg(class), sqlc.arg(name), 'open', sqlc.arg(listed_at), sqlc.arg(expires_at), 0, sqlc.arg(now), sqlc.arg(now));
+INSERT INTO listings (id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, enhancement, state, listed_at, expires_at, fee, created_at, updated_at)
+VALUES (sqlc.arg(id), sqlc.arg(seller_id), sqlc.arg(item_id), sqlc.arg(template_id), sqlc.arg(quantity), sqlc.arg(price), sqlc.arg(kind), sqlc.arg(min_level), sqlc.arg(stars), sqlc.arg(class), sqlc.arg(name), sqlc.arg(enhancement), 'open', sqlc.arg(listed_at), sqlc.arg(expires_at), 0, sqlc.arg(now), sqlc.arg(now));
 
 -- name: CountOpenListings :one
 SELECT count(*) FROM listings WHERE seller_id = $1 AND state = 'open';
@@ -23,16 +23,16 @@ SELECT id, seller_id FROM listings WHERE state = 'open' AND expires_at <= $1 ORD
 
 -- name: ListSellerListings :many
 -- A seller's own: those open, and those sold, newest first.
-SELECT sqlc.embed(l), i.enhancement, to_jsonb(r) AS roll
-FROM listings l JOIN items i ON i.id = l.item_id LEFT JOIN item_rolls r ON r.item_id = l.item_id
+SELECT sqlc.embed(l), to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
 WHERE l.seller_id = sqlc.arg(seller_id) AND l.state IN ('open', 'sold') ORDER BY l.listed_at DESC, l.id DESC LIMIT sqlc.arg(max);
 
 -- name: SearchListings :many
 -- A browse: every filter optional (an empty list, 0 or '' leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
-SELECT sqlc.embed(l), i.enhancement, to_jsonb(r) AS roll
-FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
+SELECT sqlc.embed(l), to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > sqlc.arg(now)
-  AND i.enhancement >= sqlc.arg(min_enhancement)::int
+  AND l.enhancement >= sqlc.arg(min_enhancement)::int
   AND (cardinality(sqlc.arg(kinds)::text[]) = 0 OR l.kind = ANY(sqlc.arg(kinds)::text[]))
   AND (sqlc.arg(name)::text = '' OR position(lower(sqlc.arg(name)::text) in l.name) > 0)
   AND l.min_level >= sqlc.arg(min_level)::int AND (sqlc.arg(max_level)::int = 0 OR l.min_level <= sqlc.arg(max_level)::int)
