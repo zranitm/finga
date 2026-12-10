@@ -99,11 +99,6 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	stats := instance.StatsOf(w.data, class, c.Level, c.Points, c.Skills, worn, instance.BuffsOf(w.data, c.Timers, now), w.tick)
 	stats.Sheet.Buffs = instance.BuffViewsOf(c.Timers, c.ID, now)
 	derived := stats.Derived
-	if c.HP <= 0 {
-		if c, err = w.respawned(c, derived.MaxHP); err != nil {
-			return model.View{}, err
-		}
-	}
 	inst, landed, err := w.mapNamed(id, c.MapID)
 	if err != nil {
 		return model.View{}, err
@@ -281,17 +276,6 @@ func (w *World) stranded(ctx context.Context, c model.Character) model.Character
 	c.MapID, c.X, c.Z, c.Yaw = start.ID, start.PlayerSpawn.X, start.PlayerSpawn.Z, float32(start.SpawnYaw)
 	c.Y = start.Geometry.Terrain.Height(c.X, c.Z)
 	return c
-}
-
-// respawned is c, saved dead before dead players were saved as respawned, as the respawn it was owed, where it would have got up.
-func (w *World) respawned(c model.Character, maxHP int) (model.Character, error) {
-	m, ok := w.data.Map(c.MapID)
-	if !ok {
-		return c, model.ErrNoMap
-	}
-	town, up, yaw := w.data.GetUp(m, c.X, c.Z)
-	c.MapID, c.X, c.Y, c.Z, c.Yaw, c.HP = town.ID, up.X, 0, up.Z, float32(yaw), instance.RespawnHP(maxHP)
-	return c, nil
 }
 
 // placed starts c at its map's spawn when its saved position is off the map, in a solid or NaN; the map stands it on the ground.
