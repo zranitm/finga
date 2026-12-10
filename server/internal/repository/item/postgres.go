@@ -3,6 +3,7 @@ package item
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -25,12 +26,13 @@ import (
 // Postgres is the module's store; every error it returns is classified into the model's.
 type Postgres struct {
 	pool *pgxpool.Pool
+	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
 // NewPostgres builds the store over a pool, telling obs about each transaction.
 func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, obs: obs}
+	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // InTx runs fn in one transaction; fn may be retried, so it must have no outside side effects.
@@ -40,6 +42,9 @@ func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork)
 	}, dbx.Observed(p.obs))
 	return failures.Classify(err)
 }
+
+// Sales is the sales repository bound to the pool, stamped at this call.
+func (p *Postgres) Sales() application.SaleClearer { return sales{q: p.q, now: dbx.Now()} }
 
 func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 	q, now := db.New(tx), dbx.Now()
@@ -99,44 +104,31 @@ func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked
 		params.QuestIds = append(params.QuestIds, c.Quest)
 		params.Completions = append(params.Completions, int32(c.Completion)) //nolint:gosec // completions are small
 	}
-	var out []application.HandIn
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		rows, err := db.New(tx).ListHandIns(ctx, params)
-		if err != nil {
-			return err
-		}
-		out = make([]application.HandIn, 0, len(rows))
-		for _, r := range rows {
-			h, err := handInOf(r.QuestID, r.Completion, r.ID, r.RequestHash, r.Result)
-			if err != nil {
-				return err
-			}
-			out = append(out, h)
-		}
-		return nil
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.ListHandIns(ctx, params)
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	out := make([]application.HandIn, 0, len(rows))
+	for _, r := range rows {
+		h, err := handInOf(r.QuestID, r.Completion, r.ID, r.RequestHash, r.Result)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, h)
 	}
 	return out, nil
 }
 
 // Charged is what a cause moved in the character's wallet.
 func (p *Postgres) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
-	var out model.Wallet
-	found := false
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		row, err := db.New(tx).WalletEventByCause(ctx, db.WalletEventByCauseParams{CharacterID: uuid.UUID(character), CauseType: string(cause), CauseID: &id})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		out, found = model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta, Revision: row.ID}, err == nil
-		return err
-	}, dbx.Observed(p.obs))
+	row, err := p.q.WalletEventByCause(ctx, db.WalletEventByCauseParams{CharacterID: uuid.UUID(character), CauseType: string(cause), CauseID: &id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Wallet{}, false, nil
+	}
 	if err != nil {
 		return model.Wallet{}, false, failures.Classify(err)
 	}
-	return out, found, nil
+	return model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta, Revision: row.ID}, true, nil
 }
 
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
@@ -483,6 +475,18 @@ func statsOf(r db.ItemRoll) *progression.ItemStats {
 	}
 }
 
+// rollOf reads a roll joined as Postgres's to_jsonb gives it, by column name; nil when the item has none.
+func rollOf(raw []byte) (*progression.ItemStats, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var r progression.ItemStats
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return nil, fmt.Errorf("item roll: %w", err)
+	}
+	return &r, nil
+}
+
 // RollOf is an item's roll, nil when it has none.
 func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error) {
 	rolls, err := r.q.ListRolls(ctx, []uuid.UUID{uuid.UUID(id)})
@@ -494,35 +498,17 @@ func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemSt
 
 // OpenSales lists the owner's open sales, newest first, each with the roll of the item sold.
 func (p *Postgres) OpenSales(ctx context.Context, owner kernel.CharacterID, keep int) ([]model.ShopSale, error) {
-	var out []model.ShopSale
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		rows, err := q.ListOpenShopSales(ctx, db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)}) //nolint:gosec // the buy-back's length is small
-		if err != nil {
-			return err
-		}
-		ids := make([]uuid.UUID, 0, len(rows))
-		for _, r := range rows {
-			ids = append(ids, r.ItemID)
-		}
-		rolls, err := q.ListRolls(ctx, ids)
-		if err != nil {
-			return err
-		}
-		byItem := make(map[uuid.UUID]*progression.ItemStats, len(rolls))
-		for _, r := range rolls {
-			byItem[r.ItemID] = statsOf(r)
-		}
-		out = make([]model.ShopSale, 0, len(rows))
-		for _, r := range rows {
-			s := saleOf(r)
-			s.Stats = byItem[r.ItemID]
-			out = append(out, s)
-		}
-		return nil
-	}, dbx.Observed(p.obs))
+	rows, err := p.q.ListOpenShopSales(ctx, db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)}) //nolint:gosec // the buy-back's length is small
 	if err != nil {
 		return nil, failures.Classify(err)
+	}
+	out := make([]model.ShopSale, 0, len(rows))
+	for _, r := range rows {
+		s := saleOf(r.ShopSale)
+		if s.Stats, err = rollOf(r.Roll); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
 	}
 	return out, nil
 }

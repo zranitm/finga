@@ -12,9 +12,11 @@ import (
 	"finga/internal/shared/progression"
 )
 
-// Store is what the use cases sees of persistence.
+// Store is what the use cases see of persistence: a single statement goes straight to the pool, InTx only where several must land together.
 type Store interface {
 	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	// Sales is the sales repository bound to the pool, stamped at this call.
+	Sales() SaleClearer
 	Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error)
 	// HandedIn finds the owner's hand-ins of the completions asked, leaving out those it has none of.
 	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error)
@@ -128,8 +130,15 @@ type Wallets interface {
 	Append(ctx context.Context, e model.WalletEvent) (int64, error)
 }
 
+// SaleClearer is the one sales write that is a single statement.
+type SaleClearer interface {
+	// ClearAll clears every open sale of the character.
+	ClearAll(ctx context.Context, owner kernel.CharacterID) error
+}
+
 // Sales keeps what a character sold to a shop, for the buy-back list.
 type Sales interface {
+	SaleClearer
 	// Record keeps a sale, open.
 	Record(ctx context.Context, s model.ShopSale) error
 	// LockOpen locks the character's open sale; model.ErrNotFound when there is none, as when it was bought back, cleared or is another's.
@@ -138,8 +147,6 @@ type Sales interface {
 	Close(ctx context.Context, id uuid.UUID, state model.SaleState) error
 	// Trim clears the open sales past the newest keep.
 	Trim(ctx context.Context, owner kernel.CharacterID, keep int) error
-	// ClearAll clears every open sale of the character.
-	ClearAll(ctx context.Context, owner kernel.CharacterID) error
 }
 
 // ExpiredListing is a listing the sweeper may expire, and whose inventory it takes first.

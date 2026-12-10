@@ -20,7 +20,7 @@ type fakeStore struct {
 	// what reached the repository, for assertions
 	insertedTokenHashes [][]byte
 	txCount             int
-	failInTx            error // returned by InTx when set
+	failWrites          error // returned by InTx and every direct write when set
 }
 
 func newFakeStore() *fakeStore {
@@ -31,10 +31,62 @@ func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.txCount++
-	if s.failInTx != nil {
-		return s.failInTx
+	if s.failWrites != nil {
+		return s.failWrites
 	}
 	return fn(fakeUOW{s: s})
+}
+
+// Accounts and Sessions are the direct writes: each takes the lock a transaction would.
+func (s *fakeStore) Accounts() application.Writes        { return directAccounts{s} }
+func (s *fakeStore) Sessions() application.SessionWrites { return directSessions{s} }
+
+type directAccounts struct{ s *fakeStore }
+
+func (d directAccounts) Insert(ctx context.Context, a model.NewAccount) (created time.Time, err error) {
+	err = d.s.direct(func() (err error) { created, err = fakeAccounts(d).Insert(ctx, a); return })
+	return
+}
+
+func (d directAccounts) UpdateSettings(ctx context.Context, id kernel.AccountID, st model.Settings) error {
+	return d.s.direct(func() error { return fakeAccounts(d).UpdateSettings(ctx, id, st) })
+}
+
+func (d directAccounts) ReplaceHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
+	return d.s.direct(func() error { return fakeAccounts(d).ReplaceHash(ctx, id, old, hash) })
+}
+
+type directSessions struct{ s *fakeStore }
+
+func (d directSessions) RevokeAll(ctx context.Context, id kernel.AccountID, at time.Time) error {
+	return d.s.direct(func() error { return fakeSessions(d).RevokeAll(ctx, id, at) })
+}
+
+func (d directSessions) Revoke(ctx context.Context, id kernel.SessionID, at time.Time) error {
+	return d.s.direct(func() error { return fakeSessions(d).Revoke(ctx, id, at) })
+}
+
+func (d directSessions) Rotate(ctx context.Context, id kernel.SessionID, hash []byte, at time.Time) error {
+	return d.s.direct(func() error { return fakeSessions(d).Rotate(ctx, id, hash, at) })
+}
+
+func (d directSessions) Extend(ctx context.Context, id kernel.SessionID, until time.Time) error {
+	return d.s.direct(func() error { return fakeSessions(d).Extend(ctx, id, until) })
+}
+
+func (d directSessions) DeleteEnded(ctx context.Context, before time.Time, limit int) (n int64, err error) {
+	err = d.s.direct(func() (err error) { n, err = fakeSessions(d).DeleteEnded(ctx, before, limit); return })
+	return
+}
+
+// direct runs one write under the lock, failing as a down database does.
+func (s *fakeStore) direct(write func() error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failWrites != nil {
+		return s.failWrites
+	}
+	return write()
 }
 
 func (s *fakeStore) FindByUsername(_ context.Context, username string) (model.Credentials, error) {

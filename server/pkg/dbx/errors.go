@@ -21,12 +21,12 @@ type Errors struct {
 	Constraints map[string]error // a violated constraint, by name
 }
 
-// Classify wraps err in its sentinel, keeping the cause: transient.ErrUnavailable for a lock or statement timeout, a conflict InTx's retries did not clear, or the database out of reach or short of resources; any other error passes through as it is.
+// Classify wraps err in its sentinel, keeping the cause: transient.ErrUnavailable for a lock or statement timeout, a conflict InTx's retries did not clear, or the database out of reach or short of resources; any other error, and one already classified, passes through as it is.
 func (e Errors) Classify(err error) error {
 	var pgErr *pgconn.PgError
 	switch {
-	case err == nil:
-		return nil
+	case err == nil, e.classified(err):
+		return err
 	case errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("%w: %w", e.NotFound, err)
 	case timedOut(err), retryable(err), unavailable(err):
@@ -36,6 +36,19 @@ func (e Errors) Classify(err error) error {
 	default:
 		return err
 	}
+}
+
+// classified reports whether err already carries one of e's sentinels or transient.ErrUnavailable.
+func (e Errors) classified(err error) bool {
+	if errors.Is(err, transient.ErrUnavailable) || e.NotFound != nil && errors.Is(err, e.NotFound) {
+		return true
+	}
+	for _, c := range e.Constraints {
+		if errors.Is(err, c) {
+			return true
+		}
+	}
+	return false
 }
 
 // unavailableClasses are the SQLSTATE classes of a server out of reach or short of something: 08 connection exceptions, 53 insufficient resources (disk, memory, connections), 58 system errors (I/O).

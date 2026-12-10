@@ -138,62 +138,40 @@ func (q *Queries) InsertListing(ctx context.Context, arg InsertListingParams) er
 }
 
 const listCollect = `-- name: ListCollect :many
-SELECT id, template_id, owner_id, location, tab, slot, quantity, updated_at, created_at, equip_slot, enhancement FROM items WHERE owner_id = $1 AND location = 'collect' ORDER BY created_at, id
+SELECT i.id, i.template_id, i.owner_id, i.location, i.tab, i.slot, i.quantity, i.updated_at, i.created_at, i.equip_slot, i.enhancement, to_jsonb(r) AS roll
+FROM items i LEFT JOIN item_rolls r ON r.item_id = i.id
+WHERE i.owner_id = $1 AND i.location = 'collect' ORDER BY i.created_at, i.id
 `
 
-// What waits at Collect for the owner, oldest first.
-func (q *Queries) ListCollect(ctx context.Context, ownerID uuid.UUID) ([]Item, error) {
+type ListCollectRow struct {
+	Item Item
+	Roll []byte
+}
+
+// What waits at Collect for the owner, oldest first, each with its roll if it has one.
+func (q *Queries) ListCollect(ctx context.Context, ownerID uuid.UUID) ([]ListCollectRow, error) {
 	rows, err := q.db.Query(ctx, listCollect, ownerID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Item
+	var items []ListCollectRow
 	for rows.Next() {
-		var i Item
+		var i ListCollectRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.TemplateID,
-			&i.OwnerID,
-			&i.Location,
-			&i.Tab,
-			&i.Slot,
-			&i.Quantity,
-			&i.UpdatedAt,
-			&i.CreatedAt,
-			&i.EquipSlot,
-			&i.Enhancement,
+			&i.Item.ID,
+			&i.Item.TemplateID,
+			&i.Item.OwnerID,
+			&i.Item.Location,
+			&i.Item.Tab,
+			&i.Item.Slot,
+			&i.Item.Quantity,
+			&i.Item.UpdatedAt,
+			&i.Item.CreatedAt,
+			&i.Item.EquipSlot,
+			&i.Item.Enhancement,
+			&i.Roll,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listEnhancements = `-- name: ListEnhancements :many
-SELECT id, enhancement FROM items WHERE id = ANY($1::uuid[]) AND enhancement > 0
-`
-
-type ListEnhancementsRow struct {
-	ID          uuid.UUID
-	Enhancement int16
-}
-
-// The enhancement level of each item listed that has one; a level never changes while an item is listed.
-func (q *Queries) ListEnhancements(ctx context.Context, ids []uuid.UUID) ([]ListEnhancementsRow, error) {
-	rows, err := q.db.Query(ctx, listEnhancements, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListEnhancementsRow
-	for rows.Next() {
-		var i ListEnhancementsRow
-		if err := rows.Scan(&i.ID, &i.Enhancement); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -240,7 +218,9 @@ func (q *Queries) ListExpired(ctx context.Context, arg ListExpiredParams) ([]Lis
 }
 
 const listSellerListings = `-- name: ListSellerListings :many
-SELECT id, seller_id, item_id, template_id, quantity, price, kind, min_level, stars, class, name, state, listed_at, expires_at, buyer_id, sold_at, fee, created_at, updated_at FROM listings WHERE seller_id = $1 AND state IN ('open', 'sold') ORDER BY listed_at DESC, id DESC LIMIT $2
+SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, i.enhancement, to_jsonb(r) AS roll
+FROM listings l JOIN items i ON i.id = l.item_id LEFT JOIN item_rolls r ON r.item_id = l.item_id
+WHERE l.seller_id = $1 AND l.state IN ('open', 'sold') ORDER BY l.listed_at DESC, l.id DESC LIMIT $2
 `
 
 type ListSellerListingsParams struct {
@@ -248,36 +228,44 @@ type ListSellerListingsParams struct {
 	Max      int32
 }
 
+type ListSellerListingsRow struct {
+	Listing     Listing
+	Enhancement int16
+	Roll        []byte
+}
+
 // A seller's own: those open, and those sold, newest first.
-func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListingsParams) ([]Listing, error) {
+func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListingsParams) ([]ListSellerListingsRow, error) {
 	rows, err := q.db.Query(ctx, listSellerListings, arg.SellerID, arg.Max)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Listing
+	var items []ListSellerListingsRow
 	for rows.Next() {
-		var i Listing
+		var i ListSellerListingsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.SellerID,
-			&i.ItemID,
-			&i.TemplateID,
-			&i.Quantity,
-			&i.Price,
-			&i.Kind,
-			&i.MinLevel,
-			&i.Stars,
-			&i.Class,
-			&i.Name,
-			&i.State,
-			&i.ListedAt,
-			&i.ExpiresAt,
-			&i.BuyerID,
-			&i.SoldAt,
-			&i.Fee,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.Listing.ID,
+			&i.Listing.SellerID,
+			&i.Listing.ItemID,
+			&i.Listing.TemplateID,
+			&i.Listing.Quantity,
+			&i.Listing.Price,
+			&i.Listing.Kind,
+			&i.Listing.MinLevel,
+			&i.Listing.Stars,
+			&i.Listing.Class,
+			&i.Listing.Name,
+			&i.Listing.State,
+			&i.Listing.ListedAt,
+			&i.Listing.ExpiresAt,
+			&i.Listing.BuyerID,
+			&i.Listing.SoldAt,
+			&i.Listing.Fee,
+			&i.Listing.CreatedAt,
+			&i.Listing.UpdatedAt,
+			&i.Enhancement,
+			&i.Roll,
 		); err != nil {
 			return nil, err
 		}
@@ -388,7 +376,8 @@ func (q *Queries) LockListing(ctx context.Context, id uuid.UUID) (Listing, error
 }
 
 const searchListings = `-- name: SearchListings :many
-SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
+SELECT l.id, l.seller_id, l.item_id, l.template_id, l.quantity, l.price, l.kind, l.min_level, l.stars, l.class, l.name, l.state, l.listed_at, l.expires_at, l.buyer_id, l.sold_at, l.fee, l.created_at, l.updated_at, i.enhancement, to_jsonb(r) AS roll
+FROM listings l LEFT JOIN item_rolls r ON r.item_id = l.item_id JOIN items i ON i.id = l.item_id
 WHERE l.state = 'open' AND l.expires_at > $1
   AND i.enhancement >= $2::int
   AND (cardinality($3::text[]) = 0 OR l.kind = ANY($3::text[]))
@@ -428,8 +417,14 @@ type SearchListingsParams struct {
 	PageSize       int32
 }
 
+type SearchListingsRow struct {
+	Listing     Listing
+	Enhancement int16
+	Roll        []byte
+}
+
 // A browse: every filter optional (an empty list, 0 or ” leaves it out), the rolled stat read from the item's roll, 3 sorts, a page of the size asked.
-func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) ([]Listing, error) {
+func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) ([]SearchListingsRow, error) {
 	rows, err := q.db.Query(ctx, searchListings,
 		arg.Now,
 		arg.MinEnhancement,
@@ -452,29 +447,31 @@ func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) 
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Listing
+	var items []SearchListingsRow
 	for rows.Next() {
-		var i Listing
+		var i SearchListingsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.SellerID,
-			&i.ItemID,
-			&i.TemplateID,
-			&i.Quantity,
-			&i.Price,
-			&i.Kind,
-			&i.MinLevel,
-			&i.Stars,
-			&i.Class,
-			&i.Name,
-			&i.State,
-			&i.ListedAt,
-			&i.ExpiresAt,
-			&i.BuyerID,
-			&i.SoldAt,
-			&i.Fee,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.Listing.ID,
+			&i.Listing.SellerID,
+			&i.Listing.ItemID,
+			&i.Listing.TemplateID,
+			&i.Listing.Quantity,
+			&i.Listing.Price,
+			&i.Listing.Kind,
+			&i.Listing.MinLevel,
+			&i.Listing.Stars,
+			&i.Listing.Class,
+			&i.Listing.Name,
+			&i.Listing.State,
+			&i.Listing.ListedAt,
+			&i.Listing.ExpiresAt,
+			&i.Listing.BuyerID,
+			&i.Listing.SoldAt,
+			&i.Listing.Fee,
+			&i.Listing.CreatedAt,
+			&i.Listing.UpdatedAt,
+			&i.Enhancement,
+			&i.Roll,
 		); err != nil {
 			return nil, err
 		}

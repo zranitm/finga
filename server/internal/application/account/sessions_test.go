@@ -403,7 +403,7 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 	t.Run("a store failure surfaces", func(t *testing.T) {
 		store := newFakeStore()
 		svc := newCases(t, store)
-		store.failInTx = errors.New("db down")
+		store.failWrites = errors.New("db down")
 		if _, err := svc.Register(context.Background(), application.RegisterInput{Username: "alice", Password: "correct horse"}); err == nil || !strings.Contains(err.Error(), "db down") {
 			t.Fatalf("err = %v", err)
 		}

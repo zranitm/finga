@@ -212,5 +212,5 @@ func (s *cases) OpenSales(ctx context.Context, owner kernel.CharacterID) ([]mode
 
 // ClearBuyBack empties the character's buy-back list, as at log-out and login.
 func (s *cases) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
-	return s.store.InTx(ctx, func(uow UnitOfWork) error { return uow.Sales().ClearAll(ctx, owner) })
+	return s.store.Sales().ClearAll(ctx, owner)
 }
