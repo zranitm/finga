@@ -63,8 +63,8 @@ The codebase on main before step 1 (2026-11-13), six services over gRPC. What ea
   - `test/process_e2e_test.go` built the six binaries and killed and restarted world or item alone, until step 4 moved both onto `cmd/finga`.
 - **Tools:**
   - `cmd/migrate` applies the three migration sets;
-  - `cmd/bot` is a WebSocket client that reads world's and item's metrics on 9104 and 9103 (since step 5, the game's on 9100);
-  - `cmd/testers` dials account, character and item over gRPC (since step 5, the admin API).
+  - `cmd/tools/bot` is a WebSocket client that reads world's and item's metrics on 9104 and 9103 (since step 5, the game's on 9100);
+  - `cmd/tools/testers` dials account, character and item over gRPC (since step 5, the admin API).
 - **Infra:**
   - Compose runs the six services, postgres, migrate, nginx and testers.
   - The Dockerfile builds one image per binary.
@@ -214,12 +214,12 @@ social: {...}
   - The gRPC panels become module-call panels.
   - The logs panel selects `{service="finga"}` and splits by the `module` attribute.
 - **There are no alert rules to move.**
-- **`cmd/bot`'s metric flags** default to 9100.
+- **`cmd/tools/bot`'s metric flags** default to 9100.
 
 ## 8. Tools
 
 - **`cmd/migrate` stays.** It already applies the three sets under one lock, each with its own goose table. Since the layers restructure, they are one sequence with one table (§12).
-- **`cmd/testers` uses a private admin API:**
+- **`cmd/tools/testers` uses a private admin API:**
   - HTTP on its own address, off by default.
   - Dev Compose and CI turn it on. Prod never does. #67 kept testers off prod only by pinning its target to `production.invalid` in the overlay; the admin API gets a pin and a check:
     - the prod overlay pins `admin.enabled` to false;
@@ -228,7 +228,7 @@ social: {...}
   - It listens on its own address, never the public or ops listener, so neither nginx nor a scrape can reach it.
   - Its endpoints are the calls testers makes today (sessions, characters, inventory and item grants), written through the modules' facades. The item and idempotency rules therefore hold.
   - Testers keeps driving the server for the rest.
-- **`cmd/bot` doesn't change,** beyond the metrics port.
+- **`cmd/tools/bot` doesn't change,** beyond the metrics port.
 
 ## 9. Infra and CI
 
@@ -399,7 +399,7 @@ Seven PRs, each green on `make test`, `make lint`, `make cover`, `make breaking`
      - A rule answers 422 with its reason (`bad_progress` with what is wrong), a bad session 401, another account's character 404, and a bad body or ID 400.
      - Dev Compose turns it on inside the network only (`finga:9200`, published nowhere), and `make run` on loopback. While it is on, any player session on that stack can grant itself items and levels.
      - The prod overlay pins `FINGA_ADMIN_ENABLED` to false. `make prod-check` (`infra/deploy/prod-check.sh`, in CI's Compose job) renders production's Compose config from `prod.env`, as `deploy.sh` does, and fails if the pin is missing, finga is on the host network, `CONFIG_PATH` or a mount replaces its config, or any service publishes 9200.
-     - `cmd/testers` signs up, logs in, creates and plays through the gateway as before, and writes progress and items through the admin API with its session.
+     - `cmd/tools/testers` signs up, logs in, creates and plays through the gateway as before, and writes progress and items through the admin API with its session.
    - The character module refuses a checkpoint or level-up with a number its columns can't hold (`bad_checkpoint`): a level below 1, a negative count, exp or HP, energy past a smallint, or a position that isn't a finite float32.
    - `database.max_conns` is 60, the 20 each the three services with tables had; `cmd/finga` is its only user. Compose sets Postgres's `max_connections` to 100 beside it.
    - **Monitoring:**
@@ -480,7 +480,7 @@ Seven PRs, each green on `make test`, `make lint`, `make cover`, `make breaking`
 Agreed on 2026-11-13:
 
 1. **Rename `services/` to `modules/`, last and alone.** Every import path changes, so it waits for a quiet moment.
-2. **`cmd/testers` uses a private admin API** that writes through the modules. It's on in dev and CI, off in prod, and on its own address, never the ops port.
+2. **`cmd/tools/testers` uses a private admin API** that writes through the modules. It's on in dev and CI, off in prod, and on its own address, never the ops port.
 3. **Starter items stay an idempotent call,** not one transaction. A transaction across modules would tie one module's store to another's tables.
 4. **Metric names stay.** The `service` label becomes a `module` label on the shared metrics, and three panels and the logs panel change.
 5. **Facades recover panics,** so one module's bug fails a call, not the game.

@@ -44,7 +44,7 @@ down:          ## stop everything and drop the database volume (and containers o
 	$(OBS_COMPOSE) down -v --remove-orphans # first: Alloy holds a place on the game's network
 	$(COMPOSE) down -v --remove-orphans
 
-# run exports server/.env as Compose's env_file does, and turns on the admin API (on loopback) for go run ./cmd/testers.
+# run exports server/.env as Compose's env_file does, and turns on the admin API (on loopback) for go run ./cmd/tools/testers.
 run:           ## without Docker: server/.env exported, every module's migrations, then the game
 	cd $(SERVER) && set -a && if [ -f .env ]; then . ./.env; fi && set +a && $(GO) run ./cmd/migrate && \
 	$(GO) build -ldflags "-X finga/internal/shared/host.version=$(VERSION)" -o bin/ ./cmd/finga && \
@@ -60,7 +60,7 @@ GO_PKGS = $$($(GO_LIST))
 # The race run is every package but those that start no goroutine, where the detector finds nothing and the region checks take minutes: nav's. TestTheRaceRunSkipsOnlyPackagesThatStartNoGoroutine holds each to it.
 GO_RACE_SKIP := finga/internal/shared/nav
 # The bots' soak runs apart from the rest: beside the end-to-end tests it starved them of CPU, and TestWalkingOutOfCombatBreaksIntoASprint failed twice.
-GO_RACE_BOT := finga/cmd/bot
+GO_RACE_BOT := finga/cmd/tools/bot
 GO_RACE_REST = $$($(GO_LIST) | grep -vxF $(foreach p,$(GO_RACE_SKIP) $(GO_RACE_BOT),-e $(p)))
 # Tests the race run skips by name: this one boots the real data, whose three 1 km regions take about 130 s of generation and walk grids under -race, on the run's critical path, and starts no goroutine of its own; the raced world and instance tests cover its hand-offs, and go-cover still runs it. TestTheRaceRunSkipsOnlyTestsThatStartNoGoroutine holds each to it.
 GO_RACE_SKIP_TESTS := TestTheShippedRegionsRunOnTheRealData
@@ -68,7 +68,7 @@ GO_RACE_SKIP_TESTS_RE = ^($(subst $(space),|,$(strip $(GO_RACE_SKIP_TESTS))))$$
 # The end-to-end tests mostly wait in real time, so more of them run at once than there are CPUs.
 GO_PARALLEL ?= 8
 # One Postgres for the whole run, which every pgtest package shares, instead of a container each; a PGTEST_URL already set names your own.
-PGTEST = $(GO) build -o bin/ ./cmd/pgtest && ./bin/pgtest
+PGTEST = $(GO) build -o bin/ ./cmd/tools/pgtest && ./bin/pgtest
 
 test-go:
 	cd $(SERVER) && $(PGTEST) $(GO) test -race -parallel $(GO_PARALLEL) $(GO_PKGS)
@@ -89,7 +89,7 @@ cover-go: cover-go-cover cover-go-race
 
 # cover-go-cover also writes server/go-test-times.tsv: when each package and test ran, slowest first.
 cover-go-cover:
-	cd $(SERVER) && $(GO) build -o bin/ ./cmd/testtimes && $(PGTEST) ./bin/testtimes -o go-test-times.tsv $(GO) test -json -parallel $(GO_PARALLEL) -coverpkg=./config/...,./internal/...,./pkg/...,./cmd/migrate/app/... -coverprofile=coverage.out $(GO_PKGS)
+	cd $(SERVER) && $(GO) build -o bin/ ./cmd/tools/testtimes && $(PGTEST) ./bin/testtimes -o go-test-times.tsv $(GO) test -json -parallel $(GO_PARALLEL) -coverpkg=./config/...,./internal/...,./pkg/...,./cmd/migrate/app/... -coverprofile=coverage.out $(GO_PKGS)
 	@cd $(SERVER) && grep -v '_string.go' coverage.out > coverage.tmp && mv coverage.tmp coverage.out
 	@cd $(SERVER) && $(GO) tool cover -func=coverage.out | tail -1
 	@total=$$(cd $(SERVER) && $(GO) tool cover -func=coverage.out | tail -1 | awk '{print $$3}' | tr -d '%'); \
@@ -99,10 +99,10 @@ cover-go-cover:
 cover-go-race: cover-go-race-bot cover-go-race-rest
 
 cover-go-race-bot:
-	cd $(SERVER) && $(GO) build -o bin/ ./cmd/testtimes && $(PGTEST) ./bin/testtimes -o go-race-bot-times.tsv $(GO) test -json -race -parallel $(GO_PARALLEL) $(GO_RACE_BOT)
+	cd $(SERVER) && $(GO) build -o bin/ ./cmd/tools/testtimes && $(PGTEST) ./bin/testtimes -o go-race-bot-times.tsv $(GO) test -json -race -parallel $(GO_PARALLEL) $(GO_RACE_BOT)
 
 cover-go-race-rest:
-	cd $(SERVER) && $(GO) build -o bin/ ./cmd/testtimes && $(PGTEST) ./bin/testtimes -o go-race-rest-times.tsv $(GO) test -json -race -skip '$(GO_RACE_SKIP_TESTS_RE)' -parallel $(GO_PARALLEL) $(GO_RACE_REST)
+	cd $(SERVER) && $(GO) build -o bin/ ./cmd/tools/testtimes && $(PGTEST) ./bin/testtimes -o go-race-rest-times.tsv $(GO) test -json -race -skip '$(GO_RACE_SKIP_TESTS_RE)' -parallel $(GO_PARALLEL) $(GO_RACE_REST)
 
 # The packages each shard runs and those the run skips, one a line: the rule test reads it to check that together they are every package of GO_PKGS, once each.
 race-shards:
@@ -157,14 +157,14 @@ fma-check:     ## those packages compile to no fused multiply-add on arm64 (CI r
 	done
 
 region-preview: ## a region from above to design it by, areas and camps marked: every plan in server/data/regions, or PLAN=path/to/plan.yaml; PNGs land in server/bake/preview
-	cd $(SERVER) && $(GO) run ./cmd/regionbake -data data -preview bake/preview $(if $(PLAN),-plan $(abspath $(PLAN)))
+	cd $(SERVER) && $(GO) run ./cmd/tools/regionbake -data data -preview bake/preview $(if $(PLAN),-plan $(abspath $(PLAN)))
 
 # Run after a query, migration or contract change.
 gen:           ## regenerate the sqlc queries and the Go code of the client contract
 	cd $(SERVER) && $(GO) tool sqlc generate && $(GO) tool buf generate
 
 bots:          ## the proof session: BOTS (4) bots play for BOTS_DURATION (30m) against SMOKE_URL, each working toward its own first class, or with REGION a soak, hunting in that region alone; then print the promotions, each bot's downstream kB/s, the tick p99 by map and channel, grant batch sizes and AddMany times from the game's ops address (METRICS_URL)
-	cd $(SERVER) && $(GO) run ./cmd/bot -url $(SMOKE_URL) -metrics $(METRICS_URL) -bots $(BOTS) -region "$(REGION)" -duration $(BOTS_DURATION)
+	cd $(SERVER) && $(GO) run ./cmd/tools/bot -url $(SMOKE_URL) -metrics $(METRICS_URL) -bots $(BOTS) -region "$(REGION)" -duration $(BOTS_DURATION)
 
 testers:       ## the test accounts (README), kept on the running stack from its own network; a stack that has them changes nothing
 	$(COMPOSE) --profile tools run --rm --build --no-deps testers

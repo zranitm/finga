@@ -216,7 +216,7 @@
     - the combat log's waiting list and the HUD's waiting notice;
     - the NPC window counting waiting drops into a reward's room.
 
-## 8. cmd/bot
+## 8. cmd/tools/bot
 
 - **Step 1, as built:**
   - A bot takes each map's boss as standing unless it heard it beaten there, until its `back_in_ms` runs out or it sees it back.
@@ -269,7 +269,7 @@
 2. **Pouches,** server and client together, since auto pickup goes as T comes:
    - the roll and gate, owners and boxes, private views, `TakeLoot`, lives;
    - the models, hint, window, `loot` key and combat lines;
-   - cmd/bot taking.
+   - cmd/tools/bot taking.
 3. **Slower camps and fewer pouches,** data only:
    - `loot.yaml`'s chances, and every camp's `respawn` tripled (section 3);
    - the test holding shipped camps to 24 s;

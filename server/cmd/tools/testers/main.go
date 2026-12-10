@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"finga/cmd/testers/config"
+	"finga/cmd/tools/testers/config"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"

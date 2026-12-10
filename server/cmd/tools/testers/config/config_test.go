@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"finga/cmd/testers/config"
+	"finga/cmd/tools/testers/config"
 	"finga/internal/shared/host"
 	"finga/pkg/configload"
 )

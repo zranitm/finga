@@ -1,4 +1,4 @@
-// The test plans' bakes, as cmd/regionbake writes them and its tests keep current: tiny, 128 m at 2 m a sample in four chunks of 33 samples a side; steep, as steep as the wide plan gets; hollow, a small cave below tiny with its torches' light map; and shoal, a small sea below tiny.
+// The test plans' bakes, as cmd/tools/regionbake writes them and its tests keep current: tiny, 128 m at 2 m a sample in four chunks of 33 samples a side; steep, as steep as the wide plan gets; hollow, a small cave below tiny with its torches' light map; and shoal, a small sea below tiny.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 

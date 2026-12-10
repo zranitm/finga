@@ -191,7 +191,7 @@ Designed in [Gold, shops, trading and the marketplace](./economy.md), which buil
   - a grant retried under its key;
   - the owner moving through a portal before collection.
 - **The crash test** (`TestCrashDuringPickups`) keeps its shape. Three clients hunt, so collection runs constantly, and the server is killed mid-grant and restarted. Checks 5 to 12 must pass.
-- **The bot** (`cmd/bot`) stops sending `PickUp` and counts `Loot` (collected). The proof-session report keeps its "pickups" column under the new name "items collected".
+- **The bot** (`cmd/tools/bot`) stops sending `PickUp` and counts `Loot` (collected). The proof-session report keeps its "pickups" column under the new name "items collected".
 - **Contracts:** golden files, and `make breaking` passes.
 - **Client:** Vitest for the combat log, the waiting count, and the drop's flight-or-fade decision. Testing Library for the chat tabs and where typing goes.
 

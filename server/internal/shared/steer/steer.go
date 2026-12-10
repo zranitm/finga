@@ -1,4 +1,4 @@
-// Package steer walks a bot as a player's keys would: the keys toward a way, the yaw to a point, a walker along nav paths, and the stall it watches for. cmd/bot and a match's bots both walk with it.
+// Package steer walks a bot as a player's keys would: the keys toward a way, the yaw to a point, a walker along nav paths, and the stall it watches for. cmd/tools/bot and a match's bots both walk with it.
 package steer
 
 import (

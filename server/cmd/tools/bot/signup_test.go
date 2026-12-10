@@ -141,7 +141,7 @@ func TestBotsSignUpNoMoreHashesAtOnceThanTheServerRuns(t *testing.T) {
 
 // The bots' hashes at once are the server's, as config/config.yaml sets them.
 func TestTheBotsPaceToTheServersHashes(t *testing.T) {
-	raw, err := os.ReadFile("../../config/config.yaml")
+	raw, err := os.ReadFile("../../../config/config.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

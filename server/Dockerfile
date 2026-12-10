@@ -12,7 +12,7 @@ ARG VERSION=dev
 # The three binaries in one build, which every image's stage shares.
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w -X finga/internal/shared/host.version=${VERSION}" \
-      -o /out/ ./cmd/finga ./cmd/migrate ./cmd/testers
+      -o /out/ ./cmd/finga ./cmd/migrate ./cmd/tools/testers
 
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 WORKDIR /app
@@ -25,7 +25,7 @@ COPY --from=build /src/cmd/migrate/config/config.yaml /app/cmd/migrate/config/
 
 FROM runtime AS testers
 COPY --from=build /out/testers /app/app
-COPY --from=build /src/cmd/testers/config/config.yaml /app/cmd/testers/config/
+COPY --from=build /src/cmd/tools/testers/config/config.yaml /app/cmd/tools/testers/config/
 COPY data /app/data
 
 FROM runtime AS finga

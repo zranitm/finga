@@ -166,7 +166,7 @@ feats:
 - **Bots:**
   - PvP bots wear a random look, seeded by their id: each slot is the class's own half the time, otherwise a piece of that slot every source of which is a boss or a feat (feat pieces joined in 4b-2), and a weapon look of the class's kind.
   - They never wear rank pieces, so a rank piece always means a player earned it.
-  - cmd/bot's players wear what their accounts own.
+  - cmd/tools/bot's players wear what their accounts own.
 - **`GET /api/wardrobe`**: the account's pieces, oldest first, each with its cause, the item for an item, and when it was added. None is `[]`.
 
 ## 5. Protocol

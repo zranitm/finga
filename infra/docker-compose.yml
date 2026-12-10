@@ -75,7 +75,7 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # make testers: the test accounts, kept on this stack from its own network (server/cmd/testers). The tools profile keeps it out of up.
+  # make testers: the test accounts, kept on this stack from its own network (server/cmd/tools/testers). The tools profile keeps it out of up.
   testers:
     profiles: [tools]
     build:

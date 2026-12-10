@@ -167,7 +167,7 @@ As built in the terrain-gaps PR, nav's test `TestNoSolidLeavesAGapByTheTerrainOn
 
 Today `copy-maps.mjs` copies the `.tmj` files to `web/public/maps/`, git-ignored, stripping the boss layer, and `gen-gamedata.ts` writes only map properties to `src/gamedata`. After, `copy-maps.mjs` writes each map's geometry as `web/public/maps/<id>.json`, still git-ignored and with the boss's kills stripped, and `pkg/tiled` goes.
 
-As built in slice PR 4, `server/cmd/mapjson` (`npm run maps`) replaces `copy-maps.mjs`. It writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, and removes only the `.json` files it wrote before.
+As built in slice PR 4, `server/cmd/tools/mapjson` (`npm run maps`) replaces `copy-maps.mjs`. It writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, and removes only the `.json` files it wrote before.
 
 ### Placeholders
 
@@ -574,7 +574,7 @@ As built in slice PR 5:
 
 - **The server** maps the new fields (`push/wire.go`, `receive/messages.go`, `local/world.go`, `local/deliveries.go`).
 - **The world module's contract** (`events.go`, `contract.go`) carries them.
-- **Persistence:** a migration adds `pos_z` and `yaw` to `characters`, and the checkpoint saves them. Before go-live, a fresh database is fine. `cmd/testers` seeds the start town's spawn with z.
+- **Persistence:** a migration adds `pos_z` and `yaw` to `characters`, and the checkpoint saves them. Before go-live, a fresh database is fine. `cmd/tools/testers` seeds the start town's spawn with z.
 
 As built in slice PR 6, every field above is added, and nothing is removed yet:
 
@@ -601,7 +601,7 @@ As built in slice PR 6, every field above is added, and nothing is removed yet:
   - `aim` is the yaw of the player's latest attack or skill. It is told on `AttackUsed`, `SkillUsed`, and `PlayerView`, and nothing aims by it yet.
 - **The server** refuses an aim that is NaN or infinite with `MALFORMED_BODY`.
 - **The 2D client** sends its facing's yaw as the aim.
-- **Persistence:** migration 00005 adds `pos_z` and `yaw`, both `real`, defaulting to 0. The admin API's progress takes `z` and `yaw`. `cmd/testers` writes 0 for both until the spawns have their own, in slice PR 4. As built in slice PR 4, it seeds the start town's spawn and its yaw.
+- **Persistence:** migration 00005 adds `pos_z` and `yaw`, both `real`, defaulting to 0. The admin API's progress takes `z` and `yaw`. `cmd/tools/testers` writes 0 for both until the spawns have their own, in slice PR 4. As built in slice PR 4, it seeds the start town's spawn and its yaw.
 
 ## 10. Client
 
@@ -1034,8 +1034,8 @@ All CC0. Each pack is recorded in `web/public/models/LICENSES.md` with its sourc
 
 ## 12. Bots, testers, and the balance harness
 
-- **Bots** (`cmd/bot`) keep their planning: quests, promotion, skills, spending, and the portal graph.
-  - As built, slice PRs 4 and 5 deleted `cmd/bot` and `make bots`, since all its walking was 2D. Slice PR 9 brings its planning back from the history.
+- **Bots** (`cmd/tools/bot`) keep their planning: quests, promotion, skills, spending, and the portal graph.
+  - As built, slice PRs 4 and 5 deleted `cmd/tools/bot` and `make bots`, since all its walking was 2D. Slice PR 9 brings its planning back from the history.
   - Their walking follows `nav` paths, turning each waypoint into keys.
   - `climb.go` goes.
   - A hunting spot becomes a circle.

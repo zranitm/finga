@@ -45,7 +45,7 @@ func Migrations(fsys fs.FS, table string) MigrateFunc {
 	}
 }
 
-// Server is a Postgres in a container: a package's own, or one a whole run shares through cmd/pgtest and PGTEST_URL.
+// Server is a Postgres in a container: a package's own, or one a whole run shares through cmd/tools/pgtest and PGTEST_URL.
 type Server struct {
 	container *postgres.PostgresContainer
 	URL       string

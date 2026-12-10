@@ -303,7 +303,7 @@ The harness (`balance_test.go`) swaps the touch for each mob's attacks, with a p
 
 ## 9. Bots and tests
 
-- **Bots (`cmd/bot`):**
+- **Bots (`cmd/tools/bot`):**
   - A bot blocked by a mob attacks it, since it's in front, until it dies, then walks on.
   - A bot stuck for a moment, 0.2 s, jumps, as the end-to-end walker does.
   - Mobs that see a bot come to it, and the bot attacks whatever is in front.

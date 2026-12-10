@@ -33,9 +33,9 @@ linters:
               desc: pkg never imports the game's code
             - pkg: finga/config
               desc: pkg never imports the game's configuration
-        # Test support, the *test packages: only tests import it, and cmd/pgtest, the tool that runs a test run's Postgres; e2etest builds on the others.
+        # Test support, the *test packages: only tests import it, and cmd/tools/pgtest, the tool that runs a test run's Postgres; e2etest builds on the others.
         test-support:
-          files: ["$all", "!$test", "!**/cmd/pgtest/**", "!**/server/test/e2etest/**", "!**/internal/repository/dbtest/**"]
+          files: ["$all", "!$test", "!**/cmd/tools/pgtest/**", "!**/server/test/e2etest/**", "!**/internal/repository/dbtest/**"]
           deny:
             - pkg: finga/pkg/pgtest
               desc: test support; only tests import it
