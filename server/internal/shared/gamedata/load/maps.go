@@ -139,6 +139,9 @@ func (l *loader) bossRules(b mapfile.Boss, top int, where string) error {
 
 // spots checks every spot stands on ground a body fits on inside the map, its bosses' among them, and that mobs keep off portals.
 func (l *loader) spots(m *mapfile.Map, bosses []mapfile.Boss) error {
+	if err := finiteYaws(m); err != nil {
+		return err
+	}
 	player := l.movement.Radius
 	circle := func(what string, at [2]float64, radius, body float64) error {
 		if !(radius > 0) || at[0]-radius < 0 || at[1]-radius < 0 || at[0]+radius > m.Size[0] || at[1]+radius > m.Size[1] {
@@ -399,6 +402,18 @@ func serviceInTown(n *gamedata.NPC, r regionParts) error {
 	k := r.grid.Holding(n.At.X, n.At.Z)
 	if k < 0 || k >= len(r.areas) || r.areas[k].Kind != gamedata.Town {
 		return fmt.Errorf("%s %s stands outside a town", role, n.ID)
+	}
+	return nil
+}
+
+// finiteYaws is an error for a way a side's spot faces that isn't a number: it would reach the sim as NaN. A match's map is the one file map with yaws of its own: it has no player_spawn or NPCs, and a region's plan refuses its start and NPCs.
+func finiteYaws(m *mapfile.Map) error {
+	for s, side := range m.Sides {
+		for _, at := range side {
+			if math.IsNaN(at.Yaw) || math.IsInf(at.Yaw, 0) {
+				return fmt.Errorf("side %d's spot %v: yaw %v isn't a finite number", s+1, at.At, at.Yaw)
+			}
+		}
 	}
 	return nil
 }

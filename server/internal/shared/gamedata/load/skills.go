@@ -266,6 +266,8 @@ func (l *loader) skillOf(raw skillYAML) (gamedata.Skill, error) {
 	switch {
 	case s.BreaksControl && (!s.Granted || s.Kind != gamedata.Active):
 		return s, errors.New("a break-free skill is granted and active: anyone held can use it")
+	case s.Granted && s.Kind == gamedata.Passive:
+		return s, errors.New("a granted passive skill takes no points, so its bonus would never apply")
 	case s.Granted && len(raw.Stages) > 1:
 		return s, errors.New("a granted skill takes no points, so it has one stage")
 	case s.Effect == gamedata.BlockEffect && !s.Granted:

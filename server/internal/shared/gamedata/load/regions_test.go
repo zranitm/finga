@@ -48,6 +48,7 @@ func regioned(t *testing.T) map[string]string {
 	t.Helper()
 	files := fixture()
 	files["regions/vale.yaml"] = vale
+	files["world.yaml"] = strings.Replace(files["world.yaml"], "  town: [40, 50]\n", "  town: [40, 50]\n  vale: [70, 50]\n", 1)
 	files["regions/town.yaml"] = strings.Replace(files["regions/town.yaml"], "beginning: true\n", "gates:\n  - {name: to_vale, at: [24, 64], radius: 1.6, to: {region: vale, gate: west}}\nbeginning: true\n", 1)
 	return files
 }
@@ -75,14 +76,18 @@ func TestLoadsOfOnePlanShareItsGround(t *testing.T) {
 	}
 }
 
-// A region on the land may have a place on the world chart, as Willowmere does; no map is refused one that no chart shows.
-func TestALandRegionMayHaveAPlaceOnTheChart(t *testing.T) {
+// A region on the land that gates lead to has a place on the world chart, as Willowmere does, and two places can't be on the same spot; no map is refused one that no chart shows.
+func TestALandRegionHasAPlaceOnTheChart(t *testing.T) {
 	files := regioned(t)
-	files["world.yaml"] = strings.Replace(files["world.yaml"], "  town: [40, 50]\n", "  town: [40, 50]\n  vale: [10, 10]\n", 1)
 	if _, err := load.Dir(write(t, files)); err != nil {
 		t.Fatal(err)
 	}
-	files["world.yaml"] = strings.Replace(files["world.yaml"], "vale: [10, 10]", "vale: [44, 53]", 1)
+	unplaced := strings.Replace(files["world.yaml"], "  vale: [70, 50]\n", "", 1)
+	files["world.yaml"] = unplaced
+	if _, err := load.Dir(write(t, files)); err == nil || !strings.Contains(err.Error(), "vale") || !strings.Contains(err.Error(), "no place on the chart") {
+		t.Fatalf("a linked region with no place: error %v", err)
+	}
+	files["world.yaml"] = strings.Replace(unplaced, "  town: [40, 50]\n", "  town: [40, 50]\n  vale: [44, 53]\n", 1)
 	if _, err := load.Dir(write(t, files)); err == nil || !strings.Contains(err.Error(), "closer") {
 		t.Fatalf("two regions on the same spot: error %v", err)
 	}
@@ -399,6 +404,7 @@ func TestAShopsGearMayBeOneLevelOverItsRegionsTopHuntingLevel(t *testing.T) {
 	t.Parallel()
 	build := func(capLevel int) error {
 		files := regioned(t)
+		files["exp_curve.yaml"] = "level_cap: 8\nexp_to_next:\n  - {level: 1, exp: 20}\n  - {level: 2, exp: 65}\n  - {level: 3, exp: 129}\n  - {level: 4, exp: 200}\n  - {level: 5, exp: 300}\n  - {level: 6, exp: 420}\n  - {level: 7, exp: 560}\n" // a cap over the levels its shops' gear asks
 		files["items.yaml"] = strings.Replace(files["items.yaml"], "leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100,", fmt.Sprintf("leather_cap, name: Leather Cap, tab: equip, slot: hat, price: 100, min_level: %d,", capLevel), 1)
 		files["npcs.yaml"] = strings.Replace(files["npcs.yaml"], "    look: hunter\n", "    look: hunter\n    shop: {gear: [leather_cap]}\n", 1)
 		files["regions/town.yaml"] = strings.Replace(files["regions/town.yaml"], "  - {id: hunter, at: [90, 30], yaw: 180}\n", "", 1)

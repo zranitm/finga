@@ -180,6 +180,9 @@ func (l *loader) checkPromotions(string) error {
 				return fmt.Errorf("%s: class %s: promotion asks for quest %s, which %s doesn't have", classesFile, c.ID, id, questsFile)
 			}
 		}
+		if p.Level > l.levelCap {
+			return fmt.Errorf("%s: class %s: promotion level %d is above the level cap, %d", classesFile, c.ID, p.Level, l.levelCap)
+		}
 		if it, ok := l.items.get(p.Weapon); !ok || it.Slot != "weapon" || it.Class != c.ID || it.MinLevel > p.Level {
 			return fmt.Errorf("%s: class %s: promotion weapon %q is not a %s weapon wearable at level %d", classesFile, c.ID, p.Weapon, c.ID, p.Level)
 		}

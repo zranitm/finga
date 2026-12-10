@@ -187,6 +187,8 @@ func (l *loader) pvpModes(modes map[string]modeYAML) ([]gamedata.PvpMode, error)
 			return nil, fmt.Errorf("mode %s: a battle, with no rounds, is fought on a map with bases and points", id)
 		case r != roundsYAML{} && (r.BestOf < 1 || r.BestOf%2 == 0 || r.Most < r.BestOf || r.Length <= 0):
 			return nil, fmt.Errorf("mode %s: rounds need an odd best_of, most at least best_of, and a length over 0", id)
+		case r != roundsYAML{} && (len(mp.Points) > 0 || len(mp.Bases) > 0):
+			return nil, fmt.Errorf("mode %s: a round mode is fought on a map with no bases or points, and %s has them", id, m.Map)
 		case m.Rated == (m.RatingFrom != ""):
 			return nil, fmt.Errorf("mode %s: a rated mode has its own rating, and an unrated one reads rating_from's", id)
 		case m.Reconnect < 0:

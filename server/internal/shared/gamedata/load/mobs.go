@@ -216,6 +216,9 @@ func (l *loader) loadMobs(dir string) error {
 			if dr.Min < 1 || dr.Max < dr.Min {
 				return fmt.Errorf("%s: mob %s: drop %s: need 1 <= min <= max", mobsFile, raw.ID, dr.Item)
 			}
+			if dr.Max > item.MaxStack {
+				return fmt.Errorf("%s: mob %s: drop %s: max %d is over the item's stack size, %d", mobsFile, raw.ID, dr.Item, dr.Max, item.MaxStack)
+			}
 			if item.Tab == gamedata.Equip && dr.Max != 1 {
 				return fmt.Errorf("%s: mob %s: drop %s: equipment never stacks, max must be 1", mobsFile, raw.ID, dr.Item)
 			}

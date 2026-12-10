@@ -1349,6 +1349,15 @@ func TestRejections(t *testing.T) {
 		{"negative reward EXP", "quests.yaml", `exp: 10`, `exp: -10`, []string{"quests.yaml", "first_hunt", "exp"}},
 		{"duplicate quest IDs", "quests.yaml", `id: warrior_drill`, `id: first_hunt`, []string{"quests.yaml", "first_hunt", "duplicate"}},
 		{"an unknown key in a quest", "quests.yaml", `repeatable: true`, `repeat: true`, []string{"quests.yaml", "repeat"}},
+		{"a granted passive, whose bonus never applies", "skills.yaml", "    kind: passive\n    effect: bonus\n    bonus: {hp_regen: {base: 5, per_point: 1}}\n    stages:\n      - {at: 0, name: Second Wind, description: \"Faster regen.\"}\n      - {at: 10, name: Deep Breath, description: \"Faster still.\", bonus: {hp_regen: {base: 10}}}\n", "    kind: passive\n    granted: true\n    effect: bonus\n    bonus: {hp_regen: {base: 5, per_point: 1}}\n    stages:\n      - {at: 0, name: Second Wind, description: \"Faster regen.\"}\n", []string{"skills.yaml", "second_wind", "granted passive"}},
+		{"a drop whose most is over the item's stack", "mobs.yaml", "{item: slime_gel, chance: 0.6, min: 1, max: 2}", "{item: slime_gel, chance: 0.6, min: 1, max: 101}", []string{"mobs.yaml", "green_slime", "slime_gel", "stack size, 100"}},
+		{"a promotion above the level cap", "classes.yaml", "promotion: {trainer: drillmaster, level: 3,", "promotion: {trainer: drillmaster, level: 5,", []string{"classes.yaml", "warrior", "level 5", "level cap, 4"}},
+		{"equipment above the level cap", "items.yaml", "class: warrior, min_level: 1, price: 100", "class: warrior, min_level: 5, price: 100", []string{"items.yaml", "wooden_sword", "min_level 5", "level cap, 4"}},
+		{"a loot reach of infinity", "loot.yaml", "reach: 2", "reach: .inf", []string{"loot.yaml", "reach", "finite"}},
+		{"a loot reach past the bound", "loot.yaml", "reach: 2", "reach: 11", []string{"loot.yaml", "reach 11"}},
+		{"a round mode on a map with bases and points", "pvp.yaml", "rated: false, rating_from: duel}", "rated: false, rating_from: duel, rounds: {best_of: 3, most: 5, length: 60s}}", []string{"pvp.yaml", "war", "no bases or points"}},
+		{"a side's spot facing no way", "maps/pit.yaml", "{at: [10, 4], yaw: 0}", "{at: [10, 4], yaw: .nan}", []string{"pit.yaml", "side 1", "yaw"}},
+		{"equipment below level 1", "items.yaml", "class: bowman, min_level: 1, price: 100", "class: bowman, min_level: -1, price: 100", []string{"items.yaml", "short_bow", "min_level -1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
