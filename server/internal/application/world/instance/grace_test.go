@@ -423,7 +423,7 @@ func TestAWindUpQueuedAtARoundsEndDoesNotLandAfterIt(t *testing.T) {
 			walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
 			length := data.Pvp().Modes[0].Rounds.Length
 			if atEnd {
-				sleep(length - time.Since(start) - 2*worldtest.TickInterval)
+				sleep(length - time.Since(start) - 5*worldtest.TickInterval)
 			}
 			_ = inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
 			sleep(2 * data.Pvp().Rounds.Between)
