@@ -3,6 +3,7 @@ package item_test
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"sync"
 	"testing"
@@ -438,6 +439,53 @@ func TestTheSweepExpiresWhatIsPastItsLife(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
+// One listing that cannot expire is logged and skipped, and the sweep goes on to those after it.
+func TestOneBadListingDoesNotStallTheSweep(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	bad := h.give(t, h.actor, "iron_sword", 1)
+	good := h.give(t, h.actor, "wooden_sword", 1)
+	for _, it := range []model.Item{bad, good} {
+		if _, err := h.list(h.actor, it.ID, 1, 100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := h.pool.Exec(ctx, `UPDATE items SET template_id = 'no_such_item' WHERE id = $1`, bad.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = CASE item_id WHEN $1 THEN now() - interval '2 hours' ELSE now() - interval '1 hour' END`, bad.ID); err != nil {
+		t.Fatal(err)
+	}
+	n, err := h.svc.ExpireDue(ctx, time.Now(), 100)
+	if err != nil || n != 1 || h.locationOf(t, good.ID) != "collect" || h.locationOf(t, bad.ID) != "listed" {
+		t.Fatalf("the sweep expired %d, %v; the good sword is %s and the bad one %s, want it to go on past the bad listing", n, err, h.locationOf(t, good.ID), h.locationOf(t, bad.ID))
+	}
+}
+
+// An item at Collect the game no longer knows stays there and does not stop the others coming out.
+func TestOneUnknownItemAtCollectDoesNotStopTheRest(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h := newHarness(t)
+	ghost := h.give(t, h.actor, "iron_sword", 1)
+	fine := h.give(t, h.actor, "wooden_sword", 1)
+	for _, it := range []model.Item{ghost, fine} {
+		if _, err := h.pool.Exec(ctx, `UPDATE items SET location = 'collect', tab = NULL, slot = NULL WHERE id = $1`, it.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := h.pool.Exec(ctx, `UPDATE items SET template_id = 'no_such_item', created_at = created_at - interval '1 hour' WHERE id = $1`, ghost.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectInput{Key: uuidv7.NewString()}); err != nil {
+		t.Fatal(err)
+	}
+	if h.locationOf(t, fine.ID) != "inventory" || h.locationOf(t, ghost.ID) != "collect" {
+		t.Fatalf("the sword is %s and the unknown item %s, want the one collected and the other left", h.locationOf(t, fine.ID), h.locationOf(t, ghost.ID))
+	}
+}
+
 // An item leaves the market two ways, and each goes where the design says (economy.md section 5): a cancel with room in the bag puts it back there, an expiry sends it to Collect whatever room the bag has, from where Collect brings it back.
 func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 	t.Parallel()
@@ -511,6 +559,22 @@ func TestABuyRacingTheSweep(t *testing.T) {
 }
 
 // A browse filters by kind, name, level, stars, price and a rolled stat, and sorts by price, unit price and newest.
+// A page past what an offset can count is an empty page, not an internal error or a wrapped offset that lands on another page.
+func TestABrowsePastTheLastPageFindsNothing(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	it := h.give(t, h.actor, "iron_sword", 1)
+	if _, err := h.list(h.actor, it.ID, 1, 900); err != nil {
+		t.Fatal(err)
+	}
+	for _, page := range []int{math.MaxInt32, math.MaxInt32 / 2, math.MaxInt} {
+		found, err := h.svc.Listings(context.Background(), model.Search{Page: page})
+		if err != nil || len(found) != 0 {
+			t.Fatalf("page %d: %d listings, %v; want none", page, len(found), err)
+		}
+	}
+}
+
 func TestABrowseFiltersAndSorts(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

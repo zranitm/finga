@@ -333,6 +333,24 @@ func TestTheCostsFollowTheWeaponsLevelAndTheLevelTried(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
+// A key sent bare, then with its k- prefix, is one key: the second call replays the first, and the try's unique index never sees it twice.
+func TestAKeyWithAndWithoutItsPrefixIsOneKey(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.supplied(t)
+	sword := h.added(t, "wooden_sword")
+	d := h.rolling(0)
+	key := uuidv7.NewString()
+	first, err := h.enhance(key, sword.ID, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := h.enhance("k-"+key, sword.ID, 0)
+	if err != nil || again.Enhanced == nil || again.Enhanced.Roll != first.Enhanced.Roll || len(d.draws) != 0 || h.count(t, `SELECT count(*) FROM enhance_tries`) != 1 {
+		t.Fatalf("the prefixed retry: %+v, %v; want the first answer %+v and one try", again.Enhanced, err, first.Enhanced)
+	}
+}
+
 // A retried key replays the stored answer: no second roll, no second cost.
 func TestARetriedKeyReplaysTheTryWithoutRollingAgain(t *testing.T) {
 	t.Parallel()
@@ -426,6 +444,31 @@ func TestAListedWeaponKeepsItsLevelAndABrowseCanAskForAtLeastOne(t *testing.T) {
 		if (l.Item == raised.ID) != (l.Enhancement == 4) {
 			t.Errorf("the seller's own listing of %s shows level %d", l.Item, l.Enhancement)
 		}
+	}
+}
+
+// A sold listing shows the level its weapon had when it was sold, however the buyer enhances it after.
+func TestASoldListingKeepsTheLevelItWasSoldAt(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.supplied(t)
+	buyer := h.other()
+	h.fund(t, buyer, 1000)
+	sword := h.added(t, "wooden_sword")
+	h.raise(t, sword.ID, 0, 4)
+	if _, err := h.list(h.actor, sword.ID, 1, 500); err != nil {
+		t.Fatal(err)
+	}
+	listing := h.mine(t, h.actor)[0]
+	if _, err := h.buyListing(buyer, listing.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.RaiseEnhancement(context.Background(), buyer.Character, sword.ID, 9); err != nil {
+		t.Fatal(err)
+	}
+	sold := h.mine(t, h.actor)
+	if len(sold) != 1 || sold[0].State != model.ListingSold || sold[0].Enhancement != 4 {
+		t.Fatalf("the seller's listings %+v, want one sold at +4", sold)
 	}
 }
 
