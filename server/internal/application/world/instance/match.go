@@ -722,7 +722,7 @@ func (i *Instance) leftMatch(id kernel.CharacterID, body *player) {
 		return
 	}
 	if f, ok := i.match.fighters[id]; ok && !f.gone {
-		f.gone = true
+		f.gone, f.away = true, 0
 		if i.match.phase != model.PhaseResult {
 			f.left = true
 			i.standIn(id, body)
