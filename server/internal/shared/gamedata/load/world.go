@@ -76,6 +76,11 @@ func (l *loader) loadWorld(dir string) error {
 		}
 		ids = append(ids, id)
 	}
+	for _, m := range l.maps.list {
+		if _, placed := y.Places[m.ID]; l.onLand(m) && len(l.regions[m.ID].gates) > 0 && !placed { // a region no gate links, the test region, is reached by its id alone
+			return fmt.Errorf("%s: %s, a region on the land that gates lead to, has no place on the chart", worldFile, m.ID)
+		}
+	}
 	slices.Sort(ids) // so the same file names the same pair
 	for i, a := range ids {
 		for _, b := range ids[i+1:] {

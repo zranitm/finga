@@ -77,6 +77,9 @@ func (l *loader) loadItems(dir string) error {
 			if !slices.Contains(kinds, it.Slot) {
 				return fmt.Errorf("%s: item %s: equipment needs a slot kind from equip_slots, got %q", itemsFile, it.ID, raw.Slot)
 			}
+			if it.MinLevel < 0 || it.MinLevel > l.levelCap { // none is level 1's
+				return fmt.Errorf("%s: item %s: min_level %d is not from 1 to the level cap, %d", itemsFile, it.ID, it.MinLevel, l.levelCap)
+			}
 			rolls, err := loadRolls(raw.Stats)
 			if err != nil {
 				return fmt.Errorf("%s: item %s: %w", itemsFile, it.ID, err)

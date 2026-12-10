@@ -7,7 +7,10 @@ import (
 	"finga/internal/shared/gamedata"
 )
 
-const lootFile = "loot.yaml"
+const (
+	lootFile     = "loot.yaml"
+	maxLootReach = 10.0 // metres: well inside the rows of cells a player is sent
+)
 
 type lootYAML struct {
 	Pouch struct {
@@ -48,10 +51,13 @@ func (l *loader) loadLoot(dir string) error {
 	return nil
 }
 
-// checkLootReach refuses a reach short of the talk reach, so a pouch at a character's feet is always in reach.
+// checkLootReach refuses a reach short of the talk reach, so a pouch at a character's feet is always in reach, and one past maxLootReach, infinity among them.
 func (l *loader) checkLootReach(string) error {
 	if !(l.loot.Reach >= l.talkReach) {
 		return fmt.Errorf("%s: reach %v must be at least the talk reach, %v", lootFile, l.loot.Reach, l.talkReach)
+	}
+	if l.loot.Reach > maxLootReach {
+		return fmt.Errorf("%s: reach %v is past %v m, and must be finite", lootFile, l.loot.Reach, maxLootReach)
 	}
 	return nil
 }

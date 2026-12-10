@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -95,6 +96,9 @@ func belowData(t *testing.T) *gamedata.Data {
 		"regions/test_above.yaml":  func(string) string { return above },
 		"regions/test_hollow.yaml": func(string) string { return hollow },
 		"regions/test_beside.yaml": func(string) string { return beside },
+		"world.yaml": func(s string) string { // a land region gates lead to has its place on the chart
+			return strings.Replace(s, "places:\n", "places:\n  test_above:  [10, 10]\n  test_beside: [10, 40]\n", 1)
+		},
 	})
 }
 
