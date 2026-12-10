@@ -50,13 +50,13 @@ func (i *Instance) startLook(m lookMsg) {
 	}
 	c := m.call
 	c.Account, c.Character, c.Class = p.Account, p.ID, p.Class
+	settle := func(ctx context.Context, look model.Look, err error) {
+		i.answerTo(ctx, lookedMsg{id: m.id, caller: p, look: look, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		look, err := itemCall(ctx, "the look", func(ctx context.Context) (model.Look, error) { return i.deps.Looks.SetLook(ctx, c) })
-		select {
-		case i.inbox <- lookedMsg{id: m.id, caller: p, look: look, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, look, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Look{}, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return

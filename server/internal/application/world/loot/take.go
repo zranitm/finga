@@ -160,7 +160,9 @@ func (g *Ground) send(o *owner, t *take) {
 		return
 	}
 	id, items := o.ID, t.items // the worker reads only copies: the tick goes on rewriting the owner as their pouches fall
-	if !g.deps.ItemCalls.Submit(func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) }) {
+	if !g.deps.ItemCalls.Submit(func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) }, func(ctx context.Context, err error) {
+		g.deps.Settle(ctx, Result{owner: id, items: items, gold: gold, err: err}) // those of a call that got no answer stay taken, asked again under their keys
+	}) {
 		busy := fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		o.retryAt = g.tick + g.retry
 		for _, it := range t.items {

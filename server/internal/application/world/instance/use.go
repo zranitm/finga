@@ -32,6 +32,9 @@ func (i *Instance) startUse(m useMsg) {
 	}
 	c := m.call
 	c.Account, c.Character = p.Account, p.ID
+	settle := func(ctx context.Context, result model.Inventory, replayed bool, err error) {
+		i.answerTo(ctx, usedMsg{id: m.id, caller: p, call: c, result: result, replayed: replayed, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		type used struct {
 			inv      model.Inventory
@@ -41,12 +44,8 @@ func (i *Instance) startUse(m useMsg) {
 			inv, replayed, err := i.deps.Potions.Use(ctx, c)
 			return used{inv, replayed}, err
 		})
-		result, replayed := u.inv, u.replayed
-		select {
-		case i.inbox <- usedMsg{id: m.id, caller: p, call: c, result: result, replayed: replayed, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, u.inv, u.replayed, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Inventory{}, false, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return

@@ -181,6 +181,10 @@ func (i *Instance) startShop(m shopMsg) {
 	}
 	c := m.call
 	c.Account, c.Character = p.Account, p.ID
+	settle := func(ctx context.Context, a shopDoneMsg, err error) {
+		a.kind, a.id, a.caller, a.err, a.done = m.kind, m.id, p, err, m.done
+		i.answerTo(ctx, a)
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		a, err := itemCall(ctx, "the shop", func(ctx context.Context) (shopDoneMsg, error) {
 			var out shopDoneMsg
@@ -210,12 +214,8 @@ func (i *Instance) startShop(m shopMsg) {
 			}
 			return out, err
 		})
-		a.kind, a.id, a.caller, a.err, a.done = m.kind, m.id, p, err, m.done
-		select {
-		case i.inbox <- a:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, a, err)
+	}, func(ctx context.Context, err error) { settle(ctx, shopDoneMsg{}, err) })
 	if !submitted {
 		m.done <- shopAnswer{err: fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)}
 		return

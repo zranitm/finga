@@ -180,7 +180,7 @@ func TestATransferIntoAMapThatStoppedFirstIsNoFailure(t *testing.T) {
 		ayla, s := at(t, "Ayla", "willowmere"), &worldtest.Sink{}
 		w.enter(t, ayla, "willowmere", "c-1", s)
 		release := make(chan struct{})
-		workers.Submit(func(context.Context) { <-release }) // holds the World's Run open after its maps stop
+		workers.Submit(func(context.Context) { <-release }, func(context.Context, error) {}) // holds the World's Run open after its maps stop
 		synctest.Wait()
 		cancel()
 		synctest.Wait()

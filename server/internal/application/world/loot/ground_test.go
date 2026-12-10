@@ -1053,7 +1053,7 @@ func TestARetryWithTheQueueFullWaitsTheIntervalAgain(t *testing.T) {
 			}
 		}
 		for range 2 { // the workers each hold a job, then the queue fills
-			for s.workers.Submit(block) {
+			for s.workers.Submit(block, func(context.Context, error) {}) {
 			}
 			synctest.Wait()
 		}
@@ -1075,7 +1075,7 @@ func TestARetryWithTheQueueFullWaitsTheIntervalAgain(t *testing.T) {
 func TestATakeWithTheQueueFullIsAnsweredToTryAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{idle: true})
-		for s.workers.Submit(func(context.Context) {}) {
+		for s.workers.Submit(func(context.Context) {}, func(context.Context, error) {}) {
 		}
 		ayla := owner("Ayla")
 		s.g.Roll(solo(slime, ayla))

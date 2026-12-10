@@ -59,13 +59,13 @@ func (i *Instance) promote(m promoteMsg) {
 		return
 	}
 	call := i.giftOf(p, class)
+	settle := func(ctx context.Context, result model.Gift, err error) {
+		i.answerTo(ctx, giftedMsg{id: call.Character, caller: p, npc: m.npc, class: class.ID, result: result, err: err, done: m.done}) // p only as who called, never read here
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := i.callGift(ctx, call)
-		select {
-		case i.inbox <- giftedMsg{id: call.Character, caller: p, npc: m.npc, class: class.ID, result: result, err: err, done: m.done}: // p only as who called, never read here
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, result, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Gift{}, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return

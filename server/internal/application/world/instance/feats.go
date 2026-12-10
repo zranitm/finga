@@ -60,11 +60,8 @@ func (i *Instance) grantFeats(p *player, met func(gamedata.FeatWhen) bool) {
 		if err != nil || len(added) == 0 {
 			return
 		}
-		select {
-		case i.inbox <- featsMsg{id: id, added: added}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		i.answerTo(ctx, featsMsg{id: id, added: added})
+	}, func(context.Context, error) {}) // nobody waits on a grant: the panic is recorded, and the next meeting or join grants it
 	if !submitted {
 		i.log.Warn("a feat's grant dropped, every item-call worker busy; the next time it's met, or the next join, grants it", "character_id", id, "pieces", len(pieces))
 	}

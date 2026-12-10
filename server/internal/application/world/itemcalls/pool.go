@@ -3,6 +3,7 @@ package itemcalls
 
 import (
 	"context"
+	"fmt"
 
 	"golang.org/x/sync/errgroup"
 
@@ -15,9 +16,15 @@ type Observer interface {
 	CallDone()
 }
 
+// call is a job and what settles its caller if the job panics.
+type call struct {
+	run     func(ctx context.Context)
+	onPanic func(ctx context.Context, err error)
+}
+
 // Pool runs the calls to the item module, so a tick never waits on the database.
 type Pool struct {
-	jobs   chan func(ctx context.Context)
+	jobs   chan call
 	n      int
 	obs    Observer
 	panics *panics.Recorder
@@ -39,13 +46,13 @@ type Options struct {
 
 // NewPool makes the pool, which Run starts.
 func NewPool(d Deps, o Options) *Pool {
-	return &Pool{jobs: make(chan func(ctx context.Context), queue), n: o.Workers, obs: d.Observer, panics: d.Panics}
+	return &Pool{jobs: make(chan call, queue), n: o.Workers, obs: d.Observer, panics: d.Panics}
 }
 
-// Submit queues a call; false when the queue is full.
-func (w *Pool) Submit(job func(ctx context.Context)) bool {
+// Submit queues a call; false when the queue is full. A job answers whoever waits on it by posting its result to them, and a job that panics never does: onPanic then settles them with err, as the job would have with a failure of its own, so the counters and holds a caller keeps for its call come down. A job nobody waits on passes a func that does nothing.
+func (w *Pool) Submit(job func(ctx context.Context), onPanic func(ctx context.Context, err error)) bool {
 	select {
-	case w.jobs <- job:
+	case w.jobs <- call{run: job, onPanic: onPanic}:
 		w.obs.CallQueued()
 		return true
 	default:
@@ -63,12 +70,24 @@ func (w *Pool) Run(ctx context.Context) error {
 				select {
 				case <-gctx.Done():
 					return nil
-				case job := <-w.jobs:
-					w.panics.Do(gctx, panics.FlowJob, func() { job(gctx) }, "job", "item_call")
+				case c := <-w.jobs:
+					w.do(gctx, c)
 					w.obs.CallDone()
 				}
 			}
 		})
 	}
 	return g.Wait()
+}
+
+// do runs a call; its panic is recorded, and its caller settled with it.
+func (w *Pool) do(ctx context.Context, c call) {
+	defer func() {
+		if p := recover(); p != nil {
+			e := panics.Of(p)
+			w.panics.Record(ctx, panics.FlowJob, e, "job", "item_call")
+			w.panics.Do(ctx, panics.FlowJob, func() { c.onPanic(ctx, fmt.Errorf("the item call failed: %w", e)) }, "job", "item_call_settle")
+		}
+	}()
+	c.run(ctx)
 }

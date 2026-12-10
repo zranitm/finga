@@ -170,15 +170,15 @@ func (i *Instance) askOffer(run *tradeRun, p *player, m tradeMsg) {
 		m.done <- err
 		return
 	}
+	settle := func(ctx context.Context, items []model.TradeItem, err error) {
+		i.answerTo(ctx, offeredMsg{id: p.ID, caller: p, run: run, offer: model.TradeOffer{Items: items, Gold: gold}, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		items, err := itemCall(ctx, "the offer", func(ctx context.Context) ([]model.TradeItem, error) {
 			return i.deps.Trading.Offered(ctx, p.ID, asked, gold)
 		})
-		select {
-		case i.inbox <- offeredMsg{id: p.ID, caller: p, run: run, offer: model.TradeOffer{Items: items, Gold: gold}, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, items, err)
+	}, func(ctx context.Context, err error) { settle(ctx, nil, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return
@@ -251,13 +251,13 @@ func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
 // sendSwap has a worker make the trade's call, the same call each time: the item module keeps its answer under the trade's key, so a swap that committed before its answer was lost is answered again, never made twice. The players stay on the map until it settles; false when every worker is busy.
 func (i *Instance) sendSwap(run *tradeRun) bool {
 	call := run.call
+	settle := func(ctx context.Context, traded model.Traded, err error) {
+		i.answerTo(ctx, swappedMsg{run: run, traded: traded, err: err})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		traded, err := itemCall(ctx, "the trade", func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) })
-		select {
-		case i.inbox <- swappedMsg{run: run, traded: traded, err: err}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, traded, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Traded{}, err) })
 	if submitted {
 		for _, c := range run.callers {
 			if p, ok := i.players[c.ID]; ok && p == c {

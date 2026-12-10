@@ -90,6 +90,9 @@ func (i *Instance) chargeReset(p *player, m pointsMsg) {
 	}
 	key := model.ResetKey(p.ID, p.Points.PaidResets+1)
 	call := model.DebitCall{Account: p.Account, Character: p.ID, Key: key, Amount: i.resetCost(p), Cause: "reset", CauseID: key}
+	settle := func(ctx context.Context, wallet model.Wallet, err error) {
+		i.answerTo(ctx, paidMsg{id: call.Character, caller: p, wallet: wallet, err: err, done: m.done})
+	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		who := []any{"character_id", call.Character, "amount", call.Amount}
 		wallet, _, err := retried(ctx, i.log, "reset's charge", who, func(ctx context.Context) (model.Wallet, error) { return i.deps.Wallet.Debit(ctx, call) })
@@ -98,11 +101,8 @@ func (i *Instance) chargeReset(p *player, m pointsMsg) {
 				wallet, err = held, nil
 			}
 		}
-		select {
-		case i.inbox <- paidMsg{id: call.Character, caller: p, wallet: wallet, err: err, done: m.done}:
-		case <-ctx.Done(): // the map stopped first; its inbox may never drain
-		}
-	})
+		settle(ctx, wallet, err)
+	}, func(ctx context.Context, err error) { settle(ctx, model.Wallet{}, err) })
 	if !submitted {
 		m.done <- fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		return
