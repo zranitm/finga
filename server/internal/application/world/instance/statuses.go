@@ -85,7 +85,7 @@ func (i *Instance) inflicting(p *player, damage gamedata.DamageType, ins []gamed
 
 // strike lands p's hit of damage through the arena, from where they stand or round their lock, their statuses' factors on its power: what it inflicts on each mob it lands on is own, then their buffs' on_hit. It credits what it does, and reports whether it reached a mob that could be hit. From a town it lands nothing, as when a hit started outside comes due after its player stepped in.
 func (i *Instance) strike(p *player, lock model.EntityRef, s mobs.Strike, damage gamedata.DamageType, own gamedata.Inflict) bool {
-	if i.m.TownAt(p.state.X, p.state.Z) {
+	if i.m.TownAt(p.state.X, p.state.Z) || !i.fighting() {
 		return false
 	}
 	s.By, s.Target, s.Aim, s.Power = p.ID, lockedMob(lock), i.aimOf(p, s.Shape, lock), p.statuses.Attacking(s.Power)
@@ -161,8 +161,8 @@ func (i *Instance) runStatuses() {
 		}
 		dots, ended := p.statuses.Tick(i.tick, p.state.X, p.state.Z)
 		p.changed = p.changed || ended
-		if i.m.TownAt(p.state.X, p.state.Z) {
-			continue // a town's safe: its statuses run out there without harm
+		if i.m.TownAt(p.state.X, p.state.Z) || !i.fighting() {
+			continue // a town's safe, and so is a match outside its fight: statuses run out there without harm
 		}
 		for _, d := range dots {
 			amount := model.Steady(d.Power, p.statuses.Defending(model.PlayerDefender(p.derived)))

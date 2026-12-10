@@ -411,6 +411,28 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 	}
 }
 
+// A blow wound up as the match is decided lands on nobody: outside a round's fight attacks are refused, and the queued one is no exception, or it would down a winner after the result.
+func TestAWindUpQueuedWhenTheMatchIsDecidedLandsOnNobody(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data := worldtest.LoadData(t)
+		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
+		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		defer stop()
+		as, rs := f.sinks[ayla.ID], f.sinks[robin.ID]
+		robinAt, _ := rs.Own(robin.ID)
+		walkTo(f.inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
+		before := len(damages(rs))
+		_ = f.inst.Attack(ayla.ID, math.Pi, model.EntityRef{Player: robin.ID})
+		if err := f.inst.Forfeit(context.Background(), robin.ID, robin.Connection); err != nil { // the match is decided as the blow winds up
+			t.Fatal(err)
+		}
+		sleep(2 * time.Second)
+		if n := len(damages(rs)) - before; n != 0 {
+			t.Fatalf("%d hits landed after the match was decided", n)
+		}
+	})
+}
+
 // A held fighter whose match ends within their grace, and who reloads, is refused a rejoin and taken off by the plain join: when their grace ends the world drops nobody, and its task goes on.
 func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
