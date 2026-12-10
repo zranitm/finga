@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +14,9 @@ import (
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/types/typeutil"
 )
+
+// repositoryPkg is a module's store package, not its generated queries or test support below it.
+var repositoryPkg = regexp.MustCompile(`^finga/internal/repository/[^/]+$`)
 
 var (
 	queriesPkg = "/internal/db"
@@ -260,7 +264,7 @@ func TestAStoreMethodOutsideATransactionIssuesOneQuery(t *testing.T) {
 	}
 	var stores []*packages.Package
 	for _, p := range built(pkgs) {
-		if strings.HasPrefix(p.PkgPath, "finga/internal/repository/") && !strings.Contains(p.PkgPath, "/internal/") {
+		if repositoryPkg.MatchString(p.PkgPath) {
 			stores = append(stores, p)
 		}
 	}
