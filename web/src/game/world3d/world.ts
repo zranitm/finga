@@ -939,26 +939,30 @@ export class World {
           this.combat?.restored(line.hp);
         }
       }),
-      socket.on('snapshot', (m) => this.onWorld(m)),
-      socket.on('delta', (m) => this.onWorld(m)),
-      socket.on('died', (m) => this.onWorld(m)),
-      socket.on('respawned', (m) => this.onWorld(m)),
-      socket.on('welcome', (m) => this.onWelcome(m.d.mapId, m.d.tickRateHz)),
-      socket.on('mapChange', (m) => this.onTransition(m)),
-      socket.on('areaEntered', (m) => this.onWorld(m)),
-      socket.on('damage', (m) => {
-        this.combat?.damage(m.d, m.tick);
-        this.guardedBy(m.d);
-        const me = `p:${this.deps.player.characterId}`;
-        if (m.d.source === me || m.d.target === me) {
-          this.predictor?.fought(m.tick, ticksIn(actionData.combat_ms, this.timing.tickMs));
-        }
-      }),
-      socket.on('levelUp', () => this.combat?.levelUp()),
-      socket.on('walletChanged', (m) => this.combat?.gold(m.d, m.tick)),
-      socket.on('attackUsed', (m) => this.onAttackUsed(m.d)),
-      socket.on('skillUsed', (m) => this.onSkillUsed(m.d)),
-      socket.on('mobAttacked', (m) => this.combat?.mobAttacked(m.d, m.tick)),
+      socket.on('snapshot', (m) => this.onWorld(m), 'scene'),
+      socket.on('delta', (m) => this.onWorld(m), 'scene'),
+      socket.on('died', (m) => this.onWorld(m), 'scene'),
+      socket.on('respawned', (m) => this.onWorld(m), 'scene'),
+      socket.on('welcome', (m) => this.onWelcome(m.d.mapId, m.d.tickRateHz), 'scene'),
+      socket.on('mapChange', (m) => this.onTransition(m), 'scene'),
+      socket.on('areaEntered', (m) => this.onWorld(m), 'scene'),
+      socket.on(
+        'damage',
+        (m) => {
+          this.combat?.damage(m.d, m.tick);
+          this.guardedBy(m.d);
+          const me = `p:${this.deps.player.characterId}`;
+          if (m.d.source === me || m.d.target === me) {
+            this.predictor?.fought(m.tick, ticksIn(actionData.combat_ms, this.timing.tickMs));
+          }
+        },
+        'scene',
+      ),
+      socket.on('levelUp', () => this.combat?.levelUp(), 'scene'),
+      socket.on('walletChanged', (m) => this.combat?.gold(m.d, m.tick), 'scene'),
+      socket.on('attackUsed', (m) => this.onAttackUsed(m.d), 'scene'),
+      socket.on('skillUsed', (m) => this.onSkillUsed(m.d), 'scene'),
+      socket.on('mobAttacked', (m) => this.combat?.mobAttacked(m.d, m.tick), 'scene'),
     );
     for (const m of arriving.take()) {
       this.onWorld(m);

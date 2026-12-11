@@ -116,6 +116,20 @@ describe('wiring', () => {
     expect(getToken()).toBe('tok-rotated');
   });
 
+  it('the stores have a Welcome before the scene hears it, though the scene asked first', async () => {
+    setToken('tok-login');
+    const socket = new GameSocket({ url: 'ws://game.test/ws' });
+    const seen: (string | undefined)[] = [];
+    socket.on('welcome', () => seen.push(character.getState().character?.name), 'scene');
+    wireSocket(socket);
+    const p = socket.connect('c-ayla');
+    const ws = FakeWebSocket.latest();
+    ws.open();
+    ws.push('welcome', welcome);
+    await p;
+    expect(seen).toEqual(['Ayla']);
+  });
+
   it('energy comes from the Welcome, then each Delta as of its ack; a Snapshot drops the presses before it, and leaving clears it', async () => {
     const { ws } = await connectedSocket();
     expect(energy.getState().shown).toBe(7);
@@ -1102,6 +1116,8 @@ describe('wiring', () => {
         slime_cleanup: { status: 'active', progress: [10], timesFinished: 0 },
         first: { status: 'finished', progress: [], timesFinished: 2 },
       });
+      expect(combatLog.getState().lines).toEqual([]);
+      ws.push('inventoryChanged', gels(1, 2n)); // later changes tell of no quest that was ready at the join
       expect(combatLog.getState().lines).toEqual([]);
     });
 

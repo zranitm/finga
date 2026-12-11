@@ -40,8 +40,8 @@ export function watchPvpProfile(
   };
   read();
   const offs = [
-    socket.on('matchEnded', read),
-    socket.on('promoted', read),
+    socket.on('matchEnded', read, 'watch'),
+    socket.on('promoted', read, 'watch'),
     pvpProfile.subscribe((now, before) => {
       if (
         now.asked !== before.asked &&

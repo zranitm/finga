@@ -125,6 +125,10 @@ export interface Received<T extends MessageType> {
   readonly d: Data<T>;
 }
 
+/** Who hears a message, in this order: the stores that hold it, the arrival that keeps a scene's messages while it builds, the scene that draws it, then those that read more because of it. */
+export const STAGES = ['stores', 'arrival', 'scene', 'watch'] as const;
+export type Stage = (typeof STAGES)[number];
+
 export interface SocketOptions {
   readonly url: string;
   /** Binary unless set; the JSON codec is for reading frames in devtools. */
@@ -172,7 +176,7 @@ export class GameSocket {
   private seq = 0;
   private lastInputTick: number | null = null;
   private readonly pending = new Map<string, Pending>();
-  private readonly handlers = new Map<MessageType, Set<Handler<MessageType>>>();
+  private readonly handlers = new Map<MessageType, Record<Stage, Set<Handler<MessageType>>>>();
   private readonly statusHandlers = new Set<(e: StatusEvent) => void>();
   private readonly unmatchedHandlers = new Set<(d: Data<'response'>) => void>();
 
@@ -222,12 +226,13 @@ export class GameSocket {
     this.setStatus({ status: 'closed', reason: 'user' });
   }
 
-  on<T extends MessageType>(t: T, handler: Handler<T>): () => void {
-    let set = this.handlers.get(t);
-    if (!set) {
-      set = new Set();
-      this.handlers.set(t, set);
+  on<T extends MessageType>(t: T, handler: Handler<T>, stage: Stage = 'stores'): () => void {
+    let stages = this.handlers.get(t);
+    if (!stages) {
+      stages = { stores: new Set(), arrival: new Set(), scene: new Set(), watch: new Set() };
+      this.handlers.set(t, stages);
     }
+    const set = stages[stage];
     const h = handler as unknown as Handler<MessageType>; // the set for t only ever sees a t
     set.add(h);
     return () => {
@@ -531,15 +536,17 @@ export class GameSocket {
   }
 
   private dispatch(msg: ServerFrame): void {
-    const set = this.handlers.get(msg.body.case);
-    if (set) {
+    const stages = this.handlers.get(msg.body.case);
+    if (stages) {
       const received = { t: msg.body.case, req: msg.req, tick: msg.tick, d: msg.body.value };
-      for (const h of set) {
-        try {
-          h(received);
-        } catch (err) {
-          // One handler's bug must not skip the rest, or leave a Welcome's connect pending.
-          console.error(`finga: a ${msg.body.case} handler threw`, err);
+      for (const stage of STAGES) {
+        for (const h of stages[stage]) {
+          try {
+            h(received);
+          } catch (err) {
+            // One handler's bug must not skip the rest, or leave a Welcome's connect pending.
+            console.error(`finga: a ${msg.body.case} handler threw`, err);
+          }
         }
       }
     }
