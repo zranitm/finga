@@ -1,4 +1,4 @@
-import type { Received } from '@/net/socket';
+import type { Received, Stage } from '@/net/socket';
 
 /** The messages a map's scene applies, held while the next map's scene is not built yet. */
 export type Held =
@@ -13,6 +13,7 @@ export interface Feed {
   on<T extends Held['t'] | 'welcome' | 'mapChange'>(
     t: T,
     handler: (msg: Received<T>) => void,
+    stage: Stage,
   ): () => void;
 }
 
@@ -37,22 +38,30 @@ export class Arrival {
     this.rate = tickRateHz;
     this.spot = at;
     this.offs = [
-      feed.on('snapshot', (m) => this.hold(m)),
-      feed.on('delta', (m) => this.hold(m)),
-      feed.on('died', (m) => this.hold(m)),
-      feed.on('respawned', (m) => this.hold(m)),
-      feed.on('areaEntered', (m) => this.hold(m)), // a region's area, named from its bake, which the scene has once built
-      feed.on('mapChange', (m) => {
-        this.held = []; // another map after all: its own Snapshot follows
-        this.map = m.d.mapId;
-        this.spot = { x: m.d.x, y: m.d.y, z: m.d.z, yaw: m.d.yaw };
-      }),
-      feed.on('welcome', (m) => {
-        this.held = []; // a reconnect: its own Snapshot follows
-        this.map = m.d.mapId;
-        this.rate = m.d.tickRateHz;
-        this.spot = undefined;
-      }),
+      feed.on('snapshot', (m) => this.hold(m), 'arrival'),
+      feed.on('delta', (m) => this.hold(m), 'arrival'),
+      feed.on('died', (m) => this.hold(m), 'arrival'),
+      feed.on('respawned', (m) => this.hold(m), 'arrival'),
+      feed.on('areaEntered', (m) => this.hold(m), 'arrival'), // a region's area, named from its bake, which the scene has once built
+      feed.on(
+        'mapChange',
+        (m) => {
+          this.held = []; // another map after all: its own Snapshot follows
+          this.map = m.d.mapId;
+          this.spot = { x: m.d.x, y: m.d.y, z: m.d.z, yaw: m.d.yaw };
+        },
+        'arrival',
+      ),
+      feed.on(
+        'welcome',
+        (m) => {
+          this.held = []; // a reconnect: its own Snapshot follows
+          this.map = m.d.mapId;
+          this.rate = m.d.tickRateHz;
+          this.spot = undefined;
+        },
+        'arrival',
+      ),
     ];
   }
 

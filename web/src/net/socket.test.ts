@@ -130,6 +130,19 @@ describe('GameSocket', () => {
     expect(FakeWebSocket.instances).toHaveLength(2);
   });
 
+  it('tells a message to the stores, then the arrival, the scene and the watchers, whoever asked first', async () => {
+    const socket = newSocket();
+    const ws = await connected(socket);
+    const heard: string[] = [];
+    socket.on('pong', () => heard.push('watch'), 'watch');
+    socket.on('pong', () => heard.push('scene'), 'scene');
+    socket.on('pong', () => heard.push('arrival'), 'arrival');
+    socket.on('pong', () => heard.push('stores'));
+    socket.on('pong', () => heard.push('stores again'));
+    ws.push('pong', {});
+    expect(heard).toEqual(['stores', 'stores again', 'arrival', 'scene', 'watch']);
+  });
+
   describe('requests', () => {
     it('matches a Response by req and resolves with its data', async () => {
       const socket = newSocket();
