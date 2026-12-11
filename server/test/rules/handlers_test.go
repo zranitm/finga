@@ -52,10 +52,10 @@ func handlerDirs(t *testing.T) []string {
 // A push without an encoder is dropped, and a second encoder for one is refused at startup; either would be found in a game, so this finds it first. A push is an event of a module's facade (the world's events, the social and pvp deliveries), the item handler's own piece event, but the frame and the detach, which the adapter turns into one delivery per recipient and a re-join.
 func TestEveryPushHasExactlyOneEncoder(t *testing.T) {
 	pushes := map[string]int{"world.Framed": 0, "piecesAdded": 0}
-	for _, f := range goFiles(t, "../../internal/application/world") {
+	for _, f := range goFiles(t, "../../internal/model/world") { // the world's events, which its facade names as its own
 		for _, d := range f.Decls {
-			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == "worldEvent" && len(fn.Recv.List) == 1 {
-				if id, ok := fn.Recv.List[0].Type.(*ast.Ident); ok && id.Name != "Frame" && id.Name != "Detached" {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == "event" && len(fn.Recv.List) == 1 {
+				if id, ok := fn.Recv.List[0].Type.(*ast.Ident); ok && id.Name != "Detached" {
 					pushes["world."+id.Name] = 0
 				}
 			}

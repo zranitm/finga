@@ -42,6 +42,9 @@ func unrowed(dir string, pkgs []*packages.Package, tables ...copyTable) ([]strin
 					if id, ok := n.(*ast.Ident); ok {
 						if tn, ok := info.Uses[id].(*types.TypeName); ok {
 							named[tn] = true
+							if n, ok := types.Unalias(tn.Type()).(*types.Named); ok { // a facade's alias names the model's type
+								named[n.Obj()] = true
+							}
 						}
 					}
 					return true
