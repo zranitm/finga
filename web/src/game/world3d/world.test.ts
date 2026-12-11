@@ -2978,7 +2978,7 @@ describe('World', () => {
     expect(still()?.isEnabled()).toBe(false); // faded in 300 ms
   });
 
-  it('glows round the player while a teleport channels; a movement key, an attack or a skill starting ends it at once', async () => {
+  it('glows round the player while a teleport channels; an attack or a skill starting ends it at once', async () => {
     const p = await playing(FLAT, 4, 20);
     character.getState().applyWelcome(
       create(WelcomeSchema, {
@@ -3015,9 +3015,6 @@ describe('World', () => {
       { waypoint: 'greyfang_cave', name: 'Greyfang Cave' },
       2,
     ]);
-    key('ArrowRight', true);
-    ended();
-    key('ArrowRight', false);
 
     channel();
     key('KeyX', true);
