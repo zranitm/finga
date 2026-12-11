@@ -69,9 +69,7 @@ func specOf(s MatchSpec) model.MatchSpec {
 func resultOf(r model.MatchResult) MatchResult {
 	out := MatchResult{Match: r.Match, Mode: r.Mode, Started: r.Started, Ended: r.Ended, Winner: r.Winner, Wins: r.Wins, Score: r.Score}
 	for k, side := range r.Sides {
-		for _, f := range side {
-			out.Sides[k] = append(out.Sides[k], f)
-		}
+		out.Sides[k] = append(out.Sides[k], side...)
 	}
 	return out
 }
