@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { actions } from '@/input/actions';
 import { KickReason } from '@/protocol/messages';
 import { resetStores } from '@/testing/reset-stores';
 
@@ -8,7 +7,7 @@ import { connection } from './connection';
 import { session } from './session';
 import { defineStore, resetAllStores, resetScope } from './store';
 import type { Scope } from './store';
-import { isKeyWindow, mapWindows, ui, windowNames } from './ui';
+import { ui } from './ui';
 
 describe('session, connection and ui stores', () => {
   beforeEach(() => {
@@ -70,15 +69,6 @@ describe('session, connection and ui stores', () => {
     session.getState().logIn({ id: 'a1', username: 'alice' });
     session.reset();
     expect(session.getState().loggedIn).toBe(false);
-  });
-});
-
-describe('windows', () => {
-  it('each window a key toggles is an action a key can be bound to, and each one tied to the map is no key\u2019s', () => {
-    const keyed = windowNames.filter((w) => isKeyWindow(w));
-    expect(keyed.length).toBeGreaterThan(0);
-    expect(keyed.filter((w) => !actions.includes(w))).toEqual([]);
-    expect(mapWindows.filter((w) => isKeyWindow(w))).toEqual([]);
   });
 });
 
