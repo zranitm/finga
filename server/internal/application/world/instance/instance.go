@@ -546,7 +546,7 @@ func (i *Instance) drain() {
 			m.done <- rejoined{view: v, err: err}
 		case chatMsg:
 			if _, ok := i.players[m.from]; ok {
-				i.events = append(i.events, model.Chat{Tick: i.tick, Sender: m.from, SenderName: m.name, Text: m.text})
+				i.events = append(i.events, model.Chat{Sender: m.from, SenderName: m.name, Text: m.text})
 			}
 		case leaveMsg:
 			if p, ok := i.players[m.id]; ok && (m.conn == "" || p.Connection == m.conn) {
@@ -595,5 +595,5 @@ func (i *Instance) tell(o loot.Owner, e model.Event) {
 		p.private = append(p.private, e)
 		return
 	}
-	o.Sink.Send(e) // they left through a portal or a death since, or logged out
+	o.Sink.Send(i.tick, e) // they left through a portal or a death since, or logged out
 }

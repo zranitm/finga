@@ -170,7 +170,7 @@ func (i *Instance) runStatuses() {
 				amount = i.scaled(d.By.Player, float64(amount))
 			}
 			past := p.shielded(amount)
-			i.events = append(i.events, model.Damage{Tick: i.tick, Source: d.By, Target: model.EntityRef{Player: p.ID}, Amount: amount, Status: d.Status.ID, Shielded: amount - past})
+			i.events = append(i.events, model.Damage{Source: d.By, Target: model.EntityRef{Player: p.ID}, Amount: amount, Status: d.Status.ID, Shielded: amount - past})
 			p.HP -= past
 			p.changed = true
 			if p.HP <= 0 {

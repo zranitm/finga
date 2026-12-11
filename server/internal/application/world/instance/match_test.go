@@ -44,7 +44,7 @@ func duel(a, b model.Fighter) model.MatchSpec {
 // phases are the MatchStates s heard, in order.
 func phases(s *worldtest.Sink) []model.MatchPhase {
 	var out []model.MatchPhase
-	for _, st := range worldtest.Of[model.MatchState](s) {
+	for _, st := range worldtest.TicksMatchState(s) {
 		out = append(out, st.Phase)
 	}
 	return out
@@ -71,7 +71,7 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 			t.Fatal(err)
 		}
 		sleep(worldtest.TickInterval)
-		snap := worldtest.Of[model.Snapshot](sink)
+		snap := worldtest.TicksSnapshot(sink)
 		if len(snap) != 1 || len(snap[0].Players) != 2 {
 			t.Fatalf("snapshots %+v, want one with Ayla and the bot", snap)
 		}
@@ -83,7 +83,7 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 		if botView, ok := sink.Own(bot.ID); !ok || !botView.Bot || botView.Team != 2 || botView.Name != "Ash" {
 			t.Fatalf("the bot shows as %+v", botView)
 		}
-		retimed := worldtest.Of[model.StatsChanged](sink)
+		retimed := worldtest.TicksStatsChanged(sink)
 		if len(retimed) == 0 || retimed[0].Timers == nil || len(retimed[0].Timers.Cooldowns) != 0 || retimed[0].Sheet == nil || retimed[0].Sheet.Skills.Points["strike"] == 0 {
 			t.Fatalf("the sheet on arrival %+v, want the kit's, every skill learned, and no timers", retimed)
 		}
@@ -111,7 +111,7 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 		if got := phases(sink); !equalPhases(got, want) {
 			t.Fatalf("phases %v, want %v", got, want)
 		}
-		if len(worldtest.Of[model.Respawned](sink)) < 2 {
+		if len(worldtest.TicksRespawned(sink)) < 2 {
 			t.Fatal("the second round's reset sent no Respawned for each fighter")
 		}
 		mv := moves.All()
@@ -126,7 +126,7 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 				t.Fatalf("checkpoint %+v, want only Ayla's return point", cp)
 			}
 		}
-		last := worldtest.Of[model.StatsChanged](sink)
+		last := worldtest.TicksStatsChanged(sink)
 		if back := last[len(last)-1]; back.Timers == nil || back.Sheet == nil || back.MaxHP == own.MaxHP {
 			t.Fatalf("the last sheet %+v, want the world's with its timers", back)
 		}
@@ -250,7 +250,7 @@ func TestPlayersOnOtherSidesHitEachOtherDownToTheRoundsEnd(t *testing.T) {
 		defer stop()
 		robinAt, _ := rs.Own(robin.ID)
 		seq := walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
-		var hits []model.Damage
+		var hits []worldtest.TickedDamage
 		for range 1200 {
 			_ = inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
 			seq = worldtest.Walk(inst, ayla.ID, seq, sim.Input{}, 1)
@@ -265,13 +265,13 @@ func TestPlayersOnOtherSidesHitEachOtherDownToTheRoundsEnd(t *testing.T) {
 		if own, _ := rs.Own(robin.ID); !own.Dead || own.HP != 0 {
 			t.Fatalf("Robin %+v, want down", own)
 		}
-		if got := worldtest.Of[model.Died](rs); len(got) != 1 || got[0].ID != robin.ID {
+		if got := worldtest.TicksDied(rs); len(got) != 1 || got[0].ID != robin.ID {
 			t.Fatalf("Died %+v, want Robin's", got)
 		}
 		if got := phases(as); got[len(got)-1] != model.PhaseBetween {
 			t.Fatalf("phases %v, want the round over", got)
 		}
-		st := worldtest.Of[model.MatchState](as)
+		st := worldtest.TicksMatchState(as)
 		if last := st[len(st)-1]; last.Wins != [2]int{1, 0} {
 			t.Fatalf("wins %v, want Ayla's round", last.Wins)
 		}
@@ -283,9 +283,9 @@ func TestPlayersOnOtherSidesHitEachOtherDownToTheRoundsEnd(t *testing.T) {
 }
 
 // hitsOn are the Damage events s heard on target.
-func hitsOn(s *worldtest.Sink, target kernel.CharacterID) []model.Damage {
-	var out []model.Damage
-	for _, d := range worldtest.Of[model.Damage](s) {
+func hitsOn(s *worldtest.Sink, target kernel.CharacterID) []worldtest.TickedDamage {
+	var out []worldtest.TickedDamage
+	for _, d := range worldtest.TicksDamage(s) {
 		if d.Target.Player == target {
 			out = append(out, d)
 		}
@@ -301,7 +301,7 @@ func TestARoundOutOfTimeGoesToTheLargerShare(t *testing.T) {
 		_, _, _, as, _, stop := twoFighters(t, data, results)
 		defer stop()
 		sleep(data.Pvp().Modes[0].Rounds.Length)
-		st := worldtest.Of[model.MatchState](as)
+		st := worldtest.TicksMatchState(as)
 		if last := st[len(st)-1]; last.Phase != model.PhaseBetween || last.Wins != [2]int{0, 0} {
 			t.Fatalf("after an untouched round %+v, want an even round", last)
 		}
@@ -377,15 +377,15 @@ func TestADoubleKnockoutIsAnEvenRound(t *testing.T) {
 			_ = inst.Attack(ayla.ID, 0, model.EntityRef{Player: robin.ID})
 			_ = inst.Attack(robin.ID, math.Pi, model.EntityRef{Player: ayla.ID})
 			sleep(worldtest.TickInterval)
-			if len(worldtest.Of[model.Died](as)) > 0 {
+			if len(worldtest.TicksDied(as)) > 0 {
 				break
 			}
 		}
-		died := worldtest.Of[model.Died](as)
+		died := worldtest.TicksDied(as)
 		if len(died) != 2 || died[0].Tick != died[1].Tick {
 			t.Fatalf("Died %+v, want both on one tick", died)
 		}
-		st := worldtest.Of[model.MatchState](as)
+		st := worldtest.TicksMatchState(as)
 		if last := st[len(st)-1]; last.Phase != model.PhaseBetween || last.Wins != [2]int{0, 0} {
 			t.Fatalf("after the double knockout %+v, want an even round", last)
 		}
@@ -808,7 +808,7 @@ func TestTheMatchIsToldOnceATickAsTheTickLeftIt(t *testing.T) {
 		joins.Wait()
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + time.Second)
 		for id, s := range sinks {
-			states := worldtest.Of[model.MatchState](s)
+			states := worldtest.TicksMatchState(s)
 			var phases []model.MatchPhase
 			for _, st := range states {
 				phases = append(phases, st.Phase)
@@ -838,7 +838,7 @@ func TestAMatchIgnoresAWeaponsEnhancement(t *testing.T) {
 				t.Fatal(err)
 			}
 			sleep(worldtest.TickInterval)
-			sheets := worldtest.Of[model.StatsChanged](sink)
+			sheets := worldtest.TicksStatsChanged(sink)
 			if len(sheets) == 0 || sheets[0].Sheet == nil {
 				t.Fatal("no sheet on arrival")
 			}

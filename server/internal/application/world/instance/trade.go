@@ -132,7 +132,7 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	run := &tradeRun{Trade: model.Invite(uuidv7.New(), p.ID, q.ID, expires)}
 	p.trade, q.trade = run, run
 	i.trades = append(i.trades, run)
-	q.private = append(q.private, model.TradeInvited{Tick: i.tick, Trade: run.ID, From: p.ID, Name: p.Name, Expires: expires})
+	q.private = append(q.private, model.TradeInvited{Trade: run.ID, From: p.ID, Name: p.Name, Expires: expires})
 	i.tellTrade(run)
 	return nil
 }
@@ -311,10 +311,10 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 		}
 		res := m.traded.Sides[k]
 		if len(res.Items.Slots) > 0 {
-			p.private = append(p.private, model.InventoryChanged{Tick: i.tick, Revision: res.Items.Revision, Slots: res.Items.Slots})
+			p.private = append(p.private, model.InventoryChanged{Revision: res.Items.Revision, Slots: res.Items.Slots})
 		}
 		if w := res.Wallet; w != nil {
-			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision})
+			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision})
 		}
 	}
 	i.endTrade(m.run, model.TradeDone)
@@ -333,7 +333,7 @@ func (i *Instance) endTrade(run *tradeRun, why model.TradeEnd) {
 		}
 		if p, ok := i.players[s.Character]; ok && p.trade == run {
 			p.trade = nil
-			p.private = append(p.private, model.TradeEnded{Tick: i.tick, Trade: run.ID, Reason: why})
+			p.private = append(p.private, model.TradeEnded{Trade: run.ID, Reason: why})
 		}
 	}
 }
@@ -372,7 +372,7 @@ func (i *Instance) tellTrade(run *tradeRun) { i.sendTrade(run, nil) }
 
 // sendTrade is tellTrade with the refusal of a swap, which both players are sent with the state.
 func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
-	st := model.TradeState{Tick: i.tick, Trade: run.ID, Open: run.Open, Refused: refused}
+	st := model.TradeState{Trade: run.ID, Open: run.Open, Refused: refused}
 	for k, s := range run.Sides {
 		st.Sides[k] = model.TradeSideView{Character: s.Character, Items: s.Offer.Items, Gold: s.Offer.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
 		if p, ok := i.players[s.Character]; ok {

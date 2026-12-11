@@ -212,10 +212,10 @@ func (i *Instance) handedIn(p *player, h model.HandedIn) bool {
 	}
 	i.finish(p, q, h.Completion, h.Items)
 	if len(h.Pieces) > 0 {
-		p.private = append(p.private, model.PiecesAdded{Tick: i.tick, Pieces: h.Pieces, Cause: model.PieceFromQuest})
+		p.private = append(p.private, model.PiecesAdded{Pieces: h.Pieces, Cause: model.PieceFromQuest})
 	}
 	if w := h.Wallet; w != nil {
-		p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision})
+		p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision})
 	}
 	return true
 }
@@ -225,7 +225,7 @@ func (i *Instance) finish(p *player, q gamedata.Quest, completion int, items mod
 	p.Quests[q.ID] = model.Quest{Status: model.QuestFinished, TimesFinished: completion}
 	i.questChanged(p, q.ID, model.QuestHandedIn)
 	if len(items.Slots) > 0 {
-		p.private = append(p.private, model.InventoryChanged{Tick: i.tick, Revision: items.Revision, Slots: items.Slots})
+		p.private = append(p.private, model.InventoryChanged{Revision: items.Revision, Slots: items.Slots})
 	}
 	i.award(p, q.Rewards.Exp)
 	i.checkpoint(p)
@@ -274,7 +274,7 @@ func (i *Instance) tellQuests() {
 // tellQuestsOf queues p's quest changes so far this tick; a hand-off calls it before p leaves the map.
 func (i *Instance) tellQuestsOf(p *player) {
 	for _, quest := range slices.Sorted(maps.Keys(p.questChanges)) {
-		e := model.QuestChanged{Tick: i.tick, ID: quest, Change: p.questChanges[quest]}
+		e := model.QuestChanged{ID: quest, Change: p.questChanges[quest]}
 		if q, ok := p.Quests[quest]; ok {
 			q.Progress = slices.Clone(q.Progress)
 			e.Quest = q

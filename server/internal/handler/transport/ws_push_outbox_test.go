@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
@@ -100,7 +101,7 @@ func TestNothingFollowsTheEnd(t *testing.T) {
 	wg.Wait()
 	o.Deliver(model.Delivery{Event: world.Framed{Frame: &world.Frame{}}})
 	o.Reply("r-1", &clientv1.Response{Ok: true})
-	o.Welcome(model.Welcome{})
+	o.Welcome(joinedWelcome(model.Welcome{}))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if last := s.sent[len(s.sent)-1]; last.Type != "Kicked" {
@@ -218,8 +219,8 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 func TestAWelcomeWithNoTokenIsMeasuredAsARejoins(t *testing.T) {
 	s := &socket{}
 	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders())
-	o.Welcome(model.Welcome{Token: "t-1", MapID: "town"})
-	o.Welcome(model.Welcome{MapID: "town"})
+	o.Welcome(joinedWelcome(model.Welcome{Token: "t-1", MapID: "town"}))
+	o.Welcome(joinedWelcome(model.Welcome{MapID: "town"}))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.welcomes) != 2 || !strings.HasPrefix(s.welcomes[0], "login ") || !strings.HasPrefix(s.welcomes[1], "rejoin ") {
@@ -228,6 +229,26 @@ func TestAWelcomeWithNoTokenIsMeasuredAsARejoins(t *testing.T) {
 }
 
 // socket records what a connection sends, how it first closes, and the types the outbox counted.
+// joinedWelcome is w with the world's and the item module's parts, which every joined player's Welcome has.
+func joinedWelcome(w model.Welcome) model.Welcome {
+	model.Put(&w.Parts, world.View{})
+	model.Put(&w.Parts, item.Inventory{})
+	return w
+}
+
+// A Welcome without a module's part is not sent: the connection ends rather than the player seeing a screen with the module's part missing.
+func TestAWelcomeMissingAModulesPartIsNotSentAndEndsTheConnection(t *testing.T) {
+	s := &socket{}
+	var w model.Welcome
+	model.Put(&w.Parts, world.View{}) // no inventory
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).Welcome(w)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.welcomes) != 0 || s.code != wsconn.CloseInternal || s.why != "welcome_failed" {
+		t.Fatalf("welcomes %v, closed %d %q; want none, and an internal close for welcome_failed", s.welcomes, s.code, s.why)
+	}
+}
+
 type socket struct {
 	mu       sync.Mutex
 	sent     []wsconn.Message

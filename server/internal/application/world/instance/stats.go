@@ -81,5 +81,5 @@ func (i *Instance) restat(p *player) {
 	p.derived = s.Derived
 	p.HP = min(p.HP, p.derived.MaxHP)
 	p.changed = true
-	p.private = append(p.private, model.StatsChanged{Tick: i.tick, Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP})
+	p.private = append(p.private, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP})
 }

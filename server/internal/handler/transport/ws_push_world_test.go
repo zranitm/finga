@@ -303,9 +303,10 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 		{ID: itemID1, TemplateID: "slime_gel", Tab: "etc", Slot: 2, Quantity: 3},
 		{ID: itemID2, TemplateID: "short_bow", Quantity: 1, EquipSlot: "weapon", Stats: bowRoll},
 	}}
-	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).Welcome(model.Welcome{
-		Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}, Joined: view, Inventory: inv,
-	})
+	welcome := model.Welcome{Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}}
+	model.Put(&welcome.Parts, view)
+	model.Put(&welcome.Parts, inv)
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).Welcome(welcome)
 	want := &clientv1.Welcome{
 		Token:             "t-2",
 		Character:         &clientv1.CharacterView{Id: p1.String(), Name: "Robin", Class: "bowman", Level: 2, Exp: 15, Stats: &clientv1.Stats{Str: 5, Dex: 12, Int: 4, Agi: 10, Vit: 5}, Hp: 50, MaxHp: 105, Energy: 6, Sheet: wireWorldSheet()},

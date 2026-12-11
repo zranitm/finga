@@ -255,7 +255,7 @@ func TestAMobNeverStepsIntoAPortal(t *testing.T) {
 }
 
 // firstWindups is the tick of each mob's first windup.
-func firstWindups(started []model.MobAttacked) map[uint64]uint64 {
+func firstWindups(started []begun) map[uint64]uint64 {
 	first := map[uint64]uint64{}
 	for _, s := range started {
 		if _, ok := first[s.Mob]; !ok {

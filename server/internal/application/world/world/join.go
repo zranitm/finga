@@ -31,7 +31,7 @@ func (w *World) Join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		v, err = w.join(ctx, account, id, conn, sink)
 	}
 	if err != nil && took {
-		older.sink.Send(model.Detached{}) // the server joins the older connection again, on a map or mid-transfer
+		older.sink.Send(0, model.Detached{}) // the server joins the older connection again, on a map or mid-transfer
 	}
 	return v, err
 }

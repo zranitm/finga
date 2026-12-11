@@ -197,8 +197,8 @@ func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
 
 type sink struct{ s *stream }
 
-func (sink) Send(model.Event) bool     { return true }
-func (k sink) Stream() instance.Stream { return k.s }
+func (sink) Send(uint64, model.Event) bool { return true }
+func (k sink) Stream() instance.Stream     { return k.s }
 
 // discard is a connection keeping only the last message sent.
 type discard struct{ last wsconn.Message }

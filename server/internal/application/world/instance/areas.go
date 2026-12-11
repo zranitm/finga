@@ -25,7 +25,7 @@ func (i *Instance) trackAreas() {
 			if k := i.bossOf(p); k >= 0 {
 				i.bosses[k].due = true
 			}
-			p.private = append(p.private, model.AreaEntered{Tick: i.tick, Area: i.areaID(a), FieldBoss: up, FieldBossGone: down})
+			p.private = append(p.private, model.AreaEntered{Area: i.areaID(a), FieldBoss: up, FieldBossGone: down})
 		}
 	}
 }

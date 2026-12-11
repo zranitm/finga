@@ -30,8 +30,8 @@ func choose(inst *instance.Instance, id kernel.CharacterID, skill, trait string)
 }
 
 // traitSheets are the sheets the player was told with skill on trait.
-func traitSheets(s *worldtest.Sink, skill, trait string) []model.StatsChanged {
-	var out []model.StatsChanged
+func traitSheets(s *worldtest.Sink, skill, trait string) []worldtest.TickedStatsChanged {
+	var out []worldtest.TickedStatsChanged
 	for _, c := range sheets(s) {
 		if c.Sheet.Skills.Traits[skill] == trait {
 			out = append(out, c)
@@ -236,7 +236,7 @@ func TestATraitChangesWhatItsSkillDoes(t *testing.T) {
 				if err := cast(inst, p.ID, "strike"); err != nil {
 					t.Fatal(err)
 				}
-				if used := eventsOf[model.SkillUsed](s); len(used) != 1 || used[0].Stage != 2 || used[0].Trait != trait {
+				if used := worldtest.TicksSkillUsed(s); len(used) != 1 || used[0].Stage != 2 || used[0].Trait != trait {
 					t.Fatalf("skills used %+v, want Crushing Blow with %q", used, trait)
 				}
 				stunned := false
@@ -274,14 +274,14 @@ func TestAWaitingUseKeepsItsTrait(t *testing.T) {
 		if err := choose(inst, p.ID, "strike", "swift"); err != nil {
 			t.Fatal(err)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 1 {
+		if used := worldtest.TicksSkillUsed(s); len(used) != 1 {
 			t.Fatalf("skills used %+v, want Strike still waiting for Rally's 1 s to end", used)
 		}
 		tick(25)
 		if err := <-waiting; err != nil {
 			t.Fatal(err)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 2 || used[1].Skill != "strike" || used[1].Trait != "concussion" {
+		if used := worldtest.TicksSkillUsed(s); len(used) != 2 || used[1].Skill != "strike" || used[1].Trait != "concussion" {
 			t.Fatalf("skills used %+v, want Strike with Concussion, as pressed", used)
 		}
 	})
@@ -384,7 +384,7 @@ func TestATraitNotOpenIsUsedAsTheDefault(t *testing.T) {
 				if err := cast(inst, p.ID, "strike"); err != nil {
 					t.Fatal(err)
 				}
-				if used := eventsOf[model.SkillUsed](s); len(used) != 1 || used[0].Stage != 1 || used[0].Trait != "" {
+				if used := worldtest.TicksSkillUsed(s); len(used) != 1 || used[0].Stage != 1 || used[0].Trait != "" {
 					t.Fatalf("skills used %+v, want Heavy Strike with no trait", used)
 				}
 				for _, m := range mobsIn(s) {

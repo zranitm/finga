@@ -34,7 +34,7 @@ type Observer interface {
 
 // Sink is where an owner who left the map hears of their pouches; Send must not block.
 type Sink interface {
-	Send(model.Event) bool
+	Send(tick uint64, e model.Event) bool
 }
 
 // Owner is who a pouch is for: the character, the account that scopes its grants' keys, the name their party sees, and where they hear of it once they left the map.
@@ -405,7 +405,7 @@ func (g *Ground) sweep() {
 }
 
 func (g *Ground) loot(p *pouch, kind model.LootKind, items []model.LootItem) model.Loot {
-	return model.Loot{Tick: g.tick, Kind: kind, MapID: g.deps.MapID, Pouch: p.id, Owner: p.owner, OwnerName: g.owners[p.owner].Name, Items: items}
+	return model.Loot{Kind: kind, MapID: g.deps.MapID, Pouch: p.id, Owner: p.owner, OwnerName: g.owners[p.owner].Name, Items: items}
 }
 
 func (g *Ground) find(id uint64) *pouch { return g.byID[id] }

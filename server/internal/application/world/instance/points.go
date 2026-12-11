@@ -134,7 +134,7 @@ func (i *Instance) settleReset(m paidMsg) {
 // applyPaidReset gives back every point the levels earned for a charge the item module holds, and counts it so the next reset's charge has a key of its own; the player hears of the gold it took, and the checkpoint saves at once.
 func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
 	p.Points = model.Points{Unspent: i.data.StatRules().PointsPerLevel * (p.Level - 1), FreeResetUsed: true, PaidResets: p.Points.PaidResets + 1}
-	p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: charge.Balance, Delta: charge.Delta, Cause: "reset", Revision: charge.Revision})
+	p.private = append(p.private, model.WalletChanged{Balance: charge.Balance, Delta: charge.Delta, Cause: "reset", Revision: charge.Revision})
 	i.restat(p)
 	i.checkpoint(p)
 }

@@ -81,19 +81,13 @@ func ofType(s *worldtest.Sink, want func(any) bool) []any {
 	return out
 }
 
-func damages(s *worldtest.Sink) []model.Damage {
-	var out []model.Damage
-	for _, e := range ofType(s, func(e any) bool { _, ok := e.(model.Damage); return ok }) {
-		out = append(out, e.(model.Damage))
-	}
-	return out
-}
+func damages(s *worldtest.Sink) []worldtest.TickedDamage { return worldtest.TicksDamage(s) }
 
 // mobHitsOn waits, a tick at a time and at most 3 s, until s has n mob attacks on the player, hit or MISS, and returns them.
-func mobHitsOn(t *testing.T, s *worldtest.Sink, id kernel.CharacterID, n int) []model.Damage {
+func mobHitsOn(t *testing.T, s *worldtest.Sink, id kernel.CharacterID, n int) []worldtest.TickedDamage {
 	t.Helper()
 	for range 60 {
-		var got []model.Damage
+		var got []worldtest.TickedDamage
 		for _, d := range damages(s) {
 			if d.Source.IsMob() && d.Target.Player == id {
 				got = append(got, d)
@@ -109,16 +103,16 @@ func mobHitsOn(t *testing.T, s *worldtest.Sink, id kernel.CharacterID, n int) []
 }
 
 // windupOn waits, a tick at a time and at most 3 s, for a mob's attack to begin, and returns it.
-func windupOn(t *testing.T, s *worldtest.Sink) model.MobAttacked {
+func windupOn(t *testing.T, s *worldtest.Sink) worldtest.TickedMobAttacked {
 	t.Helper()
 	for range 60 {
-		if w := worldtest.Of[model.MobAttacked](s); len(w) > 0 {
+		if w := worldtest.TicksMobAttacked(s); len(w) > 0 {
 			return w[0]
 		}
 		tick(1)
 	}
 	t.Fatal("no mob attacked in 3 s")
-	return model.MobAttacked{}
+	return worldtest.TickedMobAttacked{}
 }
 
 // untilDead waits, a tick at a time and at most 3 s, for the player to die.
@@ -442,7 +436,7 @@ func TestEveryoneHearsAMobsWindup(t *testing.T) {
 		if _, ok := slime[w.Mob]; !ok || w.Attack != 0 || !facingSouth(w.Yaw) {
 			t.Fatalf("heard %+v; want the slime's hop, facing the player south of it", w)
 		}
-		if got := worldtest.Of[model.MobAttacked](near); len(got) != 1 || got[0] != w {
+		if got := worldtest.TicksMobAttacked(near); len(got) != 1 || got[0] != w {
 			t.Fatalf("the player in reach heard %+v; want the same windup", got)
 		}
 	})
@@ -619,8 +613,8 @@ func TestKillGivesExpAndLevelsUp(t *testing.T) {
 
 // The tick draws on nothing random but its roll, so the same rolls replay a fight.
 func TestTheSameRollsGiveTheSameFight(t *testing.T) {
-	fight := func() []model.Damage {
-		var out []model.Damage
+	fight := func() []worldtest.TickedDamage {
+		var out []worldtest.TickedDamage
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			inst, stop := worldtest.RunMap(t, data, arena(t, time.Second), nil, worldtest.Options{NewRoll: func() model.Roll { return rand.New(rand.NewPCG(42, 42)) }})

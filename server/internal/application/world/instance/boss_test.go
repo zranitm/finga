@@ -79,8 +79,10 @@ func swing(inst *instance.Instance, id kernel.CharacterID) {
 	settle(19 * worldtest.TickInterval)
 }
 
-func bossUps(s *worldtest.Sink) []model.FieldBoss       { return worldtest.Of[model.FieldBoss](s) }
-func bossGones(s *worldtest.Sink) []model.FieldBossGone { return worldtest.Of[model.FieldBossGone](s) }
+func bossUps(s *worldtest.Sink) []worldtest.TickedFieldBoss { return worldtest.TicksFieldBoss(s) }
+func bossGones(s *worldtest.Sink) []worldtest.TickedFieldBossGone {
+	return worldtest.TicksFieldBossGone(s)
+}
 
 // joinedTo is the Snapshot s joined to.
 func joinedTo(s *worldtest.Sink) model.Snapshot { return s.All()[0].(model.Snapshot) }
@@ -122,7 +124,7 @@ func expAfterBoss(s *worldtest.Sink) int64 {
 // dealt is the HP each player took from mob, in the order s saw the blows, overkill left out.
 func dealt(s *worldtest.Sink, mob uint64, hp int) map[kernel.CharacterID]int {
 	out := map[kernel.CharacterID]int{}
-	for _, d := range worldtest.Of[model.Damage](s) {
+	for _, d := range worldtest.TicksDamage(s) {
 		if d.Target.Mob != mob || !d.Target.IsMob() || d.Miss {
 			continue
 		}
@@ -161,7 +163,7 @@ func TestTheMapsBossIsUpFromItsStart(t *testing.T) {
 		s := join(t, inst, hunter)
 		snap := joinedTo(s)
 		king, ok := mobsIn(s)[kingOf(t, s)]
-		if *snap.FieldBoss != (model.FieldBoss{Tick: snap.Tick, Mob: king.ID, Type: "king_slime"}) || snap.FieldBossGone != nil || !ok || king.X != arenaX || king.Z != kingZ || king.HP != 100 {
+		if *snap.FieldBoss != (model.FieldBoss{Mob: king.ID, Type: "king_slime"}) || snap.FieldBossGone != nil || !ok || king.X != arenaX || king.Z != kingZ || king.HP != 100 {
 			t.Fatalf("joined to %+v, %+v, the king %+v; want it up at its spot with all its HP", snap.FieldBoss, snap.FieldBossGone, king)
 		}
 		swing(inst, hunter.ID)
@@ -182,8 +184,8 @@ func TestABeatenBossIsBackAfterItsRespawn(t *testing.T) {
 		fallen := kingOf(t, s)
 		swing(inst, slayer.ID)
 		g := bossGones(s)
-		kill := worldtest.Of[model.Damage](s)[0]
-		if len(g) != 1 || g[0] != (model.FieldBossGone{Tick: kill.Tick, Mob: fallen, Type: "king_slime", BackIn: 2 * time.Second}) {
+		kill := worldtest.TicksDamage(s)[0]
+		if len(g) != 1 || g[0].FieldBossGone != (model.FieldBossGone{Mob: fallen, Type: "king_slime", BackIn: 2 * time.Second}) || g[0].Tick != kill.Tick {
 			t.Fatalf("gone %+v; want the king beaten on tick %d, back in 2 s", g, kill.Tick)
 		}
 		untilTick(s, g[0].Tick+39)
@@ -288,7 +290,7 @@ func TestAPartyPoolsItsDamageAndOnlyThePresentCollect(t *testing.T) {
 		untilDead(t, sc, cora.ID)
 		swing(inst, lone.ID) // the last blow, within Cora's 3 s dead
 		took := dealt(sb, king, hp)
-		if g := bossGones(sb); len(g) != 1 || g[0].Mob != king || took[ayla.ID] == 0 || took[eli.ID] == 0 || took[lone.ID] == 0 || len(worldtest.Of[model.Died](sb)) != 1 {
+		if g := bossGones(sb); len(g) != 1 || g[0].Mob != king || took[ayla.ID] == 0 || took[eli.ID] == 0 || took[lone.ID] == 0 || len(worldtest.TicksDied(sb)) != 1 {
 			t.Fatalf("gone %+v, took %v; want Ayla, Eli and Lone to have beaten the king, Cora dead", g, took)
 		}
 		group := bossExp(took[ayla.ID]+took[eli.ID], hp) * 11 / 10
@@ -321,8 +323,9 @@ func TestAPlayerJoiningSeesTheBossOrItsTimeBack(t *testing.T) {
 		fallen := kingOf(t, s)
 		swing(inst, slayer.ID)
 		g := bossGones(s)[0]
-		late := joinedTo(join(t, inst, armed("Late", spawnZ, 10)))
-		want := model.FieldBossGone{Tick: late.Tick, Mob: fallen, Type: "king_slime", BackIn: 2*time.Second - time.Duration(late.Tick-g.Tick)*worldtest.TickInterval}
+		lateSink := join(t, inst, armed("Late", spawnZ, 10))
+		late, lateAt := joinedTo(lateSink), worldtest.TicksSnapshot(lateSink)[0].Tick
+		want := model.FieldBossGone{Mob: fallen, Type: "king_slime", BackIn: 2*time.Second - time.Duration(lateAt-g.Tick)*worldtest.TickInterval}
 		if late.FieldBoss != nil || late.FieldBossGone == nil || *late.FieldBossGone != want || want.BackIn <= 0 {
 			t.Fatalf("joined to %+v, %+v; want the king down, %+v", late.FieldBoss, late.FieldBossGone, want)
 		}
@@ -371,7 +374,7 @@ func TestAPlayerWalkingPastACalmBossIsNeverChased(t *testing.T) {
 		if closest > 3.5 || stopped < 100 {
 			t.Fatalf("the walker passed %.2f m from the king at the closest, stopping %d ticks; want 100 within 3.5 m", closest, stopped)
 		}
-		if a := worldtest.Of[model.MobAttacked](s); len(a) != 0 {
+		if a := worldtest.TicksMobAttacked(s); len(a) != 0 {
 			t.Fatalf("the king attacked %+v", a)
 		}
 	})

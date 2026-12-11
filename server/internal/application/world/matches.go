@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"time"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
@@ -32,33 +31,6 @@ type Bot struct {
 	Class kernel.Class
 	Tier  string
 	Bar   []string
-}
-
-// Build is a player's arena build: eight keys, "" for an empty one, the trait chosen for skills on it, and its revision, which counts its saves.
-type Build struct {
-	Bar      []string
-	Traits   map[string]string
-	Revision int
-}
-
-// MatchResult is a match's outcome: Winner is 1 or 2, 0 for a draw.
-type MatchResult struct {
-	Match          kernel.MatchID
-	Mode           string
-	Started, Ended time.Time
-	Sides          [2][]FighterResult
-	Winner         int
-	Wins           [2]int
-	Score          [2]int // a battle's
-}
-
-// FighterResult is how a fighter did: a character, or a bot of Tier.
-type FighterResult struct {
-	Character kernel.CharacterID // zero for a bot
-	Tier      string
-	Left      bool
-	Downs     int
-	Away      bool // not in the match at its end, so told of it at their next Welcome
 }
 
 // results holds the outcomes the matches report until the pvp module takes them; one past the queue is dropped, as a crash drops a match's.

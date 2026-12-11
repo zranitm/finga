@@ -74,6 +74,6 @@ func BenchmarkABusyTownsTick(b *testing.B) {
 // quiet is a player's sink and stream that take everything and keep nothing.
 type quiet struct{}
 
-func (quiet) Send(model.Event) bool                          { return true }
+func (quiet) Send(uint64, model.Event) bool                  { return true }
 func (q quiet) Stream() instance.Stream                      { return q }
 func (quiet) SendFrame(*model.Frame, []model.Recipient) bool { return true }

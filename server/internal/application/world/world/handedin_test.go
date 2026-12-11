@@ -69,7 +69,6 @@ func TestAJoinFinishesWhatTheItemServiceHandedIn(t *testing.T) {
 		for _, e := range s.All() {
 			switch e := e.(type) {
 			case model.QuestChanged:
-				e.Tick = 0
 				quests = append(quests, e)
 			case model.InventoryChanged:
 				items = append(items, e)

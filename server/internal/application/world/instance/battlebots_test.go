@@ -52,7 +52,7 @@ func runBotBattle(t *testing.T, n [2]int) *botBattle {
 	t.Cleanup(stop)
 	bb.sink = joinAll(t, inst, ayla)[ayla.ID]
 	sleep(data.Pvp().Battle.Prep + 40*time.Second + time.Second)
-	for _, st := range worldtest.Of[model.MatchState](bb.sink) {
+	for _, st := range worldtest.TicksMatchState(bb.sink) {
 		if st.Phase == model.PhaseFight {
 			bb.fight = st.Tick
 			break
@@ -116,7 +116,7 @@ func TestABattlesBotsTakePointsAndKeepOutOfTheOtherBase(t *testing.T) {
 			t.Fatalf("side 1's three bots got as far east as x = %v in the fight's first 8 s; want one stopping at the west point, by x = 38, and two going on past it, as half of three is one", reach)
 		}
 		var held [3]bool
-		for _, st := range worldtest.Of[model.MatchState](bb.sink) {
+		for _, st := range worldtest.TicksMatchState(bb.sink) {
 			for _, pt := range st.Points {
 				held[pt.Holder] = true
 			}
@@ -134,7 +134,7 @@ func TestABattlesBotsGoOnFromAPointTheirSideHolds(t *testing.T) {
 		bb := runBotBattle(t, [2]int{1, 6})
 		const east = 2
 		var heldSince uint64 // the tick side 2 first held the east point
-		for _, st := range worldtest.Of[model.MatchState](bb.sink) {
+		for _, st := range worldtest.TicksMatchState(bb.sink) {
 			if len(st.Points) > east && st.Points[east].Holder == 2 {
 				heldSince = st.Tick
 				break

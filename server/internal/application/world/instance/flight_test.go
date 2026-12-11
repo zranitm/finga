@@ -50,7 +50,7 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 		var hit []model.Damage
 		for _, d := range damages(s) {
 			if d.Source.Player == id && !d.Miss {
-				hit = append(hit, d)
+				hit = append(hit, d.Damage)
 			}
 		}
 		own, _ := s.Own(id)
@@ -266,7 +266,7 @@ func TestThePlungeStrikeIsTwiceABasicAttackWithEnergyAndCombat(t *testing.T) {
 		var dive []model.Damage
 		for _, d := range damages(s) {
 			if d.Source.Player == id && !d.Miss {
-				dive = append(dive, d)
+				dive = append(dive, d.Damage)
 			}
 		}
 		if len(dive) != 1 {
@@ -292,7 +292,7 @@ func TestThePlungeStrikeIsTwiceABasicAttackWithEnergyAndCombat(t *testing.T) {
 		var plain []model.Damage
 		for _, d := range damages(b) {
 			if d.Source.Player == bid && !d.Miss {
-				plain = append(plain, d)
+				plain = append(plain, d.Damage)
 			}
 		}
 		if len(plain) == 0 || plain[0].Amount == 0 {
@@ -403,7 +403,7 @@ func TestAMobAPlungeKillsIsRemovedFromEveryScreen(t *testing.T) {
 		var dive []model.Damage
 		for _, d := range damages(s) {
 			if d.Source.Player == id && !d.Miss {
-				dive = append(dive, d)
+				dive = append(dive, d.Damage)
 			}
 		}
 		held := mobsIn(s)

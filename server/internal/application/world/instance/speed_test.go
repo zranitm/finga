@@ -129,7 +129,7 @@ func TestHasteSwitchesThePaceOnTheClientsSchedule(t *testing.T) {
 		}
 		x := map[uint32]float64{}
 		var hitAck uint32
-		used := eventsOf[model.SkillUsed](s)
+		used := worldtest.TicksSkillUsed(s)
 		for _, d := range s.Deltas() {
 			for _, v := range d.Players {
 				if v.ID == p.ID {

@@ -16,7 +16,7 @@ func (w *World) Transfer(from *instance.Instance, p model.Player, sink instance.
 	if err != nil { // a match that closed meanwhile, or the World stopping: the server joins them again, where they came from
 		w.deps.Logger.Error("transfer to no open instance", "character_id", p.ID, "to", dest.ID, "err", err)
 		w.presences.forgetThrough(p.ID, p.Connection)
-		sink.Send(model.Detached{})
+		sink.Send(0, model.Detached{})
 		return
 	}
 	at, ok := w.presences.handOff(p.ID, p.Connection, from, target)
@@ -62,7 +62,7 @@ func (w *World) land(p model.Player, sink instance.Sink, at presence) {
 	default:
 		if w.presences.forget(p.ID, at.gen) {
 			w.deps.Logger.ErrorContext(ctx, "transfer failed; the server joins the player again", "character_id", p.ID, "map_id", at.inst.MapID(), "err", err)
-			sink.Send(model.Detached{})
+			sink.Send(0, model.Detached{})
 		}
 	}
 }

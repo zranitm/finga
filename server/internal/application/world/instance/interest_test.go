@@ -116,7 +116,7 @@ func TestAJoinIsSentTheCellsRoundItsOwn(t *testing.T) {
 		side, behind, ahead := float64(in.Side)*in.Cell, float64(in.Behind)*in.Cell, float64(in.Ahead)*in.Cell
 		for _, at := range [][2]float64{{160.05, 160.05}, {191.95, 160.05}, {160.05, 191.95}, {191.95, 191.95}} {
 			ayla := worldtest.NewPlayer("Ayla", at[0], at[1])
-			snap := eventsOf[model.Snapshot](join(t, inst, ayla))[0]
+			snap := worldtest.TicksSnapshot(join(t, inst, ayla))[0]
 			if !slices.ContainsFunc(snap.Players, func(v model.PlayerView) bool { return v.ID == ayla.ID }) {
 				t.Fatal("a joiner's snapshot doesn't hold them")
 			}
@@ -212,7 +212,7 @@ func TestAShotsEventsGoToTheWatchersOfEitherEnd(t *testing.T) {
 		by := model.EntityRef{Player: shooter.ID}
 		hits := func(s *worldtest.Sink) int {
 			n := 0
-			for _, d := range eventsOf[model.Damage](s) {
+			for _, d := range worldtest.TicksDamage(s) {
 				if d.Source == by && d.Target == (model.EntityRef{Mob: 1}) {
 					n++
 				}
@@ -230,7 +230,7 @@ func TestAShotsEventsGoToTheWatchersOfEitherEnd(t *testing.T) {
 			s            *worldtest.Sink
 			swings, hits int
 		}{{"the shooter's side", swingSide, 1, 1}, {"the target's side", hitSide, 0, 1}, {"neither side", neither, 0, 0}} {
-			if swung := len(eventsOf[model.AttackUsed](c.s)); swung != c.swings || hits(c.s) != c.hits {
+			if swung := len(worldtest.TicksAttackUsed(c.s)); swung != c.swings || hits(c.s) != c.hits {
 				t.Errorf("%s: heard %d swings and %d hits, want %d and %d", c.name, swung, hits(c.s), c.swings, c.hits)
 			}
 		}
@@ -329,7 +329,7 @@ func TestAMobBackOnAnEmptyMapIsInTheNextSnapshot(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(2 * int(time.Second/worldtest.TickInterval)) // the camp's next comes
-		snap := eventsOf[model.Snapshot](join(t, inst, worldtest.NewPlayer("Robin", 160, 150)))[0]
+		snap := worldtest.TicksSnapshot(join(t, inst, worldtest.NewPlayer("Robin", 160, 150)))[0]
 		if !slices.ContainsFunc(snap.Mobs, func(m model.MobView) bool { return m.ID == 2 }) {
 			t.Fatalf("snapshot mobs %+v; want the camp's next, which came while the map was empty", snap.Mobs)
 		}
@@ -423,7 +423,7 @@ func TestAMobKilledAsItSpawnsIsSentWithItsRemoval(t *testing.T) {
 		}
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		first := killedAt(1)
-		swing := eventsOf[model.AttackUsed](s)[0].Tick
+		swing := worldtest.TicksAttackUsed(s)[0].Tick
 		lands := first - swing    // ticks from a swing's start to its hit
 		back := cameAt(2) - first // ticks from a death to the camp's next mob
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
@@ -500,7 +500,7 @@ func TestAFarPlayerIsSentTheFieldBossForItsBarOnly(t *testing.T) {
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
 		defer stop()
 		far, near := join(t, inst, worldtest.NewPlayer("Ayla", 20, 20)), join(t, inst, worldtest.NewPlayer("Robin", 290, 290))
-		if snap := eventsOf[model.Snapshot](far)[0]; snap.Boss == nil || len(snap.Mobs) != 0 {
+		if snap := worldtest.TicksSnapshot(far)[0]; snap.Boss == nil || len(snap.Mobs) != 0 {
 			t.Fatalf("the far player's snapshot: boss %+v, mobs %+v; want the boss for its bar alone", snap.Boss, snap.Mobs)
 		}
 		tick(200) // it wanders its circle

@@ -70,7 +70,7 @@ func TestALivingPlayerFindsAStoneInReachOnce(t *testing.T) {
 			i.trackWaypoints(now.Add(time.Second))
 			var told []string
 			for _, e := range p.private {
-				if f, ok := e.(model.WaypointFound); ok && f.Tick == 7 {
+				if f, ok := e.(model.WaypointFound); ok {
 					told = append(told, f.Waypoint)
 				}
 			}

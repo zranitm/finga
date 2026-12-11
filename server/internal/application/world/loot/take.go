@@ -249,7 +249,7 @@ func (g *Ground) Settle(r Result) Settled {
 			err = model.ErrPouchGone
 		case answer.Kind == model.GrantAdded || answer.Kind == model.GrantReplayed:
 			if s := answer.Replayed; len(s.Slots) > 0 {
-				out.Inventory = append(out.Inventory, model.InventoryChanged{Tick: g.tick, Revision: s.Revision, Slots: s.Slots})
+				out.Inventory = append(out.Inventory, model.InventoryChanged{Revision: s.Revision, Slots: s.Slots})
 			}
 			p.drop(e)
 			taken[p] = append(taken[p], item)
@@ -272,7 +272,7 @@ func (g *Ground) Settle(r Result) Settled {
 		}
 	}
 	if r.err == nil && len(r.granted.Added.Slots) > 0 {
-		out.Inventory = append(out.Inventory, model.InventoryChanged{Tick: g.tick, Revision: r.granted.Added.Revision, Slots: r.granted.Added.Slots})
+		out.Inventory = append(out.Inventory, model.InventoryChanged{Revision: r.granted.Added.Revision, Slots: r.granted.Added.Slots})
 	}
 	for j, s := range r.gold {
 		s.taking = false
@@ -284,7 +284,7 @@ func (g *Ground) Settle(r Result) Settled {
 		if answer.Kind != model.GrantAdded && answer.Kind != model.GrantReplayed {
 			g.deps.Logger.Error("a gold share was refused by a rule no retry passes; it is given up", "character_id", r.owner, "amount", s.amount, "reason", answer.Reason)
 		} else if w := answer.Wallet; w != nil {
-			out.Wallet = append(out.Wallet, model.WalletChanged{Tick: g.tick, Balance: w.Balance, Delta: w.Delta, Cause: s.cause, Mob: s.mob, Revision: w.Revision})
+			out.Wallet = append(out.Wallet, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: s.cause, Mob: s.mob, Revision: w.Revision})
 		}
 		o.gold = slices.DeleteFunc(o.gold, func(x *share) bool { return x == s })
 	}

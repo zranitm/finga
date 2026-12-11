@@ -57,13 +57,13 @@ func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		pvp  *missing
-		want any
+		want string
 		told []kernel.MatchID
 	}{
 		{"missed", &missing{missed: missed}, shownDetails, []kernel.MatchID{shown, older1, older2}},
-		{"none", &missing{}, nil, nil},
-		{"unreadable", &missing{missed: missed, err: errors.New("the store is down")}, nil, nil},
-		{"hung", &missing{missed: missed, hang: true}, nil, nil},
+		{"none", &missing{}, "", nil},
+		{"unreadable", &missing{missed: missed, err: errors.New("the store is down")}, "", nil},
+		{"hung", &missing{missed: missed, hang: true}, "", nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -77,8 +77,8 @@ func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 				if took := time.Since(start); took > 2*time.Second {
 					t.Fatalf("Welcome took %v; want 2 s at most", took)
 				}
-				if w.MapID != "town" || w.Missed != tt.want {
-					t.Fatalf("Welcome on %q missed %+v; want %+v", w.MapID, w.Missed, tt.want)
+				if got, _ := model.Part[string](w.Parts); w.MapID != "town" || got != tt.want {
+					t.Fatalf("Welcome on %q missed %+v; want %+v", w.MapID, got, tt.want)
 				}
 				synctest.Wait()
 				if got := tt.pvp.heard(); len(got) != 0 {

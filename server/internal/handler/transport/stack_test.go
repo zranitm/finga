@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"finga/internal/shared/failure"
 	"fmt"
 	"log/slog"
 	"math"
@@ -19,6 +18,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"finga/internal/shared/failure"
 
 	"github.com/coder/websocket"
 	"go.opentelemetry.io/otel/attribute"
@@ -38,6 +39,7 @@ import (
 	hsocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
+	worldmodel "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
@@ -1139,7 +1141,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				t.Fatalf("invited %+v", e)
 			}
 			h.world.push(aylaID, 41, world.TradeState{Trade: trade, Open: true, Sides: [2]world.TradeSide{
-				{Character: brunoID, Name: "Bob", Items: []world.SlotItem{{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3}}, Gold: 20, Locked: true},
+				{Character: brunoID, Name: "Bob", Items: []worldmodel.TradeItem{{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3}}, Gold: 20, Locked: true},
 				{Character: aylaID, Name: "Ayla", Confirmed: true},
 			}})
 			st := c.expect("TradeState").Data.(*clientv1.TradeState)

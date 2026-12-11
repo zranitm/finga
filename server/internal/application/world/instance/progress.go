@@ -61,7 +61,7 @@ func (i *Instance) award(p *player, amount int64) {
 	}
 	a := progression.AwardExp(i.data, progression.Progress{Level: p.Level, Exp: p.Exp}, amount)
 	p.Level, p.Exp = a.Progress.Level, a.Progress.Exp
-	p.private = append(p.private, model.ExpGained{Tick: i.tick, Amount: amount, Exp: p.Exp})
+	p.private = append(p.private, model.ExpGained{Amount: amount, Exp: p.Exp})
 	if a.LevelsGained == 0 {
 		return
 	}
@@ -72,7 +72,7 @@ func (i *Instance) award(p *player, amount int64) {
 	p.HP = p.derived.MaxHP
 	p.changed = true
 	p.private = append(p.private, model.LevelUp{
-		Tick: i.tick, ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
+		ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
 		HP: p.HP, MaxHP: p.derived.MaxHP, Sheet: s.Sheet,
 	})
 	i.tellParty(p, i.m.ID, i.channel)

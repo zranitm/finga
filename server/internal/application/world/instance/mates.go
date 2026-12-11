@@ -21,6 +21,6 @@ func (i *Instance) tellSpots() {
 			}
 		}
 		p := i.players[id]
-		p.private = append(p.private, model.PartySpots{Tick: i.tick, Spots: spots})
+		p.private = append(p.private, model.PartySpots{Spots: spots})
 	}
 }

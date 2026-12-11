@@ -191,7 +191,7 @@ func TestATradeRunsFromTheInviteToTheSwap(t *testing.T) {
 			if len(inv) != 1 || inv[0].Revision != want.Items.Revision || len(wallet) != 1 || wallet[0].Balance != want.Wallet.Balance || wallet[0].Delta != want.Wallet.Delta || wallet[0].Cause != "trade" || wallet[0].Revision != want.Wallet.Revision {
 				t.Errorf("side %d: inventory %+v, wallet %+v; want %+v", k, inv, wallet, want)
 			}
-			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeDone || end[0].Trade != id {
+			if end := worldtest.TicksTradeEnded(s); len(end) != 1 || end[0].Reason != model.TradeDone || end[0].Trade != id {
 				t.Errorf("side %d: ended %+v; want done", k, end)
 			}
 		}
@@ -264,7 +264,7 @@ func TestPlayersApartCantTradeAndWalkingAwayEndsIt(t *testing.T) {
 		walkToX(r.inst, r.bobS, r.bob.ID, seq, r.bob.X+reach+4, 0.5)
 		tick(3)
 		for _, s := range []*worldtest.Sink{r.annS, r.bobS} {
-			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeApart || end[0].Trade != id {
+			if end := worldtest.TicksTradeEnded(s); len(end) != 1 || end[0].Reason != model.TradeApart || end[0].Trade != id {
 				t.Errorf("ended %+v; want apart", end)
 			}
 		}
@@ -321,7 +321,7 @@ func TestATradeEndsWhenDeclinedCancelledOrLapsed(t *testing.T) {
 		r := newTradeRun(t)
 		ended := func(s *worldtest.Sink, why model.TradeEnd, n int) {
 			t.Helper()
-			end := eventsOf[model.TradeEnded](s)
+			end := worldtest.TicksTradeEnded(s)
 			if len(end) != n || end[n-1].Reason != why {
 				t.Fatalf("ended %+v; want %d, the last %s", end, n, why)
 			}
@@ -373,7 +373,7 @@ func TestALeavingPlayerEndsTheTrade(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(2)
-		if end := eventsOf[model.TradeEnded](r.bobS); len(end) != 1 || end[0].Reason != model.TradeLeft {
+		if end := worldtest.TicksTradeEnded(r.bobS); len(end) != 1 || end[0].Reason != model.TradeLeft {
 			t.Fatalf("ended %+v; want left", end)
 		}
 		if r.holds.Any(r.ann.ID, r.sword.ID) {
@@ -424,10 +424,10 @@ func TestATeleportingPlayerEndsTheTradeBeforeTheMapChanges(t *testing.T) {
 				if ended < 0 || moved < 0 || ended > moved {
 					t.Fatalf("Ayla's events: the trade ended at %d, the teleport at %d; want it ended first", ended, moved)
 				}
-				if end := eventsOf[model.TradeEnded](r.annS); len(end) != 1 || end[0].Reason != model.TradeLeft {
+				if end := worldtest.TicksTradeEnded(r.annS); len(end) != 1 || end[0].Reason != model.TradeLeft {
 					t.Fatalf("Ayla's ends %+v; want one, left", end)
 				}
-				mine, theirs := eventsOf[model.TradeEnded](r.annS), eventsOf[model.TradeEnded](r.bobS)
+				mine, theirs := worldtest.TicksTradeEnded(r.annS), worldtest.TicksTradeEnded(r.bobS)
 				if len(theirs) != 1 || theirs[0].Reason != model.TradeLeft || theirs[0].Tick != mine[0].Tick {
 					t.Fatalf("Bruno's ends %+v; want one, left, on Ayla's tick %d", theirs, mine[0].Tick)
 				}
@@ -460,7 +460,7 @@ func TestARefusedSwapLeavesTheTradeOpenAndUnlocked(t *testing.T) {
 			if st := lastTradeState(s); !st.Open || st.Sides[0].Locked || st.Sides[1].Locked || st.Sides[0].Confirmed || st.Sides[1].Confirmed {
 				t.Fatalf("state %+v; want open and unlocked", st)
 			}
-			if len(eventsOf[model.TradeEnded](s)) != 0 || len(eventsOf[model.WalletChanged](s)) != 0 {
+			if len(worldtest.TicksTradeEnded(s)) != 0 || len(eventsOf[model.WalletChanged](s)) != 0 {
 				t.Fatal("the refusal told of an end or of gold")
 			}
 		}
@@ -472,7 +472,7 @@ func TestARefusedSwapLeavesTheTradeOpenAndUnlocked(t *testing.T) {
 		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeConfirm, Trade: id}); err != nil {
 			t.Fatalf("the retry: %v", err)
 		}
-		if len(eventsOf[model.TradeEnded](r.annS)) != 1 {
+		if len(worldtest.TicksTradeEnded(r.annS)) != 1 {
 			t.Fatal("the retried swap didn't end the trade")
 		}
 	})
@@ -541,7 +541,7 @@ func TestWhileTheSwapRunsTheTradeCantBeCancelled(t *testing.T) {
 		if err := <-last; err != nil {
 			t.Fatal(err)
 		}
-		if end := eventsOf[model.TradeEnded](r.annS); len(end) != 1 || end[0].Reason != model.TradeDone {
+		if end := worldtest.TicksTradeEnded(r.annS); len(end) != 1 || end[0].Reason != model.TradeDone {
 			t.Fatalf("ended %+v; want done", end)
 		}
 	})
@@ -588,7 +588,7 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 			return r.inst.Trade(context.Background(), r.bob.ID, "c2", model.TradeAct{Kind: model.TradeConfirm, Trade: id})
 		})
 		tick(2)
-		if len(eventsOf[model.TradeEnded](r.annS)) != 0 || r.holds.Any(r.ann.ID, r.sword.ID) == false {
+		if len(worldtest.TicksTradeEnded(r.annS)) != 0 || r.holds.Any(r.ann.ID, r.sword.ID) == false {
 			t.Fatal("the trade ended or freed its items before the swap had an answer")
 		}
 		time.Sleep(10 * time.Second)
@@ -605,7 +605,7 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 			}
 		}
 		for k, s := range []*worldtest.Sink{r.annS, r.bobS} {
-			if end := eventsOf[model.TradeEnded](s); len(end) != 1 || end[0].Reason != model.TradeDone {
+			if end := worldtest.TicksTradeEnded(s); len(end) != 1 || end[0].Reason != model.TradeDone {
 				t.Errorf("side %d: ended %+v; want done once", k, end)
 			}
 			if inv, w := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s); len(inv) != 1 || len(w) != 1 {

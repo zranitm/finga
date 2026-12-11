@@ -1,4 +1,4 @@
-// Every event a map sends, every event the world module's stream brings and every push the account module sends has a row in the test that checks its conversion keeps each field: one without a row could lose a field unseen.
+// Every event a map sends and every push the account module sends has a row in the test that checks its conversion keeps each field: one without a row could lose a field unseen.
 
 package rules_test
 
@@ -106,8 +106,7 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := unrowed("../..", pkgs,
-		copyTable{members: "finga/internal/model/world", marker: "event", file: "internal/application/world/events_test.go", tests: []string{"TestEveryModelEventKeepsItsFields"}},
-		copyTable{members: "finga/internal/application/world", marker: "worldEvent", file: "internal/handler/world/ws_push_test.go", tests: []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"}},
+		copyTable{members: "finga/internal/model/world", marker: "event", file: "internal/handler/world/ws_push_test.go", tests: []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"}},
 		copyTable{members: "finga/internal/application/social", marker: "delivery", file: "internal/handler/social/ws_push_test.go", tests: []string{"TestAPartyKeepsEveryField", "TestAnInviteAndAPartyLineKeepEveryField"}},
 		copyTable{members: "finga/internal/application/pvp", marker: "delivery", file: "internal/handler/pvp/ws_push_test.go", tests: []string{"TestEachQueuePushKeepsItsFields", "TestAMatchEndKeepsItsFields", "TestThePieceCausesAreTheItemModulesNames"}},
 	)

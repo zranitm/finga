@@ -20,11 +20,7 @@ import (
 
 // Encoders registers the encoders of the world's events, which the world's stream brings, and the Welcome's quests.
 func Encoders(e *transport.Encoders) error {
-	e.WelcomeSection(func(w model.Welcome, out *clientv1.Welcome) {
-		v, ok := w.Joined.(world.View)
-		if !ok {
-			return
-		}
+	transport.WelcomeSection(e, func(w model.Welcome, v world.View, out *clientv1.Welcome) {
 		out.Character, out.SkillTimers, out.Quests = characterView(v), timersLeft(v.Timers, w.ServerTime), questLog(v.Quests)
 	})
 	frames := newFrames()
@@ -690,8 +686,9 @@ func tradeState(p world.TradeState) *clientv1.TradeState {
 	}
 	for _, s := range p.Sides {
 		side := &clientv1.TradeSide{CharacterId: s.Character.String(), Name: s.Name, Gold: s.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
-		for k := range s.Items {
-			side.Items = append(side.Items, slotItem(&s.Items[k], "", 0))
+		for _, it := range s.Items {
+			shown := world.SlotItem(it)
+			side.Items = append(side.Items, slotItem(&shown, "", 0))
 		}
 		out.Sides = append(out.Sides, side)
 	}

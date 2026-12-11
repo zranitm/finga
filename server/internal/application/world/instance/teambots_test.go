@@ -65,8 +65,8 @@ func TestABotHealsItsSideOnceOneIsUnder60(t *testing.T) {
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: &worldtest.Results{}})
 		defer stop()
 		sinks := joinAll(t, inst, bea, cy)
-		heals := func() []model.SkillUsed {
-			return slices.DeleteFunc(worldtest.Of[model.SkillUsed](sinks[bea.ID]), func(u model.SkillUsed) bool { return u.Caster != healer.ID || u.Skill != "heal" })
+		heals := func() []worldtest.TickedSkillUsed {
+			return slices.DeleteFunc(worldtest.TicksSkillUsed(sinks[bea.ID]), func(u worldtest.TickedSkillUsed) bool { return u.Caster != healer.ID || u.Skill != "heal" })
 		}
 		for k := 0; len(heals()) == 0 && k < 600; k++ {
 			sleep(100 * time.Millisecond)

@@ -13,7 +13,6 @@ func (w Waypoints) Clone() Waypoints { return maps.Clone(w) }
 
 // WaypointFound tells the player they came within reach of a waypoint's stone they hadn't found.
 type WaypointFound struct {
-	Tick     uint64
 	Waypoint string
 }
 

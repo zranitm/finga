@@ -31,7 +31,6 @@ func (Membership) partyEvent()        {}
 
 // PartySpots is where the player's party members on the map stand that the player doesn't see, once a second to a player in a party on a map cut by cells, empty when none are out of sight.
 type PartySpots struct {
-	Tick  uint64
 	Spots []PartySpot
 }
 
@@ -45,7 +44,6 @@ func (PartySpots) event() {}
 
 // AreaEntered tells the player they stepped into another of the region's areas, by its id, and of its field boss.
 type AreaEntered struct {
-	Tick          uint64
 	Area          string
 	FieldBoss     *FieldBoss     // while the area's is up
 	FieldBossGone *FieldBossGone // while the area's is beaten

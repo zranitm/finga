@@ -73,7 +73,6 @@ type QuestTurnIn struct {
 
 // NpcDialog is what an NPC offers the character now, computed from its live state.
 type NpcDialog struct {
-	Tick      uint64
 	NPC       string
 	Gives     []QuestOffer
 	Takes     []QuestTurnIn
@@ -95,7 +94,6 @@ const (
 
 // QuestChanged is one quest of the player's log after a tick: Quest.Status is 0 when it left the log.
 type QuestChanged struct {
-	Tick   uint64
 	ID     string
 	Change QuestChange
 	Quest  Quest
@@ -142,7 +140,6 @@ type HandedIn struct {
 
 // PiecesAdded tells the player of wardrobe pieces new to their account, as Cause gave them.
 type PiecesAdded struct {
-	Tick   uint64
 	Pieces []string
 	Cause  PieceCause
 }

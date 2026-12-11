@@ -221,7 +221,6 @@ var ErrItemHeld = errors.New("world: the item is offered in an open trade")
 
 // TradeInvited tells a player another invited them to trade, until the tick it lapses.
 type TradeInvited struct {
-	Tick    uint64
 	Trade   uuid.UUID
 	From    kernel.CharacterID
 	Name    string
@@ -247,7 +246,6 @@ const (
 
 // TradeState is a trade as both players see it: who is on each side, what they offer, and who has locked and confirmed. It is sent again at every change, to both.
 type TradeState struct {
-	Tick  uint64
 	Trade uuid.UUID
 	Open  bool // the invited accepted
 	Sides [2]TradeSideView
@@ -267,7 +265,6 @@ type TradeSideView struct {
 
 // TradeEnded tells a player their trade is over, and why; Done is the swap.
 type TradeEnded struct {
-	Tick   uint64
 	Trade  uuid.UUID
 	Reason TradeEnd
 }

@@ -554,7 +554,7 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
-	if welcome := o.welcomed(); welcome == nil || welcome.Token != "rotated" || welcome.Inventory != nil {
+	if welcome := o.welcomed(); welcome == nil || welcome.Token != "rotated" || len(welcome.Parts) != 0 {
 		t.Fatalf("login's welcome %+v", welcome)
 	}
 	items.hold("the inventory read at the rejoin")
@@ -565,7 +565,7 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	welcome := o.welcomed()
-	if welcome == nil || welcome.Token != "" || welcome.Inventory != "the inventory read at the rejoin" || welcome.Player.ID != ayla || welcome.MapID != "town" {
+	if welcome == nil || welcome.Token != "" || inventoryOf(welcome) != "the inventory read at the rejoin" || welcome.Player.ID != ayla || welcome.MapID != "town" {
 		t.Fatalf("rejoin's welcome %+v; want no token and the inventory read at the rejoin", welcome)
 	}
 }
@@ -650,4 +650,10 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	if err := g2.Hello(t.Context(), g2.Open("c-2", &flowOutbox{}), token, ayla); err != nil {
 		t.Fatalf("a login whose clear failed: %v", err)
 	}
+}
+
+// inventoryOf is the inventory part a Welcome carries, which the test's item module reads as a string.
+func inventoryOf(w *model.Welcome) string {
+	inv, _ := model.Part[string](w.Parts)
+	return inv
 }

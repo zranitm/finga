@@ -273,7 +273,7 @@ func until(t *testing.T, gw nodeStream, what string, match func(world.Delivery) 
 }
 
 // next is the stream's next event of type E.
-func next[E world.Event](t *testing.T, gw nodeStream, what string) E {
+func next[E any](t *testing.T, gw nodeStream, what string) E {
 	t.Helper()
 	return until(t, gw, what, func(d world.Delivery) bool {
 		_, ok := d.Event.(E)
@@ -451,7 +451,7 @@ func TestAFullQueueEndsTheServersStream(t *testing.T) {
 	// The server reads nothing, so the sink eventually refuses and drops the player.
 	refused := false
 	for range 2_000_000 {
-		if !sink.Send(model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "spam"}) {
+		if !sink.Send(1, model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "spam"}) {
 			refused = true
 			break
 		}
@@ -464,7 +464,7 @@ func TestAFullQueueEndsTheServersStream(t *testing.T) {
 	default:
 		t.Fatal("the stream is still open")
 	}
-	if sink.Send(model.Chat{Sender: ayla.ID, Text: "after"}) {
+	if sink.Send(1, model.Chat{Sender: ayla.ID, Text: "after"}) {
 		t.Fatal("a sink on an ended stream still accepts")
 	}
 	t.Run("a new subscription takes joins again", func(t *testing.T) {
@@ -482,7 +482,7 @@ func TestDetachedCrossesToTheConnection(t *testing.T) {
 	s.join(t, "gw-1", "conn-1", ayla)
 	sink := <-s.sinks
 	next[world.Snapshot](t, gw, "the snapshot")
-	sink.Send(model.Detached{})
+	sink.Send(0, model.Detached{})
 	d := until(t, gw, "Detached", func(d world.Delivery) bool {
 		_, ok := d.Event.(world.Detached)
 		return ok
