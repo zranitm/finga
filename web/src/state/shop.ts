@@ -11,21 +11,20 @@ export interface ShopState {
   open(npcId: string, stock: ShopStock): void;
   /** Takes a newer answer for the shop that is open, as after a sale, which changes the buy-back list. */
   refresh(stock: ShopStock): void;
-  clear(): void;
 }
 
-export const shop = defineStore<ShopState>((set, get) => ({
-  npcId: null,
-  stock: null,
-  open: (npcId, stock) => {
-    set({ npcId, stock });
-  },
-  refresh: (stock) => {
-    if (get().npcId !== null) {
-      set({ stock });
-    }
-  },
-  clear: () => {
-    set({ npcId: null, stock: null });
-  },
-}));
+export const shop = defineStore<ShopState>(
+  (set, get) => ({
+    npcId: null,
+    stock: null,
+    open: (npcId, stock) => {
+      set({ npcId, stock });
+    },
+    refresh: (stock) => {
+      if (get().npcId !== null) {
+        set({ stock });
+      }
+    },
+  }),
+  { scope: 'map' },
+);

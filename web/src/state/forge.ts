@@ -20,30 +20,28 @@ export interface ForgeState {
   setSkipWarning(skip: boolean): void;
   /** A map change: the window and the outcome are gone, the warning's tick stays. */
   close(): void;
-  /** Leaving the world: the window, the outcome and the warning's tick are gone. */
-  clear(): void;
 }
 
-export const forge = defineStore<ForgeState>((set) => ({
-  npcId: null,
-  result: null,
-  skipWarning: false,
-  open: (npcId) => {
-    set({ npcId, result: null });
-  },
-  applyEnhanced: (d) => {
-    set({ result: d });
-  },
-  dismiss: () => {
-    set({ result: null });
-  },
-  setSkipWarning: (skipWarning) => {
-    set({ skipWarning });
-  },
-  close: () => {
-    set({ npcId: null, result: null });
-  },
-  clear: () => {
-    set({ npcId: null, result: null, skipWarning: false });
-  },
-}));
+export const forge = defineStore<ForgeState>(
+  (set) => ({
+    npcId: null,
+    result: null,
+    skipWarning: false,
+    open: (npcId) => {
+      set({ npcId, result: null });
+    },
+    applyEnhanced: (d) => {
+      set({ result: d });
+    },
+    dismiss: () => {
+      set({ result: null });
+    },
+    setSkipWarning: (skipWarning) => {
+      set({ skipWarning });
+    },
+    close: () => {
+      set({ npcId: null, result: null });
+    },
+  }),
+  { scope: 'character' },
+);

@@ -101,10 +101,10 @@ describe('energy', () => {
     expect(s().shown).toBe(4);
   });
 
-  it('clear empties it', () => {
+  it('a reset empties it', () => {
     s().welcome(6);
     s().spend(10, 2);
-    s().clear();
+    energy.reset();
     expect(s()).toMatchObject({ told: 0, ackSeq: 0, pending: [], shown: 0 });
   });
 });

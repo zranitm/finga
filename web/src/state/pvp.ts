@@ -101,7 +101,6 @@ export interface PvpState {
   /** The player was moved out of the match's map; true when they left it under way and it runs on without them, so its end comes as a line, not the card. */
   leftMatch(): boolean;
   dismissOutcome(): void;
-  clear(): void;
 }
 
 /** Whether a match of mode runs on without a fighter who leaves, a bot in their place, as a team mode's does; a 1v1 ends with them. */
@@ -115,116 +114,116 @@ export function sideOf(match: Match | null, me: string): number {
   return i + 1;
 }
 
-export const pvp = defineStore<PvpState>((set, get) => ({
-  queued: null,
-  offer: null,
-  match: null,
-  left: null,
-  outcome: null,
-  applyQueued: (d) => {
-    set({
-      queued: {
-        mode: d.mode,
-        since: performance.now() - d.sinceMs,
-        members: d.members,
-        waitingRoom: d.waitingRoom,
-      },
-    });
-  },
-  applyUnqueued: () => {
-    set({ queued: null, offer: null });
-  },
-  applyOffer: (d) => {
-    set({
-      offer: {
-        id: d.offer,
-        mode: d.mode,
-        bots: d.bots,
-        until: performance.now() + d.untilMs,
-      },
-    });
-  },
-  applyOfferGone: (d) => {
-    if (get().offer?.id !== d.offer) {
-      return;
-    }
-    set({ offer: null, ...(!d.requeued && { queued: null }) });
-  },
-  applyMatchState: (d, tick) => {
-    const was = get().match;
-    set({
-      queued: null,
-      offer: null,
-      match: {
-        id: d.match,
-        mode: d.mode,
-        phase: d.phase,
-        round: d.round,
-        wins: d.wins,
-        endsAt: performance.now() + d.endsInMs,
-        sent: { tick, endsInMs: d.endsInMs },
-        sides: d.sides.map((s) =>
-          s.fighters.map((f) => ({
-            id: f.id,
-            name: f.name,
-            cls: f.class,
-            bot: f.bot,
-            away: f.away,
+export const pvp = defineStore<PvpState>(
+  (set, get) => ({
+    queued: null,
+    offer: null,
+    match: null,
+    left: null,
+    outcome: null,
+    applyQueued: (d) => {
+      set({
+        queued: {
+          mode: d.mode,
+          since: performance.now() - d.sinceMs,
+          members: d.members,
+          waitingRoom: d.waitingRoom,
+        },
+      });
+    },
+    applyUnqueued: () => {
+      set({ queued: null, offer: null });
+    },
+    applyOffer: (d) => {
+      set({
+        offer: {
+          id: d.offer,
+          mode: d.mode,
+          bots: d.bots,
+          until: performance.now() + d.untilMs,
+        },
+      });
+    },
+    applyOfferGone: (d) => {
+      if (get().offer?.id !== d.offer) {
+        return;
+      }
+      set({ offer: null, ...(!d.requeued && { queued: null }) });
+    },
+    applyMatchState: (d, tick) => {
+      const was = get().match;
+      set({
+        queued: null,
+        offer: null,
+        match: {
+          id: d.match,
+          mode: d.mode,
+          phase: d.phase,
+          round: d.round,
+          wins: d.wins,
+          endsAt: performance.now() + d.endsInMs,
+          sent: { tick, endsInMs: d.endsInMs },
+          sides: d.sides.map((s) =>
+            s.fighters.map((f) => ({
+              id: f.id,
+              name: f.name,
+              cls: f.class,
+              bot: f.bot,
+              away: f.away,
+            })),
+          ),
+          score: d.score,
+          points: d.points.map((p) => ({
+            id: p.id,
+            holder: p.holder,
+            progress: p.progress,
+            contested: p.contested,
           })),
-        ),
-        score: d.score,
-        points: d.points.map((p) => ({
-          id: p.id,
-          holder: p.holder,
-          progress: p.progress,
-          contested: p.contested,
-        })),
-      },
-      left: null,
-      ...(was?.id !== d.match && { outcome: null }),
-    });
-  },
-  applyMatchEnded: (d, me) => {
-    const m = get().match ?? get().left;
-    const side = sideOf(m, me);
-    const [one = 0, two = 0] = d.wins;
-    const [us = 0, them = 0] = side === 2 ? [...d.score].reverse() : d.score;
-    const r = d.rating;
-    set({
-      outcome: {
-        mode: m?.mode ?? '',
-        result: d.result,
-        rounds: side === 2 ? [two, one] : [one, two],
-        score: d.score.length === 2 ? [us, them] : null,
-        rating: r
-          ? {
-              before: r.before,
-              after: r.after,
-              rankBefore: r.rankBefore,
-              rankAfter: r.rankAfter,
-              placementLeft: r.placementLeft,
-            }
-          : null,
-      },
-      left: null,
-    });
-  },
-  leftMatch: () => {
-    const m = get().match;
-    if (!m) {
-      return false;
-    }
-    const quit = m.phase !== MatchPhase.RESULT && runsOn(m.mode);
-    set({ match: null, left: quit ? null : m });
-    return quit;
-  },
-  dismissOutcome: () => {
-    set({ outcome: null, left: null });
-  },
-  clear: () => {
-    set({ queued: null, offer: null, match: null, left: null, outcome: null });
-  },
-}));
+        },
+        left: null,
+        ...(was?.id !== d.match && { outcome: null }),
+      });
+    },
+    applyMatchEnded: (d, me) => {
+      const m = get().match ?? get().left;
+      const side = sideOf(m, me);
+      const [one = 0, two = 0] = d.wins;
+      const [us = 0, them = 0] = side === 2 ? [...d.score].reverse() : d.score;
+      const r = d.rating;
+      set({
+        outcome: {
+          mode: m?.mode ?? '',
+          result: d.result,
+          rounds: side === 2 ? [two, one] : [one, two],
+          score: d.score.length === 2 ? [us, them] : null,
+          rating: r
+            ? {
+                before: r.before,
+                after: r.after,
+                rankBefore: r.rankBefore,
+                rankAfter: r.rankAfter,
+                placementLeft: r.placementLeft,
+              }
+            : null,
+        },
+        left: null,
+      });
+    },
+    leftMatch: () => {
+      const m = get().match;
+      if (!m) {
+        return false;
+      }
+      const quit = m.phase !== MatchPhase.RESULT && runsOn(m.mode);
+      set({ match: null, left: quit ? null : m });
+      return quit;
+    },
+    dismissOutcome: () => {
+      set({ outcome: null, left: null });
+    },
+  }),
+  { scope: 'character' },
+);
 
 const NO_ONE: ReadonlySet<string> = new Set();
 const awayCache = new WeakMap<Match, ReadonlySet<string>>();

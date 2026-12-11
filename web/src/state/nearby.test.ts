@@ -22,8 +22,8 @@ describe('nearby store', () => {
     expect(changes).toBe(1);
     nearby.getState().setNearby([{ id: 'a', name: 'Ayla' }]);
     expect(changes).toBe(2);
-    nearby.getState().clear();
-    nearby.getState().clear();
+    nearby.reset();
+    nearby.reset();
     expect(changes).toBe(3);
     expect(nearby.getState().players).toEqual([]);
     off();

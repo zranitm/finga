@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { actions } from '@/input/actions';
 import { KickReason } from '@/protocol/messages';
 import { resetStores } from '@/testing/reset-stores';
 
 import { connection } from './connection';
 import { session } from './session';
-import { ui } from './ui';
+import { defineStore, resetAllStores, resetScope } from './store';
+import type { Scope } from './store';
+import { isKeyWindow, mapWindows, ui, windowNames } from './ui';
 
 describe('session, connection and ui stores', () => {
   beforeEach(() => {
@@ -67,5 +70,64 @@ describe('session, connection and ui stores', () => {
     session.getState().logIn({ id: 'a1', username: 'alice' });
     session.reset();
     expect(session.getState().loggedIn).toBe(false);
+  });
+});
+
+describe('windows', () => {
+  it('each window a key toggles is an action a key can be bound to, and each one tied to the map is no key\u2019s', () => {
+    const keyed = windowNames.filter((w) => isKeyWindow(w));
+    expect(keyed.length).toBeGreaterThan(0);
+    expect(keyed.filter((w) => !actions.includes(w))).toEqual([]);
+    expect(mapWindows.filter((w) => isKeyWindow(w))).toEqual([]);
+  });
+});
+
+describe('store scopes', () => {
+  const made = (scope: Scope) => defineStore<{ n: number }>(() => ({ n: 0 }), { scope });
+  const stores = {
+    session: made('session'),
+    character: made('character'),
+    map: made('map'),
+    app: made('app'),
+  };
+  const bump = () => {
+    for (const s of Object.values(stores)) {
+      s.api.setState({ n: 1 });
+    }
+  };
+  const counts = () => Object.values(stores).map((s) => s.getState().n);
+
+  it('a scope ends itself and the scopes inside it, and leaves the ones around it', () => {
+    bump();
+    resetScope('map');
+    expect(counts()).toEqual([1, 1, 0, 1]);
+    bump();
+    resetScope('character');
+    expect(counts()).toEqual([1, 0, 0, 1]);
+    bump();
+    resetScope('session');
+    expect(counts()).toEqual([0, 0, 0, 1]);
+  });
+
+  it('a test starts from nothing: every scope, the app’s too', () => {
+    bump();
+    resetAllStores();
+    expect(counts()).toEqual([0, 0, 0, 0]);
+  });
+
+  it('a store says what else its reset does, and with what it replaced', () => {
+    const ends: number[] = [];
+    const kept = defineStore<{ n: number; last: number }>(() => ({ n: 0, last: 0 }), {
+      scope: 'map',
+      onReset: (before, set) => {
+        ends.push(before.n);
+        set({ last: before.last + 1 });
+      },
+    });
+    kept.api.setState({ n: 7 });
+    resetScope('map');
+    resetScope('map');
+    expect(ends).toEqual([7, 0]);
+    expect(kept.getState()).toMatchObject({ n: 0, last: 2 });
   });
 });

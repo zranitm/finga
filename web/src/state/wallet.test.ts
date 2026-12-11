@@ -21,7 +21,7 @@ describe('wallet', () => {
         create(WalletChangedSchema, { gold: 1214n, delta: 14n, cause: 'drop', revision: 2n }),
       );
     expect(wallet.getState().gold).toBe(1214n);
-    wallet.getState().clear();
+    wallet.reset();
     expect(wallet.getState().gold).toBe(0n);
   });
 
@@ -52,7 +52,7 @@ describe('wallet', () => {
     expect(wallet.getState().gold).toBe(200n);
     change(777n, 13n); // a repeat of the newest
     expect(wallet.getState().gold).toBe(200n);
-    wallet.getState().clear();
+    wallet.reset();
     expect([wallet.getState().gold, wallet.getState().revision]).toEqual([0n, 0n]);
   });
 

@@ -128,7 +128,7 @@ describe('character store', () => {
     character.getState().applyWelcome(welcome);
     expect(character.getState().dead).toBe(false);
     character.getState().setDead(true);
-    character.getState().clear();
+    character.reset();
     expect(character.getState().dead).toBe(false);
     expect(character.getState().lastExpChange).toBeNull();
   });
@@ -168,7 +168,7 @@ describe('character store', () => {
     expect(regen).toMatchObject({ hp: 190, maxHp: 180 });
     expect(regen?.sheet?.primary?.str).toBe(13);
     expect(regen?.stats).toMatchObject({ str: 12, vit: 10 });
-    character.getState().clear();
+    character.reset();
     character.getState().applyStatsChanged(create(StatsChangedSchema, { sheet, hp: 1 })); // no character: nothing to do
     expect(character.getState().character).toBeNull();
   });
@@ -180,7 +180,7 @@ describe('character store', () => {
     expect(character.getState().character).toBe(before);
     character.getState().setHp(100);
     expect(character.getState().character?.hp).toBe(100);
-    character.getState().clear();
+    character.reset();
     expect(character.getState().character).toBeNull();
     expect(character.getState().expToNext).toBeNull();
     character.getState().applyExpGained(gained(1n, 1n)); // no character: nothing to do
@@ -275,7 +275,7 @@ describe('character store', () => {
         .applyLevelUp(create(LevelUpSchema, { character: { ...ayla, level: 2, sheet: sheet() } }));
       expect(character.getState().buffs).toEqual([]);
       changed(sheet({ skill: 'iron_body', left: 5000 }));
-      character.getState().clear();
+      character.reset();
       expect(character.getState().buffs).toEqual([]);
     });
   });

@@ -28,36 +28,35 @@ export interface PartyState {
   /** A map's snapshot drops the last map's spots. */
   clearSpots(): void;
   dismissInvite(inviteId: string): void;
-  clear(): void;
 }
 
-export const party = defineStore<PartyState>((set, get) => ({
-  party: null,
-  invites: [],
-  spots: {},
-  applyWelcome: () => {
-    set({ party: null, spots: {} });
-  },
-  applyPartyState: (d) => {
-    set({ party: d.party ?? null });
-  },
-  applyPartyInvited: ({ inviteId, from, fromName }) => {
-    const invites = get().invites.filter((i) => i.inviteId !== inviteId);
-    set({ invites: [...invites, { inviteId, from, fromName, at: Date.now() }] });
-  },
-  applyPartySpots: ({ spots }) => {
-    set({ spots: Object.fromEntries(spots.map((s) => [s.characterId, { x: s.x, z: s.z }])) });
-  },
-  clearSpots: () => {
-    set({ spots: {} });
-  },
-  dismissInvite: (inviteId) => {
-    set({ invites: get().invites.filter((i) => i.inviteId !== inviteId) });
-  },
-  clear: () => {
-    set({ party: null, invites: [], spots: {} });
-  },
-}));
+export const party = defineStore<PartyState>(
+  (set, get) => ({
+    party: null,
+    invites: [],
+    spots: {},
+    applyWelcome: () => {
+      set({ party: null, spots: {} });
+    },
+    applyPartyState: (d) => {
+      set({ party: d.party ?? null });
+    },
+    applyPartyInvited: ({ inviteId, from, fromName }) => {
+      const invites = get().invites.filter((i) => i.inviteId !== inviteId);
+      set({ invites: [...invites, { inviteId, from, fromName, at: Date.now() }] });
+    },
+    applyPartySpots: ({ spots }) => {
+      set({ spots: Object.fromEntries(spots.map((s) => [s.characterId, { x: s.x, z: s.z }])) });
+    },
+    clearSpots: () => {
+      set({ spots: {} });
+    },
+    dismissInvite: (inviteId) => {
+      set({ invites: get().invites.filter((i) => i.inviteId !== inviteId) });
+    },
+  }),
+  { scope: 'character' },
+);
 
 export function isMember(p: PartyView | null, id: string): boolean {
   return p?.members.some((m) => m.characterId === id) ?? false;

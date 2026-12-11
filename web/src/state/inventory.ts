@@ -41,7 +41,6 @@ export interface InventoryState {
   applyWelcome(d: Data<'welcome'>): void;
   /** A slot takes a change at least as new as its own revision; revision 0, stored before revisions, applies as it comes. */
   applyInventoryChanged(d: Data<'inventoryChanged'>): void;
-  clear(): void;
 }
 
 function filled<T>(value: T): Tabs<T> {
@@ -71,63 +70,58 @@ function put<T>(tabs: Tabs<T>, tab: Tab, slot: number, value: T): Tabs<T> {
   return { ...tabs, [tab]: row };
 }
 
-export const inventory = defineStore<InventoryState>((set, get) => ({
-  slots: filled<ItemView | null>(null),
-  revisions: filled(0n),
-  equipment: each<ItemView | null>(null),
-  equipmentRevisions: each(0n),
-  applyWelcome: (d) => {
-    let slots = filled<ItemView | null>(null);
-    for (const item of d.inventory) {
-      if (inRange(item.tab, item.slot)) {
-        slots = put(slots, item.tab, item.slot, item);
+export const inventory = defineStore<InventoryState>(
+  (set, get) => ({
+    slots: filled<ItemView | null>(null),
+    revisions: filled(0n),
+    equipment: each<ItemView | null>(null),
+    equipmentRevisions: each(0n),
+    applyWelcome: (d) => {
+      let slots = filled<ItemView | null>(null);
+      for (const item of d.inventory) {
+        if (inRange(item.tab, item.slot)) {
+          slots = put(slots, item.tab, item.slot, item);
+        }
       }
-    }
-    const equipment: Record<EquipSlotId, ItemView | null> = { ...each<ItemView | null>(null) };
-    for (const e of d.equipment) {
-      if (isEquipSlot(e.equipSlot)) {
-        equipment[e.equipSlot] = e.item ?? null;
+      const equipment: Record<EquipSlotId, ItemView | null> = { ...each<ItemView | null>(null) };
+      for (const e of d.equipment) {
+        if (isEquipSlot(e.equipSlot)) {
+          equipment[e.equipSlot] = e.item ?? null;
+        }
       }
-    }
-    set({
-      slots,
-      revisions: filled(d.inventoryRevision),
-      equipment,
-      equipmentRevisions: each(d.inventoryRevision),
-    });
-  },
-  applyInventoryChanged: (d) => {
-    let { slots, revisions } = get();
-    for (const s of d.slots) {
-      if (!inRange(s.tab, s.slot) || !lands(d.revision, revisions[s.tab][s.slot] ?? 0n)) {
-        continue;
+      set({
+        slots,
+        revisions: filled(d.inventoryRevision),
+        equipment,
+        equipmentRevisions: each(d.inventoryRevision),
+      });
+    },
+    applyInventoryChanged: (d) => {
+      let { slots, revisions } = get();
+      for (const s of d.slots) {
+        if (!inRange(s.tab, s.slot) || !lands(d.revision, revisions[s.tab][s.slot] ?? 0n)) {
+          continue;
+        }
+        slots = put(slots, s.tab, s.slot, s.item ?? null);
+        if (d.revision !== 0n) {
+          revisions = put(revisions, s.tab, s.slot, d.revision);
+        }
       }
-      slots = put(slots, s.tab, s.slot, s.item ?? null);
-      if (d.revision !== 0n) {
-        revisions = put(revisions, s.tab, s.slot, d.revision);
+      let { equipment, equipmentRevisions } = get();
+      for (const e of d.equipment) {
+        if (!isEquipSlot(e.equipSlot) || !lands(d.revision, equipmentRevisions[e.equipSlot])) {
+          continue;
+        }
+        equipment = { ...equipment, [e.equipSlot]: e.item ?? null };
+        if (d.revision !== 0n) {
+          equipmentRevisions = { ...equipmentRevisions, [e.equipSlot]: d.revision };
+        }
       }
-    }
-    let { equipment, equipmentRevisions } = get();
-    for (const e of d.equipment) {
-      if (!isEquipSlot(e.equipSlot) || !lands(d.revision, equipmentRevisions[e.equipSlot])) {
-        continue;
-      }
-      equipment = { ...equipment, [e.equipSlot]: e.item ?? null };
-      if (d.revision !== 0n) {
-        equipmentRevisions = { ...equipmentRevisions, [e.equipSlot]: d.revision };
-      }
-    }
-    set({ slots, revisions, equipment, equipmentRevisions });
-  },
-  clear: () => {
-    set({
-      slots: filled<ItemView | null>(null),
-      revisions: filled(0n),
-      equipment: each<ItemView | null>(null),
-      equipmentRevisions: each(0n),
-    });
-  },
-}));
+      set({ slots, revisions, equipment, equipmentRevisions });
+    },
+  }),
+  { scope: 'character' },
+);
 
 /** How many of an item the tabs hold; worn items aren't counted, as a hand-in never takes them. */
 export function heldOf(slots: Slots, template: string): number {

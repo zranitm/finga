@@ -19,7 +19,7 @@ describe('shop', () => {
     });
     shop.getState().refresh(next);
     expect(shop.getState().stock).toBe(next);
-    shop.getState().clear();
+    shop.reset();
     expect([shop.getState().npcId, shop.getState().stock]).toEqual([null, null]);
   });
 });

@@ -9,25 +9,24 @@ export interface WalletState {
   readonly revision: bigint;
   applyWelcome(d: Data<'welcome'>): void;
   applyWalletChanged(d: Data<'walletChanged'>): void;
-  clear(): void;
 }
 
-export const wallet = defineStore<WalletState>((set, get) => ({
-  gold: 0n,
-  revision: 0n,
-  applyWelcome: (d) => {
-    set({ gold: d.gold, revision: d.goldRevision });
-  },
-  applyWalletChanged: (d) => {
-    if (d.revision <= get().revision) {
-      return; // at or below the newest heard: a late arrival, or a repeat
-    }
-    set({ gold: d.gold, revision: d.revision });
-  },
-  clear: () => {
-    set({ gold: 0n, revision: 0n });
-  },
-}));
+export const wallet = defineStore<WalletState>(
+  (set, get) => ({
+    gold: 0n,
+    revision: 0n,
+    applyWelcome: (d) => {
+      set({ gold: d.gold, revision: d.goldRevision });
+    },
+    applyWalletChanged: (d) => {
+      if (d.revision <= get().revision) {
+        return; // at or below the newest heard: a late arrival, or a repeat
+      }
+      set({ gold: d.gold, revision: d.revision });
+    },
+  }),
+  { scope: 'character' },
+);
 
 /** Gold as the HUD writes it: whole coins with thousands separated. */
 export function goldText(gold: bigint): string {

@@ -21,7 +21,6 @@ export interface EnergyState {
   spend(seq: number, cost: number): () => void;
   /** A new map's join: its frames count every press made before it. */
   joined(): void;
-  clear(): void;
 }
 
 const shownOf = (told: number, pending: readonly Spend[]) =>
@@ -30,42 +29,42 @@ const shownOf = (told: number, pending: readonly Spend[]) =>
     pending.reduce((n, s) => n - s.cost, told),
   );
 
-export const energy = defineStore<EnergyState>((set, get) => ({
-  told: 0,
-  ackSeq: 0,
-  pending: [],
-  shown: 0,
-  welcome: (n) => {
-    set({ told: n, ackSeq: 0, pending: [], shown: n });
-  },
-  delta: (ackSeq, n) => {
-    const s = get();
-    const told = n ?? s.told;
-    const pending = s.pending.filter((p) => p.seq >= ackSeq);
-    if (told !== s.told || pending.length !== s.pending.length || ackSeq !== s.ackSeq) {
-      set({ told, ackSeq, pending, shown: shownOf(told, pending) });
-    }
-  },
-  spend: (seq, cost) => {
-    const press = { seq, cost };
-    const s = get();
-    const pending = [...s.pending, press];
-    set({ pending, shown: shownOf(s.told, pending) });
-    return () => {
-      const now = get();
-      if (now.pending.includes(press)) {
-        const rest = now.pending.filter((p) => p !== press);
-        set({ pending: rest, shown: shownOf(now.told, rest) });
+export const energy = defineStore<EnergyState>(
+  (set, get) => ({
+    told: 0,
+    ackSeq: 0,
+    pending: [],
+    shown: 0,
+    welcome: (n) => {
+      set({ told: n, ackSeq: 0, pending: [], shown: n });
+    },
+    delta: (ackSeq, n) => {
+      const s = get();
+      const told = n ?? s.told;
+      const pending = s.pending.filter((p) => p.seq >= ackSeq);
+      if (told !== s.told || pending.length !== s.pending.length || ackSeq !== s.ackSeq) {
+        set({ told, ackSeq, pending, shown: shownOf(told, pending) });
       }
-    };
-  },
-  joined: () => {
-    const s = get();
-    if (s.pending.length > 0) {
-      set({ pending: [], shown: s.told });
-    }
-  },
-  clear: () => {
-    set({ told: 0, ackSeq: 0, pending: [], shown: 0 });
-  },
-}));
+    },
+    spend: (seq, cost) => {
+      const press = { seq, cost };
+      const s = get();
+      const pending = [...s.pending, press];
+      set({ pending, shown: shownOf(s.told, pending) });
+      return () => {
+        const now = get();
+        if (now.pending.includes(press)) {
+          const rest = now.pending.filter((p) => p !== press);
+          set({ pending: rest, shown: shownOf(now.told, rest) });
+        }
+      };
+    },
+    joined: () => {
+      const s = get();
+      if (s.pending.length > 0) {
+        set({ pending: [], shown: s.told });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

@@ -7,25 +7,25 @@ export interface CombatState {
   readonly inCombat: boolean;
   /** A fight event named the player just now. */
   fought(): void;
-  /** A join or a map change starts out of combat. */
-  clear(): void;
 }
 
 let ends: ReturnType<typeof setTimeout> | undefined;
 
-export const combat = defineStore<CombatState>((set, get) => ({
-  inCombat: false,
-  fought: () => {
-    clearTimeout(ends);
-    ends = setTimeout(() => set({ inCombat: false }), actions.combat_ms);
-    if (!get().inCombat) {
-      set({ inCombat: true });
-    }
+export const combat = defineStore<CombatState>(
+  (set, get) => ({
+    inCombat: false,
+    fought: () => {
+      clearTimeout(ends);
+      ends = setTimeout(() => set({ inCombat: false }), actions.combat_ms);
+      if (!get().inCombat) {
+        set({ inCombat: true });
+      }
+    },
+  }),
+  {
+    scope: 'map',
+    onReset: () => {
+      clearTimeout(ends);
+    },
   },
-  clear: () => {
-    clearTimeout(ends);
-    if (get().inCombat) {
-      set({ inCombat: false });
-    }
-  },
-}));
+);

@@ -119,7 +119,7 @@ describe('a place below’s map views', () => {
       <MapWindow socket={{ request, sequence: 1 } as never} layoutOf={vi.fn()} onClose={vi.fn()} />,
     );
     expect(screen.getByText('Explored 64%')).toBeInTheDocument();
-    act(() => explored.getState().clear());
+    act(() => explored.reset());
     expect(screen.queryByText(/^Explored/)).not.toBeInTheDocument();
   });
 

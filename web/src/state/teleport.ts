@@ -13,16 +13,24 @@ export interface TeleportState {
   end(): void;
 }
 
-export const teleport = defineStore<TeleportState>((set, get) => ({
-  to: null,
-  last: null,
-  started: 0,
-  start: (to) => {
-    set({ to, last: to, started: get().started + 1 });
+export const teleport = defineStore<TeleportState>(
+  (set, get) => ({
+    to: null,
+    last: null,
+    started: 0,
+    start: (to) => {
+      set({ to, last: to, started: get().started + 1 });
+    },
+    end: () => {
+      if (get().to !== null) {
+        set({ to: null });
+      }
+    },
+  }),
+  {
+    scope: 'map',
+    onReset: (before, set) => {
+      set({ last: before.last });
+    },
   },
-  end: () => {
-    if (get().to !== null) {
-      set({ to: null });
-    }
-  },
-}));
+);

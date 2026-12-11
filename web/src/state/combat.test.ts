@@ -7,7 +7,7 @@ const s = () => combat.getState();
 describe('combat', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    s().clear();
+    combat.reset();
   });
 
   afterEach(() => {
@@ -24,9 +24,9 @@ describe('combat', () => {
     expect(s().inCombat).toBe(false);
   });
 
-  it('a clear ends it at once, and its old timer ends nothing after', () => {
+  it('a reset ends it at once, and its old timer ends nothing after', () => {
     s().fought();
-    s().clear();
+    combat.reset();
     expect(s().inCombat).toBe(false);
     vi.advanceTimersByTime(1_000);
     s().fought();

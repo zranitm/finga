@@ -42,7 +42,6 @@ export interface CharacterState {
   setHp(hp: number): void;
   setShield(shield: number): void;
   setDead(dead: boolean): void;
-  clear(): void;
 }
 
 export function expToNextLevel(level: number): number | null {
@@ -106,86 +105,79 @@ export function buffsOf(
   return next.length === was.length && next.every((b, k) => b === was[k]) ? was : next;
 }
 
-export const character = defineStore<CharacterState>((set, get) => ({
-  character: null,
-  buffs: noBuffs,
-  expToNext: null,
-  dead: false,
-  shield: 0,
-  lastExpChange: null,
-  applyWelcome: (d) => {
-    const c = d.character ?? null;
-    set({
-      character: c,
-      buffs: buffsOf(c?.sheet, noBuffs, performance.now()),
-      expToNext: c ? expToNextLevel(c.level) : null,
-      dead: false,
-      shield: 0,
-    });
-  },
-  applyLevelUp: (d) => {
-    if (d.character) {
+export const character = defineStore<CharacterState>(
+  (set, get) => ({
+    character: null,
+    buffs: noBuffs,
+    expToNext: null,
+    dead: false,
+    shield: 0,
+    lastExpChange: null,
+    applyWelcome: (d) => {
+      const c = d.character ?? null;
       set({
-        character: d.character,
-        buffs: buffsOf(d.character.sheet, get().buffs, performance.now()),
-        expToNext: expToNextLevel(d.character.level),
+        character: c,
+        buffs: buffsOf(c?.sheet, noBuffs, performance.now()),
+        expToNext: c ? expToNextLevel(c.level) : null,
+        dead: false,
+        shield: 0,
       });
-    }
-  },
-  applyPromoted: (d) => {
-    if (d.character) {
-      set({
-        character: d.character,
-        buffs: buffsOf(d.character.sheet, get().buffs, performance.now()),
-      });
-    }
-  },
-  applyStatsChanged: (d) => {
-    const c = get().character;
-    if (c) {
-      set({
-        character: {
-          ...c,
-          sheet: d.sheet ?? c.sheet,
-          stats: d.sheet ? ownStats(d.sheet) : c.stats,
-          hp: d.hp,
-          maxHp: d.maxHp,
-        },
-        buffs: d.sheet ? buffsOf(d.sheet, get().buffs, performance.now()) : get().buffs,
-      });
-    }
-  },
-  applyExpGained: (d) => {
-    const c = get().character;
-    if (c) {
-      const seq = (get().lastExpChange?.seq ?? 0) + 1;
-      set({ character: { ...c, exp: d.exp }, lastExpChange: { amount: Number(d.amount), seq } });
-    }
-  },
-  setHp: (hp) => {
-    const c = get().character;
-    if (c && c.hp !== hp) {
-      set({ character: { ...c, hp } });
-    }
-  },
-  setShield: (shield) => {
-    if (get().shield !== shield) {
-      set({ shield });
-    }
-  },
-  setDead: (dead) => {
-    if (get().dead !== dead) {
-      set({ dead });
-    }
-  },
-  clear: () => {
-    set({
-      character: null,
-      buffs: noBuffs,
-      expToNext: null,
-      dead: false,
-      shield: 0,
-      lastExpChange: null,
-    });
-  },
-}));
+    },
+    applyLevelUp: (d) => {
+      if (d.character) {
+        set({
+          character: d.character,
+          buffs: buffsOf(d.character.sheet, get().buffs, performance.now()),
+          expToNext: expToNextLevel(d.character.level),
+        });
+      }
+    },
+    applyPromoted: (d) => {
+      if (d.character) {
+        set({
+          character: d.character,
+          buffs: buffsOf(d.character.sheet, get().buffs, performance.now()),
+        });
+      }
+    },
+    applyStatsChanged: (d) => {
+      const c = get().character;
+      if (c) {
+        set({
+          character: {
+            ...c,
+            sheet: d.sheet ?? c.sheet,
+            stats: d.sheet ? ownStats(d.sheet) : c.stats,
+            hp: d.hp,
+            maxHp: d.maxHp,
+          },
+          buffs: d.sheet ? buffsOf(d.sheet, get().buffs, performance.now()) : get().buffs,
+        });
+      }
+    },
+    applyExpGained: (d) => {
+      const c = get().character;
+      if (c) {
+        const seq = (get().lastExpChange?.seq ?? 0) + 1;
+        set({ character: { ...c, exp: d.exp }, lastExpChange: { amount: Number(d.amount), seq } });
+      }
+    },
+    setHp: (hp) => {
+      const c = get().character;
+      if (c && c.hp !== hp) {
+        set({ character: { ...c, hp } });
+      }
+    },
+    setShield: (shield) => {
+      if (get().shield !== shield) {
+        set({ shield });
+      }
+    },
+    setDead: (dead) => {
+      if (get().dead !== dead) {
+        set({ dead });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

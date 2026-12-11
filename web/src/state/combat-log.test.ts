@@ -118,10 +118,10 @@ describe('combatLog', () => {
     expect(lines.at(-1)).toMatchObject({ amount: MAX_COMBAT_LINES + 5 });
   });
 
-  it('clear forgets the lines', () => {
+  it('a reset forgets the lines', () => {
     const s = combatLog.getState();
     s.applyLoot(loot(LootKind.TAKEN));
-    s.clear();
+    combatLog.reset();
     expect(combatLog.getState().lines).toEqual([]);
   });
 });
