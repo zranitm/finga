@@ -29,42 +29,45 @@ function barOf(slots: readonly string[]): string[] {
   return Array.from({ length: SKILL_KEYS }, (_, k) => slots[k] ?? '');
 }
 
-export const arenaBuild = defineStore<ArenaBuildState>((set, get) => {
-  const edited = (bar: string[], traits = get().traits) => {
-    set({ bar, traits, edits: get().edits + 1 });
-  };
-  const own = () => barOf(get().bar ?? []);
-  return {
-    bar: null,
-    traits: {},
-    edits: 0,
-    saveAsks: 0,
-    load: (build) => {
-      if (get().edits === 0) {
-        set({ bar: barOf(build.skill_bar), traits: { ...build.traits } });
-      }
-    },
-    put: (key, skill) => {
-      const bar = own().map((s) => (s === skill ? '' : s));
-      bar[key] = skill;
-      edited(bar);
-    },
-    swap: (a, b) => {
-      const bar = own();
-      [bar[a], bar[b]] = [bar[b] ?? '', bar[a] ?? ''];
-      edited(bar);
-    },
-    clear: (key) => {
-      const bar = own();
-      bar[key] = '';
-      edited(bar);
-    },
-    choose: (skill, trait) => {
-      const rest = Object.fromEntries(Object.entries(get().traits).filter(([s]) => s !== skill));
-      edited(own(), trait === '' ? rest : { ...rest, [skill]: trait });
-    },
-    saveNow: () => {
-      set({ saveAsks: get().saveAsks + 1 });
-    },
-  };
-});
+export const arenaBuild = defineStore<ArenaBuildState>(
+  (set, get) => {
+    const edited = (bar: string[], traits = get().traits) => {
+      set({ bar, traits, edits: get().edits + 1 });
+    };
+    const own = () => barOf(get().bar ?? []);
+    return {
+      bar: null,
+      traits: {},
+      edits: 0,
+      saveAsks: 0,
+      load: (build) => {
+        if (get().edits === 0) {
+          set({ bar: barOf(build.skill_bar), traits: { ...build.traits } });
+        }
+      },
+      put: (key, skill) => {
+        const bar = own().map((s) => (s === skill ? '' : s));
+        bar[key] = skill;
+        edited(bar);
+      },
+      swap: (a, b) => {
+        const bar = own();
+        [bar[a], bar[b]] = [bar[b] ?? '', bar[a] ?? ''];
+        edited(bar);
+      },
+      clear: (key) => {
+        const bar = own();
+        bar[key] = '';
+        edited(bar);
+      },
+      choose: (skill, trait) => {
+        const rest = Object.fromEntries(Object.entries(get().traits).filter(([s]) => s !== skill));
+        edited(own(), trait === '' ? rest : { ...rest, [skill]: trait });
+      },
+      saveNow: () => {
+        set({ saveAsks: get().saveAsks + 1 });
+      },
+    };
+  },
+  { scope: 'character' },
+);

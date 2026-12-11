@@ -22,7 +22,6 @@ export interface TradeState {
   /** The trade is over; returns why, in words, for the toast, or null when it wasn't the one shown. */
   applyEnded(d: Data<'tradeEnded'>): string | null;
   dismissInvite(): void;
-  clear(): void;
 }
 
 const endings: Readonly<Partial<Record<TradeEnd, string>>> = {
@@ -35,34 +34,34 @@ const endings: Readonly<Partial<Record<TradeEnd, string>>> = {
   [TradeEnd.APART]: 'The trade ended: you moved too far apart.',
 };
 
-export const trade = defineStore<TradeState>((set, get) => ({
-  invite: null,
-  trade: null,
-  applyInvited: ({ tradeId, fromName }) => {
-    set({ invite: { tradeId, fromName, at: Date.now() } });
-  },
-  applyState: (d) => {
-    const invite = get().invite;
-    set({ trade: d, invite: invite?.tradeId === d.tradeId ? null : invite });
-  },
-  applyEnded: ({ tradeId, reason }) => {
-    const { invite, trade: shown } = get();
-    if (invite?.tradeId !== tradeId && shown?.tradeId !== tradeId) {
-      return null;
-    }
-    set({
-      invite: invite?.tradeId === tradeId ? null : invite,
-      trade: shown?.tradeId === tradeId ? null : shown,
-    });
-    return endings[reason] ?? 'The trade ended.';
-  },
-  dismissInvite: () => {
-    set({ invite: null });
-  },
-  clear: () => {
-    set({ invite: null, trade: null });
-  },
-}));
+export const trade = defineStore<TradeState>(
+  (set, get) => ({
+    invite: null,
+    trade: null,
+    applyInvited: ({ tradeId, fromName }) => {
+      set({ invite: { tradeId, fromName, at: Date.now() } });
+    },
+    applyState: (d) => {
+      const invite = get().invite;
+      set({ trade: d, invite: invite?.tradeId === d.tradeId ? null : invite });
+    },
+    applyEnded: ({ tradeId, reason }) => {
+      const { invite, trade: shown } = get();
+      if (invite?.tradeId !== tradeId && shown?.tradeId !== tradeId) {
+        return null;
+      }
+      set({
+        invite: invite?.tradeId === tradeId ? null : invite,
+        trade: shown?.tradeId === tradeId ? null : shown,
+      });
+      return endings[reason] ?? 'The trade ended.';
+    },
+    dismissInvite: () => {
+      set({ invite: null });
+    },
+  }),
+  { scope: 'map' },
+);
 
 /** The items the player has put up, which stay where they are but can't be used, moved, sold or listed until the trade ends. */
 export function heldItemIds(t: TradeView | null, me: string | undefined): ReadonlySet<string> {

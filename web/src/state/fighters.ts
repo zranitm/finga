@@ -30,19 +30,22 @@ const same = (a: FighterLive, b: FighterLive) =>
       s.until === b.statuses[i]!.until,
   );
 
-export const fighters = defineStore<FightersState>((set, get) => ({
-  live: {},
-  show: (next) => {
-    const was = get().live;
-    const live: Record<string, FighterLive> = {};
-    let changed = Object.keys(next).length !== Object.keys(was).length;
-    for (const [id, f] of Object.entries(next)) {
-      const old = was[id];
-      live[id] = old && same(old, f) ? old : f;
-      changed ||= live[id] !== old;
-    }
-    if (changed) {
-      set({ live });
-    }
-  },
-}));
+export const fighters = defineStore<FightersState>(
+  (set, get) => ({
+    live: {},
+    show: (next) => {
+      const was = get().live;
+      const live: Record<string, FighterLive> = {};
+      let changed = Object.keys(next).length !== Object.keys(was).length;
+      for (const [id, f] of Object.entries(next)) {
+        const old = was[id];
+        live[id] = old && same(old, f) ? old : f;
+        changed ||= live[id] !== old;
+      }
+      if (changed) {
+        set({ live });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

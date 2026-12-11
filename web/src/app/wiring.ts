@@ -32,20 +32,18 @@ import { fieldBoss } from '@/state/field-boss';
 import { forge } from '@/state/forge';
 import { inventory } from '@/state/inventory';
 import { mapView } from '@/state/map-view';
-import { market } from '@/state/market';
 import { party } from '@/state/party';
 import { pouches } from '@/state/pouches';
 import { awayChanges, pvp, runsOn } from '@/state/pvp';
 import { outdates, questPlayer, quests } from '@/state/quests';
-import { session } from '@/state/session';
 import { settings } from '@/state/settings';
-import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
 import type { ActiveBuff, Cooldown } from '@/state/skill-bar';
+import { resetScope } from '@/state/store';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { trade } from '@/state/trade';
-import { ui } from '@/state/ui';
+import { mapWindows, ui } from '@/state/ui';
 import { goldText, wallet } from '@/state/wallet';
 import { wardrobe } from '@/state/wardrobe';
 import { waypoints } from '@/state/waypoints';
@@ -105,14 +103,12 @@ function swapBlock(cls: string): void {
   }
 }
 
-/** The windows and stores tied to the map the player is on: they end with it, on a join and on a map change. */
-function closeMapWindows(): void {
-  for (const w of ['npc', 'shop', 'market', 'trade', 'forge'] as const) {
+/** What is tied to the map the player is on ends with it, on a join and on a map change. */
+function endMap(): void {
+  for (const w of mapWindows) {
     ui.getState().closeWindow(w);
   }
-  trade.getState().clear();
-  shop.getState().clear();
-  market.getState().clear();
+  resetScope('map');
   forge.getState().close(); // the warning's tick lasts until the world is left
 }
 
@@ -131,15 +127,12 @@ export function wireSocket(socket: GameSocket): () => void {
   const offs = [
     socket.on('welcome', (m) => {
       character.getState().applyWelcome(m.d);
-      combat.getState().clear(); // a join starts out of combat, as the world's clock does
-      teleport.getState().end(); // a drop took the channel with the player (detach), so a join starts with none
       energy.getState().welcome(m.d.character?.energy ?? 0);
       inventory.getState().applyWelcome(m.d);
       wallet.getState().applyWelcome(m.d);
       quests.getState().applyWelcome(m.d);
       waypoints.getState().applyWelcome(m.d.waypoints);
-      closeMapWindows();
-      explored.getState().clear();
+      endMap(); // a join starts out of combat and with no channel: a drop took them with the player
       pvp.getState().applyUnqueued(); // the queue sends its ticket again
       for (const line of missedLines(m.d)) {
         chat.getState().notice(line);
@@ -319,11 +312,7 @@ export function wireSocket(socket: GameSocket): () => void {
       explored.getState().applyExplored(m.d);
     }),
     socket.on('mapChange', (m) => {
-      teleport.getState().end(); // the bar and the glow end with the old map
-      combat.getState().clear();
-      pouches.getState().clear(); // the new map's Snapshot brings its own
-      closeMapWindows(); // a shop, a broker, a forge and a trade are the old map's
-      explored.getState().clear(); // a place below's own Explored follows its Snapshot
+      endMap(); // the bar and the glow, a shop, a broker, a forge and a trade are the old map's
       if (!isMatchMap(m.d.mapId)) {
         leaveMatch();
       }
@@ -489,27 +478,10 @@ function toastRareFind(d: Data<'loot'>): void {
 
 /** Back to the character list: what this character showed, its chat and Combat tab too, goes with it. */
 export function leaveCharacter(): void {
-  character.getState().clear();
-  energy.getState().clear();
-  inventory.getState().clear();
-  wallet.getState().clear();
-  party.getState().clear();
-  trade.getState().clear();
-  forge.getState().clear();
-  quests.getState().clear();
-  chat.getState().clear();
-  combatLog.getState().clear();
-  pouches.getState().clear();
-  fieldBoss.getState().clear();
-  waypoints.getState().clear();
-  wardrobe.getState().clear();
-  teleport.getState().end();
-  pvp.getState().clear();
+  resetScope('character');
 }
 
-/** Logged out or ended: the character and the session go. */
+/** Logged out or ended: the character and the session go; the next account's settings are its own, and a failed read must not keep these. */
 export function leaveWorld(): void {
-  leaveCharacter();
-  settings.getState().reset(); // the next account's are its own; a failed read must not keep these
-  session.getState().logOut();
+  resetScope('session');
 }

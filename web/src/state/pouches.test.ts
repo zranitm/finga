@@ -158,7 +158,7 @@ describe('pouches', () => {
     s.applySnapshot([pouch(1, ['slime_gel'])]);
     s.setInReach([1]);
     await s.take([{ pouch: 1, item: 1 }], answering([ERR.POUCH_OUT_OF_REACH]).request);
-    s.clear();
+    pouches.reset();
     expect(pouches.getState()).toMatchObject({ pouches: [], inReach: [] });
     expect([pouches.getState().taking.size, pouches.getState().refused.size]).toEqual([0, 0]);
   });

@@ -490,7 +490,7 @@ describe('SkillWindow', () => {
 describe('traits', () => {
   beforeEach(() => {
     resetStores();
-    combat.getState().clear();
+    combat.reset();
     character.getState().applyWelcome(create(WelcomeSchema, { token: 't', character: ayla }));
   });
 

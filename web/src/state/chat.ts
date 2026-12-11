@@ -28,25 +28,24 @@ export interface ChatState {
   /** A line heard in heardIn, the region's channel the player was in, 0 off regions. */
   applyChatMessage(d: Data<'chatMessage'>, heardIn: number): void;
   notice(text: string): void;
-  clear(): void;
 }
 
-export const chat = defineStore<ChatState>((set, get) => {
-  const add = (line: ChatLine) => {
-    const lines = [...get().lines, line];
-    set({ lines: lines.length > MAX_LINES ? lines.slice(lines.length - MAX_LINES) : lines });
-  };
-  return {
-    lines: [],
-    applyChatMessage: (d, heardIn) => {
-      const { channel, sender, senderName, text } = d;
-      add({ kind: 'said', channel, sender, senderName, text, at: Date.now(), heardIn });
-    },
-    notice: (text) => {
-      add({ kind: 'notice', text, at: Date.now() });
-    },
-    clear: () => {
-      set({ lines: [] });
-    },
-  };
-});
+export const chat = defineStore<ChatState>(
+  (set, get) => {
+    const add = (line: ChatLine) => {
+      const lines = [...get().lines, line];
+      set({ lines: lines.length > MAX_LINES ? lines.slice(lines.length - MAX_LINES) : lines });
+    };
+    return {
+      lines: [],
+      applyChatMessage: (d, heardIn) => {
+        const { channel, sender, senderName, text } = d;
+        add({ kind: 'said', channel, sender, senderName, text, at: Date.now(), heardIn });
+      },
+      notice: (text) => {
+        add({ kind: 'notice', text, at: Date.now() });
+      },
+    };
+  },
+  { scope: 'character' },
+);

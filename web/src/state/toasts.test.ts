@@ -34,7 +34,7 @@ describe('toasts store', () => {
       toasts.getState().push(`t${i}`);
     }
     expect(toasts.getState().toasts.map((t) => t.text)).toEqual(['t2', 't3', 't4', 't5']);
-    toasts.getState().clear();
+    toasts.reset();
     expect(toasts.getState().toasts).toEqual([]);
   });
 });

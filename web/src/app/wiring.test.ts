@@ -39,6 +39,7 @@ import { session } from '@/state/session';
 import { settings } from '@/state/settings';
 import { shop } from '@/state/shop';
 import { skillBar } from '@/state/skill-bar';
+import { target as targetStore } from '@/state/target';
 import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { trade } from '@/state/trade';
@@ -481,6 +482,27 @@ describe('wiring', () => {
     expect(ui.getState().windows).toContain('trade');
   });
 
+  it('leaving a character resets every store of its scope, those no list named too, and not the account\u2019s', () => {
+    skillBar.getState().put(0, 'slash');
+    targetStore.getState().show({ kind: 'mob', ref: 'm1', type: 'slime', hp: 5 });
+    settings.getState().setZoom(0.8);
+    leaveCharacter();
+    expect(skillBar.getState().slots[0]).toBe('');
+    expect(targetStore.getState().target).toBeNull();
+    expect(settings.getState().zoom).toBe(0.8);
+  });
+
+  it('a map change ends the map\u2019s stores and leaves the character\u2019s, a forge\u2019s skipped warning too', async () => {
+    const { ws } = await connectedSocket();
+    forge.getState().setSkipWarning(true);
+    shop.getState().open('smith', { items: [], buyBack: [] } as never);
+    skillBar.getState().put(0, 'slash');
+    ws.push('mapChange', { mapId: 'forest' });
+    expect(shop.getState().npcId).toBeNull();
+    expect(forge.getState().skipWarning).toBe(true);
+    expect(skillBar.getState().slots[0]).toBe('slash');
+  });
+
   it('logging out forgets the account\u2019s settings, so the next one\u2019s failed read keeps the defaults, not these', () => {
     settings.getState().setZoom(0.8);
     settings.getState().setWalk(true);
@@ -592,7 +614,7 @@ describe('wiring', () => {
       },
     });
     const out = (reason: PvpUnqueueReason, by: string[]) => {
-      toasts.getState().clear();
+      toasts.reset();
       ws.push('pvpQueued', { mode: 'team', members: ['c-ayla', 'c-robin', 'c-jade'] });
       ws.push('pvpUnqueued', { reason, by });
       expect(pvp.getState().queued).toBeNull();
@@ -653,11 +675,11 @@ describe('wiring', () => {
     ]);
     ws.push('welcome', welcome); // a rejoin after is out already, and says nothing more
     expect(said()).toHaveLength(1);
-    toasts.getState().clear(); // gone by the next match
+    toasts.reset(); // gone by the next match
     ws.push('matchState', state('mt-0', 'team', MatchPhase.PREP));
     ws.push('welcome', welcome); // a rejoin past a drop's grace, landing off the match, leaves it too
     expect(said()).toHaveLength(1);
-    toasts.getState().clear();
+    toasts.reset();
     ws.push('mapChange', { mapId: 'ring' });
     ws.push('matchState', state('mt-2', 'duel', MatchPhase.FIGHT));
     ws.push('matchEnded', { ...ended, mode: 'team', rating }); // mt-1's, minutes on
@@ -734,12 +756,12 @@ describe('wiring', () => {
     ws.push('matchState', state(false, false));
     ws.push('matchState', state(true, true));
     expect(said()).toEqual(['Robin lost connection']);
-    toasts.getState().clear();
+    toasts.reset();
     ws.push('matchState', state(true, false)); // still away: no change
     expect(said()).toEqual([]);
     ws.push('matchState', state(false, false));
     expect(said()).toEqual(['Robin is back']);
-    toasts.getState().clear();
+    toasts.reset();
     ws.push('matchState', state(true, false, 'mt-2')); // another match's state is no change
     expect(said()).toEqual([]);
     ws.push('welcome', { ...welcome, mapId: 'ring' }); // the player's own return

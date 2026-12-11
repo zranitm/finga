@@ -26,7 +26,7 @@ const state = (tradeId: string, items: string[] = []) =>
   });
 
 describe('the trade store', () => {
-  beforeEach(() => trade.getState().clear());
+  beforeEach(() => trade.reset());
 
   it('keeps an invite until the trade it opens is told, and the trade until it ends', () => {
     trade.getState().applyInvited(create(TradeInvitedSchema, { tradeId: 't1', fromName: 'Bob' }));

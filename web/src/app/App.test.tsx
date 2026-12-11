@@ -389,7 +389,7 @@ describe('App', () => {
     resetStores();
     await enter(true);
     expect(await screen.findAllByRole('button', { name: /Walk mode: no sprint/ })).toHaveLength(1);
-    act(() => toasts.getState().clear()); // dismissed, it is not told again when the screen is drawn again
+    act(() => toasts.reset()); // dismissed, it is not told again when the screen is drawn again
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     await user.keyboard('{Escape}');
     await act(() => Promise.resolve());

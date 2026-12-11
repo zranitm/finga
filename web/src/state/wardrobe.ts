@@ -48,34 +48,33 @@ export interface WardrobeState {
   preview(id: string | null): void;
   /** The character's own frame wears look; the store keeps its picks alone. */
   wear(look: Picks): void;
-  clear(): void;
 }
 
-export const wardrobe = defineStore<WardrobeState>((set, get) => ({
-  collected: null,
-  added: new Set(),
-  worn: OWN_LOOK,
-  trying: null,
-  collect: (ids) => {
-    set({ collected: new Set([...ids, ...get().added]) });
-  },
-  add: (id) => {
-    const { collected, added } = get();
-    set({
-      added: new Set([...added, id]),
-      collected: collected && new Set([...collected, id]),
-    });
-  },
-  preview: (id) => {
-    set({ trying: id });
-  },
-  wear: (look) => {
-    if (!samePicks(get().worn, look)) {
-      const { outfit, headwear, face, weapon, wings, hideHeadwear } = look;
-      set({ worn: { outfit, headwear, face, weapon, wings, hideHeadwear } }); // the picks alone, not a frame's message
-    }
-  },
-  clear: () => {
-    set({ collected: null, added: new Set(), worn: OWN_LOOK, trying: null });
-  },
-}));
+export const wardrobe = defineStore<WardrobeState>(
+  (set, get) => ({
+    collected: null,
+    added: new Set(),
+    worn: OWN_LOOK,
+    trying: null,
+    collect: (ids) => {
+      set({ collected: new Set([...ids, ...get().added]) });
+    },
+    add: (id) => {
+      const { collected, added } = get();
+      set({
+        added: new Set([...added, id]),
+        collected: collected && new Set([...collected, id]),
+      });
+    },
+    preview: (id) => {
+      set({ trying: id });
+    },
+    wear: (look) => {
+      if (!samePicks(get().worn, look)) {
+        const { outfit, headwear, face, weapon, wings, hideHeadwear } = look;
+        set({ worn: { outfit, headwear, face, weapon, wings, hideHeadwear } }); // the picks alone, not a frame's message
+      }
+    },
+  }),
+  { scope: 'character' },
+);

@@ -6,9 +6,12 @@ export interface KeyboardLayoutState {
   setPrinted(printed: ReadonlyMap<string, string>): void;
 }
 
-export const keyboardLayout = defineStore<KeyboardLayoutState>((set) => ({
-  printed: undefined,
-  setPrinted: (printed) => {
-    set({ printed });
-  },
-}));
+export const keyboardLayout = defineStore<KeyboardLayoutState>(
+  (set) => ({
+    printed: undefined,
+    setPrinted: (printed) => {
+      set({ printed });
+    },
+  }),
+  { scope: 'app' },
+);

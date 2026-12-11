@@ -69,70 +69,69 @@ export interface CombatLogState {
   ): void;
   /** A quest became ready to hand in: its last kill, item or level came. */
   questReady(quest: string): void;
-  clear(): void;
 }
 
 let nextId = 1;
 
-export const combatLog = defineStore<CombatLogState>((set, get) => {
-  const add = (e: CombatEvent) => {
-    const lines = [...get().lines, { ...e, id: nextId++ }];
-    set({ lines: lines.slice(-MAX_COMBAT_LINES) });
-  };
-  return {
-    lines: [],
-    applyExpGained: (d) => {
-      if (d.amount !== 0n) {
-        add({ kind: 'exp', amount: Number(d.amount) });
-      }
-    },
-    applyWalletChanged: (d) => {
-      if (d.delta !== 0n) {
-        add({ kind: 'gold', delta: Number(d.delta), cause: d.cause });
-      }
-    },
-    applyLevelUp: (d) => {
-      if (d.character) {
-        add({ kind: 'level', level: d.character.level });
-      }
-    },
-    applyPromoted: (d) => {
-      if (d.character) {
-        add({ kind: 'promoted', cls: d.character.class });
-      }
-    },
-    applyLoot: (d) => {
-      const { kind, ownerId, ownerName } = d;
-      if ((kind !== LootKind.TAKEN && kind !== LootKind.LEFT) || d.items.length === 0) {
-        return; // no kind, or one from a newer server
-      }
-      const items = d.items.map(({ template, quantity }) => ({ template, quantity }));
-      add({ kind: 'loot', loot: kind, ownerId, ownerName, items });
-    },
-    applyQuestChanged: (d) => {
-      const change = questLines[d.change];
-      if (change && d.quest) {
-        add({ kind: 'quest', change, quest: d.quest.questId, progress: d.quest.progress });
-      }
-    },
-    drank: (template, hp) => {
-      add({ kind: 'drank', template, hp });
-    },
-    applySkillPoints: (before, after) => {
-      for (const [id, points] of Object.entries(after)) {
-        const skill = skillById(id);
-        const from = skill?.stages[stageAt(skill, before[id] ?? 0)];
-        const to = skill?.stages[stageAt(skill, points)];
-        if (from && to && to.at > from.at) {
-          add({ kind: 'evolved', from: from.name, to: to.name });
+export const combatLog = defineStore<CombatLogState>(
+  (set, get) => {
+    const add = (e: CombatEvent) => {
+      const lines = [...get().lines, { ...e, id: nextId++ }];
+      set({ lines: lines.slice(-MAX_COMBAT_LINES) });
+    };
+    return {
+      lines: [],
+      applyExpGained: (d) => {
+        if (d.amount !== 0n) {
+          add({ kind: 'exp', amount: Number(d.amount) });
         }
-      }
-    },
-    questReady: (quest) => {
-      add({ kind: 'quest', change: 'ready', quest, progress: [] });
-    },
-    clear: () => {
-      set({ lines: [] });
-    },
-  };
-});
+      },
+      applyWalletChanged: (d) => {
+        if (d.delta !== 0n) {
+          add({ kind: 'gold', delta: Number(d.delta), cause: d.cause });
+        }
+      },
+      applyLevelUp: (d) => {
+        if (d.character) {
+          add({ kind: 'level', level: d.character.level });
+        }
+      },
+      applyPromoted: (d) => {
+        if (d.character) {
+          add({ kind: 'promoted', cls: d.character.class });
+        }
+      },
+      applyLoot: (d) => {
+        const { kind, ownerId, ownerName } = d;
+        if ((kind !== LootKind.TAKEN && kind !== LootKind.LEFT) || d.items.length === 0) {
+          return; // no kind, or one from a newer server
+        }
+        const items = d.items.map(({ template, quantity }) => ({ template, quantity }));
+        add({ kind: 'loot', loot: kind, ownerId, ownerName, items });
+      },
+      applyQuestChanged: (d) => {
+        const change = questLines[d.change];
+        if (change && d.quest) {
+          add({ kind: 'quest', change, quest: d.quest.questId, progress: d.quest.progress });
+        }
+      },
+      drank: (template, hp) => {
+        add({ kind: 'drank', template, hp });
+      },
+      applySkillPoints: (before, after) => {
+        for (const [id, points] of Object.entries(after)) {
+          const skill = skillById(id);
+          const from = skill?.stages[stageAt(skill, before[id] ?? 0)];
+          const to = skill?.stages[stageAt(skill, points)];
+          if (from && to && to.at > from.at) {
+            add({ kind: 'evolved', from: from.name, to: to.name });
+          }
+        }
+      },
+      questReady: (quest) => {
+        add({ kind: 'quest', change: 'ready', quest, progress: [] });
+      },
+    };
+  },
+  { scope: 'character' },
+);

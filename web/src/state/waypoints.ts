@@ -7,21 +7,20 @@ export interface WaypointsState {
   /** A join: the character's found waypoints, in place of any before. */
   applyWelcome(ids: readonly string[]): void;
   find(id: string): void;
-  clear(): void;
 }
 
-export const waypoints = defineStore<WaypointsState>((set, get) => ({
-  found: new Set(),
-  last: null,
-  applyWelcome: (ids) => {
-    set({ found: new Set(ids) });
-  },
-  find: (id) => {
-    if (!get().found.has(id)) {
-      set({ found: new Set([...get().found, id]), last: id });
-    }
-  },
-  clear: () => {
-    set({ found: new Set(), last: null });
-  },
-}));
+export const waypoints = defineStore<WaypointsState>(
+  (set, get) => ({
+    found: new Set(),
+    last: null,
+    applyWelcome: (ids) => {
+      set({ found: new Set(ids) });
+    },
+    find: (id) => {
+      if (!get().found.has(id)) {
+        set({ found: new Set([...get().found, id]), last: id });
+      }
+    },
+  }),
+  { scope: 'character' },
+);
