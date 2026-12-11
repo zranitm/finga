@@ -322,26 +322,14 @@ func (m *Module) Enhance(ctx context.Context, p Presence, npc, key string, item 
 func (m *Module) SetLook(ctx context.Context, p Presence, key string, look Look) (err error) {
 	ctx, call := m.calls.Start(ctx, "SetLook")
 	defer call.End(&err)
-	return m.svc.SetLook(ctx, p.Character, p.Conn, key, model.Look(look))
+	return m.svc.SetLook(ctx, p.Character, p.Conn, key, look)
 }
 
 // TakeLoot takes picked items from the player's own pouches within reach, and answers each pick once the item module did: taken, or refused with the rule's error.
 func (m *Module) TakeLoot(ctx context.Context, p Presence, picks []Pick) (_ []PickAnswer, err error) {
 	ctx, call := m.calls.Start(ctx, "TakeLoot")
 	defer call.End(&err)
-	in := make([]model.Pick, len(picks))
-	for k, pk := range picks {
-		in[k] = model.Pick(pk)
-	}
-	answers, err := m.svc.TakeLoot(ctx, p.Character, p.Conn, in, p.Seq)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]PickAnswer, len(answers))
-	for k, a := range answers {
-		out[k] = PickAnswer{Pick: Pick(a.Pick), Err: a.Err}
-	}
-	return out, nil
+	return m.svc.TakeLoot(ctx, p.Character, p.Conn, picks, p.Seq)
 }
 
 // UseItem drinks a potion and answers once its HP applies.

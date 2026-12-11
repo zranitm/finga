@@ -70,7 +70,7 @@ func resultOf(r model.MatchResult) MatchResult {
 	out := MatchResult{Match: r.Match, Mode: r.Mode, Started: r.Started, Ended: r.Ended, Winner: r.Winner, Wins: r.Wins, Score: r.Score}
 	for k, side := range r.Sides {
 		for _, f := range side {
-			out.Sides[k] = append(out.Sides[k], FighterResult(f))
+			out.Sides[k] = append(out.Sides[k], f)
 		}
 	}
 	return out
@@ -97,7 +97,7 @@ func (m *Module) CanFight(ctx context.Context, id kernel.CharacterID) (err error
 func (m *Module) SetBuild(ctx context.Context, id kernel.CharacterID, b Build) (err error) {
 	ctx, call := m.calls.Start(ctx, "SetBuild")
 	defer call.End(&err)
-	return m.svc.SetBuild(ctx, id, model.Build(b))
+	return m.svc.SetBuild(ctx, id, b)
 }
 
 // Forfeit takes the character out of their match, back where they came from.

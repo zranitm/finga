@@ -101,25 +101,20 @@ func viewOf(v model.View) View {
 
 // timersOf copies the model's timers.
 func timersOf(t model.SkillTimers) SkillTimers {
-	out := SkillTimers{Cooldowns: maps.Clone(t.Cooldowns), Buffs: make(map[string]BuffTimer, len(t.Buffs))}
-	for skill, b := range t.Buffs {
-		out.Buffs[skill] = BuffTimer(b)
-	}
-	return out
+	return SkillTimers{Cooldowns: maps.Clone(t.Cooldowns), Buffs: maps.Clone(t.Buffs)}
 }
 
-// sheetOf copies the skill points, traits and buffs, which the event outlives on its way to the server.
+// sheetOf copies the skill points, traits and buffs, which the join's view outlives on its way to the server.
 func sheetOf(s model.Sheet) Sheet {
-	out := Sheet{Sheet: s.Sheet, Points: Points(s.Points), Skills: Skills{Points: maps.Clone(s.Skills.Points), Traits: maps.Clone(s.Skills.Traits), Unspent: s.Skills.Unspent}, AttackLengthTicks: s.AttackLengthTicks}
-	for _, b := range s.Buffs {
-		out.Buffs = append(out.Buffs, BuffView(b))
-	}
-	return out
+	s.Skills = s.Skills.Clone()
+	s.Buffs = slices.Clone(s.Buffs)
+	return s
 }
 
 // questOf copies the counts, which the map's tick goes on updating.
 func questOf(q model.Quest) Quest {
-	return Quest{Status: QuestStatus(q.Status), Progress: slices.Clone(q.Progress), TimesFinished: q.TimesFinished}
+	q.Progress = slices.Clone(q.Progress)
+	return q
 }
 
 // TradeAct is one message of a player's about a trade.
