@@ -1,11 +1,10 @@
 // The world in 3D (3d-world.md section 10): a map's scene as the server sends it, the player predicted over it, the keys sent, and a new scene at each map change.
-import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
+import type { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
-import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PrecisionDate } from '@babylonjs/core/Misc/precisionDate';
-import { Scene } from '@babylonjs/core/scene';
+import type { Scene } from '@babylonjs/core/scene';
 
 import { actions as actionData } from '@/gamedata/actions';
 import { interest } from '@/gamedata/interest';
@@ -79,7 +78,8 @@ import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 import { beatsOf } from '../core/beats';
 import type { Beats } from '../core/beats';
 import { groundUnder } from '../core/ground';
-import { loadArt, Fx } from '../effects/fx';
+import { loadArt } from '../effects/fx';
+import type { Fx } from '../effects/fx';
 import type { Body } from '../effects/types';
 import { warnOnce } from '../effects/warn';
 import { mapGround } from '../map-image';
@@ -111,45 +111,41 @@ import { relationOf } from '../systems/teams';
 import type { GameControls } from '../view';
 
 import { Bars } from './bars';
-import { BattleMarks } from './battle-marks';
+import type { BattleMarks } from './battle-marks';
 import type { Figure, Gait, Lighting, Pose } from './body';
-import { regionShadows, STILL, sunShadows } from './body';
+import { STILL } from './body';
 import type { ChunkSource } from './chunk-build';
 import { Combat, playerBody } from './combat';
 import { cutMobs } from './cut-mobs';
-import { Figures } from './figures';
-import { FishSchools } from './fish-schools';
-import { Flames } from './flames';
+import type { Figures } from './figures';
+import type { FishSchools } from './fish-schools';
+import type { Flames } from './flames';
 import { CHEST_M, cameraAt, clearShare, easeShare, heldView, pulledShare, yawOf } from './follow';
 import { Labels } from './labels';
-import { LockRing } from './lock-ring';
+import type { LockRing } from './lock-ring';
 import { drawnAs, mobLook, npcLook, playerLook } from './looks';
 import type { ModelLook } from './looks';
 import { loadMap, standsIn } from './map';
-import type { RegionMap, WorldMap } from './map';
+import type { WorldMap } from './map';
+import { MapSession } from './map-session';
 import type { ActionPose } from './model-looks';
-import { Models } from './models';
-import type { ModelSource } from './models';
+import type { Models, ModelSource } from './models';
 import { Named } from './named';
 import { NumberLayer } from './numbers';
-import { Outline } from './outline';
+import type { Outline } from './outline';
 import { Overlay } from './overlay';
 import { Pacing } from './pacing';
-import { buildPlace, fade, fogFor } from './place';
+import { fade, fogFor } from './place';
 import type { Place } from './place';
 import { PlungePress, struckFromDive, withPoses } from './poses';
-import { PouchMarks } from './pouch';
-import { PrepWall } from './prep-wall';
+import type { PouchMarks } from './pouch';
+import type { PrepWall } from './prep-wall';
 import type { RegionArea } from './region-bake';
-import { buildRegion } from './region-place';
-import { RoundShadows } from './round-shadows';
-import { SeaBubbles } from './sea-bubbles';
-import { SeaRays } from './sea-rays';
-import { SEA_SUN } from './sealight';
-import { ShieldBubbles } from './shield-bubbles';
+import type { RoundShadows } from './round-shadows';
+import type { SeaBubbles } from './sea-bubbles';
+import type { SeaRays } from './sea-rays';
+import type { ShieldBubbles } from './shield-bubbles';
 import { teleportGlow } from './teleport-glow';
-import { Palette } from './toon';
-import { Torchlight } from './torchlight';
 
 /** Who enters the world. */
 export interface Player {
@@ -192,28 +188,7 @@ const CARRY_M =
   ) + movement.radius;
 const BANNER_MS = 1800;
 const STALL_MS = 2000; // 40 ticks without a frame: the world has stalled, though the socket is open
-const SUN = new Vector3(0.35, -1, 0.6);
 
-/** A map under the sun: its light, and its shadows, cascaded over a region. */
-function sunLighting(scene: Scene, map: WorldMap): Lighting {
-  const sun = new DirectionalLight('sun', SUN.normalizeToNew(), scene);
-  return {
-    palette: new Palette(scene),
-    shadows: (map.region ? regionShadows : sunShadows)(sun, SHADOW_MAP),
-  };
-}
-
-/** A sea region's lighting (underground-and-underwater.md section 7): its sun nearly overhead, its shadows cascaded and falling almost straight down, its toon materials cyan and softer with the caustics. */
-function seaLighting(scene: Scene): Lighting {
-  const sun = new DirectionalLight('sun', SEA_SUN.normalizeToNew(), scene);
-  return { palette: new Palette(scene, 'sea'), shadows: regionShadows(sun, SHADOW_MAP) };
-}
-
-/** A cave region's lighting (underground-and-underwater.md section 7): no sun and so no shadows, its toon materials lit by its torches' light map; the old open-topped Cave keeps the sun. */
-function caveLighting(scene: Scene, cave: RegionMap): Lighting {
-  return { palette: new Palette(scene, new Torchlight(scene, cave.light)), shadows: null };
-}
-const SHADOW_MAP = 2048;
 const TURN_MS = 60; // a turn eases most of the way in this
 const MAX_FRAME_MS = 100; // a frame after a stall moves no further than this
 const GLOW_SLACK_MS = 500; // the channel's glow lasts this past its length, for the MapChange to come
@@ -236,7 +211,6 @@ const CAST_M = 25; // another player casts a shadow within this of the camera's 
 const CAST_EDGE_M = 1; // starting at CAST_M less this, stopping at CAST_M more
 const NAMED = 40; // other players named over their heads, the nearest the camera's target, besides the party and the lock (large-regions.md section 10)
 const HURT_BAR_MS = 5000; // a mob's HP bar shows this long after it last lost HP, and while it's locked
-const FAR_PLANE_M = 1500; // the camera sees no farther (large-regions.md section 9)
 
 /** A figure drawn for one of the map's bodies, made in the background; its turn eases toward its facing. */
 class Drawn {
@@ -458,26 +432,63 @@ function poseOf(p: MobPose): Pose {
 }
 
 export class World {
-  private scene: Scene | null = null;
-  private camera: TargetCamera | null = null;
-  private figures: Figures | null = null;
-  private models: Models | null = null; // the map's files loaded, which the scene's disposal leaves held
-  private lighting: Lighting | null = null;
-  private roundShadows: RoundShadows | null = null; // a cave's, which has no sun
-  private flames: Flames | null = null; // its torches'
-  private rays: SeaRays | null = null; // a sea's
-  private seaBubbles: SeaBubbles | null = null; // a sea's
-  private fish: FishSchools | null = null; // a sea's
+  private session: MapSession | null = null; // what the map's scene is made of, built or not yet
+  private get scene(): Scene | null {
+    return this.session?.scene ?? null;
+  }
+  private get camera(): TargetCamera | null {
+    return this.session?.camera ?? null;
+  }
+  private get figures(): Figures | null {
+    return this.session?.figures ?? null;
+  }
+  private get models(): Models | null {
+    return this.session?.models ?? null;
+  }
+  private get lighting(): Lighting | null {
+    return this.session?.lighting ?? null;
+  }
+  private get roundShadows(): RoundShadows | null {
+    return this.session?.roundShadows ?? null;
+  }
+  private get flames(): Flames | null {
+    return this.session?.flames ?? null;
+  }
+  private get rays(): SeaRays | null {
+    return this.session?.rays ?? null;
+  }
+  private get seaBubbles(): SeaBubbles | null {
+    return this.session?.seaBubbles ?? null;
+  }
+  private get fish(): FishSchools | null {
+    return this.session?.fish ?? null;
+  }
+  private get pouchMarks(): PouchMarks | null {
+    return this.session?.pouchMarks ?? null;
+  }
+  private get place(): Place | null {
+    return this.session?.place ?? null;
+  }
+  private get map(): WorldMap | null {
+    return this.session?.map ?? null;
+  }
+  private get outline(): Outline | null {
+    return this.session?.outline ?? null;
+  }
+  private get ring(): LockRing | null {
+    return this.session?.ring ?? null;
+  }
+  private get bubbles(): ShieldBubbles | null {
+    return this.session?.bubbles ?? null;
+  }
+  private get prepWall(): PrepWall | null {
+    return this.session?.prepWall ?? null;
+  }
+  private get battleMarks(): BattleMarks | null {
+    return this.session?.battleMarks ?? null;
+  }
   private breathAt = 0; // the frame's moment, for the bubbles' walk over the bodies
-  private pouchMarks: PouchMarks | null = null;
-  private place: Place | null = null;
-  private map: WorldMap | null = null;
   private combat: Combat | null = null;
-  private outline: Outline | null = null;
-  private ring: LockRing | null = null;
-  private bubbles: ShieldBubbles | null = null;
-  private prepWall: PrepWall | null = null;
-  private battleMarks: BattleMarks | null = null;
   private attacksFailed = false; // the mobs' attacks threw while drawing, which is logged once
   private walledUp = false; // a match's prep wall stands, and attacks and skills wait for the round
   private keptSide = 0; // in a battle past its prep, the player's side, whose geometry has the other side's base standing; 0 elsewhere
@@ -765,80 +776,29 @@ export class World {
     if (arriving.mapId !== id) {
       return this.build(arriving, visit); // a MapChange or Welcome named another while it loaded
     }
-    const scene = new Scene(this.deps.engine);
-    const models = new Models(scene, this.deps.models);
-    let place: Place;
-    let lighting: Lighting;
-    let round: RoundShadows | null;
-    let flames: Flames | null;
-    let rays: SeaRays | null;
-    let seaBubbles: SeaBubbles | null;
-    let fish: FishSchools | null;
-    let figures: Figures;
-    let pouchMarks: PouchMarks;
-    let fx: Fx;
-    try {
-      const cave = map.region?.region.sky === 'cave' ? map.region : null;
-      const sea = map.region?.region.sky === 'sea';
-      lighting = cave
-        ? caveLighting(scene, cave)
-        : sea
-          ? seaLighting(scene)
-          : sunLighting(scene, map);
-      rays = sea ? new SeaRays(scene, lighting.palette) : null;
-      round = cave && new RoundShadows(scene, lighting.palette, map);
-      seaBubbles = sea ? new SeaBubbles(scene) : null;
-      fish = sea ? new FishSchools(scene, lighting.palette, models, map.geometry) : null;
-      flames = cave && new Flames(scene, lighting.palette, models, cave.region.lights);
-      figures = new Figures(scene, lighting, models);
-      pouchMarks = new PouchMarks(scene, models, lighting);
-      fx = new Fx(scene, map, art, this.deps.now, lighting.palette);
-      place = map.region
-        ? buildRegion(scene, map.region, lighting, models, this.deps.chunks, {
-            landed: () => this.landed(),
-            broke: (k) => this.broke(map.id, k),
-            now: this.deps.now,
-          })
-        : await buildPlace(scene, map, lighting, models);
-    } catch (err) {
-      models.dispose();
-      scene.dispose();
-      throw err;
-    }
+    const session = await MapSession.build(
+      {
+        engine: this.deps.engine,
+        models: this.deps.models,
+        chunks: this.deps.chunks,
+        now: this.deps.now,
+        zoom: this.zoom,
+        landed: () => this.landed(),
+        broke: (k) => this.broke(map.id, k),
+      },
+      map,
+      art,
+    );
     if (visit !== this.visit) {
-      place.dispose();
-      models.dispose();
-      scene.dispose();
+      session.dispose();
       return;
     }
     if (arriving.mapId !== id) {
-      place.dispose();
-      models.dispose();
-      scene.dispose();
+      session.dispose();
       return this.build(arriving, visit);
     }
-    this.scene = scene;
-    this.models = models;
-    this.lighting = lighting;
-    this.roundShadows = round;
-    this.flames = flames;
-    this.rays = rays;
-    this.seaBubbles = seaBubbles;
-    this.fish = fish;
-    this.figures = figures;
-    this.pouchMarks = pouchMarks;
-    this.place = place;
-    this.map = map;
-    this.camera = new TargetCamera('camera', Vector3.Zero(), scene);
-    this.camera.maxZ = FAR_PLANE_M;
-    fogFor(scene, map.sky, this.zoom);
-    this.outline = new Outline(scene);
-    this.ring = new LockRing(scene, map, lighting.palette);
-    this.bubbles = new ShieldBubbles(scene);
-    this.prepWall = map.prepWall && new PrepWall(scene, map.prepWall.boxes, map.geometry.terrain);
-    this.battleMarks =
-      map.battle &&
-      new BattleMarks(scene, map, map.battle.points, map.battle.bases, lighting.palette);
+    this.session = session;
+    const { fx } = session;
     fx.warm(); // every look's shaders built before a fight needs them
     mapView
       .getState()
@@ -856,7 +816,11 @@ export class World {
     this.sideM = sideEdge(map.geometry.size_x, map.geometry.size_z);
     this.tickRateHz = arriving.tickRateHz;
     this.timing = tickTiming(this.tickRateHz, movement.dt);
-    this.combat = this.newCombat(fx);
+    const combat = this.newCombat(fx);
+    this.combat = combat;
+    this.session?.own(combat, (c) => {
+      c.dispose();
+    });
     this.clock = new FixedStep(this.timing);
     this.renderClock = new RenderClock(this.timing.tickMs);
     this.mobs = new MobTracker(this.timing.tickMs);
@@ -2824,18 +2788,7 @@ export class World {
     this.correction = null;
     this.potionKeys = null;
     this.skillKeys = null;
-    this.combat?.dispose();
     this.combat = null;
-    this.outline?.dispose();
-    this.outline = null;
-    this.ring?.dispose();
-    this.ring = null;
-    this.bubbles?.dispose();
-    this.bubbles = null;
-    this.prepWall?.dispose();
-    this.prepWall = null;
-    this.battleMarks?.dispose();
-    this.battleMarks = null;
     this.walledUp = false;
     this.keptSide = 0;
     this.remoteLooks = new Map();
@@ -2857,21 +2810,7 @@ export class World {
       this.groundHeld = false;
       connection.getState().setGroundLoading(false);
     }
-    this.camera = null;
-    this.place?.dispose(); // a region's chunk work and stones' listener outlive the scene
-    this.place = null;
-    this.figures = null;
-    this.roundShadows = null;
-    this.flames = null;
-    this.rays = null;
-    this.seaBubbles = null;
-    this.fish = null;
-    this.pouchMarks = null;
-    this.lighting = null;
-    this.map = null;
-    this.models?.dispose(); // the containers hold the files' meshes, skeletons and textures, which no scene owns
-    this.models = null;
-    this.scene?.dispose();
-    this.scene = null;
+    this.session?.dispose(); // its scene and all made on it, the last made first; a region's chunk work and stones' listener outlive the scene
+    this.session = null;
   }
 }
