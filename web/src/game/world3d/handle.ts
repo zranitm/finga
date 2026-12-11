@@ -4,7 +4,7 @@ import { toasts } from '@/state/toasts';
 import type { Portrait } from '@/state/wardrobe';
 
 import { Arrival } from '../systems/arrival';
-import type { GameView, WorldEntry } from '../view';
+import type { GameControls, GameView, WorldEntry } from '../view';
 
 import type { Running } from './run';
 
@@ -17,6 +17,14 @@ export class World3DHandle implements GameView {
   private arriving: Arrival | null = null; // the entered map's messages, held until a world takes them
   private running: Running | null = null;
   private visit = 0; // each open and close starts the next; code that loads for an old one opens nothing
+
+  /** Hands each key to the world open now; a world not open yet or any more takes none. */
+  readonly controls: GameControls = {
+    press: (a, again) => this.running?.controls.press(a, again),
+    release: (a) => this.running?.controls.release(a),
+    releaseAll: () => this.running?.controls.releaseAll(),
+    act: (a) => this.running?.controls.act(a),
+  };
 
   constructor(private readonly socket: GameSocket) {}
 

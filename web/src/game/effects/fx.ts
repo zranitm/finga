@@ -9,9 +9,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 
-import type { WorldMap } from '../world3d/map';
-import { behindPlace, GHOST, ghostOf } from '../world3d/see-through';
-import type { Palette } from '../world3d/toon';
+import type { Decals } from '../core/decals';
+import type { Grounded } from '../core/ground';
+import { behindPlace, GHOST, ghostOf } from '../core/see-through';
 
 import { drawnVersion } from './drawn';
 import { effectIds } from './ids';
@@ -129,10 +129,10 @@ export class Fx {
 
   constructor(
     readonly scene: Scene,
-    readonly map: WorldMap,
+    readonly map: Grounded,
     private readonly art: Art,
     readonly now: () => number,
-    private readonly palette: Palette,
+    private readonly palette: Decals,
   ) {
     this.sheets = art.sheets ? new art.sheets(scene, art.manifest.entries) : null;
   }

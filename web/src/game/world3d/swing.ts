@@ -6,7 +6,7 @@ import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 
-import type { Beats } from './beats';
+import type { Beats } from '../core/beats';
 
 /** Frames of the weapon's path the ribbon keeps, and its opacity at the hit, fading out to the strike's end. */
 const TRAIL_FRAMES = 12;

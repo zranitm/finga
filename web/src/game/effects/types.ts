@@ -1,7 +1,7 @@
 import type { Stage } from '@/progression/skills';
 
-import type { Beats } from '../world3d/beats';
-import type { Figure } from '../world3d/body';
+import type { Beats } from '../core/beats';
+import type { Copyable } from '../core/still';
 
 import type { Fx } from './fx';
 
@@ -39,7 +39,7 @@ export interface PlayOptions extends Point {
   /** The mob a skill was aimed at, as drawn now, which an area at the lock centres on within its reach. */
   readonly lock?: () => Body | undefined;
   /** The figure an afterimage copies, as it's posed now. */
-  readonly copy?: Figure;
+  readonly copy?: Copyable;
   /** How far a mob's attack reaches: past its body, a bite's reach and a hop's or a slam's spread; from its middle, how far a spit's ball flies. */
   readonly reach?: number;
   /** Where a mob's leap lands or its rush ends, as its hit goes. */

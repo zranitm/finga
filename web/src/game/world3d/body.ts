@@ -18,10 +18,12 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Node } from '@babylonjs/core/node';
 import type { Scene } from '@babylonjs/core/scene';
 
+import type { Beats } from '../core/beats';
+import type { Still } from '../core/still';
+import { warm } from '../core/warm';
 import { heldTime } from '../systems/hit-stop';
 import type { Hold } from '../systems/hit-stop';
 
-import type { Beats } from './beats';
 import { BLEND_MS, Fades, layered } from './blend';
 import { linearTint, tierOf, WeaponGlow } from './glow';
 import { CYCLE_MS, Limbs, reaches } from './limbs';
@@ -32,7 +34,7 @@ import type { Air, ClimbMove } from './poses';
 import { upperBody } from './rig';
 import type { Joint } from './rig';
 import { Swing } from './swing';
-import { linearOf, warm } from './toon';
+import { linearOf } from './toon';
 import type { Palette, ToonBase } from './toon';
 import { dress, Spirit, Wings, wingState } from './wear';
 import type { Part, Worn } from './wear';
@@ -112,12 +114,6 @@ export interface Gait {
 }
 
 export const STILL: Gait = { pace: 'still', onGround: true };
-
-/** A figure's still copy: placed and faded by its owner, hidden till it's posed again. */
-export interface Still {
-  readonly root: TransformNode;
-  readonly meshes: readonly AbstractMesh[];
-}
 
 export interface Lighting {
   readonly palette: Palette;

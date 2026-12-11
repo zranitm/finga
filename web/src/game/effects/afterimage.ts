@@ -4,8 +4,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 
-import type { Figure } from '../world3d/body';
-import { warm } from '../world3d/toon';
+import type { Copyable } from '../core/still';
+import { warm } from '../core/warm';
 
 import { EDGE } from './colors';
 import { forward } from './draw';
@@ -17,7 +17,7 @@ const FROM_ALPHA = 0.8;
 const DRIFT_M = 0.44; // 2D's 14 px: most of it shows from behind the new pose
 
 const materials = new WeakMap<Scene, StandardMaterial>();
-const fading = new WeakMap<Figure, Stop>();
+const fading = new WeakMap<Copyable, Stop>();
 
 /** White, darkening to a rim at its edges, so it reads on pale ground and dark caves alike; one silhouette, not its insides. */
 function ghostMaterial(scene: Scene): StandardMaterial {
@@ -75,7 +75,7 @@ export const afterimage: Drawn = (fx, o, now) => {
 };
 
 /** Makes figure's copy and its shaders ahead, hidden, so the first cancel doesn't hitch. */
-export function warmAfterimage(fx: Fx, figure: Figure): void {
+export function warmAfterimage(fx: Fx, figure: Copyable): void {
   const material = ghostMaterial(fx.scene);
   const still = figure.afterimage(material);
   if (!still) {

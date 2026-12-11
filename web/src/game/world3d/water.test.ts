@@ -6,8 +6,9 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
 
+import { AREA_ORDER } from '../core/see-through';
+
 import type { Lake, River } from './region-bake';
-import { AREA_ORDER } from './see-through';
 import { linearOf, Palette } from './toon';
 import { drawWater, lakeArrays, riverArrays } from './water';
 import type { WaterArrays } from './water';

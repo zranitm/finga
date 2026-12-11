@@ -5,7 +5,7 @@ import type { GameSocket } from '@/net/socket';
 import type { Portrait } from '@/state/wardrobe';
 
 import type { Arrival } from '../systems/arrival';
-import type { WorldEntry } from '../view';
+import type { GameControls, WorldEntry } from '../view';
 
 import { workerChunks } from './chunk-workers';
 import { fetchLoader } from './models';
@@ -19,6 +19,7 @@ const CHUNK_WORKERS = 2; // a region's chunks build two at a time, beside the pa
 export interface Running {
   close(): void;
   portrait(canvas: HTMLCanvasElement): Portrait;
+  readonly controls: GameControls;
 }
 
 /** Opens the world for entry in parent, from the map arriving holds. */
@@ -69,6 +70,7 @@ export function run(
       parent.querySelector('[data-readout]')?.remove();
     },
     portrait: (canvas) => portraits.portrait(canvas),
+    controls: world.controls,
   };
 }
 

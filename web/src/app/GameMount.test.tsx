@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameView } from '@/game/view';
+import { fakeControls } from '@/testing/controls';
 
 import { GameMount } from './GameMount';
 
@@ -11,6 +12,7 @@ function countingView() {
   const parents: HTMLElement[] = [];
   let live = 0;
   const view: GameView = {
+    controls: fakeControls(),
     attach: (parent) => {
       parents.push(parent);
       live++;

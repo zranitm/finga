@@ -20,7 +20,8 @@ import { classes } from '@/gamedata/classes';
 import { outfits } from '@/gamedata/outfits';
 import { HINGE, SPAN, TEST_WINGS, wingsFile } from '@/testing/wings-fixture';
 
-import type { Beats } from './beats';
+import type { Beats } from '../core/beats';
+
 import { STILL, sunShadows } from './body';
 import type { Body, Gait, Lighting } from './body';
 import { Figures } from './figures';

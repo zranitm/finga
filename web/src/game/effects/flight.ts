@@ -1,5 +1,5 @@
 // A drawn shot's flight (combat-effects.md section 4): from its action's hit at one pace, so its hits show where and when it visibly lands.
-import type { Beats } from '../world3d/beats';
+import type { Beats } from '../core/beats';
 
 /** A shot's pace: 2D's 1.4 px/ms at 32 px a metre, so a full-range Power Shot lands in about 330 ms. */
 const SHOT_M_PER_MS = 0.04375;

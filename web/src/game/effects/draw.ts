@@ -13,9 +13,9 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
-import type { Beats } from '../world3d/beats';
-import { groundUnder } from '../world3d/map';
-import { AREA_ORDER } from '../world3d/see-through';
+import type { Beats } from '../core/beats';
+import { groundUnder } from '../core/ground';
+import { AREA_ORDER } from '../core/see-through';
 
 import { EDGE } from './colors';
 import type { Blend, Fx } from './fx';

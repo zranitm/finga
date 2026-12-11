@@ -15,8 +15,11 @@ const layers = [
   ['app'],
 ];
 
+const gameLayers = ['systems', 'core', 'effects', 'world3d'];
+
 /** @returns {{ target: string, from: string, message: string }[]} */
-function forbiddenImports() {
+/** @param {boolean} inGame whether the order inside game holds; a test may reach across it, to build what it tests with the real pieces */
+function forbiddenImports(inGame) {
   const zones = [];
   layers.forEach((layer, depth) => {
     for (const folder of layer) {
@@ -31,6 +34,16 @@ function forbiddenImports() {
           message: `${folder} may not import from ${other} (its own or a lower layer)`,
         });
       }
+    }
+  });
+  // Inside game, bottom to top: systems, core, effects, world3d; a folder imports only from those below it.
+  gameLayers.forEach((folder, depth) => {
+    for (const above of inGame ? gameLayers.slice(depth + 1) : []) {
+      zones.push({
+        target: `./src/game/${folder}`,
+        from: `./src/game/${above}`,
+        message: `game/${folder} may not import from game/${above}, which sits above it`,
+      });
     }
   });
   // Features never import each other; app composes them.
@@ -77,7 +90,7 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
-      'import-x/no-restricted-paths': ['error', { zones: forbiddenImports() }],
+      'import-x/no-restricted-paths': ['error', { zones: forbiddenImports(true) }],
       'import-x/no-cycle': 'error',
       'import-x/order': [
         'error',
@@ -91,6 +104,10 @@ export default tseslint.config(
     settings: {
       'import-x/resolver': { typescript: { project: './tsconfig.json' } },
     },
+  },
+  {
+    files: ['src/game/**/*.test.{ts,tsx}'],
+    rules: { 'import-x/no-restricted-paths': ['error', { zones: forbiddenImports(false) }] },
   },
   {
     files: ['scripts/**/*.mjs', 'eslint.config.js', 'vite.config.ts'],
