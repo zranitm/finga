@@ -174,7 +174,7 @@ func (i *Instance) seenStarting(p *player, start, length uint64, t gamedata.Timi
 type botSink struct{}
 
 // Send drops e.
-func (botSink) Send(model.Event) bool { return true }
+func (botSink) Send(uint64, model.Event) bool { return true }
 
 // Stream is one that drops every frame.
 func (botSink) Stream() Stream { return botStream{} }

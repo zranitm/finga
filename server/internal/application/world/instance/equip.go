@@ -121,10 +121,9 @@ func (i *Instance) settleEquip(m equippedMsg) {
 	}
 	if ok && m.err == nil && m.forge != nil { // the gold the try cost, then how it ended
 		if w := m.forge.Wallet; w != nil {
-			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision})
+			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision})
 		}
 		out := m.forge.Outcome
-		out.Tick = i.tick
 		p.private = append(p.private, out)
 	}
 	m.done <- m.err
@@ -133,7 +132,7 @@ func (i *Instance) settleEquip(m equippedMsg) {
 // putOn takes what the player now wears, re-derives, and tells the player and the party.
 func (i *Instance) putOn(p *player, eq model.Equipped) {
 	p.Worn = eq.Worn
-	p.private = append(p.private, model.InventoryChanged{Tick: i.tick, Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment})
+	p.private = append(p.private, model.InventoryChanged{Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment})
 	i.restat(p)
 	i.tellParty(p, i.m.ID, i.channel)
 }

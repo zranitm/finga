@@ -10,7 +10,6 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
-	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
@@ -62,7 +61,7 @@ func TestAPortalPressIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatalf("a press made from inside the ring: %v", err)
 		}
-		if got := eventsOf[model.Teleport](s); moved(tr) != 1 || len(got) != 1 || got[0].Tick != s.Last().Tick+1 || s.Last().AckSeq != 2 {
+		if got := worldtest.TicksTeleport(s); moved(tr) != 1 || len(got) != 1 || got[0].Tick != s.Last().Tick+1 || s.Last().AckSeq != 2 {
 			t.Fatalf("moved %d, teleports %+v after a last frame of tick %d, ack %d; want one teleport on the tick after the frame that acked input 2: the tick input 3 was applied", moved(tr), got, s.Last().Tick, s.Last().AckSeq)
 		}
 	})
@@ -152,7 +151,7 @@ func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatalf("a talk made from within reach: %v", err)
 		}
-		if got := eventsOf[model.NpcDialog](s); len(got) != 1 || got[0].Tick != s.Last().Tick {
+		if got := worldtest.TicksNpcDialog(s); len(got) != 1 || got[0].Tick != s.Last().Tick {
 			t.Fatalf("dialogs %+v on a last tick of %d; want one, on the tick input 3 was applied", got, s.Last().Tick)
 		}
 	})

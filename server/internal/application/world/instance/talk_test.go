@@ -36,7 +36,7 @@ func TestTalk(t *testing.T) {
 		if err := talk("c1", "town_guide"); err != nil {
 			t.Fatal(err)
 		}
-		got := eventsOf[model.NpcDialog](s)
+		got := worldtest.TicksNpcDialog(s)
 		want := model.NpcDialog{NPC: "town_guide",
 			Gives: []model.QuestOffer{
 				{Quest: "slime_cleanup", State: model.OfferActive},
@@ -49,8 +49,7 @@ func TestTalk(t *testing.T) {
 		if len(got) != 1 {
 			t.Fatalf("dialogs %+v", got)
 		}
-		got[0].Tick = 0
-		if !reflect.DeepEqual(got[0], want) {
+		if !reflect.DeepEqual(got[0].NpcDialog, want) {
 			t.Fatalf("dialog %+v, want %+v", got[0], want)
 		}
 
@@ -69,7 +68,7 @@ func TestTalk(t *testing.T) {
 		if err := talk("c1", "town_guide"); !errors.Is(err, kernel.ErrNpcOutOfReach) {
 			t.Fatalf("out of reach: %v", err)
 		}
-		if n := len(eventsOf[model.NpcDialog](s)); n != 1 {
+		if n := len(worldtest.TicksNpcDialog(s)); n != 1 {
 			t.Fatalf("%d dialogs; a refused talk sends none", n)
 		}
 	})

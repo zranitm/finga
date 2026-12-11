@@ -51,8 +51,8 @@ func teleport(t *testing.T, inst *instance.Instance, s *worldtest.Sink, id kerne
 	return s.Last().Tick
 }
 
-func cancels(s *worldtest.Sink) []model.TeleportCancelled {
-	return eventsOf[model.TeleportCancelled](s)
+func cancels(s *worldtest.Sink) []worldtest.TickedTeleportCancelled {
+	return worldtest.TicksTeleportCancelled(s)
 }
 
 // B9: at the channel's end tick, the player is handed off to the waypoint's arrival, at its yaw, checkpointed there.
@@ -74,12 +74,12 @@ func TestATeleportTakesThePlayerToTheWaypointAtTheChannelsEnd(t *testing.T) {
 			t.Fatalf("the shipped channel is %d ticks, want 60: 3 s at 50 ms", n)
 		}
 		tick(n - 1)
-		if got := worldtest.Of[model.Teleport](s); len(got) != 0 || moved(tr) != 0 {
+		if got := worldtest.TicksTeleport(s); len(got) != 0 || moved(tr) != 0 {
 			t.Fatalf("handed off %+v before the channel's end", got)
 		}
 		tick(1)
 		_, w, _ := data.Waypoint("palmwater")
-		got := worldtest.Of[model.Teleport](s)
+		got := worldtest.TicksTeleport(s)
 		if len(got) != 1 || got[0].Tick != start+uint64(n) || got[0].MapID != "sunreach" ||
 			got[0].X != w.Arrive.X || got[0].Z != w.Arrive.Z || got[0].Yaw != float32(w.Yaw) {
 			t.Fatalf("teleports %+v; want one to palmwater's arrival %+v at yaw %v on tick %d, %d after the press", got, w.Arrive, w.Yaw, start+uint64(n), n)
@@ -141,7 +141,7 @@ func TestATeleportIsRefused(t *testing.T) {
 				t.Fatalf("err = %v, want ErrTeleportBusy", err)
 			}
 			tick(channelTicks(data))
-			if got := worldtest.Of[model.Teleport](s); len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick != start+uint64(channelTicks(data)) {
+			if got := worldtest.TicksTeleport(s); len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick != start+uint64(channelTicks(data)) {
 				t.Fatalf("teleports %+v; want the first channel's, to sunreach, on time", got)
 			}
 		})
@@ -200,7 +200,7 @@ func TestATeleportToAWaypointLandsBesideIt(t *testing.T) {
 					t.Fatal(err)
 				}
 				tick(channelTicks(data))
-				got := worldtest.Of[model.Teleport](s)
+				got := worldtest.TicksTeleport(s)
 				if len(got) != 1 || got[0].MapID != region.ID || got[0].X != w.Arrive.X || got[0].Z != w.Arrive.Z || got[0].Yaw != float32(w.Yaw) {
 					t.Fatalf("teleports %+v; want one to %s beside %s, at %+v facing %v", got, region.ID, w.ID, w.Arrive, w.Yaw)
 				}
@@ -223,7 +223,7 @@ func cancelled(t *testing.T, s *worldtest.Sink, tr *transferRecorder, why model.
 		t.Fatalf("cancels %+v; want one, reason %d, on tick %d", got, why, at)
 	}
 	tick(rest)
-	if got := worldtest.Of[model.Teleport](s); len(got) != 0 || moved(tr) != 0 {
+	if got := worldtest.TicksTeleport(s); len(got) != 0 || moved(tr) != 0 {
 		t.Fatalf("handed off %+v after a cancel", got)
 	}
 }
@@ -308,7 +308,7 @@ func TestATeleportIsCancelled(t *testing.T) {
 			teleport(t, inst, s, p.ID, "palmwater", 0)
 			_ = inst.Attack(p.ID, 0, model.EntityRef{})
 			tick(1)
-			if len(eventsOf[model.AttackUsed](s)) != 1 {
+			if len(worldtest.TicksAttackUsed(s)) != 1 {
 				t.Fatal("the attack didn't start")
 			}
 			cancelled(t, s, tr, model.TeleportActed, s.Last().Tick, channelTicks(data))
@@ -360,7 +360,7 @@ func TestATeleportIsCancelled(t *testing.T) {
 			s := join(t, inst, p)
 			teleport(t, inst, s, p.ID, "palmwater", 0)
 			untilDead(t, s, p.ID)
-			died := eventsOf[model.Died](s)
+			died := worldtest.TicksDied(s)
 			if got := cancels(s); len(got) != 1 || got[0].Reason != model.TeleportDied || got[0].Tick != died[0].Tick {
 				t.Fatalf("cancels %+v; want one, as a death, on the death's tick %d", got, died[0].Tick)
 			}
@@ -378,7 +378,7 @@ func handedOffOnTime(t *testing.T, s *worldtest.Sink, data *gamedata.Data, start
 	if left := int(end - s.Last().Tick); left > 0 {
 		tick(left)
 	}
-	if got := worldtest.Of[model.Teleport](s); len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick != end {
+	if got := worldtest.TicksTeleport(s); len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick != end {
 		t.Fatalf("teleports %+v; want one to sunreach on tick %d", got, end)
 	}
 }
@@ -454,7 +454,7 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 				t.Fatal(err)
 			}
 			tick(1)
-			if len(eventsOf[model.NpcDialog](s)) != 1 {
+			if len(worldtest.TicksNpcDialog(s)) != 1 {
 				t.Fatal("no dialog")
 			}
 			handedOffOnTime(t, s, data, start)
@@ -479,7 +479,7 @@ func TestATeleportIsDroppedSilently(t *testing.T) {
 			teleport(t, inst, s, p.ID, "palmwater", 0)
 			_ = inst.EnterPortal(context.Background(), p.ID, 0)
 			tick(channelTicks(data) + 1)
-			if got := worldtest.Of[model.Teleport](s); len(got) != 1 || got[0].MapID != portal.TargetMap {
+			if got := worldtest.TicksTeleport(s); len(got) != 1 || got[0].MapID != portal.TargetMap {
 				t.Fatalf("teleports %+v; want the portal's alone, to %s", got, portal.TargetMap)
 			}
 			if c := cancels(s); len(c) != 0 {
@@ -500,7 +500,7 @@ func TestATeleportIsDroppedSilently(t *testing.T) {
 			again := join(t, inst, p)
 			tick(channelTicks(data))
 			for _, s := range []*worldtest.Sink{first, again} {
-				if got, c := worldtest.Of[model.Teleport](s), cancels(s); len(got) != 0 || len(c) != 0 {
+				if got, c := worldtest.TicksTeleport(s), cancels(s); len(got) != 0 || len(c) != 0 {
 					t.Fatalf("teleports %+v and cancels %+v after a rejoin", got, c)
 				}
 			}
@@ -523,7 +523,7 @@ func TestATeleportIsDroppedSilently(t *testing.T) {
 				t.Fatal(err)
 			}
 			tick(channelTicks(data))
-			if got, c := worldtest.Of[model.Teleport](s), cancels(s); len(got) != 0 || len(c) != 0 || moved(tr) != 0 {
+			if got, c := worldtest.TicksTeleport(s), cancels(s); len(got) != 0 || len(c) != 0 || moved(tr) != 0 {
 				t.Fatalf("teleports %+v and cancels %+v after a leave", got, c)
 			}
 		})
@@ -553,7 +553,7 @@ func TestATeleportWaitsForAnItemCallInFlight(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(1)
-		got := worldtest.Of[model.Teleport](s)
+		got := worldtest.TicksTeleport(s)
 		if len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick <= start+uint64(channelTicks(data)) {
 			t.Fatalf("teleports %+v; want one to sunreach once the equip settled", got)
 		}

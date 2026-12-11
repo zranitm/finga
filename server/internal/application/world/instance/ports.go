@@ -12,7 +12,7 @@ import (
 
 // Sink is where a map sends a player's events. Send must not block; false drops the player.
 type Sink interface {
-	Send(model.Event) bool
+	Send(tick uint64, e model.Event) bool
 	// Stream is what the sink sends on; a tick's frame goes once to each stream, for all its players.
 	Stream() Stream
 }

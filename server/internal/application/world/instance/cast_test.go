@@ -361,9 +361,9 @@ func TestAHealGoesToTheHurtOnly(t *testing.T) {
 }
 
 // sheets are the StatsChanged that carry a sheet; regen's carry none.
-func sheets(s *worldtest.Sink) []model.StatsChanged {
-	var out []model.StatsChanged
-	for _, c := range eventsOf[model.StatsChanged](s) {
+func sheets(s *worldtest.Sink) []worldtest.TickedStatsChanged {
+	var out []worldtest.TickedStatsChanged
+	for _, c := range worldtest.TicksStatsChanged(s) {
 		if c.Sheet != nil {
 			out = append(out, c)
 		}

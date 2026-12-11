@@ -107,8 +107,8 @@ func TestPortals(t *testing.T) {
 				t.Fatalf("in the forest snapshot: %+v", me)
 			}
 			// Never out of every instance for more than one tick.
-			if snaps[1].Tick > tel[0].Tick+1 {
-				t.Fatalf("left the town at tick %d, joined the forest at tick %d", tel[0].Tick, snaps[1].Tick)
+			if at, left := worldtest.TicksSnapshot(sa)[1].Tick, worldtest.TicksTeleport(sa)[0].Tick; at > left+1 {
+				t.Fatalf("left the town at tick %d, joined the forest at tick %d", left, at)
 			}
 			synctest.Wait()
 			saver.mu.Lock()
@@ -163,8 +163,8 @@ func TestPortals(t *testing.T) {
 			time.Sleep(3 * worldtest.TickInterval)
 			synctest.Wait()
 			tel := worldtest.Of[model.Teleport](sc)
-			snaps := worldtest.Of[model.Snapshot](sc)
-			if len(tel) != 1 || len(snaps) != 2 || snaps[1].MapID != "sunreach" || snaps[1].Tick > tel[0].Tick+1 {
+			snaps := worldtest.TicksSnapshot(sc)
+			if len(tel) != 1 || len(snaps) != 2 || snaps[1].MapID != "sunreach" || snaps[1].Tick > worldtest.TicksTeleport(sc)[0].Tick+1 {
 				t.Fatalf("teleports %+v snapshots %d", tel, len(snaps))
 			}
 			if _, removed := seenIn(sr, cass.ID); removed != 1 {
@@ -172,7 +172,7 @@ func TestPortals(t *testing.T) {
 			}
 			// After the teleport the town never sent her another delta.
 			for _, e := range sc.All() {
-				if d, ok := e.(worldtest.Delta); ok && d.Tick > tel[0].Tick+1 {
+				if d, ok := e.(worldtest.Delta); ok && d.Tick > worldtest.TicksTeleport(sc)[0].Tick+1 {
 					for _, r := range d.Removed {
 						if r == cass.ID {
 							t.Fatal("cass was removed from a map she was on")

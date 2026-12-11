@@ -84,12 +84,12 @@ func TestABossBeatenInOneAreaLeavesTheOther(t *testing.T) {
 			t.Fatalf("gone: the slayer heard %+v, the far west player %+v, the east one %+v; want the king's fall heard in the west alone", gone, bossGones(sf), bossGones(sc))
 		}
 		seq := walkToX(inst, sc, crosser.ID, 0, line-1, 0.3)
-		entered := eventsOf[model.AreaEntered](sc)
+		entered := worldtest.TicksAreaEntered(sc)
 		if len(entered) != 1 || entered[0].Area != "west" || entered[0].FieldBoss != nil || entered[0].FieldBossGone == nil || entered[0].FieldBossGone.Mob != king {
 			t.Fatalf("stepping west: %+v; want the west, its king beaten", entered)
 		}
 		walkToX(inst, sc, crosser.ID, seq, line+1, 0.3)
-		entered = eventsOf[model.AreaEntered](sc)
+		entered = worldtest.TicksAreaEntered(sc)
 		if len(entered) != 2 || entered[1].Area != "east" || entered[1].FieldBoss == nil || entered[1].FieldBoss.Mob != mother {
 			t.Fatalf("stepping back east: %+v; want the east, its mother up", entered)
 		}
@@ -175,7 +175,7 @@ func TestAPlayerWalkingIntoAnAreaGetsItsBossBarAtOnce(t *testing.T) {
 			}
 		}
 		walkToX(inst, s, crosser.ID, 0, line-1, 0.3)
-		entered := eventsOf[model.AreaEntered](s)
+		entered := worldtest.TicksAreaEntered(s)
 		if len(entered) != 1 || entered[0].Area != "west" || entered[0].FieldBoss == nil {
 			t.Fatalf("stepping west: %+v; want the west, its king up", entered)
 		}

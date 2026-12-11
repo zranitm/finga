@@ -36,7 +36,7 @@ func (i *Instance) startExploring(p *player) {
 	p.Explored = nil
 	p.explore = &exploring{seen: seen, count: i.place.Explored(seen), cell: [2]int{-1, -1}}
 	i.reveal(p)
-	p.private = append(p.private, model.Explored{Tick: i.tick, Place: i.m.ID, Cells: explore.Encode(p.explore.seen), Explored: p.explore.count, Reachable: i.place.Total})
+	p.private = append(p.private, model.Explored{Place: i.m.ID, Cells: explore.Encode(p.explore.seen), Explored: p.explore.count, Reachable: i.place.Total})
 }
 
 // reveal uncovers what the player's cell sees when they have moved into a new one.

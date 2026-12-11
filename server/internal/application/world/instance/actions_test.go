@@ -74,7 +74,7 @@ func skillTicks(t *testing.T, data *gamedata.Data, id string) (length, cancel ui
 // hitsBy are the ticks of id's blows, a MISS included.
 func hitsBy(s *worldtest.Sink, id kernel.CharacterID) []uint64 {
 	var out []uint64
-	for _, d := range damages(s) {
+	for _, d := range worldtest.TicksDamage(s) {
 		if d.Source.Player == id {
 			out = append(out, d.Tick)
 		}
@@ -127,7 +127,7 @@ func TestASkillCutsOffAnAttackAtItsCancelPoint(t *testing.T) {
 				if got, want := hitsBy(s, p.ID), []uint64{first, first + cancel, first + cancel + strike}; !slices.Equal(got, want) {
 					t.Fatalf("hits at %v, want %v: Strike's at the cancel point, and the next attack as Strike ends", got, want)
 				}
-				if used := eventsOf[model.SkillUsed](s); len(used) != 1 || used[0].Tick != first+cancel {
+				if used := worldtest.TicksSkillUsed(s); len(used) != 1 || used[0].Tick != first+cancel {
 					t.Fatalf("Strike shown as %+v, want once at the cancel point %d", used, first+cancel)
 				}
 			})
@@ -156,7 +156,7 @@ func TestAnAttackCutsOffOnlyACancelableSkill(t *testing.T) {
 				}
 				_ = inst.Attack(p.ID, 0, model.EntityRef{})
 				tick(int(length))
-				used := eventsOf[model.SkillUsed](s)[0].Tick
+				used := worldtest.TicksSkillUsed(s)[0].Tick
 				want := used + length
 				if cancelable {
 					want = used + cancel
@@ -185,7 +185,7 @@ func TestTheSameKindWaitsForTheEnd(t *testing.T) {
 		if err := cast(inst, p.ID, "rally"); err != nil {
 			t.Fatal(err)
 		}
-		first := eventsOf[model.SkillUsed](s)[0].Tick
+		first := worldtest.TicksSkillUsed(s)[0].Tick
 		if used := usedAt(t, s, castAsync(inst, p.ID, "strike"), int(rally)); used != first+rally-slack {
 			t.Fatalf("Strike went at %d, want %d: Rally's end, less the slack", used, first+rally-slack)
 		}
@@ -347,7 +347,7 @@ func TestASkillPressedPastTheCancelPointLandsAtOnce(t *testing.T) {
 		if got := hitsBy(s, p.ID); !slices.Equal(got, []uint64{first, used}) {
 			t.Fatalf("hits at %v, want the attack's at %d and Strike's at once, at %d", got, first, used)
 		}
-		if got := eventsOf[model.SkillUsed](s); len(got) != 1 || got[0].Tick != used {
+		if got := worldtest.TicksSkillUsed(s); len(got) != 1 || got[0].Tick != used {
 			t.Fatalf("Strike shown as %+v, want once at %d", got, used)
 		}
 	})
@@ -370,7 +370,7 @@ func TestASkillsWindUpSpendsAtTheStartAndLandsLate(t *testing.T) {
 		if err := cast(inst, p.ID, "strike"); err != nil {
 			t.Fatal(err)
 		}
-		used := eventsOf[model.SkillUsed](s)[0].Tick
+		used := worldtest.TicksSkillUsed(s)[0].Tick
 		stepInput(inst, p.ID, 1)
 		var spentAt uint64
 		for _, d := range eventsOf[worldtest.Delta](s) {
@@ -409,7 +409,7 @@ func TestASkillEarlyOnItsCooldownCountsItsActionFromTheCooldownsEnd(t *testing.T
 		if err := cast(inst, p.ID, "strike"); err != nil {
 			t.Fatal(err)
 		}
-		first := eventsOf[model.SkillUsed](s)[0].Tick
+		first := worldtest.TicksSkillUsed(s)[0].Tick
 		tick(int(cd - slack - 1))
 		if err := cast(inst, p.ID, "strike"); err != nil {
 			t.Fatal(err)
@@ -436,7 +436,7 @@ func TestAnAttackTellsTheMapItsLength(t *testing.T) {
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(1)
 		for _, sink := range []*worldtest.Sink{s, watcher} {
-			if got := eventsOf[model.AttackUsed](sink); len(got) != 1 || got[0].Attacker != p.ID || got[0].Aim != 0 || got[0].Length != length {
+			if got := worldtest.TicksAttackUsed(sink); len(got) != 1 || got[0].Attacker != p.ID || got[0].Aim != 0 || got[0].Length != length {
 				t.Fatalf("attacks told %+v; want one by %s aimed north, %d ticks long", got, p.ID, length)
 			}
 		}
@@ -454,7 +454,7 @@ func TestAnActionTellsItsAim(t *testing.T) {
 		s := join(t, inst, p)
 		_ = inst.Attack(p.ID, 1.25, model.EntityRef{})
 		tick(1)
-		if got := eventsOf[model.AttackUsed](s); len(got) != 1 || got[0].Aim != 1.25 {
+		if got := worldtest.TicksAttackUsed(s); len(got) != 1 || got[0].Aim != 1.25 {
 			t.Fatalf("attacks told %+v, want one aimed at 1.25", got)
 		}
 		if v, _ := s.Own(p.ID); v.Aim != 1.25 {
@@ -466,11 +466,11 @@ func TestAnActionTellsItsAim(t *testing.T) {
 		}()
 		used := usedAt(t, s, done, 120) // castSlack before the attack's cancel point
 		v, _ := s.Own(p.ID)
-		if got := eventsOf[model.SkillUsed](s); len(got) != 0 || v.Aim != 1.25 {
+		if got := worldtest.TicksSkillUsed(s); len(got) != 0 || v.Aim != 1.25 {
 			t.Fatalf("skill uses told %+v and view aim %v at the press, before Strike starts; want none and the attack's 1.25", got, v.Aim)
 		}
 		tick(slack)
-		if got := eventsOf[model.SkillUsed](s); len(got) != 1 || got[0].Aim != -1.5 || got[0].Tick != used+slack {
+		if got := worldtest.TicksSkillUsed(s); len(got) != 1 || got[0].Aim != -1.5 || got[0].Tick != used+slack {
 			t.Fatalf("skill uses told %+v, want one aimed at -1.5 as it starts, at %d", got, used+slack)
 		}
 		if v, _ := s.Own(p.ID); v.Aim != -1.5 {
@@ -504,12 +504,22 @@ func TestAnAttackIsToldBeforeItsHit(t *testing.T) {
 					switch e := e.(type) {
 					case model.AttackUsed:
 						if e.Attacker == tc.p.ID {
-							used, usedAt = n, e.Tick
+							used = n
 						}
 					case model.Damage:
 						if e.Source.Player == tc.p.ID {
-							hit, hitAt = n, e.Tick
+							hit = n
 						}
+					}
+				}
+				for _, a := range worldtest.TicksAttackUsed(watcher) {
+					if a.Attacker == tc.p.ID {
+						usedAt = a.Tick
+					}
+				}
+				for _, d := range worldtest.TicksDamage(watcher) {
+					if d.Source.Player == tc.p.ID {
+						hitAt = d.Tick
 					}
 				}
 				if used < 0 || hit < 0 || hit < used || hitAt != usedAt {

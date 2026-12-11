@@ -88,12 +88,12 @@ func (i *Instance) bossState(p *player) (*model.FieldBoss, *model.FieldBossGone)
 
 // bossUp is s's boss as those who hear it are told.
 func (i *Instance) bossUp(s *bossSlot) model.FieldBoss {
-	return model.FieldBoss{Tick: i.tick, Mob: s.up.id, Type: s.up.def.ID}
+	return model.FieldBoss{Mob: s.up.id, Type: s.up.def.ID}
 }
 
 // bossDown is s's beaten boss as those who hear it are told, with the time until it's back from this tick.
 func (i *Instance) bossDown(s *bossSlot) model.FieldBossGone {
-	return model.FieldBossGone{Tick: i.tick, Mob: s.fallen, Type: s.spot.Mob, BackIn: time.Duration(s.back-i.tick) * i.tuning.TickInterval}
+	return model.FieldBossGone{Mob: s.fallen, Type: s.spot.Mob, BackIn: time.Duration(s.back-i.tick) * i.tuning.TickInterval}
 }
 
 // Bosses is each hunting area's field boss on a region's channel, in its areas' order, as the tick last left it: none on a map, whose one boss its players hear of as it comes and goes.

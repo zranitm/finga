@@ -76,7 +76,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 // The gold a character holds reaches the client in its Welcome, beside its items.
 func TestAnInventoryCarriesItsGold(t *testing.T) {
 	var out clientv1.Welcome
-	welcomeInventory(model.Welcome{Inventory: item.Inventory{Gold: 1234, GoldRevision: 77}}, &out)
+	welcomeInventory(model.Welcome{}, item.Inventory{Gold: 1234, GoldRevision: 77}, &out)
 	if out.GetGold() != 1234 || out.GetGoldRevision() != 77 {
 		t.Fatalf("the Welcome holds %d gold at revision %d, want 1234 at 77", out.GetGold(), out.GetGoldRevision())
 	}

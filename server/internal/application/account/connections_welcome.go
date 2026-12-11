@@ -31,7 +31,8 @@ func (r *Connections) Welcome(ctx context.Context, character kernel.CharacterID,
 // joinedSection is what the world's join found: the player, its map and tick rate, the waypoints found, and the world's own view of the character, which its handler reads.
 func joinedSection(_ context.Context, _ kernel.CharacterID, joined model.Joined, w *model.Welcome) error {
 	w.Player, w.MapID, w.TickRateHz, w.ServerTime = joined.Player, joined.MapID, joined.TickRateHz, time.Now()
-	w.Waypoints, w.Joined = joined.Waypoints, joined.View
+	w.Waypoints = joined.Waypoints
+	model.Put(&w.Parts, joined.View)
 	return nil
 }
 
@@ -49,7 +50,7 @@ func (r *Connections) missedSection(ctx context.Context, character kernel.Charac
 		r.deps.Logger.WarnContext(ctx, "the matches missed while away wait for the next Welcome", "character", character, "err", err)
 		return nil
 	}
-	w.Missed = m.Details
+	model.Put(&w.Parts, m.Details)
 	told := m.Told
 	if len(told) == 0 {
 		return nil
@@ -73,6 +74,6 @@ func (r *Connections) inventorySection(ctx context.Context, character kernel.Cha
 	if err != nil {
 		return fmt.Errorf("inventory: %w", err)
 	}
-	w.Inventory = inv
+	model.Put(&w.Parts, inv)
 	return nil
 }

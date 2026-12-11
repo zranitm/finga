@@ -234,7 +234,6 @@ func (i *Instance) cast(u use, start uint64) {
 	length, hit := model.TicksIn(st.Length, i.tuning.TickInterval), i.effect(u)
 	i.landAt(p, start, func() { // seen by the map and its bots as it starts, not at a press up to castSlack early
 		p.aimAt(u.aim)
-		used.Tick = i.tick
 		i.events = append(i.events, used)
 		i.seenStarting(p, start, length, st.Timing, st.Cancelable, s.Effect == gamedata.DamageEffect || s.Effect == gamedata.StatusEffect, st.Shape, u.target, st.Move)
 	})

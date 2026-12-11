@@ -88,10 +88,10 @@ func kingArena(t *testing.T) *gamedata.Map {
 const byTheKing = slimeZ - 2.5
 
 // mobHitsWithin waits, a tick at a time and at most 10 s, until s has n mob attacks on the player, and returns them.
-func mobHitsWithin(t *testing.T, s *worldtest.Sink, id kernel.CharacterID, n int) []model.Damage {
+func mobHitsWithin(t *testing.T, s *worldtest.Sink, id kernel.CharacterID, n int) []worldtest.TickedDamage {
 	t.Helper()
 	for range 200 {
-		var got []model.Damage
+		var got []worldtest.TickedDamage
 		for _, d := range damages(s) {
 			if d.Source.IsMob() && d.Target.Player == id {
 				got = append(got, d)
@@ -333,7 +333,7 @@ func TestABlockedFollowUpHoldsWithinItsWindow(t *testing.T) {
 					}
 					return
 				}
-				for len(worldtest.Of[model.MobAttacked](s)) == 0 {
+				for len(worldtest.TicksMobAttacked(s)) == 0 {
 					seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 				}
 				done := useAt(inst, p.ID, "bastion", north, 0) // its 12 ticks hold the bite, 12 into its windup
@@ -379,7 +379,7 @@ func TestDeflectBlocksThenLeaps(t *testing.T) {
 		p.Class, p.Skills = "bowman", model.Skills{Points: map[string]int{"power_shot": 1}}
 		s := join(t, inst, p)
 		seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
-		for len(worldtest.Of[model.MobAttacked](s)) == 0 {
+		for len(worldtest.TicksMobAttacked(s)) == 0 {
 			seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 		}
 		way := sim.Way{Z: -1, Length: 2} // back, from the slime north
@@ -435,7 +435,7 @@ func TestAStunInDeflectsGuardDropsItsLeap(t *testing.T) {
 		p.Class, p.Skills = "bowman", model.Skills{}
 		s := join(t, inst, p)
 		seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
-		for len(worldtest.Of[model.MobAttacked](s)) == 0 {
+		for len(worldtest.TicksMobAttacked(s)) == 0 {
 			seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 12) // the slam's 20 ticks of windup land 8 into the guard: 400 ms

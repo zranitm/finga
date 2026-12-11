@@ -26,7 +26,6 @@ type LootItem struct {
 
 // Loot tells a player what became of a pouch's items: their own taken or left, or a party member's taken.
 type Loot struct {
-	Tick      uint64
 	Kind      LootKind
 	MapID     string // pouch IDs are the map's own
 	Pouch     uint64
@@ -134,7 +133,6 @@ type Granted struct {
 
 // WalletChanged tells a player their gold changed, as the HUD and the combat channel show it: the balance after, the change and what it was for.
 type WalletChanged struct {
-	Tick     uint64
 	Balance  int64
 	Delta    int64
 	Cause    string // the item module's gold cause: drop, quest, boss, reset, ...

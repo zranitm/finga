@@ -42,11 +42,11 @@ func (i *Instance) broadcast(changed []kernel.CharacterID) {
 		at := i.interest.watches[id].cell
 		for k, e := range i.events {
 			if heard[k].by(i.interest, at) {
-				ok = ok && p.sink.Send(e)
+				ok = ok && p.sink.Send(i.tick, e)
 			}
 		}
 		for _, e := range p.private {
-			ok = ok && p.sink.Send(e)
+			ok = ok && p.sink.Send(i.tick, e)
 		}
 		p.private = p.private[:0]
 		p.joined, p.framed = false, true

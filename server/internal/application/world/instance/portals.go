@@ -89,9 +89,9 @@ func (i *Instance) leave(p *player, target *gamedata.Map, x, y, z float64, yaw f
 	i.breakTrade(p, model.TradeLeft) // while p is still here to be told, ahead of the map change
 	i.flush(p)
 	at := standOn(target, i.params, x, y, z, yaw)
-	p.sink.Send(model.Teleport{Tick: i.tick, MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw})
+	p.sink.Send(i.tick, model.Teleport{MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw})
 	for _, e := range first {
-		p.sink.Send(e)
+		p.sink.Send(i.tick, e)
 	}
 	moved.X, moved.Y, moved.Z, moved.Yaw = at.X, at.Y, at.Z, yaw
 	sink := p.sink
@@ -110,7 +110,7 @@ func (i *Instance) leave(p *player, target *gamedata.Map, x, y, z float64, yaw f
 func (i *Instance) flush(p *player) {
 	i.tellQuestsOf(p)
 	for _, e := range p.private {
-		p.sink.Send(e)
+		p.sink.Send(i.tick, e)
 	}
 	p.private = nil
 }

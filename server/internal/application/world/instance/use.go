@@ -80,7 +80,7 @@ func (i *Instance) settleUse(m usedMsg) {
 	case !ok:
 		m.done <- fmt.Errorf("%w: the character left the map before the potion applied", transient.ErrUnavailable)
 	default:
-		p.private = append(p.private, model.InventoryChanged{Tick: i.tick, Revision: m.result.Revision, Slots: m.result.Slots})
+		p.private = append(p.private, model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots})
 		if m.replayed { // a retry of a use already applied; healing again would heal for free
 			m.done <- nil
 			return
@@ -100,5 +100,5 @@ func (i *Instance) restore(p *player, template string) {
 	t, _ := i.data.Item(template)
 	p.HP = min(p.HP+t.HealHP, p.derived.MaxHP)
 	p.changed = true
-	p.private = append(p.private, model.StatsChanged{Tick: i.tick, HP: p.HP, MaxHP: p.derived.MaxHP})
+	p.private = append(p.private, model.StatsChanged{HP: p.HP, MaxHP: p.derived.MaxHP})
 }

@@ -97,17 +97,17 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	p.sprintEnds, p.flightEnds, p.climbEnds, p.attackMarks = nil, nil, nil, nil
 	p.spentAhead, p.hitSeqs, p.toldEnergy = nil, map[string]uint64{}, -1
 	p.dodged, p.dodgedSeq, p.blocked, p.blockedSeq = false, 0, false, 0
-	snap := model.Snapshot{Tick: i.tick, MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(id)}
+	snap := model.Snapshot{MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(id)}
 	i.watchFrom(p, &snap)
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
-	if !sink.Send(snap) {
+	if !sink.Send(i.tick, snap) {
 		i.hold(id, conn) // its stream went too: held again
 		return model.View{}, ErrSinkClosed
 	}
 	f.away = 0
 	i.welcome(p)
 	if p.arenaBar != nil {
-		p.private = append(p.private, model.ArenaBar{Tick: i.tick, Bar: p.arenaBar})
+		p.private = append(p.private, model.ArenaBar{Bar: p.arenaBar})
 	}
 	i.tellParty(p, i.m.ID, i.channel)
 	s := i.stats(p)

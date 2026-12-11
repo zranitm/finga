@@ -61,7 +61,7 @@ type wireSink struct {
 	id kernel.CharacterID
 }
 
-func (k wireSink) Send(e model.Event) bool {
+func (k wireSink) Send(_ uint64, e model.Event) bool {
 	if snap, ok := e.(model.Snapshot); ok {
 		k.w.snaps[k.id] = snap
 	}

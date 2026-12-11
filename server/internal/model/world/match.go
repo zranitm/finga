@@ -61,7 +61,6 @@ const (
 
 // MatchState is a match as its fighters see it, sent on entry and at each change.
 type MatchState struct {
-	Tick   uint64
 	Match  kernel.MatchID
 	Mode   string
 	Phase  MatchPhase
@@ -95,8 +94,7 @@ func (MatchState) event() {}
 
 // ArenaBar is the bar a match puts on its player at a countdown: from then, their skills go from its keys alone.
 type ArenaBar struct {
-	Tick uint64
-	Bar  []string
+	Bar []string
 }
 
 func (ArenaBar) event() {}

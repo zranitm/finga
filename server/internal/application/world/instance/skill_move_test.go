@@ -83,7 +83,7 @@ func TestASkillLeavesMovementAlone(t *testing.T) {
 		if st := viewAfter(t, s, p.ID, seq); st.VY <= 0 || st.OnGround {
 			t.Fatalf("jumping as Strike runs: %+v, want in the air, rising", st)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 1 || s.Deltas()[len(s.Deltas())-1].Tick >= used[0].Tick+20 {
+		if used := worldtest.TicksSkillUsed(s); len(used) != 1 || s.Deltas()[len(s.Deltas())-1].Tick >= used[0].Tick+20 {
 			t.Fatalf("skills used %+v, want Strike, its 20 ticks still running", used)
 		}
 	})

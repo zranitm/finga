@@ -72,7 +72,7 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 		}
 		guards := func(after uint64) int {
 			n := 0
-			for _, u := range worldtest.Of[model.SkillUsed](sink) {
+			for _, u := range worldtest.TicksSkillUsed(sink) {
 				if u.Caster == bot.ID && u.Tick > after && (u.Skill == "bastion" || u.Skill == "roll_back") {
 					n++
 				}
@@ -84,7 +84,7 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 			t.Fatal("the bot never guarded Ayla's attacks")
 		}
 		var from uint64
-		if used := worldtest.Of[model.SkillUsed](sink); len(used) > 0 {
+		if used := worldtest.TicksSkillUsed(sink); len(used) > 0 {
 			from = used[len(used)-1].Tick
 		}
 		for k := range 5 { // Strikes alone now, as the energy pays for, which the ring keeps from the skill's start
@@ -168,9 +168,9 @@ func swingsOf(sink *worldtest.Sink, id kernel.CharacterID) []uint64 {
 }
 
 // attacksOf are id's attacks as the world showed them, each with its length in ticks.
-func attacksOf(sink *worldtest.Sink, id kernel.CharacterID) []model.AttackUsed {
-	var out []model.AttackUsed
-	for _, a := range worldtest.Of[model.AttackUsed](sink) {
+func attacksOf(sink *worldtest.Sink, id kernel.CharacterID) []worldtest.TickedAttackUsed {
+	var out []worldtest.TickedAttackUsed
+	for _, a := range worldtest.TicksAttackUsed(sink) {
 		if a.Attacker == id {
 			out = append(out, a)
 		}
@@ -181,7 +181,7 @@ func attacksOf(sink *worldtest.Sink, id kernel.CharacterID) []model.AttackUsed {
 // blowsOn are Ayla's hits on the bot by tick, true where its block stopped them; damage over time left out.
 func blowsOn(sink *worldtest.Sink, from, to kernel.CharacterID) map[uint64]bool {
 	out := map[uint64]bool{}
-	for _, d := range worldtest.Of[model.Damage](sink) {
+	for _, d := range worldtest.TicksDamage(sink) {
 		if d.Source.Player == from && d.Target.Player == to && d.Status == "" {
 			out[d.Tick] = d.Block
 		}
@@ -192,7 +192,7 @@ func blowsOn(sink *worldtest.Sink, from, to kernel.CharacterID) map[uint64]bool 
 // parriesOf are the ticks the bot's Parries started.
 func parriesOf(sink *worldtest.Sink, id kernel.CharacterID) []uint64 {
 	var out []uint64
-	for _, u := range worldtest.Of[model.SkillUsed](sink) {
+	for _, u := range worldtest.TicksSkillUsed(sink) {
 		if u.Caster == id && u.Skill == "parry" {
 			out = append(out, u.Tick)
 		}
@@ -259,7 +259,7 @@ func TestXCutIntoASkillLandsThroughTheGuard(t *testing.T) {
 			t.Fatalf("the swing held to repeat at %d: blows %v, want it parried", held, blows)
 		}
 		var strike uint64
-		for _, u := range worldtest.Of[model.SkillUsed](sink) {
+		for _, u := range worldtest.TicksSkillUsed(sink) {
 			if u.Caster == ayla.ID && u.Skill == "strike" {
 				strike = u.Tick
 			}
@@ -306,7 +306,7 @@ func TestAnEarlyPressGivesTheBotsNoWarning(t *testing.T) {
 		}
 		sleep(time.Second)
 		var shown uint64
-		for _, u := range worldtest.Of[model.SkillUsed](sink) {
+		for _, u := range worldtest.TicksSkillUsed(sink) {
 			if u.Caster == ayla.ID && u.Skill == "strike" {
 				shown = u.Tick
 			}

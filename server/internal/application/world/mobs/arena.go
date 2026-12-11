@@ -365,7 +365,7 @@ func (a *Arena) Landings() []Landing { return a.landings }
 // Roll resolves landing l on player id, defending with d.
 func (a *Arena) Roll(l Landing, id kernel.CharacterID, d model.Defender) model.Damage {
 	h := model.Resolve(l.power, d, a.hit, a.roll)
-	return model.Damage{Tick: a.tick, Source: model.EntityRef{Mob: l.Mob}, Target: model.EntityRef{Player: id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}
+	return model.Damage{Source: model.EntityRef{Mob: l.Mob}, Target: model.EntityRef{Player: id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}
 }
 
 func (a *Arena) ticks(d time.Duration) uint64 { return model.TicksIn(d, a.interval) }
@@ -454,7 +454,7 @@ func (a *Arena) Strike(s Strike) []Blow {
 	blows := make([]Blow, 0, len(hit))
 	for _, mb := range hit {
 		if mb.homing { // untouchable on its way home: no damage, no provoke, no energy
-			blows = append(blows, Blow{Damage: model.Damage{Tick: a.tick, Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Evade: true}})
+			blows = append(blows, Blow{Damage: model.Damage{Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Evade: true}})
 			continue
 		}
 		mb.calm = false // any blow wakes a standing boss, even from someone it can't see
@@ -462,7 +462,7 @@ func (a *Arena) Strike(s Strike) []Blow {
 			mb.provoker, mb.provokedUntil = s.By, a.afterBlow(a.data.MobRules().Provoke) // a MISS provokes too
 		}
 		h := model.Resolve(s.Power, mb.statuses.Defending(model.MobDefender(mb.def)), a.hit, a.roll)
-		b := Blow{Damage: model.Damage{Tick: a.tick, Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}}
+		b := Blow{Damage: model.Damage{Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}}
 		if !h.Miss {
 			b.Damage.Amount = a.shattered(mb, h.Damage)
 			b.Dealt = min(b.Damage.Amount, mb.hp)

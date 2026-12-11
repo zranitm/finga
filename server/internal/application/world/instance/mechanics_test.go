@@ -103,8 +103,8 @@ func useAt(inst *instance.Instance, id kernel.CharacterID, skill string, aim flo
 }
 
 // blowsBy are the player's blows, MISSes too, in order.
-func blowsBy(s *worldtest.Sink, id kernel.CharacterID) []model.Damage {
-	var out []model.Damage
+func blowsBy(s *worldtest.Sink, id kernel.CharacterID) []worldtest.TickedDamage {
+	var out []worldtest.TickedDamage
 	for _, d := range damages(s) {
 		if d.Source.Player == id {
 			out = append(out, d)
@@ -182,7 +182,7 @@ func TestAnAreaAtTheLockCentresOnTheLockWithinReach(t *testing.T) {
 				if got := len(blowsBy(s, p.ID)) > 0; got != c.hit {
 					t.Fatalf("struck the slime %v, want %v", got, c.hit)
 				}
-				if used := eventsOf[model.SkillUsed](s); len(used) != 1 || used[0].Target != mobRef(lock) {
+				if used := worldtest.TicksSkillUsed(s); len(used) != 1 || used[0].Target != mobRef(lock) {
 					t.Fatalf("skill uses told %+v, want one naming the lock %d", used, lock)
 				}
 			})
@@ -218,14 +218,14 @@ func TestAPartyBuffReachesTheMembersInItsRadius(t *testing.T) {
 			p      model.Player
 			buffed bool
 		}{{"the caster", a, true}, {"a member 6 m off", near, true}, {"a member 9 m off", far, false}, {"a stranger 1 m off", stranger, false}} {
-			changes := eventsOf[model.StatsChanged](sinks[c.p.ID])
+			changes := worldtest.TicksStatsChanged(sinks[c.p.ID])
 			got := len(changes) > 0 && changes[len(changes)-1].Sheet.Derived.PhysicalAttack > bare(c.p)
 			if got != c.buffed {
 				t.Errorf("%s buffed %v, want %v", c.name, got, c.buffed)
 			}
 		}
 		tick(100) // the buff's 5 s
-		if changes := eventsOf[model.StatsChanged](sinks[near.ID]); len(changes) == 0 || changes[len(changes)-1].Sheet.Derived.PhysicalAttack != bare(near) {
+		if changes := worldtest.TicksStatsChanged(sinks[near.ID]); len(changes) == 0 || changes[len(changes)-1].Sheet.Derived.PhysicalAttack != bare(near) {
 			t.Fatal("the member's buff didn't end with its timer")
 		}
 	})
@@ -251,9 +251,9 @@ func TestAShieldTakesAMobsDamageFirst(t *testing.T) {
 		if before.Shield != pool || pool == 0 {
 			t.Fatalf("shield %d, want %d", before.Shield, pool)
 		}
-		var landed []model.Damage
+		var landed []worldtest.TickedDamage
 		for range 60 {
-			if landed = slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d model.Damage) bool { return d.Miss }); len(landed) > 0 {
+			if landed = slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d worldtest.TickedDamage) bool { return d.Miss }); len(landed) > 0 {
 				break
 			}
 			tick(1)
@@ -275,9 +275,9 @@ func TestABlowPastTheShieldSaysWhatItTook(t *testing.T) {
 		p.Timers = model.SkillTimers{Buffs: map[string]model.BuffTimer{"test_barrier": {Until: time.Now().Add(time.Hour), Points: 1, Shield: 1}}}
 		s := join(t, inst, p)
 		before, _ := s.Own(p.ID)
-		landed := func(n int) []model.Damage {
+		landed := func(n int) []worldtest.TickedDamage {
 			for range 120 {
-				if got := slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d model.Damage) bool { return d.Miss }); len(got) >= n {
+				if got := slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d worldtest.TickedDamage) bool { return d.Miss }); len(got) >= n {
 					return got
 				}
 				tick(1)

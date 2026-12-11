@@ -74,8 +74,8 @@ func (i *Instance) resolveAttacks() {
 		a, power := p.class.Attack, model.PlayerAttacker(p.derived, p.class.Attack.Damage)
 		length := model.TicksIn(a.Length, i.tuning.TickInterval)
 		p.aimAt(p.attackAim)
-		i.events = append(i.events, model.AttackUsed{Tick: i.tick, Attacker: p.ID, Length: length, Aim: p.aim}) // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
-		i.seenStarting(p, i.tick, length, a.Timing, false, true, a.Shape, model.EntityRef{}, gamedata.Move{})   // the next swing comes at the end, which a skill cut in at the cancel point beats; AttackUsed shows no target
+		i.events = append(i.events, model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim})             // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
+		i.seenStarting(p, i.tick, length, a.Timing, false, true, a.Shape, model.EntityRef{}, gamedata.Move{}) // the next swing comes at the end, which a skill cut in at the cancel point beats; AttackUsed shows no target
 		i.begin(p, attackAction, i.tick, length, a.Timing, true, func() {
 			if i.strike(p, p.attackTarget, mobs.Strike{Shape: a.Shape, Most: 1, Power: power}, a.Damage, gamedata.Inflict{}) || i.m.TownAt(p.state.X, p.state.Z) {
 				i.gainEnergy(p) // a basic attack that reaches a mob, hit or MISS, or one swung in a town
@@ -94,7 +94,7 @@ func (i *Instance) plunged(p *player) {
 	t := gamedata.Timing{Length: rules.After, Cancel: a.Cancel, Ready: a.Ready}
 	shape := gamedata.Shape{Kind: gamedata.AreaShape, Radius: rules.Radius}
 	power := model.PlayerAttacker(p.derived, a.Damage).Times(rules.Damage)
-	i.events = append(i.events, model.AttackUsed{Tick: i.tick, Attacker: p.ID, Length: length, Aim: p.aim})
+	i.events = append(i.events, model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim})
 	i.seenStarting(p, i.tick, length, t, false, true, shape, model.EntityRef{}, gamedata.Move{})
 	i.begin(p, attackAction, i.tick, length, t, true, func() {
 		if i.strike(p, model.EntityRef{}, mobs.Strike{Shape: shape, Most: math.MaxInt, Power: power}, a.Damage, gamedata.Inflict{}) {
@@ -149,12 +149,12 @@ func (i *Instance) mobHits() {
 			if p, ok := i.players[h.Player]; ok && !p.dead && p.nextHit <= i.tick && !i.m.TownAt(p.state.X, p.state.Z) { // a town's safe, even from a blow already flying
 				dealt := i.arena.Roll(l, p.ID, p.statuses.Defending(model.PlayerDefender(p.derived)))
 				if p.dodging(i.tick) { // it passes through: no damage, knockback or guard
-					i.events = append(i.events, model.Damage{Tick: dealt.Tick, Source: dealt.Source, Target: dealt.Target, Dodge: true})
+					i.events = append(i.events, model.Damage{Source: dealt.Source, Target: dealt.Target, Dodge: true})
 					p.dodged, p.dodgedSeq = true, p.lastSeq
 					continue
 				}
 				if !l.Unblockable && p.guards(i.tick, h.DX, h.DZ, front) { // no damage, knockback, status or guard
-					i.events = append(i.events, model.Damage{Tick: dealt.Tick, Source: dealt.Source, Target: dealt.Target, Block: true})
+					i.events = append(i.events, model.Damage{Source: dealt.Source, Target: dealt.Target, Block: true})
 					i.blockEnergy(p)
 					p.blocked, p.blockedSeq = true, p.lastSeq
 					continue
@@ -235,11 +235,11 @@ func (i *Instance) kill(p *player) {
 	i.breakTrade(p, model.TradeDied)
 	progress := progression.DeathPenalty(i.data, progression.Progress{Level: p.Level, Exp: p.Exp})
 	if progress.Exp != p.Exp {
-		p.private = append(p.private, model.ExpGained{Tick: i.tick, Amount: progress.Exp - p.Exp, Exp: progress.Exp})
+		p.private = append(p.private, model.ExpGained{Amount: progress.Exp - p.Exp, Exp: progress.Exp})
 	}
 	p.Exp = progress.Exp
 	p.changed = true
-	i.events = append(i.events, model.Died{Tick: i.tick, ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
+	i.events = append(i.events, model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
 }
 
 // deathsAndRespawns revives the dead at the town spawn, handing off those on another map; a battle's downed get up in their base.
@@ -260,16 +260,16 @@ func (i *Instance) deathsAndRespawns() {
 		yaw := float32(upYaw)
 		if town == i.m { // a region revives its own dead
 			p.state = i.standing(up.X, 0, up.Z, yaw)
-			i.events = append(i.events, model.Respawned{Tick: i.tick, ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: yaw})
+			i.events = append(i.events, model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: yaw})
 			i.tellParty(p, i.m.ID, i.channel)
 			p.moved = true
 			continue
 		}
 		// The player leaves before the broadcast, so tell them directly.
 		at := standOn(town, i.params, up.X, 0, up.Z, yaw)
-		respawned := model.Respawned{Tick: i.tick, ID: p.ID, MapID: town.ID, X: at.X, Y: at.Y, Z: at.Z, HP: p.HP, Yaw: yaw}
+		respawned := model.Respawned{ID: p.ID, MapID: town.ID, X: at.X, Y: at.Y, Z: at.Z, HP: p.HP, Yaw: yaw}
 		i.events = append(i.events, respawned)
-		p.sink.Send(respawned)
+		p.sink.Send(i.tick, respawned)
 		i.handOff(p, town, at.X, at.Z, yaw)
 	}
 }

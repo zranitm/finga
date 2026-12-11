@@ -243,7 +243,6 @@ type Event interface{ event() }
 
 // Snapshot is what a player sees of the map, the cells round them, sent on join.
 type Snapshot struct {
-	Tick          uint64
 	MapID         string
 	Channel       int    // the region's channel, from 1; 0 on any other map
 	Area          string // the region's area the joiner stands in; empty on any other map
@@ -292,7 +291,6 @@ type Unseen struct {
 
 // Teleport moves the player to another map, whose instance sends the Snapshot.
 type Teleport struct {
-	Tick    uint64
 	MapID   string
 	X, Y, Z float64
 	Yaw     float32
@@ -303,7 +301,6 @@ type Detached struct{}
 
 // Damage is one resolved hit, sent to everyone on the map.
 type Damage struct {
-	Tick   uint64
 	Source EntityRef
 	Target EntityRef
 	Amount int
@@ -319,14 +316,12 @@ type Damage struct {
 
 // Died says a character fell, to everyone on the map.
 type Died struct {
-	Tick    uint64
 	ID      kernel.CharacterID
 	X, Y, Z float64
 }
 
 // Respawned says a character is back, to the map it left and to the character.
 type Respawned struct {
-	Tick    uint64
 	ID      kernel.CharacterID
 	MapID   string
 	X, Y, Z float64
@@ -336,14 +331,12 @@ type Respawned struct {
 
 // ExpGained is EXP awarded to the player, after the award.
 type ExpGained struct {
-	Tick   uint64
 	Amount int64
 	Exp    int64
 }
 
 // LevelUp carries the player's new level, own stats, sheet with the new points, and restored HP; energy stays as it was.
 type LevelUp struct {
-	Tick  uint64
 	ID    kernel.CharacterID
 	Name  string
 	Class kernel.Class
@@ -357,7 +350,6 @@ type LevelUp struct {
 
 // StatsChanged is the player's HP after what it wears, its points, its regen or a potion changed it.
 type StatsChanged struct {
-	Tick  uint64
 	Sheet *Sheet // set when the sheet changed, as gear and points change it; nil when only HP moved
 	HP    int
 	MaxHP int
@@ -374,7 +366,6 @@ func (Detached) event() {}
 
 // TeleportCancelled tells the player their teleport channel ended before it took them, and why.
 type TeleportCancelled struct {
-	Tick   uint64
 	Reason TeleportCancel
 }
 
@@ -403,7 +394,6 @@ func (LevelUp) event() {}
 
 // SkillUsed says a character used a skill at a stage, aimed along a yaw, to everyone on the map, for drawing; its damage goes out as Damage.
 type SkillUsed struct {
-	Tick   uint64
 	Caster kernel.CharacterID
 	Skill  string
 	Stage  int
@@ -416,7 +406,6 @@ func (SkillUsed) event() {}
 
 // AttackUsed says a character's basic attack started, aimed along a yaw, lasting Length ticks, the class's length, to everyone on the map, for drawing; its damage goes out as Damage.
 type AttackUsed struct {
-	Tick     uint64
 	Attacker kernel.CharacterID
 	Length   uint64
 	Aim      float32
@@ -426,7 +415,6 @@ func (AttackUsed) event() {}
 
 // MobAttacked says a mob's attack began its windup, an index into its type's attacks, turned to a yaw, to everyone on the map, for drawing; its damage goes out as Damage.
 type MobAttacked struct {
-	Tick          uint64
 	Mob           uint64
 	Attack        int
 	Yaw           float32
@@ -457,7 +445,6 @@ type Checkpoint struct {
 
 // InventoryChanged tells the player which slots and equip slots a committed change touched, as they stood at the inventory's Revision.
 type InventoryChanged struct {
-	Tick      uint64
 	Revision  uint64
 	Slots     []Slot
 	Equipment []EquipSlot
@@ -532,7 +519,6 @@ type EnhanceCall struct {
 
 // Enhanced is a forge try's outcome, which the player is told: the weapon, how it ended, the levels before and after, and the chances and rolls that decided it.
 type Enhanced struct {
-	Tick        uint64
 	Item        kernel.ItemID
 	Result      string // succeeded, failed or broken
 	From, To    int

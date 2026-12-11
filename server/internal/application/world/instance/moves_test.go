@@ -193,7 +193,7 @@ func TestAMovingSkillsWayIsAUnitVectorAndALength(t *testing.T) {
 				t.Fatalf("way %+v: %v, want ErrBadSkillWay", way, err)
 			}
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 0 {
+		if used := worldtest.TicksSkillUsed(s); len(used) != 0 {
 			t.Fatalf("refused ways used %+v", used)
 		}
 		done := useWay(inst, p.ID, "test_lunge", sim.Way{X: 1 - 9e-7, Length: 2}, 0)
@@ -223,7 +223,7 @@ func TestAHitAtTheStartLandsBeforeItsLeap(t *testing.T) {
 			t.Fatal(err)
 		}
 		worldtest.Walk(inst, p.ID, seq, sim.Input{}, 8)
-		used := eventsOf[model.SkillUsed](s)[0].Tick
+		used := worldtest.TicksSkillUsed(s)[0].Tick
 		if blows := blowsBy(s, p.ID); len(blows) != 1 || blows[0].Tick != used || !blows[0].Target.IsMob() {
 			t.Fatalf("blows %+v, want one on the slime at the use's tick %d", blows, used)
 		}

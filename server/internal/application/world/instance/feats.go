@@ -89,5 +89,5 @@ func (i *Instance) settleFeats(m featsMsg) {
 	for _, a := range m.added {
 		pieces = append(pieces, a.Piece)
 	}
-	p.private = append(p.private, model.PiecesAdded{Tick: i.tick, Pieces: pieces, Cause: model.PieceFromFeat})
+	p.private = append(p.private, model.PiecesAdded{Pieces: pieces, Cause: model.PieceFromFeat})
 }

@@ -197,8 +197,8 @@ func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
 
 type sink struct{ s *stream }
 
-func (sink) Send(model.Event) bool     { return true }
-func (k sink) Stream() instance.Stream { return k.s }
+func (sink) Send(uint64, model.Event) bool { return true }
+func (k sink) Stream() instance.Stream     { return k.s }
 
 // discard is a connection keeping only the last message sent.
 type discard struct{ last wsconn.Message }
@@ -240,7 +240,7 @@ func facadeFrame(f *model.Frame) *world.Frame {
 		for _, v := range p.MobSteps {
 			st := world.MobStep{ID: v.ID, DX: v.DX, DY: v.DY, DZ: v.DZ, Yaw: v.Yaw, HP: v.HP}
 			if v.Pose != nil {
-				pose := world.MobPose(*v.Pose)
+				pose := *v.Pose
 				st.Pose = &pose
 			}
 			g.MobSteps = append(g.MobSteps, st)
@@ -269,21 +269,15 @@ func facadeRecipient(r model.Recipient) world.Recipient {
 func playerView(v model.PlayerView) world.PlayerView {
 	return world.PlayerView{
 		ID: v.ID, Slot: v.Slot, Name: v.Name, Class: v.Class, Level: v.Level, HP: v.HP, MaxHP: v.MaxHP, Dead: v.Dead, Invulnerable: v.Invulnerable,
-		Dodging: v.Dodging, Shield: v.Shield, State: v.State, Aim: v.Aim, Statuses: statuses(v.Statuses), Team: v.Team, Bot: v.Bot, Look: world.Look(v.Look),
+		Dodging: v.Dodging, Shield: v.Shield, State: v.State, Aim: v.Aim, Statuses: statuses(v.Statuses), Team: v.Team, Bot: v.Bot, Look: v.Look,
 	}
 }
 
 func mobViewOf(v model.MobView) world.MobView {
-	return world.MobView{ID: v.ID, Type: v.Type, X: v.X, Y: v.Y, Z: v.Z, Yaw: v.Yaw, HP: v.HP, MaxHP: v.MaxHP, Pose: world.MobPose(v.Pose), Statuses: statuses(v.Statuses)}
+	return world.MobView{ID: v.ID, Type: v.Type, X: v.X, Y: v.Y, Z: v.Z, Yaw: v.Yaw, HP: v.HP, MaxHP: v.MaxHP, Pose: v.Pose, Statuses: statuses(v.Statuses)}
 }
 
-func statuses(ss []model.StatusView) []world.StatusView {
-	var out []world.StatusView
-	for _, s := range ss {
-		out = append(out, world.StatusView(s))
-	}
-	return out
-}
+func statuses(ss []model.StatusView) []world.StatusView { return slices.Clone(ss) }
 
 // interestData is the data with the interest block cut as asked, over the stand-ins for the shipped regions, none of which a 7 by 7 block holds whole.
 func interestData(b testing.TB, behind, ahead, side int) *gamedata.Data {

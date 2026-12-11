@@ -237,14 +237,14 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 		m.done <- shopAnswer{err: fmt.Errorf("%w: the character left the map before the shop call applied", transient.ErrUnavailable)}
 	default:
 		if len(m.result.Items.Slots) > 0 {
-			p.private = append(p.private, model.InventoryChanged{Tick: i.tick, Revision: m.result.Items.Revision, Slots: m.result.Items.Slots})
+			p.private = append(p.private, model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots})
 		}
 		if w := m.result.Wallet; w != nil {
 			cause := "shop"
 			if m.kind.market() {
 				cause = "market"
 			}
-			p.private = append(p.private, model.WalletChanged{Tick: i.tick, Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision})
+			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision})
 		}
 		if n := m.result.Sold; n != nil && i.deps.Notify != nil {
 			i.deps.Notify.Sold(*n) // the seller hears, wherever they are
@@ -269,6 +269,6 @@ func (i *Instance) settleSold(m soldMsg) {
 	}
 	n := m.notice
 	p.private = append(p.private,
-		model.WalletChanged{Tick: i.tick, Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
-		model.MarketSold{Tick: i.tick, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance})
+		model.WalletChanged{Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
+		model.MarketSold{Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance})
 }

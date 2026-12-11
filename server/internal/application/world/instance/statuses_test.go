@@ -257,7 +257,7 @@ func TestAPinnedPlayersBlinkStaysPut(t *testing.T) {
 // attacksBy are the basic attacks p swung that s heard.
 func attacksBy(s *worldtest.Sink, id kernel.CharacterID) int {
 	n := 0
-	for _, a := range eventsOf[model.AttackUsed](s) {
+	for _, a := range worldtest.TicksAttackUsed(s) {
 		if a.Attacker == id {
 			n++
 		}
@@ -343,7 +343,7 @@ func TestAMobsPoisonTicksOnAPlayer(t *testing.T) {
 		dying.HP = 6 // the hop's 5 leaves 1, the poison's tick kills
 		s2 := join(t, inst, dying)
 		untilDead(t, s2, dying.ID)
-		died := worldtest.Of[model.Died](s2)[0].Tick
+		died := worldtest.TicksDied(s2)[0].Tick
 		tick(30)
 		for _, d := range damages(s2) {
 			if d.Target.Player == dying.ID && d.Tick > died {
@@ -450,7 +450,7 @@ func TestArmourBreakAndWeakenOnAPlayer(t *testing.T) {
 		attack := model.PlayerAttacker(instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived, gamedata.Physical)
 		attack.PhysicalAttack, attack.MagicAttack = attack.PhysicalAttack*0.75, attack.MagicAttack*0.75
 		want := model.Resolve(attack, model.MobDefender(slime), data.StatRules().Hit, worldtest.FixedRoll{V: 0.5})
-		var got []model.Damage
+		var got []worldtest.TickedDamage
 		for _, d := range damages(s) {
 			if d.Source.Player == p.ID {
 				got = append(got, d)
@@ -498,7 +498,7 @@ func TestAFreezeShattersAndASleepWakes(t *testing.T) {
 		p := statusCaster()
 		s := join(t, inst, p)
 		var slime uint64
-		for _, mv := range worldtest.Of[model.Snapshot](s)[0].Mobs {
+		for _, mv := range worldtest.TicksSnapshot(s)[0].Mobs {
 			if mv.Type == "green_slime" {
 				slime = mv.ID
 			}
@@ -550,7 +550,7 @@ func TestAPlayersPoisonIsTheirs(t *testing.T) {
 		tick(21) // Venom's action
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(45)
-		var mine []model.Damage
+		var mine []worldtest.TickedDamage
 		for _, d := range damages(s) {
 			if d.Source.Player == p.ID {
 				mine = append(mine, d)

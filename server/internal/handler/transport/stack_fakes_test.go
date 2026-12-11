@@ -908,7 +908,7 @@ func frameTo(to kernel.CharacterID, conn string, tick uint64, ack uint32) world.
 }
 
 // push sends the character an event through its connection.
-func (f *fakeWorld) push(to kernel.CharacterID, tick uint64, e world.Event) {
+func (f *fakeWorld) push(to kernel.CharacterID, tick uint64, e any) {
 	f.mu.Lock()
 	conn := f.conns[to]
 	f.mu.Unlock()

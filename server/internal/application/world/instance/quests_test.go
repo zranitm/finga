@@ -151,13 +151,7 @@ func (q *questTown) saved(t *testing.T) model.Quests {
 	return cps[0].Quests
 }
 
-func changes(s *worldtest.Sink) []model.QuestChanged {
-	out := eventsOf[model.QuestChanged](s)
-	for k := range out {
-		out[k].Tick = 0
-	}
-	return out
-}
+func changes(s *worldtest.Sink) []model.QuestChanged { return worldtest.Of[model.QuestChanged](s) }
 
 func TestAcceptingAQuest(t *testing.T) {
 	finished := model.Quest{Status: model.QuestFinished, TimesFinished: 1}
@@ -278,7 +272,7 @@ func TestTalkingToTheNPCATalkObjectiveNames(t *testing.T) {
 		if got := changes(q.sink); !reflect.DeepEqual(got, []model.QuestChanged{{ID: "errand", Change: model.QuestProgressed, Quest: model.Quest{Status: model.QuestActive, Progress: []int{1, 0}}}}) {
 			t.Fatalf("told %+v", got)
 		}
-		d := eventsOf[model.NpcDialog](q.sink)
+		d := worldtest.TicksNpcDialog(q.sink)
 		if len(d) != 1 || !reflect.DeepEqual(d[0].Takes, []model.QuestTurnIn{{Quest: "errand", Ready: true}}) {
 			t.Fatalf("dialog %+v: the talk counts before the dialog is computed", d)
 		}

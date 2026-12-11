@@ -14,16 +14,16 @@ import (
 )
 
 // windup steps a from tick from until a mob's windup starts, failing after 3 s, and returns it and the next tick.
-func windup(t *testing.T, a *mobs.Arena, players []mobs.Body, from uint64) (model.MobAttacked, uint64) {
+func windup(t *testing.T, a *mobs.Arena, players []mobs.Body, from uint64) (begun, uint64) {
 	t.Helper()
 	for n := from; n < from+60; n++ {
 		a.Step(n, players, nil)
 		if s := a.Started(); len(s) > 0 {
-			return s[0], n + 1
+			return begun{s[0], n}, n + 1
 		}
 	}
 	t.Fatal("no windup in 3 s")
-	return model.MobAttacked{}, 0
+	return begun{}, 0
 }
 
 // landed steps a from tick from through the attack begun before it, lasting ticks, and returns the hits of each landing, in order.
@@ -296,7 +296,7 @@ func TestASpitterWalksRoundAWallToSpit(t *testing.T) {
 			v := a.Views()[0]
 			p := player(20, v.Z-6) // in range, straight behind the wall
 			got := stepThrough(a, 1, 400, p)
-			var spits []model.MobAttacked
+			var spits []begun
 			for _, s := range got.started {
 				if def.Attacks[s.Attack].Kind == gamedata.Shot && s.Tick < 360 { // its ball has landed by tick 400
 					spits = append(spits, s)
@@ -321,9 +321,15 @@ func TestASpitterWalksRoundAWallToSpit(t *testing.T) {
 	}
 }
 
+// begun is a mob's attack that began, with the tick it began at.
+type begun struct {
+	model.MobAttacked
+	Tick uint64
+}
+
 // happened is what a run of ticks started and landed.
 type happened struct {
-	started   []model.MobAttacked
+	started   []begun
 	landed    []mobs.Landing
 	landTicks []uint64 // the tick of each landing
 }
@@ -342,7 +348,9 @@ func stepThrough(a *mobs.Arena, from, to uint64, players ...mobs.Body) happened 
 	var h happened
 	for n := from; n <= to; n++ {
 		a.Step(n, players, nil)
-		h.started = append(h.started, a.Started()...)
+		for _, s := range a.Started() {
+			h.started = append(h.started, begun{s, n})
+		}
 		for _, l := range a.Landings() {
 			h.landed, h.landTicks = append(h.landed, l), append(h.landTicks, n)
 		}

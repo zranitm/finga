@@ -69,19 +69,19 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 	src, dst := model.EntityRef{Player: by.ID}, model.EntityRef{Player: t.ID}
 	dx, dz := i.blowWay(by, t)
 	if t.dodging(tick) {
-		i.events = append(i.events, model.Damage{Tick: tick, Source: src, Target: dst, Dodge: true})
+		i.events = append(i.events, model.Damage{Source: src, Target: dst, Dodge: true})
 		t.dodged, t.dodgedSeq = true, t.lastSeq
 		return
 	}
 	if t.guards(tick, dx, dz, i.data.Block().Front) {
-		i.events = append(i.events, model.Damage{Tick: tick, Source: src, Target: dst, Block: true})
+		i.events = append(i.events, model.Damage{Source: src, Target: dst, Block: true})
 		i.blockEnergy(t)
 		t.blocked, t.blockedSeq = true, t.lastSeq
 		return
 	}
 	if damages {
 		h := model.Landed(s.Power, t.statuses.Defending(model.PlayerDefender(t.derived)), i.roll) // no evasion between players: dodges and blocks are their defence
-		dealt := model.Damage{Tick: tick, Source: src, Target: dst, Crit: h.Crit, Miss: h.Miss}
+		dealt := model.Damage{Source: src, Target: dst, Crit: h.Crit, Miss: h.Miss}
 		if h.Miss {
 			i.events = append(i.events, dealt)
 			return

@@ -71,7 +71,6 @@ type SoldNotice struct {
 
 // MarketSold tells a player a listing of theirs sold: the price, the fee destroyed and their gold after, which the wallet takes.
 type MarketSold struct {
-	Tick     uint64
 	Template string
 	Quantity int
 	Price    int64

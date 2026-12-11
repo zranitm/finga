@@ -12,11 +12,7 @@ import (
 
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the matches that ended while the player was away.
 func Encoders(e *transport.Encoders) error {
-	e.WelcomeSection(func(w model.Welcome, out *clientv1.Welcome) {
-		m, ok := w.Missed.(pvp.Missed)
-		if !ok {
-			return
-		}
+	transport.OptionalWelcomeSection(e, func(_ model.Welcome, m pvp.Missed, out *clientv1.Welcome) {
 		out.MissedMatches, out.MissedMore = missedMatches(m.Matches), int32(len(m.Older)) //nolint:gosec // a count of matches
 	})
 	return errors.Join(

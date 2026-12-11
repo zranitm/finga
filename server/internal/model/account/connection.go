@@ -1,6 +1,7 @@
 package account
 
 import (
+	"reflect"
 	"time"
 
 	"finga/internal/shared/kernel"
@@ -38,6 +39,7 @@ const (
 	EndServerRestart     EndReason = "server_restart"
 	EndDeliveryBacklog   EndReason = "delivery_backlog" // a join held more deliveries than it may
 	EndRejoinFailed      EndReason = "rejoin_failed"
+	EndWelcomeFailed     EndReason = "welcome_failed"    // a module's part of the Welcome was missing
 	EndTickRateChanged   EndReason = "tick_rate_changed" // a rejoin found the world at another rate, which the client learns from a new Welcome
 )
 
@@ -59,10 +61,28 @@ type Welcome struct {
 	ServerTime time.Time
 	TickRateHz int
 	Waypoints  []string // the ids of those found
-	Joined     any      // the world's view of the character, as it joined
-	Inventory  any      // the item module's inventory
-	Missed     any      // the pvp module's matches that ended while the player was away
+	Parts      Parts    // each module's own part: the world's view of the character as it joined, the item module's inventory, the pvp module's missed matches
 	Written    func()   // run once the Welcome is written to the socket, never if it isn't; nil for none
+}
+
+// Parts are the modules' own parts of a Welcome, one value to a type, which each module's handler reads by that type.
+type Parts map[reflect.Type]any
+
+// Put adds a module's part, as the type it is; a nil part adds nothing.
+func Put(p *Parts, part any) {
+	if part == nil {
+		return
+	}
+	if *p == nil {
+		*p = Parts{}
+	}
+	(*p)[reflect.TypeOf(part)] = part
+}
+
+// Part is the part of type T, and whether the Welcome has one.
+func Part[T any](p Parts) (T, bool) {
+	v, ok := p[reflect.TypeFor[T]()].(T)
+	return v, ok
 }
 
 // MissedMatches are the matches the Welcome tells of, which are marked told once it is written.

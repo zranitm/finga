@@ -174,7 +174,7 @@ func (i *Instance) wearBuild(id kernel.CharacterID, f *fighter) {
 	}
 	if p, ok := i.players[id]; ok {
 		p.arenaBar, p.Skills.Traits = f.next.Bar, maps.Clone(f.next.Traits)
-		p.private = append(p.private, model.ArenaBar{Tick: i.tick, Bar: f.next.Bar})
+		p.private = append(p.private, model.ArenaBar{Bar: f.next.Bar})
 		i.restat(p)
 	}
 	f.next = nil
@@ -336,13 +336,13 @@ func (i *Instance) retime(p *player) {
 	s := i.stats(p)
 	p.derived = s.Derived
 	t := i.timersOf(p, time.Now())
-	p.private = append(p.private, model.StatsChanged{Tick: i.tick, Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t})
+	p.private = append(p.private, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t})
 }
 
 // matchState is the match as its fighters see it now.
 func (i *Instance) matchState() model.MatchState {
 	mt := i.match
-	st := model.MatchState{Tick: i.tick, Match: mt.Spec.ID, Mode: mt.Mode.ID, Phase: mt.phase, Round: mt.round, Wins: mt.wins}
+	st := model.MatchState{Match: mt.Spec.ID, Mode: mt.Mode.ID, Phase: mt.phase, Round: mt.round, Wins: mt.wins}
 	if mt.battle != nil {
 		mt.battle.view(&st)
 	}
@@ -649,7 +649,7 @@ func (i *Instance) resetRound() {
 		p.derived = i.derive(p)
 		p.HP = p.derived.MaxHP
 		p.changed, p.moved = true, true
-		i.events = append(i.events, model.Respawned{Tick: i.tick, ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: float32(spot.Yaw)})
+		i.events = append(i.events, model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: float32(spot.Yaw)})
 		i.retime(p)
 	}
 }
@@ -693,7 +693,7 @@ func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
 	s := StatsOf(i.data, class, pl.Level, pl.Points, pl.Skills, pl.Worn, BuffsOf(i.data, pl.Timers, now), i.tuning.TickInterval)
 	s.Sheet.Buffs = BuffViewsOf(pl.Timers, pl.ID, now)
 	t := pl.Timers.Clone()
-	return model.StatsChanged{Tick: i.tick, Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t}
+	return model.StatsChanged{Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t}
 }
 
 // forfeit takes the player out of the match: before the outcome it's a loss, which ends a match whose side has no one left.
@@ -798,7 +798,7 @@ func (i *Instance) down(p *player) {
 	p.state.Held, p.state.Slow = 0, sim.Slow{}
 	p.changed = true
 	i.match.fighters[p.ID].downs++
-	i.events = append(i.events, model.Died{Tick: i.tick, ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
+	i.events = append(i.events, model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
 }
 
 // side is the player's side in the match, 1 or 2; 0 outside one.

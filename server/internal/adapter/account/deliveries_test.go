@@ -53,7 +53,7 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 // A Snapshot starts a join's ticks and a teleport names the map the player is on from then; no other event does either.
 func TestASnapshotStartsTheTicksAndATeleportNamesItsMap(t *testing.T) {
 	for _, c := range []struct {
-		event  world.Event
+		event  any
 		starts bool
 		mapID  string
 	}{

@@ -59,15 +59,16 @@ type Delta struct {
 // Sink records a player's events, and each frame as its Delta: the player has a stream of its own.
 type Sink struct {
 	mu     sync.Mutex
-	events []any // model.Event, or Delta
-	full   bool  // sends are refused: a slow consumer
+	events []any    // model.Event, or Delta
+	ticks  []uint64 // the tick each was sent at, as events
+	full   bool     // sends are refused: a slow consumer
 	// What the client holds, to read each step against: every player's last view by slot and every mob's by id, taken as the frames and snapshot come.
 	players map[uint32]model.PlayerView
 	mobs    map[uint64]model.MobView
 }
 
 // Send records e.
-func (s *Sink) Send(e model.Event) bool { return s.record(e) }
+func (s *Sink) Send(tick uint64, e model.Event) bool { return s.record(tick, e) }
 
 // Stream is the sink itself.
 func (s *Sink) Stream() instance.Stream { return s }
@@ -83,7 +84,7 @@ func (s *Sink) SendFrame(f *model.Frame, to []model.Recipient) bool {
 	if r.Unseen != nil {
 		d.Unseen = *r.Unseen
 	}
-	return s.record(d)
+	return s.record(f.Tick, d)
 }
 
 // read is the part as the client reads it: the recipient's own view, whole, first; each step turned back into the view it says, against the last one the client held; its full views and mobs kept to read the next steps against. The step's rounding is the wire's: a position is the whole centimetre.
@@ -209,7 +210,7 @@ func Joined(f *model.Frame, parts []int) *model.Part {
 	return out
 }
 
-func (s *Sink) record(e any) bool {
+func (s *Sink) record(tick uint64, e any) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.full {
@@ -219,6 +220,7 @@ func (s *Sink) record(e any) bool {
 		s.learn(snap)
 	}
 	s.events = append(s.events, e)
+	s.ticks = append(s.ticks, tick)
 	return true
 }
 
@@ -274,6 +276,17 @@ func Of[T any](s *Sink) []T {
 		}
 	}
 	return out
+}
+
+// each calls f with every T recorded and the tick it was sent at.
+func each[T any](s *Sink, f func(T, uint64)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, e := range s.events {
+		if v, ok := e.(T); ok {
+			f(v, s.ticks[i])
+		}
+	}
 }
 
 // Observer counts the ticks it sees, and the channel of the last.

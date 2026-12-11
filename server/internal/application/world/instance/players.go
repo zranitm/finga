@@ -152,10 +152,10 @@ func (i *Instance) add(j *joinMsg) {
 	i.order = append(i.order, p.ID)
 	i.count.Add(1)
 	p.area = i.m.AreaAt(p.state.X, p.state.Z)
-	snap := model.Snapshot{Tick: i.tick, MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(j.player.ID)}
+	snap := model.Snapshot{MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(j.player.ID)}
 	i.watchFrom(p, &snap)
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
-	if !j.sink.Send(snap) {
+	if !j.sink.Send(i.tick, snap) {
 		i.remove(p.ID)
 		j.done <- ErrSinkClosed
 		return

@@ -278,7 +278,7 @@ func (a *Arena) begin(mb *mob, k int, target Body) {
 		mb.dest = a.shortOfMobs(mb, a.ahead(mb, mb.distance(k)))
 	}
 	a.started = append(a.started, model.MobAttacked{
-		Tick: a.tick, Mob: mb.id, Attack: k, Yaw: mb.yaw,
+		Mob: mb.id, Attack: k, Yaw: mb.yaw,
 		ToX: mb.dest.X, ToY: a.groundAt(mb.dest.X, mb.dest.Z, mb.y, mb.params.Step), ToZ: mb.dest.Z,
 	})
 }
