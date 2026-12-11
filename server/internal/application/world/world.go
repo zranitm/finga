@@ -287,7 +287,7 @@ func (m *Module) Input(ctx context.Context, p Presence, seq uint32, in sim.Input
 func (m *Module) Attack(ctx context.Context, p Presence, aim float32, target EntityRef) (err error) {
 	_, call := m.calls.Start(ctx, "Attack")
 	defer call.End(&err)
-	return m.svc.Attack(p.Character, p.Conn, aim, model.EntityRef(target))
+	return m.svc.Attack(p.Character, p.Conn, aim, target)
 }
 
 // EnterPortal takes the portal the character stands in.
@@ -390,7 +390,7 @@ func (m *Module) ChooseTrait(ctx context.Context, p Presence, skill, trait strin
 func (m *Module) UseSkill(ctx context.Context, p Presence, use SkillUse, seq uint32) (err error) {
 	ctx, call := m.calls.Start(ctx, "UseSkill")
 	defer call.End(&err)
-	in := model.SkillUse{Skill: use.Skill, Root: use.Root, Aim: use.Aim, Target: model.EntityRef(use.Target), Way: use.Way}
+	in := model.SkillUse{Skill: use.Skill, Root: use.Root, Aim: use.Aim, Target: use.Target, Way: use.Way}
 	return m.svc.UseSkill(ctx, p.Character, p.Conn, in, seq)
 }
 

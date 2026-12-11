@@ -211,7 +211,7 @@ func mobSteps(ss []model.MobStep) []MobStep {
 	for i, s := range ss {
 		out[i] = MobStep{ID: s.ID, DX: s.DX, DY: s.DY, DZ: s.DZ, Yaw: s.Yaw, HP: s.HP}
 		if s.Pose != nil {
-			pose := MobPose(*s.Pose)
+			pose := *s.Pose
 			out[i].Pose = &pose
 		}
 	}
