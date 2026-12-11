@@ -550,4 +550,3 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 		t.Fatalf("a batch with no drop left, the second without a key or a cause, as the handler names: %+v after %d calls, err %v", b, f.calls, err)
 	}
 }
-

@@ -16,4 +16,3 @@ func Over(t testing.TB, m *host.Module, svc service, tickRateHz int) *Module {
 	}
 	return &Module{calls: calls, svc: svc, deliver: hub.New[Delivery](deliverQueue), tickRate: tickRateHz}
 }
-
