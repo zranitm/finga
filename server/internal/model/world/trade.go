@@ -1,24 +1,12 @@
 package world
 
 import (
-	"errors"
 	"slices"
 
 	"github.com/google/uuid"
 
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
-)
-
-// The trade rules a player breaks (economy.md section 4).
-var (
-	ErrTradeNobody   = errors.New("world: the player isn't on this map, near enough, or free to trade")
-	ErrTradeBusy     = errors.New("world: one of the two is in a trade, or has an invite waiting")
-	ErrNoTrade       = errors.New("world: no such trade is open for the player, or it ended")
-	ErrTradeOrder    = errors.New("world: a side locks before the trade confirms, and both lock before either confirms")
-	ErrTradeBadOffer = errors.New("world: an offer holds an item twice, a count below one, more items than a side may offer, or gold below nothing")
-	ErrTradeApart    = errors.New("world: the two players are farther apart than a trade reaches")
-	ErrTradeCombat   = errors.New("world: a player in combat can't invite to a trade")
 )
 
 // TradeEnd is why a trade ended.
@@ -91,7 +79,7 @@ func (t *Trade) Other(who kernel.CharacterID) kernel.CharacterID {
 // Accept opens the trade for the player invited; only they may, and only once.
 func (t *Trade) Accept(who kernel.CharacterID) error {
 	if t.Index(who) != 1 || t.Open {
-		return ErrNoTrade
+		return kernel.ErrNoTrade
 	}
 	t.Open = true
 	return nil
@@ -101,7 +89,7 @@ func (t *Trade) Accept(who kernel.CharacterID) error {
 func (t *Trade) Offer(who kernel.CharacterID, o TradeOffer) error {
 	k := t.Index(who)
 	if k < 0 || !t.Open {
-		return ErrNoTrade
+		return kernel.ErrNoTrade
 	}
 	t.Sides[k].Offer = o
 	t.unlock()
@@ -112,7 +100,7 @@ func (t *Trade) Offer(who kernel.CharacterID, o TradeOffer) error {
 func (t *Trade) Lock(who kernel.CharacterID) error {
 	k := t.Index(who)
 	if k < 0 || !t.Open {
-		return ErrNoTrade
+		return kernel.ErrNoTrade
 	}
 	t.Sides[k].Locked = true
 	return nil
@@ -123,9 +111,9 @@ func (t *Trade) Confirm(who kernel.CharacterID) (ready bool, err error) {
 	k := t.Index(who)
 	switch {
 	case k < 0 || !t.Open:
-		return false, ErrNoTrade
+		return false, kernel.ErrNoTrade
 	case !t.Sides[0].Locked || !t.Sides[1].Locked:
-		return false, ErrTradeOrder
+		return false, kernel.ErrTradeOrder
 	}
 	t.Sides[k].Confirmed = true
 	return t.Sides[0].Confirmed && t.Sides[1].Confirmed, nil
@@ -156,12 +144,12 @@ func (t *Trade) Held(who kernel.CharacterID) []kernel.ItemID {
 // CheckOffer refuses an offer of more than slots items, an item twice, a count below one, or gold below nothing.
 func CheckOffer(asked []TradeAsk, gold int64, slots int) error {
 	if gold < 0 || len(asked) > slots {
-		return ErrTradeBadOffer
+		return kernel.ErrTradeBadOffer
 	}
 	seen := make([]kernel.ItemID, 0, len(asked))
 	for _, a := range asked {
 		if a.Quantity < 1 || slices.Contains(seen, a.Item) {
-			return ErrTradeBadOffer
+			return kernel.ErrTradeBadOffer
 		}
 		seen = append(seen, a.Item)
 	}
@@ -215,9 +203,6 @@ type TradeGiver struct {
 type Traded struct {
 	Sides [2]ShopResult
 }
-
-// ErrItemHeld is a use, move, equip, discard, sale or listing of an item offered in an open trade.
-var ErrItemHeld = errors.New("world: the item is offered in an open trade")
 
 // TradeInvited tells a player another invited them to trade, until the tick it lapses.
 type TradeInvited struct {

@@ -60,7 +60,7 @@ describe('chat store', () => {
 
   it('clears', () => {
     chat.getState().applyChatMessage(line(ChatChannel.MAP, 'Ayla', 'now'), 0);
-    chat.getState().clear();
+    chat.reset();
     expect(chat.getState().lines).toEqual([]);
   });
 });

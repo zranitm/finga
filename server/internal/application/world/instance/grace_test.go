@@ -176,7 +176,7 @@ func TestAReturnIsToldTheArenaBarWorn(t *testing.T) {
 			t.Fatalf("the new connection was sent bars %+v, want her build's", bars)
 		}
 		ayla.Connection = "c-Ayla-again"
-		if err := fromKey(inst, ayla, "slash_blast"); !errors.Is(err, model.ErrNotOnArenaBar) {
+		if err := fromKey(inst, ayla, "slash_blast"); !errors.Is(err, kernel.ErrNotOnArenaBar) {
 			t.Fatalf("a skill off her arena bar: %v, want it refused", err)
 		}
 	})
@@ -253,7 +253,7 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 			if cp := f.lastSaved(t, ayla.ID); cp.MapID != worldtest.Town(data).ID {
 				t.Fatalf("Ayla saved on %s, want where she came from", cp.MapID)
 			}
-			if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+			if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 				t.Fatalf("Ayla back past the grace: %v, want ErrNotInMatch", err)
 			}
 		})
@@ -403,7 +403,7 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 				if held, err := inst.Hold(context.Background(), ayla.ID, ayla.Connection); err != nil || held {
 					t.Fatalf("holding Ayla: %v, %v; want no place held", held, err)
 				}
-				if _, err := inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); tc.noReturn && !errors.Is(err, model.ErrNotInMatch) {
+				if _, err := inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); tc.noReturn && !errors.Is(err, kernel.ErrPvpNotInMatch) {
 					t.Fatalf("Ayla's return: %v, want ErrNotInMatch", err)
 				}
 			})
@@ -424,7 +424,7 @@ func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testi
 			t.Fatal(err)
 		}
 		sleep(time.Second)
-		if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+		if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 			t.Fatalf("rejoin in the result: %v, want ErrNotInMatch", err)
 		}
 		done := make(chan struct{})

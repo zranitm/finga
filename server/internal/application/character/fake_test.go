@@ -138,7 +138,7 @@ func (s *fakeStore) Load(_ context.Context, id kernel.CharacterID, account kerne
 	defer s.mu.Unlock()
 	c, ok := s.chars[id]
 	if !ok || c.AccountID != account {
-		return model.Character{}, model.ErrNotFound
+		return model.Character{}, kernel.ErrCharacterNotFound
 	}
 	return c, nil
 }
@@ -197,7 +197,7 @@ func (r fakeRepo) CountLocked(_ context.Context, account kernel.AccountID) (int,
 func (r fakeRepo) Insert(_ context.Context, c model.Character) (model.Character, error) {
 	for _, existing := range r.s.chars {
 		if strings.EqualFold(existing.Name, c.Name) {
-			return model.Character{}, model.ErrNameTaken
+			return model.Character{}, kernel.ErrNameTaken
 		}
 	}
 	c.UpdatedAt = time.Now()
@@ -209,7 +209,7 @@ func (r fakeRepo) Insert(_ context.Context, c model.Character) (model.Character,
 func (r fakeRepo) SaveCheckpoint(_ context.Context, cp model.Checkpoint) error {
 	c, ok := r.s.chars[cp.ID]
 	if !ok {
-		return model.ErrNotFound
+		return kernel.ErrCharacterNotFound
 	}
 	c.Class, c.MapID, c.X, c.Y, c.HP, c.Energy, c.Level, c.Exp, c.UpdatedAt = cp.Class, cp.MapID, cp.X, cp.Y, cp.HP, cp.Energy, cp.Level, cp.Exp, time.Now()
 	c.Points, c.UnspentPoints, c.FreeResetUsed, c.UnspentSkillPoints = cp.Points, cp.UnspentPoints, cp.FreeResetUsed, cp.UnspentSkillPoints
@@ -254,7 +254,7 @@ func (r fakeRepo) SaveWaypoints(_ context.Context, id kernel.CharacterID, found 
 func (r fakeRepo) SetSkillBar(_ context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
 	c, ok := r.s.chars[id]
 	if !ok || c.AccountID != account {
-		return model.ErrNotFound
+		return kernel.ErrCharacterNotFound
 	}
 	c.SkillBar = slices.Clone(bar)
 	r.s.chars[id] = c
@@ -264,7 +264,7 @@ func (r fakeRepo) SetSkillBar(_ context.Context, id kernel.CharacterID, account 
 func (r fakeRepo) SaveLevelUp(_ context.Context, lu model.LevelUp) error {
 	c, ok := r.s.chars[lu.ID]
 	if !ok {
-		return model.ErrNotFound
+		return kernel.ErrCharacterNotFound
 	}
 	c.Level, c.Exp, c.Points, c.HP, c.UpdatedAt = lu.Level, lu.Exp, lu.Points, lu.HP, time.Now()
 	r.s.chars[lu.ID] = c

@@ -127,10 +127,10 @@ func TestAPotionIsRefusedBeforeTheCall(t *testing.T) {
 		template string
 		want     error
 	}{
-		{"an HP potion at full HP", 1_000_000, "red_potion", model.ErrHPFull},
-		{"a material", 1, "slime_gel", model.ErrNotUsable},
-		{"equipment", 1, "wooden_sword", model.ErrNotUsable},
-		{"a template the data doesn't have", 1, "elixir_of_ages", model.ErrNotUsable},
+		{"an HP potion at full HP", 1_000_000, "red_potion", kernel.ErrHPFull},
+		{"a material", 1, "slime_gel", kernel.ErrNotUsable},
+		{"equipment", 1, "wooden_sword", kernel.ErrNotUsable},
+		{"a template the data doesn't have", 1, "elixir_of_ages", kernel.ErrNotUsable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -164,7 +164,7 @@ func TestAPotionIsRefusedBeforeTheCall(t *testing.T) {
 			untilDead(t, join(t, inst, p), p.ID) // the slime's hop kills
 			done := useAsync(inst, p.ID, "red_potion")
 			tick(1)
-			if err := <-done; !errors.Is(err, model.ErrCharacterDead) || potions.calls() != 0 {
+			if err := <-done; !errors.Is(err, kernel.ErrCharacterDead) || potions.calls() != 0 {
 				t.Fatalf("err = %v after %d calls, want ErrCharacterDead and none", err, potions.calls())
 			}
 		})
@@ -265,7 +265,7 @@ func TestAPotionSpentAsThePlayerDiesRestoresNothing(t *testing.T) {
 		}
 		close(potions.gate)
 		tick(2)
-		if err := <-done; !errors.Is(err, model.ErrCharacterDead) {
+		if err := <-done; !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
 		}
 		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {

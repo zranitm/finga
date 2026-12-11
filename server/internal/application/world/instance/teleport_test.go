@@ -103,11 +103,11 @@ func TestATeleportIsRefused(t *testing.T) {
 		waypoint string
 		want     error
 	}{
-		{"to no waypoint at all", "", model.ErrTeleportUnknownWaypoint},
-		{"to a waypoint that isn't one", "atlantis", model.ErrTeleportUnknownWaypoint},
-		{"to a match's map, which a match alone reaches", "ring", model.ErrTeleportUnknownWaypoint},
-		{"to a region by its id, which its waypoints alone reach", "test_region", model.ErrTeleportUnknownWaypoint},
-		{"to a waypoint not found, outside a main town", "west", model.ErrTeleportNotFound},
+		{"to no waypoint at all", "", kernel.ErrTeleportUnknownWaypoint},
+		{"to a waypoint that isn't one", "atlantis", kernel.ErrTeleportUnknownWaypoint},
+		{"to a match's map, which a match alone reaches", "ring", kernel.ErrTeleportUnknownWaypoint},
+		{"to a region by its id, which its waypoints alone reach", "test_region", kernel.ErrTeleportUnknownWaypoint},
+		{"to a waypoint not found, outside a main town", "west", kernel.ErrTeleportNotFound},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -137,7 +137,7 @@ func TestATeleportIsRefused(t *testing.T) {
 			start := teleport(t, inst, s, p.ID, "palmwater", 0)
 			done := teleportAsync(inst, p.ID, "palmwater", 0)
 			tick(1)
-			if err := <-done; !errors.Is(err, model.ErrTeleportBusy) {
+			if err := <-done; !errors.Is(err, kernel.ErrTeleportBusy) {
 				t.Fatalf("err = %v, want ErrTeleportBusy", err)
 			}
 			tick(channelTicks(data))
@@ -156,7 +156,7 @@ func TestATeleportIsRefused(t *testing.T) {
 			untilDead(t, join(t, inst, p), p.ID)
 			done := teleportAsync(inst, p.ID, "palmwater", 0)
 			tick(1)
-			if err := <-done; !errors.Is(err, model.ErrTeleportDead) {
+			if err := <-done; !errors.Is(err, kernel.ErrTeleportDead) {
 				t.Fatalf("err = %v, want ErrTeleportDead", err)
 			}
 		})

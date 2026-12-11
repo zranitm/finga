@@ -3,7 +3,6 @@ package character
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -116,7 +115,7 @@ func (f *fakeCases) SetSkillBar(_ context.Context, id kernel.CharacterID, accoun
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "character", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil), Errors: errorTable})
+	calls, err := facade.New(facade.Options{Module: "character", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +208,7 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 
 // A class the game data lost is refused at Load, before any quest is read; in a list it only leaves the maximums 0.
 func TestAClassTheGameDataLacks(t *testing.T) {
-	f := &fakeCases{derivedErr: model.ErrClassUnavailable}
+	f := &fakeCases{derivedErr: kernel.ErrClassUnavailable}
 	m := newModule(t, f)
 	if _, err := m.Load(t.Context(), ayla.ID, owner); !errors.Is(err, kernel.ErrClassUnavailable) || !slices.Equal(f.read, []string{"character"}) {
 		t.Fatalf("got %v after reading %v", err, f.read)
@@ -217,22 +216,5 @@ func TestAClassTheGameDataLacks(t *testing.T) {
 	cs, err := m.List(t.Context(), owner)
 	if err != nil || len(cs) != 1 || cs[0].MaxHP != 0 || cs[0].OwnStats != own {
 		t.Fatalf("got %+v, err %v", cs, err)
-	}
-}
-
-// Callers find the kernel error with errors.Is, and the logs keep the model's cause.
-func TestEveryModelErrorReachesCallersAsItsKernelError(t *testing.T) {
-	for _, row := range errorTable {
-		t.Run(row.Model.Error(), func(t *testing.T) {
-			m := newModule(t, &fakeCases{err: fmt.Errorf("saving: %w", row.Model)})
-			err := m.SaveLevelUp(t.Context(), LevelUp{ID: ayla.ID})
-			if !errors.Is(err, row.Kernel) || !errors.Is(err, row.Model) {
-				t.Fatalf("got %v, want %v wrapping %v", err, row.Kernel, row.Model)
-			}
-		})
-	}
-	m := newModule(t, &fakeCases{err: model.ErrNotFound})
-	if _, err := m.Load(t.Context(), ayla.ID, kernel.NewAccountID()); !errors.Is(err, kernel.ErrCharacterNotFound) {
-		t.Fatalf("someone else's character: got %v", err)
 	}
 }

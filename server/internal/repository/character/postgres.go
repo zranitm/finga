@@ -297,4 +297,4 @@ func (r repo) SetSkillBar(ctx context.Context, id kernel.CharacterID, account ke
 
 const constraintName = "characters_name_key"
 
-var failures = dbx.Errors{NotFound: model.ErrNotFound, Constraints: map[string]error{constraintName: model.ErrNameTaken}}
+var failures = dbx.Errors{NotFound: kernel.ErrCharacterNotFound, Constraints: map[string]error{constraintName: kernel.ErrNameTaken}}

@@ -38,11 +38,14 @@ function same(a: Target | null, b: Target | null): boolean {
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 }
 
-export const target = defineStore<TargetState>((set, get) => ({
-  target: null,
-  show: (t) => {
-    if (!same(get().target, t)) {
-      set({ target: t });
-    }
-  },
-}));
+export const target = defineStore<TargetState>(
+  (set, get) => ({
+    target: null,
+    show: (t) => {
+      if (!same(get().target, t)) {
+        set({ target: t });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

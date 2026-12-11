@@ -2,28 +2,11 @@
 package account
 
 import (
-	"errors"
 	"regexp"
 	"slices"
 	"time"
 
 	"finga/internal/shared/kernel"
-)
-
-// The module's errors; the handler sends each as a contract reason.
-var (
-	ErrNotFound        = errors.New("account: not found")
-	ErrUsernameTaken   = errors.New("account: username taken")
-	ErrUnauthenticated = errors.New("account: invalid credentials or session")
-	ErrRateLimited     = errors.New("account: too many login attempts")
-	ErrBadUsername     = errors.New("account: bad username")
-	ErrBadPassword     = errors.New("account: bad password")
-	ErrBadKeyBindings  = errors.New("account: bad key bindings")
-	ErrBadZoom         = errors.New("account: bad zoom")
-
-	// ErrSessionRace means two logins raced; it escapes only once the login retries run out.
-	ErrSessionRace = errors.New("account: another session became active during login")
-	ErrBusy        = errors.New("account: too many password checks at once")
 )
 
 // Settings are the account's settings, stored as JSON.
@@ -48,15 +31,15 @@ var reservedKeys = []string{"Escape", "Enter", "NumpadEnter", "MetaLeft", "MetaR
 // Check checks the zoom is from 0 to 1, and the key bindings' shape, not their actions: at most MaxKeyBindings, each action and key a word, no key twice, and no reserved key.
 func (s Settings) Check() error {
 	if !(s.Zoom >= 0 && s.Zoom <= 1) { // NaN too
-		return ErrBadZoom
+		return kernel.ErrBadZoom
 	}
 	if len(s.Keys) > MaxKeyBindings {
-		return ErrBadKeyBindings
+		return kernel.ErrBadKeyBindings
 	}
 	taken := make(map[string]bool, len(s.Keys))
 	for action, code := range s.Keys {
 		if !keyWord.MatchString(action) || !keyWord.MatchString(code) || slices.Contains(reservedKeys, code) || taken[code] {
-			return ErrBadKeyBindings
+			return kernel.ErrBadKeyBindings
 		}
 		taken[code] = true
 	}

@@ -162,11 +162,11 @@ func TestAcceptingAQuest(t *testing.T) {
 		quest string
 		want  error
 	}{
-		{"one the NPC doesn't give", 1, nil, "nope", model.ErrQuestUnavailable},
-		{"one already active", 1, model.Quests{"errand": {Status: model.QuestActive, Progress: []int{0, 0}}}, "errand", model.ErrQuestActive},
-		{"a one-time quest finished", 3, model.Quests{"slime_cleanup": finished}, "slime_cleanup", model.ErrQuestFinished},
-		{"below its level, its quest first not finished", 1, nil, "sticky_samples", model.ErrQuestUnmet},
-		{"with the most active already", 1, mostActive(worldtest.LoadData(t).MaxActiveQuests()), "errand", model.ErrTooManyQuests},
+		{"one the NPC doesn't give", 1, nil, "nope", kernel.ErrQuestUnavailable},
+		{"one already active", 1, model.Quests{"errand": {Status: model.QuestActive, Progress: []int{0, 0}}}, "errand", kernel.ErrQuestAlreadyActive},
+		{"a one-time quest finished", 3, model.Quests{"slime_cleanup": finished}, "slime_cleanup", kernel.ErrQuestAlreadyFinished},
+		{"below its level, its quest first not finished", 1, nil, "sticky_samples", kernel.ErrQuestConditionsUnmet},
+		{"with the most active already", 1, mostActive(worldtest.LoadData(t).MaxActiveQuests()), "errand", kernel.ErrTooManyQuests},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -210,7 +210,7 @@ func TestAcceptingAQuest(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			q := newQuestTown(t, 1, nil, nil)
 			worldtest.Walk(q.inst, q.p.ID, 0, sim.Input{Right: true}, 10)
-			if err := q.accept("errand"); !errors.Is(err, model.ErrNpcOutOfReach) {
+			if err := q.accept("errand"); !errors.Is(err, kernel.ErrNpcOutOfReach) {
 				t.Fatalf("err = %v", err)
 			}
 		})
@@ -584,10 +584,10 @@ func TestHandingInAQuest(t *testing.T) {
 			quest string
 			want  error
 		}{
-			{"a kill left", 1, model.Quests{"slime_cleanup": {Status: model.QuestActive, Progress: []int{9}}}, "slime_cleanup", model.ErrQuestNotReady},
-			{"a level left", 2, model.Quests{"errand": {Status: model.QuestActive, Progress: []int{1, 0}}}, "errand", model.ErrQuestNotReady},
-			{"not active", 1, model.Quests{"bounty": {Status: model.QuestFinished, TimesFinished: 1}}, "bounty", model.ErrQuestNotReady},
-			{"one the NPC doesn't take", 1, nil, "nope", model.ErrQuestUnavailable},
+			{"a kill left", 1, model.Quests{"slime_cleanup": {Status: model.QuestActive, Progress: []int{9}}}, "slime_cleanup", kernel.ErrQuestNotReady},
+			{"a level left", 2, model.Quests{"errand": {Status: model.QuestActive, Progress: []int{1, 0}}}, "errand", kernel.ErrQuestNotReady},
+			{"not active", 1, model.Quests{"bounty": {Status: model.QuestFinished, TimesFinished: 1}}, "bounty", kernel.ErrQuestNotReady},
+			{"one the NPC doesn't take", 1, nil, "nope", kernel.ErrQuestUnavailable},
 		} {
 			t.Run(c.name, func(t *testing.T) {
 				synctest.Test(t, func(t *testing.T) {

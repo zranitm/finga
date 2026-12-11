@@ -12,9 +12,9 @@ import (
 
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
-	model "finga/internal/model/account"
 	repository "finga/internal/repository/account"
 	"finga/internal/repository/dbtest"
+	"finga/internal/shared/kernel"
 )
 
 // The partial unique index is the backstop for one active session.
@@ -48,7 +48,7 @@ func TestLoggingInTwiceStopsTheFirstSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Validate(ctx, first); !errors.Is(err, model.ErrUnauthenticated) {
+	if _, err := svc.Validate(ctx, first); !errors.Is(err, kernel.ErrUnauthenticated) {
 		t.Fatalf("first session still validates: %v", err)
 	}
 	if _, err := svc.Validate(ctx, second); err != nil {

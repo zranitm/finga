@@ -82,7 +82,7 @@ func (i *Instance) promotable(id kernel.CharacterID, conn, npcID string, to kern
 	}
 	npc, ok := i.reachable(p, npcID)
 	if !ok {
-		return nil, gamedata.Class{}, model.ErrNpcOutOfReach
+		return nil, gamedata.Class{}, kernel.ErrNpcOutOfReach
 	}
 	class, err := i.offered(p, npc, to)
 	return p, class, err
@@ -93,9 +93,9 @@ func (i *Instance) offered(p *player, npc gamedata.NPC, to kernel.Class) (gameda
 	offer, ok := promotions.Offer(i.data, npc, i.promotionOf(p))
 	switch {
 	case !ok || offer.Class != to:
-		return gamedata.Class{}, model.ErrNotYourNextClass
+		return gamedata.Class{}, kernel.ErrNotYourNextClass
 	case !offer.Met():
-		return gamedata.Class{}, model.ErrPromotionUnmet
+		return gamedata.Class{}, kernel.ErrPromotionConditionsUnmet
 	}
 	class, _ := i.data.Class(to)
 	return class, nil
@@ -142,7 +142,7 @@ func (i *Instance) settlePromotion(m giftedMsg) {
 	npc, _ := i.data.NPC(m.npc)
 	class, err := i.offered(p, npc, m.class)
 	if err == nil && p.dead {
-		err = model.ErrCharacterDead
+		err = kernel.ErrCharacterDead
 	}
 	if err != nil {
 		m.done <- err

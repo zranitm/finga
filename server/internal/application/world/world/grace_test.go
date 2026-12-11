@@ -121,7 +121,7 @@ func TestAReturnWhoseConnectionClosesKeepsThePlaceHeld(t *testing.T) {
 		}
 		closed := &worldtest.Sink{}
 		closed.Refuse()
-		if _, err := w.Join(ctx, ayla.Account, ayla.ID, "c-2", closed); !errors.Is(err, model.ErrBusy) {
+		if _, err := w.Join(ctx, ayla.Account, ayla.ID, "c-2", closed); !errors.Is(err, kernel.ErrMapBusy) {
 			t.Fatalf("a join on a closed connection: %v, want ErrBusy", err)
 		}
 		if v, err := w.Join(ctx, ayla.Account, ayla.ID, "c-3", &worldtest.Sink{}); err != nil || v.MapID != "ring" {

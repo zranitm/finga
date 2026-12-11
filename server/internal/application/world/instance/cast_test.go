@@ -134,15 +134,15 @@ func TestASkillIsRefused(t *testing.T) {
 		skill  string
 		want   error
 	}{
-		{name: "with no points in it", skill: "throw", want: model.ErrSkillNotLearned},
-		{name: "when the data doesn't have it", edit: func(p *model.Player) { p.Skills.Points["fireball"] = 3 }, skill: "fireball", want: model.ErrSkillNotLearned},
-		{name: "when the class can't learn it", edit: func(p *model.Player) { p.Class = "beginner" }, skill: "rally", want: model.ErrSkillNotLearned},
-		{name: "when it's passive", skill: "second_wind", want: model.ErrSkillPassive},
-		{name: "when it's passive, in a town", town: true, skill: "second_wind", want: model.ErrSkillPassive},
-		{name: "during its cooldown", before: "strike", skill: "strike", want: model.ErrSkillCoolingDown},
-		{name: "short of energy", edit: func(p *model.Player) { p.Energy = 1 }, skill: "strike", want: model.ErrNotEnoughEnergy},
-		{name: "during its cooldown and short of energy", edit: func(p *model.Player) { p.Energy = 2 }, before: "strike", skill: "strike", want: model.ErrSkillCoolingDown},
-		{name: "a heal with no one hurt", edit: func(p *model.Player) { p.HP = 1_000_000 }, skill: "mend", want: model.ErrHPFull},
+		{name: "with no points in it", skill: "throw", want: kernel.ErrSkillNotLearned},
+		{name: "when the data doesn't have it", edit: func(p *model.Player) { p.Skills.Points["fireball"] = 3 }, skill: "fireball", want: kernel.ErrSkillNotLearned},
+		{name: "when the class can't learn it", edit: func(p *model.Player) { p.Class = "beginner" }, skill: "rally", want: kernel.ErrSkillNotLearned},
+		{name: "when it's passive", skill: "second_wind", want: kernel.ErrSkillPassive},
+		{name: "when it's passive, in a town", town: true, skill: "second_wind", want: kernel.ErrSkillPassive},
+		{name: "during its cooldown", before: "strike", skill: "strike", want: kernel.ErrSkillCoolingDown},
+		{name: "short of energy", edit: func(p *model.Player) { p.Energy = 1 }, skill: "strike", want: kernel.ErrNotEnoughEnergy},
+		{name: "during its cooldown and short of energy", edit: func(p *model.Player) { p.Energy = 2 }, before: "strike", skill: "strike", want: kernel.ErrSkillCoolingDown},
+		{name: "a heal with no one hurt", edit: func(p *model.Player) { p.HP = 1_000_000 }, skill: "mend", want: kernel.ErrHPFull},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -187,7 +187,7 @@ func TestASkillIsRefused(t *testing.T) {
 			p := caster(nextToSlime)
 			p.HP = 1
 			untilDead(t, join(t, inst, p), p.ID) // the slime's hop kills
-			if err := cast(inst, p.ID, "mend"); !errors.Is(err, model.ErrCharacterDead) {
+			if err := cast(inst, p.ID, "mend"); !errors.Is(err, kernel.ErrCharacterDead) {
 				t.Fatalf("err = %v, want ErrCharacterDead", err)
 			}
 		})
@@ -433,7 +433,7 @@ func TestASecondUseWhileOneWaitsIsRefused(t *testing.T) {
 		tick(1)
 		first := castAsync(inst, p.ID, "strike")
 		tick(1)
-		if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrSkillWaiting) {
+		if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrSkillWaiting) {
 			t.Fatalf("Rally while Strike waits: %v, want ErrSkillWaiting", err)
 		}
 		tick(20)
@@ -489,7 +489,7 @@ func TestASkillsCooldown(t *testing.T) {
 				if err == nil {
 					return s.Last().Tick // the tick that answered it
 				}
-				if !errors.Is(err, model.ErrSkillCoolingDown) {
+				if !errors.Is(err, kernel.ErrSkillCoolingDown) {
 					t.Fatal(err)
 				}
 			}
@@ -536,7 +536,7 @@ func TestAMapChangeCarriesCooldownsAndBuffs(t *testing.T) {
 		}
 
 		s := join(t, next, tr.moved[0])
-		if err := cast(next, p.ID, "rally"); !errors.Is(err, model.ErrSkillCoolingDown) {
+		if err := cast(next, p.ID, "rally"); !errors.Is(err, kernel.ErrSkillCoolingDown) {
 			t.Fatalf("Rally again on the next map: %v, want still cooling down", err)
 		}
 		ends := int(model.TicksIn(time.Until(buff.Until), worldtest.TickInterval))
@@ -591,7 +591,7 @@ func TestACheckpointKeepsTheSkillTimersAndAFreshJoinCountsThemOn(t *testing.T) {
 				Buffs:     map[string]model.BuffTimer{"rally": {Until: now.Add(time.Second), Points: 1}},
 			}
 			s := join(t, inst, p)
-			if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrSkillCoolingDown) {
+			if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrSkillCoolingDown) {
 				t.Fatalf("Rally after the join: %v, want still cooling down", err)
 			}
 			if err := cast(inst, p.ID, "strike"); err != nil {

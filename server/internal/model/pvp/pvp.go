@@ -2,26 +2,9 @@
 package pvp
 
 import (
-	"errors"
 	"time"
 
 	"finga/internal/shared/kernel"
-)
-
-// The module's refusals.
-var (
-	ErrUnknownMode   = errors.New("pvp: no such mode")
-	ErrAlreadyQueued = errors.New("pvp: queued already")
-	ErrNotQueued     = errors.New("pvp: not queued")
-	ErrOfferGone     = errors.New("pvp: the offer lapsed or was declined")
-	ErrInMatch       = errors.New("pvp: in a match, or one opening")
-	ErrNotLeader     = errors.New("pvp: only the party's leader queues it")
-	ErrPartyTooBig   = errors.New("pvp: the party is larger than the mode allows")
-	ErrPartyNotReady = errors.New("pvp: a party member can't fight now, or is queued")
-	ErrPartyChanged  = errors.New("pvp: the party changed while it queued")
-	ErrBadBuild      = errors.New("pvp: an arena build that isn't the class's")
-	ErrNoCharacter   = errors.New("pvp: no such character of the account")
-	ErrNotPromoted   = errors.New("pvp: only a promoted class has an arena build")
 )
 
 // Player is a character as they queue: the name is theirs in a match, which no bot there takes.

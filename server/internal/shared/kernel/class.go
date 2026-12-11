@@ -4,7 +4,7 @@ package kernel
 type Class string
 
 // ErrUnknownClass is a class ID that game data doesn't have.
-var ErrUnknownClass = NewRule("unknown_class")
+var ErrUnknownClass = Declare(120006, "UNKNOWN_CLASS", StatusBadRequest, "unknown class")
 
 // String is the stored form.
 func (c Class) String() string { return string(c) }

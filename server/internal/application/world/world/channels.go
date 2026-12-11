@@ -190,16 +190,16 @@ func (w *World) SwitchChannel(ctx context.Context, id kernel.CharacterID, conn s
 	return w.wait(id, conn, func(i *instance.Instance) error {
 		r, ok := w.channels.regions[i.MapID()]
 		if !ok {
-			return model.ErrNotARegion
+			return kernel.ErrNotARegion
 		}
 		if n == i.Channel() {
-			return model.ErrSameChannel
+			return kernel.ErrSameChannel
 		}
 		switch open, room := w.channels.has(r, n); {
 		case !open:
-			return model.ErrNoSuchChannel
+			return kernel.ErrNoSuchChannel
 		case !room:
-			return model.ErrChannelFull
+			return kernel.ErrChannelFull
 		}
 		if err := i.SwitchChannel(ctx, id, conn, n, seq); err != nil {
 			return err
@@ -217,7 +217,7 @@ func (w *World) Channels(id kernel.CharacterID, conn string) (model.Channels, er
 	}
 	r, ok := w.channels.regions[at.inst.MapID()]
 	if !ok {
-		return model.Channels{}, model.ErrNotARegion
+		return model.Channels{}, kernel.ErrNotARegion
 	}
 	return w.channels.loads(r), nil
 }
@@ -227,7 +227,7 @@ func (w *World) Bosses(ctx context.Context, id kernel.CharacterID, conn string) 
 	var out []model.AreaBoss
 	err := w.wait(id, conn, func(i *instance.Instance) error {
 		if _, ok := w.channels.regions[i.MapID()]; !ok {
-			return model.ErrNotARegion
+			return kernel.ErrNotARegion
 		}
 		got, err := i.Bosses(ctx)
 		out = got

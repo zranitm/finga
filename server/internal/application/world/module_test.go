@@ -720,22 +720,8 @@ func TestUseItemAnswersOnceTheHPApplies(t *testing.T) {
 	if stats := next[world.StatsChanged](t, stream, "StatsChanged"); stats.HP != 100 {
 		t.Fatalf("stats change %+v, want HP 50 + 50", stats)
 	}
-	// The world's refusal and the item module's share kernel.ErrNotUsable; only the world's has its model error under it.
-	if err := use("slime_gel"); !errors.Is(err, kernel.ErrNotUsable) || !errors.Is(err, model.ErrNotUsable) {
+	if err := use("slime_gel"); !errors.Is(err, kernel.ErrNotUsable) {
 		t.Fatalf("a material: %v, want the world's not_usable", err)
-	}
-}
-
-func TestAUseRefusalKeepsTheItemModulesReason(t *testing.T) {
-	s := newStackWearing(t, wears{err: fmt.Errorf("%w: the stack holds another template", kernel.ErrNotUsable)})
-	s.node("gw-1")
-	ayla := s.character("Ayla")
-	ayla.HP = 50
-	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
-	err := s.world.UseItem(s.ctx, world.Presence{Character: ayla.ID, Conn: "c1"}, "k-1", kernel.NewItemID(), "red_potion")
-	if !errors.Is(err, kernel.ErrNotUsable) || errors.Is(err, model.ErrNotUsable) {
-		t.Fatalf("got %v, want the item module's not_usable", err)
 	}
 }
 

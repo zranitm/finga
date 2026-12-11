@@ -85,13 +85,13 @@ func (g *Ground) Take(o Owner, at Point, picks []model.Pick, answer func([]model
 		}
 		switch {
 		case e == nil || named[e]:
-			a.answers[k].Err = model.ErrPouchGone
+			a.answers[k].Err = kernel.ErrPouchGone
 		case e.taking:
-			a.answers[k].Err = model.ErrTakeBusy
+			a.answers[k].Err = kernel.ErrTakeBusy
 		case distance(at, p) > g.rules.Reach+reachSlack:
-			a.answers[k].Err = model.ErrPouchOutOfReach
+			a.answers[k].Err = kernel.ErrPouchOutOfReach
 		case len(items) == g.tuning.BatchMax:
-			a.answers[k].Err = model.ErrTakeBusy // more than one call carries: the rest come with the next take
+			a.answers[k].Err = kernel.ErrTakeBusy // more than one call carries: the rest come with the next take
 		default:
 			a.at[e] = k
 			items = append(items, picked{p, e})
@@ -118,7 +118,7 @@ func (g *Ground) Take(o Owner, at Point, picks []model.Pick, answer func([]model
 		mark(items, true)
 	default:
 		for _, it := range items {
-			a.answers[a.at[it.entry]].Err = model.ErrTakeBusy
+			a.answers[a.at[it.entry]].Err = kernel.ErrTakeBusy
 		}
 		answer(a.answers)
 	}
@@ -246,7 +246,7 @@ func (g *Ground) Settle(r Result) Settled {
 		case r.err != nil:
 			g.deps.Logger.Error("an item's grant got no answer past its pouch's life; it is given up, granted or not: its key keeps it from being granted twice", "character_id", p.owner, "template", e.template, "key", e.key)
 			p.drop(e)
-			err = model.ErrPouchGone
+			err = kernel.ErrPouchGone
 		case answer.Kind == model.GrantAdded || answer.Kind == model.GrantReplayed:
 			if s := answer.Replayed; len(s.Slots) > 0 {
 				out.Inventory = append(out.Inventory, model.InventoryChanged{Revision: s.Revision, Slots: s.Slots})
@@ -263,7 +263,7 @@ func (g *Ground) Settle(r Result) Settled {
 		default:
 			g.deps.Logger.Error("an item was refused by a rule no retry passes; it is given up", "character_id", p.owner, "template", e.template, "reason", answer.Reason)
 			p.drop(e)
-			err = model.ErrPouchGone
+			err = kernel.ErrPouchGone
 		}
 		for _, a := range o.asking {
 			if at, ok := a.at[e]; ok {

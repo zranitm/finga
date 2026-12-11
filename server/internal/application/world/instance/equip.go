@@ -42,7 +42,7 @@ func (i *Instance) ask(ctx context.Context, m message, done <-chan error) error 
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-i.stopped:
-		return model.ErrStopped
+		return kernel.ErrWorldStopped
 	}
 }
 
@@ -65,10 +65,10 @@ func (i *Instance) startEquip(m equipMsg) {
 		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
 		return
 	case p.dead:
-		m.done <- model.ErrCharacterDead
+		m.done <- kernel.ErrCharacterDead
 		return
 	case (m.equip != nil && i.held(p, m.equip.Item)) || (m.enhance != nil && i.held(p, m.enhance.Item)):
-		m.done <- model.ErrItemHeld
+		m.done <- kernel.ErrItemHeld
 		return
 	}
 	var forge *model.Enhancing                                 // a forge try's answer, written by its worker before it posts its message
@@ -77,7 +77,7 @@ func (i *Instance) startEquip(m equipMsg) {
 	case m.enhance != nil:
 		npc, ok := i.reachable(p, m.npc)
 		if !ok || !npc.Blacksmith { // an NPC of another sort is no blacksmith
-			m.done <- model.ErrNpcOutOfReach
+			m.done <- kernel.ErrNpcOutOfReach
 			return
 		}
 		c := *m.enhance

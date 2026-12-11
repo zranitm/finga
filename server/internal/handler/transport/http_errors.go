@@ -2,7 +2,9 @@ package transport
 
 import (
 	"encoding/json"
+
 	"finga/internal/shared/failure"
+	"finga/internal/shared/kernel"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,16 +17,16 @@ const (
 // WriteError answers err as failure.PublicOf maps it; the error's text never reaches the body, only the request log.
 func WriteError(c *gin.Context, err error) {
 	p := failure.PublicOf(err)
-	if failure.IsInternal(p) || p == failure.Unavailable {
+	if failure.IsInternal(p) || p == kernel.Unavailable {
 		c.Set(causeKey, err)
 	}
 	WritePublic(c, p)
 }
 
 // WritePublic sends p and notes it for the request log.
-func WritePublic(c *gin.Context, p failure.Public) {
+func WritePublic(c *gin.Context, p kernel.Public) {
 	c.Set(refusalKey, p)
-	WriteJSON(c, status(p), ErrorResponse{Code: p.Code, Message: p.Message})
+	WriteJSON(c, p.Status, ErrorResponse{Code: p.Code, Message: p.Message})
 }
 
 // WriteJSON sends body as exactly application/json; Gin's renderer would add a charset.

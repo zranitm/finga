@@ -9,6 +9,7 @@ import (
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )
 
@@ -112,7 +113,7 @@ func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 		skill := useDuring(inst, id, "strike", seq)
 		_ = inst.Attack(id, 0, model.EntityRef{}) // and an attack, in the dive
 		tick(1)
-		if err := <-skill; !errors.Is(err, model.ErrCantAct) {
+		if err := <-skill; !errors.Is(err, kernel.ErrCantAct) {
 			t.Fatalf("a skill pressed in the dive: %v; want it refused", err)
 		}
 		tick(10)

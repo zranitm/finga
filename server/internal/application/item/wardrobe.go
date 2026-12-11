@@ -70,14 +70,14 @@ func (s *cases) addToWardrobe(ctx context.Context, uow UnitOfWork, actor model.A
 	}
 	piece, ok := s.content.PieceIn(it.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrNotAPiece
+		return Changes{}, kernel.ErrNotAPiece
 	}
 	added, err := uow.Wardrobe().Add(ctx, actor.Account, piece.ID, it.ID)
 	if err != nil {
 		return Changes{}, err
 	}
 	if !added {
-		return Changes{}, model.ErrPieceCollected
+		return Changes{}, kernel.ErrPieceCollected
 	}
 	now := time.Now()
 	cause := model.Cause{Type: model.CausePlayer}
@@ -131,7 +131,7 @@ const adminUnlock = "unlock"
 func (s *cases) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	for _, id := range pieces {
 		if _, ok := s.content.Piece(id); !ok {
-			return nil, model.ErrUnknownPiece
+			return nil, kernel.ErrUnknownPiece
 		}
 	}
 	var added []string
@@ -182,7 +182,7 @@ func (s *cases) SetLook(ctx context.Context, actor model.Actor, in LookInput) (C
 				return Changes{}, err
 			}
 			if len(have) != len(picks) {
-				return Changes{}, model.ErrNotCollected
+				return Changes{}, kernel.ErrPieceNotCollected
 			}
 			look, err := uow.Wardrobe().SetLook(ctx, actor.Character, in.Look)
 			return Changes{Look: &look}, err
@@ -196,7 +196,7 @@ func (s *cases) SetLook(ctx context.Context, actor model.Actor, in LookInput) (C
 func (s *cases) picks(look model.Look, class kernel.Class) ([]string, error) {
 	c, ok := s.content.Class(class)
 	if !ok {
-		return nil, model.ErrWrongClass
+		return nil, kernel.ErrWrongClass
 	}
 	var out []string
 	for _, pick := range []struct {
@@ -209,11 +209,11 @@ func (s *cases) picks(look model.Look, class kernel.Class) ([]string, error) {
 		p, ok := s.content.Piece(pick.id)
 		switch {
 		case !ok:
-			return nil, model.ErrUnknownPiece
+			return nil, kernel.ErrUnknownPiece
 		case p.Slot != pick.slot:
-			return nil, model.ErrWrongLookSlot
+			return nil, kernel.ErrWrongLookSlot
 		case p.Slot == gamedata.WeaponSlot && p.Kind != c.Weapon:
-			return nil, model.ErrWrongKind
+			return nil, kernel.ErrWrongWeaponKind
 		}
 		out = append(out, p.ID)
 	}
@@ -224,7 +224,7 @@ func (s *cases) picks(look model.Look, class kernel.Class) ([]string, error) {
 func (s *cases) fitLook(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, promotes kernel.Class) (*model.Look, error) {
 	c, ok := s.content.Class(promotes)
 	if !ok {
-		return nil, model.ErrWrongClass
+		return nil, kernel.ErrWrongClass
 	}
 	look, err := uow.Wardrobe().LockLook(ctx, owner)
 	if err != nil {

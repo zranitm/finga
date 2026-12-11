@@ -44,7 +44,7 @@ func (m market) CountOpen(ctx context.Context, seller kernel.CharacterID) (int, 
 func (m market) Lock(ctx context.Context, id uuid.UUID) (model.Listing, error) {
 	row, err := m.q.LockListing(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Listing{}, model.ErrListingGone
+		return model.Listing{}, kernel.ErrListingGone
 	}
 	if err != nil {
 		return model.Listing{}, err
@@ -69,7 +69,7 @@ func (m market) Close(ctx context.Context, id uuid.UUID, state model.ListingStat
 func (m market) LockItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error) {
 	row, err := m.q.LockItemIn(ctx, db.LockItemInParams{ID: uuid.UUID(id), Location: location})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Item{}, model.ErrNotFound
+		return model.Item{}, kernel.ErrItemNotFound
 	}
 	if err != nil {
 		return model.Item{}, err

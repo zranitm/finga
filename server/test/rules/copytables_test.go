@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -116,4 +117,20 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 	for _, problem := range got {
 		t.Error(problem)
 	}
+}
+
+// tableFile finds the file's syntax among the loaded packages, with its package's type information.
+func tableFile(dir string, pkgs []*packages.Package, file string) (*ast.File, *types.Info, error) {
+	abs, err := filepath.Abs(filepath.Join(dir, file))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, p := range pkgs {
+		for _, f := range p.Syntax {
+			if p.Fset.File(f.Pos()).Name() == abs {
+				return f, p.TypesInfo, nil
+			}
+		}
+	}
+	return nil, nil, fmt.Errorf("%s was not loaded", file)
 }

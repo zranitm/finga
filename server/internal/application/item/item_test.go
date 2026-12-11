@@ -266,7 +266,7 @@ func (f *fakeCases) HandedIn(_ context.Context, owner kernel.CharacterID, asked 
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "item", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil), Errors: errorTable})
+	calls, err := facade.New(facade.Options{Module: "item", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -465,7 +465,7 @@ func TestCheckKey(t *testing.T) {
 		{"k-" + strings.Repeat("x", 36), false},
 		{key + strings.Repeat("x", 4096), false},
 	} {
-		if err := errorTable.Kernel(checkKey(tt.key)); (err == nil) != tt.ok || err != nil && !errors.Is(err, kernel.ErrBadIdempotencyKey) {
+		if err := checkKey(tt.key); (err == nil) != tt.ok || err != nil && !errors.Is(err, kernel.ErrBadIdempotencyKey) {
 			t.Errorf("key %.40q: got %v", tt.key, err)
 		}
 	}
@@ -522,7 +522,7 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	}
 	key2, key3 := "k-"+uuidv7.NewString(), "k-"+uuidv7.NewString()
 	f := &fakeCases{batch: DropBatch{
-		Outcomes: []DropOutcome{{}, {Replayed: true, Result: changed}, {Err: fmt.Errorf("add: %w", model.ErrEtcTabFull)}},
+		Outcomes: []DropOutcome{{}, {Replayed: true, Result: changed}, {Err: fmt.Errorf("add: %w", kernel.ErrEtcTabFull)}},
 		Changed:  changed.Changed,
 		Revision: 12,
 	}}
@@ -540,7 +540,7 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 			t.Fatalf("drop %d refused by %v, want %v", i, got, want)
 		}
 	}
-	if !errors.Is(b.Outcomes[4].Err, model.ErrEtcTabFull) || !b.Outcomes[2].Replayed || b.Revision != 12 || len(b.Changed) != 2 {
+	if !errors.Is(b.Outcomes[4].Err, kernel.ErrEtcTabFull) || !b.Outcomes[2].Replayed || b.Revision != 12 || len(b.Changed) != 2 {
 		t.Fatalf("batch %+v", b)
 	}
 	wantChanged(t, b.Outcomes[2].Result)
@@ -548,22 +548,5 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	f.calls = 0
 	if b, err := m.AddMany(t.Context(), actor, []AddRequest{ok("bad"), {}}); err != nil || f.calls != 0 || !errors.Is(b.Outcomes[0].Err, kernel.ErrBadIdempotencyKey) || !errors.Is(b.Outcomes[1].Err, kernel.ErrBadIdempotencyKey) {
 		t.Fatalf("a batch with no drop left, the second without a key or a cause, as the handler names: %+v after %d calls, err %v", b, f.calls, err)
-	}
-}
-
-// Callers find the kernel error with errors.Is, and the logs keep the model's cause.
-func TestEveryModelErrorReachesCallersAsItsKernelError(t *testing.T) {
-	for _, row := range errorTable {
-		t.Run(row.Model.Error(), func(t *testing.T) {
-			m := newModule(t, &fakeCases{err: fmt.Errorf("move: %w", row.Model)})
-			_, err := m.Move(t.Context(), actor, MoveRequest{Key: key, ItemID: sword.ID})
-			if !errors.Is(err, row.Kernel) || !errors.Is(err, row.Model) {
-				t.Fatalf("got %v, want %v wrapping %v", err, row.Kernel, row.Model)
-			}
-		})
-	}
-	m := newModule(t, &fakeCases{err: model.ErrItemWorn})
-	if _, err := m.Discard(t.Context(), actor, DiscardRequest{Key: key, ItemID: worn.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemWorn) {
-		t.Fatalf("a worn item: got %v", err)
 	}
 }

@@ -328,7 +328,7 @@ func TestABlockedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				s := join(t, inst, p)
 				seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
 				if !c.block {
-					if err := press(t, inst, p.ID, "ground_slam", "bastion", 0, seq); !errors.Is(err, model.ErrChainNotReady) {
+					if err := press(t, inst, p.ID, "ground_slam", "bastion", 0, seq); !errors.Is(err, kernel.ErrSkillChainNotReady) {
 						t.Fatalf("Ground Slam with no block: %v, want ErrChainNotReady", err)
 					}
 					return
@@ -360,7 +360,7 @@ func TestABlockedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				}
 				worldtest.Walk(inst, p.ID, seq, sim.Input{}, int(at-seq))
 				err := press(t, inst, p.ID, "ground_slam", "bastion", 0, at)
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("Ground Slam %d inputs after the block's frame: %v, want ok %v", c.after, err, c.ok)
 				}
 			})

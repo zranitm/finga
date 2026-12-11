@@ -85,12 +85,12 @@ func TestABreakFreeIsRefusedUnheld(t *testing.T) {
 		tick(1)
 		p := statusCaster()
 		s := join(t, inst, p)
-		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, model.ErrNotControlled) {
+		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, kernel.ErrNotControlled) {
 			t.Fatalf("Unyielding free: %v, want NOT_CONTROLLED", err)
 		}
 		mobHitsOn(t, s, p.ID, 1)
 		tick(1)
-		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, model.ErrNotControlled) {
+		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, kernel.ErrNotControlled) {
 			t.Fatalf("Unyielding silenced: %v, want NOT_CONTROLLED", err)
 		}
 	})
@@ -100,12 +100,12 @@ func TestABreakFreeIsRefusedUnheld(t *testing.T) {
 		tick(1)
 		p := statusCaster()
 		s := join(t, inst, p)
-		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, model.ErrNotControlled) {
+		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, kernel.ErrNotControlled) {
 			t.Fatalf("Unyielding free: %v, want NOT_CONTROLLED", err)
 		}
 		mobHitsOn(t, s, p.ID, 1)
 		tick(1)
-		if err := cast(inst, p.ID, "unyielding"); !errors.Is(err, model.ErrChainNotReady) {
+		if err := cast(inst, p.ID, "unyielding"); !errors.Is(err, kernel.ErrSkillChainNotReady) {
 			t.Fatalf("Unyielding stunned, from a key of its own: %v, want SKILL_CHAIN_NOT_READY", err)
 		}
 		if err := breakFreeNow(inst, p, "unyielding"); err != nil {
@@ -158,7 +158,7 @@ func TestAHeldAndSilencedPlayerBreaksFree(t *testing.T) {
 			t.Fatalf("statuses %+v; want the silence alone", v.Statuses)
 		}
 		tick(12) // Unyielding's 0.4 s over
-		if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrSilenced) {
+		if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrSilenced) {
 			t.Fatalf("a skill still silenced: %v, want SILENCED", err)
 		}
 	})
@@ -182,7 +182,7 @@ func TestABreakFreeCoolsDownAndTheNextStunTakes(t *testing.T) {
 		if v, _ := s.Own(p.ID); len(v.Statuses) != 1 || v.Statuses[0].ID != "stun" {
 			t.Fatalf("statuses %+v after the next hop; want stunned again", v.Statuses)
 		}
-		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, model.ErrSkillCoolingDown) {
+		if err := breakFreeNow(inst, p, "unyielding"); !errors.Is(err, kernel.ErrSkillCoolingDown) {
 			t.Fatalf("Unyielding again within 32 s: %v, want SKILL_COOLING_DOWN", err)
 		}
 	})

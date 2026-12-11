@@ -58,7 +58,7 @@ func newCases(deps casesDeps) *cases {
 // Create makes a level 1 character with starter items; a failed grant still succeeds, as a retry would meet name_taken.
 func (s *cases) Create(ctx context.Context, account kernel.AccountID, in CreateInput) (model.Character, error) {
 	if len(in.Name) < nameMin || len(in.Name) > nameMax || !nameRe.MatchString(in.Name) {
-		return model.Character{}, model.ErrBadName
+		return model.Character{}, kernel.ErrBadCharacterName
 	}
 	class := s.content.StartClass()
 	town := s.content.StartTown()
@@ -75,7 +75,7 @@ func (s *cases) Create(ctx context.Context, account kernel.AccountID, in CreateI
 			return err
 		}
 		if n >= maxCharacters {
-			return model.ErrSlotsFull
+			return kernel.ErrCharacterSlotsFull
 		}
 		stored, err = uow.Characters().Insert(ctx, c)
 		return err
@@ -154,45 +154,45 @@ func (s *cases) Explored(ctx context.Context, id kernel.CharacterID, place strin
 // SaveCheckpoint persists position, HP, energy, the whole progression, every quest, every skill, every skill timer and every waypoint found, in one transaction.
 func (s *cases) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	if _, ok := s.content.Class(cp.Class); !ok {
-		return model.ErrClassUnavailable
+		return kernel.ErrClassUnavailable
 	}
 	seen := make(map[string]bool, len(cp.Quests))
 	for _, q := range cp.Quests {
 		if !q.Valid() || seen[q.ID] {
-			return model.ErrBadQuest
+			return kernel.ErrBadQuest
 		}
 		seen[q.ID] = true
 	}
 	learned := make(map[string]bool, len(cp.Skills))
 	for _, sk := range cp.Skills {
 		if sk.ID == "" || sk.Points < 1 || learned[sk.ID] {
-			return model.ErrBadSkill
+			return kernel.ErrBadSkill
 		}
 		learned[sk.ID] = true
 	}
 	if cp.UnspentSkillPoints < 0 {
-		return model.ErrBadSkill
+		return kernel.ErrBadSkill
 	}
 	timed := make(map[model.SkillTimer]bool, len(cp.Timers))
 	for _, t := range cp.Timers {
 		key := model.SkillTimer{Skill: t.Skill, Kind: t.Kind}
 		if !t.Valid() || timed[key] {
-			return model.ErrBadSkillTimer
+			return kernel.ErrBadSkillTimer
 		}
 		timed[key] = true
 	}
 	if e := cp.Explored; e != nil && (e.Place == "" || e.Count < 0 || len(e.Cells) == 0 || len(e.Cells) > model.MaxExploredBytes) {
-		return model.ErrBadExplored
+		return kernel.ErrBadExplored
 	}
 	found := make(map[string]bool, len(cp.Waypoints))
 	for _, w := range cp.Waypoints {
 		if w.ID == "" || found[w.ID] {
-			return model.ErrBadWaypoint
+			return kernel.ErrBadWaypoint
 		}
 		found[w.ID] = true
 	}
 	if !cp.Fits() {
-		return model.ErrBadCheckpoint
+		return kernel.ErrBadCheckpoint
 	}
 	return s.store.InTx(ctx, func(uow UnitOfWork) error {
 		return uow.Characters().SaveCheckpoint(ctx, cp)
@@ -204,7 +204,7 @@ func (s *cases) FindWaypoints(ctx context.Context, id kernel.CharacterID, found 
 	seen := make(map[string]bool, len(found))
 	for _, w := range found {
 		if w.ID == "" || seen[w.ID] {
-			return model.ErrBadWaypoint
+			return kernel.ErrBadWaypoint
 		}
 		seen[w.ID] = true
 	}
@@ -214,7 +214,7 @@ func (s *cases) FindWaypoints(ctx context.Context, id kernel.CharacterID, found 
 // SaveLevelUp persists a level-up right away.
 func (s *cases) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
 	if !lu.Fits() {
-		return model.ErrBadCheckpoint
+		return kernel.ErrBadCheckpoint
 	}
 	return s.store.Saves().SaveLevelUp(ctx, lu)
 }
@@ -222,11 +222,11 @@ func (s *cases) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
 // SetSkillBar stores which skill sits on each key; each is empty or an active skill in the game data, whether or not the character has learned it, as the world refuses those it hasn't, and none a follow-up of the character's class, which rides on its root's key as the client keeps it.
 func (s *cases) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
 	if len(bar) != model.SkillBarKeys {
-		return model.ErrBadSkillBar
+		return kernel.ErrBadSkillBar
 	}
 	for _, skill := range bar {
 		if sk, ok := s.content.Skill(skill); skill != "" && (!ok || sk.Kind != gamedata.Active) {
-			return model.ErrBadSkillBar
+			return kernel.ErrBadSkillBar
 		}
 	}
 	c, err := s.store.Load(ctx, id, account)
@@ -236,7 +236,7 @@ func (s *cases) SetSkillBar(ctx context.Context, id kernel.CharacterID, account 
 	class, _ := s.content.Class(c.Class)
 	for _, skill := range bar {
 		if skill != "" && !class.Keyable(skill) {
-			return model.ErrBadSkillBar
+			return kernel.ErrBadSkillBar
 		}
 	}
 	return s.store.Saves().SetSkillBar(ctx, id, account, bar)
@@ -250,7 +250,7 @@ func (s *cases) Own(c model.Character) gamedata.Stats {
 // Derived computes a character's derived stats with no equipment; a class the game data doesn't have is ErrClassUnavailable.
 func (s *cases) Derived(c model.Character) (progression.Derived, error) {
 	if _, ok := s.content.Class(c.Class); !ok {
-		return progression.Derived{}, model.ErrClassUnavailable
+		return progression.Derived{}, kernel.ErrClassUnavailable
 	}
 	return progression.DeriveStats(s.content.StatRules(), c.Class, c.Level, s.Own(c), progression.ItemStats{}), nil
 }

@@ -1,7 +1,6 @@
 package item
 
 import (
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,13 +8,6 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
-)
-
-// The marketplace's rules (economy.md section 5).
-var (
-	ErrListingGone     = errors.New("item: the listing is gone: sold, cancelled, expired or never there")
-	ErrOwnListing      = errors.New("item: a seller can't buy their own listing")
-	ErrTooManyListings = errors.New("item: the character has the most open listings already")
 )
 
 // ListingState is where a listing stands.

@@ -65,7 +65,7 @@ func TestRepository(t *testing.T) {
 			_, err := uow.Characters().Insert(ctx, sample(bob, "AYLA"))
 			return err
 		})
-		if !errors.Is(err, model.ErrNameTaken) {
+		if !errors.Is(err, kernel.ErrNameTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -103,7 +103,7 @@ func TestRepository(t *testing.T) {
 				return uow.Characters().SetSkillBar(ctx, ayla.ID, account, bar)
 			})
 		}
-		if err := set(bob, bar); !errors.Is(err, model.ErrNotFound) {
+		if err := set(bob, bar); !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("someone else's: %v, want ErrNotFound", err)
 		}
 		if err := set(alice, bar); err != nil {
@@ -120,7 +120,7 @@ func TestRepository(t *testing.T) {
 
 	t.Run("loading another account's character gives ErrNotFound", func(t *testing.T) {
 		_, err := store.Load(ctx, ayla.ID, bob)
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -383,13 +383,13 @@ func TestRepository(t *testing.T) {
 		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
 			return uow.Characters().SaveCheckpoint(ctx, model.Checkpoint{ID: kernel.NewCharacterID(), MapID: "town"})
 		})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("checkpoint: %v", err)
 		}
 		err = store.InTx(ctx, func(uow application.UnitOfWork) error {
 			return uow.Characters().SaveLevelUp(ctx, model.LevelUp{ID: kernel.NewCharacterID(), Level: 2})
 		})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("level-up: %v", err)
 		}
 	})
@@ -402,8 +402,8 @@ func TestClassify(t *testing.T) {
 		want error
 	}{
 		{"nil", nil, nil},
-		{"no rows", pgx.ErrNoRows, model.ErrNotFound},
-		{"name unique constraint", &pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"}, model.ErrNameTaken},
+		{"no rows", pgx.ErrNoRows, kernel.ErrCharacterNotFound},
+		{"name unique constraint", &pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"}, kernel.ErrNameTaken},
 		{"another constraint passes through", &pgconn.PgError{Code: "23505", ConstraintName: "accounts_username_key"}, nil},
 		{"a deadlock past the retries", &pgconn.PgError{Code: "40P01"}, transient.ErrUnavailable},
 		{"the server shutting down", &pgconn.PgError{Code: "57P01"}, transient.ErrUnavailable},

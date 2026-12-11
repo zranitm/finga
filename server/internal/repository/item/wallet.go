@@ -27,7 +27,7 @@ func (w wallets) Credit(ctx context.Context, owner kernel.CharacterID, amount in
 func (w wallets) Debit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error) {
 	balance, err := w.q.DebitWallet(ctx, db.DebitWalletParams{CharacterID: uuid.UUID(owner), Amount: amount, Now: w.now})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, model.ErrNotEnoughGold
+		return 0, kernel.ErrNotEnoughGold
 	}
 	return balance, err
 }

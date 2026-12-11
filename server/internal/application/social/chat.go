@@ -35,17 +35,17 @@ func newChatCases(deps chatCasesDeps) *chatCases {
 // Send cleans and rate-limits a line; map lines have nil recipients, party lines the whole party.
 func (s *chatCases) Send(ctx context.Context, from model.Sender, channel model.Channel, text string) (model.Message, []kernel.CharacterID, error) {
 	if channel != model.ChannelMap && channel != model.ChannelParty {
-		return model.Message{}, nil, model.ErrChannel
+		return model.Message{}, nil, kernel.ErrBadChatChannel
 	}
 	text = model.CleanLine(text)
 	if model.Blank(text) {
-		return model.Message{}, nil, model.ErrEmpty
+		return model.Message{}, nil, kernel.ErrChatEmpty
 	}
 	if utf8.RuneCountInString(text) > s.lineMax {
-		return model.Message{}, nil, model.ErrTooLong
+		return model.Message{}, nil, kernel.ErrChatTooLong
 	}
 	if !s.limiter.Allow(from.ID.String()) {
-		return model.Message{}, nil, model.ErrRate
+		return model.Message{}, nil, kernel.ErrChatRateLimited
 	}
 	msg := model.Message{Channel: channel, Sender: from.ID, SenderName: from.Name, Text: text}
 	if channel == model.ChannelMap {
@@ -56,7 +56,7 @@ func (s *chatCases) Send(ctx context.Context, from model.Sender, channel model.C
 		return model.Message{}, nil, err
 	}
 	if len(members) == 0 {
-		return model.Message{}, nil, model.ErrChatNoParty
+		return model.Message{}, nil, kernel.ErrChatNoParty
 	}
 	return msg, members, nil
 }

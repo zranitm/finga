@@ -25,7 +25,7 @@ describe('an account whose settings were not read', () => {
 
   it('sends nothing when its read fails, so another account\u2019s keys never PUT onto it', async () => {
     settings.getState().setKeys({ attack: 'KeyB' }); // the previous account's, as this browser last played them
-    settings.getState().reset();
+    settings.reset();
     expect(settings.getState().loaded).toBe(false);
     const putSettings = vi.fn<(s: Settings) => Promise<Settings>>(() => Promise.resolve({}));
     const getSettings = vi.fn(() => Promise.reject(new RestError(0, 'network', 'No answer.')));
@@ -41,7 +41,7 @@ describe('an account whose settings were not read', () => {
   });
 
   it('sends a change made while its first read was out, once the read succeeded', async () => {
-    settings.getState().reset();
+    settings.reset();
     const putSettings = vi.fn<(s: Settings) => Promise<Settings>>(() => Promise.resolve({}));
     let answer: (s: Settings) => void = () => undefined;
     const getSettings = vi.fn(() => new Promise<Settings>((resolve) => (answer = resolve)));

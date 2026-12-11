@@ -59,7 +59,7 @@ func TestSend(t *testing.T) {
 	})
 	t.Run("a party line without a party", func(t *testing.T) {
 		_, _, err := svc.Send(ctx, model.Sender{ID: cass, Name: "Cass"}, model.ChannelParty, "anyone?")
-		if !errors.Is(err, model.ErrChatNoParty) {
+		if !errors.Is(err, kernel.ErrChatNoParty) {
 			t.Fatalf("err %v", err)
 		}
 	})
@@ -72,14 +72,14 @@ func TestSend(t *testing.T) {
 				}
 			}
 			_, _, err := svc.Send(ctx, from, model.ChannelMap, "four")
-			if !errors.Is(err, model.ErrRate) {
+			if !errors.Is(err, kernel.ErrChatRateLimited) {
 				t.Fatalf("fourth line: %v", err)
 			}
 			time.Sleep(time.Second)
 			if _, _, err := svc.Send(ctx, from, model.ChannelMap, "five"); err != nil {
 				t.Fatalf("after a second: %v", err)
 			}
-			if _, _, err := svc.Send(ctx, from, model.ChannelMap, "six"); !errors.Is(err, model.ErrRate) {
+			if _, _, err := svc.Send(ctx, from, model.ChannelMap, "six"); !errors.Is(err, kernel.ErrChatRateLimited) {
 				t.Fatalf("sixth line: %v", err)
 			}
 			// Another sender has their own bucket.
@@ -93,13 +93,13 @@ func TestSend(t *testing.T) {
 		if _, _, err := svc.Send(ctx, from, model.ChannelMap, strings.Repeat("é", 120)); err != nil {
 			t.Fatalf("120 characters: %v", err)
 		}
-		if _, _, err := svc.Send(ctx, from, model.ChannelMap, strings.Repeat("a", 121)); !errors.Is(err, model.ErrTooLong) {
+		if _, _, err := svc.Send(ctx, from, model.ChannelMap, strings.Repeat("a", 121)); !errors.Is(err, kernel.ErrChatTooLong) {
 			t.Fatalf("121 characters: %v", err)
 		}
-		if _, _, err := svc.Send(ctx, from, model.ChannelMap, " \n\t "); !errors.Is(err, model.ErrEmpty) {
+		if _, _, err := svc.Send(ctx, from, model.ChannelMap, " \n\t "); !errors.Is(err, kernel.ErrChatEmpty) {
 			t.Fatalf("blank: %v", err)
 		}
-		if _, _, err := svc.Send(ctx, from, model.Channel("global"), "hi"); !errors.Is(err, model.ErrChannel) {
+		if _, _, err := svc.Send(ctx, from, model.Channel("global"), "hi"); !errors.Is(err, kernel.ErrBadChatChannel) {
 			t.Fatalf("unknown channel: %v", err)
 		}
 		for range 2 { // the refused lines cost nothing: two more fit the burst
@@ -111,7 +111,7 @@ func TestSend(t *testing.T) {
 	t.Run("a line that shows nothing is empty, and one rune that shows is enough", func(t *testing.T) {
 		svc := application.NewChatCases(application.ChatCasesDeps{Parties: parties, LineMax: 120})
 		for _, blank := range []string{"ㅤ", "ﾠ", "ᅟᅠ", "⠀⠀", "͏", "️", "ㅤ ⠀"} {
-			if _, _, err := svc.Send(ctx, from, model.ChannelMap, blank); !errors.Is(err, model.ErrEmpty) {
+			if _, _, err := svc.Send(ctx, from, model.ChannelMap, blank); !errors.Is(err, kernel.ErrChatEmpty) {
 				t.Errorf("%+q: %v, want empty", blank, err)
 			}
 		}

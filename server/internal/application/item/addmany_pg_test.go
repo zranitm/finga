@@ -11,6 +11,7 @@ import (
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
 	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 
@@ -116,7 +117,7 @@ func TestAddMany(t *testing.T) {
 		}
 		before := h.revision(t)
 		b := h.addMany(t, h.drop("d1", "slime_gel", 3), h.drop("d2", "red_potion", 1))
-		if !errors.Is(b.Outcomes[0].Err, model.ErrEtcTabFull) {
+		if !errors.Is(b.Outcomes[0].Err, kernel.ErrEtcTabFull) {
 			t.Fatalf("the gel %+v, want its tab full", b.Outcomes[0])
 		}
 		granted(t, b, 1)
@@ -147,7 +148,7 @@ func TestAddMany(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "e1", "slime_gel", 1)
 		b := h.addMany(t, h.drop("e1", "slime_gel", 2), h.drop("e2", "slime_gel", 1))
-		if !errors.Is(b.Outcomes[0].Err, model.ErrKeyReused) {
+		if !errors.Is(b.Outcomes[0].Err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("the reused key %+v", b.Outcomes[0])
 		}
 		granted(t, b, 1)
@@ -159,7 +160,7 @@ func TestAddMany(t *testing.T) {
 		unrolled := h.drop("f2", "iron_sword", 1)
 		unrolled.Stats = nil
 		b := h.addMany(t, h.drop("f1", "dragon_scale", 1), unrolled, h.drop("f3", "slime_gel", 0))
-		for i, rule := range []error{model.ErrUnknownItem, model.ErrBadRoll, model.ErrBadQuantity} {
+		for i, rule := range []error{kernel.ErrUnknownItem, kernel.ErrBadRoll, kernel.ErrBadQuantity} {
 			if !errors.Is(b.Outcomes[i].Err, rule) {
 				t.Fatalf("drop %d: %+v, want %v", i, b.Outcomes[i], rule)
 			}
@@ -176,7 +177,7 @@ func TestAddMany(t *testing.T) {
 			many[i] = h.drop(fmt.Sprintf("g%d", i), "slime_gel", 1)
 		}
 		for _, drops := range [][]application.AddInput{nil, many} {
-			if _, err := h.svc.AddMany(context.Background(), h.actor, drops); !errors.Is(err, model.ErrBadBatch) {
+			if _, err := h.svc.AddMany(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
 				t.Fatalf("%d drops: %v", len(drops), err)
 			}
 		}

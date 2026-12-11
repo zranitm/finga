@@ -53,25 +53,25 @@ func (in TradeInput) fingerprint() []byte {
 // check refuses a swap that is no trade of two players, or holds an item twice, more than slots items to a side, or gold below 0; a side that gives nothing is fine, as long as the other gives something.
 func (in TradeInput) check(slots int) error {
 	if in.A.Actor.Character == in.B.Actor.Character {
-		return model.ErrBadBatch
+		return kernel.ErrBadBatchSize
 	}
 	if len(in.A.Items)+len(in.B.Items) == 0 && in.A.Gold+in.B.Gold == 0 {
-		return model.ErrBadBatch
+		return kernel.ErrBadBatchSize
 	}
 	seen := map[kernel.ItemID]bool{}
 	for _, side := range []TradeSide{in.A, in.B} {
 		if side.Gold < 0 {
-			return model.ErrBadAmount
+			return kernel.ErrBadAmount
 		}
 		if len(side.Items) > slots {
-			return model.ErrBadBatch
+			return kernel.ErrBadBatchSize
 		}
 		for _, it := range side.Items {
 			if it.Quantity < 1 {
-				return model.ErrBadQuantity
+				return kernel.ErrBadQuantity
 			}
 			if seen[it.ItemID] {
-				return model.ErrBadBatch
+				return kernel.ErrBadBatchSize
 			}
 			seen[it.ItemID] = true
 		}
@@ -136,7 +136,7 @@ func (s *cases) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Chang
 				return Changes{}, Changes{}, err
 			}
 			if offered.Quantity > it.Quantity {
-				return Changes{}, Changes{}, model.ErrBadQuantity
+				return Changes{}, Changes{}, kernel.ErrBadQuantity
 			}
 			t := transfer{from: w, to: sides[1-k], item: it}
 			if offered.Quantity < it.Quantity { // the part of a stack is an item of its own; the rest stays in its slot
@@ -187,7 +187,7 @@ type transfer struct {
 }
 
 func isFull(err error) bool {
-	return errors.Is(err, model.ErrEquipTabFull) || errors.Is(err, model.ErrUseTabFull) || errors.Is(err, model.ErrEtcTabFull)
+	return errors.Is(err, kernel.ErrEquipTabFull) || errors.Is(err, kernel.ErrUseTabFull) || errors.Is(err, kernel.ErrEtcTabFull)
 }
 
 // splitOff takes quantity of a stack into an item of its own, which has no slot yet; the rest stays where it was.
@@ -213,7 +213,7 @@ func (s *cases) splitOff(ctx context.Context, uow UnitOfWork, w *swap, it model.
 func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
 	tmpl, ok := s.content.Item(t.item.TemplateID)
 	if !ok {
-		return model.ErrUnknownItem
+		return kernel.ErrUnknownItem
 	}
 	slot, free := freeSlot(t.to.inv, tmpl.Tab)
 	if !free {
@@ -262,7 +262,7 @@ func (s *cases) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, or
 			got, err = s.debit(ctx, uow, owner, in)
 		}
 		if err != nil {
-			if !credit && errors.Is(err, model.ErrNotEnoughGold) {
+			if !credit && errors.Is(err, kernel.ErrNotEnoughGold) {
 				return &kernel.Lacks{Character: owner, Err: err}
 			}
 			return err

@@ -620,31 +620,31 @@ func TestEachRefusedPick(t *testing.T) {
 	}{
 		{"a pouch that never was", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.take(ayla, model.Pick{Pouch: p.ID + 9, Item: 1}, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchGone, nil}},
+		}, []error{kernel.ErrPouchGone, nil}},
 		{"another player's pouch", func(s *scene, _, bo loot.Owner, p model.PouchView) *answered {
 			return s.take(bo, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchGone}},
+		}, []error{kernel.ErrPouchGone}},
 		{"an item the pouch doesn't hold", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.take(ayla, model.Pick{Pouch: p.ID, Item: 7}, model.Pick{Pouch: p.ID, Item: 2})
-		}, []error{model.ErrPouchGone, nil}},
+		}, []error{kernel.ErrPouchGone, nil}},
 		{"the same item twice in one take", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.take(ayla, model.Pick{Pouch: p.ID, Item: 1}, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{nil, model.ErrPouchGone}},
+		}, []error{nil, kernel.ErrPouchGone}},
 		{"an item refused, named again in the take", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.takeFrom(ayla, loot.Point{X: killX, Y: reach + 0.6, Z: killZ}, model.Pick{Pouch: p.ID, Item: 1}, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchOutOfReach, model.ErrPouchGone}},
+		}, []error{kernel.ErrPouchOutOfReach, kernel.ErrPouchGone}},
 		{"an item already taken", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			s.take(ayla, model.Pick{Pouch: p.ID, Item: 1})
 			s.step()
 			return s.take(ayla, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchGone}},
+		}, []error{kernel.ErrPouchGone}},
 		{"a pouch whose life ended", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			s.until(s.pouchLife)
 			return s.take(ayla, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchGone}},
+		}, []error{kernel.ErrPouchGone}},
 		{"a pouch past reach and its half-metre slack, from the character's middle", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.takeFrom(ayla, loot.Point{X: killX, Y: reach + 0.6, Z: killZ}, model.Pick{Pouch: p.ID, Item: 1})
-		}, []error{model.ErrPouchOutOfReach}},
+		}, []error{kernel.ErrPouchOutOfReach}},
 		{"a pouch within the slack", func(s *scene, ayla, _ loot.Owner, p model.PouchView) *answered {
 			return s.takeFrom(ayla, loot.Point{X: killX + reach + 0.4, Y: 0, Z: killZ}, model.Pick{Pouch: p.ID, Item: 1})
 		}, []error{nil}},
@@ -709,7 +709,7 @@ func TestAnUnansweredCallIsAskedAgainUnderTheSameKeys(t *testing.T) {
 		if settled := s.step(); lootIn(settled) != nil || !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) {
 			t.Fatalf("loot %v, answer %+v; want nothing taken and the pick answered as unavailable", lootIn(settled), a.got)
 		}
-		if again := s.take(ayla, all(p)...); !again.done || !errors.Is(again.got[0].Err, model.ErrTakeBusy) {
+		if again := s.take(ayla, all(p)...); !again.done || !errors.Is(again.got[0].Err, kernel.ErrTakeBusy) {
 			t.Fatalf("a take of the item asked again answered %+v; want it refused as being taken", again.got)
 		}
 		settled := s.until(s.tick + s.retry + 1)
@@ -822,7 +822,7 @@ func TestAnOwnerHasOneCallInFlightAndOneTakeWaiting(t *testing.T) {
 		busy := s.take(ayla, model.Pick{Pouch: second.ID, Item: 1})
 		joins := s.take(ayla, model.Pick{Pouch: first.ID, Item: 3})
 		taken := s.take(ayla, model.Pick{Pouch: first.ID, Item: 2})
-		if !busy.done || !errors.Is(busy.got[0].Err, model.ErrTakeBusy) || !taken.done || !errors.Is(taken.got[0].Err, model.ErrTakeBusy) {
+		if !busy.done || !errors.Is(busy.got[0].Err, kernel.ErrTakeBusy) || !taken.done || !errors.Is(taken.got[0].Err, kernel.ErrTakeBusy) {
 			t.Fatalf("a take of another pouch answered %+v, one of an item waiting %+v; want both busy", busy.got, taken.got)
 		}
 		if inFlight.done || waiting.done || joins.done || len(items.made()) != 1 {
@@ -896,7 +896,7 @@ func TestSpammedTakesGrantEachItemOnce(t *testing.T) {
 		}
 		for _, a := range spam[1:] {
 			for _, err := range a.errs() {
-				if !errors.Is(err, model.ErrTakeBusy) {
+				if !errors.Is(err, kernel.ErrTakeBusy) {
 					t.Fatalf("a repeated take answered %v, want busy", a.errs())
 				}
 			}
@@ -915,7 +915,7 @@ func TestACallCarriesAtMostTheBatchMax(t *testing.T) {
 		if calls := items.made(); len(calls) != 1 || len(calls[0].Drops) != 2 {
 			t.Fatalf("calls %+v; want one of two", calls)
 		}
-		if errs := a.errs(); errs[0] != nil || errs[1] != nil || !errors.Is(errs[2], model.ErrTakeBusy) {
+		if errs := a.errs(); errs[0] != nil || errs[1] != nil || !errors.Is(errs[2], kernel.ErrTakeBusy) {
 			t.Fatalf("answers %v; want the first two taken and the third left for the next take", errs)
 		}
 	})
@@ -1005,7 +1005,7 @@ func TestARefusedItemIsGivenUp(t *testing.T) {
 		s.g.Roll(solo(slime, ayla))
 		a := s.take(ayla, all(s.only(ayla))...)
 		settled := s.step()
-		if !a.done || !errors.Is(a.got[0].Err, model.ErrPouchGone) || lootIn(settled) != nil || len(s.g.Views(ayla.ID)) != 0 || !strings.Contains(s.logs.String(), "REASON_BAD_ROLL") {
+		if !a.done || !errors.Is(a.got[0].Err, kernel.ErrPouchGone) || lootIn(settled) != nil || len(s.g.Views(ayla.ID)) != 0 || !strings.Contains(s.logs.String(), "REASON_BAD_ROLL") {
 			t.Fatalf("answer %+v, loot %v, logs %q; want the gel given up and logged, its pouch gone", a.got, lootIn(settled), s.logs.String())
 		}
 	})

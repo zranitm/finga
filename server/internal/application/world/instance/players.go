@@ -114,7 +114,7 @@ type player struct {
 
 func (i *Instance) add(j *joinMsg) {
 	if i.match != nil && !i.joinMatch(j) {
-		j.done <- model.ErrNotInMatch // a fighter there already keeps their place
+		j.done <- kernel.ErrPvpNotInMatch // a fighter there already keeps their place
 		return
 	}
 	if _, dup := i.players[j.player.ID]; dup {
@@ -122,7 +122,7 @@ func (i *Instance) add(j *joinMsg) {
 	}
 	class, ok := i.data.Class(j.player.Class)
 	if !ok {
-		j.done <- model.ErrClassUnavailable
+		j.done <- kernel.ErrClassUnavailable
 		return
 	}
 	if j.player.Quests == nil {

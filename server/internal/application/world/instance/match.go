@@ -183,7 +183,7 @@ func (i *Instance) wearBuild(id kernel.CharacterID, f *fighter) {
 // onArenaBar refuses a skill pressed on a key p's arena bar doesn't hold: the key of a chain's root, or the skill's own. Only a match's player wearing a build has one.
 func onArenaBar(p *player, in model.SkillUse) error {
 	if p.arenaBar != nil && !slices.Contains(p.arenaBar, cmp.Or(in.Root, in.Skill)) {
-		return model.ErrNotOnArenaBar
+		return kernel.ErrNotOnArenaBar
 	}
 	return nil
 }
@@ -196,13 +196,13 @@ func (i *Instance) canFight(m fightMsg) {
 	p, ok := i.players[m.id]
 	switch {
 	case i.match != nil:
-		m.done <- model.ErrInMatch
+		m.done <- kernel.ErrPvpInMatch
 	case !ok:
 		m.done <- fmt.Errorf("%w: the character is not on this map", transient.ErrUnavailable)
 	case p.class.Parent == "":
-		m.done <- model.ErrNotPromoted
+		m.done <- kernel.ErrPvpNotPromoted
 	case p.dead:
-		m.done <- model.ErrCharacterDead
+		m.done <- kernel.ErrCharacterDead
 	default:
 		m.done <- nil
 	}
@@ -213,16 +213,16 @@ func (i *Instance) goToMatch(m toMatchMsg) {
 	p, ok := i.players[m.id]
 	switch {
 	case i.match != nil:
-		m.done <- model.ErrInMatch
+		m.done <- kernel.ErrPvpInMatch
 		return
 	case !ok:
 		m.done <- fmt.Errorf("%w: the character is not on this map", transient.ErrUnavailable)
 		return
 	case p.dead:
-		m.done <- model.ErrCharacterDead
+		m.done <- kernel.ErrCharacterDead
 		return
 	case p.toMatch != nil:
-		m.done <- model.ErrInMatch // the first match keeps them
+		m.done <- kernel.ErrPvpInMatch // the first match keeps them
 		return
 	case p.itemCalls > 0:
 		p.toMatch = &m // it goes once the call settles
@@ -634,7 +634,7 @@ func (i *Instance) resetRound() {
 		f := i.match.fighters[id]
 		spot := i.m.Sides[f.side][f.slot]
 		if w := p.waitingCast; w != nil {
-			w.done <- model.ErrMatchNotStarted
+			w.done <- kernel.ErrMatchNotStarted
 			p.waitingCast = nil
 		}
 		p.dead, p.deadUntil = false, 0
@@ -701,10 +701,10 @@ func (i *Instance) forfeit(m forfeitMsg) {
 	p, ok := i.players[m.id]
 	switch {
 	case !ok || p.Connection != m.conn:
-		m.done <- model.ErrNotInMatch
+		m.done <- kernel.ErrPvpNotInMatch
 		return
 	case i.match == nil:
-		m.done <- model.ErrNotInMatch
+		m.done <- kernel.ErrPvpNotInMatch
 		return
 	}
 	if i.match.phase != model.PhaseResult {
@@ -823,6 +823,6 @@ func (i *Instance) refused(done chan error) bool {
 	if i.match == nil {
 		return false
 	}
-	done <- model.ErrInMatch
+	done <- kernel.ErrPvpInMatch
 	return true
 }

@@ -21,27 +21,30 @@ export interface ConnectionState {
   setGroundLoading(loading: boolean): void;
 }
 
-export const connection = defineStore<ConnectionState>((set) => ({
-  status: 'disconnected',
-  attempt: 0,
-  kick: null,
-  rtt: null,
-  worldStalled: false,
-  groundLoading: false,
-  setConnection: (status, extra = {}) => {
-    set({
-      status,
-      attempt: extra.attempt ?? 0,
-      kick: status === 'kicked' ? (extra.kick ?? null) : null,
-    });
-  },
-  setRtt: (rtt) => {
-    set({ rtt });
-  },
-  setWorldStalled: (worldStalled) => {
-    set({ worldStalled });
-  },
-  setGroundLoading: (groundLoading) => {
-    set({ groundLoading });
-  },
-}));
+export const connection = defineStore<ConnectionState>(
+  (set) => ({
+    status: 'disconnected',
+    attempt: 0,
+    kick: null,
+    rtt: null,
+    worldStalled: false,
+    groundLoading: false,
+    setConnection: (status, extra = {}) => {
+      set({
+        status,
+        attempt: extra.attempt ?? 0,
+        kick: status === 'kicked' ? (extra.kick ?? null) : null,
+      });
+    },
+    setRtt: (rtt) => {
+      set({ rtt });
+    },
+    setWorldStalled: (worldStalled) => {
+      set({ worldStalled });
+    },
+    setGroundLoading: (groundLoading) => {
+      set({ groundLoading });
+    },
+  }),
+  { scope: 'app' },
+);

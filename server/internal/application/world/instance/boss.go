@@ -108,7 +108,7 @@ func (i *Instance) Bosses(ctx context.Context) ([]model.AreaBoss, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case <-i.stopped:
-		return nil, model.ErrStopped
+		return nil, kernel.ErrWorldStopped
 	}
 }
 

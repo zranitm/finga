@@ -2,8 +2,10 @@ package account
 
 import (
 	"context"
-	"finga/internal/shared/failure"
 	"time"
+
+	"finga/internal/shared/failure"
+	"finga/internal/shared/kernel"
 
 	"golang.org/x/sync/errgroup"
 
@@ -62,7 +64,7 @@ func (g *Streams) checkSessions(ctx context.Context) {
 				err := g.deps.Sessions.Check(ctx, s.LoginSession())
 				switch {
 				case err == nil:
-				case failure.PublicOf(err) == failure.Unauthenticated:
+				case failure.PublicOf(err) == kernel.ErrUnauthenticated.Public():
 					s.End(model.EndSessionExpired)
 				default:
 					g.deps.Logger.WarnContext(ctx, "session check failed", "session_id", s.LoginSession(), "err", err)

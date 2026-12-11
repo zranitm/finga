@@ -130,7 +130,7 @@ func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (any, error) {
 // takeLoot answers each pick once the item module did: taken with code 0, or refused with the code of why.
 func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (any, error) {
 	if len(in.GetPicks()) > failure.MaxPicks {
-		return nil, failure.ErrTooManyPicks
+		return nil, kernel.ErrTooManyPicks
 	}
 	picks := make([]world.Pick, 0, len(in.GetPicks()))
 	for _, p := range in.GetPicks() {
@@ -317,7 +317,7 @@ func targetOf(ref string) (world.EntityRef, error) {
 // aimOf is a yaw an attack or a skill aims along, refused unless finite.
 func aimOf(yaw float32) (float32, error) {
 	if f := float64(yaw); math.IsNaN(f) || math.IsInf(f, 0) {
-		return 0, failure.ErrBadAim
+		return 0, kernel.ErrBadAim
 	}
 	return yaw, nil
 }
@@ -331,7 +331,7 @@ func presence(c *transport.Context) world.Presence {
 // worldErr is a world failure as the client sees it: a class the game data lacks is the world's own fault, so internal.
 func worldErr(err error) error {
 	if errors.Is(err, kernel.ErrClassUnavailable) {
-		return &failure.ServiceError{Public: failure.Internal, Err: err}
+		return &failure.ServiceError{Public: kernel.Internal, Err: err}
 	}
 	return err
 }

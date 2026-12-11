@@ -189,7 +189,7 @@ func TestAMovingSkillsWayIsAUnitVectorAndALength(t *testing.T) {
 		for _, way := range []sim.Way{{}, {X: 0.5, Z: 0.5, Length: 1}, {X: 1 + 2e-6, Length: 1}, {X: math.NaN(), Length: 1}, {Z: 1, Length: -1}, {Z: 1, Length: math.NaN()}} {
 			done := useWay(inst, p.ID, "test_lunge", way, 0)
 			tick(1)
-			if err := <-done; !errors.Is(err, model.ErrBadSkillWay) {
+			if err := <-done; !errors.Is(err, kernel.ErrBadSkillWay) {
 				t.Fatalf("way %+v: %v, want ErrBadSkillWay", way, err)
 			}
 		}

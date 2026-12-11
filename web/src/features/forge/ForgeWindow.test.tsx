@@ -140,7 +140,7 @@ describe('ForgeWindow', () => {
     await user.click(screen.getByRole('button', { name: 'Enhance' }));
     expect(screen.queryByRole('dialog', { name: warning })).toBeNull(); // asked no more
     expect(calls).toHaveLength(2);
-    act(() => forge.getState().clear());
+    act(() => forge.reset());
     expect(forge.getState().skipWarning).toBe(false); // leaving the world asks again
   });
 

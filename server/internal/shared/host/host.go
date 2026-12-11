@@ -141,8 +141,8 @@ func (m *Module) Task(name string, run func(ctx context.Context) error, kind Kin
 }
 
 // Calls traces, counts and times the module's facade calls and recovers their panics; errors maps its model's errors to the kernel's.
-func (m *Module) Calls(errors facade.Errors) (*facade.Calls, error) {
-	return facade.New(facade.Options{Module: m.name, Traces: m.h.Traces, Registry: m.h.Registry(), Panics: m.Panics, Errors: errors})
+func (m *Module) Calls() (*facade.Calls, error) {
+	return facade.New(facade.Options{Module: m.name, Traces: m.h.Traces, Registry: m.h.Registry(), Panics: m.Panics})
 }
 
 // Registry is where the module registers its own metrics, served on /metrics with every other module's.

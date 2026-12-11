@@ -13,13 +13,16 @@ export interface SessionState {
   logOut(): void;
 }
 
-export const session = defineStore<SessionState>((set) => ({
-  account: null,
-  loggedIn: false,
-  logIn: (account) => {
-    set({ account, loggedIn: true });
-  },
-  logOut: () => {
-    set({ account: null, loggedIn: false });
-  },
-}));
+export const session = defineStore<SessionState>(
+  (set) => ({
+    account: null,
+    loggedIn: false,
+    logIn: (account) => {
+      set({ account, loggedIn: true });
+    },
+    logOut: () => {
+      set({ account: null, loggedIn: false });
+    },
+  }),
+  { scope: 'session' },
+);

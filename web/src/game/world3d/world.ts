@@ -74,7 +74,7 @@ import type { Target } from '@/state/target';
 import { teleport } from '@/state/teleport';
 import type { Destination } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
-import { ui } from '@/state/ui';
+import { isKeyWindow, ui } from '@/state/ui';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 
 import { loadArt, Fx } from '../effects/fx';
@@ -1079,16 +1079,6 @@ export class World {
       return;
     }
     switch (action) {
-      case 'inventory':
-      case 'character':
-      case 'skills':
-      case 'party':
-      case 'quests':
-      case 'map':
-      case 'arena':
-      case 'wardrobe':
-        ui.getState().toggleWindow(action);
-        return;
       case 'walk': {
         const walk = !settings.getState().walk;
         settings.getState().setWalk(walk); // the next input carries it; saved with the zoom
@@ -1122,6 +1112,9 @@ export class World {
         ui.getState().closeTopWindow();
         return;
       default:
+        if (isKeyWindow(action)) {
+          ui.getState().toggleWindow(action); // the windows a key opens
+        }
         return;
     }
   }
@@ -2801,7 +2794,7 @@ export class World {
     this.remoteViews.clear();
     this.remoteAims.clear();
     this.deadRemotes.clear();
-    nearby.getState().clear();
+    nearby.reset();
     for (const v of this.mobViews.values()) {
       v.dispose();
     }
@@ -2871,7 +2864,7 @@ export class World {
     this.leftSight.clear(); // where a member was last drawn is the old map's
     this.lastTick = 0; // the next map's clock is its own
     target.getState().show(null);
-    mapView.getState().clear();
+    mapView.reset();
     this.lockedAt = null;
     this.lockedId = null;
     this.marksDue = 0;

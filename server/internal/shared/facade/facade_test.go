@@ -24,10 +24,7 @@ import (
 	"finga/pkg/transient"
 )
 
-var (
-	errSoldOut  = errors.New("shop: sold out")
-	ruleSoldOut = kernel.NewRule("shop_sold_out")
-)
+var ruleSoldOut = kernel.NewRule("shop_sold_out", kernel.Internal)
 
 // shop is a made-up module whose one method runs what each test gives it.
 type shop struct{ calls *facade.Calls }
@@ -62,7 +59,6 @@ func newShop(t *testing.T, w rig, module string) shop {
 		Traces:   sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(w.spans)),
 		Registry: w.reg,
 		Panics:   panics.NewRecorder(slog.New(slog.NewJSONHandler(w.logs, nil)), count),
-		Errors:   facade.Errors{{Model: errSoldOut, Kernel: ruleSoldOut}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -113,13 +109,13 @@ finga_module_calls_total{code="ok",method="Buy",module="shop"} 1
 	}
 }
 
-// Callers see the kernel error, with errors.Is, and the logs keep the model's cause.
-func TestAModelErrorReachesTheCallerAsItsKernelError(t *testing.T) {
+// A rule ends the call under its reason, and the caller finds it with errors.Is.
+func TestARuleEndsTheCallUnderItsReason(t *testing.T) {
 	w := newRig()
 	s := newShop(t, w, "shop")
-	err := s.buy(t.Context(), func(context.Context) error { return fmt.Errorf("buying: %w", errSoldOut) })
-	if !errors.Is(err, ruleSoldOut) || !errors.Is(err, errSoldOut) {
-		t.Fatalf("got %v, want the kernel rule wrapping the model error", err)
+	err := s.buy(t.Context(), func(context.Context) error { return fmt.Errorf("buying: %w", ruleSoldOut) })
+	if !errors.Is(err, ruleSoldOut) {
+		t.Fatalf("got %v, want the rule", err)
 	}
 	if reason, ok := kernel.ReasonOf(err); !ok || reason != "shop_sold_out" {
 		t.Fatalf("reason %q, %v", reason, ok)
@@ -153,9 +149,9 @@ func TestAPanicFailsOnlyTheCall(t *testing.T) {
 	}
 }
 
-// A panic with a model or kernel error as its value is still a bug: it never reads as the rule, in the code or to the caller.
+// A panic with a rule as its value is still a bug: it never reads as the rule, in the code or to the caller.
 func TestAPanickedErrorIsNoRule(t *testing.T) {
-	for _, value := range []error{errSoldOut, ruleSoldOut} {
+	for _, value := range []error{ruleSoldOut} {
 		w := newRig()
 		s := newShop(t, w, "shop")
 		err := s.buy(t.Context(), func(context.Context) error { panic(value) })

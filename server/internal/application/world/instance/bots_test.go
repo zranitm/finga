@@ -93,7 +93,7 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 				me, _ := sink.Own(ayla.ID)
 				it, _ := sink.Own(bot.ID)
 				aim := float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z))
-				if err = inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}}, uint32(1000+k)); !errors.Is(err, model.ErrCantAct) { //nolint:gosec // a few presses
+				if err = inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}}, uint32(1000+k)); !errors.Is(err, kernel.ErrCantAct) { //nolint:gosec // a few presses
 					break
 				}
 				sleep(worldtest.TickInterval)

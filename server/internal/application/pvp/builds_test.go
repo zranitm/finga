@@ -66,14 +66,14 @@ func TestABuildIsSavedOnceItsTheClasssAndSentToTheMatch(t *testing.T) {
 		traits map[string]string
 		want   error
 	}{
-		{"another class's skill", ayla, []string{"fire_arrow", "", "", "", "", "", "", ""}, nil, model.ErrBadBuild},
-		{"seven keys", ayla, warriorBar[:7], nil, model.ErrBadBuild},
-		{"a trait not its skill's", ayla, warriorBar, map[string]string{"strike": "fury"}, model.ErrBadBuild},
-		{"a trait for another class's skill", ayla, warriorBar, map[string]string{"fire_arrow": "flame"}, model.ErrBadBuild},
-		{"another account's character", f.warrior(kernel.NewAccountID(), warriorBar, nil), warriorBar, nil, model.ErrNoCharacter},
-		{"a Beginner's", f.of(account, "beginner"), arenaKeys("strike"), nil, model.ErrNotPromoted},
-		{"an unknown class's", f.of(account, "jester"), arenaKeys(), nil, model.ErrNotPromoted},
-		{"no such character", kernel.NewCharacterID(), warriorBar, nil, model.ErrNoCharacter},
+		{"another class's skill", ayla, []string{"fire_arrow", "", "", "", "", "", "", ""}, nil, kernel.ErrBadPvpBuild},
+		{"seven keys", ayla, warriorBar[:7], nil, kernel.ErrBadPvpBuild},
+		{"a trait not its skill's", ayla, warriorBar, map[string]string{"strike": "fury"}, kernel.ErrBadPvpBuild},
+		{"a trait for another class's skill", ayla, warriorBar, map[string]string{"fire_arrow": "flame"}, kernel.ErrBadPvpBuild},
+		{"another account's character", f.warrior(kernel.NewAccountID(), warriorBar, nil), warriorBar, nil, kernel.ErrCharacterNotFound},
+		{"a Beginner's", f.of(account, "beginner"), arenaKeys("strike"), nil, kernel.ErrPvpNotPromoted},
+		{"an unknown class's", f.of(account, "jester"), arenaKeys(), nil, kernel.ErrPvpNotPromoted},
+		{"no such character", kernel.NewCharacterID(), warriorBar, nil, kernel.ErrCharacterNotFound},
 	}
 	for _, tt := range tests {
 		if err := f.svc.SetBuild(ctx, account, tt.id, tt.bar, tt.traits); !errors.Is(err, tt.want) {
@@ -140,7 +140,7 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 	if want := (pvp.Standing{Mode: "battle", Wins: 3, Losses: 2, Draws: 1}); p.Standings[2] != want {
 		t.Fatalf("the battle's standing %+v; want %+v, its own record alone", p.Standings[2], want)
 	}
-	if _, err := f.svc.Profile(ctx, kernel.NewAccountID(), ayla); !errors.Is(err, model.ErrNoCharacter) {
+	if _, err := f.svc.Profile(ctx, kernel.NewAccountID(), ayla); !errors.Is(err, kernel.ErrCharacterNotFound) {
 		t.Fatalf("another account's profile: %v", err)
 	}
 	if p, err := f.svc.Profile(ctx, account, f.of(account, "jester")); err != nil || !same(p.Build, model.Build{Bar: arenaKeys(), Traits: map[string]string{}}) {
@@ -217,7 +217,7 @@ func TestTheBoardListsThePlacedHighestFirst(t *testing.T) {
 			t.Fatalf("30 s on, read %d times, top %+v; want it read again", f.store.boards, again[0])
 		}
 		for _, mode := range []string{"ffa", "", "battle"} { // an unrated mode has no board
-			if _, err := f.svc.Leaderboard(ctx, mode); !errors.Is(err, model.ErrUnknownMode) {
+			if _, err := f.svc.Leaderboard(ctx, mode); !errors.Is(err, kernel.ErrPvpUnknownMode) {
 				t.Fatalf("a board of %q: %v", mode, err)
 			}
 		}

@@ -50,7 +50,7 @@ describe('party store', () => {
     for (const drop of [
       () => party.getState().clearSpots(),
       () => party.getState().applyWelcome(),
-      () => party.getState().clear(),
+      () => party.reset(),
     ]) {
       party.getState().applyPartySpots(spots(['c-robin', 1, 2]));
       drop();
@@ -107,7 +107,7 @@ describe('party store', () => {
     party.getState().applyWelcome();
     expect(party.getState().party).toBeNull();
     expect(party.getState().invites.map((i) => i.inviteId)).toEqual(['inv-1']);
-    party.getState().clear();
+    party.reset();
     expect(party.getState().invites).toEqual([]);
   });
 });

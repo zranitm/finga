@@ -2,8 +2,8 @@ package account
 
 import (
 	"errors"
+
 	application "finga/internal/application/account"
-	"finga/internal/shared/failure"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/handler/transport"
@@ -42,7 +42,7 @@ func (h *ws) hello(c *transport.Context, in *clientv1.Hello) (any, error) {
 	switch err := h.gw.Hello(c.Ctx, inbox.Session(), in.GetToken(), id); {
 	case err == nil:
 		joined = true
-	case errors.Is(err, failure.ErrHelloRejected):
+	case errors.Is(err, kernel.ErrHelloRejected):
 		inbox.Out().Kick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED)
 	default:
 		inbox.Out().Close(wsconn.CloseInternal, "hello")

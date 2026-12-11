@@ -15,7 +15,6 @@ export interface QuestsState {
   applyWelcome(d: Data<'welcome'>): void;
   applyQuestChanged(d: Data<'questChanged'>): void;
   applyNpcDialog(d: Data<'npcDialog'>): void;
-  clear(): void;
 }
 
 /** The log's entry for a quest's state; none when it is out of the log. */
@@ -41,33 +40,33 @@ function logOf(states: readonly QuestState[]): Log {
   return log;
 }
 
-export const quests = defineStore<QuestsState>((set, get) => ({
-  log: {},
-  dialog: null,
-  applyWelcome: (d) => {
-    set({ log: logOf(d.quests), dialog: null });
-  },
-  applyQuestChanged: (d) => {
-    const q = d.quest;
-    if (!q) {
-      return;
-    }
-    const log: Record<string, LogEntry> = { ...get().log };
-    const entry = entryOf(q);
-    if (entry) {
-      log[q.questId] = entry;
-    } else {
-      delete log[q.questId];
-    }
-    set({ log });
-  },
-  applyNpcDialog: (d) => {
-    set({ dialog: d });
-  },
-  clear: () => {
-    set({ log: {}, dialog: null });
-  },
-}));
+export const quests = defineStore<QuestsState>(
+  (set, get) => ({
+    log: {},
+    dialog: null,
+    applyWelcome: (d) => {
+      set({ log: logOf(d.quests), dialog: null });
+    },
+    applyQuestChanged: (d) => {
+      const q = d.quest;
+      if (!q) {
+        return;
+      }
+      const log: Record<string, LogEntry> = { ...get().log };
+      const entry = entryOf(q);
+      if (entry) {
+        log[q.questId] = entry;
+      } else {
+        delete log[q.questId];
+      }
+      set({ log });
+    },
+    applyNpcDialog: (d) => {
+      set({ dialog: d });
+    },
+  }),
+  { scope: 'character' },
+);
 
 /** Whether a change leaves the dialog out of date: a quest it lists was accepted, handed in or abandoned, maybe after its request gave up. */
 export function outdates(dialog: NpcDialog | null, d: Data<'questChanged'>): boolean {

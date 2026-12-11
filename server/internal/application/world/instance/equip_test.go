@@ -203,7 +203,7 @@ func TestEquipIsRefusedBeforeTheCall(t *testing.T) {
 			untilDead(t, join(t, inst, p), p.ID) // the slime's hop kills
 			done := equipAsync(inst, p.ID, "c1")
 			tick(1)
-			if err := <-done; !errors.Is(err, model.ErrCharacterDead) || eq.calls() != 0 {
+			if err := <-done; !errors.Is(err, kernel.ErrCharacterDead) || eq.calls() != 0 {
 				t.Fatalf("err = %v after %d calls, want ErrCharacterDead and none", err, eq.calls())
 			}
 		})

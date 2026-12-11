@@ -1,19 +1,11 @@
 package item
 
 import (
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 
 	"finga/internal/shared/kernel"
-)
-
-// Rules of the wallet.
-var (
-	ErrBadAmount     = errors.New("item: gold moves by a positive whole amount")
-	ErrNotEnoughGold = errors.New("item: the wallet holds less than the debit asks for")
-	ErrBadGoldCause  = errors.New("item: unknown gold cause")
 )
 
 // GoldCause says what moved gold (economy.md section 6).

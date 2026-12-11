@@ -1,12 +1,13 @@
 package transport
 
 import (
-	application "finga/internal/application/account"
-	"finga/internal/shared/failure"
 	"log/slog"
 	"reflect"
 	"strings"
 	"sync"
+
+	application "finga/internal/application/account"
+	"finga/internal/shared/kernel"
 
 	"google.golang.org/protobuf/proto"
 
@@ -134,7 +135,7 @@ func (o *Outbox) Close(code int, reason string) {
 }
 
 // RefusalResponse is a command's refusal as the client reads it.
-func RefusalResponse(p failure.Public) *clientv1.Response {
+func RefusalResponse(p kernel.Public) *clientv1.Response {
 	return &clientv1.Response{Ok: false, Code: int32(p.Code)}
 }
 

@@ -274,7 +274,7 @@ func TestAStunKeepsAPlayerFromActingAndTheNextTakes(t *testing.T) {
 		p := statusCaster()
 		s := join(t, inst, p)
 		mobHitsOn(t, s, p.ID, 1) // stunned from the next tick for 20
-		if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrCantAct) {
+		if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrCantAct) {
 			t.Fatalf("a skill while stunned: %v, want CANT_ACT", err)
 		}
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
@@ -287,7 +287,7 @@ func TestAStunKeepsAPlayerFromActingAndTheNextTakes(t *testing.T) {
 			t.Fatalf("a skill once the stun ended: %v, want it used", err)
 		}
 		mobHitsOn(t, s, p.ID, 2) // 50 ticks on from the first, 30 past its end
-		if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrCantAct) {
+		if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrCantAct) {
 			t.Fatalf("a skill under the next stun: %v, want CANT_ACT", err)
 		}
 	})
@@ -302,7 +302,7 @@ func TestASilencedPlayerStillAttacks(t *testing.T) {
 		p := statusCaster()
 		s := join(t, inst, p)
 		mobHitsOn(t, s, p.ID, 1)
-		if err := cast(inst, p.ID, "strike"); !errors.Is(err, model.ErrSilenced) {
+		if err := cast(inst, p.ID, "strike"); !errors.Is(err, kernel.ErrSilenced) {
 			t.Fatalf("a skill while silenced: %v, want SILENCED", err)
 		}
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
@@ -517,7 +517,7 @@ func TestAFreezeShattersAndASleepWakes(t *testing.T) {
 				}
 			}
 			if asleep > 0 && woken == 0 {
-				if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrCantAct) {
+				if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrCantAct) {
 					t.Fatalf("a skill asleep: %v, want CANT_ACT", err)
 				}
 			}
@@ -666,7 +666,7 @@ func TestAMapChangeLeavesStatusesBehind(t *testing.T) {
 		p := statusCaster()
 		s := join(t, inst, p)
 		mobHitsOn(t, s, p.ID, 1)
-		if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrCantAct) {
+		if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrCantAct) {
 			t.Fatalf("a skill while stunned: %v, want CANT_ACT", err)
 		}
 		worldtest.Walk(inst, p.ID, 0, sim.Input{}, 10) // landed from the hop, in the portal

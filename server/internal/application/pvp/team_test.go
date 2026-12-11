@@ -35,7 +35,7 @@ func idsOf(ps []model.Player) []kernel.CharacterID {
 
 // queued reports whether id stands in the queue: leaving answers anything but ErrNotQueued, which leaves.
 func (f fixture) queued(id kernel.CharacterID) bool {
-	return !errors.Is(f.svc.Leave(context.Background(), id), model.ErrNotQueued)
+	return !errors.Is(f.svc.Leave(context.Background(), id), kernel.ErrPvpNotQueued)
 }
 
 // A party's leader queues the whole party for a team mode, and each member hears the ticket; a member queues a mode of one a side alone.
@@ -51,7 +51,7 @@ func TestALeaderQueuesTheirParty(t *testing.T) {
 			t.Fatalf("%s heard %+v, want queued for team with the party", p.Name, f.notes.of(p.ID))
 		}
 	}
-	if err := f.svc.Queue(ctx, ps[1], "duel"); !errors.Is(err, model.ErrAlreadyQueued) {
+	if err := f.svc.Queue(ctx, ps[1], "duel"); !errors.Is(err, kernel.ErrPvpAlreadyQueued) {
 		t.Fatalf("a queued member queueing again: %v, want ErrAlreadyQueued", err)
 	}
 	solo := newFixture(t)
@@ -72,15 +72,15 @@ func TestAPartyTicketIsAllOrNothing(t *testing.T) {
 		want  error
 		alone int // a member queued on their own, 0 for none
 	}{
-		{"a member who isn't the leader", nil, 1, 3, model.ErrNotLeader, 0},
-		{"a party over the mode's", nil, 0, 4, model.ErrPartyTooBig, 0},
-		{"a member who can't fight", func(f fixture, ps []model.Player) { f.world.cant[ps[2].ID] = model.ErrInMatch }, 0, 3, model.ErrPartyNotReady, 0},
+		{"a member who isn't the leader", nil, 1, 3, kernel.ErrNotPartyLeader, 0},
+		{"a party over the mode's", nil, 0, 4, kernel.ErrPvpPartyTooBig, 0},
+		{"a member who can't fight", func(f fixture, ps []model.Player) { f.world.cant[ps[2].ID] = kernel.ErrPvpInMatch }, 0, 3, kernel.ErrPvpPartyNotReady, 0},
 		{"a member queued alone", func(f fixture, ps []model.Player) {
 			if err := f.svc.Queue(ctx, ps[1], "duel"); err != nil {
 				t.Fatal(err)
 			}
-		}, 0, 2, model.ErrPartyNotReady, 1},
-		{"the leader who can't fight", func(f fixture, ps []model.Player) { f.world.cant[ps[0].ID] = model.ErrInMatch }, 0, 3, model.ErrInMatch, 0},
+		}, 0, 2, kernel.ErrPvpPartyNotReady, 1},
+		{"the leader who can't fight", func(f fixture, ps []model.Player) { f.world.cant[ps[0].ID] = kernel.ErrPvpInMatch }, 0, 3, kernel.ErrPvpInMatch, 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -246,7 +246,7 @@ func TestAPartyChangedWhileQueueingIsRefused(t *testing.T) {
 				f.social.parties[0].Members = ps[:2]
 			}
 			f.social.after = func() { f.svc.PartyChanged(tt.change(f, ps), idsOf(f.social.parties[0].Members)) }
-			if err := f.svc.Queue(ctx, ps[0], "team"); !errors.Is(err, model.ErrPartyChanged) {
+			if err := f.svc.Queue(ctx, ps[0], "team"); !errors.Is(err, kernel.ErrPvpPartyChanged) {
 				t.Fatalf("queueing as the party changed: %v, want ErrPartyChanged", err)
 			}
 			for _, p := range ps {
@@ -330,7 +330,7 @@ func (f fixture) open(t *testing.T, ps ...model.Player) []model.Spec {
 	t.Helper()
 	for _, p := range ps {
 		if o, ok := last[pvp.Offered](f.notes, p.ID); ok {
-			if err := f.svc.Answer(context.Background(), p.ID, o.Offer, true); err != nil && !errors.Is(err, model.ErrOfferGone) {
+			if err := f.svc.Answer(context.Background(), p.ID, o.Offer, true); err != nil && !errors.Is(err, kernel.ErrPvpOfferGone) {
 				t.Fatal(err)
 			}
 		}

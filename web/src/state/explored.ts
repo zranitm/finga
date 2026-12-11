@@ -51,81 +51,85 @@ export interface ExploredState {
   settle(place: string, size: readonly [number, number]): void;
   /** The player stands at (x, z) of `place`, whose ground is `ground`: uncovers what their cell sees when it is a new one. */
   walk(place: string, x: number, z: number, ground: Terrain): void;
-  clear(): void;
 }
 
-export const explored = defineStore<ExploredState>((set, get) => ({
-  held: null,
-  pending: null,
-  revision: 0,
-  explored: 0,
-  reachable: 0,
-  applyExplored: (d) => {
-    set({ pending: d, held: null, explored: 0, reachable: 0, revision: get().revision + 1 });
-    const { mapId, size } = mapView.getState();
-    if (mapId === d.place && size[0] > 0) {
-      get().settle(d.place, size);
-    }
-  },
-  settle: (place, [sx, sz]) => {
-    const { pending: d } = get();
-    if (d?.place !== place) {
-      return;
-    }
-    const [w, h] = gridOf(sx, sz);
-    let seen: Cells;
-    try {
-      seen = decode(d.cells, w, h);
-    } catch (err) {
-      if (!(err instanceof EncodingError)) {
-        throw err;
+export const explored = defineStore<ExploredState>(
+  (set, get) => ({
+    held: null,
+    pending: null,
+    revision: 0,
+    explored: 0,
+    reachable: 0,
+    applyExplored: (d) => {
+      set({ pending: d, held: null, explored: 0, reachable: 0, revision: get().revision + 1 });
+      const { mapId, size } = mapView.getState();
+      if (mapId === d.place && size[0] > 0) {
+        get().settle(d.place, size);
       }
-      set({ pending: null }); // a map this client can't read stays dark rather than wrong
-      return;
-    }
-    set({
-      pending: null,
-      held: { place, seen, rock: new Cells(w, h), known: new Cells(w, h), cell: [-1, -1] },
-      explored: d.explored,
-      reachable: d.reachable,
-      revision: get().revision + 1,
-    });
-  },
-  walk: (place, x, z, ground) => {
-    const { held } = get();
-    if (held?.place !== place) {
-      return;
-    }
-    const [cx, cz] = cellOf(x, z);
-    if (held.cell[0] === cx && held.cell[1] === cz) {
-      return;
-    }
-    held.cell = [cx, cz];
-    for (let rz = cz - WINDOW; rz <= cz + WINDOW; rz++) {
-      for (let rx = cx - WINDOW; rx <= cx + WINDOW; rx++) {
-        if (!held.known.has(rx, rz) && held.known.set(rx, rz) && isRock(ground, rx, rz)) {
-          held.rock.set(rx, rz);
+    },
+    settle: (place, [sx, sz]) => {
+      const { pending: d } = get();
+      if (d?.place !== place) {
+        return;
+      }
+      const [w, h] = gridOf(sx, sz);
+      let seen: Cells;
+      try {
+        seen = decode(d.cells, w, h);
+      } catch (err) {
+        if (!(err instanceof EncodingError)) {
+          throw err;
+        }
+        set({ pending: null }); // a map this client can't read stays dark rather than wrong
+        return;
+      }
+      set({
+        pending: null,
+        held: { place, seen, rock: new Cells(w, h), known: new Cells(w, h), cell: [-1, -1] },
+        explored: d.explored,
+        reachable: d.reachable,
+        revision: get().revision + 1,
+      });
+    },
+    walk: (place, x, z, ground) => {
+      const { held } = get();
+      if (held?.place !== place) {
+        return;
+      }
+      const [cx, cz] = cellOf(x, z);
+      if (held.cell[0] === cx && held.cell[1] === cz) {
+        return;
+      }
+      held.cell = [cx, cz];
+      for (let rz = cz - WINDOW; rz <= cz + WINDOW; rz++) {
+        for (let rx = cx - WINDOW; rx <= cx + WINDOW; rx++) {
+          if (!held.known.has(rx, rz) && held.known.set(rx, rz) && isRock(ground, rx, rz)) {
+            held.rock.set(rx, rz);
+          }
         }
       }
-    }
-    const added = reveal(held.rock, held.seen, cx, cz);
-    if (added.length === 0) {
-      return;
-    }
-    const opened = added.filter(
-      (i) => !held.rock.has(i % held.seen.w, Math.floor(i / held.seen.w)),
-    ).length; // every open cell a flood reaches is one the gates reach, as the server counts them
-    const { explored: before, reachable } = get();
-    const now = Math.min(before + opened, reachable);
-    set({ explored: now, revision: get().revision + 1 });
-    if (reachable > 0 && before < reachable && now >= reachable) {
-      toasts.getState().push(`${mapName(place)} fully explored`, 'info');
-    }
+      const added = reveal(held.rock, held.seen, cx, cz);
+      if (added.length === 0) {
+        return;
+      }
+      const opened = added.filter(
+        (i) => !held.rock.has(i % held.seen.w, Math.floor(i / held.seen.w)),
+      ).length; // every open cell a flood reaches is one the gates reach, as the server counts them
+      const { explored: before, reachable } = get();
+      const now = Math.min(before + opened, reachable);
+      set({ explored: now, revision: get().revision + 1 });
+      if (reachable > 0 && before < reachable && now >= reachable) {
+        toasts.getState().push(`${mapName(place)} fully explored`, 'info');
+      }
+    },
+  }),
+  {
+    scope: 'map',
+    onReset: (before, set) => {
+      set({ revision: before.revision + 1 });
+    },
   },
-  clear: () => {
-    set({ held: null, pending: null, explored: 0, reachable: 0, revision: get().revision + 1 });
-  },
-}));
+);
 
 /** Whether the spot at (x, z) metres of `place` is uncovered; every spot is where no map is kept. */
 export function litAt(held: Held | null, place: string | null, x: number, z: number): boolean {

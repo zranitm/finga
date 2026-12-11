@@ -36,9 +36,9 @@ func (in GoldInput) check(credit bool) error {
 	}
 	switch {
 	case in.Amount < 1:
-		return model.ErrBadAmount
+		return kernel.ErrBadAmount
 	case !causes[in.Cause]:
-		return model.ErrBadGoldCause
+		return kernel.ErrBadGoldCause
 	}
 	return nil
 }
@@ -75,7 +75,7 @@ func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Cha
 // Charged is what cause id changed in the character's wallet, so a charge whose answer the caller missed is found by its key.
 func (s *cases) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
 	if !model.GoldDebits[cause] && !model.GoldCredits[cause] {
-		return model.Wallet{}, false, model.ErrBadGoldCause
+		return model.Wallet{}, false, kernel.ErrBadGoldCause
 	}
 	return s.store.Charged(ctx, character, cause, id)
 }

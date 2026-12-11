@@ -88,7 +88,7 @@ func TestCreate(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				svc, store, _ := newCases(t)
 				_, err := svc.Create(ctx, owner, application.CreateInput{Name: tt.input})
-				if !errors.Is(err, model.ErrBadName) {
+				if !errors.Is(err, kernel.ErrBadCharacterName) {
 					t.Fatalf("err = %v", err)
 				}
 				if store.txCount != 0 {
@@ -113,7 +113,7 @@ func TestCreate(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "AYLA"})
-		if !errors.Is(err, model.ErrNameTaken) {
+		if !errors.Is(err, kernel.ErrNameTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -135,12 +135,12 @@ func TestSetSkillBar(t *testing.T) {
 		{"a passive skill", []string{"second_wind", "", "", "", "", "", "", ""}},
 		{"a follow-up, which rides on its root's key", []string{"strike", "", "", "", "", "", "", "lunge"}},
 	} {
-		if err := svc.SetSkillBar(ctx, a.ID, alice, c.bar); !errors.Is(err, model.ErrBadSkillBar) {
+		if err := svc.SetSkillBar(ctx, a.ID, alice, c.bar); !errors.Is(err, kernel.ErrBadSkillBar) {
 			t.Fatalf("%s: %v, want ErrBadSkillBar", c.name, err)
 		}
 	}
 	bar := []string{"strike", "", "spark", "", "", "throw", "", "roll_back"}
-	if err := svc.SetSkillBar(ctx, a.ID, bob, bar); !errors.Is(err, model.ErrNotFound) {
+	if err := svc.SetSkillBar(ctx, a.ID, bob, bar); !errors.Is(err, kernel.ErrCharacterNotFound) {
 		t.Fatalf("someone else's: %v, want ErrNotFound", err)
 	}
 	if err := svc.SetSkillBar(ctx, a.ID, alice, bar); err != nil {
@@ -184,14 +184,14 @@ func TestListAndLoad(t *testing.T) {
 
 	t.Run("someone else's character gives not_found", func(t *testing.T) {
 		_, err := svc.Load(ctx, a1.ID, bob)
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 
 	t.Run("an unknown ID gives not_found", func(t *testing.T) {
 		_, err := svc.Load(ctx, kernel.NewCharacterID(), alice)
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -257,7 +257,7 @@ func TestSaves(t *testing.T) {
 			{ID: c.ID, Class: "beginner", Quests: []model.Quest{{ID: "q", Status: model.QuestActive, TimesFinished: -1}}},
 			{ID: c.ID, Class: "beginner", Quests: []model.Quest{{ID: "q", Status: model.QuestActive}, {ID: "q", Status: model.QuestActive}}},
 		} {
-			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, model.ErrBadQuest) {
+			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, kernel.ErrBadQuest) {
 				t.Fatalf("%+v: %v", bad, err)
 			}
 		}
@@ -285,7 +285,7 @@ func TestSaves(t *testing.T) {
 			{ID: c.ID, Class: "beginner", Skills: []model.SkillPoints{{ID: "strike", Points: 1}, {ID: "strike", Points: 2}}},
 			{ID: c.ID, Class: "beginner", UnspentSkillPoints: -1},
 		} {
-			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, model.ErrBadSkill) {
+			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, kernel.ErrBadSkill) {
 				t.Fatalf("%+v: %v", bad, err)
 			}
 		}
@@ -323,7 +323,7 @@ func TestSaves(t *testing.T) {
 			{ID: c.ID, Class: "beginner", Timers: []model.SkillTimer{{Skill: "haste", Kind: model.CooldownTimer, Until: until, Points: -1}}},
 			{ID: c.ID, Class: "beginner", Timers: []model.SkillTimer{{Skill: "haste", Kind: model.CooldownTimer, Until: until}, {Skill: "haste", Kind: model.CooldownTimer, Until: until}}},
 		} {
-			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, model.ErrBadSkillTimer) {
+			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, kernel.ErrBadSkillTimer) {
 				t.Fatalf("%+v: %v", bad, err)
 			}
 		}
@@ -339,7 +339,7 @@ func TestSaves(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, bad := range [][]model.Waypoint{{{FoundAt: at}}, {{ID: "west", FoundAt: at}, {ID: "west", FoundAt: at}}} {
-			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "cave", Level: 1, Waypoints: bad}); !errors.Is(err, model.ErrBadWaypoint) {
+			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "cave", Level: 1, Waypoints: bad}); !errors.Is(err, kernel.ErrBadWaypoint) {
 				t.Fatalf("%+v: %v", bad, err)
 			}
 		}
@@ -388,7 +388,7 @@ func TestSaves(t *testing.T) {
 		} {
 			cp := base
 			cp.MapID, cp.Explored = "cave", bad
-			if err := svc.SaveCheckpoint(ctx, cp); !errors.Is(err, model.ErrBadExplored) {
+			if err := svc.SaveCheckpoint(ctx, cp); !errors.Is(err, kernel.ErrBadExplored) {
 				t.Errorf("%s: %v; want ErrBadExplored", name, err)
 			}
 		}
@@ -407,7 +407,7 @@ func TestSaves(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, bad := range [][]model.Waypoint{{{FoundAt: later}}, {{ID: "east", FoundAt: later}, {ID: "east", FoundAt: later}}} {
-			if err := svc.FindWaypoints(ctx, c.ID, bad); !errors.Is(err, model.ErrBadWaypoint) {
+			if err := svc.FindWaypoints(ctx, c.ID, bad); !errors.Is(err, kernel.ErrBadWaypoint) {
 				t.Fatalf("%+v: %v", bad, err)
 			}
 		}
@@ -427,7 +427,7 @@ func TestSaves(t *testing.T) {
 	t.Run("a checkpoint with a class the game data lacks saves nothing", func(t *testing.T) {
 		before := store.chars[c.ID]
 		for _, class := range []kernel.Class{"", "paladin"} {
-			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: class, MapID: "cave"}); !errors.Is(err, model.ErrClassUnavailable) {
+			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: class, MapID: "cave"}); !errors.Is(err, kernel.ErrClassUnavailable) {
 				t.Fatalf("class %q: %v", class, err)
 			}
 		}
@@ -438,11 +438,11 @@ func TestSaves(t *testing.T) {
 
 	t.Run("saving an unknown character is not_found", func(t *testing.T) {
 		err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner", Level: 1})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("checkpoint: %v", err)
 		}
 		err = svc.SaveLevelUp(ctx, model.LevelUp{ID: kernel.NewCharacterID(), Level: 2})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("level-up: %v", err)
 		}
 	})
@@ -466,12 +466,12 @@ func TestSaves(t *testing.T) {
 		} {
 			bad := ok
 			edit(&bad)
-			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, model.ErrBadCheckpoint) {
+			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, kernel.ErrBadCheckpoint) {
 				t.Errorf("%s: %v", name, err)
 			}
 		}
 		for _, lu := range []model.LevelUp{{ID: c.ID, Level: 0}, {ID: c.ID, Level: 2, Exp: -1}, {ID: c.ID, Level: math.MaxInt32 + 1}} {
-			if err := svc.SaveLevelUp(ctx, lu); !errors.Is(err, model.ErrBadCheckpoint) {
+			if err := svc.SaveLevelUp(ctx, lu); !errors.Is(err, kernel.ErrBadCheckpoint) {
 				t.Errorf("level-up %+v: %v", lu, err)
 			}
 		}
@@ -503,7 +503,7 @@ func TestDerivedForACharacter(t *testing.T) {
 		t.Fatalf("a warrior = %+v, %v; want the warrior's bases on the same starting stats", d, err)
 	}
 	c.Class = "paladin"
-	if _, err := svc.Derived(c); !errors.Is(err, model.ErrClassUnavailable) {
+	if _, err := svc.Derived(c); !errors.Is(err, kernel.ErrClassUnavailable) {
 		t.Fatalf("paladin: %v", err)
 	}
 }
@@ -524,7 +524,7 @@ func TestCharacterSlots(t *testing.T) {
 		}
 	}
 	_, err := svc.Create(ctx, owner, application.CreateInput{Name: "Dori"})
-	if !errors.Is(err, model.ErrSlotsFull) {
+	if !errors.Is(err, kernel.ErrCharacterSlotsFull) {
 		t.Fatalf("fourth character: %v, want ErrSlotsFull (conflict)", err)
 	}
 	if _, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Dori"}); err != nil {

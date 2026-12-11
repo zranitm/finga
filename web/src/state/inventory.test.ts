@@ -115,7 +115,7 @@ describe('inventory store', () => {
     expect(allItems(inventory.getState().slots)).toEqual([]);
     expect([isTab('equip'), isTab('cash')]).toEqual([true, false]);
     inventory.getState().applyWelcome(welcomeWith([potion]));
-    inventory.getState().clear();
+    inventory.reset();
     expect(allItems(inventory.getState().slots)).toEqual([]);
   });
 });
@@ -208,7 +208,7 @@ describe('inventory revisions', () => {
     inventory.getState().applyInventoryChanged(changedAt([{ tab: 'etc', slot: 2 }], 3n));
     expect(inventory.getState().slots.etc[2]).toBeNull();
     inventory.getState().applyWelcome(welcomeAt([gel], 9n));
-    inventory.getState().clear();
+    inventory.reset();
     inventory.getState().applyInventoryChanged(changedAt([{ tab: 'etc', slot: 2, item: gel }], 1n));
     expect(inventory.getState().slots.etc[2]).toEqual(gel);
   });
@@ -342,7 +342,7 @@ describe('equipment', () => {
     const { equipment } = inventory.getState();
     expect(Object.keys(equipment)).toEqual(equipSlotIds);
     expect(equipment.hat?.itemId).toBe('i-cap');
-    inventory.getState().clear();
+    inventory.reset();
     expect(inventory.getState().equipment.hat).toBeNull();
   });
 });

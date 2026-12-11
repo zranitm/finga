@@ -27,8 +27,6 @@ export interface SettingsState {
   /** The account's settings have been read: until then a change applies here but is not sent, or the PUT would carry what this browser held for another account. */
   readonly loaded: boolean;
   setLoaded(loaded: boolean): void;
-  /** Leaving the account: its values are gone, so the next account's start from the defaults, not from these. */
-  reset(): void;
 }
 
 /** The keys this browser last played on, so the first frame uses them before GET /api/settings answers; none when the cache is missing or bad. */
@@ -56,31 +54,36 @@ const defaults = () => ({
   keys: cachedKeys(),
 });
 
-export const settings = defineStore<SettingsState>((set) => ({
-  ...defaults(),
-  setLoaded: (loaded) => {
-    set({ loaded });
+export const settings = defineStore<SettingsState>(
+  (set) => ({
+    ...defaults(),
+    setLoaded: (loaded) => {
+      set({ loaded });
+    },
+    setAutoAssignPoints: (autoAssignPoints) => {
+      set({ autoAssignPoints });
+    },
+    setChatPinned: (chatPinned) => {
+      set({ chatPinned });
+    },
+    setShowMinimap: (showMinimap) => {
+      set({ showMinimap });
+    },
+    setZoom: (zoom) => {
+      set({ zoom });
+    },
+    setWalk: (walk) => {
+      set({ walk });
+    },
+    setKeys: (keys) => {
+      writeStored(KEYS_KEY, JSON.stringify(keys)); // a full or blocked storage loses only the fast start
+      set({ keys });
+    },
+  }),
+  {
+    scope: 'session',
+    onReset: (_, set) => {
+      set(defaults());
+    },
   },
-  reset: () => {
-    set(defaults());
-  },
-  setAutoAssignPoints: (autoAssignPoints) => {
-    set({ autoAssignPoints });
-  },
-  setChatPinned: (chatPinned) => {
-    set({ chatPinned });
-  },
-  setShowMinimap: (showMinimap) => {
-    set({ showMinimap });
-  },
-  setZoom: (zoom) => {
-    set({ zoom });
-  },
-  setWalk: (walk) => {
-    set({ walk });
-  },
-  setKeys: (keys) => {
-    writeStored(KEYS_KEY, JSON.stringify(keys)); // a full or blocked storage loses only the fast start
-    set({ keys });
-  },
-}));
+);

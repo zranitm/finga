@@ -55,40 +55,31 @@ export interface MapViewState extends MapMarks {
   inChannel(channel: number): void;
   /** The player's frames said which of the region's areas they stand in, '' for none. */
   inArea(area: string): void;
-  clear(): void;
 }
 
 const NONE: MapMarks = { me: null, party: [], lock: null, boss: null };
 
-export const mapView = defineStore<MapViewState>((set) => ({
-  mapId: null,
-  channel: 0,
-  area: null,
-  size: [0, 0],
-  ground: NO_GROUND,
-  waypoints: [],
-  ...NONE,
-  showMap: (mapId, size, ground, waypoints) => {
-    set({ mapId, size, ground, waypoints, area: null, ...NONE });
-  },
-  mark: (marks) => {
-    set(marks);
-  },
-  inChannel: (channel) => {
-    set({ channel });
-  },
-  inArea: (area) => {
-    set({ area: area || null });
-  },
-  clear: () => {
-    set({
-      mapId: null,
-      channel: 0,
-      area: null,
-      size: [0, 0],
-      ground: NO_GROUND,
-      waypoints: [],
-      ...NONE,
-    });
-  },
-}));
+export const mapView = defineStore<MapViewState>(
+  (set) => ({
+    mapId: null,
+    channel: 0,
+    area: null,
+    size: [0, 0],
+    ground: NO_GROUND,
+    waypoints: [],
+    ...NONE,
+    showMap: (mapId, size, ground, waypoints) => {
+      set({ mapId, size, ground, waypoints, area: null, ...NONE });
+    },
+    mark: (marks) => {
+      set(marks);
+    },
+    inChannel: (channel) => {
+      set({ channel });
+    },
+    inArea: (area) => {
+      set({ area: area || null });
+    },
+  }),
+  { scope: 'character' },
+);

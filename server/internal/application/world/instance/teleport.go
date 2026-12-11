@@ -62,9 +62,9 @@ func (i *Instance) startTeleport(m teleportMsg) {
 	case err != nil:
 		m.done <- err
 	case p.dead:
-		m.done <- model.ErrTeleportDead
+		m.done <- kernel.ErrTeleportDead
 	case p.channel != nil:
-		m.done <- model.ErrTeleportBusy
+		m.done <- kernel.ErrTeleportBusy
 	default:
 		p.channel = &channel{target: target, at: at, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
 		m.done <- nil
@@ -75,10 +75,10 @@ func (i *Instance) startTeleport(m teleportMsg) {
 func (i *Instance) teleportTarget(p *player, m teleportMsg) (*gamedata.Map, *gamedata.Waypoint, error) {
 	target, w, ok := i.data.Waypoint(m.waypoint)
 	if !ok {
-		return nil, nil, model.ErrTeleportUnknownWaypoint // a match's map and a region's id aren't waypoints
+		return nil, nil, kernel.ErrTeleportUnknownWaypoint // a match's map and a region's id aren't waypoints
 	}
 	if _, found := p.Waypoints[w.ID]; !found && !w.Main {
-		return nil, nil, model.ErrTeleportNotFound
+		return nil, nil, kernel.ErrTeleportNotFound
 	}
 	return target, &w, nil
 }
@@ -96,9 +96,9 @@ func (i *Instance) startSwitch(m switchMsg) {
 	case !ok || p.Connection != m.conn:
 		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
 	case p.dead:
-		m.done <- model.ErrTeleportDead
+		m.done <- kernel.ErrTeleportDead
 	case p.channel != nil:
-		m.done <- model.ErrTeleportBusy
+		m.done <- kernel.ErrTeleportBusy
 	default:
 		p.channel = &channel{target: i.m, to: m.n, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
 		m.done <- nil

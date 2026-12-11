@@ -24,16 +24,19 @@ export interface PvpProfileState {
   ask(): void;
 }
 
-export const pvpProfile = defineStore<PvpProfileState>((set, get) => ({
-  standings: null,
-  asked: 0,
-  apply: (standings) => {
-    set({ standings });
-  },
-  ask: () => {
-    set({ asked: get().asked + 1 });
-  },
-}));
+export const pvpProfile = defineStore<PvpProfileState>(
+  (set, get) => ({
+    standings: null,
+    asked: 0,
+    apply: (standings) => {
+      set({ standings });
+    },
+    ask: () => {
+      set({ asked: get().asked + 1 });
+    },
+  }),
+  { scope: 'character' },
+);
 
 /** The character's standing in mode, if read. */
 export function standingIn(

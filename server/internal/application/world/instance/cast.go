@@ -109,7 +109,7 @@ func (i *Instance) UseSkill(ctx context.Context, id kernel.CharacterID, conn str
 // queueCast takes a skill use for this tick's castSkills, refusing it at once if its player is diving: the dive is the action, and no skill goes in it (flight.md section 2).
 func (i *Instance) queueCast(m skillMsg) {
 	if p := i.players[m.id]; p != nil && p.state.Plunging {
-		m.done <- model.ErrCantAct
+		m.done <- kernel.ErrCantAct
 		return
 	}
 	i.casts = append(i.casts, m)
@@ -129,7 +129,7 @@ func (i *Instance) castSkills() {
 		case err != nil:
 			m.done <- err
 		case u.p.waitingCast != nil:
-			m.done <- model.ErrSkillWaiting // one waits for the turn at a time
+			m.done <- kernel.ErrSkillWaiting // one waits for the turn at a time
 		default:
 			waiting := m
 			waiting.seq, waiting.cost, waiting.trait = u.p.pressedDuring(m.seq), u.spec.Energy, u.trait
@@ -184,21 +184,21 @@ func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 		return use{}, err
 	}
 	if !i.fighting() {
-		return use{}, model.ErrMatchNotStarted
+		return use{}, kernel.ErrMatchNotStarted
 	}
 	s, ok := i.data.Skill(m.in.Skill)
 	points := s.PointsIn(p.Skills.Points[m.in.Skill])
 	switch {
 	case !ok || points == 0 || !p.class.Learnable(s):
-		return use{}, model.ErrSkillNotLearned
+		return use{}, kernel.ErrSkillNotLearned
 	case s.Kind == gamedata.Passive:
-		return use{}, model.ErrSkillPassive
+		return use{}, kernel.ErrSkillPassive
 	case s.BreaksControl && !p.statuses.Hard(): // no slack: a hold that just ended leaves nothing to break
-		return use{}, model.ErrNotControlled
+		return use{}, kernel.ErrNotControlled
 	case !s.BreaksControl && p.statuses.Blocks(gamedata.BlocksAct):
-		return use{}, model.ErrCantAct
+		return use{}, kernel.ErrCantAct
 	case !s.BreaksControl && p.statuses.Blocks(gamedata.BlocksSkills):
-		return use{}, model.ErrSilenced
+		return use{}, kernel.ErrSilenced
 	}
 	if k, ok := s.Trait(trait); !ok || k == 0 || !s.TraitOpen(points) {
 		trait = ""
@@ -207,19 +207,19 @@ func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 	st := u.spec
 	switch {
 	case u.ready > i.tick+i.ticksFor(castSlack):
-		return use{}, model.ErrSkillCoolingDown
+		return use{}, kernel.ErrSkillCoolingDown
 	case p.Energy < st.Energy:
-		return use{}, model.ErrNotEnoughEnergy
+		return use{}, kernel.ErrNotEnoughEnergy
 	}
 	if st.Move != (gamedata.Move{}) {
 		w := m.in.Way
 		if !(w.Length >= 0) || !(math.Abs(math.Hypot(w.X, w.Z)-1) <= wayTolerance) {
-			return use{}, model.ErrBadSkillWay
+			return use{}, kernel.ErrBadSkillWay
 		}
 		u.way = sim.Way{X: w.X, Z: w.Z, Length: min(w.Length, st.Move.Distance)}
 	}
 	if s.Effect == gamedata.HealEffect && len(i.hurtInReach(p, st)) == 0 {
-		return use{}, model.ErrHPFull
+		return use{}, kernel.ErrHPFull
 	}
 	return u, nil
 }

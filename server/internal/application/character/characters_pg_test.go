@@ -38,7 +38,7 @@ func TestConcurrentCreatesKeepTheCharacterCap(t *testing.T) {
 		switch {
 		case err == nil:
 			created++
-		case errors.Is(err, model.ErrSlotsFull):
+		case errors.Is(err, kernel.ErrCharacterSlotsFull):
 			full++
 		default:
 			t.Fatalf("create %d: %v", i, err)
@@ -97,7 +97,7 @@ func TestACheckpointStoresWhatACharacterUncoveredOfAPlace(t *testing.T) {
 	if _, found, _ := svc.Explored(ctx, c.ID, "sunken_shrine"); !found {
 		t.Fatal("another place's row is gone")
 	}
-	if err := svc.SaveCheckpoint(ctx, cp(&model.Explored{Place: "greyfang_cave", Count: 1})); !errors.Is(err, model.ErrBadExplored) {
+	if err := svc.SaveCheckpoint(ctx, cp(&model.Explored{Place: "greyfang_cave", Count: 1})); !errors.Is(err, kernel.ErrBadExplored) {
 		t.Fatalf("a bad one: %v", err)
 	}
 }

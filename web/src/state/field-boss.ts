@@ -28,7 +28,6 @@ export interface FieldBossState {
   applyFieldBoss(d: Data<'fieldBoss'>): void;
   applyGone(d: Data<'fieldBossGone'>): void;
   setHp(hp: BossHp | null): void;
-  clear(): void;
 }
 
 const downOf = (d: Data<'fieldBossGone'>): BossDown => ({
@@ -36,32 +35,32 @@ const downOf = (d: Data<'fieldBossGone'>): BossDown => ({
   backAt: performance.now() + Number(d.backInMs),
 });
 
-export const fieldBoss = defineStore<FieldBossState>((set, get) => ({
-  boss: null,
-  down: null,
-  hp: null,
-  applySnapshot: (up, down) => {
-    const same = up !== undefined && get().boss?.mobId === up.mobId; // a rejoin's, the scene's HP still good
-    set({
-      boss: up ? { mobId: up.mobId, type: up.type } : null,
-      down: down ? downOf(down) : null,
-      ...(!same && { hp: null }),
-    });
-  },
-  applyFieldBoss: (d) => {
-    const same = get().boss?.mobId === d.mobId;
-    set({ boss: { mobId: d.mobId, type: d.type }, down: null, ...(!same && { hp: null }) });
-  },
-  applyGone: (d) => {
-    set({ boss: null, down: downOf(d), hp: null });
-  },
-  setHp: (hp) => {
-    const now = get().hp;
-    if (now?.hp !== hp?.hp || now?.maxHp !== hp?.maxHp) {
-      set({ hp });
-    }
-  },
-  clear: () => {
-    set({ boss: null, down: null, hp: null });
-  },
-}));
+export const fieldBoss = defineStore<FieldBossState>(
+  (set, get) => ({
+    boss: null,
+    down: null,
+    hp: null,
+    applySnapshot: (up, down) => {
+      const same = up !== undefined && get().boss?.mobId === up.mobId; // a rejoin's, the scene's HP still good
+      set({
+        boss: up ? { mobId: up.mobId, type: up.type } : null,
+        down: down ? downOf(down) : null,
+        ...(!same && { hp: null }),
+      });
+    },
+    applyFieldBoss: (d) => {
+      const same = get().boss?.mobId === d.mobId;
+      set({ boss: { mobId: d.mobId, type: d.type }, down: null, ...(!same && { hp: null }) });
+    },
+    applyGone: (d) => {
+      set({ boss: null, down: downOf(d), hp: null });
+    },
+    setHp: (hp) => {
+      const now = get().hp;
+      if (now?.hp !== hp?.hp || now?.maxHp !== hp?.maxHp) {
+        set({ hp });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

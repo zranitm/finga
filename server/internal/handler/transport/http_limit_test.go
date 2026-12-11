@@ -2,7 +2,6 @@ package transport_test
 
 import (
 	"context"
-	"finga/internal/shared/failure"
 	"net/http"
 	"testing"
 	"testing/synctest"
@@ -29,12 +28,12 @@ func TestAnAccountPastItsBurstIsRateLimitedTillItsBucketRefills(t *testing.T) {
 				t.Fatalf("call %d answered %d, want 200 within the burst", k+1, rec.Code)
 			}
 		}
-		assertError(t, h.do(http.MethodGet, "/api/characters", "", authed()), http.StatusTooManyRequests, failure.RateLimited)
+		assertError(t, h.do(http.MethodGet, "/api/characters", "", authed()), http.StatusTooManyRequests, kernel.RateLimited)
 		time.Sleep(500 * time.Millisecond) // a token at 2 a second
 		if rec := h.do(http.MethodGet, "/api/characters", "", authed()); rec.Code != http.StatusOK {
 			t.Fatalf("after the refill answered %d, want 200", rec.Code)
 		}
-		assertError(t, h.do(http.MethodPut, "/api/settings", `{}`, authed()), http.StatusTooManyRequests, failure.RateLimited) // every route draws on the one bucket
+		assertError(t, h.do(http.MethodPut, "/api/settings", `{}`, authed()), http.StatusTooManyRequests, kernel.RateLimited) // every route draws on the one bucket
 	})
 }
 
@@ -50,7 +49,7 @@ func TestTwoAccountsDoNotShareABucket(t *testing.T) {
 	if rec := h.do(http.MethodGet, "/api/characters", "", authed()); rec.Code != http.StatusOK {
 		t.Fatalf("the first account answered %d, want 200", rec.Code)
 	}
-	assertError(t, h.do(http.MethodGet, "/api/characters", "", authed()), http.StatusTooManyRequests, failure.RateLimited)
+	assertError(t, h.do(http.MethodGet, "/api/characters", "", authed()), http.StatusTooManyRequests, kernel.RateLimited)
 	if rec := h.do(http.MethodGet, "/api/characters", "", map[string]string{"Authorization": "Bearer tok-other-0123456789abcdef"}); rec.Code != http.StatusOK {
 		t.Fatalf("the other account answered %d past the first's limit, want 200", rec.Code)
 	}
@@ -59,7 +58,7 @@ func TestTwoAccountsDoNotShareABucket(t *testing.T) {
 func TestARequestWithoutAValidTokenIsRefusedBeforeTheLimit(t *testing.T) {
 	h := limited(2, 1)
 	for range 3 {
-		assertError(t, h.do(http.MethodGet, "/api/characters", "", map[string]string{"Authorization": "Bearer tok-bad"}), http.StatusUnauthorized, failure.Unauthenticated)
+		assertError(t, h.do(http.MethodGet, "/api/characters", "", map[string]string{"Authorization": "Bearer tok-bad"}), http.StatusUnauthorized, kernel.ErrUnauthenticated.Public())
 	}
 	if rec := h.do(http.MethodGet, "/api/characters", "", authed()); rec.Code != http.StatusOK {
 		t.Fatalf("the account answered %d after refused tokens, want 200: they draw on no bucket", rec.Code)

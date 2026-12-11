@@ -5,6 +5,7 @@ import (
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
 )
 
@@ -21,11 +22,11 @@ func (i *Instance) chainReady(u use, root string) error {
 		if c.Keyable(skill) {
 			return nil
 		}
-		return model.ErrChainNotReady
+		return kernel.ErrSkillChainNotReady
 	}
 	f, ok := c.FollowUp(root, skill)
 	if !ok || !i.holds(u.p, root, f.When, u.seq, u.target) {
-		return model.ErrChainNotReady
+		return kernel.ErrSkillChainNotReady
 	}
 	return nil
 }

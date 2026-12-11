@@ -194,7 +194,7 @@ func TestATeamLeaverIsStoodInTheTickTheyGo(t *testing.T) {
 				if last := st[len(st)-1]; len(last.Sides[0]) != 2 || last.Sides[0][0].ID != standIn.ID || !last.Sides[0][0].Bot || len(results.All()) != 0 {
 					t.Fatalf("the match %+v with outcomes %+v; want it going on, the bot in Ayla's place", last, results.All())
 				}
-				if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+				if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 					t.Fatalf("Ayla coming back: %v, want her place taken", err)
 				}
 				if mv := moves.All(); len(mv) == 0 && tc.name == "a forfeit" || len(mv) > 0 && mv[0].Dest.ID != worldtest.Town(data).ID {

@@ -85,7 +85,7 @@ func (i *Instance) quest(m questMsg) {
 	}
 	npc, ok := i.reachable(p, m.npc)
 	if !ok {
-		m.done <- model.ErrNpcOutOfReach
+		m.done <- kernel.ErrNpcOutOfReach
 		return
 	}
 	if m.action == acceptQuest {
@@ -101,19 +101,19 @@ func (i *Instance) quest(m questMsg) {
 func (i *Instance) accept(p *player, npc gamedata.NPC, id string) error {
 	q, ok := i.data.Quest(id)
 	if !ok || !slices.Contains(npc.Gives, id) {
-		return model.ErrQuestUnavailable
+		return kernel.ErrQuestUnavailable
 	}
 	switch quests.Offer(q, i.questsOf(p)).State {
 	case model.OfferActive:
-		return model.ErrQuestActive
+		return kernel.ErrQuestAlreadyActive
 	case model.OfferFinished:
-		return model.ErrQuestFinished
+		return kernel.ErrQuestAlreadyFinished
 	case model.OfferUnmet:
-		return model.ErrQuestUnmet
+		return kernel.ErrQuestConditionsUnmet
 	case model.OfferAvailable:
 	}
 	if quests.Active(p.Quests) >= i.data.MaxActiveQuests() {
-		return model.ErrTooManyQuests
+		return kernel.ErrTooManyQuests
 	}
 	p.Quests[id] = model.Quest{Status: model.QuestActive, Progress: make([]int, len(q.Objectives)), TimesFinished: p.Quests[id].TimesFinished}
 	i.questChanged(p, id, model.QuestAccepted)
@@ -143,12 +143,12 @@ func (i *Instance) abandon(p *player, id string) error {
 func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 	q, ok := i.data.Quest(m.quest)
 	if !ok || !slices.Contains(npc.Takes, m.quest) {
-		return model.ErrQuestUnavailable
+		return kernel.ErrQuestUnavailable
 	}
 	entry, active := p.Quests[m.quest]
 	switch {
 	case !active || entry.Status != model.QuestActive || !quests.Ready(q, entry, p.Level):
-		return model.ErrQuestNotReady
+		return kernel.ErrQuestNotReady
 	case p.handingIn[m.quest]:
 		return fmt.Errorf("%w: its hand-in is in flight", transient.ErrUnavailable)
 	}

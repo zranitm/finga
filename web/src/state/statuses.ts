@@ -26,25 +26,28 @@ const same = (a: readonly ShownStatus[], b: readonly ShownStatus[]) =>
 
 const none: readonly ShownStatus[] = [];
 
-export const statuses = defineStore<StatusesState>((set, get) => ({
-  me: none,
-  target: none,
-  party: {},
-  show: (next) => {
-    const was = get();
-    const keep = (a: readonly ShownStatus[], b: readonly ShownStatus[]) =>
-      same(a, b) ? a : b.length === 0 ? none : b;
-    const party: Record<string, readonly ShownStatus[] | null> = {};
-    for (const [id, list] of Object.entries(next.party)) {
-      party[id] = list && keep(was.party[id] ?? none, list);
-    }
-    const partySame =
-      Object.keys(party).length === Object.keys(was.party).length &&
-      Object.entries(party).every(([id, list]) => was.party[id] === list);
-    const me = keep(was.me, next.me);
-    const target = keep(was.target, next.target);
-    if (me !== was.me || target !== was.target || !partySame) {
-      set({ me, target, party: partySame ? was.party : party });
-    }
-  },
-}));
+export const statuses = defineStore<StatusesState>(
+  (set, get) => ({
+    me: none,
+    target: none,
+    party: {},
+    show: (next) => {
+      const was = get();
+      const keep = (a: readonly ShownStatus[], b: readonly ShownStatus[]) =>
+        same(a, b) ? a : b.length === 0 ? none : b;
+      const party: Record<string, readonly ShownStatus[] | null> = {};
+      for (const [id, list] of Object.entries(next.party)) {
+        party[id] = list && keep(was.party[id] ?? none, list);
+      }
+      const partySame =
+        Object.keys(party).length === Object.keys(was.party).length &&
+        Object.entries(party).every(([id, list]) => was.party[id] === list);
+      const me = keep(was.me, next.me);
+      const target = keep(was.target, next.target);
+      if (me !== was.me || target !== was.target || !partySame) {
+        set({ me, target, party: partySame ? was.party : party });
+      }
+    },
+  }),
+  { scope: 'character' },
+);

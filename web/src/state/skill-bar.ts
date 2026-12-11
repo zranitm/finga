@@ -66,72 +66,77 @@ function barOf(slots: readonly string[]): string[] {
   return Array.from({ length: SKILL_KEYS }, (_, k) => slots[k] ?? '');
 }
 
-export const skillBar = defineStore<SkillBarState>((set, get) => {
-  /** The world bar changed by the player: in play unless an arena bar is on. */
-  const edited = (world: string[]) => {
-    const arena = get().arena;
-    set({ world, ...(arena === null && { slots: world, live: world }), edits: get().edits + 1 });
-  };
-  return {
-    slots: barOf([]),
-    world: barOf([]),
-    arena: null,
-    live: barOf([]),
-    edits: 0,
-    saveAsks: 0,
-    cooldowns: {},
-    buffs: [],
-    tickMs: 50,
-    load: (slots) => {
-      const world = barOf(slots);
-      set({ slots: world, world, arena: null, live: world, cooldowns: {}, buffs: [] });
-    },
-    wear: (bar) => {
-      const arena = barOf(bar);
-      set({ slots: arena, arena, live: arena });
-    },
-    unwear: () => {
-      set({ slots: get().world, arena: null, live: get().world });
-    },
-    showLive: (live) => {
-      const bar = barOf(live);
-      if (bar.some((s, k) => s !== get().live[k])) {
-        set({ live: bar });
-      }
-    },
-    saveNow: () => {
-      set({ saveAsks: get().saveAsks + 1 });
-    },
-    put: (key, skill) => {
-      const world = get().world.map((s) => (s === skill ? '' : s));
-      world[key] = skill;
-      edited(world);
-    },
-    swap: (a, b) => {
-      const world = [...get().world];
-      [world[a], world[b]] = [world[b] ?? '', world[a] ?? ''];
-      edited(world);
-    },
-    clear: (key) => {
-      const world = [...get().world];
-      world[key] = '';
-      edited(world);
-    },
-    cool: (skill, cooldown) => {
-      const rest = Object.fromEntries(Object.entries(get().cooldowns).filter(([k]) => k !== skill));
-      set({ cooldowns: cooldown ? { ...rest, [skill]: cooldown } : rest });
-    },
-    buff: (b) => {
-      set({ buffs: [...get().buffs.filter((x) => x.skill !== b.skill), b] });
-    },
-    endBuffs: (now) => {
-      const buffs = now === undefined ? [] : get().buffs.filter((b) => b.until > now);
-      if (buffs.length !== get().buffs.length) {
-        set({ buffs });
-      }
-    },
-    restoreTimers: (cooldowns, buffs, tickMs) => {
-      set({ cooldowns, buffs, tickMs });
-    },
-  };
-});
+export const skillBar = defineStore<SkillBarState>(
+  (set, get) => {
+    /** The world bar changed by the player: in play unless an arena bar is on. */
+    const edited = (world: string[]) => {
+      const arena = get().arena;
+      set({ world, ...(arena === null && { slots: world, live: world }), edits: get().edits + 1 });
+    };
+    return {
+      slots: barOf([]),
+      world: barOf([]),
+      arena: null,
+      live: barOf([]),
+      edits: 0,
+      saveAsks: 0,
+      cooldowns: {},
+      buffs: [],
+      tickMs: 50,
+      load: (slots) => {
+        const world = barOf(slots);
+        set({ slots: world, world, arena: null, live: world, cooldowns: {}, buffs: [] });
+      },
+      wear: (bar) => {
+        const arena = barOf(bar);
+        set({ slots: arena, arena, live: arena });
+      },
+      unwear: () => {
+        set({ slots: get().world, arena: null, live: get().world });
+      },
+      showLive: (live) => {
+        const bar = barOf(live);
+        if (bar.some((s, k) => s !== get().live[k])) {
+          set({ live: bar });
+        }
+      },
+      saveNow: () => {
+        set({ saveAsks: get().saveAsks + 1 });
+      },
+      put: (key, skill) => {
+        const world = get().world.map((s) => (s === skill ? '' : s));
+        world[key] = skill;
+        edited(world);
+      },
+      swap: (a, b) => {
+        const world = [...get().world];
+        [world[a], world[b]] = [world[b] ?? '', world[a] ?? ''];
+        edited(world);
+      },
+      clear: (key) => {
+        const world = [...get().world];
+        world[key] = '';
+        edited(world);
+      },
+      cool: (skill, cooldown) => {
+        const rest = Object.fromEntries(
+          Object.entries(get().cooldowns).filter(([k]) => k !== skill),
+        );
+        set({ cooldowns: cooldown ? { ...rest, [skill]: cooldown } : rest });
+      },
+      buff: (b) => {
+        set({ buffs: [...get().buffs.filter((x) => x.skill !== b.skill), b] });
+      },
+      endBuffs: (now) => {
+        const buffs = now === undefined ? [] : get().buffs.filter((b) => b.until > now);
+        if (buffs.length !== get().buffs.length) {
+          set({ buffs });
+        }
+      },
+      restoreTimers: (cooldowns, buffs, tickMs) => {
+        set({ cooldowns, buffs, tickMs });
+      },
+    };
+  },
+  { scope: 'character' },
+);

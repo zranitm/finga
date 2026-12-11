@@ -21,7 +21,7 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 				want = slices.Contains(credits, c)
 			}
 			err := GoldInput{Amount: 5, Cause: c}.check(credit)
-			if want && err != nil || !want && !errors.Is(err, model.ErrBadGoldCause) {
+			if want && err != nil || !want && !errors.Is(err, kernel.ErrBadGoldCause) {
 				t.Errorf("cause %q as a credit %v: %v, want accepted %v", c, credit, err, want)
 			}
 		}
@@ -29,13 +29,13 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 	if goldable(AddInput{Gold: 5, GoldCause: model.GoldFee}) == nil {
 		t.Error("a gold line for the fee was taken")
 	}
-	if err := goldable(AddInput{Gold: 5, GoldCause: model.GoldReset}); !errors.Is(err, model.ErrBadGoldCause) {
+	if err := goldable(AddInput{Gold: 5, GoldCause: model.GoldReset}); !errors.Is(err, kernel.ErrBadGoldCause) {
 		t.Errorf("a gold line for a reset: %v", err)
 	}
 	if err := goldable(AddInput{Gold: 5}); err != nil {
 		t.Errorf("a gold line with no cause, a drop's: %v", err)
 	}
-	if err := (GoldInput{Amount: 0, Cause: model.GoldDrop}).check(true); !errors.Is(err, model.ErrBadAmount) {
+	if err := (GoldInput{Amount: 0, Cause: model.GoldDrop}).check(true); !errors.Is(err, kernel.ErrBadAmount) {
 		t.Errorf("an amount of 0: %v", err)
 	}
 }
@@ -44,7 +44,7 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 func TestADebitOfNoGoldOrLessIsRefused(t *testing.T) {
 	s := &cases{}
 	for _, amount := range []int64{0, -1, -9_000_000_000_000_000_000} {
-		if _, err := s.debit(t.Context(), nil, kernel.NewCharacterID(), GoldInput{Amount: amount, Cause: model.GoldMarket}); !errors.Is(err, model.ErrBadAmount) {
+		if _, err := s.debit(t.Context(), nil, kernel.NewCharacterID(), GoldInput{Amount: amount, Cause: model.GoldMarket}); !errors.Is(err, kernel.ErrBadAmount) {
 			t.Errorf("a debit of %d: %v, want ErrBadAmount", amount, err)
 		}
 	}
