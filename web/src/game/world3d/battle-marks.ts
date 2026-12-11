@@ -12,9 +12,10 @@ import type { Scene } from '@babylonjs/core/scene';
 import { height } from '@/sim/terrain';
 import type { MatchPoint } from '@/state/pvp';
 
-import { groundUnder } from './map';
+import { groundUnder } from '../core/ground';
+import { AREA_ORDER } from '../core/see-through';
+
 import type { CapturePoint, Circle, WorldMap } from './map';
-import { AREA_ORDER } from './see-through';
 import type { Palette } from './toon';
 
 type Whose = 'ally' | 'enemy' | 'none' | 'contested';

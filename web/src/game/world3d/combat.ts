@@ -9,6 +9,8 @@ import type { StatusOn } from '@/progression/statuses';
 import type { Data, MobPose } from '@/protocol/messages';
 import { goldText } from '@/state/wallet';
 
+import { MOB_FASTEST, mobBeats } from '../core/beats';
+import type { Beats } from '../core/beats';
 import { warmAfterimage } from '../effects/afterimage';
 import { along, GUARD_M } from '../effects/draw';
 import { arrival, shotRange } from '../effects/flight';
@@ -24,8 +26,6 @@ import { IMPACT_MS, MobAttacks } from '../systems/mob-attacks';
 import type { Carried, SpitDrawn, Swing } from '../systems/mob-attacks';
 import type { MobState } from '../systems/mobs';
 
-import { MOB_FASTEST, mobBeats } from './beats';
-import type { Beats } from './beats';
 import type { Figure } from './body';
 import type { NumberLayer } from './numbers';
 import { StatusMarks } from './status-marks';

@@ -7,7 +7,9 @@ import { ground, step } from '@/sim/step';
 import type { Geometry, State } from '@/sim/step';
 import { mapJson as json, servePublic } from '@/testing/public-on-disk';
 
-import { groundUnder, loadMap, standsIn } from './map';
+import { groundUnder } from '../core/ground';
+
+import { loadMap, standsIn } from './map';
 
 /** The map raw is, as loadMap reads it. */
 function read(raw: unknown) {

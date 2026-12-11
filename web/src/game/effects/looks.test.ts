@@ -18,11 +18,11 @@ import type { Skill } from '@/progression/skills';
 import { steepMap } from '@/testing/baked-map';
 import { servePublic } from '@/testing/public-on-disk';
 
-import type { Beats } from '../world3d/beats';
+import type { Beats } from '../core/beats';
+import { GHOST } from '../core/see-through';
 import { groundOf } from '../world3d/grounds';
 import { LockRing } from '../world3d/lock-ring';
 import type { WorldMap } from '../world3d/map';
-import { GHOST } from '../world3d/see-through';
 import { Palette } from '../world3d/toon';
 
 import { GUARD_M } from './draw';

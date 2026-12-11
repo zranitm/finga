@@ -18,7 +18,6 @@ import { skills } from '@/gamedata/skills';
 import { skillKeys } from '@/input/actions';
 import type { Action } from '@/input/actions';
 import { keyOf, keyTable } from '@/input/bindings';
-import { isTyping } from '@/input/typing';
 import { turn } from '@/lib/angle';
 import { backoff } from '@/lib/backoff';
 import { FixedStep, ticksIn, tickTiming } from '@/lib/fixed-step';
@@ -74,9 +73,12 @@ import type { Target } from '@/state/target';
 import { teleport } from '@/state/teleport';
 import type { Destination } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
-import { isKeyWindow, ui } from '@/state/ui';
+import { ui } from '@/state/ui';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 
+import { beatsOf } from '../core/beats';
+import type { Beats } from '../core/beats';
+import { groundUnder } from '../core/ground';
 import { loadArt, Fx } from '../effects/fx';
 import type { Body } from '../effects/types';
 import { warnOnce } from '../effects/warn';
@@ -95,7 +97,6 @@ import { FeedWatch } from '../systems/feed-watch';
 import { InputSender } from '../systems/input-sender';
 import { RemotePlayers, RenderClock } from '../systems/interpolation';
 import type { LookWire, RemoteLook } from '../systems/interpolation';
-import { bindKeyboard } from '../systems/keyboard';
 import { Lock } from '../systems/lock';
 import { initialTransition, transition } from '../systems/map-transition';
 import type { TransitionAction, TransitionMsg, TransitionState } from '../systems/map-transition';
@@ -107,11 +108,10 @@ import type { Mark as MoveMark, Pace } from '../systems/prediction';
 import { healReach, SkillKeys } from '../systems/skill-keys';
 import { moveStart, wayFor } from '../systems/skill-way';
 import { relationOf } from '../systems/teams';
+import type { GameControls } from '../view';
 
 import { Bars } from './bars';
 import { BattleMarks } from './battle-marks';
-import { beatsOf } from './beats';
-import type { Beats } from './beats';
 import type { Figure, Gait, Lighting, Pose } from './body';
 import { regionShadows, STILL, sunShadows } from './body';
 import type { ChunkSource } from './chunk-build';
@@ -125,7 +125,7 @@ import { Labels } from './labels';
 import { LockRing } from './lock-ring';
 import { drawnAs, mobLook, npcLook, playerLook } from './looks';
 import type { ModelLook } from './looks';
-import { groundUnder, loadMap, standsIn } from './map';
+import { loadMap, standsIn } from './map';
 import type { RegionMap, WorldMap } from './map';
 import type { ActionPose } from './model-looks';
 import { Models } from './models';
@@ -217,7 +217,6 @@ const SHADOW_MAP = 2048;
 const TURN_MS = 60; // a turn eases most of the way in this
 const MAX_FRAME_MS = 100; // a frame after a stall moves no further than this
 const GLOW_SLACK_MS = 500; // the channel's glow lasts this past its length, for the MapChange to come
-const MOVES: ReadonlySet<Action> = new Set(['left', 'right', 'up', 'down', 'jump']);
 const MARKS_MS = 100; // how often the map views' marks move
 const EDGE_FADE_M = 8; // a body fades over this much before the side edge of what every frame brings
 const LOCK_INSET = 0.08; // the share of the canvas's width and height in from each edge a mob must be for the lock to pick it
@@ -508,7 +507,6 @@ export class World {
   private glow: (() => void) | null = null; // the teleport channel's
   private channel = 0; // the region's channel the latest Snapshot named; 0 off regions
   private readonly named = new Named(NAMED);
-  private keysOff: (() => void) | null = null;
   private wheelOff: (() => void) | null = null;
 
   private mapId = '';
@@ -600,7 +598,6 @@ export class World {
   /** Enters the world on the map arriving holds, built under the veil once its map and models are in. */
   static open(deps: WorldDeps, arriving: Arrival): World {
     const w = new World(deps);
-    w.bindKeys();
     w.bindWheel();
     w.load(arriving);
     return w;
@@ -727,8 +724,6 @@ export class World {
 
   dispose(): void {
     this.teardown();
-    this.keysOff?.();
-    this.keysOff = null;
     this.wheelOff?.();
     this.wheelOff = null;
     this.labels.dispose();
@@ -1025,39 +1020,33 @@ export class World {
     setTimeout(() => this.deps.reload(), RELOAD_MS);
   }
 
-  private bindKeys(): void {
-    this.keysOff = bindKeyboard({
-      target: {
-        press: (a, again) => {
-          if (MOVES.has(a)) {
-            teleport.getState().end(); // the next input carries the key, which the server cancels the channel for
-          }
-          if (a === 'attack') {
-            this.attackHeld = true;
-            if (!again) {
-              this.attack(true); // a key held again after a release-all repeats as a held key does
-            }
-            return;
-          }
-          this.sender.press(a);
-        },
-        release: (a) => {
-          if (a === 'attack') {
-            this.attackHeld = false;
-            return;
-          }
-          this.sender.release(a);
-        },
-        releaseAll: () => {
-          this.attackHeld = false;
-          this.sender.releaseAll();
-        },
-      },
-      keys: () => keyTable(settings.getState().keys),
-      typing: isTyping,
-      onAction: (action) => this.onAction(action),
-    });
-  }
+  /** The keys the app binds, as the world takes them: held ones and the actions only a world answers. */
+  readonly controls: GameControls = {
+    press: (a, again) => {
+      if (a === 'attack') {
+        this.attackHeld = true;
+        if (!again) {
+          this.attack(true); // a key held again after a release-all repeats as a held key does
+        }
+        return;
+      }
+      this.sender.press(a);
+    },
+    release: (a) => {
+      if (a === 'attack') {
+        this.attackHeld = false;
+        return;
+      }
+      this.sender.release(a);
+    },
+    releaseAll: () => {
+      this.attackHeld = false;
+      this.sender.releaseAll();
+    },
+    act: (action) => {
+      this.keyAction(action);
+    },
+  };
 
   /** The wheel over the world zooms the camera, in place of scrolling the page: by its pixels, or a step a notch where it counts lines or pages. */
   private bindWheel(): void {
@@ -1074,7 +1063,7 @@ export class World {
     this.wheelOff = () => parent.removeEventListener('wheel', wheel);
   }
 
-  private onAction(action: Action): void {
+  private keyAction(action: Action): void {
     const key = (skillKeys as readonly Action[]).indexOf(action);
     if (key >= 0) {
       if (this.free()) {
@@ -1083,12 +1072,6 @@ export class World {
       return;
     }
     switch (action) {
-      case 'walk': {
-        const walk = !settings.getState().walk;
-        settings.getState().setWalk(walk); // the next input carries it; saved with the zoom
-        toasts.getState().push(walk ? 'Walk' : 'Sprint', 'info');
-        return;
-      }
       case 'zoomIn':
         zoomBy(-ZOOM_STEP);
         return;
@@ -1109,16 +1092,7 @@ export class World {
           this.potionKeys?.press();
         }
         return;
-      case 'chat':
-        ui.getState().openChat();
-        return;
-      case 'close':
-        ui.getState().closeTopWindow();
-        return;
       default:
-        if (isKeyWindow(action)) {
-          ui.getState().toggleWindow(action); // the windows a key opens
-        }
         return;
     }
   }

@@ -18,10 +18,10 @@ import { classes } from '@/gamedata/classes';
 import { mobs } from '@/gamedata/mobs';
 import { builtShaders } from '@/testing/shaders';
 
+import { MOB_FASTEST, mobBeats } from '../core/beats';
+import type { Beats } from '../core/beats';
 import type { Swing } from '../systems/mob-attacks';
 
-import { MOB_FASTEST, mobBeats } from './beats';
-import type { Beats } from './beats';
 import { BLEND_MS } from './blend';
 import { Body, FADED, regionShadows, RISE_MS, STILL, sunShadows } from './body';
 import type { Gait, Lighting } from './body';

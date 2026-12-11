@@ -7,9 +7,10 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 
-import { groundUnder } from './map';
+import { groundUnder } from '../core/ground';
+import { behindPlace, GHOST, ghostOf, RING_ORDER } from '../core/see-through';
+
 import type { WorldMap } from './map';
-import { behindPlace, GHOST, ghostOf, RING_ORDER } from './see-through';
 import type { Palette } from './toon';
 
 const COLOR = new Color3(1, 0.86, 0.45); // the outline's gold

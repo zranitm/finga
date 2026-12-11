@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameSocket } from '@/net/socket';
 import { OWN_LOOK } from '@/state/wardrobe';
+import { fakeControls } from '@/testing/controls';
 
 import { Arrival } from '../systems/arrival';
 
@@ -20,7 +21,7 @@ describe('World3DHandle', () => {
 
   it('opens the world once it is mounted and a world is entered, holding the map’s messages from the entry, and closes it on leave', async () => {
     const close = vi.fn();
-    vi.mocked(run).mockReturnValue({ close, portrait: vi.fn() });
+    vi.mocked(run).mockReturnValue({ close, portrait: vi.fn(), controls: fakeControls() });
     const handle = new World3DHandle(socket);
     const parent = document.createElement('div');
     handle.attach(parent);
@@ -34,10 +35,33 @@ describe('World3DHandle', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it('hands the keys to the open world, and takes none with none', async () => {
+    const controls = fakeControls();
+    vi.mocked(run).mockReturnValue({ close: vi.fn(), portrait: vi.fn(), controls });
+    const handle = new World3DHandle(socket);
+    handle.controls.press('left', false); // no world yet
+    handle.attach(document.createElement('div'));
+    handle.enter(entry);
+    await vi.waitFor(() => expect(run).toHaveBeenCalled());
+    handle.controls.press('left', true);
+    handle.controls.release('left');
+    handle.controls.releaseAll();
+    handle.controls.act('talk');
+    expect([
+      controls.press.mock.calls,
+      controls.release.mock.calls,
+      controls.releaseAll.mock.calls.length,
+      controls.act.mock.calls,
+    ]).toEqual([[['left', true]], [['left']], 1, [['talk']]]);
+    handle.leave();
+    handle.controls.act('talk'); // left: the world is gone
+    expect(controls.act).toHaveBeenCalledOnce();
+  });
+
   it('draws a portrait on the open world, and one asked for with none draws nothing', async () => {
     const drawn = { show: vi.fn(), turn: vi.fn(), close: vi.fn() };
     const portrait = vi.fn(() => drawn);
-    vi.mocked(run).mockReturnValue({ close: vi.fn(), portrait });
+    vi.mocked(run).mockReturnValue({ close: vi.fn(), portrait, controls: fakeControls() });
     const handle = new World3DHandle(socket);
     const canvas = document.createElement('canvas');
     const before = handle.portrait(canvas);

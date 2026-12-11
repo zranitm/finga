@@ -22,11 +22,12 @@ import type { Terrain } from '@/sim/terrain';
 import { terraceMap } from '@/testing/baked-map';
 import { servePublic } from '@/testing/public-on-disk';
 
+import { GHOST } from '../core/see-through';
+
 import { CUT_MOBS } from './cut-mobs';
 import { CHEST_M, cameraAt, heldView } from './follow';
 import { loadMap } from './map';
 import type { WorldMap } from './map';
-import { GHOST } from './see-through';
 import { Palette } from './toon';
 import type { Opening } from './toon';
 

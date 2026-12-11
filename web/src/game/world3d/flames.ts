@@ -4,11 +4,12 @@ import '@babylonjs/core/Meshes/thinInstanceMesh'; // the thin instance methods o
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 
+import { GLOW_ORDER } from '../core/see-through';
+
 import { TORCH_SCALE } from './kit-models';
 import type { Models } from './models';
 import { baseOf } from './place';
 import type { Flame } from './region-bake';
-import { GLOW_ORDER } from './see-through';
 import type { Palette } from './toon';
 import { flicker } from './torchlight';
 

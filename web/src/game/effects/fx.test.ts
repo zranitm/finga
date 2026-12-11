@@ -14,7 +14,7 @@ import { steepMap } from '@/testing/baked-map';
 import { servePublic } from '@/testing/public-on-disk';
 import { builtShaders } from '@/testing/shaders';
 
-import { beatsOf } from '../world3d/beats';
+import { beatsOf } from '../core/beats';
 import type { WorldMap } from '../world3d/map';
 import { Palette } from '../world3d/toon';
 

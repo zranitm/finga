@@ -1,10 +1,11 @@
 // A map as the client walks and draws it (3d-world.md section 4), read from the JSON server/cmd/tools/mapjson writes: Go's numbers as they are, so the sim meets the same solids.
 import { movement } from '@/gamedata/movement';
 import { indexed } from '@/sim/solids';
-import { ground } from '@/sim/step';
 import type { Box, Cylinder, Geometry } from '@/sim/step';
-import { height, terrain } from '@/sim/terrain';
+import { terrain } from '@/sim/terrain';
 import type { MapWaypoint } from '@/state/map-view';
+
+import { groundUnder } from '../core/ground';
 
 import { loadRegion } from './region-bake';
 import type { LightMap, Overview, Region, RegionRef } from './region-bake';
@@ -285,17 +286,6 @@ function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** The ground under (x, z) for feet at y, as the server's groundUnder: the terrain, or a solid's top no more than a step above the higher of the two. */
-export function groundUnder(
-  map: Pick<WorldMap, 'geometry'>,
-  x: number,
-  z: number,
-  y = -Infinity,
-): number {
-  const g = map.geometry;
-  return ground(x, z, Math.max(y, height(g.terrain, x, z)) + movement.step, g);
 }
 
 /** The portal whose circle holds the feet centre, edge included, within PORTAL_HEIGHT of its ground, as the server's standsIn. */

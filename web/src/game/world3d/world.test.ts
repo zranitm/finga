@@ -28,6 +28,9 @@ import { classes } from '@/gamedata/classes';
 import { maps } from '@/gamedata/maps';
 import { mobs as mobData } from '@/gamedata/mobs';
 import { movement } from '@/gamedata/movement';
+import { keyTable } from '@/input/bindings';
+import { bindKeyboard } from '@/input/keyboard';
+import { isTyping } from '@/input/typing';
 import { ticksIn, tickTiming } from '@/lib/fixed-step';
 import { GameSocket } from '@/net/socket';
 import { clearToken, setToken } from '@/net/token';
@@ -87,6 +90,8 @@ import { fixtureFile, HOLLOW, SHOAL, TINY, tinyFile } from '@/testing/region-fix
 import { resetStores } from '@/testing/reset-stores';
 import { builtShaders } from '@/testing/shaders';
 
+import { beatsOf } from '../core/beats';
+import { GLOW_ORDER } from '../core/see-through';
 import { GUARD_M } from '../effects/draw';
 import { Fx } from '../effects/fx';
 import type { Body as Unit } from '../effects/types';
@@ -96,7 +101,6 @@ import type { LookWire } from '../systems/interpolation';
 import { MobAttacks } from '../systems/mob-attacks';
 import { Predictor } from '../systems/prediction';
 
-import { beatsOf } from './beats';
 import { BLEND_MS } from './blend';
 import { Body, FADED } from './body';
 import type { Figure } from './body';
@@ -110,7 +114,6 @@ import { classLook, mobLook, npcLook } from './looks';
 import type { ModelLook } from './looks';
 import { loadMap } from './map';
 import { bakeUrl } from './region-bake';
-import { GLOW_ORDER } from './see-through';
 import { Palette } from './toon';
 import { flicker } from './torchlight';
 import { World } from './world';
@@ -356,7 +359,13 @@ interface Playing {
   push: FakeWebSocket['push'];
 }
 
-const open: { world: World; socket: GameSocket; engine: NullEngine; left?: boolean }[] = [];
+const open: {
+  world: World;
+  socket: GameSocket;
+  engine: NullEngine;
+  unbind: () => void;
+  left?: boolean;
+}[] = [];
 /** The chunks worlds asked for, each built here but those whose files failing names part of, as chunks/1_0.bin, how often a world closed its source, and how often one reloaded the page. */
 const chunkWork = {
   builds: [] as Promise<unknown>[],
@@ -413,7 +422,13 @@ async function playing(mapId: string, x: number, z: number, cls = 'warrior'): Pr
     },
     arriving,
   );
-  open.push({ world, socket, engine });
+  const unbind = bindKeyboard({
+    target: world.controls,
+    keys: () => keyTable(settings.getState().keys),
+    typing: isTyping,
+    onAction: (action) => world.controls.act(action),
+  }); // the app binds the keyboard once, and hands the world its keys
+  open.push({ world, socket, engine, unbind });
   const p: Playing = {
     world,
     parent,
@@ -601,6 +616,7 @@ describe('World', () => {
 
   afterEach(() => {
     for (const o of open.splice(0)) {
+      o.unbind();
       if (!o.left) {
         o.world.dispose();
       }
@@ -1100,14 +1116,10 @@ describe('World', () => {
     expect(p.sent('input').some((d) => d.right === true)).toBe(true);
   });
 
-  it('Left Shift switches walk mode on its press alone, saying which; every input carries it, so the player never sprints, and switched back while walking sprints at once', async () => {
+  it('carries the walk setting on every input, so the player never sprints, and switched back while walking sprints at once', async () => {
     const p = await playing(FLAT, 4, 20);
     const me = p.root(classLook('warrior').file)!;
-    key('ShiftLeft', true);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft', repeat: true })); // held: no second switch
-    key('ShiftLeft', false);
-    expect(settings.getState().walk).toBe(true);
-    expect(toasts.getState().toasts.map((t) => [t.text, t.kind])).toEqual([['Walk', 'info']]);
+    settings.getState().setWalk(true);
     const before = p.inputs();
     key('ArrowRight', true);
     p.live(50); // 2.5 s, past the sprint's 2 s
@@ -1121,9 +1133,7 @@ describe('World', () => {
         .every((d) => d.walk === true),
     ).toBe(true);
     const switched = p.inputs();
-    key('ShiftLeft', true);
-    key('ShiftLeft', false);
-    expect(toasts.getState().toasts.at(-1)?.text).toBe('Sprint');
+    settings.getState().setWalk(false);
     p.live(1); // the switch's tick: its first sub-step walks
     const sprintFrom = me.position.x;
     p.live(10);
@@ -3397,20 +3407,6 @@ describe('World', () => {
     ]);
     expect(walls()).toEqual([false, true]); // side 1 kept from base 2
     expect(one('base wall 2').material!.name).toBe('base wall');
-  });
-
-  it.each([
-    { code: 'KeyM', window: 'map' },
-    { code: 'KeyV', window: 'arena' },
-    { code: 'KeyO', window: 'wardrobe' },
-  ])('$code opens the $window window and closes it again', async ({ code, window }) => {
-    await playing(FLAT, 10, 20);
-    key(code, true);
-    key(code, false);
-    expect(ui.getState().windows).toEqual([window]);
-    key(code, true);
-    key(code, false);
-    expect(ui.getState().windows).toEqual([]);
   });
 
   it('tells the map views the map, and about ten times a second the player, the party members here, the lock and the field boss while it’s up', async () => {

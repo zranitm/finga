@@ -9,7 +9,9 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { Palette, warm } from './toon';
+import { warm } from '../core/warm';
+
+import { Palette } from './toon';
 
 let engine: NullEngine;
 let scene: Scene;

@@ -22,14 +22,16 @@ import { movement } from '@/gamedata/movement';
 import type { Terrain } from '@/sim/terrain';
 import { height } from '@/sim/terrain';
 
+import { groundUnder } from '../core/ground';
+import { warm } from '../core/warm';
+
 import type { Lighting } from './body';
 import { CLIFF, groundOf } from './grounds';
 import { kitModels } from './kit-models';
 import type { KitModel } from './kit-models';
-import { groundUnder } from './map';
 import type { Prop, Solid, WorldMap } from './map';
 import type { Models } from './models';
-import { linearOf, warm } from './toon';
+import { linearOf } from './toon';
 import type { Palette } from './toon';
 
 /** A sky's colour, sRGB, and its fog from start to end, metres from the camera: the player stands about 16 m off, close up. */
