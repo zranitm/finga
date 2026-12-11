@@ -222,12 +222,12 @@ func TestARefusedTryChangesNothing(t *testing.T) {
 		at   int
 		want error
 	}{
-		{"a level other than the weapon's", sword.ID, 1, model.ErrEnhanceStale},
-		{"a level the weapon has passed", sword.ID, 3, model.ErrEnhanceStale},
-		{"an armour", cap.ID, 0, model.ErrNotAWeapon},
-		{"another character's weapon", theirs.ID, 0, model.ErrNotFound},
-		{"an item that isn't there", kernel.NewItemID(), 0, model.ErrNotFound},
-		{"a stone", h.inventoryItem(t, "rough_whetstone").ID, 0, model.ErrNotAWeapon},
+		{"a level other than the weapon's", sword.ID, 1, kernel.ErrEnhanceStale},
+		{"a level the weapon has passed", sword.ID, 3, kernel.ErrEnhanceStale},
+		{"an armour", cap.ID, 0, kernel.ErrNotAWeapon},
+		{"another character's weapon", theirs.ID, 0, kernel.ErrItemNotFound},
+		{"an item that isn't there", kernel.NewItemID(), 0, kernel.ErrItemNotFound},
+		{"a stone", h.inventoryItem(t, "rough_whetstone").ID, 0, kernel.ErrNotAWeapon},
 	} {
 		if cap.ID == (kernel.ItemID{}) && c.name == "an armour" {
 			continue
@@ -249,8 +249,8 @@ func TestATryShortOfGoldOrMaterialsChangesNothing(t *testing.T) {
 		stone int
 		want  error
 	}{
-		{"short of gold", 19, 5, model.ErrNotEnoughGold},
-		{"short of stones", 1000, 0, model.ErrNotEnoughItems},
+		{"short of gold", 19, 5, kernel.ErrNotEnoughGold},
+		{"short of stones", 1000, 0, kernel.ErrNotEnoughItems},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -283,7 +283,7 @@ func TestATryShortOfGoldOrMaterialsChangesNothing(t *testing.T) {
 		}
 		gold, stones := h.balance(t), h.quantity(t, "rough_whetstone")
 		h.rolling()
-		if _, err := h.enhance(uuidv7.NewString(), sword.ID, 10); !errors.Is(err, model.ErrNotEnoughItems) {
+		if _, err := h.enhance(uuidv7.NewString(), sword.ID, 10); !errors.Is(err, kernel.ErrNotEnoughItems) {
 			t.Fatalf("%v; want ErrNotEnoughItems with no essence", err)
 		}
 		if h.balance(t) != gold || h.quantity(t, "rough_whetstone") != stones {
@@ -327,7 +327,7 @@ func TestTheCostsFollowTheWeaponsLevelAndTheLevelTried(t *testing.T) {
 		t.Fatalf("level %d; want 15", h.level(t, item.ID))
 	}
 	h.rolling()
-	if _, err := h.enhance(uuidv7.NewString(), item.ID, 15); !errors.Is(err, model.ErrMaxEnhanced) {
+	if _, err := h.enhance(uuidv7.NewString(), item.ID, 15); !errors.Is(err, kernel.ErrMaxEnhanced) {
 		t.Fatalf("%v; want ErrMaxEnhanced at +15", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -372,11 +372,11 @@ func TestARetriedKeyReplaysTheTryWithoutRollingAgain(t *testing.T) {
 		t.Fatal("the retry took more, rose again, or kept a second try")
 	}
 	// the same key for another try is a reused key
-	if _, err := h.enhance(key, sword.ID, 1); !errors.Is(err, model.ErrKeyReused) {
+	if _, err := h.enhance(key, sword.ID, 1); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 		t.Fatalf("%v; want ErrKeyReused", err)
 	}
 	// a double click, a second key at the old level, is refused as stale
-	if _, err := h.enhance(uuidv7.NewString(), sword.ID, 0); !errors.Is(err, model.ErrEnhanceStale) {
+	if _, err := h.enhance(uuidv7.NewString(), sword.ID, 0); !errors.Is(err, kernel.ErrEnhanceStale) {
 		t.Fatalf("%v; want ErrEnhanceStale", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -503,10 +503,10 @@ func TestRaisingAnEnhancementForTheAdminOnlyRaises(t *testing.T) {
 		level int
 		want  error
 	}{
-		"an armour":              {cap.ID, 3, model.ErrNotAWeapon},
-		"another's weapon":       {theirs.ID, 3, model.ErrNotFound},
-		"past the highest level": {spare.ID, 16, model.ErrMaxEnhanced},
-		"an item that isn't":     {kernel.NewItemID(), 3, model.ErrNotFound},
+		"an armour":              {cap.ID, 3, kernel.ErrNotAWeapon},
+		"another's weapon":       {theirs.ID, 3, kernel.ErrItemNotFound},
+		"past the highest level": {spare.ID, 16, kernel.ErrMaxEnhanced},
+		"an item that isn't":     {kernel.NewItemID(), 3, kernel.ErrItemNotFound},
 	} {
 		if _, err := raise(c.id, c.level); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v; want %v", name, err, c.want)

@@ -306,7 +306,7 @@ func (i *Instance) Join(ctx context.Context, p model.Player, sink Sink) error {
 		case err := <-done:
 			return err
 		default:
-			return model.ErrStopped
+			return kernel.ErrWorldStopped
 		}
 	}
 }
@@ -341,14 +341,14 @@ func (i *Instance) Chat(from kernel.CharacterID, name, text string) error {
 func (i *Instance) post(m message) error {
 	select {
 	case <-i.stopped:
-		return model.ErrStopped
+		return kernel.ErrWorldStopped
 	default:
 	}
 	select {
 	case i.inbox <- m:
 		return nil
 	default:
-		return model.ErrBusy
+		return kernel.ErrMapBusy
 	}
 }
 
@@ -364,7 +364,7 @@ func (i *Instance) Wait(ctx context.Context, done <-chan struct{}) error {
 		case <-done:
 			return nil
 		default:
-			return model.ErrStopped
+			return kernel.ErrWorldStopped
 		}
 	}
 }

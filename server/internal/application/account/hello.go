@@ -2,8 +2,9 @@ package account
 
 import (
 	"context"
-	"finga/internal/shared/failure"
 	"fmt"
+
+	"finga/internal/shared/failure"
 
 	model "finga/internal/model/account"
 	"finga/internal/shared/kernel"
@@ -20,8 +21,8 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 	defer cancel()
 	p, err := g.deps.Sessions.Validate(ctx, token)
 	if err != nil {
-		if failure.PublicOf(err) == failure.Unauthenticated {
-			return fmt.Errorf("%w: %w", failure.ErrHelloRejected, err)
+		if failure.PublicOf(err) == kernel.ErrUnauthenticated.Public() {
+			return fmt.Errorf("%w: %w", kernel.ErrHelloRejected, err)
 		}
 		g.deps.Logger.WarnContext(ctx, "token check failed", "err", err)
 		return fmt.Errorf("validate: %w", err) // the account module is down: the client keeps its token and retries
@@ -29,8 +30,8 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 
 	join, err := g.sessions.Join(ctx, s, p.AccountID, p.SessionID, charID)
 	if err != nil {
-		if failure.PublicOf(err) == failure.CharacterNotFound {
-			return fmt.Errorf("%w: %w", failure.ErrHelloRejected, err)
+		if failure.PublicOf(err) == kernel.ErrCharacterNotFound.Public() {
+			return fmt.Errorf("%w: %w", kernel.ErrHelloRejected, err)
 		}
 		g.deps.Logger.ErrorContext(ctx, "join failed", "character_id", charID, "err", err)
 		return fmt.Errorf("join: %w", err)
@@ -47,8 +48,8 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 	// Last, so a Hello that fails before here leaves the client's token as it was.
 	welcome.Token, err = g.rotate(ctx, p.SessionID)
 	if err != nil {
-		if failure.PublicOf(err) == failure.Unauthenticated {
-			return fmt.Errorf("%w: %w", failure.ErrHelloRejected, err)
+		if failure.PublicOf(err) == kernel.ErrUnauthenticated.Public() {
+			return fmt.Errorf("%w: %w", kernel.ErrHelloRejected, err)
 		}
 		g.deps.Logger.ErrorContext(ctx, "token rotation failed", "session_id", p.SessionID, "err", err)
 		return fmt.Errorf("rotate: %w", err)

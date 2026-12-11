@@ -2,7 +2,6 @@
 package world
 
 import (
-	"errors"
 	"strconv"
 	"time"
 
@@ -13,71 +12,6 @@ import (
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 	"finga/pkg/uuidv7"
-)
-
-// The world's errors.
-var (
-	ErrBusy    = errors.New("world: map instance inbox is full")
-	ErrNoMap   = errors.New("world: no such map")
-	ErrStopped = errors.New("world: instance is not running")
-	// ErrClassUnavailable means the game data lacks the class: a server fault, not a refusal.
-	ErrClassUnavailable = errors.New("world: class not available")
-	ErrCharacterDead    = errors.New("world: a dead character can't do that")
-	ErrNpcOutOfReach    = errors.New("world: the NPC isn't on the map, or is out of reach")
-	ErrNotInStock       = errors.New("world: the shopkeeper doesn't sell that")
-	ErrNotAtAGate       = errors.New("world: the character stands in no gate")
-	ErrQuestUnavailable = errors.New("world: the NPC doesn't give, or take back, that quest")
-	ErrQuestUnmet       = errors.New("world: the character doesn't meet the quest's conditions")
-	ErrQuestActive      = errors.New("world: the quest is already active")
-	ErrQuestFinished    = errors.New("world: the one-time quest is already finished")
-	ErrTooManyQuests    = errors.New("world: the most active quests are already taken")
-	ErrQuestNotReady    = errors.New("world: the quest isn't active, or a kill, talk or level objective is left")
-	ErrHPFull           = errors.New("world: an HP potion at full HP restores nothing")
-	ErrNotUsable        = errors.New("world: the game data has no potion of that template")
-	ErrPointsChanged    = errors.New("world: the unspent points are not the count expected")
-	ErrNotEnoughPoints  = errors.New("world: not that many unspent points")
-	ErrNoFreeReset      = errors.New("world: the free reset is used")
-	ErrBadPoints        = errors.New("world: points must be at least one in all, and none negative")
-
-	ErrSkillPointsChanged   = errors.New("world: the unspent skill points are not the count expected")
-	ErrNotEnoughSkillPoints = errors.New("world: not that many unspent skill points")
-	ErrSkillNotLearnable    = errors.New("world: the character's class, and every class above it, doesn't teach that skill")
-	ErrSkillLocked          = errors.New("world: the character's level is below the one the skill takes its first point from")
-	ErrBadSkillWay          = errors.New("world: a moving skill's way isn't a unit vector and a length of 0 or more")
-	ErrBadSkillPoints       = errors.New("world: skill points must be at least one in all, and none negative")
-
-	ErrSkillNotLearned  = errors.New("world: the character has no points in that skill, or its class can't learn it")
-	ErrSkillPassive     = errors.New("world: a passive skill is always on and can't be used")
-	ErrNotInTown        = errors.New("world: a damaging or status skill can't be used in a town") // reserved: nothing returns it since a town accepts every skill
-	ErrSkillCoolingDown = errors.New("world: the skill is still cooling down")
-	ErrNotEnoughEnergy  = errors.New("world: not enough energy for the skill")
-	ErrSkillWaiting     = errors.New("world: another skill use already waits for the next action turn")
-	ErrCantAct          = errors.New("world: a status keeps the character from acting")
-	ErrSilenced         = errors.New("world: a status keeps the character from using skills")
-	ErrChainNotReady    = errors.New("world: the skill isn't a follow-up of its key's root, or its condition didn't hold at the press")
-	ErrNotControlled    = errors.New("world: a break-free skill goes only while its user holds a hard status")
-
-	ErrTraitUnknown = errors.New("world: the skill has no trait with that id")
-	ErrTraitLocked  = errors.New("world: the extra trait opens once the skill's points reach its last stage")
-	ErrInCombat     = errors.New("world: a trait or a look can't change while the player is in combat")
-
-	ErrPouchGone       = errors.New("world: the pouch is gone, empty or not the player's, or the item is taken or named twice")
-	ErrPouchOutOfReach = errors.New("world: the pouch is farther than the player's reach")
-	ErrTakeBusy        = errors.New("world: the item is being taken, or a take already waits for the player's last one")
-
-	ErrPromotionUnmet   = errors.New("world: the character doesn't meet every condition of the promotion")
-	ErrNotYourNextClass = errors.New("world: the NPC doesn't train that class, or its parent isn't the character's class")
-
-	ErrTeleportDead = errors.New("world: a dead character can't teleport")
-	ErrTeleportBusy = errors.New("world: a teleport is already channelling")
-
-	ErrTeleportUnknownWaypoint = errors.New("world: no waypoint has that id to teleport to")
-	ErrTeleportNotFound        = errors.New("world: the character hasn't found that waypoint, and it isn't in a region's main town")
-
-	ErrNotARegion    = errors.New("world: the character isn't in a region, which alone has channels")
-	ErrSameChannel   = errors.New("world: the character is already in that channel")
-	ErrNoSuchChannel = errors.New("world: the region has no such channel open")
-	ErrChannelFull   = errors.New("world: the channel is full")
 )
 
 // Worn is what a character wears as the item module last counted it: each worn item, at the inventory's Revision.

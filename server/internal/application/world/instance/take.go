@@ -49,7 +49,7 @@ func (i *Instance) TakeLoot(ctx context.Context, id kernel.CharacterID, conn str
 		}
 		return nil, ctx.Err()
 	case <-i.stopped:
-		return nil, model.ErrStopped
+		return nil, kernel.ErrWorldStopped
 	}
 }
 

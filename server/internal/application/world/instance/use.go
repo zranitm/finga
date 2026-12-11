@@ -23,7 +23,7 @@ func (i *Instance) startUse(m useMsg) {
 		return
 	}
 	if i.held(p, m.call.Item) {
-		m.done <- model.ErrItemHeld
+		m.done <- kernel.ErrItemHeld
 		return
 	}
 	if err := i.canUse(p, m.call.Template); err != nil {
@@ -58,11 +58,11 @@ func (i *Instance) canUse(p *player, template string) error {
 	t, ok := i.data.Item(template)
 	switch {
 	case !ok || !t.Usable():
-		return model.ErrNotUsable
+		return kernel.ErrNotUsable
 	case p.dead:
-		return model.ErrCharacterDead
+		return kernel.ErrCharacterDead
 	case p.HP >= p.derived.MaxHP:
-		return model.ErrHPFull
+		return kernel.ErrHPFull
 	}
 	return nil
 }
@@ -87,7 +87,7 @@ func (i *Instance) settleUse(m usedMsg) {
 		}
 		// A player who died while the call was out keeps nothing: the potion was spent when the item module took it, and the dead are not healed. Rare, and simpler than giving it back.
 		if p.dead {
-			m.done <- model.ErrCharacterDead
+			m.done <- kernel.ErrCharacterDead
 			return
 		}
 		i.restore(p, m.call.Template)

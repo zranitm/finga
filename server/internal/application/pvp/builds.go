@@ -69,10 +69,10 @@ func (s *cases) SetBuild(ctx context.Context, account kernel.AccountID, id kerne
 	}
 	class, _ := s.d.Data.Class(ch.Class)
 	if class.Parent == "" {
-		return model.ErrNotPromoted // a build fights in a match, where only a promoted class goes; an unknown class is none
+		return kernel.ErrPvpNotPromoted // a build fights in a match, where only a promoted class goes; an unknown class is none
 	}
 	if err := gamedata.PvpBuildFault(class, s.d.Data.Skill, bar, traits); err != nil {
-		return fmt.Errorf("%w: %w", model.ErrBadBuild, err)
+		return fmt.Errorf("%w: %w", kernel.ErrBadPvpBuild, err)
 	}
 	b := model.Build{Bar: bar, Traits: traits}
 	if b.Revision, err = s.d.Store.PutBuild(ctx, id, b); err != nil {
@@ -130,7 +130,7 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 func (s *cases) owned(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (model.Character, error) {
 	ch, err := s.d.Characters.Character(ctx, id)
 	if err == nil && ch.Account != account {
-		return model.Character{}, model.ErrNoCharacter
+		return model.Character{}, kernel.ErrCharacterNotFound
 	}
 	return ch, err
 }
@@ -146,7 +146,7 @@ func (s *cases) copied(ch model.Character) model.Build {
 func (s *cases) Leaderboard(ctx context.Context, modeID string) ([]Row, error) {
 	mode, ok := s.d.Data.PvpMode(modeID)
 	if !ok || !mode.Rated {
-		return nil, model.ErrUnknownMode // an unrated mode has no board
+		return nil, kernel.ErrPvpUnknownMode // an unrated mode has no board
 	}
 	s.boards.mu.Lock()
 	b, ok := s.boards.read[mode.ID]

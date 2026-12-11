@@ -2,8 +2,6 @@ package account
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"reflect"
 	"testing"
@@ -73,7 +71,7 @@ func (f *fakeCases) UpdateSettings(_ context.Context, id kernel.AccountID, s mod
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "account", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil), Errors: errorTable})
+	calls, err := facade.New(facade.Options{Module: "account", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,23 +130,6 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			t.Fatalf("got %+v, err %v", f.settings, err)
 		}
 	})
-}
-
-// Callers find the kernel error with errors.Is, and the logs keep the model's cause.
-func TestEveryModelErrorReachesCallersAsItsKernelError(t *testing.T) {
-	for _, row := range errorTable {
-		t.Run(row.Model.Error(), func(t *testing.T) {
-			m := newModule(t, &fakeCases{err: fmt.Errorf("login: %w", row.Model)})
-			_, err := m.Login(t.Context(), Credentials{Username: "alice", Password: "pw"})
-			if !errors.Is(err, row.Kernel) || !errors.Is(err, row.Model) {
-				t.Fatalf("got %v, want %v wrapping %v", err, row.Kernel, row.Model)
-			}
-		})
-	}
-	m := newModule(t, &fakeCases{err: model.ErrNotFound})
-	if err := m.Check(t.Context(), sessionID); !errors.Is(err, kernel.ErrAccountNotFound) {
-		t.Fatalf("an unknown account: got %v", err)
-	}
 }
 
 // Every subscribed node hears each ended session the module tells of, with why, in order.

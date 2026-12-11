@@ -80,7 +80,7 @@ func TestAPortalPressFromOutsideIsAnswered(t *testing.T) {
 		tick(25)
 		done := answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 0) })
 		tick(1)
-		if err := <-done; !errors.Is(err, model.ErrNotAtAGate) || moved(tr) != 0 {
+		if err := <-done; !errors.Is(err, kernel.ErrNotAtAGate) || moved(tr) != 0 {
 			t.Fatalf("a press from outside the ring: %v, moved %d; want ErrNotAtAGate", err, moved(tr))
 		}
 		done = answered(func() error { return inst.EnterPortal(context.Background(), kernel.NewCharacterID(), 0) })
@@ -139,7 +139,7 @@ func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		p.Connection = "c1"
 		s := join(t, inst, p)
 		tick(25)
-		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, model.ErrNpcOutOfReach) {
+		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, kernel.ErrNpcOutOfReach) {
 			t.Fatalf("a talk from 2.2 m away: %v; want out of reach", err)
 		}
 		ahead(inst, p.ID, 3)
@@ -174,7 +174,7 @@ func TestAPressForAnInputThatNeverComesIsJudgedAnyway(t *testing.T) {
 			t.Fatal("answered before its second was up")
 		}
 		tick(12)
-		if err := <-done; !errors.Is(err, model.ErrNotAtAGate) {
+		if err := <-done; !errors.Is(err, kernel.ErrNotAtAGate) {
 			t.Fatalf("the press: %v; want it judged where the player stands, out of the ring", err)
 		}
 		left := answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 5) })
@@ -217,7 +217,7 @@ func TestAPortalPressHeldForAnItemCallIsAnsweredWhenJudged(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(2)
-		if err := <-done; !errors.Is(err, model.ErrNotAtAGate) || moved(tr) != 0 {
+		if err := <-done; !errors.Is(err, kernel.ErrNotAtAGate) || moved(tr) != 0 {
 			t.Fatalf("the press once the equip settled: %v, moved %d; want ErrNotAtAGate", err, moved(tr))
 		}
 

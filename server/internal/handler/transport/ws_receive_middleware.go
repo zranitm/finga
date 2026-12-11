@@ -3,9 +3,10 @@ package transport
 import (
 	"context"
 	"errors"
+	"time"
+
 	"finga/internal/shared/failure"
 	"finga/internal/shared/kernel"
-	"time"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -41,9 +42,9 @@ func (h *Receiver) limited(l Limit) Step {
 	return func(c *Context) {
 		if !c.Session.allow(l, time.Now()) {
 			if l.answered {
-				c.Session.out.Reply(c.Message.ReqID, RefusalResponse(failure.RateLimited))
+				c.Session.out.Reply(c.Message.ReqID, RefusalResponse(kernel.RateLimited))
 			} else {
-				replyError(c, failure.RateLimited)
+				replyError(c, kernel.RateLimited)
 			}
 			return
 		}
@@ -63,7 +64,7 @@ func enqueue(c *Context, q chan<- func()) {
 	select {
 	case q <- func() { c.Ctx = c.Session.ctx; rest() }:
 	default:
-		replyError(c, failure.RateLimited)
+		replyError(c, kernel.RateLimited)
 	}
 }
 
@@ -155,15 +156,15 @@ func (h *Receiver) panicked(c *Context, e *panics.Error) {
 		c.Session.out.Close(wsconn.CloseInternal, "hello")
 		return
 	}
-	replyError(c, failure.Internal)
+	replyError(c, kernel.Internal)
 }
 
 func (h *Receiver) notImplemented(c *Context) {
-	replyError(c, failure.NotImplemented)
+	replyError(c, kernel.NotImplemented)
 }
 
 // publicError is what the client may see of the command's error; an unexpected one is logged with its cause.
-func (h *Receiver) publicError(c *Context) failure.Public {
+func (h *Receiver) publicError(c *Context) kernel.Public {
 	p := failure.PublicOf(c.Err)
 	if failure.IsInternal(p) && !closing(c) {
 		h.logFailure(c)
@@ -176,7 +177,7 @@ func (h *Receiver) logFailure(c *Context) {
 }
 
 // replyError answers p to a message that has a request ID; without one nobody is waiting.
-func replyError(c *Context, p failure.Public) {
+func replyError(c *Context, p kernel.Public) {
 	if c.Message.ReqID != "" {
 		c.Session.out.Reply(c.Message.ReqID, RefusalResponse(p))
 	}

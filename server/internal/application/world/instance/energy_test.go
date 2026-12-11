@@ -10,6 +10,7 @@ import (
 
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
+	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )
 
@@ -115,7 +116,7 @@ func TestTwoSkillsBackToBack(t *testing.T) {
 			if got := energiesTold(s); !slices.Equal(got, []int{4, 2, 0}) {
 				t.Fatalf("energy told %v, want 4, then 2 after Strike and 0 after Rally", got)
 			}
-			if err := cast(inst, p.ID, "mend"); !errors.Is(err, model.ErrNotEnoughEnergy) {
+			if err := cast(inst, p.ID, "mend"); !errors.Is(err, kernel.ErrNotEnoughEnergy) {
 				t.Fatalf("Mend with none left: %v, want ErrNotEnoughEnergy", err)
 			}
 		})
@@ -131,7 +132,7 @@ func TestTwoSkillsBackToBack(t *testing.T) {
 			if err := cast(inst, p.ID, "strike"); err != nil {
 				t.Fatal(err)
 			}
-			if err := cast(inst, p.ID, "rally"); !errors.Is(err, model.ErrNotEnoughEnergy) {
+			if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrNotEnoughEnergy) {
 				t.Fatalf("Rally with 1 left: %v, want ErrNotEnoughEnergy", err)
 			}
 			stepInput(inst, p.ID, 1)
@@ -316,7 +317,7 @@ func TestAWaitingSkillDoesNotStartAfterADeath(t *testing.T) {
 		strike := castAsync(inst, p.ID, "strike") // waits for the 9 s attack's cancel point, long after the slime's touch
 		untilDead(t, s, p.ID)
 		tick(1)
-		if err := <-strike; !errors.Is(err, model.ErrCharacterDead) {
+		if err := <-strike; !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("Strike answered %v, want refused as dead", err)
 		}
 		if used := eventsOf[model.SkillUsed](s); len(used) != 0 {

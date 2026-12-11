@@ -336,9 +336,9 @@ func TestASwitchMovesToTheSameSpotInAnotherChannel(t *testing.T) {
 			to   int
 			want error
 		}{
-			{ayla, 1, model.ErrSameChannel},
-			{ayla, 3, model.ErrNoSuchChannel},
-			{ayla, 2, model.ErrChannelFull},
+			{ayla, 1, kernel.ErrSameChannel},
+			{ayla, 3, kernel.ErrNoSuchChannel},
+			{ayla, 2, kernel.ErrChannelFull},
 		} {
 			if err := w.SwitchChannel(ctx, c.who.ID, "c-"+c.who.Name, c.to, 1); !errors.Is(err, c.want) {
 				t.Fatalf("%s's switch to %d: %v; want %v", c.who.Name, c.to, err, c.want)
@@ -429,7 +429,7 @@ func TestARefusedSwitchKeepsNoChannelOpen(t *testing.T) {
 		if err := w.Teleport(ctx, ayla.ID, "c-Ayla", "palmwater", 1); err != nil {
 			t.Fatal(err)
 		}
-		if err := w.SwitchChannel(ctx, ayla.ID, "c-Ayla", 2, 1); !errors.Is(err, model.ErrTeleportBusy) {
+		if err := w.SwitchChannel(ctx, ayla.ID, "c-Ayla", 2, 1); !errors.Is(err, kernel.ErrTeleportBusy) {
 			t.Fatalf("a switch while teleporting: %v; want refused as busy", err)
 		}
 		time.Sleep(closed - before)

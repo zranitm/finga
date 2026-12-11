@@ -55,13 +55,13 @@ func TestAChoiceOfTraitIsRefused(t *testing.T) {
 			name, skill, trait string
 			want               error
 		}{
-			{"a skill the data doesn't have", "fireball", "ember", model.ErrSkillNotLearned},
-			{"a skill without points", "throw", "bola", model.ErrSkillNotLearned},
-			{"a skill the class can't learn", "haste", "blur", model.ErrSkillNotLearned},
-			{"a trait the skill doesn't have", "strike", "bola", model.ErrTraitUnknown},
-			{"a passive's", "second_wind", "swift", model.ErrTraitUnknown},
-			{"the granted break-free's", "unyielding", "swift", model.ErrTraitUnknown},
-			{"the extra a point short of the last stage", "strike", "concussion", model.ErrTraitLocked},
+			{"a skill the data doesn't have", "fireball", "ember", kernel.ErrSkillNotLearned},
+			{"a skill without points", "throw", "bola", kernel.ErrSkillNotLearned},
+			{"a skill the class can't learn", "haste", "blur", kernel.ErrSkillNotLearned},
+			{"a trait the skill doesn't have", "strike", "bola", kernel.ErrTraitUnknown},
+			{"a passive's", "second_wind", "swift", kernel.ErrTraitUnknown},
+			{"the granted break-free's", "unyielding", "swift", kernel.ErrTraitUnknown},
+			{"the extra a point short of the last stage", "strike", "concussion", kernel.ErrTraitLocked},
 		} {
 			if err := choose(inst, p.ID, c.skill, c.trait); !errors.Is(err, c.want) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
@@ -86,7 +86,7 @@ func TestADeadPlayerChoosesNoTrait(t *testing.T) {
 		p.HP = 1
 		s := join(t, inst, p)
 		untilDead(t, s, p.ID)
-		if err := choose(inst, p.ID, "fireball", "ember"); !errors.Is(err, model.ErrCharacterDead) {
+		if err := choose(inst, p.ID, "fireball", "ember"); !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("dead: %v, want ErrCharacterDead", err)
 		}
 	})
@@ -147,9 +147,9 @@ func TestAFightEventKeepsAPlayerInCombat(t *testing.T) {
 			name, skill, trait string
 			want               error
 		}{
-			{"in combat", "strike", "concussion", model.ErrInCombat},
-			{"an unknown trait in combat", "strike", "bola", model.ErrTraitUnknown},
-			{"a locked extra in combat", "throw", "bola", model.ErrTraitLocked},
+			{"in combat", "strike", "concussion", kernel.ErrInCombat},
+			{"an unknown trait in combat", "strike", "bola", kernel.ErrTraitUnknown},
+			{"a locked extra in combat", "throw", "bola", kernel.ErrTraitLocked},
 		} {
 			if err := choose(inst, ayla.ID, c.skill, c.trait); !errors.Is(err, c.want) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
@@ -196,7 +196,7 @@ func TestAFightEventKeepsAPlayerInCombat(t *testing.T) {
 				switch err := <-answers[k]; {
 				case err == nil:
 					ok[sd.id] = true
-				case errors.Is(err, model.ErrInCombat):
+				case errors.Is(err, kernel.ErrInCombat):
 					still = append(still, sd)
 				default:
 					t.Fatalf("%s: %v", sd.name, err)
@@ -248,7 +248,7 @@ func TestATraitChangesWhatItsSkillDoes(t *testing.T) {
 				}
 				tick(int(4500 * time.Millisecond / worldtest.TickInterval))
 				err := cast(inst, p.ID, "strike")
-				if cooling := errors.Is(err, model.ErrSkillCoolingDown); cooling != (trait == "concussion") || !cooling && err != nil {
+				if cooling := errors.Is(err, kernel.ErrSkillCoolingDown); cooling != (trait == "concussion") || !cooling && err != nil {
 					t.Fatalf("Strike again 4.5 s on with %q: %v", trait, err)
 				}
 			})
@@ -353,7 +353,7 @@ func TestTheTownStartsOutOfCombat(t *testing.T) {
 		p.Skills.Points["strike"] = 25
 		s := join(t, hunt, p)
 		mobHitsOn(t, s, p.ID, 1)
-		if err := choose(hunt, p.ID, "strike", "concussion"); !errors.Is(err, model.ErrInCombat) {
+		if err := choose(hunt, p.ID, "strike", "concussion"); !errors.Is(err, kernel.ErrInCombat) {
 			t.Fatalf("mid-fight: %v, want ErrInCombat", err)
 		}
 		left := make(chan struct{})

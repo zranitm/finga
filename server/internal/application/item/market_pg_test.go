@@ -118,10 +118,10 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 	if _, err := h.equip(uuidv7.NewString(), worn.ID, "weapon", 1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.list(h.actor, worn.ID, 1, 10); !errors.Is(err, model.ErrItemWorn) {
+	if _, err := h.list(h.actor, worn.ID, 1, 10); !errors.Is(err, kernel.ErrItemWorn) {
 		t.Fatalf("a worn item: %v, want ErrItemWorn", err)
 	}
-	if _, err := h.list(h.actor, sword.ID, 1, 10); !errors.Is(err, model.ErrNotFound) {
+	if _, err := h.list(h.actor, sword.ID, 1, 10); !errors.Is(err, kernel.ErrItemNotFound) {
 		t.Fatalf("an item already listed: %v, want ErrNotFound", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -146,9 +146,9 @@ func TestAPartOfAStackIsListedAndTheRestStays(t *testing.T) {
 		price int64
 		want  error
 	}{
-		"a price of 0":       {1, 0, model.ErrBadAmount},
-		"a count of 0":       {0, 10, model.ErrBadQuantity},
-		"more than the held": {4, 10, model.ErrBadQuantity},
+		"a price of 0":       {1, 0, kernel.ErrBadAmount},
+		"a count of 0":       {0, 10, kernel.ErrBadQuantity},
+		"more than the held": {4, 10, kernel.ErrBadQuantity},
 	} {
 		if _, err := h.list(h.actor, potions.ID, c.qty, c.price); !errors.Is(err, c.want) {
 			t.Fatalf("%s: %v, want %v", name, err, c.want)
@@ -161,7 +161,7 @@ func TestAPartOfAStackIsListedAndTheRestStays(t *testing.T) {
 		}
 	}
 	extra := h.give(t, h.actor, "wooden_club", 1)
-	if _, err := h.list(h.actor, extra.ID, 1, 10); !errors.Is(err, model.ErrTooManyListings) {
+	if _, err := h.list(h.actor, extra.ID, 1, 10); !errors.Is(err, kernel.ErrTooManyListings) {
 		t.Fatalf("a twenty-first: %v, want ErrTooManyListings", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -249,24 +249,24 @@ func TestABuyIsRefusedBeforeAnyGoldMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := h.mine(t, h.actor)[0]
-	if _, err := h.buyListing(h.actor, l.ID); !errors.Is(err, model.ErrOwnListing) {
+	if _, err := h.buyListing(h.actor, l.ID); !errors.Is(err, kernel.ErrOwnListing) {
 		t.Fatalf("a seller buying their own: %v, want ErrOwnListing", err)
 	}
 	h.fund(t, buyer, 999)
-	if _, err := h.buyListing(buyer, l.ID); !errors.Is(err, model.ErrNotEnoughGold) {
+	if _, err := h.buyListing(buyer, l.ID); !errors.Is(err, kernel.ErrNotEnoughGold) {
 		t.Fatalf("999 against 1000: %v, want ErrNotEnoughGold", err)
 	}
 	h.fund(t, buyer, 1)
 	for range model.SlotsPerTab {
 		h.give(t, buyer, "wooden_sword", 1)
 	}
-	if _, err := h.buyListing(buyer, l.ID); !errors.Is(err, model.ErrEquipTabFull) {
+	if _, err := h.buyListing(buyer, l.ID); !errors.Is(err, kernel.ErrEquipTabFull) {
 		t.Fatalf("a full Equip tab: %v, want ErrEquipTabFull", err)
 	}
 	if h.goldOf(t, buyer) != 1000 || h.goldOf(t, h.actor) != 0 || h.mine(t, h.actor)[0].State != model.ListingOpen {
 		t.Fatal("a refused buy changed something")
 	}
-	if _, err := h.buyListing(buyer, uuidv7.New()); !errors.Is(err, model.ErrListingGone) {
+	if _, err := h.buyListing(buyer, uuidv7.New()); !errors.Is(err, kernel.ErrListingGone) {
 		t.Fatalf("no such listing: %v, want ErrListingGone", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -301,7 +301,7 @@ func TestBuyersRacingForOneListingOneWins(t *testing.T) {
 			if h.goldOf(t, buyers[i]) != 600 || h.heldBy(t, buyers[i], "iron_sword") != 1 {
 				t.Fatalf("the winner holds %d gold and %d swords", h.goldOf(t, buyers[i]), h.heldBy(t, buyers[i], "iron_sword"))
 			}
-		case !errors.Is(err, model.ErrListingGone):
+		case !errors.Is(err, kernel.ErrListingGone):
 			t.Fatalf("a buyer lost with %v, want ErrListingGone", err)
 		case h.goldOf(t, buyers[i]) != 1000:
 			t.Fatalf("a loser holds %d gold", h.goldOf(t, buyers[i]))
@@ -329,7 +329,7 @@ func TestAListingRacingAShopSaleOfTheSameItem(t *testing.T) {
 			t.Fatal("both the listing and the shop sale took the sword")
 		case listErr != nil && sellErr != nil:
 			t.Fatalf("neither took it: %v, %v", listErr, sellErr)
-		case listErr != nil && !errors.Is(listErr, model.ErrNotFound), sellErr != nil && !errors.Is(sellErr, model.ErrNotFound):
+		case listErr != nil && !errors.Is(listErr, kernel.ErrItemNotFound), sellErr != nil && !errors.Is(sellErr, kernel.ErrItemNotFound):
 			t.Fatalf("the loser was told %v, %v, want not found", listErr, sellErr)
 		}
 		checkInvariants(t, h.pool, h.data)
@@ -349,10 +349,10 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	if err != nil || len(back.Changed) != 1 || back.Changed[0].Item == nil || h.heldBy(t, h.actor, "iron_sword") != 1 {
 		t.Fatalf("the unlisting: %+v, %v", back.Changed, err)
 	}
-	if _, err := h.svc.Unlist(context.Background(), h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, model.ErrListingGone) {
+	if _, err := h.svc.Unlist(context.Background(), h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, kernel.ErrListingGone) {
 		t.Fatalf("a second unlisting: %v, want ErrListingGone", err)
 	}
-	if _, err := h.svc.Unlist(context.Background(), h.other(), application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, model.ErrListingGone) {
+	if _, err := h.svc.Unlist(context.Background(), h.other(), application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, kernel.ErrListingGone) {
 		t.Fatalf("another's unlisting: %v, want ErrListingGone", err)
 	}
 	// Two more listed, then the tab filled, so both come back to Collect.
@@ -552,7 +552,7 @@ func TestABuyRacingTheSweep(t *testing.T) {
 		if sweepErr != nil {
 			t.Fatal(sweepErr)
 		}
-		if buyErr == nil && expired != 0 || buyErr != nil && (!errors.Is(buyErr, model.ErrListingGone) || expired != 1) {
+		if buyErr == nil && expired != 0 || buyErr != nil && (!errors.Is(buyErr, kernel.ErrListingGone) || expired != 1) {
 			t.Fatalf("the buy: %v, the sweep expired %d; exactly one must take it", buyErr, expired)
 		}
 		checkInvariants(t, h.pool, h.data)
@@ -581,7 +581,7 @@ func TestAListingsPriceIsCapped(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	over, at := h.give(t, h.actor, "iron_sword", 1), h.give(t, h.actor, "wooden_sword", 1)
-	if _, err := h.list(h.actor, over.ID, 1, model.MaxListingPrice+1); !errors.Is(err, model.ErrBadAmount) {
+	if _, err := h.list(h.actor, over.ID, 1, model.MaxListingPrice+1); !errors.Is(err, kernel.ErrBadAmount) {
 		t.Fatalf("a price over the cap: %v, want ErrBadAmount", err)
 	}
 	if _, err := h.list(h.actor, at.ID, 1, model.MaxListingPrice); err != nil {

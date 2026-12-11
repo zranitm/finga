@@ -36,13 +36,13 @@ func (i *Instance) chooseTrait(m traitMsg) {
 	k, has := s.Trait(m.trait)
 	switch {
 	case !ok || points == 0 || !p.class.Learnable(s):
-		err = model.ErrSkillNotLearned
+		err = kernel.ErrSkillNotLearned
 	case !has:
-		err = model.ErrTraitUnknown
+		err = kernel.ErrTraitUnknown
 	case k == 1 && !s.TraitOpen(points):
-		err = model.ErrTraitLocked
+		err = kernel.ErrTraitLocked
 	case i.inCombat(p):
-		err = model.ErrInCombat
+		err = kernel.ErrInCombat
 	}
 	if err != nil || p.Skills.Traits[m.skill] == traitID(s, k) {
 		m.done <- err

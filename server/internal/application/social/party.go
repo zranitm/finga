@@ -117,29 +117,29 @@ func (s *partyCases) Invite(ctx context.Context, from, to kernel.CharacterID) (m
 	err := s.update(ctx, func(tx PartyTx, n *notes) error {
 		s.expire(tx)
 		if from == to {
-			return model.ErrSelf
+			return kernel.ErrInviteSelf
 		}
 		inviter, ok := tx.Member(from)
 		if !ok || !inviter.Online {
-			return model.ErrNotHere // the world may have reported them before their login landed, without a name
+			return kernel.ErrTargetNotOnMap // the world may have reported them before their login landed, without a name
 		}
 		if p, ok := tx.PartyOf(from); ok {
 			if p.Leader != from {
-				return model.ErrNotLeader
+				return kernel.ErrNotPartyLeader
 			}
 			if len(p.Members) >= model.MaxMembers {
-				return model.ErrFull
+				return kernel.ErrPartyFull
 			}
 		}
 		target, ok := tx.Member(to)
 		if !ok || !target.Online || target.MapID != inviter.MapID {
-			return model.ErrNotHere
+			return kernel.ErrTargetNotOnMap
 		}
 		if _, ok := tx.PartyOf(to); ok {
-			return model.ErrTargetInParty
+			return kernel.ErrTargetInParty
 		}
 		if slices.ContainsFunc(tx.Invites(), func(i model.Invite) bool { return i.From == from && i.To == to }) {
-			return model.ErrAlreadyAsked
+			return kernel.ErrAlreadyInvited
 		}
 		inv = model.Invite{ID: model.NewInviteID(), From: from, FromName: inviter.Name, To: to, Expires: time.Now().Add(model.InviteTTL)}
 		tx.PutInvite(inv)
@@ -159,7 +159,7 @@ func (s *partyCases) Respond(ctx context.Context, who kernel.CharacterID, invite
 		s.expire(tx)
 		inv, ok := tx.Invite(inviteID)
 		if !ok || inv.To != who {
-			return model.ErrInviteExpired
+			return kernel.ErrInviteExpired
 		}
 		tx.DeleteInvite(inviteID)
 		if accept {
@@ -175,25 +175,25 @@ func (s *partyCases) Respond(ctx context.Context, who kernel.CharacterID, invite
 
 func (s *partyCases) join(tx PartyTx, n *notes, inv model.Invite) error {
 	if _, ok := tx.PartyOf(inv.To); ok {
-		return model.ErrInParty
+		return kernel.ErrAlreadyInParty
 	}
 	member, ok := tx.Member(inv.To)
 	if !ok {
-		return model.ErrNotHere
+		return kernel.ErrTargetNotOnMap
 	}
 	p, ok := tx.PartyOf(inv.From)
 	if ok && p.Leader != inv.From {
-		return model.ErrInviteExpired // the inviter no longer leads the party it invited to
+		return kernel.ErrInviteExpired // the inviter no longer leads the party it invited to
 	}
 	if !ok {
 		leader, ok := tx.Member(inv.From)
 		if !ok {
-			return model.ErrInviteExpired
+			return kernel.ErrInviteExpired
 		}
 		p = add(tx, model.Party{ID: model.NewPartyID(), Leader: inv.From}, leader)
 	}
 	if len(p.Members) >= model.MaxMembers {
-		return model.ErrFull
+		return kernel.ErrPartyFull
 	}
 	p = add(tx, p, member)
 	tx.PutParty(p)
@@ -206,7 +206,7 @@ func (s *partyCases) Leave(ctx context.Context, who kernel.CharacterID) error {
 	return s.update(ctx, func(tx PartyTx, n *notes) error {
 		p, ok := tx.PartyOf(who)
 		if !ok {
-			return model.ErrNoParty
+			return kernel.ErrNoParty
 		}
 		remove(tx, n, p, who)
 		return nil
@@ -306,13 +306,13 @@ func (s *partyCases) expire(tx PartyTx) {
 func ledBy(tx PartyTx, leader, target kernel.CharacterID) (model.Party, error) {
 	p, ok := tx.PartyOf(leader)
 	if !ok {
-		return model.Party{}, model.ErrNoParty
+		return model.Party{}, kernel.ErrNoParty
 	}
 	if p.Leader != leader {
-		return model.Party{}, model.ErrNotLeader
+		return model.Party{}, kernel.ErrNotPartyLeader
 	}
 	if tp, ok := tx.PartyOf(target); target == leader || !ok || tp.ID != p.ID {
-		return model.Party{}, model.ErrNotMember
+		return model.Party{}, kernel.ErrNotPartyMember
 	}
 	return p, nil
 }

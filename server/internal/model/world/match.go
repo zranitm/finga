@@ -2,22 +2,12 @@ package world
 
 import (
 	"encoding/binary"
-	"errors"
 	"math/rand/v2"
 	"slices"
 	"time"
 
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-)
-
-// The world's refusals for matches.
-var (
-	ErrInMatch         = errors.New("world: refused in a match")
-	ErrMatchNotStarted = errors.New("world: the round hasn't started")
-	ErrNotOnArenaBar   = errors.New("world: in a match, a skill off the arena bar")
-	ErrNotInMatch      = errors.New("world: the character is in no match")
-	ErrNotPromoted     = errors.New("world: only a promoted character fights")
 )
 
 // MatchSpec is a match to open: its id and mode, and its two sides.

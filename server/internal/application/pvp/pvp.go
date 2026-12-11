@@ -48,7 +48,7 @@ func New(d Deps) (*Module, error) {
 		return nil
 	}, host.Restartable)
 	d.Module.Task("outcomes", func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) }, host.Restartable)
-	calls, err := d.Module.Calls(errorTable)
+	calls, err := d.Module.Calls()
 	if err != nil {
 		return nil, err
 	}

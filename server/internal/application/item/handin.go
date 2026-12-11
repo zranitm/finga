@@ -79,25 +79,25 @@ func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
 // Each completion is handed in once: a repeat, however late and whatever its lines, changes nothing and gets the stored reply.
 func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (Changes, error) {
 	if in.Quest == "" || in.Completion < 1 {
-		return Changes{}, model.ErrBadCause
+		return Changes{}, kernel.ErrBadCause
 	}
 	if len(in.Take)+len(in.Give)+len(in.Pieces) > MaxHandInLines {
-		return Changes{}, model.ErrBadBatch
+		return Changes{}, kernel.ErrBadBatchSize
 	}
 	if in.Gold < 0 {
-		return Changes{}, model.ErrBadAmount
+		return Changes{}, kernel.ErrBadAmount
 	}
 	for _, p := range in.Pieces {
 		if !s.grantable(model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest}) {
-			return Changes{}, fmt.Errorf("%w: piece %q has no quest source %q", model.ErrBadCause, p, in.Quest)
+			return Changes{}, fmt.Errorf("%w: piece %q has no quest source %q", kernel.ErrBadCause, p, in.Quest)
 		}
 	}
 	for _, t := range in.Take {
 		if _, ok := s.content.Item(t.Item); !ok {
-			return Changes{}, model.ErrUnknownItem
+			return Changes{}, kernel.ErrUnknownItem
 		}
 		if t.Quantity < 1 {
-			return Changes{}, model.ErrBadQuantity
+			return Changes{}, kernel.ErrBadQuantity
 		}
 	}
 	gives := make([]gamedata.Item, len(in.Give))
@@ -136,7 +136,7 @@ func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 // HandedIn is which of the completions asked about the owner handed in, each with its stored reply.
 func (s *cases) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error) {
 	if len(asked) > MaxHandedIn {
-		return nil, model.ErrBadBatch
+		return nil, kernel.ErrBadBatchSize
 	}
 	if len(asked) == 0 {
 		return nil, nil
@@ -198,7 +198,7 @@ func (s *cases) takeStacks(ctx context.Context, uow UnitOfWork, owner kernel.Cha
 		}
 	}
 	if held < quantity {
-		return nil, model.ErrNotEnoughItems
+		return nil, kernel.ErrNotEnoughItems
 	}
 	slices.SortStableFunc(stacks, func(a, b *model.Item) int {
 		return cmp.Or(cmp.Compare(a.Quantity, b.Quantity), cmp.Compare(a.Tab, b.Tab), cmp.Compare(a.Slot, b.Slot))

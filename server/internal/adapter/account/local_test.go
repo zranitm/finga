@@ -3,9 +3,10 @@ package account
 import (
 	"context"
 	"errors"
-	"finga/internal/shared/failure"
 	"fmt"
 	"testing"
+
+	"finga/internal/shared/failure"
 
 	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
@@ -17,15 +18,15 @@ func TestWrapNamesWhatTheUseCasesActOn(t *testing.T) {
 		name string
 		err  error
 		kind error // nil: none
-		pub  failure.Public
+		pub  kernel.Public
 	}{
-		{"a final rule is its Public", fmt.Errorf("invite: %w", kernel.ErrPartyFull), nil, failure.PartyFull},
-		{"the world not holding the stream", kernel.ErrNotSubscribed, failure.ErrNotSubscribed, failure.Internal},
-		{"a module down for now", fmt.Errorf("%w: pool closed", transient.ErrUnavailable), failure.ErrUnavailable, failure.Unavailable},
-		{"a world too busy to take a join", kernel.ErrMapBusy, failure.ErrUnavailable, failure.Unavailable},
-		{"a world that is stopping", kernel.ErrWorldStopped, failure.ErrUnavailable, failure.Unavailable},
-		{"a module's own failure", kernel.ErrInternal, nil, failure.Internal},
-		{"a caller that gave up", context.Canceled, nil, failure.Unavailable},
+		{"a final rule is its Public", fmt.Errorf("invite: %w", kernel.ErrPartyFull), nil, kernel.ErrPartyFull.Public()},
+		{"the world not holding the stream", kernel.ErrNotSubscribed, failure.ErrNotSubscribed, kernel.Internal},
+		{"a module down for now", fmt.Errorf("%w: pool closed", transient.ErrUnavailable), failure.ErrUnavailable, kernel.Unavailable},
+		{"a world too busy to take a join", kernel.ErrMapBusy, failure.ErrUnavailable, kernel.Unavailable},
+		{"a world that is stopping", kernel.ErrWorldStopped, failure.ErrUnavailable, kernel.Unavailable},
+		{"a module's own failure", kernel.ErrInternal, nil, kernel.Internal},
+		{"a caller that gave up", context.Canceled, nil, kernel.Unavailable},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -50,13 +51,13 @@ func TestWrapNamesWhatTheUseCasesActOn(t *testing.T) {
 
 // A class the game data lacks is the world's own fault, so internal, though character's Create refuses with the same rule.
 func TestAWorldMissingAClassIsInternal(t *testing.T) {
-	if got := failure.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != failure.Internal {
+	if got := failure.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != kernel.Internal {
 		t.Fatalf("the world's class_unavailable is %s", got.Name)
 	}
-	if got := failure.PublicOf(wrap(kernel.ErrClassUnavailable)); got != failure.ClassUnavailable {
+	if got := failure.PublicOf(wrap(kernel.ErrClassUnavailable)); got != kernel.ErrClassUnavailable.Public() {
 		t.Fatalf("character's class_unavailable is %s", got.Name)
 	}
-	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != failure.NotEnoughEnergy {
+	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != kernel.ErrNotEnoughEnergy.Public() {
 		t.Fatalf("another world rule is %s", got.Name)
 	}
 }

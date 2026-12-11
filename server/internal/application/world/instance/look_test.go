@@ -123,14 +123,14 @@ func TestALookIsRefusedInCombatOrDead(t *testing.T) {
 		s := join(t, inst, hit)
 		mobHitsOn(t, s, hit.ID, 1)
 		untilDead(t, s, hit.ID)
-		if err := setLook(inst, hit.ID, "k2", model.Look{}); !errors.Is(err, model.ErrCharacterDead) {
+		if err := setLook(inst, hit.ID, "k2", model.Look{}); !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("dead: %v, want ErrCharacterDead", err)
 		}
 		fighter := caster(nextToSlime)
 		fighter.Name = "Cleo"
 		sf := join(t, inst, fighter)
 		mobHitsOn(t, sf, fighter.ID, 1)
-		if err := setLook(inst, fighter.ID, "k3", model.Look{}); !errors.Is(err, model.ErrInCombat) {
+		if err := setLook(inst, fighter.ID, "k3", model.Look{}); !errors.Is(err, kernel.ErrInCombat) {
 			t.Fatalf("in combat: %v, want ErrInCombat", err)
 		}
 		if got := looks.called(); len(got) != 1 {

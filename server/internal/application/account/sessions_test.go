@@ -80,15 +80,15 @@ func TestRegister(t *testing.T) {
 			password string
 			want     error
 		}{
-			{"username too short", "ab", "longenough", model.ErrBadUsername},
-			{"username too long", strings.Repeat("a", 17), "longenough", model.ErrBadUsername},
-			{"username with a space", "al ice", "longenough", model.ErrBadUsername},
-			{"username with a dash", "al-ice", "longenough", model.ErrBadUsername},
-			{"username with unicode letters", "alicé", "longenough", model.ErrBadUsername},
-			{"empty username", "", "longenough", model.ErrBadUsername},
-			{"password too short", "alice", "1234567", model.ErrBadPassword},
-			{"password too long", "alice", strings.Repeat("p", 129), model.ErrBadPassword},
-			{"empty password", "alice", "", model.ErrBadPassword},
+			{"username too short", "ab", "longenough", kernel.ErrBadUsername},
+			{"username too long", strings.Repeat("a", 17), "longenough", kernel.ErrBadUsername},
+			{"username with a space", "al ice", "longenough", kernel.ErrBadUsername},
+			{"username with a dash", "al-ice", "longenough", kernel.ErrBadUsername},
+			{"username with unicode letters", "alicé", "longenough", kernel.ErrBadUsername},
+			{"empty username", "", "longenough", kernel.ErrBadUsername},
+			{"password too short", "alice", "1234567", kernel.ErrBadPassword},
+			{"password too long", "alice", strings.Repeat("p", 129), kernel.ErrBadPassword},
+			{"empty password", "alice", "", kernel.ErrBadPassword},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -115,7 +115,7 @@ func TestRegister(t *testing.T) {
 		svc := newCases(t, newFakeStore())
 		register(t, svc, "alice", "correct horse")
 		_, err := svc.Register(ctx, application.RegisterInput{Username: "ALICE", Password: "correct horse"})
-		if !errors.Is(err, model.ErrUsernameTaken) {
+		if !errors.Is(err, kernel.ErrUsernameTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -140,7 +140,7 @@ func TestVerify(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			id, err := svc.Verify(ctx, tt.username, tt.password)
 			if tt.wantErr {
-				if !errors.Is(err, model.ErrUnauthenticated) {
+				if !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("err = %v, want ErrUnauthenticated", err)
 				}
 				return
@@ -162,7 +162,7 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	raised.Time = 2
 	svc := build(t, application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(raised, 4, time.Second)})
 
-	if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong horse"}); !errors.Is(err, model.ErrUnauthenticated) {
+	if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong horse"}); !errors.Is(err, kernel.ErrUnauthenticated) {
 		t.Fatalf("err = %v", err)
 	}
 	if store.accounts[acc.ID].PasswordHash != old {
@@ -227,7 +227,7 @@ func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 		if token2 == token {
 			t.Fatal("same token twice")
 		}
-		if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+		if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("first token still validates: %v", err)
 		}
 		if store.activeSessions(acc.ID) != 1 {
@@ -275,7 +275,7 @@ func TestValidateFailsTheSameWayForEveryBadToken(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				svc := newCases(t, newFakeStore())
 				_, err := svc.Validate(ctx, tt.token(t, svc))
-				if !errors.Is(err, model.ErrUnauthenticated) {
+				if !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("err = %v, want ErrUnauthenticated", err)
 				}
 			})
@@ -300,12 +300,12 @@ func TestLoginThrottling(t *testing.T) {
 			svc := newCases(t, newFakeStore())
 			register(t, svc, "alice", "correct horse")
 			for i := range 5 {
-				if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong"}); !errors.Is(err, model.ErrUnauthenticated) {
+				if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong"}); !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("attempt %d: %v", i, err)
 				}
 			}
 			_, err := svc.Login(ctx, application.LoginInput{Username: "ALICE", Password: "correct horse"})
-			if !errors.Is(err, model.ErrRateLimited) {
+			if !errors.Is(err, kernel.ErrLoginRateLimited) {
 				t.Fatalf("sixth attempt: %v, want rate_limited even with the right password", err)
 			}
 			time.Sleep(time.Minute)
@@ -318,7 +318,7 @@ func TestLoginThrottling(t *testing.T) {
 		svc := newCases(t, newFakeStore())
 		for _, name := range []string{strings.Repeat("a", 64<<10), "ab", "has space", "bad-name"} {
 			for i := range 10 {
-				if _, err := svc.Login(ctx, application.LoginInput{Username: name, Password: "wrong"}); !errors.Is(err, model.ErrUnauthenticated) {
+				if _, err := svc.Login(ctx, application.LoginInput{Username: name, Password: "wrong"}); !errors.Is(err, kernel.ErrUnauthenticated) {
 					t.Fatalf("%.10q attempt %d: %v, want bad credentials every time, never rate_limited", name, i, err)
 				}
 			}
@@ -377,12 +377,12 @@ func TestSettings(t *testing.T) {
 		"an action that isn't a word": {"at-tack": "KeyV"},
 		"more than the most kept":     many,
 	} {
-		if err := svc.UpdateSettings(ctx, acc.ID, model.Settings{Keys: keys}); !errors.Is(err, model.ErrBadKeyBindings) {
+		if err := svc.UpdateSettings(ctx, acc.ID, model.Settings{Keys: keys}); !errors.Is(err, kernel.ErrBadKeyBindings) {
 			t.Errorf("%s: %v, want ErrBadKeyBindings", name, err)
 		}
 	}
 	for _, zoom := range []float64{-0.001, 1.001, -1, 2, math.NaN()} {
-		if err := svc.UpdateSettings(ctx, acc.ID, model.Settings{Zoom: zoom}); !errors.Is(err, model.ErrBadZoom) {
+		if err := svc.UpdateSettings(ctx, acc.ID, model.Settings{Zoom: zoom}); !errors.Is(err, kernel.ErrBadZoom) {
 			t.Errorf("zoom %v: %v, want ErrBadZoom", zoom, err)
 		}
 	}
@@ -406,7 +406,7 @@ func TestSettings(t *testing.T) {
 func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 	t.Run("Issue for an unknown account fails", func(t *testing.T) {
 		svc := newCases(t, newFakeStore())
-		if _, err := svc.Issue(context.Background(), kernel.NewAccountID()); !errors.Is(err, model.ErrNotFound) {
+		if _, err := svc.Issue(context.Background(), kernel.NewAccountID()); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -431,7 +431,7 @@ func TestSignUpsPastTheHashSlotsAreBusy(t *testing.T) {
 			switch {
 			case err == nil:
 				ok.Add(1)
-			case errors.Is(err, model.ErrBusy):
+			case errors.Is(err, kernel.ErrBusy):
 				busy.Add(1)
 			default:
 				t.Error(err)

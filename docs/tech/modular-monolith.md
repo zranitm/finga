@@ -89,12 +89,11 @@ The codebase on main before step 1 (2026-11-13), six services over gRPC. What ea
   - `Subscribe` for a stream.
 - **Its types are its contract.** The facade declares Go types for its requests, results and events, in place of the internal protos. Identifiers, errors and anything already shared stay in `internal/shared/kernel`.
   - The facade converts between them and the module's model, as the gRPC handler converts proto today, so the internals can change without changing the contract.
-- **Errors are `kernel` values.** Each facade has an error table from its model's errors to kernel errors, in place of the handler's gRPC table.
-  - A `kernel.Rule` is a failure named by its contract reason, in `internal/shared/kernel/errors_<module>.go`. Its snake-case reason is unique across modules, and `kernel.ReasonOf` reads it.
+- **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
+  - A `kernel.Rule` is a failure named by its contract reason, in `internal/shared/kernel/errors_<module>.go`. `kernel.Declare(code, name, status, message)` declares one with everything a client reads: the six-digit code, the name, the HTTP status and the message, and its reason is the name in snake case. A rule the client never meets, or one that answers a code others share, is `kernel.NewRule(reason, public)`. The reason is unique across modules, and `kernel.ReasonOf` reads it.
     - No retry passes a rule, but a retryable one, declared with `.Retryable()`: account's `busy`, and world's `map_busy` and `world_stopped`. It's `transient.ErrUnavailable` too, so a retry keyed on that retries it, and its reason still reaches the wire.
   - `pkg/transient.ErrUnavailable` stays the failure a later try may clear, and `kernel.ErrInternal` is a recovered panic.
-  - A facade wraps both errors, `fmt.Errorf("%w: %w", kernel.ErrX, cause)`, so `errors.Is` finds the kernel error and the logs keep the cause.
-  - `failure.PublicOf` stays, so every client-facing code is unchanged.
+  - `failure.PublicOf` reads the rule's own public, so every client-facing code is unchanged, and `testdata/errors/codes.json` is written from `kernel.Publics()`.
 - **Dependency order:**
   1. account and item, which call nobody;
   2. character, which calls item;
@@ -256,11 +255,11 @@ social: {...}
   - **layers:** unchanged inside a module.
   - **`TestNoServiceReachesAnother` becomes `TestModulesMeetAtFacades`:** a module imports another only at its root package, never its `internal/`, and the dependency graph has no cycles.
   - **contracts:** goes, with the internal protos.
-  - **error tables:** every model error has a row in its facade's table, and every kernel error a `failure.PublicOf` row.
+  - **model errors:** a model package declares no exported error, as its failures are the kernel's rules (derived from `internal/model/*`).
   - **no unrecovered goroutine:** a `go` statement appears only in `pkg/panics` and `pkg/runner`, and every other goroutine a binary starts is a reviewed site (section 2).
   - **ctx names, stamping, timestamps and docs:** unchanged.
   - **copy rows** (since large regions step 6b): every map event, world stream event and push has a row in its conversion's copy test.
-- **Unit tests** move with their code. Each facade gets table-driven tests of its conversion and error table.
+- **Unit tests** move with their code. Each facade gets table-driven tests of its conversion.
 
 ## 11. When things fail
 

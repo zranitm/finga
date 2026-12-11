@@ -154,15 +154,15 @@ func TestAPromotionIsRefused(t *testing.T) {
 		class kernel.Class
 		want  error
 	}{
-		{"away from the trainer", func(p *model.Player) { p.X = 450 }, "warrior_trainer", "warrior", model.ErrNpcOutOfReach},
-		{"a class the trainer doesn't train", func(*model.Player) {}, "warrior_trainer", "thief", model.ErrNotYourNextClass},
-		{"already promoted", func(p *model.Player) { p.Class = "warrior" }, "warrior_trainer", "warrior", model.ErrNotYourNextClass},
-		{"below level 10", func(p *model.Player) { p.Level = 9 }, "warrior_trainer", "warrior", model.ErrPromotionUnmet},
-		{"STR 29", func(p *model.Player) { p.Points.Spent.STR = 22 }, "warrior_trainer", "warrior", model.ErrPromotionUnmet},
-		{"9 points in Strike", func(p *model.Player) { p.Skills.Points["strike"] = 9 }, "warrior_trainer", "warrior", model.ErrPromotionUnmet},
+		{"away from the trainer", func(p *model.Player) { p.X = 450 }, "warrior_trainer", "warrior", kernel.ErrNpcOutOfReach},
+		{"a class the trainer doesn't train", func(*model.Player) {}, "warrior_trainer", "thief", kernel.ErrNotYourNextClass},
+		{"already promoted", func(p *model.Player) { p.Class = "warrior" }, "warrior_trainer", "warrior", kernel.ErrNotYourNextClass},
+		{"below level 10", func(p *model.Player) { p.Level = 9 }, "warrior_trainer", "warrior", kernel.ErrPromotionConditionsUnmet},
+		{"STR 29", func(p *model.Player) { p.Points.Spent.STR = 22 }, "warrior_trainer", "warrior", kernel.ErrPromotionConditionsUnmet},
+		{"9 points in Strike", func(p *model.Player) { p.Skills.Points["strike"] = 9 }, "warrior_trainer", "warrior", kernel.ErrPromotionConditionsUnmet},
 		{"the trial taken again but never finished", func(p *model.Player) {
 			p.Quests = model.Quests{"warriors_trial": {Status: model.QuestActive, Progress: []int{0}}}
-		}, "warrior_trainer", "warrior", model.ErrPromotionUnmet},
+		}, "warrior_trainer", "warrior", kernel.ErrPromotionConditionsUnmet},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -220,7 +220,7 @@ func TestAPromotionAroundItsGift(t *testing.T) {
 			}
 			close(gifts.gate)
 			tick(2)
-			if err := <-done; !errors.Is(err, model.ErrPromotionUnmet) {
+			if err := <-done; !errors.Is(err, kernel.ErrPromotionConditionsUnmet) {
 				t.Fatalf("promote: %v, want refused for the STR the reset took", err)
 			}
 			if v, _ := s.Own(p.ID); v.Class != "beginner" || len(gifts.called()) != 1 {

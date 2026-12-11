@@ -248,13 +248,14 @@ Compose and the deploy run that one binary:
   in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a
   full queue closes it), every socket stays open and each player is joined again.
-  `failure.PublicOf` (`internal/shared/failure`) turns the kernel error a module's
+  `failure.PublicOf` (`internal/shared/failure`) turns the kernel rule a module's
   failure carries into what a client sees: a six-digit code (440002, `PARTY_FULL`),
-  to which the REST handler adds an HTTP status and a message for developers; a
-  failure it does not know answers `INTERNAL` and is logged. A code's first two
-  digits are its area (10 requests, 11 accounts, 12 characters, 22 items, 33 the
-  world and quests, 44 parties and chat), and each area counts up in
-  `internal/shared/failure/failures.go`; a code is never reused. The client words
+  to which the REST handler adds the rule's HTTP status and a message for developers; a
+  failure it does not know answers `INTERNAL` and is logged. A rule is declared once,
+  in `internal/shared/kernel/errors_<module>.go`, with its code, name, status and
+  message. A code's first two digits are its area (10 requests, 11 accounts, 12
+  characters, 22 items, 33 the world and quests, 44 parties and chat, 55 PvP), and
+  each area counts up; a code is never reused. The client words
   every code itself, and one it doesn't know shows its number. On SIGTERM the
   server turns unready, tells every connection to reconnect (Kicked
   `server_restart`), then stops.

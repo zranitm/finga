@@ -114,7 +114,7 @@ func TestOnlyABlacksmithWithinReachForges(t *testing.T) {
 		for name, npc := range map[string]string{"the broker, in reach": "willowbrook_broker", "the blacksmith, out of reach": "willowbrook_blacksmith", "an NPC that isn't there": "no_such_npc"} {
 			done := f.try(p, npc, 0)
 			tick(3)
-			if err := <-done; !errors.Is(err, model.ErrNpcOutOfReach) {
+			if err := <-done; !errors.Is(err, kernel.ErrNpcOutOfReach) {
 				t.Errorf("%s: %v; want ErrNpcOutOfReach", name, err)
 			}
 		}

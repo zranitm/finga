@@ -215,7 +215,7 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	}, host.Restartable)
 	edge.Task("door", func(ctx context.Context) error { <-ctx.Done(); return nil }, host.Restartable)
 	edge.Panics.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
-	calls, err := shop.Calls(nil)
+	calls, err := shop.Calls()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,6 @@ import (
 
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
-	model "finga/internal/model/account"
 	repository "finga/internal/repository/account"
 	"finga/internal/repository/dbtest"
 	"finga/internal/shared/kernel"
@@ -99,19 +98,19 @@ func TestRotationGraceAndReuse(t *testing.T) {
 				t.Fatalf("the current token after the old one was used: %v", err)
 			}
 			time.Sleep(31 * time.Second)
-			if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("old token after the grace: %v", err)
 			}
-			if _, err := svc.Validate(ctx, rotated); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Validate(ctx, rotated); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("the current token after a reuse: %v", err)
 			}
 			if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
 				t.Fatalf("hooks %v %v", hooks.sessions, hooks.reasons)
 			}
-			if _, err := svc.Rotate(ctx, p.SessionID); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Rotate(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("rotating a revoked session: %v", err)
 			}
-			if err := svc.Check(ctx, p.SessionID); !errors.Is(err, model.ErrUnauthenticated) {
+			if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("check of a revoked session: %v", err)
 			}
 		})
@@ -129,10 +128,10 @@ func TestRotationGraceAndReuse(t *testing.T) {
 				t.Fatal(err)
 			}
 			time.Sleep(61 * time.Second)
-			if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("retired token after the grace: %v", err)
 			}
-			if _, err := svc.Validate(ctx, current); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Validate(ctx, current); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("the current token after a reuse: %v", err)
 			}
 			if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
@@ -147,7 +146,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 			p, _ := svc.Validate(ctx, token)
 			second, _ := svc.Rotate(ctx, p.SessionID)
 			third, _ := svc.Rotate(ctx, p.SessionID)
-			if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+			if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 				t.Fatalf("the first token after two rotations: %v", err)
 			}
 			if _, err := svc.Validate(ctx, third); err != nil {
@@ -213,15 +212,15 @@ func TestSlidingExpiry(t *testing.T) {
 			t.Fatalf("just before the cap: %v", err)
 		}
 		at(30 * day)
-		if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+		if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("at 30 days: %v", err)
 		}
-		if err := svc.Check(ctx, p.SessionID); !errors.Is(err, model.ErrUnauthenticated) {
+		if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("check at 30 days: %v", err)
 		}
 		token2, _ := loginAs(t, svc, "bob")
 		time.Sleep(7 * day)
-		if _, err := svc.Validate(ctx, token2); !errors.Is(err, model.ErrUnauthenticated) {
+		if _, err := svc.Validate(ctx, token2); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("idle for a week: %v", err)
 		}
 	})
@@ -242,10 +241,10 @@ func TestLogOutEverywhere(t *testing.T) {
 		if err := svc.RevokeAll(ctx, accountID); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := svc.Validate(ctx, token); !errors.Is(err, model.ErrUnauthenticated) {
+		if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("after logging out everywhere: %v", err)
 		}
-		if err := svc.Check(ctx, p.SessionID); !errors.Is(err, model.ErrUnauthenticated) {
+		if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
 			t.Fatalf("check after logging out everywhere: %v", err)
 		}
 		// The login fired the account hook once; logging out everywhere fired it again.

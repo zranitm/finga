@@ -5,14 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"finga/internal/application/account"
-	"finga/internal/shared/failure"
 	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"slices"
 	"time"
+
+	"finga/internal/application/account"
+	"finga/internal/shared/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -64,8 +65,8 @@ func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 			add(REST{Public: rest, Authed: authed})
 		}
 
-		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, failure.NoSuchEndpoint) })...)
-		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, failure.MethodNotAllowed) })...)
+		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, kernel.NoSuchEndpoint) })...)
+		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, kernel.MethodNotAllowed) })...)
 	}
 }
 
@@ -80,11 +81,11 @@ func Decode(c *gin.Context, v any) error {
 		return nil
 	}
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-		WritePublic(c, failure.BodyTooLarge)
+		WritePublic(c, kernel.BodyTooLarge)
 	} else if errors.Is(err, os.ErrDeadlineExceeded) {
-		WritePublic(c, failure.BodyTimeout)
+		WritePublic(c, kernel.BodyTimeout)
 	} else {
-		WritePublic(c, failure.MalformedBody)
+		WritePublic(c, kernel.MalformedBody)
 	}
 	return err
 }
@@ -109,7 +110,7 @@ func decodeJSON(c *gin.Context, v any, limit int64) error {
 // Missing rejects a request with a required field left out; validating values is the module's job.
 func Missing(c *gin.Context, fields ...string) bool {
 	if slices.Contains(fields, "") {
-		WritePublic(c, failure.MissingField)
+		WritePublic(c, kernel.MissingField)
 		return true
 	}
 	return false

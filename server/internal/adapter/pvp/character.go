@@ -27,7 +27,7 @@ func (c Characters) Character(ctx context.Context, id kernel.CharacterID) (model
 		return model.Character{}, err
 	}
 	if len(found) == 0 {
-		return model.Character{}, model.ErrNoCharacter
+		return model.Character{}, kernel.ErrCharacterNotFound
 	}
 	skills, err := c.c.Skills(ctx, id)
 	if err != nil {

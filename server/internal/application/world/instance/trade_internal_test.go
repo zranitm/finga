@@ -90,7 +90,7 @@ func TestAnInviterInCombatIsRefusedWithTheTradesOwnError(t *testing.T) {
 	i.endTrade(a.trade, model.TradeCancelled)
 	a.combatUntil = i.tick + 100
 	err := i.inviteToTrade(a, b.ID)
-	if !errors.Is(err, model.ErrTradeCombat) || errors.Is(err, model.ErrInCombat) {
+	if !errors.Is(err, kernel.ErrTradeCombat) || errors.Is(err, kernel.ErrInCombat) {
 		t.Fatalf("an inviter in combat: %v; want ErrTradeCombat alone", err)
 	}
 }

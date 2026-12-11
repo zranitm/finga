@@ -11,6 +11,7 @@ import (
 
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
+	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 
@@ -37,12 +38,12 @@ func TestSpendingSkillPoints(t *testing.T) {
 			add      map[string]int
 			want     error
 		}{
-			{"a negative count", 15, map[string]int{"strike": -1, "throw": 2}, model.ErrBadSkillPoints},
-			{"no points at all", 15, map[string]int{"strike": 0}, model.ErrBadSkillPoints},
-			{"a skill no class teaches", 15, map[string]int{"fireball": 1}, model.ErrSkillNotLearnable},
-			{"its granted break-free, which takes no points", 15, map[string]int{"unyielding": 1}, model.ErrSkillNotLearnable},
-			{"a count already changed", 14, map[string]int{"strike": 1}, model.ErrSkillPointsChanged},
-			{"more than unspent", 15, map[string]int{"strike": 10, "spark": 6}, model.ErrNotEnoughSkillPoints},
+			{"a negative count", 15, map[string]int{"strike": -1, "throw": 2}, kernel.ErrBadSkillPoints},
+			{"no points at all", 15, map[string]int{"strike": 0}, kernel.ErrBadSkillPoints},
+			{"a skill no class teaches", 15, map[string]int{"fireball": 1}, kernel.ErrSkillNotLearnable},
+			{"its granted break-free, which takes no points", 15, map[string]int{"unyielding": 1}, kernel.ErrSkillNotLearnable},
+			{"a count already changed", 14, map[string]int{"strike": 1}, kernel.ErrSkillPointsChanged},
+			{"more than unspent", 15, map[string]int{"strike": 10, "spark": 6}, kernel.ErrNotEnoughSkillPoints},
 		} {
 			if err := spend("c1", c.expected, c.add); !errors.Is(err, c.want) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
@@ -101,8 +102,8 @@ func TestASkillTakesNoPointBelowItsLevel(t *testing.T) {
 			add   map[string]int
 			want  error
 		}{
-			{3, map[string]int{"throw": 1}, model.ErrSkillLocked},
-			{3, map[string]int{"strike": 2, "throw": 1}, model.ErrSkillLocked},
+			{3, map[string]int{"throw": 1}, kernel.ErrSkillLocked},
+			{3, map[string]int{"strike": 2, "throw": 1}, kernel.ErrSkillLocked},
 			{3, map[string]int{"strike": 2}, nil},
 			{4, map[string]int{"throw": 1}, nil},
 		} {

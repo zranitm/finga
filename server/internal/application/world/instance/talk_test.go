@@ -12,6 +12,7 @@ import (
 	"finga/internal/application/world/worldtest"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 	"finga/pkg/transient"
 )
@@ -57,7 +58,7 @@ func TestTalk(t *testing.T) {
 			name, conn, npc string
 			want            error
 		}{
-			{"an NPC on another map", "c1", "nobody", model.ErrNpcOutOfReach},
+			{"an NPC on another map", "c1", "nobody", kernel.ErrNpcOutOfReach},
 			{"a connection that doesn't hold the character", "c2", "town_guide", transient.ErrUnavailable},
 		} {
 			if err := talk(c.conn, c.npc); !errors.Is(err, c.want) {
@@ -65,7 +66,7 @@ func TestTalk(t *testing.T) {
 			}
 		}
 		worldtest.Walk(inst, p.ID, 0, sim.Input{Right: true}, 10) // 2.5 m aside: out of reach
-		if err := talk("c1", "town_guide"); !errors.Is(err, model.ErrNpcOutOfReach) {
+		if err := talk("c1", "town_guide"); !errors.Is(err, kernel.ErrNpcOutOfReach) {
 			t.Fatalf("out of reach: %v", err)
 		}
 		if n := len(eventsOf[model.NpcDialog](s)); n != 1 {
@@ -84,7 +85,7 @@ func TestTalkWhileDeadIsRefused(t *testing.T) {
 		p.HP, p.Connection = 1, "c1"
 		untilDead(t, join(t, inst, p), p.ID) // the slime's hop kills
 		tick(1)
-		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, model.ErrCharacterDead) {
+		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
 		}
 	})

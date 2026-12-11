@@ -86,7 +86,7 @@ func TestAPartyLineReachesEachMember(t *testing.T) {
 	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelMap, Text: "hi"}); err != nil {
 		t.Fatal(err)
 	}
-	c.err = model.ErrRate
+	c.err = kernel.ErrChatRateLimited
 	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err == nil {
 		t.Fatal("a line past the rate was taken")
 	}

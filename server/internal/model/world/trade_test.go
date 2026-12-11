@@ -23,16 +23,16 @@ func open(t *testing.T) (*model.Trade, kernel.CharacterID, kernel.CharacterID) {
 func TestOnlyTheInvitedAcceptsAndNothingGoesBeforeIt(t *testing.T) {
 	ann, bob := kernel.NewCharacterID(), kernel.NewCharacterID()
 	tr := model.Invite(uuidv7.New(), ann, bob, 100)
-	if err := tr.Offer(ann, model.TradeOffer{Gold: 5}); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Offer(ann, model.TradeOffer{Gold: 5}); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("an offer before the answer: %v", err)
 	}
-	if err := tr.Lock(bob); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Lock(bob); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("a lock before the answer: %v", err)
 	}
-	if err := tr.Accept(ann); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Accept(ann); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("the inviter accepting: %v", err)
 	}
-	if err := tr.Accept(kernel.NewCharacterID()); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Accept(kernel.NewCharacterID()); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("a stranger accepting: %v", err)
 	}
 	if err := tr.Accept(bob); err != nil || tr.Accept(bob) == nil {
@@ -43,11 +43,11 @@ func TestOnlyTheInvitedAcceptsAndNothingGoesBeforeIt(t *testing.T) {
 // Both lock before either confirms, and the second confirm is the swap's.
 func TestBothLockBeforeEitherConfirmsAndTheSecondConfirmIsTheSwaps(t *testing.T) {
 	tr, ann, bob := open(t)
-	if _, err := tr.Confirm(ann); !errors.Is(err, model.ErrTradeOrder) {
+	if _, err := tr.Confirm(ann); !errors.Is(err, kernel.ErrTradeOrder) {
 		t.Fatalf("a confirm before any lock: %v", err)
 	}
 	_ = tr.Lock(ann)
-	if _, err := tr.Confirm(ann); !errors.Is(err, model.ErrTradeOrder) {
+	if _, err := tr.Confirm(ann); !errors.Is(err, kernel.ErrTradeOrder) {
 		t.Fatalf("a confirm with only one side locked: %v", err)
 	}
 	_ = tr.Lock(bob)
@@ -90,13 +90,13 @@ func TestAnOfferChangeUnlocksBothAndALockDoesnt(t *testing.T) {
 func TestAStrangerDoesNothingInATrade(t *testing.T) {
 	tr, _, _ := open(t)
 	eve := kernel.NewCharacterID()
-	if err := tr.Offer(eve, model.TradeOffer{}); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Offer(eve, model.TradeOffer{}); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("offer: %v", err)
 	}
-	if err := tr.Lock(eve); !errors.Is(err, model.ErrNoTrade) {
+	if err := tr.Lock(eve); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("lock: %v", err)
 	}
-	if _, err := tr.Confirm(eve); !errors.Is(err, model.ErrNoTrade) {
+	if _, err := tr.Confirm(eve); !errors.Is(err, kernel.ErrNoTrade) {
 		t.Errorf("confirm: %v", err)
 	}
 	if tr.Held(eve) != nil || tr.Index(eve) != -1 {
@@ -134,7 +134,7 @@ func TestCheckOfferRefusesWhatCantBeAnOffer(t *testing.T) {
 		"a count of none":  {[]model.TradeAsk{{Item: a}}, 0, 8, false},
 		"negative gold":    {nil, -1, 8, false},
 	} {
-		if err := model.CheckOffer(c.asked, c.gold, c.slots); (err == nil) != c.ok || (err != nil && !errors.Is(err, model.ErrTradeBadOffer)) {
+		if err := model.CheckOffer(c.asked, c.gold, c.slots); (err == nil) != c.ok || (err != nil && !errors.Is(err, kernel.ErrTradeBadOffer)) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

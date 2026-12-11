@@ -184,14 +184,14 @@ func TestPartyLifecycle(t *testing.T) {
 		if _, ok := f.of(t, f.id("Ayla")); ok {
 			t.Fatal("a party exists before anyone accepted")
 		}
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Robin")); !errors.Is(err, model.ErrAlreadyAsked) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Robin")); !errors.Is(err, kernel.ErrAlreadyInvited) {
 			t.Fatalf("second invite: %v", err)
 		}
 		// Declining removes the invite; a later response finds nothing.
 		if err := f.svc.Respond(f.ctx, f.id("Robin"), inv.ID, false); err != nil {
 			t.Fatal(err)
 		}
-		if err := f.svc.Respond(f.ctx, f.id("Robin"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+		if err := f.svc.Respond(f.ctx, f.id("Robin"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 			t.Fatalf("responding twice: %v", err)
 		}
 	})
@@ -208,7 +208,7 @@ func TestPartyLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("only the leader invites; a member of another party cannot be invited, nor join another", func(t *testing.T) {
-		if _, err := f.svc.Invite(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, model.ErrNotLeader) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, kernel.ErrNotPartyLeader) {
 			t.Fatalf("member invites: %v", err)
 		}
 		earlier, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Dinh"))
@@ -216,13 +216,13 @@ func TestPartyLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		f.invite(t, "Cass", "Dinh")
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Dinh")); !errors.Is(err, model.ErrTargetInParty) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Dinh")); !errors.Is(err, kernel.ErrTargetInParty) {
 			t.Fatalf("inviting a member of another party: %v", err)
 		}
-		if err := f.svc.Respond(f.ctx, f.id("Dinh"), earlier.ID, true); !errors.Is(err, model.ErrInParty) {
+		if err := f.svc.Respond(f.ctx, f.id("Dinh"), earlier.ID, true); !errors.Is(err, kernel.ErrAlreadyInParty) {
 			t.Fatalf("accepting an earlier invite from another party: %v", err)
 		}
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Ayla")); !errors.Is(err, model.ErrSelf) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Ayla")); !errors.Is(err, kernel.ErrInviteSelf) {
 			t.Fatalf("self invite: %v", err)
 		}
 	})
@@ -235,18 +235,18 @@ func TestPartyLifecycle(t *testing.T) {
 		}
 		f.invite(t, "Ayla", "Cass")
 		f.invite(t, "Ayla", "Dinh")
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, model.ErrFull) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, kernel.ErrPartyFull) {
 			t.Fatalf("fifth: %v", err)
 		}
 	})
 	t.Run("kick: leader only, not themselves, only members", func(t *testing.T) {
-		if err := f.svc.Kick(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, model.ErrNotLeader) {
+		if err := f.svc.Kick(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, kernel.ErrNotPartyLeader) {
 			t.Fatalf("member kicks: %v", err)
 		}
-		if err := f.svc.Kick(f.ctx, f.id("Ayla"), f.id("Ayla")); !errors.Is(err, model.ErrNotMember) {
+		if err := f.svc.Kick(f.ctx, f.id("Ayla"), f.id("Ayla")); !errors.Is(err, kernel.ErrNotPartyMember) {
 			t.Fatalf("self kick: %v", err)
 		}
-		if err := f.svc.Kick(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, model.ErrNotMember) {
+		if err := f.svc.Kick(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, kernel.ErrNotPartyMember) {
 			t.Fatalf("kicking a stranger: %v", err)
 		}
 		f.rec.reset()
@@ -261,7 +261,7 @@ func TestPartyLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("promote hands the lead over", func(t *testing.T) {
-		if err := f.svc.Promote(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, model.ErrNotLeader) {
+		if err := f.svc.Promote(f.ctx, f.id("Robin"), f.id("Cass")); !errors.Is(err, kernel.ErrNotPartyLeader) {
 			t.Fatalf("member promotes: %v", err)
 		}
 		if err := f.svc.Promote(f.ctx, f.id("Ayla"), f.id("Cass")); err != nil {
@@ -270,7 +270,7 @@ func TestPartyLifecycle(t *testing.T) {
 		if leader, _ := f.members(t, "Ayla"); leader != "Cass" {
 			t.Fatalf("leader %s", leader)
 		}
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, model.ErrNotLeader) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Eve")); !errors.Is(err, kernel.ErrNotPartyLeader) {
 			t.Fatal("the old leader can still invite")
 		}
 	})
@@ -305,7 +305,7 @@ func TestPartyLifecycle(t *testing.T) {
 		if _, ok := f.of(t, f.id("Cass")); ok {
 			t.Fatal("a party of nobody")
 		}
-		if err := f.svc.Leave(f.ctx, f.id("Cass")); !errors.Is(err, model.ErrNoParty) {
+		if err := f.svc.Leave(f.ctx, f.id("Cass")); !errors.Is(err, kernel.ErrNoParty) {
 			t.Fatalf("leaving twice: %v", err)
 		}
 		if len(f.rec.states) != 1 || f.rec.states[0].party != nil {
@@ -322,14 +322,14 @@ func TestInvitesExpireAndNeedTheSameMap(t *testing.T) {
 			t.Fatal(err)
 		}
 		time.Sleep(30 * time.Second)
-		if err := f.svc.Respond(f.ctx, f.id("Robin"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+		if err := f.svc.Respond(f.ctx, f.id("Robin"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 			t.Fatalf("after 30 s: %v", err)
 		}
 		inv, err = f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Robin"))
 		if err != nil {
 			t.Fatalf("a new invite after the old one expired: %v", err)
 		}
-		if err := f.svc.Respond(f.ctx, f.id("Cass"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+		if err := f.svc.Respond(f.ctx, f.id("Cass"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 			t.Fatalf("someone else's invite: %v", err)
 		}
 		time.Sleep(29 * time.Second)
@@ -338,7 +338,7 @@ func TestInvitesExpireAndNeedTheSameMap(t *testing.T) {
 		}
 		// Cass is on another map: not invitable; back on the forest she is.
 		must(t, f.svc.Update(f.ctx, f.id("Cass"), "town", 0, "warrior", 3, 50, 100))
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass")); !errors.Is(err, model.ErrNotHere) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass")); !errors.Is(err, kernel.ErrTargetNotOnMap) {
 			t.Fatalf("another map: %v", err)
 		}
 		must(t, f.svc.Update(f.ctx, f.id("Cass"), "forest", 0, "warrior", 3, 50, 100))
@@ -347,10 +347,10 @@ func TestInvitesExpireAndNeedTheSameMap(t *testing.T) {
 		}
 		must(t, f.svc.Offline(f.ctx, f.id("Cass"), "c-Cass"))
 		time.Sleep(time.Minute)
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass")); !errors.Is(err, model.ErrNotHere) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass")); !errors.Is(err, kernel.ErrTargetNotOnMap) {
 			t.Fatalf("offline: %v", err)
 		}
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), kernel.NewCharacterID()); !errors.Is(err, model.ErrNotHere) {
+		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), kernel.NewCharacterID()); !errors.Is(err, kernel.ErrTargetNotOnMap) {
 			t.Fatalf("unknown: %v", err)
 		}
 	})
@@ -488,7 +488,7 @@ func TestAnInviteFromAPlayerNotYetRegisteredIsRefused(t *testing.T) {
 	f := newFixture(t, "Ayla")
 	bruno := kernel.NewCharacterID()
 	must(t, f.svc.Update(f.ctx, bruno, "forest", 0, "warrior", 7, 120, 300))
-	if _, err := f.svc.Invite(f.ctx, bruno, f.id("Ayla")); !errors.Is(err, model.ErrNotHere) {
+	if _, err := f.svc.Invite(f.ctx, bruno, f.id("Ayla")); !errors.Is(err, kernel.ErrTargetNotOnMap) {
 		t.Fatalf("invite from a reported player not registered yet: %v", err)
 	}
 	if len(f.rec.invites) != 0 {
@@ -535,10 +535,10 @@ func TestAnInviteRefusedForAFullPartyIsSpent(t *testing.T) {
 	inv, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Eve"))
 	must(t, err)
 	f.invite(t, "Ayla", "Dinh")
-	if err := f.svc.Respond(f.ctx, f.id("Eve"), inv.ID, true); !errors.Is(err, model.ErrFull) {
+	if err := f.svc.Respond(f.ctx, f.id("Eve"), inv.ID, true); !errors.Is(err, kernel.ErrPartyFull) {
 		t.Fatalf("joining a full party: %v", err)
 	}
-	if err := f.svc.Respond(f.ctx, f.id("Eve"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+	if err := f.svc.Respond(f.ctx, f.id("Eve"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 		t.Fatalf("the refused invite again: %v", err)
 	}
 }
@@ -574,7 +574,7 @@ func TestAnInviteNeedsItsInviterToStillLead(t *testing.T) {
 		inv, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass"))
 		must(t, err)
 		must(t, f.svc.Promote(f.ctx, f.id("Ayla"), f.id("Robin")))
-		if err := f.svc.Respond(f.ctx, f.id("Cass"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+		if err := f.svc.Respond(f.ctx, f.id("Cass"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 			t.Fatalf("accepting after the promotion: %v", err)
 		}
 		if _, ok := f.of(t, f.id("Cass")); ok {
@@ -586,7 +586,7 @@ func TestAnInviteNeedsItsInviterToStillLead(t *testing.T) {
 		inv, err := f.svc.Invite(f.ctx, f.id("Dana"), f.id("Eli"))
 		must(t, err)
 		f.invite(t, "Ayla", "Dana")
-		if err := f.svc.Respond(f.ctx, f.id("Eli"), inv.ID, true); !errors.Is(err, model.ErrInviteExpired) {
+		if err := f.svc.Respond(f.ctx, f.id("Eli"), inv.ID, true); !errors.Is(err, kernel.ErrInviteExpired) {
 			t.Fatalf("accepting after the inviter joined Ayla: %v", err)
 		}
 		if _, ok := f.of(t, f.id("Eli")); ok {

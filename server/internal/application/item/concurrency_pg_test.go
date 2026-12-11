@@ -10,6 +10,7 @@ import (
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
 	"finga/internal/repository/item/itemtest"
+	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 
@@ -79,7 +80,7 @@ func TestASwapAndAPickupRacingOnAFullEquipTab(t *testing.T) {
 				_, picked = h.svc.Add(ctx, h.actor, application.AddInput{Key: uuidv7.NewString(), TemplateID: "leather_cap", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll("leather_cap")})
 			})
 			wg.Wait()
-			if swapped != nil || !errors.Is(picked, model.ErrEquipTabFull) {
+			if swapped != nil || !errors.Is(picked, kernel.ErrEquipTabFull) {
 				t.Fatalf("swap: %v; pickup: %v, want the Equip tab full", swapped, picked)
 			}
 			if off, on := h.held(t, wearing.ID), h.held(t, tab[7].ID); off.Worn() || off.Slot != 7 || on.EquipSlot != "weapon" {

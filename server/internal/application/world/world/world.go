@@ -139,7 +139,7 @@ func (w *World) mapNamed(id kernel.CharacterID, mapID string) (*instance.Instanc
 	}
 	i, ok := w.instances[mapID]
 	if !ok {
-		return nil, nil, model.ErrNoMap
+		return nil, nil, kernel.ErrNoMap
 	}
 	return i, func() {}, nil
 }

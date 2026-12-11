@@ -94,10 +94,10 @@ func newCases(deps casesDeps) (*cases, error) {
 // Register creates an account; the repository only ever sees the password hash.
 func (s *cases) Register(ctx context.Context, in RegisterInput) (model.Account, error) {
 	if !wellFormed(in.Username) {
-		return model.Account{}, model.ErrBadUsername
+		return model.Account{}, kernel.ErrBadUsername
 	}
 	if len(in.Password) < passwordMin || len(in.Password) > passwordMax {
-		return model.Account{}, model.ErrBadPassword
+		return model.Account{}, kernel.ErrBadPassword
 	}
 	hash, err := s.hasher.Hash(ctx, in.Password)
 	if err != nil {
@@ -122,7 +122,7 @@ func (s *cases) Login(ctx context.Context, in LoginInput) (string, error) {
 		return "", s.unknown(ctx, in.Password)
 	}
 	if !s.byUser.Allow(strings.ToLower(in.Username)) {
-		return "", model.ErrRateLimited
+		return "", kernel.ErrLoginRateLimited
 	}
 	id, err := s.Verify(ctx, in.Username, in.Password)
 	if err != nil {
@@ -135,20 +135,20 @@ func (s *cases) Login(ctx context.Context, in LoginInput) (string, error) {
 func (s *cases) Verify(ctx context.Context, username, pw string) (kernel.AccountID, error) {
 	creds, err := s.store.FindByUsername(ctx, username)
 	if err != nil {
-		if errors.Is(err, model.ErrNotFound) {
+		if errors.Is(err, kernel.ErrAccountNotFound) {
 			return kernel.AccountID{}, s.unknown(ctx, pw)
 		}
 		return kernel.AccountID{}, err
 	}
 	ok, err := s.hasher.Verify(ctx, creds.PasswordHash, pw)
 	if errors.Is(err, password.ErrBusy) {
-		return kernel.AccountID{}, model.ErrBusy
+		return kernel.AccountID{}, kernel.ErrBusy
 	}
 	if err != nil {
 		return kernel.AccountID{}, fmt.Errorf("account %s: %w", creds.Account.ID, err)
 	}
 	if !ok {
-		return kernel.AccountID{}, model.ErrUnauthenticated
+		return kernel.AccountID{}, kernel.ErrUnauthenticated
 	}
 	if s.hasher.NeedsRehash(creds.PasswordHash) {
 		if err := s.rehash(ctx, creds, pw); err != nil {
@@ -161,9 +161,9 @@ func (s *cases) Verify(ctx context.Context, username, pw string) (kernel.Account
 // unknown is the answer for a username nobody has: the dummy hash is verified, so it takes what a known one takes, and the credentials are bad.
 func (s *cases) unknown(ctx context.Context, pw string) error {
 	if _, err := s.hasher.Verify(ctx, s.dummy, pw); errors.Is(err, password.ErrBusy) {
-		return model.ErrBusy
+		return kernel.ErrBusy
 	}
-	return model.ErrUnauthenticated
+	return kernel.ErrUnauthenticated
 }
 
 // rehash stores the verified password at the configured cost; with no hash slot free, the next login does.
@@ -196,7 +196,7 @@ func (s *cases) Issue(ctx context.Context, accountID kernel.AccountID) (string, 
 			}
 			return uow.Sessions().Insert(ctx, session)
 		})
-		if errors.Is(err, model.ErrSessionRace) && attempt < loginMaxRetries {
+		if errors.Is(err, kernel.ErrSessionRace) && attempt < loginMaxRetries {
 			continue
 		}
 		if err != nil {
@@ -212,14 +212,14 @@ func (s *cases) Validate(ctx context.Context, token string) (model.Principal, er
 	hash := sha256.Sum256([]byte(token))
 	session, err := s.store.FindActiveSession(ctx, hash[:])
 	if err != nil {
-		if errors.Is(err, model.ErrNotFound) {
-			return model.Principal{}, model.ErrUnauthenticated
+		if errors.Is(err, kernel.ErrAccountNotFound) {
+			return model.Principal{}, kernel.ErrUnauthenticated
 		}
 		return model.Principal{}, err
 	}
 	now := time.Now()
 	if !now.Before(session.ExpiresAt) {
-		return model.Principal{}, model.ErrUnauthenticated
+		return model.Principal{}, kernel.ErrUnauthenticated
 	}
 	if !bytes.Equal(session.TokenHash, hash[:]) {
 		if err := s.previous(ctx, session, now); err != nil {
@@ -240,7 +240,7 @@ func (s *cases) previous(ctx context.Context, session model.Session, now time.Ti
 	if err := s.revoke(ctx, session.ID, now, ReasonTokenReuse); err != nil {
 		return err
 	}
-	return model.ErrUnauthenticated
+	return kernel.ErrUnauthenticated
 }
 
 // Rotate issues a session's next token; the old one stays valid within the grace period.
@@ -251,8 +251,8 @@ func (s *cases) Rotate(ctx context.Context, sessionID kernel.SessionID) (string,
 	}
 	now := time.Now()
 	if err = s.store.Sessions().Rotate(ctx, sessionID, hash, now); err != nil {
-		if errors.Is(err, model.ErrNotFound) {
-			return "", model.ErrUnauthenticated
+		if errors.Is(err, kernel.ErrAccountNotFound) {
+			return "", kernel.ErrUnauthenticated
 		}
 		return "", err
 	}
@@ -263,13 +263,13 @@ func (s *cases) Rotate(ctx context.Context, sessionID kernel.SessionID) (string,
 func (s *cases) Check(ctx context.Context, sessionID kernel.SessionID) error {
 	session, err := s.store.FindSession(ctx, sessionID)
 	if err != nil {
-		if errors.Is(err, model.ErrNotFound) {
-			return model.ErrUnauthenticated
+		if errors.Is(err, kernel.ErrAccountNotFound) {
+			return kernel.ErrUnauthenticated
 		}
 		return err
 	}
 	if session.RevokedAt != nil || !time.Now().Before(session.ExpiresAt) {
-		return model.ErrUnauthenticated
+		return kernel.ErrUnauthenticated
 	}
 	return nil
 }
@@ -350,7 +350,7 @@ func newToken() (token string, hash []byte, err error) {
 // busy turns a hash that found no free slot into the module's error.
 func busy(err error) error {
 	if errors.Is(err, password.ErrBusy) {
-		return model.ErrBusy
+		return kernel.ErrBusy
 	}
 	return err
 }

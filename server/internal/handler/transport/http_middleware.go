@@ -1,14 +1,16 @@
 package transport
 
 import (
-	"finga/internal/application/account"
-	"finga/internal/shared/failure"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"finga/internal/application/account"
+	"finga/internal/shared/failure"
+	"finga/internal/shared/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -65,13 +67,13 @@ func requireAuth(sessions Sessions) gin.HandlerFunc {
 		token = strings.TrimSpace(token)
 		if !ok || !strings.EqualFold(scheme, bearerScheme) || token == "" {
 			c.Header("WWW-Authenticate", "Bearer")
-			WritePublic(c, failure.Unauthenticated)
+			WritePublic(c, kernel.ErrUnauthenticated.Public())
 			c.Abort()
 			return
 		}
 		p, err := sessions.Validate(c.Request.Context(), token)
 		if err != nil {
-			if failure.PublicOf(err) == failure.Unauthenticated {
+			if failure.PublicOf(err) == kernel.ErrUnauthenticated.Public() {
 				c.Header("WWW-Authenticate", "Bearer")
 			}
 			WriteError(c, err)
@@ -87,7 +89,7 @@ func requireAuth(sessions Sessions) gin.HandlerFunc {
 func limitAccount(limit ratelimit.Limiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limit.Allow(PrincipalOf(c).AccountID.String()) {
-			WritePublic(c, failure.RateLimited)
+			WritePublic(c, kernel.RateLimited)
 			c.Abort()
 			return
 		}
@@ -131,7 +133,7 @@ func requestLog(log *slog.Logger, rec *panics.Recorder) gin.HandlerFunc {
 			aborted := p == http.ErrAbortHandler //nolint:errorlint // net/http compares the sentinel itself
 			if p != nil && !aborted {
 				if !c.Writer.Written() {
-					WritePublic(c, failure.Internal)
+					WritePublic(c, kernel.Internal)
 				}
 				c.Abort()
 				rec.Record(r.Context(), panics.FlowHTTP, panics.Of(p), "method", r.Method, "path", r.URL.Path)
@@ -139,7 +141,7 @@ func requestLog(log *slog.Logger, rec *panics.Recorder) gin.HandlerFunc {
 			args := []any{"method", r.Method, "path", r.URL.Path, "status", c.Writer.Status(), "duration_ms", float64(time.Since(start).Microseconds()) / 1000}
 			level := slog.LevelInfo
 			if v, ok := c.Get(refusalKey); ok {
-				if p, ok := v.(failure.Public); ok {
+				if p, ok := v.(kernel.Public); ok {
 					args = append(args, "code", p.Code, "refusal", p.Name)
 				}
 			}

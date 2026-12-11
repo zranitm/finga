@@ -97,7 +97,7 @@ func (s *fakeStore) FindByUsername(_ context.Context, username string) (model.Cr
 			return c, nil
 		}
 	}
-	return model.Credentials{}, model.ErrNotFound
+	return model.Credentials{}, kernel.ErrAccountNotFound
 }
 
 func (s *fakeStore) FindActiveSession(_ context.Context, tokenHash []byte) (model.Session, error) {
@@ -108,7 +108,7 @@ func (s *fakeStore) FindActiveSession(_ context.Context, tokenHash []byte) (mode
 			return se, nil
 		}
 	}
-	return model.Session{}, model.ErrNotFound
+	return model.Session{}, kernel.ErrAccountNotFound
 }
 
 func (s *fakeStore) Settings(_ context.Context, id kernel.AccountID) (model.Settings, error) {
@@ -116,7 +116,7 @@ func (s *fakeStore) Settings(_ context.Context, id kernel.AccountID) (model.Sett
 	defer s.mu.Unlock()
 	a, ok := s.accounts[id]
 	if !ok {
-		return model.Settings{}, model.ErrNotFound
+		return model.Settings{}, kernel.ErrAccountNotFound
 	}
 	return a.Account.Settings, nil
 }
@@ -144,7 +144,7 @@ type fakeAccounts struct{ s *fakeStore }
 func (r fakeAccounts) Insert(_ context.Context, a model.NewAccount) (time.Time, error) {
 	for _, existing := range r.s.accounts {
 		if strings.EqualFold(existing.Account.Username, a.Username) {
-			return time.Time{}, model.ErrUsernameTaken
+			return time.Time{}, kernel.ErrUsernameTaken
 		}
 	}
 	created := time.Now()
@@ -154,7 +154,7 @@ func (r fakeAccounts) Insert(_ context.Context, a model.NewAccount) (time.Time, 
 
 func (r fakeAccounts) Lock(_ context.Context, id kernel.AccountID) error {
 	if _, ok := r.s.accounts[id]; !ok {
-		return model.ErrNotFound
+		return kernel.ErrAccountNotFound
 	}
 	return nil
 }
@@ -162,7 +162,7 @@ func (r fakeAccounts) Lock(_ context.Context, id kernel.AccountID) error {
 func (r fakeAccounts) UpdateSettings(_ context.Context, id kernel.AccountID, st model.Settings) error {
 	a, ok := r.s.accounts[id]
 	if !ok {
-		return model.ErrNotFound
+		return kernel.ErrAccountNotFound
 	}
 	a.Account.Settings = st
 	r.s.accounts[id] = a
@@ -216,7 +216,7 @@ func (s *fakeStore) FindSession(_ context.Context, id kernel.SessionID) (model.S
 			return se, nil
 		}
 	}
-	return model.Session{}, model.ErrNotFound
+	return model.Session{}, kernel.ErrAccountNotFound
 }
 
 func (r fakeSessions) Rotate(_ context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
@@ -229,7 +229,7 @@ func (r fakeSessions) Rotate(_ context.Context, id kernel.SessionID, newHash []b
 			return nil
 		}
 	}
-	return model.ErrNotFound
+	return kernel.ErrAccountNotFound
 }
 
 // DeleteEnded is a query; its rule is tested on real Postgres.

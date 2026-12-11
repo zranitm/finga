@@ -23,8 +23,9 @@ var callCodes = []string{"ok", "unavailable", "canceled", "internal"}
 
 var snakeCase = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
 
-// ruleProblems lists each call to newRule, in the packages patterns name, outside home or with a reason that is not a constant, not snake case, a call code or another rule's; home must declare one.
-func ruleProblems(pkgs []*packages.Package, newRule, home string) ([]string, error) {
+// ruleProblems lists each call to home's NewRule or Declare, in the packages loaded, outside home or with a reason that is not a constant, not snake case, a call code or another rule's; home must declare one.
+// A rule's reason is NewRule's first argument, and Declare's name in lower case.
+func ruleProblems(pkgs []*packages.Package, home string) ([]string, error) {
 	var out []string
 	named := map[string]string{} // reason: where the first rule named it
 	loaded, rules := false, 0    // whether home loaded, and the rules it declares
@@ -33,7 +34,15 @@ func ruleProblems(pkgs []*packages.Package, newRule, home string) ([]string, err
 		for _, f := range p.Syntax {
 			ast.Inspect(f, func(n ast.Node) bool {
 				call, ok := n.(*ast.CallExpr)
-				if !ok || !calls(p.TypesInfo, call.Fun, newRule) {
+				if !ok {
+					return true
+				}
+				reasonAt, lower := 0, false
+				switch {
+				case calls(p.TypesInfo, call.Fun, home+".NewRule"):
+				case calls(p.TypesInfo, call.Fun, home+".Declare"):
+					reasonAt, lower = 1, true
+				default:
 					return true
 				}
 				at := p.Fset.Position(call.Pos())
@@ -43,12 +52,15 @@ func ruleProblems(pkgs []*packages.Package, newRule, home string) ([]string, err
 				} else {
 					rules++
 				}
-				tv := p.TypesInfo.Types[call.Args[0]]
+				tv := p.TypesInfo.Types[call.Args[reasonAt]]
 				if tv.Value == nil || tv.Value.Kind() != constant.String {
 					out = append(out, where+": a rule's reason is a constant string")
 					return true
 				}
 				reason := constant.StringVal(tv.Value)
+				if lower {
+					reason = strings.ToLower(reason)
+				}
 				switch first, taken := named[reason]; {
 				case taken:
 					out = append(out, fmt.Sprintf("%s: %s is already the reason of the rule at %s", where, reason, first))
@@ -67,7 +79,7 @@ func ruleProblems(pkgs []*packages.Package, newRule, home string) ([]string, err
 	case !loaded:
 		return nil, fmt.Errorf("%s isn't among the packages loaded", home)
 	case rules == 0:
-		return nil, fmt.Errorf("%s declares no rule with %s: was it renamed?", home, newRule)
+		return nil, fmt.Errorf("%s declares no rule with NewRule or Declare: were they renamed?", home)
 	}
 	slices.Sort(out)
 	return out, nil
@@ -95,16 +107,17 @@ func TestTheCheckFindsEveryBadRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ruleProblems(pkgs, k+".NewRule", k)
+	got, err := ruleProblems(pkgs, k)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
 		`finga/test/rules/testdata/kernelrules/other (other.go:7) declares a rule: rules live in finga/test/rules/testdata/kernelrules/k, where their reasons are checked together`,
-		`k.go:15: sold_out is already the reason of the rule at k.go:14`,
-		`k.go:16: ok is a code a call ends with`,
-		`k.go:17: "Bad Name" is not snake case`,
-		`k.go:18: a rule's reason is a constant string`,
+		`k.go:20: sold_out is already the reason of the rule at k.go:19`,
+		`k.go:21: ok is a code a call ends with`,
+		`k.go:22: "Bad Name" is not snake case`,
+		`k.go:23: a rule's reason is a constant string`,
+		`k.go:24: fine is already the reason of the rule at k.go:18`,
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -116,16 +129,16 @@ func TestTheCheckFailsOnAnEmptyLoad(t *testing.T) {
 	const k = "finga/test/rules/testdata/kernelrules/k"
 	for name, tt := range map[string]struct {
 		patterns []string
-		newRule  string
+		home     string
 	}{
-		"home not loaded": {[]string{"./testdata/kernelrules/other"}, k + ".NewRule"},
-		"newRule renamed": {[]string{"./testdata/kernelrules/..."}, k + ".NewReason"},
+		"home not loaded": {[]string{"./testdata/kernelrules/other"}, k},
+		"home renamed":    {[]string{"./testdata/kernelrules/..."}, k + "x"},
 	} {
 		pkgs, err := load(".", false, tt.patterns...)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := ruleProblems(pkgs, tt.newRule, k); err == nil {
+		if _, err := ruleProblems(pkgs, tt.home); err == nil {
 			t.Errorf("%s: the check passed", name)
 		}
 	}
@@ -137,7 +150,7 @@ func TestEachRuleHasAReasonOfItsOwn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ruleProblems(built(pkgs), "finga/internal/shared/kernel.NewRule", "finga/internal/shared/kernel")
+	got, err := ruleProblems(built(pkgs), "finga/internal/shared/kernel")
 	if err != nil {
 		t.Fatal(err)
 	}

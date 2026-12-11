@@ -37,7 +37,7 @@ func (w *World) destination(id kernel.CharacterID, dest instance.Dest) (*instanc
 	}
 	inst, ok := w.instanceAt(dest.ID)
 	if !ok {
-		return nil, nil, model.ErrNoMap
+		return nil, nil, kernel.ErrNoMap
 	}
 	return inst, func() {}, nil
 }
@@ -57,7 +57,7 @@ func (w *World) land(p model.Player, sink instance.Sink, at presence) {
 	err := whileBusy(ctx, func() error { return w.arrive(ctx, p, sink, at) })
 	switch {
 	case err == nil, errors.Is(err, errReplaced):
-	case w.jobsCtx.Err() != nil, errors.Is(err, model.ErrStopped) && !at.inst.Ended():
+	case w.jobsCtx.Err() != nil, errors.Is(err, kernel.ErrWorldStopped) && !at.inst.Ended():
 		// Shutting down, maps stopping one by one: the player was saved on target, and the server joins them again after the restart.
 	default:
 		if w.presences.forget(p.ID, at.gen) {
@@ -85,7 +85,7 @@ func (w *World) arrive(ctx context.Context, p model.Player, sink instance.Sink, 
 	switch {
 	case err == nil:
 		w.presences.landed(p.ID, at.gen)
-	case ctx.Err() != nil && !errors.Is(err, model.ErrBusy):
+	case ctx.Err() != nil && !errors.Is(err, kernel.ErrMapBusy):
 		w.leaveBehind(at.inst, p.ID, p.Connection) // posted, and the map has not answered: it may still land
 	}
 	return err

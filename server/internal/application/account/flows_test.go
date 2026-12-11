@@ -3,13 +3,14 @@ package account_test
 import (
 	"context"
 	"errors"
-	flows "finga/internal/application/account"
-	"finga/internal/shared/failure"
 	"log/slog"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	flows "finga/internal/application/account"
+	"finga/internal/shared/failure"
 
 	"go.opentelemetry.io/otel/trace/noop"
 
@@ -138,12 +139,12 @@ func TestHello(t *testing.T) {
 		join  error
 	}{
 		{"a token that is not valid", "nope", nil},
-		{"a character that is not the account's", token, &failure.ServiceError{Public: failure.CharacterNotFound, Err: errors.New("not found")}},
+		{"a character that is not the account's", token, &failure.ServiceError{Public: kernel.ErrCharacterNotFound.Public(), Err: errors.New("not found")}},
 	} {
 		t.Run(tt.name+" is rejected, and nobody is welcomed", func(t *testing.T) {
 			g := newServer(&flowWorld{joinErr: tt.join})
 			c := &flowOutbox{}
-			if err := g.Hello(t.Context(), g.Open("c-1", c), tt.token, ayla); !errors.Is(err, failure.ErrHelloRejected) {
+			if err := g.Hello(t.Context(), g.Open("c-1", c), tt.token, ayla); !errors.Is(err, kernel.ErrHelloRejected) {
 				t.Fatalf("err = %v, want ErrHelloRejected", err)
 			}
 			if c.welcomed() != nil {
@@ -154,7 +155,7 @@ func TestHello(t *testing.T) {
 	t.Run("a flowWorld that cannot join is a failure the client retries, not a rejection", func(t *testing.T) {
 		g := newServer(&flowWorld{joinErr: errors.New("boom")})
 		err := g.Hello(t.Context(), g.Open("c-1", &flowOutbox{}), token, ayla)
-		if err == nil || errors.Is(err, failure.ErrHelloRejected) {
+		if err == nil || errors.Is(err, kernel.ErrHelloRejected) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -162,8 +163,8 @@ func TestHello(t *testing.T) {
 
 // The account module's answers as the guard's client gives them.
 var (
-	unauthenticated = &failure.ServiceError{Public: failure.Unauthenticated, Err: errors.New("session ended")}
-	unavailable     = &failure.ServiceError{Public: failure.Internal, Kind: failure.ErrUnavailable, Err: errors.New("connection refused")}
+	unauthenticated = &failure.ServiceError{Public: kernel.ErrUnauthenticated.Public(), Err: errors.New("session ended")}
+	unavailable     = &failure.ServiceError{Public: kernel.Internal, Kind: failure.ErrUnavailable, Err: errors.New("connection refused")}
 )
 
 // Only the account module saying unauthenticated rejects a Hello; anything else is a failure the client retries.
@@ -172,7 +173,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 		g := newServerWith(&flowWorld{}, &guard{validate: unavailable}, time.Hour)
 		c := &flowOutbox{}
 		err := g.Hello(t.Context(), g.Open("c-1", c), token, ayla)
-		if err == nil || errors.Is(err, failure.ErrHelloRejected) || c.welcomed() != nil {
+		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.welcomed() != nil {
 			t.Fatalf("err = %v, welcomed %v", err, c.welcomed() != nil)
 		}
 	})
@@ -200,7 +201,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 			c := &flowOutbox{}
 			s := g.Open("c-1", c)
 			err := g.Hello(t.Context(), s, token, ayla)
-			if err == nil || errors.Is(err, failure.ErrHelloRejected) != tt.rejected || c.welcomed() != nil {
+			if err == nil || errors.Is(err, kernel.ErrHelloRejected) != tt.rejected || c.welcomed() != nil {
 				t.Fatalf("err = %v, welcomed %v", err, c.welcomed() != nil)
 			}
 			g.Closed(s)

@@ -91,7 +91,7 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 			t.Fatalf("phases %v, want prep", got)
 		}
 		err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike"}, 1)
-		if !errors.Is(err, model.ErrMatchNotStarted) {
+		if !errors.Is(err, kernel.ErrMatchNotStarted) {
 			t.Fatalf("a skill in prep: %v, want ErrMatchNotStarted", err)
 		}
 		sleep(data.Pvp().Rounds.Prep + time.Second)
@@ -168,7 +168,7 @@ func TestAForfeitLosesAndGoesBack(t *testing.T) {
 		if mv := moves.All(); len(mv) != 1 || mv[0].Dest.ID != worldtest.Town(data).ID {
 			t.Fatalf("hand-offs %+v, want Ayla back in town", mv)
 		}
-		if err := inst.Forfeit(context.Background(), ayla.ID, ayla.Connection); !errors.Is(err, model.ErrNotInMatch) {
+		if err := inst.Forfeit(context.Background(), ayla.ID, ayla.Connection); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 			t.Fatalf("a second forfeit: %v, want ErrNotInMatch", err)
 		}
 	})
@@ -339,7 +339,7 @@ func TestAMatchRefusesItemsGearPointsTraitsAndTeleports(t *testing.T) {
 			"a trait":      inst.ChooseTrait(ctx, ayla.ID, c, "strike", "x"),
 			"a teleport":   inst.Teleport(ctx, ayla.ID, c, "willowbrook", 0),
 		} {
-			if !errors.Is(err, model.ErrInMatch) {
+			if !errors.Is(err, kernel.ErrPvpInMatch) {
 				t.Errorf("%s: %v, want ErrInMatch", name, err)
 			}
 		}
@@ -610,7 +610,7 @@ func TestASecondMatchForAFighterIsRefused(t *testing.T) {
 		tick(1)
 		go func() { second <- inst.ToMatch(context.Background(), p.ID, "m-2", ring.ID, ring.Sides[0][0]) }()
 		tick(1)
-		if err := <-second; !errors.Is(err, model.ErrInMatch) {
+		if err := <-second; !errors.Is(err, kernel.ErrPvpInMatch) {
 			t.Fatalf("the second match: %v, want ErrInMatch", err)
 		}
 		close(eq.gate)
@@ -641,7 +641,7 @@ func TestASecondArrivalKeepsTheFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 		sleep(worldtest.TickInterval)
-		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 			t.Fatalf("a second arrival: %v, want ErrNotInMatch", err)
 		}
 		heard := len(first.Deltas())
@@ -666,7 +666,7 @@ func TestAFighterGoneAtPrepsEndCantArriveLate(t *testing.T) {
 			}
 		}
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
-		if err := inst.Join(context.Background(), bea, &worldtest.Sink{}); !errors.Is(err, model.ErrNotInMatch) {
+		if err := inst.Join(context.Background(), bea, &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 			t.Fatalf("Bea arriving after prep: %v, want ErrNotInMatch", err)
 		}
 		if inst.Ended() {

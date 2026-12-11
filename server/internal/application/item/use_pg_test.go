@@ -47,14 +47,14 @@ func TestUse(t *testing.T) {
 		}
 	})
 	t.Run("refused: a template that can't be used, the wrong template, and someone else's item", func(t *testing.T) {
-		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u2", ItemID: gel.ID, Template: "slime_gel"}); !errors.Is(err, model.ErrNotUsable) {
+		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u2", ItemID: gel.ID, Template: "slime_gel"}); !errors.Is(err, kernel.ErrNotUsable) {
 			t.Fatalf("a material: %v", err)
 		}
-		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u3", ItemID: gel.ID, Template: "red_potion"}); !errors.Is(err, model.ErrNotUsable) {
+		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u3", ItemID: gel.ID, Template: "red_potion"}); !errors.Is(err, kernel.ErrNotUsable) {
 			t.Fatalf("a material named as a potion: %v", err)
 		}
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, _, err := h.svc.Use(ctx, other, application.UseInput{Key: "u4", ItemID: potion.ID, Template: "red_potion"}); !errors.Is(err, model.ErrNotFound) {
+		if _, _, err := h.svc.Use(ctx, other, application.UseInput{Key: "u4", ItemID: potion.ID, Template: "red_potion"}); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("someone else's: %v", err)
 		}
 		if h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'used'`) != 1 {
@@ -66,7 +66,7 @@ func TestUse(t *testing.T) {
 		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil || res.Changed[0].Slot != potion.Slot {
 			t.Fatalf("result %+v err %v", res, err)
 		}
-		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u6", ItemID: potion.ID, Template: "red_potion"}); !errors.Is(err, model.ErrNotFound) {
+		if _, _, err := h.svc.Use(ctx, h.actor, application.UseInput{Key: "u6", ItemID: potion.ID, Template: "red_potion"}); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("a used-up potion: %v", err)
 		}
 	})

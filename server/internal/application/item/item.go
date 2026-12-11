@@ -127,7 +127,7 @@ func New(d Deps) (*Module, error) {
 			return retention.Run(ctx, "outbox", outboxRows(cfg.Outbox.UnpublishedKeep), prune, retentionMetrics, log.With("rows", "unpublished"))
 		}, host.Restartable)
 	}
-	calls, err := m.Calls(errorTable)
+	calls, err := m.Calls()
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +179,7 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 	ctx, call := m.calls.Start(ctx, "AddMany")
 	defer call.End(&err)
 	if len(drops) == 0 || len(drops) > MaxBatch {
-		return Batch{}, model.ErrBadBatch
+		return Batch{}, kernel.ErrBadBatchSize
 	}
 	out := Batch{Outcomes: make([]Outcome, len(drops))}
 	var ins []AddInput
@@ -187,7 +187,7 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 	for i, d := range drops {
 		in, err := d.input(true) // key, then cause
 		if err != nil {
-			out.Outcomes[i].Err = errorTable.Kernel(err)
+			out.Outcomes[i].Err = err
 			continue
 		}
 		ins, at = append(ins, in), append(at, i)
@@ -200,7 +200,7 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 		return Batch{}, err
 	}
 	for k, o := range b.Outcomes {
-		out.Outcomes[at[k]] = Outcome{Err: errorTable.Kernel(o.Err), Replayed: o.Replayed, Result: resultOf(o.Result)}
+		out.Outcomes[at[k]] = Outcome{Err: o.Err, Replayed: o.Replayed, Result: resultOf(o.Result)}
 		if w := o.Wallet; w != nil {
 			out.Outcomes[at[k]].Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 		}

@@ -491,7 +491,7 @@ func TestATakeIsRefusedDeadOrOutOfReach(t *testing.T) {
 		doomed := warriorAt(nextToSlime)
 		doomed.HP = 1
 		untilDead(t, join(t, inst, doomed), doomed.ID)
-		if got := answer(t, take(inst, doomed.ID, model.Pick{Pouch: 1, Item: 1})); !errors.Is(got.err, model.ErrCharacterDead) {
+		if got := answer(t, take(inst, doomed.ID, model.Pick{Pouch: 1, Item: 1})); !errors.Is(got.err, kernel.ErrCharacterDead) {
 			t.Fatalf("a dead player's take answered %+v, want dead", got)
 		}
 		settle(5 * time.Second) // the slime goes home
@@ -504,7 +504,7 @@ func TestATakeIsRefusedDeadOrOutOfReach(t *testing.T) {
 			settle(worldtest.TickInterval)
 		}
 		got := answer(t, take(inst, p.ID, everything(pouch)...))
-		if got.err != nil || !errors.Is(got.answers[0].Err, model.ErrPouchOutOfReach) || len(items.made()) != 0 {
+		if got.err != nil || !errors.Is(got.answers[0].Err, kernel.ErrPouchOutOfReach) || len(items.made()) != 0 {
 			t.Fatalf("a take from a second's walk away answered %+v; want out of reach, nothing granted", got)
 		}
 	})
@@ -698,7 +698,7 @@ func TestAGrantAfterItsMapStoppedDoesNotHangTheWorkers(t *testing.T) {
 			t.Fatal("no call in flight")
 		}
 		stop()
-		if got := answer(t, asked); !errors.Is(got.err, model.ErrStopped) {
+		if got := answer(t, asked); !errors.Is(got.err, kernel.ErrWorldStopped) {
 			t.Fatalf("the take in flight answered %+v once its map stopped, want stopped", got)
 		}
 		for n := uint32(100); inst.Input(p.ID, n, sim.Input{}, 0) == nil; n++ {

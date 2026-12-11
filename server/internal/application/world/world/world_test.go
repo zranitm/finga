@@ -422,13 +422,13 @@ func TestJoinWhenTheInboxIsFull(t *testing.T) {
 			t.Fatalf("post %d refused", seq)
 		}
 	}
-	if err := inst.Input(kernel.NewCharacterID(), 1, sim0(), 0); !errors.Is(err, model.ErrBusy) {
+	if err := inst.Input(kernel.NewCharacterID(), 1, sim0(), 0); !errors.Is(err, kernel.ErrMapBusy) {
 		t.Fatal("a post accepted with a full inbox")
 	}
-	if err := inst.Join(context.Background(), worldtest.NewPlayer("Ayla", 0, 0), &worldtest.Sink{}); !errors.Is(err, model.ErrBusy) {
+	if err := inst.Join(context.Background(), worldtest.NewPlayer("Ayla", 0, 0), &worldtest.Sink{}); !errors.Is(err, kernel.ErrMapBusy) {
 		t.Fatalf("join with a full inbox: %v", err)
 	}
-	if err := inst.Leave(kernel.NewCharacterID(), "", nil); !errors.Is(err, model.ErrBusy) {
+	if err := inst.Leave(kernel.NewCharacterID(), "", nil); !errors.Is(err, kernel.ErrMapBusy) {
 		t.Fatal("leave accepted with a full inbox")
 	}
 	t.Run("a join on a stopped instance gives up when the caller's context ends", func(t *testing.T) {
@@ -603,15 +603,15 @@ func TestAStoppedWorldAnswersStopped(t *testing.T) {
 		longCtx, stop := context.WithTimeout(context.Background(), time.Hour)
 		defer stop()
 		start := time.Now()
-		if err := w.Input(ayla.ID, "c-1", 1, sim.Input{}, 0); !errors.Is(err, model.ErrStopped) {
+		if err := w.Input(ayla.ID, "c-1", 1, sim.Input{}, 0); !errors.Is(err, kernel.ErrWorldStopped) {
 			t.Fatalf("input: %v", err)
 		}
-		if err := w.Leave(longCtx, ayla.ID, "c-1"); !errors.Is(err, model.ErrStopped) {
+		if err := w.Leave(longCtx, ayla.ID, "c-1"); !errors.Is(err, kernel.ErrWorldStopped) {
 			t.Fatalf("leave: %v", err)
 		}
 		bo := at(t, "Bo", "willowmere")
 		w.chars.chars[bo.ID] = model.Character{ID: bo.ID, Account: bo.Account, Name: bo.Name, Class: bo.Class, Level: 1, Points: bo.Points, HP: bo.HP, Energy: bo.Energy, MapID: "willowmere", X: bo.X, Y: bo.Y, Z: bo.Z}
-		if _, err := w.Join(longCtx, bo.Account, bo.ID, "c-2", &worldtest.Sink{}); !errors.Is(err, model.ErrStopped) {
+		if _, err := w.Join(longCtx, bo.Account, bo.ID, "c-2", &worldtest.Sink{}); !errors.Is(err, kernel.ErrWorldStopped) {
 			t.Fatalf("join: %v", err)
 		}
 		if took := time.Since(start); took > time.Second {

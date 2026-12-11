@@ -44,7 +44,7 @@ func TestACharacterIsReadAsPvpCopiesABuildFromThem(t *testing.T) {
 	if err != nil || got.Account != ayla.AccountID || got.Class != "warrior" || !slices.Equal(got.Bar, ayla.SkillBar) || !maps.Equal(got.Traits, map[string]string{"strike": "concussion"}) {
 		t.Fatalf("Ayla read as %+v, %v", got, err)
 	}
-	if _, err := c.Character(context.Background(), kernel.NewCharacterID()); !errors.Is(err, model.ErrNoCharacter) {
+	if _, err := c.Character(context.Background(), kernel.NewCharacterID()); !errors.Is(err, kernel.ErrCharacterNotFound) {
 		t.Fatalf("no such character: %v", err)
 	}
 	names, err := c.Names(context.Background(), []kernel.CharacterID{ayla.ID, kernel.NewCharacterID()})

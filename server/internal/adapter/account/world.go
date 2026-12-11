@@ -3,8 +3,9 @@ package account
 import (
 	"context"
 	"errors"
-	"finga/internal/shared/failure"
 	"log/slog"
+
+	"finga/internal/shared/failure"
 
 	"finga/internal/application/world"
 	model "finga/internal/model/account"
@@ -78,7 +79,7 @@ func (w World) FollowDeliveries(ctx context.Context, node string, deliver func(m
 // worldErr is a world failure as the client sees it: a class the game data lacks is the world's own fault, so internal.
 func worldErr(err error) error {
 	if errors.Is(err, kernel.ErrClassUnavailable) {
-		return &failure.ServiceError{Public: failure.Internal, Err: err}
+		return &failure.ServiceError{Public: kernel.Internal, Err: err}
 	}
 	return wrap(err)
 }

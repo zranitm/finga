@@ -7,7 +7,6 @@ import (
 
 	"finga/internal/application/world/promotions"
 	"finga/internal/application/world/quests"
-	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
@@ -39,7 +38,7 @@ func (i *Instance) talk(m talkMsg) {
 	}
 	npc, ok := i.reachable(p, m.npc)
 	if !ok {
-		m.done <- model.ErrNpcOutOfReach
+		m.done <- kernel.ErrNpcOutOfReach
 		return
 	}
 	i.progress(p, gamedata.TalkTo, npc.ID)
@@ -59,7 +58,7 @@ func (i *Instance) alive(id kernel.CharacterID, conn string) (*player, error) {
 	case !ok || p.Connection != conn:
 		return nil, fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
 	case p.dead:
-		return nil, model.ErrCharacterDead
+		return nil, kernel.ErrCharacterDead
 	}
 	return p, nil
 }

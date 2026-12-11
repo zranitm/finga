@@ -1,4 +1,4 @@
-// Package facade is what every module's facade shares: each call's span, metrics and panic recovery, and the table from the module's errors to the kernel's.
+// Package facade is what every module's facade shares: each call's span, metrics and panic recovery.
 package facade
 
 import (
@@ -17,28 +17,6 @@ import (
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 )
-
-// Row maps one of a module's model errors to the kernel error its callers see.
-type Row struct {
-	Model  error
-	Kernel error
-}
-
-// Errors is a module's error table.
-type Errors []Row
-
-// Kernel wraps err in its row's kernel error, keeping err as the cause; an error without a row passes as it is.
-func (t Errors) Kernel(err error) error {
-	if err == nil {
-		return nil
-	}
-	for _, r := range t {
-		if errors.Is(err, r.Model) {
-			return fmt.Errorf("%w: %w", r.Kernel, err)
-		}
-	}
-	return err
-}
 
 // The codes a call ends with, besides a rule's reason.
 const (
@@ -71,7 +49,6 @@ type Options struct {
 	Traces   trace.TracerProvider
 	Registry prometheus.Registerer
 	Panics   *panics.Recorder // the module's, so a panic in a call counts under it
-	Errors   Errors
 }
 
 // Calls traces, counts and times a module's calls, and recovers their panics.
@@ -117,14 +94,12 @@ func (c *Calls) Start(ctx context.Context, method string) (context.Context, *Cal
 	return ctx, &Call{calls: c, ctx: ctx, method: method, span: span, start: time.Now()}
 }
 
-// End ends the call with the method's error, deferred so it recovers a panic: a panic becomes kernel.ErrInternal, a model error its kernel error.
+// End ends the call with the method's error, deferred so it recovers a panic: a panic becomes kernel.ErrInternal.
 func (c *Call) End(err *error) {
 	if p := recover(); p != nil {
 		e := panics.Of(p)
 		c.calls.opts.Panics.Record(c.ctx, panics.FlowCall, e, "method", c.method)
 		*err = fmt.Errorf("%w: %w", kernel.ErrInternal, e)
-	} else {
-		*err = c.calls.opts.Errors.Kernel(*err)
 	}
 	code := codeOf(*err)
 	c.calls.total.WithLabelValues(c.calls.opts.Module, c.method, code).Inc()

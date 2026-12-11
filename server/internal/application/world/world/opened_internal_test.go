@@ -47,7 +47,7 @@ func TestAnInstanceShutBeforeStartNeverRuns(t *testing.T) {
 		if _, ok := w.opened.get(c.id); ok {
 			t.Fatal("a shut instance is still there")
 		}
-		if err := <-joined; !errors.Is(err, model.ErrStopped) {
+		if err := <-joined; !errors.Is(err, kernel.ErrWorldStopped) {
 			t.Fatalf("the waiting join got %v; want ErrStopped", err)
 		}
 		ctx, cancel := context.WithCancelCause(context.Background())
@@ -55,7 +55,7 @@ func TestAnInstanceShutBeforeStartNeverRuns(t *testing.T) {
 		if err := w.opened.stop(); err != nil {
 			t.Fatalf("the World ended with %v; want nothing run", err)
 		}
-		if _, err := w.openChannel(place, 2); !errors.Is(err, model.ErrStopped) {
+		if _, err := w.openChannel(place, 2); !errors.Is(err, kernel.ErrWorldStopped) {
 			t.Fatalf("a channel opened after the World stopped: %v", err)
 		}
 	})
