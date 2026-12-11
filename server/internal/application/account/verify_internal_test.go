@@ -14,11 +14,11 @@ import (
 type noAccounts struct{ Store }
 
 func (noAccounts) FindByUsername(context.Context, string) (model.Credentials, error) {
-	return model.Credentials{}, model.ErrNotFound
+	return model.Credentials{}, kernel.ErrAccountNotFound
 }
 
 func (noAccounts) Settings(context.Context, kernel.AccountID) (model.Settings, error) {
-	return model.Settings{}, model.ErrNotFound
+	return model.Settings{}, kernel.ErrAccountNotFound
 }
 
 func (noAccounts) SessionRevoked(context.Context, kernel.SessionID, string) {}
@@ -32,7 +32,7 @@ func TestUnknownUsernameVerifiesADummyHash(t *testing.T) {
 	if svc.dummy == "" {
 		t.Fatal("no dummy hash")
 	}
-	if _, err := svc.Verify(context.Background(), "nobody", "whatever"); !errors.Is(err, model.ErrUnauthenticated) {
+	if _, err := svc.Verify(context.Background(), "nobody", "whatever"); !errors.Is(err, kernel.ErrUnauthenticated) {
 		t.Fatalf("unknown user: %v", err)
 	}
 }

@@ -46,26 +46,26 @@ func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	}
 	at := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if at == nil || at.Quantity == 0 {
-		return Changes{}, model.ErrNotFound // someone else's, listed or gone
+		return Changes{}, kernel.ErrItemNotFound // someone else's, listed or gone
 	}
 	weapon := *at
 	tmpl, ok := s.content.Item(weapon.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	if tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
-		return Changes{}, model.ErrNotAWeapon
+		return Changes{}, kernel.ErrNotAWeapon
 	}
 	switch {
 	case weapon.Enhancement != in.At:
-		return Changes{}, model.ErrEnhanceStale
+		return Changes{}, kernel.ErrEnhanceStale
 	case weapon.Enhancement >= gamedata.MaxEnhancement:
-		return Changes{}, model.ErrMaxEnhanced
+		return Changes{}, kernel.ErrMaxEnhanced
 	}
 	rules := s.content.Enhance()
 	try, ok := rules.TryFor(tmpl.MinLevel, weapon.Enhancement)
 	if !ok {
-		return Changes{}, model.ErrNotAWeapon // no whetstone grade takes its level; the loader guarantees every weapon one
+		return Changes{}, kernel.ErrNotAWeapon // no whetstone grade takes its level; the loader guarantees every weapon one
 	}
 	key, now := keyID(in.Key), time.Now()
 	cause := model.Cause{Type: model.CauseEnhance, ID: key}
@@ -166,7 +166,7 @@ func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
 // RaiseEnhancement raises a weapon the character owns, worn or bagged, to level, for the admin API: it only raises, so a weapon already at or above level is left as it is, with no event; the rise is an enhanced event of the admin cause, no try. A level over the highest is ErrMaxEnhanced, an item that is no weapon ErrNotAWeapon.
 func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error) {
 	if level > gamedata.MaxEnhancement {
-		return Changes{}, model.ErrMaxEnhanced
+		return Changes{}, kernel.ErrMaxEnhanced
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -177,11 +177,11 @@ func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, 
 		}
 		at := find(inv, func(it model.Item) bool { return it.ID == id })
 		if at == nil || at.Quantity == 0 {
-			return model.ErrNotFound
+			return kernel.ErrItemNotFound
 		}
 		weapon := *at
 		if tmpl, ok := s.content.Item(weapon.TemplateID); !ok || tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
-			return model.ErrNotAWeapon
+			return kernel.ErrNotAWeapon
 		}
 		if level <= weapon.Enhancement {
 			return nil

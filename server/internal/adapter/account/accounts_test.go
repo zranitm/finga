@@ -57,8 +57,8 @@ func TestEachGuardCallKeepsItsFields(t *testing.T) {
 func TestAGuardNamesAFailedValidate(t *testing.T) {
 	m := &accountFailing{err: kernel.ErrUnauthenticated}
 	_, err := NewGuard(m).Validate(t.Context(), "tok")
-	if p := failure.PublicOf(err); p != failure.Unauthenticated {
-		t.Fatalf("validate failed as %v, want %v", p, failure.Unauthenticated)
+	if p := failure.PublicOf(err); p != kernel.ErrUnauthenticated.Public() {
+		t.Fatalf("validate failed as %v, want %v", p, kernel.ErrUnauthenticated.Public())
 	}
 }
 

@@ -63,9 +63,9 @@ func (s *cases) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput)
 	tmpl, ok := s.content.Item(in.TemplateID)
 	switch {
 	case !ok:
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	case in.Quantity < 1 || in.Quantity > tmpl.MaxStack:
-		return Changes{}, model.ErrBadQuantity
+		return Changes{}, kernel.ErrBadQuantity
 	}
 	var stats *progression.ItemStats
 	if tmpl.Tab == gamedata.Equip {
@@ -96,12 +96,12 @@ func (s *cases) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput)
 // ShopSell destroys the items, each a sale to buy back, and pays a share of their price in one credit, in one transaction. A worn, someone else's or missing item refuses the lot.
 func (s *cases) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
-		return Changes{}, model.ErrBadBatch
+		return Changes{}, kernel.ErrBadBatchSize
 	}
 	in.ItemIDs = slices.Clone(in.ItemIDs)
 	slices.SortFunc(in.ItemIDs, func(a, b kernel.ItemID) int { return strings.Compare(a.String(), b.String()) })
 	if len(slices.Compact(slices.Clone(in.ItemIDs))) != len(in.ItemIDs) {
-		return Changes{}, model.ErrBadBatch
+		return Changes{}, kernel.ErrBadBatchSize
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -130,7 +130,7 @@ func (s *cases) shopSell(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 		}
 		tmpl, ok := s.content.Item(it.TemplateID)
 		if !ok {
-			return Changes{}, model.ErrUnknownItem
+			return Changes{}, kernel.ErrUnknownItem
 		}
 		price := econ.SellPrice(tmpl) * int64(it.Quantity)
 		cause := model.Cause{Type: model.CauseShop, ID: key}
@@ -184,7 +184,7 @@ func (s *cases) buyBack(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	}
 	tmpl, ok := s.content.Item(sold.Template)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	cause := model.Cause{Type: model.CauseShop, ID: sold.ID}
 	var res Changes

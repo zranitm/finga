@@ -132,7 +132,7 @@ func TestAFollowUpGoesOnlyFromItsRootsKey(t *testing.T) {
 					lock = uint32(id) //nolint:gosec // mob ids are small
 				}
 				err := press(t, inst, p.ID, c.skill, c.root, lock, 0)
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("%v, want ok %v, else ErrChainNotReady", err, c.ok)
 				}
 			})
@@ -177,7 +177,7 @@ func TestAnAfterFollowUpHoldsWithinItsWindow(t *testing.T) {
 				}
 				worldtest.Walk(inst, p.ID, seq, sim.Input{}, int(at-int64(seq)))
 				err := press(t, inst, p.ID, "test_flurry", "strike", 0, uint32(at)) //nolint:gosec // a few inputs
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("Flurry %d inputs from Strike's hit: %v, want ok %v", c.after, err, c.ok)
 				}
 			})
@@ -211,7 +211,7 @@ func TestAFarFollowUpHoldsPastItsDistance(t *testing.T) {
 					}
 				}
 				err := press(t, inst, p.ID, "rain", "strike", lock, 0)
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("Rain %v m off, locked %v: %v, want ok %v", c.off, c.locked, err, c.ok)
 				}
 			})
@@ -240,7 +240,7 @@ func TestADodgedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				s := join(t, inst, p)
 				seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
 				if !c.dodge {
-					if err := press(t, inst, p.ID, "test_barrier", "hop_back", 0, seq); !errors.Is(err, model.ErrChainNotReady) {
+					if err := press(t, inst, p.ID, "test_barrier", "hop_back", 0, seq); !errors.Is(err, kernel.ErrSkillChainNotReady) {
 						t.Fatalf("Barrier with no dodge: %v, want ErrChainNotReady", err)
 					}
 					return
@@ -274,7 +274,7 @@ func TestADodgedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				}
 				worldtest.Walk(inst, p.ID, seq, sim.Input{}, int(at-seq))
 				err := press(t, inst, p.ID, "test_barrier", "hop_back", 0, at)
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("Barrier %d inputs after the dodge's frame: %v, want ok %v", c.after, err, c.ok)
 				}
 			})
@@ -315,7 +315,7 @@ func TestAControlledFollowUpHoldsWhileTheLockIs(t *testing.T) {
 				}
 				tick(c.wait)
 				err := press(t, inst, p.ID, "short_rain", "strike", lock, 0)
-				if (err == nil) != c.ok || err != nil && !errors.Is(err, model.ErrChainNotReady) {
+				if (err == nil) != c.ok || err != nil && !errors.Is(err, kernel.ErrSkillChainNotReady) {
 					t.Fatalf("Short Rain: %v, want ok %v", err, c.ok)
 				}
 			})

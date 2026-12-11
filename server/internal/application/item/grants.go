@@ -231,13 +231,13 @@ func (s *cases) addable(in AddInput) (gamedata.Item, error) {
 	}
 	tmpl, ok := s.content.Item(in.TemplateID)
 	if !ok {
-		return gamedata.Item{}, model.ErrUnknownItem
+		return gamedata.Item{}, kernel.ErrUnknownItem
 	}
 	if in.Quantity < 1 || in.Quantity > tmpl.MaxStack {
-		return gamedata.Item{}, model.ErrBadQuantity
+		return gamedata.Item{}, kernel.ErrBadQuantity
 	}
 	if !takesRoll(tmpl, in.Stats) {
-		return gamedata.Item{}, model.ErrBadRoll
+		return gamedata.Item{}, kernel.ErrBadRoll
 	}
 	return tmpl, nil
 }
@@ -261,12 +261,12 @@ type DropBatch struct {
 }
 
 // dropRules are the refusals that are one drop's own; anything else fails the whole batch.
-var dropRules = []error{model.ErrBadAmount, model.ErrBadGoldCause, model.ErrUnknownItem, model.ErrBadQuantity, model.ErrBadRoll, model.ErrEquipTabFull, model.ErrUseTabFull, model.ErrEtcTabFull, model.ErrKeyReused}
+var dropRules = []error{kernel.ErrBadAmount, kernel.ErrBadGoldCause, kernel.ErrUnknownItem, kernel.ErrBadQuantity, kernel.ErrBadRoll, kernel.ErrEquipTabFull, kernel.ErrUseTabFull, kernel.ErrEtcTabFull, kernel.ErrIdempotencyKeyReused}
 
 // AddMany adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
 func (s *cases) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
 	if len(drops) == 0 || len(drops) > MaxBatch {
-		return DropBatch{}, model.ErrBadBatch
+		return DropBatch{}, kernel.ErrBadBatchSize
 	}
 	var b DropBatch
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -425,7 +425,7 @@ func (s *cases) add(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 // Move puts an item in a slot of its tab, merging into a matching stack; there is no swap.
 func (s *cases) Move(ctx context.Context, actor model.Actor, in MoveInput) (Changes, error) {
 	if in.Slot < 0 || in.Slot >= model.SlotsPerTab {
-		return Changes{}, model.ErrBadSlot
+		return Changes{}, kernel.ErrBadSlot
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -446,13 +446,13 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	}
 	src := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if src == nil {
-		return Changes{}, model.ErrNotFound
+		return Changes{}, kernel.ErrItemNotFound
 	}
 	if src.Worn() {
-		return Changes{}, model.ErrItemWorn
+		return Changes{}, kernel.ErrItemWorn
 	}
 	if in.Tab != src.Tab {
-		return Changes{}, model.ErrWrongTab
+		return Changes{}, kernel.ErrWrongTab
 	}
 	if src.Slot == in.Slot {
 		return Changes{}, nil
@@ -471,15 +471,15 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		}
 		return Changes{Changed: []model.Slot{from, slotOf(*src)}}, nil
 	case dst.TemplateID != src.TemplateID:
-		return Changes{}, model.ErrDifferentItem
+		return Changes{}, kernel.ErrSlotHoldsOtherItem
 	}
 	tmpl, ok := s.content.Item(src.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	room := tmpl.MaxStack - dst.Quantity
 	if room <= 0 {
-		return Changes{}, model.ErrStackFull
+		return Changes{}, kernel.ErrStackFull
 	}
 	take := min(room, src.Quantity)
 	dst.Quantity += take
@@ -508,7 +508,7 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 // Discard destroys a whole item or part of a stack.
 func (s *cases) Discard(ctx context.Context, actor model.Actor, in DiscardInput) (Changes, error) {
 	if in.Quantity < 1 {
-		return Changes{}, model.ErrBadQuantity
+		return Changes{}, kernel.ErrBadQuantity
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -528,7 +528,7 @@ func (s *cases) discard(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 		return Changes{}, err // someone else's item is ErrNotFound too
 	}
 	if in.Quantity > it.Quantity {
-		return Changes{}, model.ErrBadQuantity
+		return Changes{}, kernel.ErrBadQuantity
 	}
 	slot, err := discardLocked(ctx, uow, owner, it, in.Quantity)
 	if err != nil {
@@ -540,13 +540,13 @@ func (s *cases) discard(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 // DiscardMany destroys whole items or stacks in one transaction, all of them or none: a missing, someone else's or worn one refuses the lot. It takes one to a tab's slots, each once.
 func (s *cases) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyInput) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
-		return Changes{}, model.ErrBadBatch
+		return Changes{}, kernel.ErrBadBatchSize
 	}
 	// Locked in one order, so two batches never deadlock, and a retry in another order is the same request.
 	in.ItemIDs = slices.Clone(in.ItemIDs)
 	slices.SortFunc(in.ItemIDs, func(a, b kernel.ItemID) int { return strings.Compare(a.String(), b.String()) })
 	if len(slices.Compact(slices.Clone(in.ItemIDs))) != len(in.ItemIDs) {
-		return Changes{}, model.ErrBadBatch // the same item twice
+		return Changes{}, kernel.ErrBadBatchSize // the same item twice
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -606,7 +606,7 @@ func discardLocked(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID
 // replayed is true when an earlier call under the key took it, so the caller applies nothing again.
 func (s *cases) Use(ctx context.Context, actor model.Actor, in UseInput) (res Changes, replayed bool, err error) {
 	if t, ok := s.content.Item(in.Template); !ok || !t.Usable() {
-		return Changes{}, false, model.ErrNotUsable
+		return Changes{}, false, kernel.ErrNotUsable
 	}
 	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
 		replayed = true
@@ -627,7 +627,7 @@ func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 		return Changes{}, err // someone else's item is ErrNotFound too
 	}
 	if it.TemplateID != in.Template {
-		return Changes{}, model.ErrNotUsable
+		return Changes{}, kernel.ErrNotUsable
 	}
 	now := time.Now()
 	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUsed, QuantityDelta: -1, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
@@ -653,7 +653,7 @@ func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 func (s *cases) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Changes, error) {
 	if in.EquipSlot != "" {
 		if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
-			return Changes{}, model.ErrWrongEquipSlot
+			return Changes{}, kernel.ErrWrongEquipSlot
 		}
 	}
 	var res Changes
@@ -675,17 +675,17 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	}
 	it := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if it == nil {
-		return Changes{}, model.ErrNotFound
+		return Changes{}, kernel.ErrItemNotFound
 	}
 	if it.Worn() {
-		return Changes{}, model.ErrItemWorn
+		return Changes{}, kernel.ErrItemWorn
 	}
 	tmpl, ok := s.content.Item(it.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	if tmpl.Tab != gamedata.Equip {
-		return Changes{}, model.ErrNotEquipment
+		return Changes{}, kernel.ErrNotEquipment
 	}
 	slot, err := equipSlotFor(s.content.EquipSlots(), tmpl.Slot, in.EquipSlot, inv)
 	if err != nil {
@@ -697,19 +697,19 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	}
 	switch progression.Meets(tmpl, in.Level, class, in.Stats) {
 	case progression.LevelUnmet:
-		return Changes{}, model.ErrLevelTooLow
+		return Changes{}, kernel.ErrLevelTooLow
 	case progression.ClassUnmet:
-		return Changes{}, model.ErrWrongClass
+		return Changes{}, kernel.ErrWrongClass
 	case progression.STRUnmet:
-		return Changes{}, model.ErrSTRTooLow
+		return Changes{}, kernel.ErrSTRTooLow
 	case progression.DEXUnmet:
-		return Changes{}, model.ErrDEXTooLow
+		return Changes{}, kernel.ErrDEXTooLow
 	case progression.INTUnmet:
-		return Changes{}, model.ErrINTTooLow
+		return Changes{}, kernel.ErrINTTooLow
 	case progression.AGIUnmet:
-		return Changes{}, model.ErrAGITooLow
+		return Changes{}, kernel.ErrAGITooLow
 	case progression.VITUnmet:
-		return Changes{}, model.ErrVITTooLow
+		return Changes{}, kernel.ErrVITTooLow
 	case progression.NothingUnmet:
 	}
 	now, cause := time.Now(), playerCause(in.Key)
@@ -741,10 +741,10 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 // Unequip puts a worn item in the Equip tab, in the slot asked for or the first free one.
 func (s *cases) Unequip(ctx context.Context, actor model.Actor, in UnequipInput) (Changes, error) {
 	if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
-		return Changes{}, model.ErrWrongEquipSlot
+		return Changes{}, kernel.ErrWrongEquipSlot
 	}
 	if in.ToSlot != nil && (*in.ToSlot < 0 || *in.ToSlot >= model.SlotsPerTab) {
-		return Changes{}, model.ErrBadSlot
+		return Changes{}, kernel.ErrBadSlot
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -765,16 +765,16 @@ func (s *cases) unequip(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	}
 	off := find(inv, func(it model.Item) bool { return it.EquipSlot == in.EquipSlot })
 	if off == nil {
-		return Changes{}, model.ErrNothingWorn
+		return Changes{}, kernel.ErrNothingWorn
 	}
 	to, ok := freeSlot(inv, gamedata.Equip)
 	if in.ToSlot != nil {
 		to = *in.ToSlot
 		if find(inv, func(it model.Item) bool { return it.Tab == gamedata.Equip && it.Slot == to }) != nil {
-			return Changes{}, model.ErrSlotTaken
+			return Changes{}, kernel.ErrSlotTaken
 		}
 	} else if !ok {
-		return Changes{}, model.ErrEquipTabFull
+		return Changes{}, kernel.ErrEquipTabFull
 	}
 	if err := uow.Items().SetSlot(ctx, off.ID, gamedata.Equip, to); err != nil {
 		return Changes{}, err
@@ -807,7 +807,7 @@ func equipSlotFor(slots []gamedata.EquipSlot, kind gamedata.SlotKind, asked stri
 		}
 	}
 	if first == "" {
-		return "", model.ErrWrongEquipSlot
+		return "", kernel.ErrWrongEquipSlot
 	}
 	return first, nil
 }
@@ -842,7 +842,7 @@ func (s *cases) GrantStarter(ctx context.Context, actor model.Actor) (Changes, e
 	for _, g := range c.StarterItems {
 		tmpl, ok := s.content.Item(g.Item)
 		if !ok {
-			return Changes{}, model.ErrUnknownItem
+			return Changes{}, kernel.ErrUnknownItem
 		}
 		tmpls = append(tmpls, tmpl)
 	}

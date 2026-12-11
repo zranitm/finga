@@ -170,10 +170,10 @@ const (
 )
 
 var failures = dbx.Errors{
-	NotFound: model.ErrNotFound,
+	NotFound: kernel.ErrAccountNotFound,
 	Constraints: map[string]error{
-		constraintUsername:      model.ErrUsernameTaken,
-		constraintActiveSession: model.ErrSessionRace,
+		constraintUsername:      kernel.ErrUsernameTaken,
+		constraintActiveSession: kernel.ErrSessionRace,
 	},
 }
 
@@ -201,7 +201,7 @@ func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []
 		return failures.Classify(err)
 	}
 	if n == 0 {
-		return model.ErrNotFound
+		return kernel.ErrAccountNotFound
 	}
 	return nil
 }

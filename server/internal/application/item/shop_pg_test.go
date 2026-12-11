@@ -70,7 +70,7 @@ func TestAShopBuyPaysOncePerKey(t *testing.T) {
 	if got, want := h.balance(t), 1000-3*h.price("red_potion"); got != want || h.quantity(t, "red_potion") != 3 {
 		t.Fatalf("balance %d (want %d) and %d potions after a retry", got, want, h.quantity(t, "red_potion"))
 	}
-	if _, err := h.buy(key, "red_potion", 4); !errors.Is(err, model.ErrKeyReused) {
+	if _, err := h.buy(key, "red_potion", 4); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 		t.Fatalf("the key with another count: %v, want ErrKeyReused", err)
 	}
 	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'shop' AND delta < 0`, h.actor.Character.String()); n != 1 {
@@ -84,16 +84,16 @@ func TestAShopBuyIsAllOrNothing(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.funded(t, 10)
-	if _, err := h.buy(uuidv7.NewString(), "red_potion", 1); !errors.Is(err, model.ErrNotEnoughGold) {
+	if _, err := h.buy(uuidv7.NewString(), "red_potion", 1); !errors.Is(err, kernel.ErrNotEnoughGold) {
 		t.Fatalf("a 30-gold potion with 10: %v, want ErrNotEnoughGold", err)
 	}
 	if h.balance(t) != 10 || h.quantity(t, "red_potion") != 0 {
 		t.Fatalf("balance %d and %d potions after the refusal", h.balance(t), h.quantity(t, "red_potion"))
 	}
-	if _, err := h.buy(uuidv7.NewString(), "red_potion", 0); !errors.Is(err, model.ErrBadQuantity) {
+	if _, err := h.buy(uuidv7.NewString(), "red_potion", 0); !errors.Is(err, kernel.ErrBadQuantity) {
 		t.Fatalf("a count of 0: %v", err)
 	}
-	if _, err := h.buy(uuidv7.NewString(), "no_such_item", 1); !errors.Is(err, model.ErrUnknownItem) {
+	if _, err := h.buy(uuidv7.NewString(), "no_such_item", 1); !errors.Is(err, kernel.ErrUnknownItem) {
 		t.Fatalf("an unknown item: %v", err)
 	}
 	h.funded(t, 100000)
@@ -101,7 +101,7 @@ func TestAShopBuyIsAllOrNothing(t *testing.T) {
 		h.added(t, "wooden_sword")
 	}
 	before := h.balance(t)
-	if _, err := h.buy(uuidv7.NewString(), "iron_sword", 1); !errors.Is(err, model.ErrEquipTabFull) {
+	if _, err := h.buy(uuidv7.NewString(), "iron_sword", 1); !errors.Is(err, kernel.ErrEquipTabFull) {
 		t.Fatalf("a sword with a full Equip tab: %v, want ErrEquipTabFull", err)
 	}
 	if got := h.balance(t); got != before {
@@ -144,7 +144,7 @@ func TestAShopSellPaysAShareAndRefusesWhatIsWorn(t *testing.T) {
 	potions := h.inventoryItem(t, "red_potion")
 	econ := h.data.Economy()
 	tmpl, _ := h.data.Item("red_potion")
-	if _, err := h.sell(uuidv7.NewString(), potions.ID, worn.ID); !errors.Is(err, model.ErrItemWorn) {
+	if _, err := h.sell(uuidv7.NewString(), potions.ID, worn.ID); !errors.Is(err, kernel.ErrItemWorn) {
 		t.Fatalf("a batch with a worn item: %v, want ErrItemWorn", err)
 	}
 	if h.balance(t) != 0 || h.quantity(t, "red_potion") != 5 || len(h.sales(t)) != 0 {
@@ -212,10 +212,10 @@ func TestABuyBackRestoresTheRollAndTakesWhatTheShopPaid(t *testing.T) {
 	if _, err := h.buyBack(key, sale.ID); err != nil || h.quantity(t, "iron_sword") != 1 {
 		t.Fatalf("the retry: %v with %d swords", err, h.quantity(t, "iron_sword"))
 	}
-	if _, err := h.buyBack(uuidv7.NewString(), sale.ID); !errors.Is(err, model.ErrNotFound) {
+	if _, err := h.buyBack(uuidv7.NewString(), sale.ID); !errors.Is(err, kernel.ErrItemNotFound) {
 		t.Fatalf("a second buy-back of the sale: %v, want ErrNotFound", err)
 	}
-	if _, err := h.buyBack(uuidv7.NewString(), uuidv7.New()); !errors.Is(err, model.ErrNotFound) {
+	if _, err := h.buyBack(uuidv7.NewString(), uuidv7.New()); !errors.Is(err, kernel.ErrItemNotFound) {
 		t.Fatalf("a buy-back of no sale: %v, want ErrNotFound", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -267,7 +267,7 @@ func TestTheBuyBackListIsTenLongAndEndsWithTheLogOut(t *testing.T) {
 	if _, err := h.svc.Debit(context.Background(), h.actor, h.gold(uuidv7.NewString(), bal, model.GoldShop)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.buyBack(uuidv7.NewString(), sales[0].ID); !errors.Is(err, model.ErrNotEnoughGold) {
+	if _, err := h.buyBack(uuidv7.NewString(), sales[0].ID); !errors.Is(err, kernel.ErrNotEnoughGold) {
 		t.Fatalf("a buy-back with no gold: %v, want ErrNotEnoughGold (spent %d)", err, spent)
 	}
 	if len(h.sales(t)) != len(sales) || h.quantity(t, "wooden_sword") != 0 {
@@ -280,7 +280,7 @@ func TestTheBuyBackListIsTenLongAndEndsWithTheLogOut(t *testing.T) {
 	if len(h.sales(t)) != 0 {
 		t.Fatalf("%d sales after the log-out", len(h.sales(t)))
 	}
-	if _, err := h.buyBack(uuidv7.NewString(), sales[0].ID); !errors.Is(err, model.ErrNotFound) {
+	if _, err := h.buyBack(uuidv7.NewString(), sales[0].ID); !errors.Is(err, kernel.ErrItemNotFound) {
 		t.Fatalf("a buy-back after the log-out: %v, want ErrNotFound", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -309,7 +309,7 @@ func TestTwoBuyBacksOfOneSaleRace(t *testing.T) {
 		switch {
 		case err == nil:
 			won++
-		case !errors.Is(err, model.ErrNotFound):
+		case !errors.Is(err, kernel.ErrItemNotFound):
 			t.Fatalf("a buy-back lost with %v, want ErrNotFound", err)
 		}
 	}

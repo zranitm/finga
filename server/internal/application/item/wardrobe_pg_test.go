@@ -49,7 +49,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	})
 	t.Run("a piece the wardrobe has is refused, and nothing changes", func(t *testing.T) {
 		before := h.revision(t)
-		if _, err := h.collect("w2", plate.ID); !errors.Is(err, model.ErrPieceCollected) {
+		if _, err := h.collect("w2", plate.ID); !errors.Is(err, kernel.ErrPieceCollected) {
 			t.Fatalf("a second add: %v, want ErrPieceCollected", err)
 		}
 		if h.inventory(t)[0].Quantity != 1 || h.revision(t) != before || h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
@@ -59,7 +59,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	t.Run("another character of the account finds it collected", func(t *testing.T) {
 		alt := &harness{pool: h.pool, store: h.store, svc: h.svc, data: h.data, actor: model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()}}
 		alt.add(t, "a2", "piece.knight_plate", 1)
-		if _, err := alt.collect("w3", alt.inventory(t)[0].ID); !errors.Is(err, model.ErrPieceCollected) {
+		if _, err := alt.collect("w3", alt.inventory(t)[0].ID); !errors.Is(err, kernel.ErrPieceCollected) {
 			t.Fatalf("the account's other character: %v, want ErrPieceCollected", err)
 		}
 	})
@@ -84,11 +84,11 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 				gel = it
 			}
 		}
-		if _, err := h.collect("w5", gel.ID); !errors.Is(err, model.ErrNotAPiece) {
+		if _, err := h.collect("w5", gel.ID); !errors.Is(err, kernel.ErrNotAPiece) {
 			t.Fatalf("slime gel: %v, want ErrNotAPiece", err)
 		}
 		other := &harness{pool: h.pool, store: h.store, svc: h.svc, data: h.data, actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}}
-		if _, err := other.collect("w6", plate.ID); !errors.Is(err, model.ErrNotFound) {
+		if _, err := other.collect("w6", plate.ID); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("another's item: %v, want ErrNotFound", err)
 		}
 	})
@@ -201,7 +201,7 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 	})
 	t.Run("an unknown piece refuses the whole call", func(t *testing.T) {
 		before := h.count(t, `SELECT count(*) FROM account_pieces`)
-		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); !errors.Is(err, model.ErrUnknownPiece) || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
+		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); !errors.Is(err, kernel.ErrUnknownPiece) || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
 			t.Fatalf("added %v, err %v; want a refusal and no change", added, err)
 		}
 	})
@@ -277,11 +277,11 @@ func TestALookWearsCollectedPiecesOfTheirSlotAndKind(t *testing.T) {
 		class kernel.Class
 		want  error
 	}{
-		{"a pick that's no piece", model.Look{Outfit: "golden_robe"}, "warrior", model.ErrUnknownPiece},
-		{"a piece in another slot's place", model.Look{Headwear: "knight_plate"}, "warrior", model.ErrWrongLookSlot},
-		{"an outfit for wings", model.Look{Wings: "knight_plate"}, "warrior", model.ErrWrongLookSlot},
-		{"a piece not collected", model.Look{Outfit: "mage_robe"}, "warrior", model.ErrNotCollected},
-		{"a weapon look of another kind", model.Look{Weapon: "oak_wand"}, "warrior", model.ErrWrongKind},
+		{"a pick that's no piece", model.Look{Outfit: "golden_robe"}, "warrior", kernel.ErrUnknownPiece},
+		{"a piece in another slot's place", model.Look{Headwear: "knight_plate"}, "warrior", kernel.ErrWrongLookSlot},
+		{"an outfit for wings", model.Look{Wings: "knight_plate"}, "warrior", kernel.ErrWrongLookSlot},
+		{"a piece not collected", model.Look{Outfit: "mage_robe"}, "warrior", kernel.ErrPieceNotCollected},
+		{"a weapon look of another kind", model.Look{Weapon: "oak_wand"}, "warrior", kernel.ErrWrongWeaponKind},
 	} {
 		if _, err := set(uuidv7.NewString(), c.look, c.class); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, err, c.want)

@@ -43,7 +43,7 @@ func answer[T any](ctx context.Context, i *Instance, m message, done <-chan T) (
 	case <-ctx.Done():
 		return zero, ctx.Err()
 	case <-i.stopped:
-		return zero, model.ErrStopped
+		return zero, kernel.ErrWorldStopped
 	}
 }
 
@@ -89,7 +89,7 @@ func (i *Instance) away(id kernel.CharacterID) bool {
 func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.View, error) {
 	p, f := i.fighterOf(id)
 	if p == nil {
-		return model.View{}, model.ErrNotInMatch
+		return model.View{}, kernel.ErrPvpNotInMatch
 	}
 	p.Connection, p.sink, p.joined = conn, sink, true
 	// The inputs, and what's told by the input it falls in, count again from the new client's first.

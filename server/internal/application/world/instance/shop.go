@@ -140,7 +140,7 @@ func (i *Instance) askShop(ctx context.Context, m shopMsg) (shopAnswer, error) {
 	case <-ctx.Done():
 		return shopAnswer{}, context.Cause(ctx)
 	case <-i.stopped:
-		return shopAnswer{}, model.ErrStopped
+		return shopAnswer{}, kernel.ErrWorldStopped
 	}
 }
 
@@ -164,7 +164,7 @@ func (i *Instance) startShop(m shopMsg) {
 	}
 	npc, ok := i.reachable(p, m.npc)
 	if !ok || (!m.kind.market() && npc.Shop == nil) || (m.kind.market() && !npc.Broker) { // an NPC of the wrong sort is no shopkeeper, or no broker, within reach
-		m.done <- shopAnswer{err: model.ErrNpcOutOfReach}
+		m.done <- shopAnswer{err: kernel.ErrNpcOutOfReach}
 		return
 	}
 	var shop model.Shop
@@ -172,11 +172,11 @@ func (i *Instance) startShop(m shopMsg) {
 		shop = i.shopOf(npc.ID)
 	}
 	if m.kind == shopBuy && !shop.Sells(m.call.Template) {
-		m.done <- shopAnswer{err: model.ErrNotInStock}
+		m.done <- shopAnswer{err: kernel.ErrUnknownItem}
 		return
 	}
 	if (m.kind == shopSell && i.held(p, m.call.Items...)) || (m.kind == marketList && i.held(p, m.call.Item)) {
-		m.done <- shopAnswer{err: model.ErrItemHeld}
+		m.done <- shopAnswer{err: kernel.ErrItemHeld}
 		return
 	}
 	c := m.call

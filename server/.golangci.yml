@@ -93,7 +93,7 @@ linters:
               desc: the shared kernel knows no database
         # A module's inner layers, below its facade, are business logic; an adapter's test builds the module it adapts on a host.
         modules:
-          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go", "!**/internal/application/*/errortable_test.go"]
+          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]
           deny:
             - pkg: net/http
               desc: a module knows no transport; its handler speaks HTTP and gives each failure its status

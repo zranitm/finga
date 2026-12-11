@@ -197,7 +197,7 @@ func (c *characters) Character(_ context.Context, id kernel.CharacterID) (model.
 	defer c.mu.Unlock()
 	ch, ok := c.of[id]
 	if !ok {
-		return model.Character{}, model.ErrNoCharacter
+		return model.Character{}, kernel.ErrCharacterNotFound
 	}
 	return ch, nil
 }
@@ -425,7 +425,7 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 		if spec.Mode != "duel" || len(spec.Sides[0]) != 1 || len(spec.Sides[1]) != 1 || spec.Sides[0][0].Character == spec.Sides[1][0].Character {
 			t.Fatalf("spec %+v, want Ayla and Robin a side each", spec)
 		}
-		if err := f.svc.Leave(ctx, ayla); !errors.Is(err, model.ErrNotQueued) {
+		if err := f.svc.Leave(ctx, ayla); !errors.Is(err, kernel.ErrPvpNotQueued) {
 			t.Fatalf("leaving after the match opened: %v, want ErrNotQueued", err)
 		}
 	})
@@ -511,7 +511,7 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 		if g, ok := last[pvp.OfferGone](f.notes, ayla); !ok || !g.Requeued || g.Reason != pvp.GoneDeclined {
 			t.Fatalf("Ayla heard %+v, want back in the queue", f.notes.of(ayla))
 		}
-		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); !errors.Is(err, model.ErrOfferGone) {
+		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); !errors.Is(err, kernel.ErrPvpOfferGone) {
 			t.Fatalf("accepting a declined offer: %v, want ErrOfferGone", err)
 		}
 		wait(f.data.Pvp().Queue.BotsAfter - time.Second) // bots_after since she joined, a second less since she went back
@@ -557,13 +557,13 @@ func TestQueueRefusals(t *testing.T) {
 		f := newFixture(t)
 		ctx := context.Background()
 		ayla, bruno := kernel.NewCharacterID(), kernel.NewCharacterID()
-		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "ffa"); !errors.Is(err, model.ErrUnknownMode) {
+		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "ffa"); !errors.Is(err, kernel.ErrPvpUnknownMode) {
 			t.Fatalf("an unknown mode: %v", err)
 		}
 		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); err != nil {
 			t.Fatal(err)
 		}
-		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); !errors.Is(err, model.ErrAlreadyQueued) {
+		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); !errors.Is(err, kernel.ErrPvpAlreadyQueued) {
 			t.Fatalf("queueing twice: %v", err)
 		}
 		inMatch := errors.New("in a match")
@@ -571,7 +571,7 @@ func TestQueueRefusals(t *testing.T) {
 		if err := f.svc.Queue(ctx, model.Player{ID: bruno}, "duel"); !errors.Is(err, inMatch) {
 			t.Fatalf("the world's no: %v", err)
 		}
-		if err := f.svc.Leave(ctx, bruno); !errors.Is(err, model.ErrNotQueued) {
+		if err := f.svc.Leave(ctx, bruno); !errors.Is(err, kernel.ErrPvpNotQueued) {
 			t.Fatalf("leaving no queue: %v", err)
 		}
 		if err := f.svc.Leave(ctx, ayla); err != nil {
@@ -758,7 +758,7 @@ func TestNoQueueingWhileAMatchOpens(t *testing.T) {
 		accepted := make(chan error, 1)
 		go func() { accepted <- f.svc.Answer(ctx, ayla, offer.Offer, true) }()
 		synctest.Wait()
-		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); !errors.Is(err, model.ErrInMatch) {
+		if err := f.svc.Queue(ctx, model.Player{ID: ayla}, "duel"); !errors.Is(err, kernel.ErrPvpInMatch) {
 			t.Fatalf("queueing while the match opens: %v, want ErrInMatch", err)
 		}
 		close(f.world.hold)

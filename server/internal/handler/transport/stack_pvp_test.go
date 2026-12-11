@@ -1,7 +1,6 @@
 package transport_test
 
 import (
-	"finga/internal/shared/failure"
 	"slices"
 	"strings"
 	"testing"
@@ -64,7 +63,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 		fp.err = refusal(kernel.ErrPvpAlreadyQueued)
 		fp.mu.Unlock()
 		ayla.send(wsconn.Message{ReqID: "q-x", Data: &clientv1.PvpQueue{Mode: "duel"}})
-		if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(failure.PvpAlreadyQueued.Code) {
+		if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrPvpAlreadyQueued.Public().Code) {
 			t.Fatalf("queued twice: %+v", r)
 		}
 		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't on this node: dropped

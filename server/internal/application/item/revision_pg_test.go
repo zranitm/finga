@@ -53,7 +53,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		}
 	})
 	t.Run("a refused change takes none", func(t *testing.T) {
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "r-too-many", ItemID: potion, Quantity: 1000}); !errors.Is(err, model.ErrBadQuantity) || h.revision(t) != 3 {
+		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "r-too-many", ItemID: potion, Quantity: 1000}); !errors.Is(err, kernel.ErrBadQuantity) || h.revision(t) != 3 {
 			t.Fatalf("discard of too many: %v, inventory at %d; want ErrBadQuantity and still 3", err, h.revision(t))
 		}
 	})

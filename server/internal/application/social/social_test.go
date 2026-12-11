@@ -2,8 +2,6 @@ package social
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"reflect"
 	"testing"
@@ -92,7 +90,7 @@ func newModule(t *testing.T, p parties, c chat) *Module {
 // build is the module over p and c, telling notes, with rec recording its panics.
 func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorder) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "social", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: rec, Errors: errorTable})
+	calls, err := facade.New(facade.Options{Module: "social", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: rec})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,20 +143,4 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		want := Message{Channel: ChannelParty, Sender: ann, SenderName: "Ann", Text: "hi"}
 		same(t, err, append(c.got, msg), []any{model.Sender{ID: ann, Name: "Ann"}, model.ChannelParty, " hi ", want})
 	})
-}
-
-// Callers find the kernel error with errors.Is, and the logs keep the model's cause.
-func TestEveryModelErrorReachesCallersAsItsKernelError(t *testing.T) {
-	for _, row := range errorTable {
-		t.Run(row.Model.Error(), func(t *testing.T) {
-			m := newModule(t, &fakeParties{err: fmt.Errorf("kicking: %w", row.Model)}, &fakeChat{})
-			if err := m.Kick(t.Context(), ann, bo); !errors.Is(err, row.Kernel) || !errors.Is(err, row.Model) {
-				t.Fatalf("got %v, want %v wrapping %v", err, row.Kernel, row.Model)
-			}
-		})
-	}
-	m := newModule(t, &fakeParties{}, &fakeChat{err: model.ErrRate})
-	if _, err := m.Chat(t.Context(), Line{From: ann, Channel: ChannelMap, Text: "hi"}); !errors.Is(err, kernel.ErrChatRateLimited) {
-		t.Fatalf("a line past the rate: got %v", err)
-	}
 }

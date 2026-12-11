@@ -71,14 +71,14 @@ func TestAccounts(t *testing.T) {
 			_, err := uow.Accounts().Insert(ctx, newAccount("ALICE"))
 			return err
 		})
-		if !errors.Is(err, model.ErrUsernameTaken) {
+		if !errors.Is(err, kernel.ErrUsernameTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 
 	t.Run("an unknown username gives ErrNotFound", func(t *testing.T) {
 		_, err := store.FindByUsername(ctx, "nobody")
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -94,13 +94,13 @@ func TestAccounts(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("settings = %+v, %v", got, err)
 		}
-		if _, err := store.Settings(ctx, kernel.NewAccountID()); !errors.Is(err, model.ErrNotFound) {
+		if _, err := store.Settings(ctx, kernel.NewAccountID()); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("unknown account: %v", err)
 		}
 		err = store.InTx(ctx, func(uow application.UnitOfWork) error {
 			return uow.Accounts().UpdateSettings(ctx, kernel.NewAccountID(), want)
 		})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("update of an unknown account: %v", err)
 		}
 	})
@@ -134,7 +134,7 @@ func TestAccounts(t *testing.T) {
 			t.Fatal(err)
 		}
 		err := store.InTx(ctx, func(uow application.UnitOfWork) error { return uow.Accounts().Lock(ctx, kernel.NewAccountID()) })
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("lock of an unknown account: %v", err)
 		}
 	})
@@ -164,14 +164,14 @@ func TestSessions(t *testing.T) {
 	})
 
 	t.Run("an unknown token hash gives ErrNotFound", func(t *testing.T) {
-		if _, err := store.FindActiveSession(ctx, hashOf("nope")); !errors.Is(err, model.ErrNotFound) {
+		if _, err := store.FindActiveSession(ctx, hashOf("nope")); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 
 	t.Run("a second active session is rejected by the partial unique index as ErrSessionRace", func(t *testing.T) {
 		err := store.InTx(ctx, func(uow application.UnitOfWork) error { return uow.Sessions().Insert(ctx, session("t2")) })
-		if !errors.Is(err, model.ErrSessionRace) {
+		if !errors.Is(err, kernel.ErrSessionRace) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -181,7 +181,7 @@ func TestSessions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := store.FindActiveSession(ctx, hashOf("t1")); !errors.Is(err, model.ErrNotFound) {
+		if _, err := store.FindActiveSession(ctx, hashOf("t1")); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("t1 still active: %v", err)
 		}
 		if err := store.InTx(ctx, func(uow application.UnitOfWork) error { return uow.Sessions().Insert(ctx, session("t3")) }); err != nil {
@@ -199,7 +199,7 @@ func TestSessions(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := store.FindActiveSession(ctx, hashOf("t3")); !errors.Is(err, model.ErrNotFound) {
+		if _, err := store.FindActiveSession(ctx, hashOf("t3")); !errors.Is(err, kernel.ErrAccountNotFound) {
 			t.Fatalf("t3 still active: %v", err)
 		}
 		// Revoking again, or an unknown session, is not an error.
@@ -262,7 +262,7 @@ func TestDeleteEndedSessions(t *testing.T) {
 	}
 	for i, tt := range tests {
 		_, err := store.FindSession(ctx, ids[i])
-		if gone := errors.Is(err, model.ErrNotFound); gone != tt.gone {
+		if gone := errors.Is(err, kernel.ErrAccountNotFound); gone != tt.gone {
 			t.Errorf("%s: gone %v (%v), want %v", tt.name, gone, err, tt.gone)
 		}
 	}
@@ -313,9 +313,9 @@ func TestClassify(t *testing.T) {
 		want error // errors.Is target; nil means the error passes through unchanged
 	}{
 		{"nil", nil, nil},
-		{"no rows", noRows(), model.ErrNotFound},
-		{"username unique constraint", constraint("accounts_username_key"), model.ErrUsernameTaken},
-		{"one active session index", constraint("one_active_session"), model.ErrSessionRace},
+		{"no rows", noRows(), kernel.ErrAccountNotFound},
+		{"username unique constraint", constraint("accounts_username_key"), kernel.ErrUsernameTaken},
+		{"one active session index", constraint("one_active_session"), kernel.ErrSessionRace},
 		{"another constraint passes through", constraint("characters_name_key"), nil},
 		{"a serialization failure past the retries", pgCode("40001"), transient.ErrUnavailable},
 		{"too many connections", pgCode("53300"), transient.ErrUnavailable},

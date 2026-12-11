@@ -71,9 +71,9 @@ func (in CollectInput) fingerprint(c kernel.CharacterID) []byte {
 func (s *cases) List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error) {
 	switch {
 	case in.Price < 1 || in.Price > model.MaxListingPrice:
-		return Changes{}, model.ErrBadAmount
+		return Changes{}, kernel.ErrBadAmount
 	case in.Quantity < 1:
-		return Changes{}, model.ErrBadQuantity
+		return Changes{}, kernel.ErrBadQuantity
 	}
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -96,11 +96,11 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		return Changes{}, err
 	}
 	if in.Quantity > it.Quantity {
-		return Changes{}, model.ErrBadQuantity
+		return Changes{}, kernel.ErrBadQuantity
 	}
 	tmpl, ok := s.content.Item(it.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	market := s.content.Economy().Market
 	open, err := uow.Market().CountOpen(ctx, owner)
@@ -108,7 +108,7 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		return Changes{}, err
 	}
 	if open >= market.MaxListings {
-		return Changes{}, model.ErrTooManyListings
+		return Changes{}, kernel.ErrTooManyListings
 	}
 	now := time.Now()
 	id := uuidv7.New()
@@ -178,7 +178,7 @@ func (s *cases) unlist(ctx context.Context, uow UnitOfWork, owner kernel.Charact
 		return Changes{}, err
 	}
 	if l.State != model.ListingOpen || l.Seller != owner {
-		return Changes{}, model.ErrListingGone // another's listing is the same as none
+		return Changes{}, kernel.ErrListingGone // another's listing is the same as none
 	}
 	if err := uow.Market().Close(ctx, l.ID, model.ListingCancelled); err != nil {
 		return Changes{}, err
@@ -194,7 +194,7 @@ func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, 
 	}
 	tmpl, ok := s.content.Item(it.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	var res Changes
 	owner := l.Seller
@@ -241,9 +241,9 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 	now := time.Now()
 	switch {
 	case l.State != model.ListingOpen || !l.Expires.After(now):
-		return Changes{}, model.ErrListingGone
+		return Changes{}, kernel.ErrListingGone
 	case l.Seller == buyer:
-		return Changes{}, model.ErrOwnListing
+		return Changes{}, kernel.ErrOwnListing
 	}
 	it, err := uow.Market().LockItem(ctx, l.Item, locationListed)
 	if err != nil {
@@ -251,7 +251,7 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 	}
 	tmpl, ok := s.content.Item(it.TemplateID)
 	if !ok {
-		return Changes{}, model.ErrUnknownItem
+		return Changes{}, kernel.ErrUnknownItem
 	}
 	slot, free := freeSlot(inv, tmpl.Tab)
 	if !free {

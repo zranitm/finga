@@ -82,7 +82,7 @@ func (i *Instance) resetCost(p *player) int64 {
 func (i *Instance) chargeReset(p *player, m pointsMsg) {
 	switch {
 	case m.expected != p.Points.Unspent:
-		m.done <- model.ErrPointsChanged
+		m.done <- kernel.ErrPointsChanged
 		return
 	case p.paying:
 		m.done <- fmt.Errorf("%w: a reset is being paid for", transient.ErrUnavailable)
@@ -143,11 +143,11 @@ func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
 func spend(pts model.Points, expected int, add gamedata.Stats) (model.Points, error) {
 	switch {
 	case add.STR < 0 || add.DEX < 0 || add.INT < 0 || add.AGI < 0 || add.VIT < 0 || add.Total() == 0:
-		return pts, model.ErrBadPoints
+		return pts, kernel.ErrBadPoints
 	case expected != pts.Unspent:
-		return pts, model.ErrPointsChanged
+		return pts, kernel.ErrPointsChanged
 	case add.Total() > pts.Unspent:
-		return pts, model.ErrNotEnoughPoints
+		return pts, kernel.ErrNotEnoughPoints
 	}
 	pts.Spent = progression.AddStats(pts.Spent, add)
 	pts.Unspent -= add.Total()
@@ -158,9 +158,9 @@ func spend(pts model.Points, expected int, add gamedata.Stats) (model.Points, er
 func reset(pts model.Points, expected, earned int) (model.Points, error) {
 	switch {
 	case pts.FreeResetUsed:
-		return pts, model.ErrNoFreeReset
+		return pts, kernel.ErrNoFreeReset
 	case expected != pts.Unspent:
-		return pts, model.ErrPointsChanged
+		return pts, kernel.ErrPointsChanged
 	}
 	return model.Points{Unspent: earned, FreeResetUsed: true}, nil
 }

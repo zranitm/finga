@@ -62,7 +62,7 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			want  error
 		}{
 			{ayla, "strike", nil},
-			{ayla, "taunt", model.ErrNotOnArenaBar},
+			{ayla, "taunt", kernel.ErrNotOnArenaBar},
 			{ayla, "war_cry", nil},
 			{robin, "taunt", nil}, // no build came: nothing refused
 		}
@@ -87,7 +87,7 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 		if err := inst.SetBuild(ctx, ayla.ID, first); err != nil { // the older, landing late
 			t.Fatal(err)
 		}
-		if err := fromKey(inst, ayla, "taunt"); !errors.Is(err, model.ErrNotOnArenaBar) {
+		if err := fromKey(inst, ayla, "taunt"); !errors.Is(err, kernel.ErrNotOnArenaBar) {
 			t.Fatalf("Taunt in the round its build came: %v, want refused till the next countdown", err)
 		}
 		for phase := phases(as); phase[len(phase)-1] != model.PhaseFight || len(phase) < 5; phase = phases(as) {
@@ -100,7 +100,7 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			t.Fatalf("Ayla's bars by round 2 %+v; want round 2's the newer build's", bars)
 		}
 		sleep(1500 * time.Millisecond)
-		if err := fromKey(inst, ayla, "strike"); !errors.Is(err, model.ErrNotOnArenaBar) {
+		if err := fromKey(inst, ayla, "strike"); !errors.Is(err, kernel.ErrNotOnArenaBar) {
 			t.Fatalf("Strike in round 2, off the new bar: %v", err)
 		}
 	})
@@ -138,7 +138,7 @@ func TestABuildForAFighterWhoNeverCameIsDropped(t *testing.T) {
 			}
 		}
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
-		if err := fromKey(inst, ayla, "taunt"); !errors.Is(err, model.ErrNotOnArenaBar) {
+		if err := fromKey(inst, ayla, "taunt"); !errors.Is(err, kernel.ErrNotOnArenaBar) {
 			t.Fatalf("Ayla's Taunt, off her build, with Bea never come: %v", err)
 		}
 	})

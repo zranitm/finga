@@ -8,6 +8,7 @@ import (
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
@@ -21,7 +22,7 @@ func (i *Instance) enterPortal(p *player) error {
 		return errPortalHeld
 	}
 	if p.dead {
-		return model.ErrCharacterDead
+		return kernel.ErrCharacterDead
 	}
 	for _, portal := range i.m.Portals {
 		if !i.standsIn(portal, p.state) {
@@ -43,7 +44,7 @@ func (i *Instance) enterPortal(p *player) error {
 		i.handOffTo(p, target, arrival.X, arrival.Z, awayFrom(target, arrival.X, arrival.Z), dest)
 		return nil
 	}
-	return model.ErrNotAtAGate
+	return kernel.ErrNotAtAGate
 }
 
 // pendingPortals judges each portal press that waited for an item call, once it settles, and answers it: the player leaves if still alive and in a portal, and else is told so.

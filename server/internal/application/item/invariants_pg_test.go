@@ -293,7 +293,7 @@ func TestInventoryProperties(t *testing.T) {
 					rt.Fatalf("add many: %v", err)
 				}
 				for _, out := range b.Outcomes {
-					if out.Err != nil && !isRule(out.Err) && !errors.Is(out.Err, model.ErrKeyReused) && !errors.Is(out.Err, model.ErrBadQuantity) {
+					if out.Err != nil && !isRule(out.Err) && !errors.Is(out.Err, kernel.ErrIdempotencyKeyReused) && !errors.Is(out.Err, kernel.ErrBadQuantity) {
 						rt.Fatalf("a drop refused by %v", out.Err)
 					}
 				}
@@ -340,7 +340,7 @@ func TestInventoryProperties(t *testing.T) {
 					ids = append(ids, ids[0])
 				}
 				_, err := svc.DiscardMany(ctx, actor, application.DiscardManyInput{Key: key, ItemIDs: ids})
-				if err != nil && !isRule(err) && !errors.Is(err, model.ErrBadBatch) {
+				if err != nil && !isRule(err) && !errors.Is(err, kernel.ErrBadBatchSize) {
 					rt.Fatalf("discard many: %v", err)
 				}
 				if after, _ := svc.Inventory(ctx, actor.Character); err != nil && !reflect.DeepEqual(after.Items, before.Items) {
@@ -438,9 +438,9 @@ func TestInventoryProperties(t *testing.T) {
 // isRule reports whether err is a rule error, which random sequences are expected to hit.
 func isRule(err error) bool {
 	for _, rule := range []error{
-		model.ErrEquipTabFull, model.ErrUseTabFull, model.ErrEtcTabFull, model.ErrBadQuantity, model.ErrBadSlot, model.ErrWrongTab, model.ErrDifferentItem, model.ErrStackFull, model.ErrNotFound,
-		model.ErrSlotTaken, model.ErrItemWorn, model.ErrLevelTooLow, model.ErrWrongClass, model.ErrSTRTooLow, model.ErrDEXTooLow, model.ErrINTTooLow, model.ErrAGITooLow, model.ErrVITTooLow, model.ErrWrongEquipSlot, model.ErrNotEquipment, model.ErrNothingWorn,
-		model.ErrNotEnoughItems, model.ErrNotUsable, model.ErrNotAPiece, model.ErrPieceCollected,
+		kernel.ErrEquipTabFull, kernel.ErrUseTabFull, kernel.ErrEtcTabFull, kernel.ErrBadQuantity, kernel.ErrBadSlot, kernel.ErrWrongTab, kernel.ErrSlotHoldsOtherItem, kernel.ErrStackFull, kernel.ErrItemNotFound,
+		kernel.ErrSlotTaken, kernel.ErrItemWorn, kernel.ErrLevelTooLow, kernel.ErrWrongClass, kernel.ErrSTRTooLow, kernel.ErrDEXTooLow, kernel.ErrINTTooLow, kernel.ErrAGITooLow, kernel.ErrVITTooLow, kernel.ErrWrongEquipSlot, kernel.ErrNotEquipment, kernel.ErrNothingWorn,
+		kernel.ErrNotEnoughItems, kernel.ErrNotUsable, kernel.ErrNotAPiece, kernel.ErrPieceCollected,
 	} {
 		if errorsIs(err, rule) {
 			return true

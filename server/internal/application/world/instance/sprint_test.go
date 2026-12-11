@@ -146,7 +146,7 @@ func TestASkillPressedEndsASprint(t *testing.T) {
 		if v := viewAfter(t, s, p.ID, seq); v.Sprint != 120 {
 			t.Fatalf("41 inputs east: a count of %d, want 120", v.Sprint)
 		}
-		if err := cast(inst, p.ID, "second_wind"); !errors.Is(err, model.ErrSkillPassive) {
+		if err := cast(inst, p.ID, "second_wind"); !errors.Is(err, kernel.ErrSkillPassive) {
 			t.Fatalf("Second Wind pressed: %v, want refused as a passive", err)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{Right: true}, 1)

@@ -55,7 +55,7 @@ func New(d Deps) (*Module, error) {
 	if d.Item == nil {
 		return nil, errors.New("character: give Item")
 	}
-	calls, err := d.Module.Calls(errorTable)
+	calls, err := d.Module.Calls()
 	if err != nil {
 		return nil, err
 	}

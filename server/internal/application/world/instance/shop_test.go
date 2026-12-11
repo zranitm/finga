@@ -217,11 +217,11 @@ func TestAShopCallIsRefusedBeforeTheItemModuleHearsOfIt(t *testing.T) {
 			name, conn, npc, template string
 			want                      error
 		}{
-			{"an item the shopkeeper doesn't sell", "c1", "willowbrook_shopkeeper", "dragonfang", model.ErrNotInStock},
-			{"a potion only another region's shop sells", "c1", "willowbrook_shopkeeper", "white_potion", model.ErrNotInStock},
-			{"an NPC out of reach", "c1", "town_guide", "red_potion", model.ErrNpcOutOfReach},
-			{"an NPC on another map", "c1", "palmwater_shopkeeper", "red_potion", model.ErrNpcOutOfReach},
-			{"no such NPC", "c1", "nobody", "red_potion", model.ErrNpcOutOfReach},
+			{"an item the shopkeeper doesn't sell", "c1", "willowbrook_shopkeeper", "dragonfang", kernel.ErrUnknownItem},
+			{"a potion only another region's shop sells", "c1", "willowbrook_shopkeeper", "white_potion", kernel.ErrUnknownItem},
+			{"an NPC out of reach", "c1", "town_guide", "red_potion", kernel.ErrNpcOutOfReach},
+			{"an NPC on another map", "c1", "palmwater_shopkeeper", "red_potion", kernel.ErrNpcOutOfReach},
+			{"no such NPC", "c1", "nobody", "red_potion", kernel.ErrNpcOutOfReach},
 			{"a connection that doesn't hold the character", "c2", "willowbrook_shopkeeper", "red_potion", transient.ErrUnavailable},
 		} {
 			if err := buy(c.conn, c.npc, c.template); !errors.Is(err, c.want) {
@@ -229,7 +229,7 @@ func TestAShopCallIsRefusedBeforeTheItemModuleHearsOfIt(t *testing.T) {
 			}
 		}
 		worldtest.Walk(inst, p.ID, 0, sim.Input{Right: true}, 10) // 2.5 m aside: out of reach
-		if err := buy("c1", "willowbrook_shopkeeper", "red_potion"); !errors.Is(err, model.ErrNpcOutOfReach) {
+		if err := buy("c1", "willowbrook_shopkeeper", "red_potion"); !errors.Is(err, kernel.ErrNpcOutOfReach) {
 			t.Fatalf("out of reach: %v", err)
 		}
 		if n := shops.count(); n != 0 {
@@ -251,7 +251,7 @@ func TestAnNPCWithinReachThatKeepsNoShopSellsNothing(t *testing.T) {
 			return inst.ShopBuy(context.Background(), p.ID, "c1", "town_guide", "k-1", "red_potion", 1)
 		})
 		tick(3)
-		if err := <-done; !errors.Is(err, model.ErrNpcOutOfReach) || shops.count() != 0 {
+		if err := <-done; !errors.Is(err, kernel.ErrNpcOutOfReach) || shops.count() != 0 {
 			t.Fatalf("the guide's shop: %v, %d calls", err, shops.count())
 		}
 	})
@@ -290,7 +290,7 @@ func TestAShopCallWhileDeadIsRefused(t *testing.T) {
 			return inst.ShopBuy(context.Background(), p.ID, "c1", "willowbrook_shopkeeper", "k-1", "red_potion", 1)
 		})
 		tick(3)
-		if err := <-done; !errors.Is(err, model.ErrCharacterDead) {
+		if err := <-done; !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
 		}
 	})
@@ -402,7 +402,7 @@ func TestABrokerAndAShopkeeperEachServeTheirOwn(t *testing.T) {
 		} {
 			done := asyncErr(call)
 			tick(3)
-			if err := <-done; !errors.Is(err, model.ErrNpcOutOfReach) {
+			if err := <-done; !errors.Is(err, kernel.ErrNpcOutOfReach) {
 				t.Fatalf("%s: %v, want ErrNpcOutOfReach", name, err)
 			}
 		}
@@ -457,7 +457,7 @@ func TestAMarketCommandAtAShopkeeperIsRefused(t *testing.T) {
 			return inst.MarketBuy(context.Background(), p.ID, "c1", "willowbrook_shopkeeper", "k-1", uuidv7.New())
 		})
 		tick(3)
-		if err := <-done; !errors.Is(err, model.ErrNpcOutOfReach) || shops.count() != 0 {
+		if err := <-done; !errors.Is(err, kernel.ErrNpcOutOfReach) || shops.count() != 0 {
 			t.Fatalf("a market buy at a shopkeeper: %v, %d calls", err, shops.count())
 		}
 	})

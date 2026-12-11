@@ -63,7 +63,7 @@ func New(d Deps) (*Module, error) {
 	d.Module.Task("session retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, d.Module.Logger)
 	}, host.Restartable)
-	calls, err := d.Module.Calls(errorTable)
+	calls, err := d.Module.Calls()
 	if err != nil {
 		return nil, err
 	}

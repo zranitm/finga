@@ -2,7 +2,6 @@
 package social
 
 import (
-	"errors"
 	"time"
 
 	"finga/internal/shared/kernel"
@@ -72,17 +71,3 @@ type Invite struct {
 	To       kernel.CharacterID
 	Expires  time.Time
 }
-
-// The party errors; the handler sends each as a contract reason.
-var (
-	ErrNotLeader     = errors.New("party: not the leader")
-	ErrFull          = errors.New("party: full")
-	ErrInParty       = errors.New("party: already in a party")
-	ErrTargetInParty = errors.New("party: the invitee is already in a party")
-	ErrNoParty       = errors.New("party: not in a party")
-	ErrNotMember     = errors.New("party: not a member")
-	ErrNotHere       = errors.New("party: not online on the map")
-	ErrAlreadyAsked  = errors.New("party: already invited")
-	ErrInviteExpired = errors.New("party: invite expired")
-	ErrSelf          = errors.New("party: invited self")
-)

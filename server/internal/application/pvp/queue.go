@@ -141,7 +141,7 @@ func newCases(d casesDeps) *cases {
 func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error {
 	mode, ok := s.d.Data.PvpMode(modeID)
 	if !ok {
-		return model.ErrUnknownMode
+		return kernel.ErrPvpUnknownMode
 	}
 	members, err := s.membersOf(ctx, p, mode)
 	if err != nil {
@@ -172,7 +172,7 @@ func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error 
 		return err
 	}
 	if !sameSet(ids(again), ids(members)) {
-		return model.ErrPartyChanged
+		return kernel.ErrPvpPartyChanged
 	}
 	t := &ticket{members: members, mode: mode, joined: time.Now()}
 	for _, m := range members {
@@ -195,9 +195,9 @@ func (s *cases) membersOf(ctx context.Context, p model.Player, mode gamedata.Pvp
 	case !ok || len(party.Members) < 2:
 		return out, nil
 	case party.Leader != p.ID:
-		return nil, model.ErrNotLeader
+		return nil, kernel.ErrNotPartyLeader
 	case len(party.Members) > mode.Party:
-		return nil, model.ErrPartyTooBig
+		return nil, kernel.ErrPvpPartyTooBig
 	}
 	for _, m := range party.Members {
 		if m.ID != p.ID {
@@ -212,7 +212,7 @@ func asMember(k int, err error) error {
 	if k == 0 {
 		return err
 	}
-	return fmt.Errorf("%w: %v", model.ErrPartyNotReady, err) //nolint:errorlint // the member's refusal is the party's, not theirs
+	return fmt.Errorf("%w: %v", kernel.ErrPvpPartyNotReady, err) //nolint:errorlint // the member's refusal is the party's, not theirs
 }
 
 // tell pushes d to each of t's members. The caller holds mu.
@@ -232,9 +232,9 @@ func (s *cases) free(who kernel.CharacterID) error {
 func (s *cases) taken(who kernel.CharacterID) error {
 	switch {
 	case s.tickets[who] != nil:
-		return model.ErrAlreadyQueued
+		return kernel.ErrPvpAlreadyQueued
 	case s.opening[who]:
-		return model.ErrInMatch
+		return kernel.ErrPvpInMatch
 	}
 	return nil
 }
@@ -261,7 +261,7 @@ func (s *cases) Leave(_ context.Context, who kernel.CharacterID) error {
 	defer s.mu.Unlock()
 	t, ok := s.tickets[who]
 	if !ok {
-		return model.ErrNotQueued
+		return kernel.ErrPvpNotQueued
 	}
 	s.out(t, UnqueueLeft)
 	return nil
@@ -437,7 +437,7 @@ func (s *cases) offerOf(who kernel.CharacterID, id string) (*ticket, *offer, err
 	t, ok := s.tickets[who]
 	o, has := s.offers[id]
 	if !ok || !has || t.offer != o {
-		return nil, nil, model.ErrOfferGone
+		return nil, nil, kernel.ErrPvpOfferGone
 	}
 	return t, o, nil
 }

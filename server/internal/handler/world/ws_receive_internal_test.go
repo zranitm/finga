@@ -2,11 +2,12 @@ package world
 
 import (
 	"errors"
+	"math"
+	"testing"
+
 	"finga/internal/model/world"
 	"finga/internal/shared/failure"
 	"finga/internal/shared/kernel"
-	"math"
-	"testing"
 )
 
 // An attack's or a skill's aim passes when finite, and is a malformed body when NaN or infinite.
@@ -18,9 +19,9 @@ func TestAnAimMustBeFinite(t *testing.T) {
 	}{
 		{"finite", -2.5, nil},
 		{"zero", 0, nil},
-		{"NaN", float32(math.NaN()), failure.ErrBadAim},
-		{"+Inf", float32(math.Inf(1)), failure.ErrBadAim},
-		{"-Inf", float32(math.Inf(-1)), failure.ErrBadAim},
+		{"NaN", float32(math.NaN()), kernel.ErrBadAim},
+		{"+Inf", float32(math.Inf(1)), kernel.ErrBadAim},
+		{"-Inf", float32(math.Inf(-1)), kernel.ErrBadAim},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			aim, err := aimOf(tt.yaw)
@@ -33,13 +34,13 @@ func TestAnAimMustBeFinite(t *testing.T) {
 
 // A class the game data lacks is the world's own fault, so a world command fails internal, though character's Create refuses with the same rule; every other world rule keeps its own failure.
 func TestAWorldCommandMissingAClassIsInternal(t *testing.T) {
-	if got := failure.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != failure.Internal {
+	if got := failure.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != kernel.Internal {
 		t.Fatalf("the world's class_unavailable is %s", got.Name)
 	}
-	if got := failure.PublicOf(kernel.ErrClassUnavailable); got != failure.ClassUnavailable {
+	if got := failure.PublicOf(kernel.ErrClassUnavailable); got != kernel.ErrClassUnavailable.Public() {
 		t.Fatalf("character's class_unavailable is %s", got.Name)
 	}
-	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != failure.NotEnoughEnergy {
+	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != kernel.ErrNotEnoughEnergy.Public() {
 		t.Fatalf("another world rule is %s", got.Name)
 	}
 }
@@ -47,7 +48,7 @@ func TestAWorldCommandMissingAClassIsInternal(t *testing.T) {
 // A trade id that isn't a UUID is the caller's malformed id, not an internal failure that logs on every message.
 func TestABadTradeIDIsABadID(t *testing.T) {
 	_, err := (&ws{}).trade(nil, world.TradeAct{}, "not-a-trade")
-	if got := failure.PublicOf(err); got != failure.BadID {
+	if got := failure.PublicOf(err); got != kernel.BadID {
 		t.Fatalf("a bad trade id is %s", got.Name)
 	}
 }

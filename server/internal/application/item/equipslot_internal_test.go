@@ -32,9 +32,9 @@ func TestAnItemGoesToASlotOfItsKind(t *testing.T) {
 		{"with every ring slot taken, the first", "ring", "", wearing("ring_1", "ring_2"), "ring_1", nil},
 		{"with none taken, the first", "ring", "", wearing(), "ring_1", nil},
 		{"a ring asked into ring_2 goes there, worn or not", "ring", "ring_2", wearing("ring_2"), "ring_2", nil},
-		{"a ring asked into the hat slot", "ring", "hat", wearing(), "", model.ErrWrongEquipSlot},
-		{"a slot the data doesn't have", "weapon", "boots", wearing(), "", model.ErrWrongEquipSlot},
-		{"a kind no slot takes", "cape", "", wearing(), "", model.ErrWrongEquipSlot},
+		{"a ring asked into the hat slot", "ring", "hat", wearing(), "", kernel.ErrWrongEquipSlot},
+		{"a slot the data doesn't have", "weapon", "boots", wearing(), "", kernel.ErrWrongEquipSlot},
+		{"a kind no slot takes", "cape", "", wearing(), "", kernel.ErrWrongEquipSlot},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

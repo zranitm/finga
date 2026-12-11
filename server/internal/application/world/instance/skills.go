@@ -41,9 +41,9 @@ func (i *Instance) settleSkillPoints(m skillPointsMsg) {
 		s, ok := i.data.Skill(id)
 		switch {
 		case !ok || !p.class.Learnable(s) || s.Granted: // a granted skill takes no points
-			return model.ErrSkillNotLearnable
+			return kernel.ErrSkillNotLearnable
 		case p.Level < s.Level:
-			return model.ErrSkillLocked
+			return kernel.ErrSkillLocked
 		}
 		return nil
 	}
@@ -64,7 +64,7 @@ func invest(sk model.Skills, expected int, add map[string]int, open func(string)
 	for _, id := range slices.Sorted(maps.Keys(add)) { // the same refusal however the map is ordered
 		n := add[id]
 		if n < 0 {
-			return sk, model.ErrBadSkillPoints
+			return sk, kernel.ErrBadSkillPoints
 		}
 		if n > 0 {
 			if err := open(id); err != nil {
@@ -75,11 +75,11 @@ func invest(sk model.Skills, expected int, add map[string]int, open func(string)
 	}
 	switch {
 	case total == 0:
-		return sk, model.ErrBadSkillPoints
+		return sk, kernel.ErrBadSkillPoints
 	case expected != sk.Unspent:
-		return sk, model.ErrSkillPointsChanged
+		return sk, kernel.ErrSkillPointsChanged
 	case total > sk.Unspent:
-		return sk, model.ErrNotEnoughSkillPoints
+		return sk, kernel.ErrNotEnoughSkillPoints
 	}
 	out := sk.Clone()
 	if out.Points == nil {

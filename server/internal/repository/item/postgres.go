@@ -229,7 +229,7 @@ func (r repo) LockOwned(ctx context.Context, id kernel.ItemID, owner kernel.Char
 	}
 	switch row.Location {
 	case "equipped":
-		return model.Item{}, model.ErrItemWorn
+		return model.Item{}, kernel.ErrItemWorn
 	case "inventory":
 	default:
 		return model.Item{}, pgx.ErrNoRows
@@ -411,7 +411,7 @@ func (i idem) Run(ctx context.Context, owner kernel.AccountID, scope, key string
 	})
 	if err != nil {
 		if errors.Is(err, idempotency.ErrKeyReused) {
-			return application.Changes{}, fmt.Errorf("%w: %w", model.ErrKeyReused, err)
+			return application.Changes{}, fmt.Errorf("%w: %w", kernel.ErrIdempotencyKeyReused, err)
 		}
 		return application.Changes{}, err
 	}
@@ -463,11 +463,11 @@ const (
 
 // failures maps a missing row and constraint errors to the model's, as dbx makes timeouts and outages transient.ErrUnavailable; each keeps its cause, so InTx's retries still see 40001.
 var failures = dbx.Errors{
-	NotFound: model.ErrNotFound,
+	NotFound: kernel.ErrItemNotFound,
 	Constraints: map[string]error{
-		constraintSlot:      model.ErrSlotTaken,
-		constraintEquipSlot: model.ErrSlotTaken,
-		constraintQuantity:  model.ErrBadQuantity,
+		constraintSlot:      kernel.ErrSlotTaken,
+		constraintEquipSlot: kernel.ErrSlotTaken,
+		constraintQuantity:  kernel.ErrBadQuantity,
 	},
 }
 

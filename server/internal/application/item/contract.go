@@ -317,10 +317,10 @@ type HandedIn struct {
 func checkKey(key string) error {
 	id := strings.TrimPrefix(key, "k-")
 	if len(id) != 36 {
-		return model.ErrBadKey
+		return kernel.ErrBadIdempotencyKey
 	}
 	if _, err := uuid.Parse(id); err != nil {
-		return model.ErrBadKey
+		return kernel.ErrBadIdempotencyKey
 	}
 	return nil
 }
@@ -340,7 +340,7 @@ func (r AddRequest) input(keyFirst bool) (AddInput, error) {
 	case err != nil && (keyFirst || ok):
 		return AddInput{}, err
 	case !ok:
-		return AddInput{}, model.ErrBadCause
+		return AddInput{}, kernel.ErrBadCause
 	}
 	return AddInput{Key: r.Key, TemplateID: r.TemplateID, Quantity: r.Quantity, Cause: model.Cause{Type: t, ID: r.Cause.ID}, Stats: r.Stats, Promotes: r.Promotes, Gold: r.Gold, GoldCause: r.GoldCause}, nil
 }

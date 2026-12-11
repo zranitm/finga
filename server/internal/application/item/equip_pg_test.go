@@ -108,16 +108,16 @@ func TestEquip(t *testing.T) {
 			in   application.EquipInput
 			want error
 		}{
-			{"someone else's item", other, application.EquipInput{ItemID: hat.ID, Level: 1, Class: kernel.Class("warrior")}, model.ErrNotFound},
-			{"an item that doesn't exist", h.actor, application.EquipInput{ItemID: kernel.NewItemID(), Level: 1, Class: kernel.Class("warrior")}, model.ErrNotFound},
-			{"a potion", h.actor, application.EquipInput{ItemID: potion.ID, Level: 1, Class: kernel.Class("warrior")}, model.ErrNotEquipment},
-			{"a hat in the weapon slot", h.actor, application.EquipInput{ItemID: hat.ID, EquipSlot: "weapon", Level: 1, Class: kernel.Class("warrior")}, model.ErrWrongEquipSlot},
-			{"a slot the game data doesn't have", h.actor, application.EquipInput{ItemID: hat.ID, EquipSlot: "boots", Level: 1, Class: kernel.Class("warrior")}, model.ErrWrongEquipSlot},
-			{"below the item's level", h.actor, application.EquipInput{ItemID: vest.ID, Level: 4, Class: kernel.Class("warrior")}, model.ErrLevelTooLow},
-			{"another class's item", h.actor, application.EquipInput{ItemID: bow.ID, Level: 1, Class: kernel.Class("warrior")}, model.ErrWrongClass},
-			{"a class's weapon, for a Beginner", h.actor, application.EquipInput{ItemID: bow.ID, Level: 1, Class: "beginner"}, model.ErrWrongClass},
+			{"someone else's item", other, application.EquipInput{ItemID: hat.ID, Level: 1, Class: kernel.Class("warrior")}, kernel.ErrItemNotFound},
+			{"an item that doesn't exist", h.actor, application.EquipInput{ItemID: kernel.NewItemID(), Level: 1, Class: kernel.Class("warrior")}, kernel.ErrItemNotFound},
+			{"a potion", h.actor, application.EquipInput{ItemID: potion.ID, Level: 1, Class: kernel.Class("warrior")}, kernel.ErrNotEquipment},
+			{"a hat in the weapon slot", h.actor, application.EquipInput{ItemID: hat.ID, EquipSlot: "weapon", Level: 1, Class: kernel.Class("warrior")}, kernel.ErrWrongEquipSlot},
+			{"a slot the game data doesn't have", h.actor, application.EquipInput{ItemID: hat.ID, EquipSlot: "boots", Level: 1, Class: kernel.Class("warrior")}, kernel.ErrWrongEquipSlot},
+			{"below the item's level", h.actor, application.EquipInput{ItemID: vest.ID, Level: 4, Class: kernel.Class("warrior")}, kernel.ErrLevelTooLow},
+			{"another class's item", h.actor, application.EquipInput{ItemID: bow.ID, Level: 1, Class: kernel.Class("warrior")}, kernel.ErrWrongClass},
+			{"a class's weapon, for a Beginner", h.actor, application.EquipInput{ItemID: bow.ID, Level: 1, Class: "beginner"}, kernel.ErrWrongClass},
 			{"a class the game data doesn't have", h.actor, application.EquipInput{ItemID: hat.ID, Level: 1, Class: "paladin"}, kernel.ErrUnknownClass},
-			{"an item already worn", h.actor, application.EquipInput{ItemID: second.ID, Level: 1, Class: kernel.Class("warrior")}, model.ErrItemWorn},
+			{"an item already worn", h.actor, application.EquipInput{ItemID: second.ID, Level: 1, Class: kernel.Class("warrior")}, kernel.ErrItemWorn},
 		}
 		for k, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -145,10 +145,10 @@ func TestEquip(t *testing.T) {
 			return err
 		}
 		revision := h.revision(t)
-		if err := equip(gamedata.Stats{STR: 20, VIT: 14}); !errors.Is(err, model.ErrVITTooLow) {
+		if err := equip(gamedata.Stats{STR: 20, VIT: 14}); !errors.Is(err, kernel.ErrVITTooLow) {
 			t.Fatalf("VIT a point short: %v, want VIT too low", err)
 		}
-		if err := equip(gamedata.Stats{STR: 19, VIT: 14}); !errors.Is(err, model.ErrSTRTooLow) {
+		if err := equip(gamedata.Stats{STR: 19, VIT: 14}); !errors.Is(err, kernel.ErrSTRTooLow) {
 			t.Fatalf("STR and VIT short: %v, want STR too low, the first", err)
 		}
 		if h.revision(t) != revision {
@@ -169,7 +169,7 @@ func TestEquip(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(again, res) {
 			t.Fatalf("retry %+v, %v; want %+v", again, err, res)
 		}
-		if _, err := h.equip(key, hat.ID, "hat", 2); !errors.Is(err, model.ErrKeyReused) {
+		if _, err := h.equip(key, hat.ID, "hat", 2); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("err = %v, want ErrKeyReused", err)
 		}
 	})
@@ -218,10 +218,10 @@ func TestUnequip(t *testing.T) {
 			to   *int
 			want error
 		}{
-			{"nothing worn there", "hat", nil, model.ErrNothingWorn},
-			{"a slot the game data doesn't have", "boots", nil, model.ErrWrongEquipSlot},
-			{"onto a taken slot", "weapon", &taken, model.ErrSlotTaken},
-			{"outside the tab", "weapon", &outside, model.ErrBadSlot},
+			{"nothing worn there", "hat", nil, kernel.ErrNothingWorn},
+			{"a slot the game data doesn't have", "boots", nil, kernel.ErrWrongEquipSlot},
+			{"onto a taken slot", "weapon", &taken, kernel.ErrSlotTaken},
+			{"outside the tab", "weapon", &outside, kernel.ErrBadSlot},
 		}
 		for k, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -245,10 +245,10 @@ func TestAWornItemCannotBeMovedOrDiscarded(t *testing.T) {
 	if _, err := h.equip(uuidv7.NewString(), sword.ID, "", 1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.Move(ctx, h.actor, application.MoveInput{Key: "m", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3}); !errors.Is(err, model.ErrItemWorn) {
+	if _, err := h.svc.Move(ctx, h.actor, application.MoveInput{Key: "m", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3}); !errors.Is(err, kernel.ErrItemWorn) {
 		t.Fatalf("move: %v, want ErrItemWorn", err)
 	}
-	if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d", ItemID: sword.ID, Quantity: 1}); !errors.Is(err, model.ErrItemWorn) {
+	if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d", ItemID: sword.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemWorn) {
 		t.Fatalf("discard: %v, want ErrItemWorn", err)
 	}
 	if !h.held(t, sword.ID).Worn() {
@@ -288,7 +288,7 @@ func TestAFullEquipTab(t *testing.T) {
 		off, on := heldIn(wearing, gamedata.Equip, 7), wornIn(next, "weapon")
 		wantResult(t, res, []model.Slot{{Tab: gamedata.Equip, Slot: 7, Item: &off}}, []model.WornSlot{{Slot: "weapon", Item: &on}}, []model.Item{on})
 		items, events := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_events`)
-		if err := pickUp(h); !errors.Is(err, model.ErrEquipTabFull) {
+		if err := pickUp(h); !errors.Is(err, kernel.ErrEquipTabFull) {
 			t.Fatalf("pickup: %v, want ErrEquipTabFull", err)
 		}
 		if h.count(t, `SELECT count(*) FROM items`) != items || h.count(t, `SELECT count(*) FROM item_events`) != events {
@@ -301,7 +301,7 @@ func TestAFullEquipTab(t *testing.T) {
 	})
 	t.Run("unequipping with nowhere to go is a full Equip tab", func(t *testing.T) {
 		h, wearing, _ := fullEquipTab(t)
-		if _, err := h.unequip(uuidv7.NewString(), "weapon", nil); !errors.Is(err, model.ErrEquipTabFull) {
+		if _, err := h.unequip(uuidv7.NewString(), "weapon", nil); !errors.Is(err, kernel.ErrEquipTabFull) {
 			t.Fatalf("err = %v, want ErrEquipTabFull", err)
 		}
 		if !h.held(t, wearing.ID).Worn() {

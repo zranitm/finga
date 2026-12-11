@@ -22,7 +22,7 @@ func (w *World) Join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		return model.View{}, err
 	}
 	defer unlock()
-	if v, err := w.rejoinMatch(ctx, account, id, conn, sink); !errors.Is(err, model.ErrNotInMatch) {
+	if v, err := w.rejoinMatch(ctx, account, id, conn, sink); !errors.Is(err, kernel.ErrPvpNotInMatch) {
 		return v, err
 	}
 	older, took, err := w.takeOff(ctx, id, func(p presence) bool { return p.account == account })
@@ -40,7 +40,7 @@ func (w *World) Join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 func (w *World) rejoinMatch(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error) {
 	older, ok := w.presences.get(id)
 	if _, fighting := w.fighting.of(id); !ok || !fighting || older.account != account { // as the join loads no character, only its account's presence is taken
-		return model.View{}, model.ErrNotInMatch
+		return model.View{}, kernel.ErrPvpNotInMatch
 	}
 	at := w.presences.place(id, presence{inst: older.inst, conn: conn, account: account, sink: sink})
 	answerCtx, cancel := answerOf(ctx)
@@ -52,10 +52,10 @@ func (w *World) rejoinMatch(ctx context.Context, account kernel.AccountID, id ke
 	})
 	switch {
 	case errors.Is(err, instance.ErrSinkClosed):
-		return model.View{}, model.ErrBusy // held again through conn, as the presence says; the server joins on its next stream
-	case errors.Is(err, model.ErrStopped):
+		return model.View{}, kernel.ErrMapBusy // held again through conn, as the presence says; the server joins on its next stream
+	case errors.Is(err, kernel.ErrWorldStopped):
 		w.presences.forget(id, at.gen) // the match stopped since the read and holds nobody, so the plain join lands them where they came from
-		return model.View{}, model.ErrNotInMatch
+		return model.View{}, kernel.ErrPvpNotInMatch
 	case err != nil:
 		w.presences.place(id, older) // for the plain join to take off
 		return model.View{}, err
@@ -93,7 +93,7 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	}
 	class, ok := w.data.Class(c.Class)
 	if !ok {
-		return model.View{}, model.ErrClassUnavailable
+		return model.View{}, kernel.ErrClassUnavailable
 	}
 	now := time.Now()
 	stats := instance.StatsOf(w.data, class, c.Level, c.Points, c.Skills, worn, instance.BuffsOf(w.data, c.Timers, now), w.tick)
@@ -126,11 +126,11 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 	case answerCtx.Err() != nil:
 		w.leaveBehind(inst, id, conn) // posted, and the map has not answered: it may still land
 		w.presences.forget(id, at.gen)
-		return model.View{}, cmp.Or(ctx.Err(), model.ErrBusy)
+		return model.View{}, cmp.Or[error](ctx.Err(), kernel.ErrMapBusy)
 	default:
 		w.presences.forget(id, at.gen)
 		if errors.Is(err, instance.ErrSinkClosed) {
-			err = model.ErrBusy // the server's stream is gone; it joins again on the next one
+			err = kernel.ErrMapBusy // the server's stream is gone; it joins again on the next one
 		}
 		return model.View{}, err
 	}
@@ -258,7 +258,7 @@ func (w *World) leaveBehind(inst *instance.Instance, id kernel.CharacterID, conn
 func whileBusy(ctx context.Context, try func() error) error {
 	_, err := backoff.Retry(ctx, func() (struct{}, error) {
 		err := try()
-		if err != nil && !errors.Is(err, model.ErrBusy) {
+		if err != nil && !errors.Is(err, kernel.ErrMapBusy) {
 			return struct{}{}, backoff.Permanent(err)
 		}
 		return struct{}{}, err

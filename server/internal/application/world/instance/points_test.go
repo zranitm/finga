@@ -57,10 +57,10 @@ func TestSpendingPoints(t *testing.T) {
 			add      gamedata.Stats
 			want     error
 		}{
-			{"a negative stat", 10, gamedata.Stats{STR: -1, VIT: 2}, model.ErrBadPoints},
-			{"no points at all", 10, gamedata.Stats{}, model.ErrBadPoints},
-			{"a count already changed", 9, gamedata.Stats{STR: 1}, model.ErrPointsChanged},
-			{"more than unspent", 10, gamedata.Stats{STR: 6, AGI: 5}, model.ErrNotEnoughPoints},
+			{"a negative stat", 10, gamedata.Stats{STR: -1, VIT: 2}, kernel.ErrBadPoints},
+			{"no points at all", 10, gamedata.Stats{}, kernel.ErrBadPoints},
+			{"a count already changed", 9, gamedata.Stats{STR: 1}, kernel.ErrPointsChanged},
+			{"more than unspent", 10, gamedata.Stats{STR: 6, AGI: 5}, kernel.ErrNotEnoughPoints},
 		} {
 			if err := spend("c1", c.expected, c.add); !errors.Is(err, c.want) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
@@ -99,7 +99,7 @@ func TestResettingPoints(t *testing.T) {
 			tick(1)
 			return err
 		}
-		if err := reset(1); !errors.Is(err, model.ErrPointsChanged) {
+		if err := reset(1); !errors.Is(err, kernel.ErrPointsChanged) {
 			t.Fatalf("a changed count: %v", err)
 		}
 		if err := reset(2); err != nil {
@@ -185,7 +185,7 @@ func TestAResetAfterTheFreeOneCostsGold(t *testing.T) {
 			tick(3)
 			return <-done
 		}
-		if err := reset(1); !errors.Is(err, model.ErrPointsChanged) || len(wallet.made()) != 0 {
+		if err := reset(1); !errors.Is(err, kernel.ErrPointsChanged) || len(wallet.made()) != 0 {
 			t.Fatalf("a changed count: %v after %d charges; want refused with no charge", err, len(wallet.made()))
 		}
 		cost := int64(3 * worldtest.LoadData(t).Economy().Gold.Reset)

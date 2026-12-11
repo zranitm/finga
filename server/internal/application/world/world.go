@@ -196,7 +196,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 	m.Task("world", maps.Run, host.Vital)
 	m.Task("saves", maps.Save, host.Vital)
 	m.Task("item calls", itemCalls.Run, host.Vital)
-	calls, err := m.Calls(errorTable)
+	calls, err := m.Calls()
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +339,7 @@ func (m *Module) TakeLoot(ctx context.Context, p Presence, picks []Pick) (_ []Pi
 	}
 	out := make([]PickAnswer, len(answers))
 	for k, a := range answers {
-		out[k] = PickAnswer{Pick: Pick(a.Pick), Err: errorTable.Kernel(a.Err)}
+		out[k] = PickAnswer{Pick: Pick(a.Pick), Err: a.Err}
 	}
 	return out, nil
 }

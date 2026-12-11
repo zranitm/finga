@@ -24,7 +24,7 @@ func (w *World) instanceAt(id string) (*instance.Instance, bool) {
 func (w *World) OpenMatch(ctx context.Context, spec model.MatchSpec) error {
 	mode, ok := w.data.PvpMode(spec.Mode)
 	if !ok {
-		return model.ErrNoMap
+		return kernel.ErrNoMap
 	}
 	m, _ := w.data.Map(mode.Map)
 	id := spec.ID.String()
@@ -134,10 +134,10 @@ func (w *World) CanFight(ctx context.Context, id kernel.CharacterID) error {
 	case !ok || at.transit:
 		return fmt.Errorf("%w: the character is on no map", transient.ErrUnavailable)
 	case at.inst.IsMatch():
-		return model.ErrInMatch
+		return kernel.ErrPvpInMatch
 	}
 	err := at.inst.CanFight(ctx, id)
-	if errors.Is(err, model.ErrBusy) {
+	if errors.Is(err, kernel.ErrMapBusy) {
 		return fmt.Errorf("%w: the map's inbox is full", transient.ErrUnavailable)
 	}
 	return err

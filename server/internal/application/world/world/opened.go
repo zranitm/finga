@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"finga/internal/application/world/instance"
-	model "finga/internal/model/world"
+	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 )
 
@@ -48,7 +48,7 @@ func (o *opened) run(id string, inst *instance.Instance, ended func()) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.ended || o.begun && o.ctx.Err() != nil {
-		return model.ErrStopped
+		return kernel.ErrWorldStopped
 	}
 	if _, dup := o.by[id]; dup {
 		return fmt.Errorf("world: instance %s is open already", id)

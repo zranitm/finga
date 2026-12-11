@@ -69,7 +69,7 @@ func (i *Instance) held(p *player, ids ...kernel.ItemID) bool {
 func (i *Instance) startTrade(m tradeMsg) {
 	p, err := i.alive(m.id, m.conn)
 	if err == nil && i.match != nil {
-		err = model.ErrTradeNobody // a match has no trading
+		err = kernel.ErrTradeNobody // a match has no trading
 	}
 	if err != nil {
 		m.done <- err
@@ -81,11 +81,11 @@ func (i *Instance) startTrade(m tradeMsg) {
 	}
 	run, ok := i.tradeOf(p, m.act.Trade)
 	if !ok {
-		m.done <- model.ErrNoTrade
+		m.done <- kernel.ErrNoTrade
 		return
 	}
 	if run.swapping {
-		m.done <- model.ErrTradeBusy // the swap is in the item module's hands
+		m.done <- kernel.ErrTradeBusy // the swap is in the item module's hands
 		return
 	}
 	switch m.act.Kind {
@@ -105,7 +105,7 @@ func (i *Instance) startTrade(m tradeMsg) {
 		i.endTrade(run, model.TradeCancelled)
 		m.done <- nil
 	default:
-		m.done <- model.ErrNoTrade
+		m.done <- kernel.ErrNoTrade
 	}
 }
 
@@ -120,13 +120,13 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	q, ok := i.players[target]
 	switch {
 	case !ok || q == p || q.dead || i.away(target) || i.inCombat(q):
-		return model.ErrTradeNobody
+		return kernel.ErrTradeNobody
 	case i.inCombat(p):
-		return model.ErrTradeCombat
+		return kernel.ErrTradeCombat
 	case p.trade != nil || q.trade != nil || i.holding(p) || i.holding(q):
-		return model.ErrTradeBusy // holds that are not this map's trade's are a swap on another map still in the item module's hands, which a new trade's end would clear
+		return kernel.ErrTradeBusy // holds that are not this map's trade's are a swap on another map still in the item module's hands, which a new trade's end would clear
 	case !i.near(p, q):
-		return model.ErrTradeApart
+		return kernel.ErrTradeApart
 	}
 	expires := i.tick + i.ticksFor(i.data.Economy().Trade.Invite)
 	run := &tradeRun{Trade: model.Invite(uuidv7.New(), p.ID, q.ID, expires)}
@@ -150,13 +150,13 @@ func (i *Instance) near(p, q *player) bool {
 func (i *Instance) answerTrade(run *tradeRun, p *player, accept bool) error {
 	if !accept {
 		if run.Index(p.ID) != 1 || run.Open {
-			return model.ErrNoTrade
+			return kernel.ErrNoTrade
 		}
 		i.endTrade(run, model.TradeCancelled)
 		return nil
 	}
 	if i.holding(p) {
-		return model.ErrTradeBusy
+		return kernel.ErrTradeBusy
 	}
 	if err := run.Accept(p.ID); err != nil {
 		return err
@@ -168,7 +168,7 @@ func (i *Instance) answerTrade(run *tradeRun, p *player, accept bool) error {
 // askOffer has a worker read what the player holds of the items asked, as the other side will see it, then settles it on the tick; the player stays on the map until it settles.
 func (i *Instance) askOffer(run *tradeRun, p *player, m tradeMsg) {
 	if !run.Open {
-		m.done <- model.ErrNoTrade
+		m.done <- kernel.ErrNoTrade
 		return
 	}
 	asked, gold := m.act.Items, m.act.Gold
@@ -202,7 +202,7 @@ func (i *Instance) settleOffered(m offeredMsg) {
 	case m.err != nil:
 		m.done <- m.err
 	case !ok || !i.running(m.run) || m.run.swapping:
-		m.done <- model.ErrNoTrade
+		m.done <- kernel.ErrNoTrade
 	default:
 		if err := m.run.Offer(m.id, m.offer); err != nil {
 			m.done <- err
@@ -234,7 +234,7 @@ func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
 	sides := [2]*player{i.players[run.Sides[0].Character], i.players[run.Sides[1].Character]}
 	if sides[0] == nil || sides[1] == nil {
 		i.endTrade(run, model.TradeLeft)
-		done <- model.ErrNoTrade
+		done <- kernel.ErrNoTrade
 		return
 	}
 	run.call = model.TradeCall{Key: run.ID.String()}

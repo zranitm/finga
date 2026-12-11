@@ -1,7 +1,6 @@
 package social
 
 import (
-	"errors"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -37,15 +36,6 @@ type Message struct {
 	SenderName string
 	Text       string
 }
-
-// The chat errors; the handler sends each as a contract reason.
-var (
-	ErrEmpty       = errors.New("chat: empty line")
-	ErrTooLong     = errors.New("chat: line too long")
-	ErrChannel     = errors.New("chat: unknown channel")
-	ErrChatNoParty = errors.New("chat: party line from a player with no party")
-	ErrRate        = errors.New("chat: rate limited")
-)
 
 // CleanLine strips control and format characters (bidi overrides, zero-width marks) and trims the ends.
 func CleanLine(text string) string {

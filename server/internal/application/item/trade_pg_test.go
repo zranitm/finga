@@ -69,7 +69,7 @@ func TestATradeSwapsItemsAndGoldOnceAndAnswersBothSides(t *testing.T) {
 	if err != nil || h.count(t, `SELECT count(*) FROM item_events`) != before || h.goldOf(t, ann) != 250 || a2.Revision != a.Revision || b2.Revision != b.Revision || b2.Wallet == nil || b2.Wallet.Balance != 350 {
 		t.Fatalf("the retry: %+v, %+v, %v; want the same answers and nothing moved", a2, b2, err)
 	}
-	if _, _, err := h.trade(key, ann, bob, give, take, 301, 50); !errors.Is(err, model.ErrKeyReused) {
+	if _, _, err := h.trade(key, ann, bob, give, take, 301, 50); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 		t.Fatalf("one key, other gold: %v; want ErrKeyReused", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -103,16 +103,16 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 		goldA, goldB int64
 		want         error
 	}{
-		{"a worn item", one(worn.ID, 1), nil, 0, 0, model.ErrItemWorn},
-		{"a listed item", one(listed.ID, 1), nil, 0, 0, model.ErrNotFound},
-		{"the other's item as one's own", one(theirs.ID, 1), nil, 0, 0, model.ErrNotFound},
-		{"more of a stack than held", one(potions.ID, 4), nil, 0, 0, model.ErrBadQuantity},
-		{"gold the giver lacks, though the other gives it back", one(sword.ID, 1), nil, 150, 500, model.ErrNotEnoughGold},
-		{"an item twice", []application.TradeItem{{ItemID: sword.ID, Quantity: 1}, {ItemID: sword.ID, Quantity: 1}}, nil, 0, 0, model.ErrBadBatch},
-		{"no item count", one(sword.ID, 0), nil, 0, 0, model.ErrBadQuantity},
-		{"gold below nothing", nil, nil, -5, 0, model.ErrBadAmount},
-		{"nothing at all", nil, nil, 0, 0, model.ErrBadBatch},
-		{"nine items a side", make([]application.TradeItem, 9), nil, 0, 0, model.ErrBadBatch},
+		{"a worn item", one(worn.ID, 1), nil, 0, 0, kernel.ErrItemWorn},
+		{"a listed item", one(listed.ID, 1), nil, 0, 0, kernel.ErrItemNotFound},
+		{"the other's item as one's own", one(theirs.ID, 1), nil, 0, 0, kernel.ErrItemNotFound},
+		{"more of a stack than held", one(potions.ID, 4), nil, 0, 0, kernel.ErrBadQuantity},
+		{"gold the giver lacks, though the other gives it back", one(sword.ID, 1), nil, 150, 500, kernel.ErrNotEnoughGold},
+		{"an item twice", []application.TradeItem{{ItemID: sword.ID, Quantity: 1}, {ItemID: sword.ID, Quantity: 1}}, nil, 0, 0, kernel.ErrBadBatchSize},
+		{"no item count", one(sword.ID, 0), nil, 0, 0, kernel.ErrBadQuantity},
+		{"gold below nothing", nil, nil, -5, 0, kernel.ErrBadAmount},
+		{"nothing at all", nil, nil, 0, 0, kernel.ErrBadBatchSize},
+		{"nine items a side", make([]application.TradeItem, 9), nil, 0, 0, kernel.ErrBadBatchSize},
 	} {
 		beforeA, beforeB := h.snapshot(t, ann), h.snapshot(t, bob)
 		goldA, goldB := h.goldOf(t, ann), h.goldOf(t, bob)
@@ -120,14 +120,14 @@ func TestATradeThatCantCompleteMovesNothing(t *testing.T) {
 		if !errors.Is(err, c.want) {
 			t.Errorf("%s: %v; want %v", c.name, err, c.want)
 		}
-		if errors.Is(c.want, model.ErrNotEnoughGold) && lacking(err) != ann.Character { // the world tells both players whose wallet it was
+		if errors.Is(c.want, kernel.ErrNotEnoughGold) && lacking(err) != ann.Character { // the world tells both players whose wallet it was
 			t.Errorf("%s: refused for %v; want the giver, %v", c.name, lacking(err), ann.Character)
 		}
 		if len(h.snapshot(t, ann)) != len(beforeA) || len(h.snapshot(t, bob)) != len(beforeB) || h.goldOf(t, ann) != goldA || h.goldOf(t, bob) != goldB {
 			t.Errorf("%s moved something", c.name)
 		}
 	}
-	if _, _, err := h.trade(uuidv7.NewString(), ann, ann, one(sword.ID, 1), nil, 0, 0); !errors.Is(err, model.ErrBadBatch) {
+	if _, _, err := h.trade(uuidv7.NewString(), ann, ann, one(sword.ID, 1), nil, 0, 0); !errors.Is(err, kernel.ErrBadBatchSize) {
 		t.Errorf("a trade with oneself: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -159,7 +159,7 @@ func TestATradeIntoAFullTabIsRefused(t *testing.T) {
 	sword := h.give(t, ann, "iron_sword", 1)
 	h.fillEquip(t, bob, model.SlotsPerTab)
 	_, _, err := h.trade(uuidv7.NewString(), ann, bob, []application.TradeItem{{ItemID: sword.ID, Quantity: 1}}, nil, 0, 0)
-	if !errors.Is(err, model.ErrEquipTabFull) {
+	if !errors.Is(err, kernel.ErrEquipTabFull) {
 		t.Fatalf("a full Equip tab: %v; want ErrEquipTabFull", err)
 	}
 	if lacking(err) != bob.Character { // the world tells both players whose tab it was
@@ -180,7 +180,7 @@ func TestASwapGoesInTheOrderTheSlotsFreeUp(t *testing.T) {
 	h.fillEquip(t, ann, model.SlotsPerTab-1) // Ann's Equip tab is full
 	bobs := h.fillEquip(t, bob, model.SlotsPerTab)
 	give := []application.TradeItem{{ItemID: iron.ID, Quantity: 1}}
-	if _, _, err := h.trade(uuidv7.NewString(), ann, bob, give, bobs[:1], 0, 0); !errors.Is(err, model.ErrEquipTabFull) {
+	if _, _, err := h.trade(uuidv7.NewString(), ann, bob, give, bobs[:1], 0, 0); !errors.Is(err, kernel.ErrEquipTabFull) {
 		t.Fatalf("a swap with a full tab on each side: %v; want it refused, neither slot freeing first", err)
 	}
 	if h.heldBy(t, bob, "iron_sword") != 0 || h.heldBy(t, ann, "iron_sword") != 1 {

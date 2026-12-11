@@ -59,7 +59,7 @@ func TestRepository(t *testing.T) {
 			_, err := uow.Items().LockOwned(ctx, sword.ID, bob)
 			return err
 		})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -114,7 +114,7 @@ func TestRepository(t *testing.T) {
 		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
 			return uow.Items().Insert(ctx, model.Item{ID: kernel.NewItemID(), TemplateID: "iron_sword", Owner: alice, Tab: gamedata.Equip, Slot: 0, Quantity: 1})
 		})
-		if !errors.Is(err, model.ErrSlotTaken) {
+		if !errors.Is(err, kernel.ErrSlotTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -142,7 +142,7 @@ func TestRepository(t *testing.T) {
 			_, err := uow.Items().LockOwned(ctx, sword.ID, alice)
 			return err
 		})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("a destroyed item is still lockable: %v", err)
 		}
 		var kind string
@@ -162,7 +162,7 @@ func TestRepository(t *testing.T) {
 			},
 			"Destroy": func(uow application.UnitOfWork) error { return uow.Items().Destroy(ctx, kernel.NewItemID()) },
 		} {
-			if err := store.InTx(ctx, fn); !errors.Is(err, model.ErrNotFound) {
+			if err := store.InTx(ctx, fn); !errors.Is(err, kernel.ErrItemNotFound) {
 				t.Fatalf("%s: %v", name, err)
 			}
 		}
@@ -177,9 +177,9 @@ func TestClassify(t *testing.T) {
 		want error
 	}{
 		{"nil", nil, nil},
-		{"no rows", pgx.ErrNoRows, model.ErrNotFound},
-		{"one item per slot", &pgconn.PgError{Code: "23505", ConstraintName: "one_item_per_slot"}, model.ErrSlotTaken},
-		{"quantity check", &pgconn.PgError{Code: "23514", ConstraintName: "items_quantity_check"}, model.ErrBadQuantity},
+		{"no rows", pgx.ErrNoRows, kernel.ErrItemNotFound},
+		{"one item per slot", &pgconn.PgError{Code: "23505", ConstraintName: "one_item_per_slot"}, kernel.ErrSlotTaken},
+		{"quantity check", &pgconn.PgError{Code: "23514", ConstraintName: "items_quantity_check"}, kernel.ErrBadQuantity},
 		{"another module's constraint passes through", &pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"}, nil},
 		{"a serialization failure past the retries", &pgconn.PgError{Code: "40001"}, transient.ErrUnavailable},
 		{"the server starting up", &pgconn.PgError{Code: "57P03"}, transient.ErrUnavailable},

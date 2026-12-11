@@ -2,7 +2,6 @@
 package item
 
 import (
-	"errors"
 	"sort"
 	"time"
 
@@ -13,57 +12,15 @@ import (
 	"finga/internal/shared/progression"
 )
 
-// The module's errors; the handler sends each as a contract reason.
-var (
-	ErrNotFound       = errors.New("item: not found")
-	ErrSlotTaken      = errors.New("item: slot taken")
-	ErrDifferentItem  = errors.New("item: slot holds a different item")
-	ErrStackFull      = errors.New("item: the stack in that slot is full")
-	ErrEquipTabFull   = errors.New("item: no free slot in the Equip tab")
-	ErrUseTabFull     = errors.New("item: no free slot in the Use tab")
-	ErrEtcTabFull     = errors.New("item: no free slot in the Etc tab")
-	ErrKeyReused      = errors.New("item: idempotency key reused with other arguments")
-	ErrBadKey         = errors.New("item: idempotency key is not a UUID")
-	ErrBadCause       = errors.New("item: unknown cause type")
-	ErrBadQuantity    = errors.New("item: bad quantity")
-	ErrBadSlot        = errors.New("item: slot outside the tab")
-	ErrWrongTab       = errors.New("item: item moved to another tab")
-	ErrUnknownItem    = errors.New("item: unknown item template")
-	ErrBadRoll        = errors.New("item: equipment needs a roll within its template's ranges, and nothing else takes one")
-	ErrItemWorn       = errors.New("item: the item is worn; unequip it first")
-	ErrLevelTooLow    = errors.New("item: the character's level is below the item's")
-	ErrWrongClass     = errors.New("item: the item is for another class")
-	ErrSTRTooLow      = errors.New("item: the item requires more STR than the character's own")
-	ErrDEXTooLow      = errors.New("item: the item requires more DEX than the character's own")
-	ErrINTTooLow      = errors.New("item: the item requires more INT than the character's own")
-	ErrAGITooLow      = errors.New("item: the item requires more AGI than the character's own")
-	ErrVITTooLow      = errors.New("item: the item requires more VIT than the character's own")
-	ErrWrongEquipSlot = errors.New("item: the item doesn't go in that equip slot")
-	ErrNotEquipment   = errors.New("item: only equipment can be worn")
-	ErrNothingWorn    = errors.New("item: nothing is worn in that equip slot")
-	ErrBadBatch       = errors.New("item: a batch holds nothing, more than one call takes, or the same item twice")
-	ErrNotEnoughItems = errors.New("item: the inventory's stacks hold less than the hand-in asks for")
-	ErrNotUsable      = errors.New("item: the item isn't the template named, or can't be used")
-	ErrNotAPiece      = errors.New("item: the item holds no wardrobe piece")
-	ErrPieceCollected = errors.New("item: the wardrobe has that piece")
-	ErrUnknownPiece   = errors.New("item: a look's pick is no piece")
-	ErrWrongLookSlot  = errors.New("item: a look's pick is a piece of another slot")
-	ErrNotCollected   = errors.New("item: a look's pick is a piece the wardrobe hasn't collected")
-	ErrWrongKind      = errors.New("item: a weapon look of a kind the class doesn't hold")
-	ErrNotAWeapon     = errors.New("item: only a weapon is enhanced")
-	ErrEnhanceStale   = errors.New("item: the weapon isn't at the level the try was asked for")
-	ErrMaxEnhanced    = errors.New("item: the weapon is at the highest level")
-)
-
 // TabFull is the error for tab having no free slot.
 func TabFull(tab gamedata.Tab) error {
 	switch tab {
 	case gamedata.Equip:
-		return ErrEquipTabFull
+		return kernel.ErrEquipTabFull
 	case gamedata.Use:
-		return ErrUseTabFull
+		return kernel.ErrUseTabFull
 	default:
-		return ErrEtcTabFull
+		return kernel.ErrEtcTabFull
 	}
 }
 

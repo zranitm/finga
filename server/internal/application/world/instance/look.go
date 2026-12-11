@@ -42,7 +42,7 @@ func (i *Instance) startLook(m lookMsg) {
 		err = fmt.Errorf("%w: a promotion is in flight", transient.ErrUnavailable)
 	}
 	if err == nil && i.inCombat(p) {
-		err = model.ErrInCombat
+		err = kernel.ErrInCombat
 	}
 	if err != nil {
 		m.done <- err

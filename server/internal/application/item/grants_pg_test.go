@@ -144,7 +144,7 @@ func TestAdd(t *testing.T) {
 		h.add(t, "fill-y", "slime_gel", 100)
 		items, events, outbox := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_events`), h.count(t, `SELECT count(*) FROM outbox`)
 		_, err := h.svc.Add(ctx, h.actor, application.AddInput{Key: "full", TemplateID: "slime_gel", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}})
-		if !errors.Is(err, model.ErrEtcTabFull) {
+		if !errors.Is(err, kernel.ErrEtcTabFull) {
 			t.Fatalf("err = %v", err)
 		}
 		if h.count(t, `SELECT count(*) FROM items`) != items || h.count(t, `SELECT count(*) FROM item_events`) != events || h.count(t, `SELECT count(*) FROM outbox`) != outbox {
@@ -160,10 +160,10 @@ func TestAdd(t *testing.T) {
 			in   application.AddInput
 			want error
 		}{
-			{"unknown template", application.AddInput{Key: "b1", TemplateID: "excalibur", Quantity: 1}, model.ErrUnknownItem},
-			{"zero quantity", application.AddInput{Key: "b2", TemplateID: "red_potion", Quantity: 0}, model.ErrBadQuantity},
-			{"more than a stack", application.AddInput{Key: "b3", TemplateID: "red_potion", Quantity: 101}, model.ErrBadQuantity},
-			{"two swords at once", application.AddInput{Key: "b4", TemplateID: "wooden_sword", Quantity: 2}, model.ErrBadQuantity},
+			{"unknown template", application.AddInput{Key: "b1", TemplateID: "excalibur", Quantity: 1}, kernel.ErrUnknownItem},
+			{"zero quantity", application.AddInput{Key: "b2", TemplateID: "red_potion", Quantity: 0}, kernel.ErrBadQuantity},
+			{"more than a stack", application.AddInput{Key: "b3", TemplateID: "red_potion", Quantity: 101}, kernel.ErrBadQuantity},
+			{"two swords at once", application.AddInput{Key: "b4", TemplateID: "wooden_sword", Quantity: 2}, kernel.ErrBadQuantity},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -244,7 +244,7 @@ func TestRolls(t *testing.T) {
 		rolled(t, "the replayed sword", again.Changed[0].Item)
 		other := in
 		other.Stats = &progression.ItemStats{PhysicalAttack: 18}
-		if _, err := h.svc.Add(ctx, h.actor, other); !errors.Is(err, model.ErrKeyReused) {
+		if _, err := h.svc.Add(ctx, h.actor, other); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("err = %v, want ErrKeyReused", err)
 		}
 	})
@@ -281,7 +281,7 @@ func TestRolls(t *testing.T) {
 				items, rolls := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_rolls`)
 				key := fmt.Sprintf("bad-%d", k)
 				_, err := h.svc.Add(ctx, h.actor, application.AddInput{Key: key, TemplateID: tt.template, Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}, Stats: tt.stats})
-				if !errors.Is(err, model.ErrBadRoll) {
+				if !errors.Is(err, kernel.ErrBadRoll) {
 					t.Fatalf("err = %v, want ErrBadRoll", err)
 				}
 				if h.count(t, `SELECT count(*) FROM items`) != items || h.count(t, `SELECT count(*) FROM item_rolls`) != rolls || h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, key) != 0 {
@@ -318,7 +318,7 @@ func TestMove(t *testing.T) {
 	})
 	t.Run("onto a different item is a conflict", func(t *testing.T) {
 		_, err := move("m2", red.ID, 1) // white is in slot 1
-		if !errors.Is(err, model.ErrDifferentItem) {
+		if !errors.Is(err, kernel.ErrSlotHoldsOtherItem) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -394,7 +394,7 @@ func TestMove(t *testing.T) {
 				rest = it
 			}
 		}
-		if _, err := move("m5", rest.ID, 5); !errors.Is(err, model.ErrStackFull) {
+		if _, err := move("m5", rest.ID, 5); !errors.Is(err, kernel.ErrStackFull) {
 			t.Fatalf("err = %v, want ErrStackFull", err)
 		}
 	})
@@ -404,10 +404,10 @@ func TestMove(t *testing.T) {
 			in   application.MoveInput
 			want error
 		}{
-			{"another tab", application.MoveInput{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2}, model.ErrWrongTab},
-			{"slot out of range", application.MoveInput{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24}, model.ErrBadSlot},
-			{"negative slot", application.MoveInput{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1}, model.ErrBadSlot},
-			{"someone else's item", application.MoveInput{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2}, model.ErrNotFound},
+			{"another tab", application.MoveInput{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2}, kernel.ErrWrongTab},
+			{"slot out of range", application.MoveInput{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24}, kernel.ErrBadSlot},
+			{"negative slot", application.MoveInput{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1}, kernel.ErrBadSlot},
+			{"someone else's item", application.MoveInput{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2}, kernel.ErrItemNotFound},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -420,7 +420,7 @@ func TestMove(t *testing.T) {
 	t.Run("someone else's item cannot be moved by another character", func(t *testing.T) {
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
 		_, err := h.svc.Move(ctx, other, application.MoveInput{Key: "x", ItemID: white.ID, Tab: gamedata.Use, Slot: 9})
-		if !errors.Is(err, model.ErrNotFound) {
+		if !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -461,17 +461,17 @@ func TestDiscard(t *testing.T) {
 		}
 	})
 	t.Run("more than held, zero, and someone else's", func(t *testing.T) {
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d3", ItemID: potion.ID, Quantity: 26}); !errors.Is(err, model.ErrBadQuantity) {
+		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d3", ItemID: potion.ID, Quantity: 26}); !errors.Is(err, kernel.ErrBadQuantity) {
 			t.Fatalf("err = %v", err)
 		}
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d4", ItemID: potion.ID, Quantity: 0}); !errors.Is(err, model.ErrBadQuantity) {
+		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d4", ItemID: potion.ID, Quantity: 0}); !errors.Is(err, kernel.ErrBadQuantity) {
 			t.Fatalf("err = %v", err)
 		}
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, err := h.svc.Discard(ctx, other, application.DiscardInput{Key: "d5", ItemID: potion.ID, Quantity: 1}); !errors.Is(err, model.ErrNotFound) {
+		if _, err := h.svc.Discard(ctx, other, application.DiscardInput{Key: "d5", ItemID: potion.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("err = %v", err)
 		}
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d6", ItemID: sword.ID, Quantity: 1}); !errors.Is(err, model.ErrNotFound) {
+		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d6", ItemID: sword.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("a destroyed item: %v", err)
 		}
 	})
@@ -503,18 +503,18 @@ func TestDiscardMany(t *testing.T) {
 			ids  []kernel.ItemID
 			want error
 		}{
-			{"none", nil, model.ErrBadBatch},
-			{"more than a tab holds", make([]kernel.ItemID, model.SlotsPerTab+1), model.ErrBadBatch},
-			{"the same item twice", []kernel.ItemID{sword.ID, hat.ID, sword.ID}, model.ErrBadBatch},
-			{"a worn one", []kernel.ItemID{sword.ID, worn.ID}, model.ErrItemWorn},
-			{"one not held", []kernel.ItemID{potion.ID, sword.ID, gone}, model.ErrNotFound},
+			{"none", nil, kernel.ErrBadBatchSize},
+			{"more than a tab holds", make([]kernel.ItemID, model.SlotsPerTab+1), kernel.ErrBadBatchSize},
+			{"the same item twice", []kernel.ItemID{sword.ID, hat.ID, sword.ID}, kernel.ErrBadBatchSize},
+			{"a worn one", []kernel.ItemID{sword.ID, worn.ID}, kernel.ErrItemWorn},
+			{"one not held", []kernel.ItemID{potion.ID, sword.ID, gone}, kernel.ErrItemNotFound},
 		} {
 			if _, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: tt.ids}); !errors.Is(err, tt.want) {
 				t.Fatalf("%s: err = %v, want %v", tt.name, err, tt.want)
 			}
 		}
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, err := h.svc.DiscardMany(ctx, other, application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, model.ErrNotFound) {
+		if _, err := h.svc.DiscardMany(ctx, other, application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("someone else's: %v", err)
 		}
 		if after := effects(); after != before {
@@ -547,7 +547,7 @@ func TestDiscardMany(t *testing.T) {
 		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [3]int{0, 3, 3} {
 			t.Fatalf("replay %+v err %v, first %+v", again, err, first)
 		}
-		if _, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, model.ErrKeyReused) {
+		if _, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("the key with other items: %v", err)
 		}
 	})
@@ -582,7 +582,7 @@ func TestIdempotency(t *testing.T) {
 		other := in
 		other.Quantity = 4
 		_, err := h.svc.Add(ctx, h.actor, other)
-		if !errors.Is(err, model.ErrKeyReused) {
+		if !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("err = %v", err)
 		}
 	})

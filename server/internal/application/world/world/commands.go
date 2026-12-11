@@ -202,7 +202,7 @@ func (w *World) wait(id kernel.CharacterID, conn string, run func(*instance.Inst
 		return fmt.Errorf("%w: the connection doesn't hold the character", transient.ErrUnavailable)
 	}
 	err := run(at.inst)
-	if errors.Is(err, model.ErrBusy) {
+	if errors.Is(err, kernel.ErrMapBusy) {
 		return fmt.Errorf("%w: the map's inbox is full", transient.ErrUnavailable)
 	}
 	return err
