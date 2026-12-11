@@ -26,8 +26,14 @@ type lookedMsg struct {
 	done   chan error
 }
 
-func (lookMsg) message()   {}
-func (lookedMsg) message() {}
+func (m lookMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.startLook(m)
+	}
+}
+func (m lookedMsg) apply(i *Instance) {
+	i.settleLook(m)
+}
 
 // SetLook wears a look, checked by the item module against the account's wardrobe and the player's live class, and returns once everyone sees it.
 func (i *Instance) SetLook(ctx context.Context, id kernel.CharacterID, conn, key string, look model.Look) error {

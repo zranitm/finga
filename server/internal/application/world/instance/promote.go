@@ -36,8 +36,12 @@ type giftedMsg struct {
 	done   chan error
 }
 
-func (promoteMsg) message() {}
-func (giftedMsg) message()  {}
+func (m promoteMsg) apply(i *Instance) {
+	i.atSeq(m.id, m.seq, func() { i.promote(m) }, func(err error) { m.done <- err })
+}
+func (m giftedMsg) apply(i *Instance) {
+	i.settlePromotion(m)
+}
 
 // Promote moves the character to the class the NPC trains, once the trainer's weapon is given, and returns once it applies.
 func (i *Instance) Promote(ctx context.Context, id kernel.CharacterID, conn, npc string, class kernel.Class, seq uint32) error {

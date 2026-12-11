@@ -22,7 +22,11 @@ type skillPointsMsg struct {
 	done     chan error
 }
 
-func (skillPointsMsg) message() {}
+func (m skillPointsMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.settleSkillPoints(m)
+	}
+}
 
 // SpendSkillPoints invests the player's unspent skill points in skills their class can learn, if expected is still that count, and returns once the new sheet applies.
 func (i *Instance) SpendSkillPoints(ctx context.Context, id kernel.CharacterID, conn string, expected int, points map[string]int) error {

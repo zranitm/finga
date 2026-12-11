@@ -88,7 +88,20 @@ func (p *player) guards(tick uint64, dx, dz, front float64) bool {
 	return p.blockFrom <= tick && tick < p.blockUntil && -(p.blockX*dx+p.blockZ*dz) >= front-edgeSlack
 }
 
-func (skillMsg) message() {}
+func (m skillMsg) apply(i *Instance) {
+	if i.away(m.id) {
+		m.done <- ErrSinkClosed
+		return
+	}
+	if p, ok := i.players[m.id]; ok {
+		p.pressedSkill()
+	}
+	if p := i.players[m.id]; p != nil && (p.state.Plunging || p.state.Flying) { // a dive may start or end in the inputs waiting: judged on the body as the press's input leaves it, as the client does
+		i.atSeq(m.id, m.seq, func() { i.queueCast(m) }, func(err error) { m.done <- err })
+		return
+	}
+	i.queueCast(m)
+}
 
 // buff is a buff skill's bonus on a player, in the units items use, until a tick, and its shield's pool left.
 type buff struct {

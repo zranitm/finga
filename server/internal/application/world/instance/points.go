@@ -22,7 +22,9 @@ type paidMsg struct {
 	done   chan error
 }
 
-func (paidMsg) message() {}
+func (m paidMsg) apply(i *Instance) {
+	i.settleReset(m)
+}
 
 // pointsMsg asks to spend points or, with spend nil, to reset them; done hears the outcome once it applies.
 type pointsMsg struct {
@@ -33,7 +35,11 @@ type pointsMsg struct {
 	done     chan error
 }
 
-func (pointsMsg) message() {}
+func (m pointsMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.settlePoints(m)
+	}
+}
 
 // SpendPoints adds points to the player's stats out of their unspent ones, if expected is still that count, and returns once the new stats apply.
 func (i *Instance) SpendPoints(ctx context.Context, id kernel.CharacterID, conn string, expected int, points gamedata.Stats) error {

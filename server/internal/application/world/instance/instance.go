@@ -116,10 +116,10 @@ type Instance struct {
 	casts  []skillMsg    // this tick's skill uses, resolved after movement
 }
 
-// message is what the tick drains from the inbox.
+// message is what the tick drains from the inbox, and applies to the map itself, behind its own guards: refused in a match, held until the press's input, or away from the map.
 //
 //sumtype:decl
-type message interface{ message() }
+type message interface{ apply(i *Instance) }
 
 type (
 	joinMsg struct {
@@ -206,20 +206,64 @@ type (
 	}
 )
 
-func (*joinMsg) message()    {}
-func (leaveMsg) message()    {}
-func (inputMsg) message()    {}
-func (attackMsg) message()   {}
-func (settleMsg) message()   {}
-func (portalMsg) message()   {}
-func (equipMsg) message()    {}
-func (equippedMsg) message() {}
-func (chatMsg) message()     {}
-func (useMsg) message()      {}
-func (bossesMsg) message()   {}
-func (holdMsg) message()     {}
-func (rejoinMsg) message()   {}
-func (usedMsg) message()     {}
+func (m *joinMsg) apply(i *Instance) {
+	i.add(m)
+}
+func (m leaveMsg) apply(i *Instance) {
+	if p, ok := i.players[m.id]; ok && (m.conn == "" || p.Connection == m.conn) {
+		i.remove(m.id)
+	}
+	if m.done != nil {
+		close(m.done)
+	}
+}
+func (m inputMsg) apply(i *Instance) {
+	if p, ok := i.players[m.id]; ok && !i.away(m.id) {
+		p.pending = enqueueInput(p.pending, m, p.lastSeq)
+	}
+}
+func (m attackMsg) apply(i *Instance) {
+	if p, ok := i.players[m.id]; ok && !i.away(m.id) {
+		p.pressedAttack(m.aim, m.target)
+	}
+}
+func (m settleMsg) apply(i *Instance) {
+	i.settle(i.ground.Settle(m.result))
+}
+func (m portalMsg) apply(i *Instance) {
+	i.atSeq(m.id, m.seq, func() { i.pressPortal(m.id, m.done) }, func(err error) { m.done <- err })
+}
+func (m equipMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.startEquip(m)
+	}
+}
+func (m equippedMsg) apply(i *Instance) {
+	i.settleEquip(m)
+}
+func (m chatMsg) apply(i *Instance) {
+	if _, ok := i.players[m.from]; ok {
+		i.events = append(i.events, model.Chat{Sender: m.from, SenderName: m.name, Text: m.text})
+	}
+}
+func (m useMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.startUse(m)
+	}
+}
+func (m bossesMsg) apply(i *Instance) {
+	m.done <- i.areaBosses()
+}
+func (m holdMsg) apply(i *Instance) {
+	m.done <- i.hold(m.id, m.conn)
+}
+func (m rejoinMsg) apply(i *Instance) {
+	v, err := i.rejoin(m.id, m.conn, m.sink)
+	m.done <- rejoined{view: v, err: err}
+}
+func (m usedMsg) apply(i *Instance) {
+	i.settleUse(m)
+}
 
 // Errors a join can end with besides the model's.
 var (
@@ -435,127 +479,7 @@ func (i *Instance) drain() {
 		default:
 			return
 		}
-		switch m := m.(type) {
-		case *joinMsg:
-			i.add(m)
-		case inputMsg:
-			if p, ok := i.players[m.id]; ok && !i.away(m.id) {
-				p.pending = enqueueInput(p.pending, m, p.lastSeq)
-			}
-		case attackMsg:
-			if p, ok := i.players[m.id]; ok && !i.away(m.id) {
-				p.pressedAttack(m.aim, m.target)
-			}
-		case settleMsg:
-			i.settle(i.ground.Settle(m.result))
-		case portalMsg:
-			i.atSeq(m.id, m.seq, func() { i.pressPortal(m.id, m.done) }, func(err error) { m.done <- err })
-		case equipMsg:
-			if !i.refused(m.done) {
-				i.startEquip(m)
-			}
-		case equippedMsg:
-			i.settleEquip(m)
-		case pointsMsg:
-			if !i.refused(m.done) {
-				i.settlePoints(m)
-			}
-		case paidMsg:
-			i.settleReset(m)
-		case skillPointsMsg:
-			if !i.refused(m.done) {
-				i.settleSkillPoints(m)
-			}
-		case traitMsg:
-			if !i.refused(m.done) {
-				i.chooseTrait(m)
-			}
-		case skillMsg:
-			if i.away(m.id) {
-				m.done <- ErrSinkClosed
-				break
-			}
-			if p, ok := i.players[m.id]; ok {
-				p.pressedSkill()
-			}
-			if p := i.players[m.id]; p != nil && (p.state.Plunging || p.state.Flying) { // a dive may start or end in the inputs waiting: judged on the body as the press's input leaves it, as the client does
-				i.atSeq(m.id, m.seq, func() { i.queueCast(m) }, func(err error) { m.done <- err })
-				break
-			}
-			i.queueCast(m)
-		case teleportMsg:
-			if !i.refused(m.done) {
-				i.startTeleport(m)
-			}
-		case switchMsg:
-			i.startSwitch(m)
-		case shopMsg:
-			i.startShop(m)
-		case shopDoneMsg:
-			i.settleShop(m)
-		case tradeMsg:
-			i.startTrade(m)
-		case offeredMsg:
-			i.settleOffered(m)
-		case swappedMsg:
-			i.settleSwapped(m)
-		case soldMsg:
-			i.settleSold(m)
-		case talkMsg:
-			i.atSeq(m.id, m.seq, func() { i.talk(m) }, func(err error) { m.done <- err })
-		case questMsg:
-			i.atSeq(m.id, m.seq, func() { i.quest(m) }, func(err error) { m.done <- err })
-		case handedInMsg:
-			i.settleHandIn(m)
-		case promoteMsg:
-			i.atSeq(m.id, m.seq, func() { i.promote(m) }, func(err error) { m.done <- err })
-		case takeMsg:
-			i.atSeq(m.id, m.seq, func() { i.startTake(m) }, func(err error) { m.done <- takeAnswer{err: err} })
-		case lookMsg:
-			if !i.refused(m.done) {
-				i.startLook(m)
-			}
-		case lookedMsg:
-			i.settleLook(m)
-		case giftedMsg:
-			i.settlePromotion(m)
-		case featsMsg:
-			i.settleFeats(m)
-		case metFeatsMsg:
-			i.askMetFeats(m)
-		case useMsg:
-			if !i.refused(m.done) {
-				i.startUse(m)
-			}
-		case forfeitMsg:
-			i.forfeit(m)
-		case toMatchMsg:
-			i.goToMatch(m)
-		case fightMsg:
-			i.canFight(m)
-		case buildMsg:
-			i.setBuild(m)
-		case usedMsg:
-			i.settleUse(m)
-		case bossesMsg:
-			m.done <- i.areaBosses()
-		case holdMsg:
-			m.done <- i.hold(m.id, m.conn)
-		case rejoinMsg:
-			v, err := i.rejoin(m.id, m.conn, m.sink)
-			m.done <- rejoined{view: v, err: err}
-		case chatMsg:
-			if _, ok := i.players[m.from]; ok {
-				i.events = append(i.events, model.Chat{Sender: m.from, SenderName: m.name, Text: m.text})
-			}
-		case leaveMsg:
-			if p, ok := i.players[m.id]; ok && (m.conn == "" || p.Connection == m.conn) {
-				i.remove(m.id)
-			}
-			if m.done != nil {
-				close(m.done)
-			}
-		}
+		m.apply(i)
 	}
 }
 

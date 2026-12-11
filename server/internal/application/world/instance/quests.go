@@ -44,8 +44,12 @@ type handedInMsg struct {
 	done       chan error
 }
 
-func (questMsg) message()    {}
-func (handedInMsg) message() {}
+func (m questMsg) apply(i *Instance) {
+	i.atSeq(m.id, m.seq, func() { i.quest(m) }, func(err error) { m.done <- err })
+}
+func (m handedInMsg) apply(i *Instance) {
+	i.settleHandIn(m)
+}
 
 // AcceptQuest takes a quest the NPC within reach gives, and returns once it is in the log and saved.
 func (i *Instance) AcceptQuest(ctx context.Context, id kernel.CharacterID, conn, npc, quest string, seq uint32) error {

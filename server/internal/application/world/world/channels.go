@@ -187,7 +187,7 @@ func channelID(m *gamedata.Map, n int) string { return fmt.Sprintf("%s/%d", m.ID
 
 // SwitchChannel starts a switch to channel n of the character's region, pressed during input seq, once n is open with room, and once the map takes it restarts n's idle clock so it stays open for it; the switch then channels as a teleport does, and lands past the cap if n filled meanwhile.
 func (w *World) SwitchChannel(ctx context.Context, id kernel.CharacterID, conn string, n int, seq uint32) error {
-	return w.wait(id, conn, func(i *instance.Instance) error {
+	return w.Wait(id, conn, func(i *instance.Instance) error {
 		r, ok := w.channels.regions[i.MapID()]
 		if !ok {
 			return kernel.ErrNotARegion
@@ -225,7 +225,7 @@ func (w *World) Channels(id kernel.CharacterID, conn string) (model.Channels, er
 // Bosses is how each hunting area's field boss stands on the region channel the character is in, in its areas' order; ErrNotARegion off one.
 func (w *World) Bosses(ctx context.Context, id kernel.CharacterID, conn string) ([]model.AreaBoss, error) {
 	var out []model.AreaBoss
-	err := w.wait(id, conn, func(i *instance.Instance) error {
+	err := w.Wait(id, conn, func(i *instance.Instance) error {
 		if _, ok := w.channels.regions[i.MapID()]; !ok {
 			return kernel.ErrNotARegion
 		}

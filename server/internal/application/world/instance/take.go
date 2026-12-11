@@ -26,7 +26,9 @@ type takeAnswer struct {
 	err   error
 }
 
-func (takeMsg) message() {}
+func (m takeMsg) apply(i *Instance) {
+	i.atSeq(m.id, m.seq, func() { i.startTake(m) }, func(err error) { m.done <- takeAnswer{err: err} })
+}
 
 // TakeLoot takes picked items from the player's own pouches within reach, and returns what each pick came to once the item module answered.
 func (i *Instance) TakeLoot(ctx context.Context, id kernel.CharacterID, conn string, picks []model.Pick, seq uint32) ([]model.PickAnswer, error) {

@@ -22,7 +22,11 @@ type teleportMsg struct {
 	done     chan error
 }
 
-func (teleportMsg) message() {}
+func (m teleportMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.startTeleport(m)
+	}
+}
 
 // switchMsg asks to start a switch to the region's channel n.
 type switchMsg struct {
@@ -33,7 +37,9 @@ type switchMsg struct {
 	done chan error
 }
 
-func (switchMsg) message() {}
+func (m switchMsg) apply(i *Instance) {
+	i.startSwitch(m)
+}
 
 // channel is a teleport or a channel switch under way: where to, the input it was pressed during, and the tick it takes the player.
 type channel struct {

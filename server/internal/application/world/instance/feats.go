@@ -14,12 +14,16 @@ type featsMsg struct {
 	added []model.FeatPiece
 }
 
-func (featsMsg) message() {}
+func (m featsMsg) apply(i *Instance) {
+	i.settleFeats(m)
+}
 
 // metFeatsMsg asks for the feats a joined character's save shows met.
 type metFeatsMsg struct{ id kernel.CharacterID }
 
-func (metFeatsMsg) message() {}
+func (m metFeatsMsg) apply(i *Instance) {
+	i.askMetFeats(m)
+}
 
 // AskMetFeats has the map ask, without blocking, for the pieces of each feat the character's save shows met: a level reached, a promotion taken, a quest finished (outfits.md section 4). The world asks once a login or a reconnect has joined, so a grant lost when a one-shot feat was met still comes; ErrBusy when the inbox is full. A boss feat has no record to see, and comes again with the next boss.
 func (i *Instance) AskMetFeats(id kernel.CharacterID) error {

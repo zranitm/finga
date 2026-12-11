@@ -63,9 +63,15 @@ type shopDoneMsg struct {
 	done     chan shopAnswer
 }
 
-func (shopMsg) message()     {}
-func (shopDoneMsg) message() {}
-func (soldMsg) message()     {}
+func (m shopMsg) apply(i *Instance) {
+	i.startShop(m)
+}
+func (m shopDoneMsg) apply(i *Instance) {
+	i.settleShop(m)
+}
+func (m soldMsg) apply(i *Instance) {
+	i.settleSold(m)
+}
 
 // ShopOpen is the shop of an NPC within reach and what the player may buy back.
 func (i *Instance) ShopOpen(ctx context.Context, id kernel.CharacterID, conn, npc string) (model.ShopOpened, error) {
