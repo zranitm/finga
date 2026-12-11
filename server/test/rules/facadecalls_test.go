@@ -82,8 +82,8 @@ func startsNoCall(pkgs []*packages.Package, modules *regexp.Regexp, start string
 			return found
 		}
 		methods := types.NewMethodSet(types.NewPointer(obj.Type()))
-		for k := range methods.Len() {
-			fn, ok := methods.At(k).Obj().(*types.Func)
+		for sel := range methods.Methods() {
+			fn, ok := sel.Obj().(*types.Func)
 			if !ok || !token.IsExported(fn.Name()) || fn.Pkg() != p.Types {
 				continue
 			}
