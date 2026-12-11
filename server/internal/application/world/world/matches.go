@@ -145,5 +145,5 @@ func (w *World) CanFight(ctx context.Context, id kernel.CharacterID) error {
 
 // Forfeit takes the character out of their match, back where they came from.
 func (w *World) Forfeit(ctx context.Context, id kernel.CharacterID, conn string) error {
-	return w.wait(id, conn, func(i *instance.Instance) error { return i.Forfeit(ctx, id, conn) })
+	return w.Wait(id, conn, func(i *instance.Instance) error { return i.Forfeit(ctx, id, conn) })
 }

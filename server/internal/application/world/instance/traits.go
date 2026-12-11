@@ -16,7 +16,11 @@ type traitMsg struct {
 	done         chan error
 }
 
-func (traitMsg) message() {}
+func (m traitMsg) apply(i *Instance) {
+	if !i.refused(m.done) {
+		i.chooseTrait(m)
+	}
+}
 
 // ChooseTrait sets the trait the player's skill is used with, and returns once the new sheet applies.
 func (i *Instance) ChooseTrait(ctx context.Context, id kernel.CharacterID, conn, skill, trait string) error {

@@ -40,9 +40,15 @@ type swappedMsg struct {
 	err    error
 }
 
-func (tradeMsg) message()   {}
-func (offeredMsg) message() {}
-func (swappedMsg) message() {}
+func (m tradeMsg) apply(i *Instance) {
+	i.startTrade(m)
+}
+func (m offeredMsg) apply(i *Instance) {
+	i.settleOffered(m)
+}
+func (m swappedMsg) apply(i *Instance) {
+	i.settleSwapped(m)
+}
 
 // tradeRun is a trade on this map: the rules' state, and whether its swap runs in the item module.
 type tradeRun struct {

@@ -22,7 +22,9 @@ type talkMsg struct {
 	done chan error
 }
 
-func (talkMsg) message() {}
+func (m talkMsg) apply(i *Instance) {
+	i.atSeq(m.id, m.seq, func() { i.talk(m) }, func(err error) { m.done <- err })
+}
 
 // Talk sends the player the dialog of an NPC within reach on this map, and returns once it is queued.
 func (i *Instance) Talk(ctx context.Context, id kernel.CharacterID, conn, npc string, seq uint32) error {

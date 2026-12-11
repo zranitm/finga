@@ -96,10 +96,18 @@ type (
 	}
 )
 
-func (forfeitMsg) message() {}
-func (toMatchMsg) message() {}
-func (fightMsg) message()   {}
-func (buildMsg) message()   {}
+func (m forfeitMsg) apply(i *Instance) {
+	i.forfeit(m)
+}
+func (m toMatchMsg) apply(i *Instance) {
+	i.goToMatch(m)
+}
+func (m fightMsg) apply(i *Instance) {
+	i.canFight(m)
+}
+func (m buildMsg) apply(i *Instance) {
+	i.setBuild(m)
+}
 
 func newMatch(m Match, rules gamedata.PvpRules, points []gamedata.CapturePoint, tickInterval time.Duration) *match {
 	tick := func(d time.Duration) uint64 { return model.TicksIn(d, tickInterval) }
