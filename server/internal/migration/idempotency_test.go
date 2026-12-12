@@ -1,9 +1,8 @@
-package idempotencypg_test
+package migration_test
 
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -11,33 +10,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/pkg/dbx"
 	"finga/pkg/idempotency"
 	"finga/pkg/idempotency/idempotencypg"
-	"finga/pkg/idempotency/idempotencypg/idempotencypgtest"
-	"finga/pkg/pgtest"
 )
-
-var cluster *pgtest.Cluster
-
-func TestMain(m *testing.M) {
-	ctx := context.Background()
-	var err error
-	cluster, err = pgtest.Start(ctx, func(ctx context.Context, pool *pgxpool.Pool) error {
-		_, err := pool.Exec(ctx, idempotencypgtest.Schema)
-		return err
-	})
-	if err != nil {
-		panic(err)
-	}
-	code := m.Run()
-	_ = cluster.Close(ctx)
-	os.Exit(code)
-}
-
-var errBoom = errors.New("boom")
 
 func run(
 	ctx context.Context,
@@ -55,9 +32,9 @@ func run(
 	return out, err
 }
 
-func TestDo(t *testing.T) {
+func TestTheKeyStoreRunsAKeyOnce(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	effects := 0
 	effect := func() ([]byte, error) { effects++; return []byte(`{"ok":true}`), nil }
 
@@ -139,7 +116,7 @@ func TestDo(t *testing.T) {
 
 func TestConcurrentSameKeyRunsOnce(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	var effects atomic.Int32
 	var wg sync.WaitGroup
 	outs := make([]string, 8)
@@ -167,7 +144,7 @@ func TestConcurrentSameKeyRunsOnce(t *testing.T) {
 // A key past the retry window is deleted, oldest first and limit at a time, so its command can run again.
 func TestPruneDeletesKeysOlderThanTheCutoff(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	if _, err := pool.Exec(
 		ctx,
 		`INSERT INTO idempotency_keys (owner, scope, key, request_hash, response, created_at, updated_at)
@@ -242,7 +219,7 @@ func TestPruneDeletesKeysOlderThanTheCutoff(t *testing.T) {
 // A key another transaction holds, such as another node's prune, is skipped, not waited for.
 func TestPruneSkipsAKeyAnotherTransactionHolds(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	if _, err := pool.Exec(
 		ctx,
 		`INSERT INTO idempotency_keys (owner, scope, key, request_hash, response, created_at, updated_at)
@@ -269,7 +246,7 @@ func TestPruneSkipsAKeyAnotherTransactionHolds(t *testing.T) {
 // A stored key carries the transaction's stamp; a store without one stores nothing.
 func TestAKeyCarriesTheStoresStamp(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	noop := func() ([]byte, error) { return nil, nil }
 	now := dbx.Now()
 	if _, err := idempotencypg.NewStore(pool, now).Do(ctx, "acc-1", "discard", "k-1", []byte("h"), noop); err != nil {
