@@ -605,10 +605,26 @@ As built in slice PR 6, every field above is added, and nothing is removed yet:
 
 ## 10. Client
 
+### How it is built
+
+The app and the renderer meet at two small interfaces, so the app imports no renderer and the world imports no store:
+
+- **`game/view.ts`, `GameView`:** what the app holds of the game. `attach(parent)` mounts the canvas, `enter(entry)` opens a world for a character (`WorldEntry`: map, character, class, name, tick rate), `leave()` closes it, `portrait(canvas)` draws a character into a window's canvas, and `controls` takes the keys (`press`, `release`, `releaseAll`, `act`) for the world open now.
+- **`game/host.ts`, `GameHost`:** what the world reads of the app's state and tells it (the character, settings, inventory, party, quests, windows and the rest), in one place. `app/game-host.ts` implements it over the stores.
+
+Behind `GameView`:
+
+- **`world3d/handle.ts`** is the `GameView`. Babylon loads only once a world is entered, and the map's messages are held from the moment it is.
+- **`world3d/run.ts`** is the world in the page: a canvas in `#game`, the render loop, and with `?fps` in the address a readout of the frame time, the frame rate and the prediction's resets, bottom right.
+- **`world3d/world.ts`** is the world: a map's scene as the server sends it, the player predicted over it, the keys sent, and a new scene at each map change. **`world3d/map-session.ts`** holds what one map's scene is made of and lets go of it as one (with `game/core/disposables.ts`, in the reverse of the order it was made) when the player leaves or its build is thrown away. **`world3d/actors.ts`** is the registry of drawn bodies by kind: the player's own, other players, mobs, those dying, and NPCs.
+- **`game/systems/`** is the game's logic: `prediction` (the player's own body, stepped ahead of the world on the sim and set right from each Delta), `interpolation` (remote players and mobs, drawn behind the newest server state), `arrival` (a map's messages, held while the next scene isn't built), `input-sender` (an Input every tick), the skill and potion keys, `aim`, `hit-stop`, `map-transition`, `feed-watch`, and the tracking of the fight.
+- **`game/world3d/`** draws: `place.ts` (a map's sky, fog, ground, solids and props), `toon.ts` (the materials), `body.ts` and `figures.ts` (one drawn model and how bodies are made), `follow.ts` (the camera), `pacing.ts` (which bodies are posed each frame), `combat.ts` (the fight as drawn).
+- **`game/effects/`** are the looks and effects (`looks.ts`, `fx.ts`), and **`game/core/`** what both share and neither may depend on the other for: `beats`, `decals`, `see-through`, `ground`, `still`, `warm` and `disposables`.
+
 ### Babylon.js
 
 - **Packages:** `@babylonjs/core` and `@babylonjs/loaders`, pinned to an exact version (9.36.0). Imports are per file, not barrels, so the bundle shakes.
-  - Spike 1 measured what entering the 3D world downloads: about 530 kB of JavaScript gzipped (2.0 MB raw), loaded only then, beside Phaser's 357 kB, which slice PRs 4 and 5 removed.
+  - Spike 1 measured what entering the 3D world downloads: about 530 kB of JavaScript gzipped (2.0 MB raw), loaded only then.
   - About 71 kB of that is the glTF loader's PBR material and its BRDF table, which the toon material replaces. Making the toon material in the loader would save it.
   - **In few files,** as built after the regions playtest timed a first load on Fast 3G: rolldown split Babylon into about 130 files where its lazy imports share modules. A slow line pays a round trip a file, six at a time, so the files cost more than their bytes. The build (`vite.config.ts`) groups two:
     - **`babylon`:** every Babylon module the world's entry (`world3d/run.ts`) imports up front and the page doesn't, found from each module's own imports. The world then loads its code and this file up front: 63 and 380 kB gzipped, against 56 files and about 470 kB before.
@@ -625,15 +641,9 @@ As built in slice PR 6, every field above is added, and nothing is removed yet:
 - **Loading:** every glTF loads with `alwaysComputeSkeletonRootNode`. Quaternius's skins name a joint that isn't their joints' common root, and without it Babylon skins those models lying down at 100 times their size.
 - **At rest:** every glTF loads with no clip started (`animationStartMode` none). The loader plays a file's first clip by default, and every body cloned from the file copied that clip's pose of the moment and was sized from it. A redraw then grew or shrank a player by up to 8%, as the outfits playtest found.
 - **Engine:** WebGL2. WebGPU is a later option.
-- **Mounting:** the renderer mounts in `#game` behind today's `GameHandle` (`attach`, `enter`). React and its stores don't change.
-- **What goes:** Phaser, `game/scenes`, `game/entities`'s sprite views, `effects/draw.ts` (as built, rewritten for Babylon instead), `depth.ts`, `keys.ts`, `grey-art.ts`, `placeholders.ts`, the 2D assets, `testing/fake-phaser.ts`, and `recording-scene.ts`.
-- **What stays** is the logic in `game/systems`:
-  - `ActionClock`, `skill-keys`, `potion-keys`, `hit-stop`, `arrival`, `map-transition`, and `feed-watch`;
-  - `prediction`, `interpolation`, `combat-view`'s tracking, `drops`, and `portals`, each with x, y, and z;
-  - `entities/beats.ts`, now `world3d/beats.ts`.
+- **Mounting:** the renderer mounts in `#game` behind `GameView` (above). React and its stores know nothing of Babylon.
+- **The logic in `game/systems`** has no renderer in it: `ActionClock`, `skill-keys`, `potion-keys`, `hit-stop`, `arrival`, `map-transition`, `feed-watch`, `prediction`, `interpolation` and `combat-view`'s tracking, each with x, y and z. The beats are `game/core/beats.ts`.
 - **Tests:** scene logic runs on Babylon's `NullEngine` under vitest.
-
-As built, slice PRs 4 and 5 removed Phaser, the 2D client and its sprites, since the rework may break the 2D game and the 3D renderer stood beside it. `#game` mounts the 3D renderer alone. `prediction` went with it and comes back in slice PR 7; `interpolation` blends the 3D state, and the client's talk reach went, since it needs the terrain.
 
 ### The scene
 
@@ -710,7 +720,7 @@ As built in slice PR 7:
     - **The rule:** each warning has a ghost, drawn at half its strength and only where the place is in front of it.
       - **Which warnings:** each boss attack's area and fill (`Patch` in `effects/draw.ts`), its rim and status edge (a telegraph's `Line`), each spit's ball in flight, and the lock ring.
       - **The ghost:** a child sharing its mesh's geometry, so it moves, reshapes and hides with it. A glowing area's ghost is drawn over at its strength, as a standard material premultiplies its colour.
-      - **How it knows the place** (`world3d/see-through.ts`): whatever is drawn nearest marks the stencil, but the place's materials and their ink clear it. A ghost tests the depth reversed, so it draws only behind what's nearest, and only where that cleared the mark.
+      - **How it knows the place** (`game/core/see-through.ts`): whatever is drawn nearest marks the stencil, but the place's materials and their ink clear it. A ghost tests the depth reversed, so it draws only behind what's nearest, and only where that cleared the mark.
       - **So** it shows through the bank, props and trees, never over a body: the player standing in a hop circle isn't tinted.
       - **The stencil is on every frame.** A mesh with no stencil of its own writes 1, as the lock's outline leaves it for the meshes it doesn't outline. The outline turns the stencil on only while it shows.
       - **Decals draw only on a clear mark** and leave it as the ground under them left it, the red areas and the ring both. So a decal never draws over a body, and a red area on a bank's top doesn't stop a ghost behind it.
@@ -809,7 +819,7 @@ As built in slice PR 7:
     - **Hops:** they hit at their landing, after the 400 ms travel. The clip struck as the windup ended, about 0.43 s before the damage showed, so slimes and the King Slime snapped shut and hurt half a second later.
     - **Charges:** they hit where the run meets the player, or at the run's end if they're off its lane. The recovery counts from there, as the world's does. The meeting is judged as the run starts, below.
     - **Bites, slams and spits** strike as their windup ends, as before: a spit's ball leaves the mouth then.
-    - **Where it's done:** each swing carries its `blow`, which `MobAttacks` times, and `mobBeats` in `beats.ts` puts the strike on it. The ground marker still fills through the windup.
+    - **Where it's done:** each swing carries its `blow`, which `MobAttacks` times, and `mobBeats` in `game/core/beats.ts` puts the strike on it. The ground marker still fills through the windup.
   - **As built after the second live check,** a mob's clip plays no faster than 1.5 times itself either side of its strike, and a charge's blow follows what the world does.
     - **Too fast:** the spitters' Headbutt (1.17 s, its strike at 0.18) played its last 82% in a 300 ms recovery, at 3.2 times its pace. The Blizzard Wing's 1.5 s clip played at 4.3 times.
     - **Now:** a follow-through that won't fit at 1.5 times fades to the stance before its clip ends: the spits at 57% of the clip, the Blizzard Wing's at 44%, the bats' and reapers' slams at 95%, and the Punch bites at 92%. A lead-in too short would start part-way, but none is.
@@ -826,7 +836,7 @@ As built in slice PR 7:
   - Walk, run, jump, fall, hit, flinch, down, and death come from the same clip sets.
   - Idle and walk blend by speed.
   - **Moving through an action:** movement stays free during attacks and skills, so a body that moves plays the action's clip on its upper body only, through an `AnimationGroupMask` from the spine up. Its legs play walk, run, or jump by its motion. A body standing still plays the clip on the whole body. The mask's switch at the start or end of a move blends over the same 80 ms.
-- **The beats** (`beats.ts`) still time strike, follow-through, and ready. The clip carries them, and the lean and lunge of today's pose go.
+- **The beats** (`game/core/beats.ts`) time strike, follow-through, and ready. The clip carries them.
 - **Hit-stop** freezes the attacker's and the target's clips for its 50 ms by holding their poses.
 - **As built in slice PR 7:**
   - **Tints:** a class's tint colours its cape alone. A mob's tint replaces its model's main material.
@@ -851,7 +861,7 @@ As built in slice PR 7:
 - **The afterimage** is a frozen copy of the cut pose:
   - white with a dark rim;
   - fading from 0.8 over 300 ms;
-  - drifting back 0.44 m, today's 14 px.
+  - drifting back 0.44 m.
 - **Crowds,** as built in the crowd PR. 40 players in town took 12–17 ms a frame against the 8 ms target ([Large regions](./large-regions.md) section 13). The cost was about 0.26 ms a player: animation about 5 ms, the lock's outline 1.5–2 ms, shadows about 1.4 ms.
   - **The lock's outline:**
     - **The cost:** the `HighlightLayer` drew every mesh in view a second time, the locked figure bright and the rest dark so they hide it where they cover it.
@@ -890,7 +900,7 @@ As built in slice PR 7:
 - **Swings:** a `TrailMesh` from the weapon bone through the strike beat.
 - **Sparks:** GPU particles at the hit point. They are white for physical hits, violet for magic, bigger for a crit, and a grey puff for a MISS (C13).
 - **Skill looks:** keep their ids and the manifest scheme. Each is rebuilt from meshes, particles, and `GlowLayer`.
-- **Telegraphs:** red ground decals in each attack's shape (section 7), filling over the wind-up. Since [Blocking](./blocking.md), only a boss's attacks draw one: yellow if it can be blocked, red if not.
+- **Telegraphs:** each attack's shape (section 7) laid on the ground, filling over the wind-up (below). Since [Blocking](./blocking.md), only a boss's attacks draw one: yellow if it can be blocked, red if not.
 - **Damage numbers, name tags, and NPC markers:** DOM elements over the canvas, placed by projecting their world points. Today's rules for popping, stacking, and keeping clear carry over in screen space. As built, slice PR 7 draws names, quest markers, and portal labels this way; damage numbers come with slice PR 8. Since [Key bindings](./key-bindings.md) PR 2, the talk key's prompt is one more label.
 
 As built in slice PR 8:
