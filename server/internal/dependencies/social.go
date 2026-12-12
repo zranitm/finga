@@ -1,6 +1,8 @@
 package dependencies
 
 import (
+	"context"
+
 	"finga/config"
 	"finga/internal/application/social"
 	repository "finga/internal/repository/social"
@@ -10,24 +12,18 @@ import (
 
 // buildSocial adds the social module to h.
 func buildSocial(h *host.Host, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	m, err := h.Module("social")
-	if err != nil {
-		return nil, err
-	}
-	calls, err := m.Calls()
-	if err != nil {
-		return nil, err
-	}
-	return social.New(
-		social.Deps{
-			Calls:    calls,
-			Logger:   m.Logger,
-			Panics:   m.Panics,
-			Registry: m.Registry(),
-			Tasks:    m,
-			Config:   cfg.Social,
-			Data:     data,
-			Store:    repository.NewMemory(),
-		},
-	)
+	return build(context.Background(), h, "social", noDatabase, func(p parts) (*social.Module, error) {
+		return social.New(
+			social.Deps{
+				Calls:    p.Calls,
+				Logger:   p.Logger,
+				Panics:   p.Panics,
+				Registry: p.Registry(),
+				Tasks:    p.Module,
+				Config:   cfg.Social,
+				Data:     data,
+				Store:    repository.NewMemory(),
+			},
+		)
+	})
 }
