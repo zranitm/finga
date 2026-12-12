@@ -1,0 +1,9 @@
+name: go
+description: The Go the server's go.mod asks for, with setup-go's module and build cache keyed on server/go.sum.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: server/go.mod
+        cache-dependency-path: server/go.sum   # the module is in server/, not at the root, where setup-go looks by default
