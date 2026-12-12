@@ -737,6 +737,9 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newTradeRun(t)
 		r.tr.lose = 2
+		r.tr.gate = make(
+			chan struct{},
+		) // the swap that goes through waits here, so the trade stays pending as long as the test says
 		r.tr.traded = model.Traded{Sides: [2]model.ShopResult{
 			{
 				Items:  model.Inventory{Revision: 5, Slots: []model.Slot{{Tab: "equip", Slot: 0}}},
@@ -770,11 +773,19 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 				model.TradeAct{Kind: model.TradeConfirm, Trade: id},
 			)
 		})
-		tick(2)
+		for range 100 { // a lost answer costs the map its tick; judged by the swaps made, not the ticks passed
+			if r.tr.swapCount() == 3 {
+				break
+			}
+			tick(1)
+		}
+		if r.tr.swapCount() != 3 {
+			t.Fatalf("%d swaps; want the one and two more", r.tr.swapCount())
+		}
 		if len(worldtest.TicksTradeEnded(r.annS)) != 0 || r.holds.Any(r.ann.ID, r.sword.ID) == false {
 			t.Fatal("the trade ended or freed its items before the swap had an answer")
 		}
-		time.Sleep(10 * time.Second)
+		close(r.tr.gate) // the third swap, held at the gate, is answered
 		synctest.Wait()
 		if err := <-done; err != nil {
 			t.Fatal(err)
