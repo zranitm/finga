@@ -114,7 +114,7 @@ func (d Deps) portsOf(rec *panics.Recorder) (ports, error) {
 }
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(_ context.Context, d Deps) (*Module, error) {
+func New(d Deps) (*Module, error) {
 	cfg, data := d.Config, d.Data
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err

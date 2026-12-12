@@ -23,7 +23,21 @@ func buildWorld(ctx context.Context, h *host.Host, cfg config.Config, data *game
 	if err != nil {
 		return nil, err
 	}
-	maps, err := world.New(ctx, world.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Traces: m.Traces(), TraceRoots: m.TraceRoots, Config: cfg.World, Data: data, ID: uuidv7.NewString(), Character: characters, Item: items, Social: parties})
+	maps, err := world.New(world.Deps{
+		Calls:      calls,
+		Logger:     m.Logger,
+		Panics:     m.Panics,
+		Registry:   m.Registry(),
+		Tasks:      m,
+		Traces:     m.Traces(),
+		TraceRoots: m.TraceRoots,
+		Config:     cfg.World,
+		Data:       data,
+		ID:         uuidv7.NewString(),
+		Character:  characters,
+		Item:       items,
+		Social:     parties,
+	})
 	if err != nil {
 		return nil, err
 	}
