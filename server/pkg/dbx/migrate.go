@@ -35,17 +35,17 @@ func Locked(ctx context.Context, pool *pgxpool.Pool, fn func() error) (err error
 	return fn()
 }
 
-// Migrate applies fsys's pending goose migrations, versioned in table, and reports how many ran.
-func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, table string) (int, error) {
+// Migrate applies fsys's pending goose migrations, versioned in goose's own table, goose_db_version, and reports how many ran.
+func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) (int, error) {
 	db := stdlib.OpenDBFromPool(pool)
 	defer db.Close()
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys, goose.WithTableName(table))
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, fsys)
 	if err != nil {
-		return 0, fmt.Errorf("migrations %s: %w", table, err)
+		return 0, fmt.Errorf("migrations: %w", err)
 	}
 	results, err := provider.Up(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("migrations %s: %w", table, err)
+		return 0, fmt.Errorf("migrations: %w", err)
 	}
 	return len(results), nil
 }
