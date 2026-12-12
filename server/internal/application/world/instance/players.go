@@ -143,7 +143,7 @@ func (i *Instance) add(j *joinMsg) {
 		toldEnergy: -1,
 		hitSeqs:    map[string]uint64{},
 	}
-	i.startTimers(p, time.Now())
+	i.startTimers(p, i.now)
 	p.derived = i.derive(p)
 	p.HP = min(p.HP, p.derived.MaxHP)
 	p.Energy = min(max(p.Energy, 0), i.data.Energy().Max)
@@ -503,7 +503,7 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 		i.saves.Put(model.Checkpoint{ID: c.ID, Class: c.Class, MapID: b.MapID, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, HP: c.HP, Energy: c.Energy, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills.Clone(), Quests: c.Quests.Clone(), Timers: c.Timers.Clone(), Waypoints: c.Waypoints.Clone()})
 		return
 	}
-	cp := model.Checkpoint{Explored: i.exploredSave(p), ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, time.Now()), Waypoints: p.Waypoints.Clone()}
+	cp := model.Checkpoint{Explored: i.exploredSave(p), ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, i.now), Waypoints: p.Waypoints.Clone()}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken
 		town, up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		at := standOn(town, i.params, up.X, 0, up.Z, float32(yaw))

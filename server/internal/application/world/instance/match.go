@@ -109,9 +109,9 @@ func (m buildMsg) apply(i *Instance) {
 	i.setBuild(m)
 }
 
-func newMatch(m Match, rules gamedata.PvpRules, points []gamedata.CapturePoint, tickInterval time.Duration) *match {
+func newMatch(m Match, rules gamedata.PvpRules, points []gamedata.CapturePoint, tickInterval time.Duration, started time.Time) *match {
 	tick := func(d time.Duration) uint64 { return model.TicksIn(d, tickInterval) }
-	mt := &match{Match: m, rules: rules, phase: model.PhasePrep, round: 1, ends: tick(rules.Rounds.Prep), started: time.Now(), fighters: map[kernel.CharacterID]*fighter{}}
+	mt := &match{Match: m, rules: rules, phase: model.PhasePrep, round: 1, ends: tick(rules.Rounds.Prep), started: started, fighters: map[kernel.CharacterID]*fighter{}}
 	if m.Mode.Battle() {
 		mt.round, mt.ends, mt.battle = 0, tick(rules.Battle.Prep), newBattle(rules.Battle, points, tickInterval)
 	}
@@ -240,7 +240,7 @@ func (i *Instance) goToMatch(m toMatchMsg) {
 	target, _ := i.data.Map(m.mapID)
 	back := model.Return{MapID: i.m.ID, Channel: i.channel, Player: p.Player}
 	back.Player.X, back.Player.Y, back.Player.Z, back.Player.Yaw = p.state.X, p.state.Y, p.state.Z, facing(p.state)
-	back.Player.Timers = i.timersOf(p, time.Now())
+	back.Player.Timers = i.timersOf(p, i.now)
 	back.Player.Quests = p.Quests.Clone()
 	moved := back.Player
 	moved.Back = &back
@@ -343,7 +343,7 @@ func (i *Instance) welcome(p *player) {
 func (i *Instance) retime(p *player) {
 	s := i.stats(p)
 	p.derived = s.Derived
-	t := i.timersOf(p, time.Now())
+	t := i.timersOf(p, i.now)
 	p.private = append(p.private, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t})
 }
 
@@ -499,7 +499,7 @@ func (i *Instance) endRound(winner int) {
 func (i *Instance) endMatch(winner int) {
 	mt := i.match
 	mt.winner = winner
-	r := model.MatchResult{Match: mt.Spec.ID, Mode: mt.Mode.ID, Started: mt.started, Ended: time.Now(), Winner: winner, Wins: mt.wins}
+	r := model.MatchResult{Match: mt.Spec.ID, Mode: mt.Mode.ID, Started: mt.started, Ended: i.now, Winner: winner, Wins: mt.wins}
 	if mt.battle != nil {
 		r.Score = mt.battle.score
 	}
@@ -697,7 +697,7 @@ func (i *Instance) goBack(p *player) {
 // worldStats is the sheet, HP and timers of pl back on a world map, which replace the match's.
 func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
 	class, _ := i.data.Class(pl.Class)
-	now := time.Now()
+	now := i.now
 	s := StatsOf(i.data, class, pl.Level, pl.Points, pl.Skills, pl.Worn, BuffsOf(i.data, pl.Timers, now), i.tuning.TickInterval)
 	s.Sheet.Buffs = BuffViewsOf(pl.Timers, pl.ID, now)
 	t := pl.Timers.Clone()

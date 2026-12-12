@@ -39,6 +39,7 @@ type Tuning struct {
 // Services are what every map of a World calls; all are required.
 type Services struct {
 	NewRoll   func() model.Roll // each map's random source, used only on its tick goroutine
+	Now       func() time.Time  // the wall clock, read once at the start of each tick
 	Observer  TickObserver
 	Parties   Parties
 	Items     loot.Items
@@ -97,7 +98,8 @@ type Instance struct {
 	roll     model.Roll // the map's random source, which equipment rewards roll from as drops do
 
 	tick     uint64
-	foes     foes // each tick's fighters' bodies, for the ticks an input's view may name
+	now      time.Time // the wall clock as of the tick's start, which every timer and stamp of the tick reads
+	foes     foes      // each tick's fighters' bodies, for the ticks an input's view may name
 	players  map[kernel.CharacterID]*player
 	order    []kernel.CharacterID // join order, so iteration is deterministic
 	ticksPer uint64               // ticks between a player's checkpoints
@@ -290,7 +292,7 @@ func New(d Deps, t Tuning) *Instance {
 		channel:  d.Channel,
 	}
 	if d.Match != nil {
-		i.match = newMatch(*d.Match, d.Data.Pvp(), d.Map.Points, t.TickInterval)
+		i.match = newMatch(*d.Match, d.Data.Pvp(), d.Map.Points, t.TickInterval, d.Now())
 		i.addBots()
 	}
 	i.bosses = bossSlots(d.Map)
@@ -415,18 +417,50 @@ func (i *Instance) Wait(ctx context.Context, done <-chan struct{}) error {
 
 // Step runs one tick. Nothing here may block or touch the database.
 func (i *Instance) Step(n uint64, _ time.Duration) {
+	i.beginTick(n)
+	i.takeInbox()
+	i.stepMatchStart()
+	changed := i.moveBodies()
+	i.advanceMobs(n)
+	i.landEffects()
+	i.settleOutcomes()
+	i.stepPlaces()
+	i.stepLoot()
+	i.tellTick(n, changed)
+}
+
+// beginTick starts tick n: the clock is read once, and the events the last tick left over open this one.
+func (i *Instance) beginTick(n uint64) {
 	i.tick = n
+	i.now = i.deps.Now()
 	i.events = append(i.events[:0], i.later...)
 	i.later = i.later[:0]
 	i.ground.Begin(n)
+}
+
+// takeInbox is what the map was asked since the last tick, and the players its match let go.
+func (i *Instance) takeInbox() {
 	i.drain()
 	i.dropAway()
+}
+
+// stepMatchStart is what a match and the map's hand-offs begin the tick with, and the bots' decisions.
+func (i *Instance) stepMatchStart() {
 	i.stepMatch()
 	i.pendingMatches()
 	i.pendingPortals()
 	i.thinkBots()
+}
+
+// moveBodies moves the players by their inputs and releases the presses waiting on them; it returns whose views changed.
+func (i *Instance) moveBodies() []kernel.CharacterID {
 	changed := i.simulate()
 	i.releasePresses()
+	return changed
+}
+
+// advanceMobs moves the map's mobs and tells of the attacks they began.
+func (i *Instance) advanceMobs(n uint64) {
 	if len(i.order) == 0 {
 		i.arena.Rest(n)
 	} else {
@@ -436,29 +470,49 @@ func (i *Instance) Step(n uint64, _ time.Duration) {
 	for _, e := range i.arena.Started() {
 		i.events = append(i.events, e)
 	}
+}
+
+// landEffects is what lands this tick: buffs ending, statuses, wind-ups, skills, attacks and the mobs' hits.
+func (i *Instance) landEffects() {
 	i.expireBuffs()
 	i.runStatuses()
 	i.landWindUps()
 	i.castSkills()
 	i.resolveAttacks()
 	i.mobHits()
+}
+
+// settleOutcomes is who is down or back up, and how a round or a battle stands after it.
+func (i *Instance) settleOutcomes() {
 	i.settleDowns()
 	i.deathsAndRespawns()
 	i.judgeRound()
 	i.stepBattle()
+}
+
+// stepPlaces is what the map's places do: teleports, areas, waypoints, bosses, trades and exploring, and each second's regen.
+func (i *Instance) stepPlaces() {
 	i.teleports()
 	i.trackAreas()
-	i.trackWaypoints(time.Now())
+	i.trackWaypoints(i.now)
 	i.stepBosses()
 	i.stepTrades()
 	i.stepExploring()
-	if n%i.ticksFor(time.Second) == 0 {
+	if i.tick%i.ticksFor(time.Second) == 0 {
 		i.regen()
 		i.tellSpots()
 	}
+}
+
+// stepLoot settles what the ground's pouches came to.
+func (i *Instance) stepLoot() {
 	for _, s := range i.ground.Step() {
 		i.settle(s)
 	}
+}
+
+// tellTick is what the tick tells its players: HP, quests, the checkpoints due, the parties, the match and the frame.
+func (i *Instance) tellTick(n uint64, changed []kernel.CharacterID) {
 	i.tellHP()
 	i.tellQuests()
 	for _, id := range i.order {

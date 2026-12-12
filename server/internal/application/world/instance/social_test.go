@@ -1,13 +1,14 @@
 package instance_test
 
 import (
-	"finga/internal/application/world/worldtest"
 	"fmt"
 	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"finga/internal/application/world/worldtest"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"

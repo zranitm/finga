@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"time"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -147,7 +146,7 @@ func (i *Instance) teleports() {
 		p.channel = nil
 		if c.to > 0 {
 			moved := p.Player
-			moved.Timers = i.timersOf(p, time.Now())
+			moved.Timers = i.timersOf(p, i.now)
 			i.leave(p, i.m, p.state.X, p.state.Y, p.state.Z, facing(p.state), moved, Dest{ID: i.m.ID, Channel: c.to, Switch: true})
 			continue
 		}

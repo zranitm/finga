@@ -163,7 +163,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	rec := panics.NewRecorder(slog.New(slog.DiscardHandler), nil)
 	calls := itemcalls.NewPool(itemcalls.Deps{Observer: idle{}, Panics: rec}, itemcalls.Options{Workers: 1})
 	w := game.New(game.Deps{
-		Data: data, NewRoll: func() model.Roll { return idle{} }, Observer: idle{}, Items: idle{}, Batches: idle{}, Equipment: eq, HandIns: eq, Wallet: eq, Potions: eq, HandedIns: eq, Wardrobe: eq, Feats: idle{}, ItemCalls: calls, Parties: idle{}, Traces: noop.NewTracerProvider(),
+		Data: data, NewRoll: func() model.Roll { return idle{} }, Now: time.Now, Observer: idle{}, Items: idle{}, Batches: idle{}, Equipment: eq, HandIns: eq, Wallet: eq, Potions: eq, HandedIns: eq, Wardrobe: eq, Feats: idle{}, ItemCalls: calls, Parties: idle{}, Traces: noop.NewTracerProvider(),
 		Saver: saver{}, Characters: chars, Starter: idle{}, Panics: rec, Logger: slog.New(slog.DiscardHandler), SaveObserver: idle{}, Channels: idle{},
 	}, game.Tuning{TickInterval: tick, CheckpointInterval: time.Minute, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 150, ChannelIdle: 5 * time.Minute})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

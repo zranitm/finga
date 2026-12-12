@@ -58,7 +58,7 @@ func (i *Instance) stats(p *player) Stats {
 		s.Derived.HPRegen = 0
 		s.Sheet.Derived = s.Derived
 	}
-	now := time.Now()
+	now := i.now
 	s.Sheet.Buffs = BuffViewsOf(i.timersOf(p, now), p.ID, now)
 	return s
 }
