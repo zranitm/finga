@@ -699,20 +699,39 @@ func compare(t *testing.T, name string, held, sent sight) {
 // samePlayerOnTheWire is whether two views are the same in every field the wire carries, a place, speed and heading to the whole unit it rounds them to.
 func samePlayerOnTheWire(a, b model.PlayerView) bool {
 	x, y := a.State, b.State
-	return a.ID == b.ID && a.Slot == b.Slot && a.Name == b.Name && a.Class == b.Class && a.Level == b.Level && a.HP == b.HP && a.MaxHP == b.MaxHP && a.Dead == b.Dead &&
-		a.Invulnerable == b.Invulnerable && a.Dodging == b.Dodging && a.Shield == b.Shield && a.Aim == b.Aim && a.Team == b.Team && a.Bot == b.Bot && a.Look == b.Look &&
+	return a.ID == b.ID && a.Slot == b.Slot && a.Name == b.Name && a.Class == b.Class && a.Level == b.Level &&
+		a.HP == b.HP &&
+		a.MaxHP == b.MaxHP &&
+		a.Dead == b.Dead &&
+		a.Invulnerable == b.Invulnerable &&
+		a.Dodging == b.Dodging &&
+		a.Shield == b.Shield &&
+		a.Aim == b.Aim &&
+		a.Team == b.Team &&
+		a.Bot == b.Bot &&
+		a.Look == b.Look &&
 		slices.Equal(a.Statuses, b.Statuses) &&
-		quant.Position(x.X) == quant.Position(y.X) && quant.Position(x.Y) == quant.Position(y.Y) && quant.Position(x.Z) == quant.Position(y.Z) &&
-		quant.Speed(x.VX) == quant.Speed(y.VX) && quant.Speed(x.VY) == quant.Speed(y.VY) && quant.Speed(x.VZ) == quant.Speed(y.VZ) &&
-		quant.Heading(x.HX) == quant.Heading(y.HX) && quant.Heading(x.HZ) == quant.Heading(y.HZ) &&
-		x.OnGround == y.OnGround && x.Sprint == y.Sprint && x.Held == y.Held && x.Walk == y.Walk &&
+		quant.Position(x.X) == quant.Position(y.X) &&
+		quant.Position(x.Y) == quant.Position(y.Y) &&
+		quant.Position(x.Z) == quant.Position(y.Z) &&
+		quant.Speed(x.VX) == quant.Speed(y.VX) &&
+		quant.Speed(x.VY) == quant.Speed(y.VY) &&
+		quant.Speed(x.VZ) == quant.Speed(y.VZ) &&
+		quant.Heading(x.HX) == quant.Heading(y.HX) &&
+		quant.Heading(x.HZ) == quant.Heading(y.HZ) &&
+		x.OnGround == y.OnGround &&
+		x.Sprint == y.Sprint &&
+		x.Held == y.Held &&
+		x.Walk == y.Walk &&
 		x.Move == y.Move &&
 		x.Slow == y.Slow
 }
 
 func sameMobOnTheWire(a, b model.MobView) bool {
-	return a.ID == b.ID && a.Type == b.Type && a.HP == b.HP && a.MaxHP == b.MaxHP && a.Pose == b.Pose && slices.Equal(a.Statuses, b.Statuses) &&
-		quant.Position(a.X) == quant.Position(b.X) && quant.Position(a.Y) == quant.Position(b.Y) &&
+	return a.ID == b.ID && a.Type == b.Type && a.HP == b.HP && a.MaxHP == b.MaxHP && a.Pose == b.Pose &&
+		slices.Equal(a.Statuses, b.Statuses) &&
+		quant.Position(a.X) == quant.Position(b.X) &&
+		quant.Position(a.Y) == quant.Position(b.Y) &&
 		quant.Position(a.Z) == quant.Position(b.Z) &&
 		quant.Yaw(a.Yaw) == quant.Yaw(b.Yaw)
 }

@@ -47,8 +47,15 @@ func sentMobOf(v model.MobView) sentMob {
 
 // sameButMotion is whether a and b differ in nothing a step can say: where the player is and how it moves, its HP, aim, sprint, hold and wings.
 func sameButMotion(a, b model.PlayerView) bool {
-	return a.ID == b.ID && a.Slot == b.Slot && a.Name == b.Name && a.Class == b.Class && a.Level == b.Level && a.MaxHP == b.MaxHP && a.Dead == b.Dead &&
-		a.Invulnerable == b.Invulnerable && a.Dodging == b.Dodging && a.Shield == b.Shield && a.Team == b.Team && a.Bot == b.Bot && a.Look == b.Look &&
+	return a.ID == b.ID && a.Slot == b.Slot && a.Name == b.Name && a.Class == b.Class && a.Level == b.Level &&
+		a.MaxHP == b.MaxHP &&
+		a.Dead == b.Dead &&
+		a.Invulnerable == b.Invulnerable &&
+		a.Dodging == b.Dodging &&
+		a.Shield == b.Shield &&
+		a.Team == b.Team &&
+		a.Bot == b.Bot &&
+		a.Look == b.Look &&
 		a.State.Move == b.State.Move &&
 		a.State.Slow == b.State.Slow &&
 		a.State.Walk == b.State.Walk &&
@@ -248,8 +255,13 @@ func (i *Instance) toldMob(v model.MobView) {
 
 // sameSent is whether two views of a player are the same in every field a step or a whole view carries, as the wire has them.
 func sameSent(a, b *sentPlayer) bool {
-	return sameButMotion(a.view, b.view) && a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy && a.vz == b.vz && a.hx == b.hx && a.hz == b.hz &&
-		a.view.HP == b.view.HP && a.view.Aim == b.view.Aim && a.view.State.OnGround == b.view.State.OnGround &&
+	return sameButMotion(a.view, b.view) && a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy &&
+		a.vz == b.vz &&
+		a.hx == b.hx &&
+		a.hz == b.hz &&
+		a.view.HP == b.view.HP &&
+		a.view.Aim == b.view.Aim &&
+		a.view.State.OnGround == b.view.State.OnGround &&
 		a.view.State.Sprint == b.view.State.Sprint &&
 		a.view.State.Held == b.view.State.Held &&
 		a.view.State.Flying == b.view.State.Flying &&

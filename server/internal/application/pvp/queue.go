@@ -220,11 +220,8 @@ func asMember(k int, err error) error {
 	if k == 0 {
 		return err
 	}
-	return fmt.Errorf(
-		"%w: %v",
-		kernel.ErrPvpPartyNotReady,
-		err,
-	) //nolint:errorlint // the member's refusal is the party's, not theirs
+	//nolint:errorlint // the member's refusal is the party's, not theirs
+	return fmt.Errorf("%w: %v", kernel.ErrPvpPartyNotReady, err)
 }
 
 // tell pushes d to each of t's members. The caller holds mu.

@@ -235,7 +235,10 @@ func TestSaves(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := store.chars[c.ID]
-		if got.Class != "warrior" || got.MapID != "forest" || got.X != 300 || got.Y != 608 || got.HP != 150 || got.Energy != 6 || got.Exp != 12 || got.Level != 2 ||
+		if got.Class != "warrior" || got.MapID != "forest" || got.X != 300 || got.Y != 608 || got.HP != 150 ||
+			got.Energy != 6 ||
+			got.Exp != 12 ||
+			got.Level != 2 ||
 			got.Points != cp.Points ||
 			got.UnspentPoints != 2 ||
 			!got.FreeResetUsed {
