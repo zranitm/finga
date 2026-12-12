@@ -34,7 +34,7 @@ type CharacterResponse struct { //nolint:revive // named as its schema in api/op
 
 // SkillBarRequest is PUT /api/characters/{id}/skill-bar.
 type SkillBarRequest struct {
-	Slots []string `json:"slots"`
+	Slots []string `json:"slots" binding:"required"`
 }
 
 // SkillBarResponse is the skill bar as saved.
