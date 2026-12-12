@@ -25,7 +25,7 @@ func (in EnhanceInput) fingerprint(c kernel.CharacterID) []byte {
 }
 
 // Enhance takes a try's gold and materials, rolls its result, applies it and keeps the try with its chances and rolls, in one transaction. A weapon not at the level asked, not the character's or not a weapon, a weapon at +15, or too little gold or materials changes nothing; a retried key replays the answer without rolling again.
-func (s *cases) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
+func (s *forge) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
 	in.Key = keyID(in.Key).String() // "k-<uuid>" and "<uuid>" are one key: the try's unique index sees the UUID alone
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -40,7 +40,7 @@ func (s *cases) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput)
 	return res, err
 }
 
-func (s *cases) enhance(
+func (s *forge) enhance(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -197,7 +197,7 @@ func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
 }
 
 // RaiseEnhancement raises a weapon the character owns, worn or bagged, to level, for the admin API: it only raises, so a weapon already at or above level is left as it is, with no event; the rise is an enhanced event of the admin cause, no try. A level over the highest is ErrMaxEnhanced, an item that is no weapon ErrNotAWeapon.
-func (s *cases) RaiseEnhancement(
+func (s *forge) RaiseEnhancement(
 	ctx context.Context,
 	owner kernel.CharacterID,
 	id kernel.ItemID,

@@ -168,11 +168,13 @@ const (
 type cases struct {
 	*ledger
 	*stock
+	*market
+	*shop
+	*trade
+	*forge
+	*wardrobe
 	store   Store
 	content Content
-	log     *slog.Logger
-	dice    Dice
-	browse  func() browsable // what a browse may name, from the game data
 }
 
 // Dice is the module's random source: a whole number from 0 up to n, not including it.
@@ -196,15 +198,30 @@ type casesDeps struct {
 
 // newCases wires the use cases over deps.
 func newCases(deps casesDeps) *cases {
+	l, st := &ledger{store: deps.Store}, &stock{store: deps.Store}
+	wd := &wardrobe{store: deps.Store, content: deps.Content}
+	m := &market{ledger: l, stock: st, store: deps.Store, content: deps.Content, log: deps.Logger}
+	m.browse = sync.OnceValue(m.browsable)
 	s := &cases{
-		ledger:  &ledger{store: deps.Store},
-		stock:   &stock{store: deps.Store},
-		store:   deps.Store,
-		content: deps.Content,
-		log:     deps.Logger,
-		dice:    deps.Dice,
+		ledger:   l,
+		stock:    st,
+		market:   m,
+		shop:     &shop{ledger: l, stock: st, store: deps.Store, content: deps.Content},
+		trade:    &trade{ledger: l, stock: st, store: deps.Store, content: deps.Content},
+		wardrobe: wd,
+		store:    deps.Store,
+		content:  deps.Content,
 	}
-	s.browse = sync.OnceValue(s.browsable)
+	s.forge = &forge{
+		ledger:   l,
+		stock:    st,
+		wardrobe: wd,
+		adder:    s,
+		store:    deps.Store,
+		content:  deps.Content,
+		log:      deps.Logger,
+		dice:     deps.Dice,
+	}
 	return s
 }
 
