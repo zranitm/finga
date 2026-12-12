@@ -12,8 +12,12 @@ import (
 
 // twoFiles is a migration set in goose's format, as a module embeds it.
 var twoFiles = fstest.MapFS{
-	"00001_first.sql":  {Data: []byte("-- +goose Up\nCREATE TABLE first (id int PRIMARY KEY);\n-- +goose Down\nDROP TABLE first;\n")},
-	"00002_second.sql": {Data: []byte("-- +goose Up\nCREATE TABLE second (id int PRIMARY KEY);\n-- +goose Down\nDROP TABLE second;\n")},
+	"00001_first.sql": {
+		Data: []byte("-- +goose Up\nCREATE TABLE first (id int PRIMARY KEY);\n-- +goose Down\nDROP TABLE first;\n"),
+	},
+	"00002_second.sql": {
+		Data: []byte("-- +goose Up\nCREATE TABLE second (id int PRIMARY KEY);\n-- +goose Down\nDROP TABLE second;\n"),
+	},
 }
 
 func TestMigrate(t *testing.T) {
@@ -44,12 +48,18 @@ func TestMigrate(t *testing.T) {
 			t.Fatal("goose_db_version exists")
 		}
 		var latest int64
-		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM goose_shop_version`).Scan(&latest); err != nil || latest != 2 {
+		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM goose_shop_version`).
+			Scan(&latest); err != nil ||
+			latest != 2 {
 			t.Fatalf("latest version %d, err %v", latest, err)
 		}
 	})
 	t.Run("another table name is another set", func(t *testing.T) {
-		other := fstest.MapFS{"00001_third.sql": {Data: []byte("-- +goose Up\nCREATE TABLE third (id int);\n-- +goose Down\nDROP TABLE third;\n")}}
+		other := fstest.MapFS{
+			"00001_third.sql": {
+				Data: []byte("-- +goose Up\nCREATE TABLE third (id int);\n-- +goose Down\nDROP TABLE third;\n"),
+			},
+		}
 		n, err := dbx.Migrate(ctx, pool, other, "goose_other_version")
 		if err != nil || n != 1 || !exists(t, pool, "third") {
 			t.Fatalf("applied %d, err %v", n, err)

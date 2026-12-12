@@ -67,7 +67,14 @@ func (l *Looter) Say(t *testing.T, channel clientv1.ChatChannel, text string) {
 // Hears waits up to 5 s for a chat line of text.
 func (l *Looter) Hears(t *testing.T, text string) *clientv1.ChatMessage {
 	t.Helper()
-	return Take(t, l, "ChatMessage "+text, &l.ChatLines, 5*time.Second, func(cm *clientv1.ChatMessage) bool { return cm.Text == text })
+	return Take(
+		t,
+		l,
+		"ChatMessage "+text,
+		&l.ChatLines,
+		5*time.Second,
+		func(cm *clientv1.ChatMessage) bool { return cm.Text == text },
+	)
 }
 
 // DoesNotHear is whether no chat line of text comes within d.

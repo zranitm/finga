@@ -65,7 +65,11 @@ func TestDrainStopsWithItsContext(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			q.Drain(ctx, backoff.NewConstantBackOff(time.Second), func(int) coalesce.Outcome { return coalesce.Handled })
+			q.Drain(
+				ctx,
+				backoff.NewConstantBackOff(time.Second),
+				func(int) coalesce.Outcome { return coalesce.Handled },
+			)
 		}()
 		synctest.Wait()
 		cancel()

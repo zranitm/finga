@@ -120,7 +120,20 @@ func dbWorld(t *testing.T, d *db) *worldtest.World {
 func walkAway(t *testing.T, w *worldtest.World, d *db) (model.Character, *worldtest.Sink, float64) {
 	t.Helper()
 	p := at(t, "Ayla", "willowmere")
-	ayla := model.Character{ID: p.ID, Account: kernel.NewAccountID(), Name: p.Name, Class: p.Class, Level: p.Level, Points: p.Points, HP: p.HP, Energy: p.Energy, MapID: "willowmere", X: p.X, Y: p.Y, Z: p.Z}
+	ayla := model.Character{
+		ID:      p.ID,
+		Account: kernel.NewAccountID(),
+		Name:    p.Name,
+		Class:   p.Class,
+		Level:   p.Level,
+		Points:  p.Points,
+		HP:      p.HP,
+		Energy:  p.Energy,
+		MapID:   "willowmere",
+		X:       p.X,
+		Y:       p.Y,
+		Z:       p.Z,
+	}
 	d.mu.Lock()
 	d.chars[ayla.ID] = ayla
 	d.mu.Unlock()
@@ -159,16 +172,28 @@ func TestARejoinStartsFromTheNewestState(t *testing.T) {
 		conn   string // the new join's
 		depart func(t *testing.T, w *world.World, id kernel.CharacterID, s *worldtest.Sink)
 	}{
-		{name: "a login elsewhere", conn: "c-2", depart: func(*testing.T, *world.World, kernel.CharacterID, *worldtest.Sink) {}},
-		{name: "the server's stream broke", conn: "c-1", depart: func(_ *testing.T, _ *world.World, _ kernel.CharacterID, s *worldtest.Sink) {
-			s.Refuse()
-			time.Sleep(worldtest.TickInterval)
-		}},
-		{name: "a Leave, then a reconnect", conn: "c-2", depart: func(t *testing.T, w *world.World, id kernel.CharacterID, _ *worldtest.Sink) {
-			if err := w.Leave(context.Background(), id, "c-1"); err != nil {
-				t.Fatal(err)
-			}
-		}},
+		{
+			name:   "a login elsewhere",
+			conn:   "c-2",
+			depart: func(*testing.T, *world.World, kernel.CharacterID, *worldtest.Sink) {},
+		},
+		{
+			name: "the server's stream broke",
+			conn: "c-1",
+			depart: func(_ *testing.T, _ *world.World, _ kernel.CharacterID, s *worldtest.Sink) {
+				s.Refuse()
+				time.Sleep(worldtest.TickInterval)
+			},
+		},
+		{
+			name: "a Leave, then a reconnect",
+			conn: "c-2",
+			depart: func(t *testing.T, w *world.World, id kernel.CharacterID, _ *worldtest.Sink) {
+				if err := w.Leave(context.Background(), id, "c-1"); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
 	}
 	for _, svc := range services {
 		for _, dep := range departures {
@@ -190,7 +215,10 @@ func TestARejoinStartsFromTheNewestState(t *testing.T) {
 					}
 					time.Sleep(worldtest.TickInterval)
 					synctest.Wait()
-					if snaps := worldtest.Of[model.Snapshot](s); len(snaps) != 1 || snaps[0].Players[len(snaps[0].Players)-1].State.X != x {
+					if snaps := worldtest.Of[model.Snapshot](
+						s,
+					); len(snaps) != 1 ||
+						snaps[0].Players[len(snaps[0].Players)-1].State.X != x {
 						t.Fatalf("snapshots %+v", snaps)
 					}
 
@@ -210,7 +238,16 @@ func TestAJoinForSomeoneElsesCharacterLeavesItBe(t *testing.T) {
 		d := &db{chars: map[kernel.CharacterID]model.Character{}}
 		w := dbWorld(t, d)
 		ayla, s, _ := walkAway(t, w, d)
-		if _, err := w.Join(context.Background(), kernel.NewAccountID(), ayla.ID, "c-x", &worldtest.Sink{}); !errors.Is(err, errNotYours) {
+		if _, err := w.Join(
+			context.Background(),
+			kernel.NewAccountID(),
+			ayla.ID,
+			"c-x",
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			errNotYours,
+		) {
 			t.Fatalf("err = %v", err)
 		}
 		before := len(s.Deltas())
@@ -287,7 +324,16 @@ func TestAFailedLoginElsewhereDetachesTheOlderConnection(t *testing.T) {
 		d.mu.Lock()
 		d.loadErr = errUnavailable // the character module fails this one Load
 		d.mu.Unlock()
-		if _, err := w.Join(context.Background(), ayla.Account, ayla.ID, "c-2", &worldtest.Sink{}); !errors.Is(err, errUnavailable) {
+		if _, err := w.Join(
+			context.Background(),
+			ayla.Account,
+			ayla.ID,
+			"c-2",
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			errUnavailable,
+		) {
 			t.Fatalf("join: %v", err)
 		}
 		d.mu.Lock()
@@ -310,7 +356,11 @@ func TestAFailedLoginElsewhereDetachesTheOlderConnection(t *testing.T) {
 func TestSavesFlushOnlyAfterTheMapsStop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		d := &db{chars: map[kernel.CharacterID]model.Character{}}
-		w := worldtest.NewWorld(worldtest.LoadData(t), d, worldtest.Options{Characters: d, CheckpointInterval: time.Hour})
+		w := worldtest.NewWorld(
+			worldtest.LoadData(t),
+			d,
+			worldtest.Options{Characters: d, CheckpointInterval: time.Hour},
+		)
 		stoppingCtx, stop := context.WithCancel(context.Background())
 		stop() // the process is already shutting down
 		saved := make(chan error, 1)
@@ -341,7 +391,11 @@ func TestSavesFlushOnlyAfterTheMapsStop(t *testing.T) {
 func TestTheLastCheckpointLandsThroughABlipAtShutdown(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		d := &db{chars: map[kernel.CharacterID]model.Character{}}
-		w := worldtest.NewWorld(worldtest.LoadData(t), d, worldtest.Options{Characters: d, CheckpointInterval: time.Hour})
+		w := worldtest.NewWorld(
+			worldtest.LoadData(t),
+			d,
+			worldtest.Options{Characters: d, CheckpointInterval: time.Hour},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		ran := make(chan error, 1)
 		go func() { ran <- w.Run(ctx) }()
@@ -419,7 +473,20 @@ func inCave(t *testing.T, d *db) model.Character {
 	t.Helper()
 	m, _ := worldtest.LoadData(t).Map("greyfang_cave")
 	p := worldtest.NewPlayer("Delver", m.PlayerSpawn.X, m.PlayerSpawn.Z)
-	c := model.Character{ID: p.ID, Account: kernel.NewAccountID(), Name: p.Name, Class: p.Class, Level: p.Level, Points: p.Points, HP: p.HP, Energy: p.Energy, MapID: "greyfang_cave", X: p.X, Y: p.Y, Z: p.Z}
+	c := model.Character{
+		ID:      p.ID,
+		Account: kernel.NewAccountID(),
+		Name:    p.Name,
+		Class:   p.Class,
+		Level:   p.Level,
+		Points:  p.Points,
+		HP:      p.HP,
+		Energy:  p.Energy,
+		MapID:   "greyfang_cave",
+		X:       p.X,
+		Y:       p.Y,
+		Z:       p.Z,
+	}
 	d.mu.Lock()
 	d.chars[c.ID] = c
 	d.mu.Unlock()
@@ -453,7 +520,9 @@ func TestJoiningAPlaceBelowOpensTheStoredMap(t *testing.T) {
 			}
 		}
 		stored.Set(far[0], far[1])
-		d.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{c.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}}}
+		d.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{
+			c.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}},
+		}
 
 		d.exploredErr = errUnavailable
 		if _, err := w.Join(context.Background(), c.Account, c.ID, "c-0", &worldtest.Sink{}); err == nil {
@@ -518,7 +587,12 @@ func TestAPendingSavesMapIsOpenedBeforeTheStoredOne(t *testing.T) {
 		synctest.Wait()
 		again := exploredHeard(s2)
 		if len(again) != 1 || again[0].Explored <= joined.Explored || d.reads != reads {
-			t.Fatalf("rejoined with %+v after %+v, %d stored reads; want the pending save's larger map, with no read of the row", again, joined, d.reads-reads)
+			t.Fatalf(
+				"rejoined with %+v after %+v, %d stored reads; want the pending save's larger map, with no read of the row",
+				again,
+				joined,
+				d.reads-reads,
+			)
 		}
 	})
 }

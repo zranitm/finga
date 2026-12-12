@@ -46,7 +46,19 @@ func TestATicksFrameGoesOnceToEachStream(t *testing.T) {
 		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{})
 		defer stop()
 		node := &frames{}
-		ayla, robin, bruno := worldtest.NewPlayer("Ayla", x, z), worldtest.NewPlayer("Robin", x, z), worldtest.NewPlayer("Bruno", x, z)
+		ayla, robin, bruno := worldtest.NewPlayer(
+			"Ayla",
+			x,
+			z,
+		), worldtest.NewPlayer(
+			"Robin",
+			x,
+			z,
+		), worldtest.NewPlayer(
+			"Bruno",
+			x,
+			z,
+		)
 		ayla.Connection, robin.Connection = "c-ayla", "c-robin"
 		for _, j := range []struct {
 			p model.Player
@@ -78,7 +90,11 @@ func TestATicksFrameGoesOnceToEachStream(t *testing.T) {
 			got[k] = named{r.Character, r.Connection, r.AckSeq}
 		}
 		if !slices.Equal(got, want) || !slices.Equal(last[0].Parts, last[1].Parts) {
-			t.Fatalf("frames to the shared stream %+v, want each tick's once to %+v, side by side sent the same parts", node.sent, want)
+			t.Fatalf(
+				"frames to the shared stream %+v, want each tick's once to %+v, side by side sent the same parts",
+				node.sent,
+				want,
+			)
 		}
 	})
 }
@@ -104,7 +120,9 @@ func TestJoinSnapshotAndDeltas(t *testing.T) {
 				t.Fatal("no events")
 			}
 			snap, ok := events[0].(model.Snapshot)
-			if !ok || snap.MapID != worldtest.Town(data).ID || len(snap.Players) != 1 || snap.Players[0].ID != ayla.ID || snap.Players[0].State.X != x {
+			if !ok || snap.MapID != worldtest.Town(data).ID || len(snap.Players) != 1 ||
+				snap.Players[0].ID != ayla.ID ||
+				snap.Players[0].State.X != x {
 				t.Fatalf("first event %+v", events[0])
 			}
 			if _, ok := events[1].(worldtest.Delta); !ok {
@@ -209,13 +227,23 @@ func TestInputsApplyInSequenceOrder(t *testing.T) {
 			after, _ := s.Own(p.ID)
 			want := before.State.X + 3*newPace(data).WalkSpeed*data.Movement().Dt
 			if !near(after.State.X, want) || s.Last().AckSeq != 2 {
-				t.Fatalf("x = %v ack %d, want %v and ack 2: the older input applies first", after.State.X, s.Last().AckSeq, want)
+				t.Fatalf(
+					"x = %v ack %d, want %v and ack 2: the older input applies first",
+					after.State.X,
+					s.Last().AckSeq,
+					want,
+				)
 			}
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
 			stopped, _ := s.Own(p.ID)
 			if stopped.State.X != after.State.X || s.Last().AckSeq != 3 {
-				t.Fatalf("x %v -> %v ack %d, want a stop with ack 3 on the next tick", after.State.X, stopped.State.X, s.Last().AckSeq)
+				t.Fatalf(
+					"x %v -> %v ack %d, want a stop with ack 3 on the next tick",
+					after.State.X,
+					stopped.State.X,
+					s.Last().AckSeq,
+				)
 			}
 		}
 
@@ -345,7 +373,8 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 			if acks[0] != 1 || acks[1] != 2 || acks[2] != 3 {
 				t.Fatalf("acks %v, want 1 2 3", acks)
 			}
-			if !near(xs[0], start.State.X+perTick) || !near(xs[1], start.State.X+2*perTick) || !near(xs[2], start.State.X+perTick) {
+			if !near(xs[0], start.State.X+perTick) || !near(xs[1], start.State.X+2*perTick) ||
+				!near(xs[2], start.State.X+perTick) {
 				t.Fatalf("xs %v from %v: want right, right, left one tick each", xs, start.State.X)
 			}
 		}
@@ -516,14 +545,24 @@ func TestInputGapHoldsThePlayer(t *testing.T) {
 			}
 			held := tick(nil, 0)
 			if held.State != state || s.Last().AckSeq != 3 {
-				t.Fatalf("during the gap: state %+v ack %d, want unmoved %+v and ack 3", held.State, s.Last().AckSeq, state)
+				t.Fatalf(
+					"during the gap: state %+v ack %d, want unmoved %+v and ack 3",
+					held.State,
+					s.Last().AckSeq,
+					state,
+				)
 			}
 			after := tick(&right, 4)
 			for range 3 {
 				state = sim.Step(state, right, geom, params)
 			}
 			if after.State != state || s.Last().AckSeq != 4 {
-				t.Fatalf("after the gap: state %+v ack %d, want the exact sim state %+v and ack 4", after.State, s.Last().AckSeq, state)
+				t.Fatalf(
+					"after the gap: state %+v ack %d, want the exact sim state %+v and ack 4",
+					after.State,
+					s.Last().AckSeq,
+					state,
+				)
 			}
 		}
 
@@ -624,7 +663,13 @@ func TestCheckpoints(t *testing.T) {
 		data := worldtest.LoadData(t)
 		x, z := worldtest.TownSpawn(t, data)
 		cps := &worldtest.Checkpoints{}
-		inst, cancel := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{CheckpointInterval: 30 * time.Second})
+		inst, cancel := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{CheckpointInterval: 30 * time.Second},
+		)
 		defer cancel()
 		p := worldtest.NewPlayer("Ayla", x, z)
 		p.Exp, p.Energy = 12, 6
@@ -653,7 +698,12 @@ func TestCheckpoints(t *testing.T) {
 				t.Fatalf("%d checkpoints at 30 s, want 1", len(got))
 			}
 			cp := got[0]
-			if cp.ID != p.ID || cp.MapID != worldtest.Town(data).ID || cp.X <= x || cp.Yaw != model.YawOf(1, 0) || cp.Exp != 12 || cp.HP != 144 || cp.Energy != 6 || cp.Level != 1 || cp.Points != p.Points {
+			if cp.ID != p.ID || cp.MapID != worldtest.Town(data).ID || cp.X <= x || cp.Yaw != model.YawOf(1, 0) ||
+				cp.Exp != 12 ||
+				cp.HP != 144 ||
+				cp.Energy != 6 ||
+				cp.Level != 1 ||
+				cp.Points != p.Points {
 				t.Fatalf("checkpoint %+v", cp)
 			}
 		}
@@ -696,7 +746,13 @@ func TestASavedYawTurnsThePlayer(t *testing.T) {
 		data := worldtest.LoadData(t)
 		x, z := worldtest.TownSpawn(t, data)
 		cps := &worldtest.Checkpoints{}
-		inst, cancel := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, cancel := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer cancel()
 		p := worldtest.NewPlayer("Ayla", x, z)
 		p.Yaw = -2 // south-west
@@ -747,7 +803,13 @@ func TestAPortalArrivalFacesIntoTheMap(t *testing.T) {
 		}
 		next, stopNext := worldtest.RunMap(t, data, target, nil, worldtest.Options{})
 		defer stopNext()
-		if v, _ := join(t, next, moved[0]).Own(p.ID); math.Abs(float64(model.YawOf(v.State.HX, v.State.HZ)-into)) > 1e-6 {
+		if v, _ := join(
+			t,
+			next,
+			moved[0],
+		).Own(p.ID); math.Abs(
+			float64(model.YawOf(v.State.HX, v.State.HZ)-into),
+		) > 1e-6 {
 			t.Fatalf("view on %s %+v, want it arriving facing %v", target.ID, v, into)
 		}
 	})
@@ -759,7 +821,13 @@ func TestCheckpointSweepsAreStaggered(t *testing.T) {
 		data := worldtest.LoadData(t)
 		x, z := worldtest.TownSpawn(t, data)
 		cps := &worldtest.Checkpoints{}
-		inst, cancel := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{CheckpointInterval: 4 * worldtest.TickInterval})
+		inst, cancel := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{CheckpointInterval: 4 * worldtest.TickInterval},
+		)
 		defer cancel()
 		drain := func() []kernel.CharacterID {
 			var out []kernel.CharacterID
@@ -860,8 +928,28 @@ func TestReplayMatchesSim(t *testing.T) {
 			state = sim.Step(state, sim.Input{}, worldtest.Town(data).Geometry, newPace(data))
 		}
 		recorded := []sim.Input{
-			{Right: true}, {Right: true}, {Right: true, Jump: true}, {Right: true}, {Right: true}, {}, {}, {Left: true}, {Left: true, Jump: true}, {Left: true},
-			{}, {}, {}, {}, {}, {Up: true}, {}, {Right: true}, {Right: true}, {},
+			{
+				Right: true,
+			},
+			{Right: true},
+			{Right: true, Jump: true},
+			{Right: true},
+			{Right: true},
+			{},
+			{},
+			{Left: true},
+			{Left: true, Jump: true},
+			{Left: true},
+			{},
+			{},
+			{},
+			{},
+			{},
+			{Up: true},
+			{},
+			{Right: true},
+			{Right: true},
+			{},
 		}
 		for i, in := range recorded {
 			_ = inst.Input(p.ID, uint32(i+1), in, 0) //nolint:gosec // small test index

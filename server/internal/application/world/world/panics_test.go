@@ -37,7 +37,10 @@ func TestAPanickingMapStopsTheWorldAndTheOtherMapsSave(t *testing.T) {
 		obs.armed.Store(true)
 
 		err := <-runDone
-		if e, ok := errors.AsType[*panics.Error](err); !ok || e.Value != "corrupt willowmere" || !strings.Contains(err.Error(), "map willowmere") {
+		if e, ok := errors.AsType[*panics.Error](
+			err,
+		); !ok || e.Value != "corrupt willowmere" ||
+			!strings.Contains(err.Error(), "map willowmere") {
 			t.Fatalf("Run returned %v", err)
 		}
 		if got := saver.attemptsSoFar(); len(got) != 1 || got[0] != "cp sunreach" {

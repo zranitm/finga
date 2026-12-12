@@ -25,7 +25,13 @@ type GoldInput struct {
 }
 
 func (in GoldInput) fingerprint(c kernel.CharacterID, op string) []byte {
-	return idempotency.Fingerprint("item."+op+"/1", c.String(), strconv.FormatInt(in.Amount, 10), string(in.Cause), in.CauseID.String())
+	return idempotency.Fingerprint(
+		"item."+op+"/1",
+		c.String(),
+		strconv.FormatInt(in.Amount, 10),
+		string(in.Cause),
+		in.CauseID.String(),
+	)
 }
 
 // check refuses an amount that isn't positive, and a cause its direction doesn't take: gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee, so a credit for a reset or a debit for a drop is refused here and by the database.
@@ -64,16 +70,22 @@ func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Cha
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeDebit, in.Key, in.fingerprint(actor.Character, "debit"), func() (Changes, error) {
-			return s.debit(ctx, uow, actor.Character, in)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeDebit, in.Key, in.fingerprint(actor.Character, "debit"), func() (Changes, error) {
+				return s.debit(ctx, uow, actor.Character, in)
+			})
 		return err
 	})
 	return res, err
 }
 
 // Charged is what cause id changed in the character's wallet, so a charge whose answer the caller missed is found by its key.
-func (s *cases) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
+func (s *cases) Charged(
+	ctx context.Context,
+	character kernel.CharacterID,
+	cause model.GoldCause,
+	id uuid.UUID,
+) (model.Wallet, bool, error) {
 	if !model.GoldDebits[cause] && !model.GoldCredits[cause] {
 		return model.Wallet{}, false, kernel.ErrBadGoldCause
 	}
@@ -103,8 +115,21 @@ func (s *cases) debit(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 }
 
 // logged appends the change to the wallet's history and answers with it.
-func (s *cases) logged(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput, delta, balance int64) (Changes, error) {
-	e := model.WalletEvent{Character: owner, Delta: delta, BalanceAfter: balance, Cause: in.Cause, CauseID: in.CauseID, OccurredAt: time.Now()}
+func (s *cases) logged(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in GoldInput,
+	delta, balance int64,
+) (Changes, error) {
+	e := model.WalletEvent{
+		Character:    owner,
+		Delta:        delta,
+		BalanceAfter: balance,
+		Cause:        in.Cause,
+		CauseID:      in.CauseID,
+		OccurredAt:   time.Now(),
+	}
 	revision, err := uow.Wallets().Append(ctx, e)
 	if err != nil {
 		return Changes{}, err

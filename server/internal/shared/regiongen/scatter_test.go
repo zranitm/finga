@@ -95,7 +95,14 @@ func TestScatterKeepsItsRules(t *testing.T) {
 		case b.biomeOf(s) != rl.biome:
 			t.Fatalf("%s at (%v, %v) in biome %s; want %s", model, pr.X, pr.Z, b.biomeOf(s), rl.biome)
 		case rl.Slope > 0 && math.Sqrt(b.slope2(ix, iz)) > rl.Slope+1e-9:
-			t.Fatalf("%s at (%v, %v) on a slope of %v; want %v at most", model, pr.X, pr.Z, math.Sqrt(b.slope2(ix, iz)), rl.Slope)
+			t.Fatalf(
+				"%s at (%v, %v) on a slope of %v; want %v at most",
+				model,
+				pr.X,
+				pr.Z,
+				math.Sqrt(b.slope2(ix, iz)),
+				rl.Slope,
+			)
 		case b.steepAt(r.Geometry.Terrain, ix, iz):
 			t.Fatalf("%s at (%v, %v) on ground too steep to walk", model, pr.X, pr.Z)
 		case pr.X < reach || pr.Z < reach || pr.X > p.Size[0]-reach || pr.Z > p.Size[1]-reach:
@@ -103,22 +110,52 @@ func TestScatterKeepsItsRules(t *testing.T) {
 		}
 		for i, rd := range roads {
 			if d := pathDist(rd, pr.X, pr.Z) - widths[i]/2; d <= rl.Away.Road+reach-slack {
-				t.Fatalf("%s at (%v, %v) %v m from a road's edge; want over %v", model, pr.X, pr.Z, d, rl.Away.Road+reach)
+				t.Fatalf(
+					"%s at (%v, %v) %v m from a road's edge; want over %v",
+					model,
+					pr.X,
+					pr.Z,
+					d,
+					rl.Away.Road+reach,
+				)
 			}
 		}
 		for i, rv := range rivers {
 			if d := pathDist(rv, pr.X, pr.Z) - riverWidths[i]/2; d <= rl.Away.Water+reach-slack {
-				t.Fatalf("%s at (%v, %v) %v m from a river's edge; want over %v", model, pr.X, pr.Z, d, rl.Away.Water+reach)
+				t.Fatalf(
+					"%s at (%v, %v) %v m from a river's edge; want over %v",
+					model,
+					pr.X,
+					pr.Z,
+					d,
+					rl.Away.Water+reach,
+				)
 			}
 		}
 		for _, c := range p.Camps {
 			if d := dist(pr.X-c.At[0], pr.Z-c.At[1]) - c.Radius; d <= rl.Away.Camp+reach-slack {
-				t.Fatalf("%s at (%v, %v) %v m from camp %s; want over %v", model, pr.X, pr.Z, d, c.Name, rl.Away.Camp+reach)
+				t.Fatalf(
+					"%s at (%v, %v) %v m from camp %s; want over %v",
+					model,
+					pr.X,
+					pr.Z,
+					d,
+					c.Name,
+					rl.Away.Camp+reach,
+				)
 			}
 		}
 		for _, sp := range p.spots() {
 			if d := dist(pr.X-sp.at[0], pr.Z-sp.at[1]) - sp.radius; d <= rl.Away.Waypoint+reach-slack {
-				t.Fatalf("%s at (%v, %v) %v m from %s; want over %v", model, pr.X, pr.Z, d, sp.what, rl.Away.Waypoint+reach)
+				t.Fatalf(
+					"%s at (%v, %v) %v m from %s; want over %v",
+					model,
+					pr.X,
+					pr.Z,
+					d,
+					sp.what,
+					rl.Away.Waypoint+reach,
+				)
 			}
 		}
 		for _, a := range p.Areas {
@@ -134,8 +171,20 @@ func TestScatterKeepsItsRules(t *testing.T) {
 				continue
 			}
 			ring := append(slices.Clone(f.Lake.Area), f.Lake.Area[0])
-			if d := pathDist(ring, pr.X, pr.Z); insidePolygon(f.Lake.Area, pr.X, pr.Z) || d <= rl.Away.Water+reach-slack {
-				t.Fatalf("%s at (%v, %v) %v m from a lake's edge; want over %v", model, pr.X, pr.Z, d, rl.Away.Water+reach)
+			if d := pathDist(
+				ring,
+				pr.X,
+				pr.Z,
+			); insidePolygon(f.Lake.Area, pr.X, pr.Z) ||
+				d <= rl.Away.Water+reach-slack {
+				t.Fatalf(
+					"%s at (%v, %v) %v m from a lake's edge; want over %v",
+					model,
+					pr.X,
+					pr.Z,
+					d,
+					rl.Away.Water+reach,
+				)
 			}
 		}
 		for _, q := range r.Props[len(p.Pieces):] {
@@ -168,7 +217,15 @@ func TestScatterGoesRoundSetPieces(t *testing.T) {
 		pr := k.Models[r.Models[pc.Model]].reach()
 		for _, q := range r.Props[len(p.Pieces):] {
 			if qr := k.Models[r.Models[q.Model]].reach(); qr > 0 && dist(pc.X-q.X, pc.Z-q.Z) < pr+qr+solidGap-1e-3 {
-				t.Fatalf("%s at (%v, %v) crowds the set piece %s at (%v, %v)", r.Models[q.Model], q.X, q.Z, r.Models[pc.Model], pc.X, pc.Z)
+				t.Fatalf(
+					"%s at (%v, %v) crowds the set piece %s at (%v, %v)",
+					r.Models[q.Model],
+					q.X,
+					q.Z,
+					r.Models[pc.Model],
+					pc.X,
+					pc.Z,
+				)
 			}
 		}
 	}
@@ -201,7 +258,13 @@ func TestScatterKeepsOffAWideSetPiece(t *testing.T) {
 	for _, pr := range r.Props[1:] {
 		trees++
 		if d := dist(pr.X-hx, pr.Z-hz); d < house+tree+solidGap-1e-3 {
-			t.Fatalf("a tree at (%v, %v), %v from the house's middle; want %v at least", pr.X, pr.Z, d, house+tree+solidGap)
+			t.Fatalf(
+				"a tree at (%v, %v), %v from the house's middle; want %v at least",
+				pr.X,
+				pr.Z,
+				d,
+				house+tree+solidGap,
+			)
 		}
 	}
 	if trees < 1000 {
@@ -221,7 +284,15 @@ func TestEveryRoofHasItsEavesBetweenItsGroundAndItsTop(t *testing.T) {
 			}
 			seen++
 			if ground := g.Terrain.Height(b.X, b.Z); !(float64(b.Eaves) > ground && b.Eaves < b.Top) {
-				t.Errorf("%s: the box at (%.2f, %.2f) has ground %.2f, eaves %.2f and top %.2f; want ground < eaves < top", name, b.X, b.Z, ground, b.Eaves, b.Top)
+				t.Errorf(
+					"%s: the box at (%.2f, %.2f) has ground %.2f, eaves %.2f and top %.2f; want ground < eaves < top",
+					name,
+					b.X,
+					b.Z,
+					ground,
+					b.Eaves,
+					b.Top,
+				)
 			}
 		}
 		for _, pc := range e.plan.Pieces {
@@ -243,7 +314,15 @@ func TestEveryRoofHasItsEavesBetweenItsGroundAndItsTop(t *testing.T) {
 					t.Errorf("%s: the house at (%.2f, %.2f) has no roof though its kit model has eaves", name, x, z)
 				}
 				if math.Abs(float64(b.Eaves)-ground-want) > 1e-3 {
-					t.Errorf("%s: the house at (%.2f, %.2f) has eaves %.3f over ground %.3f; want %.3f up", name, x, z, b.Eaves, ground, want)
+					t.Errorf(
+						"%s: the house at (%.2f, %.2f) has eaves %.3f over ground %.3f; want %.3f up",
+						name,
+						x,
+						z,
+						b.Eaves,
+						ground,
+						want,
+					)
 				}
 			}
 		}

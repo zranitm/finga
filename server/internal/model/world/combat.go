@@ -65,7 +65,11 @@ func MobAttacker(m gamedata.Mob, power float64) Attacker {
 
 // MobDefender is a mob's side of a player's attack.
 func MobDefender(m gamedata.Mob) Defender {
-	return Defender{PhysicalDefense: float64(m.PhysicalDefense), MagicDefense: float64(m.MagicDefense), Evasion: float64(m.Evasion)}
+	return Defender{
+		PhysicalDefense: float64(m.PhysicalDefense),
+		MagicDefense:    float64(m.MagicDefense),
+		Evasion:         float64(m.Evasion),
+	}
 }
 
 // Hit is one resolved attack.

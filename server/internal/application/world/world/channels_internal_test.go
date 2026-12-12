@@ -114,7 +114,12 @@ func TestAPickFollowsTheChannelRules(t *testing.T) {
 			r := testRegion(c.pending, c.open...)
 			cs, heard := channelsOf(2, 0, r)
 			var made []int
-			got, err := cs.pick(r, instance.Dest{Channel: c.want, Switch: c.over, Paired: c.paired}, c.party, opens(&made))
+			got, err := cs.pick(
+				r,
+				instance.Dest{Channel: c.want, Switch: c.over, Paired: c.paired},
+				c.party,
+				opens(&made),
+			)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -181,10 +186,16 @@ func TestAChannelPastTheFirstClosesOnceIdle(t *testing.T) {
 	if shut := sweep(10*time.Second + idle - time.Nanosecond); len(shut) != 0 {
 		t.Fatalf("shut %v a nanosecond early", shut)
 	}
-	if shut := sweep(10*time.Second + idle); !slices.Equal(shut, []string{"vale/2"}) || !slices.Equal(numbers(r), []int{1, 3}) {
+	if shut := sweep(
+		10*time.Second + idle,
+	); !slices.Equal(shut, []string{"vale/2"}) ||
+		!slices.Equal(numbers(r), []int{1, 3}) {
 		t.Fatalf("shut %v, left %v; want vale/2 shut", shut, numbers(r))
 	}
-	if shut := sweep(20*time.Second + idle); !slices.Equal(shut, []string{"vale/3"}) || !slices.Equal(numbers(r), []int{1}) {
+	if shut := sweep(
+		20*time.Second + idle,
+	); !slices.Equal(shut, []string{"vale/3"}) ||
+		!slices.Equal(numbers(r), []int{1}) {
 		t.Fatalf("shut %v, left %v; want vale/3 shut, its clock restarted by the touch", shut, numbers(r))
 	}
 	if shut := sweep(24 * time.Hour); len(shut) != 0 || !slices.Equal(numbers(r), []int{1}) {
@@ -215,7 +226,11 @@ func TestAPlaceBelowsFirstChannelCloses(t *testing.T) {
 	r.m.Under = "green"
 	cs, heard := channelsOf(2, idle, r)
 	swept(cs, t0)
-	if shut := swept(cs, t0.Add(idle)); !slices.Equal(shut, []string{"vale/1"}) || len(r.open) != 0 || !slices.Equal(heard.open, []int{0}) {
+	if shut := swept(
+		cs,
+		t0.Add(idle),
+	); !slices.Equal(shut, []string{"vale/1"}) || len(r.open) != 0 ||
+		!slices.Equal(heard.open, []int{0}) {
 		t.Fatalf("shut %v, left %v, heard %v open; want vale/1 shut, none left", shut, numbers(r), heard.open)
 	}
 }
@@ -247,8 +262,24 @@ func TestAShutChannelsNumberOpensAgainAtOnce(t *testing.T) {
 		ticks := &stall{hold: make(chan struct{})}
 		heard := &told{}
 		w := New(Deps{
-			NewRoll: func() model.Roll { return half{} }, Observer: ticks, Parties: alone{}, Items: nothing{}, Batches: nothing{}, ItemCalls: itemcalls.NewPool(itemcalls.Deps{Observer: quiet{}, Panics: rec}, itemcalls.Options{Workers: 1}), Traces: noop.NewTracerProvider(),
-			Data: data, Saver: nothing{}, Characters: nothing{}, Starter: nothing{}, SaveObserver: nothing{}, Channels: heard, Panics: rec, Logger: slog.New(slog.DiscardHandler),
+			NewRoll:  func() model.Roll { return half{} },
+			Observer: ticks,
+			Parties:  alone{},
+			Items:    nothing{},
+			Batches:  nothing{},
+			ItemCalls: itemcalls.NewPool(
+				itemcalls.Deps{Observer: quiet{}, Panics: rec},
+				itemcalls.Options{Workers: 1},
+			),
+			Traces:       noop.NewTracerProvider(),
+			Data:         data,
+			Saver:        nothing{},
+			Characters:   nothing{},
+			Starter:      nothing{},
+			SaveObserver: nothing{},
+			Channels:     heard,
+			Panics:       rec,
+			Logger:       slog.New(slog.DiscardHandler),
 		}, Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: time.Hour, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 1, ChannelIdle: time.Minute})
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})

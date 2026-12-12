@@ -10,7 +10,12 @@ import (
 )
 
 func TestAnItemGoesToASlotOfItsKind(t *testing.T) {
-	slots := []gamedata.EquipSlot{{ID: "weapon", Kind: "weapon"}, {ID: "hat", Kind: "hat"}, {ID: "ring_1", Kind: "ring"}, {ID: "ring_2", Kind: "ring"}}
+	slots := []gamedata.EquipSlot{
+		{ID: "weapon", Kind: "weapon"},
+		{ID: "hat", Kind: "hat"},
+		{ID: "ring_1", Kind: "ring"},
+		{ID: "ring_2", Kind: "ring"},
+	}
 	wearing := func(ids ...string) []model.Item {
 		var inv []model.Item
 		for _, id := range ids {

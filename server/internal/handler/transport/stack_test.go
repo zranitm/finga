@@ -130,13 +130,56 @@ func (d deps) build() (*account.Streams, http.Handler) {
 	recorder := panics.NewRecorder(d.Logger, nil)
 	items := adapter.NewItems(d.Items)
 	guard := adapter.NewGuard(d.Account)
-	sessions := account.NewConnections(account.ConnectionsDeps{World: worldPort, Social: socialPort, Pvp: pvpPort, Items: items, Logger: d.Logger, Panics: recorder, Traces: d.Traces, Observer: d.Observer}, account.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout})
-	sends := account.CommandsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Items: items, Logger: d.Logger, Observer: d.Observer}
-	pushes := account.StreamsDeps{Sessions: guard, Registry: sessions, World: worldPort, Social: socialPort, Pvp: pvpPort, Account: adapter.NewSessionEnds(d.Account, d.Logger, nil), Logger: d.Logger, Panics: recorder, Traces: d.Traces}
+	sessions := account.NewConnections(
+		account.ConnectionsDeps{
+			World:    worldPort,
+			Social:   socialPort,
+			Pvp:      pvpPort,
+			Items:    items,
+			Logger:   d.Logger,
+			Panics:   recorder,
+			Traces:   d.Traces,
+			Observer: d.Observer,
+		},
+		account.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout},
+	)
+	sends := account.CommandsDeps{
+		Sessions: guard,
+		Registry: sessions,
+		World:    worldPort,
+		Social:   socialPort,
+		Items:    items,
+		Logger:   d.Logger,
+		Observer: d.Observer,
+	}
+	pushes := account.StreamsDeps{
+		Sessions: guard,
+		Registry: sessions,
+		World:    worldPort,
+		Social:   socialPort,
+		Pvp:      pvpPort,
+		Account:  adapter.NewSessionEnds(d.Account, d.Logger, nil),
+		Logger:   d.Logger,
+		Panics:   recorder,
+		Traces:   d.Traces,
+	}
 	sendServer := account.NewCommands(sends, account.CommandsOptions{JoinTimeout: d.JoinTimeout})
-	return account.NewStreams(pushes, account.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval}), newServer(sendServer, d, transport.ServerOptions{
-		Origins: d.CORSOrigins, HelloTimeout: d.HelloTimeout, CommandQueue: d.CommandQueue, Observer: d.Observer, Logger: d.Logger, Panics: recorder, Traces: d.Traces,
-	})
+	return account.NewStreams(
+			pushes,
+			account.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval},
+		), newServer(
+			sendServer,
+			d,
+			transport.ServerOptions{
+				Origins:      d.CORSOrigins,
+				HelloTimeout: d.HelloTimeout,
+				CommandQueue: d.CommandQueue,
+				Observer:     d.Observer,
+				Logger:       d.Logger,
+				Panics:       recorder,
+				Traces:       d.Traces,
+			},
+		)
 }
 
 // newHarness runs the server over a fake world and waits until it follows the world's stream.
@@ -198,7 +241,11 @@ func (h *harness) dialAs(t *testing.T, subprotocol string) *client {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	c, _, err := websocket.Dial(ctx, serverURL, &websocket.DialOptions{HTTPClient: h.http, Subprotocols: []string{subprotocol}})
+	c, _, err := websocket.Dial(
+		ctx,
+		serverURL,
+		&websocket.DialOptions{HTTPClient: h.http, Subprotocols: []string{subprotocol}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +329,11 @@ func (c *client) expectEach(types ...string) map[string]wsconn.Message {
 
 func (c *client) hello(token string, charID kernel.CharacterID) {
 	c.t.Helper()
-	c.send(wsconn.Message{Data: &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: charID.String()}})
+	c.send(
+		wsconn.Message{
+			Data: &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: charID.String()},
+		},
+	)
 }
 
 func (c *client) expectKick(reason clientv1.KickReason) {
@@ -303,16 +354,24 @@ func TestHelloHappyPath(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		w := c.expect("Welcome")
 		welcome := w.Data.(*clientv1.Welcome)
-		if welcome.GetCharacter().GetId() != aylaID.String() || welcome.GetCharacter().GetName() != "Ayla" || welcome.GetCharacter().GetMaxHp() != 204 || welcome.GetMapId() != "town" || welcome.ServerTime == 0 || welcome.GetTickRateHz() != 30 {
+		if welcome.GetCharacter().GetId() != aylaID.String() || welcome.GetCharacter().GetName() != "Ayla" ||
+			welcome.GetCharacter().GetMaxHp() != 204 ||
+			welcome.GetMapId() != "town" ||
+			welcome.ServerTime == 0 ||
+			welcome.GetTickRateHz() != 30 {
 			t.Fatalf("welcome %+v", welcome)
 		}
 		s := c.expect("Snapshot")
 		snap := s.Data.(*clientv1.Snapshot)
-		if s.Tick != 1 || len(snap.Players) != 1 || snap.Players[0].GetId() != aylaID.String() || snap.Players[0].X != 13 || snap.Players[0].Z != 2 {
+		if s.Tick != 1 || len(snap.Players) != 1 || snap.Players[0].GetId() != aylaID.String() ||
+			snap.Players[0].X != 13 ||
+			snap.Players[0].Z != 2 {
 			t.Fatalf("snapshot %+v (tick %d)", snap, s.Tick)
 		}
 		joined := h.world.joins()
-		if len(joined) != 1 || joined[0].p.Character != aylaID || joined[0].account != alice || joined[0].node != nodeID || joined[0].p.Conn != connectionOf(h.world, aylaID) {
+		if len(joined) != 1 || joined[0].p.Character != aylaID || joined[0].account != alice ||
+			joined[0].node != nodeID ||
+			joined[0].p.Conn != connectionOf(h.world, aylaID) {
 			t.Fatalf("joined %+v", joined)
 		}
 		if welcome.GetCharacter().GetStats().GetStr() != 12 {
@@ -351,12 +410,40 @@ func TestHelloFailures(t *testing.T) {
 		hello  *clientv1.Hello
 		reason clientv1.KickReason
 	}{
-		{"a bad token", &clientv1.Hello{Token: "nope", ProtocolVersion: protocol.Version, CharacterId: aylaID.String()}, clientv1.KickReason_KICK_REASON_UNAUTHENTICATED},
-		{"someone else's character", &clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version, CharacterId: brunoID.String()}, clientv1.KickReason_KICK_REASON_UNAUTHENTICATED},
-		{"an unknown character", &clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version, CharacterId: kernel.NewCharacterID().String()}, clientv1.KickReason_KICK_REASON_UNAUTHENTICATED},
-		{"a malformed character ID", &clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version, CharacterId: "ayla"}, clientv1.KickReason_KICK_REASON_UNAUTHENTICATED},
-		{"an old protocol version", &clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version - 1, CharacterId: aylaID.String()}, clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL},
-		{"a future protocol version", &clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version + 1, CharacterId: aylaID.String()}, clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL},
+		{
+			"a bad token",
+			&clientv1.Hello{Token: "nope", ProtocolVersion: protocol.Version, CharacterId: aylaID.String()},
+			clientv1.KickReason_KICK_REASON_UNAUTHENTICATED,
+		},
+		{
+			"someone else's character",
+			&clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version, CharacterId: brunoID.String()},
+			clientv1.KickReason_KICK_REASON_UNAUTHENTICATED,
+		},
+		{
+			"an unknown character",
+			&clientv1.Hello{
+				Token:           tokenAlice,
+				ProtocolVersion: protocol.Version,
+				CharacterId:     kernel.NewCharacterID().String(),
+			},
+			clientv1.KickReason_KICK_REASON_UNAUTHENTICATED,
+		},
+		{
+			"a malformed character ID",
+			&clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version, CharacterId: "ayla"},
+			clientv1.KickReason_KICK_REASON_UNAUTHENTICATED,
+		},
+		{
+			"an old protocol version",
+			&clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version - 1, CharacterId: aylaID.String()},
+			clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL,
+		},
+		{
+			"a future protocol version",
+			&clientv1.Hello{Token: tokenAlice, ProtocolVersion: protocol.Version + 1, CharacterId: aylaID.String()},
+			clientv1.KickReason_KICK_REASON_OUTDATED_PROTOCOL,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -432,9 +519,16 @@ func TestIdentityComesFromTheConnection(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
 		// A smuggled character_id is ignored; the input is routed as Ayla's, with its mode and the tick of the mobs her client drew.
-		c.sendRaw([]byte(`{"seq":5,"input":{"right":true,"walk":true,"view":1234,"character_id":"` + brunoID.String() + `"}}`))
+		c.sendRaw(
+			[]byte(
+				`{"seq":5,"input":{"right":true,"walk":true,"view":1234,"character_id":"` + brunoID.String() + `"}}`,
+			),
+		)
 		in := waitFor(t, "the input", h.world.inputList, 1)
-		if len(in) != 1 || in[0].p.Character != aylaID || in[0].p.Conn != h.world.joins()[0].p.Conn || in[0].seq != 5 || !in[0].keys.Right || !in[0].keys.Walk || in[0].view != 1234 {
+		if len(in) != 1 || in[0].p.Character != aylaID || in[0].p.Conn != h.world.joins()[0].p.Conn || in[0].seq != 5 ||
+			!in[0].keys.Right ||
+			!in[0].keys.Walk ||
+			in[0].view != 1234 {
 			t.Fatalf("inputs %+v", in)
 		}
 		part(t, "a second Hello on an active session is refused", func() {
@@ -489,7 +583,17 @@ func TestRateLimits(t *testing.T) {
 		}
 		part(t, "a limited command with a request ID is answered RATE_LIMITED", func() {
 			for i := range 6 {
-				c.send(wsconn.Message{ReqID: fmt.Sprintf("r-%d", i), Data: &clientv1.InventoryMove{IdempotencyKey: "k", ItemId: kernel.NewItemID().String(), Tab: "use", Slot: int32(i)}})
+				c.send(
+					wsconn.Message{
+						ReqID: fmt.Sprintf("r-%d", i),
+						Data: &clientv1.InventoryMove{
+							IdempotencyKey: "k",
+							ItemId:         kernel.NewItemID().String(),
+							Tab:            "use",
+							Slot:           int32(i),
+						},
+					},
+				)
 			}
 			// The refused one is answered at once on the read loop, ahead of the queue: match by request ID.
 			codes := map[string]int32{} // 0 is ok
@@ -538,12 +642,28 @@ func TestWorldEventsReachTheClient(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
 		h.world.delta(aylaID, 9, 3, world.Part{
-			Players: []world.PlayerView{{ID: robinID, Name: "Robin", Class: "bowman", Level: 2, HP: 100, MaxHP: 105, State: sim.State{X: 10, Y: 0.5, Z: 20, VX: 5, HX: -1, OnGround: true}}},
+			Players: []world.PlayerView{
+				{
+					ID:    robinID,
+					Name:  "Robin",
+					Class: "bowman",
+					Level: 2,
+					HP:    100,
+					MaxHP: 105,
+					State: sim.State{X: 10, Y: 0.5, Z: 20, VX: 5, HX: -1, OnGround: true},
+				},
+			},
 			Removed: []kernel.CharacterID{brunoID},
 		}, 6)
 		m := c.expect("Delta")
 		d := m.Data.(*clientv1.Delta)
-		if m.Tick != 9 || d.AckSeq != 3 || d.Energy == nil || d.GetEnergy() != 6 || len(d.Players) != 1 || d.Players[0].GetId() != robinID.String() || d.Players[0].GetVx() != 5 || d.Players[0].GetZ() != 20 || d.Players[0].GetHx() != -1 || !d.Players[0].OnGround || d.RemovedPlayers[0] != brunoID.String() {
+		if m.Tick != 9 || d.AckSeq != 3 || d.Energy == nil || d.GetEnergy() != 6 || len(d.Players) != 1 ||
+			d.Players[0].GetId() != robinID.String() ||
+			d.Players[0].GetVx() != 5 ||
+			d.Players[0].GetZ() != 20 ||
+			d.Players[0].GetHx() != -1 ||
+			!d.Players[0].OnGround ||
+			d.RemovedPlayers[0] != brunoID.String() {
 			t.Fatalf("delta %+v (tick %d)", d, m.Tick)
 		}
 		h.world.push(aylaID, 10, world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5})
@@ -563,12 +683,24 @@ func TestAPouchReachesOnlyItsOwnersDelta(t *testing.T) {
 		ayla.expect("Snapshot")
 		bruno.hello(tokenBob, brunoID)
 		bruno.expect("Snapshot")
-		mine := world.Pouches{Changed: []world.PouchView{{ID: 3, Kind: world.PouchSmall, Items: []world.PouchItem{{ID: 1, Template: "slime_gel", Quantity: 1}}}}, Gone: []uint64{2}}
-		h.world.frame(12, world.Frame{Parts: []world.Part{{RemovedMobs: []uint64{7}}}}, world.Recipient{Character: aylaID, Parts: []int{0}, Pouches: mine}, world.Recipient{Character: brunoID, Parts: []int{0}})
-		if d := ayla.expect("Delta").Data.(*clientv1.Delta); len(d.Pouches) != 1 || len(d.PouchesGone) != 1 || !slices.Equal(d.RemovedMobs, []uint32{7}) {
+		mine := world.Pouches{
+			Changed: []world.PouchView{
+				{ID: 3, Kind: world.PouchSmall, Items: []world.PouchItem{{ID: 1, Template: "slime_gel", Quantity: 1}}},
+			},
+			Gone: []uint64{2},
+		}
+		h.world.frame(
+			12,
+			world.Frame{Parts: []world.Part{{RemovedMobs: []uint64{7}}}},
+			world.Recipient{Character: aylaID, Parts: []int{0}, Pouches: mine},
+			world.Recipient{Character: brunoID, Parts: []int{0}},
+		)
+		if d := ayla.expect("Delta").Data.(*clientv1.Delta); len(d.Pouches) != 1 || len(d.PouchesGone) != 1 ||
+			!slices.Equal(d.RemovedMobs, []uint32{7}) {
 			t.Fatalf("Ayla's delta %+v, want her pouch, its gone one, and the shared frame", d)
 		}
-		if d := bruno.expect("Delta").Data.(*clientv1.Delta); len(d.Pouches) != 0 || len(d.PouchesGone) != 0 || !slices.Equal(d.RemovedMobs, []uint32{7}) {
+		if d := bruno.expect("Delta").Data.(*clientv1.Delta); len(d.Pouches) != 0 || len(d.PouchesGone) != 0 ||
+			!slices.Equal(d.RemovedMobs, []uint32{7}) {
 			t.Fatalf("Bruno's delta %+v, want the shared frame and none of Ayla's pouches", d)
 		}
 	})
@@ -643,7 +775,8 @@ func TestARefusedCommandAnswersWithAResponse(t *testing.T) {
 		c.expect("Snapshot")
 		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
 		m := c.expect("Response")
-		if m.ReqID != "r-1" || m.Data.(*clientv1.Response).GetOk() || m.Data.(*clientv1.Response).Code != int32(kernel.ErrNoParty.Public().Code) {
+		if m.ReqID != "r-1" || m.Data.(*clientv1.Response).GetOk() ||
+			m.Data.(*clientv1.Response).Code != int32(kernel.ErrNoParty.Public().Code) {
 			t.Fatalf("response %+v", m)
 		}
 		c.send(wsconn.Message{Seq: 1, Data: &clientv1.Attack{}}) // no request ID: silently ignored
@@ -657,7 +790,14 @@ func TestOriginCheckAppliesToTheServer(t *testing.T) {
 		h := newHarness(t, func(d *deps) { d.CORSOrigins = []string{"http://localhost:5173"} })
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_, res, err := websocket.Dial(ctx, serverURL, &websocket.DialOptions{HTTPClient: h.http, HTTPHeader: http.Header{"Origin": []string{"http://evil.example"}}})
+		_, res, err := websocket.Dial(
+			ctx,
+			serverURL,
+			&websocket.DialOptions{
+				HTTPClient: h.http,
+				HTTPHeader: http.Header{"Origin": []string{"http://evil.example"}},
+			},
+		)
 		if err == nil || res == nil || res.StatusCode != http.StatusForbidden {
 			t.Fatalf("err %v res %v", err, res)
 		}
@@ -668,7 +808,15 @@ func TestTheJSONSubprotocolSpeaksProtojsonInTextFrames(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t)
 		c := h.dialAs(t, protocol.SubprotocolJSON)
-		c.sendRaw(fmt.Appendf(nil, `{"hello":{"token":%q,"protocol_version":%d,"character_id":%q}}`, tokenAlice, protocol.Version, aylaID))
+		c.sendRaw(
+			fmt.Appendf(
+				nil,
+				`{"hello":{"token":%q,"protocol_version":%d,"character_id":%q}}`,
+				tokenAlice,
+				protocol.Version,
+				aylaID,
+			),
+		)
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		frame, data, err := c.c.Read(ctx)
@@ -683,7 +831,11 @@ func TestTheJSONSubprotocolSpeaksProtojsonInTextFrames(t *testing.T) {
 				} `json:"character"`
 			} `json:"welcome"`
 		}
-		if err := json.Unmarshal(data, &env); err != nil || frame != websocket.MessageText || env.Welcome == nil || env.Welcome.MapID != "town" || env.Welcome.Character.MaxHP != 204 {
+		if err := json.Unmarshal(
+			data,
+			&env,
+		); err != nil || frame != websocket.MessageText || env.Welcome == nil || env.Welcome.MapID != "town" ||
+			env.Welcome.Character.MaxHP != 204 {
 			t.Fatalf("a %v frame %s (%v), want Welcome as protojson text with the .proto field names", frame, data, err)
 		}
 	})
@@ -700,8 +852,17 @@ func TestAClientWithoutAKnownSubprotocolIsClosedAsAPolicyViolation(t *testing.T)
 				t.Fatal(err)
 			}
 			_, _, err = c.Read(ctx)
-			if ce, ok := errors.AsType[websocket.CloseError](err); !ok || ce.Code != websocket.StatusCode(wsconn.CloseNoSubprotocol) || !strings.Contains(ce.Reason, protocol.SubprotocolProto) {
-				t.Fatalf("asking for %v: read %v, want a %d close naming %s", asked, err, wsconn.CloseNoSubprotocol, protocol.SubprotocolProto)
+			if ce, ok := errors.AsType[websocket.CloseError](
+				err,
+			); !ok || ce.Code != websocket.StatusCode(wsconn.CloseNoSubprotocol) ||
+				!strings.Contains(ce.Reason, protocol.SubprotocolProto) {
+				t.Fatalf(
+					"asking for %v: read %v, want a %d close naming %s",
+					asked,
+					err,
+					wsconn.CloseNoSubprotocol,
+					protocol.SubprotocolProto,
+				)
 			}
 			_ = c.CloseNow()
 		}
@@ -721,7 +882,9 @@ func TestAttackIsRoutedAsTheSenderWithItsAimAndLock(t *testing.T) {
 		c.expect("Snapshot")
 		c.send(wsconn.Message{Seq: 3, Data: &clientv1.Attack{Aim: 1.25, Target: "m:42"}})
 		attacks := waitFor(t, "the attack", h.world.attackList, 1)
-		if len(attacks) != 1 || attacks[0].p.Character != aylaID || attacks[0].p.Conn != h.world.joins()[0].p.Conn || attacks[0].aim != 1.25 || attacks[0].target != (world.EntityRef{Mob: 42}) {
+		if len(attacks) != 1 || attacks[0].p.Character != aylaID || attacks[0].p.Conn != h.world.joins()[0].p.Conn ||
+			attacks[0].aim != 1.25 ||
+			attacks[0].target != (world.EntityRef{Mob: 42}) {
 			t.Fatalf("attacks %+v", attacks)
 		}
 		for _, bad := range []string{"m:0", "m:x", "p:not-an-id", "42"} {
@@ -730,7 +893,8 @@ func TestAttackIsRoutedAsTheSenderWithItsAimAndLock(t *testing.T) {
 		c.send(wsconn.Message{Seq: 5, Data: &clientv1.Attack{Aim: 0.5, Target: "p:" + robinID.String()}})
 		c.send(wsconn.Message{Seq: 6, Data: &clientv1.Attack{Aim: 0.25}})
 		attacks = waitFor(t, "the player's and the unlocked attacks", h.world.attackList, 3)
-		if len(attacks) != 3 || attacks[1].target != (world.EntityRef{Player: robinID}) || attacks[2].target != (world.EntityRef{}) {
+		if len(attacks) != 3 || attacks[1].target != (world.EntityRef{Player: robinID}) ||
+			attacks[2].target != (world.EntityRef{}) {
 			t.Fatalf("attacks after the malformed locks, a player's and none %+v", attacks)
 		}
 	})
@@ -754,19 +918,31 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 			t.Fatalf("damage %+v", d)
 		}
 		h.world.push(aylaID, 7, world.SkillUsed{Caster: aylaID, Skill: "strike", Stage: 1, Aim: -1.5})
-		if u := c.expect("SkillUsed").Data.(*clientv1.SkillUsed); u.GetCaster() != aylaID.String() || u.GetSkill() != "strike" || u.GetStage() != 1 || u.GetAim() != -1.5 {
+		if u := c.expect("SkillUsed").Data.(*clientv1.SkillUsed); u.GetCaster() != aylaID.String() ||
+			u.GetSkill() != "strike" ||
+			u.GetStage() != 1 ||
+			u.GetAim() != -1.5 {
 			t.Fatalf("skill used %+v", u)
 		}
 		h.world.push(aylaID, 7, world.AttackUsed{Attacker: aylaID, Length: 18, Aim: 1.5})
-		if a := c.expect("AttackUsed").Data.(*clientv1.AttackUsed); a.GetAttacker() != aylaID.String() || a.GetAim() != 1.5 || a.GetLengthTicks() != 18 {
+		if a := c.expect("AttackUsed").Data.(*clientv1.AttackUsed); a.GetAttacker() != aylaID.String() ||
+			a.GetAim() != 1.5 ||
+			a.GetLengthTicks() != 18 {
 			t.Fatalf("attack used %+v", a)
 		}
 		h.world.push(aylaID, 7, world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25})
-		if a := c.expect("MobAttacked").Data.(*clientv1.MobAttacked); a.GetMob() != 7 || a.GetAttack() != 1 || a.GetYaw() != -1.5 || a.GetToX() != 13.625 || a.GetToY() != 0.5 || a.GetToZ() != 3.25 {
+		if a := c.expect("MobAttacked").Data.(*clientv1.MobAttacked); a.GetMob() != 7 || a.GetAttack() != 1 ||
+			a.GetYaw() != -1.5 ||
+			a.GetToX() != 13.625 ||
+			a.GetToY() != 0.5 ||
+			a.GetToZ() != 3.25 {
 			t.Fatalf("mob attacked %+v", a)
 		}
 		h.world.push(aylaID, 8, world.TeleportCancelled{Reason: world.TeleportHit})
-		if m := c.expect("TeleportCancelled"); m.Data.(*clientv1.TeleportCancelled).GetReason() != clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT || m.Tick != 8 {
+		if m := c.expect(
+			"TeleportCancelled",
+		); m.Data.(*clientv1.TeleportCancelled).GetReason() != clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT ||
+			m.Tick != 8 {
 			t.Fatalf("teleport cancelled %+v, want HIT on tick 8", m)
 		}
 		h.world.push(aylaID, 7, world.FieldBoss{Mob: 9, Type: "king_slime"})
@@ -774,7 +950,9 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 			t.Fatalf("field boss %+v", b)
 		}
 		h.world.push(aylaID, 7, world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 5 * time.Minute})
-		if g := c.expect("FieldBossGone").Data.(*clientv1.FieldBossGone); g.GetMobId() != 9 || g.GetType() != "king_slime" || g.GetBackInMs() != 300000 {
+		if g := c.expect("FieldBossGone").Data.(*clientv1.FieldBossGone); g.GetMobId() != 9 ||
+			g.GetType() != "king_slime" ||
+			g.GetBackInMs() != 300000 {
 			t.Fatalf("field boss gone %+v", g)
 		}
 		h.world.push(aylaID, 7, world.Died{ID: aylaID, X: 1, Y: 2})
@@ -789,16 +967,36 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		if e := c.expect("ExpGained").Data.(*clientv1.ExpGained); e.Amount != 5 || e.Exp != 15 {
 			t.Fatalf("exp %+v", e)
 		}
-		h.world.push(aylaID, 10, world.LevelUp{ID: aylaID, Name: "Ayla", Class: "warrior", Level: 2, Exp: 3, Stats: gamedata.Stats{STR: 15, VIT: 12}, HP: 252, MaxHP: 252})
+		h.world.push(
+			aylaID,
+			10,
+			world.LevelUp{
+				ID:    aylaID,
+				Name:  "Ayla",
+				Class: "warrior",
+				Level: 2,
+				Exp:   3,
+				Stats: gamedata.Stats{STR: 15, VIT: 12},
+				HP:    252,
+				MaxHP: 252,
+			},
+		)
 		lu := c.expect("LevelUp").Data.(*clientv1.LevelUp)
-		if lu.GetCharacter().GetLevel() != 2 || lu.GetCharacter().GetMaxHp() != 252 || lu.GetCharacter().GetStats().GetStr() != 15 || lu.GetCharacter().GetName() != "Ayla" {
+		if lu.GetCharacter().GetLevel() != 2 || lu.GetCharacter().GetMaxHp() != 252 ||
+			lu.GetCharacter().GetStats().GetStr() != 15 ||
+			lu.GetCharacter().GetName() != "Ayla" {
 			t.Fatalf("level-up %+v", lu)
 		}
 		h.world.delta(aylaID, 11, 0, world.Part{
-			Mobs: []world.MobView{{ID: 7, Type: "green_slime", X: 9.375, Z: 4, Yaw: -1.5, HP: 9, MaxHP: 30}}, RemovedMobs: []uint64{6},
+			Mobs: []world.MobView{
+				{ID: 7, Type: "green_slime", X: 9.375, Z: 4, Yaw: -1.5, HP: 9, MaxHP: 30},
+			},
+			RemovedMobs: []uint64{6},
 		})
 		dl := c.expect("Delta").Data.(*clientv1.Delta)
-		if len(dl.Mobs) != 1 || dl.Mobs[0].Type != "green_slime" || dl.Mobs[0].GetHp() != 9 || len(dl.RemovedMobs) != 1 || dl.RemovedMobs[0] != 6 {
+		if len(dl.Mobs) != 1 || dl.Mobs[0].Type != "green_slime" || dl.Mobs[0].GetHp() != 9 ||
+			len(dl.RemovedMobs) != 1 ||
+			dl.RemovedMobs[0] != 6 {
 			t.Fatalf("delta %+v", dl)
 		}
 	})
@@ -828,60 +1026,110 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		w := c.expect("Welcome").Data.(*clientv1.Welcome)
-		if len(w.Inventory) != 1 || w.Inventory[0].GetItemId() != potion.ID.String() || w.Inventory[0].Template != "red_potion" || w.Inventory[0].Quantity != 5 || w.InventoryRevision != 4 {
+		if len(w.Inventory) != 1 || w.Inventory[0].GetItemId() != potion.ID.String() ||
+			w.Inventory[0].Template != "red_potion" ||
+			w.Inventory[0].Quantity != 5 ||
+			w.InventoryRevision != 4 {
 			t.Fatalf("welcome inventory %+v at revision %d, want the potion at 4", w.Inventory, w.InventoryRevision)
 		}
 		c.expect("Snapshot")
 
-		part(t, "TakeLoot reaches the world with its picks, and its Response answers each, a refusal with its code", func() {
-			h.world.mu.Lock()
-			h.world.taken = []world.PickAnswer{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2, Err: kernel.ErrEtcTabFull}}
-			h.world.mu.Unlock()
-			c.send(wsconn.Message{ReqID: "t-1", Data: &clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2}}}})
-			r := c.expect("Response")
-			want := &clientv1.Response{Ok: true, Picks: []*clientv1.PickAnswer{
-				{Pick: &clientv1.LootPick{Pouch: 3, Item: 1}}, {Pick: &clientv1.LootPick{Pouch: 3, Item: 2}, Code: int32(kernel.ErrEtcTabFull.Public().Code)},
-			}}
-			if r.ReqID != "t-1" || !proto.Equal(r.Data.(*clientv1.Response), want) {
-				t.Fatalf("response %+v, want %v", r, want)
-			}
-			if takes := h.world.takeCalls(); len(takes) != 1 || !slices.Equal(takes[0], []world.Pick{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2}}) {
-				t.Fatalf("takes %+v", takes)
-			}
-			picks := make([]*clientv1.LootPick, failure.MaxPicks+1)
-			for k := range picks {
-				picks[k] = &clientv1.LootPick{Pouch: 3, Item: uint32(k)}
-			}
-			c.send(wsconn.Message{ReqID: "t-2", Data: &clientv1.TakeLoot{Picks: picks}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.MalformedBody.Code) || len(h.world.takeCalls()) != 1 {
-				t.Fatalf("a take of %d picks answered %+v; want it refused as malformed before the world", len(picks), r)
-			}
-		})
-		part(t, "InventoryMove answers ok and sends the changed slots at their revision, with the connection's identity", func() {
-			moved := item.Item{ID: potion.ID, TemplateID: "red_potion", Tab: "use", Slot: 3, Quantity: 5}
-			items.mu.Lock()
-			items.changed, items.revision = []item.Slot{{Tab: "use", Slot: 0}, {Tab: "use", Slot: 3, Item: &moved}}, 5
-			items.mu.Unlock()
-			c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.InventoryMove{IdempotencyKey: "k-1", ItemId: potion.ID.String(), Tab: "use", Slot: 3}})
-			r := c.expect("Response")
-			if r.ReqID != "r-1" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v", r)
-			}
-			ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
-			if len(ic.Slots) != 2 || ic.Slots[0].Item != nil || ic.Slots[1].Slot != 3 || ic.Slots[1].GetItem().GetQuantity() != 5 || ic.Revision != 5 {
-				t.Fatalf("inventory changed %+v, want both slots at revision 5", ic)
-			}
-			items.mu.Lock()
-			defer items.mu.Unlock()
-			mv := items.moves
-			if len(mv) != 1 || mv[0].req.Key != "k-1" || mv[0].req.Slot != 3 || mv[0].req.Tab != "use" || mv[0].req.ItemID != potion.ID ||
-				mv[0].actor.Character != aylaID || mv[0].actor.Account != alice {
-				t.Fatalf("moves %+v", mv)
-			}
-		})
+		part(
+			t,
+			"TakeLoot reaches the world with its picks, and its Response answers each, a refusal with its code",
+			func() {
+				h.world.mu.Lock()
+				h.world.taken = []world.PickAnswer{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2, Err: kernel.ErrEtcTabFull}}
+				h.world.mu.Unlock()
+				c.send(
+					wsconn.Message{
+						ReqID: "t-1",
+						Data: &clientv1.TakeLoot{
+							Picks: []*clientv1.LootPick{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2}},
+						},
+					},
+				)
+				r := c.expect("Response")
+				want := &clientv1.Response{Ok: true, Picks: []*clientv1.PickAnswer{
+					{
+						Pick: &clientv1.LootPick{Pouch: 3, Item: 1},
+					},
+					{Pick: &clientv1.LootPick{Pouch: 3, Item: 2}, Code: int32(kernel.ErrEtcTabFull.Public().Code)},
+				}}
+				if r.ReqID != "t-1" || !proto.Equal(r.Data.(*clientv1.Response), want) {
+					t.Fatalf("response %+v, want %v", r, want)
+				}
+				if takes := h.world.takeCalls(); len(takes) != 1 ||
+					!slices.Equal(takes[0], []world.Pick{{Pouch: 3, Item: 1}, {Pouch: 3, Item: 2}}) {
+					t.Fatalf("takes %+v", takes)
+				}
+				picks := make([]*clientv1.LootPick, failure.MaxPicks+1)
+				for k := range picks {
+					picks[k] = &clientv1.LootPick{Pouch: 3, Item: uint32(k)}
+				}
+				c.send(wsconn.Message{ReqID: "t-2", Data: &clientv1.TakeLoot{Picks: picks}})
+				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+					r.Code != int32(kernel.MalformedBody.Code) ||
+					len(h.world.takeCalls()) != 1 {
+					t.Fatalf(
+						"a take of %d picks answered %+v; want it refused as malformed before the world",
+						len(picks),
+						r,
+					)
+				}
+			},
+		)
+		part(
+			t,
+			"InventoryMove answers ok and sends the changed slots at their revision, with the connection's identity",
+			func() {
+				moved := item.Item{ID: potion.ID, TemplateID: "red_potion", Tab: "use", Slot: 3, Quantity: 5}
+				items.mu.Lock()
+				items.changed, items.revision = []item.Slot{
+					{Tab: "use", Slot: 0},
+					{Tab: "use", Slot: 3, Item: &moved},
+				}, 5
+				items.mu.Unlock()
+				c.send(
+					wsconn.Message{
+						ReqID: "r-1",
+						Data: &clientv1.InventoryMove{
+							IdempotencyKey: "k-1",
+							ItemId:         potion.ID.String(),
+							Tab:            "use",
+							Slot:           3,
+						},
+					},
+				)
+				r := c.expect("Response")
+				if r.ReqID != "r-1" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v", r)
+				}
+				ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
+				if len(ic.Slots) != 2 || ic.Slots[0].Item != nil || ic.Slots[1].Slot != 3 ||
+					ic.Slots[1].GetItem().GetQuantity() != 5 ||
+					ic.Revision != 5 {
+					t.Fatalf("inventory changed %+v, want both slots at revision 5", ic)
+				}
+				items.mu.Lock()
+				defer items.mu.Unlock()
+				mv := items.moves
+				if len(mv) != 1 || mv[0].req.Key != "k-1" || mv[0].req.Slot != 3 || mv[0].req.Tab != "use" ||
+					mv[0].req.ItemID != potion.ID ||
+					mv[0].actor.Character != aylaID ||
+					mv[0].actor.Account != alice {
+					t.Fatalf("moves %+v", mv)
+				}
+			},
+		)
 		part(t, "InventoryDiscard maps a rule error to the Response code", func() {
 			items.err = refusal(kernel.ErrBadQuantity)
-			c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.InventoryDiscard{IdempotencyKey: "k-2", ItemId: potion.ID.String(), Quantity: 9}})
+			c.send(
+				wsconn.Message{
+					ReqID: "r-2",
+					Data:  &clientv1.InventoryDiscard{IdempotencyKey: "k-2", ItemId: potion.ID.String(), Quantity: 9},
+				},
+			)
 			r := c.expect("Response").Data.(*clientv1.Response)
 			if r.GetOk() || r.Code != int32(kernel.ErrBadQuantity.Public().Code) {
 				t.Fatalf("response %+v", r)
@@ -890,7 +1138,12 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 		})
 		part(t, "a malformed item ID is BAD_ID without reaching the item module", func() {
 			before := len(items.discards)
-			c.send(wsconn.Message{ReqID: "r-3", Data: &clientv1.InventoryDiscard{IdempotencyKey: "k-3", ItemId: "nope", Quantity: 1}})
+			c.send(
+				wsconn.Message{
+					ReqID: "r-3",
+					Data:  &clientv1.InventoryDiscard{IdempotencyKey: "k-3", ItemId: "nope", Quantity: 1},
+				},
+			)
 			r := c.expect("Response").Data.(*clientv1.Response)
 			if r.GetOk() || r.Code != int32(kernel.BadID.Code) {
 				t.Fatalf("response %+v", r)
@@ -899,53 +1152,113 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				t.Fatal("the item module was called")
 			}
 		})
-		part(t, "InventoryDiscardMany passes every item under one key and sends the emptied slots; a bad batch is BAD_ITEM_BATCH", func() {
-			other := kernel.NewItemID()
-			items.mu.Lock()
-			items.changed, items.revision = []item.Slot{{Tab: "use", Slot: 3}, {Tab: "etc", Slot: 0}}, 6
-			items.mu.Unlock()
-			c.send(wsconn.Message{ReqID: "r-4", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: "k-4", ItemIds: []string{potion.ID.String(), other.String()}}})
-			if r := c.expect("Response"); r.ReqID != "r-4" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v", r)
-			}
-			if ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 2 || ic.Slots[0].Item != nil || ic.Slots[1].Item != nil || ic.Revision != 6 {
-				t.Fatalf("inventory changed %+v, want both slots emptied at revision 6", ic)
-			}
-			items.mu.Lock()
-			dm := items.discardMany
-			items.mu.Unlock()
-			if len(dm) != 1 || dm[0].req.Key != "k-4" || !slices.Equal(dm[0].req.ItemIDs, []kernel.ItemID{potion.ID, other}) || dm[0].actor.Character != aylaID {
-				t.Fatalf("discard many %+v", dm)
-			}
-			items.err = refusal(kernel.ErrBadBatchSize)
-			c.send(wsconn.Message{ReqID: "r-5", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: "k-5"}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrBadBatchSize.Public().Code) {
-				t.Fatalf("response %+v", r)
-			}
-			items.err = nil
-		})
+		part(
+			t,
+			"InventoryDiscardMany passes every item under one key and sends the emptied slots; a bad batch is BAD_ITEM_BATCH",
+			func() {
+				other := kernel.NewItemID()
+				items.mu.Lock()
+				items.changed, items.revision = []item.Slot{{Tab: "use", Slot: 3}, {Tab: "etc", Slot: 0}}, 6
+				items.mu.Unlock()
+				c.send(
+					wsconn.Message{
+						ReqID: "r-4",
+						Data: &clientv1.InventoryDiscardMany{
+							IdempotencyKey: "k-4",
+							ItemIds:        []string{potion.ID.String(), other.String()},
+						},
+					},
+				)
+				if r := c.expect("Response"); r.ReqID != "r-4" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v", r)
+				}
+				if ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 2 ||
+					ic.Slots[0].Item != nil ||
+					ic.Slots[1].Item != nil ||
+					ic.Revision != 6 {
+					t.Fatalf("inventory changed %+v, want both slots emptied at revision 6", ic)
+				}
+				items.mu.Lock()
+				dm := items.discardMany
+				items.mu.Unlock()
+				if len(dm) != 1 || dm[0].req.Key != "k-4" ||
+					!slices.Equal(dm[0].req.ItemIDs, []kernel.ItemID{potion.ID, other}) ||
+					dm[0].actor.Character != aylaID {
+					t.Fatalf("discard many %+v", dm)
+				}
+				items.err = refusal(kernel.ErrBadBatchSize)
+				c.send(wsconn.Message{ReqID: "r-5", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: "k-5"}})
+				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+					r.Code != int32(kernel.ErrBadBatchSize.Public().Code) {
+					t.Fatalf("response %+v", r)
+				}
+				items.err = nil
+			},
+		)
 		part(t, "the player's own pouches, and what became of their items, reach the client", func() {
 			sword := &progression.ItemStats{PhysicalAttack: 17}
 			h.world.frame(12, world.Frame{}, world.Recipient{Character: aylaID, Pouches: world.Pouches{
-				Changed: []world.PouchView{{ID: 3, Kind: world.PouchBox, X: 10, Y: 1, Z: 20, GoneIn: 2 * time.Minute, Items: []world.PouchItem{
-					{ID: 1, Template: "slime_gel", Quantity: 2}, {ID: 2, Template: "iron_sword", Quantity: 1, Stats: sword},
-				}}},
+				Changed: []world.PouchView{
+					{ID: 3, Kind: world.PouchBox, X: 10, Y: 1, Z: 20, GoneIn: 2 * time.Minute, Items: []world.PouchItem{
+						{
+							ID:       1,
+							Template: "slime_gel",
+							Quantity: 2,
+						},
+						{ID: 2, Template: "iron_sword", Quantity: 1, Stats: sword},
+					}},
+				},
 				Gone: []uint64{2},
 			}})
 			d := c.expect("Delta").Data.(*clientv1.Delta)
-			want := &clientv1.PouchView{Id: 3, Kind: clientv1.PouchKind_POUCH_KIND_BOX, X: 10, Y: 1, Z: 20, GoneInMs: 120000, Items: []*clientv1.PouchItem{
-				{Item: 1, Template: "slime_gel", Quantity: 2}, {Item: 2, Template: "iron_sword", Quantity: 1, Stats: &clientv1.ItemStats{PhysicalAttack: 17}},
-			}}
+			want := &clientv1.PouchView{
+				Id:       3,
+				Kind:     clientv1.PouchKind_POUCH_KIND_BOX,
+				X:        10,
+				Y:        1,
+				Z:        20,
+				GoneInMs: 120000,
+				Items: []*clientv1.PouchItem{
+					{
+						Item:     1,
+						Template: "slime_gel",
+						Quantity: 2,
+					},
+					{Item: 2, Template: "iron_sword", Quantity: 1, Stats: &clientv1.ItemStats{PhysicalAttack: 17}},
+				},
+			}
 			if len(d.Pouches) != 1 || !proto.Equal(d.Pouches[0], want) || !slices.Equal(d.PouchesGone, []uint32{2}) {
 				t.Fatalf("delta %+v, want the box %v and pouch 2 gone", d, want)
 			}
-			h.world.push(aylaID, 13, world.Loot{Kind: world.LootTaken, MapID: "forest", Pouch: 1, Owner: aylaID, OwnerName: "Ayla", Items: []world.LootItem{{Template: "slime_gel", Quantity: 2}}})
-			loot := &clientv1.Loot{Kind: clientv1.LootKind_LOOT_KIND_TAKEN, MapId: "forest", PouchId: 1, OwnerId: aylaID.String(), OwnerName: "Ayla", Items: []*clientv1.LootItem{{Template: "slime_gel", Quantity: 2}}}
+			h.world.push(
+				aylaID,
+				13,
+				world.Loot{
+					Kind:      world.LootTaken,
+					MapID:     "forest",
+					Pouch:     1,
+					Owner:     aylaID,
+					OwnerName: "Ayla",
+					Items:     []world.LootItem{{Template: "slime_gel", Quantity: 2}},
+				},
+			)
+			loot := &clientv1.Loot{
+				Kind:      clientv1.LootKind_LOOT_KIND_TAKEN,
+				MapId:     "forest",
+				PouchId:   1,
+				OwnerId:   aylaID.String(),
+				OwnerName: "Ayla",
+				Items:     []*clientv1.LootItem{{Template: "slime_gel", Quantity: 2}},
+			}
 			if l := c.expect("Loot"); l.Tick == 0 || !proto.Equal(l.Data.(*clientv1.Loot), loot) {
 				t.Fatalf("loot %+v, want %v", l, loot)
 			}
 			h.world.push(aylaID, 14, world.InventoryChanged{Revision: 6, Slots: []world.Slot{
-				{Tab: "etc", Slot: 1, Item: &world.SlotItem{ID: kernel.NewItemID(), Template: "slime_gel", Quantity: 2}},
+				{
+					Tab:  "etc",
+					Slot: 1,
+					Item: &world.SlotItem{ID: kernel.NewItemID(), Template: "slime_gel", Quantity: 2},
+				},
 			}})
 			ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
 			if len(ic.Slots) != 1 || ic.Slots[0].GetItem().GetTemplate() != "slime_gel" || ic.Revision != 6 {
@@ -958,73 +1271,144 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		potion := item.Item{ID: kernel.NewItemID(), TemplateID: "red_potion", Tab: "use", Slot: 0, Quantity: 5}
-		leatherCap := item.Item{ID: kernel.NewItemID(), TemplateID: "leather_cap", Tab: "equip", Slot: 2, Quantity: 1, Stats: &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30}}
-		sword := item.Item{ID: kernel.NewItemID(), TemplateID: "wooden_sword", Quantity: 1, EquipSlot: "weapon", Stats: &progression.ItemStats{PhysicalAttack: 10}}
+		leatherCap := item.Item{
+			ID:         kernel.NewItemID(),
+			TemplateID: "leather_cap",
+			Tab:        "equip",
+			Slot:       2,
+			Quantity:   1,
+			Stats:      &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30},
+		}
+		sword := item.Item{
+			ID:         kernel.NewItemID(),
+			TemplateID: "wooden_sword",
+			Quantity:   1,
+			EquipSlot:  "weapon",
+			Stats:      &progression.ItemStats{PhysicalAttack: 10},
+		}
 		items := &fakeItems{inventory: []item.Item{potion, leatherCap, sword}, revision: 4}
 		h := newHarness(t, func(d *deps) { d.Items = items })
 		h.world.mu.Lock()
 		h.world.chars[aylaID].view.Sheet = world.Sheet{
 			Primary: gamedata.Stats{STR: 12, VIT: 10},
-			Derived: progression.Derived{PhysicalAttack: 34.5, PhysicalDefense: 5, CritRate: 0.05, MaxHP: 204}, DerivedWorn: progression.Derived{PhysicalAttack: 10},
+			Derived: progression.Derived{
+				PhysicalAttack:  34.5,
+				PhysicalDefense: 5,
+				CritRate:        0.05,
+				MaxHP:           204,
+			},
+			DerivedWorn: progression.Derived{PhysicalAttack: 10},
 		}
 		h.world.mu.Unlock()
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		w := c.expect("Welcome").Data.(*clientv1.Welcome)
-		if len(w.Inventory) != 2 || w.Inventory[1].GetItemId() != leatherCap.ID.String() || w.Inventory[1].GetStats().GetMaxHp() != 30 || w.Inventory[0].GetStats() != nil {
+		if len(w.Inventory) != 2 || w.Inventory[1].GetItemId() != leatherCap.ID.String() ||
+			w.Inventory[1].GetStats().GetMaxHp() != 30 ||
+			w.Inventory[0].GetStats() != nil {
 			t.Fatalf("welcome inventory %+v; want the potion with no stats, the cap with its roll", w.Inventory)
 		}
-		if len(w.Equipment) != 1 || w.Equipment[0].GetEquipSlot() != "weapon" || w.Equipment[0].GetItem().GetItemId() != sword.ID.String() || w.Equipment[0].GetItem().GetStats().GetPhysicalAttack() != 10 || w.Equipment[0].GetItem().GetTab() != "" {
+		if len(w.Equipment) != 1 || w.Equipment[0].GetEquipSlot() != "weapon" ||
+			w.Equipment[0].GetItem().GetItemId() != sword.ID.String() ||
+			w.Equipment[0].GetItem().GetStats().GetPhysicalAttack() != 10 ||
+			w.Equipment[0].GetItem().GetTab() != "" {
 			t.Fatalf("welcome equipment %+v; want the sword in the weapon slot with its roll", w.Equipment)
 		}
-		if s := w.GetCharacter().GetSheet(); s.GetPrimary().GetStr() != 12 || s.GetPrimary().GetVit() != 10 || s.GetDerived().GetPhysicalAttack() != 34.5 || s.GetDerived().GetCritRate() != 0.05 || s.GetDerived().GetMaxHp() != 204 || s.GetDerivedWorn().GetPhysicalAttack() != 10 {
+		if s := w.GetCharacter().
+			GetSheet(); s.GetPrimary().GetStr() != 12 || s.GetPrimary().GetVit() != 10 || s.GetDerived().GetPhysicalAttack() != 34.5 || s.GetDerived().GetCritRate() != 0.05 || s.GetDerived().GetMaxHp() != 204 ||
+			s.GetDerivedWorn().GetPhysicalAttack() != 10 {
 			t.Fatalf("welcome sheet %+v", s)
 		}
 		c.expect("Snapshot")
 
 		part(t, "Equip goes to the world as the sender, answering once it applied", func() {
-			c.send(wsconn.Message{ReqID: "e-1", Data: &clientv1.Equip{IdempotencyKey: "k-1", ItemId: leatherCap.ID.String()}})
+			c.send(
+				wsconn.Message{
+					ReqID: "e-1",
+					Data:  &clientv1.Equip{IdempotencyKey: "k-1", ItemId: leatherCap.ID.String()},
+				},
+			)
 			if r := c.expect("Response"); r.ReqID != "e-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v", r)
 			}
 			equips, _ := h.world.equipCalls()
-			if len(equips) != 1 || equips[0].p.Character != aylaID || equips[0].p.Conn != connectionOf(h.world, aylaID) ||
-				equips[0].key != "k-1" || equips[0].item != leatherCap.ID || equips[0].equipSlot != "" {
+			if len(equips) != 1 || equips[0].p.Character != aylaID ||
+				equips[0].p.Conn != connectionOf(h.world, aylaID) ||
+				equips[0].key != "k-1" ||
+				equips[0].item != leatherCap.ID ||
+				equips[0].equipSlot != "" {
 				t.Fatalf("equips %+v", equips)
 			}
 		})
 		part(t, "the world's InventoryChanged carries the equip slots and rolls, and StatsChanged the sheet", func() {
 			h.world.push(aylaID, 20, world.InventoryChanged{
-				Revision: 5, Slots: []world.Slot{{Tab: "equip", Slot: 2}},
-				Equipment: []world.EquipSlot{{Slot: "hat", Item: &world.SlotItem{ID: leatherCap.ID, Template: "leather_cap", Quantity: 1, Stats: &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30}}}},
+				Revision: 5,
+				Slots:    []world.Slot{{Tab: "equip", Slot: 2}},
+				Equipment: []world.EquipSlot{
+					{
+						Slot: "hat",
+						Item: &world.SlotItem{
+							ID:       leatherCap.ID,
+							Template: "leather_cap",
+							Quantity: 1,
+							Stats:    &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30},
+						},
+					},
+				},
 			})
 			ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
-			if len(ic.Slots) != 1 || ic.Slots[0].Item != nil || len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "hat" ||
-				ic.Equipment[0].GetItem().GetItemId() != leatherCap.ID.String() || ic.Equipment[0].GetItem().GetStats().GetPhysicalDefense() != 3 || ic.Revision != 5 {
+			if len(ic.Slots) != 1 || ic.Slots[0].Item != nil || len(ic.Equipment) != 1 ||
+				ic.Equipment[0].GetEquipSlot() != "hat" ||
+				ic.Equipment[0].GetItem().GetItemId() != leatherCap.ID.String() ||
+				ic.Equipment[0].GetItem().GetStats().GetPhysicalDefense() != 3 ||
+				ic.Revision != 5 {
 				t.Fatalf("inventory changed %+v", ic)
 			}
 			h.world.push(aylaID, 20, world.StatsChanged{
-				Sheet: &world.Sheet{Derived: progression.Derived{PhysicalDefense: 8, MaxHP: 234}, DerivedWorn: progression.Derived{PhysicalDefense: 3, MaxHP: 30}},
-				HP:    204, MaxHP: 234,
+				Sheet: &world.Sheet{
+					Derived:     progression.Derived{PhysicalDefense: 8, MaxHP: 234},
+					DerivedWorn: progression.Derived{PhysicalDefense: 3, MaxHP: 30},
+				},
+				HP:    204,
+				MaxHP: 234,
 			})
 			m := c.expect("StatsChanged")
 			sc := m.Data.(*clientv1.StatsChanged)
-			if m.Tick != 20 || sc.Hp != 204 || sc.MaxHp != 234 || sc.GetSheet().GetDerived().GetMaxHp() != 234 || sc.GetSheet().GetDerivedWorn().GetPhysicalDefense() != 3 {
+			if m.Tick != 20 || sc.Hp != 204 || sc.MaxHp != 234 || sc.GetSheet().GetDerived().GetMaxHp() != 234 ||
+				sc.GetSheet().GetDerivedWorn().GetPhysicalDefense() != 3 {
 				t.Fatalf("stats changed %+v at tick %d", sc, m.Tick)
 			}
 			// Then the cap comes off into the slot asked for: the item goes back in a tab, the equip slot empties.
 			h.world.push(aylaID, 21, world.InventoryChanged{
-				Revision: 6, Slots: []world.Slot{{Tab: "equip", Slot: 7, Item: &world.SlotItem{ID: leatherCap.ID, Template: "leather_cap", Quantity: 1, Stats: &progression.ItemStats{PhysicalDefense: 3}}}},
+				Revision: 6,
+				Slots: []world.Slot{
+					{
+						Tab:  "equip",
+						Slot: 7,
+						Item: &world.SlotItem{
+							ID:       leatherCap.ID,
+							Template: "leather_cap",
+							Quantity: 1,
+							Stats:    &progression.ItemStats{PhysicalDefense: 3},
+						},
+					},
+				},
 				Equipment: []world.EquipSlot{{Slot: "hat"}},
 			})
 			ic = c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
-			if len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "hat" || ic.Equipment[0].Item != nil || ic.Slots[0].GetItem().GetStats().GetPhysicalDefense() != 3 {
+			if len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "hat" || ic.Equipment[0].Item != nil ||
+				ic.Slots[0].GetItem().GetStats().GetPhysicalDefense() != 3 {
 				t.Fatalf("after unequip %+v; want the hat slot empty and the cap with its roll in the tab", ic)
 			}
 		})
 		part(t, "Unequip carries its equip slot, and the tab slot when one is asked for", func() {
 			to := int32(7)
-			c.send(wsconn.Message{ReqID: "u-1", Data: &clientv1.Unequip{IdempotencyKey: "k-2", EquipSlot: "hat", ToSlot: &to}})
+			c.send(
+				wsconn.Message{
+					ReqID: "u-1",
+					Data:  &clientv1.Unequip{IdempotencyKey: "k-2", EquipSlot: "hat", ToSlot: &to},
+				},
+			)
 			c.send(wsconn.Message{ReqID: "u-2", Data: &clientv1.Unequip{IdempotencyKey: "k-3", EquipSlot: "weapon"}})
 			for _, req := range []string{"u-1", "u-2"} {
 				if r := c.expect("Response"); r.ReqID != req || !r.Data.(*clientv1.Response).GetOk() {
@@ -1032,8 +1416,12 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				}
 			}
 			_, unequips := h.world.equipCalls()
-			if len(unequips) != 2 || unequips[0].key != "k-2" || unequips[0].equipSlot != "hat" || unequips[0].toSlot == nil || *unequips[0].toSlot != 7 ||
-				unequips[1].equipSlot != "weapon" || unequips[1].toSlot != nil || unequips[1].p.Character != aylaID {
+			if len(unequips) != 2 || unequips[0].key != "k-2" || unequips[0].equipSlot != "hat" ||
+				unequips[0].toSlot == nil ||
+				*unequips[0].toSlot != 7 ||
+				unequips[1].equipSlot != "weapon" ||
+				unequips[1].toSlot != nil ||
+				unequips[1].p.Character != aylaID {
 				t.Fatalf("unequips %+v", unequips)
 			}
 		})
@@ -1052,7 +1440,10 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				time.Sleep(time.Second) // under the inventory limit of 5 a second
 				h.world.failEquips(tt.err)
 				c.send(wsconn.Message{ReqID: "r-" + tt.code.Name, Data: tt.msg})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
 					t.Fatalf("response %+v, want %s", r, tt.code.Name)
 				}
 			}
@@ -1068,85 +1459,152 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				t.Fatal("the world was called")
 			}
 		})
-		part(t, "Enhance goes to the world as the sender with its blacksmith and level, answering once it applied", func() {
-			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "f-1", Data: &clientv1.Enhance{IdempotencyKey: "k-10", NpcId: "willowbrook_blacksmith", ItemId: sword.ID.String(), At: 11}})
-			if r := c.expect("Response"); r.ReqID != "f-1" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v", r)
-			}
-			got := h.world.enhanceCalls()
-			if len(got) != 1 || got[0].p.Character != aylaID || got[0].npc != "willowbrook_blacksmith" || got[0].key != "k-10" || got[0].item != sword.ID || got[0].at != 11 {
-				t.Fatalf("enhances %+v", got)
-			}
-		})
-		part(t, "a refusal answers the item module's rule, and a malformed item ID is BAD_ID without reaching the world", func() {
-			for _, tt := range []struct {
-				err  error
-				code kernel.Public
-			}{
-				{refusal(kernel.ErrEnhanceStale), kernel.ErrEnhanceStale.Public()},
-				{refusal(kernel.ErrNotAWeapon), kernel.ErrNotAWeapon.Public()},
-				{refusal(kernel.ErrMaxEnhanced), kernel.ErrMaxEnhanced.Public()},
-				{refusal(kernel.ErrNotEnoughGold), kernel.ErrNotEnoughGold.Public()},
-			} {
+		part(
+			t,
+			"Enhance goes to the world as the sender with its blacksmith and level, answering once it applied",
+			func() {
 				time.Sleep(time.Second)
-				h.world.failEquips(tt.err)
-				c.send(wsconn.Message{ReqID: "r-" + tt.code.Name, Data: &clientv1.Enhance{IdempotencyKey: "k-" + tt.code.Name, NpcId: "willowbrook_blacksmith", ItemId: sword.ID.String()}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
-					t.Fatalf("response %+v, want %s", r, tt.code.Name)
+				c.send(
+					wsconn.Message{
+						ReqID: "f-1",
+						Data: &clientv1.Enhance{
+							IdempotencyKey: "k-10",
+							NpcId:          "willowbrook_blacksmith",
+							ItemId:         sword.ID.String(),
+							At:             11,
+						},
+					},
+				)
+				if r := c.expect("Response"); r.ReqID != "f-1" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v", r)
 				}
-			}
-			h.world.failEquips(nil)
-			before := len(h.world.enhanceCalls())
-			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "r-bad", Data: &clientv1.Enhance{IdempotencyKey: "k-bad", NpcId: "willowbrook_blacksmith", ItemId: "nope"}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) || len(h.world.enhanceCalls()) != before {
-				t.Fatalf("response %+v, calls %d from %d", r, len(h.world.enhanceCalls()), before)
-			}
-		})
-		part(t, "a trade's messages go to the world as the sender's acts, and a malformed ID is BAD_ID without reaching it", func() {
-			trade := uuidv7.New()
-			other := kernel.NewCharacterID()
-			for k, m := range []struct {
-				data any
-				want world.TradeAct
-			}{
-				{&clientv1.TradeInvite{TargetId: other.String()}, world.TradeAct{Kind: world.TradeInvite, Target: other}},
-				{&clientv1.TradeRespond{TradeId: trade.String(), Accept: true}, world.TradeAct{Kind: world.TradeRespond, Trade: trade, Accept: true}},
-				{&clientv1.TradeOffer{TradeId: trade.String(), Items: []*clientv1.TradeOfferItem{{ItemId: sword.ID.String(), Quantity: 2}}, Gold: 50}, world.TradeAct{Kind: world.TradeSet, Trade: trade, Items: []world.TradeAsk{{Item: sword.ID, Quantity: 2}}, Gold: 50}},
-				{&clientv1.TradeLock{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeLock, Trade: trade}},
-				{&clientv1.TradeConfirm{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeConfirm, Trade: trade}},
-				{&clientv1.TradeCancel{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeCancel, Trade: trade}},
-			} {
+				got := h.world.enhanceCalls()
+				if len(got) != 1 || got[0].p.Character != aylaID || got[0].npc != "willowbrook_blacksmith" ||
+					got[0].key != "k-10" ||
+					got[0].item != sword.ID ||
+					got[0].at != 11 {
+					t.Fatalf("enhances %+v", got)
+				}
+			},
+		)
+		part(
+			t,
+			"a refusal answers the item module's rule, and a malformed item ID is BAD_ID without reaching the world",
+			func() {
+				for _, tt := range []struct {
+					err  error
+					code kernel.Public
+				}{
+					{refusal(kernel.ErrEnhanceStale), kernel.ErrEnhanceStale.Public()},
+					{refusal(kernel.ErrNotAWeapon), kernel.ErrNotAWeapon.Public()},
+					{refusal(kernel.ErrMaxEnhanced), kernel.ErrMaxEnhanced.Public()},
+					{refusal(kernel.ErrNotEnoughGold), kernel.ErrNotEnoughGold.Public()},
+				} {
+					time.Sleep(time.Second)
+					h.world.failEquips(tt.err)
+					c.send(
+						wsconn.Message{
+							ReqID: "r-" + tt.code.Name,
+							Data: &clientv1.Enhance{
+								IdempotencyKey: "k-" + tt.code.Name,
+								NpcId:          "willowbrook_blacksmith",
+								ItemId:         sword.ID.String(),
+							},
+						},
+					)
+					if r := c.expect(
+						"Response",
+					); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() ||
+						r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
+						t.Fatalf("response %+v, want %s", r, tt.code.Name)
+					}
+				}
+				h.world.failEquips(nil)
+				before := len(h.world.enhanceCalls())
 				time.Sleep(time.Second)
-				c.send(wsconn.Message{ReqID: "t-" + strconv.Itoa(k), Data: m.data})
-				if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
-					t.Fatalf("trade message %d: %+v", k, r)
+				c.send(
+					wsconn.Message{
+						ReqID: "r-bad",
+						Data: &clientv1.Enhance{
+							IdempotencyKey: "k-bad",
+							NpcId:          "willowbrook_blacksmith",
+							ItemId:         "nope",
+						},
+					},
+				)
+				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+					r.Code != int32(kernel.BadID.Code) ||
+					len(h.world.enhanceCalls()) != before {
+					t.Fatalf("response %+v, calls %d from %d", r, len(h.world.enhanceCalls()), before)
 				}
-				if got := h.world.tradeActs(); len(got) != k+1 || !reflect.DeepEqual(got[k], m.want) {
-					t.Fatalf("trade acts %+v; want %+v last", got, m.want)
+			},
+		)
+		part(
+			t,
+			"a trade's messages go to the world as the sender's acts, and a malformed ID is BAD_ID without reaching it",
+			func() {
+				trade := uuidv7.New()
+				other := kernel.NewCharacterID()
+				for k, m := range []struct {
+					data any
+					want world.TradeAct
+				}{
+					{&clientv1.TradeInvite{TargetId: other.String()}, world.TradeAct{Kind: world.TradeInvite, Target: other}},
+					{&clientv1.TradeRespond{TradeId: trade.String(), Accept: true}, world.TradeAct{Kind: world.TradeRespond, Trade: trade, Accept: true}},
+					{&clientv1.TradeOffer{TradeId: trade.String(), Items: []*clientv1.TradeOfferItem{{ItemId: sword.ID.String(), Quantity: 2}}, Gold: 50}, world.TradeAct{Kind: world.TradeSet, Trade: trade, Items: []world.TradeAsk{{Item: sword.ID, Quantity: 2}}, Gold: 50}},
+					{&clientv1.TradeLock{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeLock, Trade: trade}},
+					{&clientv1.TradeConfirm{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeConfirm, Trade: trade}},
+					{&clientv1.TradeCancel{TradeId: trade.String()}, world.TradeAct{Kind: world.TradeCancel, Trade: trade}},
+				} {
+					time.Sleep(time.Second)
+					c.send(wsconn.Message{ReqID: "t-" + strconv.Itoa(k), Data: m.data})
+					if r := c.expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+						t.Fatalf("trade message %d: %+v", k, r)
+					}
+					if got := h.world.tradeActs(); len(got) != k+1 || !reflect.DeepEqual(got[k], m.want) {
+						t.Fatalf("trade acts %+v; want %+v last", got, m.want)
+					}
 				}
-			}
-			before := len(h.world.tradeActs())
-			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "t-bad", Data: &clientv1.TradeLock{TradeId: "nope"}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || len(h.world.tradeActs()) != before {
-				t.Fatalf("a malformed trade id: %+v, acts %d from %d", r, len(h.world.tradeActs()), before)
-			}
-		})
+				before := len(h.world.tradeActs())
+				time.Sleep(time.Second)
+				c.send(wsconn.Message{ReqID: "t-bad", Data: &clientv1.TradeLock{TradeId: "nope"}})
+				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+					len(h.world.tradeActs()) != before {
+					t.Fatalf("a malformed trade id: %+v, acts %d from %d", r, len(h.world.tradeActs()), before)
+				}
+			},
+		)
 		part(t, "a trade's events reach the client with both sides, their items and gold", func() {
 			trade := uuidv7.New()
 			h.world.push(aylaID, 40, world.TradeInvited{Trade: trade, From: brunoID, Name: "Bob", Expires: 900})
-			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() || e.GetFromId() != brunoID.String() || e.GetFromName() != "Bob" || e.GetExpiresTick() != 900 {
+			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() ||
+				e.GetFromId() != brunoID.String() ||
+				e.GetFromName() != "Bob" ||
+				e.GetExpiresTick() != 900 {
 				t.Fatalf("invited %+v", e)
 			}
 			h.world.push(aylaID, 41, world.TradeState{Trade: trade, Open: true, Sides: [2]world.TradeSide{
-				{Character: brunoID, Name: "Bob", Items: []worldmodel.TradeItem{{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3}}, Gold: 20, Locked: true},
+				{
+					Character: brunoID,
+					Name:      "Bob",
+					Items: []worldmodel.TradeItem{
+						{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3},
+					},
+					Gold:   20,
+					Locked: true,
+				},
 				{Character: aylaID, Name: "Ayla", Confirmed: true},
 			}})
 			st := c.expect("TradeState").Data.(*clientv1.TradeState)
-			if st.GetTradeId() != trade.String() || !st.GetOpen() || len(st.GetSides()) != 2 || st.Sides[0].GetName() != "Bob" || st.Sides[0].GetGold() != 20 || !st.Sides[0].GetLocked() || !st.Sides[1].GetConfirmed() ||
-				len(st.Sides[0].Items) != 1 || st.Sides[0].Items[0].GetTemplate() != "iron_sword" || st.Sides[0].Items[0].GetEnhancement() != 3 || st.Sides[0].Items[0].GetTab() != "" {
+			if st.GetTradeId() != trade.String() || !st.GetOpen() || len(st.GetSides()) != 2 ||
+				st.Sides[0].GetName() != "Bob" ||
+				st.Sides[0].GetGold() != 20 ||
+				!st.Sides[0].GetLocked() ||
+				!st.Sides[1].GetConfirmed() ||
+				len(st.Sides[0].Items) != 1 ||
+				st.Sides[0].Items[0].GetTemplate() != "iron_sword" ||
+				st.Sides[0].Items[0].GetEnhancement() != 3 ||
+				st.Sides[0].Items[0].GetTab() != "" {
 				t.Fatalf("state %+v", st)
 			}
 			for _, r := range []struct {
@@ -1154,36 +1612,68 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				want clientv1.TradeEnd
 			}{{"done", clientv1.TradeEnd_TRADE_END_DONE}, {"cancelled", clientv1.TradeEnd_TRADE_END_CANCELLED}, {"expired", clientv1.TradeEnd_TRADE_END_EXPIRED}, {"combat", clientv1.TradeEnd_TRADE_END_COMBAT}, {"died", clientv1.TradeEnd_TRADE_END_DIED}, {"left", clientv1.TradeEnd_TRADE_END_LEFT}, {"apart", clientv1.TradeEnd_TRADE_END_APART}} {
 				h.world.push(aylaID, 42, world.TradeEnded{Trade: trade, Reason: r.why})
-				if e := c.expect("TradeEnded").Data.(*clientv1.TradeEnded); e.GetReason() != r.want || e.GetTradeId() != trade.String() {
+				if e := c.expect("TradeEnded").Data.(*clientv1.TradeEnded); e.GetReason() != r.want ||
+					e.GetTradeId() != trade.String() {
 					t.Fatalf("ended %+v; want %v", e, r.want)
 				}
 			}
 		})
-		part(t, "an item offered in a trade is refused by a move, a discard and a wardrobe add as ITEM_HELD, without reaching the item module", func() {
-			h.world.holdItems(sword.ID)
-			defer h.world.holdItems()
-			for k, m := range []any{
-				&clientv1.InventoryMove{IdempotencyKey: "k-h1", ItemId: sword.ID.String(), Tab: "equip", Slot: 3},
-				&clientv1.InventoryDiscard{IdempotencyKey: "k-h2", ItemId: sword.ID.String(), Quantity: 1},
-				&clientv1.InventoryDiscardMany{IdempotencyKey: "k-h3", ItemIds: []string{sword.ID.String()}},
-				&clientv1.AddToWardrobe{IdempotencyKey: "k-h4", ItemId: sword.ID.String()},
-			} {
-				time.Sleep(time.Second)
-				c.send(wsconn.Message{ReqID: "h-" + strconv.Itoa(k), Data: m})
-				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrItemHeld.Public().Code) {
-					t.Fatalf("held item, message %d: %+v", k, r)
+		part(
+			t,
+			"an item offered in a trade is refused by a move, a discard and a wardrobe add as ITEM_HELD, without reaching the item module",
+			func() {
+				h.world.holdItems(sword.ID)
+				defer h.world.holdItems()
+				for k, m := range []any{
+					&clientv1.InventoryMove{IdempotencyKey: "k-h1", ItemId: sword.ID.String(), Tab: "equip", Slot: 3},
+					&clientv1.InventoryDiscard{IdempotencyKey: "k-h2", ItemId: sword.ID.String(), Quantity: 1},
+					&clientv1.InventoryDiscardMany{IdempotencyKey: "k-h3", ItemIds: []string{sword.ID.String()}},
+					&clientv1.AddToWardrobe{IdempotencyKey: "k-h4", ItemId: sword.ID.String()},
+				} {
+					time.Sleep(time.Second)
+					c.send(wsconn.Message{ReqID: "h-" + strconv.Itoa(k), Data: m})
+					if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+						r.Code != int32(kernel.ErrItemHeld.Public().Code) {
+						t.Fatalf("held item, message %d: %+v", k, r)
+					}
 				}
-			}
-		})
+			},
+		)
 		part(t, "the world's Enhanced reaches the client with its chances and rolls", func() {
 			roll := 2
-			h.world.push(aylaID, 30, world.Enhanced{Item: sword.ID, Result: "broken", From: 11, To: 11, Chance: 30, Roll: 60, BreakChance: 5, BreakRoll: &roll})
+			h.world.push(
+				aylaID,
+				30,
+				world.Enhanced{
+					Item:        sword.ID,
+					Result:      "broken",
+					From:        11,
+					To:          11,
+					Chance:      30,
+					Roll:        60,
+					BreakChance: 5,
+					BreakRoll:   &roll,
+				},
+			)
 			e := c.expect("Enhanced").Data.(*clientv1.Enhanced)
-			if e.GetItemId() != sword.ID.String() || e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN || e.GetFrom() != 11 || e.GetTo() != 11 || e.GetChance() != 30 || e.GetRoll() != 60 || e.GetBreakChance() != 5 || e.BreakRoll == nil || e.GetBreakRoll() != 2 {
+			if e.GetItemId() != sword.ID.String() || e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN ||
+				e.GetFrom() != 11 ||
+				e.GetTo() != 11 ||
+				e.GetChance() != 30 ||
+				e.GetRoll() != 60 ||
+				e.GetBreakChance() != 5 ||
+				e.BreakRoll == nil ||
+				e.GetBreakRoll() != 2 {
 				t.Fatalf("enhanced %+v", e)
 			}
-			h.world.push(aylaID, 31, world.Enhanced{Item: sword.ID, Result: "succeeded", From: 0, To: 1, Chance: 100, Roll: 7})
-			if e := c.expect("Enhanced").Data.(*clientv1.Enhanced); e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED || e.BreakRoll != nil || e.GetTo() != 1 {
+			h.world.push(
+				aylaID,
+				31,
+				world.Enhanced{Item: sword.ID, Result: "succeeded", From: 0, To: 1, Chance: 100, Roll: 7},
+			)
+			if e := c.expect("Enhanced").Data.(*clientv1.Enhanced); e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED ||
+				e.BreakRoll != nil ||
+				e.GetTo() != 1 {
 				t.Fatalf("enhanced %+v; want a success with no break roll", e)
 			}
 		})
@@ -1200,7 +1690,12 @@ func TestUseItemAnswersOnceTheWorldApplies(t *testing.T) {
 		potion := kernel.NewItemID().String()
 
 		part(t, "UseItem goes to the world as the sender, with the template the client means", func() {
-			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.UseItem{IdempotencyKey: "k-1", ItemId: potion, Template: "red_potion"}})
+			c.send(
+				wsconn.Message{
+					ReqID: "p-1",
+					Data:  &clientv1.UseItem{IdempotencyKey: "k-1", ItemId: potion, Template: "red_potion"},
+				},
+			)
 			if r := c.expect("Response"); r.ReqID != "p-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v", r)
 			}
@@ -1221,8 +1716,20 @@ func TestUseItemAnswersOnceTheWorldApplies(t *testing.T) {
 				{refusal(kernel.ErrCharacterDead), kernel.ErrCharacterDead.Public()},
 			} {
 				h.world.failUses(tt.err)
-				c.send(wsconn.Message{ReqID: "r-" + tt.code.Name, Data: &clientv1.UseItem{IdempotencyKey: "k-" + tt.code.Name, ItemId: potion, Template: "red_potion"}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
+				c.send(
+					wsconn.Message{
+						ReqID: "r-" + tt.code.Name,
+						Data: &clientv1.UseItem{
+							IdempotencyKey: "k-" + tt.code.Name,
+							ItemId:         potion,
+							Template:       "red_potion",
+						},
+					},
+				)
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "r-"+tt.code.Name || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(tt.code.Code) {
 					t.Fatalf("response %+v, want %s", r, tt.code.Name)
 				}
 				time.Sleep(time.Second) // under the potion limit of 5 a second
@@ -1231,7 +1738,12 @@ func TestUseItemAnswersOnceTheWorldApplies(t *testing.T) {
 		})
 		part(t, "a malformed item ID is BAD_ID without reaching the world", func() {
 			before := len(h.world.useCalls())
-			c.send(wsconn.Message{ReqID: "r-9", Data: &clientv1.UseItem{IdempotencyKey: "k-9", ItemId: "nope", Template: "red_potion"}})
+			c.send(
+				wsconn.Message{
+					ReqID: "r-9",
+					Data:  &clientv1.UseItem{IdempotencyKey: "k-9", ItemId: "nope", Template: "red_potion"},
+				},
+			)
 			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
 				t.Fatalf("response %+v", r)
 			}
@@ -1255,13 +1767,24 @@ func TestAnUnexpectedCommandErrorIsInternalAndLoggedWithItsCause(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
 		c.expect("Snapshot")
-		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.InventoryDiscard{IdempotencyKey: "k", ItemId: kernel.NewItemID().String(), Quantity: 1}})
+		c.send(
+			wsconn.Message{
+				ReqID: "r-1",
+				Data: &clientv1.InventoryDiscard{
+					IdempotencyKey: "k",
+					ItemId:         kernel.NewItemID().String(),
+					Quantity:       1,
+				},
+			},
+		)
 		r := c.expect("Response").Data.(*clientv1.Response)
 		if r.GetOk() || r.Code != int32(kernel.Internal.Code) || strings.Contains(r.String(), "connection reset") {
 			t.Fatalf("response %+v; the cause must stay out of it", r)
 		}
 		got := logs.String()
-		if !strings.Contains(got, `"msg":"command failed"`) || !strings.Contains(got, "discard: pq: connection reset") || !strings.Contains(got, `"type":"InventoryDiscard"`) {
+		if !strings.Contains(got, `"msg":"command failed"`) ||
+			!strings.Contains(got, "discard: pq: connection reset") ||
+			!strings.Contains(got, `"type":"InventoryDiscard"`) {
 			t.Fatalf("log %s, want the message type and the module's error with its cause", got)
 		}
 	})
@@ -1286,7 +1809,10 @@ func TestAnUnansweredInventoryCommandIsUnavailable(t *testing.T) {
 				began := time.Now()
 				c.send(wsconn.Message{ReqID: "r-1", Data: m})
 				r := c.expect("Response").Data.(*clientv1.Response)
-				if took := time.Since(began); r.Code != int32(kernel.Unavailable.Code) || took < 3500*time.Millisecond || took >= 4*time.Second {
+				if took := time.Since(
+					began,
+				); r.Code != int32(kernel.Unavailable.Code) || took < 3500*time.Millisecond ||
+					took >= 4*time.Second {
 					t.Fatalf("response %+v after %v; want unavailable at 3.5 s", r, took)
 				}
 				if strings.Contains(logs.String(), `"command failed"`) {
@@ -1317,10 +1843,22 @@ func TestAPanicInACommandAnswersInternalAndTheConnectionLivesOn(t *testing.T) {
 		c.expect("Welcome")
 		c.expect("Snapshot")
 		before := len(spans.Ended())
-		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.InventoryDiscard{IdempotencyKey: "k", ItemId: kernel.NewItemID().String(), Quantity: 1}})
+		c.send(
+			wsconn.Message{
+				ReqID: "r-1",
+				Data: &clientv1.InventoryDiscard{
+					IdempotencyKey: "k",
+					ItemId:         kernel.NewItemID().String(),
+					Quantity:       1,
+				},
+			},
+		)
 		m := c.expect("Response")
 		synctest.Wait()
-		i := slices.IndexFunc(spans.Ended()[before:], func(s sdktrace.ReadOnlySpan) bool { return s.Name() == "ws.InventoryDiscard" })
+		i := slices.IndexFunc(
+			spans.Ended()[before:],
+			func(s sdktrace.ReadOnlySpan) bool { return s.Name() == "ws.InventoryDiscard" },
+		)
 		if i < 0 {
 			t.Fatal("the command kept no trace")
 		}
@@ -1331,7 +1869,8 @@ func TestAPanicInACommandAnswersInternalAndTheConnectionLivesOn(t *testing.T) {
 		if attrs := attribute.NewSet(root.Attributes()...); !attrs.HasValue("character_id") {
 			t.Fatalf("the span names no character: %v", root.Attributes())
 		}
-		if r := m.Data.(*clientv1.Response); m.ReqID != "r-1" || r.GetOk() || r.Code != int32(kernel.Internal.Code) || strings.Contains(r.String(), "nil map") {
+		if r := m.Data.(*clientv1.Response); m.ReqID != "r-1" || r.GetOk() || r.Code != int32(kernel.Internal.Code) ||
+			strings.Contains(r.String(), "nil map") {
 			t.Fatalf("response %q %+v; the panic must stay out of it", m.ReqID, r)
 		}
 		c.send(wsconn.Message{Data: &clientv1.Ping{ClientTime: 5}})
@@ -1351,7 +1890,12 @@ type panicsOnceJoining struct {
 	done *atomic.Bool
 }
 
-func (w panicsOnceJoining) Join(ctx context.Context, node string, acc kernel.AccountID, p world.Presence) (world.View, error) {
+func (w panicsOnceJoining) Join(
+	ctx context.Context,
+	node string,
+	acc kernel.AccountID,
+	p world.Presence,
+) (world.View, error) {
 	if w.done.CompareAndSwap(false, true) {
 		panic("nil map in the server")
 	}
@@ -1495,7 +2039,8 @@ func TestAWorldCommandsUnexpectedFailureIsLoggedSampled(t *testing.T) {
 		for range 2 {                                    // a burst of inputs
 			c.send(wsconn.Message{Data: &clientv1.Input{}})
 		}
-		if n := failures(); n != 1 || !strings.Contains(logs.String(), `"type":"Input"`) || !strings.Contains(logs.String(), "world bug") {
+		if n := failures(); n != 1 || !strings.Contains(logs.String(), `"type":"Input"`) ||
+			!strings.Contains(logs.String(), "world bug") {
 			t.Fatalf("%d failures logged, want the first of a burst with its cause: %s", n, logs.String())
 		}
 		time.Sleep(15 * time.Second) // past the log's gap, before a ping this client is not reading to answer
@@ -1575,7 +2120,12 @@ func TestAMalformedItemIDNeverReachesTheItemService(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.InventoryDiscard{IdempotencyKey: "k", ItemId: "x", Quantity: 1}})
+		c.send(
+			wsconn.Message{
+				ReqID: "r-2",
+				Data:  &clientv1.InventoryDiscard{IdempotencyKey: "k", ItemId: "x", Quantity: 1},
+			},
+		)
 		if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
 			t.Fatalf("a malformed item ID: %+v", r)
 		}
@@ -1641,7 +2191,8 @@ func TestAPresenceWithoutAConnectionIsTakenOffItsMap(t *testing.T) {
 		}
 		time.Sleep(time.Second)
 		left := waitFor(t, "the ghost's leave", h.world.leaves, 1)
-		if p := left[0]; len(left) != 1 || p.Conn != "c-ghost" || p.Character != brunoID || len(h.world.dropList()) != 1 {
+		if p := left[0]; len(left) != 1 || p.Conn != "c-ghost" || p.Character != brunoID ||
+			len(h.world.dropList()) != 1 {
 			t.Fatalf("leaves %v, drops %v; want one for the ghost, a drop", left, h.world.dropList())
 		}
 	})
@@ -1686,7 +2237,8 @@ func TestABackgroundLeaveRunsInOneTrace(t *testing.T) {
 				tt.leave(h, c)
 				time.Sleep(time.Second)
 				waitFor(t, "the leaves", h.world.leaves, 2)
-				if ids := h.world.leaveTraceIDs(); len(ids) != 2 || ids[0] != ids[1] || ids[0] == (trace.TraceID{}).String() {
+				if ids := h.world.leaveTraceIDs(); len(ids) != 2 || ids[0] != ids[1] ||
+					ids[0] == (trace.TraceID{}).String() {
 					t.Fatalf("the Leave and its retry carried %q; want one trace", ids)
 				}
 			})
@@ -1741,7 +2293,8 @@ func TestARegistrationRoundRunsInOneTrace(t *testing.T) {
 		<-fs.deliveries.subscribed
 		synctest.Wait()
 		ids := fs.onlineTraceIDs()
-		if len(ids) != 4 || ids[2] != ids[3] || ids[2] == (trace.TraceID{}).String() || ids[2] == ids[0] || ids[2] == ids[1] {
+		if len(ids) != 4 || ids[2] != ids[3] || ids[2] == (trace.TraceID{}).String() || ids[2] == ids[0] ||
+			ids[2] == ids[1] {
 			t.Fatalf("registrations carried %q; want each login's own, then one for the round", ids)
 		}
 	})
@@ -1957,31 +2510,46 @@ func TestChatRouting(t *testing.T) {
 		bruno.expect("Snapshot")
 
 		part(t, "a map line goes to the sender's map with the connection's identity", func() {
-			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "hello map"}})
+			ayla.send(
+				wsconn.Message{
+					Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "hello map"},
+				},
+			)
 			says := waitFor(t, "the map line", h.world.sayList, 1)
-			if len(says) != 1 || says[0].p.Character != aylaID || says[0].p.Conn != connectionOf(h.world, aylaID) || says[0].name != "Ayla" || says[0].text != "hello map" {
+			if len(says) != 1 || says[0].p.Character != aylaID || says[0].p.Conn != connectionOf(h.world, aylaID) ||
+				says[0].name != "Ayla" ||
+				says[0].text != "hello map" {
 				t.Fatalf("says %+v", says)
 			}
 		})
 		part(t, "a map line from the world reaches the client as ChatMessage", func() {
 			h.world.push(brunoID, 3, world.Chat{Sender: aylaID, SenderName: "Ayla", Text: "hello map"})
 			cm := bruno.expect("ChatMessage").Data.(*clientv1.ChatMessage)
-			if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP || cm.Sender != aylaID.String() || cm.SenderName != "Ayla" || cm.Text != "hello map" {
+			if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP || cm.Sender != aylaID.String() ||
+				cm.SenderName != "Ayla" ||
+				cm.Text != "hello map" {
 				t.Fatalf("chat message %+v", cm)
 			}
 		})
 		part(t, "a party line the social module delivers reaches every recipient, the sender included", func() {
-			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Text: "psst"}})
+			ayla.send(
+				wsconn.Message{
+					Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Text: "psst"},
+				},
+			)
 			for _, c := range []*client{ayla, bruno} {
 				cm := c.expect("ChatMessage").Data.(*clientv1.ChatMessage)
-				if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY || cm.Sender != aylaID.String() || cm.SenderName != "Ayla" || cm.Text != "psst" {
+				if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY || cm.Sender != aylaID.String() ||
+					cm.SenderName != "Ayla" ||
+					cm.Text != "psst" {
 					t.Fatalf("party chat %+v", cm)
 				}
 			}
 		})
 		part(t, "a line on no channel is refused", func() {
 			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Text: "where?"}})
-			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrBadChatChannel.Public().Code) {
+			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+				r.Code != int32(kernel.ErrBadChatChannel.Public().Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
@@ -1989,9 +2557,12 @@ func TestChatRouting(t *testing.T) {
 			fs.mu.Lock()
 			fs.chatErr = refusal(kernel.ErrChatTooLong)
 			fs.mu.Unlock()
-			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."}})
+			ayla.send(
+				wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."}},
+			)
 			r := ayla.expect("Response")
-			if r.ReqID != "" || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(kernel.ErrChatTooLong.Public().Code) {
+			if r.ReqID != "" || r.Data.(*clientv1.Response).GetOk() ||
+				r.Data.(*clientv1.Response).Code != int32(kernel.ErrChatTooLong.Public().Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
@@ -2002,7 +2573,10 @@ func TestChatRouting(t *testing.T) {
 func TestALoginsFailedRegistrationIsRetried(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fs := newFakeSocial()
-		fs.of[aylaID] = &social.Party{Leader: aylaID, Members: []social.PartyMember{{ID: aylaID, Name: "Ayla", Online: true}}}
+		fs.of[aylaID] = &social.Party{
+			Leader:  aylaID,
+			Members: []social.PartyMember{{ID: aylaID, Name: "Ayla", Online: true}},
+		}
 		h := socialHarness(t, fs)
 		fs.set(func(f *fakeSocial) { f.downFor = 2 })
 		ayla := h.dial(t)
@@ -2030,7 +2604,12 @@ func TestPartyCommandsAndState(t *testing.T) {
 		ayla.hello(tokenAlice, aylaID)
 		ayla.expect("Welcome")
 		// The party follows Welcome, from the registration, in order with the party's later changes.
-		if p := ayla.expectEach("Snapshot", "PartyState")["PartyState"].Data.(*clientv1.PartyState).GetParty(); p.GetLeader() != aylaID.String() || len(p.GetMembers()) != 2 || p.GetMembers()[1].GetName() != "Bruno" || p.GetMembers()[1].GetClass() != "magician" || p.GetMembers()[1].GetMapId() != "forest" || p.GetMembers()[1].GetOnline() {
+		if p := ayla.expectEach("Snapshot", "PartyState")["PartyState"].Data.(*clientv1.PartyState).GetParty(); p.GetLeader() != aylaID.String() ||
+			len(p.GetMembers()) != 2 ||
+			p.GetMembers()[1].GetName() != "Bruno" ||
+			p.GetMembers()[1].GetClass() != "magician" ||
+			p.GetMembers()[1].GetMapId() != "forest" ||
+			p.GetMembers()[1].GetOnline() {
 			t.Fatalf("ayla's party after Welcome %+v", p)
 		}
 		bruno := h.dial(t)
@@ -2050,7 +2629,11 @@ func TestPartyCommandsAndState(t *testing.T) {
 				mine = p
 			}
 		}
-		if m := mine.Member; m.Name != "Ayla" || m.Class != "warrior" || m.MapID != "town" || m.MaxHP != 204 || m.Level != 1 || mine.Node == "" || mine.Connection != connectionOf(h.world, aylaID) || mine.JoinSeq != joinSeqOf(h.world, aylaID) {
+		if m := mine.Member; m.Name != "Ayla" || m.Class != "warrior" || m.MapID != "town" || m.MaxHP != 204 ||
+			m.Level != 1 ||
+			mine.Node == "" ||
+			mine.Connection != connectionOf(h.world, aylaID) ||
+			mine.JoinSeq != joinSeqOf(h.world, aylaID) {
 			t.Fatalf("online %+v", fs.onlineCalls())
 		}
 
@@ -2085,7 +2668,8 @@ func TestPartyCommandsAndState(t *testing.T) {
 				&clientv1.PartyPromote{CharacterId: "nope"},
 			} {
 				ayla.send(wsconn.Message{ReqID: "p-x" + string(rune('a'+k)), Data: msg})
-				if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
+				if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+					r.Code != int32(kernel.BadID.Code) {
 					t.Fatalf("%T with a malformed id: %+v", msg, r)
 				}
 			}
@@ -2093,7 +2677,8 @@ func TestPartyCommandsAndState(t *testing.T) {
 			fs.err = refusal(kernel.ErrNotPartyLeader)
 			fs.mu.Unlock()
 			ayla.send(wsconn.Message{ReqID: "p-y", Data: &clientv1.PartyKick{CharacterId: brunoID.String()}})
-			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrNotPartyLeader.Public().Code) {
+			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+				r.Code != int32(kernel.ErrNotPartyLeader.Public().Code) {
 				t.Fatalf("not leader: %+v", r)
 			}
 			fs.mu.Lock()
@@ -2101,18 +2686,27 @@ func TestPartyCommandsAndState(t *testing.T) {
 			fs.mu.Unlock()
 		})
 		part(t, "PartyState and PartyInvited from the social module's stream reach the connections", func() {
-			party := &social.Party{Leader: brunoID, Members: []social.PartyMember{{ID: brunoID, Name: "Bruno", Online: true}, {ID: aylaID, Name: "Ayla", Online: true}}}
+			party := &social.Party{
+				Leader: brunoID,
+				Members: []social.PartyMember{
+					{ID: brunoID, Name: "Bruno", Online: true},
+					{ID: aylaID, Name: "Ayla", Online: true},
+				},
+			}
 			for _, id := range []kernel.CharacterID{aylaID, brunoID, robinID} { // robin is not connected here: dropped
 				fs.deliveries.send(social.PartyState{To: id, Party: party})
 			}
 			for _, c := range []*client{ayla, bruno} {
 				ps := c.expect("PartyState").Data.(*clientv1.PartyState)
-				if ps.Party == nil || ps.GetParty().GetLeader() != brunoID.String() || len(ps.GetParty().GetMembers()) != 2 {
+				if ps.Party == nil || ps.GetParty().GetLeader() != brunoID.String() ||
+					len(ps.GetParty().GetMembers()) != 2 {
 					t.Fatalf("party state %+v", ps)
 				}
 			}
 			fs.deliveries.send(social.Invited{To: brunoID, Invite: invite2, From: aylaID, FromName: "Ayla"})
-			if inv := bruno.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite2.String() || inv.From != aylaID.String() || inv.FromName != "Ayla" {
+			if inv := bruno.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite2.String() ||
+				inv.From != aylaID.String() ||
+				inv.FromName != "Ayla" {
 				t.Fatalf("invited %+v", inv)
 			}
 			fs.deliveries.send(social.PartyState{To: aylaID})
@@ -2139,7 +2733,11 @@ func TestPartyCommandsAndState(t *testing.T) {
 			}
 			synctest.Wait()
 			if len(fs.onlineCalls()) < before+2 {
-				t.Fatalf("online calls %d, want %d: the social module may have taken them offline", len(fs.onlineCalls()), before+2)
+				t.Fatalf(
+					"online calls %d, want %d: the social module may have taken them offline",
+					len(fs.onlineCalls()),
+					before+2,
+				)
 			}
 		})
 		part(t, "closing the connection tells the social module", func() {
@@ -2147,7 +2745,8 @@ func TestPartyCommandsAndState(t *testing.T) {
 			synctest.Wait()
 			fs.mu.Lock()
 			defer fs.mu.Unlock()
-			if len(fs.offline) != 1 || fs.offline[0].id != brunoID || fs.offline[0].conn != connectionOf(h.world, brunoID) {
+			if len(fs.offline) != 1 || fs.offline[0].id != brunoID ||
+				fs.offline[0].conn != connectionOf(h.world, brunoID) {
 				t.Fatalf("Offline calls %v, want one naming Bruno's connection", fs.offline)
 			}
 		})
@@ -2197,17 +2796,21 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 		ends := h.account.ends
 		<-ends.subscribed // an end sent before the server subscribes is lost, as the module's would be
 
-		part(t, "a new login elsewhere kicks as logged_in_elsewhere, and its leave is a drop, for that login to land on a match's body", func() {
-			c := h.dial(t)
-			c.hello(tokenAlice, aylaID)
-			c.expect("Snapshot")
-			ends.send(account.Revoked{Account: alice, Reason: account.RevokeNewLogin})
-			c.expectKick(clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE)
-			waitFor(t, "the leave", h.world.leaves, 1)
-			if drops := h.world.dropList(); len(drops) != 1 {
-				t.Fatalf("drops %v, want the kick's leave a drop", drops)
-			}
-		})
+		part(
+			t,
+			"a new login elsewhere kicks as logged_in_elsewhere, and its leave is a drop, for that login to land on a match's body",
+			func() {
+				c := h.dial(t)
+				c.hello(tokenAlice, aylaID)
+				c.expect("Snapshot")
+				ends.send(account.Revoked{Account: alice, Reason: account.RevokeNewLogin})
+				c.expectKick(clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE)
+				waitFor(t, "the leave", h.world.leaves, 1)
+				if drops := h.world.dropList(); len(drops) != 1 {
+					t.Fatalf("drops %v, want the kick's leave a drop", drops)
+				}
+			},
+		)
 		part(t, "a session ended by reuse kicks as session_expired", func() {
 			c := h.dial(t)
 			c.hello(tokenBob, brunoID)
@@ -2219,19 +2822,23 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 				t.Fatalf("drops %v, want the ended session's leave none", drops)
 			}
 		})
-		part(t, "logging out everywhere kicks as session_expired, a leave that forfeits a match at once; an account with nobody connected changes nothing", func() {
-			c := h.dial(t)
-			c.hello(tokenAlice, robinID)
-			c.expect("Snapshot")
-			for _, acc := range []kernel.AccountID{kernel.NewAccountID(), alice} {
-				ends.send(account.Revoked{Account: acc, Reason: account.RevokeLogout})
-			}
-			c.expectKick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
-			waitFor(t, "the leave", h.world.leaves, 3)
-			if drops := h.world.dropList(); len(drops) != 1 {
-				t.Fatalf("drops %v, want the logout's leave none", drops)
-			}
-		})
+		part(
+			t,
+			"logging out everywhere kicks as session_expired, a leave that forfeits a match at once; an account with nobody connected changes nothing",
+			func() {
+				c := h.dial(t)
+				c.hello(tokenAlice, robinID)
+				c.expect("Snapshot")
+				for _, acc := range []kernel.AccountID{kernel.NewAccountID(), alice} {
+					ends.send(account.Revoked{Account: acc, Reason: account.RevokeLogout})
+				}
+				c.expectKick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
+				waitFor(t, "the leave", h.world.leaves, 3)
+				if drops := h.world.dropList(); len(drops) != 1 {
+					t.Fatalf("drops %v, want the logout's leave none", drops)
+				}
+			},
+		)
 		part(t, "after the stream breaks the server subscribes again, under its ID", func() {
 			ends.cut(t)
 			select {
@@ -2279,9 +2886,14 @@ func TestDeliveriesBeforeWelcomeWaitAndFollowIt(t *testing.T) {
 
 func TestAfterTheWorldsStreamBreaksEveryPlayerIsJoinedAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		items := &fakeItems{inventory: []item.Item{{ID: kernel.NewItemID(), TemplateID: "red_potion", Tab: "use", Quantity: 3}}, revision: 7}
+		items := &fakeItems{
+			inventory: []item.Item{{ID: kernel.NewItemID(), TemplateID: "red_potion", Tab: "use", Quantity: 3}},
+			revision:  7,
+		}
 		soc := newFakeSocial()
-		soc.of = map[kernel.CharacterID]*social.Party{aylaID: {Leader: aylaID, Members: []social.PartyMember{{ID: aylaID, Name: "Ayla", Online: true}}}}
+		soc.of = map[kernel.CharacterID]*social.Party{
+			aylaID: {Leader: aylaID, Members: []social.PartyMember{{ID: aylaID, Name: "Ayla", Online: true}}},
+		}
 		h := socialHarness(t, soc, func(d *deps) { d.Items = items })
 		ayla := h.dial(t)
 		ayla.hello(tokenAlice, aylaID)
@@ -2304,14 +2916,26 @@ func TestAfterTheWorldsStreamBreaksEveryPlayerIsJoinedAgain(t *testing.T) {
 		h.world.deliveries.cut(t)
 
 		// Each gets the whole screen again, as the modules have it, with no token: pushes in the break may be lost.
-		wantQuests := []*clientv1.QuestState{{QuestId: "slime_cleanup", Status: clientv1.QuestStatus_QUEST_STATUS_ACTIVE, Progress: []int32{4}}}
+		wantQuests := []*clientv1.QuestState{
+			{QuestId: "slime_cleanup", Status: clientv1.QuestStatus_QUEST_STATUS_ACTIVE, Progress: []int32{4}},
+		}
 		rejoined := func(c *client, mapID string, after uint64, also ...string) map[string]wsconn.Message {
 			t.Helper()
 			m, status := c.read()
 			w, ok := m.Data.(*clientv1.Welcome)
-			if status != -1 || !ok || w.GetToken() != "" || w.GetMapId() != mapID || w.GetInventoryRevision() != 8 || len(w.GetInventory()) != 1 ||
-				!slices.EqualFunc(w.GetQuests(), wantQuests, func(a, b *clientv1.QuestState) bool { return proto.Equal(a, b) }) {
-				t.Fatalf("got %+v (status %d) first, want a Welcome on %s with no token, the inventory and the quests the rejoin found", m, status, mapID)
+			if status != -1 || !ok || w.GetToken() != "" || w.GetMapId() != mapID || w.GetInventoryRevision() != 8 ||
+				len(w.GetInventory()) != 1 ||
+				!slices.EqualFunc(
+					w.GetQuests(),
+					wantQuests,
+					func(a, b *clientv1.QuestState) bool { return proto.Equal(a, b) },
+				) {
+				t.Fatalf(
+					"got %+v (status %d) first, want a Welcome on %s with no token, the inventory and the quests the rejoin found",
+					m,
+					status,
+					mapID,
+				)
 			}
 			got := c.expectEach(append([]string{"Snapshot"}, also...)...)
 			if snap := got["Snapshot"]; snap.Tick <= after {
@@ -2427,7 +3051,10 @@ func TestAFullQueueAnswersRateLimited(t *testing.T) {
 			c.send(wsconn.Message{Seq: 3, Data: &clientv1.Input{}})
 			c.send(wsconn.Message{Seq: 4, Data: &clientv1.Input{Left: true}}) // dropped: no request ID to answer
 			c.send(wsconn.Message{ReqID: "s-1", Seq: 4, Data: &clientv1.UseSkill{Skill: "strike"}})
-			if r := c.expect("Response"); r.ReqID != "s-1" || r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
+			if r := c.expect(
+				"Response",
+			); r.ReqID != "s-1" ||
+				r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
 				t.Fatalf("response %+v, want the skill refused", r)
 			}
 			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.PartyLeave{}})
@@ -2449,14 +3076,22 @@ func TestAFullQueueAnswersRateLimited(t *testing.T) {
 			h := newHarness(t, func(d *deps) { d.CommandQueue = 2 })
 			c := h.joined(t)
 			release := hold(t, h)
-			c.send(wsconn.Message{ReqID: "t-1", Data: &clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}}}})
+			c.send(
+				wsconn.Message{
+					ReqID: "t-1",
+					Data:  &clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}}},
+				},
+			)
 			if err := <-h.world.blocked; err != nil {
 				t.Fatal(err)
 			}
 			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.PartyLeave{}})
 			c.send(wsconn.Message{ReqID: "p-2", Data: &clientv1.PartyLeave{}})
 			c.send(wsconn.Message{ReqID: "p-3", Data: &clientv1.PartyLeave{}})
-			if r := c.expect("Response"); r.ReqID != "p-3" || r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
+			if r := c.expect(
+				"Response",
+			); r.ReqID != "p-3" ||
+				r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
 				t.Fatalf("response %+v, want the third command refused", r)
 			}
 			c.send(wsconn.Message{Seq: 1, Data: &clientv1.Input{Right: true}})
@@ -2494,7 +3129,18 @@ func TestASlowCommandNeverHoldsThePlayersActions(t *testing.T) {
 			t.Fatalf("response %+v, want the portal press answered behind it", r)
 		}
 		got := waitFor(t, "the actions behind the take", h.world.callList, 4)
-		if want := []string{"take", "input 1", "input 2", "portal"}; strings.Join(got, ", ") != strings.Join(want, ", ") {
+		if want := []string{
+			"take",
+			"input 1",
+			"input 2",
+			"portal",
+		}; strings.Join(
+			got,
+			", ",
+		) != strings.Join(
+			want,
+			", ",
+		) {
 			t.Fatalf("calls %v while the take waits, want %v", got, want)
 		}
 		release()
@@ -2675,12 +3321,26 @@ func (fakeConn) Close(code int, reason string) {}
 // A push the codec cannot encode is a programming error: its close is logged as one, with the type.
 func TestAnEncodeFailureIsLoggedAsAnError(t *testing.T) {
 	logs := &lockedBuffer{}
-	d := deps{ID: "gw-test", Logger: slog.New(slog.NewJSONHandler(logs, nil)), HelloTimeout: time.Minute, CommandQueue: 4, Traces: traces}
+	d := deps{
+		ID:           "gw-test",
+		Logger:       slog.New(slog.NewJSONHandler(logs, nil)),
+		HelloTimeout: time.Minute,
+		CommandQueue: 4,
+		Traces:       traces,
+	}
 	_, handler := d.build()
 	h := handler.(*transport.Server)
 	c := fakeConn{id: "conn-1"}
 	state := h.OnOpen(c)
-	h.OnClose(c, state, &wsconn.CloseError{Code: wsconn.CloseInternal, Reason: "internal error", Err: fmt.Errorf("%w: Snapshot: invalid UTF-8", wsconn.ErrEncode)})
+	h.OnClose(
+		c,
+		state,
+		&wsconn.CloseError{
+			Code:   wsconn.CloseInternal,
+			Reason: "internal error",
+			Err:    fmt.Errorf("%w: Snapshot: invalid UTF-8", wsconn.ErrEncode),
+		},
+	)
 	got := logs.String()
 	for _, want := range []string{`"level":"ERROR"`, `"conn":"conn-1"`, `Snapshot: invalid UTF-8`} {
 		if !strings.Contains(got, want) {
@@ -2694,27 +3354,42 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 		h := newHarness(t)
 		h.world.mu.Lock()
 		h.world.chars[aylaID].view.Sheet = world.Sheet{
-			Primary:       gamedata.Stats{STR: 12},
-			Derived:       progression.Derived{PhysicalAttack: 20.5, MagicAttack: 8.5, MagicDefense: 10, HPRegen: 0.5, MoveSpeed: 0.007},
-			DerivedSkills: progression.Derived{HPRegen: 0.6},
-			Points:        world.Points{Unspent: 5}, AttackLengthTicks: 12,
-			Skills: world.Skills{Unspent: 4, Points: map[string]int{"second_wind": 1}},
+			Primary: gamedata.Stats{STR: 12},
+			Derived: progression.Derived{
+				PhysicalAttack: 20.5,
+				MagicAttack:    8.5,
+				MagicDefense:   10,
+				HPRegen:        0.5,
+				MoveSpeed:      0.007,
+			},
+			DerivedSkills:     progression.Derived{HPRegen: 0.6},
+			Points:            world.Points{Unspent: 5},
+			AttackLengthTicks: 12,
+			Skills:            world.Skills{Unspent: 4, Points: map[string]int{"second_wind": 1}},
 		}
 		h.world.mu.Unlock()
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		s := c.expect("Welcome").Data.(*clientv1.Welcome).GetCharacter().GetSheet()
-		if sk := s.GetSkills(); sk.GetUnspent() != 4 || sk.GetInvested()["second_wind"] != 1 || s.GetDerivedSkills().GetHpRegen() != 0.6 {
+		if sk := s.GetSkills(); sk.GetUnspent() != 4 || sk.GetInvested()["second_wind"] != 1 ||
+			s.GetDerivedSkills().GetHpRegen() != 0.6 {
 			t.Fatalf("welcome sheet %+v; want the skill points and the skills' share", s)
 		}
 		if p := s.GetPoints(); p.GetUnspent() != 5 || !p.GetFreeResetLeft() || s.GetAttackLengthTicks() != 12 ||
-			s.GetDerived().GetMagicAttack() != 8.5 || s.GetDerived().GetMagicDefense() != 10 || s.GetDerived().GetHpRegen() != 0.5 || s.GetDerived().GetMoveSpeed() != 0.007 {
+			s.GetDerived().
+				GetMagicAttack() !=
+				8.5 || s.GetDerived().GetMagicDefense() != 10 || s.GetDerived().GetHpRegen() != 0.5 || s.GetDerived().GetMoveSpeed() != 0.007 {
 			t.Fatalf("welcome sheet %+v; want the points, the cooldown and the new derived stats", s)
 		}
 		c.expect("Snapshot")
 
 		part(t, "SpendPoints and ResetPoints go to the world as the sender, answering once they applied", func() {
-			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 3, Vit: 2}}})
+			c.send(
+				wsconn.Message{
+					ReqID: "p-1",
+					Data:  &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 3, Vit: 2}},
+				},
+			)
 			c.send(wsconn.Message{ReqID: "p-2", Data: &clientv1.ResetPoints{ExpectedUnspent: 0}})
 			for _, req := range []string{"p-1", "p-2"} {
 				if r := c.expect("Response"); r.ReqID != req || !r.Data.(*clientv1.Response).GetOk() {
@@ -2722,8 +3397,11 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				}
 			}
 			spends, resets := h.world.pointsCalls()
-			if len(spends) != 1 || spends[0].p.Character != aylaID || spends[0].p.Conn != connectionOf(h.world, aylaID) ||
-				spends[0].expected != 5 || spends[0].points.STR != 3 || spends[0].points.VIT != 2 {
+			if len(spends) != 1 || spends[0].p.Character != aylaID ||
+				spends[0].p.Conn != connectionOf(h.world, aylaID) ||
+				spends[0].expected != 5 ||
+				spends[0].points.STR != 3 ||
+				spends[0].points.VIT != 2 {
 				t.Fatalf("spends %+v", spends)
 			}
 			if len(resets) != 1 || resets[0].expected != 0 || resets[0].p.Character != aylaID {
@@ -2732,7 +3410,15 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 		})
 		part(t, "SpendSkillPoints goes to the world as the sender, answering once it applied", func() {
 			time.Sleep(time.Second) // under the points limit of 2 a second
-			c.send(wsconn.Message{ReqID: "s-1", Data: &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": 3, "spark": 1}}})
+			c.send(
+				wsconn.Message{
+					ReqID: "s-1",
+					Data: &clientv1.SpendSkillPoints{
+						ExpectedUnspent: 4,
+						Points:          map[string]int32{"strike": 3, "spark": 1},
+					},
+				},
+			)
 			if r := c.expect("Response"); r.ReqID != "s-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v, want ok to s-1", r)
 			}
@@ -2748,7 +3434,9 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			if r := c.expect("Response"); r.ReqID != "t-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v, want ok to t-1", r)
 			}
-			if traits := h.world.traitCalls(); len(traits) != 1 || traits[0].p.Character != aylaID || traits[0].skill != "strike" || traits[0].trait != "concussion" {
+			if traits := h.world.traitCalls(); len(traits) != 1 || traits[0].p.Character != aylaID ||
+				traits[0].skill != "strike" ||
+				traits[0].trait != "concussion" {
 				t.Fatalf("trait choices %+v", traits)
 			}
 		})
@@ -2772,113 +3460,164 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				time.Sleep(time.Second) // under the points limit of 2 a second
 				h.world.failPoints(refusal(tt.rule))
 				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: tt.msg})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
 					t.Fatalf("response %+v, want %s", r, tt.want.Name)
 				}
 			}
 			h.world.failPoints(nil)
 		})
-		part(t, "UseSkill goes to the world as the sender with its aim, lock, way and input seq, answering once the tick resolved it, or with its refusal", func() {
-			c.send(wsconn.Message{Seq: 7, ReqID: "u-1", Data: &clientv1.UseSkill{Skill: "strike", ChainRoot: "strike", Aim: -1.5, Target: "m:9", Way: &clientv1.SkillWay{X: 0.6, Z: -0.8, Length: 4.25}}})
-			if r := c.expect("Response"); r.ReqID != "u-1" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v, want ok to u-1", r)
-			}
-			if casts := h.world.castCalls(); len(casts) != 1 || casts[0].p.Character != aylaID || casts[0].use != (world.SkillUse{Skill: "strike", Root: "strike", Aim: -1.5, Target: world.EntityRef{Mob: 9}, Way: sim.Way{X: 0.6, Z: -0.8, Length: 4.25}}) || casts[0].seq != 7 {
-				t.Fatalf("skill uses %+v", casts)
-			}
-			time.Sleep(time.Second) // under the skill limit of 5 a second
-			c.send(wsconn.Message{ReqID: "u-nan", Data: &clientv1.UseSkill{Skill: "strike", Aim: float32(math.NaN())}})
-			if r := c.expect("Response"); r.ReqID != "u-nan" || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(kernel.MalformedBody.Code) {
-				t.Fatalf("response %+v, want MALFORMED_BODY to an aim that is not a number", r)
-			}
-			if casts := h.world.castCalls(); len(casts) != 1 {
-				t.Fatalf("skill uses %+v, want the NaN aim kept from the world", casts)
-			}
-			for _, tt := range []struct {
-				rule error
-				want kernel.Public
-			}{
-				{kernel.ErrSkillNotLearned, kernel.ErrSkillNotLearned.Public()},
-				{kernel.ErrSkillPassive, kernel.ErrSkillPassive.Public()},
-				{kernel.ErrNotInTown, kernel.ErrNotInTown.Public()},
-				{kernel.ErrSkillCoolingDown, kernel.ErrSkillCoolingDown.Public()},
-				{kernel.ErrNotEnoughEnergy, kernel.ErrNotEnoughEnergy.Public()},
-				{kernel.ErrSkillWaiting, kernel.ErrSkillWaiting.Public()},
-				{kernel.ErrCantAct, kernel.ErrCantAct.Public()},
-				{kernel.ErrSilenced, kernel.ErrSilenced.Public()},
-			} {
+		part(
+			t,
+			"UseSkill goes to the world as the sender with its aim, lock, way and input seq, answering once the tick resolved it, or with its refusal",
+			func() {
+				c.send(
+					wsconn.Message{
+						Seq:   7,
+						ReqID: "u-1",
+						Data: &clientv1.UseSkill{
+							Skill:     "strike",
+							ChainRoot: "strike",
+							Aim:       -1.5,
+							Target:    "m:9",
+							Way:       &clientv1.SkillWay{X: 0.6, Z: -0.8, Length: 4.25},
+						},
+					},
+				)
+				if r := c.expect("Response"); r.ReqID != "u-1" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v, want ok to u-1", r)
+				}
+				if casts := h.world.castCalls(); len(casts) != 1 || casts[0].p.Character != aylaID ||
+					casts[0].use != (world.SkillUse{Skill: "strike", Root: "strike", Aim: -1.5, Target: world.EntityRef{Mob: 9}, Way: sim.Way{X: 0.6, Z: -0.8, Length: 4.25}}) ||
+					casts[0].seq != 7 {
+					t.Fatalf("skill uses %+v", casts)
+				}
 				time.Sleep(time.Second) // under the skill limit of 5 a second
-				h.world.failCasts(refusal(tt.rule))
-				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.UseSkill{Skill: "strike"}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
-					t.Fatalf("response %+v, want %s", r, tt.want.Name)
+				c.send(
+					wsconn.Message{ReqID: "u-nan", Data: &clientv1.UseSkill{Skill: "strike", Aim: float32(math.NaN())}},
+				)
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "u-nan" || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(kernel.MalformedBody.Code) {
+					t.Fatalf("response %+v, want MALFORMED_BODY to an aim that is not a number", r)
 				}
-			}
-			h.world.failCasts(nil)
-		})
-		part(t, "Teleport goes to the world as the sender with its waypoint and input seq, answering once its channel started, or with its refusal", func() {
-			c.send(wsconn.Message{Seq: 11, ReqID: "t-1", Data: &clientv1.Teleport{Waypoint: "west"}})
-			if r := c.expect("Response"); r.ReqID != "t-1" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v, want ok to t-1", r)
-			}
-			if got := h.world.teleportCalls(); len(got) != 1 || got[0].p.Character != aylaID || got[0].waypoint != "west" || got[0].seq != 11 {
-				t.Fatalf("teleports %+v", got)
-			}
-			for _, tt := range []struct {
-				rule error
-				want kernel.Public
-			}{
-				{kernel.ErrTeleportDead, kernel.ErrTeleportDead.Public()},
-				{kernel.ErrTeleportBusy, kernel.ErrTeleportBusy.Public()},
-				{kernel.ErrTeleportUnknownWaypoint, kernel.ErrTeleportUnknownWaypoint.Public()},
-				{kernel.ErrTeleportNotFound, kernel.ErrTeleportNotFound.Public()},
-			} {
-				time.Sleep(time.Second) // under the teleport limit of 2 a second
-				h.world.failTeleports(refusal(tt.rule))
-				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.Teleport{Waypoint: "west"}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
-					t.Fatalf("response %+v, want %s", r, tt.want.Name)
+				if casts := h.world.castCalls(); len(casts) != 1 {
+					t.Fatalf("skill uses %+v, want the NaN aim kept from the world", casts)
 				}
-			}
-			h.world.failTeleports(nil)
-		})
-		part(t, "SwitchChannel goes to the world as the sender with its channel and input seq, answering once its channel started, or with its refusal", func() {
-			time.Sleep(time.Second) // under the teleport limit, which switches share
-			c.send(wsconn.Message{Seq: 12, ReqID: "s-1", Data: &clientv1.SwitchChannel{Channel: 3}})
-			if r := c.expect("Response"); r.ReqID != "s-1" || !r.Data.(*clientv1.Response).GetOk() {
-				t.Fatalf("response %+v, want ok to s-1", r)
-			}
-			if got := h.world.switchCalls(); len(got) != 1 || got[0].p.Character != aylaID || got[0].channel != 3 || got[0].seq != 12 {
-				t.Fatalf("switches %+v", got)
-			}
-			for _, tt := range []struct {
-				rule error
-				want kernel.Public
-			}{
-				{kernel.ErrNotARegion, kernel.ErrNotARegion.Public()},
-				{kernel.ErrSameChannel, kernel.ErrSameChannel.Public()},
-				{kernel.ErrNoSuchChannel, kernel.ErrNoSuchChannel.Public()},
-				{kernel.ErrChannelFull, kernel.ErrChannelFull.Public()},
-			} {
-				time.Sleep(time.Second)
-				h.world.failTeleports(refusal(tt.rule))
-				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.SwitchChannel{Channel: 2}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
-					t.Fatalf("response %+v, want %s", r, tt.want.Name)
+				for _, tt := range []struct {
+					rule error
+					want kernel.Public
+				}{
+					{kernel.ErrSkillNotLearned, kernel.ErrSkillNotLearned.Public()},
+					{kernel.ErrSkillPassive, kernel.ErrSkillPassive.Public()},
+					{kernel.ErrNotInTown, kernel.ErrNotInTown.Public()},
+					{kernel.ErrSkillCoolingDown, kernel.ErrSkillCoolingDown.Public()},
+					{kernel.ErrNotEnoughEnergy, kernel.ErrNotEnoughEnergy.Public()},
+					{kernel.ErrSkillWaiting, kernel.ErrSkillWaiting.Public()},
+					{kernel.ErrCantAct, kernel.ErrCantAct.Public()},
+					{kernel.ErrSilenced, kernel.ErrSilenced.Public()},
+				} {
+					time.Sleep(time.Second) // under the skill limit of 5 a second
+					h.world.failCasts(refusal(tt.rule))
+					c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.UseSkill{Skill: "strike"}})
+					if r := c.expect(
+						"Response",
+					); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+						r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+						t.Fatalf("response %+v, want %s", r, tt.want.Name)
+					}
 				}
-			}
-			h.world.failTeleports(nil)
-		})
+				h.world.failCasts(nil)
+			},
+		)
+		part(
+			t,
+			"Teleport goes to the world as the sender with its waypoint and input seq, answering once its channel started, or with its refusal",
+			func() {
+				c.send(wsconn.Message{Seq: 11, ReqID: "t-1", Data: &clientv1.Teleport{Waypoint: "west"}})
+				if r := c.expect("Response"); r.ReqID != "t-1" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v, want ok to t-1", r)
+				}
+				if got := h.world.teleportCalls(); len(got) != 1 || got[0].p.Character != aylaID ||
+					got[0].waypoint != "west" ||
+					got[0].seq != 11 {
+					t.Fatalf("teleports %+v", got)
+				}
+				for _, tt := range []struct {
+					rule error
+					want kernel.Public
+				}{
+					{kernel.ErrTeleportDead, kernel.ErrTeleportDead.Public()},
+					{kernel.ErrTeleportBusy, kernel.ErrTeleportBusy.Public()},
+					{kernel.ErrTeleportUnknownWaypoint, kernel.ErrTeleportUnknownWaypoint.Public()},
+					{kernel.ErrTeleportNotFound, kernel.ErrTeleportNotFound.Public()},
+				} {
+					time.Sleep(time.Second) // under the teleport limit of 2 a second
+					h.world.failTeleports(refusal(tt.rule))
+					c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.Teleport{Waypoint: "west"}})
+					if r := c.expect(
+						"Response",
+					); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+						r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+						t.Fatalf("response %+v, want %s", r, tt.want.Name)
+					}
+				}
+				h.world.failTeleports(nil)
+			},
+		)
+		part(
+			t,
+			"SwitchChannel goes to the world as the sender with its channel and input seq, answering once its channel started, or with its refusal",
+			func() {
+				time.Sleep(time.Second) // under the teleport limit, which switches share
+				c.send(wsconn.Message{Seq: 12, ReqID: "s-1", Data: &clientv1.SwitchChannel{Channel: 3}})
+				if r := c.expect("Response"); r.ReqID != "s-1" || !r.Data.(*clientv1.Response).GetOk() {
+					t.Fatalf("response %+v, want ok to s-1", r)
+				}
+				if got := h.world.switchCalls(); len(got) != 1 || got[0].p.Character != aylaID || got[0].channel != 3 ||
+					got[0].seq != 12 {
+					t.Fatalf("switches %+v", got)
+				}
+				for _, tt := range []struct {
+					rule error
+					want kernel.Public
+				}{
+					{kernel.ErrNotARegion, kernel.ErrNotARegion.Public()},
+					{kernel.ErrSameChannel, kernel.ErrSameChannel.Public()},
+					{kernel.ErrNoSuchChannel, kernel.ErrNoSuchChannel.Public()},
+					{kernel.ErrChannelFull, kernel.ErrChannelFull.Public()},
+				} {
+					time.Sleep(time.Second)
+					h.world.failTeleports(refusal(tt.rule))
+					c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.SwitchChannel{Channel: 2}})
+					if r := c.expect(
+						"Response",
+					); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+						r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+						t.Fatalf("response %+v, want %s", r, tt.want.Name)
+					}
+				}
+				h.world.failTeleports(nil)
+			},
+		)
 		part(t, "Channels answers with the region's open channels and the cap", func() {
 			h.world.mu.Lock()
-			h.world.channels = world.Channels{Open: []world.ChannelLoad{{Channel: 1, Players: 150}, {Channel: 2, Players: 7}}, Cap: 150}
+			h.world.channels = world.Channels{
+				Open: []world.ChannelLoad{{Channel: 1, Players: 150}, {Channel: 2, Players: 7}},
+				Cap:  150,
+			}
 			h.world.mu.Unlock()
 			c.send(wsconn.Message{ReqID: "c-1", Data: &clientv1.Channels{}})
 			r := c.expect("Response")
 			got := r.Data.(*clientv1.Response)
 			want := []*clientv1.ChannelLoad{{Channel: 1, Players: 150}, {Channel: 2, Players: 7}}
-			if r.ReqID != "c-1" || !got.GetOk() || got.GetChannels().GetCap() != 150 || len(got.GetChannels().GetChannels()) != 2 ||
-				!proto.Equal(got.GetChannels().GetChannels()[0], want[0]) || !proto.Equal(got.GetChannels().GetChannels()[1], want[1]) {
+			if r.ReqID != "c-1" || !got.GetOk() || got.GetChannels().GetCap() != 150 ||
+				len(got.GetChannels().GetChannels()) != 2 ||
+				!proto.Equal(got.GetChannels().GetChannels()[0], want[0]) ||
+				!proto.Equal(got.GetChannels().GetChannels()[1], want[1]) {
 				t.Fatalf("response %+v, want the two channels of 150", r)
 			}
 		})
@@ -2890,7 +3629,9 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			r := c.expect("Response")
 			got := r.Data.(*clientv1.Response).GetBosses().GetBosses()
 			want := []*clientv1.AreaBoss{{Area: "west", BackInMs: 90000}, {Area: "east", Up: true}}
-			if r.ReqID != "b-1" || !r.Data.(*clientv1.Response).GetOk() || len(got) != 2 || !proto.Equal(got[0], want[0]) || !proto.Equal(got[1], want[1]) {
+			if r.ReqID != "b-1" || !r.Data.(*clientv1.Response).GetOk() || len(got) != 2 ||
+				!proto.Equal(got[0], want[0]) ||
+				!proto.Equal(got[1], want[1]) {
 				t.Fatalf("response %+v, want the west's back in 90 s and the east's up", r)
 			}
 		})
@@ -2899,7 +3640,9 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			if r := c.expect("Response"); r.ReqID != "p-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v, want ok to p-1", r)
 			}
-			if got := h.world.promoteCalls(); len(got) != 1 || got[0].p.Character != aylaID || got[0].npc != "warrior_trainer" || got[0].class != "warrior" {
+			if got := h.world.promoteCalls(); len(got) != 1 || got[0].p.Character != aylaID ||
+				got[0].npc != "warrior_trainer" ||
+				got[0].class != "warrior" {
 				t.Fatalf("promotes %+v", got)
 			}
 			for _, tt := range []struct {
@@ -2913,8 +3656,16 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			} {
 				time.Sleep(time.Second) // under the dialog limit
 				h.world.failPromotes(refusal(tt.rule))
-				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: &clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"}})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+				c.send(
+					wsconn.Message{
+						ReqID: "r-" + tt.want.Name,
+						Data:  &clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"},
+					},
+				)
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
 					t.Fatalf("response %+v, want %s", r, tt.want.Name)
 				}
 			}
@@ -2938,9 +3689,19 @@ func TestAWelcomeCarriesTheSkillTimersTheWorldJoinedWith(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		want := []*clientv1.SkillTimer{
 			{Skill: "iron_body", Kind: clientv1.SkillTimerKind_SKILL_TIMER_KIND_COOLDOWN, LeftMs: 40_000},
-			{Skill: "iron_body", Kind: clientv1.SkillTimerKind_SKILL_TIMER_KIND_BUFF, LeftMs: 20_000, Points: 2, Trait: "iron_wall"},
+			{
+				Skill:  "iron_body",
+				Kind:   clientv1.SkillTimerKind_SKILL_TIMER_KIND_BUFF,
+				LeftMs: 20_000,
+				Points: 2,
+				Trait:  "iron_wall",
+			},
 		}
-		if got := c.expect("Welcome").Data.(*clientv1.Welcome).GetSkillTimers(); !slices.EqualFunc(got, want, func(a, b *clientv1.SkillTimer) bool { return proto.Equal(a, b) }) {
+		if got := c.expect("Welcome").Data.(*clientv1.Welcome).GetSkillTimers(); !slices.EqualFunc(
+			got,
+			want,
+			func(a, b *clientv1.SkillTimer) bool { return proto.Equal(a, b) },
+		) {
 			t.Fatalf("welcome skill timers %v, want %v", got, want)
 		}
 	})
@@ -2961,16 +3722,30 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 			{QuestId: "slime_cleanup", Status: clientv1.QuestStatus_QUEST_STATUS_FINISHED, TimesFinished: 1},
 			{QuestId: "sticky_samples", Status: clientv1.QuestStatus_QUEST_STATUS_ACTIVE, Progress: []int32{0}},
 		}
-		if got := c.expect("Welcome").Data.(*clientv1.Welcome).GetQuests(); !slices.EqualFunc(got, want, func(a, b *clientv1.QuestState) bool { return proto.Equal(a, b) }) {
+		if got := c.expect("Welcome").Data.(*clientv1.Welcome).GetQuests(); !slices.EqualFunc(
+			got,
+			want,
+			func(a, b *clientv1.QuestState) bool { return proto.Equal(a, b) },
+		) {
 			t.Fatalf("welcome quests %v, want %v", got, want)
 		}
 		c.expect("Snapshot")
 
 		part(t, "the four commands go to the world as the sender, answering once it applied them", func() {
 			c.send(wsconn.Message{ReqID: "q-1", Data: &clientv1.Talk{NpcId: "town_guide"}})
-			c.send(wsconn.Message{ReqID: "q-2", Data: &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "slime_cleanup"}})
+			c.send(
+				wsconn.Message{
+					ReqID: "q-2",
+					Data:  &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "slime_cleanup"},
+				},
+			)
 			c.send(wsconn.Message{ReqID: "q-3", Data: &clientv1.AbandonQuest{QuestId: "slime_cleanup"}})
-			c.send(wsconn.Message{ReqID: "q-4", Data: &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}})
+			c.send(
+				wsconn.Message{
+					ReqID: "q-4",
+					Data:  &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"},
+				},
+			)
 			for _, req := range []string{"q-1", "q-2", "q-3", "q-4"} {
 				if r := c.expect("Response"); r.ReqID != req || !r.Data.(*clientv1.Response).GetOk() {
 					t.Fatalf("response %+v, want ok to %s", r, req)
@@ -3001,7 +3776,11 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				NPC: "town_guide",
 				Gives: []world.QuestOffer{
 					{Quest: "slime_cleanup", State: world.OfferFinished},
-					{Quest: "sticky_samples", State: world.OfferUnmet, Unmet: world.Unmet{Level: 2, Class: "warrior", Quests: []string{"slime_cleanup"}}},
+					{
+						Quest: "sticky_samples",
+						State: world.OfferUnmet,
+						Unmet: world.Unmet{Level: 2, Class: "warrior", Quests: []string{"slime_cleanup"}},
+					},
 				},
 				Takes: []world.QuestTurnIn{{Quest: "sticky_samples", Ready: true}},
 			})
@@ -3009,7 +3788,15 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				NpcId: "town_guide",
 				Gives: []*clientv1.QuestOffer{
 					{QuestId: "slime_cleanup", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_FINISHED},
-					{QuestId: "sticky_samples", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET, Unmet: &clientv1.QuestConditions{Level: 2, Class: "warrior", Quests: []string{"slime_cleanup"}}},
+					{
+						QuestId: "sticky_samples",
+						State:   clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET,
+						Unmet: &clientv1.QuestConditions{
+							Level:  2,
+							Class:  "warrior",
+							Quests: []string{"slime_cleanup"},
+						},
+					},
 				},
 				Takes: []*clientv1.QuestTurnIn{{QuestId: "sticky_samples", Ready: true}},
 			}
@@ -3026,8 +3813,19 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				{world.QuestHandedIn, world.QuestFinished, &clientv1.QuestChanged{Change: clientv1.QuestChange_QUEST_CHANGE_HANDED_IN, Quest: &clientv1.QuestState{QuestId: "q", Status: clientv1.QuestStatus_QUEST_STATUS_FINISHED, Progress: []int32{3, 1}}}},
 				{world.QuestAbandoned, 0, &clientv1.QuestChanged{Change: clientv1.QuestChange_QUEST_CHANGE_ABANDONED, Quest: &clientv1.QuestState{QuestId: "q", Progress: []int32{3, 1}}}},
 			} {
-				h.world.push(aylaID, 21, world.QuestChanged{ID: "q", Change: tt.change, Quest: world.Quest{Status: tt.status, Progress: []int{3, 1}}})
-				if m := c.expect("QuestChanged"); m.Tick != 21 || !proto.Equal(m.Data.(*clientv1.QuestChanged), tt.want) {
+				h.world.push(
+					aylaID,
+					21,
+					world.QuestChanged{
+						ID:     "q",
+						Change: tt.change,
+						Quest:  world.Quest{Status: tt.status, Progress: []int{3, 1}},
+					},
+				)
+				if m := c.expect(
+					"QuestChanged",
+				); m.Tick != 21 ||
+					!proto.Equal(m.Data.(*clientv1.QuestChanged), tt.want) {
 					t.Fatalf("quest changed %v at %d, want %v", m.Data, m.Tick, tt.want)
 				}
 			}
@@ -3051,7 +3849,10 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				time.Sleep(time.Second) // under the dialog limit of 5 a second
 				h.world.failQuests(tt.err)
 				c.send(wsconn.Message{ReqID: "r-" + tt.want.Name, Data: tt.msg})
-				if r := c.expect("Response"); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() || r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
+				if r := c.expect(
+					"Response",
+				); r.ReqID != "r-"+tt.want.Name || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != int32(tt.want.Code) {
 					t.Fatalf("response %+v, want %s", r, tt.want.Name)
 				}
 			}
@@ -3068,7 +3869,8 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				m := c.expect("Response")
 				answers[m.ReqID] = m.Data.(*clientv1.Response).GetCode()
 			}
-			if answers["t-5"] != int32(kernel.RateLimited.Code) || answers["t-0"] != 0 || answers["t-4"] != 0 || len(answers) != 6 {
+			if answers["t-5"] != int32(kernel.RateLimited.Code) || answers["t-0"] != 0 || answers["t-4"] != 0 ||
+				len(answers) != 6 {
 				t.Fatalf("answers %v", answers)
 			}
 		})
@@ -3122,15 +3924,35 @@ func TestAFailedLeaveOrOfflineIsLogged(t *testing.T) {
 func TestTheWardrobesCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		plate := item.Item{ID: kernel.NewItemID(), TemplateID: "piece.knight_plate", Tab: "etc", Slot: 4, Quantity: 2}
-		items := &fakeItems{inventory: []item.Item{plate}, revision: 4, piece: "knight_plate", changed: []item.Slot{{Tab: "etc", Slot: 4, Item: &item.Item{ID: plate.ID, TemplateID: plate.TemplateID, Tab: "etc", Slot: 4, Quantity: 1}}}}
+		items := &fakeItems{
+			inventory: []item.Item{plate},
+			revision:  4,
+			piece:     "knight_plate",
+			changed: []item.Slot{
+				{
+					Tab:  "etc",
+					Slot: 4,
+					Item: &item.Item{ID: plate.ID, TemplateID: plate.TemplateID, Tab: "etc", Slot: 4, Quantity: 1},
+				},
+			},
+		}
 		h := newHarness(t, func(d *deps) { d.Items = items })
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
 		c.expect("Snapshot")
 		part(t, "AddToWardrobe answers with the slot it took one from, and tells of the piece it made", func() {
-			c.send(wsconn.Message{ReqID: "w-1", Data: &clientv1.AddToWardrobe{IdempotencyKey: "k-1", ItemId: plate.ID.String()}})
-			got := c.expectEach("PiecesAdded", "Response", "InventoryChanged") // the push comes on the session's stream, the answer on the request's
+			c.send(
+				wsconn.Message{
+					ReqID: "w-1",
+					Data:  &clientv1.AddToWardrobe{IdempotencyKey: "k-1", ItemId: plate.ID.String()},
+				},
+			)
+			got := c.expectEach(
+				"PiecesAdded",
+				"Response",
+				"InventoryChanged",
+			) // the push comes on the session's stream, the answer on the request's
 			added := got["PiecesAdded"].Data.(*clientv1.PiecesAdded)
 			if p := added.GetPieces(); len(p) != 1 || p[0].GetId() != "knight_plate" || p[0].GetCause() != "item" {
 				t.Fatalf("pieces added %+v", added)
@@ -3144,14 +3966,21 @@ func TestTheWardrobesCommands(t *testing.T) {
 			}
 			items.mu.Lock()
 			defer items.mu.Unlock()
-			if w := items.wardrobe; len(w) != 1 || w[0].req.Key != "k-1" || w[0].req.ItemID != plate.ID || w[0].actor.Character != aylaID || w[0].actor.Account != alice {
+			if w := items.wardrobe; len(w) != 1 || w[0].req.Key != "k-1" || w[0].req.ItemID != plate.ID ||
+				w[0].actor.Character != aylaID ||
+				w[0].actor.Account != alice {
 				t.Fatalf("wardrobe calls %+v", w)
 			}
 		})
 		part(t, "a piece the wardrobe has answers PIECE_COLLECTED, and tells of none", func() {
 			time.Sleep(time.Second) // under the inventory limit
 			items.err = refusal(kernel.ErrPieceCollected)
-			c.send(wsconn.Message{ReqID: "w-2", Data: &clientv1.AddToWardrobe{IdempotencyKey: "k-2", ItemId: plate.ID.String()}})
+			c.send(
+				wsconn.Message{
+					ReqID: "w-2",
+					Data:  &clientv1.AddToWardrobe{IdempotencyKey: "k-2", ItemId: plate.ID.String()},
+				},
+			)
 			time.Sleep(time.Second) // past the session's flush: a push the refusal made is on the wire before the Pong
 			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.Ping{}})
 			var answer *clientv1.Response
@@ -3169,13 +3998,29 @@ func TestTheWardrobesCommands(t *testing.T) {
 			items.err = nil
 		})
 		part(t, "SetLook carries every pick to the world as the sender", func() {
-			look := &clientv1.Look{Outfit: "knight_plate", Headwear: "knight_helm", Face: "round_glasses", Weapon: "greatsword", Wings: "bat_wings", HideHeadwear: true}
+			look := &clientv1.Look{
+				Outfit:       "knight_plate",
+				Headwear:     "knight_helm",
+				Face:         "round_glasses",
+				Weapon:       "greatsword",
+				Wings:        "bat_wings",
+				HideHeadwear: true,
+			}
 			c.send(wsconn.Message{ReqID: "l-1", Data: &clientv1.SetLook{IdempotencyKey: "k-3", Look: look}})
 			if r := c.expect("Response"); r.ReqID != "l-1" || !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("response %+v", r)
 			}
-			want := world.Look{Outfit: "knight_plate", Headwear: "knight_helm", Face: "round_glasses", Weapon: "greatsword", Wings: "bat_wings", HideHeadwear: true}
-			if got := h.world.lookCalls(); len(got) != 1 || got[0].key != "k-3" || got[0].look != want || got[0].p.Character != aylaID || got[0].p.Conn != connectionOf(h.world, aylaID) {
+			want := world.Look{
+				Outfit:       "knight_plate",
+				Headwear:     "knight_helm",
+				Face:         "round_glasses",
+				Weapon:       "greatsword",
+				Wings:        "bat_wings",
+				HideHeadwear: true,
+			}
+			if got := h.world.lookCalls(); len(got) != 1 || got[0].key != "k-3" || got[0].look != want ||
+				got[0].p.Character != aylaID ||
+				got[0].p.Conn != connectionOf(h.world, aylaID) {
 				t.Fatalf("looks %+v", got)
 			}
 		})
@@ -3183,7 +4028,8 @@ func TestTheWardrobesCommands(t *testing.T) {
 			time.Sleep(time.Second)
 			h.world.failEquips(refusal(kernel.ErrInCombat))
 			c.send(wsconn.Message{ReqID: "l-2", Data: &clientv1.SetLook{IdempotencyKey: "k-4", Look: &clientv1.Look{}}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrInCombat.Public().Code) {
+			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+				r.Code != int32(kernel.ErrInCombat.Public().Code) {
 				t.Fatalf("response %+v", r)
 			}
 			h.world.failEquips(nil)
@@ -3194,9 +4040,18 @@ func TestTheWardrobesCommands(t *testing.T) {
 // The shop's commands go to the world, which checks the shopkeeper and answers once the player has the slots and the gold: ShopOpen answers with the stock and the buy-back list, and a refusal reaches the player as its code.
 func TestTheShopsCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sale := world.ShopSale{ID: uuidv7.New(), Template: "wooden_sword", Quantity: 1, Price: 56, Stats: &progression.ItemStats{PhysicalAttack: 11}}
+		sale := world.ShopSale{
+			ID:       uuidv7.New(),
+			Template: "wooden_sword",
+			Quantity: 1,
+			Price:    56,
+			Stats:    &progression.ItemStats{PhysicalAttack: 11},
+		}
 		h := newHarness(t)
-		h.world.opened = world.ShopOpened{Shop: world.Shop{Items: []world.ShopItem{{Template: "red_potion", Price: 30}}}, Sales: []world.ShopSale{sale}}
+		h.world.opened = world.ShopOpened{
+			Shop:  world.Shop{Items: []world.ShopItem{{Template: "red_potion", Price: 30}}},
+			Sales: []world.ShopSale{sale},
+		}
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
@@ -3205,10 +4060,12 @@ func TestTheShopsCommands(t *testing.T) {
 			c.send(wsconn.Message{ReqID: "s-1", Data: &clientv1.ShopOpen{NpcId: "willowbrook_shopkeeper"}})
 			r := c.expect("Response").Data.(*clientv1.Response)
 			stock := r.GetShop()
-			if !r.GetOk() || len(stock.GetItems()) != 1 || stock.GetItems()[0].GetTemplate() != "red_potion" || stock.GetItems()[0].GetPrice() != 30 {
+			if !r.GetOk() || len(stock.GetItems()) != 1 || stock.GetItems()[0].GetTemplate() != "red_potion" ||
+				stock.GetItems()[0].GetPrice() != 30 {
 				t.Fatalf("the open: %+v", r)
 			}
-			if b := stock.GetBuyBack(); len(b) != 1 || b[0].GetSaleId() != sale.ID.String() || b[0].GetPrice() != 56 || b[0].GetStats().GetPhysicalAttack() != 11 {
+			if b := stock.GetBuyBack(); len(b) != 1 || b[0].GetSaleId() != sale.ID.String() || b[0].GetPrice() != 56 ||
+				b[0].GetStats().GetPhysicalAttack() != 11 {
 				t.Fatalf("the buy-back list %+v", b)
 			}
 		})
@@ -3226,8 +4083,14 @@ func TestTheShopsCommands(t *testing.T) {
 				}
 			}
 			calls := h.world.shopCalls[1:]
-			if len(calls) != 3 || calls[0].method != "ShopBuy" || calls[0].template != "red_potion" || calls[0].quantity != 3 || calls[0].key != "k-1" ||
-				calls[1].method != "ShopSell" || len(calls[1].items) != 1 || calls[1].items[0] != item2 || calls[2].method != "ShopBuyBack" || calls[2].sale != sale.ID {
+			if len(calls) != 3 || calls[0].method != "ShopBuy" || calls[0].template != "red_potion" ||
+				calls[0].quantity != 3 ||
+				calls[0].key != "k-1" ||
+				calls[1].method != "ShopSell" ||
+				len(calls[1].items) != 1 ||
+				calls[1].items[0] != item2 ||
+				calls[2].method != "ShopBuyBack" ||
+				calls[2].sale != sale.ID {
 				t.Fatalf("the world got %+v", calls)
 			}
 		})
@@ -3256,23 +4119,60 @@ func TestTheShopsCommands(t *testing.T) {
 func TestTheMarketsCommands(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		now := time.Now()
-		listing := world.Listing{ID: uuidv7.New(), Seller: kernel.NewCharacterID(), Template: "iron_sword", Quantity: 1, Price: 400, Stats: &progression.ItemStats{PhysicalAttack: 11}, State: "open", ListedAt: now, Expires: now.Add(time.Hour), Fee: 0}
+		listing := world.Listing{
+			ID:       uuidv7.New(),
+			Seller:   kernel.NewCharacterID(),
+			Template: "iron_sword",
+			Quantity: 1,
+			Price:    400,
+			Stats:    &progression.ItemStats{PhysicalAttack: 11},
+			State:    "open",
+			ListedAt: now,
+			Expires:  now.Add(time.Hour),
+			Fee:      0,
+		}
 		h := newHarness(t)
 		h.world.listings = []world.Listing{listing}
-		h.world.mine = world.MarketMine{Listings: []world.Listing{listing}, Waiting: []world.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}}}
+		h.world.mine = world.MarketMine{
+			Listings: []world.Listing{listing},
+			Waiting:  []world.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}},
+		}
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
 		c.expect("Snapshot")
 		part(t, "MarketSearch answers with the listings and their rolls, and passes every filter", func() {
-			c.send(wsconn.Message{ReqID: "m-1", Data: &clientv1.MarketSearch{NpcId: "willowbrook_broker", Kinds: []string{"weapon"}, Name: "sword", MinLevel: 3, MaxPrice: 500, Stat: "physical_attack", MinStat: 5, Sort: "price", Page: 2}})
+			c.send(
+				wsconn.Message{
+					ReqID: "m-1",
+					Data: &clientv1.MarketSearch{
+						NpcId:    "willowbrook_broker",
+						Kinds:    []string{"weapon"},
+						Name:     "sword",
+						MinLevel: 3,
+						MaxPrice: 500,
+						Stat:     "physical_attack",
+						MinStat:  5,
+						Sort:     "price",
+						Page:     2,
+					},
+				},
+			)
 			r := c.expect("Response").Data.(*clientv1.Response)
 			l := r.GetMarket().GetListings()
-			if !r.GetOk() || len(l) != 1 || l[0].GetListingId() != listing.ID.String() || l[0].GetPrice() != 400 || l[0].GetStats().GetPhysicalAttack() != 11 || l[0].GetExpiresAtMs() != listing.Expires.UnixMilli() || l[0].GetSellerId() != listing.Seller.String() {
+			if !r.GetOk() || len(l) != 1 || l[0].GetListingId() != listing.ID.String() || l[0].GetPrice() != 400 ||
+				l[0].GetStats().GetPhysicalAttack() != 11 ||
+				l[0].GetExpiresAtMs() != listing.Expires.UnixMilli() ||
+				l[0].GetSellerId() != listing.Seller.String() {
 				t.Fatalf("the browse: %+v", r)
 			}
 			got := h.world.shopCalls[0].search
-			if got.Name != "sword" || got.MinLevel != 3 || got.MaxPrice != 500 || got.Stat != "physical_attack" || got.MinStat != 5 || got.Sort != "price" || got.Page != 2 || len(got.Kinds) != 1 || got.Kinds[0] != "weapon" {
+			if got.Name != "sword" || got.MinLevel != 3 || got.MaxPrice != 500 || got.Stat != "physical_attack" ||
+				got.MinStat != 5 ||
+				got.Sort != "price" ||
+				got.Page != 2 ||
+				len(got.Kinds) != 1 ||
+				got.Kinds[0] != "weapon" {
 				t.Fatalf("the world was asked %+v", got)
 			}
 		})
@@ -3280,7 +4180,9 @@ func TestTheMarketsCommands(t *testing.T) {
 			time.Sleep(time.Second)
 			c.send(wsconn.Message{ReqID: "m-2", Data: &clientv1.MarketMine{NpcId: "willowbrook_broker"}})
 			r := c.expect("Response").Data.(*clientv1.Response)
-			if m := r.GetMine(); !r.GetOk() || len(m.GetListings()) != 1 || len(m.GetWaiting()) != 1 || m.GetWaiting()[0].GetTemplate() != "slime_gel" || m.GetWaiting()[0].GetQuantity() != 3 {
+			if m := r.GetMine(); !r.GetOk() || len(m.GetListings()) != 1 || len(m.GetWaiting()) != 1 ||
+				m.GetWaiting()[0].GetTemplate() != "slime_gel" ||
+				m.GetWaiting()[0].GetQuantity() != 3 {
 				t.Fatalf("the seller's own: %+v", r)
 			}
 		})
@@ -3299,8 +4201,15 @@ func TestTheMarketsCommands(t *testing.T) {
 				}
 			}
 			calls := h.world.shopCalls[2:]
-			if len(calls) != 4 || calls[0].method != "MarketList" || calls[0].item != item || calls[0].quantity != 2 || calls[0].price != 90 || calls[0].key != "k-1" ||
-				calls[1].method != "MarketUnlist" || calls[1].listing != listing.ID || calls[2].method != "MarketBuy" || calls[2].listing != listing.ID || calls[3].method != "MarketCollect" || calls[3].key != "k-4" {
+			if len(calls) != 4 || calls[0].method != "MarketList" || calls[0].item != item || calls[0].quantity != 2 ||
+				calls[0].price != 90 ||
+				calls[0].key != "k-1" ||
+				calls[1].method != "MarketUnlist" ||
+				calls[1].listing != listing.ID ||
+				calls[2].method != "MarketBuy" ||
+				calls[2].listing != listing.ID ||
+				calls[3].method != "MarketCollect" ||
+				calls[3].key != "k-4" {
 				t.Fatalf("the world got %+v", calls)
 			}
 		})
@@ -3309,13 +4218,31 @@ func TestTheMarketsCommands(t *testing.T) {
 			h.world.shopErr = kernel.ErrListingGone
 			h.world.mu.Unlock()
 			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.MarketBuy{IdempotencyKey: "k-5", NpcId: "willowbrook_broker", ListingId: listing.ID.String()}})
+			c.send(
+				wsconn.Message{
+					ReqID: "r-1",
+					Data: &clientv1.MarketBuy{
+						IdempotencyKey: "k-5",
+						NpcId:          "willowbrook_broker",
+						ListingId:      listing.ID.String(),
+					},
+				},
+			)
 			r := c.expect("Response").Data.(*clientv1.Response)
 			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
 				t.Fatalf("a refused buy: %+v", r)
 			}
 			time.Sleep(time.Second)
-			c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.MarketUnlist{IdempotencyKey: "k-6", NpcId: "willowbrook_broker", ListingId: "not-a-uuid"}})
+			c.send(
+				wsconn.Message{
+					ReqID: "r-2",
+					Data: &clientv1.MarketUnlist{
+						IdempotencyKey: "k-6",
+						NpcId:          "willowbrook_broker",
+						ListingId:      "not-a-uuid",
+					},
+				},
+			)
 			r = c.expect("Response").Data.(*clientv1.Response)
 			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
 				t.Fatalf("a bad listing ID: %+v", r)

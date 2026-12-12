@@ -73,10 +73,20 @@ type watch struct {
 func newInterest(in gamedata.Interest, sizeX, sizeZ float64) *interest {
 	nx, nz := in.Cells(sizeX, sizeZ)
 	n := &interest{
-		in: in, nx: nx, nz: nz, whole: in.Whole(nx, nz),
-		where: map[body]int{}, cells: make([][]body, nx*nz), watches: map[kernel.CharacterID]*watch{}, early: map[kernel.CharacterID]struct{}{},
-		changes: make([]int, nx*nz), full: make([]int, nx*nz), lit: make([]bool, nx*nz),
-		players: make([]int, nx*nz), slow: make([]bool, nx*nz), slowAt: make([]uint64, nx*nz),
+		in:      in,
+		nx:      nx,
+		nz:      nz,
+		whole:   in.Whole(nx, nz),
+		where:   map[body]int{},
+		cells:   make([][]body, nx*nz),
+		watches: map[kernel.CharacterID]*watch{},
+		early:   map[kernel.CharacterID]struct{}{},
+		changes: make([]int, nx*nz),
+		full:    make([]int, nx*nz),
+		lit:     make([]bool, nx*nz),
+		players: make([]int, nx*nz),
+		slow:    make([]bool, nx*nz),
+		slowAt:  make([]uint64, nx*nz),
 	}
 	for c := range n.changes {
 		n.changes[c], n.full[c] = -1, -1
@@ -226,11 +236,31 @@ func (n *interest) changesIn(f *model.Frame, c int) *model.Part {
 }
 
 // cut files the tick's changes in the cells they happened in, a part each, a body leaving the map in the cell the last frame left it in, and each field boss that changed in a part of its own, which those who hear of it are sent.
-func (i *Instance) cut(players []model.PlayerView, steps []model.PlayerStep, shiftedPlayers []shiftedPlayer, mobs []model.MobView, mobSteps []model.MobStep, shiftedMobs []shiftedMob, removedMobs []uint64) *model.Frame {
+func (i *Instance) cut(
+	players []model.PlayerView,
+	steps []model.PlayerStep,
+	shiftedPlayers []shiftedPlayer,
+	mobs []model.MobView,
+	mobSteps []model.MobStep,
+	shiftedMobs []shiftedMob,
+	removedMobs []uint64,
+) *model.Frame {
 	n := i.interest
 	removed := n.departed(i)
 	if n.whole {
-		return &model.Frame{Tick: i.tick, Parts: []model.Part{{Players: players, Steps: steps, Mobs: mobs, MobSteps: mobSteps, Removed: removed, RemovedMobs: removedMobs}}}
+		return &model.Frame{
+			Tick: i.tick,
+			Parts: []model.Part{
+				{
+					Players:     players,
+					Steps:       steps,
+					Mobs:        mobs,
+					MobSteps:    mobSteps,
+					Removed:     removed,
+					RemovedMobs: removedMobs,
+				},
+			},
+		}
 	}
 	n.begin()
 	f := &model.Frame{Tick: i.tick}
@@ -254,10 +284,34 @@ func (i *Instance) cut(players []model.PlayerView, steps []model.PlayerStep, shi
 			came = append(came, id)
 		}
 	}
-	file(n, f, players, func(v model.PlayerView) (body, float64, float64) { return playerOf(v.ID), v.State.X, v.State.Z }, func(p *model.Part) *[]model.PlayerView { return &p.Players })
-	file(n, f, steps, func(s model.PlayerStep) (body, float64, float64) { return playerOf(s.ID), s.X, s.Z }, func(p *model.Part) *[]model.PlayerStep { return &p.Steps })
-	file(n, f, mobs, func(v model.MobView) (body, float64, float64) { return mobOf(v.ID), v.X, v.Z }, func(p *model.Part) *[]model.MobView { return &p.Mobs })
-	file(n, f, mobSteps, func(s model.MobStep) (body, float64, float64) { return mobOf(s.ID), s.X, s.Z }, func(p *model.Part) *[]model.MobStep { return &p.MobSteps })
+	file(
+		n,
+		f,
+		players,
+		func(v model.PlayerView) (body, float64, float64) { return playerOf(v.ID), v.State.X, v.State.Z },
+		func(p *model.Part) *[]model.PlayerView { return &p.Players },
+	)
+	file(
+		n,
+		f,
+		steps,
+		func(s model.PlayerStep) (body, float64, float64) { return playerOf(s.ID), s.X, s.Z },
+		func(p *model.Part) *[]model.PlayerStep { return &p.Steps },
+	)
+	file(
+		n,
+		f,
+		mobs,
+		func(v model.MobView) (body, float64, float64) { return mobOf(v.ID), v.X, v.Z },
+		func(p *model.Part) *[]model.MobView { return &p.Mobs },
+	)
+	file(
+		n,
+		f,
+		mobSteps,
+		func(s model.MobStep) (body, float64, float64) { return mobOf(s.ID), s.X, s.Z },
+		func(p *model.Part) *[]model.MobStep { return &p.MobSteps },
+	)
 	for _, s := range shiftedPlayers {
 		from, to := n.shift(playerOf(s.view.ID), s.view.State.X, s.view.State.Z)
 		part := n.changesIn(f, from)
@@ -275,8 +329,11 @@ func (i *Instance) cut(players []model.PlayerView, steps []model.PlayerStep, shi
 	n.boss = n.boss[:0]
 	for _, s := range i.bosses {
 		k := -1
-		if s.up != nil && (s.due || slices.ContainsFunc(mobs, func(v model.MobView) bool { return v.ID == s.up.id }) || slices.ContainsFunc(mobSteps, func(m model.MobStep) bool { return m.ID == s.up.id })) {
-			if v, up := i.arena.View(s.up.id); up { // the bar is drawn from the whole view, whichever way the mob's change went out
+		if s.up != nil &&
+			(s.due || slices.ContainsFunc(mobs, func(v model.MobView) bool { return v.ID == s.up.id }) || slices.ContainsFunc(mobSteps, func(m model.MobStep) bool { return m.ID == s.up.id })) {
+			if v, up := i.arena.View(
+				s.up.id,
+			); up { // the bar is drawn from the whole view, whichever way the mob's change went out
 				k, f.Parts = len(f.Parts), append(f.Parts, model.Part{Boss: &v})
 			}
 		}
@@ -308,7 +365,13 @@ func (n *interest) arrivalPart(f *model.Frame, from, to int) *model.Part {
 }
 
 // file places each body of views in its cell and gives each cell's part its run of them: views, which the cut owns, grouped by part in place, each part's in their order.
-func file[V any](n *interest, f *model.Frame, views []V, at func(V) (body, float64, float64), list func(*model.Part) *[]V) {
+func file[V any](
+	n *interest,
+	f *model.Frame,
+	views []V,
+	at func(V) (body, float64, float64),
+	list func(*model.Part) *[]V,
+) {
 	part, to, ends := n.part[:0], n.to[:0], n.ends[:0]
 	for _, v := range views {
 		c := n.place(at(v))
@@ -392,7 +455,10 @@ func (i *Instance) follow(f *model.Frame, id kernel.CharacterID, all *[]int) ([]
 	for _, g := range n.gone {
 		if _, s := w.seen[g.b]; s {
 			delete(w.seen, g.b)
-			if !n.sees(center, g.cell) { // its cell, in the last frame's block, sends the removal with its changes while the block still holds it
+			if !n.sees(
+				center,
+				g.cell,
+			) { // its cell, in the last frame's block, sends the removal with its changes while the block still holds it
 				unseen = append(unseen, g.b)
 			}
 		}
@@ -490,7 +556,8 @@ func (i *Instance) watchFrom(p *player, snap *model.Snapshot) {
 	w := &watch{cell: center, seen: map[body]struct{}{playerOf(p.ID): {}}}
 	n.watches[p.ID] = w
 	for _, id := range i.order {
-		if c, on := n.where[playerOf(id)]; id == p.ID || on && n.sees(center, c) { // one who joined this tick is filed, and comes, with the next frame
+		if c, on := n.where[playerOf(id)]; id == p.ID ||
+			on && n.sees(center, c) { // one who joined this tick is filed, and comes, with the next frame
 			v := i.shown(i.players[id])
 			if id == p.ID {
 				v = i.view(i.players[id])

@@ -17,7 +17,9 @@ func TestAWelcomeKeepsWhatTheJoinFound(t *testing.T) {
 			"ServerTime": "the server's clock as the Welcome goes out",
 			"Written":    "the pvp module's section, to mark its matches told once sent",
 		},
-		Skip: map[string]string{"JoinSeq": "the session keeps it, to order the character's joins; the client never sees it"},
+		Skip: map[string]string{
+			"JoinSeq": "the session keeps it, to order the character's joins; the client never sees it",
+		},
 	}
 	for _, problem := range copytest.Diff(m, func(j model.Joined) model.Welcome {
 		var w model.Welcome

@@ -27,7 +27,8 @@ type cutOff struct {
 // cannotReach reports whether no spot on mb's rings round p is one it can walk to inside its leash, with one of its attacks reaching p from there (climbing.md section 4). The answer holds while p stays put and for cutKept, and it's worked out only for a mob whose attack doesn't land from where it stands.
 func (a *Arena) cannotReach(mb *mob, p Body) bool {
 	c := &mb.cut
-	if c.id == p.ID && a.tick < c.tick+a.ticks(cutKept) && nav.Distance(c.at, p.at()) <= repathMoved && math.Abs(c.y-p.Y) <= repathMoved/4 {
+	if c.id == p.ID && a.tick < c.tick+a.ticks(cutKept) && nav.Distance(c.at, p.at()) <= repathMoved &&
+		math.Abs(c.y-p.Y) <= repathMoved/4 {
 		return c.is
 	}
 	*c = cutOff{id: p.ID, at: p.at(), y: p.Y, tick: a.tick, is: !a.reachableFrom(mb, p)}

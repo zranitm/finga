@@ -68,7 +68,11 @@ func TestCodesAreUniqueAndNamedAndMatchTheGoldenList(t *testing.T) {
 	}
 	for _, p := range before {
 		if now[p.Code] != p.Name {
-			t.Errorf("%d was %s: a code is never dropped or reused; keep it declared, as a retired public", p.Code, p.Name)
+			t.Errorf(
+				"%d was %s: a code is never dropped or reused; keep it declared, as a retired public",
+				p.Code,
+				p.Name,
+			)
 		}
 	}
 	if *update {

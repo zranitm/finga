@@ -26,7 +26,17 @@ const MaxKeyBindings = 64
 var keyWord = regexp.MustCompile(`^[A-Za-z0-9]{1,32}$`)
 
 // reservedKeys no action takes: Enter and Esc open the chat and close windows, and the system and the browser keep the rest.
-var reservedKeys = []string{"Escape", "Enter", "NumpadEnter", "MetaLeft", "MetaRight", "ContextMenu", "F5", "F11", "F12"}
+var reservedKeys = []string{
+	"Escape",
+	"Enter",
+	"NumpadEnter",
+	"MetaLeft",
+	"MetaRight",
+	"ContextMenu",
+	"F5",
+	"F11",
+	"F12",
+}
 
 // Check checks the zoom is from 0 to 1, and the key bindings' shape, not their actions: at most MaxKeyBindings, each action and key a word, no key twice, and no reserved key.
 func (s Settings) Check() error {
@@ -38,7 +48,8 @@ func (s Settings) Check() error {
 	}
 	taken := make(map[string]bool, len(s.Keys))
 	for action, code := range s.Keys {
-		if !keyWord.MatchString(action) || !keyWord.MatchString(code) || slices.Contains(reservedKeys, code) || taken[code] {
+		if !keyWord.MatchString(action) || !keyWord.MatchString(code) || slices.Contains(reservedKeys, code) ||
+			taken[code] {
 			return kernel.ErrBadKeyBindings
 		}
 		taken[code] = true

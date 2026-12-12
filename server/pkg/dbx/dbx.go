@@ -101,15 +101,24 @@ func InTx(ctx context.Context, db Beginner, fn func(tx pgx.Tx) error, opts ...Tx
 		defer func() { o.obs.TxDone(ctx, time.Since(start), runs) }()
 	}
 	var last error
-	_, err := backoff.Retry(ctx, func() (struct{}, error) {
-		runs++
-		last = runOnce(ctx, db, o.tx, fn)
-		if last != nil && !retryable(last) {
-			return struct{}{}, backoff.Permanent(last)
-		}
-		return struct{}{}, last
-	},
-		backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: retryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: retryMax}),
+	_, err := backoff.Retry(
+		ctx,
+		func() (struct{}, error) {
+			runs++
+			last = runOnce(ctx, db, o.tx, fn)
+			if last != nil && !retryable(last) {
+				return struct{}{}, backoff.Permanent(last)
+			}
+			return struct{}{}, last
+		},
+		backoff.WithBackOff(
+			&backoff.ExponentialBackOff{
+				InitialInterval:     retryFirst,
+				RandomizationFactor: backoff.DefaultRandomizationFactor,
+				Multiplier:          2,
+				MaxInterval:         retryMax,
+			},
+		),
 		backoff.WithMaxTries(maxAttempts),
 		backoff.WithMaxElapsedTime(0),
 	)
@@ -147,7 +156,8 @@ func retryable(err error) bool {
 	if !errors.As(err, &pgErr) {
 		return false
 	}
-	return pgErr.Code == codeSerializationFailure || pgErr.Code == codeDeadlockDetected || pgErr.Code == codeLockNotAvailable
+	return pgErr.Code == codeSerializationFailure || pgErr.Code == codeDeadlockDetected ||
+		pgErr.Code == codeLockNotAvailable
 }
 
 // timedOut reports whether err is a lock wait or a statement past its timeout: the database was busy, not wrong, so a later try may pass.

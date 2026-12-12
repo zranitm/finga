@@ -49,7 +49,12 @@ func TestAPlayerWalkingIntoACliffsFaceClimbsItToItsTop(t *testing.T) {
 	}
 	for i := 1; i < len(rec.All); i++ { // the climb never goes down while it is pushed up
 		if a, b := rec.All[i-1], rec.All[i]; a.Cl && b.Cl && b.Y < a.Y-1e-9 {
-			t.Fatalf("frame at tick %d is lower than the one before (%.3f m, then %.3f m) while climbing", b.Tick, a.Y, b.Y)
+			t.Fatalf(
+				"frame at tick %d is lower than the one before (%.3f m, then %.3f m) while climbing",
+				b.Tick,
+				a.Y,
+				b.Y,
+			)
 		}
 	}
 }
@@ -78,7 +83,9 @@ func TestWingbeatsStopAtTheCeilingAndAnAttackDives(t *testing.T) {
 		case ok && v.Beats >= 3:
 			return l.Input(&clientv1.Input{}) // the dive moves nothing and the keys are idle
 		}
-		return l.Input(&clientv1.Input{Jump: frame%4 == 1}) // a press, then three frames' release: each press comes at the top of the last rise
+		return l.Input(
+			&clientv1.Input{Jump: frame%4 == 1},
+		) // a press, then three frames' release: each press comes at the top of the last rise
 	})
 	most, beats, plunged := 0.0, int32(0), false
 	for _, v := range rec.All {
@@ -86,6 +93,12 @@ func TestWingbeatsStopAtTheCeilingAndAnAttackDives(t *testing.T) {
 	}
 	last, _ := rec.Last()
 	if beats != 3 || !plunged || !last.Standing() || most > 5.5+0.05 || most < 3 {
-		t.Fatalf("beats %d, the highest %.2f m over the ground, dived %v, the last frame %+v; want three beats under the 5.5 m ceiling, then a dive down to standing", beats, most, plunged, last)
+		t.Fatalf(
+			"beats %d, the highest %.2f m over the ground, dived %v, the last frame %+v; want three beats under the 5.5 m ceiling, then a dive down to standing",
+			beats,
+			most,
+			plunged,
+			last,
+		)
 	}
 }

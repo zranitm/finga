@@ -26,7 +26,10 @@ func regionWorld(t *testing.T) (*gamedata.Data, *world) {
 // A soak's bots walk its region alone, and only hunt there; a map that isn't a region is refused, and an area's boss is never prey.
 func TestASoakWalksItsRegionAlone(t *testing.T) {
 	data, w := regionWorld(t)
-	if got := slices.Sorted(maps.Keys(w.maps)); !slices.Equal(got, []string{"test_region"}) || w.region.ID != "test_region" {
+	if got := slices.Sorted(
+		maps.Keys(w.maps),
+	); !slices.Equal(got, []string{"test_region"}) ||
+		w.region.ID != "test_region" {
 		t.Fatalf("the soak's maps are %v", got)
 	}
 	for _, bad := range []string{"ring", "nowhere"} {
@@ -39,7 +42,11 @@ func TestASoakWalksItsRegionAlone(t *testing.T) {
 			t.Errorf("the area boss %s is prey", boss)
 		}
 	}
-	if g := w.next(class(t, data, "warrior"), plan{class: "beginner", level: 10, holding: func(string) int { return 0 }}); g.kind != huntGoal || g.spot.mapID != "test_region" || g.why != "in Test Region" {
+	if g := w.next(
+		class(t, data, "warrior"),
+		plan{class: "beginner", level: 10, holding: func(string) int { return 0 }},
+	); g.kind != huntGoal || g.spot.mapID != "test_region" ||
+		g.why != "in Test Region" {
 		t.Errorf("a soak's bot at its trial's level goes %q on %s; want a hunt in the test region", g.why, g.spot.mapID)
 	}
 }
@@ -61,7 +68,10 @@ func TestARegionsBotHuntsACampOfItsBand(t *testing.T) {
 	} {
 		for pick := range len(c.camps) + 1 {
 			s, ok := w.levelSpot(c.level, pick)
-			k := slices.IndexFunc(m.Spawns, func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius })
+			k := slices.IndexFunc(
+				m.Spawns,
+				func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+			)
 			if want := c.camps[pick%len(c.camps)]; !ok || s.mapID != "test_region" || k < 0 || m.Spawns[k].Mob != want {
 				t.Errorf("level %d, pick %d hunts at %+v; want the %s camp", c.level, pick, s, want)
 			}
@@ -80,7 +90,10 @@ func TestARegionsBotHuntsInEveryBandHoldingItsLevel(t *testing.T) {
 	want := []string{"wild_boar", "cave_bat", "glow_slime"}
 	for pick := range len(want) {
 		s, ok := w.campSpot(&m, 17, pick)
-		i := slices.IndexFunc(m.Spawns, func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius })
+		i := slices.IndexFunc(
+			m.Spawns,
+			func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+		)
 		if !ok || i < 0 || m.Spawns[i].Mob != want[pick] {
 			t.Errorf("pick %d hunts at %+v; want the %s camp", pick, s, want[pick])
 		}
@@ -96,7 +109,10 @@ func TestARegionsBotPastEveryBandHuntsInTheHighest(t *testing.T) {
 	slices.Reverse(m.Spawns)
 	for pick := range 3 {
 		s, ok := w.campSpot(&m, 30, pick)
-		i := slices.IndexFunc(m.Spawns, func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius })
+		i := slices.IndexFunc(
+			m.Spawns,
+			func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+		)
 		if !ok || i < 0 || m.Spawns[i].Mob != "glow_slime" {
 			t.Errorf("pick %d hunts at %+v; want the glow slimes' camp", pick, s)
 		}
@@ -107,7 +123,9 @@ func TestARegionsBotPastEveryBandHuntsInTheHighest(t *testing.T) {
 func TestASoaksBotTeleportsIntoItsRegion(t *testing.T) {
 	data, w := regionWorld(t)
 	b := &bot{data: data, world: w, mapID: "sunreach", held: &clientv1.Input{Up: true}}
-	if !b.enterRegion() || len(b.actions) != 1 || b.actions[0].Data.(*clientv1.Teleport).GetWaypoint() != "town" || b.held.GetUp() || !b.channelling() {
+	if !b.enterRegion() || len(b.actions) != 1 || b.actions[0].Data.(*clientv1.Teleport).GetWaypoint() != "town" ||
+		b.held.GetUp() ||
+		!b.channelling() {
 		t.Fatalf("off the region: actions %v, held %v", b.actions, b.held)
 	}
 	b.teleportEnded(true) // cancelled
@@ -132,7 +150,8 @@ func TestARegionsBotTeleportsToAFarCampsWaypoint(t *testing.T) {
 		t.Fatal("teleported to a waypoint not found")
 	}
 	b.found["woods"] = true
-	if !b.tripTo(glow) || len(b.actions) != 1 || b.actions[0].Data.(*clientv1.Teleport).GetWaypoint() != "woods" || !b.channelling() {
+	if !b.tripTo(glow) || len(b.actions) != 1 || b.actions[0].Data.(*clientv1.Teleport).GetWaypoint() != "woods" ||
+		!b.channelling() {
 		t.Fatalf("a far trip: actions %v", b.actions)
 	}
 	b.teleportAt = time.Now().Add(-teleportWait - time.Millisecond)

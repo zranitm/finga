@@ -89,7 +89,16 @@ type shapeYAML struct {
 }
 
 func (s shapeYAML) shape() gamedata.Shape {
-	return gamedata.Shape{Kind: gamedata.ShapeKind(s.Kind), Radius: s.Radius, Angle: s.Angle, Height: s.Height, Range: s.Range, Width: s.Width, At: gamedata.ShapeAt(s.At), Reach: s.Reach}
+	return gamedata.Shape{
+		Kind:   gamedata.ShapeKind(s.Kind),
+		Radius: s.Radius,
+		Angle:  s.Angle,
+		Height: s.Height,
+		Range:  s.Range,
+		Width:  s.Width,
+		At:     gamedata.ShapeAt(s.At),
+		Reach:  s.Reach,
+	}
 }
 
 // moveYAML, statusYAML, onHitYAML, hitsYAML and shieldYAML change only what they name; a new kind of move, or a new status, starts afresh.
@@ -239,7 +248,13 @@ func (l *loader) loadSkills(dir string) error {
 	}
 	for _, id := range slices.Sorted(maps.Keys(teacher)) {
 		if !l.skills.has(id) {
-			return fmt.Errorf("%s: class %s teaches skill %s, which %s doesn't have", classesFile, teacher[id], id, skillsFile)
+			return fmt.Errorf(
+				"%s: class %s teaches skill %s, which %s doesn't have",
+				classesFile,
+				teacher[id],
+				id,
+				skillsFile,
+			)
 		}
 	}
 	return nil
@@ -247,12 +262,23 @@ func (l *loader) loadSkills(dir string) error {
 
 // skillOf resolves every stage: the skill's own fields, then each stage's changes in turn; an active skill's cancel and ready points are actions.yaml's unless it names its own, and its cost at most the energy a player holds.
 func (l *loader) skillOf(raw skillYAML) (gamedata.Skill, error) {
-	s := gamedata.Skill{ID: raw.ID, Kind: gamedata.SkillKind(raw.Kind), Effect: gamedata.SkillEffect(raw.Effect), Level: max(raw.Level, 1), BreaksControl: raw.BreaksControl, Granted: raw.Granted}
+	s := gamedata.Skill{
+		ID:            raw.ID,
+		Kind:          gamedata.SkillKind(raw.Kind),
+		Effect:        gamedata.SkillEffect(raw.Effect),
+		Level:         max(raw.Level, 1),
+		BreaksControl: raw.BreaksControl,
+		Granted:       raw.Granted,
+	}
 	switch {
 	case s.Kind == gamedata.Active && slices.Contains([]gamedata.SkillEffect{gamedata.DamageEffect, gamedata.HealEffect, gamedata.BuffEffect, gamedata.StatusEffect, gamedata.MoveEffect, gamedata.BlockEffect}, s.Effect):
 	case s.Kind == gamedata.Passive && s.Effect == gamedata.BonusEffect:
 	default:
-		return s, fmt.Errorf("kind %q with effect %q: an active skill does damage, heal, buff, status, move or block, a passive one bonus", raw.Kind, raw.Effect)
+		return s, fmt.Errorf(
+			"kind %q with effect %q: an active skill does damage, heal, buff, status, move or block, a passive one bonus",
+			raw.Kind,
+			raw.Effect,
+		)
 	}
 	if raw.Level < 0 {
 		return s, fmt.Errorf("level %d: from 1 to the level cap", raw.Level)
@@ -327,7 +353,10 @@ func (l *loader) traitsOf(s gamedata.Skill, raw []traitYAML) ([]gamedata.Trait, 
 	case raw[0].ID == raw[1].ID:
 		return nil, fmt.Errorf("two traits named %s", raw[0].ID)
 	case !reflect.ValueOf(raw[0].skillFields).IsZero():
-		return nil, fmt.Errorf("trait %s: the default is the skill as its stages write it, so it changes nothing", raw[0].ID)
+		return nil, fmt.Errorf(
+			"trait %s: the default is the skill as its stages write it, so it changes nothing",
+			raw[0].ID,
+		)
 	}
 	st := s.Stages[len(s.Stages)-1]
 	if err := apply(&st, raw[1].skillFields); err != nil {
@@ -433,7 +462,10 @@ func (l *loader) check(s gamedata.Skill, st gamedata.Stage) error {
 	case effect(gamedata.BlockEffect) && st.Energy != 0:
 		return errors.New("a block skill costs no energy: its block gives energy")
 	case active && !s.BreaksControl && !effect(gamedata.BlockEffect) && (st.Energy < 1 || st.Energy > maxEnergy):
-		return fmt.Errorf("an active skill costs energy from 1 to %d, the most a player holds; only a break-free or a block skill costs none", maxEnergy)
+		return fmt.Errorf(
+			"an active skill costs energy from 1 to %d, the most a player holds; only a break-free or a block skill costs none",
+			maxEnergy,
+		)
 	case !active && (st.Energy != 0 || st.Shape != gamedata.Shape{}):
 		return errors.New("a passive skill has no energy or shape")
 	case !active && (st.Move != gamedata.Move{} || st.Dodge != 0):
@@ -463,7 +495,9 @@ func (l *loader) check(s gamedata.Skill, st gamedata.Stage) error {
 	case st.ReachParty && st.Shape.Kind != gamedata.AreaShape:
 		return errors.New("reach_party reaches the members within an area's radius")
 	case st.ReachParty && st.Bonus.MoveSpeed != (gamedata.Scaled{}):
-		return errors.New("a party buff gives no move speed: a member's client predicts its own walk, not another's buff")
+		return errors.New(
+			"a party buff gives no move speed: a member's client predicts its own walk, not another's buff",
+		)
 	case effect(gamedata.StatusEffect) && st.Status == gamedata.SkillInflict{} && st.Push == 0:
 		return errors.New("a status skill has a status or a push")
 	case !effect(gamedata.DamageEffect, gamedata.StatusEffect) && (st.Status != gamedata.SkillInflict{} || st.Push != 0):
@@ -524,11 +558,16 @@ func (l *loader) check(s gamedata.Skill, st gamedata.Stage) error {
 func checkShape(s gamedata.Shape) error {
 	switch s.Kind {
 	case gamedata.ArcShape:
-		if !positive(s.Radius) || !(s.Angle > 0 && s.Angle <= 360) || !positive(s.Height) || s.Range != 0 || s.Width != 0 || s.At != gamedata.AtUser || s.Reach != 0 {
+		if !positive(s.Radius) || !(s.Angle > 0 && s.Angle <= 360) || !positive(s.Height) || s.Range != 0 ||
+			s.Width != 0 ||
+			s.At != gamedata.AtUser ||
+			s.Reach != 0 {
 			return errors.New("an arc has a radius, an angle of up to 360 and a height, and nothing else")
 		}
 	case gamedata.ShotShape:
-		if !positive(s.Range) || !positive(s.Width) || s.Radius != 0 || s.Angle != 0 || s.Height != 0 || s.At != gamedata.AtUser || s.Reach != 0 {
+		if !positive(s.Range) || !positive(s.Width) || s.Radius != 0 || s.Angle != 0 || s.Height != 0 ||
+			s.At != gamedata.AtUser ||
+			s.Reach != 0 {
 			return errors.New("a shot has a range and a width, and nothing else")
 		}
 	case gamedata.AreaShape:
@@ -589,7 +628,13 @@ func checkShield(s gamedata.Shield) error {
 func (l *loader) checkSkillLevels(string) error {
 	for _, s := range l.skills.list {
 		if s.Level > l.levelCap {
-			return fmt.Errorf("%s: skill %s: level %d: from 1 to the level cap, %d", skillsFile, s.ID, s.Level, l.levelCap)
+			return fmt.Errorf(
+				"%s: skill %s: level %d: from 1 to the level cap, %d",
+				skillsFile,
+				s.ID,
+				s.Level,
+				l.levelCap,
+			)
 		}
 	}
 	return nil

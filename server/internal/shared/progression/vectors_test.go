@@ -35,9 +35,17 @@ type vector struct {
 
 // Every case must have a file.
 var requiredStatVectors = []string{
-	"warrior-level-1", "warrior-level-10-auto-assigned", "bowman-level-1", "bowman-level-20-spread",
-	"warrior-every-stat-worn", "bowman-rates-at-their-limits", "magic-build",
-	"beginner-level-1", "thief-level-15-auto-assigned", "magician-level-15-auto-assigned", "beginner-second-wind-evolved",
+	"warrior-level-1",
+	"warrior-level-10-auto-assigned",
+	"bowman-level-1",
+	"bowman-level-20-spread",
+	"warrior-every-stat-worn",
+	"bowman-rates-at-their-limits",
+	"magic-build",
+	"beginner-level-1",
+	"thief-level-15-auto-assigned",
+	"magician-level-15-auto-assigned",
+	"beginner-second-wind-evolved",
 }
 
 func TestStatVectors(t *testing.T) {
@@ -66,14 +74,30 @@ func TestStatVectors(t *testing.T) {
 				}
 				learned = append(learned, progression.Learned{Skill: s, Points: points})
 			}
-			got := progression.SheetOf(data.StatRules(), v.Class, v.Level, progression.AddStats(data.StartClass().BaseStats, v.Points), v.Worn, progression.Passives(learned))
+			got := progression.SheetOf(
+				data.StatRules(),
+				v.Class,
+				v.Level,
+				progression.AddStats(data.StartClass().BaseStats, v.Points),
+				v.Worn,
+				progression.Passives(learned),
+			)
 			if *update {
 				v.Expected = got
 				saveVector(t, file, v)
 				return
 			}
-			if got.Primary != v.Expected.Primary || got.PrimaryWorn != v.Expected.PrimaryWorn || got.PrimarySkills != v.Expected.PrimarySkills {
-				t.Fatalf("primary %+v, worn %+v and skills %+v, want %+v, %+v and %+v", got.Primary, got.PrimaryWorn, got.PrimarySkills, v.Expected.Primary, v.Expected.PrimaryWorn, v.Expected.PrimarySkills)
+			if got.Primary != v.Expected.Primary || got.PrimaryWorn != v.Expected.PrimaryWorn ||
+				got.PrimarySkills != v.Expected.PrimarySkills {
+				t.Fatalf(
+					"primary %+v, worn %+v and skills %+v, want %+v, %+v and %+v",
+					got.Primary,
+					got.PrimaryWorn,
+					got.PrimarySkills,
+					v.Expected.Primary,
+					v.Expected.PrimaryWorn,
+					v.Expected.PrimarySkills,
+				)
 			}
 			assertDerived(t, got.Derived, v.Expected.Derived)
 			assertDerived(t, got.DerivedWorn, v.Expected.DerivedWorn)

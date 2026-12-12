@@ -19,7 +19,13 @@ type rest struct {
 // Arena is the pvp module as its REST routes call it.
 type Arena interface {
 	Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (pvp.Profile, error)
-	SetBuild(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, bar []string, traits map[string]string) error
+	SetBuild(
+		ctx context.Context,
+		account kernel.AccountID,
+		id kernel.CharacterID,
+		bar []string,
+		traits map[string]string,
+	) error
 	Leaderboard(ctx context.Context, mode string) ([]pvp.Row, error)
 }
 
@@ -58,7 +64,13 @@ func (h *rest) setArenaBuild(c *gin.Context) {
 		return
 	}
 	b := pvp.Build{Bar: req.SkillBar, Traits: req.Traits}
-	if err := h.arena.SetBuild(c.Request.Context(), transport.PrincipalOf(c).AccountID, id, b.Bar, b.Traits); err != nil {
+	if err := h.arena.SetBuild(
+		c.Request.Context(),
+		transport.PrincipalOf(c).AccountID,
+		id,
+		b.Bar,
+		b.Traits,
+	); err != nil {
 		transport.WriteError(c, err)
 		return
 	}

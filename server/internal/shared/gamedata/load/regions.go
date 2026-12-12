@@ -128,7 +128,12 @@ func (l *loader) placesBelow() error {
 		case !ok:
 			return fmt.Errorf("%s: under %s, which is no region", file, r.under)
 		case above.under != "":
-			return fmt.Errorf("%s: under %s, which is itself below %s; a place below is under a region on the land", file, r.under, above.under)
+			return fmt.Errorf(
+				"%s: under %s, which is itself below %s; a place below is under a region on the land",
+				file,
+				r.under,
+				above.under,
+			)
 		case len(r.gates) == 0:
 			return fmt.Errorf("%s: a place below needs a gate up to %s", file, r.under)
 		case slices.ContainsFunc(r.areas, func(a gamedata.Area) bool { return a.Kind == gamedata.Town }):
@@ -136,10 +141,24 @@ func (l *loader) placesBelow() error {
 		}
 		for _, g := range r.gates {
 			if g.To.Region != r.under {
-				return fmt.Errorf("%s: gate %s leads to %s; a place below's gates lead up to %s", file, g.Name, g.To.Region, r.under)
+				return fmt.Errorf(
+					"%s: gate %s leads to %s; a place below's gates lead up to %s",
+					file,
+					g.Name,
+					g.To.Region,
+					r.under,
+				)
 			}
-			if !slices.ContainsFunc(r.waypoints, func(w gamedata.Waypoint) bool { return math.Hypot(w.At.X-g.At[0], w.At.Z-g.At[1]) <= waypointNearGate }) {
-				return fmt.Errorf("%s: gate %s has no waypoint within %d m, where those inside die back to and teleport", file, g.Name, waypointNearGate)
+			if !slices.ContainsFunc(
+				r.waypoints,
+				func(w gamedata.Waypoint) bool { return math.Hypot(w.At.X-g.At[0], w.At.Z-g.At[1]) <= waypointNearGate },
+			) {
+				return fmt.Errorf(
+					"%s: gate %s has no waypoint within %d m, where those inside die back to and teleport",
+					file,
+					g.Name,
+					waypointNearGate,
+				)
 			}
 		}
 	}
@@ -152,7 +171,12 @@ func (l *loader) uniqueWaypoints() error {
 	for _, id := range slices.Sorted(maps.Keys(l.regions)) {
 		for _, w := range l.regions[id].waypoints {
 			if other, ok := in[w.ID]; ok {
-				return fmt.Errorf("%s: waypoint %s is in %s too; a waypoint's id names it across every region", regionsDir, w.ID, other)
+				return fmt.Errorf(
+					"%s: waypoint %s is in %s too; a waypoint's id names it across every region",
+					regionsDir,
+					w.ID,
+					other,
+				)
 			}
 			in[w.ID] = id
 		}
@@ -199,7 +223,16 @@ func (l *loader) loadRegion(id string, raw, kitRaw []byte, kit regiongen.Kit) er
 const arriveAt = 2
 
 // around is the eight ways from a stone, south first, the camera's side, and north last: the camera looks north, so a stone south of one who arrives would stand between them.
-var around = [8][2]float64{{0, -1}, {math.Sqrt2 / 2, -math.Sqrt2 / 2}, {-math.Sqrt2 / 2, -math.Sqrt2 / 2}, {1, 0}, {-1, 0}, {math.Sqrt2 / 2, math.Sqrt2 / 2}, {-math.Sqrt2 / 2, math.Sqrt2 / 2}, {0, 1}}
+var around = [8][2]float64{
+	{0, -1},
+	{math.Sqrt2 / 2, -math.Sqrt2 / 2},
+	{-math.Sqrt2 / 2, -math.Sqrt2 / 2},
+	{1, 0},
+	{-1, 0},
+	{math.Sqrt2 / 2, math.Sqrt2 / 2},
+	{-math.Sqrt2 / 2, math.Sqrt2 / 2},
+	{0, 1},
+}
 
 // waypointsOf is a region's waypoints as players use them: each one's arrival, the first of the spots arriveAt round its stone, in around's order, that a player fits on in the stone's own area, facing north, the camera's way; and those in its main town, the town holding its start, which a region with towns starts in.
 func (l *loader) waypointsOf(p regiongen.Plan, m *mapfile.Map, areas regiongen.AreaGrid) ([]gamedata.Waypoint, error) {
@@ -208,17 +241,26 @@ func (l *loader) waypointsOf(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 		main = -1
 	}
 	if main < 0 && slices.ContainsFunc(p.Areas, func(a regiongen.Area) bool { return a.Kind == regiongen.Town }) {
-		return nil, fmt.Errorf("the start at %v stands in no town; a region with towns starts in its main town, which anyone may teleport to", p.Start.At)
+		return nil, fmt.Errorf(
+			"the start at %v stands in no town; a region with towns starts in its main town, which anyone may teleport to",
+			p.Start.At,
+		)
 	}
 	out := make([]gamedata.Waypoint, 0, len(p.Waypoints))
 	for _, w := range p.Waypoints {
 		area := areas.Holding(w.At[0], w.At[1])
 		k := slices.IndexFunc(around[:], func(d [2]float64) bool {
 			at := [2]float64{w.At[0] + arriveAt*d[0], w.At[1] + arriveAt*d[1]}
-			return areas.Holding(at[0], at[1]) == area && nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(at), l.movement.Radius)
+			return areas.Holding(at[0], at[1]) == area &&
+				nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(at), l.movement.Radius)
 		})
 		if k < 0 {
-			return nil, fmt.Errorf("waypoint %s at %v has no spot %d m round it in its area that a player fits on, to arrive at", w.ID, w.At, arriveAt)
+			return nil, fmt.Errorf(
+				"waypoint %s at %v has no spot %d m round it in its area that a player fits on, to arrive at",
+				w.ID,
+				w.At,
+				arriveAt,
+			)
 		}
 		d := around[k]
 		out = append(out, gamedata.Waypoint{
@@ -243,7 +285,13 @@ type regionParts struct {
 func partsOf(p regiongen.Plan, grid regiongen.AreaGrid, bake string, waypoints []gamedata.Waypoint) regionParts {
 	out := regionParts{bake: bake, grid: grid, waypoints: waypoints, under: p.Under, gates: p.Gates}
 	for _, a := range p.Areas {
-		area := gamedata.Area{ID: a.ID, Name: a.Name, Kind: gamedata.AreaKind(a.Kind), MinLevel: a.Levels[0], MaxLevel: a.Levels[1]}
+		area := gamedata.Area{
+			ID:       a.ID,
+			Name:     a.Name,
+			Kind:     gamedata.AreaKind(a.Kind),
+			MinLevel: a.Levels[0],
+			MaxLevel: a.Levels[1],
+		}
 		if b := a.Boss; b != nil {
 			area.Boss = &gamedata.BossSpot{Mob: b.Mob, At: gamedata.Point{X: b.At[0], Z: b.At[1]}, Radius: b.Radius}
 		}
@@ -259,10 +307,21 @@ func regionFile(p regiongen.Plan) mapfile.File {
 		PlayerSpawn: mapfile.Place{At: p.Start.At, Yaw: p.Start.Yaw}, Start: p.Beginning,
 	}
 	for _, g := range p.Gates {
-		f.Portals = append(f.Portals, mapfile.Portal{Name: g.Name, At: g.At, Radius: g.Radius, To: mapfile.Target{Map: g.To.Region, Portal: g.To.Gate}})
+		f.Portals = append(
+			f.Portals,
+			mapfile.Portal{
+				Name:   g.Name,
+				At:     g.At,
+				Radius: g.Radius,
+				To:     mapfile.Target{Map: g.To.Region, Portal: g.To.Gate},
+			},
+		)
 	}
 	for _, c := range p.Camps {
-		f.Spawns = append(f.Spawns, mapfile.Spawn{Name: c.Name, At: c.At, Radius: c.Radius, Mob: c.Mob, Max: c.Max, Respawn: c.Respawn})
+		f.Spawns = append(
+			f.Spawns,
+			mapfile.Spawn{Name: c.Name, At: c.At, Radius: c.Radius, Mob: c.Mob, Max: c.Max, Respawn: c.Respawn},
+		)
 	}
 	for _, n := range p.NPCs {
 		f.NPCs = append(f.NPCs, mapfile.NPC{ID: n.ID, At: n.At, Yaw: n.Yaw})
@@ -291,7 +350,12 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 	for s, a := range areas.Of {
 		x, z := float64(s%areas.NX*regiongen.AreaCell), float64(s/areas.NX*regiongen.AreaCell)
 		if a < 0 && x >= edge && x < p.Size[0]-edge && z >= edge && z < p.Size[1]-edge {
-			return nil, fmt.Errorf("the %d m square at [%g %g] is in no area; every square inside the edge is in one", regiongen.AreaCell, x, z)
+			return nil, fmt.Errorf(
+				"the %d m square at [%g %g] is in no area; every square inside the edge is in one",
+				regiongen.AreaCell,
+				x,
+				z,
+			)
 		}
 	}
 	index := map[string]int{}
@@ -307,7 +371,12 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 		}
 		if b := a.Boss; b != nil {
 			if other, ok := bossOf[b.Mob]; ok {
-				return nil, fmt.Errorf("area %s: boss %s is area %s's already; each area has its own", a.ID, b.Mob, other)
+				return nil, fmt.Errorf(
+					"area %s: boss %s is area %s's already; each area has its own",
+					a.ID,
+					b.Mob,
+					other,
+				)
 			}
 			bossOf[b.Mob] = a.ID
 			bosses = append(bosses, mapfile.Boss{At: b.At, Radius: b.Radius, Mob: b.Mob})
@@ -359,7 +428,11 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 		seen[w.ID] = true // its stone's solid stands on its spot; its arrival beside it must fit (waypointsOf)
 	}
 	for i, a := range p.Areas {
-		if a.Kind == regiongen.Town && !slices.ContainsFunc(p.Waypoints, func(w regiongen.Waypoint) bool { return areas.Holding(w.At[0], w.At[1]) == i }) {
+		if a.Kind == regiongen.Town &&
+			!slices.ContainsFunc(
+				p.Waypoints,
+				func(w regiongen.Waypoint) bool { return areas.Holding(w.At[0], w.At[1]) == i },
+			) {
 			return nil, fmt.Errorf("town %s holds no waypoint; the region's dead get up at its waypoints", a.ID)
 		}
 	}
@@ -393,8 +466,14 @@ func (l *loader) clearance(p regiongen.Plan) error {
 		keep float64
 		why  string
 	}
-	stone := spot{keep: l.mobRules.Leash + stoneMargin, why: fmt.Sprintf("a mob's leash and %d m more, so no chase follows a player there", stoneMargin)}
-	calm := spot{keep: l.mobRules.Sight + arrivalMargin, why: fmt.Sprintf("a mob's sight and %d m more, so no mob sees a player arrive or talk", arrivalMargin)}
+	stone := spot{
+		keep: l.mobRules.Leash + stoneMargin,
+		why:  fmt.Sprintf("a mob's leash and %d m more, so no chase follows a player there", stoneMargin),
+	}
+	calm := spot{
+		keep: l.mobRules.Sight + arrivalMargin,
+		why:  fmt.Sprintf("a mob's sight and %d m more, so no mob sees a player arrive or talk", arrivalMargin),
+	}
 	var spots []spot
 	for _, w := range p.Waypoints {
 		s := stone
@@ -417,7 +496,15 @@ func (l *loader) clearance(p regiongen.Plan) error {
 	for _, s := range spots {
 		for _, h := range homes {
 			if gap := math.Hypot(h.at[0]-s.at[0], h.at[1]-s.at[1]) - h.r; gap < s.keep {
-				return fmt.Errorf("%s's circle comes within %.2f m of %s at %v; it keeps %g m, %s", h.what, gap, s.what, s.at, s.keep, s.why)
+				return fmt.Errorf(
+					"%s's circle comes within %.2f m of %s at %v; it keeps %g m, %s",
+					h.what,
+					gap,
+					s.what,
+					s.at,
+					s.keep,
+					s.why,
+				)
 			}
 		}
 	}
@@ -430,7 +517,12 @@ func (l *loader) areaRules(p regiongen.Plan, a regiongen.Area, i int, areas regi
 		return errors.New("needs a name, the one players see")
 	}
 	if e, off := offLines(a.Area); off {
-		return fmt.Errorf("its edge from %v to %v is off the %d m lines its squares play on, so it would play up to a square from where it's drawn", e[0], e[1], regiongen.AreaCell)
+		return fmt.Errorf(
+			"its edge from %v to %v is off the %d m lines its squares play on, so it would play up to a square from where it's drawn",
+			e[0],
+			e[1],
+			regiongen.AreaCell,
+		)
 	}
 	if a.Kind == regiongen.Town {
 		if a.Levels != [2]int{} || a.Boss != nil {
@@ -469,7 +561,13 @@ func within(p regiongen.Plan, areas regiongen.AreaGrid, at [2]float64, r float64
 		case a < 0:
 			return fmt.Errorf("its circle at %v, %g m round, reaches the ring, outside area %s", at, r, p.Areas[i].ID)
 		case a != i:
-			return fmt.Errorf("its circle at %v, %g m round, reaches area %s, outside area %s", at, r, p.Areas[a].ID, p.Areas[i].ID)
+			return fmt.Errorf(
+				"its circle at %v, %g m round, reaches area %s, outside area %s",
+				at,
+				r,
+				p.Areas[a].ID,
+				p.Areas[i].ID,
+			)
 		}
 	}
 	return nil

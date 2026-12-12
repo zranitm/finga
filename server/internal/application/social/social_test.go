@@ -51,7 +51,14 @@ func (f *fakeParties) Promote(_ context.Context, leader, target kernel.Character
 	return f.record(leader, target)
 }
 
-func (f *fakeParties) Update(_ context.Context, id kernel.CharacterID, mapID string, channel int, class kernel.Class, level, hp, maxHP int) error {
+func (f *fakeParties) Update(
+	_ context.Context,
+	id kernel.CharacterID,
+	mapID string,
+	channel int,
+	class kernel.Class,
+	level, hp, maxHP int,
+) error {
 	return f.record(id, mapID, channel, class, level, hp, maxHP)
 }
 
@@ -64,7 +71,13 @@ func (f *fakeParties) Of(_ context.Context, id kernel.CharacterID) (model.Party,
 	if id != ann {
 		return model.Party{}, false, f.record(id)
 	}
-	return model.Party{ID: party, Leader: ann, Members: []model.Member{{ID: ann, Name: "Ann", Class: "mage", Online: true}, {ID: bo, Name: "Bo"}}}, true, f.record(id)
+	return model.Party{
+		ID:      party,
+		Leader:  ann,
+		Members: []model.Member{{ID: ann, Name: "Ann", Class: "mage", Online: true}, {ID: bo, Name: "Bo"}},
+	}, true, f.record(
+		id,
+	)
 }
 
 // fakeChat records the line it was sent and answers it back, cleaned; a party line goes to Ann and Bo.
@@ -73,7 +86,12 @@ type fakeChat struct {
 	err error
 }
 
-func (f *fakeChat) Send(_ context.Context, from model.Sender, channel model.Channel, text string) (model.Message, []kernel.CharacterID, error) {
+func (f *fakeChat) Send(
+	_ context.Context,
+	from model.Sender,
+	channel model.Channel,
+	text string,
+) (model.Message, []kernel.CharacterID, error) {
 	f.got = []any{from, channel, text}
 	var to []kernel.CharacterID
 	if channel == model.ChannelParty {
@@ -90,7 +108,14 @@ func newModule(t *testing.T, p parties, c chat) *Module {
 // build is the module over p and c, telling notes, with rec recording its panics.
 func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorder) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "social", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: rec})
+	calls, err := facade.New(
+		facade.Options{
+			Module:   "social",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   rec,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,8 +133,27 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}
 	}
 	t.Run("Online", func(t *testing.T) {
-		err := m.Online(ctx, Presence{Member: Member{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"}, Node: "gw", Connection: "conn-1", JoinSeq: 7})
-		want := model.Member{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Node: "gw", Connection: "conn-1", JoinSeq: 7}
+		err := m.Online(
+			ctx,
+			Presence{
+				Member:     Member{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"},
+				Node:       "gw",
+				Connection: "conn-1",
+				JoinSeq:    7,
+			},
+		)
+		want := model.Member{
+			ID:         ann,
+			Name:       "Ann",
+			Class:      "mage",
+			Level:      3,
+			HP:         90,
+			MaxHP:      100,
+			MapID:      "forest",
+			Node:       "gw",
+			Connection: "conn-1",
+			JoinSeq:    7,
+		}
 		same(t, err, p.got, []any{want})
 	})
 	t.Run("Offline", func(t *testing.T) { same(t, m.Offline(ctx, ann, "conn-1"), p.got, []any{ann, "conn-1"}) })
@@ -122,7 +166,10 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	t.Run("Kick", func(t *testing.T) { same(t, m.Kick(ctx, ann, bo), p.got, []any{ann, bo}) })
 	t.Run("Promote", func(t *testing.T) { same(t, m.Promote(ctx, ann, bo), p.got, []any{ann, bo}) })
 	t.Run("UpdateMember", func(t *testing.T) {
-		err := m.UpdateMember(ctx, MemberUpdate{ID: ann, MapID: "town", Channel: 2, Class: "mage", Level: 4, HP: 80, MaxHP: 110})
+		err := m.UpdateMember(
+			ctx,
+			MemberUpdate{ID: ann, MapID: "town", Channel: 2, Class: "mage", Level: 4, HP: 80, MaxHP: 110},
+		)
 		same(t, err, p.got, []any{ann, "town", 2, kernel.Class("mage"), 4, 80, 110})
 	})
 	t.Run("Memberships", func(t *testing.T) {
@@ -132,7 +179,10 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	})
 	t.Run("PartyOf", func(t *testing.T) {
 		got, err := m.PartyOf(ctx, ann)
-		want := &Party{Leader: ann, Members: []PartyMember{{ID: ann, Name: "Ann", Class: "mage", Online: true}, {ID: bo, Name: "Bo"}}}
+		want := &Party{
+			Leader:  ann,
+			Members: []PartyMember{{ID: ann, Name: "Ann", Class: "mage", Online: true}, {ID: bo, Name: "Bo"}},
+		}
 		same(t, err, []any{got}, []any{want})
 		if none, err := m.PartyOf(ctx, bo); none != nil || err != nil {
 			t.Fatalf("a character in no party got %+v, %v; want none", none, err)

@@ -44,7 +44,10 @@ func (h *rest) register(c *gin.Context) {
 	if transport.Decode(c, &req) != nil {
 		return
 	}
-	acc, err := h.accounts.Register(c.Request.Context(), account.Credentials{Username: req.Username, Password: req.Password})
+	acc, err := h.accounts.Register(
+		c.Request.Context(),
+		account.Credentials{Username: req.Username, Password: req.Password},
+	)
 	if err != nil {
 		transport.WriteError(c, err)
 		return
@@ -57,7 +60,10 @@ func (h *rest) login(c *gin.Context) {
 	if transport.Decode(c, &req) != nil {
 		return
 	}
-	token, err := h.accounts.Login(c.Request.Context(), account.Credentials{Username: req.Username, Password: req.Password})
+	token, err := h.accounts.Login(
+		c.Request.Context(),
+		account.Credentials{Username: req.Username, Password: req.Password},
+	)
 	if err != nil {
 		transport.WriteError(c, err)
 		return

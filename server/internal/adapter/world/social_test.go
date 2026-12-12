@@ -86,9 +86,15 @@ func TestFollowPartiesTellsSubscribedThenTheTableThenEachChange(t *testing.T) {
 
 		want := []model.PartyEvent{
 			model.PartiesSubscribed{},
-			model.Membership{Characters: []kernel.CharacterID{ann}, Party: model.Party{Members: []kernel.CharacterID{ann}}},
+			model.Membership{
+				Characters: []kernel.CharacterID{ann},
+				Party:      model.Party{Members: []kernel.CharacterID{ann}},
+			},
 			model.Membership{Characters: []kernel.CharacterID{bo, cy, ann}, Party: model.Party{Members: members}},
-			model.Membership{Characters: []kernel.CharacterID{ann}, Party: model.Party{Members: []kernel.CharacterID{}}},
+			model.Membership{
+				Characters: []kernel.CharacterID{ann},
+				Party:      model.Party{Members: []kernel.CharacterID{}},
+			},
 		}
 		if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(f.worlds, []string{"world-1"}) {
 			t.Fatalf("got %#v\nwant %#v\nworlds %v", got, want, f.worlds)
@@ -108,7 +114,11 @@ func TestFollowPartiesGivesAPartyItsIDAndCopiesTheSlices(t *testing.T) {
 		var got []model.PartyEvent
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
-		sent := social.Membership{Characters: []kernel.CharacterID{ann, bo}, Members: []kernel.CharacterID{ann, bo}, Party: id}
+		sent := social.Membership{
+			Characters: []kernel.CharacterID{ann, bo},
+			Members:    []kernel.CharacterID{ann, bo},
+			Party:      id,
+		}
 		f.hub.Broadcast(sent)
 		synctest.Wait()
 		cancel()
@@ -225,11 +235,14 @@ func TestAMembershipKeepsItsFields(t *testing.T) {
 		var got []model.PartyEvent
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
-		diff := copytest.Diff(copytest.Match{Renames: map[string]string{"Members": "Party.Members", "Party": "Party.ID"}}, func(m social.Membership) model.PartyEvent {
-			f.hub.Broadcast(m)
-			synctest.Wait()
-			return last(got)
-		})
+		diff := copytest.Diff(
+			copytest.Match{Renames: map[string]string{"Members": "Party.Members", "Party": "Party.ID"}},
+			func(m social.Membership) model.PartyEvent {
+				f.hub.Broadcast(m)
+				synctest.Wait()
+				return last(got)
+			},
+		)
 		cancel()
 		synctest.Wait()
 		if len(diff) > 0 {

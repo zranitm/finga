@@ -34,14 +34,25 @@ func newLive(t *testing.T, fault func(call string, id kernel.CharacterID), rec *
 	t.Helper()
 	notes := newNotifier()
 	ps := newPartyCases(partyCasesDeps{Store: memory(), Notifier: notes})
-	return build(t, faulty{parties: ps, fault: fault}, newChatCases(chatCasesDeps{Parties: ps, LineMax: 120}), notes, rec)
+	return build(
+		t,
+		faulty{parties: ps, fault: fault},
+		newChatCases(chatCasesDeps{Parties: ps, LineMax: 120}),
+		notes,
+		rec,
+	)
 }
 
 func discarding() *panics.Recorder { return panics.NewRecorder(slog.New(slog.DiscardHandler), nil) }
 
 // at is id online through node, on the forest map, behind the world's join of sequence seq.
 func at(node string, id kernel.CharacterID, seq uint64) Presence {
-	return Presence{Member: Member{ID: id, Name: "X", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"}, Node: node, Connection: "conn-" + id.String(), JoinSeq: seq}
+	return Presence{
+		Member:     Member{ID: id, Name: "X", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"},
+		Node:       node,
+		Connection: "conn-" + id.String(),
+		JoinSeq:    seq,
+	}
 }
 
 func register(t *testing.T, m *Module, p Presence) {

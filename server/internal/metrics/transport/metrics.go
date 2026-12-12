@@ -25,13 +25,20 @@ func New(reg prometheus.Registerer) (*Metrics, error) {
 			Namespace: metrics.Namespace, Name: "ws_messages_total", Help: "WebSocket messages by direction and type.",
 		}, []string{"direction", "type"}),
 		slowConsumers: prometheus.NewCounter(prometheus.CounterOpts{
-			Namespace: metrics.Namespace, Name: "ws_slow_consumer_disconnects_total", Help: "Connections closed because their send queue filled up.",
+			Namespace: metrics.Namespace,
+			Name:      "ws_slow_consumer_disconnects_total",
+			Help:      "Connections closed because their send queue filled up.",
 		}),
 		welcomeBytes: prometheus.NewHistogramVec(prometheus.HistogramOpts{
-			Namespace: metrics.Namespace, Name: "ws_welcome_bytes", Help: "Encoded size of each Welcome, by kind: login or rejoin.", Buckets: welcomeBuckets,
+			Namespace: metrics.Namespace,
+			Name:      "ws_welcome_bytes",
+			Help:      "Encoded size of each Welcome, by kind: login or rejoin.",
+			Buckets:   welcomeBuckets,
 		}, []string{"kind"}),
 		unencoded: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: metrics.Namespace, Name: "ws_unencoded_pushes_total", Help: "Pushes dropped because no handler registered an encoder for their type, which is a bug.",
+			Namespace: metrics.Namespace,
+			Name:      "ws_unencoded_pushes_total",
+			Help:      "Pushes dropped because no handler registered an encoder for their type, which is a bug.",
 		}, []string{"type"}),
 	}
 	return m, metrics.Register(reg, m.messages, m.slowConsumers, m.welcomeBytes, m.unencoded)

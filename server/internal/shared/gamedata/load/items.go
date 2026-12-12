@@ -61,7 +61,17 @@ func (l *loader) loadItems(dir string) error {
 		if l.items.has(raw.ID) {
 			return fmt.Errorf("%s: duplicate item %s", itemsFile, raw.ID)
 		}
-		it := gamedata.Item{ID: raw.ID, Name: raw.Name, Tab: gamedata.Tab(raw.Tab), Stars: raw.Stars, Description: raw.Description, MinLevel: raw.MinLevel, HealHP: raw.HealHP, MaxStack: raw.MaxStack, Price: raw.Price}
+		it := gamedata.Item{
+			ID:          raw.ID,
+			Name:        raw.Name,
+			Tab:         gamedata.Tab(raw.Tab),
+			Stars:       raw.Stars,
+			Description: raw.Description,
+			MinLevel:    raw.MinLevel,
+			HealHP:      raw.HealHP,
+			MaxStack:    raw.MaxStack,
+			Price:       raw.Price,
+		}
 		if it.Stars < 1 || it.Stars > maxStars {
 			return fmt.Errorf("%s: item %s: stars must be 1 to %d, got %d", itemsFile, it.ID, maxStars, it.Stars)
 		}
@@ -75,10 +85,21 @@ func (l *loader) loadItems(dir string) error {
 		case gamedata.Equip:
 			it.Slot = gamedata.SlotKind(raw.Slot)
 			if !slices.Contains(kinds, it.Slot) {
-				return fmt.Errorf("%s: item %s: equipment needs a slot kind from equip_slots, got %q", itemsFile, it.ID, raw.Slot)
+				return fmt.Errorf(
+					"%s: item %s: equipment needs a slot kind from equip_slots, got %q",
+					itemsFile,
+					it.ID,
+					raw.Slot,
+				)
 			}
 			if it.MinLevel < 0 || it.MinLevel > l.levelCap { // none is level 1's
-				return fmt.Errorf("%s: item %s: min_level %d is not from 1 to the level cap, %d", itemsFile, it.ID, it.MinLevel, l.levelCap)
+				return fmt.Errorf(
+					"%s: item %s: min_level %d is not from 1 to the level cap, %d",
+					itemsFile,
+					it.ID,
+					it.MinLevel,
+					l.levelCap,
+				)
 			}
 			rolls, err := loadRolls(raw.Stats)
 			if err != nil {
@@ -101,7 +122,11 @@ func (l *loader) loadItems(dir string) error {
 			it.MaxStack = 1 // equipment never stacks
 		case gamedata.Use, gamedata.Etc:
 			if raw.Slot != "" || raw.Class != "" || raw.Stats != nil || raw.Requires != nil {
-				return fmt.Errorf("%s: item %s: only equipment has a slot, a class, requirements or stats", itemsFile, it.ID)
+				return fmt.Errorf(
+					"%s: item %s: only equipment has a slot, a class, requirements or stats",
+					itemsFile,
+					it.ID,
+				)
 			}
 			if it.MaxStack == 0 {
 				it.MaxStack = defaultMaxStack
@@ -167,7 +192,11 @@ func loadRolls(stats map[string][]int) (gamedata.Rolls, error) {
 		}
 		v := stats[name]
 		if len(v) != 2 || v[0] < 0 || v[0] > v[1] || v[1] == 0 {
-			return r, fmt.Errorf("stat %s needs a range [min, max] with 0 <= min <= max and max above 0, got %v", name, v)
+			return r, fmt.Errorf(
+				"stat %s needs a range [min, max] with 0 <= min <= max and max above 0, got %v",
+				name,
+				v,
+			)
 		}
 		*field = gamedata.Range{Min: v[0], Max: v[1]}
 	}
@@ -184,8 +213,15 @@ func setField[T any](r *gamedata.StatSet[T], name string) *T {
 		return *p
 	}
 	flat := gamedata.Flats[*T]{
-		PhysicalAttack: &r.PhysicalAttack, MagicAttack: &r.MagicAttack, PhysicalDefense: &r.PhysicalDefense, MagicDefense: &r.MagicDefense,
-		MaxHP: &r.MaxHP, Accuracy: &r.Accuracy, Evasion: &r.Evasion, CritDamage: &r.CritDamage, HPRegen: &r.HPRegen,
+		PhysicalAttack:  &r.PhysicalAttack,
+		MagicAttack:     &r.MagicAttack,
+		PhysicalDefense: &r.PhysicalDefense,
+		MagicDefense:    &r.MagicDefense,
+		MaxHP:           &r.MaxHP,
+		Accuracy:        &r.Accuracy,
+		Evasion:         &r.Evasion,
+		CritDamage:      &r.CritDamage,
+		HPRegen:         &r.HPRegen,
 	}
 	if f := flatField(&flat, name); f != nil {
 		return *f
@@ -206,7 +242,13 @@ func (l *loader) validateStarters(string) error {
 				return fmt.Errorf("%s: class %s: starter item %s: unknown item", classesFile, c.ID, g.Item)
 			}
 			if g.Quantity < 1 || g.Quantity > it.MaxStack {
-				return fmt.Errorf("%s: class %s: starter item %s: quantity must be 1 to %d", classesFile, c.ID, g.Item, it.MaxStack)
+				return fmt.Errorf(
+					"%s: class %s: starter item %s: quantity must be 1 to %d",
+					classesFile,
+					c.ID,
+					g.Item,
+					it.MaxStack,
+				)
 			}
 		}
 	}

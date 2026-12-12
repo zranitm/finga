@@ -46,7 +46,13 @@ type Receiver struct {
 
 // NewReceiver routes messages to gw's use cases as routes register them, and fails if two routes take one message.
 func NewReceiver(gw *application.Commands, opts ReceiveOptions, routes ...Routes) (*Receiver, error) {
-	h := &Receiver{gw: gw, opts: opts, failures: &rate.Sometimes{First: 1, Interval: failureLogGap}, tracer: opts.Traces.Tracer(tracerName), names: map[string]bool{}}
+	h := &Receiver{
+		gw:       gw,
+		opts:     opts,
+		failures: &rate.Sometimes{First: 1, Interval: failureLogGap},
+		tracer:   opts.Traces.Tracer(tracerName),
+		names:    map[string]bool{},
+	}
 	h.build(routes)
 	return h, errors.Join(h.errs...)
 }
@@ -74,8 +80,16 @@ type Inbox struct {
 
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
 func (h *Receiver) Open(out *Outbox, s *application.Connection) *Inbox {
-	in := &Inbox{out: out, session: s, limiters: map[string]*rate.Limiter{}, queue: make(chan func(), h.opts.CommandQueue), actions: make(chan func(), h.opts.CommandQueue),
-		drained: make(chan struct{}), acted: make(chan struct{}), hello: make(chan struct{})}
+	in := &Inbox{
+		out:      out,
+		session:  s,
+		limiters: map[string]*rate.Limiter{},
+		queue:    make(chan func(), h.opts.CommandQueue),
+		actions:  make(chan func(), h.opts.CommandQueue),
+		drained:  make(chan struct{}),
+		acted:    make(chan struct{}),
+		hello:    make(chan struct{}),
+	}
 	in.ctx, in.cancel = context.WithCancel(context.Background())
 	in.helloTimer = time.AfterFunc(h.opts.HelloTimeout, func() {
 		h.opts.Panics.Do(in.ctx, panics.FlowWS, func() { out.Close(wsconn.CloseKicked, "no hello") }, "conn", out.ID())

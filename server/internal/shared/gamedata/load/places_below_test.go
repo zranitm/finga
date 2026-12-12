@@ -45,7 +45,12 @@ func deep(t *testing.T) map[string]string {
 	t.Helper()
 	files := regioned(t)
 	files["regions/hollow.yaml"] = hollow
-	files["regions/vale.yaml"] = strings.Replace(vale, "gates:\n", "gates:\n  - {name: down, at: [100, 64], radius: 1.6, to: {region: hollow, gate: up}}\n", 1)
+	files["regions/vale.yaml"] = strings.Replace(
+		vale,
+		"gates:\n",
+		"gates:\n  - {name: down, at: [100, 64], radius: 1.6, to: {region: hollow, gate: up}}\n",
+		1,
+	)
 	return files
 }
 
@@ -58,7 +63,12 @@ func TestAPlaceBelowLoadsUnderItsRegion(t *testing.T) {
 	h, _ := d.Map("hollow")
 	v, _ := d.Map("vale")
 	if h.Kind != gamedata.Region || h.Under != "vale" || v.Under != "" {
-		t.Fatalf("hollow a %s under %q, vale under %q; want a region under vale, and vale under none", h.Kind, h.Under, v.Under)
+		t.Fatalf(
+			"hollow a %s under %q, vale under %q; want a region under vale, and vale under none",
+			h.Kind,
+			h.Under,
+			v.Under,
+		)
 	}
 }
 

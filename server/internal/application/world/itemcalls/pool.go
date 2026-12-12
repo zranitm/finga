@@ -86,7 +86,13 @@ func (w *Pool) do(ctx context.Context, c call) {
 		if p := recover(); p != nil {
 			e := panics.Of(p)
 			w.panics.Record(ctx, panics.FlowJob, e, "job", "item_call")
-			w.panics.Do(ctx, panics.FlowJob, func() { c.onPanic(ctx, fmt.Errorf("the item call failed: %w", e)) }, "job", "item_call_settle")
+			w.panics.Do(
+				ctx,
+				panics.FlowJob,
+				func() { c.onPanic(ctx, fmt.Errorf("the item call failed: %w", e)) },
+				"job",
+				"item_call_settle",
+			)
 		}
 	}()
 	c.run(ctx)

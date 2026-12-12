@@ -25,7 +25,11 @@ func (h *harness) funded(t *testing.T, amount int64) {
 }
 
 func (h *harness) buy(key, template string, qty int) (application.Changes, error) {
-	return h.svc.ShopBuy(context.Background(), h.actor, application.ShopBuyInput{Key: key, TemplateID: template, Quantity: qty})
+	return h.svc.ShopBuy(
+		context.Background(),
+		h.actor,
+		application.ShopBuyInput{Key: key, TemplateID: template, Quantity: qty},
+	)
 }
 
 func (h *harness) sell(key string, ids ...kernel.ItemID) (application.Changes, error) {
@@ -57,7 +61,8 @@ func TestAShopBuyPaysOncePerKey(t *testing.T) {
 	h.funded(t, 1000)
 	key := uuidv7.NewString()
 	first, err := h.buy(key, "red_potion", 3)
-	if err != nil || first.Wallet == nil || first.Wallet.Delta != -3*h.price("red_potion") || first.Wallet.Balance != 1000-3*h.price("red_potion") {
+	if err != nil || first.Wallet == nil || first.Wallet.Delta != -3*h.price("red_potion") ||
+		first.Wallet.Balance != 1000-3*h.price("red_potion") {
 		t.Fatalf("the buy: %+v, %v", first.Wallet, err)
 	}
 	if got := h.quantity(t, "red_potion"); got != 3 {
@@ -73,7 +78,11 @@ func TestAShopBuyPaysOncePerKey(t *testing.T) {
 	if _, err := h.buy(key, "red_potion", 4); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 		t.Fatalf("the key with another count: %v, want ErrKeyReused", err)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'shop' AND delta < 0`, h.actor.Character.String()); n != 1 {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'shop' AND delta < 0`,
+		h.actor.Character.String(),
+	); n != 1 {
 		t.Fatalf("%d shop debits, want 1", n)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -237,7 +246,8 @@ func TestABuyBackGivesAnEnhancedWeaponBackAtItsLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 	back := h.inventoryItem(t, "iron_sword")
-	if back.ID != sword.ID || back.Enhancement != 7 || back.Stats == nil || *back.Stats != *sword.Stats || h.level(t, sword.ID) != 7 {
+	if back.ID != sword.ID || back.Enhancement != 7 || back.Stats == nil || *back.Stats != *sword.Stats ||
+		h.level(t, sword.ID) != 7 {
 		t.Fatalf("the sword came back as %+v at level %d, want %+v at 7", back, h.level(t, sword.ID), sword)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -260,11 +270,21 @@ func TestTheBuyBackListIsTenLongAndEndsWithTheLogOut(t *testing.T) {
 	if len(sales) != h.data.Economy().Buyback {
 		t.Fatalf("%d sales listed, want %d", len(sales), h.data.Economy().Buyback)
 	}
-	if n := h.count(t, `SELECT count(*) FROM shop_sales WHERE character_id = $1 AND state = 'open'`, h.actor.Character.String()); n != len(sales) {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM shop_sales WHERE character_id = $1 AND state = 'open'`,
+		h.actor.Character.String(),
+	); n != len(
+		sales,
+	) {
 		t.Fatalf("%d open sales stored, want the %d listed", n, len(sales))
 	}
 	spent, bal := h.balance(t), h.balance(t)
-	if _, err := h.svc.Debit(context.Background(), h.actor, h.gold(uuidv7.NewString(), bal, model.GoldShop)); err != nil {
+	if _, err := h.svc.Debit(
+		context.Background(),
+		h.actor,
+		h.gold(uuidv7.NewString(), bal, model.GoldShop),
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.buyBack(uuidv7.NewString(), sales[0].ID); !errors.Is(err, kernel.ErrNotEnoughGold) {
@@ -314,7 +334,13 @@ func TestTwoBuyBacksOfOneSaleRace(t *testing.T) {
 		}
 	}
 	if won != 1 || h.quantity(t, "iron_sword") != 1 || h.balance(t) != before-sale.Price {
-		t.Fatalf("%d won, %d swords, balance %d (want %d)", won, h.quantity(t, "iron_sword"), h.balance(t), before-sale.Price)
+		t.Fatalf(
+			"%d won, %d swords, balance %d (want %d)",
+			won,
+			h.quantity(t, "iron_sword"),
+			h.balance(t),
+			before-sale.Price,
+		)
 	}
 	checkInvariants(t, h.pool, h.data)
 }

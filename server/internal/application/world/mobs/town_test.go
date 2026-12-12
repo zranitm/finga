@@ -22,7 +22,10 @@ func withTown(m *gamedata.Map, town func(x, z float64) bool) *gamedata.Map {
 		}
 	}
 	m.Kind, m.AreaGrid = gamedata.Region, grid
-	m.Areas = []gamedata.Area{{ID: "town", Name: "Town", Kind: gamedata.Town}, {ID: "field", Name: "Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 20}}
+	m.Areas = []gamedata.Area{
+		{ID: "town", Name: "Town", Kind: gamedata.Town},
+		{ID: "field", Name: "Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 20},
+	}
 	return m
 }
 
@@ -50,9 +53,15 @@ func TestAChaserStopsAtATownsLineAndWalksHome(t *testing.T) {
 		}
 		switch v := a.Views()[0]; {
 		case !town && nearest > 14:
-			t.Fatalf("without a town the boar came no further south than z %.2f; want it past z 14, so the line is what holds it", nearest)
+			t.Fatalf(
+				"without a town the boar came no further south than z %.2f; want it past z 14, so the line is what holds it",
+				nearest,
+			)
 		case town && nearest > 19:
-			t.Fatalf("the boar came no nearer than z %.2f; want it to have followed the player toward the line", nearest)
+			t.Fatalf(
+				"the boar came no nearer than z %.2f; want it to have followed the player toward the line",
+				nearest,
+			)
 		case town && distance(v, home.X, home.Z) > 0.5:
 			t.Fatalf("the boar at (%.2f, %.2f) 30 s on; want it home at (%.2f, %.2f)", v.X, v.Z, home.X, home.Z)
 		}
@@ -99,7 +108,10 @@ func TestAMobLeavesAPlayerInATownBe(t *testing.T) {
 			case c.town && attacked:
 				t.Fatal("the boar attacked a player in the town")
 			case c.town && c.wanders && went < 0.5:
-				t.Fatalf("the boar went at most %.2f m in 20 s; want it wandering its circle as if nobody were there", went)
+				t.Fatalf(
+					"the boar went at most %.2f m in 20 s; want it wandering its circle as if nobody were there",
+					went,
+				)
 			case c.town && end.Z < 16:
 				t.Fatalf("the boar at (%.2f, %.2f), in the town", end.X, end.Z)
 			case c.struck && distance(end, 20, 20) > 0.5:
@@ -137,7 +149,11 @@ func TestAChargeStopsAtATownsLine(t *testing.T) {
 
 // The line holds one way: a mob that's somehow in a town, as none is placed, walks out after a player outside.
 func TestAMobInATownWalksOut(t *testing.T) {
-	a := newArena(t, withTown(meadow(t, open(), spawn("wild_boar", 1, 20, 14, 0.01)), southOf16), worldtest.FixedRoll{V: 0.5})
+	a := newArena(
+		t,
+		withTown(meadow(t, open(), spawn("wild_boar", 1, 20, 14, 0.01)), southOf16),
+		worldtest.FixedRoll{V: 0.5},
+	)
 	p := player(20, 19)
 	for n := range uint64(100) {
 		a.Step(n+1, []mobs.Body{p}, nil)
@@ -149,7 +165,10 @@ func TestAMobInATownWalksOut(t *testing.T) {
 
 // A blow's push stops at a town's line: a slime 0.2 m south of a town's edge, pushed 0.25 m north, ends just short of it.
 func TestAPushStopsAtATownsLine(t *testing.T) {
-	m := withTown(meadow(t, open(), spawn("green_slime", 1, 20, 19.8, 0.01)), func(_, z float64) bool { return z >= 20 })
+	m := withTown(
+		meadow(t, open(), spawn("green_slime", 1, 20, 19.8, 0.01)),
+		func(_, z float64) bool { return z >= 20 },
+	)
 	a := newArena(t, m, worldtest.FixedRoll{V: 0.5})
 	a.Step(1, nil, nil)
 	v := theMob(t, a)
@@ -161,7 +180,11 @@ func TestAPushStopsAtATownsLine(t *testing.T) {
 
 // Mobs coming at a player beside a town's line take spots out of the town, and settle there still, each biting or waiting its turn on a ring: none walks for a spot in the town, to be held at the line out of reach. Here the town is east of x 24, a player 1 m short of it, and boars come from the north, their outer ring's spots on the east in the town.
 func TestChasersAtATownsLineTakeSpotsOutOfIt(t *testing.T) {
-	a := newArena(t, withTown(meadow(t, open(), spawn("wild_boar", 6, 22, 27, 1.5)), func(x, _ float64) bool { return x >= 24 }), &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25, 0.55, 0.8}})
+	a := newArena(
+		t,
+		withTown(meadow(t, open(), spawn("wild_boar", 6, 22, 27, 1.5)), func(x, _ float64) bool { return x >= 24 }),
+		&cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25, 0.55, 0.8}},
+	)
 	p := player(23, 20)
 	for n := range uint64(400) {
 		a.Step(n+1, []mobs.Body{p}, nil)
@@ -173,14 +196,33 @@ func TestChasersAtATownsLineTakeSpotsOutOfIt(t *testing.T) {
 	}
 	settle(t, a, p, 0.875, boarReach, 401)
 	for _, v := range a.Views() {
-		if d := distance(v, p.X, p.Z); !slices.ContainsFunc(boarRings, func(r float64) bool { return math.Abs(d-r) < 1e-6 }) {
-			t.Fatalf("boar %d at (%.3f, %.3f), %.3f m off the player; want it on its spot on a ring %v, not held short of one", v.ID, v.X, v.Z, d, boarRings)
+		if d := distance(
+			v,
+			p.X,
+			p.Z,
+		); !slices.ContainsFunc(
+			boarRings,
+			func(r float64) bool { return math.Abs(d-r) < 1e-6 },
+		) {
+			t.Fatalf(
+				"boar %d at (%.3f, %.3f), %.3f m off the player; want it on its spot on a ring %v, not held short of one",
+				v.ID,
+				v.X,
+				v.Z,
+				d,
+				boarRings,
+			)
 		}
 	}
 }
 
 // boarRings are how far from a player's centre a boar's spots stand: touching, at its bite's edge, then a boar's width further out each.
-var boarRings = []float64{playerRadius + 0.875 + 0.05, boarReach - 0.05, playerRadius + 0.875 + 0.05 + 2*0.875, playerRadius + 0.875 + 0.05 + 4*0.875}
+var boarRings = []float64{
+	playerRadius + 0.875 + 0.05,
+	boarReach - 0.05,
+	playerRadius + 0.875 + 0.05 + 2*0.875,
+	playerRadius + 0.875 + 0.05 + 4*0.875,
+}
 
 // A field boss holds at a town's line as any mob: King Slime, woken by a blow from a player by a town, follows them to its line, and with them in, gives up and walks home. Without the town it follows them on.
 func TestABossHoldsAtATownsLine(t *testing.T) {
@@ -193,7 +235,15 @@ func TestABossHoldsAtATownsLine(t *testing.T) {
 		def, spot := king(t)
 		a.SpawnBoss(def, spot)
 		p := player(30, 24.5)
-		a.Strike(mobs.Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1}, Aim: model.Aim{X: p.X, Z: p.Z}})
+		a.Strike(
+			mobs.Strike{
+				By:    p.ID,
+				Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+				Most:  1,
+				Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1},
+				Aim:   model.Aim{X: p.X, Z: p.Z},
+			},
+		)
 		nearest := math.Inf(1)
 		for n := range uint64(600) {
 			if n == 60 {
@@ -208,9 +258,15 @@ func TestABossHoldsAtATownsLine(t *testing.T) {
 		}
 		switch v := a.Views()[0]; {
 		case !town && nearest > 23:
-			t.Fatalf("without the town the king came no further south than z %.2f; want it past where the line was", nearest)
+			t.Fatalf(
+				"without the town the king came no further south than z %.2f; want it past where the line was",
+				nearest,
+			)
 		case town && nearest > 26.5:
-			t.Fatalf("the king came no nearer than z %.2f; want it to have come to the player by the line, touching them", nearest)
+			t.Fatalf(
+				"the king came no nearer than z %.2f; want it to have come to the player by the line, touching them",
+				nearest,
+			)
 		case town && distance(v, spot.At.X, spot.At.Z) > spot.Radius:
 			t.Fatalf("the king at (%.2f, %.2f) 30 s on; want it home in its circle", v.X, v.Z)
 		}

@@ -53,7 +53,12 @@ func (c *channel) load() int { return c.inst.Players() + c.pending }
 //   - else a new one, with the lowest free number, made by open.
 //
 // Ties go to the lowest number.
-func (cs *channels) pick(r *region, dest instance.Dest, party map[int]int, open func(m *gamedata.Map, n int) (*channel, error)) (*channel, error) {
+func (cs *channels) pick(
+	r *region,
+	dest instance.Dest,
+	party map[int]int,
+	open func(m *gamedata.Map, n int) (*channel, error),
+) (*channel, error) {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
 	room := func(c *channel) bool { return c.load() < cs.cap }
@@ -253,7 +258,18 @@ func (w *World) pickChannel(id kernel.CharacterID, r *region, dest instance.Dest
 
 // openChannel starts channel n of region m.
 func (w *World) openChannel(m *gamedata.Map, n int) (*channel, error) {
-	inst := instance.New(instance.Deps{Services: w.deps.Services, Map: m, Data: w.data, Saves: w.saves, Mover: w, Logger: w.deps.Logger, Channel: n}, w.tuning)
+	inst := instance.New(
+		instance.Deps{
+			Services: w.deps.Services,
+			Map:      m,
+			Data:     w.data,
+			Saves:    w.saves,
+			Mover:    w,
+			Logger:   w.deps.Logger,
+			Channel:  n,
+		},
+		w.tuning,
+	)
 	id := channelID(m, n)
 	if err := w.opened.run(id, inst, func() { w.channels.stopped(m, n) }); err != nil {
 		return nil, err
@@ -270,7 +286,13 @@ func (w *World) closeIdleChannels() {
 		case <-w.jobsCtx.Done():
 			return
 		case now := <-t.C:
-			w.deps.Panics.Do(w.jobsCtx, panics.FlowJob, func() { w.channels.sweep(now, w.opened.shut) }, "job", "close idle channels")
+			w.deps.Panics.Do(
+				w.jobsCtx,
+				panics.FlowJob,
+				func() { w.channels.sweep(now, w.opened.shut) },
+				"job",
+				"close idle channels",
+			)
 		}
 	}
 }

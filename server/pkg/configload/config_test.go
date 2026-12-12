@@ -271,7 +271,11 @@ func TestLoadFrom(t *testing.T) {
 			if yaml == "" {
 				yaml = baseYAML
 			}
-			got, err := configload.LoadFrom[schema](strings.NewReader(yaml), tt.name, configload.Options{EnvPrefix: prefix, Strict: tt.strict})
+			got, err := configload.LoadFrom[schema](
+				strings.NewReader(yaml),
+				tt.name,
+				configload.Options{EnvPrefix: prefix, Strict: tt.strict},
+			)
 			if tt.wantErr {
 				checkErr(t, err, tt.errIs, tt.errHas, tt.errNot)
 				return

@@ -9,7 +9,11 @@ const kitHead = "grounds: {grass: '#8cc265'}\nmodels:\n"
 
 // A solid is climbable unless the kit says not; the climb mark goes only with a solid.
 func TestAKitSolidIsClimbableUnlessItSaysNot(t *testing.T) {
-	k, err := DecodeKit([]byte(kitHead + "  rock: {cylinder: {radius: 1, height: 3}}\n  trunk: {cylinder: {radius: 0.3, height: 6}, climb: false}\n  wall: {box: {width: 2, depth: 1, height: 3}, climb: true}\n  bush: {}\n"))
+	k, err := DecodeKit(
+		[]byte(
+			kitHead + "  rock: {cylinder: {radius: 1, height: 3}}\n  trunk: {cylinder: {radius: 0.3, height: 6}, climb: false}\n  wall: {box: {width: 2, depth: 1, height: 3}, climb: true}\n  bush: {}\n",
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +51,11 @@ func TestTheShippedKitMarksWhatIsClimbed(t *testing.T) {
 
 // A box's eaves are a share of its height, which a house's solid takes: a roof rises from the walls' height to the ridge; a flat box has none.
 func TestAKitBoxHasEavesOnlyAsAShareOfItsHeight(t *testing.T) {
-	k, err := DecodeKit([]byte(kitHead + "  house: {box: {width: 6, depth: 8, height: 10, eaves: 0.6}}\n  crate: {box: {width: 1, depth: 1, height: 1}}\n"))
+	k, err := DecodeKit(
+		[]byte(
+			kitHead + "  house: {box: {width: 6, depth: 8, height: 10, eaves: 0.6}}\n  crate: {box: {width: 1, depth: 1, height: 1}}\n",
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +66,9 @@ func TestAKitBoxHasEavesOnlyAsAShareOfItsHeight(t *testing.T) {
 		t.Errorf("a crate has eaves at %v m; want none", got)
 	}
 	for _, bad := range []string{"1", "-0.1", "1.5"} {
-		if _, err := DecodeKit([]byte(kitHead + "  house: {box: {width: 6, depth: 8, height: 10, eaves: " + bad + "}}\n")); err == nil {
+		if _, err := DecodeKit(
+			[]byte(kitHead + "  house: {box: {width: 6, depth: 8, height: 10, eaves: " + bad + "}}\n"),
+		); err == nil {
 			t.Errorf("eaves %s loaded; want it refused", bad)
 		}
 	}

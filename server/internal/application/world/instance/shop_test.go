@@ -95,7 +95,13 @@ func (f *fakeShopping) count() int {
 func shopRun(t *testing.T, shops *fakeShopping) (*instance.Instance, func(), model.Player, *worldtest.Sink) {
 	t.Helper()
 	data := worldtest.LoadData(t)
-	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+	inst, stop := worldtest.RunMap(
+		t,
+		data,
+		worldtest.Town(data),
+		nil,
+		worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour},
+	)
 	p := besideNPC(t, data, "Ayla", "willowbrook_shopkeeper")
 	p.Level, p.Connection = 2, "c1"
 	return inst, stop, p, join(t, inst, p)
@@ -125,10 +131,15 @@ func TestAShopOpensWithItsStockAtItsPricesAndTheSalesToBuyBack(t *testing.T) {
 		}()
 		tick(3)
 		opened := <-done
-		if len(opened.Shop.Items) != len(keeper.Shop.Potions)+len(keeper.Shop.Gear) || !opened.Shop.Sells("red_potion") || opened.Shop.Sells("orange_potion") || opened.Shop.Sells("dragonfang") {
+		if len(opened.Shop.Items) != len(keeper.Shop.Potions)+len(keeper.Shop.Gear) ||
+			!opened.Shop.Sells("red_potion") ||
+			opened.Shop.Sells("orange_potion") ||
+			opened.Shop.Sells("dragonfang") {
 			t.Fatalf("stock %+v", opened.Shop)
 		}
-		if potion, _ := data.Item("red_potion"); opened.Shop.Items[0] != (model.ShopItem{Template: "red_potion", Price: potion.Price}) {
+		if potion, _ := data.Item(
+			"red_potion",
+		); opened.Shop.Items[0] != (model.ShopItem{Template: "red_potion", Price: potion.Price}) {
 			t.Fatalf("the first item %+v, want the red potion at its price", opened.Shop.Items[0])
 		}
 		if len(opened.Sales) != 1 || opened.Sales[0].ID != sale.ID {
@@ -140,7 +151,16 @@ func TestAShopOpensWithItsStockAtItsPricesAndTheSalesToBuyBack(t *testing.T) {
 func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		shops := &fakeShopping{gate: make(chan struct{}), result: model.ShopResult{
-			Items:  model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 3}}}},
+			Items: model.Inventory{
+				Revision: 9,
+				Slots: []model.Slot{
+					{
+						Tab:  gamedata.Use,
+						Slot: 0,
+						Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 3},
+					},
+				},
+			},
 			Wallet: &model.Wallet{Balance: 410, Delta: -90, Revision: 41},
 		}}
 		inst, stop, p, s := shopRun(t, shops)
@@ -157,14 +177,17 @@ func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if c := shops.calls[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" || c.Template != "red_potion" || c.Quantity != 3 {
+		if c := shops.calls[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" ||
+			c.Template != "red_potion" ||
+			c.Quantity != 3 {
 			t.Fatalf("call %+v", c)
 		}
 		inv, wallet := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s)
 		if len(inv) != 1 || inv[0].Revision != 9 || inv[0].Slots[0].Item.Quantity != 3 {
 			t.Fatalf("inventory changes %+v", inv)
 		}
-		if len(wallet) != 1 || wallet[0].Balance != 410 || wallet[0].Delta != -90 || wallet[0].Cause != "shop" || wallet[0].Revision != 41 {
+		if len(wallet) != 1 || wallet[0].Balance != 410 || wallet[0].Delta != -90 || wallet[0].Cause != "shop" ||
+			wallet[0].Revision != 41 {
 			t.Fatalf("wallet changes %+v", wallet)
 		}
 	})
@@ -191,7 +214,10 @@ func TestASaleAndABuyBackGoToTheItemModuleAsSent(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if shops.kinds[0] != "sell" || len(shops.calls[0].Items) != 2 || shops.calls[0].Items[1] != items[1] || shops.kinds[1] != "buyback" || shops.calls[1].Sale != sale || shops.calls[1].Key != "k-2" {
+		if shops.kinds[0] != "sell" || len(shops.calls[0].Items) != 2 || shops.calls[0].Items[1] != items[1] ||
+			shops.kinds[1] != "buyback" ||
+			shops.calls[1].Sale != sale ||
+			shops.calls[1].Key != "k-2" {
 			t.Fatalf("calls %v %+v", shops.kinds, shops.calls)
 		}
 		if n := len(eventsOf[model.WalletChanged](s)); n != 2 {
@@ -242,7 +268,13 @@ func TestAnNPCWithinReachThatKeepsNoShopSellsNothing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		shops := &fakeShopping{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		p := besideNPC(t, data, "Ayla", "town_guide")
 		p.Level, p.Connection = 2, "c1"
@@ -279,7 +311,13 @@ func TestAShopCallTheItemModuleRefusesTellsThePlayerNothingMore(t *testing.T) {
 func TestAShopCallWhileDeadIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}, ItemCalls: runningPool(t)})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Transfer: &transferRecorder{}, ItemCalls: runningPool(t)},
+		)
 		defer stop()
 		tick(1)
 		p := warriorAt(nextToSlime)
@@ -309,7 +347,11 @@ func (n *notified) Sold(s model.SoldNotice) {
 }
 
 // brokerRun is a town with the Willowbrook broker, and a player beside it.
-func brokerRun(t *testing.T, shops *fakeShopping, told *notified) (*instance.Instance, func(), model.Player, *worldtest.Sink) {
+func brokerRun(
+	t *testing.T,
+	shops *fakeShopping,
+	told *notified,
+) (*instance.Instance, func(), model.Player, *worldtest.Sink) {
 	t.Helper()
 	data := worldtest.LoadData(t)
 	opts := worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour}
@@ -328,7 +370,16 @@ func TestAMarketBuyIsAppliedAndItsSellerIsTold(t *testing.T) {
 		seller := kernel.NewCharacterID()
 		sold := model.SoldNotice{Seller: seller, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 380}
 		shops := &fakeShopping{result: model.ShopResult{
-			Items:  model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Equip, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "iron_sword", Quantity: 1}}}},
+			Items: model.Inventory{
+				Revision: 9,
+				Slots: []model.Slot{
+					{
+						Tab:  gamedata.Equip,
+						Slot: 0,
+						Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "iron_sword", Quantity: 1},
+					},
+				},
+			},
 			Wallet: &model.Wallet{Balance: 600, Delta: -400, Revision: 52},
 			Sold:   &sold,
 		}}
@@ -343,11 +394,15 @@ func TestAMarketBuyIsAppliedAndItsSellerIsTold(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if c := shops.calls[0]; shops.kinds[0] != "marketbuy" || c.Listing != listing || c.Key != "k-1" || c.Character != p.ID {
+		if c := shops.calls[0]; shops.kinds[0] != "marketbuy" || c.Listing != listing || c.Key != "k-1" ||
+			c.Character != p.ID {
 			t.Fatalf("the item module got %v %+v", shops.kinds, c)
 		}
 		wallet := eventsOf[model.WalletChanged](s)
-		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 || wallet[0].Cause != "market" || wallet[0].Delta != -400 || wallet[0].Revision != 52 {
+		if inv := eventsOf[model.InventoryChanged](
+			s,
+		); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 || wallet[0].Cause != "market" || wallet[0].Delta != -400 ||
+			wallet[0].Revision != 52 {
 			t.Fatalf("the buyer heard %+v and %+v", eventsOf[model.InventoryChanged](s), wallet)
 		}
 		if len(told.sold) != 1 || told.sold[0] != sold {
@@ -361,12 +416,26 @@ func TestASellerOnTheMapHearsOfTheSale(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		inst, stop, p, s := brokerRun(t, &fakeShopping{}, nil)
 		defer stop()
-		if err := inst.TellSold(model.SoldNotice{Seller: p.ID, Template: "iron_sword", Quantity: 1, Price: 400, Fee: 20, Balance: 1380, Revision: 63}); err != nil {
+		if err := inst.TellSold(
+			model.SoldNotice{
+				Seller:   p.ID,
+				Template: "iron_sword",
+				Quantity: 1,
+				Price:    400,
+				Fee:      20,
+				Balance:  1380,
+				Revision: 63,
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 		tick(2)
 		sold, wallet := eventsOf[model.MarketSold](s), eventsOf[model.WalletChanged](s)
-		if len(sold) != 1 || sold[0].Price != 400 || sold[0].Fee != 20 || sold[0].Balance != 1380 || len(wallet) != 1 || wallet[0].Delta != 380 || wallet[0].Balance != 1380 || wallet[0].Cause != "market" || wallet[0].Revision != 63 {
+		if len(sold) != 1 || sold[0].Price != 400 || sold[0].Fee != 20 || sold[0].Balance != 1380 || len(wallet) != 1 ||
+			wallet[0].Delta != 380 ||
+			wallet[0].Balance != 1380 ||
+			wallet[0].Cause != "market" ||
+			wallet[0].Revision != 63 {
 			t.Fatalf("the seller heard %+v and %+v", sold, wallet)
 		}
 		if err := inst.TellSold(model.SoldNotice{Seller: kernel.NewCharacterID(), Template: "iron_sword"}); err != nil {
@@ -416,13 +485,25 @@ func TestABrokerAndAShopkeeperEachServeTheirOwn(t *testing.T) {
 func TestABrokerAnswersABrowseAndTheSellersOwnList(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		listing := model.Listing{ID: uuidv7.New(), Template: "iron_sword", Quantity: 1, Price: 400, State: "open"}
-		shops := &fakeShopping{listings: []model.Listing{listing}, mine: model.MarketMine{Listings: []model.Listing{listing}, Waiting: []model.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}}}}
+		shops := &fakeShopping{
+			listings: []model.Listing{listing},
+			mine: model.MarketMine{
+				Listings: []model.Listing{listing},
+				Waiting:  []model.WaitingItem{{Item: kernel.NewItemID(), Template: "slime_gel", Quantity: 3}},
+			},
+		}
 		inst, stop, p, _ := brokerRun(t, shops, nil)
 		defer stop()
 		found := make(chan []model.Listing, 1)
 		mine := make(chan model.MarketMine, 1)
 		go func() {
-			l, err := inst.MarketSearch(context.Background(), p.ID, "c1", "willowbrook_broker", model.MarketSearch{Name: "sword"})
+			l, err := inst.MarketSearch(
+				context.Background(),
+				p.ID,
+				"c1",
+				"willowbrook_broker",
+				model.MarketSearch{Name: "sword"},
+			)
 			if err != nil {
 				t.Error(err)
 			}
@@ -448,7 +529,13 @@ func TestAMarketCommandAtAShopkeeperIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		shops := &fakeShopping{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{Shopping: shops, ItemCalls: runningPool(t), CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		p := besideNPC(t, data, "Ayla", "willowbrook_shopkeeper")
 		p.Level, p.Connection = 2, "c1"

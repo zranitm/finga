@@ -64,7 +64,8 @@ func TestEveryPushHasExactlyOneEncoder(t *testing.T) {
 	for pkg, marker := range map[string]string{"social": "delivery", "pvp": "delivery"} {
 		for _, f := range goFiles(t, "../../internal/application/"+pkg) {
 			for _, d := range f.Decls {
-				if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == marker && len(fn.Recv.List) == 1 {
+				if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == marker &&
+					len(fn.Recv.List) == 1 {
 					if id, ok := fn.Recv.List[0].Type.(*ast.Ident); ok {
 						pushes[pkg+"."+id.Name] = 0
 					}

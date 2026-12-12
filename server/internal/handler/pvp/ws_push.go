@@ -13,7 +13,11 @@ import (
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the matches that ended while the player was away.
 func Encoders(e *transport.Encoders) error {
 	transport.OptionalWelcomeSection(e, func(_ model.Welcome, m pvp.Missed, out *clientv1.Welcome) {
-		out.MissedMatches, out.MissedMore = missedMatches(m.Matches), int32(len(m.Older)) //nolint:gosec // a count of matches
+		out.MissedMatches, out.MissedMore = missedMatches(
+			m.Matches,
+		), int32(
+			len(m.Older),
+		) //nolint:gosec // a count of matches
 	})
 	return errors.Join(
 		transport.Encode(e, func(p pvp.Ended) any { return matchEnded(p) }),
@@ -26,7 +30,12 @@ func Encoders(e *transport.Encoders) error {
 }
 
 func offered(p pvp.Offered) *clientv1.PvpOffer {
-	return &clientv1.PvpOffer{Offer: p.Offer, Mode: p.Mode, Bots: int32(p.Bots), UntilMs: uint32(p.Until.Milliseconds())} //nolint:gosec // a few bots, seconds
+	return &clientv1.PvpOffer{
+		Offer:   p.Offer,
+		Mode:    p.Mode,
+		Bots:    int32(p.Bots),
+		UntilMs: uint32(p.Until.Milliseconds()),
+	} //nolint:gosec // a few bots, seconds
 }
 
 func offerGone(p pvp.OfferGone) *clientv1.PvpOfferGone {
@@ -34,7 +43,12 @@ func offerGone(p pvp.OfferGone) *clientv1.PvpOfferGone {
 }
 
 func queued(p pvp.Queued) *clientv1.PvpQueued {
-	return &clientv1.PvpQueued{Mode: p.Mode, SinceMs: uint32(p.Since.Milliseconds()), Members: ids(p.Members), WaitingRoom: p.WaitingRoom} //nolint:gosec // a wait of minutes
+	return &clientv1.PvpQueued{
+		Mode:        p.Mode,
+		SinceMs:     uint32(p.Since.Milliseconds()),
+		Members:     ids(p.Members),
+		WaitingRoom: p.WaitingRoom,
+	} //nolint:gosec // a wait of minutes
 }
 
 func unqueued(p pvp.Unqueued) *clientv1.PvpUnqueued {
@@ -90,7 +104,15 @@ var matchOutcomes = map[pvp.Outcome]clientv1.MatchOutcome{
 func missedMatches(ms []pvp.MissedMatch) []*clientv1.MissedMatch {
 	out := make([]*clientv1.MissedMatch, 0, len(ms))
 	for _, m := range ms {
-		out = append(out, &clientv1.MissedMatch{Mode: m.Mode, Result: matchOutcomes[m.Outcome], Left: m.Left, EndedAt: m.Ended.UnixMilli()})
+		out = append(
+			out,
+			&clientv1.MissedMatch{
+				Mode:    m.Mode,
+				Result:  matchOutcomes[m.Outcome],
+				Left:    m.Left,
+				EndedAt: m.Ended.UnixMilli(),
+			},
+		)
 	}
 	return out
 }
@@ -103,7 +125,13 @@ func matchEnded(e pvp.Ended) *clientv1.MatchEnded {
 		out.Wins = []int32{int32(e.Wins[0]), int32(e.Wins[1])} //nolint:gosec // a few rounds
 	}
 	if r := e.Rating; r != nil {
-		out.Rating = &clientv1.PvpRatingChange{Before: int32(r.Before), After: int32(r.After), RankBefore: r.RankBefore, RankAfter: r.RankAfter, PlacementLeft: int32(r.PlacementLeft)} //nolint:gosec // a rating and a few placement matches
+		out.Rating = &clientv1.PvpRatingChange{
+			Before:        int32(r.Before),
+			After:         int32(r.After),
+			RankBefore:    r.RankBefore,
+			RankAfter:     r.RankAfter,
+			PlacementLeft: int32(r.PlacementLeft),
+		} //nolint:gosec // a rating and a few placement matches
 	}
 	return out
 }

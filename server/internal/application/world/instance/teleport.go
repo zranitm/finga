@@ -72,7 +72,12 @@ func (i *Instance) startTeleport(m teleportMsg) {
 	case p.channel != nil:
 		m.done <- kernel.ErrTeleportBusy
 	default:
-		p.channel = &channel{target: target, at: at, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
+		p.channel = &channel{
+			target: target,
+			at:     at,
+			seq:    p.pressedDuring(m.seq),
+			end:    i.tick + i.ticksFor(i.data.TeleportChannel()),
+		}
 		m.done <- nil
 	}
 }
@@ -106,7 +111,12 @@ func (i *Instance) startSwitch(m switchMsg) {
 	case p.channel != nil:
 		m.done <- kernel.ErrTeleportBusy
 	default:
-		p.channel = &channel{target: i.m, to: m.n, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
+		p.channel = &channel{
+			target: i.m,
+			to:     m.n,
+			seq:    p.pressedDuring(m.seq),
+			end:    i.tick + i.ticksFor(i.data.TeleportChannel()),
+		}
 		m.done <- nil
 	}
 }
@@ -148,7 +158,16 @@ func (i *Instance) teleports() {
 		if c.to > 0 {
 			moved := p.Player
 			moved.Timers = i.timersOf(p, time.Now())
-			i.leave(p, i.m, p.state.X, p.state.Y, p.state.Z, facing(p.state), moved, Dest{ID: i.m.ID, Channel: c.to, Switch: true})
+			i.leave(
+				p,
+				i.m,
+				p.state.X,
+				p.state.Y,
+				p.state.Z,
+				facing(p.state),
+				moved,
+				Dest{ID: i.m.ID, Channel: c.to, Switch: true},
+			)
 			continue
 		}
 		if w := c.at; w != nil {

@@ -137,23 +137,54 @@ func TestNoMoveGetsOntoARegionsRing(t *testing.T) {
 				}
 				flier := p
 				for _, up := range []float64{0, stand, tallest} { // and flying: a jump, three beats at each rise's top, the way to the ring held 40 s
-					s := sim.State{X: best.X, Y: g.Terrain.Height(best.X, best.Z) + up, Z: best.Z, OnGround: true, HX: side.x, HZ: side.z}
+					s := sim.State{
+						X:        best.X,
+						Y:        g.Terrain.Height(best.X, best.Z) + up,
+						Z:        best.Z,
+						OnGround: true,
+						HX:       side.x,
+						HZ:       side.z,
+					}
 					for i := range int(40 / p.Dt) {
 						press := side.press
 						press.Jump = i%20 == 0 && i/20 <= flier.Flight.Beats
 						s = sim.Step(s, press, g, flier)
 						if d := ringDepth(plan, s.X, s.Z); d > plan.Cell {
-							t.Fatalf("a flight from %g m up: the body is %g m into the ring, past its cliff, at (%g, %g), %g m up", up, d, s.X, s.Z, s.Y)
+							t.Fatalf(
+								"a flight from %g m up: the body is %g m into the ring, past its cliff, at (%g, %g), %g m up",
+								up,
+								d,
+								s.X,
+								s.Z,
+								s.Y,
+							)
 						}
 					}
 				}
 				for _, mv := range moves {
 					for _, up := range []float64{0, stand} {
 						for _, peak := range []bool{false, true} {
-							s := sim.State{X: best.X, Y: g.Terrain.Height(best.X, best.Z) + up, Z: best.Z, OnGround: true, HX: side.x, HZ: side.z}
+							s := sim.State{
+								X:        best.X,
+								Y:        g.Terrain.Height(best.X, best.Z) + up,
+								Z:        best.Z,
+								OnGround: true,
+								HX:       side.x,
+								HZ:       side.z,
+							}
 							check := func(when string) {
 								if d := ringDepth(plan, s.X, s.Z); d > plan.Cell {
-									t.Fatalf("%s from %g m up, at a jump's peak %v: %s, the body is %g m into the ring, past its cliff, at (%g, %g), %g m up", mv.what, up, peak, when, d, s.X, s.Z, s.Y)
+									t.Fatalf(
+										"%s from %g m up, at a jump's peak %v: %s, the body is %g m into the ring, past its cliff, at (%g, %g), %g m up",
+										mv.what,
+										up,
+										peak,
+										when,
+										d,
+										s.X,
+										s.Z,
+										s.Y,
+									)
 								}
 							}
 							if peak {
@@ -210,13 +241,27 @@ func climbed(kit regiongen.Kit, rise float64) float64 {
 // flatRegion is 128 m of level ground, so its ring's face is as high over the ground by it as over any inside.
 func flatRegion() regiongen.Plan {
 	return regiongen.Plan{
-		Name: "Flat", Size: [2]float64{128, 128}, Cell: 1, Seed: 1, Look: regiongen.Look{Sky: "day"},
+		Name:   "Flat",
+		Size:   [2]float64{128, 128},
+		Cell:   1,
+		Seed:   1,
+		Look:   regiongen.Look{Sky: "day"},
 		Ground: regiongen.Ground{Noise: regiongen.Noise{Scale: 50, Amplitude: 0, Octaves: 1}},
 		Edge:   regiongen.Edge{Width: 12, Height: [2]float64{4, 8}, Biome: "meadow"},
 		Colour: regiongen.Colour{Slope: 0.25, High: 100},
-		Areas:  []regiongen.Area{{ID: "all", Area: [][2]float64{{12, 12}, {116, 12}, {116, 116}, {12, 116}}, Levels: [2]int{1, 1}, Biome: "meadow", Kind: regiongen.Hunting}},
-		Start:  regiongen.Place{At: [2]float64{64, 64}},
-		Biomes: map[string]regiongen.Biome{"meadow": {Colours: regiongen.Colours{Flat: "grass", Slope: "dirt", Steep: "stone", High: "snow"}}},
+		Areas: []regiongen.Area{
+			{
+				ID:     "all",
+				Area:   [][2]float64{{12, 12}, {116, 12}, {116, 116}, {12, 116}},
+				Levels: [2]int{1, 1},
+				Biome:  "meadow",
+				Kind:   regiongen.Hunting,
+			},
+		},
+		Start: regiongen.Place{At: [2]float64{64, 64}},
+		Biomes: map[string]regiongen.Biome{
+			"meadow": {Colours: regiongen.Colours{Flat: "grass", Slope: "dirt", Steep: "stone", High: "snow"}},
+		},
 	}
 }
 
@@ -239,7 +284,16 @@ func TestADeepRiverIsCrossedAtItsFord(t *testing.T) {
 	data := gamedatatest.Full(t)
 	p := data.Movement()
 	plan := flatRegion()
-	plan.Features = []regiongen.Feature{{River: &regiongen.River{Path: [][2]float64{{64, 0}, {64, 128}}, Width: 6, Depth: 2, Fords: [][2]float64{{64, 40}}}}}
+	plan.Features = []regiongen.Feature{
+		{
+			River: &regiongen.River{
+				Path:  [][2]float64{{64, 0}, {64, 128}},
+				Width: 6,
+				Depth: 2,
+				Fords: [][2]float64{{64, 40}},
+			},
+		},
+	}
 	r, err := regiongen.Generate(plan, shippedKit(t), p)
 	if err != nil {
 		t.Fatal(err)
@@ -247,7 +301,9 @@ func TestADeepRiverIsCrossedAtItsFord(t *testing.T) {
 	g := r.Geometry
 	grid := nav.New(g, p.Step)
 	channel, ford := nav.Point{X: 64, Z: 64}, nav.Point{X: 64, Z: 40}
-	if nav.FitsAt(g, p.Step, channel, p.Radius) || grid.Fits(channel, p.Radius) || !nav.FitsAt(g, p.Step, ford, p.Radius) || !grid.Fits(ford, p.Radius) {
+	if nav.FitsAt(g, p.Step, channel, p.Radius) || grid.Fits(channel, p.Radius) ||
+		!nav.FitsAt(g, p.Step, ford, p.Radius) ||
+		!grid.Fits(ford, p.Radius) {
 		t.Fatal("a body fits in the channel, or not at the ford")
 	}
 	var f nav.Finder

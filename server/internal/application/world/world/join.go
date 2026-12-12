@@ -16,7 +16,13 @@ import (
 )
 
 // Join takes the character off any map it is on first, so a login elsewhere or a rejoin never starts at an older save; it holds the character's lock throughout.
-func (w *World) Join(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error) {
+func (w *World) Join(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	conn string,
+	sink instance.Sink,
+) (model.View, error) {
 	unlock, err := w.locks.Lock(ctx, id)
 	if err != nil {
 		return model.View{}, err
@@ -37,9 +43,18 @@ func (w *World) Join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 }
 
 // rejoinMatch puts conn on the character's body in a match, its place held through a drop or still connected, as a page reload's Hello can come before its old connection's close (pvp.md section 4); ErrNotInMatch when no match holds it, for a plain join.
-func (w *World) rejoinMatch(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error) {
+func (w *World) rejoinMatch(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	conn string,
+	sink instance.Sink,
+) (model.View, error) {
 	older, ok := w.presences.get(id)
-	if _, fighting := w.fighting.of(id); !ok || !fighting || older.account != account { // as the join loads no character, only its account's presence is taken
+	if _, fighting := w.fighting.of(
+		id,
+	); !ok || !fighting ||
+		older.account != account { // as the join loads no character, only its account's presence is taken
 		return model.View{}, kernel.ErrPvpNotInMatch
 	}
 	at := w.presences.place(id, presence{inst: older.inst, conn: conn, account: account, sink: sink})
@@ -54,7 +69,10 @@ func (w *World) rejoinMatch(ctx context.Context, account kernel.AccountID, id ke
 	case errors.Is(err, instance.ErrSinkClosed):
 		return model.View{}, kernel.ErrMapBusy // held again through conn, as the presence says; the server joins on its next stream
 	case errors.Is(err, kernel.ErrWorldStopped):
-		w.presences.forget(id, at.gen) // the match stopped since the read and holds nobody, so the plain join lands them where they came from
+		w.presences.forget(
+			id,
+			at.gen,
+		) // the match stopped since the read and holds nobody, so the plain join lands them where they came from
 		return model.View{}, kernel.ErrPvpNotInMatch
 	case err != nil:
 		w.presences.place(id, older) // for the plain join to take off
@@ -64,7 +82,13 @@ func (w *World) rejoinMatch(ctx context.Context, account kernel.AccountID, id ke
 	return v, nil
 }
 
-func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error) {
+func (w *World) join(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	conn string,
+	sink instance.Sink,
+) (model.View, error) {
 	unsaved, pending := w.saves.Get(id) // before the load, so a save that lands between them is not missed
 	c, err := w.load(ctx, id, account)
 	if err != nil {
@@ -96,7 +120,16 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		return model.View{}, kernel.ErrClassUnavailable
 	}
 	now := time.Now()
-	stats := instance.StatsOf(w.data, class, c.Level, c.Points, c.Skills, worn, instance.BuffsOf(w.data, c.Timers, now), w.tick)
+	stats := instance.StatsOf(
+		w.data,
+		class,
+		c.Level,
+		c.Points,
+		c.Skills,
+		worn,
+		instance.BuffsOf(w.data, c.Timers, now),
+		w.tick,
+	)
 	stats.Sheet.Buffs = instance.BuffViewsOf(c.Timers, c.ID, now)
 	derived := stats.Derived
 	inst, landed, err := w.mapNamed(id, c.MapID)
@@ -110,7 +143,31 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		return model.View{}, err
 	}
 	log := c.Quests.Clone() // the view's: from the join on, the map's tick changes the player's
-	p := model.Player{ID: c.ID, Account: account, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills, HP: c.HP, Energy: c.Energy, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, Connection: conn, Worn: worn, Look: look, Quests: c.Quests, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(), Explored: stored, HandedIn: handedIn, ResetPaid: resetPaid}
+	p := model.Player{
+		ID:         c.ID,
+		Account:    account,
+		Name:       c.Name,
+		Class:      c.Class,
+		Level:      c.Level,
+		Exp:        c.Exp,
+		Points:     c.Points,
+		Skills:     c.Skills,
+		HP:         c.HP,
+		Energy:     c.Energy,
+		X:          c.X,
+		Y:          c.Y,
+		Z:          c.Z,
+		Yaw:        c.Yaw,
+		Connection: conn,
+		Worn:       worn,
+		Look:       look,
+		Quests:     c.Quests,
+		Timers:     running(c.Timers, now),
+		Waypoints:  c.Waypoints.Clone(),
+		Explored:   stored,
+		HandedIn:   handedIn,
+		ResetPaid:  resetPaid,
+	}
 	at := w.presences.place(id, presence{inst: inst, conn: conn, account: account, sink: sink})
 	answerCtx, cancel := answerOf(ctx)
 	defer cancel()
@@ -121,7 +178,14 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		return model.View{}, ctx.Err()
 	case err == nil:
 		if err := inst.AskMetFeats(id); err != nil {
-			w.deps.Logger.WarnContext(ctx, "a join's feats not asked for; the next join asks again", "character_id", id, "err", err)
+			w.deps.Logger.WarnContext(
+				ctx,
+				"a join's feats not asked for; the next join asks again",
+				"character_id",
+				id,
+				"err",
+				err,
+			)
 		}
 	case answerCtx.Err() != nil:
 		w.leaveBehind(inst, id, conn) // posted, and the map has not answered: it may still land
@@ -135,9 +199,21 @@ func (w *World) join(ctx context.Context, account kernel.AccountID, id kernel.Ch
 		return model.View{}, err
 	}
 	return model.View{
-		ID: c.ID, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp, Stats: stats.Own,
-		HP: min(c.HP, derived.MaxHP), MaxHP: derived.MaxHP, Energy: min(max(c.Energy, 0), w.data.Energy().Max),
-		MapID: c.MapID, Sheet: stats.Sheet, JoinSeq: at.gen, Quests: log, Timers: running(c.Timers, now), Waypoints: c.Waypoints.Clone(),
+		ID:        c.ID,
+		Name:      c.Name,
+		Class:     c.Class,
+		Level:     c.Level,
+		Exp:       c.Exp,
+		Stats:     stats.Own,
+		HP:        min(c.HP, derived.MaxHP),
+		MaxHP:     derived.MaxHP,
+		Energy:    min(max(c.Energy, 0), w.data.Energy().Max),
+		MapID:     c.MapID,
+		Sheet:     stats.Sheet,
+		JoinSeq:   at.gen,
+		Quests:    log,
+		Timers:    running(c.Timers, now),
+		Waypoints: c.Waypoints.Clone(),
 	}, nil
 }
 
@@ -203,7 +279,14 @@ func (w *World) grantStarter(ctx context.Context, account kernel.AccountID, id k
 	ctx, cancel := context.WithTimeout(ctx, starterTimeout)
 	defer cancel()
 	if err := w.deps.Starter.GrantStarter(ctx, account, id); err != nil {
-		w.deps.Logger.WarnContext(ctx, "starter items not granted; the next join tries again", "character_id", id, "err", err)
+		w.deps.Logger.WarnContext(
+			ctx,
+			"starter items not granted; the next join tries again",
+			"character_id",
+			id,
+			"err",
+			err,
+		)
 	}
 }
 
@@ -272,7 +355,16 @@ func (w *World) stranded(ctx context.Context, c model.Character) model.Character
 		return c
 	}
 	start := w.data.StartTown()
-	w.deps.Logger.WarnContext(ctx, "a character saved on a map that's gone starts at the start map", "character_id", c.ID, "map_id", c.MapID, "start", start.ID)
+	w.deps.Logger.WarnContext(
+		ctx,
+		"a character saved on a map that's gone starts at the start map",
+		"character_id",
+		c.ID,
+		"map_id",
+		c.MapID,
+		"start",
+		start.ID,
+	)
 	c.MapID, c.X, c.Z, c.Yaw = start.ID, start.PlayerSpawn.X, start.PlayerSpawn.Z, float32(start.SpawnYaw)
 	c.Y = start.Geometry.Terrain.Height(c.X, c.Z)
 	return c
@@ -284,13 +376,32 @@ func (w *World) placed(ctx context.Context, c model.Character) model.Character {
 	if m.Holds(c.X, c.Y, c.Z, w.data.Movement().Step) {
 		return c
 	}
-	w.deps.Logger.WarnContext(ctx, "a saved position the map can't hold; the character starts at its spawn", "character_id", c.ID, "map_id", c.MapID, "x", c.X, "y", c.Y, "z", c.Z)
+	w.deps.Logger.WarnContext(
+		ctx,
+		"a saved position the map can't hold; the character starts at its spawn",
+		"character_id",
+		c.ID,
+		"map_id",
+		c.MapID,
+		"x",
+		c.X,
+		"y",
+		c.Y,
+		"z",
+		c.Z,
+	)
 	c.X, c.Y, c.Z, c.Yaw = m.PlayerSpawn.X, 0, m.PlayerSpawn.Z, float32(m.SpawnYaw)
 	return c
 }
 
 // explored is what the character stored of the map it joins when that is a place below, nil on any other: a save still waiting counts first, being newer than the row, and a stored map that can't be read fails the join, which the caller tries again, since a player started over would write their map smaller.
-func (w *World) explored(ctx context.Context, id kernel.CharacterID, mapID string, unsaved model.Checkpoint, pending bool) (*model.ExploredRecord, error) {
+func (w *World) explored(
+	ctx context.Context,
+	id kernel.CharacterID,
+	mapID string,
+	unsaved model.Checkpoint,
+	pending bool,
+) (*model.ExploredRecord, error) {
 	if m, ok := w.data.Map(mapID); !ok || m.Explore == nil {
 		return nil, nil
 	}
@@ -316,11 +427,20 @@ func withCheckpoint(c model.Character, cp model.Checkpoint) model.Character {
 }
 
 func busyBackOff() *backoff.ExponentialBackOff {
-	return &backoff.ExponentialBackOff{InitialInterval: busyRetryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: busyRetryMax}
+	return &backoff.ExponentialBackOff{
+		InitialInterval:     busyRetryFirst,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         busyRetryMax,
+	}
 }
 
 // Offline runs do if the character is on no map and no save of it is pending or under way, holding its lock so no join or leave starts before do returns; ran is false, and do not run, while the world holds the character.
-func (w *World) Offline(ctx context.Context, id kernel.CharacterID, do func(ctx context.Context) error) (ran bool, err error) {
+func (w *World) Offline(
+	ctx context.Context,
+	id kernel.CharacterID,
+	do func(ctx context.Context) error,
+) (ran bool, err error) {
 	unlock, err := w.locks.Lock(ctx, id)
 	if err != nil {
 		return false, err
@@ -329,7 +449,9 @@ func (w *World) Offline(ctx context.Context, id kernel.CharacterID, do func(ctx 
 	if _, on := w.presences.get(id); on {
 		return false, nil
 	}
-	if _, pending := w.saves.Get(id); pending { // a map queues the checkpoint before it forgets the presence, so the two leave no gap
+	if _, pending := w.saves.Get(
+		id,
+	); pending { // a map queues the checkpoint before it forgets the presence, so the two leave no gap
 		return false, nil
 	}
 	return true, do(ctx)

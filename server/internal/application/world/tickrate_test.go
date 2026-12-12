@@ -17,7 +17,14 @@ import (
 // built is what world.New answers for a tick of hz over the game's own data; the other modules are never called while it builds.
 func built(t *testing.T, hz int) error {
 	t.Helper()
-	h, err := host.New(host.Options{Name: "finga", Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)}, Logger: slog.New(slog.DiscardHandler), Registry: metrics.NewRegistry()})
+	h, err := host.New(
+		host.Options{
+			Name:     "finga",
+			Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)},
+			Logger:   slog.New(slog.DiscardHandler),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +37,13 @@ func built(t *testing.T, hz int) error {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := config.World{TickRateHz: hz, CheckpointInterval: 30 * time.Second, FlushTimeout: time.Second, ItemCalls: config.ItemCalls{Workers: 1, BatchMax: 32}, Channels: config.Channels{Cap: 150, Idle: 5 * time.Minute}}
+	cfg := config.World{
+		TickRateHz:         hz,
+		CheckpointInterval: 30 * time.Second,
+		FlushTimeout:       time.Second,
+		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
+		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
+	}
 	calls, err := m.Calls()
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +77,11 @@ func TestATickThatSplitsAMovementStepIsRefused(t *testing.T) {
 
 // One second holds whole movement steps, but it outlasts the Warrior's 900 ms attack.
 func TestATickLongerThanAnActionIsRefused(t *testing.T) {
-	if err := built(t, 1); err == nil || !strings.Contains(err.Error(), "tick_rate_hz") || !strings.Contains(err.Error(), "warrior") {
+	if err := built(
+		t,
+		1,
+	); err == nil || !strings.Contains(err.Error(), "tick_rate_hz") ||
+		!strings.Contains(err.Error(), "warrior") {
 		t.Fatalf("1 Hz: %v", err)
 	}
 }

@@ -17,7 +17,15 @@ import (
 )
 
 // buildAdmin serves the admin API on h, over the modules, if cfg enables it: each module's handler adds its routes.
-func buildAdmin(h *host.Host, cfg config.Config, data *gamedata.Data, accounts *account.Module, characters *character.Module, items *item.Module, maps *world.Module) error {
+func buildAdmin(
+	h *host.Host,
+	cfg config.Config,
+	data *gamedata.Data,
+	accounts *account.Module,
+	characters *character.Module,
+	items *item.Module,
+	maps *world.Module,
+) error {
 	if !cfg.Admin.Enabled {
 		return nil
 	}

@@ -17,10 +17,18 @@ import (
 func homing(t *testing.T) (*Arena, *mob, Body) {
 	t.Helper()
 	data := gamedatatest.Shipped(t)
-	g := sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7), Cylinders: []sim.Cylinder{}}
+	g := sim.Geometry{
+		SizeX:     40,
+		SizeZ:     40,
+		Terrain:   sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+		Cylinders: []sim.Cylinder{},
+	}
 	grid := nav.New(g, data.Movement().Step)
 	m := &gamedata.Map{ID: "meadow", Kind: gamedata.Region, Geometry: g, Grid: func() *nav.Grid { return grid }}
-	a := NewArena(Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(1, 3))}, Tuning{TickInterval: 50 * time.Millisecond})
+	a := NewArena(
+		Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(1, 3))},
+		Tuning{TickInterval: 50 * time.Millisecond},
+	)
 	def, _ := data.Mob("king_slime")
 	a.SpawnBoss(def, gamedata.BossSpot{Mob: def.ID, At: gamedata.Point{X: 30, Z: 30}, Radius: 3})
 	k := a.mobs[0]
@@ -52,7 +60,15 @@ func TestABossHitAllTheWayHomeIsUntouchableAndCalmAtHome(t *testing.T) {
 	for ; tick < 2000 && nav.Distance(k.at(), k.home) > k.homeR; tick++ {
 		p.X, p.Z = k.x, k.z-3 // following it, behind
 		if tick%20 == 0 {
-			blows := a.Strike(Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1}, Aim: model.Aim{X: p.X, Z: p.Z}})
+			blows := a.Strike(
+				Strike{
+					By:    p.ID,
+					Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+					Most:  1,
+					Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1},
+					Aim:   model.Aim{X: p.X, Z: p.Z},
+				},
+			)
 			if len(blows) != 1 || !blows[0].Damage.Evade || blows[0].Dealt != 0 {
 				t.Fatalf("tick %d: blows %+v on its way home; want Evade, no damage", tick, blows)
 			}

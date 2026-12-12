@@ -18,7 +18,12 @@ func TestWorldMetrics(t *testing.T) {
 	}
 	for _, reason := range []string{"refused", "unexplained"} {
 		if v, ok := promtest.Series(t, reg, "finga_saves_dropped_total", "reason", reason); !ok || v != 0 {
-			t.Fatalf("before any drop, reason %s is %v (present %v); want 0, so its first drop shows as an increase", reason, v, ok)
+			t.Fatalf(
+				"before any drop, reason %s is %v (present %v); want 0, so its first drop shows as an increase",
+				reason,
+				v,
+				ok,
+			)
 		}
 	}
 	m.ObserveTick("town", 0, 10*time.Millisecond, 50*time.Millisecond)

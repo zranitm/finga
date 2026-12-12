@@ -60,7 +60,11 @@ func (i *Instance) startLook(m lookMsg) {
 		i.answerTo(ctx, lookedMsg{id: m.id, caller: p, look: look, err: err, done: m.done})
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
-		look, err := itemCall(ctx, "the look", func(ctx context.Context) (model.Look, error) { return i.deps.Looks.SetLook(ctx, c) })
+		look, err := itemCall(
+			ctx,
+			"the look",
+			func(ctx context.Context) (model.Look, error) { return i.deps.Looks.SetLook(ctx, c) },
+		)
 		settle(ctx, look, err)
 	}, func(ctx context.Context, err error) { settle(ctx, model.Look{}, err) })
 	if !submitted {

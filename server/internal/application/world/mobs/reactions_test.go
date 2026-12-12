@@ -15,7 +15,13 @@ import (
 
 // nudge is a blow from (x, z) on the mob within 3 m, too weak to kill a slime, that lands at a roll of 0.5.
 func nudge(x, z float64) mobs.Strike {
-	return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 3}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1, Accuracy: 100}, Aim: model.Aim{X: x, Z: z}}
+	return mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 3},
+		Most:  1,
+		Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1, Accuracy: 100},
+		Aim:   model.Aim{X: x, Z: z},
+	}
 }
 
 // nudgeFromNorth is a nudge from 1 m north of the arena's one mob, pushing it south.
@@ -61,7 +67,13 @@ func TestABlowFlinchesAMobAndCancelsItsWindup(t *testing.T) {
 	}
 	cooling := stepThrough(a, next+7, at.Tick+49, p) // its hop's 2.5 s from the windup
 	if len(flinch.startTicks())+len(cooling.startTicks()) != 0 || len(flinch.landTicks)+len(cooling.landTicks) != 0 {
-		t.Fatalf("started at %v %v, landed at %v %v; want the cancelled hop to land nothing and cool", flinch.startTicks(), cooling.startTicks(), flinch.landTicks, cooling.landTicks)
+		t.Fatalf(
+			"started at %v %v, landed at %v %v; want the cancelled hop to land nothing and cool",
+			flinch.startTicks(),
+			cooling.startTicks(),
+			flinch.landTicks,
+			cooling.landTicks,
+		)
 	}
 	if got := stepThrough(a, at.Tick+50, at.Tick+50, p); len(got.startTicks()) != 1 {
 		t.Fatalf("started %v; want the hop again as its cooldown from the first windup ran out", got.startTicks())
@@ -113,7 +125,10 @@ func TestAPushStopsAtAPlayerASolidAndTheMapsEdge(t *testing.T) {
 func TestThreeBlowsKnockAMobDown(t *testing.T) {
 	a := alone(t, "green_slime")
 	v := theMob(t, a)
-	p := player(20, v.Z-0.5-playerRadius) // touching it, south, so its hop lands where it stands; blows from the north push it into them
+	p := player(
+		20,
+		v.Z-0.5-playerRadius,
+	) // touching it, south, so its hop lands where it stands; blows from the north push it into them
 	if got := stepThrough(a, 1, 5, p); !slices.Equal(got.startTicks(), []uint64{5}) {
 		t.Fatalf("started at %v; want the hop's windup at tick 5, after its engage wait", got.startTicks())
 	}
@@ -131,7 +146,11 @@ func TestThreeBlowsKnockAMobDown(t *testing.T) {
 		t.Fatalf("slime %+v after a blow while down; want it hurt, still down, not pushed", got)
 	}
 	if got := stepThrough(a, 54, 73, p); len(got.startTicks()) != 0 || theMob(t, a).Pose != model.Down {
-		t.Fatalf("slime %+v, started at %v; want it down and still for its 20 ticks, its hop ready since tick 55", theMob(t, a), got.startTicks())
+		t.Fatalf(
+			"slime %+v, started at %v; want it down and still for its 20 ticks, its hop ready since tick 55",
+			theMob(t, a),
+			got.startTicks(),
+		)
 	}
 	if got := stepThrough(a, 74, 74, p); len(got.startTicks()) != 1 || theMob(t, a).Pose != model.Rising {
 		t.Fatalf("slime %+v, started at %v; want it rising after 1 s down, and hopping", theMob(t, a), got.startTicks())
@@ -144,7 +163,13 @@ func TestThreeBlowsKnockAMobDown(t *testing.T) {
 	if got := stepThrough(a, 75, 93, p); len(got.landTicks) != 0 || theMob(t, a).Pose != model.Rising {
 		t.Fatalf("slime %+v, landed at %v; want it rising for 1 s, its hop under way", theMob(t, a), got.landTicks)
 	}
-	if got := stepThrough(a, 94, 94, p); !slices.Equal(got.landTicks, []uint64{94}) || theMob(t, a).Pose != model.Standing {
+	if got := stepThrough(
+		a,
+		94,
+		94,
+		p,
+	); !slices.Equal(got.landTicks, []uint64{94}) ||
+		theMob(t, a).Pose != model.Standing {
 		t.Fatalf("slime %+v, landed at %v; want it standing as its hop lands", theMob(t, a), got.landTicks)
 	}
 	nudgeFromNorth(t, a)
@@ -184,7 +209,13 @@ func TestSuperArmorTakesBlowsWithoutReacting(t *testing.T) {
 			t.Fatalf("elite %+v; want it standing where it was", got)
 		}
 	}
-	if hits := landed(a, []mobs.Body{p}, next, 24); len(hits) != 1 || hits[0].Player != p.ID { // the windup's 800 ms and the travel's 400
+	if hits := landed(
+		a,
+		[]mobs.Body{p},
+		next,
+		24,
+	); len(hits) != 1 ||
+		hits[0].Player != p.ID { // the windup's 800 ms and the travel's 400
 		t.Fatalf("hits %+v; want its charge to land on the player", hits)
 	}
 }
@@ -257,21 +288,36 @@ func TestAPoseChangeGoesOutInItsFrame(t *testing.T) {
 		}
 	}
 	a.Step(8, nil, nil)
-	if changed, _ := a.Changes(); len(changed) != 1 || changed[0].Pose != model.Standing || changed[0].X != hit.X || changed[0].Z != hit.Z || changed[0].HP != hit.HP {
+	if changed, _ := a.Changes(); len(changed) != 1 || changed[0].Pose != model.Standing || changed[0].X != hit.X ||
+		changed[0].Z != hit.Z ||
+		changed[0].HP != hit.HP {
 		t.Fatalf("frame 8 sent %+v; want the slime standing again where it was, its 300 ms over", changed)
 	}
 }
 
 // Idle mobs that overlap drift apart at 1 m/s each, the later east of two on one point, until they stand side by side.
 func TestIdleMobsThatOverlapDriftApart(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 2, 20, 20, 0.01)), worldtest.FixedRoll{V: 0.999}) // both on one point, pausing 28 ticks
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 2, 20, 20, 0.01)),
+		worldtest.FixedRoll{V: 0.999},
+	) // both on one point, pausing 28 ticks
 	apart := 0.0
 	for n := uint64(1); n <= 28; n++ {
 		a.Step(n, nil, nil)
 		views := a.Views()
 		d := distance(views[0], views[1].X, views[1].Z)
 		if d > apart+0.1+1e-9 || d < apart-1e-9 || views[1].X < views[0].X {
-			t.Fatalf("tick %d: slimes at (%.3f, %.3f) and (%.3f, %.3f), %.3f m apart from %.3f; want them parting at most 0.1 m a tick, the later east", n, views[0].X, views[0].Z, views[1].X, views[1].Z, d, apart)
+			t.Fatalf(
+				"tick %d: slimes at (%.3f, %.3f) and (%.3f, %.3f), %.3f m apart from %.3f; want them parting at most 0.1 m a tick, the later east",
+				n,
+				views[0].X,
+				views[0].Z,
+				views[1].X,
+				views[1].Z,
+				d,
+				apart,
+			)
 		}
 		if apart = d; n >= 10 && math.Abs(d-1) > 1e-9 {
 			t.Fatalf("tick %d: slimes %.6f m apart; want them side by side, 1 m, from tick 10", n, d)
@@ -281,7 +327,11 @@ func TestIdleMobsThatOverlapDriftApart(t *testing.T) {
 
 // Five slimes on one point drift apart no faster than one of a pair, 1 m/s, though each overlaps four: its drifts add up first, and the deepest two never go deeper.
 func TestAMobInAPileDriftsNoFasterThanOneOfAPair(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 5, 20, 20, 0.01)), worldtest.FixedRoll{V: 0.999}) // all on one point, pausing 28 ticks
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 5, 20, 20, 0.01)),
+		worldtest.FixedRoll{V: 0.999},
+	) // all on one point, pausing 28 ticks
 	deepest := func(views []model.MobView) float64 {
 		most := 0.0
 		for i, v := range views {
@@ -301,7 +351,12 @@ func TestAMobInAPileDriftsNoFasterThanOneOfAPair(t *testing.T) {
 			}
 		}
 		if deepest(views) > deepest(last)+1e-9 {
-			t.Fatalf("tick %d: two slimes %.3f m deep, from %.3f; want the pile parting", n, deepest(views), deepest(last))
+			t.Fatalf(
+				"tick %d: two slimes %.3f m deep, from %.3f; want the pile parting",
+				n,
+				deepest(views),
+				deepest(last),
+			)
 		}
 		last = views
 	}
@@ -312,7 +367,11 @@ func TestAMobInAPileDriftsNoFasterThanOneOfAPair(t *testing.T) {
 
 // A slime hops onto one waiting at the player's side: the waiting one makes way while the hopper recovers, rather than standing in it, and they've parted within 1.75 s of the landing.
 func TestAWaitingMobMakesWayForOneThatLandsOnIt(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20, 13.2, 0.01), spawn("green_slime", 1, 20, 17, 0.01)), worldtest.FixedRoll{V: 0.5})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 1, 20, 13.2, 0.01), spawn("green_slime", 1, 20, 17, 0.01)),
+		worldtest.FixedRoll{V: 0.5},
+	)
 	p := []mobs.Body{player(20, 10)} // the near slime hops to their side and waits there, the far one hops onto it
 	overlap := func() float64 {
 		v := a.Views()
@@ -338,7 +397,11 @@ func TestAWaitingMobMakesWayForOneThatLandsOnIt(t *testing.T) {
 		a.Step(n, p, nil)
 	}
 	if o := overlap(); o > at-0.01 {
-		t.Fatalf("%.3f m into each other 150 ms into the hopper's recovery, from %.3f; want the waiting one making way", o, at)
+		t.Fatalf(
+			"%.3f m into each other 150 ms into the hopper's recovery, from %.3f; want the waiting one making way",
+			o,
+			at,
+		)
 	}
 	for n := landed + 4; overlap() > 1e-6; n++ {
 		if n > landed+35 {
@@ -355,7 +418,11 @@ func TestAWanderPauseIsRolled(t *testing.T) {
 		ticks uint64
 	}{{0, 12}, {0.999, 28}} {
 		r := c.roll // the spawn rolls its spot, yaw and pace from these, then its wander rolls spots east and west, pausing at each
-		a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)), &cycle{v: []float64{r, 0.75, 0.99, r, 0.25, 0.99}})
+		a := newArena(
+			t,
+			meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)),
+			&cycle{v: []float64{r, 0.75, 0.99, r, 0.25, 0.99}},
+		)
 		var arrived, paused uint64
 		last := theMob(t, a)
 		for n := uint64(1); n <= 400 && paused == 0; n++ {

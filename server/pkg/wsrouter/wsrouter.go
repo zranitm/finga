@@ -74,7 +74,12 @@ func New[S any](middleware ...HandlerFunc[S]) *Router[S] {
 }
 
 // Handle routes msgType to h; a payload that isn't a T sets c.Err, and routing twice panics.
-func Handle[S, T any](r *Router[S], msgType string, h func(c *Context[S], in T) (any, error), middleware ...HandlerFunc[S]) {
+func Handle[S, T any](
+	r *Router[S],
+	msgType string,
+	h func(c *Context[S], in T) (any, error),
+	middleware ...HandlerFunc[S],
+) {
 	if _, taken := r.routes[msgType]; taken {
 		panic("wsrouter: " + msgType + " is routed twice")
 	}
@@ -102,6 +107,13 @@ func (r *Router[S]) Dispatch(session S, m Message) {
 	if !ok {
 		route = r.noRoute
 	}
-	c := &Context[S]{Session: session, Message: m, Ctx: context.Background(), chain: append(slices.Clone(r.global), route...), index: -1, onPanic: r.onPanic}
+	c := &Context[S]{
+		Session: session,
+		Message: m,
+		Ctx:     context.Background(),
+		chain:   append(slices.Clone(r.global), route...),
+		index:   -1,
+		onPanic: r.onPanic,
+	}
 	c.run()
 }

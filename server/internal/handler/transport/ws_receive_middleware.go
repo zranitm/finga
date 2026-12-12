@@ -70,7 +70,12 @@ func enqueue(c *Context, q chan<- func()) {
 
 // Traced runs the rest of the chain in a trace of the command's own, which WSEntryPoint decides to keep; the span is a server's, as the request a player sent.
 func (h *Receiver) Traced(c *Context) {
-	ctx, span := h.tracer.Start(c.Ctx, spanPrefix+c.Message.Type, trace.WithNewRoot(), trace.WithSpanKind(trace.SpanKindServer))
+	ctx, span := h.tracer.Start(
+		c.Ctx,
+		spanPrefix+c.Message.Type,
+		trace.WithNewRoot(),
+		trace.WithSpanKind(trace.SpanKindServer),
+	)
 	c.Ctx = ctx
 	panicked := true // until the chain returns: the router's handler then logs the panic under this trace's ID
 	defer func() {
@@ -151,7 +156,17 @@ func closing(c *Context) bool { return c.Session.ctx.Err() != nil }
 
 // panicked answers internal and keeps the connection open, but closes it on a Hello, which nothing will answer now.
 func (h *Receiver) panicked(c *Context, e *panics.Error) {
-	h.opts.Panics.Record(c.Ctx, panics.FlowWS, e, "conn", c.Session.out.ID(), "type", c.Message.Type, "req_id", c.Message.ReqID)
+	h.opts.Panics.Record(
+		c.Ctx,
+		panics.FlowWS,
+		e,
+		"conn",
+		c.Session.out.ID(),
+		"type",
+		c.Message.Type,
+		"req_id",
+		c.Message.ReqID,
+	)
 	if _, isHello := c.Message.Data.(*clientv1.Hello); isHello {
 		c.Session.out.Close(wsconn.CloseInternal, "hello")
 		return
@@ -173,7 +188,18 @@ func (h *Receiver) publicError(c *Context) kernel.Public {
 }
 
 func (h *Receiver) logFailure(c *Context) {
-	h.opts.Logger.ErrorContext(c.Ctx, "command failed", "conn", c.Session.out.ID(), "character_id", c.Session.session.Character(), "type", c.Message.Type, "err", c.Err)
+	h.opts.Logger.ErrorContext(
+		c.Ctx,
+		"command failed",
+		"conn",
+		c.Session.out.ID(),
+		"character_id",
+		c.Session.session.Character(),
+		"type",
+		c.Message.Type,
+		"err",
+		c.Err,
+	)
 }
 
 // replyError answers p to a message that has a request ID; without one nobody is waiting.

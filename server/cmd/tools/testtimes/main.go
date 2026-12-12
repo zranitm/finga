@@ -39,7 +39,11 @@ func run(args []string, out string) int {
 		return 1
 	}
 	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM) // a Ctrl-C reaches the command too; a signal sent here alone is passed on
+	signal.Notify(
+		signals,
+		os.Interrupt,
+		syscall.SIGTERM,
+	) // a Ctrl-C reaches the command too; a signal sent here alone is passed on
 	defer signal.Stop(signals)
 	t := newTimes(time.Now())
 	if err := cmd.Start(); err != nil {
@@ -160,7 +164,11 @@ func (t *times) line(line []byte, w io.Writer) error {
 			delete(t.held, key)
 			return nil
 		}
-		return t.show(w, key, func(line string) bool { return !strings.HasPrefix(line, "=== ") }) // -json's own RUN, PAUSE and CONT lines
+		return t.show(
+			w,
+			key,
+			func(line string) bool { return !strings.HasPrefix(line, "=== ") },
+		) // -json's own RUN, PAUSE and CONT lines
 	}
 	return nil
 }
@@ -190,7 +198,11 @@ func (t *times) show(w io.Writer, key [2]string, keep func(string) bool) error {
 // unfinished prints the output of the packages and tests that never ended, as when go test is stopped or a test hangs, packages first.
 func (t *times) unfinished(w io.Writer) error {
 	keys := slices.SortedFunc(maps.Keys(t.held), func(a, b [2]string) int {
-		return cmp.Or(cmp.Compare(min(len(a[1]), 1), min(len(b[1]), 1)), cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1]))
+		return cmp.Or(
+			cmp.Compare(min(len(a[1]), 1), min(len(b[1]), 1)),
+			cmp.Compare(a[0], b[0]),
+			cmp.Compare(a[1], b[1]),
+		)
 	})
 	for _, key := range keys {
 		if err := t.show(w, key, func(string) bool { return true }); err != nil {

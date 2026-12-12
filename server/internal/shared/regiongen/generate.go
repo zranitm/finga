@@ -104,7 +104,17 @@ func Generate(p Plan, k Kit, body sim.Params) (*Region, error) {
 	maxSlope := body.MaxSlope
 	nx, nz := samples(p.Size[0], p.Cell), samples(p.Size[1], p.Cell)
 	g := grid{nx: nx, nz: nz, cell: p.Cell}
-	b := &builder{p: p, k: k, g: g, maxSlope: maxSlope, radius: body.Radius, h: make([]float64, nx*nz), onRoad: make([]bool, nx*nz), water: make([]float64, nx*nz), f: newField(nx * nz)}
+	b := &builder{
+		p:        p,
+		k:        k,
+		g:        g,
+		maxSlope: maxSlope,
+		radius:   body.Radius,
+		h:        make([]float64, nx*nz),
+		onRoad:   make([]bool, nx*nz),
+		water:    make([]float64, nx*nz),
+		f:        newField(nx * nz),
+	}
 	for i := range b.water {
 		b.water[i] = math.Inf(-1)
 	}
@@ -153,7 +163,13 @@ func Generate(p Plan, k Kit, body sim.Params) (*Region, error) {
 	}
 	steep := b.colours(t)
 	var placed solidsNear
-	b.r.Geometry = sim.Geometry{SizeX: p.Size[0], SizeZ: p.Size[1], Terrain: t, Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+	b.r.Geometry = sim.Geometry{
+		SizeX:     p.Size[0],
+		SizeZ:     p.Size[1],
+		Terrain:   t,
+		Boxes:     []sim.Box{},
+		Cylinders: []sim.Cylinder{},
+	}
 	b.pieces(&placed)
 	b.torches(&placed)
 	b.scatter(steep, &placed)
@@ -463,7 +479,8 @@ func (b *builder) road(r Road) {
 			if town >= 0 {
 				b.roadTown[t] = int16(town + 1) //nolint:gosec // a plan has far fewer than 2¹⁵ areas
 			}
-			b.r.Wet[t] = b.r.Wet[t] && ford && h < b.water[t] // over water a causeway, dry; in a ford it crosses, wet where under the water
+			b.r.Wet[t] = b.r.Wet[t] && ford &&
+				h < b.water[t] // over water a causeway, dry; in a ford it crosses, wet where under the water
 		}
 	}
 }
@@ -569,7 +586,14 @@ func (b *builder) laidBack(r Road, path [][2]float64, s, levels []float64, pinne
 	for _, i := range []int{0, last} {
 		if laid[i]-levels[i] > rampEndSlack {
 			at := path[i]
-			return fmt.Errorf("road from %v to %v: its ramp up to a terrace has no room before the road's end at (%.0f, %.0f), %.1f m short", r.Path[0], r.Path[len(r.Path)-1], at[0], at[1], laid[i]-levels[i])
+			return fmt.Errorf(
+				"road from %v to %v: its ramp up to a terrace has no room before the road's end at (%.0f, %.0f), %.1f m short",
+				r.Path[0],
+				r.Path[len(r.Path)-1],
+				at[0],
+				at[1],
+				laid[i]-levels[i],
+			)
 		}
 	}
 	copy(levels, laid)

@@ -12,7 +12,13 @@ const outfitsFile = "outfits.yaml"
 // weaponKinds are the kinds a class can hold, and so a weapon look can be.
 var weaponKinds = []gamedata.WeaponKind{gamedata.OneHanded, gamedata.Knife, gamedata.Crossbow, gamedata.Staff}
 
-var lookSlots = []gamedata.LookSlot{gamedata.OutfitSlot, gamedata.HeadwearSlot, gamedata.FaceSlot, gamedata.WeaponSlot, gamedata.WingsSlot}
+var lookSlots = []gamedata.LookSlot{
+	gamedata.OutfitSlot,
+	gamedata.HeadwearSlot,
+	gamedata.FaceSlot,
+	gamedata.WeaponSlot,
+	gamedata.WingsSlot,
+}
 
 type outfitsYAML struct {
 	Pieces []pieceYAML `yaml:"pieces"`
@@ -89,7 +95,11 @@ func (l *loader) loadOutfits(dir string) error {
 // featOf checks raw and makes its feat: an id of its own, a name, and one condition the server sees: a level past the first and no higher than the cap, a field boss or any, a promotion, a quest of quests.yaml, or a count of PvP wins from one.
 func (l *loader) featOf(raw featYAML) (gamedata.Feat, error) {
 	w := raw.When
-	f := gamedata.Feat{ID: raw.ID, Name: raw.Name, When: gamedata.FeatWhen{Level: w.Level, Boss: w.Boss, Promoted: w.Promoted, Quest: w.Quest, PvpWins: w.PvpWins}}
+	f := gamedata.Feat{
+		ID:   raw.ID,
+		Name: raw.Name,
+		When: gamedata.FeatWhen{Level: w.Level, Boss: w.Boss, Promoted: w.Promoted, Quest: w.Quest, PvpWins: w.PvpWins},
+	}
 	conditions := 0
 	for _, set := range []bool{w.Level != 0, w.Boss != "", w.Promoted, w.Quest != "", w.PvpWins != 0} {
 		if set {
@@ -119,8 +129,19 @@ func (l *loader) featOf(raw featYAML) (gamedata.Feat, error) {
 }
 
 // pieceOf checks raw and makes its piece; one a quest gives joins that quest's rewards, and one a boss drops gets its item, added to items and to each such boss's drops.
-func (l *loader) pieceOf(raw pieceYAML, held map[gamedata.WeaponKind]bool, ranked map[string]string) (gamedata.Piece, error) {
-	p := gamedata.Piece{ID: raw.ID, Slot: gamedata.LookSlot(raw.Slot), Kind: gamedata.WeaponKind(raw.Kind), Name: raw.Name, Stars: raw.Stars, Look: raw.Look}
+func (l *loader) pieceOf(
+	raw pieceYAML,
+	held map[gamedata.WeaponKind]bool,
+	ranked map[string]string,
+) (gamedata.Piece, error) {
+	p := gamedata.Piece{
+		ID:    raw.ID,
+		Slot:  gamedata.LookSlot(raw.Slot),
+		Kind:  gamedata.WeaponKind(raw.Kind),
+		Name:  raw.Name,
+		Stars: raw.Stars,
+		Look:  raw.Look,
+	}
 	switch {
 	case p.ID == "" || l.pieces.has(p.ID):
 		return p, fmt.Errorf("needs an id of its own")
@@ -164,13 +185,27 @@ func (l *loader) pieceOf(raw pieceYAML, held map[gamedata.WeaponKind]bool, ranke
 	if l.items.has(p.Item) {
 		return p, fmt.Errorf("its item %s clashes with %s", p.Item, itemsFile)
 	}
-	l.items.add(p.Item, gamedata.Item{ID: p.Item, Name: p.Name, Tab: gamedata.Etc, Stars: p.Stars, Description: "Adds " + p.Name + " to your wardrobe.", MaxStack: defaultMaxStack, Price: l.economy.StarPrices[p.Stars-1]})
+	l.items.add(
+		p.Item,
+		gamedata.Item{
+			ID:          p.Item,
+			Name:        p.Name,
+			Tab:         gamedata.Etc,
+			Stars:       p.Stars,
+			Description: "Adds " + p.Name + " to your wardrobe.",
+			MaxStack:    defaultMaxStack,
+			Price:       l.economy.StarPrices[p.Stars-1],
+		},
+	)
 	for _, src := range p.From {
 		if src.Boss == "" {
 			continue
 		}
 		k := l.mobs.idx[src.Boss]
-		l.mobs.list[k].Drops = append(l.mobs.list[k].Drops, gamedata.Drop{Item: p.Item, Chance: src.Chance, Min: 1, Max: 1})
+		l.mobs.list[k].Drops = append(
+			l.mobs.list[k].Drops,
+			gamedata.Drop{Item: p.Item, Chance: src.Chance, Min: 1, Max: 1},
+		)
 	}
 	return p, nil
 }
@@ -181,7 +216,10 @@ func (l *loader) sourceOf(src sourceYAML) (gamedata.PieceSource, error) {
 	switch {
 	case src.Feat != "":
 		if src.Boss != "" || src.Chance != 0 || src.Rank != "" || src.Quest != "" {
-			return s, fmt.Errorf("from feat %s: a feat gives its piece outright, with no boss, chance, rank or quest", src.Feat)
+			return s, fmt.Errorf(
+				"from feat %s: a feat gives its piece outright, with no boss, chance, rank or quest",
+				src.Feat,
+			)
 		}
 		if !l.feats.has(src.Feat) {
 			return s, fmt.Errorf("a feat source names a feat of %s, got %q", outfitsFile, src.Feat)
@@ -189,7 +227,10 @@ func (l *loader) sourceOf(src sourceYAML) (gamedata.PieceSource, error) {
 		return s, nil
 	case src.Rank != "":
 		if src.Boss != "" || src.Chance != 0 || src.Quest != "" {
-			return s, fmt.Errorf("from rank %s: a rank gives its piece outright, with no boss, chance or quest", src.Rank)
+			return s, fmt.Errorf(
+				"from rank %s: a rank gives its piece outright, with no boss, chance or quest",
+				src.Rank,
+			)
 		}
 		if i := slices.IndexFunc(l.pvp.Ranks, func(r gamedata.Rank) bool { return r.ID == src.Rank }); i < 1 {
 			return s, fmt.Errorf("a rank source names a rank of %s above the first, got %q", pvpFile, src.Rank)

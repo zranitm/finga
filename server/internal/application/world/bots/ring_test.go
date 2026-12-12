@@ -20,7 +20,10 @@ func TestTheRingGivesTheFightersAsTheyWere(t *testing.T) {
 		t.Fatalf("as of 13: %+v", seen)
 	}
 	if seen, _ := r.As(12, 15); len(seen) != 1 || seen[0].Body.X != 12 {
-		t.Fatalf("as of 12, the 3 ticks back it keeps: %+v, want 12's own, as a reaction at the bot's memory sees", seen)
+		t.Fatalf(
+			"as of 12, the 3 ticks back it keeps: %+v, want 12's own, as a reaction at the bot's memory sees",
+			seen,
+		)
 	}
 	if seen, _ := r.As(5, 15); len(seen) != 1 || seen[0].Body.X != 12 {
 		t.Fatalf("as of 5, before the ring: %+v, want its oldest, 12", seen)

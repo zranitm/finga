@@ -40,14 +40,17 @@ func TestClean(t *testing.T) {
 
 func TestSend(t *testing.T) {
 	ayla, robin, cass := kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID()
-	parties := fakeParties{members: map[kernel.CharacterID][]kernel.CharacterID{ayla: {ayla, robin}, robin: {ayla, robin}}}
+	parties := fakeParties{
+		members: map[kernel.CharacterID][]kernel.CharacterID{ayla: {ayla, robin}, robin: {ayla, robin}},
+	}
 	svc := application.NewChatCases(application.ChatCasesDeps{Parties: parties, LineMax: 120})
 	from := model.Sender{ID: ayla, Name: "Ayla"}
 	ctx := t.Context()
 
 	t.Run("a map line is cleaned and has no fixed recipients", func(t *testing.T) {
 		msg, to, err := svc.Send(ctx, from, model.ChannelMap, "  hi\nall ")
-		if err != nil || to != nil || msg.Text != "hiall" || msg.Channel != model.ChannelMap || msg.Sender != ayla || msg.SenderName != "Ayla" {
+		if err != nil || to != nil || msg.Text != "hiall" || msg.Channel != model.ChannelMap || msg.Sender != ayla ||
+			msg.SenderName != "Ayla" {
 			t.Fatalf("%+v %v %v", msg, to, err)
 		}
 	})
@@ -83,7 +86,12 @@ func TestSend(t *testing.T) {
 				t.Fatalf("sixth line: %v", err)
 			}
 			// Another sender has their own bucket.
-			if _, _, err := svc.Send(ctx, model.Sender{ID: robin, Name: "Robin"}, model.ChannelMap, "me too"); err != nil {
+			if _, _, err := svc.Send(
+				ctx,
+				model.Sender{ID: robin, Name: "Robin"},
+				model.ChannelMap,
+				"me too",
+			); err != nil {
 				t.Fatalf("another sender: %v", err)
 			}
 		})
@@ -93,7 +101,15 @@ func TestSend(t *testing.T) {
 		if _, _, err := svc.Send(ctx, from, model.ChannelMap, strings.Repeat("é", 120)); err != nil {
 			t.Fatalf("120 characters: %v", err)
 		}
-		if _, _, err := svc.Send(ctx, from, model.ChannelMap, strings.Repeat("a", 121)); !errors.Is(err, kernel.ErrChatTooLong) {
+		if _, _, err := svc.Send(
+			ctx,
+			from,
+			model.ChannelMap,
+			strings.Repeat("a", 121),
+		); !errors.Is(
+			err,
+			kernel.ErrChatTooLong,
+		) {
 			t.Fatalf("121 characters: %v", err)
 		}
 		if _, _, err := svc.Send(ctx, from, model.ChannelMap, " \n\t "); !errors.Is(err, kernel.ErrChatEmpty) {

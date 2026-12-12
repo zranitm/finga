@@ -30,16 +30,22 @@ func (s *cases) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeEnhance, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.enhance(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeEnhance, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.enhance(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in EnhanceInput) (Changes, error) {
+func (s *cases) enhance(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in EnhanceInput,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner) // the inventory's lock, then the wallet's, as a shop buy takes them
 	if err != nil {
 		return Changes{}, err
@@ -75,13 +81,35 @@ func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	}
 	var res Changes
 	res.Wallet = paid.Wallet
-	taken, err := s.takeStacks(ctx, uow, owner, inv, try.Stone, try.Stones, model.EventUsed, model.NoticeUsed, cause, now)
+	taken, err := s.takeStacks(
+		ctx,
+		uow,
+		owner,
+		inv,
+		try.Stone,
+		try.Stones,
+		model.EventUsed,
+		model.NoticeUsed,
+		cause,
+		now,
+	)
 	if err != nil {
 		return Changes{}, err
 	}
 	res.Changed = taken
 	if try.Essence {
-		more, err := s.takeStacks(ctx, uow, owner, inv, rules.Essence.Item, 1, model.EventUsed, model.NoticeUsed, cause, now)
+		more, err := s.takeStacks(
+			ctx,
+			uow,
+			owner,
+			inv,
+			rules.Essence.Item,
+			1,
+			model.EventUsed,
+			model.NoticeUsed,
+			cause,
+			now,
+		)
 		if err != nil {
 			return Changes{}, err
 		}
@@ -96,27 +124,32 @@ func (s *cases) enhance(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 		if err := uow.Items().SetEnhancement(ctx, weapon.ID, out.To); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		weapon.Enhancement = out.To
 	case model.EnhanceBroke:
 		if weapon.Worn() { // it leaves the slot first, so the worn items still match their equip events
-			if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventUnequipped, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+			if err := uow.Events().
+				Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventUnequipped, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 				return Changes{}, err
 			}
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventBroken, QuantityDelta: -weapon.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventBroken, QuantityDelta: -weapon.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		if err := uow.Items().Destroy(ctx, weapon.ID); err != nil {
 			return Changes{}, err
 		}
 	}
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Tries().Record(ctx, model.EnhanceTry{Key: key, Character: owner, Item: weapon.ID, Template: weapon.TemplateID, Enhanced: out, Gold: try.Gold, Stone: try.Stone, Stones: try.Stones, Essence: try.Essence, TriedAt: now}); err != nil {
+	if err := uow.Tries().
+		Record(ctx, model.EnhanceTry{Key: key, Character: owner, Item: weapon.ID, Template: weapon.TemplateID, Enhanced: out, Gold: try.Gold, Stone: try.Stone, Stones: try.Stones, Essence: try.Essence, TriedAt: now}); err != nil {
 		return Changes{}, err
 	}
 	for _, it := range inv { // what the character wears now, for the world to count their stats from
@@ -164,7 +197,12 @@ func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
 }
 
 // RaiseEnhancement raises a weapon the character owns, worn or bagged, to level, for the admin API: it only raises, so a weapon already at or above level is left as it is, with no event; the rise is an enhanced event of the admin cause, no try. A level over the highest is ErrMaxEnhanced, an item that is no weapon ErrNotAWeapon.
-func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error) {
+func (s *cases) RaiseEnhancement(
+	ctx context.Context,
+	owner kernel.CharacterID,
+	id kernel.ItemID,
+	level int,
+) (Changes, error) {
 	if level > gamedata.MaxEnhancement {
 		return Changes{}, kernel.ErrMaxEnhanced
 	}
@@ -180,7 +218,10 @@ func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, 
 			return kernel.ErrItemNotFound
 		}
 		weapon := *at
-		if tmpl, ok := s.content.Item(weapon.TemplateID); !ok || tmpl.Tab != gamedata.Equip || tmpl.Slot != gamedata.Weapon {
+		if tmpl, ok := s.content.Item(
+			weapon.TemplateID,
+		); !ok || tmpl.Tab != gamedata.Equip ||
+			tmpl.Slot != gamedata.Weapon {
 			return kernel.ErrNotAWeapon
 		}
 		if level <= weapon.Enhancement {
@@ -191,11 +232,13 @@ func (s *cases) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, 
 		if err := uow.Items().SetEnhancement(ctx, weapon.ID, level); err != nil {
 			return err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: weapon.ID, Kind: model.EventEnhanced, Cause: cause, OccurredAt: now}); err != nil {
 			return err
 		}
 		weapon.Enhancement = level
-		if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Notices().
+			Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
 			return err
 		}
 		if weapon.Worn() {

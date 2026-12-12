@@ -32,12 +32,23 @@ func battleData(t *testing.T, hp, damage string, replace ...string) *gamedata.Da
 		if battleLine.FindString(s) != shippedBattle {
 			t.Fatalf("pvp.yaml's battle is %q; want %q", battleLine.FindString(s), shippedBattle)
 		}
-		return scaleOf(t, hp, damage)(battleLine.ReplaceAllString(s, strings.NewReplacer(replace...).Replace(shippedBattle)))
+		return scaleOf(
+			t,
+			hp,
+			damage,
+		)(
+			battleLine.ReplaceAllString(s, strings.NewReplacer(replace...).Replace(shippedBattle)),
+		)
 	}})
 }
 
 // aBattle runs a battle of these players, each side in its spots' order, and joins them, in prep.
-func aBattle(t *testing.T, data *gamedata.Data, results *worldtest.Results, sides [2][]model.Player) (*instance.Instance, map[kernel.CharacterID]*worldtest.Sink, func()) {
+func aBattle(
+	t *testing.T,
+	data *gamedata.Data,
+	results *worldtest.Results,
+	sides [2][]model.Player,
+) (*instance.Instance, map[kernel.CharacterID]*worldtest.Sink, func()) {
 	t.Helper()
 	spec := model.MatchSpec{ID: kernel.NewMatchID(), Mode: "battle"}
 	var all []model.Player
@@ -52,7 +63,13 @@ func aBattle(t *testing.T, data *gamedata.Data, results *worldtest.Results, side
 }
 
 // march walks the players east or west together, a tick at a time, until each stands within 0.3 m of x, then stops them; seq is their inputs' last, and the new last comes back.
-func march(inst *instance.Instance, sinks map[kernel.CharacterID]*worldtest.Sink, seq uint32, x float64, ids ...kernel.CharacterID) uint32 {
+func march(
+	inst *instance.Instance,
+	sinks map[kernel.CharacterID]*worldtest.Sink,
+	seq uint32,
+	x float64,
+	ids ...kernel.CharacterID,
+) uint32 {
 	for range 1200 {
 		seq++
 		moving := false
@@ -129,8 +146,14 @@ func TestABattleGoesFromPrepIntoItsFightAndEndsOnTimeToTheSideAhead(t *testing.T
 		as := sinks[ayla.ID]
 		sleep(worldtest.TickInterval)
 		first := lastState(as)
-		if !first.Battle || first.Round != 0 || first.Phase != model.PhasePrep || first.EndsIn > 20*time.Second || len(first.Points) != 3 || first.Points[0].ID != "west" || first.Points[2].ID != "east" {
-			t.Fatalf("the battle in prep %+v; want no round, its three points in the map's order, and 20 s of prep", first)
+		if !first.Battle || first.Round != 0 || first.Phase != model.PhasePrep || first.EndsIn > 20*time.Second ||
+			len(first.Points) != 3 ||
+			first.Points[0].ID != "west" ||
+			first.Points[2].ID != "east" {
+			t.Fatalf(
+				"the battle in prep %+v; want no round, its three points in the map's order, and 20 s of prep",
+				first,
+			)
 		}
 		build := model.Build{Bar: arenaBar("strike"), Traits: map[string]string{}, Revision: 1}
 		if err := inst.SetBuild(context.Background(), ayla.ID, build); err != nil {
@@ -145,15 +168,26 @@ func TestABattleGoesFromPrepIntoItsFightAndEndsOnTimeToTheSideAhead(t *testing.T
 		if got := stages(as); !slices.Equal(got, []model.MatchPhase{model.PhasePrep, model.PhaseFight}) {
 			t.Fatalf("phases %v; want prep straight into the fight", got)
 		}
-		fight := slices.IndexFunc(worldtest.TicksMatchState(as), func(st worldtest.TickedMatchState) bool { return st.Phase == model.PhaseFight })
+		fight := slices.IndexFunc(
+			worldtest.TicksMatchState(as),
+			func(st worldtest.TickedMatchState) bool { return st.Phase == model.PhaseFight },
+		)
 		started := worldtest.TicksMatchState(as)[fight].Tick
-		if bars := worldtest.TicksArenaBar(as); len(bars) != 1 || bars[0].Tick != started || !slices.Equal(bars[0].Bar, build.Bar) {
-			t.Fatalf("Ayla's bars %+v; want the build she sent in prep put on as the fight starts, at tick %d", bars, started)
+		if bars := worldtest.TicksArenaBar(
+			as,
+		); len(bars) != 1 || bars[0].Tick != started ||
+			!slices.Equal(bars[0].Bar, build.Bar) {
+			t.Fatalf(
+				"Ayla's bars %+v; want the build she sent in prep put on as the fight starts, at tick %d",
+				bars,
+				started,
+			)
 		}
 		march(inst, sinks, seq, field.Points[0].At.X, ayla.ID)
 		sleep(40 * time.Second)
 		got := results.All()
-		if len(got) != 1 || got[0].Winner != 1 || got[0].Score[0] == 0 || got[0].Score[1] != 0 || got[0].Wins != [2]int{} {
+		if len(got) != 1 || got[0].Winner != 1 || got[0].Score[0] == 0 || got[0].Score[1] != 0 ||
+			got[0].Wins != [2]int{} {
 			t.Fatalf("outcomes %+v; want Ayla's side ahead on its point's score, and no rounds", got)
 		}
 		if end := lastState(as); end.Phase != model.PhaseResult || end.Score != got[0].Score {
@@ -204,7 +238,13 @@ func TestAPointTurnsFasterForEachMoreOfItsSideUpToTheFastest(t *testing.T) {
 				}
 				st, ok := turned(sinks[ids[0]], 0, 1, 0)
 				if want := in + ticks(tt.want) - 1; !ok || st.Tick+3 < want || st.Tick > want+1 {
-					t.Fatalf("%d of side 1 in the west point from tick %d: it turned at %+v; want tick %d", tt.n, in, st, want)
+					t.Fatalf(
+						"%d of side 1 in the west point from tick %d: it turned at %+v; want tick %d",
+						tt.n,
+						in,
+						st,
+						want,
+					)
 				}
 			})
 		})
@@ -231,13 +271,29 @@ func TestAHeldPointHoldsWhileContestedAndDrainsToNoOnesFirst(t *testing.T) {
 		seq = march(inst, sinks, seq, west.At.X+1, robin.ID)
 		before := lastState(as)
 		sleep(3 * time.Second)
-		if st := lastState(as); !st.Points[0].Contested || st.Points[0].Holder != 1 || st.Points[0].Progress != -1 || st.Score[0] < before.Score[0]+3 {
-			t.Fatalf("both sides in the west point 3 s: %+v from %+v; want it contested, still side 1's, scoring for it", st, before)
+		if st := lastState(
+			as,
+		); !st.Points[0].Contested || st.Points[0].Holder != 1 || st.Points[0].Progress != -1 ||
+			st.Score[0] < before.Score[0]+3 {
+			t.Fatalf(
+				"both sides in the west point 3 s: %+v from %+v; want it contested, still side 1's, scoring for it",
+				st,
+				before,
+			)
 		}
 		in := enteredAt(sinks[robin.ID], robin.ID, west.Circle, held.Tick)
 		states := worldtest.TicksMatchState(as)
-		if k := slices.IndexFunc(states, func(st worldtest.TickedMatchState) bool { return st.Tick > held.Tick && st.Points[0].Contested }); k < 0 || states[k].Tick != in {
-			t.Fatalf("Robin in the west point at tick %d; Ayla heard it contested at %d (-1 for never) of %+v; want that tick", in, k, states)
+		if k := slices.IndexFunc(
+			states,
+			func(st worldtest.TickedMatchState) bool { return st.Tick > held.Tick && st.Points[0].Contested },
+		); k < 0 ||
+			states[k].Tick != in {
+			t.Fatalf(
+				"Robin in the west point at tick %d; Ayla heard it contested at %d (-1 for never) of %+v; want that tick",
+				in,
+				k,
+				states,
+			)
 		}
 		seq = march(inst, sinks, seq, 25, ayla.ID)
 		gone := leftAt(as, ayla.ID, west.Circle, held.Tick)
@@ -245,8 +301,14 @@ func TestAHeldPointHoldsWhileContestedAndDrainsToNoOnesFirst(t *testing.T) {
 		none, okNone := turned(as, 0, 0, gone)
 		theirs, okTheirs := turned(as, 0, 2, gone)
 		near := func(got, want uint64) bool { return got+1 >= want && got <= want+1 }
-		if !okNone || !okTheirs || !near(none.Tick, gone+ticks(8*time.Second)-1) || !near(theirs.Tick, gone+ticks(16*time.Second)-1) {
-			t.Fatalf("Robin alone from tick %d: no one's at %+v, his at %+v; want 8 s to drain, 8 s more to turn", gone, none, theirs)
+		if !okNone || !okTheirs || !near(none.Tick, gone+ticks(8*time.Second)-1) ||
+			!near(theirs.Tick, gone+ticks(16*time.Second)-1) {
+			t.Fatalf(
+				"Robin alone from tick %d: no one's at %+v, his at %+v; want 8 s to drain, 8 s more to turn",
+				gone,
+				none,
+				theirs,
+			)
 		}
 		march(inst, sinks, seq, west.At.X-1, ayla.ID)
 		sleep(2 * time.Second)
@@ -257,7 +319,13 @@ func TestAHeldPointHoldsWhileContestedAndDrainsToNoOnesFirst(t *testing.T) {
 }
 
 // meet walks a east and b west to stand a metre and a bit apart about x.
-func meet(inst *instance.Instance, sinks map[kernel.CharacterID]*worldtest.Sink, seq uint32, x float64, a, b kernel.CharacterID) uint32 {
+func meet(
+	inst *instance.Instance,
+	sinks map[kernel.CharacterID]*worldtest.Sink,
+	seq uint32,
+	x float64,
+	a, b kernel.CharacterID,
+) uint32 {
 	seq = march(inst, sinks, seq, x, a)
 	return march(inst, sinks, seq, x+1.2, b)
 }
@@ -306,7 +374,10 @@ func TestTheDownedGetUpInTheirBaseAtItsFreestSpot(t *testing.T) {
 			t.Fatal(err)
 		}
 		down := downs(t, inst, as, robin.ID, ayla.ID)
-		if st := lastState(as); st.Score != [2]int{0, 5} || st.Phase != model.PhaseFight || len(worldtest.TicksArenaBar(as)) != 0 {
+		if st := lastState(
+			as,
+		); st.Score != [2]int{0, 5} || st.Phase != model.PhaseFight ||
+			len(worldtest.TicksArenaBar(as)) != 0 {
 			t.Fatalf("after Ayla's down %+v; want 5 to side 2, the fight on, and her build not yet on", st)
 		}
 		sleep(data.Pvp().Battle.Respawn)
@@ -330,13 +401,21 @@ func TestTheDownedGetUpInTheirBaseAtItsFreestSpot(t *testing.T) {
 			}
 		}
 		if ups[0].X != want.At.X || ups[0].Z != want.At.Z || want == field.Sides[0][0] {
-			t.Fatalf("Ayla got up at (%.1f, %.1f); want side 1's spot farthest from Cora and Robin, %+v", ups[0].X, ups[0].Z, want.At)
+			t.Fatalf(
+				"Ayla got up at (%.1f, %.1f); want side 1's spot farthest from Cora and Robin, %+v",
+				ups[0].X,
+				ups[0].Z,
+				want.At,
+			)
 		}
 		own, _ := as.Own(ayla.ID)
 		if own.Dead || own.HP != own.MaxHP {
 			t.Fatalf("Ayla up %+v; want full HP", own)
 		}
-		if bars := worldtest.TicksArenaBar(as); len(bars) != 1 || bars[0].Tick != ups[0].Tick || !slices.Equal(bars[0].Bar, build.Bar) {
+		if bars := worldtest.TicksArenaBar(
+			as,
+		); len(bars) != 1 || bars[0].Tick != ups[0].Tick ||
+			!slices.Equal(bars[0].Bar, build.Bar) {
 			t.Fatalf("Ayla's bars %+v; want the build she sent put on as she got up", bars)
 		}
 	})
@@ -394,7 +473,8 @@ func TestAPoisonDownScoresForThePoisonersSide(t *testing.T) {
 		sleep(4 * time.Second)
 		died := worldtest.TicksDied(as)
 		hits := hitsOn(as, robin.ID)
-		if len(died) != 1 || died[0].ID != robin.ID || len(hits) < 2 || hits[len(hits)-1].Status != "poison" || hits[len(hits)-1].Tick != died[0].Tick {
+		if len(died) != 1 || died[0].ID != robin.ID || len(hits) < 2 || hits[len(hits)-1].Status != "poison" ||
+			hits[len(hits)-1].Tick != died[0].Tick {
 			t.Fatalf("Died %+v after hits %+v; want Robin down to a poison tick", died, hits)
 		}
 		if st := lastState(as); st.Score != [2]int{5, 0} || st.Phase != model.PhaseFight {
@@ -416,8 +496,16 @@ func TestTheFirstSideToTheGoalWinsThere(t *testing.T) {
 		meet(inst, sinks, 0, 60, ayla.ID, robin.ID)
 		down := downs(t, inst, as, robin.ID, ayla.ID)
 		got := results.All()
-		if end := lastState(as); len(got) != 1 || got[0].Winner != 2 || got[0].Score != [2]int{0, 10} || end.Phase != model.PhaseResult || end.Tick != down {
-			t.Fatalf("outcomes %+v, last state %+v; want side 2's win at 10, as Ayla went down at tick %d", got, end, down)
+		if end := lastState(
+			as,
+		); len(got) != 1 || got[0].Winner != 2 || got[0].Score != [2]int{0, 10} || end.Phase != model.PhaseResult ||
+			end.Tick != down {
+			t.Fatalf(
+				"outcomes %+v, last state %+v; want side 2's win at 10, as Ayla went down at tick %d",
+				got,
+				end,
+				down,
+			)
 		}
 	})
 }
@@ -442,15 +530,38 @@ func TestAHeldPointScoresEachWholeSecondToTheFightsEnd(t *testing.T) {
 		first := (held.Tick - fight + second - 1) / second // the first whole second at or after the capture
 		want := int(length/second - first + 1)
 		got := results.All()
-		if end := lastState(as); !ok || len(got) != 1 || got[0].Score != [2]int{want, 0} || end.Phase != model.PhaseResult || end.Tick != fight+length {
-			t.Fatalf("the west point Ayla's from tick %d (%v) of a 30 s fight from tick %d: outcomes %+v, last state at tick %d; want %d, a point for each second from the %dth to the 30th, and the end at tick %d", held.Tick, ok, fight, got, end.Tick, want, first, fight+length)
+		if end := lastState(
+			as,
+		); !ok || len(got) != 1 || got[0].Score != [2]int{want, 0} || end.Phase != model.PhaseResult ||
+			end.Tick != fight+length {
+			t.Fatalf(
+				"the west point Ayla's from tick %d (%v) of a 30 s fight from tick %d: outcomes %+v, last state at tick %d; want %d, a point for each second from the %dth to the 30th, and the end at tick %d",
+				held.Tick,
+				ok,
+				fight,
+				got,
+				end.Tick,
+				want,
+				first,
+				fight+length,
+			)
 		}
 		for k := 1; k < len(states); k++ {
 			if states[k].Tick == states[k-1].Tick {
-				t.Fatalf("two MatchStates at tick %d: %+v and %+v; want one a tick", states[k].Tick, states[k-1], states[k])
+				t.Fatalf(
+					"two MatchStates at tick %d: %+v and %+v; want one a tick",
+					states[k].Tick,
+					states[k-1],
+					states[k],
+				)
 			}
 			if st := states[k]; st.Score != states[k-1].Score && (st.Tick-fight)%second != 0 {
-				t.Fatalf("the score %v heard at tick %d, %d after the fight's start; want it told on the whole second it scored", st.Score, st.Tick, st.Tick-fight)
+				t.Fatalf(
+					"the score %v heard at tick %d, %d after the fight's start; want it told on the whole second it scored",
+					st.Score,
+					st.Tick,
+					st.Tick-fight,
+				)
 			}
 		}
 	})
@@ -468,7 +579,15 @@ func TestBothSidesAtTheGoalOnOneTick(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				data := battleData(t, "1.0", "100.0", "goal: 1000", "goal: 20", "per_down: 5", "per_down: 20") // any blow downs, and a down reaches the goal
+				data := battleData(
+					t,
+					"1.0",
+					"100.0",
+					"goal: 1000",
+					"goal: 20",
+					"per_down: 5",
+					"per_down: 20",
+				) // any blow downs, and a down reaches the goal
 				field, _ := data.Map("battlefield")
 				west := field.Points[0]
 				results := &worldtest.Results{}
@@ -500,8 +619,17 @@ func TestBothSidesAtTheGoalOnOneTick(t *testing.T) {
 				}
 				died := worldtest.TicksDied(as)
 				got := results.All()
-				if len(died) != 2 || died[0].Tick != died[1].Tick || len(got) != 1 || got[0].Winner != c.winner || got[0].Score != [2]int{before[0] + 20, 20} || lastState(as).Tick != died[0].Tick {
-					t.Fatalf("from %v, Died %+v, outcomes %+v; want both down on one tick, side 1 at %d and side 2 at 20, and side %d's win there", before, died, got, before[0]+20, c.winner)
+				if len(died) != 2 || died[0].Tick != died[1].Tick || len(got) != 1 || got[0].Winner != c.winner ||
+					got[0].Score != [2]int{before[0] + 20, 20} ||
+					lastState(as).Tick != died[0].Tick {
+					t.Fatalf(
+						"from %v, Died %+v, outcomes %+v; want both down on one tick, side 1 at %d and side 2 at 20, and side %d's win there",
+						before,
+						died,
+						got,
+						before[0]+20,
+						c.winner,
+					)
 				}
 				if c.hold && before[0] == 0 {
 					t.Fatal("Ayla's side scored nothing from the point before the downs")
@@ -529,7 +657,13 @@ func TestABaseKeepsTheOtherSideOutAndHealsItsOwn(t *testing.T) {
 			t.Fatalf("Robin walked into side 1's base to x %.1f; want him held at its edge, %.1f", own.State.X, edge)
 		}
 		held, _ := rs.Own(robin.ID)
-		seq = worldtest.Walk(inst, ayla.ID, seq, sim.Input{Up: true}, 20) // round Robin, whose body she can't walk through
+		seq = worldtest.Walk(
+			inst,
+			ayla.ID,
+			seq,
+			sim.Input{Up: true},
+			20,
+		) // round Robin, whose body she can't walk through
 		seq = march(inst, sinks, seq, held.State.X+1.4, ayla.ID)
 		seq = worldtest.Walk(inst, ayla.ID, seq, sim.Input{Down: true}, 20)
 		seq = worldtest.Walk(inst, ayla.ID, seq, sim.Input{}, 10)
@@ -570,8 +704,14 @@ func TestABaseKeepsTheOtherSideOutAndHealsItsOwn(t *testing.T) {
 				}
 			}
 		}
-		if gain := healed[len(healed)-1] - hurt.HP; len(healed) == 0 || gain < hurt.MaxHP/10-1 || gain > hurt.MaxHP/10+1 {
-			t.Fatalf("Ayla's HP her first second in her base %v from %d; want a tenth of %d more", healed, hurt.HP, hurt.MaxHP)
+		if gain := healed[len(healed)-1] - hurt.HP; len(healed) == 0 || gain < hurt.MaxHP/10-1 ||
+			gain > hurt.MaxHP/10+1 {
+			t.Fatalf(
+				"Ayla's HP her first second in her base %v from %d; want a tenth of %d more",
+				healed,
+				hurt.HP,
+				hurt.MaxHP,
+			)
 		}
 	})
 }
@@ -625,7 +765,12 @@ func TestADownedBodyTurnsNoPointAndHealsInNoBase(t *testing.T) {
 			sleep(data.Pvp().Battle.Respawn - time.Second)
 			for _, st := range worldtest.TicksMatchState(as) {
 				if st.Tick > down && st.Points[0].Progress != at {
-					t.Fatalf("Robin down in the west point from tick %d: it moved from %v to %+v; want it held still, with no one alive in it", down, at, st.Points[0])
+					t.Fatalf(
+						"Robin down in the west point from tick %d: it moved from %v to %+v; want it held still, with no one alive in it",
+						down,
+						at,
+						st.Points[0],
+					)
 				}
 			}
 		})
@@ -650,8 +795,14 @@ func TestADownedBodyTurnsNoPointAndHealsInNoBase(t *testing.T) {
 			sleep(data.Pvp().Battle.Respawn - time.Second)
 			for _, d := range as.Deltas() {
 				for _, p := range d.Players {
-					if p.ID == ayla.ID && d.Tick >= down && d.Tick < down+ticks(data.Pvp().Battle.Respawn) && p.HP != 0 {
-						t.Fatalf("Ayla down in her base at tick %d had %d HP at tick %d; want none till she gets up", down, p.HP, d.Tick)
+					if p.ID == ayla.ID && d.Tick >= down && d.Tick < down+ticks(data.Pvp().Battle.Respawn) &&
+						p.HP != 0 {
+						t.Fatalf(
+							"Ayla down in her base at tick %d had %d HP at tick %d; want none till she gets up",
+							down,
+							p.HP,
+							d.Tick,
+						)
 					}
 				}
 			}

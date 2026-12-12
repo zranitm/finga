@@ -206,7 +206,9 @@ func problems(sql string) []string {
 		each(s, func(m protoreflect.ProtoMessage) {
 			switch m := m.(type) {
 			case *pg.InsertStmt:
-				inserts = append(inserts, insertProblems("an insert into "+table(m.Relation), m.Cols, rows(m.SelectStmt.GetSelectStmt()))...)
+				inserts = append(
+					inserts,
+					insertProblems("an insert into "+table(m.Relation), m.Cols, rows(m.SelectStmt.GetSelectStmt()))...)
 				if c := m.OnConflictClause; c.GetAction() == pg.OnConflictAction_ONCONFLICT_UPDATE {
 					updates = append(updates, setProblems("an update of the conflicting row", c.TargetList)...)
 				}
@@ -216,7 +218,13 @@ func problems(sql string) []string {
 				for _, n := range m.MergeWhenClauses {
 					switch w := n.GetMergeWhenClause(); w.CommandType {
 					case pg.CmdType_CMD_INSERT:
-						inserts = append(inserts, insertProblems("an insert into "+table(m.Relation), w.TargetList, [][]*pg.Node{w.Values})...)
+						inserts = append(
+							inserts,
+							insertProblems(
+								"an insert into "+table(m.Relation),
+								w.TargetList,
+								[][]*pg.Node{w.Values},
+							)...)
 					case pg.CmdType_CMD_UPDATE:
 						updates = append(updates, setProblems("an update of "+table(m.Relation), w.TargetList)...)
 					}
@@ -235,46 +243,148 @@ func TestProblems(t *testing.T) {
 		want []string
 	}{
 		{"a stamped insert passes", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, @now, @now);`, nil},
-		{"an insert without a column list leaves both out", `INSERT INTO t VALUES ($1);`, []string{"an insert into t leaves out created_at", "an insert into t leaves out updated_at"}},
-		{"an insert without updated_at", "INSERT INTO t (id,\n  created_at) VALUES ($1, $2);", []string{"an insert into t leaves out updated_at"}},
+		{
+			"an insert without a column list leaves both out",
+			`INSERT INTO t VALUES ($1);`,
+			[]string{"an insert into t leaves out created_at", "an insert into t leaves out updated_at"},
+		},
+		{
+			"an insert without updated_at",
+			"INSERT INTO t (id,\n  created_at) VALUES ($1, $2);",
+			[]string{"an insert into t leaves out updated_at"},
+		},
 		{"a stamped update passes", `UPDATE t SET n = 1, updated_at = @now WHERE id = $1;`, nil},
-		{"an update without updated_at", `UPDATE t SET n = 1 WHERE id = $1; -- updated_at = later`, []string{"an update of t leaves updated_at"}},
-		{"a column ending in updated_at is not it", `UPDATE t SET last_updated_at = $2 WHERE id = $1;`, []string{"an update of t leaves updated_at"}},
+		{
+			"an update without updated_at",
+			`UPDATE t SET n = 1 WHERE id = $1; -- updated_at = later`,
+			[]string{"an update of t leaves updated_at"},
+		},
+		{
+			"a column ending in updated_at is not it",
+			`UPDATE t SET last_updated_at = $2 WHERE id = $1;`,
+			[]string{"an update of t leaves updated_at"},
+		},
 		{"a lock is no update", `SELECT * FROM t WHERE id = $1 FOR UPDATE;`, nil},
-		{"an upsert must stamp its update", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, $2) ON CONFLICT (id) DO UPDATE SET n = 2;`, []string{"an update of the conflicting row leaves updated_at"}},
-		{"an update over lines", "UPDATE outbox\n\tSET published_at = $1\n\tWHERE event_id = $2", []string{"an update of outbox leaves updated_at"}},
+		{
+			"an upsert must stamp its update",
+			`INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, $2) ON CONFLICT (id) DO UPDATE SET n = 2;`,
+			[]string{"an update of the conflicting row leaves updated_at"},
+		},
+		{
+			"an update over lines",
+			"UPDATE outbox\n\tSET published_at = $1\n\tWHERE event_id = $2",
+			[]string{"an update of outbox leaves updated_at"},
+		},
 		{"an update with double spaces", `UPDATE  t  SET  n = 1`, []string{"an update of t leaves updated_at"}},
 		{"a comment inside a write", "UPDATE t /* the row */ SET n = 1 -- for now\n, updated_at = $1", nil},
 		{"an aliased table", `UPDATE t AS x SET n = 1 WHERE x.id = $1`, []string{"an update of t leaves updated_at"}},
 		{"an alias without as", `UPDATE t x SET n = 1, updated_at = $2 WHERE x.id = $1`, nil},
-		{"a schema's table", `INSERT INTO public.t (id) VALUES ($1)`, []string{"an insert into public.t leaves out created_at", "an insert into public.t leaves out updated_at"}},
+		{
+			"a schema's table",
+			`INSERT INTO public.t (id) VALUES ($1)`,
+			[]string{"an insert into public.t leaves out created_at", "an insert into public.t leaves out updated_at"},
+		},
 		{"a table filled in by fmt", `UPDATE %s SET n = 1`, []string{unparsed + `: syntax error at or near "%"`}},
-		{"an insert into a table filled in by fmt", `INSERT INTO %s (id, created_at, updated_at) VALUES ($1, $2, $2)`, []string{unparsed + `: syntax error at or near "%"`}},
+		{
+			"an insert into a table filled in by fmt",
+			`INSERT INTO %s (id, created_at, updated_at) VALUES ($1, $2, $2)`,
+			[]string{unparsed + `: syntax error at or near "%"`},
+		},
 		{"an insert that ends at its table", `INSERT INTO `, []string{unparsed + ": syntax error at end of input"}},
-		{"the database's clock in an update", `UPDATE t SET n = 1, updated_at = now() WHERE id = $1`, []string{"an update of t stamps updated_at from the database's clock"}},
-		{"the database's clock in an insert", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, CURRENT_TIMESTAMP, $2)`, []string{"an insert into t stamps created_at from the database's clock"}},
+		{
+			"the database's clock in an update",
+			`UPDATE t SET n = 1, updated_at = now() WHERE id = $1`,
+			[]string{"an update of t stamps updated_at from the database's clock"},
+		},
+		{
+			"the database's clock in an insert",
+			`INSERT INTO t (id, created_at, updated_at) VALUES ($1, CURRENT_TIMESTAMP, $2)`,
+			[]string{"an insert into t stamps created_at from the database's clock"},
+		},
 		{"the database's clock elsewhere is fine", `UPDATE t SET n = 1, updated_at = $1 WHERE expires_at < now()`, nil},
-		{"a stamped merge passes", `MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n, updated_at = $1 WHEN NOT MATCHED THEN INSERT (id, created_at, updated_at) VALUES (s.id, $1, $1)`, nil},
-		{"a merge stamps both its branches", `MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n WHEN NOT MATCHED THEN INSERT (id, created_at) VALUES (s.id, $1)`,
-			[]string{"an insert into t leaves out updated_at", "an update of t leaves updated_at"}},
-		{"a merge into a table filled in by fmt", `MERGE INTO %s USING s ON true WHEN MATCHED THEN DELETE`, []string{unparsed + `: syntax error at or near "%"`}},
-		{"sqlc's arguments are the app's", `UPDATE t SET n = sqlc.narg(n), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id)`, nil},
-		{"an insert from a select", `INSERT INTO t (id, created_at, updated_at) SELECT $1, now(), $2`, []string{"an insert into t stamps created_at from the database's clock"}},
-		{"an insert from another table", `INSERT INTO t (id, created_at, updated_at) SELECT u.id, $1, clock_timestamp() FROM u WHERE u.expires_at < now()`,
-			[]string{"an insert into t stamps updated_at from the database's clock"}},
-		{"an insert from a union", `INSERT INTO t (id, created_at, updated_at) SELECT $1, $2, $2 UNION ALL SELECT $3, pg_catalog.now(), $2`,
-			[]string{"an insert into t stamps created_at from the database's clock"}},
-		{"an insert from a select *", `INSERT INTO t (id, created_at, updated_at) SELECT * FROM u`, []string{"an insert into t stamps created_at from " + starred, "an insert into t stamps updated_at from " + starred}},
-		{"a second values row", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, $2), ($3, now(), $2)`, []string{"an insert into t stamps created_at from the database's clock"}},
-		{"the clock as a cast string", `UPDATE t SET n = 1, updated_at = 'now'::timestamptz`, []string{"an update of t stamps updated_at from the database's clock"}},
-		{"the clock as a bare string", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, ' Now ')`, []string{"an insert into t stamps updated_at from the database's clock"}},
-		{"a stamp left to its default", `INSERT INTO t (id, created_at, updated_at) VALUES ($1, DEFAULT, $2)`, []string{"an insert into t stamps created_at from the database's default"}},
-		{"columns set together", `UPDATE t SET (n, updated_at) = ($1, now())`, []string{"an update of t stamps updated_at from the database's clock"}},
+		{
+			"a stamped merge passes",
+			`MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n, updated_at = $1 WHEN NOT MATCHED THEN INSERT (id, created_at, updated_at) VALUES (s.id, $1, $1)`,
+			nil,
+		},
+		{
+			"a merge stamps both its branches",
+			`MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n WHEN NOT MATCHED THEN INSERT (id, created_at) VALUES (s.id, $1)`,
+			[]string{"an insert into t leaves out updated_at", "an update of t leaves updated_at"},
+		},
+		{
+			"a merge into a table filled in by fmt",
+			`MERGE INTO %s USING s ON true WHEN MATCHED THEN DELETE`,
+			[]string{unparsed + `: syntax error at or near "%"`},
+		},
+		{
+			"sqlc's arguments are the app's",
+			`UPDATE t SET n = sqlc.narg(n), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id)`,
+			nil,
+		},
+		{
+			"an insert from a select",
+			`INSERT INTO t (id, created_at, updated_at) SELECT $1, now(), $2`,
+			[]string{"an insert into t stamps created_at from the database's clock"},
+		},
+		{
+			"an insert from another table",
+			`INSERT INTO t (id, created_at, updated_at) SELECT u.id, $1, clock_timestamp() FROM u WHERE u.expires_at < now()`,
+			[]string{"an insert into t stamps updated_at from the database's clock"},
+		},
+		{
+			"an insert from a union",
+			`INSERT INTO t (id, created_at, updated_at) SELECT $1, $2, $2 UNION ALL SELECT $3, pg_catalog.now(), $2`,
+			[]string{"an insert into t stamps created_at from the database's clock"},
+		},
+		{
+			"an insert from a select *",
+			`INSERT INTO t (id, created_at, updated_at) SELECT * FROM u`,
+			[]string{
+				"an insert into t stamps created_at from " + starred,
+				"an insert into t stamps updated_at from " + starred,
+			},
+		},
+		{
+			"a second values row",
+			`INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, $2), ($3, now(), $2)`,
+			[]string{"an insert into t stamps created_at from the database's clock"},
+		},
+		{
+			"the clock as a cast string",
+			`UPDATE t SET n = 1, updated_at = 'now'::timestamptz`,
+			[]string{"an update of t stamps updated_at from the database's clock"},
+		},
+		{
+			"the clock as a bare string",
+			`INSERT INTO t (id, created_at, updated_at) VALUES ($1, $2, ' Now ')`,
+			[]string{"an insert into t stamps updated_at from the database's clock"},
+		},
+		{
+			"a stamp left to its default",
+			`INSERT INTO t (id, created_at, updated_at) VALUES ($1, DEFAULT, $2)`,
+			[]string{"an insert into t stamps created_at from the database's default"},
+		},
+		{
+			"columns set together",
+			`UPDATE t SET (n, updated_at) = ($1, now())`,
+			[]string{"an update of t stamps updated_at from the database's clock"},
+		},
 		{"a quoted stamp", `UPDATE t SET "updated_at" = $1`, nil},
-		{"a stamp inside a string is no stamp", `UPDATE t SET note = 'a, updated_at = $1' WHERE id = $2`, []string{"an update of t leaves updated_at"}},
+		{
+			"a stamp inside a string is no stamp",
+			`UPDATE t SET note = 'a, updated_at = $1' WHERE id = $2`,
+			[]string{"an update of t leaves updated_at"},
+		},
 		{"a dash pair inside a string", `UPDATE t SET note = 'a--b', updated_at = $1`, nil},
-		{"the writes in a CTE", `WITH moved AS (UPDATE t SET n = 1 RETURNING id) INSERT INTO u (id, created_at, updated_at) SELECT id, now(), $1 FROM moved`,
-			[]string{"an insert into u stamps created_at from the database's clock", "an update of t leaves updated_at"}},
+		{
+			"the writes in a CTE",
+			`WITH moved AS (UPDATE t SET n = 1 RETURNING id) INSERT INTO u (id, created_at, updated_at) SELECT id, now(), $1 FROM moved`,
+			[]string{
+				"an insert into u stamps created_at from the database's clock",
+				"an update of t leaves updated_at",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -403,9 +513,15 @@ func TestTheGoScanReadsSQLAsItIsBuilt(t *testing.T) {
 
 // testSupport are the packages only tests import, as .golangci.yml's test-support rule lists them.
 var testSupport = []string{
-	"finga/pkg/pgtest", "finga/pkg/runner/runnertest", "finga/pkg/copytest", "finga/pkg/observability/metrics/promtest",
-	"finga/internal/repository/item/itemtest", "finga/internal/application/world/worldtest",
-	"finga/pkg/outbox/outboxpg/outboxpgtest", "finga/pkg/idempotency/idempotencypg/idempotencypgtest", "finga/test/e2etest",
+	"finga/pkg/pgtest",
+	"finga/pkg/runner/runnertest",
+	"finga/pkg/copytest",
+	"finga/pkg/observability/metrics/promtest",
+	"finga/internal/repository/item/itemtest",
+	"finga/internal/application/world/worldtest",
+	"finga/pkg/outbox/outboxpg/outboxpgtest",
+	"finga/pkg/idempotency/idempotencypg/idempotencypgtest",
+	"finga/test/e2etest",
 }
 
 // SQL written by hand in Go, such as the idempotency and outbox stores', is checked the same way; test support's, like the tests', is not.

@@ -7,7 +7,9 @@ import (
 
 func TestTheVersionFallsBackToTheRecordedCommit(t *testing.T) {
 	commit := func(rev, modified string) *debug.BuildInfo {
-		return &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: rev}, {Key: "vcs.modified", Value: modified}}}
+		return &debug.BuildInfo{
+			Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: rev}, {Key: "vcs.modified", Value: modified}},
+		}
 	}
 	tests := []struct {
 		name   string

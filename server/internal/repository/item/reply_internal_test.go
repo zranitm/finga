@@ -25,7 +25,11 @@ func storedResult(t *testing.T) application.Changes {
 		t.Fatal(err)
 	}
 	return application.Changes{Changed: []model.Slot{
-		{Tab: gamedata.Use, Slot: 3, Item: &model.Item{ID: id, TemplateID: "red_potion", Owner: owner, Tab: gamedata.Use, Slot: 3, Quantity: 5}},
+		{
+			Tab:  gamedata.Use,
+			Slot: 3,
+			Item: &model.Item{ID: id, TemplateID: "red_potion", Owner: owner, Tab: gamedata.Use, Slot: 3, Quantity: 5},
+		},
 		{Tab: gamedata.Etc, Slot: 0},
 	}}
 }
@@ -37,7 +41,8 @@ func TestAStoredReplyDecodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := storedResult(t)
-	if len(got.Changed) != 2 || got.Changed[1] != want.Changed[1] || got.Changed[0].Tab != want.Changed[0].Tab || got.Changed[0].Slot != want.Changed[0].Slot {
+	if len(got.Changed) != 2 || got.Changed[1] != want.Changed[1] || got.Changed[0].Tab != want.Changed[0].Tab ||
+		got.Changed[0].Slot != want.Changed[0].Slot {
 		t.Fatalf("slots %+v", got.Changed)
 	}
 	if it := got.Changed[0].Item; it == nil || *it != *want.Changed[0].Item {
@@ -52,7 +57,11 @@ func TestAReplyIsStoredInTheSameFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != storedReply {
-		t.Fatalf("stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s", got, storedReply)
+		t.Fatalf(
+			"stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s",
+			got,
+			storedReply,
+		)
 	}
 }
 
@@ -127,7 +136,11 @@ func TestAReplyKeepsAnItemsRoll(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(raw) != storedRollReply {
-		t.Fatalf("stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s", raw, storedRollReply)
+		t.Fatalf(
+			"stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s",
+			raw,
+			storedRollReply,
+		)
 	}
 	got, err := decodeReply(raw)
 	if err != nil {
@@ -161,7 +174,11 @@ func TestAReplyKeepsWhatIsWorn(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(raw) != storedEquipReply {
-		t.Fatalf("stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s", raw, storedEquipReply)
+		t.Fatalf(
+			"stored reply changed: rows already stored would no longer read the same\ngot  %s\nwant %s",
+			raw,
+			storedEquipReply,
+		)
 	}
 	got, err := decodeReply(raw)
 	if err != nil || !reflect.DeepEqual(got, res) {

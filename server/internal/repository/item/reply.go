@@ -101,13 +101,29 @@ type replyStats struct {
 func encodeReply(res application.Changes) ([]byte, error) {
 	r := reply{Revision: res.Revision, Piece: res.Piece, Pieces: res.Pieces}
 	if l := res.Look; l != nil {
-		r.Look = &replyLook{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
+		r.Look = &replyLook{
+			Outfit:       l.Outfit,
+			Headwear:     l.Headwear,
+			Face:         l.Face,
+			Weapon:       l.Weapon,
+			Wings:        l.Wings,
+			HideHeadwear: l.HideHeadwear,
+			Revision:     l.Revision,
+		}
 	}
 	if w := res.Wallet; w != nil {
 		r.Wallet = &replyWallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if e := res.Enhanced; e != nil {
-		r.Enhanced = &replyEnhanced{Result: string(e.Result), From: e.From, To: e.To, Chance: e.Chance, Roll: e.Roll, BreakChance: e.BreakChance, BreakRoll: e.BreakRoll}
+		r.Enhanced = &replyEnhanced{
+			Result:      string(e.Result),
+			From:        e.From,
+			To:          e.To,
+			Chance:      e.Chance,
+			Roll:        e.Roll,
+			BreakChance: e.BreakChance,
+			BreakRoll:   e.BreakRoll,
+		}
 	}
 	if res.Changed != nil {
 		r.Changed = make([]replySlot, 0, len(res.Changed))
@@ -128,12 +144,36 @@ func encodeItem(it *model.Item) *replyItem {
 	if it == nil {
 		return nil
 	}
-	out := &replyItem{ID: it.ID.String(), TemplateID: it.TemplateID, Owner: it.Owner.String(), Tab: string(it.Tab), Slot: it.Slot, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
+	out := &replyItem{
+		ID:          it.ID.String(),
+		TemplateID:  it.TemplateID,
+		Owner:       it.Owner.String(),
+		Tab:         string(it.Tab),
+		Slot:        it.Slot,
+		Quantity:    it.Quantity,
+		EquipSlot:   it.EquipSlot,
+		Enhancement: it.Enhancement,
+	}
 	if st := it.Stats; st != nil {
 		out.Stats = &replyStats{
-			STR: st.STR, DEX: st.DEX, INT: st.INT, AGI: st.AGI, VIT: st.VIT,
-			PhysicalAttack: st.PhysicalAttack, MagicAttack: st.MagicAttack, PhysicalDefense: st.PhysicalDefense, MagicDefense: st.MagicDefense, MaxHP: st.MaxHP, Accuracy: st.Accuracy, Evasion: st.Evasion,
-			CritRate: st.CritRate, CritDamage: st.CritDamage, Penetration: st.Penetration, HPRegen: st.HPRegen, CooldownSpeed: st.CooldownSpeed, MoveSpeed: st.MoveSpeed,
+			STR:             st.STR,
+			DEX:             st.DEX,
+			INT:             st.INT,
+			AGI:             st.AGI,
+			VIT:             st.VIT,
+			PhysicalAttack:  st.PhysicalAttack,
+			MagicAttack:     st.MagicAttack,
+			PhysicalDefense: st.PhysicalDefense,
+			MagicDefense:    st.MagicDefense,
+			MaxHP:           st.MaxHP,
+			Accuracy:        st.Accuracy,
+			Evasion:         st.Evasion,
+			CritRate:        st.CritRate,
+			CritDamage:      st.CritDamage,
+			Penetration:     st.Penetration,
+			HPRegen:         st.HPRegen,
+			CooldownSpeed:   st.CooldownSpeed,
+			MoveSpeed:       st.MoveSpeed,
 		}
 	}
 	return out
@@ -149,13 +189,29 @@ func decodeReply(raw []byte) (application.Changes, error) {
 	}
 	res := application.Changes{Revision: r.Revision, Piece: r.Piece, Pieces: r.Pieces}
 	if l := r.Look; l != nil {
-		res.Look = &model.Look{Outfit: l.Outfit, Headwear: l.Headwear, Face: l.Face, Weapon: l.Weapon, Wings: l.Wings, HideHeadwear: l.HideHeadwear, Revision: l.Revision}
+		res.Look = &model.Look{
+			Outfit:       l.Outfit,
+			Headwear:     l.Headwear,
+			Face:         l.Face,
+			Weapon:       l.Weapon,
+			Wings:        l.Wings,
+			HideHeadwear: l.HideHeadwear,
+			Revision:     l.Revision,
+		}
 	}
 	if w := r.Wallet; w != nil {
 		res.Wallet = &model.Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if e := r.Enhanced; e != nil {
-		res.Enhanced = &model.Enhanced{Result: model.EnhanceResult(e.Result), From: e.From, To: e.To, Chance: e.Chance, Roll: e.Roll, BreakChance: e.BreakChance, BreakRoll: e.BreakRoll}
+		res.Enhanced = &model.Enhanced{
+			Result:      model.EnhanceResult(e.Result),
+			From:        e.From,
+			To:          e.To,
+			Chance:      e.Chance,
+			Roll:        e.Roll,
+			BreakChance: e.BreakChance,
+			BreakRoll:   e.BreakRoll,
+		}
 	}
 	if r.Changed != nil {
 		res.Changed = make([]model.Slot, 0, len(r.Changed))
@@ -196,12 +252,36 @@ func decodeItem(ri *replyItem) (*model.Item, error) {
 	if err != nil {
 		return nil, fmt.Errorf("item: stored reply: %w", err)
 	}
-	it := &model.Item{ID: id, TemplateID: ri.TemplateID, Owner: owner, Tab: gamedata.Tab(ri.Tab), Slot: ri.Slot, Quantity: ri.Quantity, EquipSlot: ri.EquipSlot, Enhancement: ri.Enhancement}
+	it := &model.Item{
+		ID:          id,
+		TemplateID:  ri.TemplateID,
+		Owner:       owner,
+		Tab:         gamedata.Tab(ri.Tab),
+		Slot:        ri.Slot,
+		Quantity:    ri.Quantity,
+		EquipSlot:   ri.EquipSlot,
+		Enhancement: ri.Enhancement,
+	}
 	if st := ri.Stats; st != nil {
 		it.Stats = &progression.ItemStats{
-			STR: st.STR, DEX: st.DEX, INT: st.INT, AGI: st.AGI, VIT: st.VIT,
-			PhysicalAttack: st.PhysicalAttack, MagicAttack: st.MagicAttack, PhysicalDefense: st.PhysicalDefense, MagicDefense: st.MagicDefense, MaxHP: st.MaxHP, Accuracy: st.Accuracy, Evasion: st.Evasion,
-			CritRate: st.CritRate, CritDamage: st.CritDamage, Penetration: st.Penetration, HPRegen: st.HPRegen, CooldownSpeed: st.CooldownSpeed, MoveSpeed: st.MoveSpeed,
+			STR:             st.STR,
+			DEX:             st.DEX,
+			INT:             st.INT,
+			AGI:             st.AGI,
+			VIT:             st.VIT,
+			PhysicalAttack:  st.PhysicalAttack,
+			MagicAttack:     st.MagicAttack,
+			PhysicalDefense: st.PhysicalDefense,
+			MagicDefense:    st.MagicDefense,
+			MaxHP:           st.MaxHP,
+			Accuracy:        st.Accuracy,
+			Evasion:         st.Evasion,
+			CritRate:        st.CritRate,
+			CritDamage:      st.CritDamage,
+			Penetration:     st.Penetration,
+			HPRegen:         st.HPRegen,
+			CooldownSpeed:   st.CooldownSpeed,
+			MoveSpeed:       st.MoveSpeed,
 		}
 	}
 	return it, nil

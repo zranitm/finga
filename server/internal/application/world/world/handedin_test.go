@@ -26,7 +26,11 @@ type fakeHandedIns struct {
 	asked [][]model.Completion
 }
 
-func (f *fakeHandedIns) HandedIn(_ context.Context, _ kernel.CharacterID, asked []model.Completion) ([]model.HandedIn, error) {
+func (f *fakeHandedIns) HandedIn(
+	_ context.Context,
+	_ kernel.CharacterID,
+	asked []model.Completion,
+) ([]model.HandedIn, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.asked = append(f.asked, asked)
@@ -42,13 +46,30 @@ func (f *fakeHandedIns) asks() [][]model.Completion {
 func TestAJoinFinishesWhatTheItemServiceHandedIn(t *testing.T) {
 	account := kernel.NewAccountID()
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 1, HP: 100, MapID: "willowmere", X: 17, Z: 20,
+		ID:      kernel.NewCharacterID(),
+		Account: account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   1,
+		HP:      100,
+		MapID:   "willowmere",
+		X:       17,
+		Z:       20,
 		Quests: model.Quests{
 			"slime_cleanup":  {Status: model.QuestActive, Progress: []int{10}},
 			"sticky_samples": {Status: model.QuestFinished, TimesFinished: 1},
 		},
 	}
-	potions := model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 10}}}}
+	potions := model.Inventory{
+		Revision: 9,
+		Slots: []model.Slot{
+			{
+				Tab:  gamedata.Use,
+				Slot: 0,
+				Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 10},
+			},
+		},
+	}
 	run := func(t *testing.T, f *fakeHandedIns, saver *fakeSaver) func(conn string) (*worldtest.Sink, error) {
 		t.Helper()
 		chars := &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}}
@@ -87,12 +108,24 @@ func TestAJoinFinishesWhatTheItemServiceHandedIn(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := f.asks(); !reflect.DeepEqual(got, [][]model.Completion{{{Quest: "slime_cleanup", Completion: 1}}}) {
+			if got := f.asks(); !reflect.DeepEqual(
+				got,
+				[][]model.Completion{{{Quest: "slime_cleanup", Completion: 1}}},
+			) {
 				t.Fatalf("asked %+v", got)
 			}
 			quests, items, exp := handedIn(s)
-			want := []model.QuestChanged{{ID: "slime_cleanup", Change: model.QuestHandedIn, Quest: model.Quest{Status: model.QuestFinished, TimesFinished: 1}}}
-			if !reflect.DeepEqual(quests, want) || len(items) != 1 || items[0].Revision != 9 || !reflect.DeepEqual(items[0].Slots, potions.Slots) || len(exp) != 1 || exp[0].Amount != 30 {
+			want := []model.QuestChanged{
+				{
+					ID:     "slime_cleanup",
+					Change: model.QuestHandedIn,
+					Quest:  model.Quest{Status: model.QuestFinished, TimesFinished: 1},
+				},
+			}
+			if !reflect.DeepEqual(quests, want) || len(items) != 1 || items[0].Revision != 9 ||
+				!reflect.DeepEqual(items[0].Slots, potions.Slots) ||
+				len(exp) != 1 ||
+				exp[0].Amount != 30 {
 				t.Fatalf("quests %+v, items %+v, EXP %+v", quests, items, exp)
 			}
 		})

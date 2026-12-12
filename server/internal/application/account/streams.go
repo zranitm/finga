@@ -72,7 +72,14 @@ type Streams struct {
 
 // NewStreams builds the push flow over deps.
 func NewStreams(deps StreamsDeps, opts StreamsOptions) *Streams {
-	return &Streams{deps: deps, opts: opts, tracer: deps.Traces.Tracer(streamsTracer), sessions: deps.Registry, reregister: make(chan struct{}, 1), told: make(chan model.PvpDelivery, toldQueue)}
+	return &Streams{
+		deps:       deps,
+		opts:       opts,
+		tracer:     deps.Traces.Tracer(streamsTracer),
+		sessions:   deps.Registry,
+		reregister: make(chan struct{}, 1),
+		told:       make(chan model.PvpDelivery, toldQueue),
+	}
 }
 
 const streamsTracer = "finga/internal/application/account/streams"

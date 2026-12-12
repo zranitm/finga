@@ -84,7 +84,13 @@ func TestInTxOutcome(t *testing.T) {
 			}
 			tx := db.txs[0]
 			if tx.committed != tt.wantCommitted || tx.rolledBack != tt.wantRolledBack {
-				t.Fatalf("committed=%v rolledBack=%v, want %v %v", tx.committed, tx.rolledBack, tt.wantCommitted, tt.wantRolledBack)
+				t.Fatalf(
+					"committed=%v rolledBack=%v, want %v %v",
+					tx.committed,
+					tx.rolledBack,
+					tt.wantCommitted,
+					tt.wantRolledBack,
+				)
 			}
 			if db.isoLevels[0] != pgx.ReadCommitted {
 				t.Fatalf("isolation %q, want read committed", db.isoLevels[0])
@@ -234,7 +240,11 @@ func TestErrorsClassify(t *testing.T) {
 		{"a lock wait past its timeout", &pgconn.PgError{Code: "55P03"}, unavailable},
 		{"a statement past its timeout", &pgconn.PgError{Code: "57014"}, unavailable},
 		{"a lock wait wrapped", fmt.Errorf("idempotency: lock: %w", &pgconn.PgError{Code: "55P03"}), unavailable},
-		{"a constraint the repository names", &pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"}, taken},
+		{
+			"a constraint the repository names",
+			&pgconn.PgError{Code: "23505", ConstraintName: "characters_name_key"},
+			taken,
+		},
 		{"a constraint it does not", other, nil},
 		{"a serialization failure InTx's retries did not clear", &pgconn.PgError{Code: "40001"}, unavailable},
 		{"a deadlock InTx's retries did not clear", &pgconn.PgError{Code: "40P01"}, unavailable},

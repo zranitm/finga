@@ -49,7 +49,12 @@ func (p *Postgres) FindByUsername(ctx context.Context, username string) (model.C
 		return model.Credentials{}, fmt.Errorf("account %s: settings: %w", row.ID, err)
 	}
 	return model.Credentials{
-		Account:      model.Account{ID: kernel.AccountID(row.ID), Username: row.Username, Settings: settings, CreatedAt: row.CreatedAt.Time()},
+		Account: model.Account{
+			ID:        kernel.AccountID(row.ID),
+			Username:  row.Username,
+			Settings:  settings,
+			CreatedAt: row.CreatedAt.Time(),
+		},
 		PasswordHash: row.PasswordHash,
 	}, nil
 }
@@ -136,7 +141,10 @@ func (r accountRepo) UpdateSettings(ctx context.Context, id kernel.AccountID, s 
 
 // ReplaceHash swaps the password hash while it is still old; zero rows means it changed since, which is fine.
 func (r accountRepo) ReplaceHash(ctx context.Context, id kernel.AccountID, old, hash string) error {
-	_, err := r.q.ReplacePasswordHash(ctx, db.ReplacePasswordHashParams{ID: uuid.UUID(id), OldHash: old, NewHash: hash, Now: r.now})
+	_, err := r.q.ReplacePasswordHash(
+		ctx,
+		db.ReplacePasswordHashParams{ID: uuid.UUID(id), OldHash: old, NewHash: hash, Now: r.now},
+	)
 	return failures.Classify(err)
 }
 
@@ -148,13 +156,22 @@ type sessionRepo struct {
 // Insert adds a session row.
 func (r sessionRepo) Insert(ctx context.Context, s model.Session) error {
 	return r.q.InsertSession(ctx, db.InsertSessionParams{
-		ID: uuid.UUID(s.ID), AccountID: uuid.UUID(s.AccountID), TokenHash: s.TokenHash, ExpiresAt: s.ExpiresAt, Now: r.now,
+		ID: uuid.UUID(
+			s.ID,
+		),
+		AccountID: uuid.UUID(s.AccountID),
+		TokenHash: s.TokenHash,
+		ExpiresAt: s.ExpiresAt,
+		Now:       r.now,
 	})
 }
 
 // RevokeAll ends every active session of the account.
 func (r sessionRepo) RevokeAll(ctx context.Context, accountID kernel.AccountID, at time.Time) error {
-	_, err := r.q.RevokeAccountSessions(ctx, db.RevokeAccountSessionsParams{AccountID: uuid.UUID(accountID), RevokedAt: &at, Now: r.now})
+	_, err := r.q.RevokeAccountSessions(
+		ctx,
+		db.RevokeAccountSessionsParams{AccountID: uuid.UUID(accountID), RevokedAt: &at, Now: r.now},
+	)
 	return failures.Classify(err)
 }
 
@@ -196,7 +213,10 @@ func sessionOf(row db.FindSessionByIDRow) model.Session {
 
 // Rotate retires the current token and installs a new hash.
 func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []byte, at time.Time) error {
-	n, err := r.q.RotateSessionToken(ctx, db.RotateSessionTokenParams{ID: uuid.UUID(id), TokenHash: newHash, RotatedAt: &at, Now: r.now})
+	n, err := r.q.RotateSessionToken(
+		ctx,
+		db.RotateSessionTokenParams{ID: uuid.UUID(id), TokenHash: newHash, RotatedAt: &at, Now: r.now},
+	)
 	if err != nil {
 		return failures.Classify(err)
 	}
@@ -208,7 +228,10 @@ func (r sessionRepo) Rotate(ctx context.Context, id kernel.SessionID, newHash []
 
 // DeleteEnded deletes the sessions over since before, oldest first, limit at a time.
 func (r sessionRepo) DeleteEnded(ctx context.Context, before time.Time, limit int) (int64, error) {
-	n, err := r.q.DeleteEndedSessions(ctx, db.DeleteEndedSessionsParams{EndedBefore: before, MaxRows: int32(limit)}) //nolint:gosec // a configured batch
+	n, err := r.q.DeleteEndedSessions(
+		ctx,
+		db.DeleteEndedSessionsParams{EndedBefore: before, MaxRows: int32(limit)},
+	) //nolint:gosec // a configured batch
 	return n, failures.Classify(err)
 }
 

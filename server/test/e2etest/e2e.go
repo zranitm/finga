@@ -83,7 +83,12 @@ const grace = time.Second
 // ItemConfig is the item module's, for the game and for the module a row calls directly.
 var ItemConfig = config.Item{
 	IdempotencyKeys: config.IdempotencyKeys{Keep: 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
-	Outbox:          config.Outbox{PublishedKeep: 24 * time.Hour, UnpublishedKeep: 7 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
+	Outbox: config.Outbox{
+		PublishedKeep:   24 * time.Hour,
+		UnpublishedKeep: 7 * 24 * time.Hour,
+		PruneEvery:      time.Hour,
+		PruneBatch:      1000,
+	},
 }
 
 // cheapPasswords keeps the stack's hashing fast; production's cost is in config/config.yaml.
@@ -93,23 +98,41 @@ var cheapPasswords = config.Password{Time: 1, MemoryKiB: 8 * 1024, Threads: 1, C
 func NewStackBuilt(t *testing.T, data string, build host.Build[config.Config], edits ...func(*config.Config)) *Stack {
 	t.Helper()
 	at := FreeAddrs(t, 3)
-	s := &Stack{T: t, URL: "http://" + at[0], Ops: "http://" + at[1], Admin: "http://" + at[2], Data: data, build: build, Cfg: config.Config{
-		HTTP:          config.HTTP{Addr: at[0], CORSOrigins: []string{"http://localhost:5173"}, AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10}}, // the limit is config.yaml's, which TestTheDefaultsLoad pins
-		Ops:           host.OpsSection{Addr: at[1]},
-		Admin:         config.AdminSection{Addr: at[2], Enabled: true},
-		ShutdownGrace: grace,
-		DataDir:       data,
-		Database:      dbx.Config{URL: Cluster.URL(t), MaxConns: 12},
-		WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
-		Account: config.Account{
-			Password:    cheapPasswords,
-			Sessions:    config.AccountSessions{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
-			Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+	s := &Stack{
+		T:     t,
+		URL:   "http://" + at[0],
+		Ops:   "http://" + at[1],
+		Admin: "http://" + at[2],
+		Data:  data,
+		build: build,
+		Cfg: config.Config{
+			HTTP: config.HTTP{
+				Addr:         at[0],
+				CORSOrigins:  []string{"http://localhost:5173"},
+				AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
+			}, // the limit is config.yaml's, which TestTheDefaultsLoad pins
+			Ops:           host.OpsSection{Addr: at[1]},
+			Admin:         config.AdminSection{Addr: at[2], Enabled: true},
+			ShutdownGrace: grace,
+			DataDir:       data,
+			Database:      dbx.Config{URL: Cluster.URL(t), MaxConns: 12},
+			WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
+			Account: config.Account{
+				Password:    cheapPasswords,
+				Sessions:    config.AccountSessions{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
+				Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+			},
+			Item: ItemConfig,
+			World: config.World{
+				TickRateHz:         20,
+				CheckpointInterval: 30 * time.Second,
+				FlushTimeout:       10 * time.Second,
+				ItemCalls:          config.ItemCalls{Workers: 2, BatchMax: 32},
+				Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
+			},
+			Social: config.Social{Members: config.Members{Keep: time.Hour, PruneEvery: time.Hour, PruneBatch: 1000}},
 		},
-		Item:   ItemConfig,
-		World:  config.World{TickRateHz: 20, CheckpointInterval: 30 * time.Second, FlushTimeout: 10 * time.Second, ItemCalls: config.ItemCalls{Workers: 2, BatchMax: 32}, Channels: config.Channels{Cap: 150, Idle: 5 * time.Minute}},
-		Social: config.Social{Members: config.Members{Keep: time.Hour, PruneEvery: time.Hour, PruneBatch: 1000}},
-	}}
+	}
 	for _, edit := range edits {
 		edit(&s.Cfg)
 	}
@@ -137,7 +160,14 @@ func ItemsOver(t *testing.T, cfg config.Config) *item.Module {
 // itemsOn is ItemsOver over game data already loaded from cfg's data directory, or loading it when data is nil.
 func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module {
 	t.Helper()
-	h, err := host.New(host.Options{Name: "items", Settings: host.Settings{DataDir: cfg.DataDir, Database: cfg.Database}, Logger: runnertest.NewLog().Logger(), Registry: prometheus.NewRegistry()})
+	h, err := host.New(
+		host.Options{
+			Name:     "items",
+			Settings: host.Settings{DataDir: cfg.DataDir, Database: cfg.Database},
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: prometheus.NewRegistry(),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +189,19 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := item.New(item.Deps{Calls: calls, Logger: m.Logger, Registry: m.Registry(), Tasks: m, Config: cfg.Item, Data: data, Pool: pool, Store: repository.NewPostgres(pool, dbMetrics), Dice: item.SystemDice()})
+	items, err := item.New(
+		item.Deps{
+			Calls:    calls,
+			Logger:   m.Logger,
+			Registry: m.Registry(),
+			Tasks:    m,
+			Config:   cfg.Item,
+			Data:     data,
+			Pool:     pool,
+			Store:    repository.NewPostgres(pool, dbMetrics),
+			Dice:     item.SystemDice(),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,14 +221,19 @@ func FreeAddrs(t *testing.T, n int) []string {
 // start runs the game until the test ends, on the stack's addresses each time.
 func (s *Stack) start() {
 	s.T.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute) // the shipped Willowmere's generation and walk grid take minutes under coverage; stacks run on the stand-ins, bar a smoke test
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Minute,
+	) // the shipped Willowmere's generation and walk grid take minutes under coverage; stacks run on the stand-ins, bar a smoke test
 	defer cancel()
 	settings, err := s.Cfg.Host("finga")
 	if err != nil {
 		s.T.Fatal(err)
 	}
 	log := runnertest.NewLog()
-	h, err := host.New(host.Options{Name: "finga", Settings: settings, Logger: log.Logger(), Registry: prometheus.NewRegistry()})
+	h, err := host.New(
+		host.Options{Name: "finga", Settings: settings, Logger: log.Logger(), Registry: prometheus.NewRegistry()},
+	)
 	if err != nil {
 		s.T.Fatal(err)
 	}

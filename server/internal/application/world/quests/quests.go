@@ -98,7 +98,11 @@ func Gold(data *gamedata.Data, q gamedata.Quest) int64 {
 }
 
 // Items is what handing q in asks the item module for: its collect objectives to take, and its item rewards to give, equipment rolled by between, which picks a whole number in a range.
-func Items(data *gamedata.Data, q gamedata.Quest, between func(lo, hi int) int) (take []gamedata.Grant, give []model.Reward) {
+func Items(
+	data *gamedata.Data,
+	q gamedata.Quest,
+	between func(lo, hi int) int,
+) (take []gamedata.Grant, give []model.Reward) {
 	for _, o := range q.Objectives {
 		if o.Kind == gamedata.Collect {
 			take = append(take, gamedata.Grant{Item: o.Target, Quantity: o.Count})

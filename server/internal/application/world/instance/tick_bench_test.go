@@ -39,7 +39,11 @@ func BenchmarkABusyTownsTick(b *testing.B) {
 	ids := make([]kernel.CharacterID, 50)
 	var joined sync.WaitGroup
 	for k := range ids {
-		p := worldtest.NewPlayer(fmt.Sprintf("P%02d", k), town.PlayerSpawn.X+r.Float64()*8-4, town.PlayerSpawn.Z+r.Float64()*8-4)
+		p := worldtest.NewPlayer(
+			fmt.Sprintf("P%02d", k),
+			town.PlayerSpawn.X+r.Float64()*8-4,
+			town.PlayerSpawn.Z+r.Float64()*8-4,
+		)
 		ids[k] = p.ID
 		joined.Go(func() { _ = inst.Join(context.Background(), p, quiet{}) })
 	}
@@ -63,7 +67,12 @@ func BenchmarkABusyTownsTick(b *testing.B) {
 		seq++
 		for k, id := range ids {
 			if r.IntN(40) == 0 {
-				keys[k] = sim.Input{Left: r.IntN(3) == 0, Right: r.IntN(3) == 0, Up: r.IntN(2) == 0, Down: r.IntN(3) == 0}
+				keys[k] = sim.Input{
+					Left:  r.IntN(3) == 0,
+					Right: r.IntN(3) == 0,
+					Up:    r.IntN(2) == 0,
+					Down:  r.IntN(3) == 0,
+				}
 			}
 			_ = inst.Input(id, seq, keys[k], 0)
 		}

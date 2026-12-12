@@ -48,7 +48,15 @@ func ruleProblems(pkgs []*packages.Package, home string) ([]string, error) {
 				at := p.Fset.Position(call.Pos())
 				where := fmt.Sprintf("%s:%d", at.Filename[strings.LastIndex(at.Filename, "/")+1:], at.Line)
 				if p.PkgPath != home {
-					out = append(out, fmt.Sprintf("%s (%s) declares a rule: rules live in %s, where their reasons are checked together", p.PkgPath, where, home))
+					out = append(
+						out,
+						fmt.Sprintf(
+							"%s (%s) declares a rule: rules live in %s, where their reasons are checked together",
+							p.PkgPath,
+							where,
+							home,
+						),
+					)
 				} else {
 					rules++
 				}
@@ -63,7 +71,10 @@ func ruleProblems(pkgs []*packages.Package, home string) ([]string, error) {
 				}
 				switch first, taken := named[reason]; {
 				case taken:
-					out = append(out, fmt.Sprintf("%s: %s is already the reason of the rule at %s", where, reason, first))
+					out = append(
+						out,
+						fmt.Sprintf("%s: %s is already the reason of the rule at %s", where, reason, first),
+					)
 				case slices.Contains(callCodes, reason):
 					out = append(out, fmt.Sprintf("%s: %s is a code a call ends with", where, reason))
 				case !snakeCase.MatchString(reason):
@@ -201,7 +212,11 @@ func retryableRules(t *testing.T) map[string]string {
 func TestItemAndCharacterDeclareNoRetryableRule(t *testing.T) {
 	for name, file := range retryableRules(t) {
 		if file == "errors_item.go" || file == "errors_character.go" {
-			t.Errorf("%s (%s) is retryable: revisit world's Loot.Retryable and Saver.Refused and character's Starter.Retryable first", name, file)
+			t.Errorf(
+				"%s (%s) is retryable: revisit world's Loot.Retryable and Saver.Refused and character's Starter.Retryable first",
+				name,
+				file,
+			)
 		}
 	}
 }

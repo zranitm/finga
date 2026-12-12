@@ -35,16 +35,32 @@ func (c characters) Skills(context.Context, kernel.CharacterID) ([]character.Ski
 
 // A character pvp reads is whose they are, their class and world bar, and the traits they chose, a default one left out; none is ErrNoCharacter. Names are those that exist.
 func TestACharacterIsReadAsPvpCopiesABuildFromThem(t *testing.T) {
-	ayla := character.Character{ID: kernel.NewCharacterID(), AccountID: kernel.NewAccountID(), Name: "Ayla", Class: "warrior", SkillBar: []string{"strike", "", "", "", "", "", "", ""}}
+	ayla := character.Character{
+		ID:        kernel.NewCharacterID(),
+		AccountID: kernel.NewAccountID(),
+		Name:      "Ayla",
+		Class:     "warrior",
+		SkillBar:  []string{"strike", "", "", "", "", "", "", ""},
+	}
 	c := adapter.NewCharacters(characters{
-		of:     map[kernel.CharacterID]character.Character{ayla.ID: ayla},
-		skills: []character.SkillPoints{{ID: "strike", Points: 25, Trait: "concussion"}, {ID: "war_cry", Points: 5, Trait: ""}},
+		of: map[kernel.CharacterID]character.Character{ayla.ID: ayla},
+		skills: []character.SkillPoints{
+			{ID: "strike", Points: 25, Trait: "concussion"},
+			{ID: "war_cry", Points: 5, Trait: ""},
+		},
 	})
 	got, err := c.Character(context.Background(), ayla.ID)
-	if err != nil || got.Account != ayla.AccountID || got.Class != "warrior" || !slices.Equal(got.Bar, ayla.SkillBar) || !maps.Equal(got.Traits, map[string]string{"strike": "concussion"}) {
+	if err != nil || got.Account != ayla.AccountID || got.Class != "warrior" || !slices.Equal(got.Bar, ayla.SkillBar) ||
+		!maps.Equal(got.Traits, map[string]string{"strike": "concussion"}) {
 		t.Fatalf("Ayla read as %+v, %v", got, err)
 	}
-	if _, err := c.Character(context.Background(), kernel.NewCharacterID()); !errors.Is(err, kernel.ErrCharacterNotFound) {
+	if _, err := c.Character(
+		context.Background(),
+		kernel.NewCharacterID(),
+	); !errors.Is(
+		err,
+		kernel.ErrCharacterNotFound,
+	) {
 		t.Fatalf("no such character: %v", err)
 	}
 	names, err := c.Names(context.Background(), []kernel.CharacterID{ayla.ID, kernel.NewCharacterID()})

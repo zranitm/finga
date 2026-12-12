@@ -21,7 +21,18 @@ func (h *harness) gold(key string, amount int64, cause model.GoldCause) applicat
 // credit puts gold in the wallet as a gold line of a batch does, and answers that line's outcome.
 func (h *harness) credit(t *testing.T, in application.GoldInput) application.DropOutcome {
 	t.Helper()
-	b, err := h.svc.AddMany(context.Background(), h.actor, []application.AddInput{{Key: in.Key, Gold: in.Amount, GoldCause: in.Cause, Cause: model.Cause{Type: model.CauseDrop, ID: in.CauseID}}})
+	b, err := h.svc.AddMany(
+		context.Background(),
+		h.actor,
+		[]application.AddInput{
+			{
+				Key:       in.Key,
+				Gold:      in.Amount,
+				GoldCause: in.Cause,
+				Cause:     model.Cause{Type: model.CauseDrop, ID: in.CauseID},
+			},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +52,8 @@ func (h *harness) credited(t *testing.T, amount int64, cause model.GoldCause) ap
 func (h *harness) balance(t *testing.T) int64 {
 	t.Helper()
 	var b int64
-	if err := h.pool.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, uuid.UUID(h.actor.Character)).Scan(&b); err != nil {
+	if err := h.pool.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, uuid.UUID(h.actor.Character)).
+		Scan(&b); err != nil {
 		t.Fatal(err)
 	}
 	return b
@@ -64,7 +76,11 @@ func TestACreditIsMadeOncePerKey(t *testing.T) {
 	if got := h.balance(t); got != 150 {
 		t.Fatalf("balance %d, want 150: the retry added again", got)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)); n != 2 {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM wallet_events WHERE character_id = $1`,
+		uuid.UUID(h.actor.Character),
+	); n != 2 {
 		t.Fatalf("%d events, want 2", n)
 	}
 	other := in
@@ -93,13 +109,31 @@ func TestADebitNeverTakesMoreThanTheWalletHolds(t *testing.T) {
 	if err != nil || res.Wallet.Balance != 0 || res.Wallet.Delta != -101 {
 		t.Fatalf("the retry once it holds 101: %+v, %v", res.Wallet, err)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)); n != 3 {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM wallet_events WHERE character_id = $1`,
+		uuid.UUID(h.actor.Character),
+	); n != 3 {
 		t.Fatalf("%d events, want 3: two credits and the debit", n)
 	}
-	if _, err := h.svc.Debit(ctx, h.actor, h.gold(uuidv7.NewString(), 1, model.GoldFee)); !errors.Is(err, kernel.ErrNotEnoughGold) {
+	if _, err := h.svc.Debit(
+		ctx,
+		h.actor,
+		h.gold(uuidv7.NewString(), 1, model.GoldFee),
+	); !errors.Is(
+		err,
+		kernel.ErrNotEnoughGold,
+	) {
 		t.Fatalf("a debit from an empty wallet: %v", err)
 	}
-	if _, err := h.svc.Debit(ctx, model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()}, h.gold(uuidv7.NewString(), 1, model.GoldFee)); !errors.Is(err, kernel.ErrNotEnoughGold) {
+	if _, err := h.svc.Debit(
+		ctx,
+		model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()},
+		h.gold(uuidv7.NewString(), 1, model.GoldFee),
+	); !errors.Is(
+		err,
+		kernel.ErrNotEnoughGold,
+	) {
 		t.Fatalf("a debit from a character with no wallet: %v", err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -125,7 +159,11 @@ func TestGoldRefusesABadAmountOrCause(t *testing.T) {
 		{"a drop, which only makes", 5, model.GoldDrop, nil, kernel.ErrBadGoldCause},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if out := h.credit(t, h.gold(uuidv7.NewString(), tt.amount, tt.cause)); !errors.Is(out.Err, tt.credit) || (tt.credit == nil && out.Err != nil) {
+			if out := h.credit(
+				t,
+				h.gold(uuidv7.NewString(), tt.amount, tt.cause),
+			); !errors.Is(out.Err, tt.credit) ||
+				(tt.credit == nil && out.Err != nil) {
 				t.Fatalf("a gold line: %v, want %v", out.Err, tt.credit)
 			}
 			h.credited(t, 10, model.GoldDrop) // so a debit that passes the rules has gold to take
@@ -173,7 +211,12 @@ func TestAGoldLineRidesAnAddMany(t *testing.T) {
 	gold1, gold2 := uuidv7.NewString(), uuidv7.NewString()
 	drops := []application.AddInput{
 		{Key: gold1, Gold: 12, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
-		{Key: uuidv7.NewString(), TemplateID: "red_potion", Quantity: 2, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
+		{
+			Key:        uuidv7.NewString(),
+			TemplateID: "red_potion",
+			Quantity:   2,
+			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		},
 		{Key: gold2, Gold: 8, GoldCause: model.GoldBoss, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
 		{Key: uuidv7.NewString(), Gold: -3, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}},
 	}
@@ -181,7 +224,8 @@ func TestAGoldLineRidesAnAddMany(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Outcomes[0].Err != nil || b.Outcomes[1].Err != nil || b.Outcomes[2].Err != nil || !errors.Is(b.Outcomes[3].Err, kernel.ErrBadAmount) {
+	if b.Outcomes[0].Err != nil || b.Outcomes[1].Err != nil || b.Outcomes[2].Err != nil ||
+		!errors.Is(b.Outcomes[3].Err, kernel.ErrBadAmount) {
 		t.Fatalf("outcomes %+v", b.Outcomes)
 	}
 	if got := h.balance(t); got != 20 {
@@ -191,13 +235,19 @@ func TestAGoldLineRidesAnAddMany(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !again.Outcomes[0].Replayed || again.Outcomes[0].Result.Wallet == nil || again.Outcomes[0].Result.Wallet.Balance != 12 || !again.Outcomes[2].Replayed {
+	if !again.Outcomes[0].Replayed || again.Outcomes[0].Result.Wallet == nil ||
+		again.Outcomes[0].Result.Wallet.Balance != 12 ||
+		!again.Outcomes[2].Replayed {
 		t.Fatalf("the retry's outcomes %+v; want the first answers", again.Outcomes)
 	}
 	if got := h.balance(t); got != 20 {
 		t.Fatalf("balance %d after the retry, want 20", got)
 	}
-	if n := h.count(t, `SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'boss'`, uuid.UUID(h.actor.Character)); n != 1 {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM wallet_events WHERE character_id = $1 AND cause_type = 'boss'`,
+		uuid.UUID(h.actor.Character),
+	); n != 1 {
 		t.Fatalf("%d boss events, want 1", n)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -222,7 +272,8 @@ func TestAHandInCreditsItsGoldOnce(t *testing.T) {
 	}
 	var cause string
 	var causeID uuid.UUID
-	if err := h.pool.QueryRow(ctx, `SELECT cause_type, cause_id FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)).Scan(&cause, &causeID); err != nil {
+	if err := h.pool.QueryRow(ctx, `SELECT cause_type, cause_id FROM wallet_events WHERE character_id = $1`, uuid.UUID(h.actor.Character)).
+		Scan(&cause, &causeID); err != nil {
 		t.Fatal(err)
 	}
 	if cause != "quest" || causeID != h.handInID(t, "errand", 1) {
@@ -276,7 +327,13 @@ func TestAChargeIsFoundByItsCauseID(t *testing.T) {
 	if err != nil || !found || got.Balance != 50 || got.Delta != -40 {
 		t.Fatalf("the reset's charge: %+v, %v, %v; want -40 leaving 50", got, found, err)
 	}
-	if got, found, err := h.svc.Charged(ctx, h.actor.Character, model.GoldQuest, credit.CauseID); err != nil || !found || got.Delta != 90 {
+	if got, found, err := h.svc.Charged(
+		ctx,
+		h.actor.Character,
+		model.GoldQuest,
+		credit.CauseID,
+	); err != nil || !found ||
+		got.Delta != 90 {
 		t.Fatalf("the quest's credit: %+v, %v, %v", got, found, err)
 	}
 	if _, found, _ := h.svc.Charged(ctx, h.actor.Character, model.GoldReset, uuidv7.New()); found {
@@ -285,7 +342,15 @@ func TestAChargeIsFoundByItsCauseID(t *testing.T) {
 	if _, found, _ := h.svc.Charged(ctx, kernel.NewCharacterID(), model.GoldReset, debit.CauseID); found {
 		t.Fatal("another character's wallet was read")
 	}
-	if _, _, err := h.svc.Charged(ctx, h.actor.Character, "loot", debit.CauseID); !errors.Is(err, kernel.ErrBadGoldCause) {
+	if _, _, err := h.svc.Charged(
+		ctx,
+		h.actor.Character,
+		"loot",
+		debit.CauseID,
+	); !errors.Is(
+		err,
+		kernel.ErrBadGoldCause,
+	) {
 		t.Fatalf("an unknown cause: %v", err)
 	}
 }

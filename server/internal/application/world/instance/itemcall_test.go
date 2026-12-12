@@ -54,7 +54,10 @@ func TestAnUnansweredItemCallIsUnavailableInsideTheServersWait(t *testing.T) {
 				join(t, inst, p)
 				began := time.Now()
 				err := <-tt.ask(inst, p.ID)
-				if took := time.Since(began); !errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || took < 3500*time.Millisecond || took >= 4*time.Second {
+				if took := time.Since(
+					began,
+				); !errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || took < 3500*time.Millisecond ||
+					took >= 4*time.Second {
 					t.Fatalf("%v after %v; want unavailable at 3.5 s, inside the server's 5", err, took)
 				}
 			})
@@ -105,7 +108,10 @@ func TestALateItemCallIsUnavailableBeforeTheCommandsDeadline(t *testing.T) {
 				defer cancel()
 				began := time.Now()
 				err := tt.ask(ctx, inst, p.ID)
-				if took := time.Since(began); !errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || took != left-500*time.Millisecond {
+				if took := time.Since(
+					began,
+				); !errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) ||
+					took != left-500*time.Millisecond {
 					t.Fatalf("%v after %v; want unavailable half a second before the command's %v", err, took, left)
 				}
 			})

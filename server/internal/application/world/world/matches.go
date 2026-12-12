@@ -57,7 +57,16 @@ func (w *World) OpenMatch(ctx context.Context, spec model.MatchSpec) error {
 			}
 			err := w.toMatch(ctx, f.Character, id, m.ID, s, k)
 			if err != nil {
-				w.deps.Logger.WarnContext(ctx, "a fighter didn't go into their match", "character_id", f.Character, "match_id", id, "err", err)
+				w.deps.Logger.WarnContext(
+					ctx,
+					"a fighter didn't go into their match",
+					"character_id",
+					f.Character,
+					"match_id",
+					id,
+					"err",
+					err,
+				)
 			}
 		}
 	}

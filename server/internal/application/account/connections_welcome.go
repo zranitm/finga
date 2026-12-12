@@ -18,7 +18,11 @@ type ConnectionsItems interface {
 type welcomeSection func(ctx context.Context, character kernel.CharacterID, joined model.Joined, w *model.Welcome) error
 
 // Welcome is what the player's screen needs at once, after a login or a rejoin, built section by section. What a window opens on demand loads with that window, never here. The token is the login's to add.
-func (r *Connections) Welcome(ctx context.Context, character kernel.CharacterID, joined model.Joined) (model.Welcome, error) {
+func (r *Connections) Welcome(
+	ctx context.Context,
+	character kernel.CharacterID,
+	joined model.Joined,
+) (model.Welcome, error) {
 	var w model.Welcome
 	for _, section := range []welcomeSection{joinedSection, r.inventorySection, r.missedSection} {
 		if err := section(ctx, character, joined, &w); err != nil {
@@ -42,12 +46,24 @@ const (
 )
 
 // missedSection is the matches that ended while the player was away, marked told once the Welcome is written, so a Welcome lost on the way leaves them for the next; a reconnect just as one ends, or a second login at once, may hear one twice. A failed or slow read logs and fails no login.
-func (r *Connections) missedSection(ctx context.Context, character kernel.CharacterID, _ model.Joined, w *model.Welcome) error {
+func (r *Connections) missedSection(
+	ctx context.Context,
+	character kernel.CharacterID,
+	_ model.Joined,
+	w *model.Welcome,
+) error {
 	readCtx, cancel := context.WithTimeout(ctx, missedTimeout)
 	m, err := r.deps.Pvp.Missed(readCtx, character)
 	cancel()
 	if err != nil {
-		r.deps.Logger.WarnContext(ctx, "the matches missed while away wait for the next Welcome", "character", character, "err", err)
+		r.deps.Logger.WarnContext(
+			ctx,
+			"the matches missed while away wait for the next Welcome",
+			"character",
+			character,
+			"err",
+			err,
+		)
 		return nil
 	}
 	model.Put(&w.Parts, m.Details)
@@ -61,7 +77,14 @@ func (r *Connections) missedSection(ctx context.Context, character kernel.Charac
 			ctx, cancel := context.WithTimeout(ctx, toldTimeout)
 			defer cancel()
 			if err := r.deps.Pvp.Told(ctx, character, told); err != nil {
-				r.deps.Logger.WarnContext(ctx, "a Welcome's missed matches stay untold, for the next to tell again", "character", character, "err", err)
+				r.deps.Logger.WarnContext(
+					ctx,
+					"a Welcome's missed matches stay untold, for the next to tell again",
+					"character",
+					character,
+					"err",
+					err,
+				)
 			}
 		}, "character", character)
 	}
@@ -69,7 +92,12 @@ func (r *Connections) missedSection(ctx context.Context, character kernel.Charac
 }
 
 // inventorySection is the inventory and what is worn, from one read; the party follows in a PartyState, once Online registers the player.
-func (r *Connections) inventorySection(ctx context.Context, character kernel.CharacterID, _ model.Joined, w *model.Welcome) error {
+func (r *Connections) inventorySection(
+	ctx context.Context,
+	character kernel.CharacterID,
+	_ model.Joined,
+	w *model.Welcome,
+) error {
 	inv, err := r.deps.Items.Inventory(ctx, character)
 	if err != nil {
 		return fmt.Errorf("inventory: %w", err)

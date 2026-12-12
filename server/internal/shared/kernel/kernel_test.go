@@ -40,7 +40,10 @@ func TestParseIDs(t *testing.T) {
 		name  string
 		parse func(string) (string, error)
 	}{
-		{"character", func(s string) (string, error) { id, err := kernel.ParseCharacterID(s); return id.String(), err }},
+		{
+			"character",
+			func(s string) (string, error) { id, err := kernel.ParseCharacterID(s); return id.String(), err },
+		},
 		{"item", func(s string) (string, error) { id, err := kernel.ParseItemID(s); return id.String(), err }},
 	}
 	for _, p := range parsers {
@@ -124,8 +127,18 @@ func TestOnlyABusyOrStoppingModuleIsRetryable(t *testing.T) {
 	}
 	for i, tt := range rules {
 		err := fmt.Errorf("%w: %w", tt.rule, errors.New("the model's cause"))
-		if _, ok := kernel.ReasonOf(err); !ok || errors.Is(err, transient.ErrUnavailable) != tt.retry || kernel.IsRule(err) == tt.retry {
-			t.Errorf("%v: a rule %v, transient %v, final %v; want transient %v", tt.rule, ok, !tt.retry, kernel.IsRule(err), tt.retry)
+		if _, ok := kernel.ReasonOf(
+			err,
+		); !ok || errors.Is(err, transient.ErrUnavailable) != tt.retry ||
+			kernel.IsRule(err) == tt.retry {
+			t.Errorf(
+				"%v: a rule %v, transient %v, final %v; want transient %v",
+				tt.rule,
+				ok,
+				!tt.retry,
+				kernel.IsRule(err),
+				tt.retry,
+			)
 		}
 		for j, other := range rules {
 			if errors.Is(err, other.rule) != (i == j) {

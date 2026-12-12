@@ -104,7 +104,8 @@ func (s *fakeStore) FindActiveSession(_ context.Context, tokenHash []byte) (mode
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, se := range s.sessions {
-		if (bytes.Equal(se.TokenHash, tokenHash) || bytes.Equal(se.PreviousTokenHash, tokenHash)) && se.RevokedAt == nil {
+		if (bytes.Equal(se.TokenHash, tokenHash) || bytes.Equal(se.PreviousTokenHash, tokenHash)) &&
+			se.RevokedAt == nil {
 			return se, nil
 		}
 	}
@@ -148,7 +149,10 @@ func (r fakeAccounts) Insert(_ context.Context, a model.NewAccount) (time.Time, 
 		}
 	}
 	created := time.Now()
-	r.s.accounts[a.ID] = model.Credentials{Account: model.Account{ID: a.ID, Username: a.Username, Settings: a.Settings, CreatedAt: created}, PasswordHash: a.PasswordHash}
+	r.s.accounts[a.ID] = model.Credentials{
+		Account:      model.Account{ID: a.ID, Username: a.Username, Settings: a.Settings, CreatedAt: created},
+		PasswordHash: a.PasswordHash,
+	}
 	return created, nil
 }
 

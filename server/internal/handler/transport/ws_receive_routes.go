@@ -27,22 +27,67 @@ type Limit struct {
 
 // The limits, per connection.
 var (
-	LimitInput     = Limit{group: "input", perTick: 1.5} // one a tick, plus half again for a burst after a stall
-	LimitAttack    = Limit{group: "attack", perSecond: 10, burst: 10}
-	LimitSkill     = Limit{group: "skill", perSecond: 5, burst: 8} // eight bar keys at once; each skill's cooldown bounds it further
-	LimitPortal    = Limit{group: "portal", perSecond: 2, burst: 2}
-	LimitTeleport  = Limit{group: "teleport", perSecond: 2, burst: 2}             // teleports and channel switches together
-	LimitChannels  = Limit{group: "channels", perSecond: 1, burst: 3}             // the map window asks every 5 s while open
-	LimitBosses    = Limit{group: "bosses", perSecond: 1, burst: 3}               // so does a region's map window
-	LimitPing      = Limit{group: "ping", perSecond: 1, burst: 3}                 // the client pings every 15 s
-	LimitChat      = Limit{group: "chat", perSecond: 2, burst: 6, answered: true} // above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
-	LimitInventory = Limit{group: "inventory", perSecond: 5, burst: 5}            // moves, discards, equips and unequips together
-	LimitPotion    = Limit{group: "potion", perSecond: 5, burst: 5}               // potions have no cooldown, so this is the only bound on drinking
-	LimitParty     = Limit{group: "party", perSecond: 2, burst: 5}                // the five party commands together; a leader may use each at once
-	LimitPoints    = Limit{group: "points", perSecond: 2, burst: 4}               // spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
-	LimitDialog    = Limit{group: "dialog", perSecond: 5, burst: 5}               // talks and the three quest commands together
-	LimitPvp       = Limit{group: "pvp", perSecond: 2, burst: 4}                  // queueing, leaving, answering and forfeiting together
-	LimitLoot      = Limit{group: "loot", perSecond: 5, burst: 5}                 // takes: a click on a row, or Take all
+	LimitInput  = Limit{group: "input", perTick: 1.5} // one a tick, plus half again for a burst after a stall
+	LimitAttack = Limit{group: "attack", perSecond: 10, burst: 10}
+	LimitSkill  = Limit{
+		group:     "skill",
+		perSecond: 5,
+		burst:     8,
+	} // eight bar keys at once; each skill's cooldown bounds it further
+	LimitPortal   = Limit{group: "portal", perSecond: 2, burst: 2}
+	LimitTeleport = Limit{
+		group:     "teleport",
+		perSecond: 2,
+		burst:     2,
+	} // teleports and channel switches together
+	LimitChannels = Limit{
+		group:     "channels",
+		perSecond: 1,
+		burst:     3,
+	} // the map window asks every 5 s while open
+	LimitBosses = Limit{group: "bosses", perSecond: 1, burst: 3} // so does a region's map window
+	LimitPing   = Limit{group: "ping", perSecond: 1, burst: 3}   // the client pings every 15 s
+	LimitChat   = Limit{
+		group:     "chat",
+		perSecond: 2,
+		burst:     6,
+		answered:  true,
+	} // above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
+	LimitInventory = Limit{
+		group:     "inventory",
+		perSecond: 5,
+		burst:     5,
+	} // moves, discards, equips and unequips together
+	LimitPotion = Limit{
+		group:     "potion",
+		perSecond: 5,
+		burst:     5,
+	} // potions have no cooldown, so this is the only bound on drinking
+	LimitParty = Limit{
+		group:     "party",
+		perSecond: 2,
+		burst:     5,
+	} // the five party commands together; a leader may use each at once
+	LimitPoints = Limit{
+		group:     "points",
+		perSecond: 2,
+		burst:     4,
+	} // spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
+	LimitDialog = Limit{
+		group:     "dialog",
+		perSecond: 5,
+		burst:     5,
+	} // talks and the three quest commands together
+	LimitPvp = Limit{
+		group:     "pvp",
+		perSecond: 2,
+		burst:     4,
+	} // queueing, leaving, answering and forfeiting together
+	LimitLoot = Limit{
+		group:     "loot",
+		perSecond: 5,
+		burst:     5,
+	} // takes: a click on a row, or Take all
 )
 
 // assumedTickRate sizes a per-tick limit until a join reports the world's rate.
@@ -65,13 +110,57 @@ const spanPrefix = "ws."
 
 // sampled are the commands whose traces are kept: each answers after calls across modules; the rest only queue work.
 var sampled = map[string]bool{
-	"Hello": true, "InventoryMove": true, "InventoryDiscard": true, "InventoryDiscardMany": true, "Equip": true, "Enhance": true, "Unequip": true, "AddToWardrobe": true, "SetLook": true, "TakeLoot": true, "UseItem": true, "SpendPoints": true, "ResetPoints": true, "SpendSkillPoints": true, "ChooseTrait": true, "UseSkill": true, "Teleport": true, "SwitchChannel": true, "Channels": true, "Bosses": true, "Promote": true, "ChatSend": true,
-	"PartyInvite": true, "PartyRespond": true, "PartyLeave": true, "PartyKick": true, "PartyPromote": true,
-	"TradeInvite": true, "TradeRespond": true, "TradeOffer": true, "TradeLock": true, "TradeConfirm": true, "TradeCancel": true,
-	"ShopOpen": true, "ShopBuy": true, "ShopSell": true, "ShopBuyBack": true,
-	"MarketSearch": true, "MarketMine": true, "MarketList": true, "MarketUnlist": true, "MarketBuy": true, "MarketCollect": true,
-	"Talk": true, "AcceptQuest": true, "AbandonQuest": true, "HandInQuest": true,
-	"PvpQueue": true, "PvpLeaveQueue": true, "PvpAnswer": true, "PvpForfeit": true,
+	"Hello":                true,
+	"InventoryMove":        true,
+	"InventoryDiscard":     true,
+	"InventoryDiscardMany": true,
+	"Equip":                true,
+	"Enhance":              true,
+	"Unequip":              true,
+	"AddToWardrobe":        true,
+	"SetLook":              true,
+	"TakeLoot":             true,
+	"UseItem":              true,
+	"SpendPoints":          true,
+	"ResetPoints":          true,
+	"SpendSkillPoints":     true,
+	"ChooseTrait":          true,
+	"UseSkill":             true,
+	"Teleport":             true,
+	"SwitchChannel":        true,
+	"Channels":             true,
+	"Bosses":               true,
+	"Promote":              true,
+	"ChatSend":             true,
+	"PartyInvite":          true,
+	"PartyRespond":         true,
+	"PartyLeave":           true,
+	"PartyKick":            true,
+	"PartyPromote":         true,
+	"TradeInvite":          true,
+	"TradeRespond":         true,
+	"TradeOffer":           true,
+	"TradeLock":            true,
+	"TradeConfirm":         true,
+	"TradeCancel":          true,
+	"ShopOpen":             true,
+	"ShopBuy":              true,
+	"ShopSell":             true,
+	"ShopBuyBack":          true,
+	"MarketSearch":         true,
+	"MarketMine":           true,
+	"MarketList":           true,
+	"MarketUnlist":         true,
+	"MarketBuy":            true,
+	"MarketCollect":        true,
+	"Talk":                 true,
+	"AcceptQuest":          true,
+	"AbandonQuest":         true,
+	"HandInQuest":          true,
+	"PvpQueue":             true,
+	"PvpLeaveQueue":        true,
+	"PvpAnswer":            true,
+	"PvpForfeit":           true,
 }
 
 // WSEntryPoint reports whether a root span of this name starts a trace that is kept.

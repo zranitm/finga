@@ -9,14 +9,29 @@ import (
 )
 
 // QuestChanged waits for the quest's QuestChanged that satisfies ok.
-func (l *Looter) QuestChanged(t *testing.T, quest string, d time.Duration, ok func(*clientv1.QuestChanged) bool) *clientv1.QuestChanged {
+func (l *Looter) QuestChanged(
+	t *testing.T,
+	quest string,
+	d time.Duration,
+	ok func(*clientv1.QuestChanged) bool,
+) *clientv1.QuestChanged {
 	t.Helper()
-	return Take(t, l, "QuestChanged "+quest, &l.Quests, d, func(q *clientv1.QuestChanged) bool { return q.GetQuest().GetQuestId() == quest && ok(q) })
+	return Take(
+		t,
+		l,
+		"QuestChanged "+quest,
+		&l.Quests,
+		d,
+		func(q *clientv1.QuestChanged) bool { return q.GetQuest().GetQuestId() == quest && ok(q) },
+	)
 }
 
 // HasQuest reports whether a QuestChanged of the quest that satisfies ok has arrived, leaving it recorded.
 func (l *Looter) HasQuest(quest string, ok func(*clientv1.QuestChanged) bool) bool {
-	return slices.ContainsFunc(l.Quests, func(q *clientv1.QuestChanged) bool { return q.GetQuest().GetQuestId() == quest && ok(q) })
+	return slices.ContainsFunc(
+		l.Quests,
+		func(q *clientv1.QuestChanged) bool { return q.GetQuest().GetQuestId() == quest && ok(q) },
+	)
 }
 
 // Talk opens the guide's dialog and returns it.

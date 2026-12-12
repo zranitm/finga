@@ -56,7 +56,10 @@ func start(t *testing.T, r *runner.Runner) (stop func() error) {
 
 func TestProbes(t *testing.T) {
 	ready := atomic.Bool{}
-	h := runner.Probes(ready.Load, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("metrics")) }))
+	h := runner.Probes(
+		ready.Load,
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("metrics")) }),
+	)
 	tests := []struct {
 		name   string
 		path   string
@@ -85,7 +88,11 @@ func TestReadinessFollowsTheProcess(t *testing.T) {
 	var r *runner.Runner
 	ops := runner.Probes(func() bool { return r.Ready() }, http.NotFoundHandler())
 	log := runnertest.NewLog()
-	r = newRunner(t, runner.Options{Logger: log.Logger()}, []runner.Listener{{Name: "ops", Addr: "127.0.0.1:0", Server: runner.HTTP(ops)}})
+	r = newRunner(
+		t,
+		runner.Options{Logger: log.Logger()},
+		[]runner.Listener{{Name: "ops", Addr: "127.0.0.1:0", Server: runner.HTTP(ops)}},
+	)
 
 	if r.Ready() {
 		t.Fatal("ready before Run")
@@ -116,7 +123,11 @@ func TestShutdownLetsInFlightRequestsFinish(t *testing.T) {
 		_, _ = w.Write([]byte("done"))
 	})
 	log := runnertest.NewLog()
-	r := newRunner(t, runner.Options{Logger: log.Logger()}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(slow)}})
+	r := newRunner(
+		t,
+		runner.Options{Logger: log.Logger()},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(slow)}},
+	)
 	addr, stop := serve(t, log, r, "http")
 
 	got := make(chan string, 1)
@@ -194,7 +205,11 @@ func TestASlowDrainLeavesTheListenersPartOfTheGrace(t *testing.T) {
 
 func TestRunFailsOnABusyAddress(t *testing.T) {
 	log := runnertest.NewLog()
-	first := newRunner(t, runner.Options{Logger: log.Logger()}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}})
+	first := newRunner(
+		t,
+		runner.Options{Logger: log.Logger()},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+	)
 	busy, _ := serve(t, log, first, "http")
 	ran := atomic.Bool{}
 	second := newRunner(t, runner.Options{}, []runner.Listener{
@@ -211,8 +226,16 @@ func TestRunFailsOnABusyAddress(t *testing.T) {
 
 func TestTasksStopWithTheRunner(t *testing.T) {
 	stopped := make(chan struct{})
-	r := newRunner(t, runner.Options{}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "ticker", Kind: runner.Vital, Run: func(ctx context.Context) error { <-ctx.Done(); close(stopped); return nil }})
+	r := newRunner(
+		t,
+		runner.Options{},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+		runner.Task{
+			Name: "ticker",
+			Kind: runner.Vital,
+			Run:  func(ctx context.Context) error { <-ctx.Done(); close(stopped); return nil },
+		},
+	)
 	stop := start(t, r)
 	if err := stop(); err != nil {
 		t.Fatal(err)
@@ -242,7 +265,11 @@ func TestDrainRunsAfterReadinessDropsAndBeforeTheListenersClose(t *testing.T) {
 		t.Fatal(err)
 	}
 	if readyDuringDrain.Load() || !listeningDuringDrain.Load() {
-		t.Fatalf("during drain: ready %v, listening %v; want not ready and still listening", readyDuringDrain.Load(), listeningDuringDrain.Load())
+		t.Fatalf(
+			"during drain: ready %v, listening %v; want not ready and still listening",
+			readyDuringDrain.Load(),
+			listeningDuringDrain.Load(),
+		)
 	}
 }
 
@@ -255,7 +282,11 @@ func TestARequestPastTheGraceIsCutOff(t *testing.T) {
 		<-release
 	})
 	log := runnertest.NewLog()
-	r := newRunner(t, runner.Options{Logger: log.Logger(), ShutdownGrace: 50 * time.Millisecond}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(stuck)}})
+	r := newRunner(
+		t,
+		runner.Options{Logger: log.Logger(), ShutdownGrace: 50 * time.Millisecond},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(stuck)}},
+	)
 	addr, stop := serve(t, log, r, "http")
 	go func() {
 		if res, err := http.Get("http://" + addr + "/stuck"); err == nil {
@@ -319,8 +350,13 @@ func TestAListenerThatFailsStopsTheRunner(t *testing.T) {
 		t.Fatal("Run kept running after a listener failed")
 	}
 	if r.Ready() || drained.Load() || !taskStopped.Load() || broken.shutdown.Load() != 1 {
-		t.Fatalf("ready %v, drained %v, task stopped %v, shutdowns %d: want not ready, no drain, the task stopped, every listener shut down",
-			r.Ready(), drained.Load(), taskStopped.Load(), broken.shutdown.Load())
+		t.Fatalf(
+			"ready %v, drained %v, task stopped %v, shutdowns %d: want not ready, no drain, the task stopped, every listener shut down",
+			r.Ready(),
+			drained.Load(),
+			taskStopped.Load(),
+			broken.shutdown.Load(),
+		)
 	}
 }
 
@@ -328,8 +364,11 @@ func TestAnHTTPServersOwnErrorsReachTheLogger(t *testing.T) {
 	var logs lockedBuffer
 	panicky := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("handler without its own recovery") })
 	log := runnertest.NewLog()
-	r := newRunner(t, runner.Options{Logger: slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(panicky)}})
+	r := newRunner(
+		t,
+		runner.Options{Logger: slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(panicky)}},
+	)
 	addr, _ := serve(t, log, r, "http")
 	if res, err := http.Get("http://" + addr); err == nil {
 		res.Body.Close()
@@ -385,9 +424,19 @@ func TestAPanickingTaskStopsTheProcessGracefully(t *testing.T) {
 	count := &tally{}
 	steadyStopped := make(chan struct{})
 	var drained atomic.Bool
-	r := newRunner(t, runner.Options{Logger: log, Panics: panics.NewRecorder(log, count), Drain: func(context.Context) { drained.Store(true) }},
+	r := newRunner(
+		t,
+		runner.Options{
+			Logger: log,
+			Panics: panics.NewRecorder(log, count),
+			Drain:  func(context.Context) { drained.Store(true) },
+		},
 		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "steady", Kind: runner.Vital, Run: func(ctx context.Context) error { <-ctx.Done(); close(steadyStopped); return nil }},
+		runner.Task{
+			Name: "steady",
+			Kind: runner.Vital,
+			Run:  func(ctx context.Context) error { <-ctx.Done(); close(steadyStopped); return nil },
+		},
 		runner.Task{Name: "broken", Kind: runner.Vital, Run: func(context.Context) error { panic("bad state") }},
 	)
 	done := make(chan error, 1)
@@ -398,7 +447,10 @@ func TestAPanickingTaskStopsTheProcessGracefully(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run kept serving after a task panicked")
 	}
-	if e, ok := errors.AsType[*panics.Error](err); !ok || e.Value != "bad state" || !strings.Contains(err.Error(), "broken") {
+	if e, ok := errors.AsType[*panics.Error](
+		err,
+	); !ok || e.Value != "bad state" ||
+		!strings.Contains(err.Error(), "broken") {
 		t.Fatalf("Run returned %v", err)
 	}
 	select {
@@ -409,7 +461,8 @@ func TestAPanickingTaskStopsTheProcessGracefully(t *testing.T) {
 	if !drained.Load() {
 		t.Fatal("the shutdown skipped Drain")
 	}
-	if count.get(panics.FlowTask) != 1 || !strings.Contains(logs.String(), `"task":"broken"`) || !strings.Contains(logs.String(), `"panic":"bad state"`) {
+	if count.get(panics.FlowTask) != 1 || !strings.Contains(logs.String(), `"task":"broken"`) ||
+		!strings.Contains(logs.String(), `"panic":"bad state"`) {
 		t.Fatalf("count %d, log %q", count.get(panics.FlowTask), logs.String())
 	}
 }
@@ -421,8 +474,12 @@ func TestATaskThatEndsEarlyStopsTheProcess(t *testing.T) {
 		err  error
 	}{{"nil", nil}, {"an error", errors.New("stream gone")}} {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRunner(t, runner.Options{}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-				runner.Task{Name: "loop", Kind: runner.Vital, Run: func(context.Context) error { return tt.err }})
+			r := newRunner(
+				t,
+				runner.Options{},
+				[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+				runner.Task{Name: "loop", Kind: runner.Vital, Run: func(context.Context) error { return tt.err }},
+			)
 			done := make(chan error, 1)
 			go func() { done <- r.Run(context.Background()) }()
 			select {
@@ -440,7 +497,12 @@ func TestATaskThatEndsEarlyStopsTheProcess(t *testing.T) {
 // A vital task that ends because another failed, as world's saves end when a map panics, doesn't hide that failure, whichever reports first.
 func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 	stopping, draining := make(chan struct{}), make(chan struct{})
-	r := newRunner(t, runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil), Drain: func(context.Context) { close(draining) }},
+	r := newRunner(
+		t,
+		runner.Options{
+			Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+			Drain:  func(context.Context) { close(draining) },
+		},
 		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
 		runner.Task{Name: "saves", Kind: runner.Vital, Run: func(context.Context) error { <-stopping; return nil }},
 		runner.Task{Name: "world", Kind: runner.Vital, Run: func(context.Context) error {
@@ -453,7 +515,10 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 	go func() { done <- r.Run(context.Background()) }()
 	select {
 	case err := <-done:
-		if e, ok := errors.AsType[*panics.Error](err); !ok || e.Value != "map broke" || !strings.Contains(err.Error(), "task world") {
+		if e, ok := errors.AsType[*panics.Error](
+			err,
+		); !ok || e.Value != "map broke" ||
+			!strings.Contains(err.Error(), "task world") {
 			t.Fatalf("Run returned %v; want the map's panic", err)
 		}
 	case <-time.After(5 * time.Second):
@@ -463,9 +528,16 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 
 // A panic while the process shuts down is still its exit error.
 func TestAPanicDuringShutdownIsReturned(t *testing.T) {
-	r := newRunner(t, runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
+	r := newRunner(
+		t,
+		runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
 		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "flusher", Kind: runner.Vital, Run: func(ctx context.Context) error { <-ctx.Done(); panic("flush failed") }})
+		runner.Task{
+			Name: "flusher",
+			Kind: runner.Vital,
+			Run:  func(ctx context.Context) error { <-ctx.Done(); panic("flush failed") },
+		},
+	)
 	stop := start(t, r)
 	if err := stop(); err == nil || !strings.Contains(err.Error(), "flush failed") {
 		t.Fatalf("Run returned %v", err)
@@ -510,27 +582,43 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 			counted := &restarts{}
 			var runs atomic.Int32
 			again := make(chan struct{})
-			r := newRunner(t, runner.Options{Logger: log, Panics: panics.NewRecorder(log, shared), Restarts: counted},
+			r := newRunner(
+				t,
+				runner.Options{Logger: log, Panics: panics.NewRecorder(log, shared), Restarts: counted},
 				[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-				runner.Task{Name: "pump", Module: "node", Kind: runner.Restartable, Panics: panics.NewRecorder(log, own), Run: func(ctx context.Context) error {
-					if runs.Add(1) == 1 {
-						return tt.fail()
-					}
-					close(again)
-					<-ctx.Done()
-					return nil
-				}})
+				runner.Task{
+					Name:   "pump",
+					Module: "node",
+					Kind:   runner.Restartable,
+					Panics: panics.NewRecorder(log, own),
+					Run: func(ctx context.Context) error {
+						if runs.Add(1) == 1 {
+							return tt.fail()
+						}
+						close(again)
+						<-ctx.Done()
+						return nil
+					},
+				},
+			)
 			stop := start(t, r)
 			select {
 			case <-again:
 			case <-time.After(5 * time.Second):
 				t.Fatal("the task never ran again")
 			}
-			if !r.Ready() || counted.get("node", "pump") != 1 || !strings.Contains(logs.String(), `"module":"node","task":"pump"`) {
+			if !r.Ready() || counted.get("node", "pump") != 1 ||
+				!strings.Contains(logs.String(), `"module":"node","task":"pump"`) {
 				t.Fatalf("ready %v, restarts %d, log %q", r.Ready(), counted.get("node", "pump"), logs.String())
 			}
-			if want := map[bool]int{true: 1}[tt.name == "panic"]; own.get(panics.FlowTask) != want || shared.get(panics.FlowTask) != 0 {
-				t.Fatalf("the task's own recorder counted %d panics, the runner's %d; want %d and 0", own.get(panics.FlowTask), shared.get(panics.FlowTask), want)
+			if want := map[bool]int{true: 1}[tt.name == "panic"]; own.get(panics.FlowTask) != want ||
+				shared.get(panics.FlowTask) != 0 {
+				t.Fatalf(
+					"the task's own recorder counted %d panics, the runner's %d; want %d and 0",
+					own.get(panics.FlowTask),
+					shared.get(panics.FlowTask),
+					want,
+				)
 			}
 			if err := stop(); err != nil {
 				t.Fatalf("Run returned %v", err)
@@ -546,7 +634,10 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 	var mu sync.Mutex
 	var began []time.Time
-	r := newRunner(t, runner.Options{}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+	r := newRunner(
+		t,
+		runner.Options{},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
 		runner.Task{Name: "loop", Kind: runner.Restartable, Run: func(ctx context.Context) error {
 			mu.Lock()
 			began = append(began, time.Now())
@@ -557,22 +648,35 @@ func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 			}
 			<-ctx.Done()
 			return nil
-		}})
+		}},
+	)
 	stop := start(t, r)
 	waitFor(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(began) == 3 })
 	if err := stop(); err != nil {
 		t.Fatal(err)
 	}
-	if first, second := began[1].Sub(began[0]), began[2].Sub(began[1]); first < 100*time.Millisecond || second < 200*time.Millisecond {
+	if first, second := began[1].Sub(
+		began[0],
+	), began[2].Sub(
+		began[1],
+	); first < 100*time.Millisecond ||
+		second < 200*time.Millisecond {
 		t.Fatalf("restarted after %s, then %s", first, second)
 	}
 }
 
 // A task's panic during shutdown is the exit error, restartable or not.
 func TestARestartableTasksPanicDuringShutdownIsReturned(t *testing.T) {
-	r := newRunner(t, runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
+	r := newRunner(
+		t,
+		runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
 		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "sweeper", Kind: runner.Restartable, Run: func(ctx context.Context) error { <-ctx.Done(); panic("sweep failed") }})
+		runner.Task{
+			Name: "sweeper",
+			Kind: runner.Restartable,
+			Run:  func(ctx context.Context) error { <-ctx.Done(); panic("sweep failed") },
+		},
+	)
 	stop := start(t, r)
 	if err := stop(); err == nil || !strings.Contains(err.Error(), "sweep failed") {
 		t.Fatalf("Run returned %v", err)
@@ -582,8 +686,12 @@ func TestARestartableTasksPanicDuringShutdownIsReturned(t *testing.T) {
 // Every task says whether its failure restarts it or stops the process.
 func TestATaskWithoutAKindIsRefused(t *testing.T) {
 	var ran atomic.Bool
-	r := newRunner(t, runner.Options{}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "unsure", Run: func(context.Context) error { ran.Store(true); return nil }})
+	r := newRunner(
+		t,
+		runner.Options{},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+		runner.Task{Name: "unsure", Run: func(context.Context) error { ran.Store(true); return nil }},
+	)
 	if err := r.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "unsure") || ran.Load() {
 		t.Fatalf("Run returned %v, the task ran: %v", err, ran.Load())
 	}
@@ -594,13 +702,17 @@ func TestAShutdownDuringTheWaitCountsNoRestart(t *testing.T) {
 	counted := &restarts{}
 	var runs atomic.Int32
 	failed := make(chan struct{})
-	r := newRunner(t, runner.Options{Restarts: counted}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+	r := newRunner(
+		t,
+		runner.Options{Restarts: counted},
+		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
 		runner.Task{Name: "loop", Kind: runner.Restartable, Run: func(context.Context) error {
 			if runs.Add(1) == 1 {
 				close(failed)
 			}
 			return errors.New("down")
-		}})
+		}},
+	)
 	stop := start(t, r)
 	<-failed
 	if err := stop(); err != nil { // well within the 100 ms wait

@@ -26,7 +26,17 @@ func (w *World) Transfer(from *instance.Instance, p model.Player, sink instance.
 	}
 	w.background.Go(func() {
 		defer landed()
-		w.deps.Panics.Do(w.jobsCtx, panics.FlowJob, func() { w.land(p, sink, at) }, "job", "transfer", "character_id", p.ID, "to", dest.ID)
+		w.deps.Panics.Do(
+			w.jobsCtx,
+			panics.FlowJob,
+			func() { w.land(p, sink, at) },
+			"job",
+			"transfer",
+			"character_id",
+			p.ID,
+			"to",
+			dest.ID,
+		)
 	})
 }
 
@@ -61,7 +71,16 @@ func (w *World) land(p model.Player, sink instance.Sink, at presence) {
 		// Shutting down, maps stopping one by one: the player was saved on target, and the server joins them again after the restart.
 	default:
 		if w.presences.forget(p.ID, at.gen) {
-			w.deps.Logger.ErrorContext(ctx, "transfer failed; the server joins the player again", "character_id", p.ID, "map_id", at.inst.MapID(), "err", err)
+			w.deps.Logger.ErrorContext(
+				ctx,
+				"transfer failed; the server joins the player again",
+				"character_id",
+				p.ID,
+				"map_id",
+				at.inst.MapID(),
+				"err",
+				err,
+			)
 			sink.Send(0, model.Detached{})
 		}
 	}

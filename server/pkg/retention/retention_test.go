@@ -78,14 +78,27 @@ func start(tb *table, p retention.Policy) (stop func() error) {
 func TestRunDeletesWhatOutlivedItsKeepEveryInterval(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		now := time.Now()
-		tb := &table{ages: []time.Time{now.Add(-50 * time.Hour), now.Add(-30 * time.Hour), now.Add(-26 * time.Hour), now.Add(-23 * time.Hour), now}}
+		tb := &table{
+			ages: []time.Time{
+				now.Add(-50 * time.Hour),
+				now.Add(-30 * time.Hour),
+				now.Add(-26 * time.Hour),
+				now.Add(-23 * time.Hour),
+				now,
+			},
+		}
 		stop := start(tb, retention.Policy{Keep: 24 * time.Hour, Every: time.Hour, Batch: 2})
 
 		time.Sleep(time.Second)
 		synctest.Wait()
 		left, calls, seen, logs := tb.state()
 		if left != 2 || calls != 2 || !slices.Equal(seen, []int64{3}) {
-			t.Fatalf("first pass: %d rows left, %d calls, saw %v; want a full batch and a short one deleting 3", left, calls, seen)
+			t.Fatalf(
+				"first pass: %d rows left, %d calls, saw %v; want a full batch and a short one deleting 3",
+				left,
+				calls,
+				seen,
+			)
 		}
 		if !strings.Contains(logs, "store=keys deleted=3") {
 			t.Fatalf("log %q lacks the pass", logs)
@@ -117,7 +130,10 @@ func TestAPassPausesBetweenBatches(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		old := time.Now().Add(-48 * time.Hour)
 		tb := &table{ages: []time.Time{old, old, old}}
-		stop := start(tb, retention.Policy{Keep: 24 * time.Hour, Every: time.Hour, Batch: 1, Gap: 250 * time.Millisecond})
+		stop := start(
+			tb,
+			retention.Policy{Keep: 24 * time.Hour, Every: time.Hour, Batch: 1, Gap: 250 * time.Millisecond},
+		)
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		if err := stop(); err != nil {
@@ -136,7 +152,10 @@ func TestAPassPausesBetweenBatches(t *testing.T) {
 
 func TestAFailedPassIsLoggedAndTheNextTriesAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		tb := &table{ages: []time.Time{time.Now().Add(-48 * time.Hour)}, fail: map[int]error{1: errors.New("database down")}}
+		tb := &table{
+			ages: []time.Time{time.Now().Add(-48 * time.Hour)},
+			fail: map[int]error{1: errors.New("database down")},
+		}
 		stop := start(tb, retention.Policy{Keep: 24 * time.Hour, Every: time.Minute, Batch: 10})
 		synctest.Wait()
 		if left, _, _, logs := tb.state(); left != 1 || !strings.Contains(logs, "database down") {

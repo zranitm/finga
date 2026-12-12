@@ -59,9 +59,23 @@ func toSettings(s account.Settings) SettingsResponse {
 	if keys == nil {
 		keys = map[string]string{}
 	}
-	return SettingsResponse{AutoAssignPoints: s.AutoAssignPoints, ChatPinned: s.ChatPinned, HideMinimap: s.HideMinimap, Zoom: s.Zoom, Walk: s.Walk, Keys: keys}
+	return SettingsResponse{
+		AutoAssignPoints: s.AutoAssignPoints,
+		ChatPinned:       s.ChatPinned,
+		HideMinimap:      s.HideMinimap,
+		Zoom:             s.Zoom,
+		Walk:             s.Walk,
+		Keys:             keys,
+	}
 }
 
 func settingsOf(r SettingsRequest) account.Settings {
-	return account.Settings{AutoAssignPoints: r.AutoAssignPoints, ChatPinned: r.ChatPinned, HideMinimap: r.HideMinimap, Zoom: r.Zoom, Walk: r.Walk, Keys: r.Keys}
+	return account.Settings{
+		AutoAssignPoints: r.AutoAssignPoints,
+		ChatPinned:       r.ChatPinned,
+		HideMinimap:      r.HideMinimap,
+		Zoom:             r.Zoom,
+		Walk:             r.Walk,
+		Keys:             r.Keys,
+	}
 }

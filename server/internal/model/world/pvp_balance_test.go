@@ -48,11 +48,30 @@ func kitOf(t *testing.T, d *gamedata.Data, id kernel.Class) kit {
 	var worn []progression.WornItem
 	for _, w := range k.Worn {
 		it, _ := d.Item(w.Item)
-		worn = append(worn, progression.WornItem{Item: it, Stats: progression.Rolled(it.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 })})
+		worn = append(
+			worn,
+			progression.WornItem{
+				Item:  it,
+				Stats: progression.Rolled(it.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 }),
+			},
+		)
 	}
-	me := progression.SheetOf(d.StatRules(), c.ID, k.Level, k.Own, progression.Active(worn, k.Level, c, k.Own), progression.Passives(learned)).Derived
+	me := progression.SheetOf(
+		d.StatRules(),
+		c.ID,
+		k.Level,
+		k.Own,
+		progression.Active(worn, k.Level, c, k.Own),
+		progression.Passives(learned),
+	).Derived
 	scale := d.Pvp().Scale
-	return kit{class: c, me: me, points: points, hp: math.Round(float64(me.MaxHP) * scale.HP * k.HP), damage: scale.Damage * k.Damage}
+	return kit{
+		class:  c,
+		me:     me,
+		points: points,
+		hp:     math.Round(float64(me.MaxHP) * scale.HP * k.HP),
+		damage: scale.Damage * k.Damage,
+	}
 }
 
 // kits are every class with a kit, by id.
@@ -140,7 +159,10 @@ func withTrait(d *gamedata.Data, a, b kit, blows []blow, id, trait string) []blo
 }
 
 func strongestFirst(blows []blow) {
-	slices.SortFunc(blows, func(x, y blow) int { return cmp.Or(cmp.Compare(y.damage, x.damage), cmp.Compare(x.id, y.id)) })
+	slices.SortFunc(
+		blows,
+		func(x, y blow) int { return cmp.Or(cmp.Compare(y.damage, x.damage), cmp.Compare(x.id, y.id)) },
+	)
 }
 
 // blowOf is a's skill id on b with trait; false when it isn't an active damage skill.
@@ -227,7 +249,11 @@ func TestPvpBurst(t *testing.T) {
 	for _, a := range all {
 		for _, b := range all {
 			basic := basicOf(d, a.me, a.class, b.on())
-			plain := blowsOf(d, a, b) // each skill's damage is a mean of many rolls, so a trait retakes only its own skill's
+			plain := blowsOf(
+				d,
+				a,
+				b,
+			) // each skill's damage is a mean of many rolls, so a trait retakes only its own skill's
 			for _, id := range slices.Sorted(maps.Keys(a.points)) {
 				s, _ := d.Skill(id)
 				for _, trait := range append([]string{""}, traitIDs(s)...) {
@@ -242,7 +268,15 @@ func TestPvpBurst(t *testing.T) {
 					share := burst(blows[k], blows, basic, d.Energy()) * a.damage / b.hp
 					worst = max(worst, share)
 					if share > burstMost {
-						t.Errorf("%s's %s[%s] on %s takes %.0f%% of its HP, want at most %.0f%%", a.class.ID, id, trait, b.class.ID, share*100, burstMost*100)
+						t.Errorf(
+							"%s's %s[%s] on %s takes %.0f%% of its HP, want at most %.0f%%",
+							a.class.ID,
+							id,
+							trait,
+							b.class.ID,
+							share*100,
+							burstMost*100,
+						)
 					}
 					if share > 0.25 {
 						t.Logf("%s's %s[%s] on %s: %.0f%%", a.class.ID, id, trait, b.class.ID, share*100)

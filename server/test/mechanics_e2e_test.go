@@ -30,7 +30,11 @@ var test_meteor = []e2etest.DataEdit{
       - {at: 0, name: Meteor, description: "A test_meteor on the lock."}
   - id: strike
 `},
-	{File: "classes.yaml", Old: "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]", New: "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, test_meteor]"},
+	{
+		File: "classes.yaml",
+		Old:  "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]",
+		New:  "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, test_meteor]",
+	},
 }
 
 // C17: an area at the lock falls on the locked slime 10 m off; with no lock it falls 14 m along the aim, past the slime.
@@ -54,7 +58,13 @@ func TestAnAreaAtTheLockFallsOnTheLockedSlime(t *testing.T) {
 	// struck uses Meteor and reports whether it hit the slime, judged by the frames: its hit lands as it's used, and a frame 10 ticks on comes after any damage of that tick.
 	struck := func(req string, target uint32) bool {
 		t.Helper()
-		l.Send(wsconn.Message{ReqID: req, Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "test_meteor", Aim: east, Target: e2etest.MobRef(target)}})
+		l.Send(
+			wsconn.Message{
+				ReqID: req,
+				Seq:   l.Seq,
+				Data:  &clientv1.UseSkill{Skill: "test_meteor", Aim: east, Target: e2etest.MobRef(target)},
+			},
+		)
 		var used uint64
 		hit, past := false, false
 		l.Await(10*time.Second, func(m wsconn.Message) bool {

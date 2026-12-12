@@ -11,7 +11,13 @@ func delivered(d world.Delivery, deliver func(model.WorldEvent)) {
 	case world.Frame:
 		frame := &ev
 		for _, r := range ev.Recipients {
-			deliver(model.WorldDelivery{Connection: r.Connection, Character: r.Character, Delivery: model.Delivery{Tick: d.Tick, Event: world.Framed{Frame: frame, Recipient: r}}})
+			deliver(
+				model.WorldDelivery{
+					Connection: r.Connection,
+					Character:  r.Character,
+					Delivery:   model.Delivery{Tick: d.Tick, Event: world.Framed{Frame: frame, Recipient: r}},
+				},
+			)
 		}
 	case world.Detached:
 		deliver(model.Detached{Connection: d.Conn, Character: d.Character})

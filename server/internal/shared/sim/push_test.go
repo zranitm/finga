@@ -9,7 +9,18 @@ import (
 
 // A push moves a body along x, then z, each stopped where a step of the sim would stop: a solid's face, a blocker, the map's edge.
 func TestPushStopsWhereAStepWould(t *testing.T) {
-	p := sim.Params{Dt: 1.0 / 60, WalkSpeed: 5, JumpVelocity: 12.34, Gravity: 38, MaxFallSpeed: 22.5, Radius: 0.5, Height: 1, Step: 0.3, MaxSlope: 0.7, Snap: 0.5}
+	p := sim.Params{
+		Dt:           1.0 / 60,
+		WalkSpeed:    5,
+		JumpVelocity: 12.34,
+		Gravity:      38,
+		MaxFallSpeed: 22.5,
+		Radius:       0.5,
+		Height:       1,
+		Step:         0.3,
+		MaxSlope:     0.7,
+		Snap:         0.5,
+	}
 	g := sim.Geometry{SizeX: 20, SizeZ: 20, Terrain: sim.NewTerrain(20, 2, 2, []float64{0, 0, 0, 0}, p.MaxSlope),
 		Boxes: []sim.Box{{X: 12, Z: 10, HalfW: 1, HalfD: 1, UX: 1, Top: 2}}, Cylinders: []sim.Cylinder{}}
 	at := sim.State{X: 8, Z: 10, OnGround: true}

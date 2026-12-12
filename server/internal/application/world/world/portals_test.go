@@ -90,7 +90,8 @@ func TestPortals(t *testing.T) {
 			time.Sleep(2 * worldtest.TickInterval)
 			synctest.Wait()
 			tel := worldtest.Of[model.Teleport](sa)
-			if len(tel) != 1 || tel[0].MapID != "sunreach" || tel[0].X != arrival.X || tel[0].Y != ground || tel[0].Z != arrival.Z {
+			if len(tel) != 1 || tel[0].MapID != "sunreach" || tel[0].X != arrival.X || tel[0].Y != ground ||
+				tel[0].Z != arrival.Z {
 				t.Fatalf("teleports %+v, want one to the forest at %+v", tel, arrival)
 			}
 			snaps := worldtest.Of[model.Snapshot](sa)
@@ -103,7 +104,8 @@ func TestPortals(t *testing.T) {
 					me = v
 				}
 			}
-			if me.ID != ayla.ID || me.State.X != arrival.X || me.State.Y != ground || me.State.Z != arrival.Z || me.HP != 120 {
+			if me.ID != ayla.ID || me.State.X != arrival.X || me.State.Y != ground || me.State.Z != arrival.Z ||
+				me.HP != 120 {
 				t.Fatalf("in the forest snapshot: %+v", me)
 			}
 			// Never out of every instance for more than one tick.
@@ -164,7 +166,8 @@ func TestPortals(t *testing.T) {
 			synctest.Wait()
 			tel := worldtest.Of[model.Teleport](sc)
 			snaps := worldtest.TicksSnapshot(sc)
-			if len(tel) != 1 || len(snaps) != 2 || snaps[1].MapID != "sunreach" || snaps[1].Tick > worldtest.TicksTeleport(sc)[0].Tick+1 {
+			if len(tel) != 1 || len(snaps) != 2 || snaps[1].MapID != "sunreach" ||
+				snaps[1].Tick > worldtest.TicksTeleport(sc)[0].Tick+1 {
 				t.Fatalf("teleports %+v snapshots %d", tel, len(snaps))
 			}
 			if _, removed := seenIn(sr, cass.ID); removed != 1 {
@@ -234,7 +237,10 @@ func TestASecondPortalInTheLandingDrainTakesThePlayerOn(t *testing.T) {
 		for _, s := range worldtest.Of[model.Snapshot](sc) {
 			maps = append(maps, s.MapID)
 		}
-		if tel := worldtest.Of[model.Teleport](sc); len(tel) != 2 || !slices.Equal(maps, []string{"willowmere", "sunreach", "willowmere"}) {
+		if tel := worldtest.Of[model.Teleport](
+			sc,
+		); len(tel) != 2 ||
+			!slices.Equal(maps, []string{"willowmere", "sunreach", "willowmere"}) {
 			t.Fatalf("%d teleports, snapshots on %v; want her through the forest and back on the town", len(tel), maps)
 		}
 	})

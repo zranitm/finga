@@ -101,7 +101,13 @@ func (mb *mob) body() model.Body {
 
 // framed is mb as the wire gives it, at the centimetre, so a mover's step meets what the page holds.
 func (mb *mob) framed() sim.Blocker {
-	x, y, z := quant.Metres(quant.Position(mb.x)), quant.Metres(quant.Position(mb.y)), quant.Metres(quant.Position(mb.z))
+	x, y, z := quant.Metres(
+		quant.Position(mb.x),
+	), quant.Metres(
+		quant.Position(mb.y),
+	), quant.Metres(
+		quant.Position(mb.z),
+	)
 	return sim.Blocker{X: x, Z: z, Radius: mb.def.Radius, Bottom: y, Top: y + mb.def.Height}
 }
 
@@ -194,12 +200,23 @@ type Tuning struct {
 // NewArena spawns every spawn's mobs on the map, so it is full before its first tick.
 func NewArena(d Deps, t Tuning) *Arena {
 	rules := d.Data.StatRules()
-	a := &Arena{m: d.Map, data: d.Data, roll: d.Roll, interval: t.TickInterval, spawns: make([]spawnState, len(d.Map.Spawns)), hit: rules.Hit, playerAt: map[kernel.CharacterID]int{}}
+	a := &Arena{
+		m:        d.Map,
+		data:     d.Data,
+		roll:     d.Roll,
+		interval: t.TickInterval,
+		spawns:   make([]spawnState, len(d.Map.Spawns)),
+		hit:      rules.Hit,
+		playerAt: map[kernel.CharacterID]int{},
+	}
 	c := newCells(d.Data.Interest(), d.Map.Geometry.SizeX, d.Map.Geometry.SizeZ)
 	a.near = playerCells{cells: c, in: make([][]int32, c.nx*c.nz)}
 	a.bodies = mobCells{cells: c, in: make([][]*mob, c.nx*c.nz)}
 	for _, p := range d.Map.Portals {
-		a.portals = append(a.portals, sim.Blocker{X: p.At.X, Z: p.At.Z, Radius: p.Radius, Bottom: math.Inf(-1), Top: math.Inf(1)})
+		a.portals = append(
+			a.portals,
+			sim.Blocker{X: p.At.X, Z: p.At.Z, Radius: p.Radius, Bottom: math.Inf(-1), Top: math.Inf(1)},
+		)
 	}
 	a.portalBlocking.Set(a.portals, d.Map.Geometry.SizeX, d.Map.Geometry.SizeZ)
 	for s, spawn := range d.Map.Spawns {
@@ -231,7 +248,9 @@ func (a *Arena) yield(players []Body) {
 	for _, mb := range a.mobs {
 		for i := a.overlapped(mb, 0); i >= 0; i = a.overlapped(mb, i+1) { // asked again from where it stands after each step out
 			to := a.touching(mb, players, i)
-			a.passing = append(append(a.passing[:0], a.blockers[:len(a.portals)+i]...), a.blockers[len(a.portals)+i+1:]...) // all but p, whom it leaves
+			a.passing = append(
+				append(a.passing[:0], a.blockers[:len(a.portals)+i]...),
+				a.blockers[len(a.portals)+i+1:]...) // all but p, whom it leaves
 			a.passingBlocking.Set(a.passing, a.m.Geometry.SizeX, a.m.Geometry.SizeZ)
 			a.move(mb, to.X-mb.x, to.Z-mb.z, &a.passingBlocking)
 		}
@@ -264,7 +283,9 @@ func (a *Arena) touching(mb *mob, players []Body, i int) nav.Point {
 	straight := beside(0)
 	for k := range touchTries {
 		for _, side := range [2]float64{1, -1} {
-			at := beside(float64(side * float64(k) * touchStep)) // rounded alone, so no platform fuses it into the angle's sum
+			at := beside(
+				float64(side * float64(k) * touchStep),
+			) // rounded alone, so no platform fuses it into the angle's sum
 			if nav.Distance(mb.at(), at) > 2*mb.def.Radius {
 				return straight // each turn further moves it further
 			}
@@ -280,7 +301,9 @@ func (a *Arena) touching(mb *mob, players []Body, i int) nav.Point {
 func (a *Arena) room(mb *mob, at nav.Point, players []Body, p Body) bool {
 	mobs := a.mobsNear(at.X, at.Z, at.X, at.Z, mb.def.Radius+a.bodies.reach)
 	for o, ok := mobs.next(); ok; o, ok = mobs.next() {
-		if o != mb && !overlaps(o, o.at(), p) && nav.Distance(at, o.at()) < mb.def.Radius+o.def.Radius-1e-6 && o.y < mb.y+mb.def.Height && mb.y < o.y+o.def.Height {
+		if o != mb && !overlaps(o, o.at(), p) && nav.Distance(at, o.at()) < mb.def.Radius+o.def.Radius-1e-6 &&
+			o.y < mb.y+mb.def.Height &&
+			mb.y < o.y+o.def.Height {
 			return false
 		}
 	}
@@ -365,7 +388,13 @@ func (a *Arena) Landings() []Landing { return a.landings }
 // Roll resolves landing l on player id, defending with d.
 func (a *Arena) Roll(l Landing, id kernel.CharacterID, d model.Defender) model.Damage {
 	h := model.Resolve(l.power, d, a.hit, a.roll)
-	return model.Damage{Source: model.EntityRef{Mob: l.Mob}, Target: model.EntityRef{Player: id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}
+	return model.Damage{
+		Source: model.EntityRef{Mob: l.Mob},
+		Target: model.EntityRef{Player: id},
+		Amount: h.Damage,
+		Crit:   h.Crit,
+		Miss:   h.Miss,
+	}
 }
 
 func (a *Arena) ticks(d time.Duration) uint64 { return model.TicksIn(d, a.interval) }
@@ -398,7 +427,18 @@ func (a *Arena) spawn(s int) {
 // SpawnBoss raises a field boss at its spot's centre, to wander its circle and never respawn, and returns its mob ID.
 func (a *Arena) SpawnBoss(def gamedata.Mob, spot gamedata.BossSpot) uint64 {
 	a.nextMob++
-	a.place(&mob{id: a.nextMob, spawn: noSpawn, def: def, hp: def.HP, home: nav.Point(spot.At), homeR: spot.Radius, calm: true}, nav.Point(spot.At))
+	a.place(
+		&mob{
+			id:    a.nextMob,
+			spawn: noSpawn,
+			def:   def,
+			hp:    def.HP,
+			home:  nav.Point(spot.At),
+			homeR: spot.Radius,
+			calm:  true,
+		},
+		nav.Point(spot.At),
+	)
 	return a.nextMob
 }
 
@@ -454,7 +494,16 @@ func (a *Arena) Strike(s Strike) []Blow {
 	blows := make([]Blow, 0, len(hit))
 	for _, mb := range hit {
 		if mb.homing { // untouchable on its way home: no damage, no provoke, no energy
-			blows = append(blows, Blow{Damage: model.Damage{Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Evade: true}})
+			blows = append(
+				blows,
+				Blow{
+					Damage: model.Damage{
+						Source: model.EntityRef{Player: s.By},
+						Target: model.EntityRef{Mob: mb.id},
+						Evade:  true,
+					},
+				},
+			)
 			continue
 		}
 		mb.calm = false // any blow wakes a standing boss, even from someone it can't see
@@ -462,7 +511,15 @@ func (a *Arena) Strike(s Strike) []Blow {
 			mb.provoker, mb.provokedUntil = s.By, a.afterBlow(a.data.MobRules().Provoke) // a MISS provokes too
 		}
 		h := model.Resolve(s.Power, mb.statuses.Defending(model.MobDefender(mb.def)), a.hit, a.roll)
-		b := Blow{Damage: model.Damage{Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id}, Amount: h.Damage, Crit: h.Crit, Miss: h.Miss}}
+		b := Blow{
+			Damage: model.Damage{
+				Source: model.EntityRef{Player: s.By},
+				Target: model.EntityRef{Mob: mb.id},
+				Amount: h.Damage,
+				Crit:   h.Crit,
+				Miss:   h.Miss,
+			},
+		}
 		if !h.Miss {
 			b.Damage.Amount = a.shattered(mb, h.Damage)
 			b.Dealt = min(b.Damage.Amount, mb.hp)
@@ -488,7 +545,13 @@ func (a *Arena) Strike(s Strike) []Blow {
 func (a *Arena) reached(s Strike) []*mob {
 	var near []*mob
 	var bodies []model.Body
-	mobs := a.mobsNear(s.Aim.X, s.Aim.Z, s.Aim.X, s.Aim.Z, max(s.Shape.Radius, s.Shape.Range+s.Shape.Width/2)+a.bodies.reach) // past it, no shape meets a body
+	mobs := a.mobsNear(
+		s.Aim.X,
+		s.Aim.Z,
+		s.Aim.X,
+		s.Aim.Z,
+		max(s.Shape.Radius, s.Shape.Range+s.Shape.Width/2)+a.bodies.reach,
+	) // past it, no shape meets a body
 	for mb, ok := mobs.next(); ok; mb, ok = mobs.next() {
 		near, bodies = append(near, mb), append(bodies, mb.body())
 	}
@@ -536,7 +599,10 @@ func (a *Arena) remove(mb *mob) {
 	a.shots = slices.DeleteFunc(a.shots, func(s *shot) bool { return s.mob == mb })
 	a.removed = append(a.removed, mb.id)
 	if !mb.told {
-		a.unseen = append(a.unseen, mb.view()) // gone on the tick it spawned: told as it was, so a client can draw its hit
+		a.unseen = append(
+			a.unseen,
+			mb.view(),
+		) // gone on the tick it spawned: told as it was, so a client can draw its hit
 	}
 	if mb.spawn == noSpawn {
 		return

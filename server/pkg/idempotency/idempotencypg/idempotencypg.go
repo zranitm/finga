@@ -54,7 +54,12 @@ func Lock(ctx context.Context, db dbx.DBTX, owner, scope, key string) error {
 }
 
 // Do implements idempotency.Store.
-func (s *store) Do(ctx context.Context, owner, scope, key string, fingerprint []byte, fn func() ([]byte, error)) ([]byte, error) {
+func (s *store) Do(
+	ctx context.Context,
+	owner, scope, key string,
+	fingerprint []byte,
+	fn func() ([]byte, error),
+) ([]byte, error) {
 	// Serialise uses of one key: the second waits for the first to commit, then sees its row.
 	if err := Lock(ctx, s.db, owner, scope, key); err != nil {
 		return nil, err

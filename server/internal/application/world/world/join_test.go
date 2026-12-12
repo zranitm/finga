@@ -31,7 +31,11 @@ type fakeCharacters struct {
 	loading, most int // Loads under way now, and at most at once
 }
 
-func (f *fakeCharacters) Load(_ context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error) {
+func (f *fakeCharacters) Load(
+	_ context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+) (model.Character, error) {
 	f.mu.Lock()
 	f.loading++
 	f.most = max(f.most, f.loading)
@@ -61,7 +65,12 @@ func (f *fakeStarter) GrantStarter(_ context.Context, _ kernel.AccountID, id ker
 	return f.err
 }
 
-func joinWorld(t *testing.T, chars *fakeCharacters, starter *fakeStarter, log ...*slog.Logger) (*worldtest.World, func()) {
+func joinWorld(
+	t *testing.T,
+	chars *fakeCharacters,
+	starter *fakeStarter,
+	log ...*slog.Logger,
+) (*worldtest.World, func()) {
 	t.Helper()
 	data := worldtest.LoadData(t)
 	o := worldtest.Options{Characters: chars, Starter: starter}
@@ -82,7 +91,17 @@ func TestJoinByID(t *testing.T) {
 		HP: 999, Energy: 99, MapID: "willowmere", X: 20, Z: 10,
 	}
 	chars := &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}}
-	gone := []string{"limbo", "shroom_grove", "spore_hollow", "toadstool_heights", "dune_road", "sandstone_cliffs", "sunken_ruins", "glacier_peak", "fallen_keep"} // and the maps the desert and the snow region retired that the test data has no stand-in for
+	gone := []string{
+		"limbo",
+		"shroom_grove",
+		"spore_hollow",
+		"toadstool_heights",
+		"dune_road",
+		"sandstone_cliffs",
+		"sunken_ruins",
+		"glacier_peak",
+		"fallen_keep",
+	} // and the maps the desert and the snow region retired that the test data has no stand-in for
 	lost := map[string]model.Character{}
 	for _, id := range gone {
 		c := ayla
@@ -102,7 +121,9 @@ func TestJoinByID(t *testing.T) {
 				t.Fatal(err)
 			}
 			// HP and energy are clamped to their maximums, as the instance does.
-			if view.ID != ayla.ID || view.Name != "Ayla" || view.MapID != "willowmere" || view.MaxHP != 144 || view.HP != 144 || view.Energy != 10 {
+			if view.ID != ayla.ID || view.Name != "Ayla" || view.MapID != "willowmere" || view.MaxHP != 144 ||
+				view.HP != 144 ||
+				view.Energy != 10 {
 				t.Fatalf("view %+v", view)
 			}
 			if len(starter.grants) != 1 || starter.grants[0] != ayla.ID {
@@ -114,7 +135,12 @@ func TestJoinByID(t *testing.T) {
 				t.Fatalf("first event %+v", s.All())
 			}
 			home, _ := worldtest.LoadData(t).Map("willowmere")
-			if at := joinedAt(t, s, ayla.ID); at.X != ayla.X || at.Y != home.Geometry.Terrain.Height(ayla.X, ayla.Z) || at.Z != ayla.Z {
+			if at := joinedAt(
+				t,
+				s,
+				ayla.ID,
+			); at.X != ayla.X || at.Y != home.Geometry.Terrain.Height(ayla.X, ayla.Z) ||
+				at.Z != ayla.Z {
 				t.Fatalf("joined at %+v, want her save's (%v, %v) on the ground", at, ayla.X, ayla.Z)
 			}
 		})
@@ -134,7 +160,8 @@ func TestJoinByID(t *testing.T) {
 			if snap, ok := s.All()[0].(model.Snapshot); !ok || snap.MapID != "willowmere" {
 				t.Fatalf("first event %+v", s.All())
 			}
-			if !strings.Contains(logs.String(), `"msg":"starter items not granted; the next join tries again"`) || !strings.Contains(logs.String(), `"character_id":"`+ayla.ID.String()+`"`) {
+			if !strings.Contains(logs.String(), `"msg":"starter items not granted; the next join tries again"`) ||
+				!strings.Contains(logs.String(), `"character_id":"`+ayla.ID.String()+`"`) {
 				t.Fatalf("log %q", logs.String())
 			}
 		})
@@ -144,7 +171,16 @@ func TestJoinByID(t *testing.T) {
 			starter := &fakeStarter{}
 			w, stop := joinWorld(t, chars, starter)
 			defer stop()
-			if _, err := w.Join(context.Background(), kernel.NewAccountID(), ayla.ID, "conn-1", &worldtest.Sink{}); !errors.Is(err, errNotYours) {
+			if _, err := w.Join(
+				context.Background(),
+				kernel.NewAccountID(),
+				ayla.ID,
+				"conn-1",
+				&worldtest.Sink{},
+			); !errors.Is(
+				err,
+				errNotYours,
+			) {
 				t.Fatalf("err = %v", err)
 			}
 			if len(starter.grants) != 0 {
@@ -183,10 +219,16 @@ func TestJoinByID(t *testing.T) {
 				start := worldtest.LoadData(t).StartTown()
 				time.Sleep(worldtest.TickInterval)
 				synctest.Wait()
-				if strings.Count(logs.String(), `"level":"WARN"`) != 1 || strings.Contains(logs.String(), "can't hold") {
+				if strings.Count(logs.String(), `"level":"WARN"`) != 1 ||
+					strings.Contains(logs.String(), "can't hold") {
 					t.Fatalf("log %q; want the one warning, for the map that's gone", logs.String())
 				}
-				if at := joinedAt(t, s, lost[id].ID); view.MapID != start.ID || math.Abs(at.X-start.PlayerSpawn.X) > 3 || math.Abs(at.Z-start.PlayerSpawn.Z) > 3 {
+				if at := joinedAt(
+					t,
+					s,
+					lost[id].ID,
+				); view.MapID != start.ID || math.Abs(at.X-start.PlayerSpawn.X) > 3 ||
+					math.Abs(at.Z-start.PlayerSpawn.Z) > 3 {
 					t.Fatalf("joined %s at %+v; want %s by its spawn %v", view.MapID, at, start.ID, start.PlayerSpawn)
 				}
 			})
@@ -260,10 +302,22 @@ func TestASavedPositionOffTheMapStartsAtItsSpawn(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				account := kernel.NewAccountID()
 				saved := model.Character{
-					ID: kernel.NewCharacterID(), Account: account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 1,
-					HP: 100, MapID: forest.ID, X: c.x, Y: c.y, Z: c.z,
+					ID:      kernel.NewCharacterID(),
+					Account: account,
+					Name:    "Ayla",
+					Class:   kernel.Class("warrior"),
+					Level:   1,
+					HP:      100,
+					MapID:   forest.ID,
+					X:       c.x,
+					Y:       c.y,
+					Z:       c.z,
 				}
-				w, stop := joinWorld(t, &fakeCharacters{chars: map[kernel.CharacterID]model.Character{saved.ID: saved}}, &fakeStarter{})
+				w, stop := joinWorld(
+					t,
+					&fakeCharacters{chars: map[kernel.CharacterID]model.Character{saved.ID: saved}},
+					&fakeStarter{},
+				)
 				defer stop()
 				s := &worldtest.Sink{}
 				v, err := w.Join(context.Background(), account, saved.ID, "c-1", s)
@@ -275,8 +329,21 @@ func TestASavedPositionOffTheMapStartsAtItsSpawn(t *testing.T) {
 					want = gamedata.Point{X: c.x, Z: c.z}
 				}
 				ground := forest.Geometry.Terrain.Height(want.X, want.Z)
-				if st := joinedAt(t, s, saved.ID); v.MapID != forest.ID || st.X != want.X || st.Y != ground || st.Z != want.Z || !st.OnGround {
-					t.Fatalf("joined %s at %+v, want %s at (%v, %v, %v) on the ground", v.MapID, st, forest.ID, want.X, ground, want.Z)
+				if st := joinedAt(
+					t,
+					s,
+					saved.ID,
+				); v.MapID != forest.ID || st.X != want.X || st.Y != ground || st.Z != want.Z ||
+					!st.OnGround {
+					t.Fatalf(
+						"joined %s at %+v, want %s at (%v, %v, %v) on the ground",
+						v.MapID,
+						st,
+						forest.ID,
+						want.X,
+						ground,
+						want.Z,
+					)
 				}
 			})
 		})
@@ -294,8 +361,29 @@ func (hangingStarter) GrantStarter(ctx context.Context, _ kernel.AccountID, _ ke
 func TestAHangingStarterGrantDoesNotFailTheJoin(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ayla := at(t, "Ayla", "willowmere")
-		chars := &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: {ID: ayla.ID, Account: ayla.Account, Name: ayla.Name, Class: ayla.Class, Level: 1, Points: ayla.Points, HP: ayla.HP, Energy: ayla.Energy, MapID: "willowmere", X: ayla.X, Y: ayla.Y, Z: ayla.Z}}}
-		w := worldtest.NewWorld(worldtest.LoadData(t), &fakeSaver{}, worldtest.Options{Characters: chars, Starter: hangingStarter{}})
+		chars := &fakeCharacters{
+			chars: map[kernel.CharacterID]model.Character{
+				ayla.ID: {
+					ID:      ayla.ID,
+					Account: ayla.Account,
+					Name:    ayla.Name,
+					Class:   ayla.Class,
+					Level:   1,
+					Points:  ayla.Points,
+					HP:      ayla.HP,
+					Energy:  ayla.Energy,
+					MapID:   "willowmere",
+					X:       ayla.X,
+					Y:       ayla.Y,
+					Z:       ayla.Z,
+				},
+			},
+		}
+		w := worldtest.NewWorld(
+			worldtest.LoadData(t),
+			&fakeSaver{},
+			worldtest.Options{Characters: chars, Starter: hangingStarter{}},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})
 		go func() { defer close(done); _ = w.Run(ctx) }()
@@ -320,9 +408,19 @@ func TestAJoinCountsOnTheSkillTimersOfTheLastCheckpoint(t *testing.T) {
 		account := kernel.NewAccountID()
 		now := time.Now()
 		ayla, bram := model.Character{
-			ID: kernel.NewCharacterID(), Account: account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 10,
-			HP: 100, MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z,
-			Skills: model.Skills{Points: map[string]int{"iron_body": 1, "war_cry": 10}, Traits: map[string]string{"war_cry": "fury"}},
+			ID:      kernel.NewCharacterID(),
+			Account: account,
+			Name:    "Ayla",
+			Class:   kernel.Class("warrior"),
+			Level:   10,
+			HP:      100,
+			MapID:   town.ID,
+			X:       town.PlayerSpawn.X,
+			Z:       town.PlayerSpawn.Z,
+			Skills: model.Skills{
+				Points: map[string]int{"iron_body": 1, "war_cry": 10},
+				Traits: map[string]string{"war_cry": "fury"},
+			},
 			Timers: model.SkillTimers{
 				Cooldowns: map[string]time.Time{"iron_body": now.Add(40 * time.Second), "focus": now.Add(-time.Second)},
 				Buffs: map[string]model.BuffTimer{
@@ -333,31 +431,59 @@ func TestAJoinCountsOnTheSkillTimersOfTheLastCheckpoint(t *testing.T) {
 			},
 		}, kernel.NewCharacterID()
 		ayla.Timers.Buffs["iron_body"] = model.BuffTimer{Until: now.Add(20 * time.Second), Points: 1, From: ayla.ID}
-		ayla.Timers.Buffs["war_cry"] = model.BuffTimer{Until: now.Add(20 * time.Second), Points: 10, Trait: "fury", From: bram}
-		w, stop := joinWorld(t, &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}}, &fakeStarter{})
+		ayla.Timers.Buffs["war_cry"] = model.BuffTimer{
+			Until:  now.Add(20 * time.Second),
+			Points: 10,
+			Trait:  "fury",
+			From:   bram,
+		}
+		w, stop := joinWorld(
+			t,
+			&fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}},
+			&fakeStarter{},
+		)
 		defer stop()
 		v, err := w.Join(context.Background(), account, ayla.ID, "c-1", &worldtest.Sink{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, ended := v.Timers.Cooldowns["focus"]; ended || !v.Timers.Cooldowns["iron_body"].Equal(now.Add(40*time.Second)) || v.Timers.Buffs["iron_body"].Points != 1 {
+		if _, ended := v.Timers.Cooldowns["focus"]; ended ||
+			!v.Timers.Cooldowns["iron_body"].Equal(now.Add(40*time.Second)) ||
+			v.Timers.Buffs["iron_body"].Points != 1 {
 			t.Fatalf("joined with timers %+v, want Iron Body's cooldown and buff, Focus's ended", v.Timers)
 		}
 		if got := v.Sheet.DerivedSkills.PhysicalDefense; got != 22 {
 			t.Fatalf("the joining sheet's skills' physical defense is %v, want Iron Body's 22 at 1 point", got)
 		}
-		if got := v.Sheet.DerivedSkills.PhysicalAttack; got != 36 || v.Timers.Buffs["war_cry"].Trait != "fury" || v.Sheet.Skills.Traits["war_cry"] != "fury" {
-			t.Fatalf("the joining sheet's skills' physical attack is %v, timers %+v, traits %+v; want Fury's 16 + 2 a point at 10, its buff and choice kept", got, v.Timers.Buffs, v.Sheet.Skills.Traits)
+		if got := v.Sheet.DerivedSkills.PhysicalAttack; got != 36 || v.Timers.Buffs["war_cry"].Trait != "fury" ||
+			v.Sheet.Skills.Traits["war_cry"] != "fury" {
+			t.Fatalf(
+				"the joining sheet's skills' physical attack is %v, timers %+v, traits %+v; want Fury's 16 + 2 a point at 10, its buff and choice kept",
+				got,
+				v.Timers.Buffs,
+				v.Sheet.Skills.Traits,
+			)
 		}
-		want := []model.BuffView{{Skill: "iron_body", Left: 20 * time.Second, Points: 1}, {Skill: "war_cry", Left: 20 * time.Second, Points: 10, From: bram}}
+		want := []model.BuffView{
+			{Skill: "iron_body", Left: 20 * time.Second, Points: 1},
+			{Skill: "war_cry", Left: 20 * time.Second, Points: 10, From: bram},
+		}
 		if !slices.Equal(v.Sheet.Buffs, want) {
-			t.Fatalf("the joining sheet lists buffs %+v, want %+v: Iron Body her own, War Cry from Bram, Rally ended", v.Sheet.Buffs, want)
+			t.Fatalf(
+				"the joining sheet lists buffs %+v, want %+v: Iron Body her own, War Cry from Bram, Rally ended",
+				v.Sheet.Buffs,
+				want,
+			)
 		}
 	})
 }
 
 // Explored is what the test stored of the place, if it did.
-func (f *fakeCharacters) Explored(_ context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error) {
+func (f *fakeCharacters) Explored(
+	_ context.Context,
+	id kernel.CharacterID,
+	place string,
+) (model.ExploredRecord, bool, error) {
 	e, ok := f.explored[id][place]
 	return e, ok, nil
 }

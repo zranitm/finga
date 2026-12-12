@@ -150,9 +150,14 @@ func (g *Ground) send(o *owner, t *take) {
 	in := model.GrantCall{Account: o.Account, Character: o.ID, Drops: make([]model.Grant, 0, len(t.items))}
 	for _, it := range t.items {
 		e := it.entry
-		in.Drops = append(in.Drops, model.Grant{Key: e.key, Template: e.template, Quantity: e.quantity, Stats: copied(e.stats)})
+		in.Drops = append(
+			in.Drops,
+			model.Grant{Key: e.key, Template: e.template, Quantity: e.quantity, Stats: copied(e.stats)},
+		)
 	}
-	gold := o.owed(g.tuning.BatchMax - len(t.items)) // gold rides every call, so a kill's share costs no call of its own
+	gold := o.owed(
+		g.tuning.BatchMax - len(t.items),
+	) // gold rides every call, so a kill's share costs no call of its own
 	for _, s := range gold {
 		in.Drops = append(in.Drops, model.Grant{Key: s.key, Gold: s.amount, GoldCause: s.cause})
 	}
@@ -160,9 +165,15 @@ func (g *Ground) send(o *owner, t *take) {
 		return
 	}
 	id, items := o.ID, t.items // the worker reads only copies: the tick goes on rewriting the owner as their pouches fall
-	if !g.deps.ItemCalls.Submit(func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) }, func(ctx context.Context, err error) {
-		g.deps.Settle(ctx, Result{owner: id, items: items, gold: gold, err: err}) // those of a call that got no answer stay taken, asked again under their keys
-	}) {
+	if !g.deps.ItemCalls.Submit(
+		func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) },
+		func(ctx context.Context, err error) {
+			g.deps.Settle(
+				ctx,
+				Result{owner: id, items: items, gold: gold, err: err},
+			) // those of a call that got no answer stay taken, asked again under their keys
+		},
+	) {
 		busy := fmt.Errorf("%w: every item-call worker is busy", transient.ErrUnavailable)
 		o.retryAt = g.tick + g.retry
 		for _, it := range t.items {
@@ -199,9 +210,21 @@ func copied(s *progression.ItemStats) *progression.ItemStats {
 }
 
 // grant asks the item module for the call's items, on a worker, retrying a transient failure once, both tries within callFor; its span is a consumer's, of the job a tick handed over.
-func (g *Ground) grant(ctx context.Context, owner kernel.CharacterID, items []picked, gold []*share, in model.GrantCall) Result {
-	ctx, span := g.tracer.Start(ctx, takeSpan, trace.WithNewRoot(), trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(
-		attribute.String("character_id", in.Character.String()), attribute.Int("items", len(in.Drops))))
+func (g *Ground) grant(
+	ctx context.Context,
+	owner kernel.CharacterID,
+	items []picked,
+	gold []*share,
+	in model.GrantCall,
+) Result {
+	ctx, span := g.tracer.Start(
+		ctx,
+		takeSpan,
+		trace.WithNewRoot(),
+		trace.WithSpanKind(trace.SpanKindConsumer),
+		trace.WithAttributes(
+			attribute.String("character_id", in.Character.String()), attribute.Int("items", len(in.Drops))),
+	)
 	defer span.End()
 	ctx, cancel := context.WithTimeout(ctx, callFor)
 	defer cancel()
@@ -214,7 +237,16 @@ func (g *Ground) grant(ctx context.Context, owner kernel.CharacterID, items []pi
 	}
 	if err != nil {
 		span.SetStatus(codes.Error, err.Error())
-		g.deps.Logger.WarnContext(ctx, "a grant call failed; its items are asked again under their keys", "character_id", in.Character, "items", len(in.Drops), "err", err)
+		g.deps.Logger.WarnContext(
+			ctx,
+			"a grant call failed; its items are asked again under their keys",
+			"character_id",
+			in.Character,
+			"items",
+			len(in.Drops),
+			"err",
+			err,
+		)
 	}
 	return Result{owner: owner, items: items, gold: gold, granted: got, err: err}
 }
@@ -244,7 +276,15 @@ func (g *Ground) Settle(r Result) Settled {
 			e.unsettled, unsettled = true, true
 			err = fmt.Errorf("%w: no answer from the item module; it is asked again", transient.ErrUnavailable)
 		case r.err != nil:
-			g.deps.Logger.Error("an item's grant got no answer past its pouch's life; it is given up, granted or not: its key keeps it from being granted twice", "character_id", p.owner, "template", e.template, "key", e.key)
+			g.deps.Logger.Error(
+				"an item's grant got no answer past its pouch's life; it is given up, granted or not: its key keeps it from being granted twice",
+				"character_id",
+				p.owner,
+				"template",
+				e.template,
+				"key",
+				e.key,
+			)
 			p.drop(e)
 			err = kernel.ErrPouchGone
 		case answer.Kind == model.GrantAdded || answer.Kind == model.GrantReplayed:
@@ -261,7 +301,15 @@ func (g *Ground) Settle(r Result) Settled {
 				left[p] = append(left[p], item)
 			}
 		default:
-			g.deps.Logger.Error("an item was refused by a rule no retry passes; it is given up", "character_id", p.owner, "template", e.template, "reason", answer.Reason)
+			g.deps.Logger.Error(
+				"an item was refused by a rule no retry passes; it is given up",
+				"character_id",
+				p.owner,
+				"template",
+				e.template,
+				"reason",
+				answer.Reason,
+			)
 			p.drop(e)
 			err = kernel.ErrPouchGone
 		}
@@ -272,7 +320,10 @@ func (g *Ground) Settle(r Result) Settled {
 		}
 	}
 	if r.err == nil && len(r.granted.Added.Slots) > 0 {
-		out.Inventory = append(out.Inventory, model.InventoryChanged{Revision: r.granted.Added.Revision, Slots: r.granted.Added.Slots})
+		out.Inventory = append(
+			out.Inventory,
+			model.InventoryChanged{Revision: r.granted.Added.Revision, Slots: r.granted.Added.Slots},
+		)
 	}
 	for j, s := range r.gold {
 		s.taking = false
@@ -282,9 +333,26 @@ func (g *Ground) Settle(r Result) Settled {
 		}
 		answer := r.granted.Outcomes[len(r.items)+j]
 		if answer.Kind != model.GrantAdded && answer.Kind != model.GrantReplayed {
-			g.deps.Logger.Error("a gold share was refused by a rule no retry passes; it is given up", "character_id", r.owner, "amount", s.amount, "reason", answer.Reason)
+			g.deps.Logger.Error(
+				"a gold share was refused by a rule no retry passes; it is given up",
+				"character_id",
+				r.owner,
+				"amount",
+				s.amount,
+				"reason",
+				answer.Reason,
+			)
 		} else if w := answer.Wallet; w != nil {
-			out.Wallet = append(out.Wallet, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: s.cause, Mob: s.mob, Revision: w.Revision})
+			out.Wallet = append(
+				out.Wallet,
+				model.WalletChanged{
+					Balance:  w.Balance,
+					Delta:    w.Delta,
+					Cause:    s.cause,
+					Mob:      s.mob,
+					Revision: w.Revision,
+				},
+			)
 		}
 		o.gold = slices.DeleteFunc(o.gold, func(x *share) bool { return x == s })
 	}
@@ -346,9 +414,10 @@ func (g *Ground) retryUnsettled() {
 
 // unsettled reports whether any of the owner's items had a call with no answer.
 func (o *owner) unsettled() bool {
-	return slices.ContainsFunc(o.gold, func(s *share) bool { return s.unsettled }) || slices.ContainsFunc(o.pouches, func(p *pouch) bool {
-		return slices.ContainsFunc(p.items, func(e *entry) bool { return e.unsettled })
-	})
+	return slices.ContainsFunc(o.gold, func(s *share) bool { return s.unsettled }) ||
+		slices.ContainsFunc(o.pouches, func(p *pouch) bool {
+			return slices.ContainsFunc(p.items, func(e *entry) bool { return e.unsettled })
+		})
 }
 
 // owed is up to most of the owner's gold shares not in a call, oldest first, those whose call got no answer among them.

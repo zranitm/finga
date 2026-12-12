@@ -41,29 +41,107 @@ func TestResolve(t *testing.T) {
 		{"high variation", warrior, slime, []float64{0.5, 0.999999, 0.5}, model.Hit{Damage: 23}},
 		// no evasion: the curve's top, 0.97
 		{"a roll at the chance misses", warrior, model.Defender{}, []float64{0.97, 0.5, 0.5}, model.Hit{Miss: true}},
-		{"a roll just below the chance hits", warrior, model.Defender{}, []float64{0.969, 0.5, 0.5}, model.Hit{Damage: 21}},
+		{
+			"a roll just below the chance hits",
+			warrior,
+			model.Defender{},
+			[]float64{0.969, 0.5, 0.5},
+			model.Hit{Damage: 21},
+		},
 		// evasion equal to accuracy: 0.97 ÷ 1.12 = 0.866
-		{"evasion as high as accuracy", warrior, model.Defender{Evasion: 21}, []float64{0.866, 0.5, 0.5}, model.Hit{Damage: 21}},
-		{"and a roll past it misses", warrior, model.Defender{Evasion: 21}, []float64{0.867, 0.5, 0.5}, model.Hit{Miss: true}},
+		{
+			"evasion as high as accuracy",
+			warrior,
+			model.Defender{Evasion: 21},
+			[]float64{0.866, 0.5, 0.5},
+			model.Hit{Damage: 21},
+		},
+		{
+			"and a roll past it misses",
+			warrior,
+			model.Defender{Evasion: 21},
+			[]float64{0.867, 0.5, 0.5},
+			model.Hit{Miss: true},
+		},
 		// crit: 21 · 1.525 = 32.0 → 32
 		{"crit", warrior, slime, []float64{0.5, 0.5, 0.059}, model.Hit{Damage: 32, Crit: true}},
 		{"a crit roll at the rate is not a crit", warrior, slime, []float64{0.5, 0.5, 0.06}, model.Hit{Damage: 21}},
 		// no accuracy against evasion: 0, clamped to 0.20
-		{"hit chance floors at 20%", model.Attacker{PhysicalAttack: 10}, model.Defender{Evasion: 50}, []float64{0.19, 0.5, 0.5}, model.Hit{Damage: 10}},
-		{"and a roll of 0.20 misses there", model.Attacker{PhysicalAttack: 10}, model.Defender{Evasion: 50}, []float64{0.20, 0.5, 0.5}, model.Hit{Miss: true}},
+		{
+			"hit chance floors at 20%",
+			model.Attacker{PhysicalAttack: 10},
+			model.Defender{Evasion: 50},
+			[]float64{0.19, 0.5, 0.5},
+			model.Hit{Damage: 10},
+		},
+		{
+			"and a roll of 0.20 misses there",
+			model.Attacker{PhysicalAttack: 10},
+			model.Defender{Evasion: 50},
+			[]float64{0.20, 0.5, 0.5},
+			model.Hit{Miss: true},
+		},
 		// 10·100/(100+100) = 5
-		{"defense halves at 100", model.Attacker{PhysicalAttack: 10}, model.Defender{PhysicalDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 5}},
+		{
+			"defense halves at 100",
+			model.Attacker{PhysicalAttack: 10},
+			model.Defender{PhysicalDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 5},
+		},
 		// penetration 50%: defense 50 → 10·100/150 = 6.67 → 7
-		{"penetration cuts defense", model.Attacker{PhysicalAttack: 10, Penetration: 0.5}, model.Defender{PhysicalDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 7}},
+		{
+			"penetration cuts defense",
+			model.Attacker{PhysicalAttack: 10, Penetration: 0.5},
+			model.Defender{PhysicalDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 7},
+		},
 		// 1·0.9·100/1100 = 0.08 → max(1, 0) = 1
-		{"minimum damage is 1", model.Attacker{PhysicalAttack: 1}, model.Defender{PhysicalDefense: 1000}, []float64{0.5, 0.0, 0.5}, model.Hit{Damage: 1}},
+		{
+			"minimum damage is 1",
+			model.Attacker{PhysicalAttack: 1},
+			model.Defender{PhysicalDefense: 1000},
+			[]float64{0.5, 0.0, 0.5},
+			model.Hit{Damage: 1},
+		},
 		// 10·100/(100+100) = 5: magic meets magic defense, whatever the physical numbers
-		{"a magic attack meets magic defense", model.Attacker{Damage: gamedata.Magic, MagicAttack: 10, PhysicalAttack: 1000}, model.Defender{MagicDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 5}},
-		{"a physical attack ignores magic defense", model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 10, MagicAttack: 1000}, model.Defender{MagicDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 10}},
-		{"a magic attack ignores physical defense", model.Attacker{Damage: gamedata.Magic, MagicAttack: 10}, model.Defender{PhysicalDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 10}},
+		{
+			"a magic attack meets magic defense",
+			model.Attacker{Damage: gamedata.Magic, MagicAttack: 10, PhysicalAttack: 1000},
+			model.Defender{MagicDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 5},
+		},
+		{
+			"a physical attack ignores magic defense",
+			model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 10, MagicAttack: 1000},
+			model.Defender{MagicDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 10},
+		},
+		{
+			"a magic attack ignores physical defense",
+			model.Attacker{Damage: gamedata.Magic, MagicAttack: 10},
+			model.Defender{PhysicalDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 10},
+		},
 		// penetration 50%: magic defense 50 → 10·100/150 = 6.67 → 7
-		{"penetration cuts magic defense too", model.Attacker{Damage: gamedata.Magic, MagicAttack: 10, Penetration: 0.5}, model.Defender{MagicDefense: 100}, []float64{0.5, 0.5, 0.5}, model.Hit{Damage: 7}},
-		{"a crit on minimum damage rounds from the formula", model.Attacker{PhysicalAttack: 1, CritRate: 1, CritDamage: 0.5}, model.Defender{PhysicalDefense: 1000}, []float64{0.5, 0.0, 0.0}, model.Hit{Damage: 2, Crit: true}},
+		{
+			"penetration cuts magic defense too",
+			model.Attacker{Damage: gamedata.Magic, MagicAttack: 10, Penetration: 0.5},
+			model.Defender{MagicDefense: 100},
+			[]float64{0.5, 0.5, 0.5},
+			model.Hit{Damage: 7},
+		},
+		{
+			"a crit on minimum damage rounds from the formula",
+			model.Attacker{PhysicalAttack: 1, CritRate: 1, CritDamage: 0.5},
+			model.Defender{PhysicalDefense: 1000},
+			[]float64{0.5, 0.0, 0.0},
+			model.Hit{Damage: 2, Crit: true},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -112,8 +190,24 @@ func TestResolve(t *testing.T) {
 
 // A skill's power multiplies both attacks and leaves the rest of the attacker as it was.
 func TestAttackerTimes(t *testing.T) {
-	a := model.Attacker{Damage: gamedata.Magic, PhysicalAttack: 10, MagicAttack: 20, Accuracy: 30, CritRate: 0.1, CritDamage: 0.5, Penetration: 0.2}
-	want := model.Attacker{Damage: gamedata.Magic, PhysicalAttack: 15, MagicAttack: 30, Accuracy: 30, CritRate: 0.1, CritDamage: 0.5, Penetration: 0.2}
+	a := model.Attacker{
+		Damage:         gamedata.Magic,
+		PhysicalAttack: 10,
+		MagicAttack:    20,
+		Accuracy:       30,
+		CritRate:       0.1,
+		CritDamage:     0.5,
+		Penetration:    0.2,
+	}
+	want := model.Attacker{
+		Damage:         gamedata.Magic,
+		PhysicalAttack: 15,
+		MagicAttack:    30,
+		Accuracy:       30,
+		CritRate:       0.1,
+		CritDamage:     0.5,
+		Penetration:    0.2,
+	}
 	if got := a.Times(1.5); got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}

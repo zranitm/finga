@@ -20,7 +20,11 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 	// inTab is the Equip tab's items, by ID, as the database has them.
 	inTab := func() []string {
 		t.Helper()
-		rows, err := s.DB.Query(ctx, `SELECT id::text FROM items WHERE owner_id = $1 AND location = 'inventory' AND tab = 'equip' ORDER BY slot`, id)
+		rows, err := s.DB.Query(
+			ctx,
+			`SELECT id::text FROM items WHERE owner_id = $1 AND location = 'inventory' AND tab = 'equip' ORDER BY slot`,
+			id,
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +49,8 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 	discarded := func() int {
 		t.Helper()
 		var n int
-		if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM item_events e JOIN items i ON i.id = e.item_id WHERE i.owner_id = $1 AND e.kind = 'discarded'`, id).Scan(&n); err != nil {
+		if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM item_events e JOIN items i ON i.id = e.item_id WHERE i.owner_id = $1 AND e.kind = 'discarded'`, id).
+			Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n
@@ -53,7 +58,15 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 	p, _ := s.Welcome(t, "tidy", id)
 
 	// One item no longer held refuses the batch, and the rest stay.
-	p.Send(wsconn.Message{ReqID: "d-1", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: "k-" + uuidv7.NewString(), ItemIds: append(slices.Clone(full[:12]), uuidv7.NewString())}})
+	p.Send(
+		wsconn.Message{
+			ReqID: "d-1",
+			Data: &clientv1.InventoryDiscardMany{
+				IdempotencyKey: "k-" + uuidv7.NewString(),
+				ItemIds:        append(slices.Clone(full[:12]), uuidv7.NewString()),
+			},
+		},
+	)
 	if r := p.Expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != code("ITEM_NOT_FOUND") {
 		t.Fatalf("a batch with an item not held: %+v", r)
 	}
@@ -86,8 +99,14 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 	if r := p.Expect("Response").Data.(*clientv1.Response); !r.GetOk() {
 		t.Fatalf("the retry: %+v", r)
 	}
-	if again := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); again.Revision != ic.Revision || discarded() != 24 {
-		t.Fatalf("the retry at revision %d with %d discarded events; want %d and 24", again.Revision, discarded(), ic.Revision)
+	if again := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); again.Revision != ic.Revision ||
+		discarded() != 24 {
+		t.Fatalf(
+			"the retry at revision %d with %d discarded events; want %d and 24",
+			again.Revision,
+			discarded(),
+			ic.Revision,
+		)
 	}
 	s.CheckInvariants(t)
 }

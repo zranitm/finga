@@ -13,16 +13,36 @@ import (
 // A queue's push, an offer, its falling through and an unqueue reach the client with every field the wire has for them.
 func TestEachQueuePushKeepsItsFields(t *testing.T) {
 	const reason = "the enum's own map: TestEachPvpEnumKeepsItsName"
-	if got := copytest.Diff[pvp.Queued, *clientv1.PvpQueued](copytest.Match{Renames: map[string]string{"Since": "SinceMs"}}, queued); len(got) > 0 {
+	if got := copytest.Diff[pvp.Queued, *clientv1.PvpQueued](
+		copytest.Match{Renames: map[string]string{"Since": "SinceMs"}},
+		queued,
+	); len(
+		got,
+	) > 0 {
 		t.Errorf("Queued: %v", got)
 	}
-	if got := copytest.Diff[pvp.Unqueued, *clientv1.PvpUnqueued](copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}}, unqueued); len(got) > 0 {
+	if got := copytest.Diff[pvp.Unqueued, *clientv1.PvpUnqueued](
+		copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}},
+		unqueued,
+	); len(
+		got,
+	) > 0 {
 		t.Errorf("Unqueued: %v", got)
 	}
-	if got := copytest.Diff[pvp.Offered, *clientv1.PvpOffer](copytest.Match{Renames: map[string]string{"Until": "UntilMs"}}, offered); len(got) > 0 {
+	if got := copytest.Diff[pvp.Offered, *clientv1.PvpOffer](
+		copytest.Match{Renames: map[string]string{"Until": "UntilMs"}},
+		offered,
+	); len(
+		got,
+	) > 0 {
 		t.Errorf("Offered: %v", got)
 	}
-	if got := copytest.Diff[pvp.OfferGone, *clientv1.PvpOfferGone](copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}}, offerGone); len(got) > 0 {
+	if got := copytest.Diff[pvp.OfferGone, *clientv1.PvpOfferGone](
+		copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}},
+		offerGone,
+	); len(
+		got,
+	) > 0 {
 		t.Errorf("OfferGone: %v", got)
 	}
 }
@@ -31,7 +51,14 @@ func TestEachQueuePushKeepsItsFields(t *testing.T) {
 func TestAMatchEndKeepsItsFields(t *testing.T) {
 	const kind = "a battle's score, or a round match's wins: TestAMatchEndNamesAScoreOrWinsByItsKind"
 	m := copytest.Match{
-		Skip:     map[string]string{"Outcome": "the enum's own map: TestEachPvpEnumKeepsItsName", "Battle": kind, "Score": kind, "Wins": kind, "Match": "the match is the delivery's, to mark told", "Away": "the delivery's, to mark told"},
+		Skip: map[string]string{
+			"Outcome": "the enum's own map: TestEachPvpEnumKeepsItsName",
+			"Battle":  kind,
+			"Score":   kind,
+			"Wins":    kind,
+			"Match":   "the match is the delivery's, to mark told",
+			"Away":    "the delivery's, to mark told",
+		},
 		Computed: map[string]string{"Result": "the outcome's own map", "Score": kind, "Wins": kind},
 		Renames:  map[string]string{"Outcome": "Result"},
 	}
@@ -62,7 +89,11 @@ func TestEachPvpEnumKeepsItsName(t *testing.T) {
 	if got := unqueued(pvp.Unqueued{Reason: pvp.UnqueueReason(9)}).Reason; got != 0 {
 		t.Errorf("an unknown reason went out as %v", got)
 	}
-	if offerGone(pvp.OfferGone{Reason: pvp.GoneLapsed}).Reason == offerGone(pvp.OfferGone{Reason: pvp.GoneDeclined}).Reason {
+	if offerGone(
+		pvp.OfferGone{Reason: pvp.GoneLapsed},
+	).Reason == offerGone(
+		pvp.OfferGone{Reason: pvp.GoneDeclined},
+	).Reason {
 		t.Error("an offer's two reasons went out alike")
 	}
 	if matchEnded(pvp.Ended{Outcome: pvp.Win}).Result == matchEnded(pvp.Ended{Outcome: pvp.Loss}).Result {
@@ -72,8 +103,15 @@ func TestEachPvpEnumKeepsItsName(t *testing.T) {
 
 // The pieces a match gives are told by rank or feat, the item module's names for what gave a piece, which this handler may not import: the test holds them to its.
 func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
-	got := piecesAdded(pvp.PiecesAdded{Pieces: []pvp.RankPiece{{Piece: "helm_silver"}}, Feats: []pvp.FeatPiece{{Piece: "victors_horns"}}})
-	if len(got.Pieces) != 2 || got.Pieces[0].Cause != item.PieceFromRank || got.Pieces[1].Cause != item.PieceFromFeat || got.Pieces[0].Id != "helm_silver" || got.Pieces[1].Id != "victors_horns" {
+	got := piecesAdded(
+		pvp.PiecesAdded{
+			Pieces: []pvp.RankPiece{{Piece: "helm_silver"}},
+			Feats:  []pvp.FeatPiece{{Piece: "victors_horns"}},
+		},
+	)
+	if len(got.Pieces) != 2 || got.Pieces[0].Cause != item.PieceFromRank || got.Pieces[1].Cause != item.PieceFromFeat ||
+		got.Pieces[0].Id != "helm_silver" ||
+		got.Pieces[1].Id != "victors_horns" {
 		t.Fatalf("pieces %+v, the item module's causes %q and %q", got.Pieces, item.PieceFromRank, item.PieceFromFeat)
 	}
 }
@@ -81,8 +119,15 @@ func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
 // The missed matches of a Welcome keep their mode, result, whether the player left, and when they ended.
 func TestAMissedMatchKeepsItsFields(t *testing.T) {
 	m := copytest.Match{
-		Skip:     map[string]string{"Match": "the match is marked told, not shown", "Outcome": "the outcome's own map: TestEachPvpEnumKeepsItsName", "Ended": "a time, in milliseconds: below"},
-		Computed: map[string]string{"Result": "the outcome's own map: TestEachPvpEnumKeepsItsName", "EndedAt": "a time, in milliseconds: below"},
+		Skip: map[string]string{
+			"Match":   "the match is marked told, not shown",
+			"Outcome": "the outcome's own map: TestEachPvpEnumKeepsItsName",
+			"Ended":   "a time, in milliseconds: below",
+		},
+		Computed: map[string]string{
+			"Result":  "the outcome's own map: TestEachPvpEnumKeepsItsName",
+			"EndedAt": "a time, in milliseconds: below",
+		},
 	}
 	at := time.UnixMilli(1_764_000_000_000)
 	if got := missedMatches([]pvp.MissedMatch{{Ended: at}})[0].EndedAt; got != at.UnixMilli() {

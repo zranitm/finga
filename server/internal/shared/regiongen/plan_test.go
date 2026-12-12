@@ -152,7 +152,10 @@ func TestABadPlanIsRefused(t *testing.T) {
 
 // A plan's unknown key is an error, as every data file's is.
 func TestAPlansUnknownKeyIsRefused(t *testing.T) {
-	if _, err := Decode([]byte("name: x\nsize: [64, 64]\nhills: []\n")); err == nil || !strings.Contains(err.Error(), "hills") {
+	if _, err := Decode(
+		[]byte("name: x\nsize: [64, 64]\nhills: []\n"),
+	); err == nil ||
+		!strings.Contains(err.Error(), "hills") {
 		t.Errorf("error %v; want one naming hills", err)
 	}
 }
@@ -199,7 +202,14 @@ func TestASharpCorneredHallBuilds(t *testing.T) {
 // A U-shaped lake whose arms stand 10 m apart builds: its banks, grown 2 m, leave the gap open, though its arms' tops lie along one line.
 func TestALakesArmsApartBuild(t *testing.T) {
 	p := flat()
-	p.Features = []Feature{{Lake: &Lake{Area: [][2]float64{{20, 20}, {80, 20}, {80, 60}, {55, 60}, {55, 35}, {45, 35}, {45, 60}, {20, 60}}, Depth: 1}}}
+	p.Features = []Feature{
+		{
+			Lake: &Lake{
+				Area:  [][2]float64{{20, 20}, {80, 20}, {80, 60}, {55, 60}, {55, 35}, {45, 35}, {45, 60}, {20, 60}},
+				Depth: 1,
+			},
+		},
+	}
 	if _, err := Generate(p, shippedKit(t), body(t)); err != nil {
 		t.Fatal(err)
 	}

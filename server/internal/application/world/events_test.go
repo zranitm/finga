@@ -52,10 +52,14 @@ func TestAJoinsViewKeepsItsFields(t *testing.T) {
 
 // A frame waits on the stream while the map's tick goes on, so it shares none of the lists the map may go on changing.
 func TestAFrameSharesNothingTheMapChanges(t *testing.T) {
-	removed := &model.Frame{Parts: []model.Part{{Removed: []kernel.CharacterID{kernel.NewCharacterID()}, RemovedMobs: []uint64{1}}}}
+	removed := &model.Frame{
+		Parts: []model.Part{{Removed: []kernel.CharacterID{kernel.NewCharacterID()}, RemovedMobs: []uint64{1}}},
+	}
 	pouch := model.PouchView{ID: 4, Items: []model.PouchItem{{ID: 1, Template: "slime_gel", Quantity: 2}}}
 	unseen := &model.Unseen{Players: []kernel.CharacterID{kernel.NewCharacterID()}, Mobs: []uint64{4}}
-	to := []model.Recipient{{Parts: []int{0}, Unseen: unseen, Pouches: model.Pouches{Changed: []model.PouchView{pouch}, Gone: []uint64{2}}}}
+	to := []model.Recipient{
+		{Parts: []int{0}, Unseen: unseen, Pouches: model.Pouches{Changed: []model.PouchView{pouch}, Gone: []uint64{2}}},
+	}
 	frame := frameOf(removed, to)
 	part := removed.Parts[0]
 	part.Removed[0], part.RemovedMobs[0] = kernel.CharacterID{}, 9
@@ -65,7 +69,8 @@ func TestAFrameSharesNothingTheMapChanges(t *testing.T) {
 	if got.Removed[0].IsZero() || got.RemovedMobs[0] != 1 {
 		t.Fatalf("the frame changed with the map: %+v", frame)
 	}
-	if r.Parts[0] != 0 || r.Unseen.Players[0].IsZero() || r.Unseen.Mobs[0] != 4 || r.Pouches.Gone[0] != 2 || r.Pouches.Changed[0].Items[0].Quantity != 2 {
+	if r.Parts[0] != 0 || r.Unseen.Players[0].IsZero() || r.Unseen.Mobs[0] != 4 || r.Pouches.Gone[0] != 2 ||
+		r.Pouches.Changed[0].Items[0].Quantity != 2 {
 		t.Fatalf("the recipient changed with the map: %+v", r)
 	}
 }
@@ -73,7 +78,15 @@ func TestAFrameSharesNothingTheMapChanges(t *testing.T) {
 // Every player joined through a node shares its stream, and a frame goes on it once, with each recipient's own ack and no player of its own.
 func TestAFrameGoesToItsNodeOnce(t *testing.T) {
 	sub := hub.New[Delivery](8).Subscribe("gw")
-	a, b := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}, sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-b"}
+	a, b := sink{
+		sub:       sub,
+		character: kernel.NewCharacterID(),
+		conn:      "c-a",
+	}, sink{
+		sub:       sub,
+		character: kernel.NewCharacterID(),
+		conn:      "c-b",
+	}
 	if a.Stream() != b.Stream() {
 		t.Fatal("two players on one node have two streams")
 	}
@@ -81,7 +94,10 @@ func TestAFrameGoesToItsNodeOnce(t *testing.T) {
 		t.Fatal("two nodes share a stream")
 	}
 	energy := 6
-	to := []model.Recipient{{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy}, {Character: b.character, Connection: "c-b", Parts: []int{0}}}
+	to := []model.Recipient{
+		{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy},
+		{Character: b.character, Connection: "c-b", Parts: []int{0}},
+	}
 	if !a.Stream().SendFrame(&model.Frame{Tick: 3, Parts: []model.Part{{RemovedMobs: []uint64{6}}}}, to) {
 		t.Fatal("the stream refused the frame")
 	}
@@ -89,7 +105,16 @@ func TestAFrameGoesToItsNodeOnce(t *testing.T) {
 		t.Fatalf("%d deliveries on the stream, want 1", n)
 	}
 	d := <-sub.C()
-	want := Delivery{Tick: 3, Event: Frame{Parts: []Part{{RemovedMobs: []uint64{6}}}, Recipients: []Recipient{{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy}, {Character: b.character, Connection: "c-b", Parts: []int{0}}}}}
+	want := Delivery{
+		Tick: 3,
+		Event: Frame{
+			Parts: []Part{{RemovedMobs: []uint64{6}}},
+			Recipients: []Recipient{
+				{Character: a.character, Connection: "c-a", Parts: []int{0}, AckSeq: 8, Energy: &energy},
+				{Character: b.character, Connection: "c-b", Parts: []int{0}},
+			},
+		},
+	}
 	if !reflect.DeepEqual(d, want) {
 		t.Fatalf("got %+v, want %+v", d, want)
 	}
@@ -102,7 +127,12 @@ func TestAPlayersEventNamesItsConnection(t *testing.T) {
 	if !s.Send(4, model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"}) {
 		t.Fatal("the stream refused the line")
 	}
-	want := Delivery{Character: s.character, Conn: "c-a", Tick: 4, Event: model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"}}
+	want := Delivery{
+		Character: s.character,
+		Conn:      "c-a",
+		Tick:      4,
+		Event:     model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"},
+	}
 	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -125,21 +155,40 @@ type joins struct {
 	sink instance.Sink
 }
 
-func (j *joins) Join(_ context.Context, _ kernel.AccountID, id kernel.CharacterID, _ string, s instance.Sink) (model.View, error) {
+func (j *joins) Join(
+	_ context.Context,
+	_ kernel.AccountID,
+	id kernel.CharacterID,
+	_ string,
+	s instance.Sink,
+) (model.View, error) {
 	j.sink = s
 	return model.View{ID: id, Quests: model.Quests{"a": {Status: model.QuestActive, Progress: []int{1}}}}, nil
 }
 
 // A join goes through its node's stream, which must be open: its events then go on that stream, for its connection.
 func TestAJoinNeedsItsNodesStream(t *testing.T) {
-	calls, err := facade.New(facade.Options{Module: "world", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
+	calls, err := facade.New(
+		facade.Options{
+			Module:   "world",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	j := &joins{}
 	m := Over(calls, j, 20)
 	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
-	if _, err := m.Join(t.Context(), "gw", kernel.NewAccountID(), p); !errors.Is(err, kernel.ErrNotSubscribed) || j.sink != nil {
+	if _, err := m.Join(
+		t.Context(),
+		"gw",
+		kernel.NewAccountID(),
+		p,
+	); !errors.Is(err, kernel.ErrNotSubscribed) ||
+		j.sink != nil {
 		t.Fatalf("a join with no stream: %v, the maps reached: %v", err, j.sink != nil)
 	}
 	sub := m.Subscribe("gw")
@@ -159,7 +208,8 @@ func TestAJoinNeedsItsNodesStream(t *testing.T) {
 func TestAMobViewCarriesItsPose(t *testing.T) {
 	for pose, want := range map[model.MobPose]MobPose{model.Standing: Standing, model.Flinching: Flinching, model.Down: Down, model.Rising: Rising} {
 		mobs := []model.MobView{{ID: 4, Pose: pose}}
-		if got := frameOf(&model.Frame{Parts: []model.Part{{Mobs: mobs}}}, nil).Parts[0].Mobs; len(got) != 1 || got[0].Pose != want {
+		if got := frameOf(&model.Frame{Parts: []model.Part{{Mobs: mobs}}}, nil).Parts[0].Mobs; len(got) != 1 ||
+			got[0].Pose != want {
 			t.Errorf("pose %d went out on a frame as %+v, want %d", pose, got, want)
 		}
 	}

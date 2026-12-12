@@ -24,7 +24,13 @@ func chainData(t *testing.T) *gamedata.Data {
 		"classes.yaml": func(s string) string {
 			s = edit(t, "test_war_cry, test_barrier]", "test_war_cry, test_barrier, hop_back, daze]")(s)
 			// the Warrior's follow-ups follow on the Beginner's Mend too, so no Beginner's key holds one the promotion would strand
-			s = edit(t, "{skill: break_free, when: {controlled_self: true}}, {skill: lunge, when: {dodged: 1500ms}}]}\n", "{skill: break_free, when: {controlled_self: true}}, {skill: lunge, when: {dodged: 1500ms}}]}\n      - {root: mend, follow: [{skill: test_flurry, when: {after: 2s}}, {skill: rain, when: {far: 3}}, {skill: short_rain, when: {controlled: [stun, freeze]}}, {skill: test_barrier, when: {dodged: 3s}}]}\n")(s)
+			s = edit(
+				t,
+				"{skill: break_free, when: {controlled_self: true}}, {skill: lunge, when: {dodged: 1500ms}}]}\n",
+				"{skill: break_free, when: {controlled_self: true}}, {skill: lunge, when: {dodged: 1500ms}}]}\n      - {root: mend, follow: [{skill: test_flurry, when: {after: 2s}}, {skill: rain, when: {far: 3}}, {skill: short_rain, when: {controlled: [stun, freeze]}}, {skill: test_barrier, when: {dodged: 3s}}]}\n",
+			)(
+				s,
+			)
 			return edit(t, `    chains:
       - root: strike
         follow:
@@ -45,7 +51,13 @@ func chainData(t *testing.T) *gamedata.Data {
 `)(s)
 		},
 		"skills.yaml": func(s string) string {
-			s = edit(t, "    length: 1000ms\n    cancelable: true\n    cancel: 0.45\n", "    length: 1000ms\n    cancelable: true\n    hit: 0.4\n    cancel: 0.45\n")(s)
+			s = edit(
+				t,
+				"    length: 1000ms\n    cancelable: true\n    cancel: 0.45\n",
+				"    length: 1000ms\n    cancelable: true\n    hit: 0.4\n    cancel: 0.45\n",
+			)(
+				s,
+			)
 			return s + `  - id: hop_back
     icon: lorc/dodging
     kind: active
@@ -89,7 +101,14 @@ func mobRef(id uint32) model.EntityRef {
 }
 
 // press uses skill from root's key, as pressed during input seq, and returns the answer once a tick resolves it, waiting at most 10 s for its turn.
-func press(t *testing.T, inst *instance.Instance, id kernel.CharacterID, skill, root string, target uint32, seq uint32) error {
+func press(
+	t *testing.T,
+	inst *instance.Instance,
+	id kernel.CharacterID,
+	skill, root string,
+	target uint32,
+	seq uint32,
+) error {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() {
@@ -240,7 +259,18 @@ func TestADodgedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				s := join(t, inst, p)
 				seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
 				if !c.dodge {
-					if err := press(t, inst, p.ID, "test_barrier", "hop_back", 0, seq); !errors.Is(err, kernel.ErrSkillChainNotReady) {
+					if err := press(
+						t,
+						inst,
+						p.ID,
+						"test_barrier",
+						"hop_back",
+						0,
+						seq,
+					); !errors.Is(
+						err,
+						kernel.ErrSkillChainNotReady,
+					) {
 						t.Fatalf("Barrier with no dodge: %v, want ErrChainNotReady", err)
 					}
 					return
@@ -270,7 +300,11 @@ func TestADodgedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				}
 				at := acked + c.after
 				if at < seq {
-					t.Fatalf("the press at input %d is behind the world's %d: the dodge came too late in the test", at, seq)
+					t.Fatalf(
+						"the press at input %d is behind the world's %d: the dodge came too late in the test",
+						at,
+						seq,
+					)
 				}
 				worldtest.Walk(inst, p.ID, seq, sim.Input{}, int(at-seq))
 				err := press(t, inst, p.ID, "test_barrier", "hop_back", 0, at)

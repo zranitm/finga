@@ -134,7 +134,12 @@ func TestCheckOfferRefusesWhatCantBeAnOffer(t *testing.T) {
 		"a count of none":  {[]model.TradeAsk{{Item: a}}, 0, 8, false},
 		"negative gold":    {nil, -1, 8, false},
 	} {
-		if err := model.CheckOffer(c.asked, c.gold, c.slots); (err == nil) != c.ok || (err != nil && !errors.Is(err, kernel.ErrTradeBadOffer)) {
+		if err := model.CheckOffer(
+			c.asked,
+			c.gold,
+			c.slots,
+		); (err == nil) != c.ok ||
+			(err != nil && !errors.Is(err, kernel.ErrTradeBadOffer)) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

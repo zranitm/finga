@@ -23,7 +23,10 @@ const slack = 3 // castSlack's 150 ms in 50 ms ticks
 // timelineData is skillData with a slime no blow kills, so every action's hit shows, and more edits after.
 func timelineData(t *testing.T, more map[string]func(string) string) *gamedata.Data {
 	t.Helper()
-	return skillDataWith(t, withEdits(map[string]func(string) string{"mobs.yaml": edit(t, "hp: 34", "hp: 1000000")}, more))
+	return skillDataWith(
+		t,
+		withEdits(map[string]func(string) string{"mobs.yaml": edit(t, "hp: 34", "hp: 1000000")}, more),
+	)
 }
 
 // edit replaces the first old in a file with new, and fails the test if the file has none.
@@ -43,7 +46,9 @@ func strikeWith(t *testing.T, line string) map[string]func(string) string {
 
 // strikeCancelable sets whether a basic attack may cut Strike short; Strike is the data's first skill marked cancelable.
 func strikeCancelable(t *testing.T, on bool) map[string]func(string) string {
-	return map[string]func(string) string{"skills.yaml": edit(t, "    cancelable: true\n", fmt.Sprintf("    cancelable: %t\n", on))}
+	return map[string]func(string) string{
+		"skills.yaml": edit(t, "    cancelable: true\n", fmt.Sprintf("    cancelable: %t\n", on)),
+	}
 }
 
 // attackTicks is p's basic attack in ticks, and its cancel point.
@@ -124,8 +129,22 @@ func TestASkillCutsOffAnAttackAtItsCancelPoint(t *testing.T) {
 				}
 				_ = inst.Attack(p.ID, 0, model.EntityRef{})
 				tick(int(cancel + strike))
-				if got, want := hitsBy(s, p.ID), []uint64{first, first + cancel, first + cancel + strike}; !slices.Equal(got, want) {
-					t.Fatalf("hits at %v, want %v: Strike's at the cancel point, and the next attack as Strike ends", got, want)
+				if got, want := hitsBy(
+					s,
+					p.ID,
+				), []uint64{
+					first,
+					first + cancel,
+					first + cancel + strike,
+				}; !slices.Equal(
+					got,
+					want,
+				) {
+					t.Fatalf(
+						"hits at %v, want %v: Strike's at the cancel point, and the next attack as Strike ends",
+						got,
+						want,
+					)
 				}
 				if used := worldtest.TicksSkillUsed(s); len(used) != 1 || used[0].Tick != first+cancel {
 					t.Fatalf("Strike shown as %+v, want once at the cancel point %d", used, first+cancel)
@@ -148,7 +167,11 @@ func TestAnAttackCutsOffOnlyACancelableSkill(t *testing.T) {
 				s := join(t, inst, p)
 				length, cancel := skillTicks(t, data, "strike")
 				if length != 20 || cancel != 9 {
-					t.Fatalf("Strike of %d ticks with its cancel point at %d, want 20 and 9: 450 ms in, as when it lasted 30", length, cancel)
+					t.Fatalf(
+						"Strike of %d ticks with its cancel point at %d, want 20 and 9: 450 ms in, as when it lasted 30",
+						length,
+						cancel,
+					)
 				}
 
 				if err := cast(inst, p.ID, "strike"); err != nil {
@@ -189,7 +212,11 @@ func TestTheSameKindWaitsForTheEnd(t *testing.T) {
 		if used := usedAt(t, s, castAsync(inst, p.ID, "strike"), int(rally)); used != first+rally-slack {
 			t.Fatalf("Strike went at %d, want %d: Rally's end, less the slack", used, first+rally-slack)
 		}
-		_ = inst.Attack(p.ID, 0, model.EntityRef{}) // Strike is cancelable, so it goes at Strike's cancel point, counted from Rally's end
+		_ = inst.Attack(
+			p.ID,
+			0,
+			model.EntityRef{},
+		) // Strike is cancelable, so it goes at Strike's cancel point, counted from Rally's end
 		tick(int(slack + strikeCancel))
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(int(attack))
@@ -202,7 +229,13 @@ func TestTheSameKindWaitsForTheEnd(t *testing.T) {
 
 // windUpAttack gives the Warrior's basic attack a hit at share of its length, and its cancel point there too, since a hit lands by it.
 func windUpAttack(t *testing.T, share string) map[string]func(string) string {
-	return map[string]func(string) string{"classes.yaml": edit(t, "radius: 2.375, angle: 120, height: 1.75, length:", "radius: 2.375, angle: 120, height: 1.75, hit: "+share+", cancel: "+share+", length:")}
+	return map[string]func(string) string{
+		"classes.yaml": edit(
+			t,
+			"radius: 2.375, angle: 120, height: 1.75, length:",
+			"radius: 2.375, angle: 120, height: 1.75, hit: "+share+", cancel: "+share+", length:",
+		),
+	}
 }
 
 // A wind-up hit lands in its tick from where the player stands then: walking into reach during it hits, standing out of reach doesn't.
@@ -248,7 +281,13 @@ func TestAWindUpHitIsDroppedAtADeathOrALeave(t *testing.T) {
 		t.Run(map[bool]string{false: "death", true: "leave"}[leave], func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := timelineData(t, windUpAttack(t, "0.5"))
-				inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{Transfer: &transferRecorder{}},
+				)
 				defer stop()
 				tick(1)
 				watcher := join(t, inst, warriorAt(spawnZ))
@@ -280,7 +319,13 @@ func TestAWindUpHitIsDroppedAtADeathOrALeave(t *testing.T) {
 // A skill used early, within castSlack of an attack's cancel point, starts there, after the attack's own hit due in that tick, which still lands first.
 func TestAnEarlySkillKeepsTheAttacksHitToLand(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		heavy := map[string]func(string) string{"skills.yaml": edit(t, "    cancel: 0.45\n    power: {base: 1.5,", "    cancel: 0.45\n    power: {base: 100,")} // Strike's blow known from the attack's by its size
+		heavy := map[string]func(string) string{
+			"skills.yaml": edit(
+				t,
+				"    cancel: 0.45\n    power: {base: 1.5,",
+				"    cancel: 0.45\n    power: {base: 100,",
+			),
+		} // Strike's blow known from the attack's by its size
 		data := timelineData(t, withEdits(windUpAttack(t, "0.85"), heavy))
 		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{})
 		defer stop()
@@ -316,7 +361,12 @@ func TestAnEarlySkillKeepsTheAttacksHitToLand(t *testing.T) {
 			}
 		}
 		if want := []string{"hit", "strike", "hit"}; !slices.Equal(heard, want) || blows[1] < 10*blows[0] {
-			t.Fatalf("the map heard %v, blows of %v, want %v: the attack's hit, then Strike starting and landing its heavy blow", heard, blows, want)
+			t.Fatalf(
+				"the map heard %v, blows of %v, want %v: the attack's hit, then Strike starting and landing its heavy blow",
+				heard,
+				blows,
+				want,
+			)
 		}
 	})
 }
@@ -379,7 +429,13 @@ func TestASkillsWindUpSpendsAtTheStartAndLandsLate(t *testing.T) {
 			}
 		}
 		if spentAt != used+1 || spentAt >= used+hit {
-			t.Fatalf("%d energy told at tick %d, want at %d, as the input after Strike's press steps, before its hit at %d", p.Energy-st.Energy, spentAt, used+1, used+hit)
+			t.Fatalf(
+				"%d energy told at tick %d, want at %d, as the input after Strike's press steps, before its hit at %d",
+				p.Energy-st.Energy,
+				spentAt,
+				used+1,
+				used+hit,
+			)
 		}
 		tick(int(hit) - 1)
 		if got := hitsBy(s, p.ID); !slices.Equal(got, []uint64{used + hit}) {
@@ -399,7 +455,16 @@ func TestASkillEarlyOnItsCooldownCountsItsActionFromTheCooldownsEnd(t *testing.T
 		s := join(t, inst, p)
 		warrior, _ := data.Class("warrior")
 		strike, _ := data.Skill("strike")
-		speed := instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.CooldownSpeed
+		speed := instance.StatsOf(
+			data,
+			warrior,
+			1,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived.CooldownSpeed
 		cd := model.SkillCooldownTicks(strike.Stages[0].Cooldown, speed, worldtest.TickInterval)
 		length, _ := skillTicks(t, data, "strike")
 		if cd <= length+slack {
@@ -436,7 +501,10 @@ func TestAnAttackTellsTheMapItsLength(t *testing.T) {
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(1)
 		for _, sink := range []*worldtest.Sink{s, watcher} {
-			if got := worldtest.TicksAttackUsed(sink); len(got) != 1 || got[0].Attacker != p.ID || got[0].Aim != 0 || got[0].Length != length {
+			if got := worldtest.TicksAttackUsed(
+				sink,
+			); len(got) != 1 || got[0].Attacker != p.ID || got[0].Aim != 0 ||
+				got[0].Length != length {
 				t.Fatalf("attacks told %+v; want one by %s aimed north, %d ticks long", got, p.ID, length)
 			}
 		}
@@ -467,7 +535,11 @@ func TestAnActionTellsItsAim(t *testing.T) {
 		used := usedAt(t, s, done, 120) // castSlack before the attack's cancel point
 		v, _ := s.Own(p.ID)
 		if got := worldtest.TicksSkillUsed(s); len(got) != 0 || v.Aim != 1.25 {
-			t.Fatalf("skill uses told %+v and view aim %v at the press, before Strike starts; want none and the attack's 1.25", got, v.Aim)
+			t.Fatalf(
+				"skill uses told %+v and view aim %v at the press, before Strike starts; want none and the attack's 1.25",
+				got,
+				v.Aim,
+			)
 		}
 		tick(slack)
 		if got := worldtest.TicksSkillUsed(s); len(got) != 1 || got[0].Aim != -1.5 || got[0].Tick != used+slack {
@@ -523,7 +595,13 @@ func TestAnAttackIsToldBeforeItsHit(t *testing.T) {
 					}
 				}
 				if used < 0 || hit < 0 || hit < used || hitAt != usedAt {
-					t.Fatalf("the attack told at %d (tick %d) and its Damage at %d (tick %d); want the attack first, in the same tick", used, usedAt, hit, hitAt)
+					t.Fatalf(
+						"the attack told at %d (tick %d) and its Damage at %d (tick %d); want the attack first, in the same tick",
+						used,
+						usedAt,
+						hit,
+						hitAt,
+					)
 				}
 			})
 		})

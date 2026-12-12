@@ -41,7 +41,14 @@ func teleportAsync(inst *instance.Instance, id kernel.CharacterID, waypoint stri
 }
 
 // teleport starts a channel to the waypoint on the next tick and returns that tick.
-func teleport(t *testing.T, inst *instance.Instance, s *worldtest.Sink, id kernel.CharacterID, waypoint string, seq uint32) uint64 {
+func teleport(
+	t *testing.T,
+	inst *instance.Instance,
+	s *worldtest.Sink,
+	id kernel.CharacterID,
+	waypoint string,
+	seq uint32,
+) uint64 {
 	t.Helper()
 	done := teleportAsync(inst, id, waypoint, seq)
 	tick(1)
@@ -61,7 +68,13 @@ func TestATeleportTakesThePlayerToTheWaypointAtTheChannelsEnd(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cps := &worldtest.Checkpoints{}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"
@@ -82,13 +95,21 @@ func TestATeleportTakesThePlayerToTheWaypointAtTheChannelsEnd(t *testing.T) {
 		got := worldtest.TicksTeleport(s)
 		if len(got) != 1 || got[0].Tick != start+uint64(n) || got[0].MapID != "sunreach" ||
 			got[0].X != w.Arrive.X || got[0].Z != w.Arrive.Z || got[0].Yaw != float32(w.Yaw) {
-			t.Fatalf("teleports %+v; want one to palmwater's arrival %+v at yaw %v on tick %d, %d after the press", got, w.Arrive, w.Yaw, start+uint64(n), n)
+			t.Fatalf(
+				"teleports %+v; want one to palmwater's arrival %+v at yaw %v on tick %d, %d after the press",
+				got,
+				w.Arrive,
+				w.Yaw,
+				start+uint64(n),
+				n,
+			)
 		}
 		if tr.mu.Lock(); !reflect.DeepEqual(tr.to, []string{"sunreach"}) {
 			t.Errorf("moved to %v, want sunreach", tr.to)
 		}
 		tr.mu.Unlock()
-		if cp := cps.Drain(); len(cp) != 1 || cp[0].MapID != "sunreach" || cp[0].X != w.Arrive.X || cp[0].Z != w.Arrive.Z {
+		if cp := cps.Drain(); len(cp) != 1 || cp[0].MapID != "sunreach" || cp[0].X != w.Arrive.X ||
+			cp[0].Z != w.Arrive.Z {
 			t.Errorf("checkpoints %+v, want one on sunreach at palmwater's arrival", cp)
 		}
 		if c := cancels(s); len(c) != 0 {
@@ -112,7 +133,13 @@ func TestATeleportIsRefused(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := worldtest.LoadData(t)
-				inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Transfer: &transferRecorder{}})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					worldtest.Town(data),
+					nil,
+					worldtest.Options{Transfer: &transferRecorder{}},
+				)
 				defer stop()
 				p := atSpawn(data, "Ayla")
 				p.Connection = "c1"
@@ -141,14 +168,23 @@ func TestATeleportIsRefused(t *testing.T) {
 				t.Fatalf("err = %v, want ErrTeleportBusy", err)
 			}
 			tick(channelTicks(data))
-			if got := worldtest.TicksTeleport(s); len(got) != 1 || got[0].MapID != "sunreach" || got[0].Tick != start+uint64(channelTicks(data)) {
+			if got := worldtest.TicksTeleport(
+				s,
+			); len(got) != 1 || got[0].MapID != "sunreach" ||
+				got[0].Tick != start+uint64(channelTicks(data)) {
 				t.Fatalf("teleports %+v; want the first channel's, to sunreach, on time", got)
 			}
 		})
 	})
 	t.Run("while dead", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				worldtest.LoadData(t),
+				arena(t, time.Hour),
+				nil,
+				worldtest.Options{Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			tick(1)
 			p := warriorAt(nextToSlime)
@@ -184,11 +220,20 @@ func TestATeleportToAWaypointLandsBesideIt(t *testing.T) {
 				region, w, _ := data.Waypoint(c.waypoint)
 				cps := &worldtest.Checkpoints{}
 				tr := &transferRecorder{}
-				inst, stop := worldtest.RunMap(t, data, from, cps, worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour, Channel: c.channel})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					from,
+					cps,
+					worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour, Channel: c.channel},
+				)
 				defer stop()
 				tick(1)
 				p := worldtest.NewPlayer("Ayla", from.PlayerSpawn.X, from.PlayerSpawn.Z)
-				p.Connection, p.Yaw = "c1", model.YawOf(-1, 0) // facing west, which the landing turns to the arrival's way
+				p.Connection, p.Yaw = "c1", model.YawOf(
+					-1,
+					0,
+				) // facing west, which the landing turns to the arrival's way
 				if c.found {
 					p.Waypoints = model.Waypoints{c.waypoint: time.Now()}
 				}
@@ -201,14 +246,23 @@ func TestATeleportToAWaypointLandsBesideIt(t *testing.T) {
 				}
 				tick(channelTicks(data))
 				got := worldtest.TicksTeleport(s)
-				if len(got) != 1 || got[0].MapID != region.ID || got[0].X != w.Arrive.X || got[0].Z != w.Arrive.Z || got[0].Yaw != float32(w.Yaw) {
-					t.Fatalf("teleports %+v; want one to %s beside %s, at %+v facing %v", got, region.ID, w.ID, w.Arrive, w.Yaw)
+				if len(got) != 1 || got[0].MapID != region.ID || got[0].X != w.Arrive.X || got[0].Z != w.Arrive.Z ||
+					got[0].Yaw != float32(w.Yaw) {
+					t.Fatalf(
+						"teleports %+v; want one to %s beside %s, at %+v facing %v",
+						got,
+						region.ID,
+						w.ID,
+						w.Arrive,
+						w.Yaw,
+					)
 				}
 				if tr.mu.Lock(); !reflect.DeepEqual(tr.dests, []instance.Dest{c.want}) {
 					t.Errorf("handed off to %+v, want %+v", tr.dests, c.want)
 				}
 				tr.mu.Unlock()
-				if cp := cps.Drain(); len(cp) != 1 || cp[0].MapID != region.ID || cp[0].X != w.Arrive.X || cp[0].Z != w.Arrive.Z {
+				if cp := cps.Drain(); len(cp) != 1 || cp[0].MapID != region.ID || cp[0].X != w.Arrive.X ||
+					cp[0].Z != w.Arrive.Z {
 					t.Errorf("checkpoints %+v, want one on %s beside %s", cp, region.ID, w.ID)
 				}
 			})
@@ -229,7 +283,13 @@ func cancelled(t *testing.T, s *worldtest.Sink, tr *transferRecorder, why model.
 }
 
 func TestATeleportIsCancelled(t *testing.T) {
-	keys := map[string]sim.Input{"left": {Left: true}, "right": {Right: true}, "up": {Up: true}, "down": {Down: true}, "jump": {Jump: true}}
+	keys := map[string]sim.Input{
+		"left":  {Left: true},
+		"right": {Right: true},
+		"up":    {Up: true},
+		"down":  {Down: true},
+		"jump":  {Jump: true},
+	}
 	for name, in := range keys {
 		t.Run("by "+name+" in an input pressed after it", func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -287,7 +347,12 @@ func TestATeleportIsCancelled(t *testing.T) {
 				t.Fatalf("cancels %+v; want one, as a move, once the gap stepped the held key on", c)
 			}
 			if at(c[0].Tick-1) != at(start) || at(c[0].Tick) <= at(start) {
-				t.Fatalf("x %v at the press, %v the tick before the cancel, %v at it; want still through the hold, then a step east cancelling", at(start), at(c[0].Tick-1), at(c[0].Tick))
+				t.Fatalf(
+					"x %v at the press, %v the tick before the cancel, %v at it; want still through the hold, then a step east cancelling",
+					at(start),
+					at(c[0].Tick-1),
+					at(c[0].Tick),
+				)
 			}
 			tick(channelTicks(data))
 			if moved(tr) != 0 {
@@ -387,7 +452,13 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 	t.Run("inputs pressed before it, keys held", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
-			inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				worldtest.Town(data),
+				nil,
+				worldtest.Options{Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			p := atSpawn(data, "Ayla")
 			p.Connection = "c1"
@@ -396,7 +467,12 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 				_ = inst.Input(p.ID, seq+1, sim.Input{Right: true}, 0)
 			}
 			start := teleport(t, inst, s, p.ID, "palmwater", 3) // queued behind the three
-			_ = inst.Input(p.ID, 4, sim.Input{}, 0)             // the key let go after the press; the gap after it steps nothing on
+			_ = inst.Input(
+				p.ID,
+				4,
+				sim.Input{},
+				0,
+			) // the key let go after the press; the gap after it steps nothing on
 			tick(4)
 			if v, _ := s.Own(p.ID); v.State.X <= p.X {
 				t.Fatalf("at x %v; want the three inputs stepped east of %v", v.State.X, p.X)
@@ -407,7 +483,13 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 	t.Run("a mob's MISS", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := longChannel(t)
-			inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}, NewRoll: worldtest.Rolls(0.999)})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				arena(t, time.Hour),
+				nil,
+				worldtest.Options{Transfer: &transferRecorder{}, NewRoll: worldtest.Rolls(0.999)},
+			)
 			defer stop()
 			tick(1)
 			p := warriorAt(nextToSlime)
@@ -424,7 +506,13 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			potions := &fakePotions{answer: redPotionsLeft(4)}
-			inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				worldtest.Town(data),
+				nil,
+				worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			p := atSpawn(data, "Ayla")
 			p.HP, p.Connection = 10, "c1"
@@ -444,7 +532,13 @@ func TestATeleportRunsOnThrough(t *testing.T) {
 	t.Run("talking to an NPC", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
-			inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				worldtest.Town(data),
+				nil,
+				worldtest.Options{Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			p := besideNPC(t, data, "Ayla", "town_guide")
 			p.Connection = "c1"
@@ -536,7 +630,13 @@ func TestATeleportWaitsForAnItemCallInFlight(t *testing.T) {
 		data := worldtest.LoadData(t)
 		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"

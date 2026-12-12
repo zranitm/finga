@@ -35,7 +35,12 @@ func (w *World) persistence() error {
 
 // saveWhile saves until ctx ends; a failed save retries behind the others, so one failing save holds up no other.
 func (w *World) saveWhile(ctx context.Context) {
-	wait := &backoff.ExponentialBackOff{InitialInterval: saveRetryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: saveRetryMax}
+	wait := &backoff.ExponentialBackOff{
+		InitialInterval:     saveRetryFirst,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         saveRetryMax,
+	}
 	unexplained := map[kernel.CharacterID]time.Time{} // since when each character's saves fail without a reason
 	w.saves.Drain(ctx, wait, func(cp model.Checkpoint) coalesce.Outcome {
 		err := w.saveOnce(ctx, cp)
@@ -84,7 +89,12 @@ func (w *World) dropped(ctx context.Context, cp model.Checkpoint, reason string,
 // lastTries saves cp once the maps have stopped, retrying until it lands, is refused or ctx, the flush budget, ends; a lost save is logged and counted.
 func (w *World) lastTries(ctx context.Context, cp model.Checkpoint) {
 	defer w.saves.Done(cp, false)
-	wait := &backoff.ExponentialBackOff{InitialInterval: saveRetryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: saveRetryMax}
+	wait := &backoff.ExponentialBackOff{
+		InitialInterval:     saveRetryFirst,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         saveRetryMax,
+	}
 	wait.Reset()
 	for {
 		err := w.saveOnce(ctx, cp)

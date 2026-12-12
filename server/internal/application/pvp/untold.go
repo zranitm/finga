@@ -39,7 +39,16 @@ func (s *cases) Missed(ctx context.Context, id kernel.CharacterID) (Missed, erro
 			out.Older = append(out.Older, u.Match)
 			continue
 		}
-		out.Matches = append(out.Matches, MissedMatch{Match: u.Match, Mode: u.Mode, Outcome: outcomeFor(model.Outcome{Left: u.Left}, u.Winner, u.Side), Left: u.Left, Ended: u.Ended})
+		out.Matches = append(
+			out.Matches,
+			MissedMatch{
+				Match:   u.Match,
+				Mode:    u.Mode,
+				Outcome: outcomeFor(model.Outcome{Left: u.Left}, u.Winner, u.Side),
+				Left:    u.Left,
+				Ended:   u.Ended,
+			},
+		)
 	}
 	return out, nil
 }

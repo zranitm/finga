@@ -68,19 +68,41 @@ type Walker struct {
 }
 
 // Keys walks a body of radius r from from toward to on m by its walk grid g, round what's in the way, jumping then stepping aside at a stall.
-func (w *Walker) Keys(m *gamedata.Map, g *nav.Grid, r float64, from, to nav.Point, now time.Duration, stalled bool) sim.Input {
+func (w *Walker) Keys(
+	m *gamedata.Map,
+	g *nav.Grid,
+	r float64,
+	from, to nav.Point,
+	now time.Duration,
+	stalled bool,
+) sim.Input {
 	return w.keys(m, g, r, from, to, now, stalled, false)
 }
 
 // KeepKeys is Keys for a walker that keeps and follows its path: it looks again only when its end moves or its map changes, after a stall (a solid or a mob in the way), when the body is farther than strayReach from its next waypoint, as a knockback, a slide or a hop leaves it, and when no waypoint has been reached for progressEvery. A walker with no way looks again each second, as Keys' does. The test bots, the load bots and the e2e kit walk with it, and the game's own match bots with Keys.
-func (w *Walker) KeepKeys(m *gamedata.Map, g *nav.Grid, r float64, from, to nav.Point, now time.Duration, stalled bool) sim.Input {
+func (w *Walker) KeepKeys(
+	m *gamedata.Map,
+	g *nav.Grid,
+	r float64,
+	from, to nav.Point,
+	now time.Duration,
+	stalled bool,
+) sim.Input {
 	return w.keys(m, g, r, from, to, now, stalled, true)
 }
 
-func (w *Walker) keys(m *gamedata.Map, g *nav.Grid, r float64, from, to nav.Point, now time.Duration, stalled, keep bool) sim.Input {
+func (w *Walker) keys(
+	m *gamedata.Map,
+	g *nav.Grid,
+	r float64,
+	from, to nav.Point,
+	now time.Duration,
+	stalled, keep bool,
+) sim.Input {
 	again := now-w.found > repathEvery
 	if keep {
-		again = w.none && again || len(w.path) > 0 && (nav.Distance(from, w.path[0]) > strayReach || now-w.moved > progressEvery)
+		again = w.none && again ||
+			len(w.path) > 0 && (nav.Distance(from, w.path[0]) > strayReach || now-w.moved > progressEvery)
 	}
 	if w.mapID != m.ID || nav.Distance(w.to, to) > repathMoved || again || (!w.none && (stalled || len(w.path) == 0)) {
 		leash := math.Hypot(m.Geometry.SizeX, m.Geometry.SizeZ)

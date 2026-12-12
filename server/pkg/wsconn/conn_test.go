@@ -201,7 +201,11 @@ func TestEcho(t *testing.T) {
 	s := start(t, rec, wsconn.Options{})
 	c := dial(t, s, "")
 	ctx := context.Background()
-	if err := c.Write(ctx, websocket.MessageText, []byte(`{"seq":3,"req":"r-1","ping":{"client_time":7}}`)); err != nil {
+	if err := c.Write(
+		ctx,
+		websocket.MessageText,
+		[]byte(`{"seq":3,"req":"r-1","ping":{"client_time":7}}`),
+	); err != nil {
 		t.Fatal(err)
 	}
 	_, data, err := c.Read(ctx)
@@ -213,10 +217,14 @@ func TestEcho(t *testing.T) {
 	}
 	c.Close(websocket.StatusNormalClosure, "bye")
 	var pc *wsconn.PeerClose
-	if err := rec.waitClosed(t); !errors.As(err, &pc) || pc.Code != int(websocket.StatusNormalClosure) || pc.Reason != "bye" {
+	if err := rec.waitClosed(
+		t,
+	); !errors.As(err, &pc) || pc.Code != int(websocket.StatusNormalClosure) ||
+		pc.Reason != "bye" {
 		t.Fatalf("a normal closure reported %v, want the peer's 1000 bye", err)
 	}
-	if rec.opened != 1 || len(rec.messages) != 1 || rec.messages[0].Seq != 3 || !proto.Equal(rec.messages[0].Data.(proto.Message), &clientv1.Ping{ClientTime: 7}) {
+	if rec.opened != 1 || len(rec.messages) != 1 || rec.messages[0].Seq != 3 ||
+		!proto.Equal(rec.messages[0].Data.(proto.Message), &clientv1.Ping{ClientTime: 7}) {
 		t.Fatalf("recorder %+v", rec)
 	}
 }
@@ -229,9 +237,19 @@ func TestBadFramesCloseTheConnection(t *testing.T) {
 		opts     wsconn.Options
 		wantCode websocket.StatusCode
 	}{
-		{"an unknown message type", []byte(`{"no_such_message":{}}`), wsconn.Options{}, websocket.StatusCode(wsconn.CloseBadMessage)},
+		{
+			"an unknown message type",
+			[]byte(`{"no_such_message":{}}`),
+			wsconn.Options{},
+			websocket.StatusCode(wsconn.CloseBadMessage),
+		},
 		{"a malformed frame", []byte(`{"ping":`), wsconn.Options{}, websocket.StatusCode(wsconn.CloseBadMessage)},
-		{"a frame over the read limit", []byte(`{"chat_send":{"text":"` + strings.Repeat("x", 2000) + `"}}`), wsconn.Options{ReadLimit: 1024}, websocket.StatusMessageTooBig},
+		{
+			"a frame over the read limit",
+			[]byte(`{"chat_send":{"text":"` + strings.Repeat("x", 2000) + `"}}`),
+			wsconn.Options{ReadLimit: 1024},
+			websocket.StatusMessageTooBig,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -246,7 +264,8 @@ func TestBadFramesCloseTheConnection(t *testing.T) {
 			}
 			err := rec.waitClosed(t)
 			var ce *wsconn.CloseError
-			if tt.wantCode == websocket.StatusCode(wsconn.CloseBadMessage) && (!errors.As(err, &ce) || ce.Code != wsconn.CloseBadMessage) {
+			if tt.wantCode == websocket.StatusCode(wsconn.CloseBadMessage) &&
+				(!errors.As(err, &ce) || ce.Code != wsconn.CloseBadMessage) {
 				t.Fatalf("OnClose got %v, want CloseError %d", err, wsconn.CloseBadMessage)
 			}
 			if len(rec.messages) != 0 {
@@ -302,7 +321,16 @@ func TestASlowConsumerThatStillReadsHearsItsCloseCode(t *testing.T) {
 			_ = c.Send(wsconn.Message{Data: &clientv1.Pong{ServerTime: 1}})
 		}
 	}
-	s := start(t, rec, wsconn.Options{SendQueue: 2, Subprotocols: []wsconn.Subprotocol{{Name: textProtocol, Codec: gatedCodec{Codec: serverCodec(wsconn.JSON), gate: gate}}}})
+	s := start(
+		t,
+		rec,
+		wsconn.Options{
+			SendQueue: 2,
+			Subprotocols: []wsconn.Subprotocol{
+				{Name: textProtocol, Codec: gatedCodec{Codec: serverCodec(wsconn.JSON), gate: gate}},
+			},
+		},
+	)
 	c := dial(t, s, "")
 	defer c.CloseNow() //nolint:errcheck // test teardown
 	got := closeStatus(t, c)
@@ -442,7 +470,15 @@ func TestSendLeavesEncodingToTheWriter(t *testing.T) {
 	rec.onOpen = func(c wsconn.Conn) {
 		go func() { sent <- c.Send(wsconn.Message{Data: &clientv1.Pong{ServerTime: 7}}) }()
 	}
-	s := start(t, rec, wsconn.Options{Subprotocols: []wsconn.Subprotocol{{Name: textProtocol, Codec: gatedCodec{Codec: serverCodec(wsconn.JSON), gate: gate}}}})
+	s := start(
+		t,
+		rec,
+		wsconn.Options{
+			Subprotocols: []wsconn.Subprotocol{
+				{Name: textProtocol, Codec: gatedCodec{Codec: serverCodec(wsconn.JSON), gate: gate}},
+			},
+		},
+	)
 	c := dial(t, s, "")
 	defer c.CloseNow() //nolint:errcheck // test teardown
 	select {
@@ -489,7 +525,15 @@ func TestWrittenRunsOnceTheFrameIsWritten(t *testing.T) {
 		default:
 		}
 	}
-	s := start(t, rec, wsconn.Options{Subprotocols: []wsconn.Subprotocol{{Name: textProtocol, Codec: watchedCodec{Codec: serverCodec(wsconn.JSON), before: watch}}}})
+	s := start(
+		t,
+		rec,
+		wsconn.Options{
+			Subprotocols: []wsconn.Subprotocol{
+				{Name: textProtocol, Codec: watchedCodec{Codec: serverCodec(wsconn.JSON), before: watch}},
+			},
+		},
+	)
 	c := dial(t, s, "")
 	defer c.CloseNow() //nolint:errcheck // test teardown
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -510,7 +554,9 @@ func TestWrittenRunsOnceTheFrameIsWritten(t *testing.T) {
 	never := func() { ran.Add(1) }
 	rec = newRecorder()
 	rec.onOpen = func(c wsconn.Conn) {
-		_ = c.Send(wsconn.Message{Data: &clientv1.Ping{}, Written: never}) // a client message: the server's envelope can't encode it
+		_ = c.Send(
+			wsconn.Message{Data: &clientv1.Ping{}, Written: never},
+		) // a client message: the server's envelope can't encode it
 	}
 	s = start(t, rec, wsconn.Options{})
 	c2 := dial(t, s, "")
@@ -538,7 +584,9 @@ func TestAMessageTheCodecCannotEncodeClosesTheConnection(t *testing.T) {
 	checkLeaks(t)
 	rec := newRecorder()
 	rec.onOpen = func(c wsconn.Conn) {
-		_ = c.Send(wsconn.Message{Data: &clientv1.Ping{}}) // a client message: the server's envelope has no field for it
+		_ = c.Send(
+			wsconn.Message{Data: &clientv1.Ping{}},
+		) // a client message: the server's envelope has no field for it
 	}
 	s := start(t, rec, wsconn.Options{})
 	c := dial(t, s, "")
@@ -549,7 +597,9 @@ func TestAMessageTheCodecCannotEncodeClosesTheConnection(t *testing.T) {
 	// A programming error: the handler's log gets the cause and the message's type; the client only 1011.
 	err := rec.waitClosed(t)
 	var ce *wsconn.CloseError
-	if !errors.As(err, &ce) || ce.Code != wsconn.CloseInternal || ce.Reason != "internal error" || !errors.Is(err, wsconn.ErrEncode) || !strings.Contains(err.Error(), "Ping") {
+	if !errors.As(err, &ce) || ce.Code != wsconn.CloseInternal || ce.Reason != "internal error" ||
+		!errors.Is(err, wsconn.ErrEncode) ||
+		!strings.Contains(err.Error(), "Ping") {
 		t.Fatalf("OnClose got %v", err)
 	}
 }
@@ -646,7 +696,9 @@ func TestSubprotocols(t *testing.T) {
 		{Name: "finga.v1.json", Codec: serverCodec(wsconn.JSON)},
 	}}
 	echo := func(c wsconn.Conn, m wsconn.Message) {
-		if err := c.Send(wsconn.Message{ReqID: m.ReqID, Data: &clientv1.Pong{ClientTime: m.Data.(*clientv1.Ping).GetClientTime()}}); err != nil {
+		if err := c.Send(
+			wsconn.Message{ReqID: m.ReqID, Data: &clientv1.Pong{ClientTime: m.Data.(*clientv1.Ping).GetClientTime()}},
+		); err != nil {
 			t.Errorf("send: %v", err)
 		}
 	}
@@ -657,7 +709,12 @@ func TestSubprotocols(t *testing.T) {
 		wantFrame  websocket.MessageType
 	}{
 		{"the client's only choice", []string{"finga.v1.json"}, "finga.v1.json", websocket.MessageText},
-		{"the server's preference among the client's", []string{"finga.v1.json", "finga.v1.proto"}, "finga.v1.proto", websocket.MessageBinary},
+		{
+			"the server's preference among the client's",
+			[]string{"finga.v1.json", "finga.v1.proto"},
+			"finga.v1.proto",
+			websocket.MessageBinary,
+		},
 		{"names match regardless of case", []string{"FINGA.v1.JSON"}, "FINGA.v1.JSON", websocket.MessageText},
 	}
 	for _, tt := range tests {
@@ -690,7 +747,8 @@ func TestSubprotocols(t *testing.T) {
 				t.Fatal(err)
 			}
 			got, err := codec.Decode(data)
-			if typ != tt.wantFrame || err != nil || got.ReqID != "r-1" || got.Data.(*clientv1.Pong).GetClientTime() != 7 {
+			if typ != tt.wantFrame || err != nil || got.ReqID != "r-1" ||
+				got.Data.(*clientv1.Pong).GetClientTime() != 7 {
 				t.Fatalf("frame %v %+v %v", typ, got, err)
 			}
 			c.Close(websocket.StatusNormalClosure, "")
@@ -708,7 +766,8 @@ func TestSubprotocols(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, _, err = c.Read(ctx)
-			if websocket.CloseStatus(err) != websocket.StatusCode(wsconn.CloseNoSubprotocol) || !strings.Contains(err.Error(), "finga.v1.proto, finga.v1.json") {
+			if websocket.CloseStatus(err) != websocket.StatusCode(wsconn.CloseNoSubprotocol) ||
+				!strings.Contains(err.Error(), "finga.v1.proto, finga.v1.json") {
 				t.Fatalf("read %v, want close %d naming the subprotocols", err, wsconn.CloseNoSubprotocol)
 			}
 			rec.mu.Lock()
@@ -753,10 +812,18 @@ func TestAPanicInACallbackClosesTheConnectionAndIsRecorded(t *testing.T) {
 			var logs lockedBuffer
 			rec := newRecorder()
 			tt.setup(rec)
-			s := start(t, rec, wsconn.Options{Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil)})
+			s := start(
+				t,
+				rec,
+				wsconn.Options{Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil)},
+			)
 			c := dial(t, s, "")
 			if tt.send {
-				if err := c.Write(context.Background(), websocket.MessageText, []byte(`{"ping":{"client_time":1}}`)); err != nil {
+				if err := c.Write(
+					context.Background(),
+					websocket.MessageText,
+					[]byte(`{"ping":{"client_time":1}}`),
+				); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -800,15 +867,26 @@ func TestAPanicOnTheWriterClosesTheConnectionAndIsRecorded(t *testing.T) {
 		}
 		close(gate) // the writer holds the first till all three wait, so the last flush finds the next
 	}
-	s := start(t, rec, wsconn.Options{Subprotocols: []wsconn.Subprotocol{{Name: textProtocol, Codec: panickyCodec{serverCodec(wsconn.JSON), gate}}},
-		Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil)})
+	s := start(
+		t,
+		rec,
+		wsconn.Options{
+			Subprotocols: []wsconn.Subprotocol{
+				{Name: textProtocol, Codec: panickyCodec{serverCodec(wsconn.JSON), gate}},
+			},
+			Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil),
+		},
+	)
 	c := dial(t, s, "")
 	if got := closeStatus(t, c); got != websocket.StatusInternalError {
 		t.Fatalf("close status %d, want 1011", got)
 	}
 	_ = rec.waitClosed(t) // OnClose runs once every panic is recorded
 	if n := strings.Count(logs.String(), `"panic":"no body"`); n != 2 {
-		t.Fatalf("%d panics recorded, want 2: the writer's on the first Pong and the last flush's on the next, the third never encoded", n)
+		t.Fatalf(
+			"%d panics recorded, want 2: the writer's on the first Pong and the last flush's on the next, the third never encoded",
+			n,
+		)
 	}
 }
 

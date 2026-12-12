@@ -13,11 +13,18 @@ import (
 // owners skips each item's owner below the result at prefix: callers asked as that owner, so it doesn't come back.
 func owners(prefix string) map[string]string {
 	const why = "the owner is the actor or character asked for"
-	return map[string]string{prefix + "Changed.Item.Owner": why, prefix + "Equipment.Item.Owner": why, prefix + "Worn.Owner": why}
+	return map[string]string{
+		prefix + "Changed.Item.Owner":   why,
+		prefix + "Equipment.Item.Owner": why,
+		prefix + "Worn.Owner":           why,
+	}
 }
 
 // causes fill each request's cause with a valid one; causeTypes' own test maps the rest.
-var causes = map[reflect.Type]any{reflect.TypeFor[CauseType](): CauseDrop, reflect.TypeFor[model.CauseType](): model.CauseDrop}
+var causes = map[reflect.Type]any{
+	reflect.TypeFor[CauseType]():       CauseDrop,
+	reflect.TypeFor[model.CauseType](): model.CauseDrop,
+}
 
 type (
 	// asked is a request as callers send it, and sent as it reaches the module.

@@ -138,7 +138,16 @@ func requestLog(log *slog.Logger, rec *panics.Recorder) gin.HandlerFunc {
 				c.Abort()
 				rec.Record(r.Context(), panics.FlowHTTP, panics.Of(p), "method", r.Method, "path", r.URL.Path)
 			}
-			args := []any{"method", r.Method, "path", r.URL.Path, "status", c.Writer.Status(), "duration_ms", float64(time.Since(start).Microseconds()) / 1000}
+			args := []any{
+				"method",
+				r.Method,
+				"path",
+				r.URL.Path,
+				"status",
+				c.Writer.Status(),
+				"duration_ms",
+				float64(time.Since(start).Microseconds()) / 1000,
+			}
 			level := slog.LevelInfo
 			if v, ok := c.Get(refusalKey); ok {
 				if p, ok := v.(kernel.Public); ok {

@@ -34,7 +34,13 @@ func fighterFrom(t *testing.T, data *gamedata.Data, name string) model.Player {
 
 // botOf is a novice warrior bot with its class's first build.
 func botOf(data *gamedata.Data, name string) *model.Bot {
-	return &model.Bot{ID: kernel.NewCharacterID(), Name: name, Class: "warrior", Tier: "novice", Build: model.Build{Bar: data.Pvp().Bots.Builds["warrior"][0].Bar}}
+	return &model.Bot{
+		ID:    kernel.NewCharacterID(),
+		Name:  name,
+		Class: "warrior",
+		Tier:  "novice",
+		Build: model.Build{Bar: data.Pvp().Bots.Builds["warrior"][0].Bar},
+	}
 }
 
 func duel(a, b model.Fighter) model.MatchSpec {
@@ -84,13 +90,21 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 			t.Fatalf("the bot shows as %+v", botView)
 		}
 		retimed := worldtest.TicksStatsChanged(sink)
-		if len(retimed) == 0 || retimed[0].Timers == nil || len(retimed[0].Timers.Cooldowns) != 0 || retimed[0].Sheet == nil || retimed[0].Sheet.Skills.Points["strike"] == 0 {
+		if len(retimed) == 0 || retimed[0].Timers == nil || len(retimed[0].Timers.Cooldowns) != 0 ||
+			retimed[0].Sheet == nil ||
+			retimed[0].Sheet.Skills.Points["strike"] == 0 {
 			t.Fatalf("the sheet on arrival %+v, want the kit's, every skill learned, and no timers", retimed)
 		}
 		if got := phases(sink); len(got) != 1 || got[0] != model.PhasePrep {
 			t.Fatalf("phases %v, want prep", got)
 		}
-		err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike"}, 1)
+		err := inst.UseSkill(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "strike", Root: "strike"},
+			1,
+		)
 		if !errors.Is(err, kernel.ErrMatchNotStarted) {
 			t.Fatalf("a skill in prep: %v, want ErrMatchNotStarted", err)
 		}
@@ -104,10 +118,20 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 			t.Fatalf("outcomes %+v, want one", got)
 		}
 		r := got[0]
-		if r.Match != spec.ID || r.Winner != 2 || r.Wins != [2]int{0, 2} || r.Sides[0][0].Character != ayla.ID || r.Sides[0][0].Left || r.Sides[1][0].Tier != "novice" {
+		if r.Match != spec.ID || r.Winner != 2 || r.Wins != [2]int{0, 2} || r.Sides[0][0].Character != ayla.ID ||
+			r.Sides[0][0].Left ||
+			r.Sides[1][0].Tier != "novice" {
 			t.Fatalf("outcome %+v, want the bot's 2-0 over Ayla, who stayed", r)
 		}
-		want := []model.MatchPhase{model.PhasePrep, model.PhaseCountdown, model.PhaseFight, model.PhaseBetween, model.PhaseCountdown, model.PhaseFight, model.PhaseResult}
+		want := []model.MatchPhase{
+			model.PhasePrep,
+			model.PhaseCountdown,
+			model.PhaseFight,
+			model.PhaseBetween,
+			model.PhaseCountdown,
+			model.PhaseFight,
+			model.PhaseResult,
+		}
 		if got := phases(sink); !equalPhases(got, want) {
 			t.Fatalf("phases %v, want %v", got, want)
 		}
@@ -115,7 +139,9 @@ func TestAMatchAgainstABotRunsToItsEnd(t *testing.T) {
 			t.Fatal("the second round's reset sent no Respawned for each fighter")
 		}
 		mv := moves.All()
-		if len(mv) != 1 || mv[0].Dest.ID != worldtest.Town(data).ID || mv[0].Player.Level != 5 || mv[0].Player.HP != 150 || mv[0].Player.Back != nil {
+		if len(mv) != 1 || mv[0].Dest.ID != worldtest.Town(data).ID || mv[0].Player.Level != 5 ||
+			mv[0].Player.HP != 150 ||
+			mv[0].Player.Back != nil {
 			t.Fatalf("hand-offs %+v, want Ayla back in town as she was", mv)
 		}
 		if _, running := mv[0].Player.Timers.Cooldowns["war_cry"]; !running {
@@ -151,7 +177,13 @@ func TestAForfeitLosesAndGoesBack(t *testing.T) {
 		data := worldtest.LoadData(t)
 		results, moves := &worldtest.Results{}, &worldtest.Moves{}
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), nil, worldtest.Options{Results: results, Transfer: moves})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			nil,
+			worldtest.Options{Results: results, Transfer: moves},
+		)
 		defer stop()
 		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); err != nil {
 			t.Fatal(err)
@@ -168,7 +200,14 @@ func TestAForfeitLosesAndGoesBack(t *testing.T) {
 		if mv := moves.All(); len(mv) != 1 || mv[0].Dest.ID != worldtest.Town(data).ID {
 			t.Fatalf("hand-offs %+v, want Ayla back in town", mv)
 		}
-		if err := inst.Forfeit(context.Background(), ayla.ID, ayla.Connection); !errors.Is(err, kernel.ErrPvpNotInMatch) {
+		if err := inst.Forfeit(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+		); !errors.Is(
+			err,
+			kernel.ErrPvpNotInMatch,
+		) {
 			t.Fatalf("a second forfeit: %v, want ErrNotInMatch", err)
 		}
 	})
@@ -180,7 +219,13 @@ func TestALeaverLosesAndIsSavedWhereTheyCameFrom(t *testing.T) {
 		data := worldtest.LoadData(t)
 		results, cps := &worldtest.Results{}, &worldtest.Checkpoints{}
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), cps, worldtest.Options{Results: results})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			cps,
+			worldtest.Options{Results: results},
+		)
 		defer stop()
 		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); err != nil {
 			t.Fatal(err)
@@ -198,24 +243,40 @@ func TestALeaverLosesAndIsSavedWhereTheyCameFrom(t *testing.T) {
 		if len(saved) == 0 {
 			t.Fatal("no checkpoint on leaving")
 		}
-		if cp := saved[len(saved)-1]; cp.MapID != worldtest.Town(data).ID || cp.Level != 5 || cp.HP != 150 || cp.Timers.Cooldowns["war_cry"].IsZero() {
+		if cp := saved[len(saved)-1]; cp.MapID != worldtest.Town(data).ID || cp.Level != 5 || cp.HP != 150 ||
+			cp.Timers.Cooldowns["war_cry"].IsZero() {
 			t.Fatalf("checkpoint %+v, want Ayla as she was in town", cp)
 		}
 	})
 }
 
 // twoFighters runs a duel between Ayla and Robin to its first round.
-func twoFighters(t *testing.T, data *gamedata.Data, results *worldtest.Results) (inst *instance.Instance, ayla, robin model.Player, as, rs *worldtest.Sink, stop func()) {
+func twoFighters(
+	t *testing.T,
+	data *gamedata.Data,
+	results *worldtest.Results,
+) (inst *instance.Instance, ayla, robin model.Player, as, rs *worldtest.Sink, stop func()) {
 	t.Helper()
 	return twoFightersOf(t, data, results, "warrior")
 }
 
 // twoFightersOf is twoFighters with Ayla of class.
-func twoFightersOf(t *testing.T, data *gamedata.Data, results *worldtest.Results, class kernel.Class) (inst *instance.Instance, ayla, robin model.Player, as, rs *worldtest.Sink, stop func()) {
+func twoFightersOf(
+	t *testing.T,
+	data *gamedata.Data,
+	results *worldtest.Results,
+	class kernel.Class,
+) (inst *instance.Instance, ayla, robin model.Player, as, rs *worldtest.Sink, stop func()) {
 	t.Helper()
 	ayla, robin = fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
 	ayla.Class = class
-	inst, stop = worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: results})
+	inst, stop = worldtest.RunMatch(
+		t,
+		data,
+		duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+		nil,
+		worldtest.Options{Results: results},
+	)
 	as, rs = &worldtest.Sink{}, &worldtest.Sink{}
 	for _, j := range []struct {
 		p model.Player
@@ -399,7 +460,13 @@ type blows struct{ attack, skill, bleed, maxHP int }
 func thiefOnWarrior(t *testing.T, data *gamedata.Data) blows {
 	ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
 	ayla.Class = "thief"
-	inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{})
+	inst, stop := worldtest.RunMatch(
+		t,
+		data,
+		duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+		nil,
+		worldtest.Options{},
+	)
 	defer stop()
 	as, rs := &worldtest.Sink{}, &worldtest.Sink{}
 	for _, j := range []struct {
@@ -420,7 +487,13 @@ func thiefOnWarrior(t *testing.T, data *gamedata.Data) blows {
 		got.attack = hits[0].Amount
 	}
 	seen := len(hitsOn(as, robin.ID))
-	if err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "double_stab", Root: "double_stab", Target: model.EntityRef{Player: robin.ID}}, 0); err != nil {
+	if err := inst.UseSkill(
+		context.Background(),
+		ayla.ID,
+		ayla.Connection,
+		model.SkillUse{Skill: "double_stab", Root: "double_stab", Target: model.EntityRef{Player: robin.ID}},
+		0,
+	); err != nil {
 		t.Fatal(err)
 	}
 	sleep(3 * time.Second)
@@ -462,7 +535,11 @@ func TestScaleDamageScalesEveryBlowAndTick(t *testing.T) {
 func TestAClassesFactorsScaleItsKit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		factors := func(thiefDamage, warriorHP string) *gamedata.Data {
-			thief, warrior := regexp.MustCompile(`(?m)^    thief: \{.*\}$`), regexp.MustCompile(`(?m)^    warrior: \{.*\}$`)
+			thief, warrior := regexp.MustCompile(
+				`(?m)^    thief: \{.*\}$`,
+			), regexp.MustCompile(
+				`(?m)^    warrior: \{.*\}$`,
+			)
 			return worldtest.LoadDataWith(t, map[string]func(string) string{"pvp.yaml": func(s string) string {
 				if !thief.MatchString(s) || !warrior.MatchString(s) {
 					t.Fatal("no thief or warrior factors in pvp.yaml")
@@ -484,7 +561,13 @@ func TestAForfeitBetweenRoundsLoses(t *testing.T) {
 		data := worldtest.LoadData(t)
 		results, moves := &worldtest.Results{}, &worldtest.Moves{}
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: results, Transfer: moves})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{Results: results, Transfer: moves},
+		)
 		defer stop()
 		as := &worldtest.Sink{}
 		for _, p := range []model.Player{ayla, robin} {
@@ -521,7 +604,13 @@ func TestAMatchThatExpectedPlayersAndSawNoneClosesWithNoOutcome(t *testing.T) {
 		data := worldtest.LoadData(t)
 		results := &worldtest.Results{}
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), nil, worldtest.Options{Results: results})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			nil,
+			worldtest.Options{Results: results},
+		)
 		defer stop()
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
 		if !inst.Ended() {
@@ -542,7 +631,13 @@ func TestAShutdownMidMatchSavesTheWayBack(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cps := &worldtest.Checkpoints{}
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), cps, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			cps,
+			worldtest.Options{},
+		)
 		defer stop()
 		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); err != nil {
 			t.Fatal(err)
@@ -554,7 +649,8 @@ func TestAShutdownMidMatchSavesTheWayBack(t *testing.T) {
 		if len(saved) != 1 {
 			t.Fatalf("checkpoints at the stop %+v, want Ayla's alone", saved)
 		}
-		if cp := saved[0]; cp.ID != ayla.ID || cp.MapID != worldtest.Town(data).ID || cp.Level != 5 || cp.HP != 150 || cp.Timers.Cooldowns["war_cry"].IsZero() {
+		if cp := saved[0]; cp.ID != ayla.ID || cp.MapID != worldtest.Town(data).ID || cp.Level != 5 || cp.HP != 150 ||
+			cp.Timers.Cooldowns["war_cry"].IsZero() {
 			t.Fatalf("checkpoint %+v, want Ayla as she was in town", cp)
 		}
 	})
@@ -597,7 +693,12 @@ func TestASecondMatchForAFighterIsRefused(t *testing.T) {
 		data := worldtest.LoadData(t)
 		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.Run(
+			t,
+			data,
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"
@@ -634,7 +735,13 @@ func TestASecondArrivalKeepsTheFirst(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		first := &worldtest.Sink{}
 		if err := inst.Join(context.Background(), ayla, first); err != nil {
@@ -657,7 +764,11 @@ func TestAFighterGoneAtPrepsEndCantArriveLate(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, bea, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-		spec := model.MatchSpec{ID: kernel.NewMatchID(), Mode: "duel", Sides: [2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}}
+		spec := model.MatchSpec{
+			ID:    kernel.NewMatchID(),
+			Mode:  "duel",
+			Sides: [2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}},
+		}
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{})
 		defer stop()
 		for _, p := range []model.Player{ayla, robin} {
@@ -681,7 +792,13 @@ func TestAPlayersHitAndItsPinShareADelta(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
 		ayla.Class = "bowman"
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		as, rs := &worldtest.Sink{}, &worldtest.Sink{}
 		for _, j := range []struct {
@@ -695,7 +812,13 @@ func TestAPlayersHitAndItsPinShareADelta(t *testing.T) {
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
 		robinAt, _ := rs.Own(robin.ID)
 		walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
-		if err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "pinning_shot", Root: "pinning_shot", Target: model.EntityRef{Player: robin.ID}}, 0); err != nil {
+		if err := inst.UseSkill(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "pinning_shot", Root: "pinning_shot", Target: model.EntityRef{Player: robin.ID}},
+			0,
+		); err != nil {
 			t.Fatal(err)
 		}
 		sleep(2 * time.Second)
@@ -724,7 +847,13 @@ func TestAPlayersKnockdownLastsTheDownPose(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
 		ayla.Skills.Traits = map[string]string{"charge": "trample"}
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		as, rs := &worldtest.Sink{}, &worldtest.Sink{}
 		for _, j := range []struct {
@@ -738,7 +867,18 @@ func TestAPlayersKnockdownLastsTheDownPose(t *testing.T) {
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
 		robinAt, _ := rs.Own(robin.ID)
 		seq := walkTo(inst, as, ayla.ID, 0, robinAt.State.Z-5, 0.2)
-		if err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "charge", Root: "strike", Target: model.EntityRef{Player: robin.ID}, Way: sim.Way{Z: 1, Length: 5}}, seq); err != nil {
+		if err := inst.UseSkill(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{
+				Skill:  "charge",
+				Root:   "strike",
+				Target: model.EntityRef{Player: robin.ID},
+				Way:    sim.Way{Z: 1, Length: 5},
+			},
+			seq,
+		); err != nil {
 			t.Fatal(err)
 		}
 		worldtest.Walk(inst, ayla.ID, seq, sim.Input{}, 40) // the dash starts at the input after the press
@@ -765,7 +905,13 @@ func TestABlowBetweenPlayersNeverMisses(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{NewRoll: worldtest.Rolls(0.999)})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{NewRoll: worldtest.Rolls(0.999)},
+		)
 		defer stop()
 		as, rs := &worldtest.Sink{}, &worldtest.Sink{}
 		for _, j := range []struct {
@@ -794,7 +940,13 @@ func TestTheMatchIsToldOnceATickAsTheTickLeftIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := pvpData(t, "1.0", "1.0")
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		sinks := map[kernel.CharacterID]*worldtest.Sink{ayla.ID: {}, robin.ID: {}}
 		var joins sync.WaitGroup
@@ -813,11 +965,22 @@ func TestTheMatchIsToldOnceATickAsTheTickLeftIt(t *testing.T) {
 			for _, st := range states {
 				phases = append(phases, st.Phase)
 			}
-			if want := []model.MatchPhase{model.PhasePrep, model.PhaseCountdown, model.PhaseFight}; !slices.Equal(phases, want) {
+			if want := []model.MatchPhase{
+				model.PhasePrep,
+				model.PhaseCountdown,
+				model.PhaseFight,
+			}; !slices.Equal(
+				phases,
+				want,
+			) {
 				t.Fatalf("%v heard the match in phases %v: %+v; want %v, once each", id, phases, states, want)
 			}
 			if first := states[0]; first.Sides[0][0].Name == "" || first.Sides[1][0].Name == "" {
-				t.Fatalf("%v first heard the match as %+v; want both fighters named, as both arrived that tick", id, first)
+				t.Fatalf(
+					"%v first heard the match as %+v; want both fighters named, as both arrived that tick",
+					id,
+					first,
+				)
 			}
 		}
 	})
@@ -830,8 +993,19 @@ func TestAMatchIgnoresAWeaponsEnhancement(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-			ayla.Worn = model.Worn{Revision: 1, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level}}}
-			inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: &worldtest.Results{}})
+			ayla.Worn = model.Worn{
+				Revision: 1,
+				Items: []model.WornItem{
+					{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level},
+				},
+			}
+			inst, stop := worldtest.RunMatch(
+				t,
+				data,
+				duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+				nil,
+				worldtest.Options{Results: &worldtest.Results{}},
+			)
 			defer stop()
 			sink := &worldtest.Sink{}
 			if err := inst.Join(context.Background(), ayla, sink); err != nil {
@@ -854,8 +1028,21 @@ func TestAMatchIgnoresAWeaponsEnhancement(t *testing.T) {
 	data := worldtest.LoadData(t)
 	warrior, _ := data.Class(kernel.Class("warrior"))
 	of := func(level int) float64 {
-		w := model.Worn{Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level}}}
-		return instance.StatsOf(data, warrior, 5, model.Points{}, model.Skills{}, w, progression.ItemStats{}, worldtest.TickInterval).Derived.PhysicalAttack
+		w := model.Worn{
+			Items: []model.WornItem{
+				{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 100}, Enhancement: level},
+			},
+		}
+		return instance.StatsOf(
+			data,
+			warrior,
+			5,
+			model.Points{},
+			model.Skills{},
+			w,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived.PhysicalAttack
 	}
 	if of(15) <= of(0) {
 		t.Fatalf("a +15 sword gives %v outside a match, a plain one %v; want more", of(15), of(0))
@@ -867,7 +1054,12 @@ func TestAHandOffWaitingOnAnItemCallIsAnsweredWhenThePlayerLeaves(t *testing.T) 
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
-		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+		inst, stop := worldtest.Run(
+			t,
+			data,
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"

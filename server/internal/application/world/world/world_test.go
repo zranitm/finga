@@ -135,7 +135,21 @@ func (w *testWorld) enter(t *testing.T, p model.Player, mapID, conn string, s in
 }
 
 func (w *testWorld) join(p model.Player, mapID, conn string, s instance.Sink) error {
-	w.chars.chars[p.ID] = model.Character{ID: p.ID, Account: p.Account, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Points: p.Points, HP: p.HP, Energy: p.Energy, MapID: mapID, X: p.X, Y: p.Y, Z: p.Z}
+	w.chars.chars[p.ID] = model.Character{
+		ID:      p.ID,
+		Account: p.Account,
+		Name:    p.Name,
+		Class:   p.Class,
+		Level:   p.Level,
+		Exp:     p.Exp,
+		Points:  p.Points,
+		HP:      p.HP,
+		Energy:  p.Energy,
+		MapID:   mapID,
+		X:       p.X,
+		Y:       p.Y,
+		Z:       p.Z,
+	}
 	_, err := w.Join(context.Background(), p.Account, p.ID, conn, s)
 	return err
 }
@@ -292,7 +306,11 @@ func TestThePersistenceWorkerRetriesBehindTheOthers(t *testing.T) {
 	t.Run("a refused save is not retried, and is counted dropped", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			saver := &fakeSaver{err: errRefused}
-			if got := run(t, saver); len(got) != 2 || !slices.Equal(saver.droppedSoFar(), []string{"refused", "refused"}) {
+			if got := run(
+				t,
+				saver,
+			); len(got) != 2 ||
+				!slices.Equal(saver.droppedSoFar(), []string{"refused", "refused"}) {
 				t.Fatalf("attempts %v, dropped %v", got, saver.droppedSoFar())
 			}
 		})
@@ -312,7 +330,8 @@ func TestThePersistenceWorkerRetriesBehindTheOthers(t *testing.T) {
 			if count(early, "cp willowmere") < 3 {
 				t.Fatalf("attempts after 30 s %v; want it retried", early)
 			}
-			if final := saver.attemptsSoFar(); count(final, "cp willowmere") != count(late, "cp willowmere") || count(final, "cp sunreach") != 1 {
+			if final := saver.attemptsSoFar(); count(final, "cp willowmere") != count(late, "cp willowmere") ||
+				count(final, "cp sunreach") != 1 {
 				t.Fatalf("attempts %v; want town dropped before the shutdown and forest saved", final)
 			}
 			if got := saver.droppedSoFar(); !slices.Equal(got, []string{"unexplained"}) {
@@ -330,8 +349,15 @@ func TestShutdownRetriesEachSaveWithinTheFlushBudget(t *testing.T) {
 		before := 0
 		leaveAndRun(t, saver, func() { start, before = time.Now(), len(saver.attemptsSoFar()) })
 		after := saver.attemptsSoFar()[before:]
-		if took := time.Since(start); took < 10*time.Second || took > 10*time.Second+2*worldtest.TickInterval || count(after, "cp willowmere") < 3 || count(after, "cp sunreach") < 3 {
-			t.Fatalf("shutdown took %s with attempts %v after it began; want each retried until the 10 s budget ran out", took, after)
+		if took := time.Since(
+			start,
+		); took < 10*time.Second || took > 10*time.Second+2*worldtest.TickInterval || count(after, "cp willowmere") < 3 ||
+			count(after, "cp sunreach") < 3 {
+			t.Fatalf(
+				"shutdown took %s with attempts %v after it began; want each retried until the 10 s budget ran out",
+				took,
+				after,
+			)
 		}
 		if got := saver.droppedSoFar(); !slices.Equal(got, []string{"shutdown", "shutdown"}) {
 			t.Fatalf("dropped %v; want both counted once the budget ran out", got)
@@ -343,7 +369,15 @@ func TestShutdownRetriesEachSaveWithinTheFlushBudget(t *testing.T) {
 func TestShutdownSavesWithinTheFlushBudget(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		w := newWorld(t, &fakeSaver{hangs: 100}, worldtest.Options{CheckpointInterval: time.Hour, FlushTimeout: 7 * time.Second, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
+		w := newWorld(
+			t,
+			&fakeSaver{hangs: 100},
+			worldtest.Options{
+				CheckpointInterval: time.Hour,
+				FlushTimeout:       7 * time.Second,
+				Logger:             slog.New(slog.NewJSONHandler(&logs, nil)),
+			},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		runDone := make(chan error, 1)
 		go func() { runDone <- w.Run(ctx) }()
@@ -370,12 +404,26 @@ func TestShutdownSavesWithinTheFlushBudget(t *testing.T) {
 func TestShutdownSavesInParallel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		w := newWorld(t, &fakeSaver{slow: time.Second}, worldtest.Options{CheckpointInterval: time.Hour, FlushTimeout: 3 * time.Second, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
+		w := newWorld(
+			t,
+			&fakeSaver{slow: time.Second},
+			worldtest.Options{
+				CheckpointInterval: time.Hour,
+				FlushTimeout:       3 * time.Second,
+				Logger:             slog.New(slog.NewJSONHandler(&logs, nil)),
+			},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		runDone := make(chan error, 1)
 		go func() { runDone <- w.Run(ctx) }()
 		for n := range 10 {
-			w.enter(t, at(t, fmt.Sprintf("P%d", n), "willowmere"), "willowmere", fmt.Sprintf("c-%d", n), &worldtest.Sink{})
+			w.enter(
+				t,
+				at(t, fmt.Sprintf("P%d", n), "willowmere"),
+				"willowmere",
+				fmt.Sprintf("c-%d", n),
+				&worldtest.Sink{},
+			)
 		}
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
@@ -425,7 +473,14 @@ func TestJoinWhenTheInboxIsFull(t *testing.T) {
 	if err := inst.Input(kernel.NewCharacterID(), 1, sim0(), 0); !errors.Is(err, kernel.ErrMapBusy) {
 		t.Fatal("a post accepted with a full inbox")
 	}
-	if err := inst.Join(context.Background(), worldtest.NewPlayer("Ayla", 0, 0), &worldtest.Sink{}); !errors.Is(err, kernel.ErrMapBusy) {
+	if err := inst.Join(
+		context.Background(),
+		worldtest.NewPlayer("Ayla", 0, 0),
+		&worldtest.Sink{},
+	); !errors.Is(
+		err,
+		kernel.ErrMapBusy,
+	) {
 		t.Fatalf("join with a full inbox: %v", err)
 	}
 	if err := inst.Leave(kernel.NewCharacterID(), "", nil); !errors.Is(err, kernel.ErrMapBusy) {
@@ -435,7 +490,14 @@ func TestJoinWhenTheInboxIsFull(t *testing.T) {
 		inst := worldtest.NewInstance(worldtest.Town(data), data, nil, worldtest.Options{})
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 		defer cancel()
-		if err := inst.Join(ctx, worldtest.NewPlayer("Ayla", 0, 0), &worldtest.Sink{}); !errors.Is(err, context.DeadlineExceeded) {
+		if err := inst.Join(
+			ctx,
+			worldtest.NewPlayer("Ayla", 0, 0),
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			context.DeadlineExceeded,
+		) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -468,7 +530,11 @@ func TestAJoinThroughANewerConnectionReplacesTheOlder(t *testing.T) {
 			t.Fatalf("the town removed her %d times, want at most once", removed)
 		}
 		if listed, removed := lastWord(watcher, ayla.ID); listed != 1 || removed {
-			t.Fatalf("the town's last frame naming her lists her %d times, removes her %v; want her shown once", listed, removed)
+			t.Fatalf(
+				"the town's last frame naming her lists her %d times, removes her %v; want her shown once",
+				listed,
+				removed,
+			)
 		}
 		if snaps := worldtest.Of[model.Snapshot](newer); len(snaps) != 1 || snaps[0].MapID != "willowmere" {
 			t.Fatalf("snapshots %+v", snaps)
@@ -562,7 +628,11 @@ func TestATransferOfAReplacedPresenceIsDropped(t *testing.T) {
 func TestARefusedSaveIsLoggedWithItsCharacter(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		w := newWorld(t, &fakeSaver{err: errRefused}, worldtest.Options{CheckpointInterval: time.Hour, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
+		w := newWorld(
+			t,
+			&fakeSaver{err: errRefused},
+			worldtest.Options{CheckpointInterval: time.Hour, Logger: slog.New(slog.NewJSONHandler(&logs, nil))},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		runDone := make(chan error, 1)
 		go func() { runDone <- w.Run(ctx) }()
@@ -610,8 +680,30 @@ func TestAStoppedWorldAnswersStopped(t *testing.T) {
 			t.Fatalf("leave: %v", err)
 		}
 		bo := at(t, "Bo", "willowmere")
-		w.chars.chars[bo.ID] = model.Character{ID: bo.ID, Account: bo.Account, Name: bo.Name, Class: bo.Class, Level: 1, Points: bo.Points, HP: bo.HP, Energy: bo.Energy, MapID: "willowmere", X: bo.X, Y: bo.Y, Z: bo.Z}
-		if _, err := w.Join(longCtx, bo.Account, bo.ID, "c-2", &worldtest.Sink{}); !errors.Is(err, kernel.ErrWorldStopped) {
+		w.chars.chars[bo.ID] = model.Character{
+			ID:      bo.ID,
+			Account: bo.Account,
+			Name:    bo.Name,
+			Class:   bo.Class,
+			Level:   1,
+			Points:  bo.Points,
+			HP:      bo.HP,
+			Energy:  bo.Energy,
+			MapID:   "willowmere",
+			X:       bo.X,
+			Y:       bo.Y,
+			Z:       bo.Z,
+		}
+		if _, err := w.Join(
+			longCtx,
+			bo.Account,
+			bo.ID,
+			"c-2",
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			kernel.ErrWorldStopped,
+		) {
 			t.Fatalf("join: %v", err)
 		}
 		if took := time.Since(start); took > time.Second {

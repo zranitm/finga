@@ -26,7 +26,13 @@ func onTop(top float64) mobs.Body {
 
 // hitBy is a blow from p on the mob at (x, z), too weak to kill a slime or a king, that lands at a roll of 0.5.
 func hitBy(p mobs.Body, x, z float64) mobs.Strike {
-	return mobs.Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.5}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1, Accuracy: 100}, Aim: model.Aim{X: x, Z: z}}
+	return mobs.Strike{
+		By:    p.ID,
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.5},
+		Most:  1,
+		Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1, Accuracy: 100},
+		Aim:   model.Aim{X: x, Z: z},
+	}
 }
 
 // gaveUp steps a from tick 1 with players until a mob is evading, and returns that tick, the tick it last moved before, and its view then; 0 for no give-up within limit ticks.
@@ -86,7 +92,11 @@ func TestAMobGivesUpOnAPlayerItCannotReachAndHealsAtOnce(t *testing.T) {
 	if w := a.Views()[0]; distance(w, 20, 22) > 0.5+0.01 {
 		t.Fatalf("slime %+v untouchable no more but away from its circle", w)
 	}
-	if again, ok := one(t, a.Strike(hitBy(p, a.Views()[0].X, a.Views()[0].Z))); !ok || again.Damage.Evade || again.Dealt == 0 {
+	if again, ok := one(
+		t,
+		a.Strike(hitBy(p, a.Views()[0].X, a.Views()[0].Z)),
+	); !ok || again.Damage.Evade ||
+		again.Dealt == 0 {
 		t.Fatalf("blow %+v once it's home; want it to hurt", again)
 	}
 }

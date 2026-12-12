@@ -38,7 +38,12 @@ func class(t *testing.T, data *gamedata.Data, id string) gamedata.Class {
 
 func TestTheBotsWalkTheTownAndTheMapsUpToAPromotionsLevel(t *testing.T) {
 	_, w := testWorld(t)
-	if got := slices.Sorted(maps.Keys(w.maps)); !slices.Equal(got, []string{"greyfang_cave", "sunken_shrine", "willowmere"}) {
+	if got := slices.Sorted(
+		maps.Keys(w.maps),
+	); !slices.Equal(
+		got,
+		[]string{"greyfang_cave", "sunken_shrine", "willowmere"},
+	) {
 		t.Fatalf("the bots' maps are %v", got)
 	}
 	for _, c := range []struct{ from, to, portal string }{
@@ -143,7 +148,13 @@ func TestTheBotPromotesOnlyWhenTheTrainerShowsEveryConditionMet(t *testing.T) {
 	}
 	b := &bot{data: data, future: class(t, data, "warrior")}
 	met := b.answer(&clientv1.NpcDialog{NpcId: "warrior_trainer", Promotion: offer(10)})
-	if want := []proto.Message{&clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"}}; !slices.EqualFunc(met, want, proto.Equal) {
+	if want := []proto.Message{
+		&clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"},
+	}; !slices.EqualFunc(
+		met,
+		want,
+		proto.Equal,
+	) {
 		t.Errorf("every condition met answers %v", met)
 	}
 	if got := b.answer(&clientv1.NpcDialog{NpcId: "warrior_trainer", Promotion: offer(9)}); len(got) != 0 {
@@ -249,13 +260,20 @@ func TestABotGoesAfterTheNearestPreyOnItsSpot(t *testing.T) {
 
 func TestTheBotCountsTheTrialAmongThePromotionsConditions(t *testing.T) {
 	data, _ := testWorld(t)
-	p := plan{level: 10, own: gamedata.Stats{STR: 42, DEX: 7, INT: 7, AGI: 7, VIT: 7}, invested: map[string]int32{"strike": 45},
-		quests: map[string]*clientv1.QuestState{"warriors_trial": {Status: clientv1.QuestStatus_QUEST_STATUS_ACTIVE}}}
+	p := plan{
+		level:    10,
+		own:      gamedata.Stats{STR: 42, DEX: 7, INT: 7, AGI: 7, VIT: 7},
+		invested: map[string]int32{"strike": 45},
+		quests:   map[string]*clientv1.QuestState{"warriors_trial": {Status: clientv1.QuestStatus_QUEST_STATUS_ACTIVE}},
+	}
 	warrior := class(t, data, "warrior").Promotion
 	if meets(warrior, p) {
 		t.Error("met with the trial under way, so a trainer's no would hold the bot back past its hand-in")
 	}
-	p.quests["warriors_trial"] = &clientv1.QuestState{Status: clientv1.QuestStatus_QUEST_STATUS_FINISHED, TimesFinished: 1}
+	p.quests["warriors_trial"] = &clientv1.QuestState{
+		Status:        clientv1.QuestStatus_QUEST_STATUS_FINISHED,
+		TimesFinished: 1,
+	}
 	if !meets(warrior, p) {
 		t.Error("not met with the trial finished")
 	}
@@ -264,7 +282,14 @@ func TestTheBotCountsTheTrialAmongThePromotionsConditions(t *testing.T) {
 // C12: a bot pressing into a mob at its height fights it; one beside, above or behind doesn't stop it.
 func TestABotFightsTheMobInItsWay(t *testing.T) {
 	data := gamedatatest.Full(t)
-	right, left, upRight := &clientv1.Input{Right: true}, &clientv1.Input{Left: true}, &clientv1.Input{Up: true, Right: true}
+	right, left, upRight := &clientv1.Input{
+		Right: true,
+	}, &clientv1.Input{
+		Left: true,
+	}, &clientv1.Input{
+		Up:    true,
+		Right: true,
+	}
 	slime := func(x, y, z float64) *clientv1.MobView { // radius 0.5 to the bot's 0.375
 		return &clientv1.MobView{Id: 1, Type: "green_slime", X: x, Y: y, Z: z, Hp: 10}
 	}

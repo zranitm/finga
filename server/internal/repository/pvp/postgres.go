@@ -40,16 +40,38 @@ func (p *Postgres) Rating(ctx context.Context, id kernel.CharacterID, mode strin
 	if err != nil {
 		return model.Rating{}, false, failures.Classify(err)
 	}
-	return model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}, true, nil
+	return model.Rating{
+		Mu:      r.Mu,
+		Sigma:   r.Sigma,
+		Matches: int(r.Matches),
+		Wins:    int(r.Wins),
+		Losses:  int(r.Losses),
+		Draws:   int(r.Draws),
+	}, true, nil
 }
 
 // Record stores match once, in one transaction: the match row, whose id makes a repeat do nothing, the characters' ratings locked and rated, and each fighter's row. It gives back each fighter's rating before and after; a repeat gives the characters' as the first stored them.
-func (p *Postgres) Record(ctx context.Context, match model.Match, characters []kernel.CharacterID, rate func(before map[kernel.CharacterID]model.Rating) model.Rated) ([]model.Fighter, error) {
+func (p *Postgres) Record(
+	ctx context.Context,
+	match model.Match,
+	characters []kernel.CharacterID,
+	rate func(before map[kernel.CharacterID]model.Rating) model.Rated,
+) ([]model.Fighter, error) {
 	var fighters []model.Fighter
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
 		q, now := db.New(tx), dbx.Now()
 		fighters = nil
-		n, err := q.RecordMatch(ctx, db.RecordMatchParams{ID: uuid.UUID(match.ID), Mode: match.Mode, StartedAt: match.Started, EndedAt: match.Ended, Winner: int16(match.Winner), Now: now}) //nolint:gosec // 0 to 2
+		n, err := q.RecordMatch(
+			ctx,
+			db.RecordMatchParams{
+				ID:        uuid.UUID(match.ID),
+				Mode:      match.Mode,
+				StartedAt: match.Started,
+				EndedAt:   match.Ended,
+				Winner:    int16(match.Winner),
+				Now:       now,
+			},
+		) //nolint:gosec // 0 to 2
 		if err != nil {
 			return err
 		}
@@ -61,7 +83,10 @@ func (p *Postgres) Record(ctx context.Context, match model.Match, characters []k
 		for _, c := range characters {
 			ids = append(ids, uuid.UUID(c))
 		}
-		if err := q.EnsureRatings(ctx, db.EnsureRatingsParams{Mode: match.Mode, Characters: ids, Now: now}); err != nil {
+		if err := q.EnsureRatings(
+			ctx,
+			db.EnsureRatingsParams{Mode: match.Mode, Characters: ids, Now: now},
+		); err != nil {
 			return err
 		}
 		rows, err := q.LockRatings(ctx, db.LockRatingsParams{Mode: match.Mode, Characters: ids})
@@ -73,21 +98,52 @@ func (p *Postgres) Record(ctx context.Context, match model.Match, characters []k
 			if r.Matches == 0 {
 				continue // the row that holds the lock for a character with no rating yet
 			}
-			before[kernel.CharacterID(r.CharacterID)] = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
+			before[kernel.CharacterID(r.CharacterID)] = model.Rating{
+				Mu:      r.Mu,
+				Sigma:   r.Sigma,
+				Matches: int(r.Matches),
+				Wins:    int(r.Wins),
+				Losses:  int(r.Losses),
+				Draws:   int(r.Draws),
+			}
 		}
 		rated := rate(before)
 		for c, r := range rated.After {
 			if err := q.PutRating(ctx, db.PutRatingParams{
-				CharacterID: uuid.UUID(c), Mode: match.Mode, Mu: r.Mu, Sigma: r.Sigma, Shown: int32(r.Shown), Placed: r.Placed, //nolint:gosec // a rating fits
-				Matches: int32(r.Matches), Wins: int32(r.Wins), Losses: int32(r.Losses), Draws: int32(r.Draws), Now: now, //nolint:gosec // counts fit
+				CharacterID: uuid.UUID(
+					c,
+				),
+				Mode:   match.Mode,
+				Mu:     r.Mu,
+				Sigma:  r.Sigma,
+				Shown:  int32(r.Shown),
+				Placed: r.Placed, //nolint:gosec // a rating fits
+				Matches: int32(
+					r.Matches,
+				),
+				Wins:   int32(r.Wins),
+				Losses: int32(r.Losses),
+				Draws:  int32(r.Draws),
+				Now:    now, //nolint:gosec // counts fit
 			}); err != nil {
 				return err
 			}
 		}
 		for _, f := range rated.Fighters {
 			row := db.RecordFighterParams{
-				MatchID: uuid.UUID(match.ID), Side: int16(f.Side), Slot: int16(f.Slot), LeftMatch: f.Left, Downs: int32(f.Downs), Untold: f.Untold, //nolint:gosec // small
-				MuBefore: f.Before.Mu, SigmaBefore: f.Before.Sigma, MuAfter: f.After.Mu, SigmaAfter: f.After.Sigma, Now: now,
+				MatchID: uuid.UUID(
+					match.ID,
+				),
+				Side:        int16(f.Side),
+				Slot:        int16(f.Slot),
+				LeftMatch:   f.Left,
+				Downs:       int32(f.Downs),
+				Untold:      f.Untold, //nolint:gosec // small
+				MuBefore:    f.Before.Mu,
+				SigmaBefore: f.Before.Sigma,
+				MuAfter:     f.After.Mu,
+				SigmaAfter:  f.After.Sigma,
+				Now:         now,
 			}
 			if f.Character.IsZero() {
 				row.BotTier = &f.Tier
@@ -114,7 +170,17 @@ func (p *Postgres) Untold(ctx context.Context, id kernel.CharacterID) ([]model.U
 	}
 	out := make([]model.Untold, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, model.Untold{Match: kernel.MatchID(r.ID), Mode: r.Mode, Ended: r.EndedAt, Winner: int(r.Winner), Side: int(r.Side), Left: r.LeftMatch})
+		out = append(
+			out,
+			model.Untold{
+				Match:  kernel.MatchID(r.ID),
+				Mode:   r.Mode,
+				Ended:  r.EndedAt,
+				Winner: int(r.Winner),
+				Side:   int(r.Side),
+				Left:   r.LeftMatch,
+			},
+		)
 	}
 	return out, nil
 }
@@ -138,9 +204,18 @@ func stored(ctx context.Context, q *db.Queries, match model.Match) ([]model.Figh
 	out := make([]model.Fighter, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, model.Fighter{
-			Side: int(r.Side), Slot: int(r.Slot), Character: kernel.CharacterID(*r.CharacterID),
-			Before: model.Rating{Mu: r.MuBefore, Sigma: r.SigmaBefore},
-			After:  model.Rating{Mu: r.MuAfter, Sigma: r.SigmaAfter, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)},
+			Side:      int(r.Side),
+			Slot:      int(r.Slot),
+			Character: kernel.CharacterID(*r.CharacterID),
+			Before:    model.Rating{Mu: r.MuBefore, Sigma: r.SigmaBefore},
+			After: model.Rating{
+				Mu:      r.MuAfter,
+				Sigma:   r.SigmaAfter,
+				Matches: int(r.Matches),
+				Wins:    int(r.Wins),
+				Losses:  int(r.Losses),
+				Draws:   int(r.Draws),
+			},
 		})
 	}
 	return out, nil
@@ -154,7 +229,14 @@ func (p *Postgres) Ratings(ctx context.Context, id kernel.CharacterID) (map[stri
 	}
 	out := make(map[string]model.Rating, len(rows))
 	for _, r := range rows {
-		out[r.Mode] = model.Rating{Mu: r.Mu, Sigma: r.Sigma, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws)}
+		out[r.Mode] = model.Rating{
+			Mu:      r.Mu,
+			Sigma:   r.Sigma,
+			Matches: int(r.Matches),
+			Wins:    int(r.Wins),
+			Losses:  int(r.Losses),
+			Draws:   int(r.Draws),
+		}
 	}
 	return out, nil
 }
@@ -168,7 +250,14 @@ func (p *Postgres) Board(ctx context.Context, mode string, most int) ([]model.Ra
 	out := make([]model.Ranked, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, model.Ranked{Character: kernel.CharacterID(r.CharacterID), Rating: model.Rating{
-			Shown: int(r.Shown), Placed: true, Matches: int(r.Matches), Wins: int(r.Wins), Losses: int(r.Losses), Draws: int(r.Draws),
+			Shown: int(
+				r.Shown,
+			),
+			Placed:  true,
+			Matches: int(r.Matches),
+			Wins:    int(r.Wins),
+			Losses:  int(r.Losses),
+			Draws:   int(r.Draws),
 		}})
 	}
 	return out, nil
@@ -196,6 +285,9 @@ func (p *Postgres) Build(ctx context.Context, id kernel.CharacterID) (model.Buil
 // PutBuild saves the character's arena build, giving back its revision: one more than the last save's.
 func (p *Postgres) PutBuild(ctx context.Context, id kernel.CharacterID, b model.Build) (int, error) {
 	traits, _ := json.Marshal(b.Traits) // a map of strings always marshals
-	revision, err := p.q.PutBuild(ctx, db.PutBuildParams{CharacterID: uuid.UUID(id), SkillBar: b.Bar, Traits: traits, Now: dbx.Now()})
+	revision, err := p.q.PutBuild(
+		ctx,
+		db.PutBuildParams{CharacterID: uuid.UUID(id), SkillBar: b.Bar, Traits: traits, Now: dbx.Now()},
+	)
 	return int(revision), failures.Classify(err)
 }

@@ -14,7 +14,11 @@ import (
 
 // slamming slimes use the field bosses' slam, its 1 s stun as mobs.yaml gives it; only a boss's is unblockable (C21), so theirs isn't.
 var slamming = []e2etest.DataEdit{
-	{File: "mobs.yaml", Old: "    attacks: [{use: hop}]\n    look: {model: green_blob}\n", New: "    attacks: [{use: slam, unblockable: false}]\n    look: {model: green_blob}\n"}, // the green slime's
+	{
+		File: "mobs.yaml",
+		Old:  "    attacks: [{use: hop}]\n    look: {model: green_blob}\n",
+		New:  "    attacks: [{use: slam, unblockable: false}]\n    look: {model: green_blob}\n",
+	}, // the green slime's
 }
 
 // C19: a slam stuns a player, as every field boss's does: their frames show the stun to its end tick and hold them where they stand while they press a key,
@@ -62,20 +66,32 @@ func TestASlamStunsAPlayer(t *testing.T) {
 					if v.GetId() != id || hit == 0 {
 						continue
 					}
-					stunned := slices.ContainsFunc(v.GetStatuses(), func(s *clientv1.StatusView) bool { return s.GetId() == "stun" && uint64(s.GetEnds()) == ends })
+					stunned := slices.ContainsFunc(
+						v.GetStatuses(),
+						func(s *clientv1.StatusView) bool { return s.GetId() == "stun" && uint64(s.GetEnds()) == ends },
+					)
 					switch {
 					case v.GetHeld() > 0 && stunned && m.Tick < ends:
 						switch {
 						case heldAt == nil:
 							heldAt = v
 						case v.GetX() != heldAt.GetX() || v.GetZ() != heldAt.GetZ():
-							t.Fatalf("held at tick %d at (%v, %v), first held at (%v, %v); want them where they stood", m.Tick, v.GetX(), v.GetZ(), heldAt.GetX(), heldAt.GetZ())
+							t.Fatalf(
+								"held at tick %d at (%v, %v), first held at (%v, %v); want them where they stood",
+								m.Tick,
+								v.GetX(),
+								v.GetZ(),
+								heldAt.GetX(),
+								heldAt.GetZ(),
+							)
 						default:
 							held++
 						}
 						if !sent {
 							sent = true
-							l.Send(wsconn.Message{ReqID: "strike", Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "strike"}})
+							l.Send(
+								wsconn.Message{ReqID: "strike", Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "strike"}},
+							)
 						}
 					case m.Tick >= ends && len(v.GetStatuses()) == 0:
 						freed = true
@@ -86,7 +102,14 @@ func TestASlamStunsAPlayer(t *testing.T) {
 		})
 	}
 	if hit == 0 || held < 3 || !refused || !freed {
-		t.Fatalf("slammed at tick %d; %d frames held in place, a skill refused CANT_ACT %v, freed by tick %d %v; want a slam, 3 frames, and both", hit, held, refused, ends, freed)
+		t.Fatalf(
+			"slammed at tick %d; %d frames held in place, a skill refused CANT_ACT %v, freed by tick %d %v; want a slam, 3 frames, and both",
+			hit,
+			held,
+			refused,
+			ends,
+			freed,
+		)
 	}
 }
 
@@ -123,12 +146,21 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 					if v.GetId() != id {
 						continue
 					}
-					stunned := slices.ContainsFunc(v.GetStatuses(), func(s *clientv1.StatusView) bool { return s.GetId() == "stun" })
+					stunned := slices.ContainsFunc(
+						v.GetStatuses(),
+						func(s *clientv1.StatusView) bool { return s.GetId() == "stun" },
+					)
 					switch {
 					case press == 0 && stunned && v.GetHeld() > 0:
 						press = l.Seq
 						west = nearest(l.Mobs, v.GetX(), v.GetZ()) > v.GetX()
-						l.Send(wsconn.Message{ReqID: "free", Seq: press, Data: &clientv1.UseSkill{Skill: "break_free", ChainRoot: "roll_back"}})
+						l.Send(
+							wsconn.Message{
+								ReqID: "free",
+								Seq:   press,
+								Data:  &clientv1.UseSkill{Skill: "break_free", ChainRoot: "roll_back"},
+							},
+						)
 					case press > 0 && d.GetAckSeq() > press && after == nil:
 						before, after = last, v
 					}
@@ -139,14 +171,27 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 		})
 	}
 	if press == 0 || !answered || after == nil {
-		t.Fatalf("pressed during input %d, answered %v, a frame past the press %v, within 15 s", press, answered, after != nil)
+		t.Fatalf(
+			"pressed during input %d, answered %v, a frame past the press %v, within 15 s",
+			press,
+			answered,
+			after != nil,
+		)
 	}
 	away := after.GetX() < before.GetX()
 	if !west {
 		away = after.GetX() > before.GetX()
 	}
 	if len(after.GetStatuses()) != 0 || after.GetHeld() != 0 || !away {
-		t.Fatalf("the first frame acking past the press's input %d: statuses %v, held %d, x %v from %v; want free, walking away from the slimes (west %v)", press, after.GetStatuses(), after.GetHeld(), after.GetX(), before.GetX(), west)
+		t.Fatalf(
+			"the first frame acking past the press's input %d: statuses %v, held %d, x %v from %v; want free, walking away from the slimes (west %v)",
+			press,
+			after.GetStatuses(),
+			after.GetHeld(),
+			after.GetX(),
+			before.GetX(),
+			west,
+		)
 	}
 }
 

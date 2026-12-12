@@ -39,8 +39,14 @@ func TestAPlaceFloodsItsOpenCellsFromItsGates(t *testing.T) {
 	if !p.Reachable.Has(0, 0) || !p.Reachable.Has(5, 2) {
 		t.Error("the hall, through its gap, isn't reached")
 	}
-	if beyond := explore.PlaceOf(longHall(), [][2]float64{{3, 9}}); !beyond.Reachable.Has(15, 5) || beyond.Reachable.Has(25, 5) {
-		t.Error("past the gap is reached, and past the second wall is not") // the hall's wall is too thin a place for this: its rock is three cells thick
+	if beyond := explore.PlaceOf(
+		longHall(),
+		[][2]float64{{3, 9}},
+	); !beyond.Reachable.Has(15, 5) ||
+		beyond.Reachable.Has(25, 5) {
+		t.Error(
+			"past the gap is reached, and past the second wall is not",
+		) // the hall's wall is too thin a place for this: its rock is three cells thick
 	}
 	if p.Reachable.Has(8, 3) || p.Reachable.Has(9, 5) {
 		t.Error("the sealed pocket is reached")
@@ -137,7 +143,22 @@ func TestAWalkOnAPlaceUncoversWhatTheClientWillUncover(t *testing.T) {
 		}
 		rock[z] = string(row)
 	}
-	walk := [][2]float64{{3, 9}, {3.4, 9.2}, {5, 9.5}, {8, 10}, {8, 10}, {12, 10}, {16, 9.5}, {19, 9.5}, {22.5, 9.5}, {26, 10}, {30, 10}, {34, 9.5}, {38, 10}, {41, 9.5}}
+	walk := [][2]float64{
+		{3, 9},
+		{3.4, 9.2},
+		{5, 9.5},
+		{8, 10},
+		{8, 10},
+		{12, 10},
+		{16, 9.5},
+		{19, 9.5},
+		{22.5, 9.5},
+		{26, 10},
+		{30, 10},
+		{34, 9.5},
+		{38, 10},
+		{41, 9.5},
+	}
 	seen := explore.New(p.Rock.W(), p.Rock.H())
 	var counts []int
 	for _, at := range walk {
@@ -146,11 +167,25 @@ func TestAWalkOnAPlaceUncoversWhatTheClientWillUncover(t *testing.T) {
 		counts = append(counts, p.Explored(seen))
 	}
 	if counts[len(counts)-1] <= counts[0] || counts[len(counts)-1] > p.Total {
-		t.Fatalf("explored %v of %d: a walk through the gap should uncover more as it goes, never past the total", counts, p.Total)
+		t.Fatalf(
+			"explored %v of %d: a walk through the gap should uncover more as it goes, never past the total",
+			counts,
+			p.Total,
+		)
 	}
 	v := placeVector{
-		Name: "long-hall", Notes: "A 60 by 24 m place: a wall with a 4 m gap at z 8 to 12 and, past it, a second wall that seals a pocket. A walk from the gate through the gap uncovers what the rule says, the wall as it goes; the pocket stays dark.",
-		Cell: g.Terrain.Cell, NX: g.Terrain.NX, NZ: g.Terrain.NZ, Barrier: barrier, Starts: starts, Rock: rock, Total: p.Total, Walk: walk, Explored: counts, Seen: drawn(p.Rock, seen),
+		Name:     "long-hall",
+		Notes:    "A 60 by 24 m place: a wall with a 4 m gap at z 8 to 12 and, past it, a second wall that seals a pocket. A walk from the gate through the gap uncovers what the rule says, the wall as it goes; the pocket stays dark.",
+		Cell:     g.Terrain.Cell,
+		NX:       g.Terrain.NX,
+		NZ:       g.Terrain.NZ,
+		Barrier:  barrier,
+		Starts:   starts,
+		Rock:     rock,
+		Total:    p.Total,
+		Walk:     walk,
+		Explored: counts,
+		Seen:     drawn(p.Rock, seen),
 	}
 	writeOrCompare(t, "place-long-hall", v)
 }

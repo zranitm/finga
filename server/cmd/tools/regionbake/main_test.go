@@ -181,7 +181,10 @@ func checkFixture(t *testing.T, b regiongen.Bake, clientFixture string) {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(raw, f.Data) {
-			t.Errorf("%s differs from its bake's (go test ./cmd/tools/regionbake -run TestTheClientsFixturesAreTheTestBakes -update)", f.Path)
+			t.Errorf(
+				"%s differs from its bake's (go test ./cmd/tools/regionbake -run TestTheClientsFixturesAreTheTestBakes -update)",
+				f.Path,
+			)
 		}
 	}
 	var got []string

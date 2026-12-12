@@ -34,7 +34,13 @@ func Stats(unspent int, own, need, split gamedata.Stats) gamedata.Stats {
 }
 
 // Skills puts unspent skill points into what the promotion asks of each skill first, then a point into each of opened that has none, then all the rest into rest.
-func Skills(unspent int32, invested map[string]int32, need map[string]int, opened []string, rest string) map[string]int32 {
+func Skills(
+	unspent int32,
+	invested map[string]int32,
+	need map[string]int,
+	opened []string,
+	rest string,
+) map[string]int32 {
 	out := map[string]int32{}
 	for _, skill := range slices.Sorted(maps.Keys(need)) {
 		k := min(max(int32(need[skill])-invested[skill], 0), unspent)

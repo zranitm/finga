@@ -39,11 +39,18 @@ func TestEachCappedTesterIsItsClassAtTheCapWithItsPromotionMetAndEveryPointPlace
 				t.Fatal(err)
 			}
 			if sd.class.ID != tr.future || sd.level != data.LevelCap() {
-				t.Fatalf("a %s at level %d; want a %s at the cap, %d", sd.class.ID, sd.level, tr.future, data.LevelCap())
+				t.Fatalf(
+					"a %s at level %d; want a %s at the cap, %d",
+					sd.class.ID,
+					sd.level,
+					tr.future,
+					data.LevelCap(),
+				)
 			}
 			own := progression.AddStats(data.StartClass().BaseStats, sd.stats)
 			need := sd.class.Promotion.Stats
-			if own.STR < need.STR || own.DEX < need.DEX || own.INT < need.INT || own.AGI < need.AGI || own.VIT < need.VIT {
+			if own.STR < need.STR || own.DEX < need.DEX || own.INT < need.INT || own.AGI < need.AGI ||
+				own.VIT < need.VIT {
 				t.Errorf("own stats %+v short of the promotion's %+v", own, need)
 			}
 			if left := sd.unspent - sd.stats.Total(); left < 0 || left >= sd.class.AutoAssign.Total() {
@@ -62,15 +69,31 @@ func TestEachCappedTesterIsItsClassAtTheCapWithItsPromotionMetAndEveryPointPlace
 				}
 			}
 			if sd.skills[sd.class.Skills[0]] == 0 {
-				t.Errorf("nothing in %s, the class's first skill, after the promotion: %v", sd.class.Skills[0], sd.skills)
+				t.Errorf(
+					"nothing in %s, the class's first skill, after the promotion: %v",
+					sd.class.Skills[0],
+					sd.skills,
+				)
 			}
 			if len(sd.quests) != 1 || sd.quests[0].Status != "finished" || sd.quests[0].TimesFinished != 1 {
 				t.Errorf("quests %v; want its trial finished once", sd.quests)
 			}
 			// Before its points are spent, as the world caps them at the first join.
-			d := progression.DeriveStats(rules, sd.class.ID, sd.level, data.StartClass().BaseStats, progression.ItemStats{})
+			d := progression.DeriveStats(
+				rules,
+				sd.class.ID,
+				sd.level,
+				data.StartClass().BaseStats,
+				progression.ItemStats{},
+			)
 			if sd.hp != d.MaxHP || sd.energy != data.Energy().Max || sd.hp <= 0 {
-				t.Errorf("HP %d and energy %d; want full at the first join, %d and %d", sd.hp, sd.energy, d.MaxHP, data.Energy().Max)
+				t.Errorf(
+					"HP %d and energy %d; want full at the first join, %d and %d",
+					sd.hp,
+					sd.energy,
+					d.MaxHP,
+					data.Energy().Max,
+				)
 			}
 		})
 	}
@@ -98,7 +121,8 @@ func TestCappedGearIsTheBestEachSlotTakesAndAllOfItCanBeWorn(t *testing.T) {
 		}
 		slot, _ := data.EquipSlot(p.slot)
 		for _, other := range data.Items() {
-			if other.Slot == slot.Kind && other.MinLevel > it.MinLevel && progression.Meets(other, sd.level, sd.class, own) == progression.NothingUnmet {
+			if other.Slot == slot.Kind && other.MinLevel > it.MinLevel &&
+				progression.Meets(other, sd.level, sd.class, own) == progression.NothingUnmet {
 				t.Errorf("%s in %s, though %s is a later band it can wear", p.template, p.slot, other.ID)
 			}
 		}
@@ -133,7 +157,13 @@ func TestThePromotableTesterMeetsEveryConditionButHandingInItsTrial(t *testing.T
 	}
 	own := progression.AddStats(data.StartClass().BaseStats, sd.stats)
 	if own.STR < warrior.Promotion.Stats.STR || int(sd.skills["strike"]) < warrior.Promotion.Skills["strike"] {
-		t.Errorf("own %+v and skills %v; the Warrior's promotion asks STR %d and Strike %d", own, sd.skills, warrior.Promotion.Stats.STR, warrior.Promotion.Skills["strike"])
+		t.Errorf(
+			"own %+v and skills %v; the Warrior's promotion asks STR %d and Strike %d",
+			own,
+			sd.skills,
+			warrior.Promotion.Stats.STR,
+			warrior.Promotion.Skills["strike"],
+		)
 	}
 	trial, _ := data.Quest("warriors_trial")
 	q := sd.quests[0]
@@ -141,7 +171,11 @@ func TestThePromotableTesterMeetsEveryConditionButHandingInItsTrial(t *testing.T
 		t.Errorf("quests %v; want the Warrior's Trial active and done", sd.quests)
 	}
 	if len(sd.gear) != 0 || len(sd.potions) != 1 {
-		t.Errorf("gear %v and potions %v; want no gear and a stack of potions, to fill the HP its points raise", sd.gear, sd.potions)
+		t.Errorf(
+			"gear %v and potions %v; want no gear and a stack of potions, to fill the HP its points raise",
+			sd.gear,
+			sd.potions,
+		)
 	}
 }
 
@@ -179,7 +213,8 @@ func TestEachTestersSkillBarIsItsKeyableSkillsMainFirstThenChainRoots(t *testing
 			}
 			fits := func(id string) bool {
 				sk, _ := data.Skill(id)
-				own := sk.Effect != gamedata.DamageEffect || sk.Stages[sk.StageAt(skills[id])].Damage == sd.class.Attack.Damage
+				own := sk.Effect != gamedata.DamageEffect ||
+					sk.Stages[sk.StageAt(skills[id])].Damage == sd.class.Attack.Damage
 				return skills[id] > 0 && sk.Kind == gamedata.Active && sd.class.Keyable(id) && own
 			}
 			keyable, lastRoot, firstOther := 0, -1, len(bar)
@@ -218,9 +253,30 @@ func TestASkillBarGoesMainSkillChainRootsThenItsClasssActivesThenTheOnesAbove(t 
 	data := gamedatatest.Shipped(t)
 	warrior, _ := data.Class("warrior")
 	// lunge and iron_body are follow-ups here, toughness a passive, spark magic, charge unlearned
-	skills := map[string]int{"slash_blast": 5, "strike": 3, "war_cry": 1, "taunt": 1, "throw": 1, "spark": 1, "iron_body": 1, "toughness": 1, "lunge": 1, "charge": 0}
+	skills := map[string]int{
+		"slash_blast": 5,
+		"strike":      3,
+		"war_cry":     1,
+		"taunt":       1,
+		"throw":       1,
+		"spark":       1,
+		"iron_body":   1,
+		"toughness":   1,
+		"lunge":       1,
+		"charge":      0,
+	}
 	bar, ok := barToSet(data, warrior, "slash_blast", skills, make([]string, 8))
-	if want := []string{"slash_blast", "strike", "war_cry", "taunt", "throw", "", "", ""}; !ok || !slices.Equal(bar, want) {
+	if want := []string{
+		"slash_blast",
+		"strike",
+		"war_cry",
+		"taunt",
+		"throw",
+		"",
+		"",
+		"",
+	}; !ok ||
+		!slices.Equal(bar, want) {
 		t.Fatalf("bar %v (set %v); want %v", bar, ok, want)
 	}
 }
@@ -228,7 +284,13 @@ func TestASkillBarGoesMainSkillChainRootsThenItsClasssActivesThenTheOnesAbove(t 
 func TestASkillBarArrangedAlreadyIsKept(t *testing.T) {
 	data := gamedatatest.Shipped(t)
 	warrior, _ := data.Class("warrior")
-	if bar, ok := barToSet(data, warrior, "slash_blast", map[string]int{"slash_blast": 5, "taunt": 1}, []string{"", "", "taunt", "", "", "", "", ""}); ok {
+	if bar, ok := barToSet(
+		data,
+		warrior,
+		"slash_blast",
+		map[string]int{"slash_blast": 5, "taunt": 1},
+		[]string{"", "", "taunt", "", "", "", "", ""},
+	); ok {
 		t.Fatalf("a bar with a key set is replaced by %v", bar)
 	}
 }
@@ -239,7 +301,10 @@ func TestTheNewTesterIsLeftAsCreated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 || len(sd.quests) != 0 || len(sd.gear) != 0 || sd.forge != nil {
+	if sd.level != 1 || sd.class.ID != data.StartClass().ID || sd.unspent != 0 || len(sd.skills) != 0 ||
+		len(sd.quests) != 0 ||
+		len(sd.gear) != 0 ||
+		sd.forge != nil {
 		t.Errorf("%+v; want a Beginner at level 1 with nothing more but its waypoints", sd)
 	}
 }
@@ -258,7 +323,11 @@ func TestEveryTesterFindsEveryShippedWaypointAndNoTestRegionOne(t *testing.T) {
 		}
 	}
 	if len(want) < 20 || len(test) == 0 {
-		t.Fatalf("%d shipped waypoints and %d of the test region in the data; the check has nothing to hold", len(want), len(test))
+		t.Fatalf(
+			"%d shipped waypoints and %d of the test region in the data; the check has nothing to hold",
+			len(want),
+			len(test),
+		)
 	}
 	for _, tr := range testers {
 		t.Run(tr.username, func(t *testing.T) {
@@ -297,7 +366,12 @@ func TestOnlyALocalServerIsSeededUnlessRemote(t *testing.T) {
 }
 
 func TestGearIsWornWhereItsSlotDoesntHoldItAlready(t *testing.T) {
-	gear := []piece{{template: "knight_sword", slot: "weapon"}, {template: "silver_ring", slot: "ring_1"}, {template: "silver_ring", slot: "ring_2"}, {template: "knight_helm", slot: "hat"}}
+	gear := []piece{
+		{template: "knight_sword", slot: "weapon"},
+		{template: "silver_ring", slot: "ring_1"},
+		{template: "silver_ring", slot: "ring_2"},
+		{template: "knight_helm", slot: "hat"},
+	}
 	items := []adminapi.Item{
 		{ID: "club", Template: "wooden_club", EquipSlot: "weapon"}, // a starter worn in its slot
 		{ID: "sword", Template: "knight_sword"},
@@ -334,7 +408,10 @@ func TestRefusalsAreTheGamesOwnCodes(t *testing.T) {
 // A tester drinks from its stack until the world refuses a potion at full HP, and stops on any other refusal.
 func TestTopUpDrinksUntilTheWorldSaysHPIsFull(t *testing.T) {
 	stack := []piece{{template: "white_potion", quantity: 100}}
-	bag := []adminapi.Item{{ID: "worn", Template: "white_potion", EquipSlot: "ring_1"}, {ID: "stack", Template: "white_potion"}}
+	bag := []adminapi.Item{
+		{ID: "worn", Template: "white_potion", EquipSlot: "ring_1"},
+		{ID: "stack", Template: "white_potion"},
+	}
 	drinker := func(fullAfter int, other error) (func(context.Context, proto.Message) error, *[]string) {
 		var used []string
 		return func(_ context.Context, m proto.Message) error {
@@ -347,7 +424,13 @@ func TestTopUpDrinksUntilTheWorldSaysHPIsFull(t *testing.T) {
 		}, &used
 	}
 	do, used := drinker(3, nil)
-	if n, err := topUp(t.Context(), do, bag, stack); n != 3 || err != nil || len(*used) != 3 || (*used)[0] != "stack/white_potion" {
+	if n, err := topUp(
+		t.Context(),
+		do,
+		bag,
+		stack,
+	); n != 3 || err != nil || len(*used) != 3 ||
+		(*used)[0] != "stack/white_potion" {
 		t.Errorf("drank %d (%v) from %v; want 3 from the bag's stack", n, err, *used)
 	}
 	if n, err := topUp(t.Context(), do, nil, stack); n != 0 || err != nil {
@@ -380,7 +463,11 @@ func TestEveryTesterUnlocksEveryPieceInTheData(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !slices.Equal(sd.pieces, want) {
-				t.Errorf("unlocks %d pieces; want every one of the data's %d, whatever its source", len(sd.pieces), len(want))
+				t.Errorf(
+					"unlocks %d pieces; want every one of the data's %d, whatever its source",
+					len(sd.pieces),
+					len(want),
+				)
 			}
 		})
 	}
@@ -389,7 +476,12 @@ func TestEveryTesterUnlocksEveryPieceInTheData(t *testing.T) {
 // enhancement.md section 7: every tester is stocked to try the forge: 100,000 gold, 50 of each whetstone and 20 spirit essences, read from the data.
 func TestEveryTesterIsStockedForTheForgeFromTheData(t *testing.T) {
 	data := gamedatatest.Shipped(t)
-	want := []material{{"rough_whetstone", 50}, {"fine_whetstone", 50}, {"starsteel_whetstone", 50}, {"spirit_essence", 20}}
+	want := []material{
+		{"rough_whetstone", 50},
+		{"fine_whetstone", 50},
+		{"starsteel_whetstone", 50},
+		{"spirit_essence", 20},
+	}
 	for _, tr := range testers {
 		sd, err := plan(data, tr)
 		if err != nil {
@@ -414,18 +506,38 @@ func TestTheForgeKitIsToppedUpNeverPastItAndAWornWeaponIsRaisedOnce(t *testing.T
 	full := []adminapi.Item{
 		{ID: "club", Template: "wooden_club", Quantity: 1, EquipSlot: "weapon", Enhancement: 15},
 		{ID: "spare", Template: "wooden_club", Quantity: 1},
-		stones("rough_whetstone", 50), stones("fine_whetstone", 70), stones("starsteel_whetstone", 50), stones("spirit_essence", 20),
+		stones(
+			"rough_whetstone",
+			50,
+		),
+		stones("fine_whetstone", 70),
+		stones("starsteel_whetstone", 50),
+		stones("spirit_essence", 20),
 	}
 	if got := forgeStepsFor(data, kit, 100_000, full); !got.none() {
 		t.Errorf("a stocked tester: %+v; want nothing, a second run changing nothing", got)
 	}
-	got := forgeStepsFor(data, kit, 99_990, []adminapi.Item{worn, stones("rough_whetstone", 18), stones("spirit_essence", 3), stones("spirit_essence", 4)})
+	got := forgeStepsFor(
+		data,
+		kit,
+		99_990,
+		[]adminapi.Item{worn, stones("rough_whetstone", 18), stones("spirit_essence", 3), stones("spirit_essence", 4)},
+	)
 	if got.gold != 10 || !slices.Equal(got.raise, []string{"club"}) || !got.spare || got.spareOf != "wooden_club" {
 		t.Errorf("a tester short of the kit: %+v", got)
 	}
-	want := []restock{{material{"rough_whetstone", 32}, 18}, {material{"fine_whetstone", 50}, 0}, {material{"starsteel_whetstone", 50}, 0}, {material{"spirit_essence", 13}, 7}}
+	want := []restock{
+		{material{"rough_whetstone", 32}, 18},
+		{material{"fine_whetstone", 50}, 0},
+		{material{"starsteel_whetstone", 50}, 0},
+		{material{"spirit_essence", 13}, 7},
+	}
 	if !slices.Equal(got.stock, want) {
-		t.Errorf("restock %+v; want %+v (the essence in two stacks counted together; none past 50 and 20)", got.stock, want)
+		t.Errorf(
+			"restock %+v; want %+v (the essence in two stacks counted together; none past 50 and 20)",
+			got.stock,
+			want,
+		)
 	}
 	if forgeStepsFor(data, kit, 200_000, full).gold != 0 {
 		t.Error("gold past the amount was credited")

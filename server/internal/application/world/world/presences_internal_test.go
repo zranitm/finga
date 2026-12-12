@@ -20,7 +20,11 @@ func TestDropForgetsOnlyTheLivePresenceItNames(t *testing.T) {
 		{"the presence the map dropped", presence{inst: town, conn: "c-1"}, false},
 		{"a newer join through another connection", presence{inst: town, conn: "c-2"}, true},
 		{"a transfer that moved it to another map", presence{inst: cave, conn: "c-1"}, true},
-		{"a transfer that reached this map before its landing marked it", presence{inst: town, conn: "c-1", transit: true}, false},
+		{
+			"a transfer that reached this map before its landing marked it",
+			presence{inst: town, conn: "c-1", transit: true},
+			false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -44,7 +48,12 @@ func TestAHandOffComesFromTheMapThatHoldsThePlayer(t *testing.T) {
 		handed bool
 	}{
 		{"from the map it stands on", presence{inst: forest, conn: "c-1", gen: 1}, forest, true},
-		{"from the map it is landing on, before the landing marked it", presence{inst: forest, conn: "c-1", gen: 1, transit: true}, forest, true},
+		{
+			"from the map it is landing on, before the landing marked it",
+			presence{inst: forest, conn: "c-1", gen: 1, transit: true},
+			forest,
+			true,
+		},
 		{"from a map that no longer holds it", presence{inst: cave, conn: "c-1", gen: 1}, forest, false},
 		{"through another connection", presence{inst: forest, conn: "c-2", gen: 1}, forest, false},
 	}

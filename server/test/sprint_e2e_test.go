@@ -21,7 +21,13 @@ func sprintRules(t *testing.T, s *e2etest.Stack, hz uint32) (combat uint64, perT
 	}
 	move := data.Movement()
 	interval := time.Second / time.Duration(hz)
-	return uint64(math.Ceil(float64(data.Combat())/float64(interval) - 1e-9)), int(math.Round(interval.Seconds() / move.Dt)), sim.SprintSteps(move), move.Sprint.Speed
+	return uint64(
+			math.Ceil(float64(data.Combat())/float64(interval) - 1e-9),
+		), int(
+			math.Round(interval.Seconds() / move.Dt),
+		), sim.SprintSteps(
+			move,
+		), move.Sprint.Speed
 }
 
 // large-regions.md section 7: a player walking out of combat with no key but the walk's breaks into a sprint after 2 s, the count and the speed on their own view.

@@ -61,12 +61,20 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		}
 	}
 	tabs := copytest.Match{Renames: itemRenames("Items", "")}
-	tabs.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold", "GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold"}
+	tabs.Skip = map[string]string{
+		"Revision":     "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision",
+		"Gold":         "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold",
+		"GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold",
+	}
 	if got := copytest.Diff(tabs, inventory(false)); len(got) > 0 {
 		t.Errorf("in tabs: %v", got)
 	}
 	wornM := copytest.Match{Renames: itemRenames("Items", "")}
-	wornM.Skip = map[string]string{"Revision": "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision", "Gold": "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold", "GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold"}
+	wornM.Skip = map[string]string{
+		"Revision":     "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision",
+		"Gold":         "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold",
+		"GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold",
+	}
 	wornM.Skip["Items.EquipSlot"] = "it names the equip slot, which the slot carries"
 	if got := copytest.Diff(wornM, inventory(true)); len(got) > 0 {
 		t.Errorf("worn: %v", got)

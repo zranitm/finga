@@ -51,7 +51,11 @@ func mechanicsEdits(t *testing.T) map[string]func(string) string {
 		},
 		"skills.yaml": func(s string) string {
 			return s +
-				damage("test_flurry", "{kind: arc, radius: 2.375, angle: 120, height: 1.75}", "    hits: {count: 2, every: 1500ms}\n") +
+				damage(
+					"test_flurry",
+					"{kind: arc, radius: 2.375, angle: 120, height: 1.75}",
+					"    hits: {count: 2, every: 1500ms}\n",
+				) +
 				damage("rain", "{kind: area, radius: 2, at: lock, reach: 20}", "") +
 				damage("short_rain", "{kind: area, radius: 2, at: lock, reach: 12}", "") + `  - id: test_war_cry
     icon: lorc/shouting
@@ -145,7 +149,8 @@ func TestARepeatedHitFollowsItsUser(t *testing.T) {
 		worldtest.Walk(inst, p.ID, 0, right, 32) // 8 m east, under the other slime
 		worldtest.Walk(inst, p.ID, 32, sim.Input{}, 2)
 		blows := blowsBy(s, p.ID)
-		if len(blows) != 2 || blows[0].Target.Mob != west || blows[1].Target.Mob != east || blows[1].Tick-blows[0].Tick != 30 {
+		if len(blows) != 2 || blows[0].Target.Mob != west || blows[1].Target.Mob != east ||
+			blows[1].Tick-blows[0].Tick != 30 {
 			t.Fatalf("Flurry's blows %+v, want the west slime then 30 ticks on the east one", blows)
 		}
 	})
@@ -211,7 +216,16 @@ func TestAPartyBuffReachesTheMembersInItsRadius(t *testing.T) {
 		}
 		warrior, _ := data.Class("warrior")
 		bare := func(p model.Player) float64 {
-			return instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.PhysicalAttack
+			return instance.StatsOf(
+				data,
+				warrior,
+				1,
+				p.Points,
+				p.Skills,
+				p.Worn,
+				progression.ItemStats{},
+				worldtest.TickInterval,
+			).Derived.PhysicalAttack
 		}
 		for _, c := range []struct {
 			name   string
@@ -225,7 +239,10 @@ func TestAPartyBuffReachesTheMembersInItsRadius(t *testing.T) {
 			}
 		}
 		tick(100) // the buff's 5 s
-		if changes := worldtest.TicksStatsChanged(sinks[near.ID]); len(changes) == 0 || changes[len(changes)-1].Sheet.Derived.PhysicalAttack != bare(near) {
+		if changes := worldtest.TicksStatsChanged(
+			sinks[near.ID],
+		); len(changes) == 0 ||
+			changes[len(changes)-1].Sheet.Derived.PhysicalAttack != bare(near) {
 			t.Fatal("the member's buff didn't end with its timer")
 		}
 	})
@@ -246,21 +263,47 @@ func TestAShieldTakesAMobsDamageFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 		warrior, _ := data.Class("warrior")
-		pool := int(math.Round(instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.MagicAttack * 20))
+		pool := int(
+			math.Round(
+				instance.StatsOf(
+					data,
+					warrior,
+					1,
+					p.Points,
+					p.Skills,
+					p.Worn,
+					progression.ItemStats{},
+					worldtest.TickInterval,
+				).Derived.MagicAttack * 20,
+			),
+		)
 		before, _ := s.Own(p.ID)
 		if before.Shield != pool || pool == 0 {
 			t.Fatalf("shield %d, want %d", before.Shield, pool)
 		}
 		var landed []worldtest.TickedDamage
 		for range 60 {
-			if landed = slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d worldtest.TickedDamage) bool { return d.Miss }); len(landed) > 0 {
+			if landed = slices.DeleteFunc(
+				mobHitsOn(t, s, p.ID, 1),
+				func(d worldtest.TickedDamage) bool { return d.Miss },
+			); len(
+				landed,
+			) > 0 {
 				break
 			}
 			tick(1)
 		}
 		v, _ := s.Own(p.ID)
-		if len(landed) == 0 || v.HP != before.HP || v.Shield != pool-landed[0].Amount || landed[0].Shielded != landed[0].Amount {
-			t.Fatalf("after a hit of %+v: HP %d, shield %d; want HP %d and the shield of %d less the hit", landed, v.HP, v.Shield, before.HP, pool)
+		if len(landed) == 0 || v.HP != before.HP || v.Shield != pool-landed[0].Amount ||
+			landed[0].Shielded != landed[0].Amount {
+			t.Fatalf(
+				"after a hit of %+v: HP %d, shield %d; want HP %d and the shield of %d less the hit",
+				landed,
+				v.HP,
+				v.Shield,
+				before.HP,
+				pool,
+			)
 		}
 	})
 }
@@ -272,12 +315,19 @@ func TestABlowPastTheShieldSaysWhatItTook(t *testing.T) {
 		defer stop()
 		tick(1)
 		p := adept(arenaX, nextToSlime)
-		p.Timers = model.SkillTimers{Buffs: map[string]model.BuffTimer{"test_barrier": {Until: time.Now().Add(time.Hour), Points: 1, Shield: 1}}}
+		p.Timers = model.SkillTimers{
+			Buffs: map[string]model.BuffTimer{"test_barrier": {Until: time.Now().Add(time.Hour), Points: 1, Shield: 1}},
+		}
 		s := join(t, inst, p)
 		before, _ := s.Own(p.ID)
 		landed := func(n int) []worldtest.TickedDamage {
 			for range 120 {
-				if got := slices.DeleteFunc(mobHitsOn(t, s, p.ID, 1), func(d worldtest.TickedDamage) bool { return d.Miss }); len(got) >= n {
+				if got := slices.DeleteFunc(
+					mobHitsOn(t, s, p.ID, 1),
+					func(d worldtest.TickedDamage) bool { return d.Miss },
+				); len(
+					got,
+				) >= n {
 					return got
 				}
 				tick(1)
@@ -288,7 +338,13 @@ func TestABlowPastTheShieldSaysWhatItTook(t *testing.T) {
 		first := landed(1)[0]
 		v, _ := s.Own(p.ID)
 		if first.Amount < 2 || first.Shielded != 1 || v.HP != before.HP-first.Amount+1 || v.Shield != 0 {
-			t.Fatalf("a blow %+v past a shield of 1: HP %d from %d, shield %d; want the shield to take 1 and HP the rest", first, v.HP, before.HP, v.Shield)
+			t.Fatalf(
+				"a blow %+v past a shield of 1: HP %d from %d, shield %d; want the shield to take 1 and HP the rest",
+				first,
+				v.HP,
+				before.HP,
+				v.Shield,
+			)
 		}
 		second := landed(2)[1]
 		if second.Shielded != 0 {
@@ -304,7 +360,11 @@ func TestAShieldComesWithItsBuffTimer(t *testing.T) {
 		defer stop()
 		tick(1)
 		p := adept(arenaX, spawnZ)
-		p.Timers = model.SkillTimers{Buffs: map[string]model.BuffTimer{"test_barrier": {Until: time.Now().Add(3 * time.Second), Points: 1, Shield: 40}}}
+		p.Timers = model.SkillTimers{
+			Buffs: map[string]model.BuffTimer{
+				"test_barrier": {Until: time.Now().Add(3 * time.Second), Points: 1, Shield: 40},
+			},
+		}
 		s := join(t, inst, p)
 		if v, _ := s.Own(p.ID); v.Shield != 40 {
 			t.Fatalf("shield %d joined with a pool of 40", v.Shield)
@@ -321,7 +381,13 @@ func TestTheSheetListsTheBuffsOnAPlayerAndWhoGaveThem(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		parties := &fakeParties{}
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, mechanicsData(t), arena(t, time.Hour), cps, worldtest.Options{Parties: parties, CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			mechanicsData(t),
+			arena(t, time.Hour),
+			cps,
+			worldtest.Options{Parties: parties, CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		tick(1)
 		a, near := adept(arenaX, 30), warriorAt(36)
@@ -392,8 +458,14 @@ func TestTheSheetListsAShieldAndABuffJoinedWithItsGiver(t *testing.T) {
 			skills = append(skills, b.Skill)
 		}
 		at := slices.IndexFunc(got, func(b model.BuffView) bool { return b.Skill == "test_war_cry" })
-		if !slices.Equal(skills, []string{"test_barrier", "test_war_cry"}) || got[0].From != (kernel.CharacterID{}) || at < 0 || got[at].From != giver || got[at].Points != 2 {
-			t.Fatalf("the sheet lists %+v, want the Barrier with no giver and the War Cry joined with, from its giver", got)
+		if !slices.Equal(skills, []string{"test_barrier", "test_war_cry"}) || got[0].From != (kernel.CharacterID{}) ||
+			at < 0 ||
+			got[at].From != giver ||
+			got[at].Points != 2 {
+			t.Fatalf(
+				"the sheet lists %+v, want the Barrier with no giver and the War Cry joined with, from its giver",
+				got,
+			)
 		}
 	})
 }

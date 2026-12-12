@@ -63,7 +63,9 @@ func TestApply(t *testing.T) {
 	})
 	t.Run("its versions are in goose's one table", func(t *testing.T) {
 		var latest int
-		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM `+migration.Table).Scan(&latest); err != nil || latest != count(t) {
+		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM `+migration.Table).
+			Scan(&latest); err != nil ||
+			latest != count(t) {
 			t.Fatalf("latest version %d, %v; want %d", latest, err, count(t))
 		}
 	})
@@ -151,7 +153,8 @@ func exists(t *testing.T, pool *pgxpool.Pool, table string) bool {
 func hasExtension(t *testing.T, pool *pgxpool.Pool, name string) bool {
 	t.Helper()
 	var n int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_extension WHERE extname = $1`, name).Scan(&n); err != nil {
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_extension WHERE extname = $1`, name).
+		Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n == 1

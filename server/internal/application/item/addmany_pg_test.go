@@ -16,7 +16,13 @@ import (
 )
 
 func (h *harness) drop(key, template string, qty int) application.AddInput {
-	return application.AddInput{Key: key, TemplateID: template, Quantity: qty, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll(template)}
+	return application.AddInput{
+		Key:        key,
+		TemplateID: template,
+		Quantity:   qty,
+		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Stats:      h.roll(template),
+	}
 }
 
 func (h *harness) addMany(t *testing.T, drops ...application.AddInput) application.DropBatch {
@@ -65,7 +71,8 @@ func TestAddMany(t *testing.T) {
 			t.Fatalf("revision %d, read %d; want %d", b.Revision, h.revision(t), before+1)
 		}
 		// The gel's slot appears once, as the second drop left it.
-		if len(b.Changed) != 2 || b.Changed[0].Tab != gamedata.Etc || b.Changed[0].Item.Quantity != 5 || b.Changed[1].Tab != gamedata.Equip {
+		if len(b.Changed) != 2 || b.Changed[0].Tab != gamedata.Etc || b.Changed[0].Item.Quantity != 5 ||
+			b.Changed[1].Tab != gamedata.Equip {
 			t.Fatalf("changed %+v", b.Changed)
 		}
 		for _, k := range []string{"a1", "a2", "a3"} {
@@ -109,40 +116,47 @@ func TestAddMany(t *testing.T) {
 		}
 	})
 
-	t.Run("a drop that half fills a stack and then doesn't fit rolls back alone, and stores no reply", func(t *testing.T) {
-		h := newHarness(t)
-		h.add(t, "d0", "slime_gel", 99)
-		for i := range model.SlotsPerTab - 1 {
-			h.add(t, fmt.Sprintf("fill-%d", i), "mushroom_cap", 100)
-		}
-		before := h.revision(t)
-		b := h.addMany(t, h.drop("d1", "slime_gel", 3), h.drop("d2", "red_potion", 1))
-		if !errors.Is(b.Outcomes[0].Err, kernel.ErrEtcTabFull) {
-			t.Fatalf("the gel %+v, want its tab full", b.Outcomes[0])
-		}
-		granted(t, b, 1)
-		if n := h.quantity(t, "slime_gel"); n != 99 {
-			t.Fatalf("%d gel; the stack's one free place stayed filled", n)
-		}
-		if h.stored(t, "d1") || !h.stored(t, "d2") {
-			t.Fatal("a refused drop stored a reply, or a granted one none")
-		}
-		if b.Revision != before+1 {
-			t.Fatalf("revision %d, want %d", b.Revision, before+1)
-		}
-		checkInvariants(t, h.pool, h.data)
-		// Its key isn't spent: once there is room, the same drop is granted.
-		var caps model.Item
-		for _, it := range h.inventory(t) {
-			if it.TemplateID == "mushroom_cap" {
-				caps = it
+	t.Run(
+		"a drop that half fills a stack and then doesn't fit rolls back alone, and stores no reply",
+		func(t *testing.T) {
+			h := newHarness(t)
+			h.add(t, "d0", "slime_gel", 99)
+			for i := range model.SlotsPerTab - 1 {
+				h.add(t, fmt.Sprintf("fill-%d", i), "mushroom_cap", 100)
 			}
-		}
-		if _, err := h.svc.Discard(context.Background(), h.actor, application.DiscardInput{Key: "d3", ItemID: caps.ID, Quantity: 100}); err != nil {
-			t.Fatal(err)
-		}
-		granted(t, h.addMany(t, h.drop("d1", "slime_gel", 3)), 0)
-	})
+			before := h.revision(t)
+			b := h.addMany(t, h.drop("d1", "slime_gel", 3), h.drop("d2", "red_potion", 1))
+			if !errors.Is(b.Outcomes[0].Err, kernel.ErrEtcTabFull) {
+				t.Fatalf("the gel %+v, want its tab full", b.Outcomes[0])
+			}
+			granted(t, b, 1)
+			if n := h.quantity(t, "slime_gel"); n != 99 {
+				t.Fatalf("%d gel; the stack's one free place stayed filled", n)
+			}
+			if h.stored(t, "d1") || !h.stored(t, "d2") {
+				t.Fatal("a refused drop stored a reply, or a granted one none")
+			}
+			if b.Revision != before+1 {
+				t.Fatalf("revision %d, want %d", b.Revision, before+1)
+			}
+			checkInvariants(t, h.pool, h.data)
+			// Its key isn't spent: once there is room, the same drop is granted.
+			var caps model.Item
+			for _, it := range h.inventory(t) {
+				if it.TemplateID == "mushroom_cap" {
+					caps = it
+				}
+			}
+			if _, err := h.svc.Discard(
+				context.Background(),
+				h.actor,
+				application.DiscardInput{Key: "d3", ItemID: caps.ID, Quantity: 100},
+			); err != nil {
+				t.Fatal(err)
+			}
+			granted(t, h.addMany(t, h.drop("d1", "slime_gel", 3)), 0)
+		},
+	)
 
 	t.Run("a key reused with other arguments refuses that drop only", func(t *testing.T) {
 		h := newHarness(t)
@@ -165,7 +179,8 @@ func TestAddMany(t *testing.T) {
 				t.Fatalf("drop %d: %+v, want %v", i, b.Outcomes[i], rule)
 			}
 		}
-		if b.Revision != 0 || len(b.Changed) != 0 || h.revision(t) != before || h.count(t, `SELECT count(*) FROM items`) != rows {
+		if b.Revision != 0 || len(b.Changed) != 0 || h.revision(t) != before ||
+			h.count(t, `SELECT count(*) FROM items`) != rows {
 			t.Fatal("a refused batch changed something")
 		}
 	})
@@ -193,7 +208,11 @@ func TestABatchAndAnAddOfOneKeyGiveOneItem(t *testing.T) {
 		var wg sync.WaitGroup
 		var batchErr, addErr error
 		wg.Go(func() {
-			_, batchErr = h.svc.AddMany(context.Background(), h.actor, []application.AddInput{h.drop(uuidv7.NewString(), "red_potion", 1), gel})
+			_, batchErr = h.svc.AddMany(
+				context.Background(),
+				h.actor,
+				[]application.AddInput{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
+			)
 		})
 		wg.Go(func() { _, addErr = h.svc.Add(context.Background(), h.actor, gel) })
 		wg.Wait()

@@ -44,7 +44,16 @@ func Hash(password string, p Params) (string, error) {
 		return "", fmt.Errorf("password: salt: %w", err)
 	}
 	key := argon2.IDKey([]byte(password), salt, p.Time, p.Memory, p.Threads, p.KeyLen)
-	return fmt.Sprintf("$%s$v=%d$m=%d,t=%d,p=%d$%s$%s", algorithm, argon2.Version, p.Memory, p.Time, p.Threads, enc.EncodeToString(salt), enc.EncodeToString(key)), nil
+	return fmt.Sprintf(
+		"$%s$v=%d$m=%d,t=%d,p=%d$%s$%s",
+		algorithm,
+		argon2.Version,
+		p.Memory,
+		p.Time,
+		p.Threads,
+		enc.EncodeToString(salt),
+		enc.EncodeToString(key),
+	), nil
 }
 
 // Verify reports in constant time whether password matches; an error means a bad hash.

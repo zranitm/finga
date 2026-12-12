@@ -65,7 +65,8 @@ func (k wireSink) Send(_ uint64, e model.Event) bool {
 	if snap, ok := e.(model.Snapshot); ok {
 		k.w.snaps[k.id] = snap
 	}
-	if r, ok := e.(model.Respawned); ok && r.MapID != "wire" { // the map hands the dead off to a town's, as a region does: they are no longer on this map
+	if r, ok := e.(model.Respawned); ok &&
+		r.MapID != "wire" { // the map hands the dead off to a town's, as a region does: they are no longer on this map
 		k.w.away = append(k.w.away, k.id)
 	}
 	return true
@@ -97,7 +98,12 @@ func (w *wire) step(t testing.TB) {
 	for _, c := range w.order {
 		id := c.id
 		if !w.steady && w.r.IntN(60) == 0 {
-			c.key = sim.Input{Left: w.r.IntN(3) == 0, Right: w.r.IntN(3) == 0, Up: w.r.IntN(2) == 0, Down: w.r.IntN(3) == 0}
+			c.key = sim.Input{
+				Left:  w.r.IntN(3) == 0,
+				Right: w.r.IntN(3) == 0,
+				Up:    w.r.IntN(2) == 0,
+				Down:  w.r.IntN(3) == 0,
+			}
 		}
 		_ = w.inst.Input(id, w.seq, c.key, 0)
 		if !w.steady && w.r.IntN(20) == 0 {
@@ -121,7 +127,12 @@ func (w *wire) step(t testing.TB) {
 			snap.Mobs = append(snap.Mobs, mobViewOf(v))
 		}
 		got := w.push(t, enc, snap, w.tick).(*clientv1.Snapshot)
-		c := &client{id: id, ex: protocol.NewExpander(id.String()), players: map[string]*clientv1.PlayerView{}, mobs: map[uint32]*clientv1.MobView{}}
+		c := &client{
+			id:      id,
+			ex:      protocol.NewExpander(id.String()),
+			players: map[string]*clientv1.PlayerView{},
+			mobs:    map[uint32]*clientv1.MobView{},
+		}
 		c.ex.Snapshot(got)
 		for _, v := range got.Players {
 			c.players[v.Id] = v
@@ -192,12 +203,30 @@ func (w *wire) leave(t testing.TB, c *client) {
 func onTheWire(v proto.Message) proto.Message {
 	switch v := proto.Clone(v).(type) {
 	case *clientv1.PlayerView:
-		v.X, v.Y, v.Z = quant.Metres(quant.Position(v.X)), quant.Metres(quant.Position(v.Y)), quant.Metres(quant.Position(v.Z))
-		v.Vx, v.Vy, v.Vz = quant.MetresPerSecond(quant.Speed(v.Vx)), quant.MetresPerSecond(quant.Speed(v.Vy)), quant.MetresPerSecond(quant.Speed(v.Vz))
+		v.X, v.Y, v.Z = quant.Metres(
+			quant.Position(v.X),
+		), quant.Metres(
+			quant.Position(v.Y),
+		), quant.Metres(
+			quant.Position(v.Z),
+		)
+		v.Vx, v.Vy, v.Vz = quant.MetresPerSecond(
+			quant.Speed(v.Vx),
+		), quant.MetresPerSecond(
+			quant.Speed(v.Vy),
+		), quant.MetresPerSecond(
+			quant.Speed(v.Vz),
+		)
 		v.Hx, v.Hz = quant.Unit(quant.Heading(v.Hx)), quant.Unit(quant.Heading(v.Hz))
 		return v
 	case *clientv1.MobView:
-		v.X, v.Y, v.Z = quant.Metres(quant.Position(v.X)), quant.Metres(quant.Position(v.Y)), quant.Metres(quant.Position(v.Z))
+		v.X, v.Y, v.Z = quant.Metres(
+			quant.Position(v.X),
+		), quant.Metres(
+			quant.Position(v.Y),
+		), quant.Metres(
+			quant.Position(v.Z),
+		)
 		v.Yaw = quant.Radians(quant.Yaw(v.Yaw))
 		return v
 	}
@@ -214,12 +243,30 @@ func TestEveryClientHoldsOnTheWireWhatAJoinIsSent(t *testing.T) {
 			kinds := []string{"green_slime", "wild_boar", "cave_bat", "orange_mushroom"}
 			var spawns []gamedata.Spawn
 			for range 50 {
-				spawns = append(spawns, gamedata.Spawn{Mob: kinds[r.IntN(len(kinds))], Max: 2, Respawn: 5 * time.Second, Radius: 8, At: gamedata.Point{X: 10 + r.Float64()*(size-20), Z: 10 + r.Float64()*(size-20)}})
+				spawns = append(
+					spawns,
+					gamedata.Spawn{
+						Mob:     kinds[r.IntN(len(kinds))],
+						Max:     2,
+						Respawn: 5 * time.Second,
+						Radius:  8,
+						At:      gamedata.Point{X: 10 + r.Float64()*(size-20), Z: 10 + r.Float64()*(size-20)},
+					},
+				)
 			}
 			m := worldtest.Gridded(t, &gamedata.Map{
-				ID: "wire", Kind: gamedata.Region, Geometry: worldtest.Flat(size), Spawns: spawns, PlayerSpawn: gamedata.Point{X: size / 2, Z: size / 2},
+				ID:          "wire",
+				Kind:        gamedata.Region,
+				Geometry:    worldtest.Flat(size),
+				Spawns:      spawns,
+				PlayerSpawn: gamedata.Point{X: size / 2, Z: size / 2},
 			})
-			w := &wire{inst: worldtest.NewInstance(m, data, nil, worldtest.Options{}), snaps: map[kernel.CharacterID]model.Snapshot{}, clients: map[kernel.CharacterID]*client{}, r: r}
+			w := &wire{
+				inst:    worldtest.NewInstance(m, data, nil, worldtest.Options{}),
+				snaps:   map[kernel.CharacterID]model.Snapshot{},
+				clients: map[kernel.CharacterID]*client{},
+				r:       r,
+			}
 			named := 0
 			fresh := func() model.Player {
 				named++
@@ -247,7 +294,12 @@ func TestEveryClientHoldsOnTheWireWhatAJoinIsSent(t *testing.T) {
 				at := c.players[c.id.String()]
 				obs := worldtest.NewPlayer("Observer", at.X, at.Z)
 				o := w.join(t, obs)
-				if w.clients[c.id] != c || cellOf(c.players[c.id.String()]) != cellOf(at) { // the client was handed off, or crossed a cell line, while the join went in: its block is no longer the join's
+				if w.clients[c.id] != c ||
+					cellOf(
+						c.players[c.id.String()],
+					) != cellOf(
+						at,
+					) { // the client was handed off, or crossed a cell line, while the join went in: its block is no longer the join's
 					if r.IntN(2) == 0 {
 						w.leave(t, o)
 					}
@@ -256,11 +308,25 @@ func TestEveryClientHoldsOnTheWireWhatAJoinIsSent(t *testing.T) {
 				checks++
 				mine, theirs := maps(c.players, obs.ID.String()), maps(o.players, obs.ID.String())
 				if len(mine) != len(theirs) || len(c.mobs) != len(o.mobs) {
-					t.Fatalf("tick %d: a client holds %d players and %d mobs; a join on its spot is sent %d and %d", w.tick, len(mine), len(c.mobs), len(theirs), len(o.mobs))
+					t.Fatalf(
+						"tick %d: a client holds %d players and %d mobs; a join on its spot is sent %d and %d",
+						w.tick,
+						len(mine),
+						len(c.mobs),
+						len(theirs),
+						len(o.mobs),
+					)
 				}
 				for id, v := range theirs {
 					if h, ok := mine[id]; !ok || !proto.Equal(onTheWire(h), onTheWire(v)) {
-						t.Fatalf("tick %d: a client holds player %s as %v (%v); a join is sent %v", w.tick, v.Name, h, ok, v)
+						t.Fatalf(
+							"tick %d: a client holds player %s as %v (%v); a join is sent %v",
+							w.tick,
+							v.Name,
+							h,
+							ok,
+							v,
+						)
 					}
 				}
 				for id, v := range o.mobs {
@@ -299,11 +365,28 @@ func cellOf(v *clientv1.PlayerView) [2]int {
 func TestAWatcherWhoseBlockMovesOnTheTickABodyComesToItsNewColumn(t *testing.T) {
 	data := interestData(t, 1, 3, 3)
 	cell := data.Interest().Cell
-	m := worldtest.Gridded(t, &gamedata.Map{ID: "wire", Kind: gamedata.Region, Geometry: worldtest.Flat(256), PlayerSpawn: gamedata.Point{X: 128, Z: 128}})
-	w := &wire{inst: worldtest.NewInstance(m, data, nil, worldtest.Options{}), snaps: map[kernel.CharacterID]model.Snapshot{}, clients: map[kernel.CharacterID]*client{}, r: rand.New(rand.NewPCG(1, 1)), steady: true}
+	m := worldtest.Gridded(
+		t,
+		&gamedata.Map{
+			ID:          "wire",
+			Kind:        gamedata.Region,
+			Geometry:    worldtest.Flat(256),
+			PlayerSpawn: gamedata.Point{X: 128, Z: 128},
+		},
+	)
+	w := &wire{
+		inst:    worldtest.NewInstance(m, data, nil, worldtest.Options{}),
+		snaps:   map[kernel.CharacterID]model.Snapshot{},
+		clients: map[kernel.CharacterID]*client{},
+		r:       rand.New(rand.NewPCG(1, 1)),
+		steady:  true,
+	}
 	side := float64(data.Interest().Side)
-	watcher := w.join(t, worldtest.NewPlayer("Watcher", 3*cell-0.5, 100))  // a half metre short of the next column
-	body := w.join(t, worldtest.NewPlayer("Body", (3+side)*cell-0.5, 100)) // as far short of the column past the watcher's block, in the block's last
+	watcher := w.join(t, worldtest.NewPlayer("Watcher", 3*cell-0.5, 100)) // a half metre short of the next column
+	body := w.join(
+		t,
+		worldtest.NewPlayer("Body", (3+side)*cell-0.5, 100),
+	) // as far short of the column past the watcher's block, in the block's last
 	for _, c := range []*client{watcher, body} {
 		c.key = sim.Input{Right: true}
 	}
@@ -316,7 +399,14 @@ func TestAWatcherWhoseBlockMovesOnTheTickABodyComesToItsNewColumn(t *testing.T) 
 		}
 		crossed = crossed || cellOf(own)[0] >= int(3+side)
 		if !proto.Equal(onTheWire(held), onTheWire(own)) {
-			t.Fatalf("tick %d: the watcher holds the body at (%v, %v); it stands at (%v, %v)", w.tick, held.X, held.Z, own.X, own.Z)
+			t.Fatalf(
+				"tick %d: the watcher holds the body at (%v, %v); it stands at (%v, %v)",
+				w.tick,
+				held.X,
+				held.Z,
+				own.X,
+				own.Z,
+			)
 		}
 	}
 	if !crossed {

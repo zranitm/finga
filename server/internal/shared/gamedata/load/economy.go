@@ -51,11 +51,21 @@ func (l *loader) loadEconomy(dir string) error {
 		return fmt.Errorf("%s: shop buyback must be positive", economyFile)
 	}
 	if len(f.StarPrices) != maxStars {
-		return fmt.Errorf("%s: star_prices needs %d prices, one a star, got %d", economyFile, maxStars, len(f.StarPrices))
+		return fmt.Errorf(
+			"%s: star_prices needs %d prices, one a star, got %d",
+			economyFile,
+			maxStars,
+			len(f.StarPrices),
+		)
 	}
 	for i, p := range f.StarPrices {
 		if p < 1 || (i > 0 && p <= f.StarPrices[i-1]) {
-			return fmt.Errorf("%s: star_prices must be positive and rise with the stars, got %d after %d", economyFile, p, f.StarPrices[max(i-1, 0)])
+			return fmt.Errorf(
+				"%s: star_prices must be positive and rise with the stars, got %d after %d",
+				economyFile,
+				p,
+				f.StarPrices[max(i-1, 0)],
+			)
 		}
 	}
 	m := f.Market
@@ -89,9 +99,25 @@ func (l *loader) loadEconomy(dir string) error {
 	if !(g.Kill.Spread >= 0 && g.Kill.Spread < 1) {
 		return fmt.Errorf("%s: gold.kill.spread must be in [0, 1)", economyFile)
 	}
-	l.economy = gamedata.Economy{ShopBuyDivisor: f.Shop.BuyDivisor, Buyback: f.Shop.Buyback, StarPrices: f.StarPrices,
-		Market: gamedata.Market{FeePercent: m.FeePercent, MaxListings: m.MaxListings, Life: m.Life, Page: m.Page},
-		Trade:  gamedata.Trade{Slots: f.Trade.Slots, Reach: f.Trade.Reach, Invite: f.Trade.Invite},
-		Gold:   gamedata.Gold{KillNormal: g.Kill.Normal, KillElite: g.Kill.Elite, KillSpread: g.Kill.Spread, Box: g.Box, Quest: g.Quest, Reset: g.Reset}}
+	l.economy = gamedata.Economy{
+		ShopBuyDivisor: f.Shop.BuyDivisor,
+		Buyback:        f.Shop.Buyback,
+		StarPrices:     f.StarPrices,
+		Market: gamedata.Market{
+			FeePercent:  m.FeePercent,
+			MaxListings: m.MaxListings,
+			Life:        m.Life,
+			Page:        m.Page,
+		},
+		Trade: gamedata.Trade{Slots: f.Trade.Slots, Reach: f.Trade.Reach, Invite: f.Trade.Invite},
+		Gold: gamedata.Gold{
+			KillNormal: g.Kill.Normal,
+			KillElite:  g.Kill.Elite,
+			KillSpread: g.Kill.Spread,
+			Box:        g.Box,
+			Quest:      g.Quest,
+			Reset:      g.Reset,
+		},
+	}
 	return nil
 }

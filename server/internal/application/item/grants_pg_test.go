@@ -42,12 +42,35 @@ func newHarness(t *testing.T) *harness {
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
 	store := repository.NewPostgres(pool, nil)
-	return &harness{pool: pool, store: store, svc: application.NewCases(application.CasesDeps{Store: store, Content: data, Dice: application.SystemDice(), Logger: slog.New(slog.DiscardHandler)}), data: data, actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}}
+	return &harness{
+		pool:  pool,
+		store: store,
+		svc: application.NewCases(
+			application.CasesDeps{
+				Store:   store,
+				Content: data,
+				Dice:    application.SystemDice(),
+				Logger:  slog.New(slog.DiscardHandler),
+			},
+		),
+		data:  data,
+		actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()},
+	}
 }
 
 func (h *harness) add(t *testing.T, key, template string, qty int) application.Changes {
 	t.Helper()
-	res, err := h.svc.Add(context.Background(), h.actor, application.AddInput{Key: key, TemplateID: template, Quantity: qty, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll(template)})
+	res, err := h.svc.Add(
+		context.Background(),
+		h.actor,
+		application.AddInput{
+			Key:        key,
+			TemplateID: template,
+			Quantity:   qty,
+			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Stats:      h.roll(template),
+		},
+	)
 	if err != nil {
 		t.Fatalf("add %s x%d: %v", template, qty, err)
 	}
@@ -98,7 +121,8 @@ func TestAdd(t *testing.T) {
 
 	t.Run("a stackable item goes to the first free slot of its tab", func(t *testing.T) {
 		res := h.add(t, "k1", "red_potion", 30)
-		if len(res.Changed) != 1 || res.Changed[0].Tab != gamedata.Use || res.Changed[0].Slot != 0 || res.Changed[0].Item.Quantity != 30 {
+		if len(res.Changed) != 1 || res.Changed[0].Tab != gamedata.Use || res.Changed[0].Slot != 0 ||
+			res.Changed[0].Item.Quantity != 30 {
 			t.Fatalf("result %+v", res)
 		}
 	})
@@ -142,12 +166,32 @@ func TestAdd(t *testing.T) {
 		}
 		h.add(t, "fill-x", "slime_gel", 100)
 		h.add(t, "fill-y", "slime_gel", 100)
-		items, events, outbox := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_events`), h.count(t, `SELECT count(*) FROM outbox`)
-		_, err := h.svc.Add(ctx, h.actor, application.AddInput{Key: "full", TemplateID: "slime_gel", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}})
+		items, events, outbox := h.count(
+			t,
+			`SELECT count(*) FROM items`,
+		), h.count(
+			t,
+			`SELECT count(*) FROM item_events`,
+		), h.count(
+			t,
+			`SELECT count(*) FROM outbox`,
+		)
+		_, err := h.svc.Add(
+			ctx,
+			h.actor,
+			application.AddInput{
+				Key:        "full",
+				TemplateID: "slime_gel",
+				Quantity:   1,
+				Cause:      model.Cause{Type: model.CauseDrop},
+			},
+		)
 		if !errors.Is(err, kernel.ErrEtcTabFull) {
 			t.Fatalf("err = %v", err)
 		}
-		if h.count(t, `SELECT count(*) FROM items`) != items || h.count(t, `SELECT count(*) FROM item_events`) != events || h.count(t, `SELECT count(*) FROM outbox`) != outbox {
+		if h.count(t, `SELECT count(*) FROM items`) != items ||
+			h.count(t, `SELECT count(*) FROM item_events`) != events ||
+			h.count(t, `SELECT count(*) FROM outbox`) != outbox {
 			t.Fatal("a failed add wrote rows")
 		}
 		if h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = 'full'`) != 0 {
@@ -160,10 +204,26 @@ func TestAdd(t *testing.T) {
 			in   application.AddInput
 			want error
 		}{
-			{"unknown template", application.AddInput{Key: "b1", TemplateID: "excalibur", Quantity: 1}, kernel.ErrUnknownItem},
-			{"zero quantity", application.AddInput{Key: "b2", TemplateID: "red_potion", Quantity: 0}, kernel.ErrBadQuantity},
-			{"more than a stack", application.AddInput{Key: "b3", TemplateID: "red_potion", Quantity: 101}, kernel.ErrBadQuantity},
-			{"two swords at once", application.AddInput{Key: "b4", TemplateID: "wooden_sword", Quantity: 2}, kernel.ErrBadQuantity},
+			{
+				"unknown template",
+				application.AddInput{Key: "b1", TemplateID: "excalibur", Quantity: 1},
+				kernel.ErrUnknownItem,
+			},
+			{
+				"zero quantity",
+				application.AddInput{Key: "b2", TemplateID: "red_potion", Quantity: 0},
+				kernel.ErrBadQuantity,
+			},
+			{
+				"more than a stack",
+				application.AddInput{Key: "b3", TemplateID: "red_potion", Quantity: 101},
+				kernel.ErrBadQuantity,
+			},
+			{
+				"two swords at once",
+				application.AddInput{Key: "b4", TemplateID: "wooden_sword", Quantity: 2},
+				kernel.ErrBadQuantity,
+			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -195,8 +255,39 @@ func TestEveryStatOfARollIsStoredReadBackAndReplayedInItsOwnField(t *testing.T) 
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	h.svc = application.NewCases(application.CasesDeps{Store: h.store, Content: rollingEverything{h.data, "iron_sword"}, Logger: slog.New(slog.DiscardHandler)})
-	whole := application.AddInput{Key: "r-whole", TemplateID: "iron_sword", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: &progression.ItemStats{STR: 1, DEX: 2, INT: 3, AGI: 4, VIT: 5, PhysicalAttack: 6, MagicAttack: 7, PhysicalDefense: 8, MagicDefense: 9, MaxHP: 10, Accuracy: 11, Evasion: 12, CritRate: 13, CritDamage: 14, Penetration: 15, HPRegen: 16, CooldownSpeed: 17, MoveSpeed: 18}}
+	h.svc = application.NewCases(
+		application.CasesDeps{
+			Store:   h.store,
+			Content: rollingEverything{h.data, "iron_sword"},
+			Logger:  slog.New(slog.DiscardHandler),
+		},
+	)
+	whole := application.AddInput{
+		Key:        "r-whole",
+		TemplateID: "iron_sword",
+		Quantity:   1,
+		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Stats: &progression.ItemStats{
+			STR:             1,
+			DEX:             2,
+			INT:             3,
+			AGI:             4,
+			VIT:             5,
+			PhysicalAttack:  6,
+			MagicAttack:     7,
+			PhysicalDefense: 8,
+			MagicDefense:    9,
+			MaxHP:           10,
+			Accuracy:        11,
+			Evasion:         12,
+			CritRate:        13,
+			CritDamage:      14,
+			Penetration:     15,
+			HPRegen:         16,
+			CooldownSpeed:   17,
+			MoveSpeed:       18,
+		},
+	}
 	for _, try := range []string{"the add", "its replay"} {
 		res, err := h.svc.Add(ctx, h.actor, whole)
 		if err != nil {
@@ -215,7 +306,13 @@ func TestRolls(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	in := application.AddInput{Key: "r1", TemplateID: "iron_sword", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: &progression.ItemStats{PhysicalAttack: 17}}
+	in := application.AddInput{
+		Key:        "r1",
+		TemplateID: "iron_sword",
+		Quantity:   1,
+		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Stats:      &progression.ItemStats{PhysicalAttack: 17},
+	}
 	rolled := func(t *testing.T, what string, it *model.Item) {
 		t.Helper()
 		if it == nil || it.Stats == nil || *it.Stats != *in.Stats {
@@ -280,11 +377,23 @@ func TestRolls(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				items, rolls := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_rolls`)
 				key := fmt.Sprintf("bad-%d", k)
-				_, err := h.svc.Add(ctx, h.actor, application.AddInput{Key: key, TemplateID: tt.template, Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}, Stats: tt.stats})
+				_, err := h.svc.Add(
+					ctx,
+					h.actor,
+					application.AddInput{
+						Key:        key,
+						TemplateID: tt.template,
+						Quantity:   1,
+						Cause:      model.Cause{Type: model.CauseDrop},
+						Stats:      tt.stats,
+					},
+				)
 				if !errors.Is(err, kernel.ErrBadRoll) {
 					t.Fatalf("err = %v, want ErrBadRoll", err)
 				}
-				if h.count(t, `SELECT count(*) FROM items`) != items || h.count(t, `SELECT count(*) FROM item_rolls`) != rolls || h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, key) != 0 {
+				if h.count(t, `SELECT count(*) FROM items`) != items ||
+					h.count(t, `SELECT count(*) FROM item_rolls`) != rolls ||
+					h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, key) != 0 {
 					t.Fatal("a refused roll wrote rows")
 				}
 			})
@@ -309,10 +418,16 @@ func TestMove(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(res.Changed) != 2 || res.Changed[0].Item != nil || res.Changed[0].Slot != 0 || res.Changed[1].Slot != 5 || res.Changed[1].Item.ID != red.ID {
+		if len(res.Changed) != 2 || res.Changed[0].Item != nil || res.Changed[0].Slot != 0 ||
+			res.Changed[1].Slot != 5 ||
+			res.Changed[1].Item.ID != red.ID {
 			t.Fatalf("result %+v", res)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'moved' AND quantity_delta = 0`, red.ID) != 1 {
+		if h.count(
+			t,
+			`SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'moved' AND quantity_delta = 0`,
+			red.ID,
+		) != 1 {
 			t.Fatal("no moved event")
 		}
 	})
@@ -335,7 +450,11 @@ func TestMove(t *testing.T) {
 			t.Fatalf("second red stack %+v", second)
 		}
 		// Make room: discard 20 from the big one (100 → 80), then merge the 10 in.
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d0", ItemID: red.ID, Quantity: 20}); err != nil {
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "d0", ItemID: red.ID, Quantity: 20},
+		); err != nil {
 			t.Fatal(err)
 		}
 		res, err := move("m3", second.ID, 5)
@@ -355,7 +474,11 @@ func TestMove(t *testing.T) {
 		if reds != 1 || len(res.Changed) != 2 || res.Changed[0].Item != nil {
 			t.Fatalf("reds %d result %+v", reds, res)
 		}
-		if h.count(t, `SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed' AND quantity = 0`, second.ID) != 1 {
+		if h.count(
+			t,
+			`SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed' AND quantity = 0`,
+			second.ID,
+		) != 1 {
 			t.Fatal("the emptied source is not destroyed")
 		}
 	})
@@ -371,7 +494,11 @@ func TestMove(t *testing.T) {
 		if rest.ID.IsZero() {
 			t.Fatalf("inventory %+v", inv)
 		}
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d1", ItemID: red.ID, Quantity: 5}); err != nil { // 100 → 95: room for 5
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "d1", ItemID: red.ID, Quantity: 5},
+		); err != nil { // 100 → 95: room for 5
 			t.Fatal(err)
 		}
 		if _, err := move("m4", rest.ID, 5); err != nil {
@@ -404,10 +531,26 @@ func TestMove(t *testing.T) {
 			in   application.MoveInput
 			want error
 		}{
-			{"another tab", application.MoveInput{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2}, kernel.ErrWrongTab},
-			{"slot out of range", application.MoveInput{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24}, kernel.ErrBadSlot},
-			{"negative slot", application.MoveInput{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1}, kernel.ErrBadSlot},
-			{"someone else's item", application.MoveInput{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2}, kernel.ErrItemNotFound},
+			{
+				"another tab",
+				application.MoveInput{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2},
+				kernel.ErrWrongTab,
+			},
+			{
+				"slot out of range",
+				application.MoveInput{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24},
+				kernel.ErrBadSlot,
+			},
+			{
+				"negative slot",
+				application.MoveInput{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1},
+				kernel.ErrBadSlot,
+			},
+			{
+				"someone else's item",
+				application.MoveInput{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2},
+				kernel.ErrItemNotFound,
+			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -461,17 +604,45 @@ func TestDiscard(t *testing.T) {
 		}
 	})
 	t.Run("more than held, zero, and someone else's", func(t *testing.T) {
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d3", ItemID: potion.ID, Quantity: 26}); !errors.Is(err, kernel.ErrBadQuantity) {
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "d3", ItemID: potion.ID, Quantity: 26},
+		); !errors.Is(
+			err,
+			kernel.ErrBadQuantity,
+		) {
 			t.Fatalf("err = %v", err)
 		}
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d4", ItemID: potion.ID, Quantity: 0}); !errors.Is(err, kernel.ErrBadQuantity) {
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "d4", ItemID: potion.ID, Quantity: 0},
+		); !errors.Is(
+			err,
+			kernel.ErrBadQuantity,
+		) {
 			t.Fatalf("err = %v", err)
 		}
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, err := h.svc.Discard(ctx, other, application.DiscardInput{Key: "d5", ItemID: potion.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemNotFound) {
+		if _, err := h.svc.Discard(
+			ctx,
+			other,
+			application.DiscardInput{Key: "d5", ItemID: potion.ID, Quantity: 1},
+		); !errors.Is(
+			err,
+			kernel.ErrItemNotFound,
+		) {
 			t.Fatalf("err = %v", err)
 		}
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d6", ItemID: sword.ID, Quantity: 1}); !errors.Is(err, kernel.ErrItemNotFound) {
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "d6", ItemID: sword.ID, Quantity: 1},
+		); !errors.Is(
+			err,
+			kernel.ErrItemNotFound,
+		) {
 			t.Fatalf("a destroyed item: %v", err)
 		}
 	})
@@ -493,7 +664,11 @@ func TestDiscardMany(t *testing.T) {
 	}
 	// effects counts what a discard writes, so a refusal can show it wrote nothing.
 	effects := func() [3]int {
-		return [3]int{len(inTabs()), h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'discarded'`), h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemDiscarded'`)}
+		return [3]int{
+			len(inTabs()),
+			h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'discarded'`),
+			h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemDiscarded'`),
+		}
 	}
 	before := effects()
 	t.Run("a batch that can't be taken whole takes none of it", func(t *testing.T) {
@@ -509,12 +684,26 @@ func TestDiscardMany(t *testing.T) {
 			{"a worn one", []kernel.ItemID{sword.ID, worn.ID}, kernel.ErrItemWorn},
 			{"one not held", []kernel.ItemID{potion.ID, sword.ID, gone}, kernel.ErrItemNotFound},
 		} {
-			if _, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: tt.ids}); !errors.Is(err, tt.want) {
+			if _, err := h.svc.DiscardMany(
+				ctx,
+				h.actor,
+				application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: tt.ids},
+			); !errors.Is(
+				err,
+				tt.want,
+			) {
 				t.Fatalf("%s: err = %v, want %v", tt.name, err, tt.want)
 			}
 		}
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, err := h.svc.DiscardMany(ctx, other, application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, kernel.ErrItemNotFound) {
+		if _, err := h.svc.DiscardMany(
+			ctx,
+			other,
+			application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}},
+		); !errors.Is(
+			err,
+			kernel.ErrItemNotFound,
+		) {
 			t.Fatalf("someone else's: %v", err)
 		}
 		if after := effects(); after != before {
@@ -538,16 +727,32 @@ func TestDiscardMany(t *testing.T) {
 		if inv := inTabs(); len(inv) != 0 {
 			t.Fatalf("still held: %+v", inv)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'discarded' AND item_id = $1 AND quantity_delta = -40`, potion.ID) != 1 || effects() != [3]int{0, 3, 3} {
+		if h.count(
+			t,
+			`SELECT count(*) FROM item_events WHERE kind = 'discarded' AND item_id = $1 AND quantity_delta = -40`,
+			potion.ID,
+		) != 1 ||
+			effects() != [3]int{0, 3, 3} {
 			t.Fatalf("held, discarded events, outbox: %v", effects())
 		}
 	})
 	t.Run("the same key again, in any order, replays the answer and discards nothing more", func(t *testing.T) {
-		again, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}})
+		again, err := h.svc.DiscardMany(
+			ctx,
+			h.actor,
+			application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
+		)
 		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [3]int{0, 3, 3} {
 			t.Fatalf("replay %+v err %v, first %+v", again, err, first)
 		}
-		if _, err := h.svc.DiscardMany(ctx, h.actor, application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID}}); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
+		if _, err := h.svc.DiscardMany(
+			ctx,
+			h.actor,
+			application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID}},
+		); !errors.Is(
+			err,
+			kernel.ErrIdempotencyKeyReused,
+		) {
 			t.Fatalf("the key with other items: %v", err)
 		}
 	})
@@ -557,7 +762,12 @@ func TestIdempotency(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	in := application.AddInput{Key: "pickup-1", TemplateID: "red_potion", Quantity: 3, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}}
+	in := application.AddInput{
+		Key:        "pickup-1",
+		TemplateID: "red_potion",
+		Quantity:   3,
+		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+	}
 	first, err := h.svc.Add(ctx, h.actor, in)
 	if err != nil {
 		t.Fatal(err)
@@ -567,7 +777,8 @@ func TestIdempotency(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(second.Changed) != 1 || second.Changed[0].Item.ID != first.Changed[0].Item.ID || second.Changed[0].Item.Quantity != 3 {
+		if len(second.Changed) != 1 || second.Changed[0].Item.ID != first.Changed[0].Item.ID ||
+			second.Changed[0].Item.Quantity != 3 {
 			t.Fatalf("replay %+v, first %+v", second, first)
 		}
 		inv := h.inventory(t)
@@ -633,7 +844,9 @@ func TestGrantStarter(t *testing.T) {
 		t.Fatal(err)
 	}
 	inv := read.Items
-	if len(inv) != 2 || inv[0].TemplateID != "red_potion" || inv[0].Quantity != 5 || inv[0].Tab != gamedata.Use || inv[1].TemplateID != "wooden_club" || inv[1].EquipSlot != "weapon" {
+	if len(inv) != 2 || inv[0].TemplateID != "red_potion" || inv[0].Quantity != 5 || inv[0].Tab != gamedata.Use ||
+		inv[1].TemplateID != "wooden_club" ||
+		inv[1].EquipSlot != "weapon" {
 		t.Fatalf("starter inventory %+v; want 5 potions in the Use tab and the club worn", inv)
 	}
 	club, _ := h.data.Item("wooden_club")
@@ -643,10 +856,19 @@ func TestGrantStarter(t *testing.T) {
 	worn := inv[1]
 	if len(first.Changed) != 1 || first.Changed[0].Item.TemplateID != "red_potion" ||
 		!reflect.DeepEqual(first.Equipment, []model.WornSlot{{Slot: "weapon", Item: &worn}}) || first.Revision != 1 {
-		t.Fatalf("grant changed %+v and %+v at revision %d; want the potions' slot and the club in the weapon slot, at 1", first.Changed, first.Equipment, first.Revision)
+		t.Fatalf(
+			"grant changed %+v and %+v at revision %d; want the potions' slot and the club in the weapon slot, at 1",
+			first.Changed,
+			first.Equipment,
+			first.Revision,
+		)
 	}
 	// Created, then equipped: the club's events say it is worn, so check 12 holds.
-	if h.count(t, `SELECT count(*) FROM item_events WHERE cause_type = 'starter' AND to_owner = $1`, newbie.Character) != 3 ||
+	if h.count(
+		t,
+		`SELECT count(*) FROM item_events WHERE cause_type = 'starter' AND to_owner = $1`,
+		newbie.Character,
+	) != 3 ||
 		h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'equipped' AND item_id = $1`, worn.ID) != 1 {
 		t.Fatal("starter events missing")
 	}
@@ -665,7 +887,8 @@ func TestGrantStarter(t *testing.T) {
 		if len(again.Changed) != 0 || len(again.Equipment) != 0 {
 			t.Fatalf("a second grant changed %+v and %+v", again.Changed, again.Equipment)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events WHERE to_owner = $1`, newbie.Character) != 3 || h.count(t, `SELECT count(*) FROM outbox`) != 2 {
+		if h.count(t, `SELECT count(*) FROM item_events WHERE to_owner = $1`, newbie.Character) != 3 ||
+			h.count(t, `SELECT count(*) FROM outbox`) != 2 {
 			t.Fatal("the second grant wrote again")
 		}
 	}
@@ -700,7 +923,11 @@ func TestGrantStarter(t *testing.T) {
 		late := newHarness(t)
 		late.actor = model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
 		bow := late.added(t, "short_bow")
-		if _, err := late.svc.Equip(ctx, late.actor, application.EquipInput{Key: uuidv7.NewString(), ItemID: bow.ID, Level: 1, Class: "bowman"}); err != nil {
+		if _, err := late.svc.Equip(
+			ctx,
+			late.actor,
+			application.EquipInput{Key: uuidv7.NewString(), ItemID: bow.ID, Level: 1, Class: "bowman"},
+		); err != nil {
 			t.Fatal(err)
 		}
 		kit, err := late.svc.GrantStarter(ctx, late.actor)
@@ -708,8 +935,16 @@ func TestGrantStarter(t *testing.T) {
 			t.Fatal(err)
 		}
 		inv := late.inventory(t)
-		if len(kit.Equipment) != 0 || len(kit.Changed) != 2 || len(inv) != 3 || inv[0].TemplateID != "wooden_club" || inv[0].Tab != gamedata.Equip || inv[2].ID != bow.ID || inv[2].EquipSlot != "weapon" {
-			t.Fatalf("late grant changed %+v and %+v, inventory %+v; want the starter club in the Equip tab, the worn bow kept", kit.Changed, kit.Equipment, inv)
+		if len(kit.Equipment) != 0 || len(kit.Changed) != 2 || len(inv) != 3 || inv[0].TemplateID != "wooden_club" ||
+			inv[0].Tab != gamedata.Equip ||
+			inv[2].ID != bow.ID ||
+			inv[2].EquipSlot != "weapon" {
+			t.Fatalf(
+				"late grant changed %+v and %+v, inventory %+v; want the starter club in the Equip tab, the worn bow kept",
+				kit.Changed,
+				kit.Equipment,
+				inv,
+			)
 		}
 		if mismatches, err := itemtest.CheckInvariants(ctx, late.pool, late.data); err != nil || len(mismatches) > 0 {
 			t.Fatalf("invariants: %v %v", mismatches, err)
@@ -727,8 +962,19 @@ func TestOutboxRowsExistExactlyWhenTheChangeCommits(t *testing.T) {
 		t.Fatal("no ItemLooted row after a committed add")
 	}
 	// A transaction that fails after the add succeeds leaves no row.
-	svc := application.NewCases(application.CasesDeps{Store: rollingBack{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)})
-	_, err := svc.Add(ctx, h.actor, application.AddInput{Key: "o2", TemplateID: "slime_gel", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}})
+	svc := application.NewCases(
+		application.CasesDeps{Store: rollingBack{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
+	)
+	_, err := svc.Add(
+		ctx,
+		h.actor,
+		application.AddInput{
+			Key:        "o2",
+			TemplateID: "slime_gel",
+			Quantity:   1,
+			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		},
+	)
 	if err == nil {
 		t.Fatal("no error")
 	}
@@ -763,7 +1009,8 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 		})
 	}()
 	<-locked
-	_, err = application.NewCases(application.CasesDeps{Store: store, Content: h.data, Logger: slog.New(slog.DiscardHandler)}).Add(ctx, h.actor, application.AddInput{Key: "late", TemplateID: "red_potion", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}})
+	_, err = application.NewCases(application.CasesDeps{Store: store, Content: h.data, Logger: slog.New(slog.DiscardHandler)}).
+		Add(ctx, h.actor, application.AddInput{Key: "late", TemplateID: "red_potion", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}})
 	close(release)
 	if !errors.Is(err, transient.ErrUnavailable) {
 		t.Fatalf("err = %v, want transient.ErrUnavailable", err)
@@ -793,7 +1040,11 @@ func TestEachOutboxRowCarriesItsSlotsChange(t *testing.T) {
 	h.add(t, "seed", "red_potion", 60)
 	h.add(t, "more", "red_potion", 70) // +40 onto the stack of 60, and a new stack of 30
 	first := h.inventory(t)[0]
-	if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "less", ItemID: first.ID, Quantity: 25}); err != nil {
+	if _, err := h.svc.Discard(
+		ctx,
+		h.actor,
+		application.DiscardInput{Key: "less", ItemID: first.ID, Quantity: 25},
+	); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := h.pool.Query(ctx, `
@@ -836,7 +1087,11 @@ func TestACommandStampsItsRowsAlike(t *testing.T) {
 		t.Fatalf("one add wrote %d distinct stamps, want 1", n)
 	}
 	it := h.inventory(t)[0]
-	if _, err := h.svc.Move(ctx, h.actor, application.MoveInput{Key: "move", ItemID: it.ID, Tab: it.Tab, Slot: it.Slot + 1}); err != nil {
+	if _, err := h.svc.Move(
+		ctx,
+		h.actor,
+		application.MoveInput{Key: "move", ItemID: it.ID, Tab: it.Tab, Slot: it.Slot + 1},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if h.count(t, `SELECT count(*) FROM items WHERE updated_at > created_at`) != 1 {

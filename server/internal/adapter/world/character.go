@@ -30,10 +30,29 @@ func NewSaver(c CharacterModule) Saver { return Saver{c: c} }
 // SaveCheckpoint saves position, HP, energy, the whole progression, the whole quest log, the skills' timers and the waypoints found.
 func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	return s.c.SaveCheckpoint(ctx, character.Checkpoint{
-		ID: cp.ID, Class: cp.Class, MapID: cp.MapID, X: cp.X, Y: cp.Y, Z: cp.Z, Yaw: cp.Yaw, HP: cp.HP, Energy: cp.Energy, Level: cp.Level, Exp: cp.Exp,
-		Points: cp.Points.Spent, UnspentPoints: cp.Points.Unspent, FreeResetUsed: cp.Points.FreeResetUsed, PaidResets: cp.Points.PaidResets,
-		Quests: questsOf(cp.Quests), UnspentSkillPoints: cp.Skills.Unspent, Skills: skillsOf(cp.Skills), Timers: timersOf(cp.Timers),
-		Waypoints: waypointsOf(cp.Waypoints), Explored: exploredOf(cp.Explored),
+		ID:            cp.ID,
+		Class:         cp.Class,
+		MapID:         cp.MapID,
+		X:             cp.X,
+		Y:             cp.Y,
+		Z:             cp.Z,
+		Yaw:           cp.Yaw,
+		HP:            cp.HP,
+		Energy:        cp.Energy,
+		Level:         cp.Level,
+		Exp:           cp.Exp,
+		Points:        cp.Points.Spent,
+		UnspentPoints: cp.Points.Unspent,
+		FreeResetUsed: cp.Points.FreeResetUsed,
+		PaidResets:    cp.Points.PaidResets,
+		Quests: questsOf(
+			cp.Quests,
+		),
+		UnspentSkillPoints: cp.Skills.Unspent,
+		Skills:             skillsOf(cp.Skills),
+		Timers:             timersOf(cp.Timers),
+		Waypoints:          waypointsOf(cp.Waypoints),
+		Explored:           exploredOf(cp.Explored),
 	})
 }
 
@@ -45,7 +64,8 @@ func (Saver) Refused(err error) bool { return kernel.IsRule(err) }
 
 // transientErr is a failure a later try may pass: a module unavailable, busy or stopping, or the call out of time or given up.
 func transientErr(err error) bool {
-	return errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
+	return errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, context.Canceled)
 }
 
 var questStatuses = map[model.QuestStatus]character.QuestStatus{
@@ -58,7 +78,15 @@ func questsOf(log model.Quests) []character.Quest {
 	out := make([]character.Quest, 0, len(log))
 	for _, id := range slices.Sorted(maps.Keys(log)) {
 		q := log[id]
-		out = append(out, character.Quest{ID: id, Status: questStatuses[q.Status], Progress: counts(q.Progress), TimesFinished: q.TimesFinished})
+		out = append(
+			out,
+			character.Quest{
+				ID:            id,
+				Status:        questStatuses[q.Status],
+				Progress:      counts(q.Progress),
+				TimesFinished: q.TimesFinished,
+			},
+		)
 	}
 	return out
 }
@@ -83,7 +111,10 @@ func timersOf(t model.SkillTimers) []character.SkillTimer {
 	}
 	for _, s := range slices.Sorted(maps.Keys(t.Buffs)) {
 		b := t.Buffs[s]
-		out = append(out, character.SkillTimer{Skill: s, Kind: character.BuffTimer, Until: b.Until, Points: b.Points, Trait: b.Trait})
+		out = append(
+			out,
+			character.SkillTimer{Skill: s, Kind: character.BuffTimer, Until: b.Until, Points: b.Points, Trait: b.Trait},
+		)
 	}
 	return out
 }
@@ -95,7 +126,11 @@ type Characters struct{ c CharacterModule }
 func NewCharacters(c CharacterModule) Characters { return Characters{c: c} }
 
 // Load is the account's character as last saved.
-func (l Characters) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error) {
+func (l Characters) Load(
+	ctx context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+) (model.Character, error) {
 	loaded, err := l.c.Load(ctx, id, account)
 	if err != nil {
 		return model.Character{}, err
@@ -105,7 +140,11 @@ func (l Characters) Load(ctx context.Context, id kernel.CharacterID, account ker
 	if err != nil {
 		return model.Character{}, err
 	}
-	skills := model.Skills{Points: make(map[string]int, len(loaded.Skills)), Traits: map[string]string{}, Unspent: ch.UnspentSkillPoints}
+	skills := model.Skills{
+		Points:  make(map[string]int, len(loaded.Skills)),
+		Traits:  map[string]string{},
+		Unspent: ch.UnspentSkillPoints,
+	}
 	for _, sk := range loaded.Skills {
 		skills.Points[sk.ID] = sk.Points
 		if sk.Trait != "" {
@@ -113,11 +152,29 @@ func (l Characters) Load(ctx context.Context, id kernel.CharacterID, account ker
 		}
 	}
 	return model.Character{
-		ID: id, Account: account, Name: ch.Name, Class: ch.Class, Level: ch.Level, Exp: ch.Exp,
-		Points: model.Points{Spent: ch.Points, Unspent: ch.UnspentPoints, FreeResetUsed: ch.FreeResetUsed, PaidResets: ch.PaidResets},
-		Skills: skills,
-		HP:     ch.HP, Energy: ch.Energy, MapID: ch.MapID, X: ch.X, Y: ch.Y, Z: ch.Z, Yaw: ch.Yaw, Quests: log,
-		Timers: timersFrom(loaded.Timers), Waypoints: waypointsFrom(loaded.Waypoints),
+		ID:      id,
+		Account: account,
+		Name:    ch.Name,
+		Class:   ch.Class,
+		Level:   ch.Level,
+		Exp:     ch.Exp,
+		Points: model.Points{
+			Spent:         ch.Points,
+			Unspent:       ch.UnspentPoints,
+			FreeResetUsed: ch.FreeResetUsed,
+			PaidResets:    ch.PaidResets,
+		},
+		Skills:    skills,
+		HP:        ch.HP,
+		Energy:    ch.Energy,
+		MapID:     ch.MapID,
+		X:         ch.X,
+		Y:         ch.Y,
+		Z:         ch.Z,
+		Yaw:       ch.Yaw,
+		Quests:    log,
+		Timers:    timersFrom(loaded.Timers),
+		Waypoints: waypointsFrom(loaded.Waypoints),
 	}, nil
 }
 
@@ -130,7 +187,11 @@ func exploredOf(e *model.ExploredRecord) *character.Explored {
 }
 
 // Explored is what the character stored of a place below, false when it has uncovered none of it yet.
-func (l Characters) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.ExploredRecord, bool, error) {
+func (l Characters) Explored(
+	ctx context.Context,
+	id kernel.CharacterID,
+	place string,
+) (model.ExploredRecord, bool, error) {
 	e, found, err := l.c.Explored(ctx, id, place)
 	return model.ExploredRecord(e), found, err
 }

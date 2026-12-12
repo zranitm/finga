@@ -55,7 +55,12 @@ func (l *Looter) Hop(t *testing.T, at gamedata.Point, wantMap string, want gamed
 	if !ok {
 		t.Fatalf("no map %q to hop to", wantMap)
 	}
-	ground := sim.Ground(want.X, want.Z, max(0, target.Geometry.Terrain.Height(want.X, want.Z))+data.Movement().Step, target.Geometry) // every gate the rows take stands on open ground
+	ground := sim.Ground(
+		want.X,
+		want.Z,
+		max(0, target.Geometry.Terrain.Height(want.X, want.Z))+data.Movement().Step,
+		target.Geometry,
+	) // every gate the rows take stands on open ground
 	if mc.GetMapId() != wantMap || mc.X != want.X || mc.Y != ground || mc.Z != want.Z {
 		t.Fatalf("map change %+v, want %s at (%v, %v, %v)", mc, wantMap, want.X, ground, want.Z)
 	}

@@ -26,7 +26,11 @@ type fakeFeats struct {
 	fail     int
 }
 
-func (f *fakeFeats) GrantFeatPieces(_ context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (f *fakeFeats) GrantFeatPieces(
+	_ context.Context,
+	account kernel.AccountID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.accounts = append(f.accounts, account)
@@ -75,16 +79,37 @@ func featData(t *testing.T) *gamedata.Data {
 `
 		},
 		"outfits.yaml": func(s string) string {
-			s = strings.Replace(s, "\nfeats:\n", "\n  - {id: errand_badge, slot: headwear, name: Errand Badge, stars: 1, look: knight_helmet, from: [{feat: errand_done}]}\nfeats:\n", 1)
+			s = strings.Replace(
+				s,
+				"\nfeats:\n",
+				"\n  - {id: errand_badge, slot: headwear, name: Errand Badge, stars: 1, look: knight_helmet, from: [{feat: errand_done}]}\nfeats:\n",
+				1,
+			)
 			return s + "  - {id: errand_done, name: Run an errand, when: {quest: errand}}\n"
 		},
 	})
 }
 
 // featTown runs the town with feats and a running item-call pool, and joins p, its errand ready to hand in.
-func featTown(t *testing.T, data *gamedata.Data, p model.Player, feats *fakeFeats) (*instance.Instance, *worldtest.Sink) {
+func featTown(
+	t *testing.T,
+	data *gamedata.Data,
+	p model.Player,
+	feats *fakeFeats,
+) (*instance.Instance, *worldtest.Sink) {
 	t.Helper()
-	inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, HandIns: &fakeHandIns{}, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+	inst, stop := worldtest.RunMap(
+		t,
+		data,
+		worldtest.Town(data),
+		&worldtest.Checkpoints{},
+		worldtest.Options{
+			Feats:              feats,
+			HandIns:            &fakeHandIns{},
+			CheckpointInterval: time.Hour,
+			ItemCalls:          runningPool(t),
+		},
+	)
 	t.Cleanup(stop)
 	p.Connection, p.Account = "c1", kernel.NewAccountID()
 	p.Quests = model.Quests{"errand": {Status: model.QuestActive, Progress: []int{1}}}
@@ -131,10 +156,18 @@ func TestAFeatAsksForItsPiecesWhenMet(t *testing.T) {
 			}
 			asked, calls := feats.asked()
 			slices.SortFunc(asked, func(a, b model.FeatPiece) int { return strings.Compare(a.Piece, b.Piece) })
-			if want := []model.FeatPiece{{Piece: "errand_badge", Feat: "errand_done"}, {Piece: "wanderer_hat", Feat: "level_10"}}; !slices.Equal(asked, want) || calls != 2 {
+			if want := []model.FeatPiece{
+				{Piece: "errand_badge", Feat: "errand_done"},
+				{Piece: "wanderer_hat", Feat: "level_10"},
+			}; !slices.Equal(asked, want) ||
+				calls != 2 {
 				t.Fatalf("asked %+v in %d calls, want %+v in two", asked, calls, want)
 			}
-			if told, notices := piecesTold(t, s); !slices.Equal(told, []string{"errand_badge", "wanderer_hat"}) || notices != 2 {
+			if told, notices := piecesTold(
+				t,
+				s,
+			); !slices.Equal(told, []string{"errand_badge", "wanderer_hat"}) ||
+				notices != 2 {
 				t.Fatalf("told of %v in %d notices", told, notices)
 			}
 		})
@@ -151,7 +184,10 @@ func TestAFeatAsksForItsPiecesWhenMet(t *testing.T) {
 			if lus := eventsOf[model.LevelUp](s); len(lus) != 1 || lus[0].Level != 9 {
 				t.Fatalf("level-ups %+v, want one to 9", lus)
 			}
-			if asked, _ := feats.asked(); !slices.Equal(asked, []model.FeatPiece{{Piece: "errand_badge", Feat: "errand_done"}}) {
+			if asked, _ := feats.asked(); !slices.Equal(
+				asked,
+				[]model.FeatPiece{{Piece: "errand_badge", Feat: "errand_done"}},
+			) {
 				t.Fatalf("asked %+v, want the errand's alone", asked)
 			}
 			if told, notices := piecesTold(t, s); len(told) != 0 || notices != 0 {
@@ -168,7 +204,10 @@ func TestAFeatAsksForItsPiecesWhenMet(t *testing.T) {
 			feats := &fakeFeats{}
 			inst, s := featTown(t, data, p, feats)
 			handInErrand(t, inst, p.ID)
-			if asked, _ := feats.asked(); !slices.Contains(asked, model.FeatPiece{Piece: "wanderer_hat", Feat: "level_10"}) {
+			if asked, _ := feats.asked(); !slices.Contains(
+				asked,
+				model.FeatPiece{Piece: "wanderer_hat", Feat: "level_10"},
+			) {
 				t.Fatalf("asked %+v at level 12, want Reach level 10's again", asked)
 			}
 			if told, _ := piecesTold(t, s); !slices.Contains(told, "wanderer_hat") {
@@ -200,7 +239,8 @@ func TestALostFeatGrantComesTheNextTime(t *testing.T) {
 		}
 		tick(1)
 		handInErrand(t, inst, p.ID)
-		if asked, calls := feats.asked(); calls != 2 || !slices.Equal(asked[1:], []model.FeatPiece{{Piece: "errand_badge", Feat: "errand_done"}}) {
+		if asked, calls := feats.asked(); calls != 2 ||
+			!slices.Equal(asked[1:], []model.FeatPiece{{Piece: "errand_badge", Feat: "errand_done"}}) {
 			t.Fatalf("asked %+v in %d calls", asked, calls)
 		}
 		if told, notices := piecesTold(t, s); !slices.Equal(told, []string{"errand_badge"}) || notices != 1 {
@@ -215,7 +255,18 @@ func TestAPromotionAsksForThePromotedFeat(t *testing.T) {
 		p := trainee(t)
 		p.Account = kernel.NewAccountID()
 		feats := &fakeFeats{}
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), worldtest.Town(worldtest.LoadData(t)), &worldtest.Checkpoints{}, worldtest.Options{Gifts: &fakeGifts{}, Feats: feats, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			worldtest.Town(worldtest.LoadData(t)),
+			&worldtest.Checkpoints{},
+			worldtest.Options{
+				Gifts:              &fakeGifts{},
+				Feats:              feats,
+				CheckpointInterval: time.Hour,
+				ItemCalls:          runningPool(t),
+			},
+		)
 		defer stop()
 		s := join(t, inst, p)
 		if asked, calls := feats.asked(); calls != 0 {
@@ -230,7 +281,11 @@ func TestAPromotionAsksForThePromotedFeat(t *testing.T) {
 		feats.mu.Lock()
 		account := feats.accounts
 		feats.mu.Unlock()
-		if asked, _ := feats.asked(); !slices.Equal(asked, []model.FeatPiece{{Piece: "veteran_plate", Feat: "promoted"}}) || account[0] != p.Account {
+		if asked, _ := feats.asked(); !slices.Equal(
+			asked,
+			[]model.FeatPiece{{Piece: "veteran_plate", Feat: "promoted"}},
+		) ||
+			account[0] != p.Account {
 			t.Fatalf("asked %+v for %v", asked, account)
 		}
 		if told, _ := piecesTold(t, s); !slices.Equal(told, []string{"veteran_plate"}) {
@@ -257,7 +312,18 @@ func TestAskMetFeatsAsksForWhatTheSaveShows(t *testing.T) {
 				p := besideNPC(t, data, "Ayla", "town_guide")
 				p.Class, p.Level, p.Quests, p.Connection, p.Account = c.class, c.level, c.quests, "c1", kernel.NewAccountID()
 				feats := &fakeFeats{}
-				inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), &worldtest.Checkpoints{}, worldtest.Options{Feats: feats, HandIns: &fakeHandIns{}, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					worldtest.Town(data),
+					&worldtest.Checkpoints{},
+					worldtest.Options{
+						Feats:              feats,
+						HandIns:            &fakeHandIns{},
+						CheckpointInterval: time.Hour,
+						ItemCalls:          runningPool(t),
+					},
+				)
 				defer stop()
 				s := join(t, inst, p)
 				if err := inst.AskMetFeats(p.ID); err != nil {

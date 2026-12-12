@@ -18,8 +18,14 @@ func TestEveryShippedMobButABossCanBeJumpedOver(t *testing.T) {
 		}
 		for _, p := range []sim.Params{slowest, fastest} {
 			if !jumpsOver(p, m.Radius, m.Height) {
-				t.Errorf("%s, %.4g m tall and %.4g m in radius: no jump at %.4g m/s gets a player past its centre; at that radius one clears %.3f m",
-					m.ID, m.Height, m.Radius, p.WalkSpeed, tallestJumped(p, m.Radius))
+				t.Errorf(
+					"%s, %.4g m tall and %.4g m in radius: no jump at %.4g m/s gets a player past its centre; at that radius one clears %.3f m",
+					m.ID,
+					m.Height,
+					m.Radius,
+					p.WalkSpeed,
+					tallestJumped(p, m.Radius),
+				)
 			}
 		}
 	}

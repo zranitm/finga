@@ -63,13 +63,17 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 		fp.err = refusal(kernel.ErrPvpAlreadyQueued)
 		fp.mu.Unlock()
 		ayla.send(wsconn.Message{ReqID: "q-x", Data: &clientv1.PvpQueue{Mode: "duel"}})
-		if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.ErrPvpAlreadyQueued.Public().Code) {
+		if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
+			r.Code != int32(kernel.ErrPvpAlreadyQueued.Public().Code) {
 			t.Fatalf("queued twice: %+v", r)
 		}
 		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't on this node: dropped
-			fp.pushes.send(pvp.Push{To: id, Delivery: pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second}})
+			fp.pushes.send(
+				pvp.Push{To: id, Delivery: pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second}},
+			)
 		}
-		if o := ayla.expect("PvpOffer").Data.(*clientv1.PvpOffer); o.GetOffer() != "o-2" || o.GetBots() != 1 || o.GetUntilMs() != 10000 {
+		if o := ayla.expect("PvpOffer").Data.(*clientv1.PvpOffer); o.GetOffer() != "o-2" || o.GetBots() != 1 ||
+			o.GetUntilMs() != 10000 {
 			t.Fatalf("offer %+v", o)
 		}
 		_ = ayla.c.Close(websocket.StatusNormalClosure, "bye")
@@ -85,8 +89,22 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fp := newFakePvp()
 		ended := time.UnixMilli(1_764_000_000_000)
-		missed := []kernel.MatchID{kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID()}
-		fp.missed = map[kernel.CharacterID]pvp.Missed{aylaID: {Matches: []pvp.MissedMatch{{Match: missed[0], Mode: "duel", Outcome: pvp.Loss, Left: true, Ended: ended}, {Match: missed[1], Mode: "team", Outcome: pvp.Win, Ended: ended.Add(-time.Hour)}}, Older: missed[2:]}}
+		missed := []kernel.MatchID{
+			kernel.NewMatchID(),
+			kernel.NewMatchID(),
+			kernel.NewMatchID(),
+			kernel.NewMatchID(),
+			kernel.NewMatchID(),
+		}
+		fp.missed = map[kernel.CharacterID]pvp.Missed{
+			aylaID: {
+				Matches: []pvp.MissedMatch{
+					{Match: missed[0], Mode: "duel", Outcome: pvp.Loss, Left: true, Ended: ended},
+					{Match: missed[1], Mode: "team", Outcome: pvp.Win, Ended: ended.Add(-time.Hour)},
+				},
+				Older: missed[2:],
+			},
+		}
 		h := newHarnessOn(t, newFakeWorld(), func(d *deps) { d.Pvp = fp })
 		select {
 		case <-fp.pushes.subscribed:
@@ -100,7 +118,9 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 			{Mode: "duel", Result: clientv1.MatchOutcome_MATCH_OUTCOME_LOSS, Left: true, EndedAt: 1_764_000_000_000},
 			{Mode: "team", Result: clientv1.MatchOutcome_MATCH_OUTCOME_WIN, EndedAt: 1_764_000_000_000 - 3_600_000},
 		}
-		if got := w.GetMissedMatches(); len(got) != len(want) || !proto.Equal(got[0], want[0]) || !proto.Equal(got[1], want[1]) || w.GetMissedMore() != 3 {
+		if got := w.GetMissedMatches(); len(got) != len(want) || !proto.Equal(got[0], want[0]) ||
+			!proto.Equal(got[1], want[1]) ||
+			w.GetMissedMore() != 3 {
 			t.Fatalf("Welcome's missed %v and %d more; want %v and 3 more", got, w.GetMissedMore(), want)
 		}
 		ayla.expect("Snapshot")
@@ -110,9 +130,19 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 			welcomed += " " + m.String()
 		}
 		away, seen, elsewhere := kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID()
-		fp.pushes.send(pvp.Push{To: robinID, Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Loss, Left: true, Match: elsewhere, Away: true}})
+		fp.pushes.send(
+			pvp.Push{
+				To:       robinID,
+				Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Loss, Left: true, Match: elsewhere, Away: true},
+			},
+		)
 		fp.pushes.send(pvp.Push{To: aylaID, Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Win, Match: seen}})
-		fp.pushes.send(pvp.Push{To: aylaID, Delivery: pvp.Ended{Mode: "team", Outcome: pvp.Loss, Left: true, Match: away, Away: true}})
+		fp.pushes.send(
+			pvp.Push{
+				To:       aylaID,
+				Delivery: pvp.Ended{Mode: "team", Outcome: pvp.Loss, Left: true, Match: away, Away: true},
+			},
+		)
 		ayla.expect("MatchEnded")
 		ayla.expect("MatchEnded")
 		synctest.Wait()

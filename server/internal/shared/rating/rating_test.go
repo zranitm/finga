@@ -50,7 +50,12 @@ func TestRateMovesTheWayItShould(t *testing.T) {
 	if won[0][0].Mu <= 25 || won[1][0].Mu >= 25 || won[0][0].Sigma >= 8.333 || won[1][0].Sigma >= 8.333 {
 		t.Fatalf("after a win between equals %+v", won)
 	}
-	if d := rating.Rate(rules, [2][]rating.Rating{{fresh}, {fresh}}, 0.5); math.Abs(d[0][0].Mu-25) > 1e-12 || math.Abs(d[1][0].Mu-25) > 1e-12 {
+	if d := rating.Rate(
+		rules,
+		[2][]rating.Rating{{fresh}, {fresh}},
+		0.5,
+	); math.Abs(d[0][0].Mu-25) > 1e-12 ||
+		math.Abs(d[1][0].Mu-25) > 1e-12 {
 		t.Fatalf("a draw between equals moved the means: %+v", d)
 	}
 	strong, weak := rating.Rating{Mu: 30, Sigma: 4}, rating.Rating{Mu: 20, Sigma: 4}

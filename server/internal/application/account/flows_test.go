@@ -48,10 +48,46 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items flows
 	if c, ok := items.(flows.CommandsItems); ok {
 		logins = c
 	}
-	sessions := flows.NewConnections(flows.ConnectionsDeps{World: w, Social: idle{}, Pvp: flowPvp{}, Items: items, Logger: log, Panics: panics.NewRecorder(log, nil), Traces: noop.NewTracerProvider(), Observer: idle{}}, flows.ConnectionsOptions{Node: "gw-1", JoinTimeout: joinTimeout})
+	sessions := flows.NewConnections(
+		flows.ConnectionsDeps{
+			World:    w,
+			Social:   idle{},
+			Pvp:      flowPvp{},
+			Items:    items,
+			Logger:   log,
+			Panics:   panics.NewRecorder(log, nil),
+			Traces:   noop.NewTracerProvider(),
+			Observer: idle{},
+		},
+		flows.ConnectionsOptions{Node: "gw-1", JoinTimeout: joinTimeout},
+	)
 	return node{
-		Commands: flows.NewCommands(flows.CommandsDeps{Sessions: g, Registry: sessions, World: w, Social: idle{}, Items: logins, Logger: log, Observer: idle{}}, flows.CommandsOptions{JoinTimeout: joinTimeout}),
-		pushes:   flows.NewStreams(flows.StreamsDeps{Sessions: g, Registry: sessions, World: w, Social: idle{}, Pvp: flowPvp{}, Account: idle{}, Logger: log, Panics: panics.NewRecorder(log, nil), Traces: noop.NewTracerProvider()}, flows.StreamsOptions{SessionCheckInterval: checkEvery}),
+		Commands: flows.NewCommands(
+			flows.CommandsDeps{
+				Sessions: g,
+				Registry: sessions,
+				World:    w,
+				Social:   idle{},
+				Items:    logins,
+				Logger:   log,
+				Observer: idle{},
+			},
+			flows.CommandsOptions{JoinTimeout: joinTimeout},
+		),
+		pushes: flows.NewStreams(
+			flows.StreamsDeps{
+				Sessions: g,
+				Registry: sessions,
+				World:    w,
+				Social:   idle{},
+				Pvp:      flowPvp{},
+				Account:  idle{},
+				Logger:   log,
+				Panics:   panics.NewRecorder(log, nil),
+				Traces:   noop.NewTracerProvider(),
+			},
+			flows.StreamsOptions{SessionCheckInterval: checkEvery},
+		),
 	}
 }
 
@@ -163,8 +199,15 @@ func TestHello(t *testing.T) {
 
 // The account module's answers as the guard's client gives them.
 var (
-	unauthenticated = &failure.ServiceError{Public: kernel.ErrUnauthenticated.Public(), Err: errors.New("session ended")}
-	unavailable     = &failure.ServiceError{Public: kernel.Internal, Kind: failure.ErrUnavailable, Err: errors.New("connection refused")}
+	unauthenticated = &failure.ServiceError{
+		Public: kernel.ErrUnauthenticated.Public(),
+		Err:    errors.New("session ended"),
+	}
+	unavailable = &failure.ServiceError{
+		Public: kernel.Internal,
+		Kind:   failure.ErrUnavailable,
+		Err:    errors.New("connection refused"),
+	}
 )
 
 // Only the account module saying unauthenticated rejects a Hello; anything else is a failure the client retries.
@@ -409,7 +452,12 @@ func (w *flowWorld) dropped() int {
 	return w.drops
 }
 
-func (w *flowWorld) Join(_ context.Context, _, conn string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
+func (w *flowWorld) Join(
+	_ context.Context,
+	_, conn string,
+	_ kernel.AccountID,
+	c kernel.CharacterID,
+) (model.Joined, error) {
 	w.mu.Lock()
 	err, flood, deliver, hz := w.joinErr, w.flood, w.deliver, w.tickRate
 	w.mu.Unlock()
@@ -518,32 +566,38 @@ func TestSessionsTheServerEnds(t *testing.T) {
 			t.Fatalf("ended as %s", got)
 		}
 	})
-	t.Run("a rejoin whose inventory read fails ends as rejoin_failed, so the client logs in again for a whole Welcome", func(t *testing.T) {
-		w, items := &flowWorld{}, &inventories{}
-		g := runningOver(t, w, items)
-		o := &flowOutbox{ends: make(chan model.EndReason, 1)}
-		if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
-			t.Fatal(err)
-		}
-		items.fail(errors.New("item module down"))
-		w.reconnect()
-		if got := o.ended(t); got != model.EndRejoinFailed {
-			t.Fatalf("ended as %s", got)
-		}
-	})
-	t.Run("a rejoin onto a flowWorld at another tick rate ends as tick_rate_changed, so the client reconnects to learn it", func(t *testing.T) {
-		w := &flowWorld{tickRate: 20}
-		g := running(t, w)
-		o := &flowOutbox{ends: make(chan model.EndReason, 1)}
-		if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
-			t.Fatal(err)
-		}
-		w.runAt(30)
-		w.reconnect()
-		if got := o.ended(t); got != model.EndTickRateChanged {
-			t.Fatalf("ended as %s", got)
-		}
-	})
+	t.Run(
+		"a rejoin whose inventory read fails ends as rejoin_failed, so the client logs in again for a whole Welcome",
+		func(t *testing.T) {
+			w, items := &flowWorld{}, &inventories{}
+			g := runningOver(t, w, items)
+			o := &flowOutbox{ends: make(chan model.EndReason, 1)}
+			if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
+				t.Fatal(err)
+			}
+			items.fail(errors.New("item module down"))
+			w.reconnect()
+			if got := o.ended(t); got != model.EndRejoinFailed {
+				t.Fatalf("ended as %s", got)
+			}
+		},
+	)
+	t.Run(
+		"a rejoin onto a flowWorld at another tick rate ends as tick_rate_changed, so the client reconnects to learn it",
+		func(t *testing.T) {
+			w := &flowWorld{tickRate: 20}
+			g := running(t, w)
+			o := &flowOutbox{ends: make(chan model.EndReason, 1)}
+			if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
+				t.Fatal(err)
+			}
+			w.runAt(30)
+			w.reconnect()
+			if got := o.ended(t); got != model.EndTickRateChanged {
+				t.Fatalf("ended as %s", got)
+			}
+		},
+	)
 }
 
 // A rejoin the player didn't ask for sends the whole screen again, as a login does but with no token: pushes in the break may be lost.
@@ -566,7 +620,9 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	welcome := o.welcomed()
-	if welcome == nil || welcome.Token != "" || inventoryOf(welcome) != "the inventory read at the rejoin" || welcome.Player.ID != ayla || welcome.MapID != "town" {
+	if welcome == nil || welcome.Token != "" || inventoryOf(welcome) != "the inventory read at the rejoin" ||
+		welcome.Player.ID != ayla ||
+		welcome.MapID != "town" {
 		t.Fatalf("rejoin's welcome %+v; want no token and the inventory read at the rejoin", welcome)
 	}
 }
@@ -644,7 +700,11 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	if o.welcomed() == nil || items.clears() != 1 {
-		t.Fatalf("the rejoin's welcome %v, and the list cleared %d times; a rejoin keeps what was sold", o.welcomed(), items.clears())
+		t.Fatalf(
+			"the rejoin's welcome %v, and the list cleared %d times; a rejoin keeps what was sold",
+			o.welcomed(),
+			items.clears(),
+		)
 	}
 	items.clearErr = errors.New("the item module is down")
 	g2 := runningOver(t, &flowWorld{}, items)

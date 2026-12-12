@@ -16,15 +16,25 @@ import (
 func partedIn(t *testing.T, ax, az, bx, bz float64, mutate func(a, b *player)) (a, b *player) {
 	t.Helper()
 	data := gamedatatest.Shipped(t)
-	a, b = &player{state: sim.State{X: ax, Z: az, OnGround: true}}, &player{state: sim.State{X: bx, Z: bz, OnGround: true}}
+	a, b = &player{
+		state: sim.State{X: ax, Z: az, OnGround: true},
+	}, &player{
+		state: sim.State{X: bx, Z: bz, OnGround: true},
+	}
 	a.ID, b.ID = kernel.NewCharacterID(), kernel.NewCharacterID()
 	if mutate != nil {
 		mutate(a, b)
 	}
 	i := &Instance{
-		m: &gamedata.Map{Geometry: flat64()}, params: data.Movement(), tick: 5,
-		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b}, order: []kernel.CharacterID{a.ID, b.ID},
-		match: &match{phase: model.PhaseFight, fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 1}}},
+		m:       &gamedata.Map{Geometry: flat64()},
+		params:  data.Movement(),
+		tick:    5,
+		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b},
+		order:   []kernel.CharacterID{a.ID, b.ID},
+		match: &match{
+			phase:    model.PhaseFight,
+			fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 1}},
+		},
 	}
 	i.part()
 	return a, b
@@ -46,7 +56,8 @@ func TestPartingStoppedByTheMapsEdgeLeavesTheRestToTheOther(t *testing.T) {
 // Two enemies in the open are parted half each, to 0.25 m into each other, and two no deeper are left.
 func TestPartingPushesEnemiesHalfEachBackToTheDepth(t *testing.T) {
 	a, b := partedIn(t, 30, 30, 30, 30.3, nil)
-	if d := b.state.Z - a.state.Z; math.Abs(d-0.5) > 1e-6 || math.Abs(a.state.Z-29.9) > 1e-6 || math.Abs(b.state.Z-30.4) > 1e-6 {
+	if d := b.state.Z - a.state.Z; math.Abs(d-0.5) > 1e-6 || math.Abs(a.state.Z-29.9) > 1e-6 ||
+		math.Abs(b.state.Z-30.4) > 1e-6 {
 		t.Fatalf("parted to a %.4f at z %.3f and b at %.3f; want 0.5 apart, 0.1 each", d, a.state.Z, b.state.Z)
 	}
 	a, b = partedIn(t, 30, 30, 30, 30.6, nil)
@@ -69,8 +80,16 @@ func TestPartingLeavesThroughMovesTeammatesAndTheDownedAlone(t *testing.T) {
 	data := gamedatatest.Shipped(t)
 	a, b := &player{state: sim.State{X: 30, Z: 30}}, &player{state: sim.State{X: 30, Z: 30.2}}
 	a.ID, b.ID = kernel.NewCharacterID(), kernel.NewCharacterID()
-	i := &Instance{m: &gamedata.Map{Geometry: flat64()}, params: data.Movement(), players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b}, order: []kernel.CharacterID{a.ID, b.ID},
-		match: &match{phase: model.PhaseFight, fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 0}}}}
+	i := &Instance{
+		m:       &gamedata.Map{Geometry: flat64()},
+		params:  data.Movement(),
+		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b},
+		order:   []kernel.CharacterID{a.ID, b.ID},
+		match: &match{
+			phase:    model.PhaseFight,
+			fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 0}},
+		},
+	}
 	i.part()
 	if a.state.Z != 30 || b.state.Z != 30.2 {
 		t.Fatalf("teammates moved to %v and %v", a.state.Z, b.state.Z)
@@ -79,7 +98,15 @@ func TestPartingLeavesThroughMovesTeammatesAndTheDownedAlone(t *testing.T) {
 
 // flat64 is flat ground 64 m across.
 func flat64() sim.Geometry {
-	return sim.Indexed(sim.Geometry{SizeX: 64, SizeZ: 64, Terrain: sim.NewTerrain(64, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}})
+	return sim.Indexed(
+		sim.Geometry{
+			SizeX:     64,
+			SizeZ:     64,
+			Terrain:   sim.NewTerrain(64, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+			Boxes:     []sim.Box{},
+			Cylinders: []sim.Cylinder{},
+		},
+	)
 }
 
 // A shove meets the shoved player's enemies where they stand and no teammate: it stops with their centres 0.75 m apart.
@@ -92,9 +119,18 @@ func TestAShoveStopsAtTheShovedsEnemiesAndNoTeammate(t *testing.T) {
 	}
 	shoved, enemy, mate := mk(30, 30), mk(30, 31.5), mk(30, 31.2)
 	i := &Instance{
-		m: &gamedata.Map{Geometry: flat64()}, params: data.Movement(),
-		players: map[kernel.CharacterID]*player{shoved.ID: shoved, enemy.ID: enemy, mate.ID: mate}, order: []kernel.CharacterID{shoved.ID, enemy.ID, mate.ID},
-		match: &match{phase: model.PhaseFight, fighters: map[kernel.CharacterID]*fighter{shoved.ID: {side: 0}, mate.ID: {side: 0}, enemy.ID: {side: 1}}},
+		m:      &gamedata.Map{Geometry: flat64()},
+		params: data.Movement(),
+		players: map[kernel.CharacterID]*player{
+			shoved.ID: shoved,
+			enemy.ID:  enemy,
+			mate.ID:   mate,
+		},
+		order: []kernel.CharacterID{shoved.ID, enemy.ID, mate.ID},
+		match: &match{
+			phase:    model.PhaseFight,
+			fighters: map[kernel.CharacterID]*fighter{shoved.ID: {side: 0}, mate.ID: {side: 0}, enemy.ID: {side: 1}},
+		},
 	}
 	g := i.geometry(shoved).Blocking(i.foesNow(shoved))
 	got := sim.Push(shoved.state, 0, 2, g, i.params)
@@ -114,7 +150,12 @@ func TestAShoveStopsAtTheShovedsEnemiesAndNoTeammate(t *testing.T) {
 func TestAMatchsPlayersAreNeverSteppedEverySecondTick(t *testing.T) {
 	for _, inMatch := range []bool{false, true} {
 		in := gamedata.Interest{Cell: 32, Behind: 1, Ahead: 3, Side: 3, Crowd: 2}
-		i := &Instance{interest: newInterest(in, 320, 320), players: map[kernel.CharacterID]*player{}, mobSent: map[uint64]sentMob{}, tick: 7}
+		i := &Instance{
+			interest: newInterest(in, 320, 320),
+			players:  map[kernel.CharacterID]*player{},
+			mobSent:  map[uint64]sentMob{},
+			tick:     7,
+		}
 		if inMatch {
 			i.match = &match{}
 		}
@@ -122,7 +163,11 @@ func TestAMatchsPlayersAreNeverSteppedEverySecondTick(t *testing.T) {
 		for k := range 3 {
 			p := &player{}
 			p.ID = kernel.NewCharacterID()
-			v := model.PlayerView{ID: p.ID, Slot: uint32(k), State: sim.State{X: 40 + float64(k), Z: 40, OnGround: true}}
+			v := model.PlayerView{
+				ID:    p.ID,
+				Slot:  uint32(k),
+				State: sim.State{X: 40 + float64(k), Z: 40, OnGround: true},
+			}
 			p.sent = sentPlayerOf(v)
 			i.players[p.ID] = p
 			i.interest.place(playerOf(p.ID), v.State.X, v.State.Z)
@@ -132,7 +177,11 @@ func TestAMatchsPlayersAreNeverSteppedEverySecondTick(t *testing.T) {
 		i.interest.crossed = nil
 		_, steps, _ := i.stepPlayers(views)
 		if held := len(views) - len(steps); inMatch && held != 0 || !inMatch && held == 0 {
-			t.Fatalf("in a match %v: %d of 3 players' steps held a tick on an odd tick in a crowd of 3 over 2; want none in a match, some elsewhere", inMatch, held)
+			t.Fatalf(
+				"in a match %v: %d of 3 players' steps held a tick on an odd tick in a crowd of 3 over 2; want none in a match, some elsewhere",
+				inMatch,
+				held,
+			)
 		}
 	}
 }
@@ -143,13 +192,24 @@ func TestPartingKeepsTheOrderOfSprintersWithAMoveSpeedBonusWhoCrossedInATick(t *
 	for _, bonus := range []float64{0.051, 0.3} {
 		moves := data.Movement().Faster(sim.SpeedFactor(bonus))
 		step := moves.WalkSpeed * moves.Sprint.Speed * moves.Dt * 3
-		a, b := &player{state: sim.State{X: 30, Z: 30 + step, OnGround: true}}, &player{state: sim.State{X: 30, Z: 30.5 - step, OnGround: true}}
+		a, b := &player{
+			state: sim.State{X: 30, Z: 30 + step, OnGround: true},
+		}, &player{
+			state: sim.State{X: 30, Z: 30.5 - step, OnGround: true},
+		}
 		a.ID, b.ID = kernel.NewCharacterID(), kernel.NewCharacterID()
 		a.derived.MoveSpeed, b.derived.MoveSpeed = bonus, bonus
 		i := &Instance{
-			m: &gamedata.Map{Geometry: flat64()}, params: data.Movement(), subSteps: 3, tick: 5,
-			players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b}, order: []kernel.CharacterID{a.ID, b.ID},
-			match: &match{phase: model.PhaseFight, fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 1}}},
+			m:        &gamedata.Map{Geometry: flat64()},
+			params:   data.Movement(),
+			subSteps: 3,
+			tick:     5,
+			players:  map[kernel.CharacterID]*player{a.ID: a, b.ID: b},
+			order:    []kernel.CharacterID{a.ID, b.ID},
+			match: &match{
+				phase:    model.PhaseFight,
+				fighters: map[kernel.CharacterID]*fighter{a.ID: {side: 0}, b.ID: {side: 1}},
+			},
 		}
 		i.foes.kept[4%mobs.History] = keptFoes{tick: 4, bodies: []foeBody{
 			{id: a.ID, side: 1, body: sim.Blocker{X: 30, Z: 30, Radius: i.params.Radius, Top: i.params.Height}},
@@ -157,7 +217,13 @@ func TestPartingKeepsTheOrderOfSprintersWithAMoveSpeedBonusWhoCrossedInATick(t *
 		}}
 		i.part()
 		if !(a.state.Z < b.state.Z) || a.state.Z > 30.1 {
-			t.Fatalf("bonus %v: after crossing a step of %.4f each, a stands at z %.3f and b at %.3f; want them back in order, a behind", bonus, step, a.state.Z, b.state.Z)
+			t.Fatalf(
+				"bonus %v: after crossing a step of %.4f each, a stands at z %.3f and b at %.3f; want them back in order, a behind",
+				bonus,
+				step,
+				a.state.Z,
+				b.state.Z,
+			)
 		}
 	}
 }

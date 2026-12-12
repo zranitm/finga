@@ -13,17 +13,30 @@ import (
 )
 
 // strikeChain has the Beginner's Strike key offer Throw within 2 s of Strike's hit, in place of Lunge at a far lock.
-var strikeChain = e2etest.DataEdit{File: "classes.yaml", Old: "      - {root: strike, follow: [{skill: lunge, when: {far: 3}}]}\n", New: "      - {root: strike, follow: [{skill: throw, when: {after: 2s}}]}\n"}
+var strikeChain = e2etest.DataEdit{
+	File: "classes.yaml",
+	Old:  "      - {root: strike, follow: [{skill: lunge, when: {far: 3}}]}\n",
+	New:  "      - {root: strike, follow: [{skill: throw, when: {after: 2s}}]}\n",
+}
 
 // chainer is a character of class at level 20 with a point in each skill and full energy.
 func chainer(t *testing.T, s *e2etest.Stack, name, class string, skills ...string) (string, string) {
 	t.Helper()
 	token, id := s.CreateCharacter(t, name, name, class)
-	if _, err := s.DB.Exec(context.Background(), `UPDATE characters SET energy = 10, level = 20 WHERE id = $1`, id); err != nil {
+	if _, err := s.DB.Exec(
+		context.Background(),
+		`UPDATE characters SET energy = 10, level = 20 WHERE id = $1`,
+		id,
+	); err != nil {
 		t.Fatal(err)
 	}
 	for _, sk := range skills {
-		if _, err := s.DB.Exec(context.Background(), `INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, $2, 1, now(), now())`, id, sk); err != nil {
+		if _, err := s.DB.Exec(
+			context.Background(),
+			`INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, $2, 1, now(), now())`,
+			id,
+			sk,
+		); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -31,12 +44,25 @@ func chainer(t *testing.T, s *e2etest.Stack, name, class string, skills ...strin
 }
 
 // chained presses skill from root's key during a fresh input, aimed along aim at the lock, and waits up to 10 s for the world's answer.
-func chained(t *testing.T, l *e2etest.Looter, req, skill, root string, lock uint32, aim float32, way *clientv1.SkillWay) *clientv1.Response {
+func chained(
+	t *testing.T,
+	l *e2etest.Looter,
+	req, skill, root string,
+	lock uint32,
+	aim float32,
+	way *clientv1.SkillWay,
+) *clientv1.Response {
 	t.Helper()
 	if err := l.Input(&clientv1.Input{}); err != nil {
 		t.Fatal(err)
 	}
-	l.Send(wsconn.Message{ReqID: req, Seq: l.Seq, Data: &clientv1.UseSkill{Skill: skill, ChainRoot: root, Target: e2etest.MobRef(lock), Aim: aim, Way: way}})
+	l.Send(
+		wsconn.Message{
+			ReqID: req,
+			Seq:   l.Seq,
+			Data:  &clientv1.UseSkill{Skill: skill, ChainRoot: root, Target: e2etest.MobRef(lock), Aim: aim, Way: way},
+		},
+	)
 	var got *clientv1.Response
 	l.Pump(10*time.Second, func(m wsconn.Message) bool {
 		if r, ok := m.Data.(*clientv1.Response); ok && m.ReqID == req {
@@ -90,9 +116,21 @@ func TestAFollowUpGoesFromItsRootsKeyAfterTheRoot(t *testing.T) {
 // Charge's hit comes at 0.9, so its dash is over by then on any runner whose inputs lag the world's ticks.
 func stunnableSlime(t testing.TB) []e2etest.DataEdit {
 	return []e2etest.DataEdit{
-		{File: "skills.yaml", Old: "    hit: 0.3\n    cancel: 0.45\n    power: {base: 1.8, per_point: 0.05}\n    targets: 1\n    move: {kind: dash, distance: 7,", New: "    hit: 0.9\n    cancel: 0.9\n    power: {base: 1.8, per_point: 0.05}\n    targets: 1\n    move: {kind: dash, distance: 7,"},
-		{File: "mobs.yaml", Old: "    name: Green Slime\n    level: 1\n    hp: 34\n", New: "    name: Green Slime\n    level: 1\n    hp: 1000000\n"},
-		{File: "mobs.yaml", Old: greenSlimeBody, New: "    exp: 8\n    speed: 0\n    radius: 0.5\n    height: 0.875\n    behavior: patrol\n    attacks: [{use: bite, reach: 0.03}]\n"},
+		{
+			File: "skills.yaml",
+			Old:  "    hit: 0.3\n    cancel: 0.45\n    power: {base: 1.8, per_point: 0.05}\n    targets: 1\n    move: {kind: dash, distance: 7,",
+			New:  "    hit: 0.9\n    cancel: 0.9\n    power: {base: 1.8, per_point: 0.05}\n    targets: 1\n    move: {kind: dash, distance: 7,",
+		},
+		{
+			File: "mobs.yaml",
+			Old:  "    name: Green Slime\n    level: 1\n    hp: 34\n",
+			New:  "    name: Green Slime\n    level: 1\n    hp: 1000000\n",
+		},
+		{
+			File: "mobs.yaml",
+			Old:  greenSlimeBody,
+			New:  "    exp: 8\n    speed: 0\n    radius: 0.5\n    height: 0.875\n    behavior: patrol\n    attacks: [{use: bite, reach: 0.03}]\n",
+		},
 		{File: "stats.yaml", Old: "hit: {top: 0.94, k: 0.175,", New: "hit: {top: 1, k: 0.000001,"},
 		{File: "stats.yaml", Old: "hit_chance: [0.20, 0.99]", New: "hit_chance: [0.20, 1]"},
 		loneSlime(t),
@@ -112,7 +150,10 @@ func TestAWarriorsStrikeKeyChargesThenSlams(t *testing.T) {
 	if r := chained(t, l, "early", "ground_slam", "strike", lock, east, nil); r.GetOk() || r.GetCode() != 330034 {
 		t.Fatalf("Ground Slam from Strike's key on a slime not stunned: %+v, want SKILL_CHAIN_NOT_READY", r)
 	}
-	toContact := &clientv1.SkillWay{X: 1, Length: 6 - 0.5 - 0.375} // east to the slime's side, as the client sends a dash at the lock
+	toContact := &clientv1.SkillWay{
+		X:      1,
+		Length: 6 - 0.5 - 0.375,
+	} // east to the slime's side, as the client sends a dash at the lock
 	if r := chained(t, l, "charge", "charge", "strike", lock, east, toContact); !r.GetOk() {
 		t.Fatalf("Charge from Strike's key at the slime 6 m off refused with %d", r.GetCode())
 	}
@@ -124,9 +165,10 @@ func TestAWarriorsStrikeKeyChargesThenSlams(t *testing.T) {
 		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
 			if d, ok := m.Data.(*clientv1.Delta); ok {
 				for _, mb := range d.GetMobs() {
-					stunned = stunned || mb.GetId() == lock && slices.ContainsFunc(mb.GetStatuses(), func(st *clientv1.StatusView) bool {
-						return st.GetId() == "stun" && uint64(st.GetEnds()) > m.Tick
-					})
+					stunned = stunned ||
+						mb.GetId() == lock && slices.ContainsFunc(mb.GetStatuses(), func(st *clientv1.StatusView) bool {
+							return st.GetId() == "stun" && uint64(st.GetEnds()) > m.Tick
+						})
 				}
 			}
 			return stunned
@@ -141,7 +183,11 @@ func TestAWarriorsStrikeKeyChargesThenSlams(t *testing.T) {
 }
 
 // longDisengage has Disengage dodge for 10 s, so a slime's bite surely passes through it.
-var longDisengage = e2etest.DataEdit{File: "skills.yaml", Old: "    move: {kind: leap, distance: 5, time: 300ms, toward: back}\n    dodge: 400ms\n", New: "    move: {kind: leap, distance: 5, time: 300ms, toward: back}\n    dodge: 10s\n"}
+var longDisengage = e2etest.DataEdit{
+	File: "skills.yaml",
+	Old:  "    move: {kind: leap, distance: 5, time: 300ms, toward: back}\n    dodge: 400ms\n",
+	New:  "    move: {kind: leap, distance: 5, time: 300ms, toward: back}\n    dodge: 10s\n",
+}
 
 // C18: a Bowman's Disengage key is Power Shot right after a dodge: the world refuses it from that key before any, and takes it once the slime's bite passed through Disengage's dodge, counted from the dodge's frame.
 func TestABowmansDisengageKeyShootsAfterADodge(t *testing.T) {

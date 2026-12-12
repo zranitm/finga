@@ -92,16 +92,30 @@ type Tuning struct {
 func New(d Deps, t Tuning) *World {
 	data := d.Data
 	w := &World{
-		data: data, deps: d, instances: map[string]*instance.Instance{}, presences: newPresences(), locks: keylock.New[kernel.CharacterID](),
+		data:         data,
+		deps:         d,
+		instances:    map[string]*instance.Instance{},
+		presences:    newPresences(),
+		locks:        keylock.New[kernel.CharacterID](),
 		saves:        coalesce.NewMerging(func(cp model.Checkpoint) kernel.CharacterID { return cp.ID }, keepExplored),
-		flushTimeout: t.FlushTimeout, tick: t.TickInterval,
-		channels: channels{cap: t.ChannelCap, idle: t.ChannelIdle, regions: map[string]*region{}, observer: d.Channels},
+		flushTimeout: t.FlushTimeout,
+		tick:         t.TickInterval,
+		channels: channels{
+			cap:      t.ChannelCap,
+			idle:     t.ChannelIdle,
+			regions:  map[string]*region{},
+			observer: d.Channels,
+		},
 	}
 	w.deps.Notify = w // a map tells a player of a sale of their listing through the world, which knows where they are
 	d.Notify = w
 	w.mapsCtx, w.mapsStopped = context.WithCancel(context.Background())
 	w.jobsCtx, w.stopBackground = context.WithCancel(context.Background())
-	w.tuning = instance.Tuning{TickInterval: t.TickInterval, CheckpointInterval: t.CheckpointInterval, BatchMax: t.BatchMax}
+	w.tuning = instance.Tuning{
+		TickInterval:       t.TickInterval,
+		CheckpointInterval: t.CheckpointInterval,
+		BatchMax:           t.BatchMax,
+	}
 	for _, m := range data.Maps() {
 		m.Grid() // built now, a match's map's too, so no tick waits on one
 		if m.KeptGrid != nil {

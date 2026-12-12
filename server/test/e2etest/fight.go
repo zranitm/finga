@@ -18,7 +18,11 @@ import (
 // GateByTheSlimes moves Willowmere's gate to the cave from the cliffs to Spots(t).SlimesGate, 16 m west of the slimes' camp, so a hunt and a hop are a few steps; the camp keeps clear of it by a mob's sight.
 func GateByTheSlimes(t testing.TB) DataEdit {
 	sp := Spots(t)
-	return DataEdit{File: "regions/willowmere.yaml", Old: fmt.Sprintf("name: cave_mouth, at: [%v, %v],", sp.CaveGate.X, sp.CaveGate.Z), New: fmt.Sprintf("name: cave_mouth, at: [%v, %v],", sp.SlimesGate.X, sp.SlimesGate.Z)}
+	return DataEdit{
+		File: "regions/willowmere.yaml",
+		Old:  fmt.Sprintf("name: cave_mouth, at: [%v, %v],", sp.CaveGate.X, sp.CaveGate.Z),
+		New:  fmt.Sprintf("name: cave_mouth, at: [%v, %v],", sp.SlimesGate.X, sp.SlimesGate.Z),
+	}
 }
 
 // Place moves a character straight in the database, as a checkpoint would have left it; the join stands it on the ground at (x, z).
@@ -26,7 +30,16 @@ func (s *Stack) Place(t *testing.T, charID, mapID string, at gamedata.Point, hp 
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	tag, err := s.DB.Exec(ctx, `UPDATE characters SET map_id = $2, pos_x = $3, pos_y = 0, pos_z = $4, hp = $5, exp = $6 WHERE id = $1`, charID, mapID, at.X, at.Z, hp, exp)
+	tag, err := s.DB.Exec(
+		ctx,
+		`UPDATE characters SET map_id = $2, pos_x = $3, pos_y = 0, pos_z = $4, hp = $5, exp = $6 WHERE id = $1`,
+		charID,
+		mapID,
+		at.X,
+		at.Z,
+		hp,
+		exp,
+	)
 	if err != nil || tag.RowsAffected() != 1 {
 		t.Fatalf("place: %v (%d rows)", err, tag.RowsAffected())
 	}
@@ -35,7 +48,10 @@ func (s *Stack) Place(t *testing.T, charID, mapID string, at gamedata.Point, hp 
 // CreateCharacter signs username up and creates their character, returning the session's token and the character's id.
 func (s *Stack) CreateCharacter(t *testing.T, username, charName, class string) (token, id string) {
 	t.Helper()
-	s.MustStatus(s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}), http.StatusCreated)
+	s.MustStatus(
+		s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}),
+		http.StatusCreated,
+	)
 	token = s.Call("POST", "/api/sessions", "", map[string]string{"username": username, "password": "correct horse"}).Body["token"].(string)
 	return token, s.newCharacter(t, token, charName, class)
 }
@@ -84,7 +100,15 @@ func (l *Looter) DieAmongSlimes(t *testing.T) {
 		return false
 	}, nil, l.Chase)
 	if !died {
-		t.Fatalf("never died beside the slimes: %d hits, %d misses, at (%v, %v), closed %v, mobs %+v", hits, misses, l.X, l.Z, l.Closed(0), l.Mobs)
+		t.Fatalf(
+			"never died beside the slimes: %d hits, %d misses, at (%v, %v), closed %v, mobs %+v",
+			hits,
+			misses,
+			l.X,
+			l.Z,
+			l.Closed(0),
+			l.Mobs,
+		)
 	}
 }
 

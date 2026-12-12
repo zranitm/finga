@@ -31,7 +31,13 @@ func (m takeMsg) apply(i *Instance) {
 }
 
 // TakeLoot takes picked items from the player's own pouches within reach, and returns what each pick came to once the item module answered.
-func (i *Instance) TakeLoot(ctx context.Context, id kernel.CharacterID, conn string, picks []model.Pick, seq uint32) ([]model.PickAnswer, error) {
+func (i *Instance) TakeLoot(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn string,
+	picks []model.Pick,
+	seq uint32,
+) ([]model.PickAnswer, error) {
 	m := takeMsg{id: id, conn: conn, picks: picks, seq: seq, done: make(chan takeAnswer, 1)}
 	if err := i.post(m); err != nil {
 		return nil, err
@@ -42,7 +48,12 @@ func (i *Instance) TakeLoot(ctx context.Context, id kernel.CharacterID, conn str
 	case a := <-m.done:
 		return a.picks, a.err
 	case <-ctx.Done():
-		if why := context.Cause(ctx); errors.Is(why, transient.ErrUnavailable) { // each pick may be asked again; the grant settles whenever it answers
+		if why := context.Cause(
+			ctx,
+		); errors.Is(
+			why,
+			transient.ErrUnavailable,
+		) { // each pick may be asked again; the grant settles whenever it answers
 			answers := make([]model.PickAnswer, len(picks))
 			for k, pk := range picks {
 				answers[k] = model.PickAnswer{Pick: pk, Err: why}
@@ -77,7 +88,11 @@ func (i *Instance) collects(id kernel.CharacterID, item string) bool {
 			continue
 		}
 		def, ok := i.data.Quest(qid)
-		if ok && slices.ContainsFunc(def.Objectives, func(o gamedata.Objective) bool { return o.Kind == gamedata.Collect && o.Target == item }) {
+		if ok &&
+			slices.ContainsFunc(
+				def.Objectives,
+				func(o gamedata.Objective) bool { return o.Kind == gamedata.Collect && o.Target == item },
+			) {
 			return true
 		}
 	}

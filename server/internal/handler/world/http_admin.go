@@ -75,13 +75,33 @@ func (s *adminRoutes) progress(c *gin.Context) {
 	}
 	quests := make([]character.Quest, len(p.Quests))
 	for i, q := range p.Quests {
-		quests[i] = character.Quest{ID: q.ID, Status: character.QuestStatus(q.Status), Progress: q.Progress, TimesFinished: q.TimesFinished}
+		quests[i] = character.Quest{
+			ID:            q.ID,
+			Status:        character.QuestStatus(q.Status),
+			Progress:      q.Progress,
+			TimesFinished: q.TimesFinished,
+		}
 	}
 	cp := character.Checkpoint{
-		ID: id, Class: kernel.Class(p.Class), MapID: p.MapID, X: p.X, Y: p.Y, Z: p.Z, Yaw: p.Yaw, HP: p.HP, Energy: p.Energy,
-		Level: p.Level, UnspentPoints: p.UnspentPoints, UnspentSkillPoints: p.UnspentSkillPoints, Quests: quests,
+		ID:                 id,
+		Class:              kernel.Class(p.Class),
+		MapID:              p.MapID,
+		X:                  p.X,
+		Y:                  p.Y,
+		Z:                  p.Z,
+		Yaw:                p.Yaw,
+		HP:                 p.HP,
+		Energy:             p.Energy,
+		Level:              p.Level,
+		UnspentPoints:      p.UnspentPoints,
+		UnspentSkillPoints: p.UnspentSkillPoints,
+		Quests:             quests,
 	}
-	ran, err := s.World.Offline(c.Request.Context(), id, func(ctx context.Context) error { return s.Characters.SaveCheckpoint(ctx, cp) })
+	ran, err := s.World.Offline(
+		c.Request.Context(),
+		id,
+		func(ctx context.Context) error { return s.Characters.SaveCheckpoint(ctx, cp) },
+	)
 	switch {
 	case err != nil:
 		s.admin.Fail(c, err)
@@ -113,7 +133,11 @@ func (s *adminRoutes) waypoints(c *gin.Context) {
 		}
 		found[i] = character.Waypoint{ID: wp, FoundAt: now}
 	}
-	ran, err := s.World.Offline(c.Request.Context(), id, func(ctx context.Context) error { return s.Characters.FindWaypoints(ctx, id, found) })
+	ran, err := s.World.Offline(
+		c.Request.Context(),
+		id,
+		func(ctx context.Context) error { return s.Characters.FindWaypoints(ctx, id, found) },
+	)
 	switch {
 	case err != nil:
 		s.admin.Fail(c, err)
@@ -139,7 +163,13 @@ func (s *adminRoutes) allowed(p adminapi.Progress) error {
 	if p.Level < 1 || p.Level > s.Data.LevelCap() {
 		return bad("level %d outside 1 to %d", p.Level, s.Data.LevelCap())
 	}
-	maxHP := progression.DeriveStats(s.Data.StatRules(), class.ID, p.Level, s.Data.StartClass().BaseStats, progression.ItemStats{}).MaxHP
+	maxHP := progression.DeriveStats(
+		s.Data.StatRules(),
+		class.ID,
+		p.Level,
+		s.Data.StartClass().BaseStats,
+		progression.ItemStats{},
+	).MaxHP
 	if p.HP < 0 || p.HP > maxHP {
 		return bad("HP %d outside 0 to %d, a level %d %s's", p.HP, maxHP, p.Level, class.ID)
 	}

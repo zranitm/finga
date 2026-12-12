@@ -176,7 +176,16 @@ func build(dataDir, id string, p sim.Params) (Map, error) {
 	if err != nil {
 		return Map{}, fmt.Errorf("%s: %w", id, err)
 	}
-	m := Map{ID: id, Ground: f.Look.Ground, Sky: f.Look.Sky, Geometry: &built.Geometry, BoxModels: []Model{}, CylinderModels: []string{}, Props: []Prop{}, Portals: []Portal{}}
+	m := Map{
+		ID:             id,
+		Ground:         f.Look.Ground,
+		Sky:            f.Look.Sky,
+		Geometry:       &built.Geometry,
+		BoxModels:      []Model{},
+		CylinderModels: []string{},
+		Props:          []Prop{},
+		Portals:        []Portal{},
+	}
 	for _, s := range f.Solids { // Build adds each in file order, to the boxes or the cylinders
 		if s.Box != nil {
 			m.BoxModels = append(m.BoxModels, Model{Model: s.Model, Yaw: s.Yaw})
@@ -185,7 +194,12 @@ func build(dataDir, id string, p sim.Params) (Map, error) {
 		}
 	}
 	if len(f.PrepWall) > 0 {
-		w := &Wall{Boxes: built.Walled.Boxes[len(built.Geometry.Boxes):], Cylinders: built.Walled.Cylinders[len(built.Geometry.Cylinders):], BoxModels: []Model{}, CylinderModels: []string{}}
+		w := &Wall{
+			Boxes:          built.Walled.Boxes[len(built.Geometry.Boxes):],
+			Cylinders:      built.Walled.Cylinders[len(built.Geometry.Cylinders):],
+			BoxModels:      []Model{},
+			CylinderModels: []string{},
+		}
 		for _, s := range f.PrepWall {
 			if s.Box != nil {
 				w.BoxModels = append(w.BoxModels, Model{Model: s.Model, Yaw: s.Yaw})
@@ -230,14 +244,31 @@ func region(dataDir string, m *gamedata.Map) (Map, error) {
 		return Map{}, fmt.Errorf("%s: %w", m.ID, err)
 	}
 	out := Map{
-		ID: m.ID, Sky: p.Look.Sky, BoxModels: []Model{}, CylinderModels: []string{}, Props: []Prop{}, Portals: []Portal{},
-		Region: &Region{ID: m.ID, Hash: m.Bake},
+		ID:             m.ID,
+		Sky:            p.Look.Sky,
+		BoxModels:      []Model{},
+		CylinderModels: []string{},
+		Props:          []Prop{},
+		Portals:        []Portal{},
+		Region:         &Region{ID: m.ID, Hash: m.Bake},
 	}
 	for _, pt := range m.Portals {
-		out.Portals = append(out.Portals, Portal{Name: pt.Name, At: [2]float64{pt.At.X, pt.At.Z}, Radius: pt.Radius, To: pt.TargetMap})
+		out.Portals = append(
+			out.Portals,
+			Portal{Name: pt.Name, At: [2]float64{pt.At.X, pt.At.Z}, Radius: pt.Radius, To: pt.TargetMap},
+		)
 	}
 	for _, w := range m.Waypoints {
-		out.Waypoints = append(out.Waypoints, Waypoint{ID: w.ID, Name: w.Name, At: [2]float64{w.At.X, w.At.Z}, Ground: m.Geometry.Terrain.Height(w.At.X, w.At.Z), Main: w.Main})
+		out.Waypoints = append(
+			out.Waypoints,
+			Waypoint{
+				ID:     w.ID,
+				Name:   w.Name,
+				At:     [2]float64{w.At.X, w.At.Z},
+				Ground: m.Geometry.Terrain.Height(w.At.X, w.At.Z),
+				Main:   w.Main,
+			},
+		)
 	}
 	return out, nil
 }

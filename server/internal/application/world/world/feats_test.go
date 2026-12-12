@@ -26,7 +26,11 @@ type fakeFeats struct {
 	calls [][]model.FeatPiece
 }
 
-func (f *fakeFeats) GrantFeatPieces(ctx context.Context, _ kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (f *fakeFeats) GrantFeatPieces(
+	ctx context.Context,
+	_ kernel.AccountID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, slices.Clone(pieces))
 	if f.hung {
@@ -82,10 +86,19 @@ func featsTold(s *worldtest.Sink) ([]string, int) {
 }
 
 // featWorld runs a world over ayla's save and its wardrobe feats, and gives a join through a new connection that waits for the map and the feat worker after it, and how long the join itself took.
-func featWorld(t *testing.T, data *gamedata.Data, ayla model.Character, feats *fakeFeats) (*worldtest.World, func(conn string) (*worldtest.Sink, time.Duration)) {
+func featWorld(
+	t *testing.T,
+	data *gamedata.Data,
+	ayla model.Character,
+	feats *fakeFeats,
+) (*worldtest.World, func(conn string) (*worldtest.Sink, time.Duration)) {
 	t.Helper()
 	chars := &fakeCharacters{chars: map[kernel.CharacterID]model.Character{ayla.ID: ayla}}
-	w := worldtest.NewWorld(data, &fakeSaver{hangs: 1000}, worldtest.Options{Characters: chars, Feats: feats, Gifts: gifted{}})
+	w := worldtest.NewWorld(
+		data,
+		&fakeSaver{hangs: 1000},
+		worldtest.Options{Characters: chars, Feats: feats, Gifts: gifted{}},
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); _ = w.Run(ctx) }()
@@ -109,10 +122,19 @@ func trainee(data *gamedata.Data) model.Character {
 	trainer, _ := data.NPC("warrior_trainer")
 	sin, cos := math.Sincos(trainer.Yaw)
 	return model.Character{
-		ID: kernel.NewCharacterID(), Account: kernel.NewAccountID(), Name: "Ayla", Class: "beginner", Level: 10, HP: 50, Energy: 5, MapID: "willowmere", X: trainer.At.X + sin, Z: trainer.At.Z + cos,
-		Points: model.Points{Spent: gamedata.Stats{STR: 23}},
-		Skills: model.Skills{Points: map[string]int{"strike": 10}},
-		Quests: model.Quests{"warriors_trial": {Status: model.QuestFinished, TimesFinished: 1}},
+		ID:      kernel.NewCharacterID(),
+		Account: kernel.NewAccountID(),
+		Name:    "Ayla",
+		Class:   "beginner",
+		Level:   10,
+		HP:      50,
+		Energy:  5,
+		MapID:   "willowmere",
+		X:       trainer.At.X + sin,
+		Z:       trainer.At.Z + cos,
+		Points:  model.Points{Spent: gamedata.Stats{STR: 23}},
+		Skills:  model.Skills{Points: map[string]int{"strike": 10}},
+		Quests:  model.Quests{"warriors_trial": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
 }
 
@@ -138,7 +160,10 @@ func TestAJoinGrantsAFeatLostWhenItWasMet(t *testing.T) {
 
 		feats.setDown(false)
 		s, _ := join("c2")
-		if got := feats.last(); !slices.Equal(got, []model.FeatPiece{{Piece: "wanderer_hat", Feat: "level_10"}, {Piece: "veteran_plate", Feat: "promoted"}}) {
+		if got := feats.last(); !slices.Equal(
+			got,
+			[]model.FeatPiece{{Piece: "wanderer_hat", Feat: "level_10"}, {Piece: "veteran_plate", Feat: "promoted"}},
+		) {
 			t.Fatalf("the join asked for %+v, want every feat Ayla's save shows met", got)
 		}
 		if told, notices := featsTold(s); !slices.Equal(told, []string{"veteran_plate"}) || notices != 1 {

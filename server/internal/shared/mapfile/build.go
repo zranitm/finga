@@ -67,7 +67,11 @@ func gridFor(g sim.Geometry, p sim.Params) *sharedGrid {
 	if len(g.Terrain.Heights) == 0 {
 		return gridByContent(g, p)
 	}
-	k := backing{heights: &g.Terrain.Heights[0], sizes: [3]int{len(g.Terrain.Heights), len(g.Boxes), len(g.Cylinders)}, params: p}
+	k := backing{
+		heights: &g.Terrain.Heights[0],
+		sizes:   [3]int{len(g.Terrain.Heights), len(g.Boxes), len(g.Cylinders)},
+		params:  p,
+	}
 	if len(g.Boxes) > 0 {
 		k.boxes = &g.Boxes[0]
 	}
@@ -132,7 +136,10 @@ func Build(id string, f File, p sim.Params) (*Map, error) {
 				return nil, fmt.Errorf("base %d needs its centre inside the map and a positive radius", 2-s)
 			}
 			k := g
-			k.Cylinders = append(slices.Clone(g.Cylinders), sim.Cylinder{X: other.At[0], Z: other.At[1], Radius: other.Radius, Top: baseTop})
+			k.Cylinders = append(
+				slices.Clone(g.Cylinders),
+				sim.Cylinder{X: other.At[0], Z: other.At[1], Radius: other.Radius, Top: baseTop},
+			)
 			kept[s] = sim.Indexed(k)
 		}
 	}
@@ -153,7 +160,12 @@ func terrain(t Terrain, size [2]float64, maxSlope float64) (sim.Terrain, error) 
 	nx, okX := samples(size[0], t.Cell)
 	nz, okZ := samples(size[1], t.Cell)
 	if !positive(t.Cell) || !okX || !okZ {
-		return sim.Terrain{}, fmt.Errorf("cell %g must be positive and divide the size %g × %g", t.Cell, size[0], size[1])
+		return sim.Terrain{}, fmt.Errorf(
+			"cell %g must be positive and divide the size %g × %g",
+			t.Cell,
+			size[0],
+			size[1],
+		)
 	}
 	for i, h := range t.Hills {
 		if !positive(h.Radius) || !finite(h.Height) || !finite(h.At[0]) || !finite(h.At[1]) {
@@ -161,8 +173,13 @@ func terrain(t Terrain, size [2]float64, maxSlope float64) (sim.Terrain, error) 
 		}
 	}
 	for i, m := range t.Mesas {
-		if !positive(m.Area[2]) || !positive(m.Area[3]) || !positive(m.Edge) || !finite(m.Height) || !finite(m.Area[0]) || !finite(m.Area[1]) {
-			return sim.Terrain{}, fmt.Errorf("mesa %d: needs an area of positive width and depth, a height, and a positive edge", i+1)
+		if !positive(m.Area[2]) || !positive(m.Area[3]) || !positive(m.Edge) || !finite(m.Height) ||
+			!finite(m.Area[0]) ||
+			!finite(m.Area[1]) {
+			return sim.Terrain{}, fmt.Errorf(
+				"mesa %d: needs an area of positive width and depth, a height, and a positive edge",
+				i+1,
+			)
 		}
 	}
 	heights := make([]float64, nx*nz)
@@ -181,7 +198,13 @@ func terrain(t Terrain, size [2]float64, maxSlope float64) (sim.Terrain, error) 
 	}
 	for _, m := range t.Mesas {
 		e := m.Edge
-		add(m.Area[0]-e, m.Area[0]+m.Area[2]+e, m.Area[1]-e, m.Area[1]+m.Area[3]+e, func(x, z float64) float64 { return mesa(m, x, z) })
+		add(
+			m.Area[0]-e,
+			m.Area[0]+m.Area[2]+e,
+			m.Area[1]-e,
+			m.Area[1]+m.Area[3]+e,
+			func(x, z float64) float64 { return mesa(m, x, z) },
+		)
 	}
 	return sim.NewTerrain(t.Cell, nx, nz, heights, maxSlope), nil
 }
@@ -235,13 +258,27 @@ func solid(g *sim.Geometry, size [2]float64, s Solid) error {
 			return errors.New("a box needs its centre inside the map, a positive width and depth, and no radius")
 		}
 		ux, uz := Axis(s.Yaw)
-		g.Boxes = append(g.Boxes, sim.Box{X: b[0], Z: b[1], HalfW: b[2] / 2, HalfD: b[3] / 2, UX: ux, UZ: uz, Top: g.Terrain.Height(b[0], b[1]) + s.Height})
+		g.Boxes = append(
+			g.Boxes,
+			sim.Box{
+				X:     b[0],
+				Z:     b[1],
+				HalfW: b[2] / 2,
+				HalfD: b[3] / 2,
+				UX:    ux,
+				UZ:    uz,
+				Top:   g.Terrain.Height(b[0], b[1]) + s.Height,
+			},
+		)
 	case s.Cylinder != nil && s.Box == nil:
 		c := *s.Cylinder
 		if !inside(size, c[0], c[1]) || !positive(s.Radius) || s.Yaw != 0 {
 			return errors.New("a cylinder needs its centre inside the map, a positive radius, and no yaw")
 		}
-		g.Cylinders = append(g.Cylinders, sim.Cylinder{X: c[0], Z: c[1], Radius: s.Radius, Top: g.Terrain.Height(c[0], c[1]) + s.Height})
+		g.Cylinders = append(
+			g.Cylinders,
+			sim.Cylinder{X: c[0], Z: c[1], Radius: s.Radius, Top: g.Terrain.Height(c[0], c[1]) + s.Height},
+		)
 	default:
 		return errors.New("is either a box or a cylinder")
 	}
@@ -256,7 +293,8 @@ func prop(size [2]float64, p Prop) error {
 		}
 	case p.Scatter != nil && p.At == nil && p.Model == "":
 		s := p.Scatter
-		if s.Model == "" || s.Count < 1 || !positive(s.Area[2]) || !positive(s.Area[3]) || !inside(size, s.Area[0], s.Area[1]) ||
+		if s.Model == "" || s.Count < 1 || !positive(s.Area[2]) || !positive(s.Area[3]) ||
+			!inside(size, s.Area[0], s.Area[1]) ||
 			!inside(size, s.Area[0]+s.Area[2], s.Area[1]+s.Area[3]) {
 			return errors.New("a scatter needs a model, a count, and an area inside the map")
 		}

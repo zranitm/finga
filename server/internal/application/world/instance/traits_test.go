@@ -44,7 +44,13 @@ func traitSheets(s *worldtest.Sink, skill, trait string) []worldtest.TickedStats
 func TestAChoiceOfTraitIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, skillData(t), arena(t, time.Hour), cps, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			skillData(t),
+			arena(t, time.Hour),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		tick(1)
 		p := caster(spawnZ)
@@ -79,7 +85,13 @@ func TestAChoiceOfTraitIsRefused(t *testing.T) {
 // C20 §4: a dead player's choice is refused before anything else is judged.
 func TestADeadPlayerChoosesNoTrait(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		inst, stop := worldtest.RunMap(t, skillData(t), arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+		inst, stop := worldtest.RunMap(
+			t,
+			skillData(t),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		tick(1)
 		p := caster(nextToSlime)
@@ -96,7 +108,13 @@ func TestADeadPlayerChoosesNoTrait(t *testing.T) {
 func TestChoosingATraitSetsItAndSaves(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, skillData(t), arena(t, time.Hour), cps, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			skillData(t),
+			arena(t, time.Hour),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		tick(1)
 		p := caster(spawnZ)
@@ -122,7 +140,10 @@ func TestChoosingATraitSetsItAndSaves(t *testing.T) {
 		if err := choose(inst, p.ID, "strike", "swift"); err != nil {
 			t.Fatal(err)
 		}
-		if changed := sheets(s); len(changed) != 2 || len(changed[1].Sheet.Skills.Traits) != 0 || changed[0].Sheet.Skills.Traits["strike"] != "concussion" {
+		if changed := sheets(
+			s,
+		); len(changed) != 2 || len(changed[1].Sheet.Skills.Traits) != 0 ||
+			changed[0].Sheet.Skills.Traits["strike"] != "concussion" {
 			t.Fatalf("stats changed %+v, want the default kept as none, the first sheet its own copy", changed)
 		}
 		if saved := cps.Drain(); len(saved) != 1 || len(saved[0].Skills.Traits) != 0 {
@@ -182,7 +203,13 @@ func TestAFightEventKeepsAPlayerInCombat(t *testing.T) {
 			}
 		}
 		if a, b := sides[0], sides[1]; !a.took || a.dealt || !b.dealt || b.took {
-			t.Fatalf("Ayla took %v, dealt %v; Bram took %v, dealt %v; want Ayla only hit, Bram only hitting", a.took, a.dealt, b.took, b.dealt)
+			t.Fatalf(
+				"Ayla took %v, dealt %v; Bram took %v, dealt %v; want Ayla only hit, Bram only hitting",
+				a.took,
+				a.dealt,
+				b.took,
+				b.dealt,
+			)
 		}
 		pending, ok := slices.Clone(sides), map[kernel.CharacterID]bool{}
 		for range 200 {
@@ -211,8 +238,19 @@ func TestAFightEventKeepsAPlayerInCombat(t *testing.T) {
 			if !ok[sd.id] {
 				t.Fatalf("%s still in combat 10 s on", sd.name)
 			}
-			if chosen := traitSheets(sd.sink, "strike", "concussion"); len(chosen) != 1 || chosen[0].Tick != sd.last+combat {
-				t.Fatalf("%s chose with %+v, want at tick %d: 5 s of ticks after the last fight event at %d", sd.name, chosen, sd.last+combat, sd.last)
+			if chosen := traitSheets(
+				sd.sink,
+				"strike",
+				"concussion",
+			); len(chosen) != 1 ||
+				chosen[0].Tick != sd.last+combat {
+				t.Fatalf(
+					"%s chose with %+v, want at tick %d: 5 s of ticks after the last fight event at %d",
+					sd.name,
+					chosen,
+					sd.last+combat,
+					sd.last,
+				)
 			}
 		}
 	})
@@ -241,14 +279,19 @@ func TestATraitChangesWhatItsSkillDoes(t *testing.T) {
 				}
 				stunned := false
 				for _, m := range mobsIn(s) {
-					stunned = stunned || slices.ContainsFunc(m.Statuses, func(v model.StatusView) bool { return v.ID == "stun" })
+					stunned = stunned ||
+						slices.ContainsFunc(m.Statuses, func(v model.StatusView) bool { return v.ID == "stun" })
 				}
 				if stunned != (trait == "concussion") {
 					t.Fatalf("the slime stunned %v with %q", stunned, trait)
 				}
 				tick(int(4500 * time.Millisecond / worldtest.TickInterval))
 				err := cast(inst, p.ID, "strike")
-				if cooling := errors.Is(err, kernel.ErrSkillCoolingDown); cooling != (trait == "concussion") || !cooling && err != nil {
+				if cooling := errors.Is(
+					err,
+					kernel.ErrSkillCoolingDown,
+				); cooling != (trait == "concussion") ||
+					!cooling && err != nil {
 					t.Fatalf("Strike again 4.5 s on with %q: %v", trait, err)
 				}
 			})
@@ -281,7 +324,10 @@ func TestAWaitingUseKeepsItsTrait(t *testing.T) {
 		if err := <-waiting; err != nil {
 			t.Fatal(err)
 		}
-		if used := worldtest.TicksSkillUsed(s); len(used) != 2 || used[1].Skill != "strike" || used[1].Trait != "concussion" {
+		if used := worldtest.TicksSkillUsed(
+			s,
+		); len(used) != 2 || used[1].Skill != "strike" ||
+			used[1].Trait != "concussion" {
 			t.Fatalf("skills used %+v, want Strike with Concussion, as pressed", used)
 		}
 	})
@@ -292,7 +338,13 @@ func TestABuffKeepsItsTrait(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := skillDataWith(t, map[string]func(string) string{"mobs.yaml": edit(t, "hp: 34", "hp: 1000000")})
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), cps, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		tick(1)
 		p := bowmanAt(farFromSlime)
@@ -307,8 +359,13 @@ func TestABuffKeepsItsTrait(t *testing.T) {
 			t.Fatal(err)
 		}
 		changed := sheets(s)
-		if last := changed[len(changed)-1]; len(last.Sheet.Skills.Traits) != 0 || last.Sheet.DerivedSkills.CritRate != 0 || last.Sheet.DerivedSkills.Accuracy == 0 {
-			t.Fatalf("the sheet after the change %+v, want Focus on Precision and its running buff still Expose's: accuracy, no crit rate", last.Sheet)
+		if last := changed[len(changed)-1]; len(last.Sheet.Skills.Traits) != 0 ||
+			last.Sheet.DerivedSkills.CritRate != 0 ||
+			last.Sheet.DerivedSkills.Accuracy == 0 {
+			t.Fatalf(
+				"the sheet after the change %+v, want Focus on Precision and its running buff still Expose's: accuracy, no crit rate",
+				last.Sheet,
+			)
 		}
 		saved := cps.Drain()
 		if len(saved) != 1 || saved[0].Timers.Buffs["focus"].Trait != "expose" {
@@ -319,7 +376,8 @@ func TestABuffKeepsItsTrait(t *testing.T) {
 		for range 20 {
 			tick(1)
 			for _, m := range mobsIn(s) {
-				broken = broken || slices.ContainsFunc(m.Statuses, func(v model.StatusView) bool { return v.ID == "armor_break" })
+				broken = broken ||
+					slices.ContainsFunc(m.Statuses, func(v model.StatusView) bool { return v.ID == "armor_break" })
 			}
 		}
 		if !broken {
@@ -334,7 +392,10 @@ func TestABuffKeepsItsTrait(t *testing.T) {
 		if err := choose(inst, q.ID, "focus", "expose"); err != nil {
 			t.Fatal(err)
 		}
-		if got := sheets(qs); len(got) != 1 || got[0].Sheet.DerivedSkills.CritRate != 0 || got[0].Sheet.DerivedSkills.Accuracy == 0 {
+		if got := sheets(
+			qs,
+		); len(got) != 1 || got[0].Sheet.DerivedSkills.CritRate != 0 ||
+			got[0].Sheet.DerivedSkills.Accuracy == 0 {
 			t.Fatalf("a fresh join's sheet %+v, want the saved buff as Expose's", got)
 		}
 	})

@@ -16,10 +16,21 @@ func TestEnergyIsEarnedSpentAndKept(t *testing.T) {
 	s := newStackOver(t, e2etest.GameData(t, append(stillSlimes(), loneSlime(t))...))
 	slime := groundSlime(t, s)
 	token, id := s.CreateCharacter(t, "spark", "Spark", "beginner")
-	if _, err := s.DB.Exec(context.Background(), `INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, 'strike', 1, now(), now())`, id); err != nil {
+	if _, err := s.DB.Exec(
+		context.Background(),
+		`INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, 'strike', 1, now(), now())`,
+		id,
+	); err != nil {
 		t.Fatal(err)
 	}
-	s.Place(t, id, "willowmere", beside(slime, -1.25), 135, 0) // in reach of a 1.875 m swing, its body clear of the slime's
+	s.Place(
+		t,
+		id,
+		"willowmere",
+		beside(slime, -1.25),
+		135,
+		0,
+	) // in reach of a 1.875 m swing, its body clear of the slime's
 	p := s.Connect(t, id)
 	if w, _ := p.Hello(token); w.GetCharacter().GetEnergy() != 0 {
 		t.Fatalf("a new character joins with %d energy, want none", w.GetCharacter().GetEnergy())
@@ -42,7 +53,10 @@ func TestEnergyIsEarnedSpentAndKept(t *testing.T) {
 	// past waits for the frame of tick end or a later one; the world sends one every tick.
 	past := func(end uint64) {
 		t.Helper()
-		until("frame past the action's end", func(m wsconn.Message) bool { _, ok := m.Data.(*clientv1.Delta); return ok && m.Tick >= end })
+		until(
+			"frame past the action's end",
+			func(m wsconn.Message) bool { _, ok := m.Data.(*clientv1.Delta); return ok && m.Tick >= end },
+		)
 	}
 	// ack sends an input and reads until a Delta acks it, returning the last energy told on the way, or -1.
 	ack := func() int {
@@ -117,7 +131,11 @@ func TestEnergyIsEarnedSpentAndKept(t *testing.T) {
 		return answer != nil && (!answer.GetOk() || used > 0)
 	})
 	if !answer.GetOk() || e >= 0 {
-		t.Fatalf("Strike with 2 energy: %+v, energy told %d; want it used, and nothing told before the input after its press", answer, e)
+		t.Fatalf(
+			"Strike with 2 energy: %+v, energy told %d; want it used, and nothing told before the input after its press",
+			answer,
+			e,
+		)
 	}
 	if e := ack(); e != 0 { // the next input, as a client sends one every tick
 		t.Fatalf("energy told %d with the input after Strike's press, want 0 left", e)
@@ -139,10 +157,21 @@ func TestASkillWaitingForItsAttacksGainCutsIt(t *testing.T) {
 	s := newStackOver(t, e2etest.GameData(t, append(stillSlimes(), loneSlime(t))...))
 	slime := groundSlime(t, s)
 	token, id := s.CreateCharacter(t, "count", "Count", "beginner")
-	if _, err := s.DB.Exec(context.Background(), `INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, 'strike', 1, now(), now())`, id); err != nil {
+	if _, err := s.DB.Exec(
+		context.Background(),
+		`INSERT INTO character_skills (character_id, skill_id, points, created_at, updated_at) VALUES ($1, 'strike', 1, now(), now())`,
+		id,
+	); err != nil {
 		t.Fatal(err)
 	}
-	s.Place(t, id, "willowmere", beside(slime, -1.25), 135, 0) // in reach of a 1.875 m swing, its body clear of the slime's
+	s.Place(
+		t,
+		id,
+		"willowmere",
+		beside(slime, -1.25),
+		135,
+		0,
+	) // in reach of a 1.875 m swing, its body clear of the slime's
 	p, _ := s.Join(t, token, id)
 	p.Drain(300 * time.Millisecond) // past the join's Delta telling no energy
 
@@ -169,7 +198,11 @@ func TestASkillWaitingForItsAttacksGainCutsIt(t *testing.T) {
 		return false
 	})
 	if gained == 0 || gained != started {
-		t.Fatalf("ahead of the AttackUsed of tick %d, the gain was told at tick %d (0 for not yet); want it told first, in the same tick", started, gained)
+		t.Fatalf(
+			"ahead of the AttackUsed of tick %d, the gain was told at tick %d (0 for not yet); want it told first, in the same tick",
+			started,
+			gained,
+		)
 	}
 
 	p.Send(wsconn.Message{ReqID: "counted", Data: &clientv1.UseSkill{Skill: "strike", Aim: east}})
@@ -195,6 +228,13 @@ func TestASkillWaitingForItsAttacksGainCutsIt(t *testing.T) {
 	// The world uses a skill up to castSlack's 3 ticks before the attack's cancel point, 6 of its 21 ticks in; a slow runner may send it later, but before the end it still cuts the attack.
 	cancel, end := started+6, started+21
 	if !answer.GetOk() || used < cancel-3 || used >= end || landed != used {
-		t.Fatalf("Strike %+v used at tick %d, landing at %d; want it from %d, castSlack before the attack's cancel point, and before its end at %d, landing then", answer, used, landed, cancel-3, end)
+		t.Fatalf(
+			"Strike %+v used at tick %d, landing at %d; want it from %d, castSlack before the attack's cancel point, and before its end at %d, landing then",
+			answer,
+			used,
+			landed,
+			cancel-3,
+			end,
+		)
 	}
 }
