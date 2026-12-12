@@ -861,16 +861,16 @@ func (i *Instance) fall(p *player) {
 }
 
 // settleDowns downs those who fell this tick and are still at 0 HP, in the order they fell.
-func (i *Instance) settleDowns() {
-	if i.match == nil {
-		return
-	}
-	for _, p := range i.match.falling {
+func (i *Instance) settleDowns() { i.mode().settleDowns(i) }
+
+// settleDowns is settleDowns in a match.
+func (m *match) settleDowns(i *Instance) {
+	for _, p := range m.falling {
 		if i.players[p.ID] == p && !p.dead && p.HP <= 0 {
 			i.down(p)
 		}
 	}
-	i.match.falling = i.match.falling[:0]
+	m.falling = m.falling[:0]
 }
 
 // scaled is a fighter's damage on another in a match, by scale.damage and their class's kit's damage factor.

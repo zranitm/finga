@@ -96,9 +96,11 @@ func (i *Instance) strike(
 	}
 	s.By, s.Target, s.Aim, s.Power = p.ID, lockedMob(lock), i.aimOf(p, s.Shape, lock), p.statuses.Attacking(s.Power)
 	s.Inflicts = i.inflicting(p, damage, append([]gamedata.Inflict{own}, i.onHits(p)...))
-	if i.match != nil { // a match's map has no mobs
-		return i.strikePlayers(p, lock, s)
-	}
+	return i.mode().strike(i, p, lock, s)
+}
+
+// strikeMobs lands s on the mobs it reaches, crediting what it does; it reports whether it reached one.
+func (i *Instance) strikeMobs(p *player, s mobs.Strike) bool {
 	blows := i.arena.Strike(s)
 	i.credit(p, blows)
 	return slices.ContainsFunc(
@@ -121,11 +123,7 @@ func (i *Instance) afflict(p *player, st gamedata.Stage, points int, target mode
 		Push:     st.Push,
 		Inflicts: i.inflicting(p, p.class.Attack.Damage, []gamedata.Inflict{st.Status.At(points)}),
 	}
-	if i.match != nil {
-		i.afflictPlayers(p, target, s)
-		return
-	}
-	i.arena.Afflict(s)
+	i.mode().afflict(i, p, target, s)
 }
 
 // creditDots credits the mobs' damage over time this tick to their inflicters on the map, as their hits are.
@@ -180,9 +178,7 @@ func (i *Instance) runStatuses() {
 		}
 		for _, d := range dots {
 			amount := model.Steady(d.Power, p.statuses.Defending(model.PlayerDefender(p.derived)))
-			if i.match != nil {
-				amount = i.scaled(d.By.Player, float64(amount))
-			}
+			amount = i.mode().scaleDot(i, d.By.Player, amount)
 			dealt, dead := model.Wear(model.Damage{
 				Source: d.By, Target: model.EntityRef{Player: p.ID}, Amount: amount, Status: d.Status.ID,
 			}, struck{i, p})
