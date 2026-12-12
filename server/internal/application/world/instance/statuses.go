@@ -140,8 +140,8 @@ func (i *Instance) creditDots() {
 // restrain sets p's movement from their statuses for the input stepped at tick: held while one keeps them from moving, or a match's countdown runs, slowed while one slows them, each over its sub-steps.
 func (i *Instance) restrain(p *player, tick uint64) {
 	p.state.Held = int(p.statuses.Held(tick)) * i.subSteps //nolint:gosec // a status lasts seconds
-	if mt := i.match; mt != nil && mt.phase == model.PhaseCountdown && mt.ends > tick {
-		p.state.Held = max(p.state.Held, int(mt.ends-tick)*i.subSteps) //nolint:gosec // a countdown lasts seconds
+	if until := i.mode().holdsUntil(); until > tick {
+		p.state.Held = max(p.state.Held, int(until-tick)*i.subSteps) //nolint:gosec // a countdown lasts seconds
 	}
 	p.state.Slow = sim.Slow{}
 	if left, factor := p.statuses.Slowed(tick); left > 0 {

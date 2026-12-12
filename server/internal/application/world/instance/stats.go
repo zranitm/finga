@@ -1,7 +1,6 @@
 package instance
 
 import (
-	"math"
 	"time"
 
 	model "finga/internal/model/world"
@@ -73,13 +72,8 @@ func enhanced(rules gamedata.Enhance, w model.WornItem) progression.ItemStats {
 // stats are p's stats, their sheet listing the buffs running on them.
 func (i *Instance) stats(p *player) Stats {
 	s := StatsOf(i.data, p.class, p.Level, p.Points, p.Skills, p.Worn, p.buffed(), i.tuning.TickInterval)
-	if i.match != nil { // the kit's HP scaled, by scale.hp and its class's factor, and no regen
-		s.Derived.MaxHP = int(
-			math.Round(float64(s.Derived.MaxHP) * i.match.rules.Scale.HP * i.match.rules.Kits[p.class.ID].HP),
-		)
-		s.Derived.HPRegen = 0
-		s.Sheet.Derived = s.Derived
-	}
+	s.Derived = i.mode().kit(p.class.ID, s.Derived)
+	s.Sheet.Derived = s.Derived
 	now := i.now
 	s.Sheet.Buffs = BuffViewsOf(i.timersOf(p, now), p.ID, now)
 	return s
@@ -91,7 +85,7 @@ func (i *Instance) movement(p *player) sim.Params {
 	if i.inCombat(p) {
 		return moves.Fighting()
 	}
-	if i.match != nil || i.m.Under != "" { // a match and a place below have no wings and no climbing
+	if !i.mode().allows(canFly) || i.m.Under != "" { // a match and a place below have no wings and no climbing
 		moves.Flight, moves.Climb = sim.Flight{}, sim.Climb{}
 	}
 	return moves

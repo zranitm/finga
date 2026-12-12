@@ -57,7 +57,7 @@ func (i *Instance) pendingPortals() {
 		waiting := p.portalWaiting
 		p.portalWaiting = nil // before the hand-off, whose detach would answer them as left
 		var err error
-		if i.match == nil {
+		if i.mode().allows(canPortal) {
 			err = i.enterPortal(p)
 		}
 		for _, done := range waiting {

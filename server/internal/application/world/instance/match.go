@@ -327,7 +327,7 @@ func subStats(a, b gamedata.Stats) gamedata.Stats {
 }
 
 // fighting is whether the match lets its fighters attack and use skills: in a round or a battle's fight, not before or after.
-func (i *Instance) fighting() bool { return i.match == nil || i.match.phase == model.PhaseFight }
+func (i *Instance) fighting() bool { return i.mode().fighting() }
 
 // walkGrid is the walk grid a fighter of side paths on: in a battle, the map's with the other side's base standing, as their geometry has it.
 func (i *Instance) walkGrid(side int) *nav.Grid {
@@ -832,7 +832,7 @@ func (i *Instance) leftMatch(id kernel.CharacterID, body *player) {
 
 // allies are who p's heals and party buffs reach: in a match, the live fighters on p's side; elsewhere, their party's members alive on the map.
 func (i *Instance) allies(p *player) []*player {
-	if i.match == nil {
+	if !i.mode().pvp() {
 		return i.present(p, i.deps.Parties.Party(p.ID))[1:]
 	}
 	var out []*player
@@ -901,15 +901,7 @@ func (i *Instance) down(p *player) {
 }
 
 // side is the player's side in the match, 1 or 2; 0 outside one.
-func (i *Instance) side(id kernel.CharacterID) int {
-	if i.match == nil {
-		return 0
-	}
-	if f, ok := i.match.fighters[id]; ok {
-		return f.side + 1
-	}
-	return 0
-}
+func (i *Instance) side(id kernel.CharacterID) int { return i.mode().side(id) }
 
 // enemies reports whether a and b fight each other: in a match, players on the other side; elsewhere never.
 func (i *Instance) enemies(a, b kernel.CharacterID) bool {
@@ -919,7 +911,7 @@ func (i *Instance) enemies(a, b kernel.CharacterID) bool {
 
 // refused answers done with ErrInMatch in a match, for what a match doesn't allow: items, gear, points, traits and teleports.
 func (i *Instance) refused(done chan error) bool {
-	if i.match == nil {
+	if i.mode().allows(canChange) {
 		return false
 	}
 	done <- kernel.ErrPvpInMatch

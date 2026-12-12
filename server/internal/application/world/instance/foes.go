@@ -62,7 +62,7 @@ func (i *Instance) framed(p *player) sim.Blocker {
 func (i *Instance) keepFoes() {
 	kept := &i.foes.kept[i.tick%mobs.History]
 	kept.tick, kept.bodies, kept.built = i.tick, kept.bodies[:0], [2]bool{}
-	if i.match == nil {
+	if !i.mode().pvp() {
 		return
 	}
 	for _, id := range i.order {
@@ -98,7 +98,7 @@ func (i *Instance) blockersFor(p *player) *sim.Blockers {
 
 // foesNow are p's living enemies where they stand now, for a shove; nil off a match.
 func (i *Instance) foesNow(p *player) *sim.Blockers {
-	if i.match == nil || i.side(p.ID) == 0 {
+	if !i.mode().pvp() || i.side(p.ID) == 0 {
 		return nil
 	}
 	list := i.foes.list[:0]
@@ -114,7 +114,7 @@ func (i *Instance) foesNow(p *player) *sim.Blockers {
 
 // part pushes apart enemies more than partDepth into each other, half each, back to partDepth, each push stopped as a walk is; a body that can't move leaves the rest to the other. Pairs go in id order, and a body in a move that passes through bodies isn't parted until it ends.
 func (i *Instance) part() {
-	if i.match == nil {
+	if !i.mode().pvp() {
 		return
 	}
 	ids := make([]kernel.CharacterID, 0, len(i.order))

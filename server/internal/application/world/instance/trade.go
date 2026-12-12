@@ -74,7 +74,7 @@ func (i *Instance) held(p *player, ids ...kernel.ItemID) bool {
 // startTrade applies one message about a trade, each time checking the player is alive on this map.
 func (i *Instance) startTrade(m tradeMsg) {
 	p, err := i.alive(m.id, m.conn)
-	if err == nil && i.match != nil {
+	if err == nil && !i.mode().allows(canTrade) {
 		err = kernel.ErrTradeNobody // a match has no trading
 	}
 	if err != nil {
