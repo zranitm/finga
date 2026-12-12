@@ -98,6 +98,7 @@ services:
         gamedata: ../server/data
         errors: ../server/testdata/errors
         proto: ../server/api/proto
+        api: ../server/api
         edge: ./nginx
     ports:
       - "${FINGA_WEB_PORT:-4173}:80"

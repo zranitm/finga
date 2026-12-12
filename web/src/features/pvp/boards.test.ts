@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Leaderboard } from '@/net/rest';
+import type { Leaderboard } from '@/protocol/rest';
 
 import { BOARD_FOR_MS, boardReader } from './boards';
 

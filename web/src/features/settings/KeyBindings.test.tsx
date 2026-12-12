@@ -5,7 +5,7 @@ import { Modal } from '@/components/Modal';
 import { loadSettings } from '@/features/shared/settings';
 import { SETTINGS_SAVE_DELAY_MS } from '@/features/shared/useSettingsSaves';
 import { RestError } from '@/net/rest';
-import type { Settings } from '@/net/rest';
+import type { Settings } from '@/protocol/rest';
 import { keyboardLayout } from '@/state/keyboard-layout';
 import { settings } from '@/state/settings';
 import { resetStores } from '@/testing/reset-stores';

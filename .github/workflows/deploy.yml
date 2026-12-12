@@ -80,6 +80,7 @@ jobs:
         gamedata=server/data
         errors=server/testdata/errors
         proto=server/api/proto
+        api=server/api
         edge=infra/nginx
       aws-region: ${{ vars.AWS_REGION }}
       role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}

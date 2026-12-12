@@ -1,19 +1,7 @@
 // The character's PvP standings (pvp.md section 10) as the server last told them: each rated mode's rating, rank, placement, record and place.
-import { defineStore } from './store';
+import type { PvpStanding } from '@/protocol/rest';
 
-/** The character's standing in a rated mode, as the profile gives it. */
-export interface PvpStanding {
-  readonly mode: string;
-  readonly shown: number;
-  readonly rank: string;
-  /** Placement matches still to play, 0 once placed. */
-  readonly placement_left: number;
-  readonly wins: number;
-  readonly losses: number;
-  readonly draws: number;
-  /** One past those placed above, 0 before placement. */
-  readonly place: number;
-}
+import { defineStore } from './store';
 
 export interface PvpProfileState {
   /** Null till the first read. */

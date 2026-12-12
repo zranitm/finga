@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ERR } from '@/protocol/errors';
+import type { PvpProfile } from '@/protocol/rest';
 import { restClientOn } from '@/testing/fake-fetch';
 import type { FetchLike, HttpResponse } from '@/testing/fake-fetch';
 
@@ -37,7 +38,7 @@ function fakeFetch(reply: (call: Call) => { status: number; body?: unknown } | E
 }
 
 const character = {
-  id: 'c1',
+  id: '00000000-0000-4000-8000-0000000000c1',
   name: 'Ayla',
   class: 'warrior',
   level: 1,
@@ -45,15 +46,30 @@ const character = {
   stats: { str: 12, dex: 5, int: 4, agi: 5, vit: 10 },
   hp: 204,
   map_id: 'town',
+  skill_bar: ['', '', '', '', '', '', '', ''],
+};
+
+/** What the server answers with for settings: every flag and the zoom, whatever the account set. */
+const defaultSettings = {
+  auto_assign_points: false,
+  chat_pinned: false,
+  hide_minimap: false,
+  zoom: 0,
+  walk: false,
 };
 
 const wardrobeBody = {
   pieces: [
-    { id: 'knight_plate', cause: 'item', item_id: 'i-1', added_at: '2026-11-25T01:00:00Z' },
+    {
+      id: 'knight_plate',
+      cause: 'item',
+      item_id: '00000000-0000-4000-8000-0000000000d1',
+      added_at: '2026-11-25T01:00:00Z',
+    },
     { id: 'knight_helm', cause: 'rank', added_at: '2026-11-25T02:00:00Z' },
   ],
 };
-const profile = {
+const profile: PvpProfile = {
   standings: [
     {
       mode: 'duel',
@@ -82,11 +98,19 @@ describe('rest client', () => {
       name: 'register',
       run: (c: RestClient) => c.register('alice', 'correct horse'),
       status: 201,
-      body: { id: 'a1', username: 'alice', created_at: '2026-10-22T00:00:00Z' },
+      body: {
+        id: '00000000-0000-4000-8000-0000000000b1',
+        username: 'alice',
+        created_at: '2026-10-22T00:00:00Z',
+      },
       method: 'POST',
       path: '/api/accounts',
       sent: { username: 'alice', password: 'correct horse' },
-      want: { id: 'a1', username: 'alice', created_at: '2026-10-22T00:00:00Z' },
+      want: {
+        id: '00000000-0000-4000-8000-0000000000b1',
+        username: 'alice',
+        created_at: '2026-10-22T00:00:00Z',
+      },
     },
     {
       name: 'list characters',
@@ -116,7 +140,7 @@ describe('rest client', () => {
       method: 'GET',
       path: '/api/settings',
       sent: undefined,
-      want: { hide_minimap: true },
+      want: { ...defaultSettings, hide_minimap: true },
     },
     {
       name: 'put a skill bar',
@@ -176,7 +200,7 @@ describe('rest client', () => {
       method: 'PUT',
       path: '/api/settings',
       sent: { chat_pinned: true },
-      want: { chat_pinned: true },
+      want: { ...defaultSettings, chat_pinned: true },
     },
   ])(
     '$name builds the right method, path and body',
@@ -199,7 +223,10 @@ describe('rest client', () => {
   );
 
   it('a skill bar or arena build save asks to outlive the page, so one made as the tab closes still goes', async () => {
-    const { fetch, calls } = fakeFetch(() => ({ status: 200, body: { slots: [] } }));
+    const { fetch, calls } = fakeFetch(({ url }) => ({
+      status: 200,
+      body: url.endsWith('/skill-bar') ? { slots: profile.build.skill_bar } : profile.build,
+    }));
     const client = restClientOn(fetch);
     await client.putSkillBar('c1', []);
     await client.putArenaBuild('c1', profile.build);
@@ -348,6 +375,35 @@ describe('rest client', () => {
       'finga: GET /api/settings answered 502 with a body that is not JSON',
     );
   });
+
+  it.each([
+    {
+      name: 'a field the contract requires left out',
+      run: (c: RestClient) => c.createCharacter('Ayla'),
+      body: { ...character, skill_bar: undefined },
+      issue: 'skill_bar',
+    },
+    {
+      name: 'a field renamed',
+      run: (c: RestClient) => c.listCharacters(),
+      body: { characters: [{ ...character, mapId: 'town', map_id: undefined }] },
+      issue: 'characters.0.map_id',
+    },
+    {
+      name: 'a value outside what the contract allows',
+      run: (c: RestClient) => c.getWardrobe(),
+      body: { pieces: [{ id: 'x', cause: 'gift', added_at: '2026-11-25T01:00:00Z' }] },
+      issue: 'pieces.0.cause',
+    },
+  ])(
+    '$name is a malformed answer, not data the screens would meet',
+    async ({ run, body, issue }) => {
+      const { fetch } = fakeFetch(() => ({ status: 200, body }));
+      const err = (await run(restClientOn(fetch)).catch((e: unknown) => e)) as RestError;
+      expect([err.status, err.code]).toEqual([200, 'malformed']);
+      expect(console.info).toHaveBeenLastCalledWith(expect.stringContaining(issue));
+    },
+  );
 
   it.each([
     { name: 'ends every session and forgets the token', status: 204, rejects: false, kept: null },

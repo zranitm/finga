@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PvpProfile, PvpStanding } from '@/net/rest';
+import { barOf } from '@/protocol/rest';
+import type { PvpProfile, PvpStanding } from '@/protocol/rest';
 import { arenaBuild } from '@/state/arena-build';
 import { pvpProfile } from '@/state/pvp-profile';
 
@@ -20,7 +21,7 @@ function standing(shown: number): PvpStanding {
 }
 
 function profile(shown: number, bar: string[] = ['strike']): PvpProfile {
-  return { standings: [standing(shown)], build: { skill_bar: bar, traits: {} } };
+  return { standings: [standing(shown)], build: { skill_bar: barOf(bar), traits: {} } };
 }
 
 /** A rest whose reads answer when the test says, in any order, and a socket whose handlers the test calls. */

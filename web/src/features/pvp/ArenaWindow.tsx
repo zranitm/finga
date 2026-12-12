@@ -7,9 +7,9 @@ import { problemOf } from '@/features/shared/problem';
 import { useNow } from '@/features/shared/useNow';
 import { WorldWindow } from '@/features/shared/WorldWindow';
 import { pvp as data } from '@/gamedata/pvp';
-import type { PvpStanding } from '@/net/rest';
 import type { GameSocket } from '@/net/socket';
 import { rankName } from '@/progression/names';
+import type { PvpStanding } from '@/protocol/rest';
 import { pvp } from '@/state/pvp';
 import { pvpProfile, standingIn } from '@/state/pvp-profile';
 

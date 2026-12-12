@@ -2,6 +2,7 @@
 import { saveQueue } from '@/lib/save-queue';
 import { RestError } from '@/net/rest';
 import type { RestClient } from '@/net/rest';
+import { barOf } from '@/protocol/rest';
 import { arenaBuild } from '@/state/arena-build';
 
 import { SAVE_DELAY_MS } from './saveSkillBar';
@@ -15,7 +16,7 @@ export function watchArenaBuild(
   const queue = saveQueue(() => {
     const { bar, traits } = arenaBuild.getState(); // the build as it stood when its save was due
     return () =>
-      rest.putArenaBuild(characterId, { skill_bar: bar ?? [], traits }).then(
+      rest.putArenaBuild(characterId, { skill_bar: barOf(bar ?? []), traits }).then(
         () => undefined,
         (err: unknown) => {
           notice(err instanceof RestError ? err.message : 'Could not save the arena build.');

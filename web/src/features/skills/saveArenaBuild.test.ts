@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RestError } from '@/net/rest';
-import type { ArenaBuild } from '@/net/rest';
+import { barOf } from '@/protocol/rest';
+import type { ArenaBuild } from '@/protocol/rest';
 import { arenaBuild } from '@/state/arena-build';
 
 import { watchArenaBuild } from './saveArenaBuild';
 import { SAVE_DELAY_MS } from './saveSkillBar';
 
 function watched(
-  answer: () => Promise<ArenaBuild> = () => Promise.resolve({ skill_bar: [], traits: {} }),
+  answer: () => Promise<ArenaBuild> = () => Promise.resolve({ skill_bar: barOf([]), traits: {} }),
 ) {
   const putArenaBuild = vi.fn<(id: string, b: ArenaBuild) => Promise<ArenaBuild>>(() => answer());
   const notice = vi.fn();
@@ -25,7 +26,7 @@ describe('saving the arena build', () => {
 
   it('saves once, the skill bar’s moment after the last of a run of changes, with every trait chosen, on the bar or not', () => {
     const { putArenaBuild, stop } = watched();
-    arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} });
+    arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} });
     arenaBuild.getState().choose('taunt', 'mock');
     vi.advanceTimersByTime(SAVE_DELAY_MS - 1);
     arenaBuild.getState().choose('strike', 'concussion');
@@ -37,7 +38,7 @@ describe('saving the arena build', () => {
       [
         'c-ayla',
         {
-          skill_bar: ['strike', 'war_cry', '', '', '', '', '', ''],
+          skill_bar: barOf(['strike', 'war_cry', '', '', '', '', '', '']),
           traits: { taunt: 'mock', strike: 'concussion' },
         },
       ],
@@ -47,7 +48,7 @@ describe('saving the arena build', () => {
 
   it('a load is not a change to save; stopping or closing the tab saves one still waiting at once, and nothing after', async () => {
     const { putArenaBuild, stop } = watched();
-    arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} });
+    arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} });
     vi.advanceTimersByTime(SAVE_DELAY_MS);
     expect(putArenaBuild).not.toHaveBeenCalled();
     arenaBuild.getState().put(0, 'taunt');
@@ -65,7 +66,7 @@ describe('saving the arena build', () => {
 
   it('an ask to save now, as the skill window closes, saves a change still waiting at once, and nothing when none is', () => {
     const { putArenaBuild, stop } = watched();
-    arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} });
+    arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} });
     arenaBuild.getState().saveNow();
     expect(putArenaBuild).not.toHaveBeenCalled();
     arenaBuild.getState().put(0, 'taunt');

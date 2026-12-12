@@ -1,104 +1,31 @@
 // The token is read on every call, so a rotation after Hello is picked up at once.
+import * as v from 'valibot';
+
 import { env } from '@/config/env';
 import { errorText, noAnswerText, refusalCode } from '@/protocol/errors';
+import {
+  vAccount,
+  vArenaBuild,
+  vCharacter,
+  vCharacters,
+  vLeaderboard,
+  vPvpProfile,
+  vSession,
+  vSettings,
+  vSkillBar,
+  vWardrobe,
+} from '@/protocol/gen/rest/valibot.gen';
+import type {
+  Account,
+  ArenaBuild,
+  Character,
+  Leaderboard,
+  PvpProfile,
+  Settings,
+  Wardrobe,
+} from '@/protocol/rest';
 
 import { clearToken, getToken, setToken } from './token';
-
-export interface Account {
-  readonly id: string;
-  readonly username: string;
-  readonly created_at: string;
-}
-
-export interface Stats {
-  readonly str: number;
-  readonly dex: number;
-  readonly int: number;
-  readonly agi: number;
-  readonly vit: number;
-}
-
-export interface Character {
-  readonly id: string;
-  readonly name: string;
-  readonly class: string;
-  readonly level: number;
-  readonly exp: number;
-  readonly stats: Stats;
-  readonly hp: number;
-  readonly map_id: string;
-  /** The skill on each of the bar's eight keys, '' for none. */
-  readonly skill_bar: readonly string[];
-}
-
-export interface Settings {
-  /** False when the account never set it. */
-  readonly auto_assign_points?: boolean;
-  /** False when the account never set it. */
-  readonly chat_pinned?: boolean;
-  /** False when the account never set it: the minimap shows. */
-  readonly hide_minimap?: boolean;
-  /** How far the camera has pulled back, 0 close to 1 far; 0 when the account never set it. */
-  readonly zoom?: number;
-  /** Walk mode, which never sprints; false when the account never set it: sprint mode. */
-  readonly walk?: boolean;
-  /** The changes to the default keys, an action to a KeyboardEvent.code; none when the account never set any. */
-  readonly keys?: Readonly<Record<string, string>>;
-}
-
-/** A character's arena build (pvp.md section 6): eight keys, '' for an empty one, and the trait chosen by skill, one left out the skill's default. */
-export interface ArenaBuild {
-  readonly skill_bar: readonly string[];
-  readonly traits: Readonly<Record<string, string>>;
-}
-
-/** A character's standing in a rated mode. */
-export interface PvpStanding {
-  readonly mode: string;
-  readonly shown: number;
-  readonly rank: string;
-  /** Placement matches still to play, 0 once placed. */
-  readonly placement_left: number;
-  readonly wins: number;
-  readonly losses: number;
-  readonly draws: number;
-  /** One past those placed above, 0 before placement. */
-  readonly place: number;
-}
-
-/** The account's wardrobe (outfits.md section 4): its pieces, oldest first, each with what gave it and when. */
-export interface Wardrobe {
-  readonly pieces: readonly {
-    readonly id: string;
-    readonly cause: string;
-    readonly item_id?: string;
-    readonly added_at: string;
-  }[];
-}
-
-/** A character's PvP profile: each rated mode, in pvp.yaml's order, and their arena build, the saved one or the world bar's copy. */
-export interface PvpProfile {
-  readonly standings: readonly PvpStanding[];
-  readonly build: ArenaBuild;
-}
-
-export interface LeaderboardRow {
-  readonly place: number;
-  readonly character_id: string;
-  readonly name: string;
-  readonly class: string;
-  readonly shown: number;
-  readonly rank: string;
-  readonly wins: number;
-  readonly losses: number;
-  readonly draws: number;
-}
-
-/** A rated mode's top 100 placed, highest first, a tie sharing its place. */
-export interface Leaderboard {
-  readonly mode: string;
-  readonly rows: readonly LeaderboardRow[];
-}
 
 export class RestError extends Error {
   constructor(
@@ -138,12 +65,14 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 
 export function createRestClient(): RestClient {
   const limited = new Set<() => void>();
-  async function call<T>(
+  /** The answer, as the schema reads it: one that doesn't fit what the contract says is a malformed answer, not data. */
+  async function call<S extends v.GenericSchema>(
+    schema: S,
     method: string,
     path: string,
     body?: unknown,
     extra?: Pick<RequestInit, 'keepalive'>,
-  ): Promise<T> {
+  ): Promise<v.InferOutput<S>> {
     const headers: Record<string, string> = {};
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -156,7 +85,7 @@ export function createRestClient(): RestClient {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     try {
-      return await answer<T>(method, path, abort.signal, {
+      return await answer(schema, method, path, abort.signal, {
         method,
         headers,
         ...(body !== undefined && { body: JSON.stringify(body) }),
@@ -168,12 +97,13 @@ export function createRestClient(): RestClient {
     }
   }
 
-  async function answer<T>(
+  async function answer<S extends v.GenericSchema>(
+    schema: S,
     method: string,
     path: string,
     signal: AbortSignal,
     init: RequestInit,
-  ): Promise<T> {
+  ): Promise<v.InferOutput<S>> {
     let res: Response;
     try {
       res = await fetch(env.apiOrigin + path, init);
@@ -187,7 +117,7 @@ export function createRestClient(): RestClient {
       limited.forEach((hear) => hear());
     }
     if (res.status === 204) {
-      return undefined as T;
+      return v.parse(schema, undefined);
     }
     let parsed: unknown;
     try {
@@ -203,14 +133,21 @@ export function createRestClient(): RestClient {
     if (!res.ok) {
       throw toRestError(`${method} ${path}`, res.status, parsed);
     }
-    return parsed as T;
+    const read = v.safeParse(schema, parsed);
+    if (!read.success) {
+      console.info(
+        `finga: ${method} ${path} answered ${res.status} with a body that is not what the contract says: ${read.issues.map((i) => v.getDotPath(i) ?? '(body)').join(', ')}`,
+      );
+      throw new RestError(res.status, 'malformed', noAnswerText.malformed);
+    }
+    return read.output;
   }
 
   return {
     register: (username, password) =>
-      call<Account>('POST', '/api/accounts', { username, password }),
+      call(vAccount, 'POST', '/api/accounts', { username, password }),
     async login(username, password) {
-      const { token } = await call<{ token: string }>('POST', '/api/sessions', {
+      const { token } = await call(vSession, 'POST', '/api/sessions', {
         username,
         password,
       });
@@ -218,14 +155,14 @@ export function createRestClient(): RestClient {
     },
     async logout() {
       try {
-        await call<void>('DELETE', '/api/sessions/current');
+        await call(v.void(), 'DELETE', '/api/sessions/current');
       } finally {
         clearToken();
       }
     },
     async logoutEverywhere() {
       try {
-        await call<void>('DELETE', '/api/sessions');
+        await call(v.void(), 'DELETE', '/api/sessions');
       } catch (err) {
         if (err instanceof RestError && err.status === 401) {
           clearToken();
@@ -234,36 +171,53 @@ export function createRestClient(): RestClient {
       }
       clearToken();
     },
-    listCharacters: async () =>
-      (await call<{ characters: Character[] }>('GET', '/api/characters')).characters,
-    createCharacter: (name) => call<Character>('POST', '/api/characters', { name }),
-    getSettings: () => call<Settings>('GET', '/api/settings'),
-    putSettings: (settings) => call<Settings>('PUT', '/api/settings', settings),
+    listCharacters: async () => (await call(vCharacters, 'GET', '/api/characters')).characters,
+    createCharacter: (name) => call(vCharacter, 'POST', '/api/characters', { name }),
+    getSettings: async () => settingsOf(await call(vSettings, 'GET', '/api/settings')),
+    putSettings: async (settings) =>
+      settingsOf(await call(vSettings, 'PUT', '/api/settings', settings)),
     // keepalive: a save made as the tab closes still goes.
     putSkillBar: (characterId, slots) =>
-      call<{ slots: string[] }>(
+      call(
+        vSkillBar,
         'PUT',
         `/api/characters/${encodeURIComponent(characterId)}/skill-bar`,
         { slots },
         { keepalive: true },
       ),
     getPvpProfile: (characterId) =>
-      call<PvpProfile>('GET', `/api/characters/${encodeURIComponent(characterId)}/pvp`),
-    getWardrobe: () => call<Wardrobe>('GET', '/api/wardrobe'),
+      call(vPvpProfile, 'GET', `/api/characters/${encodeURIComponent(characterId)}/pvp`),
+    getWardrobe: async () => wardrobeOf(await call(vWardrobe, 'GET', '/api/wardrobe')),
     // keepalive, as the skill bar's
     putArenaBuild: (characterId, build) =>
-      call<ArenaBuild>(
+      call(
+        vArenaBuild,
         'PUT',
         `/api/characters/${encodeURIComponent(characterId)}/pvp-build`,
         build,
         { keepalive: true },
       ),
     getLeaderboard: (mode) =>
-      call<Leaderboard>('GET', `/api/pvp/leaderboard?mode=${encodeURIComponent(mode)}`),
+      call(vLeaderboard, 'GET', `/api/pvp/leaderboard?mode=${encodeURIComponent(mode)}`),
     onLimited: (hear) => {
       limited.add(hear);
       return () => limited.delete(hear);
     },
+  };
+}
+
+/** The settings the contract answers with, its defaults filled in, and no key left out as undefined. */
+function settingsOf(read: v.InferOutput<typeof vSettings>): Settings {
+  const { keys, ...flags } = read;
+  return keys === undefined ? flags : { ...flags, keys };
+}
+
+/** The wardrobe the contract answers with, no piece's item left out as undefined. */
+function wardrobeOf(read: v.InferOutput<typeof vWardrobe>): Wardrobe {
+  return {
+    pieces: read.pieces.map(({ item_id: item, ...piece }) =>
+      item === undefined ? piece : { ...piece, item_id: item },
+    ),
   };
 }
 
