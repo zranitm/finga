@@ -2,14 +2,12 @@ package instance
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
-	"finga/pkg/transient"
 )
 
 // teleportMsg asks to start a teleport channel to a waypoint; done hears whether it started.
@@ -57,9 +55,9 @@ func (i *Instance) Teleport(ctx context.Context, id kernel.CharacterID, conn, wa
 
 // startTeleport starts the player's channel, which ends at the data's channel length unless something cancels it first.
 func (i *Instance) startTeleport(m teleportMsg) {
-	p, ok := i.players[m.id]
-	if !ok || p.Connection != m.conn {
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
+	p, err := i.playerOf(m.id, m.conn, nil) // its waypoint is judged before its player's death
+	if err != nil {
+		m.done <- err
 		return
 	}
 	target, at, err := i.teleportTarget(p, m)
@@ -101,12 +99,10 @@ func (i *Instance) SwitchChannel(ctx context.Context, id kernel.CharacterID, con
 
 // startSwitch starts the player's switch, a teleport's channel to the same spot in channel n.
 func (i *Instance) startSwitch(m switchMsg) {
-	p, ok := i.players[m.id]
+	p, err := i.playerOf(m.id, m.conn, kernel.ErrTeleportDead)
 	switch {
-	case !ok || p.Connection != m.conn:
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
-	case p.dead:
-		m.done <- kernel.ErrTeleportDead
+	case err != nil:
+		m.done <- err
 	case p.channel != nil:
 		m.done <- kernel.ErrTeleportBusy
 	default:
@@ -144,6 +140,13 @@ func (i *Instance) movedOn(p *player) {
 }
 
 func moving(in sim.Input) bool { return in.Left || in.Right || in.Up || in.Down || in.Jump }
+
+// teleportStep is the teleports' place in the components' order.
+type teleportStep struct{}
+
+var _ component = teleportStep{}
+
+func (teleportStep) step(i *Instance) { i.teleports() }
 
 // teleports hands off each player whose channel ends this tick: a teleport's beside its waypoint, or to its old map's player spawn, a switch's to where they stand in the other channel; an item call in flight settles here first.
 func (i *Instance) teleports() {

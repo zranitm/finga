@@ -30,6 +30,13 @@ func reaches(dx, dz float64) bool {
 	return float64(dx*dx)+float64(dz*dz) <= gamedata.WaypointReach*gamedata.WaypointReach
 }
 
+// waypointsStep is the waypoints' place in the components' order.
+type waypointsStep struct{}
+
+var _ component = waypointsStep{}
+
+func (waypointsStep) step(i *Instance) { i.trackWaypoints(i.now) }
+
 // trackWaypoints finds, for each living player, the stones their cell lists within reach that they hadn't found, telling them; a find is theirs for good, kept by the checkpoint.
 func (i *Instance) trackWaypoints(now time.Time) {
 	if i.stones == nil {

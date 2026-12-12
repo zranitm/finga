@@ -2,7 +2,6 @@ package instance
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	"finga/internal/application/world/promotions"
@@ -10,7 +9,6 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
-	"finga/pkg/transient"
 )
 
 // talkMsg asks for an NPC's dialog; done hears whether it was sent.
@@ -54,14 +52,7 @@ func (i *Instance) talk(m talkMsg) {
 
 // alive is a living player on this map through conn.
 func (i *Instance) alive(id kernel.CharacterID, conn string) (*player, error) {
-	p, ok := i.players[id]
-	switch {
-	case !ok || p.Connection != conn:
-		return nil, fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
-	case p.dead:
-		return nil, kernel.ErrCharacterDead
-	}
-	return p, nil
+	return i.playerOf(id, conn, kernel.ErrCharacterDead)
 }
 
 // reachable is the NPC named id, if it stands on this map within talk reach of p's middle, in 3D.
