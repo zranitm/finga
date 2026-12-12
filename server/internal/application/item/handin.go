@@ -223,57 +223,6 @@ func (s *cases) handIn(
 	return res, nil
 }
 
-// takeStacks takes quantity of a template from the stacks of inv that aren't worn, smallest first, each an event of kind with its notice and the cause, and gives the slots it changed; ErrNotEnoughItems when they hold less. It updates inv's items as it goes, so a second take from the same stacks sees what the first left.
-func (s *cases) takeStacks(
-	ctx context.Context,
-	uow UnitOfWork,
-	owner kernel.CharacterID,
-	inv []model.Item,
-	template string,
-	quantity int,
-	kind model.EventKind,
-	notice model.NoticeKind,
-	cause model.Cause,
-	now time.Time,
-) ([]model.Slot, error) {
-	steps, err := model.TakeFrom(inv, template, quantity)
-	if err != nil {
-		return nil, err
-	}
-	var changed []model.Slot
-	for _, st := range steps {
-		it := &inv[st.At]
-		err := uow.Events().Append(ctx, model.Event{
-			ItemID:        it.ID,
-			Kind:          kind,
-			QuantityDelta: -st.Take,
-			FromOwner:     &owner,
-			Cause:         cause,
-			OccurredAt:    now,
-		})
-		if err != nil {
-			return nil, err
-		}
-		if err := uow.Notices().
-			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -st.Take, Cause: cause, OccurredAt: now}); err != nil {
-			return nil, err
-		}
-		it.Quantity -= st.Take
-		if it.Quantity == 0 {
-			if err := uow.Items().Destroy(ctx, it.ID); err != nil {
-				return nil, err
-			}
-			changed = merged(changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
-		} else {
-			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
-				return nil, err
-			}
-			changed = merged(changed, model.SlotOf(*it))
-		}
-	}
-	return changed, nil
-}
-
 // merged puts each slot in out, in place of the one already there for its tab and slot, so each place shows how it ends.
 func merged(out []model.Slot, slots ...model.Slot) []model.Slot {
 	for _, sl := range slots {

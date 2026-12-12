@@ -62,8 +62,24 @@ func goldCause(in AddInput) model.GoldCause {
 	return in.GoldCause
 }
 
+// ledger is the gold: credits and debits in a transaction, once per key, each logged in the wallet's history.
+type ledger struct {
+	store ledgerStore
+}
+
+// ledgerStore is what the ledger asks of persistence outside a unit of work.
+type ledgerStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	Charged(
+		ctx context.Context,
+		character kernel.CharacterID,
+		cause model.GoldCause,
+		id uuid.UUID,
+	) (model.Wallet, bool, error)
+}
+
 // Debit takes gold from the wallet, once per key; model.ErrNotEnoughGold when it holds less, which stores no reply.
-func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
+func (s *ledger) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
 	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
@@ -80,7 +96,7 @@ func (s *cases) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Cha
 }
 
 // Charged is what cause id changed in the character's wallet, so a charge whose answer the caller missed is found by its key.
-func (s *cases) Charged(
+func (s *ledger) Charged(
 	ctx context.Context,
 	character kernel.CharacterID,
 	cause model.GoldCause,
@@ -92,7 +108,7 @@ func (s *cases) Charged(
 	return s.store.Charged(ctx, character, cause, id)
 }
 
-func (s *cases) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
+func (s *ledger) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
 	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}
@@ -103,7 +119,7 @@ func (s *cases) credit(ctx context.Context, uow UnitOfWork, owner kernel.Charact
 	return s.logged(ctx, uow, owner, in, in.Amount, balance)
 }
 
-func (s *cases) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
+func (s *ledger) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
 	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
@@ -115,7 +131,7 @@ func (s *cases) debit(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 }
 
 // logged appends the change to the wallet's history and answers with it.
-func (s *cases) logged(
+func (s *ledger) logged(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
