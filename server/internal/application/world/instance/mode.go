@@ -59,7 +59,7 @@ type mode interface {
 	joined(i *Instance, p *player)
 	// away is whether id's place is held through a drop.
 	away(id kernel.CharacterID) bool
-	// fighterOf is id's place in the match while they're on the map before the outcome; nil otherwise.
+	// fighterIn is id's place in the match while they're on the map before the outcome; nil otherwise.
 	fighterIn(i *Instance, id kernel.CharacterID) (*player, *fighter)
 	// forfeit answers a player's leaving the match, left a fighter's leaving the map some other way.
 	forfeit(i *Instance, m forfeitMsg)
@@ -219,7 +219,7 @@ func (m *match) away(id kernel.CharacterID) bool {
 	return f != nil && f.away != 0
 }
 
-// fighterOf is id's place in the match while they're on its map before the outcome.
+// fighterIn is id's place in the match while they're on its map before the outcome.
 func (m *match) fighterIn(i *Instance, id kernel.CharacterID) (*player, *fighter) {
 	p, ok := i.players[id]
 	if !ok || m.phase == model.PhaseResult {
