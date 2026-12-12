@@ -5,9 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.." # the release's root, where prod.env's paths start
 set -a
-# shellcheck source=prod.env
+# shellcheck source=/dev/null # prod.env is plain assignments; its variables are Compose's
 . infra/deploy/prod.env
-REGISTRY=registry.invalid IMAGE_TAG=check DEPLOY_SHARED_DIR=/nonexistent FINGA_POSTGRES_PASSWORD=check FINGA_GRAFANA_PASSWORD=check
+export REGISTRY=registry.invalid IMAGE_TAG=check DEPLOY_SHARED_DIR=/nonexistent FINGA_POSTGRES_PASSWORD=check FINGA_GRAFANA_PASSWORD=check
 set +a
 problems=$(docker compose --profile obs config --format json | jq -r '
   (if .services.finga.environment.FINGA_ADMIN_ENABLED != "false" then "finga: FINGA_ADMIN_ENABLED is not \"false\"" else empty end),

@@ -5,20 +5,9 @@ import (
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/uuidv7"
-	"maps"
 	"reflect"
 	"testing"
 )
-
-// owners skips each item's owner below the result at prefix: callers asked as that owner, so it doesn't come back.
-func owners(prefix string) map[string]string {
-	const why = "the owner is the actor or character asked for"
-	return map[string]string{
-		prefix + "Changed.Item.Owner":   why,
-		prefix + "Equipment.Item.Owner": why,
-		prefix + "Worn.Owner":           why,
-	}
-}
 
 // causes fill each request's cause with a valid one; causeTypes' own test maps the rest.
 var causes = map[reflect.Type]any{
@@ -78,7 +67,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"MarketCollect": func() (Result, error) { return m.MarketCollect(ctx, actor, CollectRequest{Key: key}) },
 	}
 	for name, call := range results {
-		got := copytest.Diff(copytest.Match{Skip: owners("")}, func(res Changes) Result {
+		got := copytest.Diff(copytest.Match{}, func(res Changes) Result {
 			f.result = res
 			out, err := call()
 			if err != nil {
@@ -95,7 +84,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	keys := map[string]string{"Req.Key": keyCheck}
 	for name, diff := range map[string]func() []string{
 		"Inventory": func() []string {
-			return copytest.Diff(copytest.Match{Skip: map[string]string{"Items.Owner": "the owner is the character asked for"}}, func(inv model.Inventory) Inventory {
+			return copytest.Diff(copytest.Match{}, func(inv model.Inventory) Inventory {
 				f.inventory = inv
 				out, err := m.Inventory(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -148,9 +137,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"AddMany's batch": func() []string {
-			skip := owners("Outcomes.Result.")
-			maps.Copy(skip, map[string]string{"Changed.Item.Owner": "the owner is the actor asked for"})
-			return copytest.Diff(copytest.Match{Skip: skip}, func(b DropBatch) Batch { // each outcome's error left nil; TestAddManyAnswersEachDrop maps the errors
+			return copytest.Diff(copytest.Match{}, func(b DropBatch) Batch { // each outcome's error left nil; TestAddManyAnswersEachDrop maps the errors
 				f.batch = b
 				drops := make([]AddRequest, len(b.Outcomes))
 				for i := range drops {
@@ -274,7 +261,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"MarketWaiting's items": func() []string {
-			return copytest.Diff(copytest.Match{Skip: map[string]string{"Owner": "the owner is the character asked for"}}, func(found []model.Item) []Item {
+			return copytest.Diff(copytest.Match{}, func(found []model.Item) []Item {
 				f.inventory = model.Inventory{Items: found}
 				out, err := m.MarketWaiting(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -363,11 +350,10 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"HandedIn's answers": func() []string {
-			skip := owners("Result.")
-			maps.Copy(skip, map[string]string{
+			skip := map[string]string{
 				"ID":          "the hand-in's cause ID stays in the module",
 				"Fingerprint": "the lines a hand-in was made with, which only the module compares",
-			})
+			}
 			return copytest.Diff(copytest.Match{Skip: skip}, func(found []HandIn) []HandedIn {
 				f.handedIn = found
 				out, err := m.HandedIn(ctx, actor.Character, nil)

@@ -321,10 +321,10 @@ var (
 	}
 )
 
-// wantChanged checks res is changed, as callers see it: the owner left out, every slot and item as it was.
+// wantChanged checks res is changed, as callers see it: every slot and item as it was.
 func wantChanged(t *testing.T, res Result) {
 	t.Helper()
-	swordAt, wornAt := itemOf(sword), itemOf(worn)
+	swordAt, wornAt := sword, worn
 	want := Result{
 		Changed:   []Slot{{Tab: gamedata.Equip, Slot: 1}, {Tab: gamedata.Equip, Slot: 2, Item: &swordAt}},
 		Equipment: []EquipSlot{{Slot: "hat", Item: &wornAt}, {Slot: "weapon"}},
@@ -358,7 +358,7 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		f.inventory = model.Inventory{Revision: 7, Items: []model.Item{sword, worn}}
 		inv, err := m.Inventory(ctx, actor.Character)
 		if err != nil || f.owner != actor.Character || inv.Revision != 7 ||
-			!slices.Equal(inv.Items, []Item{itemOf(sword), itemOf(worn)}) {
+			!slices.Equal(inv.Items, []Item{sword, worn}) {
 			t.Fatalf("got %+v for %v, err %v", inv, f.owner, err)
 		}
 		if got := inv.Items[0]; got.ID != sword.ID || got.Stats != sword.Stats || got.Tab != gamedata.Equip ||
