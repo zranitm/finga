@@ -330,6 +330,7 @@ func (i *Instance) Run(ctx context.Context) error {
 	err := tick.Run(ctx, i.tuning.TickInterval, i, tick.WithObserver(func(_ uint64, took, interval time.Duration) {
 		i.deps.Observer.ObserveTick(mapID, i.channel, took, interval)
 	}))
+	i.now = i.deps.Now() // the last tick's is stale after a pause: the saved timers count from now
 	for _, id := range i.order {
 		i.checkpoint(i.players[id])
 	}
