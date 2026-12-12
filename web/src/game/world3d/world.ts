@@ -17,7 +17,6 @@ import { skills } from '@/gamedata/skills';
 import { skillKeys } from '@/input/actions';
 import type { Action } from '@/input/actions';
 import { keyOf, keyTable } from '@/input/bindings';
-import { turn } from '@/lib/angle';
 import { backoff } from '@/lib/backoff';
 import { FixedStep, ticksIn, tickTiming } from '@/lib/fixed-step';
 import type { TickTiming } from '@/lib/fixed-step';
@@ -39,7 +38,7 @@ import { ViewExpander } from '@/protocol/expand';
 import { MobPose } from '@/protocol/messages';
 import type { Data, PartyView } from '@/protocol/messages';
 import type { Input } from '@/sim/input';
-import { endClimb, endFlight, endSprint, plunge, sprintSteps, unwinged } from '@/sim/step';
+import { endClimb, endFlight, endSprint, plunge, unwinged } from '@/sim/step';
 import type { Params, State, Way } from '@/sim/step';
 import { height } from '@/sim/terrain';
 import type { FighterLive } from '@/state/fighters';
@@ -75,7 +74,7 @@ import type { Ref } from '../systems/combat-view';
 import { FeedWatch } from '../systems/feed-watch';
 import { InputSender } from '../systems/input-sender';
 import { RemotePlayers, RenderClock } from '../systems/interpolation';
-import type { LookWire, RemoteLook } from '../systems/interpolation';
+import type { RemoteLook } from '../systems/interpolation';
 import { Lock } from '../systems/lock';
 import { initialTransition, transition } from '../systems/map-transition';
 import type { TransitionAction, TransitionMsg, TransitionState } from '../systems/map-transition';
@@ -89,6 +88,8 @@ import { moveStart, wayFor } from '../systems/skill-way';
 import { relationOf } from '../systems/teams';
 import type { GameControls } from '../view';
 
+import { Actors } from './actors';
+import type { ActorKind } from './actors';
 import { Bars } from './bars';
 import type { BattleMarks } from './battle-marks';
 import type { Figure, Gait, Lighting, Pose } from './body';
@@ -96,6 +97,7 @@ import { STILL } from './body';
 import type { ChunkSource } from './chunk-build';
 import { Combat, playerBody } from './combat';
 import { cutMobs } from './cut-mobs';
+import { Drawn, gaitAt } from './drawn';
 import type { Figures } from './figures';
 import type { FishSchools } from './fish-schools';
 import type { Flames } from './flames';
@@ -170,16 +172,12 @@ const CARRY_M =
 const BANNER_MS = 1800;
 const STALL_MS = 2000; // 40 ticks without a frame: the world has stalled, though the socket is open
 
-const TURN_MS = 60; // a turn eases most of the way in this
 const MAX_FRAME_MS = 100; // a frame after a stall moves no further than this
 const GLOW_SLACK_MS = 500; // the channel's glow lasts this past its length, for the MapChange to come
 const MARKS_MS = 100; // how often the map views' marks move
 const EDGE_FADE_M = 8; // a body fades over this much before the side edge of what every frame brings
 const LOCK_INSET = 0.08; // the share of the canvas's width and height in from each edge a mob must be for the lock to pick it
 const CORRECTION_MS = 100; // a reset's jump is drawn as a shove over this
-const RUN_SPEED = 3; // m/s: from here a body runs rather than walks
-const SPRINT_AT = sprintSteps(movement); // a body sprints from this count of sub-steps walked
-const STILL_SPEED = 0.1;
 const DYING_MS = 1000; // a killed mob lies this long before it goes
 const NAME_LIFT_M = 0.35; // a name over its head
 const MARKER_LIFT_PX = 18; // a marker over its name
@@ -188,180 +186,11 @@ const PROMPT_LIFT_PX = 42; // the talk prompt over an NPC's name and marker
 const POUCH_PROMPT_M = 0.9; // the loot prompt over a pouch, above a box's lid
 const ZOOM_STEP = 0.125; // a zoom key's press, or a wheel's notch, of the way from close to far
 const WHEEL_PX = 800; // a wheel's pixels from close to far, so a notch of 100 px is a step
-const CAST_M = 25; // another player casts a shadow within this of the camera's target; past it the shadow map spares their draws
-const CAST_EDGE_M = 1; // starting at CAST_M less this, stopping at CAST_M more
 const NAMED = 40; // other players named over their heads, the nearest the camera's target, besides the party and the lock (large-regions.md section 10)
 const HURT_BAR_MS = 5000; // a mob's HP bar shows this long after it last lost HP, and while it's locked
 
-/** A figure drawn for one of the map's bodies, made in the background; its turn eases toward its facing. */
-class Drawn {
-  figure: Figure | null = null;
-  yaw: number;
-  pinned = false; // posed every frame whatever its pacing: the player's own, and the one locked
-  private casting = true;
-  private gone = false;
-  private latest = 0; // the redraw whose figure it waits for; an older one that comes after is dropped
-  private last: { x: number; y: number; z: number } | null = null;
-  private posed: { p: Pose; at: number } = { p: 'up', at: 0 };
-  private keyed: { cls: string; look: LookWire | undefined } | null = null;
-  private readonly beat: number;
-  readonly height: number; // how tall it stands, its look's
-  private readonly middle: number; // how high its bounds' middle is over its feet
-  private readonly reach: number; // and how far they reach round it, a hover and gear past its cylinder too
-
-  /** as: what it's drawn as, which a redraw changes; pacing says which frames its bones are posed, sized as look. */
-  constructor(
-    made: Promise<Figure>,
-    yaw: number,
-    public as: string,
-    private readonly pacing: Pacing,
-    look: ModelLook,
-  ) {
-    this.yaw = yaw;
-    this.beat = pacing.beat();
-    this.height = look.height;
-    this.middle = look.height / 2;
-    this.reach = Math.hypot(look.height / 2, (look.width ?? look.height) / 2) + look.height / 2; // round its middle, and half its height more for a weapon or a wing swung out
-    this.redraw(made, as);
-  }
-
-  /** Redraws a player when their class or what their look shows has changed; a frame's look is weighed only when it's a new one. */
-  dress(cls: string, look: LookWire | undefined, made: (look: ModelLook) => Promise<Figure>): void {
-    if (this.keyed?.cls === cls && this.keyed.look === look) {
-      return;
-    }
-    this.keyed = { cls, look };
-    const as = drawnAs(cls, look);
-    if (as !== this.as) {
-      this.redraw(made(playerLook(cls, look)), as); // a promotion or a wardrobe change
-    }
-  }
-
-  /** Draws it as made from now on, once made is in, which a later redraw overtakes; till then it shows what it did. */
-  redraw(made: Promise<Figure>, as: string): void {
-    this.as = as;
-    const mine = ++this.latest;
-    made.then(
-      (f) => {
-        if (this.gone || mine !== this.latest) {
-          f.dispose();
-          return;
-        }
-        this.figure?.dispose();
-        this.figure = f;
-        f.cast(this.casting); // before any frame draws it
-        f.enhance(this.glowing);
-        if (this.posed.p !== 'up') {
-          f.pose(this.posed.p, this.posed.at); // taken while it loaded
-        }
-      },
-      () => undefined, // nothing new to draw; made() says why
-    );
-  }
-
-  /** When the world's clock last saw it diving, for the strike that follows its landing. */
-  diveAt = -Infinity;
-
-  private glowing = 0; // the enhancement level of its weapon, which a figure made later takes up
-
-  /** The level of the weapon it holds, for its glow; the figure drawn now and any made after take it. */
-  enhance(level: number): void {
-    this.glowing = level;
-    this.figure?.enhance(level);
-  }
-
-  /** Draws it at (x, y, z) turned toward yaw, its gait by gait, or else by how far it moved since the last frame. */
-  draw(x: number, y: number, z: number, yaw: number, now: number, dtMs: number, gait?: Gait): void {
-    const last = this.last;
-    const moved = last ? Math.hypot(x - last.x, z - last.z) : 0;
-    if (last) {
-      last.x = x;
-      last.y = y;
-      last.z = z;
-    } else {
-      this.last = { x, y, z };
-    }
-    this.yaw = turn(this.yaw, yaw, Math.min(1, dtMs / TURN_MS));
-    const f = this.figure;
-    if (!f) {
-      return;
-    }
-    f.root.position.set(x, y, z);
-    f.root.rotation.y = this.yaw;
-    f.update(
-      now,
-      dtMs,
-      gait ?? gaitAt(dtMs > 0 ? (moved * 1000) / dtMs : 0, true),
-      this.pinned || this.pacing.poses(x, y + this.middle, z, this.reach, this.beat),
-    );
-  }
-
-  act(kind: ActionPose, beats: Beats): void {
-    this.figure?.act(kind, beats);
-  }
-
-  /** Shows or hides it, as the player's blink while invulnerable does. */
-  show(on: boolean): void {
-    this.figure?.root.setEnabled(on);
-  }
-
-  /** Draws it faded, as a dodge shows, or whole; set each frame. */
-  fade(on: boolean): void {
-    this.figure?.fade(on);
-  }
-
-  /** Casts its shadow while away, its distance from the camera's target, is within CAST_M, by a metre either way so one on the line doesn't flicker. */
-  castAt(away: number): void {
-    this.casting = away < CAST_M + (this.casting ? CAST_EDGE_M : -CAST_EDGE_M);
-    this.figure?.cast(this.casting);
-  }
-
-  /** Takes pose p from at, once. */
-  pose(p: Pose, at: number): void {
-    if (p !== this.posed.p) {
-      this.posed = { p, at };
-      this.figure?.pose(p, at);
-    }
-  }
-
-  get at(): Point | undefined {
-    return this.last ?? undefined;
-  }
-
-  /** Whether it's drawn this frame: made, and not hidden. */
-  get shown(): boolean {
-    return this.figure?.root.isEnabled() ?? false;
-  }
-
-  dispose(): void {
-    this.gone = true;
-    this.figure?.dispose();
-    this.figure = null;
-  }
-}
-
 /** The clip a skill plays: a block's guard, else the class's skill. */
 const actionOf = (skill: Skill): ActionPose => (skill.effect === 'block' ? 'block' : 'skill');
-
-/** A body moving at speed m/s: still, walking or running. */
-const GAITS = {
-  still: [
-    { pace: 'still', onGround: false },
-    { pace: 'still', onGround: true },
-  ],
-  walk: [
-    { pace: 'walk', onGround: false },
-    { pace: 'walk', onGround: true },
-  ],
-  run: [
-    { pace: 'run', onGround: false },
-    { pace: 'run', onGround: true },
-  ],
-  sprint: [
-    { pace: 'sprint', onGround: false },
-    { pace: 'sprint', onGround: true },
-  ],
-} as const satisfies Record<Gait['pace'], readonly [Gait, Gait]>;
 
 /** The note under a player's name: BOT for a bot, Reconnecting for a fighter whose place is held through a drop (pvp.md section 13), none otherwise. */
 function nameNote(bot: boolean, reconnecting: boolean): string {
@@ -377,19 +206,6 @@ function sideEdge(sizeX: number, sizeZ: number): number | null {
   const nz = Math.max(1, Math.ceil(sizeZ / interest.cell));
   const whole = nx - 1 <= interest.side && nz - 1 <= Math.min(interest.behind, interest.ahead);
   return whole ? null : interest.side * interest.cell;
-}
-
-/** A body moving at speed m/s, its sprint's count at sprint: a count at the sprint's start sprints, whatever a buff makes the walk. */
-function gaitAt(speed: number, onGround: boolean, sprint = 0): Gait {
-  const pace =
-    speed < STILL_SPEED
-      ? 'still'
-      : sprint >= SPRINT_AT
-        ? 'sprint'
-        : speed < RUN_SPEED
-          ? 'walk'
-          : 'run';
-  return GAITS[pace][onGround ? 1 : 0];
 }
 
 /** A mob's pose on the wire as a body takes it. */
@@ -541,7 +357,7 @@ export class World {
   private potionKeys: PotionKeys | null = null;
   private skillKeys: SkillKeys | null = null;
 
-  private me: Drawn | null = null;
+  private readonly actors = new Actors<Drawn>();
   private meCls = '';
   private readonly follow = new Vector3();
   private readonly pacing = new Pacing();
@@ -550,25 +366,11 @@ export class World {
   private reach = 1; // the share of its line from its target the camera sits at: 1 unless the ground would swallow it
   private readonly head = new Vector3();
   private remotes: RemotePlayers | null = null;
-  private readonly remoteViews = new Map<string, Drawn>();
   private readonly deadRemotes = new Set<string>();
   private bossSent: MobWire | null = null; // the field boss as the frames last sent it for its bar, wherever it stands; never drawn from
   private mobs = new MobTracker(this.timing.tickMs);
   /** The map's frames' steps as whole views. */
   private view = new ViewExpander('');
-  private readonly mobHurt = new Map<number, { hp: number; at: number }>(); // each mob's HP as last drawn, and when it last fell
-  private readonly mobViews = new Map<number, Drawn>();
-  private readonly mobTypes = new Map<number, string>();
-  private readonly dying: {
-    readonly id: number;
-    readonly type: string | undefined;
-    readonly view: Drawn;
-    readonly until: number;
-  }[] = [];
-  private readonly npcViews = new Map<
-    string,
-    { readonly view: Drawn; readonly npc: Npc; y: number }
-  >();
 
   private constructor(private readonly deps: WorldDeps) {
     this.zoom = deps.host.settings.zoom();
@@ -821,8 +623,8 @@ export class World {
     );
     const at = arriving.at;
     this.meCls = this.cls;
-    this.me = this.drawn(playerLook(this.meCls, undefined), at?.yaw ?? 0, this.meCls); // dressed by its first frame
-    this.me.pinned = true;
+    this.actors.me = this.drawn(playerLook(this.meCls, undefined), at?.yaw ?? 0, this.meCls); // dressed by its first frame
+    this.actors.me.pinned = true;
     if (at) {
       this.follow.set(at.x, at.y + CHEST_M, at.z);
       this.reach = 1;
@@ -831,7 +633,7 @@ export class World {
     this.skillKeys = this.newSkillKeys();
     for (const npc of npcsOn(map.id)) {
       const y = groundUnder(map, npc.x, npc.z);
-      this.npcViews.set(npc.id, { view: this.drawn(npcLook(npc.look), npc.yaw), npc, y });
+      this.actors.npcs.set(npc.id, { view: this.drawn(npcLook(npc.look), npc.yaw), npc, y });
     }
     this.showMarkers();
     this.showPortalLabels();
@@ -1159,7 +961,7 @@ export class World {
   /** The world put the player elsewhere than predicted, as a knockback does: the sim takes it at once, and the drawn player eases there from where they were drawn. */
   private corrected(now: number): void {
     const p = this.predictor;
-    const at = this.me?.at;
+    const at = this.actors.me?.at;
     if (!p || !at) {
       return;
     }
@@ -1185,8 +987,8 @@ export class World {
     if (!this.placed) {
       this.follow.set(me.x, me.y + CHEST_M, me.z);
       this.reach = 1;
-      if (this.me) {
-        this.me.yaw = yawOf(me.hx, me.hz);
+      if (this.actors.me) {
+        this.actors.me.yaw = yawOf(me.hx, me.hz);
       }
     }
     this.placed = true;
@@ -1195,7 +997,7 @@ export class World {
   }
 
   private drawMe(now: number, dtMs: number): void {
-    const me = this.me;
+    const me = this.actors.me;
     const p = this.predictor;
     if (!me || !p || !this.placed) {
       return;
@@ -1240,12 +1042,12 @@ export class World {
     this.remoteLooks = looks;
     let changed = gone.length > 0;
     for (const id of gone) {
-      const at = this.remoteViews.get(id)?.at;
+      const at = this.actors.players.get(id)?.at;
       if (at && this.sideM !== null && isMember(this.host.party(), id)) {
         this.leftSight.set(id, { at: { x: at.x, z: at.z }, spots: this.host.partySpots() });
       }
-      this.remoteViews.get(id)?.dispose();
-      this.remoteViews.delete(id);
+      this.actors.players.get(id)?.dispose();
+      this.actors.players.delete(id);
       this.deadRemotes.delete(id);
       this.labels.delete(`p:${id}`);
       this.remoteAims.delete(id);
@@ -1253,12 +1055,12 @@ export class World {
     }
     const away = awayIn(this.host.match());
     for (const [id, s] of shown) {
-      let v = this.remoteViews.get(id);
+      let v = this.actors.players.get(id);
       const cls = remotes.classOf(id);
       const look = remotes.lookOf(id);
       if (!v) {
         v = this.drawn(playerLook(cls, look), yawOf(s.hx, s.hz), drawnAs(cls, look));
-        this.remoteViews.set(id, v);
+        this.actors.players.set(id, v);
         changed = true;
       }
       v.dress(cls, look, this.dressing);
@@ -1295,7 +1097,7 @@ export class World {
     }
     if (changed) {
       this.host.setNearby(
-        [...this.remoteViews.keys()].map((id) => ({ id, name: remotes.nameOf(id) })),
+        [...this.actors.players.keys()].map((id) => ({ id, name: remotes.nameOf(id) })),
       );
     }
   }
@@ -1342,21 +1144,21 @@ export class World {
     const { shown, gone, unseen } = this.mobs.render(renderTime);
     const carried = this.attacksDrawn(renderTime, now, shown);
     for (const id of gone) {
-      const type = this.mobTypes.get(id);
+      const type = this.actors.mobTypes.get(id);
       const v = this.forgetMob(id);
       if (v) {
         v.pose('dead', now);
-        this.dying.push({ id, type, view: v, until: now + DYING_MS });
+        this.actors.dying.push({ id, type, view: v, until: now + DYING_MS });
       }
     }
     for (const id of unseen) {
       this.forgetMob(id)?.dispose(); // out of sight: it goes as it is
     }
-    for (let i = this.dying.length - 1; i >= 0; i--) {
-      const d = this.dying[i]!;
+    for (let i = this.actors.dying.length - 1; i >= 0; i--) {
+      const d = this.actors.dying[i]!;
       if (now >= d.until) {
         d.view.dispose();
-        this.dying.splice(i, 1);
+        this.actors.dying.splice(i, 1);
       } else {
         const at = d.view.at;
         if (at) {
@@ -1379,9 +1181,9 @@ export class World {
       const edge = this.edgeOf(mark.id, s.x);
       mark.inView = edge !== 'hidden' && this.overlay.within(s.x, middle, s.z, LOCK_INSET);
       mark.inFrame = edge !== 'hidden' && this.overlay.within(s.x, middle, s.z, 0);
-      const hurt = this.mobHurt.get(id);
+      const hurt = this.actors.mobHurt.get(id);
       if (!hurt) {
-        this.mobHurt.set(id, { hp: s.hp, at: -Infinity });
+        this.actors.mobHurt.set(id, { hp: s.hp, at: -Infinity });
       } else if (s.hp !== hurt.hp) {
         hurt.at = s.hp < hurt.hp ? now : hurt.at;
         hurt.hp = s.hp;
@@ -1392,11 +1194,11 @@ export class World {
       } else {
         this.bars.delete(id); // a boss's is the bar at the top; a killed one's is gone
       }
-      let v = this.mobViews.get(id);
+      let v = this.actors.mobs.get(id);
       if (!v) {
         v = this.drawn(mobLook(s.type), s.yaw);
-        this.mobViews.set(id, v);
-        this.mobTypes.set(id, s.type);
+        this.actors.mobs.set(id, v);
+        this.actors.mobTypes.set(id, s.type);
       }
       v.pinned = this.lockedId === mark.id;
       v.draw(s.x, s.y, s.z, s.yaw, now, dtMs);
@@ -1414,11 +1216,11 @@ export class World {
 
   /** Stops drawing mob id: its figure, which it returns, its type and its bar. */
   private forgetMob(id: number): Drawn | undefined {
-    const v = this.mobViews.get(id);
-    this.mobViews.delete(id);
-    this.mobTypes.delete(id);
+    const v = this.actors.mobs.get(id);
+    this.actors.mobs.delete(id);
+    this.actors.mobTypes.delete(id);
     this.bars.delete(id);
-    this.mobHurt.delete(id);
+    this.actors.mobHurt.delete(id);
     return v;
   }
 
@@ -1443,7 +1245,7 @@ export class World {
       return i;
     }
     let marked = i;
-    for (const [id, v] of this.remoteViews) {
+    for (const [id, v] of this.actors.players) {
       const p = remotes.infoOf(id);
       const at = v.at;
       if (!p || !at || relationOf(mine, p.team) !== 'foe') {
@@ -1463,7 +1265,7 @@ export class World {
   }
 
   private drawNpcs(now: number, dtMs: number): void {
-    for (const { view, npc, y } of this.npcViews.values()) {
+    for (const { view, npc, y } of this.actors.npcs.values()) {
       view.draw(npc.x, y, npc.z, npc.yaw, now, dtMs, STILL);
     }
   }
@@ -1475,13 +1277,7 @@ export class World {
       return;
     }
     round.begin(this.follow.x, this.follow.z);
-    if (this.me) {
-      this.shade(this.me, movement.radius);
-    }
-    this.remoteViews.forEach(this.shadePlayer);
-    this.mobViews.forEach(this.shadeMob);
-    this.dying.forEach(this.shadeDying);
-    this.npcViews.forEach(this.shadeNpc);
+    this.actors.each(this.shade);
     round.end();
   }
 
@@ -1493,18 +1289,13 @@ export class World {
     }
     bubbles.frame(this.follow.x, this.follow.z, this.place.vents());
     this.breathAt = now;
-    if (this.me) {
-      this.breathe(this.me);
-    }
-    this.remoteViews.forEach(this.breathe);
-    this.mobViews.forEach(this.breathe);
-    this.npcViews.forEach(this.breatheNpc);
+    this.actors.each(this.breatheBody);
   }
 
-  // made once, so a frame's walk over the maps makes nothing
-  private readonly breathe = (v: Drawn) => {
+  // made once, so a frame's walk over the bodies makes nothing; a body that is dying breathes none
+  private readonly breatheBody = (kind: ActorKind, v: Drawn) => {
     const at = v.at;
-    if (at && v.shown) {
+    if (kind !== 'dying' && at && v.shown) {
       this.seaBubbles?.breathe(
         v,
         at.x,
@@ -1516,30 +1307,21 @@ export class World {
       );
     }
   };
-  private readonly breatheNpc = (n: { readonly view: Drawn }) => this.breathe(n.view);
   private readonly floorAt = (x: number, z: number) => groundUnder(this.map!, x, z);
 
   /** v's round shadow, a body of radius r, if it's drawn: under its feet, on a solid's top it stands on too. */
-  private shade(v: Drawn, r: number): void {
+  private readonly shade = (_kind: ActorKind, v: Drawn, r: number) => {
     const at = v.at;
     if (at && v.shown) {
       this.roundShadows?.add(at.x, at.y, at.z, r);
     }
-  }
-
-  // made once, so a frame's walk over the maps makes nothing
-  private readonly shadePlayer = (v: Drawn) => this.shade(v, movement.radius);
-  private readonly shadeMob = (v: Drawn, id: number) =>
-    this.shade(v, mobById(this.mobTypes.get(id))?.radius ?? movement.radius);
-  private readonly shadeDying = (d: { readonly view: Drawn; readonly type: string | undefined }) =>
-    this.shade(d.view, mobById(d.type)?.radius ?? movement.radius);
-  private readonly shadeNpc = (n: { readonly view: Drawn }) => this.shade(n.view, movement.radius);
+  };
 
   /** Eases the camera toward the player's chest by the time passed, held so the map's edge stops it, fades what stands between them, and opens the place round the chest and the mobs fighting them. */
   private moveCamera(dtMs: number): void {
     const camera = this.camera;
     const map = this.map;
-    const at = this.me?.at;
+    const at = this.actors.me?.at;
     if (!camera || !map || !at || !this.placed) {
       return;
     }
@@ -1603,10 +1385,7 @@ export class World {
 
   /** The unit a ref names as drawn: a mob, the player or another player. */
   private drawnOf(r: Ref): Drawn | null | undefined {
-    if (r.kind === 'mob') {
-      return this.mobViews.get(r.id);
-    }
-    return r.id === this.deps.player.characterId ? this.me : this.remoteViews.get(r.id);
+    return this.actors.viewOf(r, this.deps.player.characterId);
   }
 
   /** The fight drawn on this map, reading who's drawn where from the views. */
@@ -1623,7 +1402,7 @@ export class World {
           return this.placed && p ? playerBody(p.x, p.y, p.z) : undefined;
         },
         figure: (r) => this.drawnOf(r)?.figure ?? null,
-        mobType: (id) => this.mobTypes.get(id),
+        mobType: (id) => this.actors.mobTypes.get(id),
         mobAt: (id, tick) => this.mobs.placeAt(id, tick),
         mobPoses: (id) => this.mobs.posesOf(id),
         mobGone: (id) => this.mobs.goneAt(id),
@@ -1638,11 +1417,11 @@ export class World {
   /** A bubble round each player drawn with shield left: the player's own as the newest frame has it, others' as drawn. */
   private showShields(now: number): void {
     const on = new Map<string, { x: number; y: number; z: number }>();
-    const mine = this.me?.figure;
+    const mine = this.actors.me?.figure;
     if (mine && (this.latestMe?.shield ?? 0) > 0) {
       on.set('me', mine.root.position);
     }
-    for (const [id, v] of this.remoteViews) {
+    for (const [id, v] of this.actors.players) {
       if (
         v.figure &&
         (this.remoteLooks.get(id)?.shield ?? 0) > 0 &&
@@ -1656,22 +1435,24 @@ export class World {
 
   private bodyOf(r: Ref): Body | undefined {
     if (r.kind === 'mob') {
-      const dead = this.mobViews.has(r.id) ? undefined : this.dying.find((d) => d.id === r.id);
-      const at = (dead?.view ?? this.mobViews.get(r.id))?.at;
-      const m = mobById(dead ? dead.type : this.mobTypes.get(r.id));
+      const dead = this.actors.mobs.has(r.id)
+        ? undefined
+        : this.actors.dying.find((d) => d.id === r.id);
+      const at = (dead?.view ?? this.actors.mobs.get(r.id))?.at;
+      const m = mobById(dead ? dead.type : this.actors.mobTypes.get(r.id));
       return at && m && { ...at, radius: m.radius, height: m.height };
     }
     if (r.id === this.deps.player.characterId) {
       const p = this.predictor?.state;
       return this.placed && p ? playerBody(p.x, p.y, p.z) : undefined;
     }
-    const at = this.remoteViews.get(r.id)?.at;
+    const at = this.actors.players.get(r.id)?.at;
     return at && playerBody(at.x, at.y, at.z);
   }
 
   /** Redraws the player when their class or what their newest frame says they wear has changed, and tells the wardrobe what's worn. */
   private dressMe(): void {
-    this.me?.dress(this.meCls, this.latestMe?.look, this.dressing);
+    this.actors.me?.dress(this.meCls, this.latestMe?.look, this.dressing);
     this.host.wear(this.latestMe?.look ?? OWN_LOOK);
   }
 
@@ -1755,13 +1536,13 @@ export class World {
       );
     };
     const me = this.latestMe;
-    if (me && this.me) {
+    if (me && this.actors.me) {
       put(`p:${me.id}`, me.statuses);
     }
-    for (const id of this.remoteViews.keys()) {
+    for (const id of this.actors.players.keys()) {
       put(`p:${id}`, this.remotes?.statusesOf(id) ?? []);
     }
-    for (const id of this.mobViews.keys()) {
+    for (const id of this.actors.mobs.keys()) {
       put(`m:${id}`, this.mobs.statusesOf(id));
     }
     let marked: ReadonlyMap<string, readonly StatusOn[]> = units;
@@ -1841,7 +1622,7 @@ export class World {
     const view = ref && this.drawnOf(ref);
     const at = view?.at;
     const height =
-      ref?.kind === 'mob' ? mobById(this.mobTypes.get(ref.id))?.height : movement.height;
+      ref?.kind === 'mob' ? mobById(this.actors.mobTypes.get(ref.id))?.height : movement.height;
     this.outline?.mark(
       locked && view?.figure
         ? { figure: view.figure, height: height ?? movement.height, radius: locked.radius }
@@ -1856,7 +1637,7 @@ export class World {
   /** The target window's lock: a mob's kind and its HP as drawn, a player's name, class, level and HP as of the newest frame. */
   private targetOf(ref: Ref, m: Mark): Target | null {
     if (ref.kind === 'mob') {
-      const type = this.mobTypes.get(ref.id);
+      const type = this.actors.mobTypes.get(ref.id);
       return type ? { kind: 'mob', ref: m.id, type, hp: m.hp } : null;
     }
     const p = this.remotes?.infoOf(ref.id);
@@ -1937,7 +1718,7 @@ export class World {
     }
     this.marksDue = now + MARKS_MS;
     const s = this.predictor?.state;
-    const me = this.me?.at;
+    const me = this.actors.me?.at;
     const joined = this.host.party();
     const spots = this.host.partySpots();
     const members = joined?.members ?? [];
@@ -1947,7 +1728,7 @@ export class World {
       }
     }
     const boss = this.host.fieldBoss();
-    const bossAt = boss ? this.mobViews.get(boss.mobId)?.at : undefined;
+    const bossAt = boss ? this.actors.mobs.get(boss.mobId)?.at : undefined;
     this.host.map.mark({
       me: me && s ? { x: me.x, z: me.z, yaw: yawOf(s.hx, s.hz) } : null,
       party: members.flatMap((m) => {
@@ -1971,7 +1752,7 @@ export class World {
 
   /** Where party member m stands here as far as the player knows: drawn; or, on a map cut by cells, online and out of sight where the server's latest spots list them, or where last drawn till it next speaks (large-regions.md section 5). */
   private mateAt(m: PartyView['members'][number]): { at: MapSpot; drawn: boolean } | null {
-    const drawn = this.remoteViews.get(m.characterId)?.at;
+    const drawn = this.actors.players.get(m.characterId)?.at;
     if (drawn) {
       return { at: drawn, drawn: true };
     }
@@ -2043,7 +1824,7 @@ export class World {
     this.actions?.reset();
     this.myAim = null;
     this.myDodge = null;
-    this.me?.figure?.pose('flinch', now);
+    this.actors.me?.figure?.pose('flinch', now);
     this.combat?.stopped(this.deps.player.characterId);
   }
 
@@ -2055,7 +1836,7 @@ export class World {
   /** The player's own action drawn from now over its beats. */
   private act(timing: ActionTiming, kind: ActionPose): Beats {
     const beats = beatsOf(timing, this.deps.now(), this.timing.tickMs);
-    this.me?.act(kind, beats);
+    this.actors.me?.act(kind, beats);
     return beats;
   }
 
@@ -2074,7 +1855,7 @@ export class World {
     if (mine) {
       this.actions?.counted();
     }
-    const v = mine ? this.me : this.remoteViews.get(d.attacker);
+    const v = mine ? this.actors.me : this.actors.players.get(d.attacker);
     const cls = mine ? this.cls : this.remotes?.classOf(d.attacker);
     const at = v?.at;
     if (!v || !cls || !at) {
@@ -2102,7 +1883,7 @@ export class World {
       return;
     }
     if (d.caster !== this.deps.player.characterId) {
-      const v = this.remoteViews.get(d.caster);
+      const v = this.actors.players.get(d.caster);
       const at = v?.at;
       if (v && at) {
         const timing = skillTiming(stage, this.timing.tickMs);
@@ -2311,13 +2092,13 @@ export class World {
         : teleportGlow(
             fx,
             fx.now() + limits.teleport_channel_ms + GLOW_SLACK_MS,
-            () => this.me?.at,
+            () => this.actors.me?.at,
           );
   }
 
   /** The player's own cancel: the pose it cut off, left where it's drawn. */
   private afterimage(): void {
-    const me = this.me;
+    const me = this.actors.me;
     const at = me?.at;
     if (me && at) {
       this.combat?.afterimage(at, me.yaw, me.figure);
@@ -2352,7 +2133,7 @@ export class World {
           m.hp > 0 &&
           m.hp < m.maxHp,
       )
-      .map((m) => ({ id: m.characterId, at: this.remoteViews.get(m.characterId)?.at ?? null }));
+      .map((m) => ({ id: m.characterId, at: this.actors.players.get(m.characterId)?.at ?? null }));
   }
 
   /** A press the server answers: a refusal is said as a notice. */
@@ -2488,7 +2269,7 @@ export class World {
       const y = groundUnder(map, portal.x, portal.z) + PORTAL_LABEL_M;
       this.labels.set('prompt', 'prompt', `${key} Enter`, portal.x, y, portal.z, MARKER_LIFT_PX);
     } else if (npc) {
-      const y = (this.npcViews.get(npc.id)?.y ?? 0) + movement.height + NAME_LIFT_M;
+      const y = (this.actors.npcs.get(npc.id)?.y ?? 0) + movement.height + NAME_LIFT_M;
       this.labels.set('prompt', 'prompt', `${key} Talk`, npc.x, y, npc.z, PROMPT_LIFT_PX);
     } else {
       this.labels.set('prompt', 'prompt', '', 0, 0, 0);
@@ -2527,7 +2308,7 @@ export class World {
     if (!map) {
       return;
     }
-    for (const n of this.npcViews.values()) {
+    for (const n of this.actors.npcs.values()) {
       n.y = groundUnder(map, n.npc.x, n.npc.z);
     }
     this.showMarkers();
@@ -2553,7 +2334,7 @@ export class World {
   /** Each NPC's name, and over it the marker of what it has for the player. */
   private showMarkers(): void {
     const player = this.host.questPlayer();
-    for (const { npc, y } of this.npcViews.values()) {
+    for (const { npc, y } of this.actors.npcs.values()) {
       const id = npc.id;
       const top = y + movement.height + NAME_LIFT_M;
       this.labels.set(`npc:${id}`, 'npc', npc.name, npc.x, top, npc.z);
@@ -2695,26 +2476,12 @@ export class World {
     this.mobs.clear();
     this.combat?.clear();
     this.renderClock.reset();
-    for (const [id, v] of this.remoteViews) {
-      v.dispose();
-      this.labels.delete(`p:${id}`);
-    }
-    this.remoteViews.clear();
+    this.actors.clearOthers((id) => this.labels.delete(`p:${id}`));
     this.remoteAims.clear();
     this.deadRemotes.clear();
     this.host.forgetNearby();
-    for (const v of this.mobViews.values()) {
-      v.dispose();
-    }
-    this.mobViews.clear();
-    this.mobTypes.clear();
     this.bars.clear();
-    this.mobHurt.clear();
     this.marks.length = 0;
-    for (const d of this.dying) {
-      d.view.dispose();
-    }
-    this.dying.length = 0;
     this.pouchMarks?.dispose();
     this.host.pouches.setInReach([]);
   }
@@ -2738,12 +2505,7 @@ export class World {
     this.arriving = null;
     this.deps.chunks.close(); // the next region starts them again
     this.clearOthers();
-    for (const { view } of this.npcViews.values()) {
-      view.dispose();
-    }
-    this.npcViews.clear();
-    this.me?.dispose();
-    this.me = null;
+    this.actors.clearOwn();
     this.labels.clear();
     this.actions?.reset();
     this.actions = null;
