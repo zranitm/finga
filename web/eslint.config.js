@@ -19,8 +19,10 @@ const layers = [
 
 const gameLayers = ['systems', 'core', 'effects', 'world3d'];
 
-/** @returns {{ target: string, from: string, message: string }[]} */
-/** Each store a state module defines, by the module's path and the store's name. */
+/**
+ * Each store a state module defines, by the module's path and the store's name.
+ * @returns {{ name: string, importNames: string[], message: string, allowTypeImports: boolean }[]}
+ */
 function stores() {
   const dir = './src/state';
   return readdirSync(dir)
@@ -31,11 +33,15 @@ function stores() {
         name: `@/state/${f.slice(0, -3)}`,
         importNames: [m[1]],
         message: "the world reaches the app's stores through its GameHost (src/game/host.ts)",
+        allowTypeImports: true,
       }));
     });
 }
 
-/** @param {boolean} inGame whether the order inside game holds; a test may reach across it, to build what it tests with the real pieces */
+/**
+ * @param {boolean} inGame whether the order inside game holds; a test may reach across it, to build what it tests with the real pieces
+ * @returns {{ target: string, from: string, message: string }[]}
+ */
 function forbiddenImports(inGame) {
   const zones = [];
   layers.forEach((layer, depth) => {
