@@ -986,8 +986,15 @@ func splitStack(
 	if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
 		return 0, err
 	}
-	err := uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now})
+	err := uow.Events().Append(ctx, model.Event{
+		ItemID:        it.ID,
+		Kind:          model.EventSplit,
+		QuantityDelta: -quantity,
+		FromOwner:     &owner,
+		ToOwner:       &owner,
+		Cause:         cause,
+		OccurredAt:    now,
+	})
 	return rest, err
 }
 

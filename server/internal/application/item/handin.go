@@ -243,8 +243,15 @@ func (s *cases) takeStacks(
 	var changed []model.Slot
 	for _, st := range steps {
 		it := &inv[st.At]
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: -st.Take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		err := uow.Events().Append(ctx, model.Event{
+			ItemID:        it.ID,
+			Kind:          kind,
+			QuantityDelta: -st.Take,
+			FromOwner:     &owner,
+			Cause:         cause,
+			OccurredAt:    now,
+		})
+		if err != nil {
 			return nil, err
 		}
 		if err := uow.Notices().
