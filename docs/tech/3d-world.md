@@ -28,7 +28,7 @@
 | Player attacks | Boxes, a horizontal line, a radius, toward ±1 | Arcs, shots, a radius, toward an aim the client picks (section 6) |
 | Mobs | Glued to one ground segment, moving in x | Wander a spawn circle, chase on a walk grid with A*, leash home; 3D attack areas fixed at the wind-up (section 7) |
 | Protocol | x, y, ±1 facing | x, y, z, a heading; `aim` on `Attack` and `UseSkill`; the 3D point of a mob attack (section 9) |
-| Client drawing | Phaser 4: 6,741 lines (not counting tests) in `web/src/game`, most of it drawing | Babylon.js: a new renderer behind the same `GameHandle` (section 10) |
+| Client drawing | Phaser 4: 6,741 lines (not counting tests) in `web/src/game`, most of it drawing | Babylon.js: a new renderer behind `GameView` (section 10) |
 | Art | 54 2D sprite PNGs | CC0 glTF characters, monsters, and kits (section 11) |
 | Bots | Walk in x, climb ropes by hand-written routes | Walk the same grid as mobs (section 12) |
 
