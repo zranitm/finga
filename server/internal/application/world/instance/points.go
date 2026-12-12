@@ -61,12 +61,11 @@ func (i *Instance) ResetPoints(ctx context.Context, id kernel.CharacterID, conn 
 
 // settlePoints spends or resets on the tick, then re-derives, tells the player and saves at once.
 func (i *Instance) settlePoints(m pointsMsg) {
-	p, ok := i.players[m.id]
-	if !ok || p.Connection != m.conn {
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
+	p, err := i.playerOf(m.id, m.conn, nil)
+	if err != nil {
+		m.done <- err
 		return
 	}
-	var err error
 	if m.spend == nil && p.Points.FreeResetUsed {
 		i.chargeReset(p, m)
 		return

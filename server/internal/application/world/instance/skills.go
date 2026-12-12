@@ -2,7 +2,6 @@ package instance
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"slices"
 
@@ -10,7 +9,6 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
-	"finga/pkg/transient"
 )
 
 // skillPointsMsg asks to invest skill points; done hears the outcome once it applies.
@@ -42,9 +40,9 @@ func (i *Instance) SpendSkillPoints(
 
 // settleSkillPoints invests on the tick, then re-derives, since passives add to the stats, tells the player and saves at once.
 func (i *Instance) settleSkillPoints(m skillPointsMsg) {
-	p, ok := i.players[m.id]
-	if !ok || p.Connection != m.conn {
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
+	p, err := i.playerOf(m.id, m.conn, nil)
+	if err != nil {
+		m.done <- err
 		return
 	}
 	open := func(id string) error {
