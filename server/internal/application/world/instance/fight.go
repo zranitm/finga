@@ -27,7 +27,7 @@ func (i *Instance) ticksFor(d time.Duration) uint64 { return model.TicksIn(d, i.
 
 // regen gives each living player a second of HP regen, in towns too.
 func (i *Instance) regen() {
-	if i.match != nil {
+	if !i.mode().regens() {
 		return // a match's fighters heal by its rules alone
 	}
 	for _, id := range i.order {
@@ -250,11 +250,11 @@ func (i *Instance) rescue(p *player) {
 	p.moveMark = nil                                  // but a skill's move, ended with the state, doesn't start from the spawn
 }
 
-func (i *Instance) kill(p *player) {
-	if i.match != nil {
-		i.fall(p)
-		return
-	}
+// kill is p out of HP: dead on a world map, fallen in a match, down once the tick's hits have all landed.
+func (i *Instance) kill(p *player) { i.mode().kill(i, p) }
+
+// die is p's death on a world map: the action, the statuses, the energy and the exp it costs, and a trade it ends.
+func (i *Instance) die(p *player) {
 	p.HP = 0
 	p.dead = true
 	p.deadUntil = i.tick + i.ticksFor(respawnDelay)
@@ -288,8 +288,7 @@ func (i *Instance) deathsAndRespawns() {
 		if !p.dead || p.deadUntil > i.tick {
 			continue
 		}
-		if i.match != nil {
-			i.backInBase(p) // a round's downed never get here: their time never comes
+		if i.mode().revive(i, p) {
 			continue
 		}
 		p.dead = false
