@@ -158,7 +158,9 @@ func newTradeRunOn(
 func (r *tradeRun) act(p model.Player, a model.TradeAct) error {
 	done := asyncErr(func() error { return r.inst.Trade(context.Background(), p.ID, p.Connection, a) })
 	tick(3)
-	return <-done
+	err := <-done
+	synctest.Wait() // the tick that answered goes on to tell the sinks
+	return err
 }
 
 // invited is the trade Ayla opened with Bruno, and accepted by him.
@@ -700,6 +702,7 @@ func TestWhileTheSwapRunsTheTradeCantBeCancelled(t *testing.T) {
 		if err := <-last; err != nil {
 			t.Fatal(err)
 		}
+		synctest.Wait() // the tick that answered goes on to tell the sinks
 		if end := worldtest.TicksTradeEnded(r.annS); len(end) != 1 || end[0].Reason != model.TradeDone {
 			t.Fatalf("ended %+v; want done", end)
 		}
@@ -790,6 +793,7 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
+		synctest.Wait() // the tick that answered goes on to tell the sinks, before the test reads them
 		if r.tr.swapCount() != 3 {
 			t.Fatalf("%d swaps; want the one and two more", r.tr.swapCount())
 		}
