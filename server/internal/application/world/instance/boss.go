@@ -46,9 +46,14 @@ func (i *Instance) raise(s *bossSlot) {
 	s.up = &fieldBoss{id: i.arena.SpawnBoss(def, s.spot), def: def, dealt: map[kernel.CharacterID]int{}}
 }
 
-// stepBosses raises each beaten boss again once its respawn is up, which those who hear it are told; a boss never leaves on its own.
-func (i *Instance) stepBosses() {
-	for _, s := range i.bosses {
+// bosses are a map's field bosses, up or beaten.
+type bosses struct{ slots []*bossSlot }
+
+var _ component = (*bosses)(nil)
+
+// step raises each beaten boss again once its respawn is up, which those who hear it are told; a boss never leaves on its own.
+func (b *bosses) step(i *Instance) {
+	for _, s := range b.slots {
 		if s.up == nil && i.tick >= s.back {
 			i.raise(s)
 			i.announce(s, i.bossUp(s))
@@ -67,7 +72,7 @@ func (i *Instance) announce(s *bossSlot, e model.Event) {
 
 // bossOf is the index in bosses of the boss p hears of: their area's; -1 for none.
 func (i *Instance) bossOf(p *player) int {
-	return slices.IndexFunc(i.bosses, func(s *bossSlot) bool { return s.area == p.area })
+	return slices.IndexFunc(i.bosses.slots, func(s *bossSlot) bool { return s.area == p.area })
 }
 
 // bossState is the boss p hears of as they're told on coming to it: up, or beaten with when it's back; neither where there's none.
@@ -76,7 +81,7 @@ func (i *Instance) bossState(p *player) (*model.FieldBoss, *model.FieldBossGone)
 	if k < 0 {
 		return nil, nil
 	}
-	switch s := i.bosses[k]; {
+	switch s := i.bosses.slots[k]; {
 	case s.up != nil:
 		up := i.bossUp(s)
 		return &up, nil
@@ -119,7 +124,7 @@ func (i *Instance) Bosses(ctx context.Context) ([]model.AreaBoss, error) {
 // areaBosses is Bosses on the tick.
 func (i *Instance) areaBosses() []model.AreaBoss {
 	var out []model.AreaBoss
-	for _, s := range i.bosses {
+	for _, s := range i.bosses.slots {
 		b := model.AreaBoss{Area: i.areaID(s.area), Up: s.up != nil}
 		if s.up == nil {
 			b.BackIn = i.bossDown(s).BackIn
@@ -131,7 +136,7 @@ func (i *Instance) areaBosses() []model.AreaBoss {
 
 // bossUpAs is the slot whose boss is up as mob, nil for none.
 func (i *Instance) bossUpAs(mob uint64) *bossSlot {
-	for _, s := range i.bosses {
+	for _, s := range i.bosses.slots {
 		if s.up != nil && s.up.id == mob {
 			return s
 		}

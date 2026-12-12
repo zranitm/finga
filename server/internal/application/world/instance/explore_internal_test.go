@@ -30,9 +30,14 @@ func openPlace(t *testing.T) (*Instance, *player, *puts) {
 	p := &player{state: sim.State{X: 1, Z: 10, OnGround: true}}
 	p.ID = kernel.NewCharacterID()
 	i := &Instance{
-		m: &gamedata.Map{ID: "hollow"}, place: &explore.Place{Rock: rock, Reachable: reach, Total: 1000},
-		tuning: Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: 30 * time.Second}, saves: saves,
-		players: map[kernel.CharacterID]*player{p.ID: p}, order: []kernel.CharacterID{p.ID},
+		m: &gamedata.Map{
+			ID: "hollow",
+		},
+		exploration: &exploration{place: &explore.Place{Rock: rock, Reachable: reach, Total: 1000}},
+		tuning:      Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: 30 * time.Second},
+		saves:       saves,
+		players:     map[kernel.CharacterID]*player{p.ID: p},
+		order:       []kernel.CharacterID{p.ID},
 	}
 	i.startExploring(p)
 	saves.got = nil
@@ -46,7 +51,7 @@ func TestAChangingMapIsPutAtMostEveryTenSeconds(t *testing.T) {
 	for range ticks {
 		i.tick++
 		p.state.X += 2
-		i.stepExploring()
+		i.exploration.step(i)
 	}
 	if p.explore.count < 100 {
 		t.Fatalf("explored %d cells; the walk should have uncovered far more", p.explore.count)
