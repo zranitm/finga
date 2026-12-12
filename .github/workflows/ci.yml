@@ -89,7 +89,7 @@ jobs:
         with:
           name: go-race-bot
           phase: restore
-      - run: make cover-go-race-bot
+      - run: make test-go-race-bot
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -111,7 +111,7 @@ jobs:
         with:
           name: go-race-rest
           phase: restore
-      - run: make cover-go-race-rest
+      - run: make test-go-race-rest
       - uses: actions/upload-artifact@v7
         if: always()
         with:
