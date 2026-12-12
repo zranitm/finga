@@ -6,7 +6,6 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/quant"
-	"finga/internal/shared/sim"
 )
 
 // A body's change goes out as a step when only where it is and how it moves changed; the client reads the step back against the last view of the body it took, which is the baseline kept here: the view last sent, and its place and way in whole units. A full view goes when anything else changed, when no baseline is kept yet, or when the body came to a cell: a player who sees that cell has never been sent it, and a step would have nothing to read against (large-regions.md section 5).
@@ -43,29 +42,6 @@ func sentMobOf(v model.MobView) sentMob {
 		z:    quant.Position(v.Z),
 		yaw:  quant.Yaw(v.Yaw),
 	}
-}
-
-// sameButMotion is whether a and b differ in nothing a step can say: where the player is and how it moves, its HP, aim, sprint, hold and wings.
-func sameButMotion(a, b model.PlayerView) bool {
-	return a.ID == b.ID && a.Slot == b.Slot && a.Name == b.Name && a.Class == b.Class && a.Level == b.Level &&
-		a.MaxHP == b.MaxHP &&
-		a.Dead == b.Dead &&
-		a.Invulnerable == b.Invulnerable &&
-		a.Dodging == b.Dodging &&
-		a.Shield == b.Shield &&
-		a.Team == b.Team &&
-		a.Bot == b.Bot &&
-		a.Look == b.Look &&
-		a.State.Move == b.State.Move &&
-		a.State.Slow == b.State.Slow &&
-		a.State.Walk == b.State.Walk &&
-		flightKept(a.State, b.State) &&
-		slices.Equal(a.Statuses, b.Statuses)
-}
-
-func sameMobButMotion(a, b model.MobView) bool {
-	return a.ID == b.ID && a.Type == b.Type && a.MaxHP == b.MaxHP && a.Evading == b.Evading &&
-		slices.Equal(a.Statuses, b.Statuses)
 }
 
 // A body that came to another cell goes out as its step to those who held it in the cell it left, and whole to the rest, who see its new cell and not the old: a shifted body keeps both.
@@ -146,29 +122,7 @@ func (i *Instance) stepPlayers(
 		if now.hz != old.hz {
 			st.HZ = new(now.hz)
 		}
-		if v.State.OnGround != old.view.State.OnGround {
-			st.OnGround = new(v.State.OnGround)
-		}
-		if v.HP != old.view.HP {
-			st.HP = new(int32(v.HP)) //nolint:gosec // HP is a few thousand
-		}
-		if v.State.Sprint != old.view.State.Sprint {
-			st.Sprint = new(
-				int32(v.State.Sprint),
-			) //nolint:gosec // a sprint's count stops at its start, a few hundred sub-steps
-		}
-		if v.State.Held != old.view.State.Held {
-			st.Held = new(int32(v.State.Held)) //nolint:gosec // a hold is a few hundred sub-steps
-		}
-		if v.Aim != old.view.Aim {
-			st.Aim = new(v.Aim)
-		}
-		if v.State.Flying != old.view.State.Flying {
-			st.Flying = new(v.State.Flying)
-		}
-		if (v.State.Climb.Kind != 0) != (old.view.State.Climb.Kind != 0) {
-			st.Climbing = new(v.State.Climb.Kind != 0)
-		}
+		stepFields(&st, v, old.view)
 		if at == moves {
 			shifted = append(shifted, shiftedPlayer{v, st})
 			continue
@@ -200,12 +154,7 @@ func (i *Instance) stepMobs(
 		if now.yaw != old.yaw {
 			st.Yaw = new(now.yaw)
 		}
-		if v.HP != old.view.HP {
-			st.HP = new(int32(v.HP)) //nolint:gosec // HP is a few thousand
-		}
-		if v.Pose != old.view.Pose {
-			st.Pose = new(v.Pose)
-		}
+		stepMobFields(&st, v, old.view)
 		if at == moves {
 			shifted = append(shifted, shiftedMob{v, st})
 			continue
@@ -226,20 +175,6 @@ func (i *Instance) shown(p *player) model.PlayerView {
 	return i.view(p)
 }
 
-// motionOnly is whether a and b differ in at most where the player is and how it moves: a step that says nothing else may wait for its tick.
-func motionOnly(a, b model.PlayerView) bool {
-	return a.HP == b.HP && a.Aim == b.Aim && a.State.OnGround == b.State.OnGround && a.State.Sprint == b.State.Sprint &&
-		a.State.Held == b.State.Held &&
-		a.State.Flying == b.State.Flying &&
-		(a.State.Climb.Kind != 0) == (b.State.Climb.Kind != 0)
-}
-
-// flightKept is whether a and b agree in the flight a step can't say: the beats spent, the ceiling, a jump's leaving, the key's last sub-step and a plunge; the wings' opening it can.
-func flightKept(a, b sim.State) bool {
-	return a.Beats == b.Beats && a.Ceiling == b.Ceiling && a.Jumped == b.Jumped && a.Pressed == b.Pressed &&
-		a.Plunging == b.Plunging
-}
-
 // toldPlayer is a view handed out whole to one player: a snapshot or a cell's full part shows a body as it stands, which a tick no one framed it in, or a view the clock ends something in, may have changed from what every other watcher holds. The baseline is theirs too, so a view that differs from it is dropped: the body's next frame goes whole to all, and no watcher misses what the join was shown.
 func (i *Instance) toldPlayer(v model.PlayerView) {
 	if p, ok := i.players[v.ID]; ok && p.sent != nil && !sameSent(p.sent, sentPlayerOf(v)) {
@@ -255,23 +190,13 @@ func (i *Instance) toldMob(v model.MobView) {
 
 // sameSent is whether two views of a player are the same in every field a step or a whole view carries, as the wire has them.
 func sameSent(a, b *sentPlayer) bool {
-	return sameButMotion(a.view, b.view) && a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy &&
-		a.vz == b.vz &&
-		a.hx == b.hx &&
-		a.hz == b.hz &&
-		a.view.HP == b.view.HP &&
-		a.view.Aim == b.view.Aim &&
-		a.view.State.OnGround == b.view.State.OnGround &&
-		a.view.State.Sprint == b.view.State.Sprint &&
-		a.view.State.Held == b.view.State.Held &&
-		a.view.State.Flying == b.view.State.Flying &&
-		(a.view.State.Climb.Kind != 0) == (b.view.State.Climb.Kind != 0)
+	return sameButMotion(a.view, b.view) && motionOnly(a.view, b.view) &&
+		a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy && a.vz == b.vz && a.hx == b.hx && a.hz == b.hz
 }
 
 func sameMobSent(a, b sentMob) bool {
-	return sameMobButMotion(a.view, b.view) && a.x == b.x && a.y == b.y && a.z == b.z && a.yaw == b.yaw &&
-		a.view.HP == b.view.HP &&
-		a.view.Pose == b.view.Pose
+	return sameMobButMotion(a.view, b.view) && sameMobMotion(a.view, b.view) &&
+		a.x == b.x && a.y == b.y && a.z == b.z && a.yaw == b.yaw
 }
 
 // ownViews are the changed players' views as they are, kept before the cut files them in parts: each player is sent their own whole.
