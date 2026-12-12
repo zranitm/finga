@@ -63,6 +63,9 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 			Panics:       panics.NewRecorder(log, count),
 			HelloTimeout: time.Hour,
 			CommandQueue: 4,
+			Limits: map[string]Rates{
+				"ping": {PerSecond: 1, Burst: 3},
+			}, // the one group the receiver's own routes use
 		},
 	)
 	if err != nil {

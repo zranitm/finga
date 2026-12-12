@@ -65,14 +65,14 @@ func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 	}
 	var mapID string
 	var x, z float64
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+	if l.Until(5*time.Second, func() bool {
 		if err := s.DB.QueryRow(context.Background(), `SELECT map_id, pos_x, pos_z FROM characters WHERE id = $1`, id).
 			Scan(&mapID, &x, &z); err != nil {
 			t.Fatal(err)
 		}
-		if mapID == "willowmere" && x == stone.Arrive.X && z == stone.Arrive.Z {
-			return
-		}
+		return mapID == "willowmere" && x == stone.Arrive.X && z == stone.Arrive.Z
+	}) {
+		return
 	}
 	t.Fatalf("saved on %s at (%v, %v), want Willowbrook's stone at %+v", mapID, x, z, stone.Arrive)
 }

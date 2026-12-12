@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"finga/internal/shared/failure"
@@ -39,6 +40,7 @@ func (h *Receiver) helloFirst(c *Context) {
 
 // limited charges the message type's bucket; over the limit, the message is refused or dropped.
 func (h *Receiver) limited(l Limit) Step {
+	h.needRates(l)
 	return func(c *Context) {
 		if !c.Session.allow(l, time.Now()) {
 			if l.answered {
@@ -49,6 +51,20 @@ func (h *Receiver) limited(l Limit) Step {
 			return
 		}
 		c.Next()
+	}
+}
+
+// needRates fails the build if ws.limits has no usable rates for l's group, once for the group.
+func (h *Receiver) needRates(l Limit) {
+	if h.rated[l.group] {
+		return
+	}
+	h.rated[l.group] = true
+	if r, ok := h.opts.Limits[l.group]; !ok || !r.valid() {
+		h.errs = append(
+			h.errs,
+			fmt.Errorf("transport: ws.limits has no usable rates for the group %s: %+v", l.group, r),
+		)
 	}
 }
 

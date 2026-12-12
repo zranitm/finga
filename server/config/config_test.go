@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -18,6 +20,26 @@ func load() (*config.Config, error) {
 	return configload.Load[config.Config](
 		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
 	)
+}
+
+// wsLimits are the rates every connection's message groups have shipped with since they were constants.
+var wsLimits = map[string]config.WSLimit{
+	"input":     {PerTick: 1.5},
+	"attack":    {PerSecond: 10, Burst: 10},
+	"skill":     {PerSecond: 5, Burst: 8},
+	"portal":    {PerSecond: 2, Burst: 2},
+	"teleport":  {PerSecond: 2, Burst: 2},
+	"channels":  {PerSecond: 1, Burst: 3},
+	"bosses":    {PerSecond: 1, Burst: 3},
+	"ping":      {PerSecond: 1, Burst: 3},
+	"chat":      {PerSecond: 2, Burst: 6},
+	"inventory": {PerSecond: 5, Burst: 5},
+	"potion":    {PerSecond: 5, Burst: 5},
+	"party":     {PerSecond: 2, Burst: 5},
+	"points":    {PerSecond: 2, Burst: 4},
+	"dialog":    {PerSecond: 5, Burst: 5},
+	"pvp":       {PerSecond: 2, Burst: 4},
+	"loot":      {PerSecond: 5, Burst: 5},
 }
 
 var database = dbx.Config{
@@ -49,7 +71,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 		},
 		Database: database,
 		DataDir:  "data",
-		WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
+		WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: wsLimits},
 		Account: config.Account{
 			Password:    config.Password{Time: 1, MemoryKiB: 64 * 1024, Threads: 4, Concurrent: 4, Wait: time.Second},
 			Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
@@ -155,6 +177,44 @@ func TestAnAccountsRESTBucketRefillsAndHoldsACall(t *testing.T) {
 			t.Setenv("FINGA_HTTP_ACCOUNT_LIMIT_"+name, value)
 			if _, err := load(); (err == nil) != valid {
 				t.Fatalf("%s: %v", key, err)
+			}
+		})
+	}
+}
+
+// A message group's bucket refills and holds at least one message, by the second or by the tick, so every connection can
+// be served: a rate and a burst both set, or a per-tick one.
+func TestAWebSocketLimitRefillsAndHoldsAMessage(t *testing.T) {
+	shipped, err := os.ReadFile("config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name, was, now string
+		valid          bool
+	}{
+		{"the shipped numbers", "attack: { per_second: 10, burst: 10 }", "attack: { per_second: 10, burst: 10 }", true},
+		{"a slower rate", "attack: { per_second: 10, burst: 10 }", "attack: { per_second: 0.5, burst: 1 }", true},
+		{"no rate", "attack: { per_second: 10, burst: 10 }", "attack: { burst: 10 }", false},
+		{"no burst", "attack: { per_second: 10, burst: 10 }", "attack: { per_second: 10 }", false},
+		{"a negative rate", "attack: { per_second: 10, burst: 10 }", "attack: { per_second: -1, burst: 10 }", false},
+		{"a per-tick rate", "input: { per_tick: 1.5 }", "input: { per_tick: 2 }", true},
+		{"a negative per-tick rate", "input: { per_tick: 1.5 }", "input: { per_tick: -1 }", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if !strings.Contains(string(shipped), tt.was) {
+				t.Fatalf("config.yaml no longer holds %q", tt.was)
+			}
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			edited := strings.Replace(string(shipped), tt.was, tt.now, 1)
+			if err := os.WriteFile(path, []byte(edited), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := configload.Load[config.Config](
+				configload.Options{Path: path, EnvPrefix: host.EnvPrefix, Strict: true},
+			)
+			if (err == nil) != tt.valid {
+				t.Fatalf("%s: %v", tt.now, err)
 			}
 		})
 	}

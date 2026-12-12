@@ -29,6 +29,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/config"
 	adapter "finga/internal/adapter/account"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
@@ -45,6 +46,7 @@ import (
 	"finga/internal/shared/progression"
 	"finga/internal/shared/protocol"
 	"finga/internal/shared/sim"
+	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
 	"finga/pkg/uuidv7"
@@ -118,6 +120,7 @@ type deps struct {
 	HelloTimeout         time.Duration
 	JoinTimeout          time.Duration
 	CommandQueue         int
+	Limits               map[string]transport.Rates
 	SessionCheckInterval time.Duration
 	Traces               trace.TracerProvider
 }
@@ -174,6 +177,7 @@ func (d deps) build() (*account.Streams, http.Handler) {
 				Origins:      d.CORSOrigins,
 				HelloTimeout: d.HelloTimeout,
 				CommandQueue: d.CommandQueue,
+				Limits:       d.Limits,
 				Observer:     d.Observer,
 				Logger:       d.Logger,
 				Panics:       recorder,
@@ -204,6 +208,7 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 		HelloTimeout:         200 * time.Millisecond,
 		JoinTimeout:          time.Second, // room for two jittered backoffs: the stream's resubscribe and the join's retries
 		CommandQueue:         64,
+		Limits:               shippedLimits(),
 		SessionCheckInterval: time.Minute,
 		Traces:               traces,
 	}
@@ -3326,6 +3331,7 @@ func TestAnEncodeFailureIsLoggedAsAnError(t *testing.T) {
 		Logger:       slog.New(slog.NewJSONHandler(logs, nil)),
 		HelloTimeout: time.Minute,
 		CommandQueue: 4,
+		Limits:       shippedLimits(),
 		Traces:       traces,
 	}
 	_, handler := d.build()
@@ -4250,3 +4256,16 @@ func TestTheMarketsCommands(t *testing.T) {
 		})
 	})
 }
+
+// shippedLimits are config.yaml's ws.limits, the numbers production runs with, which the tests run under too.
+var shippedLimits = sync.OnceValue(func() map[string]transport.Rates {
+	cfg, err := configload.Load[config.Config](configload.Options{Path: "../../../config/config.yaml", Strict: true})
+	if err != nil {
+		panic(fmt.Sprintf("the shipped configuration: %v", err))
+	}
+	limits := make(map[string]transport.Rates, len(cfg.WS.Limits))
+	for group, l := range cfg.WS.Limits {
+		limits[group] = transport.Rates{PerSecond: l.PerSecond, Burst: l.Burst, PerTick: l.PerTick}
+	}
+	return limits
+})

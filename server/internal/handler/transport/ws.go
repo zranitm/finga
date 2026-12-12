@@ -20,8 +20,10 @@ type ServerOptions struct {
 	Origins      []string
 	HelloTimeout time.Duration
 	CommandQueue int
-	Observer     Observer
-	Logger       *slog.Logger
+	// Limits are each limit group's rates, by name.
+	Limits   map[string]Rates
+	Observer Observer
+	Logger   *slog.Logger
 	// Panics records a panic in a message's chain or a connection's callbacks.
 	Panics *panics.Recorder
 	// Traces starts each command's trace.
@@ -53,6 +55,7 @@ func NewServer(gw *application.Commands, opts ServerOptions, encoders *Encoders,
 		ReceiveOptions{
 			HelloTimeout: opts.HelloTimeout,
 			CommandQueue: opts.CommandQueue,
+			Limits:       opts.Limits,
 			Logger:       opts.Logger,
 			Panics:       opts.Panics,
 			Traces:       opts.Traces,

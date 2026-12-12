@@ -2,11 +2,13 @@ package transport_test
 
 import (
 	"fmt"
+	"maps"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/handler/transport"
 	"finga/internal/shared/kernel"
 	"finga/pkg/wsconn"
 )
@@ -184,4 +186,45 @@ func TestAChatFloodIsRefusedBeforeTheModule(t *testing.T) {
 			t.Fatalf("%d lines reached the world, want 6", len(says))
 		}
 	})
+}
+
+// The numbers a limit group runs with are the configured ones: party commands with a burst of 2 pass two of five at one
+// instant, and with a burst of 50 all five, where the shipped five would pass five.
+func TestTheConfiguredRatesAreTheOnesApplied(t *testing.T) {
+	for _, tt := range []struct {
+		burst int
+		want  int
+	}{{2, 2}, {50, 5}} {
+		t.Run(fmt.Sprintf("a burst of %d", tt.burst), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarnessOn(t, newFakeWorld(), func(d *deps) {
+					limits := maps.Clone(d.Limits)
+					limits["party"] = transport.Rates{PerSecond: 1, Burst: tt.burst}
+					d.Limits = limits
+				})
+				c := h.dial(t)
+				c.hello(tokenAlice, aylaID)
+				c.expect("Snapshot")
+				for i := range 5 {
+					c.send(
+						wsconn.Message{ReqID: fmt.Sprintf("r-%d", i), Type: "PartyLeave", Data: &clientv1.PartyLeave{}},
+					)
+				}
+				c.send(wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}})
+				refused := 0
+				for {
+					m, _ := c.read()
+					if m.Type == "Pong" {
+						break
+					}
+					if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(kernel.RateLimited.Code) {
+						refused++
+					}
+				}
+				if got := 5 - refused; got != tt.want {
+					t.Fatalf("%d of 5 passed, want %d", got, tt.want)
+				}
+			})
+		})
+	}
 }
