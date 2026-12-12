@@ -464,6 +464,238 @@ beforeAll(async () => {
   }
 });
 
+type Swept = (typeof swept)[number];
+
+/** Every map a sweep runs on, as the maps' ids and the terrace fixture; one a shipped region too big to sweep has no entry in `swept`, and its test skips. */
+const SWEPT_IDS = [...maps.map((m) => m.id), 'terrace'];
+
+/** A sweep of one map, made once, so a map's own test and the totals both read it. */
+function once<T>(sweep: (e: Swept) => T): (e: Swept) => T {
+  const done = new Map<string, T>();
+  return (e) => {
+    let result = done.get(e.id);
+    if (result === undefined) {
+      result = sweep(e);
+      done.set(e.id, result);
+    }
+    return result;
+  };
+}
+
+/** What the lines from the camera to the chests and heads of a map's reachable spots found. */
+const linesOf = once((e: Swept) => {
+  const reach = reachOf(palette.toon({ texture: null, color: Color3.Gray() }, 1, true));
+  const decal = reachOf(palette.decal(Color3.Red(), 1, Constants.ALPHA_PREMULTIPLIED));
+  const hidden: string[] = [];
+  const shut: string[] = [];
+  const whole: string[] = []; // a decal drawn whole in front of what the line reaches
+  let crossed = 0; // where a line meets a decal in front of the chest or head
+  const floor: string[] = [];
+  for (const { id, map, ground, seen: all } of [e]) {
+    const t = map.geometry.terrain;
+    for (const { spot, cam, chestView, chest, head } of all) {
+      if (!onLattice(spot, 2, SPOT)) {
+        continue;
+      }
+      const chestCover = covered(ground, cam, chest);
+      if (chestCover.length > 0) {
+        hidden.push(where(id, spot));
+      }
+      const headCover = chestCover.length > 0 ? covered(ground, cam, head) : []; // the head's line runs over the chest's, on the same ground
+      for (const p of [...chestCover, ...headCover]) {
+        if (cutOf(cam, chestView, ...p, reach) !== 'open') {
+          shut.push(`${where(id, spot)}: (${p.map((v) => v.toFixed(2)).join(', ')})`);
+          break;
+        }
+      }
+      for (const p of [...decals(t, cam, chestCover), ...decals(t, cam, headCover)]) {
+        crossed++;
+        if (cutOf(cam, chestView, ...p, decal) !== 'open') {
+          whole.push(`${where(id, spot)}: (${p.map((v) => v.toFixed(2)).join(', ')})`);
+          break;
+        }
+      }
+      for (const [dx, dz] of TOWARD) {
+        let was = spot.y;
+        for (let d = FLOOR_STEP; d <= FLOOR_M; d += FLOOR_STEP) {
+          const x = spot.x + dx * d;
+          const z = spot.z + dz * d;
+          const h = drawn(t, x, z);
+          if (h === null || Math.abs(h - was) > movement.max_slope * FLOOR_STEP) {
+            break; // off the walkable floor: a cliff's face or a ledge's top may open, as they can hide the player
+          }
+          was = h;
+          if (cutOf(cam, chestView, x, h, z, reach) !== 'kept') {
+            floor.push(`${where(id, spot)}: floor ${d} m out`);
+            break;
+          }
+        }
+      }
+    }
+  }
+  return { hidden, shut, whole, crossed, floor };
+});
+
+/** What the mobs placed by a hidden player on a map found. */
+const mobsOf = once(async (e: Swept) => {
+  const cut = await built(
+    palette.toon({ texture: null, color: new Color3(0.4, 0.5, 0.3) }, 1, true),
+  );
+  const reach = reachOf(cut);
+  const mob = mobReachOf(cut);
+  const ring = await built(palette.decal(Color3.Red(), 1, Constants.ALPHA_COMBINE));
+  const decal = { reach: reachOf(ring), mob: mobReachOf(ring) };
+  let near = 0; // the mobs placed by a hidden player that the ground covers
+  let crossed = 0; // where a line the cut opens meets a decal in front of a mob
+  const whole: string[] = []; // a decal drawn whole in front of what the line reaches
+  const hidden: string[] = [];
+  const floor: string[] = [];
+  for (const { id, map, ground, spots, seen: all } of [e]) {
+    const t = map.geometry.terrain;
+    const kinds = (
+      maps.find((m) => m.id === id)?.spawns.map((s) => s.mob) ??
+      FIXTURE_MOBS[id] ??
+      []
+    ).flatMap((mobId) => {
+      const m = mobById(mobId);
+      return m && !m.boss ? [m] : [];
+    });
+    if (kinds.length === 0) {
+      continue;
+    }
+    const { radius, height: tall } = kinds.reduce((a, b) => (b.radius > a.radius ? b : a)); // the widest, whose ring reaches furthest
+    const stands = new Set(spots.map((s) => `${s.x} ${s.z}`));
+    const on = (x: number, z: number) =>
+      stands.has(`${(Math.floor(x / SPOT) + 0.5) * SPOT} ${(Math.floor(z / SPOT) + 0.5) * SPOT}`);
+    /** Whether the hole round a mob at feet (x, y, z) opens walkable floor walked out from (fx, fz) at fy, out to `out`. */
+    const opensFloor = (
+      cam: Vector3,
+      x: number,
+      y: number,
+      z: number,
+      fx: number,
+      fy: number,
+      fz: number,
+      out: number,
+    ) => {
+      const mid = inView(cam, new Vector3(x, y + tall / 2, z));
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        let was = fy;
+        for (let d = FLOOR_STEP; d <= out; d += FLOOR_STEP) {
+          const px = fx + Math.sin(a) * d;
+          const pz = fz + Math.cos(a) * d;
+          const h = drawn(t, px, pz);
+          if (h === null || Math.abs(h - was) > movement.max_slope * FLOOR_STEP) {
+            break;
+          }
+          was = h;
+          if (mobCutOf(cam, mid, y, radius, [px, h, pz], mob) !== 'kept') {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    for (const { spot, cam, chest, chestView } of all) {
+      if (
+        onLattice(spot, 8, 4) &&
+        !steep(t, spot.x, spot.z, false) &&
+        !steep(t, spot.x, spot.z, true)
+      ) {
+        // the player's floor, with mobs round them: where they stand
+        for (let k = 0; k < 8; k++) {
+          for (const d of [1.5, 3, 4.5]) {
+            const x = spot.x + Math.sin((k * Math.PI) / 4) * d;
+            const z = spot.z + Math.cos((k * Math.PI) / 4) * d;
+            if (
+              on(x, z) &&
+              !onCliff(t, { x, z }) &&
+              opensFloor(cam, x, height(t, x, z), z, spot.x, spot.y, spot.z, 1)
+            ) {
+              floor.push(
+                `${where(id, spot)}: the player's floor, a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`,
+              );
+            }
+          }
+        }
+      }
+      // mobs round the hidden spots every 16 m along the bank, in every row; none is fought behind a region's ring of mountains, 20 m of wall that a hole round a mob never opens
+      if (
+        !onLattice(spot, 16, SPOT) ||
+        covered(ground, cam, chest).length === 0 ||
+        covered(ground, cam, chest).some((q) => q[1] > RING_M)
+      ) {
+        continue;
+      }
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [Math.SQRT1_2, Math.SQRT1_2],
+      ] as const) {
+        for (const d of [1.5, 3]) {
+          const x = spot.x + dx * d;
+          const z = spot.z + dz * d;
+          if (!on(x, z) || onCliff(t, { x, z })) {
+            continue;
+          }
+          const y = height(t, x, z);
+          const midView = inView(cam, new Vector3(x, y + tall / 2, z));
+          const points: Vector3[] = [new Vector3(x, y + tall, z)];
+          for (let a = -2; a <= 2; a++) {
+            for (const up of [0.05, tall / 2, tall * 0.95]) {
+              const px = x + 0.8 * radius * Math.sin((a * Math.PI) / 4);
+              const pz = z - 0.8 * radius * Math.cos((a * Math.PI) / 4);
+              if (y + up >= (drawn(t, px, pz) ?? y) + 0.05) {
+                points.push(new Vector3(px, y + up, pz)); // its front, but not where its bottom sinks into a slope
+              }
+            }
+          }
+          for (let a = 0; a < 12; a++) {
+            const px = x + (radius + 0.15) * Math.sin((a * Math.PI) / 6);
+            const pz = z + (radius + 0.15) * Math.cos((a * Math.PI) / 6);
+            if ((drawn(t, px, pz) ?? y) < y + 0.05) {
+              points.push(new Vector3(px, y + 0.05, pz)); // the lock ring, flat at its feet as lock-ring.ts lays it, where it isn't under the ground
+            }
+          }
+          const lines = points.map((q) => covered(ground, cam, q)).filter((c) => c.length > 0);
+          if (lines.length === 0) {
+            continue;
+          }
+          near++;
+          const shut = (c: readonly Point[]) =>
+            fragments(t, c).some(
+              (q) =>
+                cutOf(cam, chestView, ...q, reach) !== 'open' &&
+                mobCutOf(cam, midView, y, radius, q, mob) !== 'open',
+            );
+          if (lines.some(shut)) {
+            hidden.push(`${where(id, spot)}: a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+          }
+          for (const c of lines.filter((l) => !shut(l))) {
+            for (const d of decals(t, cam, c)) {
+              crossed++;
+              if (
+                cutOf(cam, chestView, ...d, decal.reach) !== 'open' &&
+                mobCutOf(cam, midView, y, radius, d, decal.mob) !== 'open'
+              ) {
+                whole.push(`${where(id, spot)}: a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+              }
+            }
+          }
+          if (opensFloor(cam, x, y, z, x, y, z, 3)) {
+            floor.push(
+              `${where(id, spot)}: the floor round a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`,
+            );
+          }
+        }
+      }
+    }
+  }
+  return { near, crossed, whole, hidden, floor };
+});
+
 describe('the cut-away round the player', () => {
   it('drops a place fragment over 0.5 m nearer the camera than the chest and within about 1.2 m of it on screen, dithered at the edge, and squashed below it; a body’s material has no cut', async () => {
     const base = { texture: null, color: new Color3(0.4, 0.5, 0.3) };
@@ -577,223 +809,45 @@ describe('the cut-away round the player', () => {
     expect(decals.map((m) => m.needAlphaBlending())).toEqual([true, true, true]); // the ring too, to be faint
   });
 
-  it('opens every line from the game’s camera to a reachable chest and head that the drawn ground covers, and draws a decal laid on that ground faint there, at spots every 2 m east and every row north on every map, and keeps the walkable floor before the feet', () => {
-    const reach = reachOf(palette.toon({ texture: null, color: Color3.Gray() }, 1, true));
-    const decal = reachOf(palette.decal(Color3.Red(), 1, Constants.ALPHA_PREMULTIPLIED));
-    const hidden: string[] = [];
-    const shut: string[] = [];
-    const whole: string[] = []; // a decal drawn whole in front of what the line reaches
-    let crossed = 0; // where a line meets a decal in front of the chest or head
-    const floor: string[] = [];
-    for (const { id, map, ground, seen: all } of swept) {
-      const t = map.geometry.terrain;
-      for (const { spot, cam, chestView, chest, head } of all) {
-        if (!onLattice(spot, 2, SPOT)) {
-          continue;
-        }
-        const chestCover = covered(ground, cam, chest);
-        if (chestCover.length > 0) {
-          hidden.push(where(id, spot));
-        }
-        const headCover = chestCover.length > 0 ? covered(ground, cam, head) : []; // the head's line runs over the chest's, on the same ground
-        for (const p of [...chestCover, ...headCover]) {
-          if (cutOf(cam, chestView, ...p, reach) !== 'open') {
-            shut.push(`${where(id, spot)}: (${p.map((v) => v.toFixed(2)).join(', ')})`);
-            break;
-          }
-        }
-        for (const p of [...decals(t, cam, chestCover), ...decals(t, cam, headCover)]) {
-          crossed++;
-          if (cutOf(cam, chestView, ...p, decal) !== 'open') {
-            whole.push(`${where(id, spot)}: (${p.map((v) => v.toFixed(2)).join(', ')})`);
-            break;
-          }
-        }
-        for (const [dx, dz] of TOWARD) {
-          let was = spot.y;
-          for (let d = FLOOR_STEP; d <= FLOOR_M; d += FLOOR_STEP) {
-            const x = spot.x + dx * d;
-            const z = spot.z + dz * d;
-            const h = drawn(t, x, z);
-            if (h === null || Math.abs(h - was) > movement.max_slope * FLOOR_STEP) {
-              break; // off the walkable floor: a cliff's face or a ledge's top may open, as they can hide the player
-            }
-            was = h;
-            if (cutOf(cam, chestView, x, h, z, reach) !== 'kept') {
-              floor.push(`${where(id, spot)}: floor ${d} m out`);
-              break;
-            }
-          }
-        }
+  it.for(SWEPT_IDS)(
+    'opens every line from the game’s camera to a reachable chest and head that the drawn ground covers, and draws a decal laid on that ground faint there, at spots every 2 m east and every row north, and keeps the walkable floor before the feet, on %s',
+    (id, { skip }) => {
+      const e = swept.find((s) => s.id === id);
+      if (!e) {
+        return skip();
       }
-    }
-    expect(hidden.length).toBeGreaterThan(900); // 965 on the terrace fixture alone, mostly the foot of its ring of mountains, the rest under the shelf's and the terrace's north faces
-    expect(shut).toEqual([]);
-    expect(crossed).toBeGreaterThan(170); // 185 on the terrace fixture
-    expect(whole).toEqual([]);
-    expect(floor).toEqual([]);
+      const { shut, whole, floor } = linesOf(e);
+      expect(shut).toEqual([]);
+      expect(whole).toEqual([]);
+      expect(floor).toEqual([]);
+    },
+  );
+
+  it('sweeps the banks the lines are for: hidden spots in the thousand and decals crossed, over every map', () => {
+    const all = swept.map((e) => linesOf(e));
+    expect(all.reduce((n, r) => n + r.hidden.length, 0)).toBeGreaterThan(900); // 965 on the terrace fixture alone, mostly the foot of its ring of mountains, the rest under the shelf's and the terrace's north faces
+    expect(all.reduce((n, r) => n + r.crossed, 0)).toBeGreaterThan(170); // 185 on the terrace fixture
   });
 
-  it('opens round the mobs by a hidden player on every map, so a bank hides neither their bodies nor their lock rings and no decal on it hangs whole in front of them, and opens no walkable floor round them or round a player above them', async () => {
-    const cut = await built(
-      palette.toon({ texture: null, color: new Color3(0.4, 0.5, 0.3) }, 1, true),
-    );
-    const reach = reachOf(cut);
-    const mob = mobReachOf(cut);
-    const ring = await built(palette.decal(Color3.Red(), 1, Constants.ALPHA_COMBINE));
-    const decal = { reach: reachOf(ring), mob: mobReachOf(ring) };
-    let near = 0; // the mobs placed by a hidden player that the ground covers
-    let crossed = 0; // where a line the cut opens meets a decal in front of a mob
-    const whole: string[] = []; // a decal drawn whole in front of what the line reaches
-    const hidden: string[] = [];
-    const floor: string[] = [];
-    for (const { id, map, ground, spots, seen: all } of swept) {
-      const t = map.geometry.terrain;
-      const kinds = (
-        maps.find((m) => m.id === id)?.spawns.map((s) => s.mob) ??
-        FIXTURE_MOBS[id] ??
-        []
-      ).flatMap((mobId) => {
-        const m = mobById(mobId);
-        return m && !m.boss ? [m] : [];
-      });
-      if (kinds.length === 0) {
-        continue;
+  it.for(SWEPT_IDS)(
+    'opens round the mobs by a hidden player, so a bank hides neither their bodies nor their lock rings and no decal on it hangs whole in front of them, and opens no walkable floor round them or round a player above them, on %s',
+    async (id, { skip }) => {
+      const e = swept.find((s) => s.id === id);
+      if (!e) {
+        return skip();
       }
-      const { radius, height: tall } = kinds.reduce((a, b) => (b.radius > a.radius ? b : a)); // the widest, whose ring reaches furthest
-      const stands = new Set(spots.map((s) => `${s.x} ${s.z}`));
-      const on = (x: number, z: number) =>
-        stands.has(`${(Math.floor(x / SPOT) + 0.5) * SPOT} ${(Math.floor(z / SPOT) + 0.5) * SPOT}`);
-      /** Whether the hole round a mob at feet (x, y, z) opens walkable floor walked out from (fx, fz) at fy, out to `out`. */
-      const opensFloor = (
-        cam: Vector3,
-        x: number,
-        y: number,
-        z: number,
-        fx: number,
-        fy: number,
-        fz: number,
-        out: number,
-      ) => {
-        const mid = inView(cam, new Vector3(x, y + tall / 2, z));
-        for (let k = 0; k < 8; k++) {
-          const a = (k * Math.PI) / 4;
-          let was = fy;
-          for (let d = FLOOR_STEP; d <= out; d += FLOOR_STEP) {
-            const px = fx + Math.sin(a) * d;
-            const pz = fz + Math.cos(a) * d;
-            const h = drawn(t, px, pz);
-            if (h === null || Math.abs(h - was) > movement.max_slope * FLOOR_STEP) {
-              break;
-            }
-            was = h;
-            if (mobCutOf(cam, mid, y, radius, [px, h, pz], mob) !== 'kept') {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
-      for (const { spot, cam, chest, chestView } of all) {
-        if (
-          onLattice(spot, 8, 4) &&
-          !steep(t, spot.x, spot.z, false) &&
-          !steep(t, spot.x, spot.z, true)
-        ) {
-          // the player's floor, with mobs round them: where they stand
-          for (let k = 0; k < 8; k++) {
-            for (const d of [1.5, 3, 4.5]) {
-              const x = spot.x + Math.sin((k * Math.PI) / 4) * d;
-              const z = spot.z + Math.cos((k * Math.PI) / 4) * d;
-              if (
-                on(x, z) &&
-                !onCliff(t, { x, z }) &&
-                opensFloor(cam, x, height(t, x, z), z, spot.x, spot.y, spot.z, 1)
-              ) {
-                floor.push(
-                  `${where(id, spot)}: the player's floor, a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`,
-                );
-              }
-            }
-          }
-        }
-        // mobs round the hidden spots every 16 m along the bank, in every row; none is fought behind a region's ring of mountains, 20 m of wall that a hole round a mob never opens
-        if (
-          !onLattice(spot, 16, SPOT) ||
-          covered(ground, cam, chest).length === 0 ||
-          covered(ground, cam, chest).some((q) => q[1] > RING_M)
-        ) {
-          continue;
-        }
-        for (const [dx, dz] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [Math.SQRT1_2, Math.SQRT1_2],
-        ] as const) {
-          for (const d of [1.5, 3]) {
-            const x = spot.x + dx * d;
-            const z = spot.z + dz * d;
-            if (!on(x, z) || onCliff(t, { x, z })) {
-              continue;
-            }
-            const y = height(t, x, z);
-            const midView = inView(cam, new Vector3(x, y + tall / 2, z));
-            const points: Vector3[] = [new Vector3(x, y + tall, z)];
-            for (let a = -2; a <= 2; a++) {
-              for (const up of [0.05, tall / 2, tall * 0.95]) {
-                const px = x + 0.8 * radius * Math.sin((a * Math.PI) / 4);
-                const pz = z - 0.8 * radius * Math.cos((a * Math.PI) / 4);
-                if (y + up >= (drawn(t, px, pz) ?? y) + 0.05) {
-                  points.push(new Vector3(px, y + up, pz)); // its front, but not where its bottom sinks into a slope
-                }
-              }
-            }
-            for (let a = 0; a < 12; a++) {
-              const px = x + (radius + 0.15) * Math.sin((a * Math.PI) / 6);
-              const pz = z + (radius + 0.15) * Math.cos((a * Math.PI) / 6);
-              if ((drawn(t, px, pz) ?? y) < y + 0.05) {
-                points.push(new Vector3(px, y + 0.05, pz)); // the lock ring, flat at its feet as lock-ring.ts lays it, where it isn't under the ground
-              }
-            }
-            const lines = points.map((q) => covered(ground, cam, q)).filter((c) => c.length > 0);
-            if (lines.length === 0) {
-              continue;
-            }
-            near++;
-            const shut = (c: readonly Point[]) =>
-              fragments(t, c).some(
-                (q) =>
-                  cutOf(cam, chestView, ...q, reach) !== 'open' &&
-                  mobCutOf(cam, midView, y, radius, q, mob) !== 'open',
-              );
-            if (lines.some(shut)) {
-              hidden.push(`${where(id, spot)}: a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`);
-            }
-            for (const c of lines.filter((l) => !shut(l))) {
-              for (const d of decals(t, cam, c)) {
-                crossed++;
-                if (
-                  cutOf(cam, chestView, ...d, decal.reach) !== 'open' &&
-                  mobCutOf(cam, midView, y, radius, d, decal.mob) !== 'open'
-                ) {
-                  whole.push(`${where(id, spot)}: a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`);
-                }
-              }
-            }
-            if (opensFloor(cam, x, y, z, x, y, z, 3)) {
-              floor.push(
-                `${where(id, spot)}: the floor round a mob at (${x.toFixed(2)}, ${z.toFixed(2)})`,
-              );
-            }
-          }
-        }
-      }
-    }
+      const { whole, floor } = await mobsOf(e);
+      expect(whole).toEqual([]);
+      expect(floor).toEqual([]);
+    },
+  );
+
+  it('sweeps the mobs the banks are for: placed by hidden players, few of them hidden themselves, over every map', async () => {
+    const all = await Promise.all(swept.map((e) => mobsOf(e)));
+    const near = all.reduce((n, r) => n + r.near, 0);
+    const hidden = all.reduce((n, r) => n + r.hidden.length, 0);
     expect(near).toBeGreaterThan(85); // 92 on the terrace fixture, none behind its ring
-    expect(hidden.length / near).toBeLessThan(0.02); // a dune under 1.5 m over a mob's feet may still cover its bottom
-    expect(crossed).toBeGreaterThan(1900); // 2,038 on the terrace fixture
-    expect(whole).toEqual([]);
-    expect(floor).toEqual([]);
+    expect(hidden / near).toBeLessThan(0.02); // a dune under 1.5 m over a mob's feet may still cover its bottom
+    expect(all.reduce((n, r) => n + r.crossed, 0)).toBeGreaterThan(1900); // 2,038 on the terrace fixture
   });
 });
