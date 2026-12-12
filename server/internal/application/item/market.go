@@ -134,12 +134,8 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		}
 		res.Changed = append(res.Changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
 	} else { // part of a stack: the rest stays in its slot, and the part listed is an item of its own
-		rest := it.Quantity - in.Quantity
-		if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
-			return Changes{}, err
-		}
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -in.Quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		rest, err := splitStack(ctx, uow, it, in.Quantity, owner, cause, now)
+		if err != nil {
 			return Changes{}, err
 		}
 		listed = model.Item{ID: kernel.NewItemID(), TemplateID: it.TemplateID, Owner: owner, Quantity: in.Quantity}

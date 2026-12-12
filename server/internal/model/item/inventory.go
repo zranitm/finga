@@ -1,6 +1,9 @@
 package item
 
 import (
+	"cmp"
+	"slices"
+
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 )
@@ -73,4 +76,58 @@ func EquipSlotFor(slots []gamedata.EquipSlot, kind gamedata.SlotKind, asked stri
 		return "", kernel.ErrWrongEquipSlot
 	}
 	return first, nil
+}
+
+// Step is some of a stack, in the inventory a rule read it from: the item at index At of the slice, and how many of it the rule adds to it or takes from it. The rule only reads the slice; its caller changes the items.
+type Step struct {
+	At   int
+	Take int
+}
+
+// StackInto is where quantity more of a template goes among the stacks inv already holds, each filled to maxStack in inv's order, and how many are left over for new items; none when maxStack allows no stacking. Worn items and other templates' are skipped.
+func StackInto(inv []Item, templateID string, maxStack, quantity int) (steps []Step, left int) {
+	left = quantity
+	if maxStack <= 1 {
+		return nil, left
+	}
+	for k, it := range inv {
+		room := maxStack - it.Quantity
+		if it.Worn() || it.TemplateID != templateID || room <= 0 {
+			continue
+		}
+		take := min(room, left)
+		steps = append(steps, Step{At: k, Take: take})
+		if left -= take; left == 0 {
+			break
+		}
+	}
+	return steps, left
+}
+
+// TakeFrom is where quantity of a template comes from among the stacks inv holds that aren't worn: the smallest first, then by tab and slot, each as much as it has. kernel.ErrNotEnoughItems when they hold less.
+func TakeFrom(inv []Item, templateID string, quantity int) ([]Step, error) {
+	var stacks []int
+	held := 0
+	for k, it := range inv {
+		if !it.Worn() && it.TemplateID == templateID && it.Quantity > 0 {
+			stacks, held = append(stacks, k), held+it.Quantity
+		}
+	}
+	if held < quantity {
+		return nil, kernel.ErrNotEnoughItems
+	}
+	slices.SortStableFunc(stacks, func(a, b int) int {
+		x, y := inv[a], inv[b]
+		return cmp.Or(cmp.Compare(x.Quantity, y.Quantity), cmp.Compare(x.Tab, y.Tab), cmp.Compare(x.Slot, y.Slot))
+	})
+	var steps []Step
+	left := quantity
+	for _, k := range stacks {
+		take := min(inv[k].Quantity, left)
+		steps = append(steps, Step{At: k, Take: take})
+		if left -= take; left == 0 {
+			break
+		}
+	}
+	return steps, nil
 }
