@@ -116,3 +116,28 @@ func (a Attacker) against(d Defender, variation float64) float64 {
 	defense *= 1 - a.Penetration
 	return math.Max(minDamage, math.Round(attack*variation*100/(100+defense)))
 }
+
+// Struck is a body damage lands on, a mob or a player: the freeze it shatters, the shields that take a share, and its HP.
+type Struck interface {
+	// Shatter ends the statuses a hit breaks, a freeze, and is the hit's factor, 1 for none; a damage over time never calls it.
+	Shatter() float64
+	// Absorb is damage with what the body's shields took off it; a body with none gives it back.
+	Absorb(damage int) int
+	// Hurt takes damage off the body's HP, and reports whether it has none left.
+	Hurt(damage int) bool
+}
+
+// Land is a rolled hit d, on t: the freeze's factor and the caller's scale (1 for none) change its damage, rounded once,
+// then the shields take their share and the rest comes off t's HP. It returns d with the damage and the share the shields took,
+// and whether t is out of HP.
+func Land(d Damage, t Struck, scale float64) (Damage, bool) {
+	d.Amount = int(math.Round(float64(float64(d.Amount)*t.Shatter()) * scale))
+	return Wear(d, t)
+}
+
+// Wear is damage d on t with no roll and no freeze to shatter, as a damage over time deals it: the shields take their share,
+// and the rest comes off t's HP. It returns d with the share the shields took, and whether t is out of HP.
+func Wear(d Damage, t Struck) (Damage, bool) {
+	d.Shielded = d.Amount - t.Absorb(d.Amount)
+	return d, t.Hurt(d.Amount - d.Shielded)
+}

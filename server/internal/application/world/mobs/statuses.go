@@ -1,7 +1,6 @@
 package mobs
 
 import (
-	"math"
 	"time"
 
 	model "finga/internal/model/world"
@@ -39,19 +38,14 @@ func (a *Arena) runStatuses() {
 				break
 			}
 			damage := model.Steady(d.Power, mb.statuses.Defending(model.MobDefender(mb.def)))
-			b := Blow{
-				Damage: model.Damage{
-					Source: d.By,
-					Target: model.EntityRef{Mob: mb.id},
-					Amount: damage,
-					Status: d.Status.ID,
-				},
-				Dealt: min(damage, mb.hp),
-			}
-			mb.hp -= damage
+			b := Blow{Dealt: min(damage, mb.hp)}
+			var out bool
+			b.Damage, out = model.Wear(model.Damage{
+				Source: d.By, Target: model.EntityRef{Mob: mb.id}, Amount: damage, Status: d.Status.ID,
+			}, struck{a, mb})
 			mb.changed = true
 			mb.statuses.Wake(a.tick)
-			if mb.hp <= 0 {
+			if out {
 				b.Killed = &Kill{ID: mb.id, Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
 				dead = append(dead, mb)
 			}
@@ -199,10 +193,22 @@ func (a *Arena) landing(mb *mob, k int, hits []Hit) Landing {
 	return l
 }
 
-// shattered is a landed hit's damage on mb after a status it breaks, a freeze: rounded, its factor taken.
-func (a *Arena) shattered(mb *mob, damage int) int {
-	if f := mb.statuses.Shatter(a.tick); f != 1 {
-		return int(math.Round(float64(damage) * f))
-	}
-	return damage
+// struck is a mob as damage lands on it: no shield, a freeze that shatters, and HP.
+type struck struct {
+	a  *Arena
+	mb *mob
+}
+
+var _ model.Struck = struck{}
+
+// Shatter ends the mob's freeze and is its factor.
+func (s struck) Shatter() float64 { return s.mb.statuses.Shatter(s.a.tick) }
+
+// Absorb gives the damage back: a mob has no shield.
+func (s struck) Absorb(damage int) int { return damage }
+
+// Hurt takes damage off the mob's HP.
+func (s struck) Hurt(damage int) bool {
+	s.mb.hp -= damage
+	return s.mb.hp <= 0
 }

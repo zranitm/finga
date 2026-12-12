@@ -194,11 +194,9 @@ func (i *Instance) mobHits() {
 
 // mobHit lands a mob's blow on p, which pushes them away from the mob along the hit's way, stopped by solids and the mobs, and hops them up; it shatters a freeze, wakes a sleeper, and puts on what the attack inflicts.
 func (i *Instance) mobHit(p *player, dealt model.Damage, h mobs.Hit, guard uint64, inflicts []model.Infliction) {
+	dead := false
 	if !dealt.Miss {
-		if f := p.statuses.Shatter(i.tick); f != 1 {
-			dealt.Amount = int(math.Round(float64(dealt.Amount) * f))
-		}
-		dealt.Shielded = dealt.Amount - p.shielded(dealt.Amount)
+		dealt, dead = model.Land(dealt, struck{i, p}, 1)
 	}
 	i.events = append(i.events, dealt)
 	p.nextHit = i.tick + guard // a hit shows it as invulnerability
@@ -213,8 +211,7 @@ func (i *Instance) mobHit(p *player, dealt model.Damage, h mobs.Hit, guard uint6
 	p.state.VY = knockbackVY
 	p.state.OnGround = false
 	p.moved = true
-	p.HP -= dealt.Amount - dealt.Shielded
-	if p.HP <= 0 {
+	if dead {
 		i.kill(p) // which ends a teleport as a death, not a hit
 		return
 	}

@@ -511,21 +511,17 @@ func (a *Arena) Strike(s Strike) []Blow {
 			mb.provoker, mb.provokedUntil = s.By, a.afterBlow(a.data.MobRules().Provoke) // a MISS provokes too
 		}
 		h := model.Resolve(s.Power, mb.statuses.Defending(model.MobDefender(mb.def)), a.hit, a.roll)
-		b := Blow{
-			Damage: model.Damage{
-				Source: model.EntityRef{Player: s.By},
-				Target: model.EntityRef{Mob: mb.id},
-				Amount: h.Damage,
-				Crit:   h.Crit,
-				Miss:   h.Miss,
-			},
-		}
+		b := Blow{Damage: model.Damage{
+			Source: model.EntityRef{Player: s.By}, Target: model.EntityRef{Mob: mb.id},
+			Amount: h.Damage, Crit: h.Crit, Miss: h.Miss,
+		}}
 		if !h.Miss {
-			b.Damage.Amount = a.shattered(mb, h.Damage)
-			b.Dealt = min(b.Damage.Amount, mb.hp)
-			mb.hp -= b.Damage.Amount
+			left := mb.hp
+			var dead bool
+			b.Damage, dead = model.Land(b.Damage, struck{a, mb}, 1)
+			b.Dealt = min(b.Damage.Amount, left)
 			mb.changed = true
-			if mb.hp <= 0 {
+			if dead {
 				a.remove(mb)
 				b.Killed = &Kill{ID: mb.id, Mob: mb.def, X: mb.x, Y: mb.y, Z: mb.z}
 			} else {
