@@ -122,7 +122,7 @@ lint-go:
 
 fmt-go:   ## rewrite the Go files as the formatters in server/.golangci.yml want them (gofmt, goimports, lines of at most 120), pass after pass until a pass changes nothing
 	cd $(SERVER) && for pass in 1 2 3 4 5; do \
-		golangci-lint fmt ./... && [ -z "$$(golangci-lint fmt --diff ./... 2>&1)" ] && exit 0; \
+		golangci-lint fmt ./... || exit 1; [ -z "$$(golangci-lint fmt --diff ./... 2>&1)" ] && exit 0; \
 	done; echo 'fmt-go: still not formatted after 5 passes (golines wraps a long && chain one operand a pass)' >&2; exit 1
 
 lint-web:

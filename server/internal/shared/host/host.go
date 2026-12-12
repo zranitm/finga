@@ -8,18 +8,13 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
-	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
-	"finga/pkg/dbx"
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
-	"finga/pkg/panics"
 	"finga/pkg/runner"
 )
 
@@ -43,13 +38,12 @@ type Host struct {
 	Traces trace.TracerProvider
 
 	opts      Options
-	restarts  *metrics.TaskRestarts
-	roots     []func(name string) bool
+	tasks     *taskList
+	roots     *traceRoots
+	db        *database
 	listeners []runner.Listener
-	tasks     []runner.Task
 	drains    []func(ctx context.Context)
 	data      *gamedata.Data
-	pool      *pgxpool.Pool
 	run       *runner.Runner
 	closers   []func()
 }
@@ -66,16 +60,16 @@ const (
 
 // New builds the process; add its modules, then Run.
 func New(opts Options) (*Host, error) {
-	h := &Host{opts: opts}
 	restarts, err := metrics.NewTaskRestarts(opts.Registry)
 	if err != nil {
 		return nil, err
 	}
-	h.restarts = restarts
+	h := &Host{opts: opts, tasks: &taskList{restarts: restarts}, roots: &traceRoots{}}
+	h.db = &database{settings: opts.Settings.Database, registry: opts.Registry, onClose: h.OnClose}
 	traces, err := tracing.New(
 		context.Background(),
 		opts.Settings.Tracing,
-		tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.isRoot, Logger: opts.Logger},
+		tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.roots.isRoot, Logger: opts.Logger},
 	)
 	if err != nil {
 		return nil, err
@@ -87,16 +81,6 @@ func New(opts Options) (*Host, error) {
 		_ = traces.Shutdown(ctx)
 	})
 	return h, nil
-}
-
-// isRoot reports whether a root span named name, one of a module's entry points, starts a sampled trace.
-func (h *Host) isRoot(name string) bool {
-	for _, root := range h.roots {
-		if root(name) {
-			return true
-		}
-	}
-	return false
 }
 
 // Registry is where modules register their own metrics; it is served on /metrics.
@@ -112,66 +96,6 @@ func (h *Host) GameData() (*gamedata.Data, error) {
 		h.data = data
 	}
 	return h.data, nil
-}
-
-// Module is one module's part of the process: its logs, panics, tasks and transactions carry its name.
-type Module struct {
-	// Logger is the process's, with the module's name.
-	Logger *slog.Logger
-	// Panics records the module's recovered panics and counts them under its name.
-	Panics *panics.Recorder
-
-	name string
-	h    *Host
-}
-
-// Module is the part of the process named name; a module asks for it once.
-func (h *Host) Module(name string) (*Module, error) {
-	count, err := metrics.NewPanicCounter(h.opts.Registry, name)
-	if err != nil {
-		return nil, err
-	}
-	log := h.opts.Logger.With("module", name)
-	return &Module{Logger: log, Panics: panics.NewRecorder(log, count), name: name, h: h}, nil
-}
-
-// Task adds a background job that runs until the process stops; kind says what its failure does.
-func (m *Module) Task(name string, run func(ctx context.Context) error, kind Kind) {
-	if kind == Restartable {
-		m.h.restarts.Init(m.name, name)
-	}
-	m.h.tasks = append(m.h.tasks, runner.Task{Name: name, Module: m.name, Kind: kind, Run: run, Panics: m.Panics})
-}
-
-// Calls traces, counts and times the module's facade calls and recovers their panics; errors maps its model's errors to the kernel's.
-func (m *Module) Calls() (*facade.Calls, error) {
-	return facade.New(facade.Options{Module: m.name, Traces: m.h.Traces, Registry: m.h.Registry(), Panics: m.Panics})
-}
-
-// Registry is where the module registers its own metrics, served on /metrics with every other module's.
-func (m *Module) Registry() prometheus.Registerer { return m.h.Registry() }
-
-// Traces is the process's tracer provider, for the module's own spans beyond its calls.
-func (m *Module) Traces() trace.TracerProvider { return m.h.Traces }
-
-// TraceRoots adds the module's entry points: a root span whose name roots reports starts a sampled trace.
-func (m *Module) TraceRoots(roots func(name string) bool) { m.h.roots = append(m.h.roots, roots) }
-
-// Database is the process's pool, opened from Settings.Database at the first call and closed by Close, and the module's transaction metrics.
-func (m *Module) Database(ctx context.Context) (*pgxpool.Pool, *dbxprom.Metrics, error) {
-	observer, err := dbxprom.New(m.h.opts.Registry, m.name)
-	if err != nil {
-		return nil, nil, err
-	}
-	if m.h.pool == nil {
-		pool, err := dbx.NewPool(ctx, m.h.opts.Settings.Database)
-		if err != nil {
-			return nil, nil, err
-		}
-		m.h.pool = pool
-		m.h.OnClose(pool.Close)
-	}
-	return m.h.pool, observer, nil
 }
 
 // Serve adds a listener that serves handler over HTTP, as the server serves its players.
@@ -194,10 +118,10 @@ func (h *Host) Run(ctx context.Context) error {
 			Logger:        h.opts.Logger,
 			ShutdownGrace: h.opts.Settings.ShutdownGrace,
 			Drain:         h.drain,
-			Restarts:      h.restarts,
+			Restarts:      h.tasks.restarts,
 		},
 		listeners,
-		h.tasks,
+		h.tasks.tasks,
 	)
 	return h.run.Run(ctx)
 }
