@@ -32,6 +32,9 @@ func (d *Data) Block() Block { return d.p.Block }
 // Plunge is actions.yaml's plunge rules.
 func (d *Data) Plunge() Plunge { return d.p.Plunge }
 
+// Shares is actions.yaml's cancel and ready points, which an action that names none of its own takes.
+func (d *Data) Shares() Timing { return d.p.Shares }
+
 // Energy is actions.yaml's energy rules.
 func (d *Data) Energy() Energy { return d.p.Energy }
 

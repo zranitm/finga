@@ -58,6 +58,7 @@ func Dir(dir string) (*gamedata.Data, error) {
 	return gamedata.New(gamedata.Parts{
 		Movement:        l.movement,
 		Loot:            l.loot,
+		Shares:          l.shares,
 		Energy:          l.energy,
 		Block:           l.block,
 		Plunge:          l.plunge,

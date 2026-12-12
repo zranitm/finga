@@ -169,6 +169,8 @@ Today `copy-maps.mjs` copies the `.tmj` files to `web/public/maps/`, git-ignored
 
 As built in slice PR 4, `server/cmd/tools/mapjson` (`npm run maps`) replaces `copy-maps.mjs`. It writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, and removes only the `.json` files it wrote before.
 
+The game data follows the same path: `server/cmd/tools/gamedatajson` (`npm run gamedata`) writes the domains the Go loader resolves as JSON to `web/src/gamedata/json`, from the views in `internal/shared/gamedata/clientview`, and tygo makes the client's interfaces of those Go types. `gen-gamedata.ts` turns each JSON into the `src/gamedata` module it always wrote and checks it against its interface. As built, `actions`, `economy`, `enhance`, `exp-curve`, `interest` and `limits` are made this way and the rest are still read from the YAML by the script. Nothing generated is committed; the web image builds it in its Go stage beside the maps.
+
 ### Placeholders
 
 A one-off converter turns each 2D map into a plain 3D one, so the slice keeps every quest, level band, and boss working.

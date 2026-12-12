@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { parse } from 'yaml';
 
+import type * as Domain from '../src/gamedata/types.ts';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(here, '..', '..', 'server', 'data');
 const codesFile = join(here, '..', '..', 'server', 'testdata', 'errors', 'codes.json');
@@ -53,11 +55,20 @@ function durationMs(value: unknown, what: string): number {
   return Math.round(Number(m[1]) * { ms: 1, s: 1000, m: 60_000 }[m[2] as 'ms' | 's' | 'm']);
 }
 
+// The domains the Go loader resolves are read from the JSON the gamedatajson tool wrote (npm run gamedata), typed by the interfaces tygo made of its views.
+const goDir = join(outDir, 'json');
+function fromGo<T>(name: string): T {
+  return JSON.parse(readFileSync(join(goDir, `${name}.json`), 'utf8')) as T;
+}
+const expCurve = fromGo<Domain.ExpCurve>('exp-curve');
+const economy = fromGo<Domain.Economy>('economy');
+const enhance = fromGo<Domain.Enhance>('enhance');
+const actions = fromGo<Domain.Actions>('actions');
+const limits = fromGo<Domain.Limits>('limits');
+const interest = fromGo<Domain.Interest>('interest');
+
 // movement.yaml: every key, as the sim reads it.
 const movement = must(load('movement.yaml'), isRecord, 'movement.yaml');
-
-// exp_curve.yaml
-const expCurve = must(load('exp_curve.yaml'), isRecord, 'exp_curve.yaml');
 
 // items.yaml: templates with the stack size the server applies (1 for equipment, 100 otherwise, unless max_stack says so), and the ten equip slots in order.
 const itemsFile = must(load('items.yaml'), isRecord, 'items.yaml');
@@ -70,27 +81,6 @@ const items = must(itemsFile.items, isArray, 'items.yaml items').map((raw) => {
     max_stack: it.max_stack ?? (tab === 'equip' ? 1 : 100),
   };
 });
-
-// actions.yaml: the cancel and ready points an action takes unless it names its own; energy: the most a player holds and what a basic attack and a block give; a block's arc; and how long a fight event keeps a player in combat.
-const actionsFile = must(load('actions.yaml'), isRecord, 'actions.yaml');
-const energyFile = must(actionsFile.energy, isRecord, 'actions.yaml energy');
-const actions = {
-  cancel: must(actionsFile.cancel, isNumber, 'actions.yaml cancel'),
-  ready: must(actionsFile.ready, isNumber, 'actions.yaml ready'),
-  energy: {
-    max: must(energyFile.max, isNumber, 'actions.yaml energy max'),
-    per_attack: must(energyFile.per_attack, isNumber, 'actions.yaml energy per_attack'),
-    per_block: must(energyFile.per_block, isNumber, 'actions.yaml energy per_block'),
-  },
-  block: {
-    arc: must(
-      must(actionsFile.block, isRecord, 'actions.yaml block').arc,
-      isNumber,
-      'actions.yaml block arc',
-    ),
-  },
-  combat_ms: durationMs(actionsFile.combat, 'actions.yaml combat'),
-};
 
 /** An action's hit, cancel and ready points as the server resolves them: what it names, else the start and actions.yaml's points. */
 function shares(raw: Record<string, unknown>, what: string) {
@@ -481,59 +471,6 @@ const loot = {
   box_life_ms: durationMs(lootFile.box_life, 'loot.yaml box_life'),
 };
 
-// economy.yaml: a trade's slots and how long its invite waits; what a stat reset costs, a multiple of the character's level in gold, for the character window's button; what a shop pays, a share of an item's price; and an outfit piece's price by its stars.
-const economyFile = must(load('economy.yaml'), isRecord, 'economy.yaml');
-const shopFile = must(economyFile.shop, isRecord, 'economy.yaml shop');
-const tradeFile = must(economyFile.trade, isRecord, 'economy.yaml trade');
-const economy = {
-  shop_buy_divisor: must(shopFile.buy_divisor, isNumber, 'economy.yaml shop buy_divisor'),
-  trade_slots: must(tradeFile.slots, isNumber, 'economy.yaml trade slots'),
-  trade_invite_ms: durationMs(tradeFile.invite, 'economy.yaml trade invite'),
-  star_prices: must(economyFile.star_prices, isArray, 'economy.yaml star_prices').map((p) =>
-    must(p, isNumber, 'a star price'),
-  ),
-  reset_rate: must(
-    must(economyFile.gold, isRecord, 'economy.yaml gold').reset,
-    isNumber,
-    'economy.yaml gold.reset',
-  ),
-};
-
-// enhance.yaml: weapon enhancement's tables, for the forge window's numbers: each level's chances, attack share and stones, the gold rate, the whetstone grade by weapon level, and the essence.
-const enhanceFile = must(load('enhance.yaml'), isRecord, 'enhance.yaml');
-const enhance = {
-  gold_rate: must(enhanceFile.gold_rate, isNumber, 'enhance.yaml gold_rate'),
-  levels: must(enhanceFile.levels, isArray, 'enhance.yaml levels').map((raw) => {
-    const l = must(raw, isRecord, 'an enhance level');
-    return {
-      success: must(l.success, isNumber, 'enhance success'),
-      break: must(l.break, isNumber, 'enhance break'),
-      share: must(l.share, isNumber, 'enhance share'),
-      stones: must(l.stones, isNumber, 'enhance stones'),
-    };
-  }),
-  grades: must(enhanceFile.grades, isArray, 'enhance.yaml grades').map((raw) => {
-    const g = must(raw, isRecord, 'an enhance grade');
-    return {
-      item: must(g.item, isString, 'enhance grade item'),
-      from: must(g.from, isNumber, 'enhance grade from'),
-      to: must(g.to, isNumber, 'enhance grade to'),
-    };
-  }),
-  essence: {
-    item: must(
-      must(enhanceFile.essence, isRecord, 'enhance.yaml essence').item,
-      isString,
-      'enhance essence item',
-    ),
-    from: must(
-      must(enhanceFile.essence, isRecord, 'enhance.yaml essence').from,
-      isNumber,
-      'enhance essence from',
-    ),
-  },
-};
-
 // npcs.yaml, each NPC with the map that places it: at x east and z north in metres, facing its yaw, radians from north toward east.
 const npcsFile = must(load('npcs.yaml'), isRecord, 'npcs.yaml');
 const placed = new Map<string, { map: string; x: number; z: number; yaw: number }>();
@@ -820,26 +757,6 @@ const outfits = {
 
 const header =
   '// Generated by scripts/gen-gamedata.ts from ../server/data and the error catalog; do not edit.\n';
-// The limits the services enforce and the client shows: quests.yaml's max_active and chat.yaml's line_max.
-const chatFile = must(load('chat.yaml'), isRecord, 'chat.yaml');
-const limits = {
-  max_active_quests: must(questsFile.max_active, isNumber, 'quests.yaml max_active'),
-  chat_line_max: must(chatFile.line_max, isNumber, 'chat.yaml line_max'),
-  teleport_channel_ms: durationMs(
-    must(worldFile.teleport, isRecord, 'world.yaml teleport').channel,
-    'world.yaml teleport channel',
-  ),
-};
-
-// world.yaml's interest block, from which the client takes the distance the server always sends round the player (large-regions.md section 5).
-const interestFile = must(worldFile.interest, isRecord, 'world.yaml interest');
-const interest = {
-  cell: must(interestFile.cell, isNumber, 'world.yaml interest cell'),
-  behind: must(interestFile.behind, isNumber, 'world.yaml interest behind'),
-  ahead: must(interestFile.ahead, isNumber, 'world.yaml interest ahead'),
-  side: must(interestFile.side, isNumber, 'world.yaml interest side'),
-};
-
 // The server's error catalog, each code by its name: ERR.EQUIP_TAB_FULL reads better than 220005.
 const errorCodes = Object.fromEntries(
   must(JSON.parse(readFileSync(codesFile, 'utf8')), isArray, 'codes.json').map((raw) => {
@@ -893,4 +810,30 @@ for (const [name, value] of Object.entries(files)) {
   const body = `${header}export const ${exportName} = ${JSON.stringify(value, null, 2)} as const;\n`;
   writeFileSync(join(outDir, name), body);
 }
+// Each module that Go's JSON makes is checked against the interface tygo made of the Go type, so a view's change that the module doesn't follow fails the typecheck.
+const checked: [string, string, string][] = [
+  ['exp-curve', 'expCurve', 'ExpCurve'],
+  ['economy', 'economy', 'Economy'],
+  ['enhance', 'enhance', 'Enhance'],
+  ['actions', 'actions', 'Actions'],
+  ['limits', 'limits', 'Limits'],
+  ['interest', 'interest', 'Interest'],
+];
+const check = [
+  header,
+  "import type * as Domain from './types';",
+  ...checked.map(([file, name]) => `import { ${name} } from './${file}';`),
+  '',
+  'type DeepReadonly<T> = T extends (infer E)[]',
+  '  ? readonly DeepReadonly<E>[]',
+  '  : T extends object',
+  '    ? { readonly [K in keyof T]: DeepReadonly<T[K]> }',
+  '    : T;',
+  '',
+  'export const checked = [',
+  ...checked.map(([, name, type]) => `  ${name} satisfies DeepReadonly<Domain.${type}>,`),
+  '] as const;',
+  '',
+].join('\n');
+writeFileSync(join(outDir, 'checked.ts'), check);
 console.log(`gamedata: wrote ${Object.keys(files).length} files to src/gamedata`);
