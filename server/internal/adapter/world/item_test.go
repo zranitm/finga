@@ -1031,6 +1031,7 @@ func slotsMatch(m copytest.Match, from, to string) copytest.Match {
 	m.Skip[from+".Changed.Item.Tab"] = "the slot names the item's tab"
 	m.Skip[from+".Changed.Item.Slot"] = "the slot names it"
 	m.Skip[from+".Changed.Item.EquipSlot"] = "an item in a tab is worn nowhere"
+	m.Skip[from+".Changed.Item.Owner"] = "the owner is the character the world asked for"
 	return m
 }
 
@@ -1066,6 +1067,8 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 	equipped.Renames["R.Equipment.Item.TemplateID"] = "Equipment.Item.Template"
 	equipped.Renames["R.Worn"] = "Worn.Items"
 	equipped.Renames["R.Worn.TemplateID"] = "Worn.Items.Template"
+	equipped.Skip["R.Equipment.Item.Owner"] = "the owner is the character the world asked for"
+	equipped.Skip["R.Worn.Owner"] = "the owner is the character the world asked for"
 	for _, field := range []string{"Tab", "Slot", "EquipSlot"} {
 		equipped.Skip["R.Equipment.Item."+field] = "a worn item is in no tab, and its equip slot names where it is worn"
 	}
@@ -1145,6 +1148,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 		},
 		"Worn": func() []string {
 			m := copytest.Match{Renames: map[string]string{"Items.TemplateID": "Items.Template"}, Skip: map[string]string{"Gold": "what is worn is counted by its stats; gold isn't an item", "GoldRevision": "as Gold"}}
+			m.Skip["Items.Owner"] = "the owner is the character the world asked for"
 			for _, field := range []string{"ID", "Tab", "Slot", "Quantity", "EquipSlot"} {
 				m.Skip["Items."+field] = "the stats count what is worn by its template and roll"
 			}
@@ -1168,6 +1172,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			m.Skip["Changed.Item.Tab"] = "the slot names the item's tab"
 			m.Skip["Changed.Item.Slot"] = "the slot names it"
 			m.Skip["Changed.Item.EquipSlot"] = "an item in a tab is worn nowhere"
+			m.Skip["Changed.Item.Owner"] = "the owner is the character the world asked for"
 			m.Computed = map[string]string{"Outcomes.Reason": "a refused drop's rule, which TestLootReadsEachDropsAnswer reads", "Outcomes.Wallet": "a gold line's, which TestLootCreditsAGoldLine checks"}
 			m.Enums = map[reflect.Type]any{reflect.TypeFor[model.GrantKind](): model.GrantReplayed}
 			return copytest.Diff(m, func(b batch) model.Granted {

@@ -17,6 +17,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 		Renames: renames,
 		Skip: map[string]string{
 			"Changed.Item.EquipSlot": "an item in a tab is worn nowhere",
+			"Changed.Item.Owner":     "the owner is the caller, who needs no telling",
 			"Equipment":              "a move or a discard changes no worn item",
 			"Worn":                   "a move or a discard changes no worn item",
 			"Piece":                  "an add's piece comes beside its slots",
@@ -65,6 +66,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		"Revision":     "the revision is the Welcome's own: TestAnInventoryKeepsItsRevision",
 		"Gold":         "the wallet is the Welcome's own: TestAnInventoryCarriesItsGold",
 		"GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold",
+		"Items.Owner":  "the owner is the caller, who needs no telling",
 	}
 	if got := copytest.Diff(tabs, inventory(false)); len(got) > 0 {
 		t.Errorf("in tabs: %v", got)
@@ -76,6 +78,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		"GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold",
 	}
 	wornM.Skip["Items.EquipSlot"] = "it names the equip slot, which the slot carries"
+	wornM.Skip["Items.Owner"] = "the owner is the caller, who needs no telling"
 	if got := copytest.Diff(wornM, inventory(true)); len(got) > 0 {
 		t.Errorf("worn: %v", got)
 	}

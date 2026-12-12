@@ -181,7 +181,7 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 	defer call.End(&err)
 	inv, err := m.svc.Inventory(ctx, owner)
 	return Inventory{
-		Items:        itemsOf(inv.Items),
+		Items:        inv.Items,
 		Revision:     inv.Revision,
 		Gold:         inv.Gold,
 		GoldRevision: inv.GoldRevision,
@@ -578,5 +578,5 @@ func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) (_
 	ctx, call := m.calls.Start(ctx, "MarketWaiting")
 	defer call.End(&err)
 	found, err := m.svc.Waiting(ctx, owner)
-	return itemsOf(found), err
+	return found, err
 }
