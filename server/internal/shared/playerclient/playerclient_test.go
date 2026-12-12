@@ -206,3 +206,45 @@ func TestAwaitEndsWithTheConnectionAndWithItsTimeout(t *testing.T) {
 		t.Errorf("a closed connection was awaited for %v: %v", time.Since(start), err)
 	}
 }
+
+func TestAReaderThatBlocksLetsGoWhenToldAndOneThatDropsNeverHolds(t *testing.T) {
+	var origin atomic.Value
+	srv := welcomeServer(t, &origin) // answers a Hello with two messages
+	defer srv.Close()
+	tests := []struct {
+		name  string
+		block bool
+	}{{"a blocking reader, its buffer full", true}, {"a dropping one, its buffer full", false}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			quit := make(chan struct{})
+			conn, err := playerclient.Dial(
+				t.Context(),
+				srv.URL,
+				playerclient.DialOptions{Buffer: 1, Block: tt.block, Quit: quit},
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := conn.Hello(t.Context(), "tok", "c-1"); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(50 * time.Millisecond) // both messages came; one is held, the reader at the second or past it
+			select {
+			case <-conn.Done:
+				t.Fatal("the reader ended before it was told to")
+			default:
+			}
+			if tt.block {
+				close(quit) // the bot hung up: its reader may stop though nobody reads
+			} else {
+				conn.CloseNow()
+			}
+			select {
+			case <-conn.Done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("the reader never ended")
+			}
+		})
+	}
+}
