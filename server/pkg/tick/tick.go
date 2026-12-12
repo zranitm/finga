@@ -28,13 +28,13 @@ func WithObserver(o Observer) Option {
 	return func(c *config) { c.observer = o }
 }
 
-// ErrInterval is returned for a non-positive interval.
-var ErrInterval = errors.New("tick: interval must be positive")
+// errInterval is returned for a non-positive interval.
+var errInterval = errors.New("tick: interval must be positive")
 
 // Run steps s every interval until ctx is done, then returns nil.
 func Run(ctx context.Context, interval time.Duration, s Steppable, opts ...Option) error {
 	if interval <= 0 {
-		return ErrInterval
+		return errInterval
 	}
 	var cfg config
 	for _, opt := range opts {
