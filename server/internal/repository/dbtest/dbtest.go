@@ -24,7 +24,7 @@ func start() {
 	once.Do(func() {
 		cluster, failed = pgtest.Start(
 			context.Background(),
-			pgtest.Migrations(migration.FS, migration.Table),
+			pgtest.Migrations(migration.FS),
 		) // the whole sequence, as the server runs on it
 	})
 	if failed != nil {

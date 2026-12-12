@@ -15,7 +15,7 @@ func Apply(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	var applied int
 	err := dbx.Locked(ctx, pool, func() error {
 		var err error
-		applied, err = dbx.Migrate(ctx, pool, migration.FS, migration.Table)
+		applied, err = dbx.Migrate(ctx, pool, migration.FS)
 		return err
 	})
 	return applied, err

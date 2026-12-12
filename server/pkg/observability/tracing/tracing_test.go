@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -193,11 +195,11 @@ func TestTheEndpointIsAHostAndPort(t *testing.T) {
 		"": true, "alloy:4317": true, "127.0.0.1:4317": true, "[::1]:4317": true, "otel_collector:4317": true, "collector.obs.svc.:4317": true,
 		"http://alloy:4317": false, "alloy": false, ":4317": false, "alloy:0": false, "alloy:65536": false, "::1:4317": false, "al loy:4317": false,
 	} {
-		_, err := configload.LoadFrom[config](
-			strings.NewReader("tracing:\n  otlp_endpoint: \""+endpoint+"\"\n"),
-			"test",
-			configload.Options{},
-		)
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte("tracing:\n  otlp_endpoint: \""+endpoint+"\"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := configload.Load[config](configload.Options{Path: path})
 		if (err == nil) != valid {
 			t.Errorf("%q: %v", endpoint, err)
 		}
