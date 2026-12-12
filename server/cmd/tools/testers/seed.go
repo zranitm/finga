@@ -35,7 +35,7 @@ func (s seeder) keep(ctx context.Context, t tester) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	made, err := s.gw.signUp(ctx, t.username, s.password)
+	made, err := s.gw.SignUp(ctx, t.username, s.password)
 	if err != nil {
 		return "", fmt.Errorf("sign up: %w", err)
 	}
