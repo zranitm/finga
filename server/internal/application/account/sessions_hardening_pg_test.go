@@ -40,7 +40,10 @@ func (h *notices) AccountRevoked(_ context.Context, id kernel.AccountID, reason 
 }
 
 // underSynctest runs f on fake time against a fresh database, opening the pool inside the bubble as synctest requires.
-func underSynctest(t *testing.T, f func(t *testing.T, svc *application.Cases, store *repository.Postgres, hooks *notices)) {
+func underSynctest(
+	t *testing.T,
+	f func(t *testing.T, svc *application.Cases, store *repository.Postgres, hooks *notices),
+) {
 	t.Helper()
 	url := dbtest.URL(t)
 	synctest.Test(t, func(t *testing.T) {
@@ -51,7 +54,9 @@ func underSynctest(t *testing.T, f func(t *testing.T, svc *application.Cases, st
 		t.Cleanup(pool.Close)
 		store := repository.NewPostgres(pool, nil)
 		hooks := &notices{}
-		svc, err := application.NewCases(application.CasesDeps{Store: store, Notifier: hooks, Hasher: password.NewHasher(cheapHash, 4, time.Second)})
+		svc, err := application.NewCases(
+			application.CasesDeps{Store: store, Notifier: hooks, Hasher: password.NewHasher(cheapHash, 4, time.Second)},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -77,44 +82,47 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	t.Run("the retired token works any number of times inside the grace; a use after it is reuse and ends the session", func(t *testing.T) {
-		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
-			token, _ := loginAs(t, svc, "alice")
-			p, err := svc.Validate(ctx, token)
-			if err != nil {
-				t.Fatal(err)
-			}
-			rotated, err := svc.Rotate(ctx, p.SessionID)
-			if err != nil || rotated == token || rotated == "" {
-				t.Fatalf("rotate: %q, %v", rotated, err)
-			}
-			time.Sleep(30 * time.Second)
-			for range 3 { // a Hello retried after a lost Welcome, calls across a reconnect's rotation
-				if q, err := svc.Validate(ctx, token); err != nil || q.SessionID != p.SessionID {
-					t.Fatalf("old token inside the grace: %+v, %v", q, err)
+	t.Run(
+		"the retired token works any number of times inside the grace; a use after it is reuse and ends the session",
+		func(t *testing.T) {
+			underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
+				token, _ := loginAs(t, svc, "alice")
+				p, err := svc.Validate(ctx, token)
+				if err != nil {
+					t.Fatal(err)
 				}
-			}
-			if _, err := svc.Validate(ctx, rotated); err != nil {
-				t.Fatalf("the current token after the old one was used: %v", err)
-			}
-			time.Sleep(31 * time.Second)
-			if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
-				t.Fatalf("old token after the grace: %v", err)
-			}
-			if _, err := svc.Validate(ctx, rotated); !errors.Is(err, kernel.ErrUnauthenticated) {
-				t.Fatalf("the current token after a reuse: %v", err)
-			}
-			if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
-				t.Fatalf("hooks %v %v", hooks.sessions, hooks.reasons)
-			}
-			if _, err := svc.Rotate(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
-				t.Fatalf("rotating a revoked session: %v", err)
-			}
-			if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
-				t.Fatalf("check of a revoked session: %v", err)
-			}
-		})
-	})
+				rotated, err := svc.Rotate(ctx, p.SessionID)
+				if err != nil || rotated == token || rotated == "" {
+					t.Fatalf("rotate: %q, %v", rotated, err)
+				}
+				time.Sleep(30 * time.Second)
+				for range 3 { // a Hello retried after a lost Welcome, calls across a reconnect's rotation
+					if q, err := svc.Validate(ctx, token); err != nil || q.SessionID != p.SessionID {
+						t.Fatalf("old token inside the grace: %+v, %v", q, err)
+					}
+				}
+				if _, err := svc.Validate(ctx, rotated); err != nil {
+					t.Fatalf("the current token after the old one was used: %v", err)
+				}
+				time.Sleep(31 * time.Second)
+				if _, err := svc.Validate(ctx, token); !errors.Is(err, kernel.ErrUnauthenticated) {
+					t.Fatalf("old token after the grace: %v", err)
+				}
+				if _, err := svc.Validate(ctx, rotated); !errors.Is(err, kernel.ErrUnauthenticated) {
+					t.Fatalf("the current token after a reuse: %v", err)
+				}
+				if len(hooks.sessions) != 1 || hooks.sessions[0] != p.SessionID || hooks.reasons[0] != "token reuse" {
+					t.Fatalf("hooks %v %v", hooks.sessions, hooks.reasons)
+				}
+				if _, err := svc.Rotate(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
+					t.Fatalf("rotating a revoked session: %v", err)
+				}
+				if err := svc.Check(ctx, p.SessionID); !errors.Is(err, kernel.ErrUnauthenticated) {
+					t.Fatalf("check of a revoked session: %v", err)
+				}
+			})
+		},
+	)
 
 	t.Run("the retired token used after the grace is reuse too", func(t *testing.T) {
 		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
@@ -248,7 +256,9 @@ func TestLogOutEverywhere(t *testing.T) {
 			t.Fatalf("check after logging out everywhere: %v", err)
 		}
 		// The login fired the account hook once; logging out everywhere fired it again.
-		if len(hooks.accounts) != 2 || hooks.accounts[1] != accountID || hooks.accountReasons[0] != application.ReasonNewLogin || hooks.accountReasons[1] != "logged out" {
+		if len(hooks.accounts) != 2 || hooks.accounts[1] != accountID ||
+			hooks.accountReasons[0] != application.ReasonNewLogin ||
+			hooks.accountReasons[1] != "logged out" {
 			t.Fatalf("account hook %v %v", hooks.accounts, hooks.accountReasons)
 		}
 		token2, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})

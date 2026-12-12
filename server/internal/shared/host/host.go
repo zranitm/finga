@@ -72,7 +72,11 @@ func New(opts Options) (*Host, error) {
 		return nil, err
 	}
 	h.restarts = restarts
-	traces, err := tracing.New(context.Background(), opts.Settings.Tracing, tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.isRoot, Logger: opts.Logger})
+	traces, err := tracing.New(
+		context.Background(),
+		opts.Settings.Tracing,
+		tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.isRoot, Logger: opts.Logger},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -181,8 +185,20 @@ func (h *Host) OnDrain(drain func(ctx context.Context)) { h.drains = append(h.dr
 // Run serves until ctx ends, then shuts down gracefully.
 func (h *Host) Run(ctx context.Context) error {
 	ops := runner.Probes(func() bool { return h.run.Ready() }, metrics.Handler(h.opts.Registry))
-	listeners := append(slices.Clone(h.listeners), runner.Listener{Name: opsListener, Addr: h.opts.Settings.Ops, Server: runner.HTTP(ops)})
-	h.run = runner.New(runner.Options{Logger: h.opts.Logger, ShutdownGrace: h.opts.Settings.ShutdownGrace, Drain: h.drain, Restarts: h.restarts}, listeners, h.tasks)
+	listeners := append(
+		slices.Clone(h.listeners),
+		runner.Listener{Name: opsListener, Addr: h.opts.Settings.Ops, Server: runner.HTTP(ops)},
+	)
+	h.run = runner.New(
+		runner.Options{
+			Logger:        h.opts.Logger,
+			ShutdownGrace: h.opts.Settings.ShutdownGrace,
+			Drain:         h.drain,
+			Restarts:      h.restarts,
+		},
+		listeners,
+		h.tasks,
+	)
 	return h.run.Run(ctx)
 }
 

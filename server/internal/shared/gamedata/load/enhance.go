@@ -37,7 +37,12 @@ func (l *loader) loadEnhance(dir string) error {
 		return fmt.Errorf("%s: gold_rate must be positive", enhanceFile)
 	}
 	if len(f.Levels) != gamedata.MaxEnhancement {
-		return fmt.Errorf("%s: levels needs %d tries, one a level, got %d", enhanceFile, gamedata.MaxEnhancement, len(f.Levels))
+		return fmt.Errorf(
+			"%s: levels needs %d tries, one a level, got %d",
+			enhanceFile,
+			gamedata.MaxEnhancement,
+			len(f.Levels),
+		)
 	}
 	var e gamedata.Enhance
 	e.GoldRate = f.GoldRate
@@ -69,7 +74,14 @@ func (l *loader) loadEnhance(dir string) error {
 		case !ok || it.Tab != gamedata.Etc:
 			return fmt.Errorf("%s: grade %q: a whetstone is an etc item in %s", enhanceFile, g.Item, itemsFile)
 		case g.From != next || g.To < g.From:
-			return fmt.Errorf("%s: grade %q: grades must run on from level 1 with no gap or overlap, this one is %d to %d after %d", enhanceFile, g.Item, g.From, g.To, next-1)
+			return fmt.Errorf(
+				"%s: grade %q: grades must run on from level 1 with no gap or overlap, this one is %d to %d after %d",
+				enhanceFile,
+				g.Item,
+				g.From,
+				g.To,
+				next-1,
+			)
 		}
 		next = g.To + 1
 		e.Grades = append(e.Grades, gamedata.WhetstoneGrade{Item: g.Item, From: g.From, To: g.To})

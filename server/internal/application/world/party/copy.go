@@ -129,7 +129,12 @@ func (p *Copy) reset() {
 
 // sendUpdates sends each member's newest update in turn; one that may pass is retried behind the others, after a pause.
 func (p *Copy) sendUpdates(ctx context.Context) {
-	wait := &backoff.ExponentialBackOff{InitialInterval: retryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: retryMax}
+	wait := &backoff.ExponentialBackOff{
+		InitialInterval:     retryFirst,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         retryMax,
+	}
 	p.updates.Drain(ctx, wait, func(u model.MemberUpdate) coalesce.Outcome {
 		callCtx, cancel := context.WithTimeout(ctx, callTimeout)
 		err := p.social.UpdateMember(callCtx, u)

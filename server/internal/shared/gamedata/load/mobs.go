@@ -130,19 +130,36 @@ func (l *loader) loadMobs(dir string) error {
 	if !positive(file.Sight) || !positive(file.Leash) {
 		return fmt.Errorf("%s: sight and leash must be positive", mobsFile)
 	}
-	if r := file.React; r.Flinch <= 0 || !nonNegative(r.Push) || r.DownHits < 1 || r.DownWindow <= 0 || r.Down <= 0 || r.ArmorAfter <= 0 {
-		return fmt.Errorf("%s: react needs positive flinch, down_window, down and armor_after, a push not negative and down_hits of at least 1", mobsFile)
+	if r := file.React; r.Flinch <= 0 || !nonNegative(r.Push) || r.DownHits < 1 || r.DownWindow <= 0 || r.Down <= 0 ||
+		r.ArmorAfter <= 0 {
+		return fmt.Errorf(
+			"%s: react needs positive flinch, down_window, down and armor_after, a push not negative and down_hits of at least 1",
+			mobsFile,
+		)
 	}
-	if p := file.Patrol; !(p.SpeedJitter >= 0 && p.SpeedJitter < 0.5) || len(p.Pause) != 2 || p.Pause[0] <= 0 || p.Pause[0] > p.Pause[1] {
-		return fmt.Errorf("%s: patrol needs a speed_jitter from 0 to under 0.5 and a pause of [min, max], both positive, min not above max", mobsFile)
+	if p := file.Patrol; !(p.SpeedJitter >= 0 && p.SpeedJitter < 0.5) || len(p.Pause) != 2 || p.Pause[0] <= 0 ||
+		p.Pause[0] > p.Pause[1] {
+		return fmt.Errorf(
+			"%s: patrol needs a speed_jitter from 0 to under 0.5 and a pause of [min, max], both positive, min not above max",
+			mobsFile,
+		)
 	}
 	if e := file.Engage; len(e) != 2 || e[0] < 0 || e[0] > e[1] {
 		return fmt.Errorf("%s: engage needs [min, max], min not negative and not above max", mobsFile)
 	}
 	l.mobRules = gamedata.MobRules{
-		HitGuard: file.HitGuard, Provoke: file.Provoke, Sight: file.Sight, Leash: file.Leash, React: gamedata.MobReact(file.React),
-		Patrol:    gamedata.MobPatrol{SpeedJitter: file.Patrol.SpeedJitter, PauseMin: file.Patrol.Pause[0], PauseMax: file.Patrol.Pause[1]},
-		EngageMin: file.Engage[0], EngageMax: file.Engage[1],
+		HitGuard: file.HitGuard,
+		Provoke:  file.Provoke,
+		Sight:    file.Sight,
+		Leash:    file.Leash,
+		React:    gamedata.MobReact(file.React),
+		Patrol: gamedata.MobPatrol{
+			SpeedJitter: file.Patrol.SpeedJitter,
+			PauseMin:    file.Patrol.Pause[0],
+			PauseMax:    file.Patrol.Pause[1],
+		},
+		EngageMin: file.Engage[0],
+		EngageMax: file.Engage[1],
 	}
 	for _, name := range slices.Sorted(maps.Keys(file.Attacks)) {
 		if _, err := l.attackOf(name, file.Attacks[name], mobAttackValues{}); err != nil {
@@ -160,14 +177,24 @@ func (l *loader) loadMobs(dir string) error {
 		if l.mobs.has(raw.ID) {
 			return fmt.Errorf("%s: duplicate mob %s", mobsFile, raw.ID)
 		}
-		if raw.Level < 1 || raw.HP < 1 || !positive(raw.Radius) || !positive(raw.Height) || !nonNegative(raw.Speed) || raw.Exp < 0 {
-			return fmt.Errorf("%s: mob %s: level and hp must be at least 1, radius and height positive, speed and exp not negative", mobsFile, raw.ID)
+		if raw.Level < 1 || raw.HP < 1 || !positive(raw.Radius) || !positive(raw.Height) || !nonNegative(raw.Speed) ||
+			raw.Exp < 0 {
+			return fmt.Errorf(
+				"%s: mob %s: level and hp must be at least 1, radius and height positive, speed and exp not negative",
+				mobsFile,
+				raw.ID,
+			)
 		}
 		if err := nav.CheckRadius(raw.Radius); err != nil {
 			return fmt.Errorf("%s: mob %s: %w", mobsFile, raw.ID, err)
 		}
-		if raw.Look.Model == "" || raw.Look.Tint != nil && (*raw.Look.Tint < 0 || *raw.Look.Tint > 0xffffff) || raw.Look.Scale != nil && !positive(*raw.Look.Scale) {
-			return fmt.Errorf("%s: mob %s: a look needs a model, its tint is an RGB color and its scale is positive", mobsFile, raw.ID)
+		if raw.Look.Model == "" || raw.Look.Tint != nil && (*raw.Look.Tint < 0 || *raw.Look.Tint > 0xffffff) ||
+			raw.Look.Scale != nil && !positive(*raw.Look.Scale) {
+			return fmt.Errorf(
+				"%s: mob %s: a look needs a model, its tint is an RGB color and its scale is positive",
+				mobsFile,
+				raw.ID,
+			)
 		}
 		if raw.Boss && raw.Elite {
 			return fmt.Errorf("%s: mob %s: a mob is a boss or an elite, not both", mobsFile, raw.ID)
@@ -180,13 +207,31 @@ func (l *loader) loadMobs(dir string) error {
 			return fmt.Errorf("%s: mob %s: %w", mobsFile, raw.ID, err)
 		}
 		if raw.Attack < 0 || raw.PhysicalDefense < 0 || raw.MagicDefense < 0 || raw.Accuracy < 0 || raw.Evasion < 0 {
-			return fmt.Errorf("%s: mob %s: attack, defenses, accuracy and evasion must not be negative", mobsFile, raw.ID)
+			return fmt.Errorf(
+				"%s: mob %s: attack, defenses, accuracy and evasion must not be negative",
+				mobsFile,
+				raw.ID,
+			)
 		}
 		mob := gamedata.Mob{
-			ID: raw.ID, Name: raw.Name, Level: raw.Level, Elite: raw.Elite, Boss: raw.Boss, HP: raw.HP, Attack: raw.Attack, Damage: damage,
-			PhysicalDefense: raw.PhysicalDefense, MagicDefense: raw.MagicDefense,
-			Accuracy: raw.Accuracy, Evasion: raw.Evasion, Exp: raw.Exp, Speed: raw.Speed, Radius: raw.Radius, Height: raw.Height,
-			Behavior: raw.Behavior, SuperArmor: raw.SuperArmor,
+			ID:              raw.ID,
+			Name:            raw.Name,
+			Level:           raw.Level,
+			Elite:           raw.Elite,
+			Boss:            raw.Boss,
+			HP:              raw.HP,
+			Attack:          raw.Attack,
+			Damage:          damage,
+			PhysicalDefense: raw.PhysicalDefense,
+			MagicDefense:    raw.MagicDefense,
+			Accuracy:        raw.Accuracy,
+			Evasion:         raw.Evasion,
+			Exp:             raw.Exp,
+			Speed:           raw.Speed,
+			Radius:          raw.Radius,
+			Height:          raw.Height,
+			Behavior:        raw.Behavior,
+			SuperArmor:      raw.SuperArmor,
 		}
 		if len(raw.Attacks) == 0 {
 			return fmt.Errorf("%s: mob %s: no attack", mobsFile, raw.ID)
@@ -200,8 +245,14 @@ func (l *loader) loadMobs(dir string) error {
 			if err != nil {
 				return fmt.Errorf("%s: mob %s: %w", mobsFile, raw.ID, err)
 			}
-			if a.Unblockable && !mob.Boss { // only a boss's attacks show an area, and an unmarked blow a guard can't stop would be unfair
-				return fmt.Errorf("%s: mob %s: attack %s: only a boss's attack is unblockable", mobsFile, raw.ID, use.Use)
+			if a.Unblockable &&
+				!mob.Boss { // only a boss's attacks show an area, and an unmarked blow a guard can't stop would be unfair
+				return fmt.Errorf(
+					"%s: mob %s: attack %s: only a boss's attack is unblockable",
+					mobsFile,
+					raw.ID,
+					use.Use,
+				)
 			}
 			mob.Attacks = append(mob.Attacks, a)
 		}
@@ -217,10 +268,22 @@ func (l *loader) loadMobs(dir string) error {
 				return fmt.Errorf("%s: mob %s: drop %s: need 1 <= min <= max", mobsFile, raw.ID, dr.Item)
 			}
 			if dr.Max > item.MaxStack {
-				return fmt.Errorf("%s: mob %s: drop %s: max %d is over the item's stack size, %d", mobsFile, raw.ID, dr.Item, dr.Max, item.MaxStack)
+				return fmt.Errorf(
+					"%s: mob %s: drop %s: max %d is over the item's stack size, %d",
+					mobsFile,
+					raw.ID,
+					dr.Item,
+					dr.Max,
+					item.MaxStack,
+				)
 			}
 			if item.Tab == gamedata.Equip && dr.Max != 1 {
-				return fmt.Errorf("%s: mob %s: drop %s: equipment never stacks, max must be 1", mobsFile, raw.ID, dr.Item)
+				return fmt.Errorf(
+					"%s: mob %s: drop %s: equipment never stacks, max must be 1",
+					mobsFile,
+					raw.ID,
+					dr.Item,
+				)
 			}
 			mob.Drops = append(mob.Drops, gamedata.Drop(dr))
 		}
@@ -258,7 +321,12 @@ func (l *loader) attackOf(name string, entry mobAttackYAML, changes mobAttackVal
 		delete(set, field)
 	}
 	if len(set) > 0 {
-		return gamedata.MobAttack{}, fmt.Errorf("attack %s: a %s has no %s", name, kind, slices.Sorted(maps.Keys(set))[0])
+		return gamedata.MobAttack{}, fmt.Errorf(
+			"attack %s: a %s has no %s",
+			name,
+			kind,
+			slices.Sorted(maps.Keys(set))[0],
+		)
 	}
 	a := gamedata.MobAttack{
 		Name: name, Kind: kind,
@@ -267,16 +335,32 @@ func (l *loader) attackOf(name string, entry mobAttackYAML, changes mobAttackVal
 		Range: deref(v.Range), Speed: deref(v.Speed), Size: deref(v.Size), Unblockable: deref(v.Unblockable),
 	}
 	if a.Kind == gamedata.Shot && a.Range < a.Size {
-		return gamedata.MobAttack{}, fmt.Errorf("attack %s: range %g is shorter than its size %g", name, a.Range, a.Size)
+		return gamedata.MobAttack{}, fmt.Errorf(
+			"attack %s: range %g is shorter than its size %g",
+			name,
+			a.Range,
+			a.Size,
+		)
 	}
 	if a.Cooldown < a.Busy() {
-		return gamedata.MobAttack{}, fmt.Errorf("attack %s: cooldown %s is shorter than its windup, travel and recover, %s", name, a.Cooldown, a.Busy())
+		return gamedata.MobAttack{}, fmt.Errorf(
+			"attack %s: cooldown %s is shorter than its windup, travel and recover, %s",
+			name,
+			a.Cooldown,
+			a.Busy(),
+		)
 	}
 	if st := v.Status; st != nil {
 		if s, ok := l.statuses.get(st.ID); ok && s.Group == gamedata.Aggro {
-			return gamedata.MobAttack{}, fmt.Errorf("attack %s: status %s: a mob's attack puts no aggro on a player", name, st.ID)
+			return gamedata.MobAttack{}, fmt.Errorf(
+				"attack %s: status %s: a mob's attack puts no aggro on a player",
+				name,
+				st.ID,
+			)
 		}
-		if err := l.inflictOf(gamedata.SkillInflict{Status: st.ID, Time: st.Time, Power: gamedata.Scaled{Base: st.Power}}); err != nil {
+		if err := l.inflictOf(
+			gamedata.SkillInflict{Status: st.ID, Time: st.Time, Power: gamedata.Scaled{Base: st.Power}},
+		); err != nil {
 			return gamedata.MobAttack{}, fmt.Errorf("attack %s: status: %w", name, err)
 		}
 		if s, _ := l.statuses.get(st.ID); s.Group == gamedata.Hard {
@@ -285,7 +369,13 @@ func (l *loader) attackOf(name string, entry mobAttackYAML, changes mobAttackVal
 				held = l.mobRules.React.Down // a knockdown lasts the down pose
 			}
 			if held >= a.Cooldown { // else one mob alone could hold a player for as long as it stays in reach
-				return gamedata.MobAttack{}, fmt.Errorf("attack %s: status %s holds a player %s, not shorter than the attack's cooldown, %s", name, st.ID, held, a.Cooldown)
+				return gamedata.MobAttack{}, fmt.Errorf(
+					"attack %s: status %s holds a player %s, not shorter than the attack's cooldown, %s",
+					name,
+					st.ID,
+					held,
+					a.Cooldown,
+				)
 			}
 		}
 		a.Status = gamedata.Inflict{Status: st.ID, Time: st.Time, Power: st.Power}
@@ -296,9 +386,27 @@ func (l *loader) attackOf(name string, entry mobAttackYAML, changes mobAttackVal
 // over is v with each value c sets in its place.
 func (v mobAttackValues) over(c mobAttackValues) mobAttackValues {
 	return mobAttackValues{
-		Windup: cmp.Or(c.Windup, v.Windup), Travel: cmp.Or(c.Travel, v.Travel), Recover: cmp.Or(c.Recover, v.Recover), Cooldown: cmp.Or(c.Cooldown, v.Cooldown),
-		Power: cmp.Or(c.Power, v.Power), Reach: cmp.Or(c.Reach, v.Reach), Distance: cmp.Or(c.Distance, v.Distance), Spread: cmp.Or(c.Spread, v.Spread),
-		Range: cmp.Or(c.Range, v.Range), Speed: cmp.Or(c.Speed, v.Speed), Size: cmp.Or(c.Size, v.Size), Status: cmp.Or(c.Status, v.Status),
+		Windup: cmp.Or(
+			c.Windup,
+			v.Windup,
+		),
+		Travel:   cmp.Or(c.Travel, v.Travel),
+		Recover:  cmp.Or(c.Recover, v.Recover),
+		Cooldown: cmp.Or(c.Cooldown, v.Cooldown),
+		Power: cmp.Or(
+			c.Power,
+			v.Power,
+		),
+		Reach:    cmp.Or(c.Reach, v.Reach),
+		Distance: cmp.Or(c.Distance, v.Distance),
+		Spread:   cmp.Or(c.Spread, v.Spread),
+		Range: cmp.Or(
+			c.Range,
+			v.Range,
+		),
+		Speed:       cmp.Or(c.Speed, v.Speed),
+		Size:        cmp.Or(c.Size, v.Size),
+		Status:      cmp.Or(c.Status, v.Status),
 		Unblockable: cmp.Or(c.Unblockable, v.Unblockable),
 	}
 }

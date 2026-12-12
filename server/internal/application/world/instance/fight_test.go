@@ -37,8 +37,12 @@ func arena(t *testing.T, respawn time.Duration) *gamedata.Map {
 func arenaOf(t *testing.T, respawn time.Duration, side float64) *gamedata.Map {
 	t.Helper()
 	return worldtest.Gridded(t, &gamedata.Map{
-		ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(side),
-		Spawns:      []gamedata.Spawn{{Mob: "green_slime", Max: 1, Respawn: respawn, At: gamedata.Point{X: arenaX, Z: slimeZ}, Radius: 0.01}},
+		ID:       "arena",
+		Kind:     gamedata.Region,
+		Geometry: worldtest.Flat(side),
+		Spawns: []gamedata.Spawn{
+			{Mob: "green_slime", Max: 1, Respawn: respawn, At: gamedata.Point{X: arenaX, Z: slimeZ}, Radius: 0.01},
+		},
 		PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
 	})
 }
@@ -130,13 +134,27 @@ func untilDead(t *testing.T, s *worldtest.Sink, id kernel.CharacterID) {
 // warriorAt is a new warrior at z on the arena's line, wearing the starter sword at its lowest roll as every new warrior does: two hits kill a slime.
 func warriorAt(z float64) model.Player {
 	p := worldtest.NewPlayer("Ayla", arenaX, z)
-	p.Worn = model.Worn{Revision: 1, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}}}}
+	p.Worn = model.Worn{
+		Revision: 1,
+		Items:    []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}}},
+	}
 	return p
 }
 
 func bowmanAt(z float64) model.Player {
-	p := model.Player{ID: kernel.NewCharacterID(), Name: "Robin", Class: kernel.Class("bowman"), Level: 1, HP: 105, X: arenaX, Z: z}
-	p.Worn = model.Worn{Revision: 1, Items: []model.WornItem{{Template: "short_bow", Stats: progression.ItemStats{PhysicalAttack: 8}}}}
+	p := model.Player{
+		ID:    kernel.NewCharacterID(),
+		Name:  "Robin",
+		Class: kernel.Class("bowman"),
+		Level: 1,
+		HP:    105,
+		X:     arenaX,
+		Z:     z,
+	}
+	p.Worn = model.Worn{
+		Revision: 1,
+		Items:    []model.WornItem{{Template: "short_bow", Stats: progression.ItemStats{PhysicalAttack: 8}}},
+	}
 	return p
 }
 
@@ -218,7 +236,10 @@ func TestMobsSpawnAndRespawn(t *testing.T) {
 				t.Fatalf("%d mobs, want 1", len(mobs))
 			}
 			for _, m := range mobs {
-				if m.Type != "green_slime" || math.Hypot(m.X-arenaX, m.Z-slimeZ) > 0.01 || m.Y != 0 || m.HP != slime.HP || m.MaxHP != slime.HP || !facingSouth(m.Yaw) {
+				if m.Type != "green_slime" || math.Hypot(m.X-arenaX, m.Z-slimeZ) > 0.01 || m.Y != 0 ||
+					m.HP != slime.HP ||
+					m.MaxHP != slime.HP ||
+					!facingSouth(m.Yaw) {
 					t.Fatalf("mob %+v", m)
 				}
 			}
@@ -297,7 +318,9 @@ func TestAttacks(t *testing.T) {
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
 			got := damages(near)
-			if len(got) != 1 || got[0].Amount != 24 || got[0].Crit || got[0].Miss || got[0].Source.Player != idOf(t, near) || !got[0].Target.IsMob() {
+			if len(got) != 1 || got[0].Amount != 24 || got[0].Crit || got[0].Miss ||
+				got[0].Source.Player != idOf(t, near) ||
+				!got[0].Target.IsMob() {
 				t.Fatalf("damages %+v", got)
 			}
 			_ = inst.Leave(idOf(t, near), "", nil)
@@ -312,7 +335,8 @@ func TestAttacks(t *testing.T) {
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
 			got := damages(s)
-			if len(got) != 1 || got[0].Amount != 22 { // physical attack 14 at level 1 (STR 7 × 1.5 + DEX 7 × 0.5), and the bow's 8
+			if len(got) != 1 ||
+				got[0].Amount != 22 { // physical attack 14 at level 1 (STR 7 × 1.5 + DEX 7 × 0.5), and the bow's 8
 				t.Fatalf("damages %+v", got)
 			}
 			_ = inst.Leave(idOf(t, s), "", nil)
@@ -418,7 +442,12 @@ func TestAMobsAttackHurtsKnocksBackAndGuards(t *testing.T) {
 		}
 		guard := model.TicksIn(data.MobRules().HitGuard, worldtest.TickInterval)
 		if len(cleared) == 0 || cleared[0] != first+guard {
-			t.Fatalf("the blink cleared in deltas at ticks %v; want %d, the hit guard after the hit at %d", cleared, first+guard, first)
+			t.Fatalf(
+				"the blink cleared in deltas at ticks %v; want %d, the hit guard after the hit at %d",
+				cleared,
+				first+guard,
+				first,
+			)
 		}
 	})
 }
@@ -499,7 +528,8 @@ func TestADodgedAttackNeitherKnocksBackNorBlinks(t *testing.T) {
 			t.Fatalf("mob attacks %+v, want one MISS", got)
 		}
 		v, _ := s.Own(id)
-		if v.HP != 144 || !v.State.OnGround || v.State.VY != 0 || v.State.X != arenaX || v.State.Z != nextToSlime || v.Invulnerable {
+		if v.HP != 144 || !v.State.OnGround || v.State.VY != 0 || v.State.X != arenaX || v.State.Z != nextToSlime ||
+			v.Invulnerable {
 			t.Fatalf("after the MISS %+v, want full HP, on the ground where they stood, not blinking", v)
 		}
 	})
@@ -593,8 +623,11 @@ func TestKillGivesExpAndLevelsUp(t *testing.T) {
 		}
 		lu := lus[0].(model.LevelUp)
 		// The level's 5 points wait unspent, so the stats stay the class's; max HP 60+18+2×7+10×7 = 162.
-		if lu.Level != 2 || lu.Exp != 6 || lu.Stats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) || lu.HP != 162 || lu.MaxHP != 162 ||
-			lu.Sheet.Points != (model.Points{Unspent: 5}) || lu.Sheet.Skills.Unspent != 5 {
+		if lu.Level != 2 || lu.Exp != 6 || lu.Stats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) ||
+			lu.HP != 162 ||
+			lu.MaxHP != 162 ||
+			lu.Sheet.Points != (model.Points{Unspent: 5}) ||
+			lu.Sheet.Skills.Unspent != 5 {
 			t.Fatalf("level-up %+v; want 5 stat and 5 skill points unspent", lu)
 		}
 		v, _ := s.Own(p.ID)
@@ -602,7 +635,10 @@ func TestKillGivesExpAndLevelsUp(t *testing.T) {
 			t.Fatalf("view after level-up %+v", v)
 		}
 		// The level-up is checkpointed right away, with the whole progression.
-		if saved := cps.Drain(); len(saved) != 1 || saved[0].ID != p.ID || saved[0].Level != 2 || saved[0].Exp != 6 || saved[0].HP != 162 || saved[0].Points != (model.Points{Unspent: 5}) || saved[0].Skills.Unspent != 5 {
+		if saved := cps.Drain(); len(saved) != 1 || saved[0].ID != p.ID || saved[0].Level != 2 || saved[0].Exp != 6 ||
+			saved[0].HP != 162 ||
+			saved[0].Points != (model.Points{Unspent: 5}) ||
+			saved[0].Skills.Unspent != 5 {
 			t.Fatalf("checkpoints after the level-up %+v", saved)
 		}
 		if got := energiesTold(s); !slices.Equal(got, []int{0, 2, 4}) {
@@ -617,7 +653,13 @@ func TestTheSameRollsGiveTheSameFight(t *testing.T) {
 		var out []worldtest.TickedDamage
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
-			inst, stop := worldtest.RunMap(t, data, arena(t, time.Second), nil, worldtest.Options{NewRoll: func() model.Roll { return rand.New(rand.NewPCG(42, 42)) }})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				arena(t, time.Second),
+				nil,
+				worldtest.Options{NewRoll: func() model.Roll { return rand.New(rand.NewPCG(42, 42)) }},
+			)
 			defer stop()
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
@@ -720,7 +762,10 @@ func TestARegionRevivesItsOwnDead(t *testing.T) {
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		p := warriorAt(nextToSlime)
-		p.HP, p.Exp, p.Yaw = 1, 10, model.YawOf(-1, 0) // dying facing west, to respawn facing north, the arena spawn's way
+		p.HP, p.Exp, p.Yaw = 1, 10, model.YawOf(
+			-1,
+			0,
+		) // dying facing west, to respawn facing north, the arena spawn's way
 		s := join(t, inst, p)
 		untilDead(t, s, p.ID)
 		time.Sleep(3 * time.Second)
@@ -730,7 +775,8 @@ func TestARegionRevivesItsOwnDead(t *testing.T) {
 			t.Fatalf("respawned %+v", resp)
 		}
 		v, _ := s.Own(p.ID)
-		if v.Dead || v.HP != 72 || v.State.X != arenaX || v.State.Z != spawnZ || v.State.Y != 0 || v.State.HX != 0 || v.State.HZ != 1 {
+		if v.Dead || v.HP != 72 || v.State.X != arenaX || v.State.Z != spawnZ || v.State.Y != 0 || v.State.HX != 0 ||
+			v.State.HZ != 1 {
 			t.Fatalf("after respawn in place: %+v", v)
 		}
 		if len(ofType(s, func(e any) bool { _, ok := e.(model.Teleport); return ok })) != 0 || len(tr.moved) != 0 {
@@ -760,7 +806,10 @@ func TestADeadPlayerIsCheckpointedAsRespawned(t *testing.T) {
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		saved := cps.Drain()
-		if len(saved) != 1 || saved[0].MapID != "arena" || saved[0].X != arenaX || saved[0].Z != spawnZ || saved[0].HP != 72 || saved[0].Exp != 9 || saved[0].Energy != 0 {
+		if len(saved) != 1 || saved[0].MapID != "arena" || saved[0].X != arenaX || saved[0].Z != spawnZ ||
+			saved[0].HP != 72 ||
+			saved[0].Exp != 9 ||
+			saved[0].Energy != 0 {
 			t.Fatalf("checkpoint of a dead player %+v, want the arena's spawn, with 72 HP, EXP 9 and no energy", saved)
 		}
 	})
@@ -774,8 +823,20 @@ func TestAnAttackLandsOnTheMobItsAimPoints(t *testing.T) {
 		pair := worldtest.Gridded(t, &gamedata.Map{
 			ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40),
 			Spawns: []gamedata.Spawn{
-				{Mob: "green_slime", Max: 1, Respawn: time.Minute, At: gamedata.Point{X: arenaX - 1.5, Z: z}, Radius: 0.01},
-				{Mob: "green_slime", Max: 1, Respawn: time.Minute, At: gamedata.Point{X: arenaX + 1.5, Z: z}, Radius: 0.01},
+				{
+					Mob:     "green_slime",
+					Max:     1,
+					Respawn: time.Minute,
+					At:      gamedata.Point{X: arenaX - 1.5, Z: z},
+					Radius:  0.01,
+				},
+				{
+					Mob:     "green_slime",
+					Max:     1,
+					Respawn: time.Minute,
+					At:      gamedata.Point{X: arenaX + 1.5, Z: z},
+					Radius:  0.01,
+				},
 			},
 			PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
 		})
@@ -818,8 +879,20 @@ func TestAnAttackAndASkillHitTheLockedMobBeforeANearerOne(t *testing.T) {
 		pair := worldtest.Gridded(t, &gamedata.Map{
 			ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40),
 			Spawns: []gamedata.Spawn{
-				{Mob: "green_slime", Max: 1, Respawn: time.Minute, At: gamedata.Point{X: arenaX + 1.2, Z: z - 0.6}, Radius: 0.01},
-				{Mob: "green_slime", Max: 1, Respawn: time.Minute, At: gamedata.Point{X: arenaX + 2.3, Z: z + 0.4}, Radius: 0.01},
+				{
+					Mob:     "green_slime",
+					Max:     1,
+					Respawn: time.Minute,
+					At:      gamedata.Point{X: arenaX + 1.2, Z: z - 0.6},
+					Radius:  0.01,
+				},
+				{
+					Mob:     "green_slime",
+					Max:     1,
+					Respawn: time.Minute,
+					At:      gamedata.Point{X: arenaX + 2.3, Z: z + 0.4},
+					Radius:  0.01,
+				},
 			},
 			PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
 		})
@@ -851,7 +924,12 @@ func TestAnAttackAndASkillHitTheLockedMobBeforeANearerOne(t *testing.T) {
 		_ = inst.Attack(id, math.Pi/2, model.EntityRef{Mob: far})
 		tick(20)
 		if got := struck(); !slices.Equal(got, []uint64{far}) {
-			t.Fatalf("struck %v after attacking with the far slime %d locked, the near one %d nearer in the arc; want the far one", got, far, near)
+			t.Fatalf(
+				"struck %v after attacking with the far slime %d locked, the near one %d nearer in the arc; want the far one",
+				got,
+				far,
+				near,
+			)
 		}
 		_ = inst.Attack(id, math.Pi/2, model.EntityRef{})
 		tick(20)

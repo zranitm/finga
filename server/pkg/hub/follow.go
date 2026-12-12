@@ -28,7 +28,13 @@ type FollowOptions struct {
 }
 
 // Follow keeps a subscription open until ctx ends, subscribing again after each break. Each time, subscribe opens one, then sync, if set, hands the consumer what comes before its events; handle runs on Follow's goroutine. A failure or a panic in sync breaks the subscription and closes it.
-func Follow[T any](ctx context.Context, subscribe func() *Sub[T], sync func(ctx context.Context) error, handle func(T), opts FollowOptions) {
+func Follow[T any](
+	ctx context.Context,
+	subscribe func() *Sub[T],
+	sync func(ctx context.Context) error,
+	handle func(T),
+	opts FollowOptions,
+) {
 	b := &backoff.ExponentialBackOff{
 		InitialInterval:     minBackoff,
 		RandomizationFactor: backoff.DefaultRandomizationFactor,
@@ -60,7 +66,12 @@ func Follow[T any](ctx context.Context, subscribe func() *Sub[T], sync func(ctx 
 	}
 }
 
-func follow[T any](ctx context.Context, subscribe func() *Sub[T], sync func(ctx context.Context) error, handle func(T)) (err error) {
+func follow[T any](
+	ctx context.Context,
+	subscribe func() *Sub[T],
+	sync func(ctx context.Context) error,
+	handle func(T),
+) (err error) {
 	defer panics.Capture(&err)
 	sub := subscribe()
 	defer sub.Close() // ends a subscription a failure or a panic left open

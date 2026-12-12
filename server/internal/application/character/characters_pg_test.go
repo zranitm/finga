@@ -22,7 +22,9 @@ func TestConcurrentCreatesKeepTheCharacterCap(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
 	store := repository.NewPostgres(dbtest.DB(t), nil)
-	svc := application.NewCases(application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)})
+	svc := application.NewCases(
+		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
+	)
 	account := kernel.NewAccountID()
 	const n = 6
 	errs := make([]error, n)
@@ -66,7 +68,9 @@ func TestACheckpointStoresWhatACharacterUncoveredOfAPlace(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
 	store := repository.NewPostgres(dbtest.DB(t), nil)
-	svc := application.NewCases(application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)})
+	svc := application.NewCases(
+		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
+	)
 	c, err := svc.Create(ctx, kernel.NewAccountID(), application.CreateInput{Name: "Delver"})
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +101,13 @@ func TestACheckpointStoresWhatACharacterUncoveredOfAPlace(t *testing.T) {
 	if _, found, _ := svc.Explored(ctx, c.ID, "sunken_shrine"); !found {
 		t.Fatal("another place's row is gone")
 	}
-	if err := svc.SaveCheckpoint(ctx, cp(&model.Explored{Place: "greyfang_cave", Count: 1})); !errors.Is(err, kernel.ErrBadExplored) {
+	if err := svc.SaveCheckpoint(
+		ctx,
+		cp(&model.Explored{Place: "greyfang_cave", Count: 1}),
+	); !errors.Is(
+		err,
+		kernel.ErrBadExplored,
+	) {
 		t.Fatalf("a bad one: %v", err)
 	}
 }

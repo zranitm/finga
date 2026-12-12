@@ -134,7 +134,15 @@ func players(ts []*ticket) int {
 
 // newCases builds the use cases; Run runs its matcher.
 func newCases(d casesDeps) *cases {
-	return &cases{d: d, rules: d.Data.Pvp(), tickets: map[kernel.CharacterID]*ticket{}, offers: map[string]*offer{}, opening: map[kernel.CharacterID]bool{}, boards: boards{read: map[string]board{}}, lifeCtx: context.Background()}
+	return &cases{
+		d:       d,
+		rules:   d.Data.Pvp(),
+		tickets: map[kernel.CharacterID]*ticket{},
+		offers:  map[string]*offer{},
+		opening: map[kernel.CharacterID]bool{},
+		boards:  boards{read: map[string]board{}},
+		lifeCtx: context.Background(),
+	}
 }
 
 // Queue puts the player in a mode's queue, with their party when the mode takes one, which only its leader queues; the world must say each of them can fight.
@@ -212,7 +220,8 @@ func asMember(k int, err error) error {
 	if k == 0 {
 		return err
 	}
-	return fmt.Errorf("%w: %v", kernel.ErrPvpPartyNotReady, err) //nolint:errorlint // the member's refusal is the party's, not theirs
+	//nolint:errorlint // the member's refusal is the party's, not theirs
+	return fmt.Errorf("%w: %v", kernel.ErrPvpPartyNotReady, err)
 }
 
 // tell pushes d to each of t's members. The caller holds mu.
@@ -308,7 +317,14 @@ func (s *cases) Resync(ctx context.Context) {
 	for _, id := range check {
 		party, ok, err := s.d.Social.PartyOf(ctx, id)
 		if err != nil {
-			s.d.Logger.WarnContext(ctx, "a queued party couldn't be looked at again: its ticket goes out", "character_id", id, "err", err)
+			s.d.Logger.WarnContext(
+				ctx,
+				"a queued party couldn't be looked at again: its ticket goes out",
+				"character_id",
+				id,
+				"err",
+				err,
+			)
 			s.mu.Lock()
 			if t := s.tickets[id]; t != nil {
 				s.out(t, UnqueuePartyChanged)
@@ -335,7 +351,8 @@ func ids(ms []member) []kernel.CharacterID {
 }
 
 func sameSet(a, b []kernel.CharacterID) bool {
-	return len(a) == len(b) && !slices.ContainsFunc(a, func(id kernel.CharacterID) bool { return !slices.Contains(b, id) })
+	return len(a) == len(b) &&
+		!slices.ContainsFunc(a, func(id kernel.CharacterID) bool { return !slices.Contains(b, id) })
 }
 
 // unique are the tickets standing, each once, oldest first. The caller holds mu.
@@ -663,7 +680,13 @@ func (s *cases) window(t *ticket, now time.Time) float64 {
 
 // offer makes an offer of sides, with bots in the places left, and tells each player; with no room for its bots, its tickets wait, each told once that it waits and again before its offer. A match of players alone never waits. The caller holds mu.
 func (s *cases) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) {
-	o := &offer{id: uuidv7.NewString(), mode: mode, sides: sides, yes: map[kernel.CharacterID]bool{}, until: now.Add(s.rules.Queue.Offer)}
+	o := &offer{
+		id:    uuidv7.NewString(),
+		mode:  mode,
+		sides: sides,
+		yes:   map[kernel.CharacterID]bool{},
+		until: now.Add(s.rules.Queue.Offer),
+	}
 	room := o.bots() == 0 || o.bots() <= s.room
 	for _, t := range o.tickets() {
 		if t.waiting != !room {
@@ -725,7 +748,10 @@ func mean(xs []float64) float64 {
 // tierNear is the bot tier whose mu is nearest mu.
 func (s *cases) tierNear(mu float64) gamedata.BotTier {
 	tiers := s.rules.Bots.Tiers
-	return slices.MinFunc(tiers, func(a, b gamedata.BotTier) int { return cmp.Compare(math.Abs(a.Mu-mu), math.Abs(b.Mu-mu)) })
+	return slices.MinFunc(
+		tiers,
+		func(a, b gamedata.BotTier) int { return cmp.Compare(math.Abs(a.Mu-mu), math.Abs(b.Mu-mu)) },
+	)
 }
 
 // bot is a bot of tier: a random promoted class its side holds fewer than most of, one of its builds, and a name not in taken.
@@ -739,8 +765,17 @@ func (s *cases) bot(tier gamedata.BotTier, taken []string, side []kernel.Class, 
 	slices.Sort(classes)
 	class := classes[s.d.Rand.IntN(len(classes))]
 	builds := s.rules.Bots.Builds[class]
-	free := slices.DeleteFunc(slices.Clone(s.rules.Bots.Names), func(n string) bool { return slices.Contains(taken, n) })
-	return &model.Bot{ID: kernel.NewCharacterID(), Name: free[s.d.Rand.IntN(len(free))], Class: class, Tier: tier.ID, Bar: builds[s.d.Rand.IntN(len(builds))].Bar}
+	free := slices.DeleteFunc(
+		slices.Clone(s.rules.Bots.Names),
+		func(n string) bool { return slices.Contains(taken, n) },
+	)
+	return &model.Bot{
+		ID:    kernel.NewCharacterID(),
+		Name:  free[s.d.Rand.IntN(len(free))],
+		Class: class,
+		Tier:  tier.ID,
+		Bar:   builds[s.d.Rand.IntN(len(builds))].Bar,
+	}
 }
 
 func count(of []kernel.Class, c kernel.Class) int {
@@ -802,7 +837,14 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 		return fighters, err
 	}, backoff.WithMaxElapsedTime(recordFor))
 	if err != nil {
-		s.d.Logger.ErrorContext(ctx, "a match's outcome wasn't stored; it goes unrated", "match_id", r.Match, "err", err)
+		s.d.Logger.ErrorContext(
+			ctx,
+			"a match's outcome wasn't stored; it goes unrated",
+			"match_id",
+			r.Match,
+			"err",
+			err,
+		)
 	}
 	changes := map[kernel.CharacterID]*RatingChange{}
 	for _, f := range fighters {
@@ -813,11 +855,27 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 	for side, fs := range r.Sides {
 		for _, f := range fs {
 			if !f.Character.IsZero() {
-				s.d.Notifier.Push(f.Character, Ended{Mode: r.Mode, Outcome: outcomeFor(f, r.Winner, side+1), Battle: mode.Battle(), Wins: r.Wins, Score: r.Score, Rating: changes[f.Character], Left: f.Left, Match: r.Match, Away: f.Away})
+				s.d.Notifier.Push(
+					f.Character,
+					Ended{
+						Mode:    r.Mode,
+						Outcome: outcomeFor(f, r.Winner, side+1),
+						Battle:  mode.Battle(),
+						Wins:    r.Wins,
+						Score:   r.Score,
+						Rating:  changes[f.Character],
+						Left:    f.Left,
+						Match:   r.Match,
+						Away:    f.Away,
+					},
+				)
 			}
 		}
 	}
-	grantsCtx, cancel := context.WithTimeout(ctx, recordFor) // one budget for the match's grants, however many wait on a wardrobe that's down
+	grantsCtx, cancel := context.WithTimeout(
+		ctx,
+		recordFor,
+	) // one budget for the match's grants, however many wait on a wardrobe that's down
 	defer cancel()
 	for _, f := range fighters {
 		if f.Character.IsZero() {
@@ -863,7 +921,14 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		return nil, err
 	}, backoff.WithMaxElapsedTime(0))
 	if err != nil {
-		s.d.Logger.ErrorContext(ctx, "a win feat's piece wasn't granted; the next win grants it", "character_id", f.Character, "err", err)
+		s.d.Logger.ErrorContext(
+			ctx,
+			"a win feat's piece wasn't granted; the next win grants it",
+			"character_id",
+			f.Character,
+			"err",
+			err,
+		)
 		return
 	}
 	if len(added) > 0 {
@@ -872,7 +937,11 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 }
 
 // winPieces is the pieces of each of feats the character's wins over every mode, this match's counted, reach.
-func (s *cases) winPieces(ctx context.Context, id kernel.CharacterID, feats []gamedata.Feat) ([]model.FeatPiece, error) {
+func (s *cases) winPieces(
+	ctx context.Context,
+	id kernel.CharacterID,
+	feats []gamedata.Feat,
+) ([]model.FeatPiece, error) {
 	ratings, err := s.d.Store.Ratings(ctx, id)
 	if err != nil {
 		return nil, err
@@ -921,7 +990,14 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return nil, err
 	}, backoff.WithMaxElapsedTime(0))
 	if err != nil {
-		s.d.Logger.ErrorContext(ctx, "a rank's piece wasn't granted; the next rated match grants it", "character_id", f.Character, "err", err)
+		s.d.Logger.ErrorContext(
+			ctx,
+			"a rank's piece wasn't granted; the next rated match grants it",
+			"character_id",
+			f.Character,
+			"err",
+			err,
+		)
 		return
 	}
 	if len(added) > 0 {
@@ -957,12 +1033,23 @@ func (s *cases) rate(r model.Result, rated bool, before map[kernel.CharacterID]m
 	moved, lost := sides, [2][2][]rating.Rating{sides, sides}
 	if rated {
 		moved = rating.Rate(rules, sides, score)
-		lost = [2][2][]rating.Rating{rating.Rate(rules, sides, 0), rating.Rate(rules, sides, 1)} // as side 1 loses, and as side 2 does
+		lost = [2][2][]rating.Rating{
+			rating.Rate(rules, sides, 0),
+			rating.Rate(rules, sides, 1),
+		} // as side 1 loses, and as side 2 does
 	}
 	out := model.Rated{After: map[kernel.CharacterID]model.Rating{}}
 	for k, side := range r.Sides {
 		for slot, f := range side {
-			fr := model.Fighter{Side: k + 1, Slot: slot, Character: f.Character, Tier: f.Tier, Left: f.Left, Downs: f.Downs, Untold: f.Away && !f.Character.IsZero()}
+			fr := model.Fighter{
+				Side:      k + 1,
+				Slot:      slot,
+				Character: f.Character,
+				Tier:      f.Tier,
+				Left:      f.Left,
+				Downs:     f.Downs,
+				Untold:    f.Away && !f.Character.IsZero(),
+			}
 			fr.Before = model.Rating{Mu: sides[k][slot].Mu, Sigma: sides[k][slot].Sigma}
 			fr.After = fr.Before
 			if !f.Character.IsZero() {
@@ -970,7 +1057,14 @@ func (s *cases) rate(r model.Result, rated bool, before map[kernel.CharacterID]m
 				if f.Left {
 					m = lost[k][k][slot]
 				}
-				a := model.Rating{Mu: m.Mu, Sigma: m.Sigma, Matches: b.Matches + 1, Wins: b.Wins, Losses: b.Losses, Draws: b.Draws}
+				a := model.Rating{
+					Mu:      m.Mu,
+					Sigma:   m.Sigma,
+					Matches: b.Matches + 1,
+					Wins:    b.Wins,
+					Losses:  b.Losses,
+					Draws:   b.Draws,
+				}
 				switch outcomeFor(f, r.Winner, k+1) {
 				case Win:
 					a.Wins++
@@ -1016,7 +1110,13 @@ func outcomeOf(winner, side int) Outcome {
 // change is the shown rating and rank before and after, and the placement matches left.
 func (s *cases) change(before, after model.Rating) *RatingChange {
 	b, a := s.shown(before), s.shown(after)
-	return &RatingChange{Before: b, After: a, RankBefore: s.rankOf(b), RankAfter: s.rankOf(a), PlacementLeft: max(0, s.rules.Rating.Placement-after.Matches)}
+	return &RatingChange{
+		Before:        b,
+		After:         a,
+		RankBefore:    s.rankOf(b),
+		RankAfter:     s.rankOf(a),
+		PlacementLeft: max(0, s.rules.Rating.Placement-after.Matches),
+	}
 }
 
 // shown is a rating as one number, by pvp.yaml's rule.

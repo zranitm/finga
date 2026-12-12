@@ -12,7 +12,31 @@ import (
 // contentKey is what a walk grid depends on, hashed: every exported field of the geometry and the params, in a fixed order, each slice with its length so two don't run together. Two geometries that differ in any of them have different keys, which TestEveryFieldOfTheGeometryAndParamsIsInTheKey holds by reflection; the unexported fields are derived from these.
 func contentKey(g sim.Geometry, p sim.Params) [sha256.Size]byte {
 	h := &keyWriter{Hash: sha256.New()}
-	h.floats(p.Dt, p.WalkSpeed, p.JumpVelocity, p.Gravity, p.MaxFallSpeed, p.Radius, p.Height, p.EnemyHeight, p.Step, p.MaxSlope, p.Snap, p.Sprint.After, p.Sprint.Speed, float64(p.Flight.Beats), p.Flight.Beat, p.Flight.Ceiling, p.Flight.Sink, p.Flight.Open, p.Flight.Plunge, p.Climb.Grab, p.Climb.Speed, p.Climb.Above, p.Climb.Mantle)
+	h.floats(
+		p.Dt,
+		p.WalkSpeed,
+		p.JumpVelocity,
+		p.Gravity,
+		p.MaxFallSpeed,
+		p.Radius,
+		p.Height,
+		p.EnemyHeight,
+		p.Step,
+		p.MaxSlope,
+		p.Snap,
+		p.Sprint.After,
+		p.Sprint.Speed,
+		float64(p.Flight.Beats),
+		p.Flight.Beat,
+		p.Flight.Ceiling,
+		p.Flight.Sink,
+		p.Flight.Open,
+		p.Flight.Plunge,
+		p.Climb.Grab,
+		p.Climb.Speed,
+		p.Climb.Above,
+		p.Climb.Mantle,
+	)
 	h.floats(g.SizeX, g.SizeZ, g.Terrain.Cell)
 	h.ints(g.Terrain.NX, g.Terrain.NZ)
 	h.slice(len(g.Terrain.Heights))

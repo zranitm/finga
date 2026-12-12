@@ -68,9 +68,24 @@ func shippedParams() (sim.Params, error) {
 	if err := yaml.Unmarshal(raw, &m); err != nil {
 		return sim.Params{}, err
 	}
-	return sim.Params{Dt: m.Dt, WalkSpeed: m.WalkSpeed, JumpVelocity: m.JumpVelocity, Gravity: m.Gravity, MaxFallSpeed: m.MaxFallSpeed,
-		Radius: m.Radius, Height: m.Height, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap,
-		Sprint: sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed}, Flight: sim.Flight(m.Flight), Climb: sim.Climb(m.Climb)}, nil
+	return sim.Params{
+		Dt:           m.Dt,
+		WalkSpeed:    m.WalkSpeed,
+		JumpVelocity: m.JumpVelocity,
+		Gravity:      m.Gravity,
+		MaxFallSpeed: m.MaxFallSpeed,
+		Radius:       m.Radius,
+		Height:       m.Height,
+		Step:         m.Step,
+		MaxSlope:     m.MaxSlope,
+		Snap:         m.Snap,
+		Sprint: sim.Sprint{
+			After: m.Sprint.After,
+			Speed: m.Sprint.Speed,
+		},
+		Flight: sim.Flight(m.Flight),
+		Climb:  sim.Climb(m.Climb),
+	}, nil
 }
 
 type shippedData struct {
@@ -265,7 +280,10 @@ func TestEveryShippedRegionCanBeCrossed(t *testing.T) {
 			}
 			for _, w := range m.Waypoints {
 				starts = append(starts, spot{what: "beside waypoint " + w.ID, at: [2]float64{w.Arrive.X, w.Arrive.Z}})
-				targets = append(targets, spot{"waypoint " + w.ID, [2]float64{w.At.X, w.At.Z}, gamedata.WaypointReach}) // found from 12 m, round its stone's solid
+				targets = append(
+					targets,
+					spot{"waypoint " + w.ID, [2]float64{w.At.X, w.At.Z}, gamedata.WaypointReach},
+				) // found from 12 m, round its stone's solid
 			}
 			for _, n := range plan.NPCs {
 				targets = append(targets, spot{"npc " + n.ID, n.At, data.TalkReach()})
@@ -345,6 +363,10 @@ func TestShippedGridBits(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got != string(want) {
-		t.Errorf("grid bits differ (go test ./internal/shared/nav -run TestShippedGridBits -update after a map edit)\ngot:\n%swant:\n%s", got, want)
+		t.Errorf(
+			"grid bits differ (go test ./internal/shared/nav -run TestShippedGridBits -update after a map edit)\ngot:\n%swant:\n%s",
+			got,
+			want,
+		)
 	}
 }

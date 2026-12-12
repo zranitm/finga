@@ -37,7 +37,15 @@ func gateArena(t *testing.T) *gamedata.Map {
 	t.Helper()
 	m := arena(t, time.Hour)
 	m.Spawns = nil
-	m.Portals = []gamedata.Portal{{Name: "out", At: gamedata.Point{X: arenaX, Z: 22}, Radius: 1.6, TargetMap: "sunreach", TargetPortal: "south_gate"}}
+	m.Portals = []gamedata.Portal{
+		{
+			Name:         "out",
+			At:           gamedata.Point{X: arenaX, Z: 22},
+			Radius:       1.6,
+			TargetMap:    "sunreach",
+			TargetPortal: "south_gate",
+		},
+	}
 	return m
 }
 
@@ -61,8 +69,17 @@ func TestAPortalPressIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatalf("a press made from inside the ring: %v", err)
 		}
-		if got := worldtest.TicksTeleport(s); moved(tr) != 1 || len(got) != 1 || got[0].Tick != s.Last().Tick+1 || s.Last().AckSeq != 2 {
-			t.Fatalf("moved %d, teleports %+v after a last frame of tick %d, ack %d; want one teleport on the tick after the frame that acked input 2: the tick input 3 was applied", moved(tr), got, s.Last().Tick, s.Last().AckSeq)
+		if got := worldtest.TicksTeleport(
+			s,
+		); moved(tr) != 1 || len(got) != 1 || got[0].Tick != s.Last().Tick+1 ||
+			s.Last().AckSeq != 2 {
+			t.Fatalf(
+				"moved %d, teleports %+v after a last frame of tick %d, ack %d; want one teleport on the tick after the frame that acked input 2: the tick input 3 was applied",
+				moved(tr),
+				got,
+				s.Last().Tick,
+				s.Last().AckSeq,
+			)
 		}
 	})
 }
@@ -95,7 +112,13 @@ func TestAPortalPressHeldToItsInputStillWaitsForAnItemCall(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), gateArena(t), nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			gateArena(t),
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		tick(1)
 		p := worldtest.NewPlayer("Ayla", arenaX, 20)
@@ -131,14 +154,33 @@ func TestAPortalPressHeldToItsInputStillWaitsForAnItemCall(t *testing.T) {
 func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		npc, _ := data.NPC("town_guide")
-		p := worldtest.NewPlayer("Ayla", npc.At.X, npc.At.Z-2.2) // 2.2 m south of the guide, beyond reach, and 1.44 m after three inputs up
+		p := worldtest.NewPlayer(
+			"Ayla",
+			npc.At.X,
+			npc.At.Z-2.2,
+		) // 2.2 m south of the guide, beyond reach, and 1.44 m after three inputs up
 		p.Connection = "c1"
 		s := join(t, inst, p)
 		tick(25)
-		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, kernel.ErrNpcOutOfReach) {
+		if err := inst.Talk(
+			context.Background(),
+			p.ID,
+			"c1",
+			"town_guide",
+			0,
+		); !errors.Is(
+			err,
+			kernel.ErrNpcOutOfReach,
+		) {
 			t.Fatalf("a talk from 2.2 m away: %v; want out of reach", err)
 		}
 		ahead(inst, p.ID, 3)
@@ -160,14 +202,22 @@ func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 // A press for an input that never comes is judged where the player stands once its second is up, and one for a player who leaves first is answered.
 func TestAPressForAnInputThatNeverComesIsJudgedAnyway(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), gateArena(t), nil, worldtest.Options{Transfer: &transferRecorder{}})
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			gateArena(t),
+			nil,
+			worldtest.Options{Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		tick(1)
 		p := worldtest.NewPlayer("Ayla", arenaX, 20)
 		p.Connection = "c1"
 		join(t, inst, p)
 		tick(25)
-		done := answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 2) }) // the input it names was never sent
+		done := answered(
+			func() error { return inst.EnterPortal(context.Background(), p.ID, 2) },
+		) // the input it names was never sent
 		tick(10)
 		if !pending(done) {
 			t.Fatal("answered before its second was up")
@@ -191,7 +241,13 @@ func TestAPortalPressHeldForAnItemCallIsAnsweredWhenJudged(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), gateArena(t), nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			gateArena(t),
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		tick(1)
 		p := worldtest.NewPlayer("Ayla", arenaX, 21) // inside the 1.6 m ring

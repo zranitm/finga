@@ -68,7 +68,18 @@ func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				log := slog.New(slog.DiscardHandler)
-				r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Pvp: tt.pvp, Logger: log, Panics: panics.NewRecorder(log, nil), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+				r := account.NewConnections(
+					filled(
+						account.ConnectionsDeps{
+							World:  world{},
+							Pvp:    tt.pvp,
+							Logger: log,
+							Panics: panics.NewRecorder(log, nil),
+							Traces: noop.NewTracerProvider(),
+						},
+					),
+					account.ConnectionsOptions{JoinTimeout: time.Second},
+				)
 				start := time.Now()
 				w, err := r.Welcome(t.Context(), kernel.NewCharacterID(), model.Joined{MapID: "town"})
 				if err != nil {

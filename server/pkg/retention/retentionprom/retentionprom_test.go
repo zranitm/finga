@@ -22,10 +22,26 @@ func TestRetentionMetricsCountDeletedRowsByModuleAndStore(t *testing.T) {
 	account.Deleted("sessions", 0)
 	item.Deleted("idempotency_keys", 1000)
 	item.Deleted("idempotency_keys", 7)
-	if got := promtest.Sample(t, reg, "finga_retention_deleted_total", "module", "item", "store", "idempotency_keys"); got != 1007 {
+	if got := promtest.Sample(
+		t,
+		reg,
+		"finga_retention_deleted_total",
+		"module",
+		"item",
+		"store",
+		"idempotency_keys",
+	); got != 1007 {
 		t.Fatalf("idempotency_keys %v, want 1007", got)
 	}
-	if _, ok := promtest.Series(t, reg, "finga_retention_deleted_total", "module", "account", "store", "sessions"); !ok {
+	if _, ok := promtest.Series(
+		t,
+		reg,
+		"finga_retention_deleted_total",
+		"module",
+		"account",
+		"store",
+		"sessions",
+	); !ok {
 		t.Fatal("a pass that deleted nothing left no series for its table")
 	}
 }

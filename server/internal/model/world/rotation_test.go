@@ -75,7 +75,13 @@ func rotationOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, poin
 	skills, onHit := keysOf(d, me, c, points, nil, on, keysOnBar)
 	extras, extrasOnHit := keysOf(d, me, c, points, extrasOf(d, points), on, keysOnBar)
 	e := d.Energy()
-	return rotation{basic: dps(basic, nil, e), skills: dps(basic, skills, e) + onHit, chain: chain(basic, skills, e, pressLate) + onHit, skillShare: skillShare(&basic, skills, e), extras: dps(basic, extras, e) + extrasOnHit}
+	return rotation{
+		basic:      dps(basic, nil, e),
+		skills:     dps(basic, skills, e) + onHit,
+		chain:      chain(basic, skills, e, pressLate) + onHit,
+		skillShare: skillShare(&basic, skills, e),
+		extras:     dps(basic, extras, e) + extrasOnHit,
+	}
 }
 
 // target is who a rotation hits: their defense, and whether a blow can MISS them, as a mob can and a player in a match can't.
@@ -91,7 +97,13 @@ func onMob(m gamedata.Mob) target { return target{Defender: model.MobDefender(m)
 func basicOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, on target) act {
 	length := model.TicksIn(c.Attack.Length, tickInterval)
 	hitAt, cancelAt := model.ActionPoints(length, c.Attack.Hit, c.Attack.Cancel)
-	return act{damage: meanDamage(d, model.PlayerAttacker(me, c.Attack.Damage), on), length: length, hitAt: hitAt, cancelAt: cancelAt, cancelable: true}
+	return act{
+		damage:     meanDamage(d, model.PlayerAttacker(me, c.Attack.Damage), on),
+		length:     length,
+		hitAt:      hitAt,
+		cancelAt:   cancelAt,
+		cancelable: true,
+	}
 }
 
 // extrasOf chooses the extra trait of each skill with points that has one; Spec keeps the default until it opens.
@@ -108,7 +120,15 @@ func extrasOf(d *gamedata.Data, points map[string]int) map[string]string {
 // keysOf are the damage skills a rotation carries on n keys, each on its trait, the strongest first, and what the keys' buffs add a second by their hits' damage over time.
 // A key holds a skill with points the class lets stand on a key, and the follow-ups right after it (C18); a far lock, a control or a dodge isn't modelled, so a follow-up waiting on one isn't counted.
 // The n keys whose strongest use deals the most are carried, a buff's use counted as its damage over time while it lasts.
-func keysOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, points map[string]int, traits map[string]string, on target, n int) (skills []act, onHit float64) {
+func keysOf(
+	d *gamedata.Data,
+	me progression.Derived,
+	c gamedata.Class,
+	points map[string]int,
+	traits map[string]string,
+	on target,
+	n int,
+) (skills []act, onHit float64) {
 	type key struct {
 		root         string
 		acts         []act
@@ -149,12 +169,18 @@ func keysOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, points m
 		}
 		keys = append(keys, k)
 	}
-	slices.SortFunc(keys, func(a, b key) int { return cmp.Or(cmp.Compare(b.worth, a.worth), cmp.Compare(a.root, b.root)) })
+	slices.SortFunc(
+		keys,
+		func(a, b key) int { return cmp.Or(cmp.Compare(b.worth, a.worth), cmp.Compare(a.root, b.root)) },
+	)
 	for _, k := range keys[:min(len(keys), n)] {
 		skills = append(skills, k.acts...)
 		onHit += k.onHit
 	}
-	slices.SortFunc(skills, func(a, b act) int { return cmp.Or(cmp.Compare(b.damage, a.damage), cmp.Compare(a.id, b.id)) }) // the strongest first
+	slices.SortFunc(
+		skills,
+		func(a, b act) int { return cmp.Or(cmp.Compare(b.damage, a.damage), cmp.Compare(a.id, b.id)) },
+	) // the strongest first
 	return skills, onHit
 }
 
@@ -345,21 +371,62 @@ func TestTheRotationCountsRepeatsAndDamageOverTime(t *testing.T) {
 	flurry := stage("flurry", 1)
 	once := flurry
 	once.Hits = gamedata.Hits{}
-	if got, want := actOf(d, me, flurry, 1, onMob(mob)).damage, 5*actOf(d, me, once, 1, onMob(mob)).damage; got != want || want == 0 {
+	if got, want := actOf(
+		d,
+		me,
+		flurry,
+		1,
+		onMob(mob),
+	).damage, 5*actOf(
+		d,
+		me,
+		once,
+		1,
+		onMob(mob),
+	).damage; got != want ||
+		want == 0 {
 		t.Errorf("Flurry's action deals %v, want its five hits' %v", got, want)
 	}
 
 	stab := stage("double_stab", 10) // Bleeding Stab: bleed 4 s every 1 s, on a 3.4 s cooldown
 	plain := stab
 	plain.Status = gamedata.SkillInflict{}
-	tick := float64(model.Steady(model.PlayerAttacker(me, stab.Damage).Times(stab.Status.Power.At(10)), model.MobDefender(mob)))
-	if got, want := actOf(d, me, stab, 10, onMob(mob)).damage-actOf(d, me, plain, 10, onMob(mob)).damage, 3*tick; got != want || tick == 0 {
+	tick := float64(
+		model.Steady(model.PlayerAttacker(me, stab.Damage).Times(stab.Status.Power.At(10)), model.MobDefender(mob)),
+	)
+	if got, want := actOf(
+		d,
+		me,
+		stab,
+		10,
+		onMob(mob),
+	).damage-actOf(
+		d,
+		me,
+		plain,
+		10,
+		onMob(mob),
+	).damage, 3*tick; got != want ||
+		tick == 0 {
 		t.Errorf("Bleeding Stab's bleed adds %v, want the 3 ticks its 3.4 s cooldown lets run, %v", got, want)
 	}
 
 	blade := stage("poison_blade", 1) // poison every 1 s while a 20 s buff lasts, on a 45 s cooldown
-	poison := float64(model.Steady(model.PlayerAttacker(me, thief.Attack.Damage).Times(blade.OnHit.Power.At(1)), model.MobDefender(mob)))
-	if got, want := onHitDPS(d, me, thief, blade, 1, onMob(mob)), poison*20/45; math.Abs(got-want) > 1e-9 || poison == 0 {
+	poison := float64(
+		model.Steady(
+			model.PlayerAttacker(me, thief.Attack.Damage).Times(blade.OnHit.Power.At(1)),
+			model.MobDefender(mob),
+		),
+	)
+	if got, want := onHitDPS(
+		d,
+		me,
+		thief,
+		blade,
+		1,
+		onMob(mob),
+	), poison*20/45; math.Abs(got-want) > 1e-9 ||
+		poison == 0 {
 		t.Errorf("Poison Blade adds %v a second, want a tick a second for 20 of every 45, %v", got, want)
 	}
 }
@@ -393,25 +460,52 @@ func TestARotationCarriesEightKeys(t *testing.T) {
 		return keysOf(d, character(d, items, c, c.AutoAssign, 30), c, everySkill(c), nil, onMob(mob), n)
 	}
 	// Charge and Ground Slam wait on a far or controlled lock, and Lunge on a dodge; Iron Body follows War Cry but deals nothing.
-	if got, _ := carried("warrior", keysOnBar); !slices.Equal(ids(got), []string{"slash_blast", "spark", "strike", "throw"}) {
+	if got, _ := carried(
+		"warrior",
+		keysOnBar,
+	); !slices.Equal(
+		ids(got),
+		[]string{"slash_blast", "spark", "strike", "throw"},
+	) {
 		t.Errorf("a Warrior carries %v", ids(got))
 	}
 	// Flurry follows Double Stab within 2 s; Shadow Step waits on a far lock or a dodge. Poison Blade's key adds its poison.
 	thief, poison := carried("thief", keysOnBar)
-	if i := slices.IndexFunc(thief, func(a act) bool { return a.id == "flurry" }); i < 0 || thief[i].root != "double_stab" || thief[i].after != 40 || slices.Contains(ids(thief), "shadow_step") || poison == 0 {
-		t.Errorf("a Thief carries %+v and %v of poison, want Flurry 40 ticks after Double Stab's hit, no Shadow Step, and Poison Blade's poison", thief, poison)
+	if i := slices.IndexFunc(
+		thief,
+		func(a act) bool { return a.id == "flurry" },
+	); i < 0 || thief[i].root != "double_stab" || thief[i].after != 40 || slices.Contains(ids(thief), "shadow_step") ||
+		poison == 0 {
+		t.Errorf(
+			"a Thief carries %+v and %v of poison, want Flurry 40 ticks after Double Stab's hit, no Shadow Step, and Poison Blade's poison",
+			thief,
+			poison,
+		)
 	}
 	// Seven damage keys, Arrow Rain waiting on a control: eight keys carry them all, and a key fewer than them leaves the weakest off.
 	eight, _ := carried("bowman", keysOnBar)
 	six, _ := carried("bowman", 6)
 	if len(eight) != 7 || len(six) != 6 || slices.Contains(ids(eight), "arrow_rain") {
-		t.Fatalf("a Bowman carries %v on eight keys and %v on six, want all seven, then six, no Arrow Rain", ids(eight), ids(six))
+		t.Fatalf(
+			"a Bowman carries %v on eight keys and %v on six, want all seven, then six, no Arrow Rain",
+			ids(eight),
+			ids(six),
+		)
 	}
 	if weakest := eight[len(eight)-1]; slices.ContainsFunc(six, func(a act) bool { return a.id == weakest.id }) {
-		t.Errorf("a Bowman carries %v on six keys, want %s, the weakest of %v, left off", ids(six), weakest.id, ids(eight))
+		t.Errorf(
+			"a Bowman carries %v on six keys, want %s, the weakest of %v, left off",
+			ids(six),
+			weakest.id,
+			ids(eight),
+		)
 	}
 	// Meteor waits on a control.
-	if got, _ := carried("magician", keysOnBar); slices.Contains(ids(got), "meteor") || !slices.Contains(ids(got), "frost_nova") {
+	if got, _ := carried(
+		"magician",
+		keysOnBar,
+	); slices.Contains(ids(got), "meteor") ||
+		!slices.Contains(ids(got), "frost_nova") {
 		t.Errorf("a Magician carries %v, want Frost Nova and no Meteor", ids(got))
 	}
 }

@@ -70,12 +70,16 @@ func (f *filler) fill(v reflect.Value) {
 		f.bools++
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		if v.OverflowInt(f.n) {
-			panic(fmt.Sprintf("copytest: %d overflows a %s, so its values would repeat; pin it in Enums", f.n, v.Type()))
+			panic(
+				fmt.Sprintf("copytest: %d overflows a %s, so its values would repeat; pin it in Enums", f.n, v.Type()),
+			)
 		}
 		v.SetInt(f.n)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		if v.OverflowUint(uint64(f.n)) {
-			panic(fmt.Sprintf("copytest: %d overflows a %s, so its values would repeat; pin it in Enums", f.n, v.Type()))
+			panic(
+				fmt.Sprintf("copytest: %d overflows a %s, so its values would repeat; pin it in Enums", f.n, v.Type()),
+			)
 		}
 		v.SetUint(uint64(f.n))
 	case reflect.Float32, reflect.Float64:

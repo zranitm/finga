@@ -32,7 +32,8 @@ func TestAnInventoryIsHandedOnAsTheModuleHasIt(t *testing.T) {
 	owner := kernel.NewCharacterID()
 	got, err := NewItems(m).Inventory(t.Context(), owner)
 	inv, ok := got.(item.Inventory)
-	if err != nil || !ok || inv.Revision != 7 || len(inv.Items) != 1 || inv.Items[0].TemplateID != "red_potion" || m.req != owner {
+	if err != nil || !ok || inv.Revision != 7 || len(inv.Items) != 1 || inv.Items[0].TemplateID != "red_potion" ||
+		m.req != owner {
 		t.Fatalf("got %+v (%v), asked for %v", got, err, m.req)
 	}
 }
@@ -47,7 +48,13 @@ func TestAnInventorysRollsAreCopied(t *testing.T) {
 	}
 	inv := got.(item.Inventory)
 	if inv.Items[0].Stats == roll || *inv.Items[0].Stats != *roll {
-		t.Fatalf("the roll went on as %p %+v, the module's is %p %+v", inv.Items[0].Stats, inv.Items[0].Stats, roll, roll)
+		t.Fatalf(
+			"the roll went on as %p %+v, the module's is %p %+v",
+			inv.Items[0].Stats,
+			inv.Items[0].Stats,
+			roll,
+			roll,
+		)
 	}
 	roll.STR = 9
 	if inv.Items[0].Stats.STR != 3 {

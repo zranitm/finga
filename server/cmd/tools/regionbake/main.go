@@ -124,7 +124,11 @@ func build(path, id string, kit regiongen.Kit, body sim.Params, out, preview str
 			return err
 		}
 		if f.Tile == nil {
-			if err := os.WriteFile(to, f.Data, 0o644); err != nil { //nolint:gosec // a build artifact the web server serves
+			if err := os.WriteFile(
+				to,
+				f.Data,
+				0o644,
+			); err != nil { //nolint:gosec // a build artifact the web server serves
 				return err
 			}
 			continue

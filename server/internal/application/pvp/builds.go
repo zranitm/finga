@@ -62,7 +62,13 @@ type board struct {
 }
 
 // SetBuild saves the arena build of one of the account's characters, checked against their class, and hands it to their match if they're in one, for its next round; a match that can't take it now gets it at their next.
-func (s *cases) SetBuild(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, bar []string, traits map[string]string) error {
+func (s *cases) SetBuild(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	bar []string,
+	traits map[string]string,
+) error {
 	ch, err := s.owned(ctx, account, id)
 	if err != nil {
 		return err
@@ -98,14 +104,25 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 	for _, mode := range s.rules.Modes {
 		rt, ok := ratings[mode.ID]
 		if !mode.Rated {
-			out.Standings = append(out.Standings, Standing{Mode: mode.ID, Wins: rt.Wins, Losses: rt.Losses, Draws: rt.Draws})
+			out.Standings = append(
+				out.Standings,
+				Standing{Mode: mode.ID, Wins: rt.Wins, Losses: rt.Losses, Draws: rt.Draws},
+			)
 			continue
 		}
 		if !ok {
 			rt = s.fresh()
 		}
 		shown := s.shown(rt)
-		st := Standing{Mode: mode.ID, Shown: shown, Rank: s.rankOf(shown), PlacementLeft: max(0, s.rules.Rating.Placement-rt.Matches), Wins: rt.Wins, Losses: rt.Losses, Draws: rt.Draws}
+		st := Standing{
+			Mode:          mode.ID,
+			Shown:         shown,
+			Rank:          s.rankOf(shown),
+			PlacementLeft: max(0, s.rules.Rating.Placement-rt.Matches),
+			Wins:          rt.Wins,
+			Losses:        rt.Losses,
+			Draws:         rt.Draws,
+		}
 		if st.PlacementLeft == 0 {
 			above, err := s.d.Store.Above(ctx, mode.ID, shown)
 			if err != nil {
@@ -192,7 +209,20 @@ func (s *cases) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, er
 			place = rows[k-1].Place
 		}
 		n := names[r.Character]
-		rows = append(rows, Row{Place: place, Character: r.Character, Name: n.Name, Class: n.Class, Shown: r.Rating.Shown, Rank: s.rankOf(r.Rating.Shown), Wins: r.Rating.Wins, Losses: r.Rating.Losses, Draws: r.Rating.Draws})
+		rows = append(
+			rows,
+			Row{
+				Place:     place,
+				Character: r.Character,
+				Name:      n.Name,
+				Class:     n.Class,
+				Shown:     r.Rating.Shown,
+				Rank:      s.rankOf(r.Rating.Shown),
+				Wins:      r.Rating.Wins,
+				Losses:    r.Rating.Losses,
+				Draws:     r.Rating.Draws,
+			},
+		)
 	}
 	return rows, nil
 }
@@ -222,7 +252,16 @@ func (s *cases) sendBuilds(ctx context.Context, spec model.Spec) {
 					err = s.d.World.SetBuild(ctx, p.Character, b)
 				}
 				if err != nil {
-					s.d.Logger.WarnContext(ctx, "an arena build didn't reach its match; its player fights with no bar but their client's", "character_id", p.Character, "match_id", spec.ID, "err", err)
+					s.d.Logger.WarnContext(
+						ctx,
+						"an arena build didn't reach its match; its player fights with no bar but their client's",
+						"character_id",
+						p.Character,
+						"match_id",
+						spec.ID,
+						"err",
+						err,
+					)
 				}
 			}, "job", "send_build", "character_id", p.Character, "match_id", spec.ID)
 		}

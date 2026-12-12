@@ -40,7 +40,17 @@ func TestConcurrentAddsFindTheirOwnSlots(t *testing.T) {
 			var wg sync.WaitGroup
 			for i := range n {
 				wg.Go(func() {
-					_, errs[i] = h.svc.Add(ctx, h.actor, application.AddInput{Key: uuidv7.NewString(), TemplateID: "wooden_sword", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll("wooden_sword")})
+					_, errs[i] = h.svc.Add(
+						ctx,
+						h.actor,
+						application.AddInput{
+							Key:        uuidv7.NewString(),
+							TemplateID: "wooden_sword",
+							Quantity:   1,
+							Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+							Stats:      h.roll("wooden_sword"),
+						},
+					)
 				})
 			}
 			if tt.starter {
@@ -53,7 +63,11 @@ func TestConcurrentAddsFindTheirOwnSlots(t *testing.T) {
 				}
 			}
 			want += n
-			want += len(starter.Changed) + len(starter.Equipment) // the kit's new stacks and its worn sword; it finds none of its own templates to stack onto
+			want += len(
+				starter.Changed,
+			) + len(
+				starter.Equipment,
+			) // the kit's new stacks and its worn sword; it finds none of its own templates to stack onto
 
 			if got := len(h.inventory(t)); got != want {
 				t.Fatalf("%d items, want %d", got, want)
@@ -77,13 +91,30 @@ func TestASwapAndAPickupRacingOnAFullEquipTab(t *testing.T) {
 			var wg sync.WaitGroup
 			wg.Go(func() { _, swapped = h.equip(uuidv7.NewString(), tab[7].ID, "", 1) })
 			wg.Go(func() {
-				_, picked = h.svc.Add(ctx, h.actor, application.AddInput{Key: uuidv7.NewString(), TemplateID: "leather_cap", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll("leather_cap")})
+				_, picked = h.svc.Add(
+					ctx,
+					h.actor,
+					application.AddInput{
+						Key:        uuidv7.NewString(),
+						TemplateID: "leather_cap",
+						Quantity:   1,
+						Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+						Stats:      h.roll("leather_cap"),
+					},
+				)
 			})
 			wg.Wait()
 			if swapped != nil || !errors.Is(picked, kernel.ErrEquipTabFull) {
 				t.Fatalf("swap: %v; pickup: %v, want the Equip tab full", swapped, picked)
 			}
-			if off, on := h.held(t, wearing.ID), h.held(t, tab[7].ID); off.Worn() || off.Slot != 7 || on.EquipSlot != "weapon" {
+			if off, on := h.held(
+				t,
+				wearing.ID,
+			), h.held(
+				t,
+				tab[7].ID,
+			); off.Worn() || off.Slot != 7 ||
+				on.EquipSlot != "weapon" {
 				t.Fatalf("swapped out %+v, in %+v", off, on)
 			}
 			checkInvariants(t, h.pool, h.data)

@@ -153,9 +153,20 @@ func NewGround(d Deps, t Tuning) *Ground {
 	ticks := func(d time.Duration) uint64 { return model.TicksIn(d, t.TickInterval) }
 	l := d.Data.Loot()
 	return &Ground{
-		roll: d.Roll, deps: d, tuning: t, tracer: d.Traces.Tracer(tracerName), rules: l,
-		pouchLife: ticks(l.PouchLife), boxLife: ticks(l.BoxLife), retry: ticks(retryEvery), turnIdle: ticks(turnIdle),
-		byID: map[uint64]*pouch{}, owners: map[kernel.CharacterID]*owner{}, retrying: map[kernel.CharacterID]*owner{}, turns: map[string]*turn{}, changes: map[kernel.CharacterID]*model.Pouches{},
+		roll:      d.Roll,
+		deps:      d,
+		tuning:    t,
+		tracer:    d.Traces.Tracer(tracerName),
+		rules:     l,
+		pouchLife: ticks(l.PouchLife),
+		boxLife:   ticks(l.BoxLife),
+		retry:     ticks(retryEvery),
+		turnIdle:  ticks(turnIdle),
+		byID:      map[uint64]*pouch{},
+		owners:    map[kernel.CharacterID]*owner{},
+		retrying:  map[kernel.CharacterID]*owner{},
+		turns:     map[string]*turn{},
+		changes:   map[kernel.CharacterID]*model.Pouches{},
 	}
 }
 
@@ -373,7 +384,10 @@ func (g *Ground) Step() []Settled {
 		p.gone = true
 		g.vanish(p)
 		if len(left) > 0 {
-			out = append(out, Settled{Owner: g.owners[p.owner].Owner, Loot: []model.Loot{g.loot(p, model.LootLeft, left)}})
+			out = append(
+				out,
+				Settled{Owner: g.owners[p.owner].Owner, Loot: []model.Loot{g.loot(p, model.LootLeft, left)}},
+			)
 		}
 	}
 	g.sweep()
@@ -405,7 +419,14 @@ func (g *Ground) sweep() {
 }
 
 func (g *Ground) loot(p *pouch, kind model.LootKind, items []model.LootItem) model.Loot {
-	return model.Loot{Kind: kind, MapID: g.deps.MapID, Pouch: p.id, Owner: p.owner, OwnerName: g.owners[p.owner].Name, Items: items}
+	return model.Loot{
+		Kind:      kind,
+		MapID:     g.deps.MapID,
+		Pouch:     p.id,
+		Owner:     p.owner,
+		OwnerName: g.owners[p.owner].Name,
+		Items:     items,
+	}
 }
 
 func (g *Ground) find(id uint64) *pouch { return g.byID[id] }

@@ -15,7 +15,10 @@ import (
 // B9: a player teleports from Willowbrook to Frost Trail and back, the map by its id to its player spawn and the region by its main town's waypoint to beside the stone, each landing no sooner than the channel allows, and the database keeps the last.
 func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 1s"})) // twenty ticks still tell a landing before its channel ends
+	s := newStackOver(
+		t,
+		e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 1s"}),
+	) // twenty ticks still tell a landing before its channel ends
 	data, err := load.Dir(s.Data)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +51,8 @@ func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 		if mc == nil {
 			t.Fatalf("no MapChange to %s", step.mapID)
 		}
-		if mc.GetMapId() != step.mapID || mc.GetX() != step.at.X || mc.GetZ() != step.at.Z || mc.GetYaw() != float32(step.facing) {
+		if mc.GetMapId() != step.mapID || mc.GetX() != step.at.X || mc.GetZ() != step.at.Z ||
+			mc.GetYaw() != float32(step.facing) {
 			t.Fatalf("map change %+v, want %s at %+v facing %v", mc, step.mapID, step.at, step.facing)
 		}
 		// Ticks keep a fixed grid, so the start's tick may run up to a tick late and the end's on time.
@@ -62,7 +66,8 @@ func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 	var mapID string
 	var x, z float64
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
-		if err := s.DB.QueryRow(context.Background(), `SELECT map_id, pos_x, pos_z FROM characters WHERE id = $1`, id).Scan(&mapID, &x, &z); err != nil {
+		if err := s.DB.QueryRow(context.Background(), `SELECT map_id, pos_x, pos_z FROM characters WHERE id = $1`, id).
+			Scan(&mapID, &x, &z); err != nil {
 			t.Fatal(err)
 		}
 		if mapID == "willowmere" && x == stone.Arrive.X && z == stone.Arrive.Z {
@@ -76,7 +81,10 @@ func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 func TestAMobsHitCancelsATeleport(t *testing.T) {
 	t.Parallel()
 	// A channel long enough that Sunmeadow's slimes surely reach the player in it.
-	s := newStackOver(t, e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 10s"}))
+	s := newStackOver(
+		t,
+		e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 10s"}),
+	)
 	token, id := s.CreateCharacter(t, "hal", "Hal", "warrior")
 	s.Place(t, id, "willowmere", e2etest.Spots(t).SlimeField, 134, 0)
 	l := e2etest.NewLooter(s.Join(t, token, id))
@@ -102,7 +110,8 @@ func TestAMobsHitCancelsATeleport(t *testing.T) {
 		}
 		return false
 	})
-	if cancel == nil || cancel.GetReason() != clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT || hit == 0 || at != hit {
+	if cancel == nil || cancel.GetReason() != clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT || hit == 0 ||
+		at != hit {
 		t.Fatalf("cancel %+v on tick %d, the first landed hit on tick %d; want HIT on the hit's tick", cancel, at, hit)
 	}
 }

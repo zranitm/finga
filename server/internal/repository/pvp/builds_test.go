@@ -32,7 +32,9 @@ func TestABuildIsSavedWithARisingRevision(t *testing.T) {
 			t.Fatalf("save %d: revision %d, %v", k+1, revision, err)
 		}
 		got, ok, err := store.Build(ctx, ayla)
-		if err != nil || !ok || !slices.Equal(got.Bar, b.Bar) || !maps.Equal(got.Traits, b.Traits) || got.Traits == nil || got.Revision != k+1 {
+		if err != nil || !ok || !slices.Equal(got.Bar, b.Bar) || !maps.Equal(got.Traits, b.Traits) ||
+			got.Traits == nil ||
+			got.Revision != k+1 {
 			t.Fatalf("save %d read back as %+v, %v, %v", k+1, got, ok, err)
 		}
 	}
@@ -43,7 +45,12 @@ func rate(t *testing.T, store *Postgres, mode string, after map[kernel.Character
 	t.Helper()
 	match := model.Match{ID: kernel.NewMatchID(), Mode: mode, Started: t0, Ended: t0, Winner: 1}
 	ids := slices.Collect(maps.Keys(after))
-	if _, err := store.Record(context.Background(), match, ids, func(map[kernel.CharacterID]model.Rating) model.Rated { return model.Rated{After: after} }); err != nil {
+	if _, err := store.Record(
+		context.Background(),
+		match,
+		ids,
+		func(map[kernel.CharacterID]model.Rating) model.Rated { return model.Rated{After: after} },
+	); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -53,7 +60,13 @@ func TestTheBoardIsTheModesPlacedHighestFirst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	store := NewPostgres(cluster.DB(t), nil)
-	ids := []kernel.CharacterID{kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID()}
+	ids := []kernel.CharacterID{
+		kernel.NewCharacterID(),
+		kernel.NewCharacterID(),
+		kernel.NewCharacterID(),
+		kernel.NewCharacterID(),
+		kernel.NewCharacterID(),
+	}
 	r := func(shown int, placed bool) model.Rating {
 		m := 3
 		if placed {
@@ -61,7 +74,17 @@ func TestTheBoardIsTheModesPlacedHighestFirst(t *testing.T) {
 		}
 		return model.Rating{Mu: 25, Sigma: 4, Shown: shown, Placed: placed, Matches: m, Wins: m}
 	}
-	rate(t, store, "duel", map[kernel.CharacterID]model.Rating{ids[0]: r(1400, true), ids[1]: r(1650, true), ids[2]: r(1400, true), ids[3]: r(2000, false)})
+	rate(
+		t,
+		store,
+		"duel",
+		map[kernel.CharacterID]model.Rating{
+			ids[0]: r(1400, true),
+			ids[1]: r(1650, true),
+			ids[2]: r(1400, true),
+			ids[3]: r(2000, false),
+		},
+	)
 	rate(t, store, "team", map[kernel.CharacterID]model.Rating{ids[0]: r(1900, true), ids[4]: r(1700, true)})
 	board, err := store.Board(ctx, "duel", 100)
 	if err != nil {
@@ -75,8 +98,13 @@ func TestTheBoardIsTheModesPlacedHighestFirst(t *testing.T) {
 	for _, b := range board {
 		got = append(got, b.Character)
 	}
-	if !slices.Equal(got, []kernel.CharacterID{ids[1], tied[0], tied[1]}) || board[0].Rating.Shown != 1650 || board[0].Rating.Wins != 6 || !board[0].Rating.Placed {
-		t.Fatalf("duel's board %+v; want the 1650, then the tied 1400s in character order, the unplaced 2000 left off", board)
+	if !slices.Equal(got, []kernel.CharacterID{ids[1], tied[0], tied[1]}) || board[0].Rating.Shown != 1650 ||
+		board[0].Rating.Wins != 6 ||
+		!board[0].Rating.Placed {
+		t.Fatalf(
+			"duel's board %+v; want the 1650, then the tied 1400s in character order, the unplaced 2000 left off",
+			board,
+		)
 	}
 	if top, _ := store.Board(ctx, "duel", 1); len(top) != 1 || top[0].Character != ids[1] {
 		t.Fatalf("the board of one: %+v", top)

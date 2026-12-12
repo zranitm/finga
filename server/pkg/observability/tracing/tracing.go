@@ -86,7 +86,11 @@ func New(ctx context.Context, cfg Config, opts Options) (*Provider, error) {
 		sdktrace.WithResource(res),
 	}
 	if cfg.OTLPEndpoint != "" {
-		exporter, err := otlptracegrpc.New(ctx, otlptracegrpc.WithEndpoint(cfg.OTLPEndpoint), otlptracegrpc.WithInsecure())
+		exporter, err := otlptracegrpc.New(
+			ctx,
+			otlptracegrpc.WithEndpoint(cfg.OTLPEndpoint),
+			otlptracegrpc.WithInsecure(),
+		)
 		if err != nil {
 			return nil, fmt.Errorf("tracing: exporter: %w", err)
 		}
@@ -117,7 +121,10 @@ func (e entryPoints) ShouldSample(p sdktrace.SamplingParameters) sdktrace.Sampli
 	if e(p.Name) {
 		decision = sdktrace.RecordAndSample
 	}
-	return sdktrace.SamplingResult{Decision: decision, Tracestate: trace.SpanContextFromContext(p.ParentContext).TraceState()}
+	return sdktrace.SamplingResult{
+		Decision:   decision,
+		Tracestate: trace.SpanContextFromContext(p.ParentContext).TraceState(),
+	}
 }
 
 // Description names the sampler.

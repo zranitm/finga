@@ -92,7 +92,16 @@ func (m market) LockCollect(ctx context.Context, owner kernel.CharacterID) ([]mo
 
 // InsertListed adds the listed part of a split stack.
 func (m market) InsertListed(ctx context.Context, it model.Item) error {
-	return m.q.InsertListedItem(ctx, db.InsertListedItemParams{ID: uuid.UUID(it.ID), TemplateID: it.TemplateID, OwnerID: uuid.UUID(it.Owner), Quantity: int32(it.Quantity), Now: m.now}) //nolint:gosec // quantities are small
+	return m.q.InsertListedItem(
+		ctx,
+		db.InsertListedItemParams{
+			ID:         uuid.UUID(it.ID),
+			TemplateID: it.TemplateID,
+			OwnerID:    uuid.UUID(it.Owner),
+			Quantity:   int32(it.Quantity),
+			Now:        m.now,
+		},
+	) //nolint:gosec // quantities are small
 }
 
 // SetListed moves an item to the listed location.
@@ -108,17 +117,42 @@ func (m market) SetCollect(ctx context.Context, id kernel.ItemID) error {
 }
 
 // Hand puts an item in an inventory slot of owner.
-func (m market) Hand(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID, tab gamedata.Tab, slot int) error {
+func (m market) Hand(
+	ctx context.Context,
+	id kernel.ItemID,
+	owner kernel.CharacterID,
+	tab gamedata.Tab,
+	slot int,
+) error {
 	t, s := string(tab), int32(slot) //nolint:gosec // slots are small
-	n, err := m.q.HandItem(ctx, db.HandItemParams{ID: uuid.UUID(id), OwnerID: uuid.UUID(owner), Tab: &t, Slot: &s, Now: m.now})
+	n, err := m.q.HandItem(
+		ctx,
+		db.HandItemParams{ID: uuid.UUID(id), OwnerID: uuid.UUID(owner), Tab: &t, Slot: &s, Now: m.now},
+	)
 	return dbx.RowsOrNotFound(n, err)
 }
 
 func listingOf(r db.Listing) model.Listing {
 	l := model.Listing{
-		ID: r.ID, Seller: kernel.CharacterID(r.SellerID), Item: kernel.ItemID(r.ItemID), Template: r.TemplateID, Quantity: int(r.Quantity), Price: r.Price,
-		Kind: model.Kind(r.Kind), Level: int(r.MinLevel), Stars: int(r.Stars), Class: kernel.Class(r.Class), Name: r.Name, Enhancement: int(r.Enhancement),
-		State: model.ListingState(r.State), ListedAt: r.ListedAt, Expires: r.ExpiresAt, SoldAt: r.SoldAt, Fee: r.Fee,
+		ID:       r.ID,
+		Seller:   kernel.CharacterID(r.SellerID),
+		Item:     kernel.ItemID(r.ItemID),
+		Template: r.TemplateID,
+		Quantity: int(r.Quantity),
+		Price:    r.Price,
+		Kind: model.Kind(
+			r.Kind,
+		),
+		Level:       int(r.MinLevel),
+		Stars:       int(r.Stars),
+		Class:       kernel.Class(r.Class),
+		Name:        r.Name,
+		Enhancement: int(r.Enhancement),
+		State:       model.ListingState(r.State),
+		ListedAt:    r.ListedAt,
+		Expires:     r.ExpiresAt,
+		SoldAt:      r.SoldAt,
+		Fee:         r.Fee,
 	}
 	if r.BuyerID != nil {
 		b := kernel.CharacterID(*r.BuyerID)
@@ -146,10 +180,26 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 		sort = string(model.SortNewest)
 	}
 	rows, err := p.q.SearchListings(ctx, db.SearchListingsParams{
-		Now: time.Now(), Kinds: kinds, Name: strings.ToLower(s.Name),
-		MinLevel: int32(s.MinLevel), MaxLevel: int32(s.MaxLevel), MinStars: int32(s.MinStars), MaxStars: int32(s.MaxStars), //nolint:gosec // levels and stars are small
-		Class: string(s.Class), MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: int32(s.MinStat), MinEnhancement: int32(s.MinEnhancement), Sort: sort, //nolint:gosec // a stat and a level are small
-		PageSize: int32(s.PageSize), PageOffset: int32(s.Page * s.PageSize), //nolint:gosec // a page is small
+		Now:   time.Now(),
+		Kinds: kinds,
+		Name:  strings.ToLower(s.Name),
+		MinLevel: int32(
+			s.MinLevel,
+		),
+		MaxLevel: int32(s.MaxLevel),
+		MinStars: int32(s.MinStars),
+		MaxStars: int32(s.MaxStars), //nolint:gosec // levels and stars are small
+		Class: string(
+			s.Class,
+		),
+		MinPrice:       s.MinPrice,
+		MaxPrice:       s.MaxPrice,
+		Stat:           s.Stat,
+		MinStat:        int32(s.MinStat),
+		MinEnhancement: int32(s.MinEnhancement),
+		Sort:           sort, //nolint:gosec // a stat and a level are small
+		PageSize:       int32(s.PageSize),
+		PageOffset:     int32(s.Page * s.PageSize), //nolint:gosec // a page is small
 	})
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -167,7 +217,10 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 
 // MyListings is the seller's open and sold listings, newest first.
 func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error) {
-	rows, err := p.q.ListSellerListings(ctx, db.ListSellerListingsParams{SellerID: uuid.UUID(seller), Max: int32(max)}) //nolint:gosec // a page is small
+	rows, err := p.q.ListSellerListings(
+		ctx,
+		db.ListSellerListingsParams{SellerID: uuid.UUID(seller), Max: int32(max)},
+	) //nolint:gosec // a page is small
 	if err != nil {
 		return nil, failures.Classify(err)
 	}
@@ -183,8 +236,15 @@ func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, ma
 }
 
 // ExpiredListings are the open listings past their expiry.
-func (p *Postgres) ExpiredListings(ctx context.Context, now time.Time, limit int) ([]application.ExpiredListing, error) {
-	rows, err := p.q.ListExpired(ctx, db.ListExpiredParams{ExpiresAt: now, Limit: int32(limit)}) //nolint:gosec // a batch is small
+func (p *Postgres) ExpiredListings(
+	ctx context.Context,
+	now time.Time,
+	limit int,
+) ([]application.ExpiredListing, error) {
+	rows, err := p.q.ListExpired(
+		ctx,
+		db.ListExpiredParams{ExpiresAt: now, Limit: int32(limit)},
+	) //nolint:gosec // a batch is small
 	if err != nil {
 		return nil, failures.Classify(err)
 	}

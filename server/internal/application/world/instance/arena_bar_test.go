@@ -29,7 +29,13 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: &worldtest.Results{}})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{Results: &worldtest.Results{}},
+		)
 		defer stop()
 		as, rs := &worldtest.Sink{}, &worldtest.Sink{}
 		for _, j := range []struct {
@@ -41,7 +47,11 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			}
 		}
 		ctx := context.Background()
-		first := model.Build{Bar: arenaBar("strike", "slash_blast", "war_cry"), Traits: map[string]string{"strike": "concussion"}, Revision: 2}
+		first := model.Build{
+			Bar:      arenaBar("strike", "slash_blast", "war_cry"),
+			Traits:   map[string]string{"strike": "concussion"},
+			Revision: 2,
+		}
 		if err := inst.SetBuild(ctx, ayla.ID, first); err != nil {
 			t.Fatal(err)
 		}
@@ -49,10 +59,20 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			t.Fatalf("a build for no fighter of the match: %v", err)
 		}
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
-		if bars := worldtest.Of[model.ArenaBar](as); len(bars) != 1 || !slices.Equal(bars[0].Bar, first.Bar) || len(worldtest.Of[model.ArenaBar](rs)) != 0 {
-			t.Fatalf("at round 1's countdown Ayla heard bars %+v and Robin %+v; want hers alone", bars, worldtest.Of[model.ArenaBar](rs))
+		if bars := worldtest.Of[model.ArenaBar](
+			as,
+		); len(bars) != 1 || !slices.Equal(bars[0].Bar, first.Bar) ||
+			len(worldtest.Of[model.ArenaBar](rs)) != 0 {
+			t.Fatalf(
+				"at round 1's countdown Ayla heard bars %+v and Robin %+v; want hers alone",
+				bars,
+				worldtest.Of[model.ArenaBar](rs),
+			)
 		}
-		if c := worldtest.Of[model.StatsChanged](as); len(c) == 0 || c[len(c)-1].Sheet == nil || c[len(c)-1].Sheet.Skills.Traits["strike"] != "concussion" {
+		if c := worldtest.Of[model.StatsChanged](
+			as,
+		); len(c) == 0 || c[len(c)-1].Sheet == nil ||
+			c[len(c)-1].Sheet.Skills.Traits["strike"] != "concussion" {
 			t.Fatalf("Ayla's last sheet %+v; want her build's traits", c)
 		}
 		sleep(data.Pvp().Rounds.Countdown)
@@ -72,7 +92,10 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			}
 			sleep(1500 * time.Millisecond)
 		}
-		if used := worldtest.Of[model.SkillUsed](as); len(used) == 0 || used[0].Skill != "strike" || used[0].Trait != "concussion" {
+		if used := worldtest.Of[model.SkillUsed](
+			as,
+		); len(used) == 0 || used[0].Skill != "strike" ||
+			used[0].Trait != "concussion" {
 			t.Fatalf("Ayla's uses %+v; want her strike with the build's trait", used)
 		}
 		follow := inst.UseSkill(ctx, ayla.ID, ayla.Connection, model.SkillUse{Skill: "iron_body", Root: "war_cry"}, 0)
@@ -133,7 +156,11 @@ func TestABuildForAFighterWhoNeverCameIsDropped(t *testing.T) {
 		joinAll(t, inst, ayla, robin)
 		ctx := context.Background()
 		for _, id := range []kernel.CharacterID{ayla.ID, bea.ID} {
-			if err := inst.SetBuild(ctx, id, model.Build{Bar: arenaBar("strike"), Traits: map[string]string{}, Revision: 1}); err != nil {
+			if err := inst.SetBuild(
+				ctx,
+				id,
+				model.Build{Bar: arenaBar("strike"), Traits: map[string]string{}, Revision: 1},
+			); err != nil {
 				t.Fatal(err)
 			}
 		}

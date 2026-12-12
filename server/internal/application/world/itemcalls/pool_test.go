@@ -25,7 +25,10 @@ func (e *counts) CallDone() { e.finished.Add(1) }
 func TestAPanickingJobIsRecordedAndTheWorkerGoesOn(t *testing.T) {
 	var logs bytes.Buffer
 	obs := &counts{}
-	w := itemcalls.NewPool(itemcalls.Deps{Observer: obs, Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil)}, itemcalls.Options{Workers: 1})
+	w := itemcalls.NewPool(
+		itemcalls.Deps{Observer: obs, Panics: panics.NewRecorder(slog.New(slog.NewJSONHandler(&logs, nil)), nil)},
+		itemcalls.Options{Workers: 1},
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); _ = w.Run(ctx) }()
@@ -39,7 +42,8 @@ func TestAPanickingJobIsRecordedAndTheWorkerGoesOn(t *testing.T) {
 	}
 	cancel()
 	<-done
-	if obs.finished.Load() != 2 || !strings.Contains(logs.String(), `"flow":"job"`) || !strings.Contains(logs.String(), `"panic":"bad pickup"`) {
+	if obs.finished.Load() != 2 || !strings.Contains(logs.String(), `"flow":"job"`) ||
+		!strings.Contains(logs.String(), `"panic":"bad pickup"`) {
 		t.Fatalf("finished %d, log %q", obs.finished.Load(), logs.String())
 	}
 }
@@ -52,7 +56,10 @@ func (finishPanics) CallQueued() {}
 func (finishPanics) CallDone() { panic("broken gauge") }
 
 func TestAPanicInAWorkerOutsideAJobStopsThePool(t *testing.T) {
-	w := itemcalls.NewPool(itemcalls.Deps{Observer: finishPanics{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 2})
+	w := itemcalls.NewPool(
+		itemcalls.Deps{Observer: finishPanics{}, Panics: worldtest.DiscardPanics()},
+		itemcalls.Options{Workers: 2},
+	)
 	w.Submit(func(context.Context) {}, func(context.Context, error) {})
 	done := make(chan error, 1)
 	go func() { done <- w.Run(context.Background()) }()
@@ -67,7 +74,10 @@ func TestAPanicInAWorkerOutsideAJobStopsThePool(t *testing.T) {
 }
 
 func TestAPanickingJobSettlesItsCaller(t *testing.T) {
-	w := itemcalls.NewPool(itemcalls.Deps{Observer: &counts{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 1})
+	w := itemcalls.NewPool(
+		itemcalls.Deps{Observer: &counts{}, Panics: worldtest.DiscardPanics()},
+		itemcalls.Options{Workers: 1},
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); _ = w.Run(ctx) }()

@@ -20,5 +20,11 @@ type restModules struct {
 
 // mountREST serves the whole REST API, each module's routes on the transport, as the wiring does.
 func mountREST(d transport.RESTOptions, m restModules) func(*gin.Engine) {
-	return transport.MountREST(d, haccount.RESTRoutes(m.Accounts), hcharacter.RESTRoutes(m.Characters), hitem.RESTRoutes(m.Wardrobes), hpvp.RESTRoutes(m.Arena))
+	return transport.MountREST(
+		d,
+		haccount.RESTRoutes(m.Accounts),
+		hcharacter.RESTRoutes(m.Characters),
+		hitem.RESTRoutes(m.Wardrobes),
+		hpvp.RESTRoutes(m.Arena),
+	)
 }

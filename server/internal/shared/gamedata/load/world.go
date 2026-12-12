@@ -54,12 +54,22 @@ func (l *loader) loadWorld(dir string) error {
 		return fmt.Errorf("%s: interest.crowd must be at least 2", worldFile)
 	}
 	if far, what := l.farthestReach(); far > float64(in.Behind)*in.Cell {
-		return fmt.Errorf("%s: %s reaches %g m, past the %g m the rows behind a player cover (interest.behind × cell)", worldFile, what, far, float64(in.Behind)*in.Cell)
+		return fmt.Errorf(
+			"%s: %s reaches %g m, past the %g m the rows behind a player cover (interest.behind × cell)",
+			worldFile,
+			what,
+			far,
+			float64(in.Behind)*in.Cell,
+		)
 	}
 	l.interest = gamedata.Interest{Cell: in.Cell, Behind: in.Behind, Ahead: in.Ahead, Side: in.Side, Crowd: in.Crowd}
 	for _, m := range l.maps.list {
 		if m.Kind == string(gamedata.Region) && l.interest.Whole(l.interest.Cells(m.Size[0], m.Size[1])) {
-			return fmt.Errorf("%s: one interest block holds it from every cell, so it would be sent whole; a region is wider than %s's block", fileOf(m), worldFile)
+			return fmt.Errorf(
+				"%s: one interest block holds it from every cell, so it would be sent whole; a region is wider than %s's block",
+				fileOf(m),
+				worldFile,
+			)
 		}
 	}
 	ids := make([]string, 0, len(y.Places))
@@ -77,8 +87,13 @@ func (l *loader) loadWorld(dir string) error {
 		ids = append(ids, id)
 	}
 	for _, m := range l.maps.list {
-		if _, placed := y.Places[m.ID]; l.onLand(m) && len(l.regions[m.ID].gates) > 0 && !placed { // a region no gate links, the test region, is reached by its id alone
-			return fmt.Errorf("%s: %s, a region on the land that gates lead to, has no place on the chart", worldFile, m.ID)
+		if _, placed := y.Places[m.ID]; l.onLand(m) && len(l.regions[m.ID].gates) > 0 &&
+			!placed { // a region no gate links, the test region, is reached by its id alone
+			return fmt.Errorf(
+				"%s: %s, a region on the land that gates lead to, has no place on the chart",
+				worldFile,
+				m.ID,
+			)
 		}
 	}
 	slices.Sort(ids) // so the same file names the same pair

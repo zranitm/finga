@@ -94,7 +94,8 @@ func TestACallIsTracedCountedAndTimed(t *testing.T) {
 		t.Fatal(err)
 	}
 	span, code := lastSpan(t, w)
-	if span.Name() != "shop.Buy" || code != "ok" || span.Status().Code == otelcodes.Error || !hasAttr(span, attribute.String("module", "shop")) {
+	if span.Name() != "shop.Buy" || code != "ok" || span.Status().Code == otelcodes.Error ||
+		!hasAttr(span, attribute.String("module", "shop")) {
 		t.Fatalf("span %s, code %s, status %v, attrs %v", span.Name(), code, span.Status(), span.Attributes())
 	}
 	want := `# HELP finga_module_calls_total ` + callsHelp + `
@@ -140,7 +141,9 @@ func TestAPanicFailsOnlyTheCall(t *testing.T) {
 	if got := testutil.ToFloat64(panicsOf(t, w, "shop")); got != 1 {
 		t.Fatalf("%v panics counted, want 1", got)
 	}
-	if !strings.Contains(w.logs.String(), `"panic":"till jammed"`) || !strings.Contains(w.logs.String(), `"method":"Buy"`) || !strings.Contains(w.logs.String(), `"stack"`) {
+	if !strings.Contains(w.logs.String(), `"panic":"till jammed"`) ||
+		!strings.Contains(w.logs.String(), `"method":"Buy"`) ||
+		!strings.Contains(w.logs.String(), `"stack"`) {
 		t.Fatalf("log %s", w.logs.String())
 	}
 	span, code := lastSpan(t, w)
@@ -169,7 +172,17 @@ func TestAPanickedErrorIsNoRule(t *testing.T) {
 
 func panicsOf(t *testing.T, w rig, module string) prometheus.Collector {
 	t.Helper()
-	vec, err := metrics.Shared(w.reg, prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: metrics.Namespace, Name: "panics_total", Help: "Panics recovered, by module and flow."}, []string{"module", "flow"}))
+	vec, err := metrics.Shared(
+		w.reg,
+		prometheus.NewCounterVec(
+			prometheus.CounterOpts{
+				Namespace: metrics.Namespace,
+				Name:      "panics_total",
+				Help:      "Panics recovered, by module and flow.",
+			},
+			[]string{"module", "flow"},
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,8 +222,16 @@ func TestEachErrorEndsTheCallWithItsCode(t *testing.T) {
 			if failed := span.Status().Code == otelcodes.Error; failed != (tt.code == "internal" || tt.code == "unavailable") {
 				t.Fatalf("code %s marked the span failed: %v", code, failed)
 			}
-			want := fmt.Sprintf("# HELP finga_module_calls_total %s\n# TYPE finga_module_calls_total counter\nfinga_module_calls_total{code=%q,method=\"Buy\",module=\"shop\"} 1\n", callsHelp, tt.code)
-			if err := testutil.GatherAndCompare(w.reg, strings.NewReader(want), "finga_module_calls_total"); err != nil {
+			want := fmt.Sprintf(
+				"# HELP finga_module_calls_total %s\n# TYPE finga_module_calls_total counter\nfinga_module_calls_total{code=%q,method=\"Buy\",module=\"shop\"} 1\n",
+				callsHelp,
+				tt.code,
+			)
+			if err := testutil.GatherAndCompare(
+				w.reg,
+				strings.NewReader(want),
+				"finga_module_calls_total",
+			); err != nil {
 				t.Fatal(err)
 			}
 		})

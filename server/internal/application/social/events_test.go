@@ -33,7 +33,19 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 	n.Reachable(bo, "gw-b", "conn-bo")
 
 	p := &model.Party{ID: party, Leader: ann, Members: []model.Member{
-		{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Online: true, Connection: "conn-ann", Node: "gw-a", JoinSeq: 4},
+		{
+			ID:         ann,
+			Name:       "Ann",
+			Class:      "mage",
+			Level:      3,
+			HP:         90,
+			MaxHP:      100,
+			MapID:      "forest",
+			Online:     true,
+			Connection: "conn-ann",
+			Node:       "gw-a",
+			JoinSeq:    4,
+		},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
 	}}
 	n.PartyChanged([]kernel.CharacterID{ann, bo, cy}, p)
@@ -47,10 +59,26 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 		{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Online: true},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
 	}}
-	if got, want := drain(gwA), []Delivery{PartyState{To: ann, Party: state}, Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"}}; !reflect.DeepEqual(got, want) {
+	if got, want := drain(
+		gwA,
+	), []Delivery{
+		PartyState{To: ann, Party: state},
+		Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"},
+	}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Fatalf("gw-a heard %+v, want %+v", got, want)
 	}
-	if got, want := drain(gwB), []Delivery{PartyState{To: bo, Party: state}, PartyState{To: bo}}; !reflect.DeepEqual(got, want) {
+	if got, want := drain(
+		gwB,
+	), []Delivery{
+		PartyState{To: bo, Party: state},
+		PartyState{To: bo},
+	}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Fatalf("gw-b heard %+v, want %+v", got, want)
 	}
 	want := []MembershipEvent{
@@ -91,7 +119,14 @@ func TestAPartyLineReachesEachMember(t *testing.T) {
 		t.Fatal("a line past the rate was taken")
 	}
 	for to, sub := range map[kernel.CharacterID]*hub.Sub[Delivery]{ann: gwA, bo: gwB} {
-		if got, want := drain(sub), []Delivery{ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"}}; !reflect.DeepEqual(got, want) {
+		if got, want := drain(
+			sub,
+		), []Delivery{
+			ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"},
+		}; !reflect.DeepEqual(
+			got,
+			want,
+		) {
 			t.Fatalf("heard %+v, want %+v", got, want)
 		}
 	}

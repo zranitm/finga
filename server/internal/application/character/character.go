@@ -113,7 +113,13 @@ func (m *Module) Load(ctx context.Context, id kernel.CharacterID, account kernel
 	if err != nil {
 		return Loaded{}, err
 	}
-	out := Loaded{Character: m.characterOf(c), Quests: make([]Quest, 0, len(qs)), Skills: make([]SkillPoints, 0, len(sks)), Timers: make([]SkillTimer, 0, len(ts)), Waypoints: make([]Waypoint, 0, len(ws))}
+	out := Loaded{
+		Character: m.characterOf(c),
+		Quests:    make([]Quest, 0, len(qs)),
+		Skills:    make([]SkillPoints, 0, len(sks)),
+		Timers:    make([]SkillTimer, 0, len(ts)),
+		Waypoints: make([]Waypoint, 0, len(ws)),
+	}
 	for _, w := range ws {
 		out.Waypoints = append(out.Waypoints, Waypoint(w))
 	}
@@ -164,7 +170,11 @@ func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) (err error) 
 }
 
 // Explored is what the character has uncovered of a place below, false when it has uncovered nothing there yet.
-func (m *Module) Explored(ctx context.Context, id kernel.CharacterID, place string) (_ Explored, found bool, err error) {
+func (m *Module) Explored(
+	ctx context.Context,
+	id kernel.CharacterID,
+	place string,
+) (_ Explored, found bool, err error) {
 	ctx, call := m.calls.Start(ctx, "Explored")
 	defer call.End(&err)
 	e, found, err := m.svc.Explored(ctx, id, place)
@@ -190,7 +200,12 @@ func (m *Module) SaveLevelUp(ctx context.Context, lu LevelUp) (err error) {
 }
 
 // SetSkillBar stores which skill sits on each key, for one of the account's characters.
-func (m *Module) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) (err error) {
+func (m *Module) SetSkillBar(
+	ctx context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+	bar []string,
+) (err error) {
 	ctx, call := m.calls.Start(ctx, "SetSkillBar")
 	defer call.End(&err)
 	return m.svc.SetSkillBar(ctx, id, account, bar)
@@ -200,8 +215,27 @@ func (m *Module) SetSkillBar(ctx context.Context, id kernel.CharacterID, account
 func (m *Module) characterOf(c model.Character) Character {
 	d, _ := m.svc.Derived(c)
 	return Character{
-		ID: c.ID, AccountID: c.AccountID, Name: c.Name, Class: c.Class, Level: c.Level, Exp: c.Exp,
-		Points: c.Points, UnspentPoints: c.UnspentPoints, FreeResetUsed: c.FreeResetUsed, PaidResets: c.PaidResets, OwnStats: m.svc.Own(c), UnspentSkillPoints: c.UnspentSkillPoints,
-		HP: c.HP, MaxHP: d.MaxHP, Energy: c.Energy, MapID: c.MapID, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, UpdatedAt: c.UpdatedAt, SkillBar: c.SkillBar,
+		ID:                 c.ID,
+		AccountID:          c.AccountID,
+		Name:               c.Name,
+		Class:              c.Class,
+		Level:              c.Level,
+		Exp:                c.Exp,
+		Points:             c.Points,
+		UnspentPoints:      c.UnspentPoints,
+		FreeResetUsed:      c.FreeResetUsed,
+		PaidResets:         c.PaidResets,
+		OwnStats:           m.svc.Own(c),
+		UnspentSkillPoints: c.UnspentSkillPoints,
+		HP:                 c.HP,
+		MaxHP:              d.MaxHP,
+		Energy:             c.Energy,
+		MapID:              c.MapID,
+		X:                  c.X,
+		Y:                  c.Y,
+		Z:                  c.Z,
+		Yaw:                c.Yaw,
+		UpdatedAt:          c.UpdatedAt,
+		SkillBar:           c.SkillBar,
 	}
 }

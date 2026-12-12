@@ -28,7 +28,15 @@ func TestTheWorldCountsItsMatchesBots(t *testing.T) {
 		data := worldtest.LoadData(t)
 		build := data.Pvp().Bots.Builds["warrior"][0].Bar
 		bot := func(name string) model.Fighter {
-			return model.Fighter{Bot: &model.Bot{ID: kernel.NewCharacterID(), Name: name, Class: "warrior", Tier: data.Pvp().Bots.Tiers[0].ID, Build: model.Build{Bar: build}}}
+			return model.Fighter{
+				Bot: &model.Bot{
+					ID:    kernel.NewCharacterID(),
+					Name:  name,
+					Class: "warrior",
+					Tier:  data.Pvp().Bots.Tiers[0].ID,
+					Build: model.Build{Bar: build},
+				},
+			}
 		}
 		spec := model.MatchSpec{ID: kernel.NewMatchID(), Mode: "team", Sides: [2][]model.Fighter{
 			{{Character: kernel.NewCharacterID()}, bot("Ash"), bot("Birch")},

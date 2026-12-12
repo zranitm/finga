@@ -40,7 +40,8 @@ func (s *partyCases) Online(ctx context.Context, m model.Member) error {
 				return nil
 			}
 			m.JoinOrder = old.JoinOrder
-			if old.Connection == m.Connection || old.ReportedAt.After(old.OfflineAt) || old.Connection == "" && time.Since(old.ReportedAt) < reportKept {
+			if old.Connection == m.Connection || old.ReportedAt.After(old.OfflineAt) ||
+				old.Connection == "" && time.Since(old.ReportedAt) < reportKept {
 				m.Class, m.Level, m.HP, m.MaxHP, m.MapID, m.Channel, m.ReportedAt = old.Class, old.Level, old.HP, old.MaxHP, old.MapID, old.Channel, old.ReportedAt
 			}
 		}
@@ -95,18 +96,42 @@ func (s *partyCases) PruneMembers(ctx context.Context, before time.Time, limit i
 const reportKept = time.Minute
 
 // Update records a change the world saw: the map, level or HP of a member, kept for their login when social does not know them yet.
-func (s *partyCases) Update(ctx context.Context, id kernel.CharacterID, mapID string, channel int, class kernel.Class, level, hp, maxHP int) error {
+func (s *partyCases) Update(
+	ctx context.Context,
+	id kernel.CharacterID,
+	mapID string,
+	channel int,
+	class kernel.Class,
+	level, hp, maxHP int,
+) error {
 	return s.update(ctx, func(tx PartyTx, n *notes) error {
 		now := time.Now()
 		m, ok := tx.Member(id)
 		if !ok {
 			// Unknown yet, as after a restart: kept offline, with no connection, for the login to come.
-			tx.PutMember(model.Member{ID: id, MapID: mapID, Channel: channel, Class: class, Level: level, HP: hp, MaxHP: maxHP, OfflineAt: now, ReportedAt: now})
+			tx.PutMember(
+				model.Member{
+					ID:         id,
+					MapID:      mapID,
+					Channel:    channel,
+					Class:      class,
+					Level:      level,
+					HP:         hp,
+					MaxHP:      maxHP,
+					OfflineAt:  now,
+					ReportedAt: now,
+				},
+			)
 			return nil
 		}
 		m.MapID, m.Channel, m.Class, m.Level, m.HP, m.MaxHP, m.ReportedAt = mapID, channel, class, level, hp, maxHP, now
 		tx.PutMember(m)
-		refresh(tx, n, m, false) // a report that changes nothing a frame shows, as a join's after its login, tells nobody
+		refresh(
+			tx,
+			n,
+			m,
+			false,
+		) // a report that changes nothing a frame shows, as a join's after its login, tells nobody
 		return nil
 	})
 }
@@ -141,7 +166,13 @@ func (s *partyCases) Invite(ctx context.Context, from, to kernel.CharacterID) (m
 		if slices.ContainsFunc(tx.Invites(), func(i model.Invite) bool { return i.From == from && i.To == to }) {
 			return kernel.ErrAlreadyInvited
 		}
-		inv = model.Invite{ID: model.NewInviteID(), From: from, FromName: inviter.Name, To: to, Expires: time.Now().Add(model.InviteTTL)}
+		inv = model.Invite{
+			ID:       model.NewInviteID(),
+			From:     from,
+			FromName: inviter.Name,
+			To:       to,
+			Expires:  time.Now().Add(model.InviteTTL),
+		}
 		tx.PutInvite(inv)
 		n.invited(to, inv)
 		return nil
@@ -251,7 +282,10 @@ func (s *partyCases) Of(ctx context.Context, id kernel.CharacterID) (model.Party
 }
 
 // Memberships visits every party's ID and member IDs; nothing changes until it returns, and visit must not block.
-func (s *partyCases) Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error {
+func (s *partyCases) Memberships(
+	ctx context.Context,
+	visit func(party model.PartyID, members []kernel.CharacterID),
+) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var parties []model.Party
@@ -351,7 +385,10 @@ func remove(tx PartyTx, n *notes, p model.Party, id kernel.CharacterID) {
 		return
 	}
 	if p.Leader == id {
-		p.Leader = slices.MinFunc(p.Members, func(a, b model.Member) int { return int(a.JoinOrder) - int(b.JoinOrder) }).ID
+		p.Leader = slices.MinFunc(
+			p.Members,
+			func(a, b model.Member) int { return int(a.JoinOrder) - int(b.JoinOrder) },
+		).ID
 	}
 	tx.PutParty(p)
 	n.changed(p)

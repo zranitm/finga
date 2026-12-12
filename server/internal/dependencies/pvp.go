@@ -14,7 +14,15 @@ import (
 )
 
 // buildPvp adds the pvp module to h, over the world, social, character and item modules.
-func buildPvp(ctx context.Context, h *host.Host, data *gamedata.Data, maps *world.Module, parties *social.Module, characters *character.Module, items *item.Module) (*pvp.Module, error) {
+func buildPvp(
+	ctx context.Context,
+	h *host.Host,
+	data *gamedata.Data,
+	maps *world.Module,
+	parties *social.Module,
+	characters *character.Module,
+	items *item.Module,
+) (*pvp.Module, error) {
 	m, err := h.Module("pvp")
 	if err != nil {
 		return nil, err
@@ -27,5 +35,18 @@ func buildPvp(ctx context.Context, h *host.Host, data *gamedata.Data, maps *worl
 	if err != nil {
 		return nil, err
 	}
-	return pvp.New(pvp.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Tasks: m, Data: data, World: maps, Social: parties, Character: characters, Items: items, Store: repository.NewPostgres(pool, dbMetrics)})
+	return pvp.New(
+		pvp.Deps{
+			Calls:     calls,
+			Logger:    m.Logger,
+			Panics:    m.Panics,
+			Tasks:     m,
+			Data:      data,
+			World:     maps,
+			Social:    parties,
+			Character: characters,
+			Items:     items,
+			Store:     repository.NewPostgres(pool, dbMetrics),
+		},
+	)
 }

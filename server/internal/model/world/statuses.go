@@ -36,7 +36,13 @@ type Infliction struct {
 }
 
 // InflictionOf is in, a status of def by by, in a map's ticks: damage over time, alone, ticks every its every with base, the inflicter's attack, × its power. A knockdown's time is its down pose's, which the arena gives it.
-func InflictionOf(def gamedata.Status, in gamedata.Inflict, by EntityRef, base Attacker, ticks func(time.Duration) uint64) Infliction {
+func InflictionOf(
+	def gamedata.Status,
+	in gamedata.Inflict,
+	by EntityRef,
+	base Attacker,
+	ticks func(time.Duration) uint64,
+) Infliction {
 	out := Infliction{Status: def, By: by}
 	if in.Time > 0 {
 		out.Ticks = ticks(in.Time)
@@ -77,7 +83,19 @@ func (s *Statuses) Inflict(in Infliction, from uint64, superArmor float64, x, z 
 		st.Until, st.By, st.Power = from+ticks, in.By, in.Power
 		return true
 	}
-	s.list = append(s.list, Status{Def: in.Status, Until: from + ticks, By: in.By, Power: in.Power, Every: in.Every, Next: from + in.Every, x: x, z: z})
+	s.list = append(
+		s.list,
+		Status{
+			Def:   in.Status,
+			Until: from + ticks,
+			By:    in.By,
+			Power: in.Power,
+			Every: in.Every,
+			Next:  from + in.Every,
+			x:     x,
+			z:     z,
+		},
+	)
 	return true
 }
 

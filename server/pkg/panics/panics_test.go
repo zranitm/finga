@@ -69,7 +69,9 @@ func TestRecordLogsAndCountsByFlow(t *testing.T) {
 	if err := json.Unmarshal(buf.Bytes(), &line); err != nil {
 		t.Fatal(err)
 	}
-	if line["level"] != "ERROR" || line["msg"] != "panic recovered" || line["flow"] != "ws" || line["panic"] != "boom" || line["conn"] != "c-1" ||
+	if line["level"] != "ERROR" || line["msg"] != "panic recovered" || line["flow"] != "ws" ||
+		line["panic"] != "boom" ||
+		line["conn"] != "c-1" ||
 		!strings.Contains(line["stack"].(string), "panics_test.explode") {
 		t.Fatalf("line %v", line)
 	}
@@ -92,7 +94,8 @@ func TestDoRecordsAPanicAndReturns(t *testing.T) {
 	n := counts{}
 	rec := panics.NewRecorder(slog.New(slog.NewJSONHandler(&buf, nil)), n)
 	rec.Do(context.Background(), panics.FlowJob, func() { explode("bad job") }, "job", "pickup")
-	if n[panics.FlowJob] != 1 || !strings.Contains(buf.String(), `"job":"pickup"`) || !strings.Contains(buf.String(), `"panic":"bad job"`) {
+	if n[panics.FlowJob] != 1 || !strings.Contains(buf.String(), `"job":"pickup"`) ||
+		!strings.Contains(buf.String(), `"panic":"bad job"`) {
 		t.Fatalf("counts %v, log %q", n, buf.String())
 	}
 }

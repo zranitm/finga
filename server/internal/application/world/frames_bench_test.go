@@ -15,12 +15,20 @@ func busyFrame(n int) *model.Frame {
 	f := &model.Part{}
 	for i := range n {
 		f.Players = append(f.Players, model.PlayerView{
-			ID: kernel.NewCharacterID(), Name: fmt.Sprintf("Player%03d", i), Class: kernel.Class("warrior"), Level: 12, HP: 180, MaxHP: 204,
+			ID:    kernel.NewCharacterID(),
+			Name:  fmt.Sprintf("Player%03d", i),
+			Class: kernel.Class("warrior"),
+			Level: 12,
+			HP:    180,
+			MaxHP: 204,
 			State: sim.State{X: 3 + float64(i)/8, Z: 20, VX: 5, OnGround: true, HZ: 1},
 		})
 	}
 	for i := range 10 {
-		f.Mobs = append(f.Mobs, model.MobView{ID: uint64(i), Type: "green_slime", X: float64(i), Z: 25, Yaw: 1.5, HP: 30, MaxHP: 30})
+		f.Mobs = append(
+			f.Mobs,
+			model.MobView{ID: uint64(i), Type: "green_slime", X: float64(i), Z: 25, Yaw: 1.5, HP: 30, MaxHP: 30},
+		)
 	}
 	return &model.Frame{Tick: 9, Parts: []model.Part{*f}}
 }
@@ -33,7 +41,12 @@ func BenchmarkAMapsFrameIntoTheFacade(b *testing.B) {
 			sub := hub.New[Delivery](1).Subscribe("gw")
 			to := make([]model.Recipient, n)
 			for i := range to {
-				to[i] = model.Recipient{Character: kernel.NewCharacterID(), Connection: fmt.Sprintf("c-%d", i), Parts: []int{0}, AckSeq: uint32(i)} //nolint:gosec // a benchmark's index
+				to[i] = model.Recipient{
+					Character:  kernel.NewCharacterID(),
+					Connection: fmt.Sprintf("c-%d", i),
+					Parts:      []int{0},
+					AckSeq:     uint32(i),
+				} //nolint:gosec // a benchmark's index
 			}
 			s := stream{sub: sub}
 			b.ReportAllocs()

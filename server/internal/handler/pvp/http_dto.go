@@ -69,7 +69,19 @@ func toArenaBuild(b pvp.Build) ArenaBuildResponse {
 func toPvpProfile(p pvp.Profile) PvpProfileResponse {
 	out := PvpProfileResponse{Standings: make([]PvpStandingResponse, 0, len(p.Standings)), Build: toArenaBuild(p.Build)}
 	for _, s := range p.Standings {
-		out.Standings = append(out.Standings, PvpStandingResponse{Mode: s.Mode, Shown: s.Shown, Rank: s.Rank, PlacementLeft: s.PlacementLeft, Wins: s.Wins, Losses: s.Losses, Draws: s.Draws, Place: s.Place})
+		out.Standings = append(
+			out.Standings,
+			PvpStandingResponse{
+				Mode:          s.Mode,
+				Shown:         s.Shown,
+				Rank:          s.Rank,
+				PlacementLeft: s.PlacementLeft,
+				Wins:          s.Wins,
+				Losses:        s.Losses,
+				Draws:         s.Draws,
+				Place:         s.Place,
+			},
+		)
 	}
 	return out
 }
@@ -77,7 +89,20 @@ func toPvpProfile(p pvp.Profile) PvpProfileResponse {
 func toLeaderboard(mode string, rows []pvp.Row) LeaderboardResponse {
 	out := LeaderboardResponse{Mode: mode, Rows: make([]LeaderboardRowResponse, 0, len(rows))}
 	for _, r := range rows {
-		out.Rows = append(out.Rows, LeaderboardRowResponse{Place: r.Place, CharacterID: r.Character.String(), Name: r.Name, Class: string(r.Class), Shown: r.Shown, Rank: r.Rank, Wins: r.Wins, Losses: r.Losses, Draws: r.Draws})
+		out.Rows = append(
+			out.Rows,
+			LeaderboardRowResponse{
+				Place:       r.Place,
+				CharacterID: r.Character.String(),
+				Name:        r.Name,
+				Class:       string(r.Class),
+				Shown:       r.Shown,
+				Rank:        r.Rank,
+				Wins:        r.Wins,
+				Losses:      r.Losses,
+				Draws:       r.Draws,
+			},
+		)
 	}
 	return out
 }

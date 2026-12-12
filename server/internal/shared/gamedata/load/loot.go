@@ -47,7 +47,13 @@ func (l *loader) loadLoot(dir string) error {
 	if y.PouchesMax < 1 {
 		return fmt.Errorf("%s: pouches_max must be at least 1", lootFile)
 	}
-	l.loot = gamedata.Loot{Pouch: gamedata.PouchChance{Normal: y.Pouch.Normal, Elite: y.Pouch.Elite}, Reach: y.Reach, PouchLife: y.PouchLife, BoxLife: y.BoxLife, PouchesMax: y.PouchesMax}
+	l.loot = gamedata.Loot{
+		Pouch:      gamedata.PouchChance{Normal: y.Pouch.Normal, Elite: y.Pouch.Elite},
+		Reach:      y.Reach,
+		PouchLife:  y.PouchLife,
+		BoxLife:    y.BoxLife,
+		PouchesMax: y.PouchesMax,
+	}
 	return nil
 }
 

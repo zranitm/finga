@@ -32,17 +32,33 @@ func (w *World) EnterPortal(ctx context.Context, id kernel.CharacterID, conn str
 }
 
 // Equip wears an item.
-func (w *World) Equip(ctx context.Context, id kernel.CharacterID, conn, key string, item kernel.ItemID, equipSlot string) error {
+func (w *World) Equip(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, key string,
+	item kernel.ItemID,
+	equipSlot string,
+) error {
 	return w.Wait(id, conn, func(i *instance.Instance) error { return i.Equip(ctx, id, conn, key, item, equipSlot) })
 }
 
 // Unequip puts a worn item back.
 func (w *World) Unequip(ctx context.Context, id kernel.CharacterID, conn, key, equipSlot string, toSlot *int) error {
-	return w.Wait(id, conn, func(i *instance.Instance) error { return i.Unequip(ctx, id, conn, key, equipSlot, toSlot) })
+	return w.Wait(
+		id,
+		conn,
+		func(i *instance.Instance) error { return i.Unequip(ctx, id, conn, key, equipSlot, toSlot) },
+	)
 }
 
 // Promote moves the character to the class the NPC trains.
-func (w *World) Promote(ctx context.Context, id kernel.CharacterID, conn, npc string, class kernel.Class, seq uint32) error {
+func (w *World) Promote(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc string,
+	class kernel.Class,
+	seq uint32,
+) error {
 	return w.Wait(id, conn, func(i *instance.Instance) error { return i.Promote(ctx, id, conn, npc, class, seq) })
 }
 

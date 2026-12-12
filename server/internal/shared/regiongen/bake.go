@@ -62,7 +62,9 @@ func (r *Region) Bake() (Bake, error) {
 		h.Write([]byte{0})
 		if f.Tile != nil {
 			b := f.Tile.Bounds()
-			h.Write(binary.LittleEndian.AppendUint32(binary.LittleEndian.AppendUint32(nil, uint32(b.Dx())), uint32(b.Dy()))) //nolint:gosec // a tile is 128 px
+			h.Write(
+				binary.LittleEndian.AppendUint32(binary.LittleEndian.AppendUint32(nil, uint32(b.Dx())), uint32(b.Dy())),
+			) //nolint:gosec // a tile is 128 px
 			h.Write(f.Tile.Pix)
 			continue
 		}
@@ -84,7 +86,11 @@ func (r *Region) chunkOf(x, z float64) (int, int) {
 // writer appends little-endian values.
 type writer struct{ b []byte }
 
-func (w *writer) u16(v int) { w.b = binary.LittleEndian.AppendUint16(w.b, uint16(v)) } //nolint:gosec // counts and indices the format caps
+func (w *writer) u16(
+	v int,
+) {
+	w.b = binary.LittleEndian.AppendUint16(w.b, uint16(v))
+}                           //nolint:gosec // counts and indices the format caps
 func (w *writer) u32(v int) { w.b = binary.LittleEndian.AppendUint32(w.b, uint32(v)) } //nolint:gosec // as above
 func (w *writer) f32(v float64) {
 	w.b = binary.LittleEndian.AppendUint32(w.b, math.Float32bits(float32(v)))
@@ -256,10 +262,26 @@ func (r *Region) meta() ([]byte, error) {
 		Lights    []Flame    `json:"lights"`            // each torch's flame, for its flicker; light.bin holds their light
 		Explore   *exploring `json:"explore,omitempty"` // a place below's exploration grid; the land has none
 	}{
-		Format: Format, Name: p.Name, Under: p.Under, Sky: p.Look.Sky, Lights: nonNil(r.Flames), Size: p.Size, Cell: p.Cell, Chunk: chunkM, Overview: overviewM, Heights: r.Heights,
-		Solids: solids{len(r.Geometry.Cylinders), len(r.Geometry.Boxes), solidReach(r.Geometry)},
-		Models: r.Models, Areas: nonNil(p.Areas), Camps: nonNil(p.Camps), Waypoints: nonNil(p.Waypoints), NPCs: nonNil(p.NPCs), Gates: nonNil(p.Gates), Start: p.Start,
-		Rivers: []river{}, Lakes: []lake{},
+		Format:    Format,
+		Name:      p.Name,
+		Under:     p.Under,
+		Sky:       p.Look.Sky,
+		Lights:    nonNil(r.Flames),
+		Size:      p.Size,
+		Cell:      p.Cell,
+		Chunk:     chunkM,
+		Overview:  overviewM,
+		Heights:   r.Heights,
+		Solids:    solids{len(r.Geometry.Cylinders), len(r.Geometry.Boxes), solidReach(r.Geometry)},
+		Models:    r.Models,
+		Areas:     nonNil(p.Areas),
+		Camps:     nonNil(p.Camps),
+		Waypoints: nonNil(p.Waypoints),
+		NPCs:      nonNil(p.NPCs),
+		Gates:     nonNil(p.Gates),
+		Start:     p.Start,
+		Rivers:    []river{},
+		Lakes:     []lake{},
 	}
 	m.Chunks[0], m.Chunks[1] = r.chunks()
 	if p.Under != "" {
@@ -297,7 +319,10 @@ func (r *Region) tiles() []File {
 			fine := image.NewNRGBA(image.Rect(0, 0, tileM, tileM))
 			coarse := image.NewNRGBA(image.Rect(0, 0, tileM/4, tileM/4))
 			for y := range tileM {
-				copy(fine.Pix[y*fine.Stride:(y+1)*fine.Stride], img.Pix[(y0+y)*img.Stride+x0*4:(y0+y)*img.Stride+(x0+tileM)*4])
+				copy(
+					fine.Pix[y*fine.Stride:(y+1)*fine.Stride],
+					img.Pix[(y0+y)*img.Stride+x0*4:(y0+y)*img.Stride+(x0+tileM)*4],
+				)
 			}
 			for y := range tileM / 4 {
 				for x := range tileM / 4 {
@@ -308,10 +333,18 @@ func (r *Region) tiles() []File {
 							sum[0], sum[1], sum[2] = sum[0]+int(c.R), sum[1]+int(c.G), sum[2]+int(c.B)
 						}
 					}
-					coarse.SetNRGBA(x, y, color.NRGBA{R: uint8(sum[0] / 16), G: uint8(sum[1] / 16), B: uint8(sum[2] / 16), A: 255}) //nolint:gosec // an average of bytes
+					coarse.SetNRGBA(
+						x,
+						y,
+						color.NRGBA{R: uint8(sum[0] / 16), G: uint8(sum[1] / 16), B: uint8(sum[2] / 16), A: 255},
+					) //nolint:gosec // an average of bytes
 				}
 			}
-			files = append(files, File{Path: fmt.Sprintf("tiles/1/%d_%d.png", tx, tz), Tile: fine}, File{Path: fmt.Sprintf("tiles/4/%d_%d.png", tx, tz), Tile: coarse})
+			files = append(
+				files,
+				File{Path: fmt.Sprintf("tiles/1/%d_%d.png", tx, tz), Tile: fine},
+				File{Path: fmt.Sprintf("tiles/4/%d_%d.png", tx, tz), Tile: coarse},
+			)
 		}
 	}
 	return files
@@ -365,10 +398,14 @@ func (r *Region) darkenSolids(img *image.NRGBA) {
 		}
 	}
 	for _, c := range r.Geometry.Cylinders {
-		dim([2]float64{c.X - c.Radius, c.Z - c.Radius}, [2]float64{c.X + c.Radius, c.Z + c.Radius}, func(x, z float64) bool {
-			dx, dz := x-c.X, z-c.Z
-			return float64(dx*dx)+float64(dz*dz) <= float64(c.Radius*c.Radius)
-		})
+		dim(
+			[2]float64{c.X - c.Radius, c.Z - c.Radius},
+			[2]float64{c.X + c.Radius, c.Z + c.Radius},
+			func(x, z float64) bool {
+				dx, dz := x-c.X, z-c.Z
+				return float64(dx*dx)+float64(dz*dz) <= float64(c.Radius*c.Radius)
+			},
+		)
 	}
 	for _, b := range r.Geometry.Boxes {
 		reach := math.Sqrt(float64(b.HalfW*b.HalfW) + float64(b.HalfD*b.HalfD))
@@ -387,7 +424,10 @@ func solidReach(g sim.Geometry) float64 {
 		reach = max(reach, c.Radius)
 	}
 	for _, b := range g.Boxes {
-		reach = max(reach, math.Sqrt(float64(b.HalfW*b.HalfW)+float64(b.HalfD*b.HalfD))) // no fused multiply-add, so every CPU agrees
+		reach = max(
+			reach,
+			math.Sqrt(float64(b.HalfW*b.HalfW)+float64(b.HalfD*b.HalfD)),
+		) // no fused multiply-add, so every CPU agrees
 	}
 	return reach
 }

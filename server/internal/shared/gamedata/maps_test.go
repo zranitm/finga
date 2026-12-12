@@ -44,7 +44,15 @@ func TestEveryShippedCampWaitsToRefill(t *testing.T) {
 		for _, s := range m.Spawns {
 			camps++
 			if s.Respawn < least {
-				t.Errorf("%s: the %s camp at (%v, %v) refills in %v; want %v or more", m.ID, s.Mob, s.At.X, s.At.Z, s.Respawn, least)
+				t.Errorf(
+					"%s: the %s camp at (%v, %v) refills in %v; want %v or more",
+					m.ID,
+					s.Mob,
+					s.At.X,
+					s.At.Z,
+					s.Respawn,
+					least,
+				)
 			}
 		}
 	}

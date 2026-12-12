@@ -19,7 +19,11 @@ const bossBack = 10 * time.Second
 func quickBoss() []e2etest.DataEdit {
 	return []e2etest.DataEdit{
 		{File: "mobs.yaml", Old: "  respawn: 5m #", New: "  respawn: " + bossBack.String() + " #"},
-		{File: "mobs.yaml", Old: "    name: King Slime\n    boss: true\n    level: 6\n    hp: 4530\n    attack: 24\n", New: "    name: King Slime\n    boss: true\n    level: 6\n    hp: 40\n    attack: 1\n"},
+		{
+			File: "mobs.yaml",
+			Old:  "    name: King Slime\n    boss: true\n    level: 6\n    hp: 4530\n    attack: 24\n",
+			New:  "    name: King Slime\n    boss: true\n    level: 6\n    hp: 40\n    attack: 1\n",
+		},
 		{File: "mobs.yaml", Old: "    exp: 840\n    speed: 0.75\n", New: "    exp: 1001\n    speed: 0\n"},
 		{File: "mobs.yaml", Old: kingSlimeDrops, New: "      - {item: boar_tusk, chance: 1, min: 1, max: 1}\n"},
 	}
@@ -39,8 +43,12 @@ const kingSlimeDrops = `      - {item: red_potion, chance: 1, min: 2, max: 4}
 // fightBoss has the fighters walk up to the boss's side, within reach metres of its middle across the ground, and attack it until each hears it fall.
 func fightBoss(t *testing.T, boss uint32, reach float64, d time.Duration, fighters, everyone []*e2etest.Looter) {
 	t.Helper()
-	game, next := fighters[0].Game(d), fighters[0].Game(0) // in the first fighter's frames: until the boss must be down, and until the next blows
-	walks := map[*e2etest.Looter]*e2etest.Walk{}           // each fighter's while it walks
+	game, next := fighters[0].Game(
+		d,
+	), fighters[0].Game(
+		0,
+	) // in the first fighter's frames: until the boss must be down, and until the next blows
+	walks := map[*e2etest.Looter]*e2etest.Walk{} // each fighter's while it walks
 	for slices.ContainsFunc(fighters, func(l *e2etest.Looter) bool { return !l.Beaten(boss) }) {
 		if !game.Left() {
 			t.Fatalf("the boss still stands after %s", d)
@@ -118,12 +126,23 @@ func TestFieldBoss(t *testing.T) {
 		boss = snaps[ann].GetFieldBoss().GetMobId()
 		for _, l := range []*e2etest.Looter{ann, ben} {
 			fb, mv := snaps[l].GetFieldBoss(), l.Mobs[boss]
-			if fb.GetType() != "king_slime" || fb.GetMobId() != boss || snaps[l].GetFieldBossGone() != nil || mv.GetType() != "king_slime" {
-				t.Fatalf("%s joined to the boss %+v, down %+v, its mob %+v; want the king up", l.ID, fb, snaps[l].GetFieldBossGone(), mv)
+			if fb.GetType() != "king_slime" || fb.GetMobId() != boss || snaps[l].GetFieldBossGone() != nil ||
+				mv.GetType() != "king_slime" {
+				t.Fatalf(
+					"%s joined to the boss %+v, down %+v, its mob %+v; want the king up",
+					l.ID,
+					fb,
+					snaps[l].GetFieldBossGone(),
+					mv,
+				)
 			}
 		}
 		if snaps[cal].GetFieldBoss() != nil || snaps[cal].GetFieldBossGone() != nil {
-			t.Fatalf("Cal, in Willowbrook, joined to a boss: %+v, %+v", snaps[cal].GetFieldBoss(), snaps[cal].GetFieldBossGone())
+			t.Fatalf(
+				"Cal, in Willowbrook, joined to a boss: %+v, %+v",
+				snaps[cal].GetFieldBoss(),
+				snaps[cal].GetFieldBossGone(),
+			)
 		}
 	}) {
 		return
@@ -135,10 +154,18 @@ func TestFieldBoss(t *testing.T) {
 	if !t.Run("C10/a-party-beats-it-and-each-member-gets-their-share-and-their-own-drop", func(t *testing.T) {
 		// 1001 EXP for all its HP, 10% more for the second sharer, 1101 in two: Ann, first on the map, takes the odd one.
 		for l, want := range map[*e2etest.Looter]int64{ann: 551, ben: 550} {
-			e2etest.Take(t, l, "the boss's ExpGained", &l.Exp, 5*time.Second, func(e *clientv1.ExpGained) bool { return e.GetAmount() == want })
+			e2etest.Take(
+				t,
+				l,
+				"the boss's ExpGained",
+				&l.Exp,
+				5*time.Second,
+				func(e *clientv1.ExpGained) bool { return e.GetAmount() == want },
+			)
 		}
 		for _, l := range []*e2etest.Looter{ann, ben} {
-			if g := l.BossesGone[0].Msg; g.GetMobId() != boss || g.GetType() != "king_slime" || g.GetBackInMs() != bossBack.Milliseconds() {
+			if g := l.BossesGone[0].Msg; g.GetMobId() != boss || g.GetType() != "king_slime" ||
+				g.GetBackInMs() != bossBack.Milliseconds() {
 				t.Fatalf("%s heard the boss gone as %+v; want the king, back in %v", l.ID, g, bossBack)
 			}
 		}
@@ -162,11 +189,17 @@ func TestFieldBoss(t *testing.T) {
 			if !found || boxes != 1 {
 				t.Fatalf("%s saw pouches %v; want one box of their own, holding a tusk", l.ID, l.Seen)
 			}
-			if r := l.GoTake(t, box); !r.GetOk() || slices.ContainsFunc(e2etest.Codes(r), func(c int32) bool { return c != 0 }) {
+			if r := l.GoTake(
+				t,
+				box,
+			); !r.GetOk() ||
+				slices.ContainsFunc(e2etest.Codes(r), func(c int32) bool { return c != 0 }) {
 				t.Fatalf("%s's take answered %+v", l.ID, r)
 			}
 			e2etest.Take(t, l, "Loot of its own tusk", &l.Loots, 10*time.Second, func(lt *clientv1.Loot) bool {
-				return slices.Contains(e2etest.Templates(lt), "boar_tusk") && lt.GetKind() == clientv1.LootKind_LOOT_KIND_TAKEN && lt.GetOwnerId() == l.ID
+				return slices.Contains(e2etest.Templates(lt), "boar_tusk") &&
+					lt.GetKind() == clientv1.LootKind_LOOT_KIND_TAKEN &&
+					lt.GetOwnerId() == l.ID
 			})
 		}
 	}) {
@@ -183,17 +216,46 @@ func TestFieldBoss(t *testing.T) {
 		hearing := []*e2etest.Looter{ann, ben}
 		if joined < back {
 			down := deeSnap.GetFieldBossGone()
-			if want := int64(back-joined) * 1000 / int64(ann.TickHz); deeSnap.GetFieldBoss() != nil || down.GetMobId() != boss || down.GetBackInMs() != want {
-				t.Fatalf("Dee joined on tick %d to %+v, %+v; want the king down, back in %d ms", joined, deeSnap.GetFieldBoss(), down, want)
+			if want := int64(
+				back-joined,
+			) * 1000 / int64(
+				ann.TickHz,
+			); deeSnap.GetFieldBoss() != nil || down.GetMobId() != boss ||
+				down.GetBackInMs() != want {
+				t.Fatalf(
+					"Dee joined on tick %d to %+v, %+v; want the king down, back in %d ms",
+					joined,
+					deeSnap.GetFieldBoss(),
+					down,
+					want,
+				)
 			}
 			hearing = append(hearing, dee)
 		} else {
-			t.Logf("Dee joined on tick %d, the king back on %d: this run checks no down Snapshot", joined, back) // a slow run's rewards outlasted the respawn
+			t.Logf(
+				"Dee joined on tick %d, the king back on %d: this run checks no down Snapshot",
+				joined,
+				back,
+			) // a slow run's rewards outlasted the respawn
 		}
 		for _, l := range hearing {
-			fb := e2etest.Take(t, l, "the boss back", &l.FieldBosses, 15*time.Second, nil) // a hang guard: the ticks decide
+			fb := e2etest.Take(
+				t,
+				l,
+				"the boss back",
+				&l.FieldBosses,
+				15*time.Second,
+				nil,
+			) // a hang guard: the ticks decide
 			if fb.Tick != back || fb.Msg.GetMobId() == boss || fb.Msg.GetType() != "king_slime" {
-				t.Fatalf("%s saw the king back as %+v on tick %d; want a new king on tick %d, %d ticks after it fell", l.ID, fb.Msg, fb.Tick, back, back-fell)
+				t.Fatalf(
+					"%s saw the king back as %+v on tick %d; want a new king on tick %d, %d ticks after it fell",
+					l.ID,
+					fb.Msg,
+					fb.Tick,
+					back,
+					back-fell,
+				)
 			}
 		}
 		cal.Await(100*time.Millisecond, nil) // what Willowbrook heard meanwhile

@@ -17,7 +17,12 @@ import (
 func TestAPileChasingAMovingPlayerAttacksOnceItCan(t *testing.T) {
 	const most = 12 * time.Second
 	data := gamedatatest.Shipped(t)
-	g := sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7), Cylinders: []sim.Cylinder{}}
+	g := sim.Geometry{
+		SizeX:     40,
+		SizeZ:     40,
+		Terrain:   sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+		Cylinders: []sim.Cylinder{},
+	}
 	grid := nav.New(g, data.Movement().Step)
 	walk := func() *nav.Grid { return grid }
 	pile := func(mob string, n int, r float64) gamedata.Spawn {
@@ -34,7 +39,10 @@ func TestAPileChasingAMovingPlayerAttacksOnceItCan(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			for seed := uint64(1); seed <= 20; seed++ {
 				m := &gamedata.Map{ID: "meadow", Kind: gamedata.Region, Geometry: g, Spawns: tt.spawns, Grid: walk}
-				a := NewArena(Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(seed, 3))}, Tuning{TickInterval: 50 * time.Millisecond})
+				a := NewArena(
+					Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(seed, 3))},
+					Tuning{TickInterval: 50 * time.Millisecond},
+				)
 				if tt.boss != "" {
 					def, _ := data.Mob(tt.boss)
 					a.SpawnBoss(def, gamedata.BossSpot{Mob: tt.boss, At: gamedata.Point{X: 20.5, Z: 20.5}, Radius: 1})
@@ -60,7 +68,16 @@ func TestAPileChasingAMovingPlayerAttacksOnceItCan(t *testing.T) {
 							since[mb.id] = n
 						}
 						if waited := a.ticks(most); n-since[mb.id] > waited {
-							t.Fatalf("seed %d tick %d: the %s at (%.2f, %.2f) has had an attack ready that reaches the player for %v without starting it; want it started within %v", seed, n, mb.def.ID, mb.x, mb.z, time.Duration(n-since[mb.id])*50*time.Millisecond, most)
+							t.Fatalf(
+								"seed %d tick %d: the %s at (%.2f, %.2f) has had an attack ready that reaches the player for %v without starting it; want it started within %v",
+								seed,
+								n,
+								mb.def.ID,
+								mb.x,
+								mb.z,
+								time.Duration(n-since[mb.id])*50*time.Millisecond,
+								most,
+							)
 						}
 					}
 				}

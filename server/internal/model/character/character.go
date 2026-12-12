@@ -148,8 +148,10 @@ type LevelUp struct {
 
 // Fits reports whether every number of the checkpoint fits its column: a level of at least 1, counts, exp and HP not negative and within int32, energy within smallint, and a finite float32 position.
 func (cp Checkpoint) Fits() bool {
-	ok := cp.Level >= 1 && cp.Exp >= 0 && cp.Energy >= 0 && cp.Energy <= math.MaxInt16 && position(cp.X) && position(cp.Y) &&
-		counts(cp.Level, cp.HP, cp.UnspentPoints, cp.UnspentSkillPoints) && stats(cp.Points)
+	ok := cp.Level >= 1 && cp.Exp >= 0 && cp.Energy >= 0 && cp.Energy <= math.MaxInt16 && position(cp.X) &&
+		position(cp.Y) &&
+		counts(cp.Level, cp.HP, cp.UnspentPoints, cp.UnspentSkillPoints) &&
+		stats(cp.Points)
 	for _, q := range cp.Quests {
 		ok = ok && counts(q.TimesFinished) && counts(q.Progress...)
 	}

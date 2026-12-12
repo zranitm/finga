@@ -47,7 +47,8 @@ func Reached(aim Aim, s gamedata.Shape, bodies []Body, most int) []int {
 		d := nav.Length(px, pz)
 		switch s.Kind {
 		case gamedata.ArcShape:
-			if b.Y <= aim.Y+s.Height && b.Y+b.Height >= aim.Y && arcMeets(d, along, side, s.Radius, halfSin, halfCos, b.Radius) {
+			if b.Y <= aim.Y+s.Height && b.Y+b.Height >= aim.Y &&
+				arcMeets(d, along, side, s.Radius, halfSin, halfCos, b.Radius) {
 				hits = append(hits, found{i, d})
 			}
 		case gamedata.ShotShape:

@@ -28,16 +28,30 @@ func withCell(t *testing.T, cell string) *gamedata.Data {
 	}
 	behind := strconv.Itoa(int(math.Ceil(32 / m)))
 	return worldtest.LoadDataWith(t, map[string]func(string) string{"world.yaml": func(s string) string {
-		return strings.NewReplacer("  cell: 32\n", "  cell: "+cell+"\n", "  behind: 1\n", "  behind: "+behind+"\n").Replace(s)
+		return strings.NewReplacer("  cell: 32\n", "  cell: "+cell+"\n", "  behind: 1\n", "  behind: "+behind+"\n").
+			Replace(s)
 	}})
 }
 
 // The mobs a scene draws from: every kind of attack, and a boss's slam and wide body.
-var sceneMobs = []string{"green_slime", "orange_mushroom", "wild_boar", "cave_bat", "mossback_snail", "king_slime", "vampire_bat"}
+var sceneMobs = []string{
+	"green_slime",
+	"orange_mushroom",
+	"wild_boar",
+	"cave_bat",
+	"mossback_snail",
+	"king_slime",
+	"vampire_bat",
+}
 
 // large-regions.md section 5: an arena reading its bodies by interest cell runs as one whose single cell holds the whole map, which reads every body. Cells of 2 to 32 m, so a query too short by any of a body's width shows, and each kind walks cells in some and all bodies in others; spawns across cell lines, players among them who wander, jump across the map and strike at the mobs, and ticks with nobody there; compared tick by tick: every view, attack begun, landing, damage over time, change and blow.
 func TestAnArenaInCellsRunsAsOneReadingEveryBody(t *testing.T) {
-	inCells := map[float64]*gamedata.Data{2: withCell(t, "2"), 4: withCell(t, "4"), 8: withCell(t, "8"), 32: worldtest.LoadData(t)}
+	inCells := map[float64]*gamedata.Data{
+		2:  withCell(t, "2"),
+		4:  withCell(t, "4"),
+		8:  withCell(t, "8"),
+		32: worldtest.LoadData(t),
+	}
 	oneCell := withCell(t, "120") // holds the widest scene whole
 	for c, d := range inCells {
 		if d.Interest().Cell != c || oneCell.Interest().Cell != 120 {
@@ -53,7 +67,15 @@ func TestAnArenaInCellsRunsAsOneReadingEveryBody(t *testing.T) {
 				walls = append(walls, sim.Box{X: x, Z: z, HalfW: 1, HalfD: 1.5, UX: 1, Top: 3})
 			}
 		}
-		grounds[size] = sim.Indexed(sim.Geometry{SizeX: size, SizeZ: size, Terrain: sim.NewTerrain(size, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: walls, Cylinders: []sim.Cylinder{}})
+		grounds[size] = sim.Indexed(
+			sim.Geometry{
+				SizeX:     size,
+				SizeZ:     size,
+				Terrain:   sim.NewTerrain(size, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+				Boxes:     walls,
+				Cylinders: []sim.Cylinder{},
+			},
+		)
 		grids[size] = nav.New(grounds[size], oneCell.Movement().Step)
 	}
 	rapid.Check(t, func(t *rapid.T) {
@@ -66,17 +88,44 @@ func TestAnArenaInCellsRunsAsOneReadingEveryBody(t *testing.T) {
 		var spawns []gamedata.Spawn
 		for range rapid.IntRange(1, 6).Draw(t, "spawns") {
 			at := gamedata.Point{X: across("spawn x"), Z: across("spawn z")}
-			spawns = append(spawns, gamedata.Spawn{Mob: rapid.SampledFrom(sceneMobs).Draw(t, "mob"), Max: rapid.IntRange(1, 5).Draw(t, "max"), Respawn: tick * 20, At: at, Radius: rapid.Float64Range(1, 5).Draw(t, "spawn radius")})
+			spawns = append(
+				spawns,
+				gamedata.Spawn{
+					Mob:     rapid.SampledFrom(sceneMobs).Draw(t, "mob"),
+					Max:     rapid.IntRange(1, 5).Draw(t, "max"),
+					Respawn: tick * 20,
+					At:      at,
+					Radius:  rapid.Float64Range(1, 5).Draw(t, "spawn radius"),
+				},
+			)
 		}
 		grid := grids[size]
-		m := &gamedata.Map{ID: "meadow", Kind: gamedata.Region, Geometry: grounds[size], Spawns: spawns, Grid: func() *nav.Grid { return grid }}
+		m := &gamedata.Map{
+			ID:       "meadow",
+			Kind:     gamedata.Region,
+			Geometry: grounds[size],
+			Spawns:   spawns,
+			Grid:     func() *nav.Grid { return grid },
+		}
 		seed := rapid.Uint64().Draw(t, "seed")
-		a := mobs.NewArena(mobs.Deps{Map: m, Data: inCells[cell], Roll: rand.New(rand.NewPCG(seed, 1))}, mobs.Tuning{TickInterval: tick})
-		b := mobs.NewArena(mobs.Deps{Map: m, Data: oneCell, Roll: rand.New(rand.NewPCG(seed, 1))}, mobs.Tuning{TickInterval: tick})
+		a := mobs.NewArena(
+			mobs.Deps{Map: m, Data: inCells[cell], Roll: rand.New(rand.NewPCG(seed, 1))},
+			mobs.Tuning{TickInterval: tick},
+		)
+		b := mobs.NewArena(
+			mobs.Deps{Map: m, Data: oneCell, Roll: rand.New(rand.NewPCG(seed, 1))},
+			mobs.Tuning{TickInterval: tick},
+		)
 		players := make([]mobs.Body, rapid.IntRange(0, 6).Draw(t, "players"))
 		for i := range players { // each among a spawn's mobs
 			at := spawns[rapid.IntRange(0, len(spawns)-1).Draw(t, "near spawn")].At
-			players[i] = mobs.Body{ID: kernel.NewCharacterID(), X: min(max(at.X+rapid.Float64Range(-4, 4).Draw(t, "off x"), 1), size-1), Z: min(max(at.Z+rapid.Float64Range(-4, 4).Draw(t, "off z"), 1), size-1), Radius: playerRadius, Height: playerHeight}
+			players[i] = mobs.Body{
+				ID:     kernel.NewCharacterID(),
+				X:      min(max(at.X+rapid.Float64Range(-4, 4).Draw(t, "off x"), 1), size-1),
+				Z:      min(max(at.Z+rapid.Float64Range(-4, 4).Draw(t, "off z"), 1), size-1),
+				Radius: playerRadius,
+				Height: playerHeight,
+			}
 		}
 		same := func(n uint64, what string, x, y any) {
 			if !reflect.DeepEqual(x, y) {
@@ -87,7 +136,10 @@ func TestAnArenaInCellsRunsAsOneReadingEveryBody(t *testing.T) {
 			for i := range players {
 				p := &players[i]
 				if rapid.IntRange(0, 29).Draw(t, "jump") == 0 { // across a cell or several
-					p.X, p.Z = rapid.Float64Range(1, size-1).Draw(t, "to x"), rapid.Float64Range(1, size-1).Draw(t, "to z")
+					p.X, p.Z = rapid.Float64Range(1, size-1).
+						Draw(t, "to x"),
+						rapid.Float64Range(1, size-1).
+							Draw(t, "to z")
 				} else {
 					p.X = min(max(p.X+rapid.Float64Range(-0.3, 0.3).Draw(t, "dx"), 1), size-1)
 					p.Z = min(max(p.Z+rapid.Float64Range(-0.3, 0.3).Draw(t, "dz"), 1), size-1)
@@ -109,7 +161,12 @@ func TestAnArenaInCellsRunsAsOneReadingEveryBody(t *testing.T) {
 				p := players[rapid.IntRange(0, len(players)-1).Draw(t, "striker")]
 				at := views[rapid.IntRange(0, len(views)-1).Draw(t, "at mob")]
 				yaw := math.Atan2(at.X-p.X, at.Z-p.Z) + rapid.Float64Range(-0.3, 0.3).Draw(t, "off aim")
-				s := mobs.Strike{By: p.ID, Most: rapid.IntRange(1, 4).Draw(t, "most"), Power: strong, Aim: world.Aim{X: p.X, Y: p.Y, Z: p.Z, Yaw: yaw}}
+				s := mobs.Strike{
+					By:    p.ID,
+					Most:  rapid.IntRange(1, 4).Draw(t, "most"),
+					Power: strong,
+					Aim:   world.Aim{X: p.X, Y: p.Y, Z: p.Z, Yaw: yaw},
+				}
 				s.Shape = rapid.SampledFrom([]gamedata.Shape{
 					{Kind: gamedata.ArcShape, Radius: 2.375, Angle: 120, Height: 1.75},
 					{Kind: gamedata.ShotShape, Range: 13.125, Width: 0.5},

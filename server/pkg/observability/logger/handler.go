@@ -51,12 +51,22 @@ func (h *Handler) Handle(ctx context.Context, r slog.Record) error {
 	ce.ErrorOutput = h.errs
 	if h.opts.AddSource && r.PC != 0 {
 		frame, _ := runtime.CallersFrames([]uintptr{r.PC}).Next()
-		ce.Caller = zapcore.EntryCaller{Defined: true, PC: frame.PC, File: frame.File, Line: frame.Line, Function: frame.Function}
+		ce.Caller = zapcore.EntryCaller{
+			Defined:  true,
+			PC:       frame.PC,
+			File:     frame.File,
+			Line:     frame.Line,
+			Function: frame.Function,
+		}
 	}
 	pooled := fieldPool.Get().(*[]zapcore.Field)
 	fields := *pooled
 	if sc := trace.SpanContextFromContext(ctx); sc.IsValid() {
-		fields = append(fields, zap.String(traceIDKey, sc.TraceID().String()), zap.String(spanIDKey, sc.SpanID().String()))
+		fields = append(
+			fields,
+			zap.String(traceIDKey, sc.TraceID().String()),
+			zap.String(spanIDKey, sc.SpanID().String()),
+		)
 	}
 	top := len(fields)
 	for _, g := range h.groups {

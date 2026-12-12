@@ -38,12 +38,22 @@ func TestAWalkingPlayerGoesOutAsStepsAndItsOwnViewWhole(t *testing.T) {
 			steps += len(d.Sent.Steps)
 		}
 		if steps < 10 || whole > 3 {
-			t.Fatalf("%d steps and %d whole views of the walker in 20 ticks of walking; want steps, the whole view for the first frames only", steps, whole)
+			t.Fatalf(
+				"%d steps and %d whole views of the walker in 20 ticks of walking; want steps, the whole view for the first frames only",
+				steps,
+				whole,
+			)
 		}
 		own, _ := ws.Own(walker.ID)
 		seen := sightOf(t, wt).players[walker.ID]
 		if seen.State.X != own.State.X || seen.State.Z != own.State.Z {
-			t.Fatalf("the watcher holds the walker at %v, %v; it stands at %v, %v", seen.State.X, seen.State.Z, own.State.X, own.State.Z)
+			t.Fatalf(
+				"the watcher holds the walker at %v, %v; it stands at %v, %v",
+				seen.State.X,
+				seen.State.Z,
+				own.State.X,
+				own.State.Z,
+			)
 		}
 		if own.State.X == quant.Metres(quant.Position(own.State.X)) {
 			t.Fatalf("the walker's own x, %v, is a whole centimetre; want the exact one the sim has", own.State.X)
@@ -59,8 +69,16 @@ func TestAPlayerComingToACellIsWholeOnlyToThoseWhoDidNotHoldIt(t *testing.T) {
 		inst, stop := worldtest.RunMap(t, data, plain(t, nil, nil), nil, worldtest.Options{})
 		defer stop()
 		walker := worldtest.NewPlayer("Walker", cell-2, 100)
-		holder := worldtest.NewPlayer("Holder", cell-6, 100)                                     // sees the cell it leaves and the one it comes to
-		newcomer := worldtest.NewPlayer("Newcomer", cell*float64(data.Interest().Side+1)+4, 100) // sees the cell it comes to, not the one it leaves
+		holder := worldtest.NewPlayer(
+			"Holder",
+			cell-6,
+			100,
+		) // sees the cell it leaves and the one it comes to
+		newcomer := worldtest.NewPlayer(
+			"Newcomer",
+			cell*float64(data.Interest().Side+1)+4,
+			100,
+		) // sees the cell it comes to, not the one it leaves
 		ws, hs, ns := join(t, inst, walker), join(t, inst, holder), join(t, inst, newcomer)
 		tick(2)
 		if _, held := sightOf(t, ns).players[walker.ID]; held {
@@ -96,7 +114,14 @@ func TestAPlayerComingToACellIsWholeOnlyToThoseWhoDidNotHoldIt(t *testing.T) {
 		for name, s := range map[string]*worldtest.Sink{"holder": hs, "newcomer": ns} {
 			seen := sightOf(t, s).players[walker.ID]
 			if seen.State.X != own.State.X || seen.State.Z != own.State.Z {
-				t.Fatalf("the %s holds the walker at %v, %v; it stands at %v, %v", name, seen.State.X, seen.State.Z, own.State.X, own.State.Z)
+				t.Fatalf(
+					"the %s holds the walker at %v, %v; it stands at %v, %v",
+					name,
+					seen.State.X,
+					seen.State.Z,
+					own.State.X,
+					own.State.Z,
+				)
 			}
 		}
 	})
@@ -104,11 +129,23 @@ func TestAPlayerComingToACellIsWholeOnlyToThoseWhoDidNotHoldIt(t *testing.T) {
 
 // crowdedData is the data with a crowd at 3 players in a cell and the eight round it.
 func crowdedData(t *testing.T) *gamedata.Data {
-	return worldtest.LoadDataWith(t, map[string]func(string) string{"world.yaml": func(s string) string { return strings.Replace(s, "crowd: 60", "crowd: 3", 1) }})
+	return worldtest.LoadDataWith(
+		t,
+		map[string]func(string) string{
+			"world.yaml": func(s string) string { return strings.Replace(s, "crowd: 60", "crowd: 3", 1) },
+		},
+	)
 }
 
 // walkOn has p press in for ticks, and returns the ticks in the last last of them that watcher was sent a step in.
-func walkOn(inst *instance.Instance, p model.Player, watcher *worldtest.Sink, seq *uint32, in sim.Input, ticks, last int) int {
+func walkOn(
+	inst *instance.Instance,
+	p model.Player,
+	watcher *worldtest.Sink,
+	seq *uint32,
+	in sim.Input,
+	ticks, last int,
+) int {
 	steps := 0
 	for k := range ticks {
 		before := len(watcher.Deltas())
@@ -138,8 +175,19 @@ func TestACrowdsStepsOfMotionAloneGoEverySecondTick(t *testing.T) {
 		tick(2)
 		watcher := sinks[1]
 		var seq uint32
-		if rising := walkOn(inst, walker, watcher, &seq, sim.Input{Right: true}, 20, 20); rising < 20 { // the sprint's count changes every tick of its first forty: steps of more than motion
-			t.Fatalf("%d of 20 ticks of a walk's start sent a step; want every one, as each says the sprint's count", rising)
+		if rising := walkOn(
+			inst,
+			walker,
+			watcher,
+			&seq,
+			sim.Input{Right: true},
+			20,
+			20,
+		); rising < 20 { // the sprint's count changes every tick of its first forty: steps of more than motion
+			t.Fatalf(
+				"%d of 20 ticks of a walk's start sent a step; want every one, as each says the sprint's count",
+				rising,
+			)
 		}
 		slow := sim.Input{Right: true, Walk: true} // walking pace has no sprint to count: its steps say motion alone
 		if steady := walkOn(inst, walker, watcher, &seq, slow, 60, 20); steady < 9 || steady > 11 {
@@ -149,8 +197,18 @@ func TestACrowdsStepsOfMotionAloneGoEverySecondTick(t *testing.T) {
 			seq = worldtest.Walk(inst, walker.ID, seq, sim.Input{Walk: true}, 3)
 			tick(2)
 			own, _ := sinks[0].Own(walker.ID)
-			if seen := sightOf(t, watcher).players[walker.ID]; seen.State.X != own.State.X || seen.State.Z != own.State.Z || seen.State.VX != own.State.VX {
-				t.Fatalf("the watcher holds the walker at (%v, %v) moving %v after it stopped; it stands at (%v, %v) moving %v", seen.State.X, seen.State.Z, seen.State.VX, own.State.X, own.State.Z, own.State.VX)
+			if seen := sightOf(t, watcher).players[walker.ID]; seen.State.X != own.State.X ||
+				seen.State.Z != own.State.Z ||
+				seen.State.VX != own.State.VX {
+				t.Fatalf(
+					"the watcher holds the walker at (%v, %v) moving %v after it stopped; it stands at (%v, %v) moving %v",
+					seen.State.X,
+					seen.State.Z,
+					seen.State.VX,
+					own.State.X,
+					own.State.Z,
+					own.State.VX,
+				)
 			}
 			walkOn(inst, walker, watcher, &seq, slow, 60, 0)
 		}
@@ -163,7 +221,10 @@ func TestAQuietPlacesStepsOfMotionAloneGoEveryTick(t *testing.T) {
 		inst, stop := worldtest.RunMap(t, data, plain(t, nil, nil), nil, worldtest.Options{})
 		defer stop()
 		walker := worldtest.NewPlayer("Walker", 20, 100)
-		sinks := []*worldtest.Sink{join(t, inst, walker), join(t, inst, worldtest.NewPlayer("Other", 22, 100))} // 2 in the cell: under the crowd of 3
+		sinks := []*worldtest.Sink{
+			join(t, inst, walker),
+			join(t, inst, worldtest.NewPlayer("Other", 22, 100)),
+		} // 2 in the cell: under the crowd of 3
 		tick(2)
 		var seq uint32
 		if steady := walkOn(inst, walker, sinks[1], &seq, sim.Input{Right: true}, 80, 20); steady < 20 {
@@ -182,7 +243,10 @@ func TestAJoinIsShownAWaitingWalkerAsItsWatchersHoldIt(t *testing.T) {
 		ws := join(t, inst, walker)
 		var watchers []*worldtest.Sink
 		for k := range 3 {
-			watchers = append(watchers, join(t, inst, worldtest.NewPlayer(fmt.Sprintf("Crowd%d", k), 22+float64(k), 100)))
+			watchers = append(
+				watchers,
+				join(t, inst, worldtest.NewPlayer(fmt.Sprintf("Crowd%d", k), 22+float64(k), 100)),
+			)
 		}
 		var seq uint32
 		walkOn(inst, walker, watchers[0], &seq, sim.Input{Right: true}, 60, 0)
@@ -194,7 +258,10 @@ func TestAJoinIsShownAWaitingWalkerAsItsWatchersHoldIt(t *testing.T) {
 			for _, d := range watchers[0].Deltas()[before:] {
 				for _, v := range d.Sent.Players {
 					if v.ID == walker.ID {
-						t.Fatalf("tick %d: the walker was sent whole to a watcher after a join; want its steps from the baseline the join was shown", d.Tick)
+						t.Fatalf(
+							"tick %d: the walker was sent whole to a watcher after a join; want its steps from the baseline the join was shown",
+							d.Tick,
+						)
 					}
 				}
 			}

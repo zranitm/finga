@@ -35,7 +35,14 @@ const tick = 50 * time.Millisecond
 var (
 	slime = gamedata.Mob{ID: "green_slime", Drops: []gamedata.Drop{{Item: "slime_gel", Chance: 1, Min: 2, Max: 2}}}
 	trio  = gamedata.Mob{ID: "trio", Drops: []gamedata.Drop{
-		{Item: "slime_gel", Chance: 1, Min: 1, Max: 1}, {Item: "red_potion", Chance: 1, Min: 1, Max: 1}, {Item: "mushroom_cap", Chance: 1, Min: 1, Max: 1},
+		{
+			Item:   "slime_gel",
+			Chance: 1,
+			Min:    1,
+			Max:    1,
+		},
+		{Item: "red_potion", Chance: 1, Min: 1, Max: 1},
+		{Item: "mushroom_cap", Chance: 1, Min: 1, Max: 1},
 	}}
 	eliteSlime = gamedata.Mob{ID: "elite_slime", Elite: true, Drops: slime.Drops}
 	// A boar that always drops an iron sword, whose attack rolls in 16 to 20 and nothing else.
@@ -69,7 +76,14 @@ func outcomes(kinds ...model.GrantKind) answer {
 			}
 			out.Outcomes = append(out.Outcomes, o)
 			if kind == model.GrantAdded {
-				out.Added.Slots = append(out.Added.Slots, model.Slot{Tab: gamedata.Etc, Slot: k, Item: &model.SlotItem{Template: c.Drops[k].Template, Quantity: c.Drops[k].Quantity}})
+				out.Added.Slots = append(
+					out.Added.Slots,
+					model.Slot{
+						Tab:  gamedata.Etc,
+						Slot: k,
+						Item: &model.SlotItem{Template: c.Drops[k].Template, Quantity: c.Drops[k].Quantity},
+					},
+				)
 			}
 		}
 		return out, nil
@@ -203,9 +217,20 @@ func sceneWith(t *testing.T, items *grants, o options) *scene {
 	data := worldtest.LoadData(t)
 	ticks := func(d time.Duration) uint64 { return model.TicksIn(d, tick) }
 	s := &scene{
-		t: t, items: items, results: make(chan loot.Result, 64), batches: &batches{}, logs: &syncWriter{}, spans: tracetest.NewSpanRecorder(), data: data,
-		workers:   itemcalls.NewPool(itemcalls.Deps{Observer: jobs{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 2}),
-		pouchLife: ticks(data.Loot().PouchLife), boxLife: ticks(data.Loot().BoxLife), retry: ticks(2 * time.Second),
+		t:       t,
+		items:   items,
+		results: make(chan loot.Result, 64),
+		batches: &batches{},
+		logs:    &syncWriter{},
+		spans:   tracetest.NewSpanRecorder(),
+		data:    data,
+		workers: itemcalls.NewPool(
+			itemcalls.Deps{Observer: jobs{}, Panics: worldtest.DiscardPanics()},
+			itemcalls.Options{Workers: 2},
+		),
+		pouchLife: ticks(data.Loot().PouchLife),
+		boxLife:   ticks(data.Loot().BoxLife),
+		retry:     ticks(2 * time.Second),
 	}
 	var once sync.Once
 	s.run = func() {
@@ -221,8 +246,19 @@ func sceneWith(t *testing.T, items *grants, o options) *scene {
 	}
 	traces := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(s.spans))
 	s.g = loot.NewGround(loot.Deps{
-		MapID: "forest", Items: items, ItemCalls: s.workers, Observer: s.batches, Traces: traces, Roll: o.roll, Data: data, Rest: o.rest, Collects: o.collects,
-		Logger: slog.New(slog.NewTextHandler(s.logs, nil)), Settle: func(_ context.Context, r loot.Result) { s.results <- r },
+		MapID:     "forest",
+		Items:     items,
+		ItemCalls: s.workers,
+		Observer:  s.batches,
+		Traces:    traces,
+		Roll:      o.roll,
+		Data:      data,
+		Rest:      o.rest,
+		Collects:  o.collects,
+		Logger: slog.New(
+			slog.NewTextHandler(s.logs, nil),
+		),
+		Settle: func(_ context.Context, r loot.Result) { s.results <- r },
 	}, loot.Tuning{TickInterval: tick, BatchMax: o.batchMax})
 	s.g.Begin(0)
 	return s
@@ -386,12 +422,26 @@ func TestAKillLeavesAPouchByItsChance(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{roll: worldtest.FixedRoll{V: tt.roll}})
+				s := sceneWith(
+					t,
+					&grants{answers: []answer{every(model.GrantAdded)}},
+					options{roll: worldtest.FixedRoll{V: tt.roll}},
+				)
 				ayla, bo := owner("Ayla"), owner("Bo")
 				s.g.Roll(solo(slime, ayla))
 				s.g.Roll(solo(eliteSlime, bo))
-				if got := []bool{len(s.g.Views(ayla.ID)) == 1, len(s.g.Views(bo.ID)) == 1}; !slices.Equal(got, []bool{tt.normal, tt.elite}) {
-					t.Fatalf("a pouch for the normal kill and the elite's: %v, want %v", got, []bool{tt.normal, tt.elite})
+				if got := []bool{
+					len(s.g.Views(ayla.ID)) == 1,
+					len(s.g.Views(bo.ID)) == 1,
+				}; !slices.Equal(
+					got,
+					[]bool{tt.normal, tt.elite},
+				) {
+					t.Fatalf(
+						"a pouch for the normal kill and the elite's: %v, want %v",
+						got,
+						[]bool{tt.normal, tt.elite},
+					)
 				}
 			})
 		})
@@ -403,7 +453,11 @@ func TestAnActiveQuestsItemComesOutsideTheChance(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ayla, bo := owner("Ayla"), owner("Bo")
 		collects := func(o kernel.CharacterID, item string) bool { return o == bo.ID && item == "red_potion" }
-		s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{roll: worldtest.FixedRoll{V: 0.99}, collects: collects})
+		s := sceneWith(
+			t,
+			&grants{answers: []answer{every(model.GrantAdded)}},
+			options{roll: worldtest.FixedRoll{V: 0.99}, collects: collects},
+		)
 		party := partyOf("p1", ayla, bo)
 		s.g.Roll(partyKill(trio, ayla, party, ayla, bo))
 		s.g.Roll(partyKill(trio, ayla, party, ayla, bo))
@@ -435,10 +489,19 @@ func TestAKillLeavesOnePouchHoldingItsWholeRoll(t *testing.T) {
 				k.Y = 3
 				s.g.Roll(k)
 				p := s.only(ayla)
-				if p.Kind != model.PouchSmall || p.X != killX || p.Y != tt.wantY || p.Z != killZ || p.GoneIn != s.data.Loot().PouchLife {
-					t.Fatalf("pouch %+v; want a small pouch at (%v, %v, %v) for its whole life", p, killX, tt.wantY, killZ)
+				if p.Kind != model.PouchSmall || p.X != killX || p.Y != tt.wantY || p.Z != killZ ||
+					p.GoneIn != s.data.Loot().PouchLife {
+					t.Fatalf(
+						"pouch %+v; want a small pouch at (%v, %v, %v) for its whole life",
+						p,
+						killX,
+						tt.wantY,
+						killZ,
+					)
 				}
-				if !slices.Equal(templates(p), []string{"slime_gel", "red_potion", "mushroom_cap"}) || p.Items[0].ID != 1 || p.Items[2].ID != 3 {
+				if !slices.Equal(templates(p), []string{"slime_gel", "red_potion", "mushroom_cap"}) ||
+					p.Items[0].ID != 1 ||
+					p.Items[2].ID != 3 {
 					t.Fatalf("items %+v; want the trio's three, numbered 1 to 3", p.Items)
 				}
 			})
@@ -455,11 +518,15 @@ func TestAPartyTakesItsPouchesInTurn(t *testing.T) {
 		kills func(s *scene)
 		want  []loot.Owner
 	}{
-		{"each kill's pouch goes to the next member, from the first in join order, the whole roll in it", func(s *scene) {
-			for range 3 {
-				s.g.Roll(partyKill(trio, bo, all, ann, bo, cy))
-			}
-		}, []loot.Owner{ann, bo, cy}},
+		{
+			"each kill's pouch goes to the next member, from the first in join order, the whole roll in it",
+			func(s *scene) {
+				for range 3 {
+					s.g.Roll(partyKill(trio, bo, all, ann, bo, cy))
+				}
+			},
+			[]loot.Owner{ann, bo, cy},
+		},
 		{"the turn carries over from kill to kill, and wraps", func(s *scene) {
 			for _, killer := range []loot.Owner{cy, cy, ann, bo} {
 				s.g.Roll(partyKill(slime, killer, all, ann, bo, cy))
@@ -499,13 +566,17 @@ func TestAPartyTakesItsPouchesInTurn(t *testing.T) {
 			s.g.Roll(partyKill(slime, dee, other, dee, cy))
 			s.g.Roll(partyKill(slime, ann, partyOf("p1", ann, bo), ann, bo))
 		}, []loot.Owner{ann, dee, bo}},
-		{"a turn unused for ten minutes starts again from the first member, the first pouch's life over by then", func(s *scene) {
-			s.g.Roll(partyKill(slime, ann, all, ann, bo, cy))
-			s.tick += uint64(10*time.Minute/tick) + 1
-			s.g.Begin(s.tick)
-			s.g.Step()
-			s.g.Roll(partyKill(slime, ann, all, ann, bo, cy))
-		}, []loot.Owner{ann}},
+		{
+			"a turn unused for ten minutes starts again from the first member, the first pouch's life over by then",
+			func(s *scene) {
+				s.g.Roll(partyKill(slime, ann, all, ann, bo, cy))
+				s.tick += uint64(10*time.Minute/tick) + 1
+				s.g.Begin(s.tick)
+				s.g.Step()
+				s.g.Roll(partyKill(slime, ann, all, ann, bo, cy))
+			},
+			[]loot.Owner{ann},
+		},
 		{"without a party, or with nobody eligible, it's the killer's", func(s *scene) {
 			s.g.Roll(solo(slime, ann))
 			s.g.Roll(partyKill(slime, ann, partyOf("p1", ann, bo), ann))
@@ -532,7 +603,11 @@ func TestAPartyTakesItsPouchesInTurn(t *testing.T) {
 // A boss leaves each player it's given a box of their own: its whole roll, never gated, for a box's life.
 func TestABossLeavesABoxForEachPlayerItsGiven(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{roll: worldtest.FixedRoll{V: 0.99}})
+		s := sceneWith(
+			t,
+			&grants{answers: []answer{every(model.GrantAdded)}},
+			options{roll: worldtest.FixedRoll{V: 0.99}},
+		)
 		ann, bo, cy := owner("Ann"), owner("Bo"), owner("Cy")
 		s.g.Box(trio, killX, 0, killZ, ann)
 		s.g.Box(trio, killX, 0, killZ, bo)
@@ -567,14 +642,22 @@ func TestAPouchIsToldOnlyToItsOwner(t *testing.T) {
 		}
 		s.take(ayla, model.Pick{Pouch: p.ID, Item: 1})
 		s.step()
-		if c := s.g.Changes(ayla.ID); len(c.Changed) != 1 || !slices.Equal(templates(c.Changed[0]), []string{"red_potion", "mushroom_cap"}) {
+		if c := s.g.Changes(
+			ayla.ID,
+		); len(c.Changed) != 1 ||
+			!slices.Equal(templates(c.Changed[0]), []string{"red_potion", "mushroom_cap"}) {
 			t.Fatalf("changes %+v once the gel was taken, want the pouch with the other two", c)
 		}
 		if c := s.g.Changes(bo.ID); len(c.Changed) != 0 {
 			t.Fatalf("Bo's changes %+v, want none", c)
 		}
 		s.g.Roll(solo(slime, bo))
-		if va, vb := s.g.Views(ayla.ID), s.g.Views(bo.ID); len(va) != 1 || va[0].ID != p.ID || len(vb) != 1 || vb[0].ID == p.ID {
+		if va, vb := s.g.Views(
+			ayla.ID,
+		), s.g.Views(
+			bo.ID,
+		); len(va) != 1 || va[0].ID != p.ID || len(vb) != 1 ||
+			vb[0].ID == p.ID {
 			t.Fatalf("views %+v and %+v; want each their own pouch alone, as a join shows it", va, vb)
 		}
 	})
@@ -589,7 +672,8 @@ func TestATakeGrantsThePicksAndAnEmptiedPouchGoes(t *testing.T) {
 		p := s.only(ayla)
 		a := s.take(ayla, all(p)...)
 		calls := items.made()
-		if len(calls) != 1 || len(calls[0].Drops) != 3 || calls[0].Character != ayla.ID || calls[0].Account != ayla.Account {
+		if len(calls) != 1 || len(calls[0].Drops) != 3 || calls[0].Character != ayla.ID ||
+			calls[0].Account != ayla.Account {
 			t.Fatalf("calls %+v; want one of the three for Ayla", calls)
 		}
 		settled := s.step()
@@ -597,14 +681,19 @@ func TestATakeGrantsThePicksAndAnEmptiedPouchGoes(t *testing.T) {
 			t.Fatalf("answers %+v; want all three taken", a)
 		}
 		ls := lootIn(settled)
-		if len(ls) != 1 || ls[0].Kind != model.LootTaken || ls[0].Pouch != p.ID || ls[0].Owner != ayla.ID || ls[0].OwnerName != "Ayla" || ls[0].MapID != "forest" ||
+		if len(ls) != 1 || ls[0].Kind != model.LootTaken || ls[0].Pouch != p.ID || ls[0].Owner != ayla.ID ||
+			ls[0].OwnerName != "Ayla" ||
+			ls[0].MapID != "forest" ||
 			!slices.Equal(names(ls[0].Items), []string{"slime_gel", "red_potion", "mushroom_cap"}) {
 			t.Fatalf("loot %+v; want one line of the three taken", ls)
 		}
 		if len(settled[0].Inventory) != 1 || settled[0].Owner.ID != ayla.ID {
 			t.Fatalf("settled %+v; want Ayla's inventory change", settled)
 		}
-		if c := s.g.Changes(ayla.ID); !slices.Equal(c.Gone, []uint64{p.ID}) || len(c.Changed) != 0 || len(s.g.Views(ayla.ID)) != 0 {
+		if c := s.g.Changes(
+			ayla.ID,
+		); !slices.Equal(c.Gone, []uint64{p.ID}) || len(c.Changed) != 0 ||
+			len(s.g.Views(ayla.ID)) != 0 {
 			t.Fatalf("changes %+v; want the emptied pouch gone at once", c)
 		}
 	})
@@ -673,7 +762,9 @@ func TestEachRefusedPick(t *testing.T) {
 // An item whose tab is full stays in its pouch, answered with that tab; the rest of the take is taken, and the item can be taken once there's room.
 func TestAFullTabLeavesTheItemInItsPouch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		items := &grants{answers: []answer{outcomes(model.GrantAdded, model.GrantNoRoom, model.GrantAdded), every(model.GrantAdded)}}
+		items := &grants{
+			answers: []answer{outcomes(model.GrantAdded, model.GrantNoRoom, model.GrantAdded), every(model.GrantAdded)},
+		}
 		s := newScene(t, items)
 		ayla := owner("Ayla")
 		s.g.Roll(solo(trio, ayla))
@@ -683,7 +774,10 @@ func TestAFullTabLeavesTheItemInItsPouch(t *testing.T) {
 		if errs := a.errs(); errs[0] != nil || !errors.Is(errs[1], kernel.ErrUseTabFull) || errs[2] != nil {
 			t.Fatalf("answers %v; want the potion refused for its Use tab, the rest taken", errs)
 		}
-		if ls := lootIn(settled); len(ls) != 1 || !slices.Equal(names(ls[0].Items), []string{"slime_gel", "mushroom_cap"}) {
+		if ls := lootIn(
+			settled,
+		); len(ls) != 1 ||
+			!slices.Equal(names(ls[0].Items), []string{"slime_gel", "mushroom_cap"}) {
 			t.Fatalf("loot %+v; want the gel and cap taken", ls)
 		}
 		if got := templates(s.only(ayla)); !slices.Equal(got, []string{"red_potion"}) {
@@ -706,8 +800,13 @@ func TestAnUnansweredCallIsAskedAgainUnderTheSameKeys(t *testing.T) {
 		s.g.Roll(solo(slime, ayla))
 		p := s.only(ayla)
 		a := s.take(ayla, all(p)...)
-		if settled := s.step(); lootIn(settled) != nil || !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) {
-			t.Fatalf("loot %v, answer %+v; want nothing taken and the pick answered as unavailable", lootIn(settled), a.got)
+		if settled := s.step(); lootIn(settled) != nil || !a.done ||
+			!errors.Is(a.got[0].Err, transient.ErrUnavailable) {
+			t.Fatalf(
+				"loot %v, answer %+v; want nothing taken and the pick answered as unavailable",
+				lootIn(settled),
+				a.got,
+			)
 		}
 		if again := s.take(ayla, all(p)...); !again.done || !errors.Is(again.got[0].Err, kernel.ErrTakeBusy) {
 			t.Fatalf("a take of the item asked again answered %+v; want it refused as being taken", again.got)
@@ -717,7 +816,10 @@ func TestAnUnansweredCallIsAskedAgainUnderTheSameKeys(t *testing.T) {
 		if len(calls) != 3 || calls[0].Drops[0].Key != calls[2].Drops[0].Key {
 			t.Fatalf("calls %+v; want the gel asked again under its key", calls)
 		}
-		if got := kinds(lootIn(settled)); !slices.Equal(got, []model.LootKind{model.LootTaken}) || len(s.g.Views(ayla.ID)) != 0 {
+		if got := kinds(
+			lootIn(settled),
+		); !slices.Equal(got, []model.LootKind{model.LootTaken}) ||
+			len(s.g.Views(ayla.ID)) != 0 {
 			t.Fatalf("loot %v; want the gel taken once, and the pouch gone", got)
 		}
 	})
@@ -737,7 +839,11 @@ func TestAGrantCallsWorkerReadsNothingTheTickWrites(t *testing.T) {
 		s.step()
 		s.step()
 		if !a.done || len(a.got) != 1 || a.got[0].Err != nil || len(s.g.Views(ayla.ID)) != 1 {
-			t.Fatalf("answered %+v, %d pouches; want the first pouch's gel taken and the second left", a.got, len(s.g.Views(ayla.ID)))
+			t.Fatalf(
+				"answered %+v, %d pouches; want the first pouch's gel taken and the second left",
+				a.got,
+				len(s.g.Views(ayla.ID)),
+			)
 		}
 	})
 }
@@ -773,7 +879,8 @@ func TestATakeWithNoAnswerIsAnsweredInsideTheServersWait(t *testing.T) {
 					s.step()
 				}
 				took := time.Since(began)
-				if !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) || took < 3500*time.Millisecond || took > 3500*time.Millisecond+2*tick {
+				if !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) || took < 3500*time.Millisecond ||
+					took > 3500*time.Millisecond+2*tick {
 					t.Fatalf("answered %v after %v with %+v; want each pick unavailable at 3.5 s", a.done, took, a.got)
 				}
 				if n := len(items.made()); n != tt.calls {
@@ -799,7 +906,12 @@ func TestAnItemUnansweredPastItsPouchsLifeIsGivenUp(t *testing.T) {
 		calls := len(items.made())
 		s.until(s.tick + s.retry + 1)
 		if got := len(items.made()); got != calls+2 || !strings.Contains(s.logs.String(), "given up") {
-			t.Fatalf("%d calls, then %d; logs %q; want one more try past its life, then the item given up", calls, got, s.logs.String())
+			t.Fatalf(
+				"%d calls, then %d; logs %q; want one more try past its life, then the item given up",
+				calls,
+				got,
+				s.logs.String(),
+			)
 		}
 		s.until(s.tick + 3*s.retry)
 		if got := len(items.made()); got != calls+2 {
@@ -822,8 +934,13 @@ func TestAnOwnerHasOneCallInFlightAndOneTakeWaiting(t *testing.T) {
 		busy := s.take(ayla, model.Pick{Pouch: second.ID, Item: 1})
 		joins := s.take(ayla, model.Pick{Pouch: first.ID, Item: 3})
 		taken := s.take(ayla, model.Pick{Pouch: first.ID, Item: 2})
-		if !busy.done || !errors.Is(busy.got[0].Err, kernel.ErrTakeBusy) || !taken.done || !errors.Is(taken.got[0].Err, kernel.ErrTakeBusy) {
-			t.Fatalf("a take of another pouch answered %+v, one of an item waiting %+v; want both busy", busy.got, taken.got)
+		if !busy.done || !errors.Is(busy.got[0].Err, kernel.ErrTakeBusy) || !taken.done ||
+			!errors.Is(taken.got[0].Err, kernel.ErrTakeBusy) {
+			t.Fatalf(
+				"a take of another pouch answered %+v, one of an item waiting %+v; want both busy",
+				busy.got,
+				taken.got,
+			)
 		}
 		if inFlight.done || waiting.done || joins.done || len(items.made()) != 1 {
 			t.Fatalf("%d calls; want the first in flight, the rest waiting for it", len(items.made()))
@@ -838,7 +955,11 @@ func TestAnOwnerHasOneCallInFlightAndOneTakeWaiting(t *testing.T) {
 		calls := items.made()
 		if !waiting.done || !joins.done || waiting.got[0].Err != nil || joins.got[0].Err != nil || len(calls) != 2 ||
 			calls[1].Drops[0].Template != "red_potion" || calls[1].Drops[1].Template != "mushroom_cap" || !slices.Equal(s.batches.sizes, []int{1, 2}) {
-			t.Fatalf("calls %+v, batches %v; want the waiting take and the one that joined it in one call, both taken", calls, s.batches.sizes)
+			t.Fatalf(
+				"calls %+v, batches %v; want the waiting take and the one that joined it in one call, both taken",
+				calls,
+				s.batches.sizes,
+			)
 		}
 	})
 }
@@ -863,10 +984,19 @@ func TestAWaitingTakesCallMaySettleOnTheTickThatSentIt(t *testing.T) {
 		settled = append(settled, s.g.Settle(<-s.results))
 		settled = append(settled, s.g.Step()...)
 		calls := items.made()
-		if !inFlight.done || !waiting.done || inFlight.got[0].Err != nil || waiting.got[0].Err != nil || len(calls) != 2 || len(calls[1].Drops) != 1 || calls[1].Drops[0].Template != "red_potion" {
-			t.Fatalf("calls %+v; want the first take and the waiting one each answered taken on one tick, the second call its potion alone", calls)
+		if !inFlight.done || !waiting.done || inFlight.got[0].Err != nil || waiting.got[0].Err != nil ||
+			len(calls) != 2 ||
+			len(calls[1].Drops) != 1 ||
+			calls[1].Drops[0].Template != "red_potion" {
+			t.Fatalf(
+				"calls %+v; want the first take and the waiting one each answered taken on one tick, the second call its potion alone",
+				calls,
+			)
 		}
-		if left := s.only(ayla).Items; len(left) != 1 || left[0].Template != "mushroom_cap" || len(lootIn(settled)) != 2 {
+		if left := s.only(
+			ayla,
+		).Items; len(left) != 1 || left[0].Template != "mushroom_cap" ||
+			len(lootIn(settled)) != 2 {
 			t.Fatalf("pouch holds %+v, loot %+v; want the cap left and each take said taken", left, lootIn(settled))
 		}
 	})
@@ -938,12 +1068,20 @@ func TestANewPouchPastTheMostEndsTheOldest(t *testing.T) {
 		s.g.Box(trio, killX, 0, killZ, ayla)
 		settled := s.step()
 		left := lootIn(settled)
-		if len(left) != 1 || left[0].Kind != model.LootLeft || left[0].Pouch != oldest.ID || !slices.Equal(names(left[0].Items), []string{"slime_gel"}) {
+		if len(left) != 1 || left[0].Kind != model.LootLeft || left[0].Pouch != oldest.ID ||
+			!slices.Equal(names(left[0].Items), []string{"slime_gel"}) {
 			t.Fatalf("loot %+v; want the oldest pouch left with its gels", left)
 		}
 		views := s.g.Views(ayla.ID)
-		if len(views) != most || views[0].ID == oldest.ID || views[len(views)-1].Kind != model.PouchBox || len(s.g.Views(bo.ID)) != 1 {
-			t.Fatalf("%d pouches, first %d, last %+v; Bo's %d; want the most, the oldest gone for the box, and Bo's kept", len(views), views[0].ID, views[len(views)-1], len(s.g.Views(bo.ID)))
+		if len(views) != most || views[0].ID == oldest.ID || views[len(views)-1].Kind != model.PouchBox ||
+			len(s.g.Views(bo.ID)) != 1 {
+			t.Fatalf(
+				"%d pouches, first %d, last %+v; Bo's %d; want the most, the oldest gone for the box, and Bo's kept",
+				len(views),
+				views[0].ID,
+				views[len(views)-1],
+				len(s.g.Views(bo.ID)),
+			)
 		}
 	})
 }
@@ -971,7 +1109,10 @@ func TestALifeEndsWithWhatWasLeft(t *testing.T) {
 		if ps := s.g.Views(ayla.ID); len(ps) != 1 || ps[0].Kind != model.PouchBox {
 			t.Fatalf("pouches %+v, want the box still there", ps)
 		}
-		if ls := lootIn(s.until(s.boxLife)); len(ls) != 1 || ls[0].Kind != model.LootLeft || len(s.g.Views(ayla.ID)) != 0 {
+		if ls := lootIn(
+			s.until(s.boxLife),
+		); len(ls) != 1 || ls[0].Kind != model.LootLeft ||
+			len(s.g.Views(ayla.ID)) != 0 {
 			t.Fatalf("loot %+v; want the box's gel left at its life's end", ls)
 		}
 	})
@@ -986,13 +1127,15 @@ func TestAnItemBeingTakenOutlivesItsPouch(t *testing.T) {
 		s.g.Roll(solo(trio, ayla))
 		a := s.take(ayla, model.Pick{Pouch: s.only(ayla).ID, Item: 1})
 		ls := lootIn(s.until(s.pouchLife))
-		if len(ls) != 1 || ls[0].Kind != model.LootLeft || !slices.Equal(names(ls[0].Items), []string{"red_potion", "mushroom_cap"}) {
+		if len(ls) != 1 || ls[0].Kind != model.LootLeft ||
+			!slices.Equal(names(ls[0].Items), []string{"red_potion", "mushroom_cap"}) {
 			t.Fatalf("loot %+v; want the two not being taken said left", ls)
 		}
 		close(items.gate)
 		synctest.Wait()
 		ls = lootIn(s.step())
-		if !a.done || a.got[0].Err != nil || len(ls) != 1 || ls[0].Kind != model.LootTaken || !slices.Equal(names(ls[0].Items), []string{"slime_gel"}) {
+		if !a.done || a.got[0].Err != nil || len(ls) != 1 || ls[0].Kind != model.LootTaken ||
+			!slices.Equal(names(ls[0].Items), []string{"slime_gel"}) {
 			t.Fatalf("answer %+v, loot %+v; want the gel taken", a.got, ls)
 		}
 	})
@@ -1005,8 +1148,15 @@ func TestARefusedItemIsGivenUp(t *testing.T) {
 		s.g.Roll(solo(slime, ayla))
 		a := s.take(ayla, all(s.only(ayla))...)
 		settled := s.step()
-		if !a.done || !errors.Is(a.got[0].Err, kernel.ErrPouchGone) || lootIn(settled) != nil || len(s.g.Views(ayla.ID)) != 0 || !strings.Contains(s.logs.String(), "REASON_BAD_ROLL") {
-			t.Fatalf("answer %+v, loot %v, logs %q; want the gel given up and logged, its pouch gone", a.got, lootIn(settled), s.logs.String())
+		if !a.done || !errors.Is(a.got[0].Err, kernel.ErrPouchGone) || lootIn(settled) != nil ||
+			len(s.g.Views(ayla.ID)) != 0 ||
+			!strings.Contains(s.logs.String(), "REASON_BAD_ROLL") {
+			t.Fatalf(
+				"answer %+v, loot %v, logs %q; want the gel given up and logged, its pouch gone",
+				a.got,
+				lootIn(settled),
+				s.logs.String(),
+			)
 		}
 	})
 }
@@ -1080,7 +1230,10 @@ func TestATakeWithTheQueueFullIsAnsweredToTryAgain(t *testing.T) {
 		ayla := owner("Ayla")
 		s.g.Roll(solo(slime, ayla))
 		picks := all(s.only(ayla))
-		if a := s.take(ayla, picks...); !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) || len(s.batches.sizes) != 0 {
+		if a := s.take(
+			ayla,
+			picks...); !a.done || !errors.Is(a.got[0].Err, transient.ErrUnavailable) ||
+			len(s.batches.sizes) != 0 {
 			t.Fatalf("answer %+v, batches %v; want it answered to try again, nothing sent", a.got, s.batches.sizes)
 		}
 		s.run()
@@ -1101,7 +1254,8 @@ func TestAGrantCallKeepsItsTrace(t *testing.T) {
 		s.g.Roll(solo(trio, ayla))
 		s.take(ayla, all(s.only(ayla))...)
 		ended := s.spans.Ended()
-		if len(ended) != 1 || ended[0].Name() != "world.take" || ended[0].Parent().IsValid() || ended[0].SpanKind() != trace.SpanKindConsumer {
+		if len(ended) != 1 || ended[0].Name() != "world.take" || ended[0].Parent().IsValid() ||
+			ended[0].SpanKind() != trace.SpanKindConsumer {
 			t.Fatalf("%d spans; want one world.take root, a consumer", len(ended))
 		}
 		attrs := attribute.NewSet(ended[0].Attributes()...)
@@ -1127,8 +1281,13 @@ func TestAnAnswerMissingItemsFailsTheCall(t *testing.T) {
 		ayla := owner("Ayla")
 		s.g.Roll(solo(slime, ayla))
 		s.take(ayla, all(s.only(ayla))...)
-		if settled := s.step(); lootIn(settled) != nil || len(s.g.Views(ayla.ID)) != 1 || !strings.Contains(s.logs.String(), "answered 0 of 1 items") {
-			t.Fatalf("loot %v, logs %q; want the item kept and the short answer logged", lootIn(settled), s.logs.String())
+		if settled := s.step(); lootIn(settled) != nil || len(s.g.Views(ayla.ID)) != 1 ||
+			!strings.Contains(s.logs.String(), "answered 0 of 1 items") {
+			t.Fatalf(
+				"loot %v, logs %q; want the item kept and the short answer logged",
+				lootIn(settled),
+				s.logs.String(),
+			)
 		}
 		if got := kinds(lootIn(s.until(s.tick + s.retry + 1))); !slices.Equal(got, []model.LootKind{model.LootTaken}) {
 			t.Fatalf("loot %v, want the gel taken on the next try", got)
@@ -1149,7 +1308,11 @@ func TestEquipmentRollsItsStatsAsItFalls(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{roll: worldtest.FixedRoll{V: tt.roll}})
+				s := sceneWith(
+					t,
+					&grants{answers: []answer{every(model.GrantAdded)}},
+					options{roll: worldtest.FixedRoll{V: tt.roll}},
+				)
 				ayla := owner("Ayla")
 				s.g.Box(boar, killX, 0, killZ, ayla)
 				want := progression.ItemStats{PhysicalAttack: tt.attack}
@@ -1157,7 +1320,8 @@ func TestEquipmentRollsItsStatsAsItFalls(t *testing.T) {
 					t.Fatalf("the box shows %+v, want a sword of attack %d", st, tt.attack)
 				}
 				s.take(ayla, all(s.only(ayla))...)
-				if got := s.items.made(); len(got) != 1 || got[0].Drops[0].Stats == nil || *got[0].Drops[0].Stats != want {
+				if got := s.items.made(); len(got) != 1 || got[0].Drops[0].Stats == nil ||
+					*got[0].Drops[0].Stats != want {
 					t.Fatalf("granted %+v, want a sword of attack %d", got, tt.attack)
 				}
 			})
@@ -1183,7 +1347,11 @@ func TestTheSameSeedRollsTheSameStats(t *testing.T) {
 		t.Helper()
 		var out []progression.ItemStats
 		synctest.Test(t, func(t *testing.T) {
-			s := sceneWith(t, &grants{answers: []answer{every(model.GrantAdded)}}, options{roll: rand.New(rand.NewPCG(1, 2))})
+			s := sceneWith(
+				t,
+				&grants{answers: []answer{every(model.GrantAdded)}},
+				options{roll: rand.New(rand.NewPCG(1, 2))},
+			)
 			ayla := owner("Ayla")
 			for range boxes {
 				s.g.Box(boar, killX, 0, killZ, ayla)

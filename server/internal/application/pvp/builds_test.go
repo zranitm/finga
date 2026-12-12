@@ -49,7 +49,11 @@ func TestABuildIsSavedOnceItsTheClasssAndSentToTheMatch(t *testing.T) {
 	ctx := context.Background()
 	account := kernel.NewAccountID()
 	ayla := f.warrior(account, warriorBar, nil)
-	traits := map[string]string{"strike": "concussion", "war_cry": "fury", "iron_body": "iron_wall"} // Iron Body, War Cry's follow-up, off the bar
+	traits := map[string]string{
+		"strike":    "concussion",
+		"war_cry":   "fury",
+		"iron_body": "iron_wall",
+	} // Iron Body, War Cry's follow-up, off the bar
 	for k := range 2 {
 		if err := f.svc.SetBuild(ctx, account, ayla, warriorBar, traits); err != nil {
 			t.Fatal(err)
@@ -69,8 +73,20 @@ func TestABuildIsSavedOnceItsTheClasssAndSentToTheMatch(t *testing.T) {
 		{"another class's skill", ayla, []string{"fire_arrow", "", "", "", "", "", "", ""}, nil, kernel.ErrBadPvpBuild},
 		{"seven keys", ayla, warriorBar[:7], nil, kernel.ErrBadPvpBuild},
 		{"a trait not its skill's", ayla, warriorBar, map[string]string{"strike": "fury"}, kernel.ErrBadPvpBuild},
-		{"a trait for another class's skill", ayla, warriorBar, map[string]string{"fire_arrow": "flame"}, kernel.ErrBadPvpBuild},
-		{"another account's character", f.warrior(kernel.NewAccountID(), warriorBar, nil), warriorBar, nil, kernel.ErrCharacterNotFound},
+		{
+			"a trait for another class's skill",
+			ayla,
+			warriorBar,
+			map[string]string{"fire_arrow": "flame"},
+			kernel.ErrBadPvpBuild,
+		},
+		{
+			"another account's character",
+			f.warrior(kernel.NewAccountID(), warriorBar, nil),
+			warriorBar,
+			nil,
+			kernel.ErrCharacterNotFound,
+		},
 		{"a Beginner's", f.of(account, "beginner"), arenaKeys("strike"), nil, kernel.ErrPvpNotPromoted},
 		{"an unknown class's", f.of(account, "jester"), arenaKeys(), nil, kernel.ErrPvpNotPromoted},
 		{"no such character", kernel.NewCharacterID(), warriorBar, nil, kernel.ErrCharacterNotFound},
@@ -104,7 +120,11 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	account := kernel.NewAccountID()
-	ayla := f.warrior(account, []string{"guard", "strike", "", "", "", "", "", ""}, map[string]string{"strike": "swift", "taunt": "goad", "fire_arrow": "flame"})
+	ayla := f.warrior(
+		account,
+		[]string{"guard", "strike", "", "", "", "", "", ""},
+		map[string]string{"strike": "swift", "taunt": "goad", "fire_arrow": "flame"},
+	)
 	p, err := f.svc.Profile(ctx, account, ayla)
 	if err != nil {
 		t.Fatal(err)
@@ -114,11 +134,27 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 		{Mode: "team", Shown: 1000, Rank: "bronze", PlacementLeft: 5},
 		{Mode: "battle"},
 	}
-	copied := model.Build{Bar: []string{"bastion", "strike", "", "", "", "", "", ""}, Traits: map[string]string{"strike": "swift", "taunt": "goad"}} // another class's trait left off
+	copied := model.Build{
+		Bar:    []string{"bastion", "strike", "", "", "", "", "", ""},
+		Traits: map[string]string{"strike": "swift", "taunt": "goad"},
+	} // another class's trait left off
 	if !slices.Equal(p.Standings, fresh) || !same(p.Build, copied) {
 		t.Fatalf("a new fighter's profile %+v; want %+v, built %+v", p, fresh, copied)
 	}
-	high, tie := model.Rating{Mu: 40, Sigma: 2, Matches: 9, Wins: 7, Losses: 2}, model.Rating{Mu: 22, Sigma: 2, Matches: 6, Wins: 4, Losses: 1, Draws: 1}
+	high, tie := model.Rating{
+		Mu:      40,
+		Sigma:   2,
+		Matches: 9,
+		Wins:    7,
+		Losses:  2,
+	}, model.Rating{
+		Mu:      22,
+		Sigma:   2,
+		Matches: 6,
+		Wins:    4,
+		Losses:  1,
+		Draws:   1,
+	}
 	shown := func(r model.Rating) int { return 1000 + int(40*(r.Mu-3*r.Sigma)) }
 	f.store.modes["duel"] = map[kernel.CharacterID]model.Rating{
 		ayla:                    tie,
@@ -126,16 +162,35 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 		kernel.NewCharacterID(): {Shown: shown(tie), Placed: true},
 		kernel.NewCharacterID(): {Shown: shown(high) + 100, Matches: 3}, // not placed: off the board
 	}
-	f.store.modes["duel"][ayla] = model.Rating{Mu: tie.Mu, Sigma: tie.Sigma, Shown: shown(tie), Placed: true, Matches: tie.Matches, Wins: tie.Wins, Losses: tie.Losses, Draws: tie.Draws}
-	f.store.modes["team"] = map[kernel.CharacterID]model.Rating{ayla: {Mu: high.Mu, Sigma: high.Sigma, Shown: shown(high), Placed: true, Matches: 9, Wins: 7, Losses: 2}}
-	f.store.modes["battle"] = map[kernel.CharacterID]model.Rating{ayla: {Mu: 25, Sigma: 8.333, Shown: 0, Matches: 6, Wins: 3, Losses: 2, Draws: 1}}
+	f.store.modes["duel"][ayla] = model.Rating{
+		Mu:      tie.Mu,
+		Sigma:   tie.Sigma,
+		Shown:   shown(tie),
+		Placed:  true,
+		Matches: tie.Matches,
+		Wins:    tie.Wins,
+		Losses:  tie.Losses,
+		Draws:   tie.Draws,
+	}
+	f.store.modes["team"] = map[kernel.CharacterID]model.Rating{
+		ayla: {Mu: high.Mu, Sigma: high.Sigma, Shown: shown(high), Placed: true, Matches: 9, Wins: 7, Losses: 2},
+	}
+	f.store.modes["battle"] = map[kernel.CharacterID]model.Rating{
+		ayla: {Mu: 25, Sigma: 8.333, Shown: 0, Matches: 6, Wins: 3, Losses: 2, Draws: 1},
+	}
 	f.store.builds[ayla] = model.Build{Bar: warriorBar, Traits: map[string]string{}, Revision: 3}
 	p, err = f.svc.Profile(ctx, account, ayla)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (pvp.Standing{Mode: "duel", Shown: shown(tie), Rank: "platinum", Wins: 4, Losses: 1, Draws: 1, Place: 2}); p.Standings[0] != want || !same(p.Build, f.store.builds[ayla]) {
-		t.Fatalf("a placed fighter's duel %+v, build %+v; want %+v, second with the one tied, and the saved build", p.Standings[0], p.Build, want)
+	if want := (pvp.Standing{Mode: "duel", Shown: shown(tie), Rank: "platinum", Wins: 4, Losses: 1, Draws: 1, Place: 2}); p.Standings[0] != want ||
+		!same(p.Build, f.store.builds[ayla]) {
+		t.Fatalf(
+			"a placed fighter's duel %+v, build %+v; want %+v, second with the one tied, and the saved build",
+			p.Standings[0],
+			p.Build,
+			want,
+		)
 	}
 	if want := (pvp.Standing{Mode: "battle", Wins: 3, Losses: 2, Draws: 1}); p.Standings[2] != want {
 		t.Fatalf("the battle's standing %+v; want %+v, its own record alone", p.Standings[2], want)
@@ -143,7 +198,12 @@ func TestAProfileGivesEachModeAndTheBuild(t *testing.T) {
 	if _, err := f.svc.Profile(ctx, kernel.NewAccountID(), ayla); !errors.Is(err, kernel.ErrCharacterNotFound) {
 		t.Fatalf("another account's profile: %v", err)
 	}
-	if p, err := f.svc.Profile(ctx, account, f.of(account, "jester")); err != nil || !same(p.Build, model.Build{Bar: arenaKeys(), Traits: map[string]string{}}) {
+	if p, err := f.svc.Profile(
+		ctx,
+		account,
+		f.of(account, "jester"),
+	); err != nil ||
+		!same(p.Build, model.Build{Bar: arenaKeys(), Traits: map[string]string{}}) {
 		t.Fatalf("an unknown class's profile %+v, %v; want an empty copy, no skill being its", p, err)
 	}
 }
@@ -168,13 +228,31 @@ func TestABoardsReadIsBounded(t *testing.T) {
 			})
 		}
 		asking.Wait()
-		if !errors.Is(errs[0], context.DeadlineExceeded) || !errors.Is(errs[1], context.DeadlineExceeded) || ended[0] != 5*time.Second || ended[1] != 5*time.Second || f.store.boards != 1 {
-			t.Fatalf("two callers of a hung read: %v and %v, at %v, %d reads; want both out of time at 5 s, one read", errs[0], errs[1], ended, f.store.boards)
+		if !errors.Is(errs[0], context.DeadlineExceeded) || !errors.Is(errs[1], context.DeadlineExceeded) ||
+			ended[0] != 5*time.Second ||
+			ended[1] != 5*time.Second ||
+			f.store.boards != 1 {
+			t.Fatalf(
+				"two callers of a hung read: %v and %v, at %v, %d reads; want both out of time at 5 s, one read",
+				errs[0],
+				errs[1],
+				ended,
+				f.store.boards,
+			)
 		}
 		start = time.Now()
 		go func() { time.Sleep(time.Second); stop() }()
-		if _, err := f.svc.Leaderboard(context.Background(), "duel"); !errors.Is(err, context.Canceled) || time.Since(start) != time.Second || f.store.boards != 2 {
-			t.Fatalf("the next read, the module stopping a second in: %v at %v, %d reads", err, time.Since(start), f.store.boards)
+		if _, err := f.svc.Leaderboard(
+			context.Background(),
+			"duel",
+		); !errors.Is(err, context.Canceled) || time.Since(start) != time.Second ||
+			f.store.boards != 2 {
+			t.Fatalf(
+				"the next read, the module stopping a second in: %v at %v, %d reads",
+				err,
+				time.Since(start),
+				f.store.boards,
+			)
 		}
 		running.Wait()
 	})
@@ -185,7 +263,13 @@ func TestTheBoardListsThePlacedHighestFirst(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		f := newFixture(t)
 		ctx := context.Background()
-		ids := []kernel.CharacterID{kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID(), kernel.NewCharacterID()}
+		ids := []kernel.CharacterID{
+			kernel.NewCharacterID(),
+			kernel.NewCharacterID(),
+			kernel.NewCharacterID(),
+			kernel.NewCharacterID(),
+			kernel.NewCharacterID(),
+		}
 		shown := []int{1650, 1420, 1420, 1100, 2000}
 		f.store.modes["team"] = map[kernel.CharacterID]model.Rating{}
 		for k, id := range ids {
@@ -200,12 +284,23 @@ func TestTheBoardListsThePlacedHighestFirst(t *testing.T) {
 		var got []string
 		for _, r := range rows {
 			got = append(got, f.chars.as[r.Character].Name)
-			if r.Name != f.chars.as[r.Character].Name || r.Rank != map[int]string{1650: "platinum", 1420: "gold", 1100: "bronze"}[r.Shown] {
+			if r.Name != f.chars.as[r.Character].Name ||
+				r.Rank != map[int]string{1650: "platinum", 1420: "gold", 1100: "bronze"}[r.Shown] {
 				t.Fatalf("row %+v", r)
 			}
 		}
-		if places := []int{rows[0].Place, rows[1].Place, rows[2].Place, rows[3].Place}; len(rows) != 4 || got[0] != "Ayla" || got[3] != "Eli" || !slices.Equal(places, []int{1, 2, 2, 4}) {
-			t.Fatalf("board %v at places %+v; want Ayla, the tied pair at 2, then Eli at 4, the unplaced Lone left off", got, rows)
+		if places := []int{
+			rows[0].Place,
+			rows[1].Place,
+			rows[2].Place,
+			rows[3].Place,
+		}; len(rows) != 4 || got[0] != "Ayla" || got[3] != "Eli" ||
+			!slices.Equal(places, []int{1, 2, 2, 4}) {
+			t.Fatalf(
+				"board %v at places %+v; want Ayla, the tied pair at 2, then Eli at 4, the unplaced Lone left off",
+				got,
+				rows,
+			)
 		}
 		f.store.modes["team"][ids[3]] = model.Rating{Shown: 3000, Placed: true}
 		time.Sleep(29 * time.Second)
@@ -230,7 +325,15 @@ func TestARatingIsPlacedAfterItsPlacementMatches(t *testing.T) {
 		f := newFixture(t)
 		ayla := kernel.NewCharacterID()
 		for k := range f.data.Pvp().Rating.Placement {
-			f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: "duel", Winner: 1, Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}}})
+			f.svc.Record(
+				context.Background(),
+				model.Result{
+					Match:  kernel.NewMatchID(),
+					Mode:   "duel",
+					Winner: 1,
+					Sides:  [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
+				},
+			)
 			if rt := f.store.ratings[ayla]; rt.Placed != (k+1 == f.data.Pvp().Rating.Placement) {
 				t.Fatalf("after %d matches placed %v", k+1, rt.Placed)
 			}
@@ -246,7 +349,15 @@ func TestAnOpenedMatchIsSentEachPlayersBuild(t *testing.T) {
 			f.run(t)
 			ctx := context.Background()
 			account := kernel.NewAccountID()
-			ayla, robin := f.warrior(account, warriorBar, nil), f.warrior(account, []string{"guard", "", "", "", "", "", "", ""}, nil)
+			ayla, robin := f.warrior(
+				account,
+				warriorBar,
+				nil,
+			), f.warrior(
+				account,
+				[]string{"guard", "", "", "", "", "", "", ""},
+				nil,
+			)
 			saved := model.Build{Bar: warriorBar, Traits: map[string]string{"strike": "swift"}, Revision: 4}
 			f.store.builds[ayla] = saved
 			if failing {
@@ -312,7 +423,11 @@ func TestEachPlayersBuildIsReadOnItsOwn(t *testing.T) {
 				f.open(t, model.Player{ID: ayla}, model.Player{ID: robin})
 				synctest.Wait()
 				if len(f.world.sent(robin)) != 1 || len(f.world.sent(ayla)) != 0 {
-					t.Fatalf("with Ayla's read hung, sent Robin %+v and Ayla %+v; want Robin's", f.world.sent(robin), f.world.sent(ayla))
+					t.Fatalf(
+						"with Ayla's read hung, sent Robin %+v and Ayla %+v; want Robin's",
+						f.world.sent(robin),
+						f.world.sent(ayla),
+					)
 				}
 				if c.stopAt > 0 {
 					wait(c.stopAt)

@@ -114,8 +114,16 @@ func TestNewRefusesABadConfig(t *testing.T) {
 		{"no level", logger.Config{Format: "json"}, `level ""`},
 		{"an unknown format", logger.Config{Level: "info", Format: "xml"}, `format "xml"`},
 		{"no format", logger.Config{Level: "info"}, `format ""`},
-		{"a negative initial", logger.Config{Level: "info", Format: "json", Sampling: logger.Sampling{Initial: -1}}, "sampling"},
-		{"a negative thereafter", logger.Config{Level: "info", Format: "json", Sampling: logger.Sampling{Initial: 1, Thereafter: -1}}, "sampling"},
+		{
+			"a negative initial",
+			logger.Config{Level: "info", Format: "json", Sampling: logger.Sampling{Initial: -1}},
+			"sampling",
+		},
+		{
+			"a negative thereafter",
+			logger.Config{Level: "info", Format: "json", Sampling: logger.Sampling{Initial: 1, Thereafter: -1}},
+			"sampling",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

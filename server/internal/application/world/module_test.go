@@ -92,7 +92,13 @@ type capturing struct {
 	sinks chan instance.Sink
 }
 
-func (c capturing) Join(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error) {
+func (c capturing) Join(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	conn string,
+	sink instance.Sink,
+) (model.View, error) {
 	select {
 	case c.sinks <- sink:
 	default:
@@ -113,8 +119,17 @@ type stack struct {
 type wears struct{ err error }
 
 func (w wears) Equip(context.Context, model.EquipCall) (model.Equipped, error) {
-	item := &model.SlotItem{ID: kernel.NewItemID(), Template: "leather_cap", Quantity: 1, Stats: &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30}}
-	return model.Equipped{Slots: []model.Slot{{Tab: gamedata.Equip, Slot: 0}}, Equipment: []model.EquipSlot{{Slot: "hat", Item: item}}, Worn: model.Worn{Revision: 2, Items: []model.WornItem{{Template: item.Template, Stats: *item.Stats}}}}, w.err
+	item := &model.SlotItem{
+		ID:       kernel.NewItemID(),
+		Template: "leather_cap",
+		Quantity: 1,
+		Stats:    &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30},
+	}
+	return model.Equipped{
+		Slots:     []model.Slot{{Tab: gamedata.Equip, Slot: 0}},
+		Equipment: []model.EquipSlot{{Slot: "hat", Item: item}},
+		Worn:      model.Worn{Revision: 2, Items: []model.WornItem{{Template: item.Template, Stats: *item.Stats}}},
+	}, w.err
 }
 
 func (w wears) Unequip(context.Context, model.UnequipCall) (model.Equipped, error) {
@@ -136,7 +151,16 @@ func (w wears) HandIn(context.Context, model.HandInCall) (model.HandedIn, error)
 
 // Use takes a red potion from the Use tab's slot 0, leaving 2, at revision 6; err refuses it.
 func (w wears) Use(context.Context, model.UseCall) (model.Inventory, bool, error) {
-	return model.Inventory{Revision: 6, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 2}}}}, false, w.err
+	return model.Inventory{
+		Revision: 6,
+		Slots: []model.Slot{
+			{
+				Tab:  gamedata.Use,
+				Slot: 0,
+				Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: 2},
+			},
+		},
+	}, false, w.err
 }
 
 // Debit finds the wallet empty, as no gold has come to this character.
@@ -173,12 +197,26 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	running.Go(func() { _ = calls.Run(ctx) })
 	t.Cleanup(func() { cancel(); running.Wait() })
 
-	facadeCalls, err := facade.New(facade.Options{Module: "world", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
+	facadeCalls, err := facade.New(
+		facade.Options{
+			Module:   "world",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sinks := make(chan instance.Sink, 1)
-	return &stack{world: world.Over(facadeCalls, capturing{World: w, sinks: sinks}, 20), ctx: ctx, chars: chars, sinks: sinks, account: kernel.NewAccountID(), data: data}
+	return &stack{
+		world:   world.Over(facadeCalls, capturing{World: w, sinks: sinks}, 20),
+		ctx:     ctx,
+		chars:   chars,
+		sinks:   sinks,
+		account: kernel.NewAccountID(),
+		data:    data,
+	}
 }
 
 func (s *stack) character(name string) model.Character {
@@ -290,7 +328,8 @@ func TestJoinSendsTheSnapshotThenFramesOnTheServersStream(t *testing.T) {
 	gw := s.node("gw-1")
 	ayla := s.character("Ayla")
 	view := s.join(t, "gw-1", "conn-1", ayla)
-	if view.ID != ayla.ID || view.Name != "Ayla" || view.MapID != "willowmere" || view.MaxHP != 144 || view.Stats.STR != 7 {
+	if view.ID != ayla.ID || view.Name != "Ayla" || view.MapID != "willowmere" || view.MaxHP != 144 ||
+		view.Stats.STR != 7 {
 		t.Fatalf("view %+v", view)
 	}
 	first := until(t, gw, "the first delivery", func(world.Delivery) bool { return true })
@@ -331,8 +370,17 @@ func TestJoinAnswersWithTheSkillTimersLeft(t *testing.T) {
 	now := time.Now()
 	town := s.data.StartTown()
 	ch := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 10, HP: 184, Energy: 4,
-		MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z, Skills: model.Skills{Points: map[string]int{"iron_body": 2}},
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   10,
+		HP:      184,
+		Energy:  4,
+		MapID:   town.ID,
+		X:       town.PlayerSpawn.X,
+		Z:       town.PlayerSpawn.Z,
+		Skills:  model.Skills{Points: map[string]int{"iron_body": 2}},
 		Timers: model.SkillTimers{
 			Cooldowns: map[string]time.Time{"iron_body": now.Add(40 * time.Second)},
 			Buffs:     map[string]model.BuffTimer{"iron_body": {Until: now.Add(20 * time.Second), Points: 2}},
@@ -341,7 +389,9 @@ func TestJoinAnswersWithTheSkillTimersLeft(t *testing.T) {
 	s.chars.add(ch)
 	timers := s.join(t, "gw-1", "conn-1", ch).Timers
 	cooldown, buff := timers.Cooldowns["iron_body"], timers.Buffs["iron_body"]
-	if len(timers.Cooldowns) != 1 || !cooldown.Equal(now.Add(40*time.Second)) || len(timers.Buffs) != 1 || !buff.Until.Equal(now.Add(20*time.Second)) || buff.Points != 2 {
+	if len(timers.Cooldowns) != 1 || !cooldown.Equal(now.Add(40*time.Second)) || len(timers.Buffs) != 1 ||
+		!buff.Until.Equal(now.Add(20*time.Second)) ||
+		buff.Points != 2 {
 		t.Fatalf("timers %+v, want Iron Body's cooldown and its buff at 2 points", timers)
 	}
 }
@@ -354,10 +404,22 @@ func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 	next[world.Snapshot](t, gw, "the snapshot")
 
 	// The world ignores an older connection's seq 1, so the joined one's input with the same seq applies.
-	if err := s.world.Input(s.ctx, world.Presence{Character: ayla.ID, Conn: "conn-old"}, 1, sim.Input{Right: true}, 0); err != nil {
+	if err := s.world.Input(
+		s.ctx,
+		world.Presence{Character: ayla.ID, Conn: "conn-old"},
+		1,
+		sim.Input{Right: true},
+		0,
+	); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.world.Input(s.ctx, world.Presence{Character: ayla.ID, Conn: "conn-1"}, 1, sim.Input{Left: true}, 0); err != nil {
+	if err := s.world.Input(
+		s.ctx,
+		world.Presence{Character: ayla.ID, Conn: "conn-1"},
+		1,
+		sim.Input{Left: true},
+		0,
+	); err != nil {
 		t.Fatal(err)
 	}
 	d := until(t, gw, "her move", func(d world.Delivery) bool {
@@ -370,7 +432,12 @@ func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 
 	t.Run("a character that has not joined is ignored", func(t *testing.T) {
 		bo := s.character("Bo")
-		if err := s.world.Attack(s.ctx, world.Presence{Character: bo.ID, Conn: "conn-1"}, 0, world.EntityRef{}); err != nil {
+		if err := s.world.Attack(
+			s.ctx,
+			world.Presence{Character: bo.ID, Conn: "conn-1"},
+			0,
+			world.EntityRef{},
+		); err != nil {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -500,11 +567,14 @@ func TestEquipAnswersOnceTheStatsApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	inv := next[world.InventoryChanged](t, stream, "the equip's InventoryChanged")
-	if eq := inv.Equipment; inv.Revision != 2 || len(eq) != 1 || eq[0].Slot != "hat" || eq[0].Item == nil || eq[0].Item.Stats == nil || eq[0].Item.Stats.PhysicalDefense != 3 {
+	if eq := inv.Equipment; inv.Revision != 2 || len(eq) != 1 || eq[0].Slot != "hat" || eq[0].Item == nil ||
+		eq[0].Item.Stats == nil ||
+		eq[0].Item.Stats.PhysicalDefense != 3 {
 		t.Fatalf("inventory change %+v", inv)
 	}
 	stats := next[world.StatsChanged](t, stream, "StatsChanged")
-	if stats.MaxHP != 174 || stats.Sheet == nil || stats.Sheet.DerivedWorn.MaxHP != 30 || stats.Sheet.DerivedWorn.PhysicalDefense != 3 {
+	if stats.MaxHP != 174 || stats.Sheet == nil || stats.Sheet.DerivedWorn.MaxHP != 30 ||
+		stats.Sheet.DerivedWorn.PhysicalDefense != 3 {
 		t.Fatalf("stats change %+v", stats)
 	}
 	to := 5
@@ -519,8 +589,16 @@ func TestSpendAndResetPointsAnswerOnceTheStatsApply(t *testing.T) {
 	stream := s.node("gw-1")
 	town := s.data.StartTown()
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 3, Points: model.Points{Unspent: 10},
-		HP: 220, MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z,
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   3,
+		Points:  model.Points{Unspent: 10},
+		HP:      220,
+		MapID:   town.ID,
+		X:       town.PlayerSpawn.X,
+		Z:       town.PlayerSpawn.Z,
 	}
 	s.chars.add(ayla)
 	s.join(t, "gw-1", "c1", ayla)
@@ -566,8 +644,16 @@ func TestSpendSkillPointsAnswersOnceTheSheetApplies(t *testing.T) {
 	stream := s.node("gw-1")
 	town := s.data.StartTown()
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("beginner"), Level: 3, Skills: model.Skills{Unspent: 10},
-		HP: 120, MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z,
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("beginner"),
+		Level:   3,
+		Skills:  model.Skills{Unspent: 10},
+		HP:      120,
+		MapID:   town.ID,
+		X:       town.PlayerSpawn.X,
+		Z:       town.PlayerSpawn.Z,
 	}
 	s.chars.add(ayla)
 	s.join(t, "gw-1", "c1", ayla)
@@ -579,7 +665,9 @@ func TestSpendSkillPointsAnswersOnceTheSheetApplies(t *testing.T) {
 		t.Fatal(err)
 	}
 	stats := next[world.StatsChanged](t, stream, "the spend's StatsChanged")
-	if sh := stats.Sheet; sh == nil || sh.Skills.Unspent != 5 || sh.Skills.Points["second_wind"] != 4 || sh.Skills.Points["spark"] != 1 || math.Abs(sh.DerivedSkills.HPRegen-0.9) > 1e-9 {
+	if sh := stats.Sheet; sh == nil || sh.Skills.Unspent != 5 || sh.Skills.Points["second_wind"] != 4 ||
+		sh.Skills.Points["spark"] != 1 ||
+		math.Abs(sh.DerivedSkills.HPRegen-0.9) > 1e-9 {
 		t.Fatalf("stats change %+v; want 5 left, the points invested, and Second Wind's 0.9 HP a second", stats)
 	}
 	for _, c := range []struct {
@@ -611,8 +699,18 @@ func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 	}
 	town := s.data.StartTown()
 	bo := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Bo", Class: kernel.Class("beginner"), Level: 3,
-		Skills: model.Skills{Points: map[string]int{"strike": 1}}, HP: 120, MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z,
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Bo",
+		Class:   kernel.Class("beginner"),
+		Level:   3,
+		Skills: model.Skills{
+			Points: map[string]int{"strike": 1},
+		},
+		HP:    120,
+		MapID: town.ID,
+		X:     town.PlayerSpawn.X,
+		Z:     town.PlayerSpawn.Z,
 	}
 	s.chars.add(ayla)
 	s.chars.add(bo)
@@ -620,7 +718,12 @@ func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 	s.join(t, "gw-1", "c2", bo)
 	const east = float32(math.Pi / 2)
 	use := func(ch model.Character, conn, skill string) error {
-		return s.world.UseSkill(s.ctx, world.Presence{Character: ch.ID, Conn: conn}, world.SkillUse{Skill: skill, Root: skill, Aim: east}, 0)
+		return s.world.UseSkill(
+			s.ctx,
+			world.Presence{Character: ch.ID, Conn: conn},
+			world.SkillUse{Skill: skill, Root: skill, Aim: east},
+			0,
+		)
 	}
 	if err := use(ayla, "c1", "strike"); err != nil {
 		t.Fatal(err)
@@ -653,8 +756,15 @@ func TestPromoteAnswersWithItsRefusals(t *testing.T) {
 	stream := s.node("gw-1")
 	town := s.data.StartTown()
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("beginner"), Level: 3,
-		HP: 120, MapID: town.ID, X: s.npc("warrior_trainer").X, Z: s.npc("warrior_trainer").Z + 1, // beside the Warrior Trainer
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("beginner"),
+		Level:   3,
+		HP:      120,
+		MapID:   town.ID,
+		X:       s.npc("warrior_trainer").X,
+		Z:       s.npc("warrior_trainer").Z + 1, // beside the Warrior Trainer
 	}
 	s.chars.add(ayla)
 	s.join(t, "gw-1", "c1", ayla)
@@ -663,7 +773,10 @@ func TestPromoteAnswersWithItsRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	offer := next[world.NpcDialog](t, stream, "the trainer's dialog").Promotion
-	if offer == nil || offer.Class != "warrior" || len(offer.Conditions) != 4 || offer.Conditions[0].Kind != world.ConditionLevel || offer.Conditions[0].Need != 10 || offer.Conditions[0].Have != 3 {
+	if offer == nil || offer.Class != "warrior" || len(offer.Conditions) != 4 ||
+		offer.Conditions[0].Kind != world.ConditionLevel ||
+		offer.Conditions[0].Need != 10 ||
+		offer.Conditions[0].Have != 3 {
 		t.Fatalf("offer %+v, want the Warrior's four conditions, level 3 of 10 first", offer)
 	}
 	for _, c := range []struct {
@@ -725,8 +838,16 @@ func TestTalkSendsTheDialogComputedFromTheLoadedLog(t *testing.T) {
 	s := newStack(t)
 	stream := s.node("gw-1")
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 2, HP: 100, MapID: "willowmere", X: s.npc("town_guide").X + 1, Z: s.npc("town_guide").Z,
-		Quests: model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   2,
+		HP:      100,
+		MapID:   "willowmere",
+		X:       s.npc("town_guide").X + 1,
+		Z:       s.npc("town_guide").Z,
+		Quests:  model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
 	s.chars.add(ayla)
 	s.join(t, "gw-1", "c1", ayla)
@@ -754,12 +875,21 @@ func TestQuestsOverTheWorld(t *testing.T) {
 	s := newStack(t)
 	stream := s.node("gw-1")
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 2, HP: 100, MapID: "willowmere", X: s.npc("town_guide").X + 1, Z: s.npc("town_guide").Z,
-		Quests: model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   2,
+		HP:      100,
+		MapID:   "willowmere",
+		X:       s.npc("town_guide").X + 1,
+		Z:       s.npc("town_guide").Z,
+		Quests:  model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
 	s.chars.add(ayla)
 	log := s.join(t, "gw-1", "c1", ayla).Quests
-	if q, ok := log["slime_cleanup"]; len(log) != 1 || !ok || q.Status != world.QuestFinished || len(q.Progress) != 0 || q.TimesFinished != 1 {
+	if q, ok := log["slime_cleanup"]; len(log) != 1 || !ok || q.Status != world.QuestFinished || len(q.Progress) != 0 ||
+		q.TimesFinished != 1 {
 		t.Fatalf("joined with the log %+v", log)
 	}
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
@@ -770,7 +900,15 @@ func TestQuestsOverTheWorld(t *testing.T) {
 	if c := changed("the accept"); c.Change != world.QuestAccepted || c.ID != "sticky_samples" {
 		t.Fatalf("change %+v", c)
 	}
-	if err := s.world.AcceptQuest(s.ctx, presence, "town_guide", "sticky_samples"); !errors.Is(err, kernel.ErrQuestAlreadyActive) {
+	if err := s.world.AcceptQuest(
+		s.ctx,
+		presence,
+		"town_guide",
+		"sticky_samples",
+	); !errors.Is(
+		err,
+		kernel.ErrQuestAlreadyActive,
+	) {
 		t.Fatalf("a second accept: %v", err)
 	}
 	if err := s.world.HandInQuest(s.ctx, presence, "town_guide", "sticky_samples"); err != nil {
@@ -788,8 +926,16 @@ func TestARefusedHandInKeepsTheItemModulesReason(t *testing.T) {
 	s := newStackWearing(t, wears{err: fmt.Errorf("%w: no gel in the Etc tab", kernel.ErrNotEnoughItems)})
 	s.node("gw-1")
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 2, HP: 100, MapID: "willowmere", X: s.npc("town_guide").X + 1, Z: s.npc("town_guide").Z,
-		Quests: model.Quests{"sticky_samples": {Status: model.QuestActive, Progress: []int{0}}},
+		ID:      kernel.NewCharacterID(),
+		Account: s.account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   2,
+		HP:      100,
+		MapID:   "willowmere",
+		X:       s.npc("town_guide").X + 1,
+		Z:       s.npc("town_guide").Z,
+		Quests:  model.Quests{"sticky_samples": {Status: model.QuestActive, Progress: []int{0}}},
 	}
 	s.chars.add(ayla)
 	s.join(t, "gw-1", "c1", ayla)

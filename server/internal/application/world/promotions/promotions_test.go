@@ -15,10 +15,21 @@ func TestOffer(t *testing.T) {
 	trainer, _ := data.NPC("warrior_trainer")
 	guide, _ := data.NPC("town_guide")
 	ready := promotions.Character{
-		Class: "beginner", Level: 10, Own: gamedata.Stats{STR: 30, DEX: 7, INT: 7, AGI: 7, VIT: 7},
-		Skills: map[string]int{"strike": 10}, Log: model.Quests{"warriors_trial": {Status: model.QuestFinished, TimesFinished: 1}},
+		Class: "beginner",
+		Level: 10,
+		Own:   gamedata.Stats{STR: 30, DEX: 7, INT: 7, AGI: 7, VIT: 7},
+		Skills: map[string]int{
+			"strike": 10,
+		},
+		Log: model.Quests{"warriors_trial": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
-	short := promotions.Character{Class: "beginner", Level: 9, Own: gamedata.Stats{STR: 29}, Skills: map[string]int{"strike": 3}, Log: model.Quests{"warriors_trial": {Status: model.QuestActive}}}
+	short := promotions.Character{
+		Class:  "beginner",
+		Level:  9,
+		Own:    gamedata.Stats{STR: 29},
+		Skills: map[string]int{"strike": 3},
+		Log:    model.Quests{"warriors_trial": {Status: model.QuestActive}},
+	}
 	t.Run("a Beginner meeting every condition, each listed with what they have", func(t *testing.T) {
 		o, ok := promotions.Offer(data, trainer, ready)
 		want := model.PromotionOffer{Class: "warrior", Conditions: []model.Condition{
@@ -41,18 +52,21 @@ func TestOffer(t *testing.T) {
 			t.Fatalf("offer %+v, %v; want each condition unmet", o, ok)
 		}
 	})
-	t.Run("none from an NPC who trains nothing, or for a character already past the class's parent", func(t *testing.T) {
-		warrior := ready
-		warrior.Class = "warrior"
-		thief := ready
-		thief.Class = "thief"
-		for _, c := range []struct {
-			npc gamedata.NPC
-			who promotions.Character
-		}{{guide, ready}, {trainer, warrior}, {trainer, thief}} {
-			if o, ok := promotions.Offer(data, c.npc, c.who); ok {
-				t.Errorf("%s offers a %s %+v", c.npc.ID, c.who.Class, o)
+	t.Run(
+		"none from an NPC who trains nothing, or for a character already past the class's parent",
+		func(t *testing.T) {
+			warrior := ready
+			warrior.Class = "warrior"
+			thief := ready
+			thief.Class = "thief"
+			for _, c := range []struct {
+				npc gamedata.NPC
+				who promotions.Character
+			}{{guide, ready}, {trainer, warrior}, {trainer, thief}} {
+				if o, ok := promotions.Offer(data, c.npc, c.who); ok {
+					t.Errorf("%s offers a %s %+v", c.npc.ID, c.who.Class, o)
+				}
 			}
-		}
-	})
+		},
+	)
 }

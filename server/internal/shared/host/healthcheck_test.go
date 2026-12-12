@@ -39,10 +39,34 @@ func TestHealthcheck(t *testing.T) {
 		out     string
 	}{
 		{"a ready process is healthy", "shop", map[string]string{"FINGA_SHOP_OPS_ADDR": opsAddr}, 0, ""},
-		{"a wildcard listen address is probed on loopback", "shop", map[string]string{"FINGA_SHOP_OPS_ADDR": ":" + port}, 0, ""},
-		{"a process that is not listening is not", "shop", map[string]string{"FINGA_SHOP_OPS_ADDR": closed}, 1, "shop: unhealthy"},
-		{"each process is probed at its own section's address", "edge", map[string]string{"FINGA_SHOP_OPS_ADDR": opsAddr, "FINGA_EDGE_OPS_ADDR": closed}, 1, "edge: unhealthy"},
-		{"a configuration error is not", "shop", map[string]string{"FINGA_SHOP_STOCK": "0"}, 1, "invalid configuration"},
+		{
+			"a wildcard listen address is probed on loopback",
+			"shop",
+			map[string]string{"FINGA_SHOP_OPS_ADDR": ":" + port},
+			0,
+			"",
+		},
+		{
+			"a process that is not listening is not",
+			"shop",
+			map[string]string{"FINGA_SHOP_OPS_ADDR": closed},
+			1,
+			"shop: unhealthy",
+		},
+		{
+			"each process is probed at its own section's address",
+			"edge",
+			map[string]string{"FINGA_SHOP_OPS_ADDR": opsAddr, "FINGA_EDGE_OPS_ADDR": closed},
+			1,
+			"edge: unhealthy",
+		},
+		{
+			"a configuration error is not",
+			"shop",
+			map[string]string{"FINGA_SHOP_STOCK": "0"},
+			1,
+			"invalid configuration",
+		},
 		{"a process the file has no settings for is not", "kiosk", nil, 1, "no process kiosk"},
 	}
 	for _, tt := range tests {

@@ -52,7 +52,16 @@ func (f *fakePotions) calls() int {
 
 // redPotionsLeft is a use's answer: the Use tab's slot 0 holds n red potions, at revision 7.
 func redPotionsLeft(n int) model.Inventory {
-	return model.Inventory{Revision: 7, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 0, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: n}}}}
+	return model.Inventory{
+		Revision: 7,
+		Slots: []model.Slot{
+			{
+				Tab:  gamedata.Use,
+				Slot: 0,
+				Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "red_potion", Quantity: n},
+			},
+		},
+	}
 }
 
 func useAsync(inst *instance.Instance, id kernel.CharacterID, template string) <-chan error {
@@ -81,7 +90,8 @@ func TestAPotionRestoresHPOnceTheItemServiceTakesIt(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if c := potions.uses[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" || c.Template != "red_potion" {
+		if c := potions.uses[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" ||
+			c.Template != "red_potion" {
 			t.Fatalf("call %+v", c)
 		}
 		inv, stats := eventsOf[model.InventoryChanged](s), eventsOf[model.StatsChanged](s)
@@ -136,7 +146,12 @@ func TestAPotionIsRefusedBeforeTheCall(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := worldtest.LoadData(t)
 				potions := &fakePotions{answer: redPotionsLeft(4)}
-				inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Potions: potions, ItemCalls: runningPool(t)})
+				inst, stop := worldtest.Run(
+					t,
+					data,
+					nil,
+					worldtest.Options{Potions: potions, ItemCalls: runningPool(t)},
+				)
 				defer stop()
 				p := atSpawn(data, "Ayla")
 				p.HP, p.Connection = tc.hp, "c1"
@@ -156,7 +171,13 @@ func TestAPotionIsRefusedBeforeTheCall(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			potions := &fakePotions{answer: redPotionsLeft(4)}
-			inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				arena(t, time.Hour),
+				nil,
+				worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			tick(1)
 			p := warriorAt(nextToSlime)
@@ -185,7 +206,10 @@ func TestARefusedUseRestoresNothing(t *testing.T) {
 		if err := <-done; !errors.Is(err, errNotThere) {
 			t.Fatalf("err = %v, want the item module's refusal", err)
 		}
-		if v, _ := s.Own(p.ID); v.HP != 10 || len(eventsOf[model.StatsChanged](s))+len(eventsOf[model.InventoryChanged](s)) != 0 {
+		if v, _ := s.Own(
+			p.ID,
+		); v.HP != 10 ||
+			len(eventsOf[model.StatsChanged](s))+len(eventsOf[model.InventoryChanged](s)) != 0 {
 			t.Fatalf("HP %d and events after a refusal", v.HP)
 		}
 	})
@@ -252,7 +276,13 @@ func TestAPotionSpentAsThePlayerDiesRestoresNothing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		potions := &fakePotions{answer: redPotionsLeft(4), gate: make(chan struct{})}
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Potions: potions, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		tick(1)
 		p := warriorAt(nextToSlime)

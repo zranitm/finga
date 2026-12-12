@@ -17,7 +17,10 @@ var (
 	})
 	freeze = with(stun, func(s *gamedata.Status) { s.ID, s.Shatter = "freeze", 1.5 })
 	sleep  = with(stun, func(s *gamedata.Status) { s.ID, s.Wakes = "sleep", true })
-	pin    = with(ones, func(s *gamedata.Status) { s.ID, s.Group, s.Blocks = "pin", gamedata.Hard, gamedata.BlocksMove })
+	pin    = with(
+		ones,
+		func(s *gamedata.Status) { s.ID, s.Group, s.Blocks = "pin", gamedata.Hard, gamedata.BlocksMove },
+	)
 	slow   = with(ones, func(s *gamedata.Status) { s.ID, s.Group, s.MoveSpeed = "slow", gamedata.Soft, 0.6 })
 	blind  = with(ones, func(s *gamedata.Status) { s.ID, s.Group, s.Accuracy = "blind", gamedata.Soft, 0.5 })
 	weaken = with(ones, func(s *gamedata.Status) { s.ID, s.Group, s.Attack = "weaken", gamedata.Weaken, 0.75 })
@@ -104,7 +107,10 @@ func TestDamageOverTimeTicksOnItsBeatPerInflicter(t *testing.T) {
 		}
 	}
 	if got[ann] != 5 || got[bo] != 4 {
-		t.Errorf("ticks %v; want ann's 5 by tick 100 (20 to 100, restarted at 50), bo's 4 (30 to 90), each beside the other", got)
+		t.Errorf(
+			"ticks %v; want ann's 5 by tick 100 (20 to 100, restarted at 50), bo's 4 (30 to 90), each beside the other",
+			got,
+		)
 	}
 }
 
@@ -129,7 +135,11 @@ func TestShatterAndWakingEndTheirStatus(t *testing.T) {
 	}
 	s.Inflict(lasting(freeze, 40), 0, 0, 0, 0)
 	if f := s.Shatter(10); f != 1.5 || s.Blocks(gamedata.BlocksAct) {
-		t.Errorf("the shattering hit's factor %v, frozen still %v; want 1.5 and the freeze over", f, s.Blocks(gamedata.BlocksAct))
+		t.Errorf(
+			"the shattering hit's factor %v, frozen still %v; want 1.5 and the freeze over",
+			f,
+			s.Blocks(gamedata.BlocksAct),
+		)
 	}
 	var z model.Statuses
 	z.Inflict(lasting(sleep, 100), 0, 0, 0, 0)
@@ -200,7 +210,14 @@ func TestLeavingAndDeathEndStatuses(t *testing.T) {
 }
 
 func TestSteadyIsResolveWithoutTheRoll(t *testing.T) {
-	a := model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 50, Accuracy: 1, CritRate: 1, CritDamage: 1, Penetration: 0.5}
+	a := model.Attacker{
+		Damage:         gamedata.Physical,
+		PhysicalAttack: 50,
+		Accuracy:       1,
+		CritRate:       1,
+		CritDamage:     1,
+		Penetration:    0.5,
+	}
 	d := model.Defender{PhysicalDefense: 40, Evasion: 1e9}
 	if got := model.Steady(a, d); got != 42 { // 50 × 100 / (100 + 20), never a MISS or a crit
 		t.Errorf("steady %d, want 42", got)
@@ -270,7 +287,11 @@ func TestHeldSlowedAndShown(t *testing.T) {
 		t.Fatalf("slowed %d ticks at %v; want the chill's 11 at both factors", left, factor)
 	}
 	if left, factor := s.Slowed(16); left != 15 || factor != slow.MoveSpeed {
-		t.Fatalf("slowed %d ticks at %v on the chill's last tick; want the slow's 15 at 0.6, the chill no longer counted", left, factor)
+		t.Fatalf(
+			"slowed %d ticks at %v on the chill's last tick; want the slow's 15 at 0.6, the chill no longer counted",
+			left,
+			factor,
+		)
 	}
 	s.Tick(16, 0, 0)
 	if left, factor := s.Slowed(16); left != 15 || factor != slow.MoveSpeed {

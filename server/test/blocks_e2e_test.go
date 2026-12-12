@@ -15,7 +15,11 @@ import (
 
 // longGuard gives the Beginner's Guard 4 s, so the slimes' blows fall in it: the same block, its window only longer.
 var longGuard = []e2etest.DataEdit{
-	{File: "skills.yaml", Old: "    cooldown: 6s\n    length: 600ms\n    block: 600ms\n", New: "    cooldown: 1s\n    length: 4s\n    block: 4s\n"},
+	{
+		File: "skills.yaml",
+		Old:  "    cooldown: 6s\n    length: 600ms\n    block: 600ms\n",
+		New:  "    cooldown: 1s\n    length: 4s\n    block: 4s\n",
+	},
 }
 
 // guardTicks is longGuard's 4 s at the game's 20 ticks a second.
@@ -47,7 +51,13 @@ func TestAGuardBlocksSlimesInFrontAndNotBehind(t *testing.T) {
 	guard := func(aim float32) {
 		u := &use{aim: aim}
 		uses = append(uses, u)
-		l.Send(wsconn.Message{ReqID: "guard" + strconv.Itoa(len(uses)), Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "guard", ChainRoot: "guard", Aim: aim}})
+		l.Send(
+			wsconn.Message{
+				ReqID: "guard" + strconv.Itoa(len(uses)),
+				Seq:   l.Seq,
+				Data:  &clientv1.UseSkill{Skill: "guard", ChainRoot: "guard", Aim: aim},
+			},
+		)
 	}
 	// front is how squarely the blow's slime stands in front of the aim: 1 ahead, -1 behind, near 0 at the edge.
 	front := func(aim float32, mob *clientv1.MobView) float64 {
@@ -134,9 +144,19 @@ guarding:
 		}
 	}
 	if blocked == 0 || landed == 0 {
-		t.Fatalf("uses %+v: %d blows blocked facing the slimes, %d landed from behind; want both", uses, blocked, landed)
+		t.Fatalf(
+			"uses %+v: %d blows blocked facing the slimes, %d landed from behind; want both",
+			uses,
+			blocked,
+			landed,
+		)
 	}
 	if energy != gave {
-		t.Fatalf("energy %d after %d blocks over the uses %+v; want 2 for each use that blocked, once", energy, blocked, uses)
+		t.Fatalf(
+			"energy %d after %d blocks over the uses %+v; want 2 for each use that blocked, once",
+			energy,
+			blocked,
+			uses,
+		)
 	}
 }

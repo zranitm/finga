@@ -13,7 +13,11 @@ import (
 )
 
 // smallCells cuts the maps in 6 m cells, so a block of 7 by 7 is 42 m wide: three rows behind still cover the 17 m of the longest reach.
-var smallCells = e2etest.DataEdit{File: "world.yaml", Old: "interest:\n  cell: 32\n  behind: 1\n", New: "interest:\n  cell: 6\n  behind: 3\n"}
+var smallCells = e2etest.DataEdit{
+	File: "world.yaml",
+	Old:  "interest:\n  cell: 32\n  behind: 1\n",
+	New:  "interest:\n  cell: 6\n  behind: 3\n",
+}
 
 // cellSize is smallCells' cell.
 const cellSize = 6.0
@@ -21,18 +25,32 @@ const cellSize = 6.0
 // Region step 1a through the whole stack: on a map cut by cells, a player comes into another's frames whole as they cross into their block and goes out of them, as unseen, as they leave it, and a swing three cells off is heard only from inside it.
 func TestPlayersOnAMapCutByCellsComeAndGoAtTheBlocksEdge(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t, append(stillSlimes(), smallCells)...)) // still slimes, so none wanders into the players' block
+	s := newStackOver(
+		t,
+		e2etest.GameData(t, append(stillSlimes(), smallCells)...),
+	) // still slimes, so none wanders into the players' block
 	// cellEdge is the line between two of Willowmere's 6 m columns, 30 m east of the slimes' camp and 20 m south of it in Sunmeadow's empty ground: Ayla's block, round the column 20 m west of it, ends at it.
 	camp := e2etest.Spots(t).Slimes.At
 	cellEdge, z := math.Ceil((camp.X+30)/cellSize)*cellSize, camp.Z-20
 	robinToken, robinID := s.CreateCharacter(t, "robin", "Robin", "beginner")
-	s.Place(t, robinID, "willowmere", gamedata.Point{X: cellEdge + 1, Z: z}, 135, 0) // the column east of the edge, clear of props and mobs
+	s.Place(
+		t,
+		robinID,
+		"willowmere",
+		gamedata.Point{X: cellEdge + 1, Z: z},
+		135,
+		0,
+	) // the column east of the edge, clear of props and mobs
 	aylaToken, aylaID := s.CreateCharacter(t, "ayla", "Ayla", "beginner")
 	s.Place(t, aylaID, "willowmere", gamedata.Point{X: cellEdge - 20, Z: z}, 135, 0) // four columns west of it
 	robin := clientOf(t, s, robinToken, robinID)
 	ayla := clientOf(t, s, aylaToken, aylaID)
 	if ayla.held[robinID] != nil || robin.held[robinID] == nil {
-		t.Fatalf("Ayla's snapshot holds Robin %v, out of her block; Robin's holds him %v", ayla.held[robinID] != nil, robin.held[robinID] != nil)
+		t.Fatalf(
+			"Ayla's snapshot holds Robin %v, out of her block; Robin's holds him %v",
+			ayla.held[robinID] != nil,
+			robin.held[robinID] != nil,
+		)
 	}
 
 	robin.walk(&clientv1.Input{Left: true}, func(x float64) bool { return x < cellEdge })
@@ -68,7 +86,15 @@ type client struct {
 func clientOf(t *testing.T, s *e2etest.Stack, token, id string) *client {
 	t.Helper()
 	p, snap := s.Join(t, token, id)
-	c := &client{t: t, p: p, id: id, held: map[string]*clientv1.PlayerView{}, came: map[string]*clientv1.PlayerView{}, unseen: map[string]bool{}, swings: map[string][]uint64{}}
+	c := &client{
+		t:      t,
+		p:      p,
+		id:     id,
+		held:   map[string]*clientv1.PlayerView{},
+		came:   map[string]*clientv1.PlayerView{},
+		unseen: map[string]bool{},
+		swings: map[string][]uint64{},
+	}
 	for _, v := range snap.GetPlayers() {
 		c.held[v.GetId()] = v
 	}

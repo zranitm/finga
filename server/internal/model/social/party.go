@@ -53,7 +53,17 @@ type Shown struct {
 
 // Shown is what m's party frame shows.
 func (m Member) Shown() Shown {
-	return Shown{ID: m.ID, Name: m.Name, Class: m.Class, Level: m.Level, HP: m.HP, MaxHP: m.MaxHP, MapID: m.MapID, Channel: m.Channel, Online: m.Online}
+	return Shown{
+		ID:      m.ID,
+		Name:    m.Name,
+		Class:   m.Class,
+		Level:   m.Level,
+		HP:      m.HP,
+		MaxHP:   m.MaxHP,
+		MapID:   m.MapID,
+		Channel: m.Channel,
+		Online:  m.Online,
+	}
 }
 
 // Party is one party: the leader and the members in join order.

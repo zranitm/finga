@@ -23,8 +23,17 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 		for k := range 7 { // side 1 wins the even ones; Ayla, on it, leaves the last
 			id := kernel.NewMatchID()
 			matches = append(matches, id)
-			f.svc.Record(ctx, model.Result{Match: id, Mode: "duel", Started: start, Ended: start.Add(time.Duration(k) * time.Minute), Winner: 1 + k%2,
-				Sides: [2][]model.Outcome{{{Character: ayla, Away: true, Left: k == 6}}, {{Character: kai}}}})
+			f.svc.Record(
+				ctx,
+				model.Result{
+					Match:   id,
+					Mode:    "duel",
+					Started: start,
+					Ended:   start.Add(time.Duration(k) * time.Minute),
+					Winner:  1 + k%2,
+					Sides:   [2][]model.Outcome{{{Character: ayla, Away: true, Left: k == 6}}, {{Character: kai}}},
+				},
+			)
 		}
 		if e, ok := last[pvp.Ended](f.notes, ayla); !ok || !e.Away || e.Match != matches[6] {
 			t.Fatalf("Ayla was pushed %+v; want the last match, saying she was away", e)
@@ -47,7 +56,9 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 			t.Fatalf("Ayla missed %+v; want %+v and the first two older", got, want)
 		}
 		for k := range want {
-			if g := got.Matches[k]; g.Match != matches[6-k] || g.Mode != want[k].Mode || g.Outcome != want[k].Outcome || g.Left != want[k].Left || !g.Ended.Equal(want[k].Ended) {
+			if g := got.Matches[k]; g.Match != matches[6-k] || g.Mode != want[k].Mode || g.Outcome != want[k].Outcome ||
+				g.Left != want[k].Left ||
+				!g.Ended.Equal(want[k].Ended) {
 				t.Fatalf("Ayla's missed match %d: %+v; want %+v of match %d", k, g, want[k], 6-k)
 			}
 		}
@@ -64,12 +75,26 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 		}
 		seen, owed := kernel.NewMatchID(), kernel.NewMatchID()
 		for _, id := range []kernel.MatchID{seen, owed} {
-			f.svc.Record(ctx, model.Result{Match: id, Mode: "duel", Started: start, Ended: start, Winner: 0, Sides: [2][]model.Outcome{{{Character: nia, Away: true}}, {{Tier: "novice"}}}})
+			f.svc.Record(
+				ctx,
+				model.Result{
+					Match:   id,
+					Mode:    "duel",
+					Started: start,
+					Ended:   start,
+					Winner:  0,
+					Sides:   [2][]model.Outcome{{{Character: nia, Away: true}}, {{Tier: "novice"}}},
+				},
+			)
 		}
 		if err := f.svc.Told(ctx, nia, []kernel.MatchID{seen}); err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := f.svc.Missed(ctx, nia); len(got.Matches) != 1 || got.Matches[0].Match != owed || got.Matches[0].Outcome != pvp.Draw || len(got.Older) != 0 {
+		if got, _ := f.svc.Missed(
+			ctx,
+			nia,
+		); len(got.Matches) != 1 || got.Matches[0].Match != owed || got.Matches[0].Outcome != pvp.Draw ||
+			len(got.Older) != 0 {
 			t.Fatalf("Nia missed %+v; want the one draw she wasn't handed live", got)
 		}
 	})

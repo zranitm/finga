@@ -178,7 +178,14 @@ func TestElevenWarriorsOnASideGetOtherClassesBeside(t *testing.T) {
 				}
 				for class, n := range counts {
 					if class != own && n > 5 {
-						t.Fatalf("seed %d: side %d holds %s %d times beside its eleven %ss; want 5 at most", seed, k+1, class, n, own)
+						t.Fatalf(
+							"seed %d: side %d holds %s %d times beside its eleven %ss; want 5 at most",
+							seed,
+							k+1,
+							class,
+							n,
+							own,
+						)
 					}
 				}
 			}
@@ -214,7 +221,8 @@ func TestA1v1PastTheBotCapWaitsForRoom(t *testing.T) {
 		got := f.notes.of(ann.ID)
 		q, waited := got[len(got)-2].(pvp.Queued)
 		o, offered := got[len(got)-1].(pvp.Offered)
-		if !waited || q.WaitingRoom || q.Mode != "duel" || q.Since < f.data.Pvp().Queue.BotsAfter || !offered || o.Bots != 1 {
+		if !waited || q.WaitingRoom || q.Mode != "duel" || q.Since < f.data.Pvp().Queue.BotsAfter || !offered ||
+			o.Bots != 1 {
 			t.Fatalf("Ann told %+v; want the wait over, with her time in the queue, then her offer against a bot", got)
 		}
 	})
@@ -273,7 +281,11 @@ func TestOffersAndOpeningsTakeRoom(t *testing.T) {
 		}
 		f.world.end(1)
 		wait(time.Second)
-		if o, ok := last[pvp.Offered](f.notes, bo.ID); !ok || o.Bots != 1 || !slices.Equal(f.waits(bo.ID), []bool{true, false}) {
+		if o, ok := last[pvp.Offered](
+			f.notes,
+			bo.ID,
+		); !ok || o.Bots != 1 ||
+			!slices.Equal(f.waits(bo.ID), []bool{true, false}) {
 			t.Fatalf("Bo told %+v; want his wait over once Ann's match ended, then his offer", f.notes.of(bo.ID))
 		}
 	})
@@ -299,7 +311,12 @@ func TestABattleDealsTheOldestThirty(t *testing.T) {
 		}
 		for _, p := range ps[:30] {
 			if o, ok := last[pvp.Offered](f.notes, p.ID); !ok || o.Bots != 0 {
-				t.Fatalf("%s's offer %+v, %v; want each of the oldest thirty in a battle of players alone", p.Name, o, ok)
+				t.Fatalf(
+					"%s's offer %+v, %v; want each of the oldest thirty in a battle of players alone",
+					p.Name,
+					o,
+					ok,
+				)
 			}
 		}
 	})
@@ -312,7 +329,13 @@ func TestOneStepsOffersShareTheRoom(t *testing.T) {
 		f.world.bots = f.data.Pvp().Bots.Most - 1
 		f.run(t)
 		ann, bo := player("Ann", "warrior"), player("Bo", "warrior")
-		f.queueAt(t, "duel", map[kernel.CharacterID]float64{ann.ID: 10, bo.ID: 40}, ann, bo) // too far apart ever to meet
+		f.queueAt(
+			t,
+			"duel",
+			map[kernel.CharacterID]float64{ann.ID: 10, bo.ID: 40},
+			ann,
+			bo,
+		) // too far apart ever to meet
 		wait(f.data.Pvp().Queue.BotsAfter)
 		_, annOffered := last[pvp.Offered](f.notes, ann.ID)
 		_, boOffered := last[pvp.Offered](f.notes, bo.ID)
@@ -321,7 +344,13 @@ func TestOneStepsOffersShareTheRoom(t *testing.T) {
 			waiting = ann
 		}
 		if annOffered == boOffered || !slices.Equal(f.waits(waiting.ID), []bool{true}) {
-			t.Fatalf("Ann offered %v, Bo %v, %s told %v; want one bot match, the other waiting for room", annOffered, boOffered, waiting.Name, f.waits(waiting.ID))
+			t.Fatalf(
+				"Ann offered %v, Bo %v, %s told %v; want one bot match, the other waiting for room",
+				annOffered,
+				boOffered,
+				waiting.Name,
+				f.waits(waiting.ID),
+			)
 		}
 	})
 }

@@ -30,20 +30,29 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	t.Run("one from the stack, the entry naming the item, its event and notice", func(t *testing.T) {
 		before := h.revision(t)
 		res, err := h.collect("w1", plate.ID)
-		if err != nil || res.Piece != "knight_plate" || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 1 || res.Revision != before+1 {
+		if err != nil || res.Piece != "knight_plate" || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 1 ||
+			res.Revision != before+1 {
 			t.Fatalf("result %+v, err %v", res, err)
 		}
 		pieces, err := h.store.Pieces(ctx, h.actor.Account)
-		if err != nil || len(pieces) != 1 || pieces[0].ID != "knight_plate" || pieces[0].Cause != model.PieceFromItem || pieces[0].Item == nil || *pieces[0].Item != plate.ID {
+		if err != nil || len(pieces) != 1 || pieces[0].ID != "knight_plate" || pieces[0].Cause != model.PieceFromItem ||
+			pieces[0].Item == nil ||
+			*pieces[0].Item != plate.ID {
 			t.Fatalf("wardrobe %+v, err %v", pieces, err)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected' AND quantity_delta = -1 AND item_id = $1`, plate.ID) != 1 || h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemCollected'`) != 1 {
+		if h.count(
+			t,
+			`SELECT count(*) FROM item_events WHERE kind = 'collected' AND quantity_delta = -1 AND item_id = $1`,
+			plate.ID,
+		) != 1 ||
+			h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemCollected'`) != 1 {
 			t.Fatal("no collected event or ItemCollected notice")
 		}
 	})
 	t.Run("the same key again replays and takes nothing more", func(t *testing.T) {
 		res, err := h.collect("w1", plate.ID)
-		if err != nil || res.Piece != "knight_plate" || h.inventory(t)[0].Quantity != 1 || h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
+		if err != nil || res.Piece != "knight_plate" || h.inventory(t)[0].Quantity != 1 ||
+			h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
 			t.Fatalf("a replay: %+v, %v", res, err)
 		}
 	})
@@ -52,12 +61,19 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 		if _, err := h.collect("w2", plate.ID); !errors.Is(err, kernel.ErrPieceCollected) {
 			t.Fatalf("a second add: %v, want ErrPieceCollected", err)
 		}
-		if h.inventory(t)[0].Quantity != 1 || h.revision(t) != before || h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
+		if h.inventory(t)[0].Quantity != 1 || h.revision(t) != before ||
+			h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
 			t.Fatal("a refused add changed the inventory")
 		}
 	})
 	t.Run("another character of the account finds it collected", func(t *testing.T) {
-		alt := &harness{pool: h.pool, store: h.store, svc: h.svc, data: h.data, actor: model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()}}
+		alt := &harness{
+			pool:  h.pool,
+			store: h.store,
+			svc:   h.svc,
+			data:  h.data,
+			actor: model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()},
+		}
 		alt.add(t, "a2", "piece.knight_plate", 1)
 		if _, err := alt.collect("w3", alt.inventory(t)[0].ID); !errors.Is(err, kernel.ErrPieceCollected) {
 			t.Fatalf("the account's other character: %v, want ErrPieceCollected", err)
@@ -72,7 +88,8 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 			}
 		}
 		res, err := h.collect("w4", sword.ID)
-		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil || h.count(t, `SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed'`, sword.ID) != 1 {
+		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil ||
+			h.count(t, `SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed'`, sword.ID) != 1 {
 			t.Fatalf("adding the last: %+v, %v", res, err)
 		}
 	})
@@ -87,7 +104,13 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 		if _, err := h.collect("w5", gel.ID); !errors.Is(err, kernel.ErrNotAPiece) {
 			t.Fatalf("slime gel: %v, want ErrNotAPiece", err)
 		}
-		other := &harness{pool: h.pool, store: h.store, svc: h.svc, data: h.data, actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}}
+		other := &harness{
+			pool:  h.pool,
+			store: h.store,
+			svc:   h.svc,
+			data:  h.data,
+			actor: model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()},
+		}
 		if _, err := other.collect("w6", plate.ID); !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("another's item: %v, want ErrNotFound", err)
 		}
@@ -109,16 +132,20 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
 		pieces, err := h.store.Pieces(ctx, h.actor.Account)
-		if err != nil || len(pieces) != 1 || pieces[0].ID != "helm_silver" || pieces[0].Cause != model.PieceFromRank || pieces[0].Item != nil {
+		if err != nil || len(pieces) != 1 || pieces[0].ID != "helm_silver" || pieces[0].Cause != model.PieceFromRank ||
+			pieces[0].Item != nil {
 			t.Fatalf("wardrobe %+v, err %v", pieces, err)
 		}
-		if h.count(t, `SELECT count(*) FROM account_pieces WHERE cause_ref = 'silver' AND item_id IS NULL`) != 1 || h.count(t, `SELECT count(*) FROM item_events`) != 0 || h.count(t, `SELECT count(*) FROM outbox`) != 0 {
+		if h.count(t, `SELECT count(*) FROM account_pieces WHERE cause_ref = 'silver' AND item_id IS NULL`) != 1 ||
+			h.count(t, `SELECT count(*) FROM item_events`) != 0 ||
+			h.count(t, `SELECT count(*) FROM outbox`) != 0 {
 			t.Fatal("a grant's entry names no rank, or it wrote an event or a notice")
 		}
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {
 		added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{silver, gold})
-		if err != nil || !slices.Equal(added, []model.PieceGrant{gold}) || h.count(t, `SELECT count(*) FROM account_pieces`) != 2 {
+		if err != nil || !slices.Equal(added, []model.PieceGrant{gold}) ||
+			h.count(t, `SELECT count(*) FROM account_pieces`) != 2 {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
 	})
@@ -141,17 +168,29 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	})
 	t.Run("another character of the account wears it", func(t *testing.T) {
 		alt := model.Actor{Account: h.actor.Account, Character: kernel.NewCharacterID()}
-		res, err := h.svc.SetLook(ctx, alt, application.LookInput{Key: "l1", Look: model.Look{Headwear: "helm_gold"}, Class: "warrior"})
+		res, err := h.svc.SetLook(
+			ctx,
+			alt,
+			application.LookInput{Key: "l1", Look: model.Look{Headwear: "helm_gold"}, Class: "warrior"},
+		)
 		if err != nil || res.Look == nil || res.Look.Headwear != "helm_gold" {
 			t.Fatalf("wearing the gold visor: %+v, %v", res, err)
 		}
 	})
 	t.Run("a feat's piece, for the feat that gives it alone", func(t *testing.T) {
 		boss := model.PieceGrant{Piece: "crimson_helm", Cause: model.PieceFromFeat, Ref: "first_boss"}
-		if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{boss}); err != nil || !slices.Equal(added, []model.PieceGrant{boss}) {
+		if added, err := h.svc.GrantPieces(
+			ctx,
+			h.actor.Account,
+			[]model.PieceGrant{boss},
+		); err != nil ||
+			!slices.Equal(added, []model.PieceGrant{boss}) {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
-		if h.count(t, `SELECT count(*) FROM account_pieces WHERE piece_id = 'crimson_helm' AND cause_type = 'feat' AND cause_ref = 'first_boss' AND item_id IS NULL`) != 1 {
+		if h.count(
+			t,
+			`SELECT count(*) FROM account_pieces WHERE piece_id = 'crimson_helm' AND cause_type = 'feat' AND cause_ref = 'first_boss' AND item_id IS NULL`,
+		) != 1 {
 			t.Fatal("no entry for the feat")
 		}
 		for _, bad := range []model.PieceGrant{
@@ -177,7 +216,9 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 			t.Fatalf("added %v, err %v", added, err)
 		}
 		pieces, err := h.store.Pieces(ctx, h.actor.Account)
-		if err != nil || len(pieces) != 2 || pieces[0].Cause != model.PieceFromAdmin || pieces[1].Cause != model.PieceFromAdmin || pieces[0].Item != nil {
+		if err != nil || len(pieces) != 2 || pieces[0].Cause != model.PieceFromAdmin ||
+			pieces[1].Cause != model.PieceFromAdmin ||
+			pieces[0].Item != nil {
 			t.Fatalf("wardrobe %+v, err %v", pieces, err)
 		}
 		if h.count(t, `SELECT count(*) FROM item_events`) != 0 || h.count(t, `SELECT count(*) FROM outbox`) != 0 {
@@ -186,7 +227,8 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {
 		added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"knight_plate", "mage_robe"})
-		if err != nil || !slices.Equal(added, []string{"mage_robe"}) || h.count(t, `SELECT count(*) FROM account_pieces`) != 3 {
+		if err != nil || !slices.Equal(added, []string{"mage_robe"}) ||
+			h.count(t, `SELECT count(*) FROM account_pieces`) != 3 {
 			t.Fatalf("added %v, err %v", added, err)
 		}
 	})
@@ -195,18 +237,35 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 		if _, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{gold}); err != nil {
 			t.Fatal(err)
 		}
-		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"helm_gold"}); err != nil || len(added) != 0 || h.count(t, `SELECT count(*) FROM account_pieces WHERE piece_id = 'helm_gold' AND cause_type = 'rank'`) != 1 {
+		if added, err := h.svc.UnlockPieces(
+			ctx,
+			h.actor.Account,
+			[]string{"helm_gold"},
+		); err != nil || len(added) != 0 ||
+			h.count(
+				t,
+				`SELECT count(*) FROM account_pieces WHERE piece_id = 'helm_gold' AND cause_type = 'rank'`,
+			) != 1 {
 			t.Fatalf("added %v, err %v; want the rank entry kept", added, err)
 		}
 	})
 	t.Run("an unknown piece refuses the whole call", func(t *testing.T) {
 		before := h.count(t, `SELECT count(*) FROM account_pieces`)
-		if added, err := h.svc.UnlockPieces(ctx, h.actor.Account, []string{"oak_wand", "no_such_piece"}); !errors.Is(err, kernel.ErrUnknownPiece) || h.count(t, `SELECT count(*) FROM account_pieces`) != before {
+		if added, err := h.svc.UnlockPieces(
+			ctx,
+			h.actor.Account,
+			[]string{"oak_wand", "no_such_piece"},
+		); !errors.Is(err, kernel.ErrUnknownPiece) ||
+			h.count(t, `SELECT count(*) FROM account_pieces`) != before {
 			t.Fatalf("added %v, err %v; want a refusal and no change", added, err)
 		}
 	})
 	t.Run("a grant can't name the admin cause", func(t *testing.T) {
-		if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{{Piece: "oak_wand", Cause: model.PieceFromAdmin, Ref: "unlock"}}); err == nil {
+		if added, err := h.svc.GrantPieces(
+			ctx,
+			h.actor.Account,
+			[]model.PieceGrant{{Piece: "oak_wand", Cause: model.PieceFromAdmin, Ref: "unlock"}},
+		); err == nil {
 			t.Fatalf("granted %+v under the admin cause", added)
 		}
 	})
@@ -239,11 +298,23 @@ func TestAFailedAddLeavesTheItemAndNoEntry(t *testing.T) {
 	h := newHarness(t)
 	h.add(t, "a1", "piece.knight_plate", 1)
 	plate := h.inventory(t)[0]
-	svc := application.NewCases(application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)})
-	if _, err := svc.AddToWardrobe(ctx, h.actor, application.WardrobeInput{Key: "w1", ItemID: plate.ID}); !errors.Is(err, errCommit) {
+	svc := application.NewCases(
+		application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
+	)
+	if _, err := svc.AddToWardrobe(
+		ctx,
+		h.actor,
+		application.WardrobeInput{Key: "w1", ItemID: plate.ID},
+	); !errors.Is(
+		err,
+		errCommit,
+	) {
 		t.Fatalf("the add: %v, want the failure", err)
 	}
-	if inv := h.inventory(t); len(inv) != 1 || inv[0].Quantity != 1 || h.count(t, `SELECT count(*) FROM account_pieces`) != 0 {
+	if inv := h.inventory(
+		t,
+	); len(inv) != 1 || inv[0].Quantity != 1 ||
+		h.count(t, `SELECT count(*) FROM account_pieces`) != 0 {
 		t.Fatalf("after a failed add: %+v", inv)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -263,12 +334,27 @@ func TestALookWearsCollectedPiecesOfTheirSlotAndKind(t *testing.T) {
 	set := func(key string, look model.Look, class kernel.Class) (application.Changes, error) {
 		return h.svc.SetLook(ctx, h.actor, application.LookInput{Key: key, Look: look, Class: class})
 	}
-	res, err := set("l1", model.Look{Outfit: "knight_plate", Weapon: "greatsword", Headwear: "knight_helm", HideHeadwear: true}, "warrior")
-	want := model.Look{Outfit: "knight_plate", Weapon: "greatsword", Headwear: "knight_helm", HideHeadwear: true, Revision: 1}
+	res, err := set(
+		"l1",
+		model.Look{Outfit: "knight_plate", Weapon: "greatsword", Headwear: "knight_helm", HideHeadwear: true},
+		"warrior",
+	)
+	want := model.Look{
+		Outfit:       "knight_plate",
+		Weapon:       "greatsword",
+		Headwear:     "knight_helm",
+		HideHeadwear: true,
+		Revision:     1,
+	}
 	if err != nil || res.Look == nil || *res.Look != want {
 		t.Fatalf("the look: %+v, %v", res.Look, err)
 	}
-	if again, err := set("l1", model.Look{Outfit: "knight_plate", Weapon: "greatsword", Headwear: "knight_helm", HideHeadwear: true}, "warrior"); err != nil || *again.Look != want {
+	if again, err := set(
+		"l1",
+		model.Look{Outfit: "knight_plate", Weapon: "greatsword", Headwear: "knight_helm", HideHeadwear: true},
+		"warrior",
+	); err != nil ||
+		*again.Look != want {
 		t.Fatalf("its key again: %+v, %v, want the same revision", again.Look, err)
 	}
 	for _, c := range []struct {
@@ -290,7 +376,12 @@ func TestALookWearsCollectedPiecesOfTheirSlotAndKind(t *testing.T) {
 	if got, err := h.store.Look(ctx, h.actor.Character); err != nil || got != want {
 		t.Fatalf("after refusals the look is %+v, %v; want %+v", got, err, want)
 	}
-	if res, err := set("l2", model.Look{Weapon: "oak_wand"}, "magician"); err != nil || *res.Look != (model.Look{Weapon: "oak_wand", Revision: 2}) {
+	if res, err := set(
+		"l2",
+		model.Look{Weapon: "oak_wand"},
+		"magician",
+	); err != nil ||
+		*res.Look != (model.Look{Weapon: "oak_wand", Revision: 2}) {
 		t.Fatalf("back to the class's own but a wand: %+v, %v", res.Look, err)
 	}
 }
@@ -322,7 +413,18 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	gift := func(h *harness, svc *application.Cases, key string, to kernel.Class) (application.Changes, error) {
-		return svc.Add(ctx, h.actor, application.AddInput{Key: key, TemplateID: "wooden_sword", Quantity: 1, Cause: model.Cause{Type: model.CausePromotion, ID: uuidv7.New()}, Stats: h.roll("wooden_sword"), Promotes: to})
+		return svc.Add(
+			ctx,
+			h.actor,
+			application.AddInput{
+				Key:        key,
+				TemplateID: "wooden_sword",
+				Quantity:   1,
+				Cause:      model.Cause{Type: model.CausePromotion, ID: uuidv7.New()},
+				Stats:      h.roll("wooden_sword"),
+				Promotes:   to,
+			},
+		)
 	}
 	wearing := func(t *testing.T) *harness {
 		h := newHarness(t)
@@ -330,7 +432,11 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 		if _, err := h.collect("w1", sword.ID); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := h.svc.SetLook(ctx, h.actor, application.LookInput{Key: "l1", Look: model.Look{Outfit: "", Weapon: "greatsword"}, Class: "beginner"}); err != nil {
+		if _, err := h.svc.SetLook(
+			ctx,
+			h.actor,
+			application.LookInput{Key: "l1", Look: model.Look{Outfit: "", Weapon: "greatsword"}, Class: "beginner"},
+		); err != nil {
 			t.Fatal(err)
 		}
 		return h
@@ -354,7 +460,9 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	})
 	t.Run("a gift that fails keeps the look", func(t *testing.T) {
 		h := wearing(t)
-		svc := application.NewCases(application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)})
+		svc := application.NewCases(
+			application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
+		)
 		if _, err := gift(h, svc, "g1", "magician"); !errors.Is(err, errCommit) {
 			t.Fatalf("the gift: %v, want the failure", err)
 		}
@@ -384,7 +492,8 @@ func TestCheckThirteenCatchesAWardrobeOutOfStep(t *testing.T) {
 				t.Fatal(err)
 			}
 			got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
-			if err != nil || len(got) == 0 || slices.ContainsFunc(got, func(m string) bool { return !strings.HasPrefix(m, "13 ") }) {
+			if err != nil || len(got) == 0 ||
+				slices.ContainsFunc(got, func(m string) bool { return !strings.HasPrefix(m, "13 ") }) {
 				t.Fatalf("found %v, %v; want check 13's mismatches alone", got, err)
 			}
 		})

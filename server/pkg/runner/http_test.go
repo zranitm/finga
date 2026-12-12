@@ -48,7 +48,9 @@ func TestAnIdleConnectionIsClosed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		client, server := net.Pipe()
 		defer client.Close()
-		srv := runner.HTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
+		srv := runner.HTTP(
+			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }),
+		)
 		go func() { _ = srv.Serve(newOneConn(server)) }()
 		defer func() { _ = srv.Shutdown(t.Context()) }()
 

@@ -33,7 +33,15 @@ func TestMain(m *testing.M) {
 
 func line(t *testing.T, at float64, action, pkg, test, output string) string {
 	t.Helper()
-	b, err := json.Marshal(event{Time: begin.Add(time.Duration(at * float64(time.Second))), Action: action, Package: pkg, Test: test, Output: output})
+	b, err := json.Marshal(
+		event{
+			Time:    begin.Add(time.Duration(at * float64(time.Second))),
+			Action:  action,
+			Package: pkg,
+			Test:    test,
+			Output:  output,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +153,11 @@ func TestRunReturnsTheCommandsExitCodeAndSavesTheTimesOfAFailedRun(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows := strings.Split(strings.TrimSuffix(string(got), "\n"), "\n"); len(rows) != 2 || !strings.HasSuffix(rows[1], "\tfail\tfinga/x\t") {
+	if rows := strings.Split(
+		strings.TrimSuffix(string(got), "\n"),
+		"\n",
+	); len(rows) != 2 ||
+		!strings.HasSuffix(rows[1], "\tfail\tfinga/x\t") {
 		t.Errorf("times %q; want the package's failed run", got)
 	}
 }

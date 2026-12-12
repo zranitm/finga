@@ -169,7 +169,9 @@ func (a *Arena) goHome(mb *mob) {
 	home := nav.Distance(mb.at(), mb.home) <= mb.homeR
 	if home || a.tick > mb.wentAt+a.ticks(stuckFor) {
 		if !home && (mb.spawn == noSpawn || a.strayed(mb)) {
-			a.snapHome(mb) // one stuck inside its leash wanders from where it is; past it, it would give up again from the same spot, healed and untouchable, for ever
+			a.snapHome(
+				mb,
+			) // one stuck inside its leash wanders from where it is; past it, it would give up again from the same spot, healed and untouchable, for ever
 		}
 		mb.homing, mb.path, mb.ignored = false, nil, nil
 		mb.changed = true
@@ -182,7 +184,9 @@ func (a *Arena) goHome(mb *mob) {
 			to = mb.home
 		}
 		if mb.path = a.pathTo(mb, to, nav.Distance(mb.at(), mb.home)+mb.homeR); len(mb.path) == 0 {
-			mb.path = []nav.Point{to} // no way the grid knows, as after a knock past a wall: straight, sliding along what's there
+			mb.path = []nav.Point{
+				to,
+			} // no way the grid knows, as after a knock past a wall: straight, sliding along what's there
 		}
 	}
 	a.walk(mb, mb.speed()*a.interval.Seconds())
@@ -223,7 +227,9 @@ func (a *Arena) chase(mb *mob, p Body) {
 		}
 	}
 	_, open := a.claimed(mb, p)
-	due := mb.pathFor != p.ID || mb.stalled || a.tick >= mb.pathAt+a.ticks(repathEvery) || nav.Distance(mb.pathTo, p.at()) > repathMoved || !open
+	due := mb.pathFor != p.ID || mb.stalled || a.tick >= mb.pathAt+a.ticks(repathEvery) ||
+		nav.Distance(mb.pathTo, p.at()) > repathMoved ||
+		!open
 	if due && a.tick >= mb.pathAt+a.ticks(repathSoon) && a.searches > 0 {
 		a.searches--
 		mb.spot = a.claim(mb, p)
@@ -349,12 +355,22 @@ func (a *Arena) slot(mb *mob, p Body, ring int) (nav.Point, float64, bool) {
 	a.hold(mb, p)
 	for _, h := range a.held {
 		d, gap := nav.Distance(h.at, p.at()), r+h.r+touching
-		if cos := (float64(radius*radius) + float64(d*d) - float64(gap*gap)) / float64(2*radius*d); d > 0 && math.Abs(cos) <= 1 {
+		if cos := (float64(radius*radius) + float64(d*d) - float64(gap*gap)) / float64(
+			2*radius*d,
+		); d > 0 &&
+			math.Abs(cos) <= 1 {
 			at := math.Atan2(h.at.X-p.X, h.at.Z-p.Z) - own
-			a.angles = append(a.angles, math.Remainder(at+math.Acos(cos), 2*math.Pi), math.Remainder(at-math.Acos(cos), 2*math.Pi))
+			a.angles = append(
+				a.angles,
+				math.Remainder(at+math.Acos(cos), 2*math.Pi),
+				math.Remainder(at-math.Acos(cos), 2*math.Pi),
+			)
 		}
 	}
-	slices.SortFunc(a.angles, func(x, y float64) int { return cmp.Or(cmp.Compare(math.Abs(x), math.Abs(y)), cmp.Compare(y, x)) }) // nearest first, the positive turn of a pair first
+	slices.SortFunc(
+		a.angles,
+		func(x, y float64) int { return cmp.Or(cmp.Compare(math.Abs(x), math.Abs(y)), cmp.Compare(y, x)) },
+	) // nearest first, the positive turn of a pair first
 	for _, off := range a.angles {
 		if math.Abs(off) > math.Pi/2 {
 			break
@@ -453,9 +469,11 @@ func (a *Arena) spread() {
 			headOn := false
 			if mbWay == 1 && otherWay == 1 {
 				overlap -= crowdedBy
-				headOn = mb.pathFor.IsZero() && other.pathFor.IsZero() && mb.headed(dx, dz) > 0 && other.headed(-dx, -dz) > 0 // a chaser keeps to its claim
+				headOn = mb.pathFor.IsZero() && other.pathFor.IsZero() && mb.headed(dx, dz) > 0 &&
+					other.headed(-dx, -dz) > 0 // a chaser keeps to its claim
 			}
-			if mbWay == 0 && otherWay == 0 || overlap <= 0 || other.y >= mb.y+mb.def.Height || mb.y >= other.y+other.def.Height {
+			if mbWay == 0 && otherWay == 0 || overlap <= 0 || other.y >= mb.y+mb.def.Height ||
+				mb.y >= other.y+other.def.Height {
 				continue
 			}
 			if d == 0 {

@@ -70,7 +70,9 @@ func TestAKillPaysItsGoldAtOnce(t *testing.T) {
 		s.g.Gold(kill)
 		synctest.Wait()
 		calls := items.made()
-		if len(calls) != 1 || !slices.Equal(goldOf(calls[0]), []int64{14}) || calls[0].Drops[0].GoldCause != "drop" || calls[0].Character != ayla.ID || calls[0].Account != ayla.Account {
+		if len(calls) != 1 || !slices.Equal(goldOf(calls[0]), []int64{14}) || calls[0].Drops[0].GoldCause != "drop" ||
+			calls[0].Character != ayla.ID ||
+			calls[0].Account != ayla.Account {
 			t.Fatalf("calls %+v; want one with ayla's 14 gold, a normal slime's 2 a level", calls)
 		}
 		got := walletsIn(s.step())
@@ -103,8 +105,15 @@ func TestAPartySplitsAKillsGoldAndTheKillerKeepsTheRemainder(t *testing.T) {
 			keys[c.Drops[0].Key.String()] = true
 		}
 		want := map[string]int64{ayla.ID.String(): 4, bo.ID.String(): 6, cy.ID.String(): 4}
-		if len(items.made()) != 3 || len(keys) != 3 || paid[ayla.ID.String()] != want[ayla.ID.String()] || paid[bo.ID.String()] != want[bo.ID.String()] || paid[cy.ID.String()] != want[cy.ID.String()] {
-			t.Fatalf("paid %v in %d calls under %d keys; want 4, 6 for the killer Bo, 4 of the 14", paid, len(items.made()), len(keys))
+		if len(items.made()) != 3 || len(keys) != 3 || paid[ayla.ID.String()] != want[ayla.ID.String()] ||
+			paid[bo.ID.String()] != want[bo.ID.String()] ||
+			paid[cy.ID.String()] != want[cy.ID.String()] {
+			t.Fatalf(
+				"paid %v in %d calls under %d keys; want 4, 6 for the killer Bo, 4 of the 14",
+				paid,
+				len(items.made()),
+				len(keys),
+			)
 		}
 	})
 }
@@ -151,8 +160,14 @@ func TestGoldThatComesDueMeanwhileGoesInTheNextCall(t *testing.T) {
 		s.step()
 		s.step()
 		calls := items.made()
-		if len(calls) != 2 || !slices.Equal(goldOf(calls[0]), []int64{14}) || !slices.Equal(goldOf(calls[1]), []int64{14, 15}) || !slices.Equal(s.batches.sizes, []int{1, 2}) {
-			t.Fatalf("calls %+v, batches %v; want the first share, then the two that came due together", calls, s.batches.sizes)
+		if len(calls) != 2 || !slices.Equal(goldOf(calls[0]), []int64{14}) ||
+			!slices.Equal(goldOf(calls[1]), []int64{14, 15}) ||
+			!slices.Equal(s.batches.sizes, []int{1, 2}) {
+			t.Fatalf(
+				"calls %+v, batches %v; want the first share, then the two that came due together",
+				calls,
+				s.batches.sizes,
+			)
 		}
 	})
 }
@@ -189,7 +204,8 @@ func TestUnansweredGoldIsAskedAgainUnderItsKey(t *testing.T) {
 		synctest.Wait()
 		settled := s.until(s.tick + s.retry + 3)
 		calls := items.made()
-		if len(calls) != 3 || calls[0].Drops[0].Key != calls[2].Drops[0].Key || !slices.Equal(goldOf(calls[2]), []int64{14}) {
+		if len(calls) != 3 || calls[0].Drops[0].Key != calls[2].Drops[0].Key ||
+			!slices.Equal(goldOf(calls[2]), []int64{14}) {
 			t.Fatalf("calls %+v; want the gold asked again under its key", calls)
 		}
 		if got := walletsIn(settled); len(got) != 1 || got[0].Balance != 14 {

@@ -44,7 +44,13 @@ func (m giftedMsg) apply(i *Instance) {
 }
 
 // Promote moves the character to the class the NPC trains, once the trainer's weapon is given, and returns once it applies.
-func (i *Instance) Promote(ctx context.Context, id kernel.CharacterID, conn, npc string, class kernel.Class, seq uint32) error {
+func (i *Instance) Promote(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc string,
+	class kernel.Class,
+	seq uint32,
+) error {
 	m := promoteMsg{id: id, conn: conn, npc: npc, class: class, seq: seq, done: make(chan error, 1)}
 	return i.askItem(ctx, m, m.done, "a promotion's gifts")
 }
@@ -56,7 +62,10 @@ func (i *Instance) promote(m promoteMsg) {
 		err = fmt.Errorf("%w: a promotion is in flight", transient.ErrUnavailable)
 	}
 	if err == nil && p.looking > 0 {
-		err = fmt.Errorf("%w: a look is in flight, checked against the class the promotion would change", transient.ErrUnavailable)
+		err = fmt.Errorf(
+			"%w: a look is in flight, checked against the class the promotion would change",
+			transient.ErrUnavailable,
+		)
 	}
 	if err != nil {
 		m.done <- err
@@ -64,7 +73,18 @@ func (i *Instance) promote(m promoteMsg) {
 	}
 	call := i.giftOf(p, class)
 	settle := func(ctx context.Context, result model.Gift, err error) {
-		i.answerTo(ctx, giftedMsg{id: call.Character, caller: p, npc: m.npc, class: class.ID, result: result, err: err, done: m.done}) // p only as who called, never read here
+		i.answerTo(
+			ctx,
+			giftedMsg{
+				id:     call.Character,
+				caller: p,
+				npc:    m.npc,
+				class:  class.ID,
+				result: result,
+				err:    err,
+				done:   m.done,
+			},
+		) // p only as who called, never read here
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := i.callGift(ctx, call)
@@ -79,7 +99,11 @@ func (i *Instance) promote(m promoteMsg) {
 }
 
 // promotable is the player and the class the NPC within reach promotes them to, or why not: out of reach, not a class the NPC trains or theirs leads to, or a condition unmet.
-func (i *Instance) promotable(id kernel.CharacterID, conn, npcID string, to kernel.Class) (*player, gamedata.Class, error) {
+func (i *Instance) promotable(
+	id kernel.CharacterID,
+	conn, npcID string,
+	to kernel.Class,
+) (*player, gamedata.Class, error) {
 	p, err := i.alive(id, conn)
 	if err != nil {
 		return nil, gamedata.Class{}, err
@@ -107,13 +131,25 @@ func (i *Instance) offered(p *player, npc gamedata.NPC, to kernel.Class) (gameda
 
 // promotionOf is what the promotion rules read of p.
 func (i *Instance) promotionOf(p *player) promotions.Character {
-	return promotions.Character{Class: p.Class, Level: p.Level, Own: i.stats(p).Own, Skills: p.Skills.Points, Log: p.Quests}
+	return promotions.Character{
+		Class:  p.Class,
+		Level:  p.Level,
+		Own:    i.stats(p).Own,
+		Skills: p.Skills.Points,
+		Log:    p.Quests,
+	}
 }
 
 // giftOf is the trainer's weapon for p, under a key of the character and class, so a retry, or a promotion again within the item module's key retention (24 h), gives it once. Its roll is the middle of each range, the same on every try.
 func (i *Instance) giftOf(p *player, class gamedata.Class) model.GiftCall {
 	weapon := class.Promotion.Weapon
-	call := model.GiftCall{Account: p.Account, Character: p.ID, Key: uuidv7.Derived(uuid.UUID(p.ID), "promotion:"+class.ID.String()), Template: weapon, Promotes: class.ID}
+	call := model.GiftCall{
+		Account:   p.Account,
+		Character: p.ID,
+		Key:       uuidv7.Derived(uuid.UUID(p.ID), "promotion:"+class.ID.String()),
+		Template:  weapon,
+		Promotes:  class.ID,
+	}
 	if tmpl, ok := i.data.Item(weapon); ok {
 		roll := progression.Rolled(tmpl.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 })
 		call.Stats = &roll
@@ -124,7 +160,13 @@ func (i *Instance) giftOf(p *player, class gamedata.Class) model.GiftCall {
 // callGift tries the gift as retried does, as a hand-in is.
 func (i *Instance) callGift(ctx context.Context, call model.GiftCall) (model.Gift, error) {
 	who := []any{"character_id", call.Character, "template_id", call.Template}
-	gift, _, err := retried(ctx, i.log, "trainer's gift", who, func(ctx context.Context) (model.Gift, error) { return i.deps.Gifts.Give(ctx, call) })
+	gift, _, err := retried(
+		ctx,
+		i.log,
+		"trainer's gift",
+		who,
+		func(ctx context.Context) (model.Gift, error) { return i.deps.Gifts.Give(ctx, call) },
+	)
 	return gift, err
 }
 

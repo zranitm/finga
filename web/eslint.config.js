@@ -1,4 +1,6 @@
 // @ts-check
+import { readdirSync, readFileSync } from 'node:fs';
+
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
@@ -17,8 +19,29 @@ const layers = [
 
 const gameLayers = ['systems', 'core', 'effects', 'world3d'];
 
-/** @returns {{ target: string, from: string, message: string }[]} */
-/** @param {boolean} inGame whether the order inside game holds; a test may reach across it, to build what it tests with the real pieces */
+/**
+ * Each store a state module defines, by the module's path and the store's name.
+ * @returns {{ name: string, importNames: string[], message: string, allowTypeImports: boolean }[]}
+ */
+function stores() {
+  const dir = './src/state';
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .flatMap((f) => {
+      const source = readFileSync(`${dir}/${f}`, 'utf8');
+      return [...source.matchAll(/^export const (\w+) = defineStore/gm)].map((m) => ({
+        name: `@/state/${f.slice(0, -3)}`,
+        importNames: [m[1]],
+        message: "the world reaches the app's stores through its GameHost (src/game/host.ts)",
+        allowTypeImports: true,
+      }));
+    });
+}
+
+/**
+ * @param {boolean} inGame whether the order inside game holds; a test may reach across it, to build what it tests with the real pieces
+ * @returns {{ target: string, from: string, message: string }[]}
+ */
 function forbiddenImports(inGame) {
   const zones = [];
   layers.forEach((layer, depth) => {
@@ -108,6 +131,10 @@ export default tseslint.config(
   {
     files: ['src/game/**/*.test.{ts,tsx}'],
     rules: { 'import-x/no-restricted-paths': ['error', { zones: forbiddenImports(false) }] },
+  },
+  {
+    files: ['src/game/world3d/world.ts'],
+    rules: { 'no-restricted-imports': ['error', { paths: stores() }] },
   },
   {
     files: ['scripts/**/*.mjs', 'eslint.config.js', 'vite.config.ts'],

@@ -21,7 +21,12 @@ const (
 
 // NodeLeft says a node's subscription ended: once it has stayed gone nodeGrace, its players go offline; one back in time registers them again.
 func (m *Module) NodeLeft(node string) {
-	retry := &backoff.ExponentialBackOff{InitialInterval: sweepRetry, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: sweepRetryMax}
+	retry := &backoff.ExponentialBackOff{
+		InitialInterval:     sweepRetry,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         sweepRetryMax,
+	}
 	var try func()
 	try = func() {
 		m.panics.Do(context.Background(), panics.FlowJob, func() {

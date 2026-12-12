@@ -70,7 +70,11 @@ func (l *loader) mapRules(m *mapfile.Map) error {
 		return errors.New("needs a name, the one players see")
 	}
 	if gamedata.MapKind(m.Kind) != gamedata.Pvp {
-		return fmt.Errorf("kind %q: only a match's map, kind pvp, is a map file; a region is a plan in %s", m.Kind, regionsDir)
+		return fmt.Errorf(
+			"kind %q: only a match's map, kind pvp, is a map file; a region is a plan in %s",
+			m.Kind,
+			regionsDir,
+		)
 	}
 	switch {
 	case m.Start:
@@ -108,7 +112,15 @@ func (l *loader) spawnRules(spawns []mapfile.Spawn, levels [2]int, where string)
 		case mob.Boss:
 			return fmt.Errorf("spawn %q: %s is a field boss, which stands at the %s's boss spot", s.Name, s.Mob, where)
 		case mob.Level < levels[0] || mob.Level > levels[1]:
-			return fmt.Errorf("spawn %q: %s is level %d, outside the %s's levels %d to %d", s.Name, s.Mob, mob.Level, where, levels[0], levels[1])
+			return fmt.Errorf(
+				"spawn %q: %s is level %d, outside the %s's levels %d to %d",
+				s.Name,
+				s.Mob,
+				mob.Level,
+				where,
+				levels[0],
+				levels[1],
+			)
 		case s.Max < 1 || s.Respawn < 0:
 			return fmt.Errorf("spawn %q: max must be positive and respawn not negative", s.Name)
 		case mob.Elite:
@@ -132,7 +144,12 @@ func (l *loader) bossRules(b mapfile.Boss, top int, where string) error {
 	case boss.Level < top:
 		return fmt.Errorf("boss %s is level %d, below the %s's top level %d", b.Mob, boss.Level, where, top)
 	case b.Radius < boss.Radius:
-		return fmt.Errorf("boss %s: its circle's radius %g is narrower than its body's %g", b.Mob, b.Radius, boss.Radius)
+		return fmt.Errorf(
+			"boss %s: its circle's radius %g is narrower than its body's %g",
+			b.Mob,
+			b.Radius,
+			boss.Radius,
+		)
 	}
 	return nil
 }
@@ -144,7 +161,8 @@ func (l *loader) spots(m *mapfile.Map, bosses []mapfile.Boss) error {
 	}
 	player := l.movement.Radius
 	circle := func(what string, at [2]float64, radius, body float64) error {
-		if !(radius > 0) || at[0]-radius < 0 || at[1]-radius < 0 || at[0]+radius > m.Size[0] || at[1]+radius > m.Size[1] {
+		if !(radius > 0) || at[0]-radius < 0 || at[1]-radius < 0 || at[0]+radius > m.Size[0] ||
+			at[1]+radius > m.Size[1] {
 			return fmt.Errorf("%s: its circle must have a positive radius and lie inside the map", what)
 		}
 		if !nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(at), body) {
@@ -185,7 +203,8 @@ func (l *loader) spots(m *mapfile.Map, bosses []mapfile.Boss) error {
 			return err
 		}
 	}
-	if gamedata.MapKind(m.Kind) != gamedata.Pvp && !nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(m.PlayerSpawn.At), player) {
+	if gamedata.MapKind(m.Kind) != gamedata.Pvp &&
+		!nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(m.PlayerSpawn.At), player) {
 		return fmt.Errorf("player_spawn %v isn't ground a player fits on", m.PlayerSpawn.At)
 	}
 	for s, side := range m.Sides {
@@ -231,7 +250,15 @@ func (l *loader) linkMaps() error {
 			k := slices.IndexFunc(target.Portals, func(q mapfile.Portal) bool { return q.Name == p.To.Portal })
 			here := mapfile.Target{Map: m.ID, Portal: p.Name}
 			if back := target.Portals[k].To; back != here { // a gate and the gate it leads to lead to each other
-				return fmt.Errorf("%s: gate %q leads to %s's %q, which leads to %s's %q, not back", file, p.Name, p.To.Map, p.To.Portal, back.Map, back.Portal)
+				return fmt.Errorf(
+					"%s: gate %q leads to %s's %q, which leads to %s's %q, not back",
+					file,
+					p.Name,
+					p.To.Map,
+					p.To.Portal,
+					back.Map,
+					back.Portal,
+				)
 			}
 		}
 		for _, n := range m.NPCs {
@@ -252,8 +279,12 @@ func (l *loader) linkMaps() error {
 			if m.Kind != string(gamedata.Region) || start != "" {
 				return fmt.Errorf("%s: start is for the one region new characters start in", file)
 			}
-			if r, ok := l.regions[m.ID]; ok && !slices.ContainsFunc(r.areas, func(a gamedata.Area) bool { return a.Kind == gamedata.Town }) {
-				return fmt.Errorf("%s: beginning is for a region with a town, which a place below has none of, where new characters start", file)
+			if r, ok := l.regions[m.ID]; ok &&
+				!slices.ContainsFunc(r.areas, func(a gamedata.Area) bool { return a.Kind == gamedata.Town }) {
+				return fmt.Errorf(
+					"%s: beginning is for a region with a town, which a place below has none of, where new characters start",
+					file,
+				)
 			}
 			start = m.ID
 		}
@@ -308,10 +339,22 @@ func mapOf(m *mapfile.Map, r regionParts) *gamedata.Map {
 		out.Explore = &place
 	}
 	for _, p := range m.Portals {
-		out.Portals = append(out.Portals, gamedata.Portal{Name: p.Name, At: point(p.At), Radius: p.Radius, TargetMap: p.To.Map, TargetPortal: p.To.Portal})
+		out.Portals = append(
+			out.Portals,
+			gamedata.Portal{
+				Name:         p.Name,
+				At:           point(p.At),
+				Radius:       p.Radius,
+				TargetMap:    p.To.Map,
+				TargetPortal: p.To.Portal,
+			},
+		)
 	}
 	for _, s := range m.Spawns {
-		out.Spawns = append(out.Spawns, gamedata.Spawn{Mob: s.Mob, Max: s.Max, Respawn: s.Respawn, At: point(s.At), Radius: s.Radius})
+		out.Spawns = append(
+			out.Spawns,
+			gamedata.Spawn{Mob: s.Mob, Max: s.Max, Respawn: s.Respawn, At: point(s.At), Radius: s.Radius},
+		)
 	}
 	for _, n := range m.NPCs {
 		out.NPCs = append(out.NPCs, gamedata.Placement{NPC: n.ID, At: point(n.At), Yaw: radians(n.Yaw)})
@@ -328,7 +371,10 @@ func mapOf(m *mapfile.Map, r regionParts) *gamedata.Map {
 		out.Bases[s] = gamedata.Circle{At: point(b.At), Radius: b.Radius}
 	}
 	for _, p := range m.Points {
-		out.Points = append(out.Points, gamedata.CapturePoint{ID: p.ID, Name: p.Name, At: point(p.At), Radius: p.Radius})
+		out.Points = append(
+			out.Points,
+			gamedata.CapturePoint{ID: p.ID, Name: p.Name, At: point(p.At), Radius: p.Radius},
+		)
 	}
 	out.Kept = m.Kept
 	if len(m.Bases) == 2 {
@@ -387,7 +433,13 @@ func (l *loader) shopLevels(n *gamedata.NPC, r regionParts) error {
 	}
 	for _, id := range n.Shop.Gear {
 		if it, _ := l.items.get(id); it.MinLevel > top+1 {
-			return fmt.Errorf("shopkeeper %s sells %s for level %d, over its region's top hunting level %d by more than one", n.ID, id, it.MinLevel, top)
+			return fmt.Errorf(
+				"shopkeeper %s sells %s for level %d, over its region's top hunting level %d by more than one",
+				n.ID,
+				id,
+				it.MinLevel,
+				top,
+			)
 		}
 	}
 	return nil

@@ -317,7 +317,15 @@ func Codes(r *clientv1.Response) []int32 {
 func (l *Looter) GoTake(t *testing.T, p *clientv1.PouchView) *clientv1.Response {
 	t.Helper()
 	if !l.WalkTo(gamedata.Point{X: p.GetX(), Z: p.GetZ()}, 20*time.Second) {
-		t.Fatalf("%s could not reach pouch %d at (%.2f, %.2f) from (%.2f, %.2f)", l.ID, p.GetId(), p.GetX(), p.GetZ(), l.X, l.Z)
+		t.Fatalf(
+			"%s could not reach pouch %d at (%.2f, %.2f) from (%.2f, %.2f)",
+			l.ID,
+			p.GetId(),
+			p.GetX(),
+			p.GetZ(),
+			l.X,
+			l.Z,
+		)
 	}
 	return l.Take(t, All(p)...)
 }
@@ -386,7 +394,10 @@ func (l *Looter) Clear(d time.Duration) bool {
 	for game := l.Game(d); game.Left(); {
 		p := l.nearestPouch("")
 		if p == nil && l.taking == "" {
-			return l.Until(Stalled, func() bool { return l.tick > by+2 }) // a take's InventoryChanged and Loot follow its frame
+			return l.Until(
+				Stalled,
+				func() bool { return l.tick > by+2 },
+			) // a take's InventoryChanged and Loot follow its frame
 		}
 		if p == nil {
 			if !l.nextFrame() {
@@ -402,7 +413,10 @@ func (l *Looter) Clear(d time.Duration) bool {
 		if l.trySend(wsconn.Message{ReqID: req, Data: &clientv1.TakeLoot{Picks: All(p)}}) != nil {
 			return false
 		}
-		if !l.Until(game.Remaining(), func() bool { _, gone := l.Pouches[p.GetId()]; return !gone || l.answered(req) }) {
+		if !l.Until(
+			game.Remaining(),
+			func() bool { _, gone := l.Pouches[p.GetId()]; return !gone || l.answered(req) },
+		) {
 			return false
 		}
 		by = l.tick
@@ -472,15 +486,33 @@ func GameData(t *testing.T, edits ...DataEdit) string {
 
 // LootRules rewrites loot.yaml: a kill's pouch chance, normal and elite alike, and a pouch's life; reach and a box's life stay.
 func LootRules(chance float64, pouchLife string) DataEdit {
-	return DataEdit{File: "loot.yaml", New: fmt.Sprintf("pouch: {normal: %v, elite: %v}\nreach: 2\npouch_life: %s\nbox_life: 2m\npouches_max: 30\n", chance, chance, pouchLife)}
+	return DataEdit{
+		File: "loot.yaml",
+		New: fmt.Sprintf(
+			"pouch: {normal: %v, elite: %v}\nreach: 2\npouch_life: %s\nbox_life: 2m\npouches_max: 30\n",
+			chance,
+			chance,
+			pouchLife,
+		),
+	}
 }
 
 // QuickSlimes has Sunmeadow's slimes in their camp die to one hit and come back a second later, so a hunt takes a shot or two.
 func QuickSlimes(t testing.TB) []DataEdit {
 	camp := Spots(t).Slimes
-	at := fmt.Sprintf("at: [%v, %v], radius: %v, mob: green_slime, max: %d, respawn: ", camp.At.X, camp.At.Z, camp.Radius, camp.Max)
+	at := fmt.Sprintf(
+		"at: [%v, %v], radius: %v, mob: green_slime, max: %d, respawn: ",
+		camp.At.X,
+		camp.At.Z,
+		camp.Radius,
+		camp.Max,
+	)
 	return []DataEdit{
-		{"mobs.yaml", "    name: Green Slime\n    level: 1\n    hp: 34\n", "    name: Green Slime\n    level: 1\n    hp: 1\n"},
+		{
+			"mobs.yaml",
+			"    name: Green Slime\n    level: 1\n    hp: 34\n",
+			"    name: Green Slime\n    level: 1\n    hp: 1\n",
+		},
 		{"regions/willowmere.yaml", at + "24s}", at + "1s}"}, // the slimes' camp
 	}
 }
@@ -510,7 +542,11 @@ func (s *Stack) ItemTotals(t *testing.T, owner, template string) (rows int, quan
 // InventoryTotals are owner's inventory quantities by template.
 func (s *Stack) InventoryTotals(t *testing.T, owner string) map[string]int {
 	t.Helper()
-	rows, err := s.DB.Query(context.Background(), `SELECT template_id, sum(quantity) FROM items WHERE owner_id = $1 AND location = 'inventory' GROUP BY template_id`, owner)
+	rows, err := s.DB.Query(
+		context.Background(),
+		`SELECT template_id, sum(quantity) FROM items WHERE owner_id = $1 AND location = 'inventory' GROUP BY template_id`,
+		owner,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +569,11 @@ func (s *Stack) Swapper(t *testing.T, id string) func(stop <-chan struct{}) int 
 	ctx := context.Background()
 	actor := s.Actor(t, id)
 	s.Give(t, id, "wooden_sword", &progression.ItemStats{PhysicalAttack: 10})
-	rows, err := s.DB.Query(ctx, `SELECT id::text FROM items WHERE owner_id = $1 AND template_id IN ('wooden_club', 'wooden_sword')`, id)
+	rows, err := s.DB.Query(
+		ctx,
+		`SELECT id::text FROM items WHERE owner_id = $1 AND template_id IN ('wooden_club', 'wooden_sword')`,
+		id,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -552,7 +592,11 @@ func (s *Stack) Swapper(t *testing.T, id string) func(stop <-chan struct{}) int 
 			default:
 			}
 			callCtx, cancel := context.WithTimeout(ctx, time.Second)
-			_, err := s.Items.Equip(callCtx, actor, item.EquipRequest{Key: uuidv7.NewString(), ItemID: ids[k%2], Level: 1, Class: "warrior"})
+			_, err := s.Items.Equip(
+				callCtx,
+				actor,
+				item.EquipRequest{Key: uuidv7.NewString(), ItemID: ids[k%2], Level: 1, Class: "warrior"},
+			)
 			cancel()
 			if err == nil {
 				n++

@@ -44,8 +44,21 @@ func inDuel(t *testing.T) (w *testWorld, ayla model.Player, as *worldtest.Sink, 
 	ayla.Account = kernel.NewAccountID()
 	as = &worldtest.Sink{}
 	w.enter(t, ayla, "willowmere", "c-1", as)
-	bot := &model.Bot{ID: kernel.NewCharacterID(), Name: "Ash", Class: "warrior", Tier: data.Pvp().Bots.Tiers[0].ID, Build: model.Build{Bar: data.Pvp().Bots.Builds["warrior"][0].Bar}}
-	if err := w.OpenMatch(ctx, model.MatchSpec{ID: kernel.NewMatchID(), Mode: "duel", Sides: [2][]model.Fighter{{{Character: ayla.ID}}, {{Bot: bot}}}}); err != nil {
+	bot := &model.Bot{
+		ID:    kernel.NewCharacterID(),
+		Name:  "Ash",
+		Class: "warrior",
+		Tier:  data.Pvp().Bots.Tiers[0].ID,
+		Build: model.Build{Bar: data.Pvp().Bots.Builds["warrior"][0].Bar},
+	}
+	if err := w.OpenMatch(
+		ctx,
+		model.MatchSpec{
+			ID:    kernel.NewMatchID(),
+			Mode:  "duel",
+			Sides: [2][]model.Fighter{{{Character: ayla.ID}}, {{Bot: bot}}},
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
 	tick(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
@@ -104,7 +117,14 @@ func TestAReturnToAStoppedMatchLandsWhereTheyCameFrom(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.StopMatchOf(ayla.ID)
-		if v, err := w.Join(ctx, ayla.Account, ayla.ID, "c-2", &worldtest.Sink{}); err != nil || v.MapID != "willowmere" {
+		if v, err := w.Join(
+			ctx,
+			ayla.Account,
+			ayla.ID,
+			"c-2",
+			&worldtest.Sink{},
+		); err != nil ||
+			v.MapID != "willowmere" {
 			t.Fatalf("the return to a stopped match: %+v, %v; want her in town", v, err)
 		}
 	})
@@ -161,7 +181,14 @@ func TestAJoinWithTheOutcomeShowingLandsWhereTheyCameFrom(t *testing.T) {
 		as := &worldtest.Sink{}
 		w.enter(t, ayla, "willowmere", "c-1", as)
 		w.enter(t, robin, "willowmere", "c-r", &worldtest.Sink{})
-		if err := w.OpenMatch(ctx, model.MatchSpec{ID: kernel.NewMatchID(), Mode: "duel", Sides: [2][]model.Fighter{{{Character: ayla.ID}}, {{Character: robin.ID}}}}); err != nil {
+		if err := w.OpenMatch(
+			ctx,
+			model.MatchSpec{
+				ID:    kernel.NewMatchID(),
+				Mode:  "duel",
+				Sides: [2][]model.Fighter{{{Character: ayla.ID}}, {{Character: robin.ID}}},
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 		tick(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
@@ -169,7 +196,14 @@ func TestAJoinWithTheOutcomeShowingLandsWhereTheyCameFrom(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(worldtest.TickInterval)
-		if v, err := w.Join(ctx, ayla.Account, ayla.ID, "c-2", &worldtest.Sink{}); err != nil || v.MapID != "willowmere" {
+		if v, err := w.Join(
+			ctx,
+			ayla.Account,
+			ayla.ID,
+			"c-2",
+			&worldtest.Sink{},
+		); err != nil ||
+			v.MapID != "willowmere" {
 			t.Fatalf("the join with the outcome showing: %+v, %v; want her in town", v, err)
 		}
 		tick(worldtest.TickInterval)

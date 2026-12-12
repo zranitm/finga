@@ -17,7 +17,14 @@ func TestWhatAPlayerUncoversOfADungeonIsThereOnTheNextVisit(t *testing.T) {
 	s := newStack(t)
 	token, id := s.CreateCharacter(t, "delver", "Delver", "warrior")
 	spots := e2etest.Spots(t)
-	s.Place(t, id, "willowmere", gamedata.Point{X: spots.CaveGate.X - 2, Z: spots.CaveGate.Z}, 400, 0) // by the cave's gate: the walk there isn't what's tested
+	s.Place(
+		t,
+		id,
+		"willowmere",
+		gamedata.Point{X: spots.CaveGate.X - 2, Z: spots.CaveGate.Z},
+		400,
+		0,
+	) // by the cave's gate: the walk there isn't what's tested
 	data, err := s.GameData()
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +66,12 @@ func TestWhatAPlayerUncoversOfADungeonIsThereOnTheNextVisit(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !again.Has(bx, bz) || again.Count() <= opening.Count() {
-		t.Fatalf("the second visit opens with %d cells, the first with %d, the camp's %v; want it to hold the walk", again.Count(), opening.Count(), again.Has(bx, bz))
+		t.Fatalf(
+			"the second visit opens with %d cells, the first with %d, the camp's %v; want it to hold the walk",
+			again.Count(),
+			opening.Count(),
+			again.Has(bx, bz),
+		)
 	}
 	for z := range h {
 		for x := range w {
@@ -69,7 +81,9 @@ func TestWhatAPlayerUncoversOfADungeonIsThereOnTheNextVisit(t *testing.T) {
 		}
 	}
 	var rows int
-	if err := s.DB.QueryRow(context.Background(), `SELECT count(*) FROM explored WHERE character_id = $1 AND place_id = 'willowmere'`, id).Scan(&rows); err != nil || rows != 0 {
+	if err := s.DB.QueryRow(context.Background(), `SELECT count(*) FROM explored WHERE character_id = $1 AND place_id = 'willowmere'`, id).
+		Scan(&rows); err != nil ||
+		rows != 0 {
 		t.Fatalf("%d explored rows for a region (%v); want none", rows, err)
 	}
 }

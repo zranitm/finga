@@ -278,12 +278,23 @@ func New(d Deps, t Tuning) *Instance {
 	params := d.Data.Movement()
 	roll := d.NewRoll()
 	i := &Instance{
-		m: d.Map, data: d.Data, params: params, lowest: slices.Min(d.Map.Geometry.Terrain.Heights), tuning: t, deps: d.Services, log: d.Logger, mover: d.Mover, saves: d.Saves,
+		m:        d.Map,
+		data:     d.Data,
+		params:   params,
+		lowest:   slices.Min(d.Map.Geometry.Terrain.Heights),
+		tuning:   t,
+		deps:     d.Services,
+		log:      d.Logger,
+		mover:    d.Mover,
+		saves:    d.Saves,
 		subSteps: max(1, int(math.Round(t.TickInterval.Seconds()/params.Dt))),
 		inputs:   inputTicksAt(t.TickInterval),
 		inbox:    make(chan message, inboxSize),
 		stopped:  make(chan struct{}),
-		arena:    mobs.NewArena(mobs.Deps{Map: d.Map, Data: d.Data, Roll: roll}, mobs.Tuning{TickInterval: t.TickInterval}),
+		arena: mobs.NewArena(
+			mobs.Deps{Map: d.Map, Data: d.Data, Roll: roll},
+			mobs.Tuning{TickInterval: t.TickInterval},
+		),
 		players:  map[kernel.CharacterID]*player{},
 		mobSent:  map[uint64]sentMob{},
 		ticksPer: max(uint64(t.CheckpointInterval/t.TickInterval), 1),
@@ -304,7 +315,17 @@ func New(d Deps, t Tuning) *Instance {
 		i.raise(s) // up from the start, before anyone is here to hear it
 	}
 	i.ground = loot.NewGround(loot.Deps{
-		MapID: d.Map.ID, Items: d.Items, ItemCalls: d.ItemCalls, Observer: d.Batches, Traces: d.Traces, Roll: roll, Data: d.Data, Rest: i.rest, Collects: i.collects, Logger: d.Logger, Settle: i.settled,
+		MapID:     d.Map.ID,
+		Items:     d.Items,
+		ItemCalls: d.ItemCalls,
+		Observer:  d.Batches,
+		Traces:    d.Traces,
+		Roll:      roll,
+		Data:      d.Data,
+		Rest:      i.rest,
+		Collects:  i.collects,
+		Logger:    d.Logger,
+		Settle:    i.settled,
 	}, loot.Tuning{TickInterval: t.TickInterval, BatchMax: t.BatchMax})
 	return i
 }

@@ -52,7 +52,13 @@ type MarketBuyInput struct {
 type CollectInput struct{ Key string }
 
 func (in ListInput) fingerprint(c kernel.CharacterID) []byte {
-	return idempotency.Fingerprint("item.market-list/1", c.String(), in.ItemID.String(), strconv.Itoa(in.Quantity), strconv.FormatInt(in.Price, 10))
+	return idempotency.Fingerprint(
+		"item.market-list/1",
+		c.String(),
+		in.ItemID.String(),
+		strconv.Itoa(in.Quantity),
+		strconv.FormatInt(in.Price, 10),
+	)
 }
 
 func (in UnlistInput) fingerprint(c kernel.CharacterID) []byte {
@@ -78,20 +84,27 @@ func (s *cases) List(ctx context.Context, actor model.Actor, in ListInput) (Chan
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeList, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.list(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeList, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.list(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
 func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListInput) (Changes, error) {
-	if _, err := s.lockInventory(ctx, uow, owner); err != nil { // the seller's inventory first: a shop sale or a second listing of this item waits for this one
+	if _, err := s.lockInventory(
+		ctx,
+		uow,
+		owner,
+	); err != nil { // the seller's inventory first: a shop sale or a second listing of this item waits for this one
 		return Changes{}, err
 	}
-	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner) // a worn item is ErrItemWorn; one listed, sold or at Collect is not found
+	it, err := uow.Items().
+		LockOwned(ctx, in.ItemID, owner)
+		// a worn item is ErrItemWorn; one listed, sold or at Collect is not found
 	if err != nil {
 		return Changes{}, err
 	}
@@ -125,14 +138,16 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -in.Quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -in.Quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		listed = model.Item{ID: kernel.NewItemID(), TemplateID: it.TemplateID, Owner: owner, Quantity: in.Quantity}
 		if err := uow.Market().InsertListed(ctx, listed); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventCreated, QuantityDelta: in.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventCreated, QuantityDelta: in.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		kept := it
@@ -141,14 +156,30 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	}
 	_, isPiece := s.content.PieceIn(it.TemplateID)
 	l := model.Listing{
-		ID: id, Seller: owner, Item: listed.ID, Template: it.TemplateID, Quantity: in.Quantity, Price: in.Price,
-		Kind: model.KindOf(tmpl, isPiece), Level: tmpl.MinLevel, Stars: tmpl.Stars, Class: tmpl.Class, Name: strings.ToLower(tmpl.Name),
-		Enhancement: it.Enhancement, State: model.ListingOpen, ListedAt: now, Expires: now.Add(market.Life),
+		ID:       id,
+		Seller:   owner,
+		Item:     listed.ID,
+		Template: it.TemplateID,
+		Quantity: in.Quantity,
+		Price:    in.Price,
+		Kind: model.KindOf(
+			tmpl,
+			isPiece,
+		),
+		Level:       tmpl.MinLevel,
+		Stars:       tmpl.Stars,
+		Class:       tmpl.Class,
+		Name:        strings.ToLower(tmpl.Name),
+		Enhancement: it.Enhancement,
+		State:       model.ListingOpen,
+		ListedAt:    now,
+		Expires:     now.Add(market.Life),
 	}
 	if err := uow.Market().Insert(ctx, l); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventListed, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventListed, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	return res, nil
@@ -159,10 +190,11 @@ func (s *cases) Unlist(ctx context.Context, actor model.Actor, in UnlistInput) (
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeUnlist, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.unlist(ctx, uow, actor.Character, in.Listing)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeUnlist, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.unlist(ctx, uow, actor.Character, in.Listing)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
@@ -187,7 +219,14 @@ func (s *cases) unlist(ctx context.Context, uow UnitOfWork, owner kernel.Charact
 }
 
 // giveBack returns the item of a closed listing: to its seller's inventory when toBag and its tab has a free slot, else to Collect.
-func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, l model.Listing, now time.Time, toBag bool) (Changes, error) {
+func (s *cases) giveBack(
+	ctx context.Context,
+	uow UnitOfWork,
+	inv []model.Item,
+	l model.Listing,
+	now time.Time,
+	toBag bool,
+) (Changes, error) {
 	it, err := uow.Market().LockItem(ctx, l.Item, locationListed)
 	if err != nil {
 		return Changes{}, err
@@ -207,7 +246,8 @@ func (s *cases) giveBack(ctx context.Context, uow UnitOfWork, inv []model.Item, 
 	} else if err := uow.Market().SetCollect(ctx, it.ID); err != nil {
 		return Changes{}, err
 	}
-	err = uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUnlisted, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket, ID: l.ID}, OccurredAt: now})
+	err = uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUnlisted, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket, ID: l.ID}, OccurredAt: now})
 	return res, err
 }
 
@@ -218,18 +258,24 @@ func (s *cases) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyIn
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		sold = nil
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.marketBuy(ctx, uow, actor.Character, in.Listing)
-			sold = res.Sold
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.marketBuy(ctx, uow, actor.Character, in.Listing)
+				sold = res.Sold
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	res.Sold = sold
 	return res, err
 }
 
-func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.CharacterID, id uuid.UUID) (Changes, error) {
+func (s *cases) marketBuy(
+	ctx context.Context,
+	uow UnitOfWork,
+	buyer kernel.CharacterID,
+	id uuid.UUID,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, buyer)
 	if err != nil {
 		return Changes{}, err
@@ -302,16 +348,31 @@ func (s *cases) marketBuy(ctx context.Context, uow UnitOfWork, buyer kernel.Char
 	}
 	cause := model.Cause{Type: model.CauseMarket, ID: l.ID}
 	seller := l.Seller
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, FromOwner: &seller, ToOwner: &buyer, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, FromOwner: &seller, ToOwner: &buyer, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	sold := it
 	sold.Owner = seller // the notice is the seller's
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeMarketSold, Item: sold, Quantity: l.Quantity, Cause: cause, Price: l.Price, Fee: fee, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeMarketSold, Item: sold, Quantity: l.Quantity, Cause: cause, Price: l.Price, Fee: fee, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	it.Owner, it.Tab, it.Slot = buyer, tmpl.Tab, slot
-	return Changes{Changed: []model.Slot{slotOf(it)}, Wallet: paid.Wallet, Sold: &model.SoldNotice{Seller: seller, Listing: l.ID, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Fee: fee, Balance: sellerBalance, Revision: sellerRevision}}, nil
+	return Changes{
+		Changed: []model.Slot{slotOf(it)},
+		Wallet:  paid.Wallet,
+		Sold: &model.SoldNotice{
+			Seller:   seller,
+			Listing:  l.ID,
+			Template: l.Template,
+			Quantity: l.Quantity,
+			Price:    l.Price,
+			Fee:      fee,
+			Balance:  sellerBalance,
+			Revision: sellerRevision,
+		},
+	}, nil
 }
 
 // CollectItems moves what waits at Collect into the inventory, each item in the first free slot of its tab; what doesn't fit stays.
@@ -319,10 +380,11 @@ func (s *cases) CollectItems(ctx context.Context, actor model.Actor, in CollectI
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeCollect, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.collect(ctx, uow, actor.Character)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeCollect, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.collect(ctx, uow, actor.Character)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
@@ -342,7 +404,14 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	for _, it := range waiting {
 		tmpl, ok := s.content.Item(it.TemplateID)
 		if !ok {
-			s.log.WarnContext(ctx, "an item waiting at Collect has a template the game no longer has; it stays", "item_id", it.ID, "template", it.TemplateID)
+			s.log.WarnContext(
+				ctx,
+				"an item waiting at Collect has a template the game no longer has; it stays",
+				"item_id",
+				it.ID,
+				"template",
+				it.TemplateID,
+			)
 			continue
 		}
 		slot, free := freeSlot(inv, tmpl.Tab)
@@ -355,7 +424,8 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 		it.Tab, it.Slot = tmpl.Tab, slot
 		inv = append(inv, it) // its slot is taken for the next
 		res.Changed = append(res.Changed, slotOf(it))
-		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventMoved, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket}, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventMoved, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket}, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 	}
@@ -372,7 +442,11 @@ func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, e
 	for _, d := range due {
 		done := false
 		err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-			inv, err := s.lockInventory(ctx, uow, d.Seller) // the seller's inventory, then the listing, as an unlist and a buy take them
+			inv, err := s.lockInventory(
+				ctx,
+				uow,
+				d.Seller,
+			) // the seller's inventory, then the listing, as an unlist and a buy take them
 			if err != nil {
 				return err
 			}
@@ -397,7 +471,16 @@ func (s *cases) ExpireDue(ctx context.Context, now time.Time, limit int) (int, e
 			return expired, ctx.Err()
 		}
 		if err != nil {
-			s.log.ErrorContext(ctx, "a listing past its life could not be expired; the others go on", "listing_id", d.ID, "seller", d.Seller, "error", err)
+			s.log.ErrorContext(
+				ctx,
+				"a listing past its life could not be expired; the others go on",
+				"listing_id",
+				d.ID,
+				"seller",
+				d.Seller,
+				"error",
+				err,
+			)
 			continue
 		}
 		if done {

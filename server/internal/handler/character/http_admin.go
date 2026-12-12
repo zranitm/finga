@@ -72,7 +72,19 @@ func (s *adminRoutes) character(c *gin.Context) {
 		s.admin.Fail(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, adminapi.Character{Class: string(ch.Class), Level: ch.Level, UnspentPoints: ch.UnspentPoints, UnspentSkillPoints: ch.UnspentSkillPoints, Skills: skills, Waypoints: found, Gold: inv.Gold})
+	transport.WriteJSON(
+		c,
+		http.StatusOK,
+		adminapi.Character{
+			Class:              string(ch.Class),
+			Level:              ch.Level,
+			UnspentPoints:      ch.UnspentPoints,
+			UnspentSkillPoints: ch.UnspentSkillPoints,
+			Skills:             skills,
+			Waypoints:          found,
+			Gold:               inv.Gold,
+		},
+	)
 }
 
 func (s *adminRoutes) items(c *gin.Context) {
@@ -88,7 +100,13 @@ func (s *adminRoutes) items(c *gin.Context) {
 	}
 	out := make([]adminapi.Item, len(inv.Items))
 	for i, it := range inv.Items {
-		out[i] = adminapi.Item{ID: it.ID.String(), Template: it.TemplateID, Quantity: it.Quantity, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
+		out[i] = adminapi.Item{
+			ID:          it.ID.String(),
+			Template:    it.TemplateID,
+			Quantity:    it.Quantity,
+			EquipSlot:   it.EquipSlot,
+			Enhancement: it.Enhancement,
+		}
 	}
 	transport.WriteJSON(c, http.StatusOK, out)
 }
@@ -110,7 +128,11 @@ func (s *adminRoutes) grant(c *gin.Context) {
 		return
 	}
 	if _, err := s.Items.Add(c.Request.Context(), item.Actor{Account: account, Character: id}, item.AddRequest{
-		Key: g.Key, TemplateID: g.Template, Quantity: g.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: key}, Stats: g.Roll,
+		Key:        g.Key,
+		TemplateID: g.Template,
+		Quantity:   g.Quantity,
+		Cause:      item.Cause{Type: item.CauseDrop, ID: key},
+		Stats:      g.Roll,
 	}); err != nil {
 		s.admin.Fail(c, err)
 		return
@@ -157,7 +179,13 @@ func (s *adminRoutes) gold(c *gin.Context) {
 		s.admin.Fail(c, fmt.Errorf("%w: a key and a positive amount", transport.ErrAdminBadBody))
 		return
 	}
-	batch, err := s.Items.AddMany(c.Request.Context(), item.Actor{Account: account, Character: id}, []item.AddRequest{{Key: in.Key, Gold: in.Amount, GoldCause: item.GoldDrop, Cause: item.Cause{Type: item.CauseDrop, ID: key}}})
+	batch, err := s.Items.AddMany(
+		c.Request.Context(),
+		item.Actor{Account: account, Character: id},
+		[]item.AddRequest{
+			{Key: in.Key, Gold: in.Amount, GoldCause: item.GoldDrop, Cause: item.Cause{Type: item.CauseDrop, ID: key}},
+		},
+	)
 	if err == nil && len(batch.Outcomes) == 1 {
 		err = batch.Outcomes[0].Err
 	}

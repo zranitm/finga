@@ -12,7 +12,13 @@ const deathPenaltyRate = 0.05
 
 // AddStats adds b to a, stat by stat.
 func AddStats(a, b gamedata.Stats) gamedata.Stats {
-	return gamedata.Stats{STR: a.STR + b.STR, DEX: a.DEX + b.DEX, INT: a.INT + b.INT, AGI: a.AGI + b.AGI, VIT: a.VIT + b.VIT}
+	return gamedata.Stats{
+		STR: a.STR + b.STR,
+		DEX: a.DEX + b.DEX,
+		INT: a.INT + b.INT,
+		AGI: a.AGI + b.AGI,
+		VIT: a.VIT + b.VIT,
+	}
 }
 
 // An item's whole numbers in the units of the derived stats.
@@ -36,19 +42,61 @@ func DeriveStats(r gamedata.StatRules, class kernel.Class, level int, own gameda
 		return min(c.Base+(c.Limit-c.Base)*points/(points+c.K)+float64(gear)/tenthsOfAPercent, c.Limit)
 	}
 	return Derived{
-		MaxHP:           int(math.Floor(flat(base.MaxHP, func(f gamedata.Flats[float64]) float64 { return f.MaxHP }))) + worn.MaxHP,
-		PhysicalAttack:  flat(base.PhysicalAttack, func(f gamedata.Flats[float64]) float64 { return f.PhysicalAttack }) + float64(worn.PhysicalAttack),
-		MagicAttack:     flat(base.MagicAttack, func(f gamedata.Flats[float64]) float64 { return f.MagicAttack }) + float64(worn.MagicAttack),
-		PhysicalDefense: flat(base.PhysicalDefense, func(f gamedata.Flats[float64]) float64 { return f.PhysicalDefense }) + float64(worn.PhysicalDefense),
-		MagicDefense:    flat(base.MagicDefense, func(f gamedata.Flats[float64]) float64 { return f.MagicDefense }) + float64(worn.MagicDefense),
-		Accuracy:        flat(base.Accuracy, func(f gamedata.Flats[float64]) float64 { return f.Accuracy }) + float64(worn.Accuracy),
-		Evasion:         flat(base.Evasion, func(f gamedata.Flats[float64]) float64 { return f.Evasion }) + float64(worn.Evasion),
-		CritRate:        rate(r.Curves.CritRate, worn.CritRate),
-		CritDamage:      flat(base.CritDamage, func(f gamedata.Flats[float64]) float64 { return f.CritDamage }) + float64(worn.CritDamage)/tenthsOfAPercent,
-		Penetration:     min(float64(worn.Penetration)/tenthsOfAPercent, r.Penetration),
-		HPRegen:         flat(base.HPRegen, func(f gamedata.Flats[float64]) float64 { return f.HPRegen }) + float64(worn.HPRegen)/tenthsOfAPoint,
-		CooldownSpeed:   rate(r.Curves.CooldownSpeed, worn.CooldownSpeed),
-		MoveSpeed:       rate(r.Curves.MoveSpeed, worn.MoveSpeed),
+		MaxHP: int(
+			math.Floor(flat(base.MaxHP, func(f gamedata.Flats[float64]) float64 { return f.MaxHP })),
+		) + worn.MaxHP,
+		PhysicalAttack: flat(
+			base.PhysicalAttack,
+			func(f gamedata.Flats[float64]) float64 { return f.PhysicalAttack },
+		) + float64(
+			worn.PhysicalAttack,
+		),
+		MagicAttack: flat(
+			base.MagicAttack,
+			func(f gamedata.Flats[float64]) float64 { return f.MagicAttack },
+		) + float64(
+			worn.MagicAttack,
+		),
+		PhysicalDefense: flat(
+			base.PhysicalDefense,
+			func(f gamedata.Flats[float64]) float64 { return f.PhysicalDefense },
+		) + float64(
+			worn.PhysicalDefense,
+		),
+		MagicDefense: flat(
+			base.MagicDefense,
+			func(f gamedata.Flats[float64]) float64 { return f.MagicDefense },
+		) + float64(
+			worn.MagicDefense,
+		),
+		Accuracy: flat(
+			base.Accuracy,
+			func(f gamedata.Flats[float64]) float64 { return f.Accuracy },
+		) + float64(
+			worn.Accuracy,
+		),
+		Evasion: flat(
+			base.Evasion,
+			func(f gamedata.Flats[float64]) float64 { return f.Evasion },
+		) + float64(
+			worn.Evasion,
+		),
+		CritRate: rate(r.Curves.CritRate, worn.CritRate),
+		CritDamage: flat(
+			base.CritDamage,
+			func(f gamedata.Flats[float64]) float64 { return f.CritDamage },
+		) + float64(
+			worn.CritDamage,
+		)/tenthsOfAPercent,
+		Penetration: min(float64(worn.Penetration)/tenthsOfAPercent, r.Penetration),
+		HPRegen: flat(
+			base.HPRegen,
+			func(f gamedata.Flats[float64]) float64 { return f.HPRegen },
+		) + float64(
+			worn.HPRegen,
+		)/tenthsOfAPoint,
+		CooldownSpeed: rate(r.Curves.CooldownSpeed, worn.CooldownSpeed),
+		MoveSpeed:     rate(r.Curves.MoveSpeed, worn.MoveSpeed),
 	}
 }
 

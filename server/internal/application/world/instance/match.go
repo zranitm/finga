@@ -143,7 +143,12 @@ func (i *Instance) Forfeit(ctx context.Context, id kernel.CharacterID, conn stri
 }
 
 // ToMatch hands the player to a match's instance at a spot on its map, once nothing in flight keeps them here.
-func (i *Instance) ToMatch(ctx context.Context, id kernel.CharacterID, matchID, mapID string, spot gamedata.Spot) error {
+func (i *Instance) ToMatch(
+	ctx context.Context,
+	id kernel.CharacterID,
+	matchID, mapID string,
+	spot gamedata.Spot,
+) error {
 	m := toMatchMsg{id: id, matchID: matchID, mapID: mapID, spot: spot, done: make(chan error, 1)}
 	return i.ask(ctx, m, m.done)
 }
@@ -283,7 +288,13 @@ func (i *Instance) kitted(pl model.Player, f *fighter) model.Player {
 	pl.Worn = model.Worn{}
 	for _, w := range kit.Worn {
 		it, _ := i.data.Item(w.Item)
-		pl.Worn.Items = append(pl.Worn.Items, model.WornItem{Template: it.ID, Stats: progression.Rolled(it.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 })})
+		pl.Worn.Items = append(
+			pl.Worn.Items,
+			model.WornItem{
+				Template: it.ID,
+				Stats:    progression.Rolled(it.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 }),
+			},
+		)
 	}
 	pl.HP, pl.Energy = math.MaxInt32, i.data.Energy().Max
 	pl.X, pl.Y, pl.Z, pl.Yaw = spot.At.X, 0, spot.At.Z, float32(spot.Yaw)
@@ -292,7 +303,13 @@ func (i *Instance) kitted(pl model.Player, f *fighter) model.Player {
 }
 
 func subStats(a, b gamedata.Stats) gamedata.Stats {
-	return gamedata.Stats{STR: a.STR - b.STR, DEX: a.DEX - b.DEX, INT: a.INT - b.INT, AGI: a.AGI - b.AGI, VIT: a.VIT - b.VIT}
+	return gamedata.Stats{
+		STR: a.STR - b.STR,
+		DEX: a.DEX - b.DEX,
+		INT: a.INT - b.INT,
+		AGI: a.AGI - b.AGI,
+		VIT: a.VIT - b.VIT,
+	}
 }
 
 // fighting is whether the match lets its fighters attack and use skills: in a round or a battle's fight, not before or after.
@@ -360,7 +377,10 @@ func (i *Instance) matchState() model.MatchState {
 	for s, side := range mt.order {
 		for _, id := range side {
 			f := mt.fighters[id]
-			st.Sides[s] = append(st.Sides[s], model.MatchFighter{ID: id, Name: f.name, Class: f.class, Bot: f.bot != nil, Away: f.away != 0})
+			st.Sides[s] = append(
+				st.Sides[s],
+				model.MatchFighter{ID: id, Name: f.name, Class: f.class, Bot: f.bot != nil, Away: f.away != 0},
+			)
 		}
 	}
 	return st
@@ -585,14 +605,26 @@ func (i *Instance) standIn(id kernel.CharacterID, body *player) {
 	}
 	builds := i.data.Pvp().Bots.Builds[class]
 	build := builds[int(binary.BigEndian.Uint32(id[12:])%uint32(len(builds)))] //nolint:gosec // a handful of builds
-	b := &model.Bot{ID: kernel.NewCharacterID(), Name: name, Class: class, Tier: i.tierOf(mt.Spec.StandIn).ID, Build: model.Build{Bar: build.Bar}}
+	b := &model.Bot{
+		ID:    kernel.NewCharacterID(),
+		Name:  name,
+		Class: class,
+		Tier:  i.tierOf(mt.Spec.StandIn).ID,
+		Build: model.Build{Bar: build.Bar},
+	}
 	mt.fighters[b.ID] = &fighter{side: f.side, slot: f.slot, bot: b, standsFor: id}
 	mt.order[f.side][f.slot] = b.ID
 	if mt.ring == nil {
 		mt.ring = bots.NewRing(i.ticksFor(gamedata.BotMemory))
 	}
 	look := model.BotLook(i.data.Pieces(), i.classOf(class).Weapon, b.ID)
-	i.add(&joinMsg{player: model.Player{ID: b.ID, Name: name, Class: class, Look: look}, sink: botSink{}, done: make(chan error, 1)})
+	i.add(
+		&joinMsg{
+			player: model.Player{ID: b.ID, Name: name, Class: class, Look: look},
+			sink:   botSink{},
+			done:   make(chan error, 1),
+		},
+	)
 	p, ok := i.players[b.ID]
 	if !ok {
 		return
@@ -613,7 +645,10 @@ func (i *Instance) standIn(id kernel.CharacterID, body *player) {
 func (i *Instance) freeName() string {
 	names := i.data.Pvp().Bots.Names
 	for _, n := range names {
-		if !slices.ContainsFunc(slices.Collect(maps.Values(i.match.fighters)), func(f *fighter) bool { return f.name == n }) {
+		if !slices.ContainsFunc(
+			slices.Collect(maps.Values(i.match.fighters)),
+			func(f *fighter) bool { return f.name == n },
+		) {
 			return n
 		}
 	}
@@ -624,7 +659,12 @@ func (i *Instance) freeName() string {
 func (i *Instance) fewestOn(s int) kernel.Class {
 	classes := slices.Sorted(maps.Keys(i.data.Pvp().Bots.Builds))
 	count := func(c kernel.Class) int {
-		return len(slices.DeleteFunc(slices.Clone(i.match.order[s]), func(id kernel.CharacterID) bool { return i.match.fighters[id].class != c }))
+		return len(
+			slices.DeleteFunc(
+				slices.Clone(i.match.order[s]),
+				func(id kernel.CharacterID) bool { return i.match.fighters[id].class != c },
+			),
+		)
 	}
 	return slices.MinFunc(classes, func(a, b kernel.Class) int { return cmp.Compare(count(a), count(b)) })
 }
@@ -657,7 +697,18 @@ func (i *Instance) resetRound() {
 		p.derived = i.derive(p)
 		p.HP = p.derived.MaxHP
 		p.changed, p.moved = true, true
-		i.events = append(i.events, model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: float32(spot.Yaw)})
+		i.events = append(
+			i.events,
+			model.Respawned{
+				ID:    p.ID,
+				MapID: i.m.ID,
+				X:     p.state.X,
+				Y:     p.state.Y,
+				Z:     p.state.Z,
+				HP:    p.HP,
+				Yaw:   float32(spot.Yaw),
+			},
+		)
 		i.retime(p)
 	}
 }
@@ -691,7 +742,17 @@ func (i *Instance) goBack(p *player) {
 	target, _ := i.data.Map(back.MapID)
 	moved := back.Player
 	moved.Connection = p.Connection
-	i.leave(p, target, moved.X, moved.Y, moved.Z, moved.Yaw, moved, Dest{ID: target.ID, Channel: back.Channel}, i.worldStats(moved))
+	i.leave(
+		p,
+		target,
+		moved.X,
+		moved.Y,
+		moved.Z,
+		moved.Yaw,
+		moved,
+		Dest{ID: target.ID, Channel: back.Channel},
+		i.worldStats(moved),
+	)
 }
 
 // worldStats is the sheet, HP and timers of pl back on a world map, which replace the match's.

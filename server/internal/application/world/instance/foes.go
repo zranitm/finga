@@ -37,13 +37,25 @@ type foeBody struct {
 
 // blocker is p's body as a blocker.
 func (i *Instance) blocker(p *player) sim.Blocker {
-	return sim.Blocker{X: p.state.X, Z: p.state.Z, Radius: i.params.Radius, Bottom: p.state.Y, Top: p.state.Y + i.params.EnemyHeight}
+	return sim.Blocker{
+		X:      p.state.X,
+		Z:      p.state.Z,
+		Radius: i.params.Radius,
+		Bottom: p.state.Y,
+		Top:    p.state.Y + i.params.EnemyHeight,
+	}
 }
 
 // framed is p's body as the wire gives it, at the centimetre, so a mover's step meets what the page holds.
 func (i *Instance) framed(p *player) sim.Blocker {
 	y := quant.Metres(quant.Position(p.state.Y))
-	return sim.Blocker{X: quant.Metres(quant.Position(p.state.X)), Z: quant.Metres(quant.Position(p.state.Z)), Radius: i.params.Radius, Bottom: y, Top: y + i.params.EnemyHeight}
+	return sim.Blocker{
+		X:      quant.Metres(quant.Position(p.state.X)),
+		Z:      quant.Metres(quant.Position(p.state.Z)),
+		Radius: i.params.Radius,
+		Bottom: y,
+		Top:    y + i.params.EnemyHeight,
+	}
 }
 
 // keepFoes files the tick's living fighters, as the frame about to be sent leaves them; a match's downed are not among them, and a held or stood-in fighter is.
@@ -58,7 +70,10 @@ func (i *Instance) keepFoes() {
 			kept.bodies = append(kept.bodies, foeBody{id: id, side: i.side(id), body: i.framed(p)})
 		}
 	}
-	slices.SortFunc(kept.bodies, func(a, b foeBody) int { return cmp.Compare(a.id.String(), b.id.String()) }) // by id, as the client builds them
+	slices.SortFunc(
+		kept.bodies,
+		func(a, b foeBody) int { return cmp.Compare(a.id.String(), b.id.String()) },
+	) // by id, as the client builds them
 }
 
 // blockersFor is what p's step meets: the mobs as p's view saw them and, in a match, the living enemies as that frame left them.
@@ -119,7 +134,8 @@ func (i *Instance) part() {
 }
 
 func (i *Instance) partPair(a, b *player) {
-	if a.state.Y >= b.state.Y+i.params.EnemyHeight || b.state.Y >= a.state.Y+i.params.EnemyHeight { // one is above the other's head
+	if a.state.Y >= b.state.Y+i.params.EnemyHeight ||
+		b.state.Y >= a.state.Y+i.params.EnemyHeight { // one is above the other's head
 		return
 	}
 	dx, dz := b.state.X-a.state.X, b.state.Z-a.state.Z
@@ -129,13 +145,31 @@ func (i *Instance) partPair(a, b *player) {
 		ux, uz = 1, 0
 	}
 	pa, pb := i.lastBodies(a.ID, b.ID)
-	if pa != nil && (pa.Bottom >= pb.Top || pb.Bottom >= pa.Top) { // one was above the other's head: a jump over lands where it lands
+	if pa != nil &&
+		(pa.Bottom >= pb.Top || pb.Bottom >= pa.Top) { // one was above the other's head: a jump over lands where it lands
 		return
 	}
-	if px, pz, ok := i.crossed(a, b, pa, pb); ok && px*dx+pz*dz < 0 { // they passed through each other this tick: parted back the way they stood at its start
+	if px, pz, ok := i.crossed(
+		a,
+		b,
+		pa,
+		pb,
+	); ok &&
+		px*dx+pz*dz < 0 { // they passed through each other this tick: parted back the way they stood at its start
 		ux, uz = px/math.Hypot(px, pz), pz/math.Hypot(px, pz)
 		sep = ux*dx + uz*dz
-	} else if fa, fb := i.framed(a), i.framed(b); pa != nil && pb != nil && math.Hypot(fb.X-fa.X, fb.Z-fa.Z) >= math.Hypot(pb.X-pa.X, pb.Z-pa.Z)-1e-9 { // an overlap that's opening, a jumper landing or a body walking out, judged on the wire's bodies as the last frame's are, is left to the walk
+	} else if fa, fb := i.framed(
+		a,
+	), i.framed(
+		b,
+	); pa != nil && pb != nil &&
+		math.Hypot(
+			fb.X-fa.X,
+			fb.Z-fa.Z,
+		) >= math.Hypot(
+			pb.X-pa.X,
+			pb.Z-pa.Z,
+		)-1e-9 { // an overlap that's opening, a jumper landing or a body walking out, judged on the wire's bodies as the last frame's are, is left to the walk
 		return
 	}
 	need := 2*i.params.Radius - partDepth - sep // how far they must come apart
@@ -188,7 +222,8 @@ func (i *Instance) crossed(a, b *player, pa, pb *sim.Blocker) (x, z float64, ok 
 	if d := math.Hypot(x, z); d < 1e-9 || d > 2*i.params.Radius+ra+rb || pa.Bottom >= pb.Top || pb.Bottom >= pa.Top {
 		return 0, 0, false
 	}
-	if math.Hypot(a.state.X-pa.X, a.state.Z-pa.Z) > ra || math.Hypot(b.state.X-pb.X, b.state.Z-pb.Z) > rb || math.Hypot(b.state.X-a.state.X, b.state.Z-a.state.Z) >= 2*i.params.Radius {
+	if math.Hypot(a.state.X-pa.X, a.state.Z-pa.Z) > ra || math.Hypot(b.state.X-pb.X, b.state.Z-pb.Z) > rb ||
+		math.Hypot(b.state.X-a.state.X, b.state.Z-a.state.Z) >= 2*i.params.Radius {
 		return 0, 0, false
 	}
 	return x, z, true

@@ -82,7 +82,12 @@ func startGame(t *testing.T, dbURL, data string, extra ...string) *process {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	env := append(os.Environ(), "FINGA_DATABASE_URL="+dbURL, "FINGA_DATA_DIR="+data, "FINGA_LOG_LEVEL=info") // info logs what a failed start shows
+	env := append(
+		os.Environ(),
+		"FINGA_DATABASE_URL="+dbURL,
+		"FINGA_DATA_DIR="+data,
+		"FINGA_LOG_LEVEL=info",
+	) // info logs what a failed start shows
 	p := &process{t: t, name: "finga", bin: bin, env: append(env, extra...), listeners: listeners}
 	p.start()
 	p.url = "http://" + p.addrs["http"]
@@ -180,6 +185,9 @@ func processStack(t *testing.T, data string, extra ...string) (*e2etest.Stack, *
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	items := e2etest.ItemsOver(t, config.Config{DataDir: data, Database: dbx.Config{URL: dbURL, MaxConns: 4}, Item: e2etest.ItemConfig})
+	items := e2etest.ItemsOver(
+		t,
+		config.Config{DataDir: data, Database: dbx.Config{URL: dbURL, MaxConns: 4}, Item: e2etest.ItemConfig},
+	)
 	return &e2etest.Stack{T: t, URL: game.url, DB: db, Items: items, Data: data, Stop: func() {}}, game
 }

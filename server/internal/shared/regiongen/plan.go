@@ -301,7 +301,13 @@ func (p Plan) check(k Kit, radius float64) error {
 	n := p.Ground.Noise
 	switch {
 	case !within(p.Size[0], tileM, maxSide) || !within(p.Size[1], tileM, maxSide) || !whole(p.Size[0]/tileM) || !whole(p.Size[1]/tileM):
-		return fmt.Errorf("size %v: each side whole %d m map tiles, so whole %d m chunks, up to %d m", p.Size, tileM, chunkM, maxSide)
+		return fmt.Errorf(
+			"size %v: each side whole %d m map tiles, so whole %d m chunks, up to %d m",
+			p.Size,
+			tileM,
+			chunkM,
+			maxSide,
+		)
 	case !slices.Contains(cells, p.Cell):
 		return fmt.Errorf("cell %g: one of %v m, a power of two", p.Cell, cells)
 	case (int(p.Size[0]/p.Cell)+1)*(int(p.Size[1]/p.Cell)+1) > 1<<24:
@@ -311,11 +317,19 @@ func (p Plan) check(k Kit, radius float64) error {
 	case n.Octaves < 1 || n.Octaves > 8:
 		return fmt.Errorf("ground noise: %d octaves; 1 to 8", n.Octaves)
 	case !within(n.Scale, float64(p.Cell*float64(int(1)<<(n.Octaves-1))), maxSide):
-		return fmt.Errorf("ground noise scale %g: its finest octave, half as wide for each after the first, at least a cell across, and the scale at most %d m", n.Scale, maxSide)
+		return fmt.Errorf(
+			"ground noise scale %g: its finest octave, half as wide for each after the first, at least a cell across, and the scale at most %d m",
+			n.Scale,
+			maxSide,
+		)
 	case !within(n.Amplitude, 0, maxHeight):
 		return fmt.Errorf("ground noise amplitude %g: 0 to %d m", n.Amplitude, maxHeight)
 	case !within(p.Edge.Width, AreaCell, min(p.Size[0], p.Size[1])/2) || !whole(p.Edge.Width/AreaCell):
-		return fmt.Errorf("edge width %g: whole %d m area squares, so the ring's face lies on their lines, up to half the region's shorter side", p.Edge.Width, AreaCell)
+		return fmt.Errorf(
+			"edge width %g: whole %d m area squares, so the ring's face lies on their lines, up to half the region's shorter side",
+			p.Edge.Width,
+			AreaCell,
+		)
 	case !within(p.Edge.Height[0], -maxHeight, maxHeight) || !within(p.Edge.Height[1], p.Edge.Height[0], maxHeight):
 		return fmt.Errorf("edge heights %v: low to high, within ±%d m", p.Edge.Height, maxHeight)
 	case !reach(p.Colour.Slope, maxHeight) || !within(p.Colour.High, -maxHeight, maxHeight):
@@ -333,7 +347,13 @@ func (p Plan) check(k Kit, radius float64) error {
 	case p.Torches != nil && p.Rock == nil:
 		return errors.New("torches hang on a cave's walls, and the plan has no rock")
 	case p.Torches != nil && !within(p.Torches.Spacing, 2*torchAway, maxReach):
-		return fmt.Errorf("torches %g m apart: %d to %d m, as each keeps %d m from the next", p.Torches.Spacing, 2*torchAway, maxReach, torchAway)
+		return fmt.Errorf(
+			"torches %g m apart: %d to %d m, as each keeps %d m from the next",
+			p.Torches.Spacing,
+			2*torchAway,
+			maxReach,
+			torchAway,
+		)
 	case p.Torches != nil && k.Models[p.Torches.Model].Light == nil:
 		return fmt.Errorf("torch model %q: a kit model with a light", p.Torches.Model)
 	}
@@ -410,7 +430,13 @@ func (b Biome) check(k Kit) error {
 			return fmt.Errorf("scatter %d: model %q isn't in the kit", i+1, s.Model)
 		}
 		if !within(s.Spacing, minSpacing, maxReach) || !within(s.Slope, 0, maxHeight) {
-			return fmt.Errorf("scatter %d: a spacing of %d to %d m, and a slope of 0 to %d", i+1, minSpacing, maxReach, maxHeight)
+			return fmt.Errorf(
+				"scatter %d: a spacing of %d to %d m, and a slope of 0 to %d",
+				i+1,
+				minSpacing,
+				maxReach,
+				maxHeight,
+			)
 		}
 		for _, d := range []float64{a.Road, a.Water, a.Camp, a.Town, a.Waypoint, a.Torch} {
 			if !within(d, 0, maxReach) {
@@ -438,12 +464,20 @@ func (p Plan) checkFeature(f Feature, radius float64) error {
 	case f.Ridge != nil:
 		r := f.Ridge
 		if !p.path(r.Path, 2) || !reach(r.Width, maxReach) || !within(r.Height, -maxHeight, maxHeight) {
-			return fmt.Errorf("a ridge needs a path in the region, a width up to %d m and a height within ±%d m", maxReach, maxHeight)
+			return fmt.Errorf(
+				"a ridge needs a path in the region, a width up to %d m and a height within ±%d m",
+				maxReach,
+				maxHeight,
+			)
 		}
 	case f.Plateau != nil:
 		pl := f.Plateau
-		if !p.path(pl.Area, 3) || !within(pl.Height, -maxHeight, maxHeight) || pl.Height == 0 || (pl.Edge != Cliff && pl.Edge != Ramp) {
-			return fmt.Errorf("a plateau needs an area in the region, a height other than 0 within ±%d m, and a cliff or ramp edge", maxHeight)
+		if !p.path(pl.Area, 3) || !within(pl.Height, -maxHeight, maxHeight) || pl.Height == 0 ||
+			(pl.Edge != Cliff && pl.Edge != Ramp) {
+			return fmt.Errorf(
+				"a plateau needs an area in the region, a height other than 0 within ±%d m, and a cliff or ramp edge",
+				maxHeight,
+			)
 		}
 	case f.River != nil:
 		r := f.River
@@ -451,7 +485,11 @@ func (p Plan) checkFeature(f Feature, radius float64) error {
 			return fmt.Errorf("a river's banks are %s or %s, not %q", SteepBanks, GentleBanks, r.Banks)
 		}
 		if !p.path(r.Path, 2) || !reach(r.Width, maxReach) || !reach(r.Depth, maxHeight) || !p.path(r.Fords, 0) {
-			return fmt.Errorf("a river needs a path and fords in the region, a width up to %d m and a depth up to %d m", maxReach, maxHeight)
+			return fmt.Errorf(
+				"a river needs a path and fords in the region, a width up to %d m and a depth up to %d m",
+				maxReach,
+				maxHeight,
+			)
 		}
 		for _, at := range r.Fords {
 			if !onPath(smooth(r.Path), at, r.Width/2) {
@@ -460,7 +498,11 @@ func (p Plan) checkFeature(f Feature, radius float64) error {
 		}
 		for _, end := range [][2]float64{r.Path[0], r.Path[len(r.Path)-1]} {
 			if in := min(end[0], end[1], p.Size[0]-end[0], p.Size[1]-end[1]) - p.Edge.Width; in >= 0 {
-				return fmt.Errorf("a river's end at %v is %g m inside the ring's face: both ends lie in the ring, so its water meets the cliff and it's crossed only at its fords and causeways", end, in)
+				return fmt.Errorf(
+					"a river's end at %v is %g m inside the ring's face: both ends lie in the ring, so its water meets the cliff and it's crossed only at its fords and causeways",
+					end,
+					in,
+				)
 			}
 		}
 	case f.Lake != nil:
@@ -471,7 +513,10 @@ func (p Plan) checkFeature(f Feature, radius float64) error {
 			return fmt.Errorf("a lake needs an area in the region and a depth up to %d m", maxHeight)
 		}
 		if crosses(grown(f.Lake.Area)) {
-			return fmt.Errorf("a lake whose surface, drawn %d m past its sides, crosses itself: its sides keep farther apart where they near each other", lakeBank)
+			return fmt.Errorf(
+				"a lake whose surface, drawn %d m past its sides, crosses itself: its sides keep farther apart where they near each other",
+				lakeBank,
+			)
 		}
 	case f.Hall != nil:
 		if !p.path(f.Hall.Area, 3) || !p.clearOfEdge(f.Hall.Area, 0) {
@@ -485,10 +530,18 @@ func (p Plan) checkFeature(f Feature, radius float64) error {
 		t := f.Tunnel
 		half := float64(t.Width / 2)
 		if !reach(t.Width, maxReach) || !p.path(t.Path, 2) || !p.clearOfEdge(t.Path, half) {
-			return fmt.Errorf("a tunnel needs a width up to %d m and a path in the region, its walls clear of the ring: %s", maxReach, p.carveRoom(half))
+			return fmt.Errorf(
+				"a tunnel needs a width up to %d m and a path in the region, its walls clear of the ring: %s",
+				maxReach,
+				p.carveRoom(half),
+			)
 		}
 		if least := p.leastTunnel(radius); t.Width < least {
-			return fmt.Errorf("a tunnel %g m wide: at least %g m, so a metre stays open past each wall's wander, a body's radius and a cell of the rock's marks", t.Width, least)
+			return fmt.Errorf(
+				"a tunnel %g m wide: at least %g m, so a metre stays open past each wall's wander, a body's radius and a cell of the rock's marks",
+				t.Width,
+				least,
+			)
 		}
 	default:
 		if !p.path(f.Road.Path, 2) || !reach(f.Road.Width, maxReach) {
@@ -515,9 +568,14 @@ func (p Plan) checkPiece(pc Piece, k Kit) error {
 	switch {
 	case pc.House != nil && pc.Model == "" && pc.At == nil:
 		h := pc.House
-		if _, ok := k.Models[h.Model]; !ok || !reach(h.Area[2], maxReach) || !reach(h.Area[3], maxReach) || !reach(h.Height, maxHeight) ||
+		if _, ok := k.Models[h.Model]; !ok || !reach(h.Area[2], maxReach) || !reach(h.Area[3], maxReach) ||
+			!reach(h.Height, maxHeight) ||
 			!p.path([][2]float64{{h.Area[0], h.Area[1]}, {h.Area[0] + h.Area[2], h.Area[1] + h.Area[3]}}, 2) {
-			return fmt.Errorf("a house needs a kit model, an area in the region up to %d m a side, and a height up to %d m", maxReach, maxHeight)
+			return fmt.Errorf(
+				"a house needs a kit model, an area in the region up to %d m a side, and a height up to %d m",
+				maxReach,
+				maxHeight,
+			)
 		}
 	case pc.House == nil && pc.At != nil:
 		if _, ok := k.Models[pc.Model]; !ok || !p.inside(*pc.At) || !finite(pc.Yaw) {
@@ -585,7 +643,12 @@ func narrowest(poly [][2]float64) (float64, [2]float64) {
 		in := [2]float64{float64(-o * dir[1]), float64(o * dir[0])}
 		for s := 0.5; s < l; s++ {
 			at := lerp2(a, b, s/l)
-			if w := across(poly, at, in, func(j int) bool { return j == i || j == (i+1)%n || j == (i+n-1)%n }); w < least {
+			if w := across(
+				poly,
+				at,
+				in,
+				func(j int) bool { return j == i || j == (i+1)%n || j == (i+n-1)%n },
+			); w < least {
 				least, where = w, at
 			}
 		}

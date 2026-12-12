@@ -132,7 +132,12 @@ func questOf(q model.Quest) Quest {
 }
 
 func (q Quest) model() model.Quest {
-	return model.Quest{ID: q.ID, Status: model.QuestStatus(q.Status), Progress: q.Progress, TimesFinished: q.TimesFinished}
+	return model.Quest{
+		ID:            q.ID,
+		Status:        model.QuestStatus(q.Status),
+		Progress:      q.Progress,
+		TimesFinished: q.TimesFinished,
+	}
 }
 
 func timerOf(t model.SkillTimer) SkillTimer {
@@ -140,13 +145,33 @@ func timerOf(t model.SkillTimer) SkillTimer {
 }
 
 func (t SkillTimer) model() model.SkillTimer {
-	return model.SkillTimer{Skill: t.Skill, Kind: model.TimerKind(t.Kind), Until: t.Until, Points: t.Points, Trait: t.Trait}
+	return model.SkillTimer{
+		Skill:  t.Skill,
+		Kind:   model.TimerKind(t.Kind),
+		Until:  t.Until,
+		Points: t.Points,
+		Trait:  t.Trait,
+	}
 }
 
 func (cp Checkpoint) model() model.Checkpoint {
 	out := model.Checkpoint{
-		ID: cp.ID, Class: cp.Class, MapID: cp.MapID, X: cp.X, Y: cp.Y, Z: cp.Z, Yaw: cp.Yaw, HP: cp.HP, Energy: cp.Energy, Level: cp.Level, Exp: cp.Exp,
-		Points: cp.Points, UnspentPoints: cp.UnspentPoints, FreeResetUsed: cp.FreeResetUsed, PaidResets: cp.PaidResets, UnspentSkillPoints: cp.UnspentSkillPoints,
+		ID:                 cp.ID,
+		Class:              cp.Class,
+		MapID:              cp.MapID,
+		X:                  cp.X,
+		Y:                  cp.Y,
+		Z:                  cp.Z,
+		Yaw:                cp.Yaw,
+		HP:                 cp.HP,
+		Energy:             cp.Energy,
+		Level:              cp.Level,
+		Exp:                cp.Exp,
+		Points:             cp.Points,
+		UnspentPoints:      cp.UnspentPoints,
+		FreeResetUsed:      cp.FreeResetUsed,
+		PaidResets:         cp.PaidResets,
+		UnspentSkillPoints: cp.UnspentSkillPoints,
 	}
 	for _, q := range cp.Quests {
 		out.Quests = append(out.Quests, q.model())

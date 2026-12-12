@@ -84,7 +84,14 @@ func (g server) call(ctx context.Context, method, path, token string, body, out 
 
 // signUp makes the account, or finds it taken: true when this call made it.
 func (g server) signUp(ctx context.Context, username, password string) (bool, error) {
-	err := g.call(ctx, http.MethodPost, "/api/accounts", "", map[string]string{"username": username, "password": password}, nil)
+	err := g.call(
+		ctx,
+		http.MethodPost,
+		"/api/accounts",
+		"",
+		map[string]string{"username": username, "password": password},
+		nil,
+	)
 	var se statusError
 	if errors.As(err, &se) && se.status == http.StatusConflict {
 		return false, nil
@@ -98,7 +105,14 @@ func (g server) login(ctx context.Context, username, password string) (string, e
 		var out struct {
 			Token string `json:"token"`
 		}
-		err := g.call(ctx, http.MethodPost, "/api/sessions", "", map[string]string{"username": username, "password": password}, &out)
+		err := g.call(
+			ctx,
+			http.MethodPost,
+			"/api/sessions",
+			"",
+			map[string]string{"username": username, "password": password},
+			&out,
+		)
 		var se statusError
 		if !errors.As(err, &se) || se.status != http.StatusTooManyRequests || wait > time.Minute {
 			return out.Token, err
@@ -138,7 +152,14 @@ func (g server) character(ctx context.Context, token, name string) (listed, erro
 
 // setSkillBar puts a skill on each key, as the skill window does.
 func (g server) setSkillBar(ctx context.Context, token, id string, bar []string) error {
-	return g.call(ctx, http.MethodPut, "/api/characters/"+id+"/skill-bar", token, map[string][]string{"slots": bar}, nil)
+	return g.call(
+		ctx,
+		http.MethodPut,
+		"/api/characters/"+id+"/skill-bar",
+		token,
+		map[string][]string{"slots": bar},
+		nil,
+	)
 }
 
 // session is a character in the world, sending commands one at a time and waiting for each one's answer.
@@ -152,14 +173,27 @@ type session struct {
 
 // join enters the world with the character, as a client does, and returns once the Welcome came.
 func (g server) join(ctx context.Context, token, characterID string) (*session, *clientv1.Welcome, error) {
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(g.url, "http")+"/ws", &websocket.DialOptions{Subprotocols: []string{protocol.SubprotocolProto}})
+	conn, _, err := websocket.Dial(
+		ctx,
+		"ws"+strings.TrimPrefix(g.url, "http")+"/ws",
+		&websocket.DialOptions{Subprotocols: []string{protocol.SubprotocolProto}},
+	)
 	if err != nil {
 		return nil, nil, err
 	}
 	conn.SetReadLimit(-1) // a Welcome carries the whole inventory
-	s := &session{conn: conn, codec: protocol.ClientCodec(wsconn.Binary), msgs: make(chan wsconn.Message, 1024), closed: make(chan struct{})}
+	s := &session{
+		conn:   conn,
+		codec:  protocol.ClientCodec(wsconn.Binary),
+		msgs:   make(chan wsconn.Message, 1024),
+		closed: make(chan struct{}),
+	}
 	go s.read()
-	if err := s.send(ctx, "", &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: characterID}); err != nil {
+	if err := s.send(
+		ctx,
+		"",
+		&clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: characterID},
+	); err != nil {
 		s.close()
 		return nil, nil, err
 	}
@@ -255,7 +289,10 @@ func (s *session) try(ctx context.Context, d proto.Message) (int32, error) {
 	if err := s.send(ctx, reqID, d); err != nil {
 		return 0, err
 	}
-	m, err := s.await(ctx, func(m wsconn.Message) bool { _, ok := m.Data.(*clientv1.Response); return ok && m.ReqID == reqID })
+	m, err := s.await(
+		ctx,
+		func(m wsconn.Message) bool { _, ok := m.Data.(*clientv1.Response); return ok && m.ReqID == reqID },
+	)
 	if err != nil {
 		return 0, err
 	}

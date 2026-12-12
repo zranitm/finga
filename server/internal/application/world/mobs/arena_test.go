@@ -23,14 +23,26 @@ const playerRadius, playerHeight = 0.375, 1.75
 
 // open is flat ground 40 m square, with boxes on it.
 func open(boxes ...sim.Box) sim.Geometry {
-	return sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: boxes, Cylinders: []sim.Cylinder{}}
+	return sim.Geometry{
+		SizeX:     40,
+		SizeZ:     40,
+		Terrain:   sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+		Boxes:     boxes,
+		Cylinders: []sim.Cylinder{},
+	}
 }
 
 // meadow is a hunting map on g with spawns.
 func meadow(t testing.TB, g sim.Geometry, spawns ...gamedata.Spawn) *gamedata.Map {
 	t.Helper()
 	grid := nav.New(g, worldtest.LoadData(t).Movement().Step)
-	return &gamedata.Map{ID: "meadow", Kind: gamedata.Region, Geometry: g, Spawns: spawns, Grid: func() *nav.Grid { return grid }}
+	return &gamedata.Map{
+		ID:       "meadow",
+		Kind:     gamedata.Region,
+		Geometry: g,
+		Spawns:   spawns,
+		Grid:     func() *nav.Grid { return grid },
+	}
 }
 
 // spawn is n of mob in a circle of radius r about (x, z), each back 5 s after its kill.
@@ -77,7 +89,13 @@ var strong = model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1000, Acc
 
 // swing is a Warrior's basic attack from (x, z) along yaw: an arc of 2.375 m and 120°, 1.75 m high.
 func swing(x, z, yaw float64) mobs.Strike {
-	return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.ArcShape, Radius: 2.375, Angle: 120, Height: 1.75}, Most: 1, Power: strong, Aim: model.Aim{X: x, Z: z, Yaw: yaw}}
+	return mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.ArcShape, Radius: 2.375, Angle: 120, Height: 1.75},
+		Most:  1,
+		Power: strong,
+		Aim:   model.Aim{X: x, Z: z, Yaw: yaw},
+	}
 }
 
 // one is the only blow of a strike, if it reached anything.
@@ -101,7 +119,8 @@ func TestTheArenaIsFullBeforeItsFirstTick(t *testing.T) {
 	}
 	slime, _ := worldtest.LoadData(t).Mob("green_slime")
 	for _, v := range views {
-		if v.Type != "green_slime" || distance(v, 20, 20) > 2 || v.Y != 0 || v.HP != slime.HP || v.MaxHP != slime.HP || v.Yaw != 0 {
+		if v.Type != "green_slime" || distance(v, 20, 20) > 2 || v.Y != 0 || v.HP != slime.HP || v.MaxHP != slime.HP ||
+			v.Yaw != 0 {
 			t.Fatalf("spawned %+v; want a slime on the ground in its circle, at full HP, facing north", v)
 		}
 	}
@@ -109,7 +128,11 @@ func TestTheArenaIsFullBeforeItsFirstTick(t *testing.T) {
 
 // A slime walks to a spot in its circle, waits a rolled while, and walks to another, never leaving its circle or outpacing itself.
 func TestAMobWandersItsCircleAndPausesAtEachSpot(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)), &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)),
+		&cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}},
+	)
 	data := worldtest.LoadData(t)
 	slime, _ := data.Mob("green_slime")
 	fastest := slime.Speed * (1 + data.MobRules().Patrol.SpeedJitter) * tick.Seconds()
@@ -119,7 +142,14 @@ func TestAMobWandersItsCircleAndPausesAtEachSpot(t *testing.T) {
 		v := a.Views()[0]
 		step := distance(v, last.X, last.Z)
 		if step > fastest+1e-9 || distance(v, 20, 20) > 3+slime.Radius {
-			t.Fatalf("tick %d: stepped %.3f m to (%.2f, %.2f); want at most %.3f m a tick, inside its circle", n+1, step, v.X, v.Z, fastest)
+			t.Fatalf(
+				"tick %d: stepped %.3f m to (%.2f, %.2f); want at most %.3f m a tick, inside its circle",
+				n+1,
+				step,
+				v.X,
+				v.Z,
+				fastest,
+			)
 		}
 		if step == 0 {
 			still++
@@ -141,7 +171,9 @@ func TestAKilledMobComesBackAfterItsRespawn(t *testing.T) {
 	_, _ = a.Changes()
 	stood := a.Views()[0]
 	blow, reached := one(t, a.Strike(swing(stood.X, stood.Z-1.5, 0)))
-	if !reached || blow.Killed == nil || blow.Killed.Mob.ID != "green_slime" || blow.Killed.X != stood.X || blow.Killed.Y != stood.Y || blow.Killed.Z != stood.Z {
+	if !reached || blow.Killed == nil || blow.Killed.Mob.ID != "green_slime" || blow.Killed.X != stood.X ||
+		blow.Killed.Y != stood.Y ||
+		blow.Killed.Z != stood.Z {
 		t.Fatalf("blow %+v reached %v; want the slime killed where it stood", blow, reached)
 	}
 	if changed, removed := a.Changes(); len(changed) != 0 || len(removed) != 1 || removed[0] != blow.Damage.Target.Mob {
@@ -170,7 +202,10 @@ func TestAKilledMobComesBackAfterItsRespawn(t *testing.T) {
 		return slices.DeleteFunc(changed, func(v model.MobView) bool { return v.ID != fresh.ID })
 	}
 	changed, removed := a.Changes()
-	if got := told(changed); len(got) != 1 || got[0].X != fresh.X || got[0].Z != fresh.Z || len(removed) != 1 || removed[0] != fresh.ID {
+	if got := told(
+		changed,
+	); len(got) != 1 || got[0].X != fresh.X || got[0].Z != fresh.Z || len(removed) != 1 ||
+		removed[0] != fresh.ID {
 		t.Fatalf("changed %+v, removed %v; want the new slime told where it stood, and removed", changed, removed)
 	}
 	if changed, _ := a.Changes(); len(told(changed)) != 0 {
@@ -180,9 +215,21 @@ func TestAKilledMobComesBackAfterItsRespawn(t *testing.T) {
 
 func TestAStrikeReachesOnlyWhatItsShapeCovers(t *testing.T) {
 	shot := func(x, z, rng float64) mobs.Strike {
-		return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.ShotShape, Range: rng, Width: 0.6}, Most: 1, Power: strong, Aim: model.Aim{X: x, Z: z}}
+		return mobs.Strike{
+			By:    kernel.NewCharacterID(),
+			Shape: gamedata.Shape{Kind: gamedata.ShotShape, Range: rng, Width: 0.6},
+			Most:  1,
+			Power: strong,
+			Aim:   model.Aim{X: x, Z: z},
+		}
 	}
-	area := mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 2}, Most: 1, Power: strong, Aim: model.Aim{X: 21, Z: 20}}
+	area := mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 2},
+		Most:  1,
+		Power: strong,
+		Aim:   model.Aim{X: 21, Z: 20},
+	}
 	above := swing(20, 18, 0)
 	above.Aim.Y = 3
 	tests := []struct {
@@ -205,7 +252,8 @@ func TestAStrikeReachesOnlyWhatItsShapeCovers(t *testing.T) {
 			if reached != tt.reached {
 				t.Fatalf("reached %v, want %v", reached, tt.reached)
 			}
-			if reached && (blow.Damage.Source.Player != tt.strike.By || !blow.Damage.Target.IsMob() || blow.Damage.Amount < 30) {
+			if reached &&
+				(blow.Damage.Source.Player != tt.strike.By || !blow.Damage.Target.IsMob() || blow.Damage.Amount < 30) {
 				t.Fatalf("damage %+v", blow.Damage)
 			}
 		})
@@ -240,9 +288,19 @@ func TestAMagicStrikeMeetsAMobsMagicDefense(t *testing.T) {
 // A strike for several hits each mob its shape reaches, nearest first, up to its most.
 func TestAStrikeHitsUpToItsMostNearestFirst(t *testing.T) {
 	area := func(x float64, most int) mobs.Strike {
-		return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 3}, Most: most, Power: strong, Aim: model.Aim{X: x, Z: 20}}
+		return mobs.Strike{
+			By:    kernel.NewCharacterID(),
+			Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 3},
+			Most:  most,
+			Power: strong,
+			Aim:   model.Aim{X: x, Z: 20},
+		}
 	}
-	if blows := slimes(t, 0.5).Strike(area(20, 3)); len(blows) != 2 || blows[0].Killed == nil || blows[1].Killed == nil {
+	if blows := slimes(
+		t,
+		0.5,
+	).Strike(area(20, 3)); len(blows) != 2 || blows[0].Killed == nil ||
+		blows[1].Killed == nil {
 		t.Fatalf("blows %+v; want both slimes, killed", blows)
 	}
 	a := slimes(t, 0.5)
@@ -335,7 +393,8 @@ func TestChangesTellEachChangeOnce(t *testing.T) {
 	weak.Power = model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 10, Accuracy: 100}
 	hit, _ := one(t, a.Strike(weak))
 	a.Step(1, nil, nil)
-	if changed, _ := a.Changes(); len(changed) != 1 || changed[0].ID != hit.Damage.Target.Mob || changed[0].HP == changed[0].MaxHP {
+	if changed, _ := a.Changes(); len(changed) != 1 || changed[0].ID != hit.Damage.Target.Mob ||
+		changed[0].HP == changed[0].MaxHP {
 		t.Fatalf("changed %+v; want the slime hit, once", changed)
 	}
 }
@@ -351,7 +410,8 @@ func TestAnUnwatchedTickKeepsItsBlockersAndTellsNothingLater(t *testing.T) {
 	a.Unwatched()
 	got, views := blockersAt(a, 1), a.Views()
 	slime, _ := worldtest.LoadData(t).Mob("green_slime")
-	if len(got) != 2 || got[1] != (sim.Blocker{X: quant.Metres(quant.Position(views[1].X)), Z: quant.Metres(quant.Position(views[1].Z)), Radius: slime.Radius, Bottom: 0, Top: slime.Height}) {
+	if len(got) != 2 ||
+		got[1] != (sim.Blocker{X: quant.Metres(quant.Position(views[1].X)), Z: quant.Metres(quant.Position(views[1].Z)), Radius: slime.Radius, Bottom: 0, Top: slime.Height}) {
 		t.Fatalf("tick 1 kept %+v; want both slimes as they stood", got)
 	}
 	if changed, removed := a.Changes(); len(changed) != 0 || len(removed) != 0 {
@@ -365,7 +425,11 @@ func blockersAt(a *mobs.Arena, t uint64) []sim.Blocker {
 }
 
 func TestEachFramesBlockersAreKeptForHistoryTicks(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)), &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)),
+		&cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}},
+	)
 	kept := map[uint64]sim.Blocker{}
 	for n := uint64(1); n <= 3*mobs.History; n++ {
 		a.Step(n, nil, nil)
@@ -387,7 +451,11 @@ func TestEachFramesBlockersAreKeptForHistoryTicks(t *testing.T) {
 
 // A frame's blockers are the mobs at the centimetre the wire gives, so a step meets what the page holds, though the mob stands between two centimetres.
 func TestEachFramesBlockersAreTheMobsAtTheWiresCentimetre(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)), &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 1, 20, 20, 3)),
+		&cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}},
+	)
 	off := 0
 	for n := uint64(1); n <= 200; n++ {
 		a.Step(n, nil, nil)
@@ -396,8 +464,22 @@ func TestEachFramesBlockersAreTheMobsAtTheWiresCentimetre(t *testing.T) {
 		if len(got) != 1 || len(views) != 1 {
 			t.Fatalf("tick %d: %d blockers for %d mobs", n, len(got), len(views))
 		}
-		if x, z := quant.Metres(quant.Position(views[0].X)), quant.Metres(quant.Position(views[0].Z)); got[0].X != x || got[0].Z != z {
-			t.Fatalf("tick %d: the mob stands at (%v, %v) and its blocker at (%v, %v); want the wire's (%v, %v)", n, views[0].X, views[0].Z, got[0].X, got[0].Z, x, z)
+		if x, z := quant.Metres(
+			quant.Position(views[0].X),
+		), quant.Metres(
+			quant.Position(views[0].Z),
+		); got[0].X != x ||
+			got[0].Z != z {
+			t.Fatalf(
+				"tick %d: the mob stands at (%v, %v) and its blocker at (%v, %v); want the wire's (%v, %v)",
+				n,
+				views[0].X,
+				views[0].Z,
+				got[0].X,
+				got[0].Z,
+				x,
+				z,
+			)
 		}
 		if cm := views[0].X * 100; cm != math.Round(cm) {
 			off++
@@ -420,12 +502,17 @@ func king(t *testing.T) (gamedata.Mob, gamedata.BossSpot) {
 
 // A boss stands at its spot's centre, wanders the spot's circle, and once killed stays gone while the slimes come back.
 func TestABossSpawnsAtItsSpotsCentreAndNeverRespawns(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 2, 10, 10, 2)), &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 2, 10, 10, 2)),
+		&cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}},
+	)
 	def, spot := king(t)
 	id := a.SpawnBoss(def, spot)
 	changed, _ := a.Changes()
 	boss := changed[len(changed)-1]
-	if boss.ID != id || boss.Type != "king_slime" || boss.X != 30 || boss.Y != 0 || boss.Z != 30 || boss.HP != def.HP || boss.MaxHP != def.HP {
+	if boss.ID != id || boss.Type != "king_slime" || boss.X != 30 || boss.Y != 0 || boss.Z != 30 || boss.HP != def.HP ||
+		boss.MaxHP != def.HP {
 		t.Fatalf("spawned %+v; want the king at its spot's centre, at full HP", boss)
 	}
 	moved := false

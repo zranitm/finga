@@ -33,7 +33,12 @@ func (c Characters) Character(ctx context.Context, id kernel.CharacterID) (model
 	if err != nil {
 		return model.Character{}, err
 	}
-	out := model.Character{Account: found[0].AccountID, Class: found[0].Class, Bar: found[0].SkillBar, Traits: map[string]string{}}
+	out := model.Character{
+		Account: found[0].AccountID,
+		Class:   found[0].Class,
+		Bar:     found[0].SkillBar,
+		Traits:  map[string]string{},
+	}
 	for _, s := range skills {
 		if s.Trait != "" {
 			out.Traits[s.ID] = s.Trait

@@ -72,11 +72,26 @@ type startedKey struct {
 
 // New is a bot's brain.
 func New(s Setup) *Brain {
-	b := &Brain{s: s, rand: rand.New(rand.NewPCG(s.Seed[0], s.Seed[1])), defending: map[startedKey]bool{}, following: map[[2]string]bool{}} //nolint:gosec // a bot's choices, not a secret
-	b.reaction, b.breakAfter, b.hold = model.TicksIn(s.Tier.Reaction, s.Tick), model.TicksIn(s.Tier.BreakFree, s.Tick), model.TicksIn(focusHold, s.Tick)
+	b := &Brain{
+		s:         s,
+		rand:      rand.New(rand.NewPCG(s.Seed[0], s.Seed[1])),
+		defending: map[startedKey]bool{},
+		following: map[[2]string]bool{},
+	} //nolint:gosec // a bot's choices, not a secret
+	b.reaction, b.breakAfter, b.hold = model.TicksIn(
+		s.Tier.Reaction,
+		s.Tick,
+	), model.TicksIn(
+		s.Tier.BreakFree,
+		s.Tick,
+	), model.TicksIn(
+		focusHold,
+		s.Tick,
+	)
 	for _, ch := range s.Class.Chains {
 		for _, f := range ch.Follow {
-			if sk, ok := s.Skills[f.Skill]; ok && sk.BreaksControl && f.When.ControlledSelf && slices.Contains(s.Bar, ch.Root) {
+			if sk, ok := s.Skills[f.Skill]; ok && sk.BreaksControl && f.When.ControlledSelf &&
+				slices.Contains(s.Bar, ch.Root) {
 				b.breakFree, b.breakRoot = f.Skill, ch.Root
 			}
 		}
@@ -152,7 +167,15 @@ func (b *Brain) decide(v View, held sim.Input) Decision {
 		d.Attack = &Attack{Aim: yaw, Lock: lock}
 	}
 	if mate != nil {
-		d.Keys = b.walk.Keys(b.s.Map, b.s.Grid, b.s.Radius, at, *mate, time.Duration(v.Tick)*b.s.Tick, b.stuck.Stalled(at, me.State.OnGround, held))
+		d.Keys = b.walk.Keys(
+			b.s.Map,
+			b.s.Grid,
+			b.s.Radius,
+			at,
+			*mate,
+			time.Duration(v.Tick)*b.s.Tick,
+			b.stuck.Stalled(at, me.State.OnGround, held),
+		)
 	} else {
 		d.Keys = b.keep(v, held, at, to, dist)
 	}
@@ -211,9 +234,22 @@ func (b *Brain) breakOut(v View, others []Seen) Decision {
 	}
 	b.breaking = false
 	at := point(v.Self.State)
-	use := &model.SkillUse{Skill: b.breakFree, Root: b.breakRoot, Aim: model.YawOf(v.Self.State.HX, v.Self.State.HZ), Way: sim.Way{X: v.Self.State.HX, Z: v.Self.State.HZ}}
+	use := &model.SkillUse{
+		Skill: b.breakFree,
+		Root:  b.breakRoot,
+		Aim:   model.YawOf(v.Self.State.HX, v.Self.State.HZ),
+		Way:   sim.Way{X: v.Self.State.HX, Z: v.Self.State.HZ},
+	}
 	if t := b.nearest(v, others); t != nil {
-		use.Aim, use.Target, use.Way = steer.YawTo(at, nav.Point{X: t.Body.X, Z: t.Body.Z}), model.EntityRef{Player: t.ID}, away(at, t.Body)
+		use.Aim, use.Target, use.Way = steer.YawTo(
+			at,
+			nav.Point{X: t.Body.X, Z: t.Body.Z},
+		), model.EntityRef{
+			Player: t.ID,
+		}, away(
+			at,
+			t.Body,
+		)
 	}
 	if mv := b.s.Skills[b.breakFree].Spec.Move; mv.Distance > 0 {
 		use.Way.Length = mv.Distance
@@ -239,7 +275,8 @@ func (b *Brain) defend(v View, others []Seen, started []Started) *model.SkillUse
 		if s.Blow && s.Hit >= v.Tick && b.reaches(v, s, others) {
 			guard = append(guard, s.Hit)
 		}
-		if s.Next >= v.Tick && nav.Distance(b.ahead(v, s.Next), nav.Point{X: by.Body.X, Z: by.Body.Z}) <= reachOf(by.Attack)+b.s.Radius {
+		if s.Next >= v.Tick &&
+			nav.Distance(b.ahead(v, s.Next), nav.Point{X: by.Body.X, Z: by.Body.Z}) <= reachOf(by.Attack)+b.s.Radius {
 			guard = append(guard, s.Next)
 		}
 		if len(guard) == 0 {
@@ -262,7 +299,13 @@ func (b *Brain) defend(v View, others []Seen, started []Started) *model.SkillUse
 				if start > t || t >= start+runs || !b.usable(me, id, start) {
 					continue
 				}
-				use := &model.SkillUse{Skill: id, Root: id, Aim: steer.YawTo(at, nav.Point{X: by.Body.X, Z: by.Body.Z}), Target: model.EntityRef{Player: by.ID}, Way: away(at, by.Body)}
+				use := &model.SkillUse{
+					Skill:  id,
+					Root:   id,
+					Aim:    steer.YawTo(at, nav.Point{X: by.Body.X, Z: by.Body.Z}),
+					Target: model.EntityRef{Player: by.ID},
+					Way:    away(at, by.Body),
+				}
 				use.Way.Length = st.Move.Distance
 				b.defending[k] = false // one guard for each action
 				return use
@@ -409,7 +452,8 @@ func (b *Brain) ready(me Self, id string, tick uint64, dist float64) bool {
 // usable is whether the world would take the skill's press for a start at tick: one it has, no use waiting, free to act and not silenced, cooled down, and paid for.
 func (b *Brain) usable(me Self, id string, tick uint64) bool {
 	sk, ok := b.s.Skills[id]
-	return ok && !me.Waiting && (sk.BreaksControl || !me.CantAct && !me.Silenced) && me.Ready[id] <= tick && me.Energy >= sk.Spec.Energy
+	return ok && !me.Waiting && (sk.BreaksControl || !me.CantAct && !me.Silenced) && me.Ready[id] <= tick &&
+		me.Energy >= sk.Spec.Energy
 }
 
 // roll is true at chance.

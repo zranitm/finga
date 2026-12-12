@@ -20,10 +20,28 @@ func TestTheGridsCellsAreWhatTheFullSearchFinds(t *testing.T) {
 	}
 	g := sim.Geometry{SizeX: size, SizeZ: size, Terrain: sim.NewTerrain(2, nx, nx, heights, 1.2)}
 	for range 40 { // a clump in one corner, and the rest of the map bare
-		g.Cylinders = append(g.Cylinders, sim.Cylinder{X: 5 + rng.Float64()*30, Z: 5 + rng.Float64()*30, Radius: 0.3 + rng.Float64()*2, Top: 1 + rng.Float64()*8})
+		g.Cylinders = append(
+			g.Cylinders,
+			sim.Cylinder{
+				X:      5 + rng.Float64()*30,
+				Z:      5 + rng.Float64()*30,
+				Radius: 0.3 + rng.Float64()*2,
+				Top:    1 + rng.Float64()*8,
+			},
+		)
 	}
 	for range 6 {
-		g.Boxes = append(g.Boxes, sim.Box{X: 40 + rng.Float64()*20, Z: 80 + rng.Float64()*30, HalfW: 1 + rng.Float64()*3, HalfD: 1 + rng.Float64()*3, UX: 1, Top: 1 + rng.Float64()*8})
+		g.Boxes = append(
+			g.Boxes,
+			sim.Box{
+				X:     40 + rng.Float64()*20,
+				Z:     80 + rng.Float64()*30,
+				HalfW: 1 + rng.Float64()*3,
+				HalfD: 1 + rng.Float64()*3,
+				UX:    1,
+				Top:   1 + rng.Float64()*8,
+			},
+		)
 	}
 	for _, indexed := range []bool{true, false} {
 		geo := g
@@ -42,14 +60,36 @@ func TestTheGridsCellsAreWhatTheFullSearchFinds(t *testing.T) {
 				open++
 			}
 			if got := grid.clear[i]; got != uint16(want.clear/clearUnit) {
-				t.Fatalf("indexed %v: cell %d at %v: clearance %d, want %d from the full search", indexed, i, c, got, uint16(want.clear/clearUnit))
+				t.Fatalf(
+					"indexed %v: cell %d at %v: clearance %d, want %d from the full search",
+					indexed,
+					i,
+					c,
+					got,
+					uint16(want.clear/clearUnit),
+				)
 			}
-			if gotRaised, gotBarred := grid.flags[i]&raised != 0, grid.flags[i]&barred != 0; gotRaised != want.raised || gotBarred != want.barred {
-				t.Fatalf("indexed %v: cell %d at %v: raised %v barred %v, want %v %v", indexed, i, c, gotRaised, gotBarred, want.raised, want.barred)
+			if gotRaised, gotBarred := grid.flags[i]&raised != 0, grid.flags[i]&barred != 0; gotRaised != want.raised ||
+				gotBarred != want.barred {
+				t.Fatalf(
+					"indexed %v: cell %d at %v: raised %v barred %v, want %v %v",
+					indexed,
+					i,
+					c,
+					gotRaised,
+					gotBarred,
+					want.raised,
+					want.barred,
+				)
 			}
 		}
 		if open < searched {
-			t.Fatalf("indexed %v: %d cells open and %d searched; the test's bare ground should be most of the map", indexed, open, searched)
+			t.Fatalf(
+				"indexed %v: %d cells open and %d searched; the test's bare ground should be most of the map",
+				indexed,
+				open,
+				searched,
+			)
 		}
 	}
 }
@@ -65,7 +105,16 @@ func fullSearch(g sim.Geometry, step float64) *Grid {
 		s := stand(g, step, c)
 		ground[i], n.clear[i] = s.ground, uint16(math.Floor(s.clear/clearUnit))
 		n.flags[i] = flag(s.raised, raised) | flag(s.barred, barred)
-		marks[i] = flag(s.onTop, onTop) | flag(g.Terrain.Steep(c.X, c.Z, false), steepX) | flag(g.Terrain.Steep(c.X, c.Z, true), steepZ)
+		marks[i] = flag(
+			s.onTop,
+			onTop,
+		) | flag(
+			g.Terrain.Steep(c.X, c.Z, false),
+			steepX,
+		) | flag(
+			g.Terrain.Steep(c.X, c.Z, true),
+			steepZ,
+		)
 	}
 	for i := range size {
 		for k, j := range n.sides(i) {
@@ -88,10 +137,28 @@ func TestTheGridIsTheFullSearchsWhole(t *testing.T) {
 	}
 	g := sim.Geometry{SizeX: size, SizeZ: size, Terrain: sim.NewTerrain(2, nx, nx, heights, 1.2)}
 	for range 25 {
-		g.Cylinders = append(g.Cylinders, sim.Cylinder{X: rng.Float64() * size, Z: rng.Float64() * 30, Radius: 0.3 + rng.Float64()*2, Top: rng.Float64() * 9})
+		g.Cylinders = append(
+			g.Cylinders,
+			sim.Cylinder{
+				X:      rng.Float64() * size,
+				Z:      rng.Float64() * 30,
+				Radius: 0.3 + rng.Float64()*2,
+				Top:    rng.Float64() * 9,
+			},
+		)
 	}
 	for range 4 {
-		g.Boxes = append(g.Boxes, sim.Box{X: rng.Float64() * size, Z: 50 + rng.Float64()*40, HalfW: 1 + rng.Float64()*3, HalfD: 1 + rng.Float64()*3, UX: 1, Top: rng.Float64() * 9})
+		g.Boxes = append(
+			g.Boxes,
+			sim.Box{
+				X:     rng.Float64() * size,
+				Z:     50 + rng.Float64()*40,
+				HalfW: 1 + rng.Float64()*3,
+				HalfD: 1 + rng.Float64()*3,
+				UX:    1,
+				Top:   rng.Float64() * 9,
+			},
+		)
 	}
 	g = sim.Indexed(g)
 	got, want := New(g, 0.5), fullSearch(g, 0.5)

@@ -38,7 +38,15 @@ type gap struct {
 }
 
 func (g gap) String() string {
-	return fmt.Sprintf("%s leaves a gap of %.2f m to the terrain at (%.2f, %.2f), wide enough for a player and too narrow for the %s, %.2f m across", g.what, g.width, g.middle.X, g.middle.Z, g.mob, g.across)
+	return fmt.Sprintf(
+		"%s leaves a gap of %.2f m to the terrain at (%.2f, %.2f), wide enough for a player and too narrow for the %s, %.2f m across",
+		g.what,
+		g.width,
+		g.middle.X,
+		g.middle.Z,
+		g.mob,
+		g.across,
+	)
 }
 
 // solids are geo's solids that are walls to someone walking beside them.
@@ -101,13 +109,20 @@ func terrainGaps(t *testing.T, data *gamedata.Data, m ground, p sim.Params) []ga
 			if w.top <= s.base+p.Step {
 				continue
 			}
-			if d := nav.Distance(w.at, s.nearest(w.at)) - half; d <= gapReach && open(geo.Terrain, s.nearest(w.at), w.at, d) {
+			if d := nav.Distance(
+				w.at,
+				s.nearest(w.at),
+			) - half; d <= gapReach &&
+				open(geo.Terrain, s.nearest(w.at), w.at, d) {
 				by = append(by, near{w.at, max(d, 0)})
 			}
 		}
 		var narrowest []near
 		for _, w := range by {
-			if slices.ContainsFunc(by, func(v near) bool { return v.width < w.width && nav.Distance(v.at, w.at) <= 1 }) ||
+			if slices.ContainsFunc(
+				by,
+				func(v near) bool { return v.width < w.width && nav.Distance(v.at, w.at) <= 1 },
+			) ||
 				slices.ContainsFunc(narrowest, func(v near) bool { return nav.Distance(v.at, w.at) <= 1 }) {
 				continue
 			}

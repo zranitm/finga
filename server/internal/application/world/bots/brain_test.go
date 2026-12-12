@@ -37,7 +37,19 @@ func newFight(t *testing.T, class kernel.Class, tier gamedata.BotTier) *fight {
 	m, _ := data.Map("ring")
 	build := data.Pvp().Bots.Builds[class][0]
 	mv := data.Movement()
-	s := bots.Setup{Seed: [2]uint64{1, 2}, Tier: tier, Class: c, Bar: build.Bar, Order: build.Order, Skills: map[string]bots.Skill{}, Map: m, Grid: m.Grid(), Radius: mv.Radius, Height: mv.Height, Tick: tick}
+	s := bots.Setup{
+		Seed:   [2]uint64{1, 2},
+		Tier:   tier,
+		Class:  c,
+		Bar:    build.Bar,
+		Order:  build.Order,
+		Skills: map[string]bots.Skill{},
+		Map:    m,
+		Grid:   m.Grid(),
+		Radius: mv.Radius,
+		Height: mv.Height,
+		Tick:   tick,
+	}
 	for _, sk := range data.Skills() {
 		kit := 0
 		if !sk.Granted {
@@ -52,8 +64,22 @@ func newFight(t *testing.T, class kernel.Class, tier gamedata.BotTier) *fight {
 	f := &fight{t: t, data: data, setup: s, brain: bots.New(s), ring: bots.NewRing(20)}
 	f.me = bots.Seen{ID: kernel.NewCharacterID(), Side: 1, Body: body(at.X, at.Z), HP: 100, MaxHP: 100, Up: true}
 	enemy, _ := data.Class("warrior")
-	f.it = bots.Seen{ID: kernel.NewCharacterID(), Side: 2, Body: body(at.X, at.Z+1.5), HP: 100, MaxHP: 100, Up: true, Attack: enemy.Attack.Shape}
-	f.self = bots.Self{ID: f.me.ID, Side: 1, State: sim.State{X: at.X, Z: at.Z, OnGround: true, HZ: 1}, Energy: 10, Ready: map[string]uint64{}}
+	f.it = bots.Seen{
+		ID:     kernel.NewCharacterID(),
+		Side:   2,
+		Body:   body(at.X, at.Z+1.5),
+		HP:     100,
+		MaxHP:  100,
+		Up:     true,
+		Attack: enemy.Attack.Shape,
+	}
+	f.self = bots.Self{
+		ID:     f.me.ID,
+		Side:   1,
+		State:  sim.State{X: at.X, Z: at.Z, OnGround: true, HZ: 1},
+		Energy: 10,
+		Ready:  map[string]uint64{},
+	}
 	return f
 }
 
@@ -78,15 +104,35 @@ func (f *fight) swing(start uint64, yaw float64) bots.Started {
 // attack is the enemy's basic attack started at start, aimed at the bot: its blow lands as it starts, and its next swing is expected at its end.
 func (f *fight) attack(start uint64) bots.Started {
 	c, _ := f.data.Class("warrior")
-	return f.started(start, model.TicksIn(c.Attack.Length, tick), c.Attack.Timing, false, &c.Attack.Shape, f.towardMe(), 0)
+	return f.started(
+		start,
+		model.TicksIn(c.Attack.Length, tick),
+		c.Attack.Timing,
+		false,
+		&c.Attack.Shape,
+		f.towardMe(),
+		0,
+	)
 }
 
 // started keeps the enemy's action in the ring as shown at start: a blow's shape aimed at yaw at the bot, after a dash of toward metres; no blow for a buff. Its next blow is expected at its cancel point when nextAtCancel, as a cancelable skill's, else at its end.
-func (f *fight) started(start, length uint64, t gamedata.Timing, nextAtCancel bool, blow *gamedata.Shape, yaw, toward float64) bots.Started {
+func (f *fight) started(
+	start, length uint64,
+	t gamedata.Timing,
+	nextAtCancel bool,
+	blow *gamedata.Shape,
+	yaw, toward float64,
+) bots.Started {
 	hitAt, cancelAt := model.ActionPoints(length, t.Hit, t.Cancel)
 	s := bots.Started{By: f.it.ID, Shown: start, Start: start, Hit: start + hitAt, Next: start + length}
 	if blow != nil {
-		s.Blow, s.Shape, s.Aim, s.Lock, s.Toward = true, *blow, model.Aim{X: f.it.Body.X, Z: f.it.Body.Z, Yaw: yaw}, model.EntityRef{Player: f.me.ID}, toward
+		s.Blow, s.Shape, s.Aim, s.Lock, s.Toward = true, *blow, model.Aim{
+			X:   f.it.Body.X,
+			Z:   f.it.Body.Z,
+			Yaw: yaw,
+		}, model.EntityRef{
+			Player: f.me.ID,
+		}, toward
 	}
 	if nextAtCancel {
 		s.Next = start + cancelAt
@@ -100,7 +146,13 @@ func (f *fight) towardMe() float64 {
 }
 
 func sure() gamedata.BotTier {
-	return gamedata.BotTier{ID: "sure", Reaction: 100 * time.Millisecond, Defend: 1, Chain: 1, BreakFree: 300 * time.Millisecond}
+	return gamedata.BotTier{
+		ID:        "sure",
+		Reaction:  100 * time.Millisecond,
+		Defend:    1,
+		Chain:     1,
+		BreakFree: 300 * time.Millisecond,
+	}
 }
 
 func defends(d bots.Decision) string {
@@ -115,7 +167,14 @@ func TestABotDefendsASwingThatReachesItAtTheHit(t *testing.T) {
 	f := newFight(t, "warrior", sure())
 	s := f.swing(20, f.towardMe())
 	d := f.decide(22)
-	if defends(d) != "bastion" || math.Abs(float64(d.Skill.Aim)-float64(steer.YawTo(nav.Point{X: f.me.Body.X, Z: f.me.Body.Z}, nav.Point{X: f.it.Body.X, Z: f.it.Body.Z}))) > 1e-6 {
+	if defends(d) != "bastion" ||
+		math.Abs(
+			float64(
+				d.Skill.Aim,
+			)-float64(
+				steer.YawTo(nav.Point{X: f.me.Body.X, Z: f.me.Body.Z}, nav.Point{X: f.it.Body.X, Z: f.it.Body.Z}),
+			),
+		) > 1e-6 {
 		t.Fatalf("seeing a swing that reaches it: %+v, want Bastion facing the swinger", d.Skill)
 	}
 	if s.Hit <= 22 {
@@ -135,7 +194,10 @@ func TestABotDefendsASwingThatReachesItAtTheHit(t *testing.T) {
 	f.enemyAt(5)
 	f.swing(20, f.towardMe())
 	if d := f.decide(22); defends(d) != "bastion" {
-		t.Fatalf("a Charge from 5 m, past the swinger's own reach: %+v, want Bastion, as it lands from the end of its dash", d.Skill)
+		t.Fatalf(
+			"a Charge from 5 m, past the swinger's own reach: %+v, want Bastion, as it lands from the end of its dash",
+			d.Skill,
+		)
 	}
 
 	for _, c := range []struct {
@@ -297,7 +359,13 @@ func TestASlowTierMissesAShortActionAFastTierGuards(t *testing.T) {
 		case at != 0 && at < s.Shown+reaction:
 			t.Fatalf("%s guarded at %d, before its reaction of %d ticks since %d", tier.ID, at, reaction, s.Shown)
 		case (at != 0) != (s.Shown+reaction <= s.Next):
-			t.Fatalf("%s, %d ticks of reaction against a next blow %d ticks on: guarded at %d", tier.ID, reaction, s.Next-s.Shown, at)
+			t.Fatalf(
+				"%s, %d ticks of reaction against a next blow %d ticks on: guarded at %d",
+				tier.ID,
+				reaction,
+				s.Next-s.Shown,
+				at,
+			)
 		}
 		t.Logf("%s: reaction %d ticks, next blow at +%d, guarded at %d", tier.ID, reaction, s.Next-s.Shown, at)
 	}
@@ -311,7 +379,15 @@ func TestABlowHeldPastTheGuessLandsOnEachTier(t *testing.T) {
 			tier.Defend = 1
 			f := newFight(t, "warrior", tier)
 			reaction := model.TicksIn(tier.Reaction, tick)
-			s := f.started(20, reaction+6, gamedata.Timing{}, false, nil, 0, 0) // a buff's long action, which every tier sees in time
+			s := f.started(
+				20,
+				reaction+6,
+				gamedata.Timing{},
+				false,
+				nil,
+				0,
+				0,
+			) // a buff's long action, which every tier sees in time
 			at, id := f.guards(20, s.Next)
 			if at == 0 {
 				t.Fatalf("no guard over the next blow at %d", s.Next)

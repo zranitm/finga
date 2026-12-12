@@ -22,7 +22,14 @@ func apart(a, b *worldtest.Sink, ida, idb kernel.CharacterID) float64 {
 }
 
 // pressInto has id press toward the other's z for ticks, its view the latest frame, and returns the inputs' last seq.
-func pressInto(inst *instance.Instance, s *worldtest.Sink, id kernel.CharacterID, seq uint32, up bool, ticks int) uint32 {
+func pressInto(
+	inst *instance.Instance,
+	s *worldtest.Sink,
+	id kernel.CharacterID,
+	seq uint32,
+	up bool,
+	ticks int,
+) uint32 {
 	return worldtest.Walk(inst, id, seq, sim.Input{Up: up, Down: !up}, ticks)
 }
 
@@ -55,7 +62,11 @@ func TestTeammatesAndPlayersOutsideAMatchWalkThroughEachOther(t *testing.T) {
 		va, _ := as.Own(a.ID)
 		vb, _ := bs.Own(b.ID)
 		if va.State.X < vb.State.X+1 {
-			t.Fatalf("Ayla at x %.2f after walking east through Robin at %.2f; want her past him", va.State.X, vb.State.X)
+			t.Fatalf(
+				"Ayla at x %.2f after walking east through Robin at %.2f; want her past him",
+				va.State.X,
+				vb.State.X,
+			)
 		}
 	})
 }
@@ -82,10 +93,15 @@ func TestADownedEnemyDoesNotBlock(t *testing.T) {
 		}
 		pressInto(inst, as, ayla.ID, seq, r.State.Z > a.State.Z, 60)
 		after, _ := as.Own(ayla.ID)
-		if sign(after.State.Z-a.State.Z) != sign(r.State.Z-a.State.Z) || math.Abs(after.State.Z-down.State.Z) > 0.3 && math.Abs(after.State.Z-a.State.Z) < math.Abs(down.State.Z-a.State.Z) {
+		if sign(after.State.Z-a.State.Z) != sign(r.State.Z-a.State.Z) ||
+			math.Abs(after.State.Z-down.State.Z) > 0.3 &&
+				math.Abs(after.State.Z-a.State.Z) < math.Abs(down.State.Z-a.State.Z) {
 			t.Fatalf("Ayla at z %.2f after walking on over Robin down at %.2f", after.State.Z, down.State.Z)
 		}
-		if d := math.Abs(after.State.Z - down.State.Z); d < 0.5 && math.Abs(after.State.Z-a.State.Z) <= math.Abs(down.State.Z-a.State.Z) {
+		if d := math.Abs(
+			after.State.Z - down.State.Z,
+		); d < 0.5 &&
+			math.Abs(after.State.Z-a.State.Z) <= math.Abs(down.State.Z-a.State.Z) {
 			t.Fatalf("Ayla stopped %.2f m from Robin's body; a downed one doesn't block", d)
 		}
 	})
@@ -122,7 +138,11 @@ func TestTeammatesInAMatchWalkThroughEachOther(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := pvpData(t, "1.0", "1.0")
 		ayla, bea, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-		spec := model.MatchSpec{ID: kernel.NewMatchID(), Mode: "duel", Sides: [2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}}
+		spec := model.MatchSpec{
+			ID:    kernel.NewMatchID(),
+			Mode:  "duel",
+			Sides: [2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}},
+		}
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{})
 		defer stop()
 		sinks := joinAll(t, inst, ayla, bea, robin)
@@ -171,10 +191,19 @@ func TestAHeadOnClashLeavesEnemiesNoDeeperThanTheParting(t *testing.T) {
 			a, _ := as.Own(ayla.ID)
 			r, _ := rs.Own(robin.ID)
 			if d := math.Hypot(a.State.X-r.State.X, a.State.Z-r.State.Z); d < 0.5-0.02 {
-				t.Fatalf("after a head-on clash the two stand %.3f m apart; want at least 0.5, no deeper than the parting's 0.25 into each other", d)
+				t.Fatalf(
+					"after a head-on clash the two stand %.3f m apart; want at least 0.5, no deeper than the parting's 0.25 into each other",
+					d,
+				)
 			}
 			if (a.State.Z-r.State.Z > 0) != (before.State.Z-rb.State.Z > 0) {
-				t.Fatalf("Ayla at z %.2f and Robin at %.2f: they passed through each other (they began at %.2f and %.2f)", a.State.Z, r.State.Z, before.State.Z, rb.State.Z)
+				t.Fatalf(
+					"Ayla at z %.2f and Robin at %.2f: they passed through each other (they began at %.2f and %.2f)",
+					a.State.Z,
+					r.State.Z,
+					before.State.Z,
+					rb.State.Z,
+				)
 			}
 		}
 	})
@@ -207,7 +236,12 @@ func TestASkillsDashStopsAtAnEnemy(t *testing.T) {
 }
 
 // jumpOver has Ayla walk up to Robin, who stands still, then jump toward him and come down just past him; returns the way she went along z.
-func jumpOver(t *testing.T, inst *instance.Instance, as, rs *worldtest.Sink, ayla, robin kernel.CharacterID) (dir float64) {
+func jumpOver(
+	t *testing.T,
+	inst *instance.Instance,
+	as, rs *worldtest.Sink,
+	ayla, robin kernel.CharacterID,
+) (dir float64) {
 	t.Helper()
 	r, _ := rs.Own(robin)
 	a, _ := as.Own(ayla)
@@ -232,10 +266,17 @@ func TestAJumpFromContactClearsAStandingEnemyWithoutAPush(t *testing.T) {
 		a, _ := as.Own(ayla.ID)
 		r, _ := rs.Own(robin.ID)
 		if r.State.Z != r0.State.Z {
-			t.Fatalf("Robin stood at z %.4f and the jump moved him to %.4f; want him where he was", r0.State.Z, r.State.Z)
+			t.Fatalf(
+				"Robin stood at z %.4f and the jump moved him to %.4f; want him where he was",
+				r0.State.Z,
+				r.State.Z,
+			)
 		}
 		if past := (a.State.Z - r.State.Z) * dir; past < 0.1 {
-			t.Fatalf("Ayla is %.3f m past Robin along her way after the jump; want her over and beyond his centre", past)
+			t.Fatalf(
+				"Ayla is %.3f m past Robin along her way after the jump; want her over and beyond his centre",
+				past,
+			)
 		}
 	})
 }
@@ -271,14 +312,27 @@ func TestARoundResetAfterTheFightersSwappedSidesStartsEachOnTheirSpot(t *testing
 				}
 			}
 			if own, _ := c.s.Own(c.id); math.Hypot(own.State.X-spot.X, own.State.Z-spot.Z) > 0.01 {
-				t.Fatalf("%s stands at (%.2f, %.2f) after the reset; want her on her spot (%.2f, %.2f)", c.who, own.State.X, own.State.Z, spot.X, spot.Z)
+				t.Fatalf(
+					"%s stands at (%.2f, %.2f) after the reset; want her on her spot (%.2f, %.2f)",
+					c.who,
+					own.State.X,
+					own.State.Z,
+					spot.X,
+					spot.Z,
+				)
 			}
 		}
 	})
 }
 
 // skillPast has Ayla stand reach m short of Robin, who stands still, and use skill on him; returns how far past Robin along her way she ends, and whether Robin moved.
-func skillPast(t *testing.T, class kernel.Class, skill, root string, reach float64, way func(dir float64) sim.Way) (past float64, robinMoved bool) {
+func skillPast(
+	t *testing.T,
+	class kernel.Class,
+	skill, root string,
+	reach float64,
+	way func(dir float64) sim.Way,
+) (past float64, robinMoved bool) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		data := pvpData(t, "1.0", "1.0")
@@ -314,16 +368,38 @@ func skillPast(t *testing.T, class kernel.Class, skill, root string, reach float
 
 // A skill that puts a fighter past an enemy leaves them there: the pair's order flips, and the parting takes it for the skill's point, not a pass through.
 func TestABlinkPastAnEnemyEndsWhereTheSkillPutIt(t *testing.T) {
-	past, moved := skillPast(t, "magician", "blink", "blink", 4, func(dir float64) sim.Way { return sim.Way{Z: dir, Length: 6} })
+	past, moved := skillPast(
+		t,
+		"magician",
+		"blink",
+		"blink",
+		4,
+		func(dir float64) sim.Way { return sim.Way{Z: dir, Length: 6} },
+	)
 	if past < 1.5 || moved {
-		t.Fatalf("after a 6 m blink at an enemy 4 m ahead Ayla is %.2f m past him and he moved: %v; want her 2 m past, he still", past, moved)
+		t.Fatalf(
+			"after a 6 m blink at an enemy 4 m ahead Ayla is %.2f m past him and he moved: %v; want her 2 m past, he still",
+			past,
+			moved,
+		)
 	}
 }
 
 func TestAShadowStepBehindAnEnemyEndsBehindHim(t *testing.T) {
-	past, moved := skillPast(t, "thief", "shadow_step", "double_stab", 4, func(dir float64) sim.Way { return sim.Way{Z: dir, Length: 4.8} })
+	past, moved := skillPast(
+		t,
+		"thief",
+		"shadow_step",
+		"double_stab",
+		4,
+		func(dir float64) sim.Way { return sim.Way{Z: dir, Length: 4.8} },
+	)
 	if past < 0.5 || moved {
-		t.Fatalf("after a shadow step to an enemy 4 m ahead Ayla is %.2f m past him and he moved: %v; want her 0.8 m behind him, he still", past, moved)
+		t.Fatalf(
+			"after a shadow step to an enemy 4 m ahead Ayla is %.2f m past him and he moved: %v; want her 0.8 m behind him, he still",
+			past,
+			moved,
+		)
 	}
 }
 
@@ -336,7 +412,13 @@ func TestAFighterPressedAgainstAnEnemyOffTheCentimetreStopsAtTheWiresBody(t *tes
 		a, _ := as.Own(ayla.ID)
 		r0, _ := rs.Own(robin.ID)
 		dir := sign(r0.State.Z - a.State.Z)
-		worldtest.Walk(inst, robin.ID, 0, sim.Input{Up: dir < 0, Down: dir > 0}, 3) // a few steps off his spot, and a place between two centimetres
+		worldtest.Walk(
+			inst,
+			robin.ID,
+			0,
+			sim.Input{Up: dir < 0, Down: dir > 0},
+			3,
+		) // a few steps off his spot, and a place between two centimetres
 		worldtest.Walk(inst, robin.ID, 3, sim.Input{}, 5)
 		r, _ := rs.Own(robin.ID)
 		if cm := r.State.Z * 100; cm == math.Round(cm) {
@@ -347,7 +429,11 @@ func TestAFighterPressedAgainstAnEnemyOffTheCentimetreStopsAtTheWiresBody(t *tes
 		worldtest.Walk(inst, ayla.ID, seq, sim.Input{}, 5)
 		a, _ = as.Own(ayla.ID)
 		if want := quant.Metres(quant.Position(r.State.Z)) - dir*0.75; math.Abs(a.State.Z-want) > 1e-9 {
-			t.Fatalf("Ayla pressed against Robin stops at z %.6f; the page's sim stops her at %.6f from his wire place", a.State.Z, want)
+			t.Fatalf(
+				"Ayla pressed against Robin stops at z %.6f; the page's sim stops her at %.6f from his wire place",
+				a.State.Z,
+				want,
+			)
 		}
 	})
 }
@@ -368,7 +454,13 @@ func TestAWalkJumpFromAnywhereInTheWindowClearsAnEnemy(t *testing.T) {
 			a, _ = as.Own(ayla.ID)
 			r, _ := rs.Own(robin.ID)
 			if r.State.Z != r0.State.Z || (a.State.Z-r.State.Z)*dir < 1 {
-				t.Fatalf("a jump %.1f m short: Ayla ends %.2f m past Robin along her way, and he stands at z %.4f (was %.4f); want her well past and him unmoved", short, (a.State.Z-r.State.Z)*dir, r.State.Z, r0.State.Z)
+				t.Fatalf(
+					"a jump %.1f m short: Ayla ends %.2f m past Robin along her way, and he stands at z %.4f (was %.4f); want her well past and him unmoved",
+					short,
+					(a.State.Z-r.State.Z)*dir,
+					r.State.Z,
+					r0.State.Z,
+				)
 			}
 		})
 	}

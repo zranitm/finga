@@ -19,8 +19,14 @@ func tradeBetween(t *testing.T) (i *Instance, a, b *player, run *tradeRun, item 
 	a.Level = 1
 	a.ID, b.ID = kernel.NewCharacterID(), kernel.NewCharacterID()
 	i = &Instance{
-		data: gamedatatest.Shipped(t), tuning: Tuning{TickInterval: 50 * time.Millisecond}, tick: 10, deps: Services{Holds: holds.New()},
-		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b}, order: []kernel.CharacterID{a.ID, b.ID},
+		data: gamedatatest.Shipped(
+			t,
+		),
+		tuning:  Tuning{TickInterval: 50 * time.Millisecond},
+		tick:    10,
+		deps:    Services{Holds: holds.New()},
+		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b},
+		order:   []kernel.CharacterID{a.ID, b.ID},
 	}
 	run = &tradeRun{Trade: model.Invite(uuidv7.New(), a.ID, b.ID, 99)}
 	_ = run.Accept(b.ID)
@@ -45,11 +51,17 @@ func endedFor(p *player) []model.TradeEnded {
 // A player brought into combat by a Damage event on either side ends their trade, as does dying; both hear it, and what was held is free.
 func TestCombatAndDeathEndATrade(t *testing.T) {
 	fight := func(i *Instance, a, b *player) { // a hit on Ayla by a mob
-		i.events = append(i.events, model.Damage{Source: model.EntityRef{Mob: 7}, Target: model.EntityRef{Player: a.ID}})
+		i.events = append(
+			i.events,
+			model.Damage{Source: model.EntityRef{Mob: 7}, Target: model.EntityRef{Player: a.ID}},
+		)
 		i.stampFights()
 	}
 	swing := func(i *Instance, a, b *player) { // Bruno hitting a mob
-		i.events = append(i.events, model.Damage{Source: model.EntityRef{Player: b.ID}, Target: model.EntityRef{Mob: 7}})
+		i.events = append(
+			i.events,
+			model.Damage{Source: model.EntityRef{Player: b.ID}, Target: model.EntityRef{Mob: 7}},
+		)
 		i.stampFights()
 	}
 	for name, c := range map[string]struct {

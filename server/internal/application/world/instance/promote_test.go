@@ -62,11 +62,21 @@ func trainee(t *testing.T) model.Player {
 }
 
 // promotionTown runs the town with gifts, a party copy, an hour between checkpoints and a running item-call pool, and joins p.
-func promotionTown(t *testing.T, p model.Player, gifts *fakeGifts) (*instance.Instance, *worldtest.Sink, *worldtest.Checkpoints, *fakeParties) {
+func promotionTown(
+	t *testing.T,
+	p model.Player,
+	gifts *fakeGifts,
+) (*instance.Instance, *worldtest.Sink, *worldtest.Checkpoints, *fakeParties) {
 	t.Helper()
 	cps := &worldtest.Checkpoints{}
 	parties := &fakeParties{}
-	inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), worldtest.Town(worldtest.LoadData(t)), cps, worldtest.Options{Gifts: gifts, Parties: parties, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+	inst, stop := worldtest.RunMap(
+		t,
+		worldtest.LoadData(t),
+		worldtest.Town(worldtest.LoadData(t)),
+		cps,
+		worldtest.Options{Gifts: gifts, Parties: parties, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)},
+	)
 	t.Cleanup(stop)
 	s := join(t, inst, p)
 	cps.Drain()
@@ -93,7 +103,9 @@ func TestATrainersDialogOffersItsPromotion(t *testing.T) {
 			t.Fatalf("dialogs %+v, want one with the promotion", dialogs)
 		}
 		o := dialogs[0].Promotion
-		if o.Class != "warrior" || len(o.Conditions) != 4 || o.Conditions[1] != (model.Condition{Kind: model.ConditionStat, ID: "str", Need: 30, Have: 27}) || o.Met() {
+		if o.Class != "warrior" || len(o.Conditions) != 4 ||
+			o.Conditions[1] != (model.Condition{Kind: model.ConditionStat, ID: "str", Need: 30, Have: 27}) ||
+			o.Met() {
 			t.Fatalf("offer %+v, want the Warrior's four conditions, STR 27 of 30", o)
 		}
 	})
@@ -103,7 +115,11 @@ func TestAPromotion(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		p := trainee(t)
-		sword := model.Slot{Tab: gamedata.Equip, Slot: 3, Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "wooden_sword", Quantity: 1}}
+		sword := model.Slot{
+			Tab:  gamedata.Equip,
+			Slot: 3,
+			Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "wooden_sword", Quantity: 1},
+		}
 		gifts := &fakeGifts{answer: model.Gift{Inventory: model.Inventory{Revision: 9, Slots: []model.Slot{sword}}}}
 		inst, s, cps, parties := promotionTown(t, p, gifts)
 		done := promoteAsync(inst, p.ID, "warrior_trainer", "warrior")
@@ -114,16 +130,36 @@ func TestAPromotion(t *testing.T) {
 
 		tmpl, _ := data.Item("wooden_sword")
 		roll := progression.Rolled(tmpl.Rolls, func(r gamedata.Range) int { return (r.Min + r.Max) / 2 })
-		want := model.GiftCall{Account: p.Account, Character: p.ID, Key: uuidv7.Derived(uuid.UUID(p.ID), "promotion:warrior"), Template: "wooden_sword", Stats: &roll}
-		if got := gifts.called(); len(got) != 1 || got[0].Key != want.Key || got[0].Template != want.Template || *got[0].Stats != roll || got[0].Character != p.ID {
+		want := model.GiftCall{
+			Account:   p.Account,
+			Character: p.ID,
+			Key:       uuidv7.Derived(uuid.UUID(p.ID), "promotion:warrior"),
+			Template:  "wooden_sword",
+			Stats:     &roll,
+		}
+		if got := gifts.called(); len(got) != 1 || got[0].Key != want.Key || got[0].Template != want.Template ||
+			*got[0].Stats != roll ||
+			got[0].Character != p.ID {
 			t.Fatalf("gifts %+v, want %+v", got, want)
 		}
-		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 9 || inv[0].Slots[0] != sword {
+		if inv := eventsOf[model.InventoryChanged](
+			s,
+		); len(inv) != 1 || inv[0].Revision != 9 ||
+			inv[0].Slots[0] != sword {
 			t.Fatalf("inventory changed %+v, want the sword at revision 9", inv)
 		}
 		promoted := eventsOf[model.Promoted](s)
 		warrior, _ := data.Class("warrior")
-		sheet := instance.StatsOf(data, warrior, 10, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval)
+		sheet := instance.StatsOf(
+			data,
+			warrior,
+			10,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		)
 		if len(promoted) != 1 || promoted[0].Class != "warrior" || promoted[0].HP != sheet.Derived.MaxHP ||
 			promoted[0].Sheet.AttackLengthTicks != sheet.Sheet.AttackLengthTicks {
 			t.Fatalf("promoted %+v, want a Warrior at full HP with the Warrior's attack", promoted)
@@ -140,7 +176,9 @@ func TestAPromotion(t *testing.T) {
 		if last := ups[len(ups)-1]; last.Class != "warrior" || last.HP != last.MaxHP {
 			t.Fatalf("the party last heard %+v, want a Warrior at full HP", last)
 		}
-		if saved := cps.Drain(); len(saved) != 1 || saved[0].Class != "warrior" || saved[0].Skills.Points["strike"] != 10 || saved[0].Energy != 5 {
+		if saved := cps.Drain(); len(saved) != 1 || saved[0].Class != "warrior" ||
+			saved[0].Skills.Points["strike"] != 10 ||
+			saved[0].Energy != 5 {
 			t.Fatalf("checkpoints %+v, want one at once as a Warrior, Strike's points and the energy kept", saved)
 		}
 	})

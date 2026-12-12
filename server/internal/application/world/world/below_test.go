@@ -136,10 +136,20 @@ func TestAGateBelowKeepsTheChannel(t *testing.T) {
 		w.enter(t, bo, "test_above", "c-Bo", sb)
 		kai, sk := worldtest.NewPlayer("Kai", down.At.X, down.At.Z), &worldtest.Sink{}
 		w.enter(t, kai, "test_above", "c-Kai", sk)
-		if channelOf(t, sk) != 2 || !slices.Equal(heard.of("test_hollow"), []int{0}) || w.Opened("test_hollow/1") != nil {
-			t.Fatalf("Kai joined %d, the hollow heard %v open; want channel 2, the hollow with none", channelOf(t, sk), heard.of("test_hollow"))
+		if channelOf(t, sk) != 2 || !slices.Equal(heard.of("test_hollow"), []int{0}) ||
+			w.Opened("test_hollow/1") != nil {
+			t.Fatalf(
+				"Kai joined %d, the hollow heard %v open; want channel 2, the hollow with none",
+				channelOf(t, sk),
+				heard.of("test_hollow"),
+			)
 		}
-		if got := w.through(t, kai, sk); got.MapID != "test_hollow" || got.Channel != 2 || w.Opened("test_hollow/1") != nil {
+		if got := w.through(
+			t,
+			kai,
+			sk,
+		); got.MapID != "test_hollow" || got.Channel != 2 ||
+			w.Opened("test_hollow/1") != nil {
 			t.Fatalf("Kai went down to %s %d; want the hollow's channel 2, its 1 not opened", got.MapID, got.Channel)
 		}
 		if err := w.Leave(context.Background(), bo.ID, "c-Bo"); err != nil {
@@ -151,15 +161,32 @@ func TestAGateBelowKeepsTheChannel(t *testing.T) {
 			t.Fatal("the region above's channel 2 still open, empty past the idle time")
 		}
 		if got := w.through(t, kai, sk); got.MapID != "test_above" || got.Channel != 2 {
-			t.Fatalf("Kai went up to %s %d; want the region above's channel 2 opened again, though 1 has room", got.MapID, got.Channel)
+			t.Fatalf(
+				"Kai went up to %s %d; want the region above's channel 2 opened again, though 1 has room",
+				got.MapID,
+				got.Channel,
+			)
 		}
-		if got := w.open(t, ayla); !slices.Equal(got, []model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 1}}) {
+		if got := w.open(
+			t,
+			ayla,
+		); !slices.Equal(
+			got,
+			[]model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 1}},
+		) {
 			t.Fatalf("the region above's channels %+v", got)
 		}
 		time.Sleep(closed)
 		synctest.Wait()
-		if got := heard.stops("test_hollow"); !slices.Equal(got, []int{2}) || !slices.Equal(heard.of("test_hollow"), []int{0, 1, 0}) {
-			t.Fatalf("the hollow heard %v stopped, %v open; want its channel 2 closed once idle, none left", got, heard.of("test_hollow"))
+		if got := heard.stops(
+			"test_hollow",
+		); !slices.Equal(got, []int{2}) ||
+			!slices.Equal(heard.of("test_hollow"), []int{0, 1, 0}) {
+			t.Fatalf(
+				"the hollow heard %v stopped, %v open; want its channel 2 closed once idle, none left",
+				got,
+				heard.of("test_hollow"),
+			)
 		}
 		east := portalNamed(t, region, "east")
 		mira, sm := worldtest.NewPlayer("Mira", east.At.X, east.At.Z), &worldtest.Sink{}
@@ -170,7 +197,11 @@ func TestAGateBelowKeepsTheChannel(t *testing.T) {
 			t.Fatalf("Mira joined %d, Nia %d; want 1 and 2, the least full in turn", channelOf(t, sm), channelOf(t, sn))
 		}
 		if got := w.through(t, nia, sn); got.MapID != "test_beside" || got.Channel != 1 {
-			t.Fatalf("Nia went east to %s %d; want the region beside's least full, its channel 1", got.MapID, got.Channel)
+			t.Fatalf(
+				"Nia went east to %s %d; want the region beside's least full, its channel 1",
+				got.MapID,
+				got.Channel,
+			)
 		}
 	})
 }
@@ -198,7 +229,11 @@ func TestAPartyGoesDownByItsOwnChannels(t *testing.T) {
 			t.Fatalf("Ayla went down to %s %d; want the hollow's 1", got.MapID, got.Channel)
 		}
 		if got := w.through(t, bo, sb); got.MapID != "test_hollow" || got.Channel != 2 {
-			t.Fatalf("Bo went down to %s %d; want the hollow's 2, his own, not Ayla's 1 with room", got.MapID, got.Channel)
+			t.Fatalf(
+				"Bo went down to %s %d; want the hollow's 2, his own, not Ayla's 1 with room",
+				got.MapID,
+				got.Channel,
+			)
 		}
 	})
 }
@@ -240,7 +275,9 @@ func TestAPlaceBelowKeepsItsOwn(t *testing.T) {
 		}
 		_, at, _ := data.GetUp(place, kai.X, kai.Z)
 		got := worldtest.Of[model.Respawned](sk)
-		if wp := place.Waypoints[0]; len(got) != 1 || got[0].MapID != "test_hollow" || got[0].X != at.X || got[0].Z != at.Z || math.Hypot(at.X-wp.At.X, at.Z-wp.At.Z) > 3 {
+		if wp := place.Waypoints[0]; len(got) != 1 || got[0].MapID != "test_hollow" || got[0].X != at.X ||
+			got[0].Z != at.Z ||
+			math.Hypot(at.X-wp.At.X, at.Z-wp.At.Z) > 3 {
 			t.Fatalf("Kai got up %+v; want once in the hollow, beside its waypoint at %v", got, place.Waypoints[0].At)
 		}
 		if heard := worldtest.Of[model.Chat](sb); len(heard) != 1 || heard[0].Text != "down here" {

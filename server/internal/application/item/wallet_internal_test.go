@@ -11,9 +11,27 @@ import (
 
 // Gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee; trades and the market move it. A credit or a debit for the other direction's cause is refused before it reaches the database, a gold line of a batch included.
 func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
-	credits := []model.GoldCause{model.GoldDrop, model.GoldQuest, model.GoldBoss, model.GoldShop, model.GoldTrade, model.GoldMarket}
+	credits := []model.GoldCause{
+		model.GoldDrop,
+		model.GoldQuest,
+		model.GoldBoss,
+		model.GoldShop,
+		model.GoldTrade,
+		model.GoldMarket,
+	}
 	debits := []model.GoldCause{model.GoldShop, model.GoldReset, model.GoldFee, model.GoldTrade, model.GoldMarket}
-	all := []model.GoldCause{model.GoldDrop, model.GoldQuest, model.GoldBoss, model.GoldShop, model.GoldTrade, model.GoldMarket, model.GoldFee, model.GoldReset, "loot", ""}
+	all := []model.GoldCause{
+		model.GoldDrop,
+		model.GoldQuest,
+		model.GoldBoss,
+		model.GoldShop,
+		model.GoldTrade,
+		model.GoldMarket,
+		model.GoldFee,
+		model.GoldReset,
+		"loot",
+		"",
+	}
 	for _, c := range all {
 		for _, credit := range []bool{true, false} {
 			want := slices.Contains(debits, c)
@@ -44,7 +62,15 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 func TestADebitOfNoGoldOrLessIsRefused(t *testing.T) {
 	s := &cases{}
 	for _, amount := range []int64{0, -1, -9_000_000_000_000_000_000} {
-		if _, err := s.debit(t.Context(), nil, kernel.NewCharacterID(), GoldInput{Amount: amount, Cause: model.GoldMarket}); !errors.Is(err, kernel.ErrBadAmount) {
+		if _, err := s.debit(
+			t.Context(),
+			nil,
+			kernel.NewCharacterID(),
+			GoldInput{Amount: amount, Cause: model.GoldMarket},
+		); !errors.Is(
+			err,
+			kernel.ErrBadAmount,
+		) {
 			t.Errorf("a debit of %d: %v, want ErrBadAmount", amount, err)
 		}
 	}

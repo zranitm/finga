@@ -27,7 +27,13 @@ func TestABasicAttackGainsEnergyAsItReachesAMob(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := timelineData(t, nil)
-				inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{NewRoll: worldtest.Rolls(tc.roll)})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{NewRoll: worldtest.Rolls(tc.roll)},
+				)
 				defer stop()
 				tick(1)
 				p := warriorAt(nextToSlime)
@@ -220,8 +226,12 @@ func TestAPressTakenInAfterItsInputStepsIsToldWithTheNext(t *testing.T) {
 				told[d.AckSeq] = append(told[d.AckSeq], *d.Energy)
 			}
 		}
-		if !slices.Equal(told[1], nil) || !slices.Equal(told[2], []int{8}) || !slices.Equal(energiesTold(s), []int{10, 8}) {
-			t.Fatalf("energy told %v by ack; want nothing new with input 1, which Strike came during, and 8 with input 2", told)
+		if !slices.Equal(told[1], nil) || !slices.Equal(told[2], []int{8}) ||
+			!slices.Equal(energiesTold(s), []int{10, 8}) {
+			t.Fatalf(
+				"energy told %v by ack; want nothing new with input 1, which Strike came during, and 8 with input 2",
+				told,
+			)
 		}
 	})
 }
@@ -258,7 +268,13 @@ func TestAPressFarAheadIsToldOnceTheInputsCatchUp(t *testing.T) {
 
 // lateCancel moves the Warrior's attack's cancel point to 0.85 of it, so a skill pressed just after it starts waits several ticks.
 func lateCancel(t *testing.T) map[string]func(string) string {
-	return map[string]func(string) string{"classes.yaml": edit(t, "radius: 2.375, angle: 120, height: 1.75, length: 900ms", "radius: 2.375, angle: 120, height: 1.75, length: 900ms, cancel: 0.85")}
+	return map[string]func(string) string{
+		"classes.yaml": edit(
+			t,
+			"radius: 2.375, angle: 120, height: 1.75, length: 900ms",
+			"radius: 2.375, angle: 120, height: 1.75, length: 900ms, cancel: 0.85",
+		),
+	}
 }
 
 // A press that says it came during an input long stepped counts as pressed during the last one: told as spent once the next steps, while it waits, and once.
@@ -305,7 +321,13 @@ func TestAPressBehindTheInputsIsToldOnce(t *testing.T) {
 // A skill waiting for its turn when its player dies never starts: its turn finds the player dead, and the energy the death took stays at none.
 func TestAWaitingSkillDoesNotStartAfterADeath(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		slow := map[string]func(string) string{"classes.yaml": edit(t, "radius: 2.375, angle: 120, height: 1.75, length: 900ms", "radius: 2.375, angle: 120, height: 1.75, length: 9s")}
+		slow := map[string]func(string) string{
+			"classes.yaml": edit(
+				t,
+				"radius: 2.375, angle: 120, height: 1.75, length: 900ms",
+				"radius: 2.375, angle: 120, height: 1.75, length: 9s",
+			),
+		}
 		inst, stop := worldtest.RunMap(t, timelineData(t, slow), arena(t, time.Hour), nil, worldtest.Options{})
 		defer stop()
 		tick(1)
@@ -314,7 +336,11 @@ func TestAWaitingSkillDoesNotStartAfterADeath(t *testing.T) {
 		s := join(t, inst, p)
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(1)
-		strike := castAsync(inst, p.ID, "strike") // waits for the 9 s attack's cancel point, long after the slime's touch
+		strike := castAsync(
+			inst,
+			p.ID,
+			"strike",
+		) // waits for the 9 s attack's cancel point, long after the slime's touch
 		untilDead(t, s, p.ID)
 		tick(1)
 		if err := <-strike; !errors.Is(err, kernel.ErrCharacterDead) {

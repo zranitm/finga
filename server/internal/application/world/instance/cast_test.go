@@ -32,8 +32,20 @@ func skillDataWith(t *testing.T, more map[string]func(string) string) *gamedata.
 	t.Helper()
 	edits := map[string]func(string) string{
 		"classes.yaml": func(s string) string {
-			s = edit(t, "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]", "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, mend]")(s)
-			return edit(t, "skills: [slash_blast, iron_body, charge, ground_slam, war_cry, taunt, toughness, unyielding, bastion]", "skills: [slash_blast, iron_body, charge, ground_slam, war_cry, taunt, toughness, unyielding, bastion, rally]")(s)
+			s = edit(
+				t,
+				"skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]",
+				"skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, mend]",
+			)(
+				s,
+			)
+			return edit(
+				t,
+				"skills: [slash_blast, iron_body, charge, ground_slam, war_cry, taunt, toughness, unyielding, bastion]",
+				"skills: [slash_blast, iron_body, charge, ground_slam, war_cry, taunt, toughness, unyielding, bastion, rally]",
+			)(
+				s,
+			)
 		},
 		"skills.yaml": func(s string) string {
 			return s + `
@@ -181,7 +193,13 @@ func TestASkillIsRefused(t *testing.T) {
 	}
 	t.Run("when dead", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			inst, stop := worldtest.RunMap(t, skillData(t), arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				skillData(t),
+				arena(t, time.Hour),
+				nil,
+				worldtest.Options{Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			tick(1)
 			p := caster(nextToSlime)
@@ -228,7 +246,10 @@ func TestStrikeHitsWithItsPowerUpToItsTargets(t *testing.T) {
 	} {
 		t.Run(fmt.Sprintf("at %d points", tc.points), func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				data := skillDataWith(t, map[string]func(string) string{"mobs.yaml": edit(t, "hp: 34", "hp: 1000000")}) // no kill's EXP levels the caster up
+				data := skillDataWith(
+					t,
+					map[string]func(string) string{"mobs.yaml": edit(t, "hp: 34", "hp: 1000000")},
+				) // no kill's EXP levels the caster up
 				inst, stop := worldtest.RunMap(t, data, crowd(t), nil, worldtest.Options{})
 				defer stop()
 				tick(1)
@@ -246,7 +267,8 @@ func TestStrikeHitsWithItsPowerUpToItsTargets(t *testing.T) {
 				hit := map[uint64]bool{}
 				for _, d := range got {
 					hit[d.Target.Mob] = true
-					if d.Source.Player != p.ID || d.Miss || d.Amount <= 24 { // the basic swing's 24, times a power over 1
+					if d.Source.Player != p.ID || d.Miss ||
+						d.Amount <= 24 { // the basic swing's 24, times a power over 1
 						t.Fatalf("damage %+v", d)
 					}
 				}
@@ -255,7 +277,8 @@ func TestStrikeHitsWithItsPowerUpToItsTargets(t *testing.T) {
 				}
 				stage := map[int]int{1: 0, 25: 2}[tc.points]
 				for _, sk := range [][]model.SkillUsed{eventsOf[model.SkillUsed](s), eventsOf[model.SkillUsed](watcher)} {
-					if len(sk) != 1 || sk[0].Caster != p.ID || sk[0].Skill != "strike" || sk[0].Stage != stage || sk[0].Aim != 0 {
+					if len(sk) != 1 || sk[0].Caster != p.ID || sk[0].Skill != "strike" || sk[0].Stage != stage ||
+						sk[0].Aim != 0 {
 						t.Fatalf("skills used %+v", sk)
 					}
 				}
@@ -285,7 +308,8 @@ func TestStrikesPowerMultipliesTheAttack(t *testing.T) {
 		}
 		warrior, _ := data.Class("warrior")
 		slime, _ := data.Mob("green_slime")
-		attack := model.PlayerAttacker(instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived, gamedata.Physical).Times(1.55)
+		attack := model.PlayerAttacker(instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived, gamedata.Physical).
+			Times(1.55)
 		want := model.Resolve(attack, model.MobDefender(slime), data.StatRules().Hit, worldtest.FixedRoll{V: 0.5})
 		if got := damages(s); len(got) != 1 || got[0].Amount != want.Damage {
 			t.Fatalf("damages %+v, want %d: physical attack × 1.55", got, want.Damage)
@@ -300,7 +324,15 @@ func TestAHealMendsTheCasterAndTheNearestPartyMember(t *testing.T) {
 		parties := &fakeParties{}
 		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Parties: parties})
 		defer stop()
-		a, near, far, stranger := caster(30), warriorAt(31.5), warriorAt(32.8), warriorAt(30.6) // past the slime's sight
+		a, near, far, stranger := caster(
+			30,
+		), warriorAt(
+			31.5,
+		), warriorAt(
+			32.8,
+		), warriorAt(
+			30.6,
+		) // past the slime's sight
 		parties.parties = [][]kernel.CharacterID{{a.ID, near.ID, far.ID}}
 		sinks := map[kernel.CharacterID]*worldtest.Sink{}
 		for _, p := range []*model.Player{&a, &near, &far, &stranger} {
@@ -311,7 +343,20 @@ func TestAHealMendsTheCasterAndTheNearestPartyMember(t *testing.T) {
 			t.Fatal(err)
 		}
 		warrior, _ := data.Class("warrior")
-		heal := int(math.Round(instance.StatsOf(data, warrior, 1, a.Points, a.Skills, a.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.MagicAttack * 2))
+		heal := int(
+			math.Round(
+				instance.StatsOf(
+					data,
+					warrior,
+					1,
+					a.Points,
+					a.Skills,
+					a.Worn,
+					progression.ItemStats{},
+					worldtest.TickInterval,
+				).Derived.MagicAttack * 2,
+			),
+		)
 		for _, c := range []struct {
 			name string
 			id   kernel.CharacterID
@@ -347,7 +392,20 @@ func TestAHealGoesToTheHurtOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 		warrior, _ := data.Class("warrior")
-		heal := int(math.Round(instance.StatsOf(data, warrior, 1, a.Points, a.Skills, a.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.MagicAttack * 2))
+		heal := int(
+			math.Round(
+				instance.StatsOf(
+					data,
+					warrior,
+					1,
+					a.Points,
+					a.Skills,
+					a.Worn,
+					progression.ItemStats{},
+					worldtest.TickInterval,
+				).Derived.MagicAttack * 2,
+			),
+		)
 		for _, c := range []struct {
 			name string
 			id   kernel.CharacterID
@@ -405,7 +463,13 @@ func TestABuffAddsToTheStatsUntilItEnds(t *testing.T) {
 
 func TestBuffsEndAtDeath(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		inst, stop := worldtest.RunMap(t, skillData(t), arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+		inst, stop := worldtest.RunMap(
+			t,
+			skillData(t),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		tick(1)
 		p := caster(nextToSlime)
@@ -415,7 +479,10 @@ func TestBuffsEndAtDeath(t *testing.T) {
 			t.Fatal(err)
 		}
 		untilDead(t, s, p.ID) // the slime's hop kills
-		if changed := sheets(s); len(changed) != 2 || changed[1].Sheet.DerivedSkills.PhysicalAttack != 0 || changed[1].HP != 0 {
+		if changed := sheets(
+			s,
+		); len(changed) != 2 || changed[1].Sheet.DerivedSkills.PhysicalAttack != 0 ||
+			changed[1].HP != 0 {
 			t.Fatalf("stats changed %+v, want the sheet without Rally at death", changed)
 		}
 	})
@@ -476,7 +543,16 @@ func TestASkillsCooldown(t *testing.T) {
 		s := join(t, inst, p)
 		warrior, _ := data.Class("warrior")
 		strike, _ := data.Skill("strike")
-		speed := instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived.CooldownSpeed
+		speed := instance.StatsOf(
+			data,
+			warrior,
+			1,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived.CooldownSpeed
 		full := model.SkillCooldownTicks(strike.Stages[0].Cooldown, 0, worldtest.TickInterval)
 		cd := model.SkillCooldownTicks(strike.Stages[0].Cooldown, speed, worldtest.TickInterval)
 		if cd >= full {
@@ -501,7 +577,11 @@ func TestASkillsCooldown(t *testing.T) {
 			t.Fatalf("used again at tick %d, want %d: %d ticks after, less the slack", second, first+cd-slack, cd)
 		}
 		if third := usedAt(); third != first+2*cd-slack {
-			t.Fatalf("used a third time at tick %d, want %d: the second cooldown counts from the first's end", third, first+2*cd-slack)
+			t.Fatalf(
+				"used a third time at tick %d, want %d: the second cooldown counts from the first's end",
+				third,
+				first+2*cd-slack,
+			)
 		}
 	})
 }
@@ -531,7 +611,10 @@ func TestAMapChangeCarriesCooldownsAndBuffs(t *testing.T) {
 		}
 		timers := tr.moved[0].Timers
 		cooldown, buff := time.Until(timers.Cooldowns["rally"]), timers.Buffs["rally"]
-		if left := time.Until(buff.Until); cooldown <= 0 || cooldown >= time.Second || left <= time.Second || left >= 2*time.Second || buff.Points != 1 {
+		if left := time.Until(
+			buff.Until,
+		); cooldown <= 0 || cooldown >= time.Second || left <= time.Second || left >= 2*time.Second ||
+			buff.Points != 1 {
 			t.Fatalf("carried %+v, want Rally part way through its 1 s cooldown and 2 s buff, at its 1 point", timers)
 		}
 
@@ -574,7 +657,10 @@ func TestACheckpointKeepsTheSkillTimersAndAFreshJoinCountsThemOn(t *testing.T) {
 			}
 			timers := saved[0].Timers
 			cooldown, buff := time.Until(timers.Cooldowns["rally"]), timers.Buffs["rally"]
-			if cooldown <= 0 || cooldown > time.Second || time.Until(buff.Until) <= time.Second || time.Until(buff.Until) > 2*time.Second || buff.Points != 1 || len(timers.Cooldowns) != 1 {
+			if cooldown <= 0 || cooldown > time.Second || time.Until(buff.Until) <= time.Second ||
+				time.Until(buff.Until) > 2*time.Second ||
+				buff.Points != 1 ||
+				len(timers.Cooldowns) != 1 {
 				t.Fatalf("saved %+v, want only Rally's 1 s cooldown and 2 s buff, at its 1 point", timers)
 			}
 		})
@@ -587,8 +673,11 @@ func TestACheckpointKeepsTheSkillTimersAndAFreshJoinCountsThemOn(t *testing.T) {
 			p := caster(nextToSlime)
 			now := time.Now()
 			p.Timers = model.SkillTimers{
-				Cooldowns: map[string]time.Time{"rally": now.Add(500 * time.Millisecond), "strike": now.Add(-time.Second)},
-				Buffs:     map[string]model.BuffTimer{"rally": {Until: now.Add(time.Second), Points: 1}},
+				Cooldowns: map[string]time.Time{
+					"rally":  now.Add(500 * time.Millisecond),
+					"strike": now.Add(-time.Second),
+				},
+				Buffs: map[string]model.BuffTimer{"rally": {Until: now.Add(time.Second), Points: 1}},
 			}
 			s := join(t, inst, p)
 			if err := cast(inst, p.ID, "rally"); !errors.Is(err, kernel.ErrSkillCoolingDown) {

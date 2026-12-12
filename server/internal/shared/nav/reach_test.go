@@ -55,7 +55,8 @@ func (n *Grid) steps(i int, r, rise float64, lv levels, visit func(j int)) {
 			continue // a body fits on j, so whatever lies beyond it is reached from there
 		}
 		// j is too tight to stand in, as beside a solid, so the jump goes on to f if j has room for the body at the jump's height
-		if f := n.sides(j)[k]; f >= 0 && n.flags[f]&barred == 0 && n.fits(f, r) && lv.over[f]-ground <= rise && clearance(n.g, n.step, n.centre(j), ground+rise) >= r {
+		if f := n.sides(j)[k]; f >= 0 && n.flags[f]&barred == 0 && n.fits(f, r) && lv.over[f]-ground <= rise &&
+			clearance(n.g, n.step, n.centre(j), ground+rise) >= r {
 			visit(f)
 		}
 	}

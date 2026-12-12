@@ -127,7 +127,8 @@ func TestThePartyCopy(t *testing.T) {
 			social.events <- model.Membership{Characters: []kernel.CharacterID{bo}}
 			social.events <- model.Membership{Characters: []kernel.CharacterID{ann}, Party: model.Party{ID: "party-2", Members: []kernel.CharacterID{ann}}}
 			synctest.Wait()
-			if slices.Contains(p.Party(ann).Members, bo) || p.Party(bo).Members != nil || len(p.Party(ann).Members) != 1 {
+			if slices.Contains(p.Party(ann).Members, bo) || p.Party(bo).Members != nil ||
+				len(p.Party(ann).Members) != 1 {
 				t.Fatalf("after bo left: ann %v, bo %v", p.Party(ann).Members, p.Party(bo).Members)
 			}
 		}
@@ -149,7 +150,10 @@ func TestThePartyCopy(t *testing.T) {
 				t.Fatalf("after the new subscription: ann %v, bo %v", p.Party(ann).Members, p.Party(bo).Members)
 			}
 			if p.Epoch() != 2 {
-				t.Fatalf("epoch %d after the second subscription; the maps tell social their players again on each", p.Epoch())
+				t.Fatalf(
+					"epoch %d after the second subscription; the maps tell social their players again on each",
+					p.Epoch(),
+				)
 			}
 		}
 		{ // a copy handed out is the caller's
@@ -170,7 +174,8 @@ func TestMemberUpdates(t *testing.T) {
 			ann := kernel.NewCharacterID()
 			p.Update(model.MemberUpdate{ID: ann, MapID: "cave", Class: "warrior", Level: 5, HP: 40, MaxHP: 120})
 			synctest.Wait()
-			if got := social.sent(); len(got) != 1 || got[0] != (model.MemberUpdate{ID: ann, MapID: "cave", Class: "warrior", Level: 5, HP: 40, MaxHP: 120}) {
+			if got := social.sent(); len(got) != 1 ||
+				got[0] != (model.MemberUpdate{ID: ann, MapID: "cave", Class: "warrior", Level: 5, HP: 40, MaxHP: 120}) {
 				t.Fatalf("updates %+v", got)
 			}
 		})
@@ -192,10 +197,12 @@ func TestMemberUpdates(t *testing.T) {
 			time.Sleep(time.Second)
 			synctest.Wait()
 			got := social.sent()
-			if len(got) != 3 || got[1].ID != bo || got[2] != (model.MemberUpdate{ID: ann, MapID: "cave", Level: 5, HP: 40, MaxHP: 120}) {
+			if len(got) != 3 || got[1].ID != bo ||
+				got[2] != (model.MemberUpdate{ID: ann, MapID: "cave", Level: 5, HP: 40, MaxHP: 120}) {
 				t.Fatalf("updates %+v, want Ann's again after Bo's", got)
 			}
-			if !strings.Contains(logs.String(), `"msg":"member update failed; retrying"`) || !strings.Contains(logs.String(), ann.String()) {
+			if !strings.Contains(logs.String(), `"msg":"member update failed; retrying"`) ||
+				!strings.Contains(logs.String(), ann.String()) {
 				t.Fatalf("log %q", logs.String())
 			}
 		})
@@ -221,7 +228,9 @@ func TestMemberUpdates(t *testing.T) {
 			social.gate = make(chan struct{})
 			p := runCopy(t, social, slog.New(slog.DiscardHandler))
 			ann := kernel.NewCharacterID()
-			p.Update(model.MemberUpdate{ID: ann, MapID: "cave", Level: 5, HP: 40, MaxHP: 120}) // taken, and held at the gate
+			p.Update(
+				model.MemberUpdate{ID: ann, MapID: "cave", Level: 5, HP: 40, MaxHP: 120},
+			) // taken, and held at the gate
 			synctest.Wait()
 			others := map[kernel.CharacterID]bool{}
 			for range 2000 {
@@ -244,13 +253,17 @@ func TestMemberUpdates(t *testing.T) {
 				}
 				delete(others, u.ID)
 			}
-			if len(others) != 0 || len(anns) != 2 || anns[1] != (model.MemberUpdate{ID: ann, MapID: "cave", Level: 6, HP: 20, MaxHP: 130}) {
+			if len(others) != 0 || len(anns) != 2 ||
+				anns[1] != (model.MemberUpdate{ID: ann, MapID: "cave", Level: 6, HP: 20, MaxHP: 130}) {
 				t.Fatalf("%d members never sent; Ann's %+v", len(others), anns)
 			}
 		})
 	})
 	t.Run("Update never blocks", func(t *testing.T) {
-		p := party.NewCopy(party.Deps{Social: newFakeSocial(), Logger: slog.New(slog.DiscardHandler)}, party.Options{World: "world-1"}) // never Run: nothing drains
+		p := party.NewCopy(
+			party.Deps{Social: newFakeSocial(), Logger: slog.New(slog.DiscardHandler)},
+			party.Options{World: "world-1"},
+		) // never Run: nothing drains
 		start := time.Now()
 		for range 4096 {
 			p.Update(model.MemberUpdate{ID: kernel.NewCharacterID(), MapID: "town", Level: 1, HP: 1, MaxHP: 1})
@@ -263,7 +276,10 @@ func TestMemberUpdates(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			social := newFakeSocial()
 			social.panics = true
-			p := party.NewCopy(party.Deps{Social: social, Logger: slog.New(slog.DiscardHandler)}, party.Options{World: "world-1"})
+			p := party.NewCopy(
+				party.Deps{Social: social, Logger: slog.New(slog.DiscardHandler)},
+				party.Options{World: "world-1"},
+			)
 			p.Update(model.MemberUpdate{ID: kernel.NewCharacterID(), MapID: "town", Level: 1, HP: 10, MaxHP: 10})
 			if e, ok := errors.AsType[*panics.Error](p.Run(context.Background())); !ok || e.Value != "bad update" {
 				t.Fatal("Run kept going after its update loop panicked")

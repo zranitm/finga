@@ -75,8 +75,16 @@ func TestAModulesFilesCreateOnlyItsTables(t *testing.T) {
 	}{
 		{"account", []string{"accounts", "sessions"}, []string{"characters", "items"}},
 		{"character", []string{"characters"}, []string{"accounts", "items"}},
-		{"item", []string{"items", "item_events", "outbox", "idempotency_keys", "account_pieces", "character_looks"}, []string{"accounts", "characters"}},
-		{"pvp", []string{"pvp_ratings", "pvp_matches", "pvp_match_fighters", "pvp_builds"}, []string{"accounts", "characters", "items"}},
+		{
+			"item",
+			[]string{"items", "item_events", "outbox", "idempotency_keys", "account_pieces", "character_looks"},
+			[]string{"accounts", "characters"},
+		},
+		{
+			"pvp",
+			[]string{"pvp_ratings", "pvp_matches", "pvp_match_fighters", "pvp_builds"},
+			[]string{"accounts", "characters", "items"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.module, func(t *testing.T) {
@@ -134,7 +142,9 @@ func TestTheSequenceRollsBackAndLeavesCitext(t *testing.T) {
 		}
 	}
 	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_extension WHERE extname = 'citext'`).Scan(&n); err != nil || n != 1 {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_extension WHERE extname = 'citext'`).
+		Scan(&n); err != nil ||
+		n != 1 {
 		t.Fatalf("citext: %d, %v", n, err)
 	}
 }

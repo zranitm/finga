@@ -11,7 +11,12 @@ import (
 )
 
 // buildCharacter adds the character module to h, over the item module.
-func buildCharacter(ctx context.Context, h *host.Host, data *gamedata.Data, items *item.Module) (*character.Module, error) {
+func buildCharacter(
+	ctx context.Context,
+	h *host.Host,
+	data *gamedata.Data,
+	items *item.Module,
+) (*character.Module, error) {
 	m, err := h.Module("character")
 	if err != nil {
 		return nil, err
@@ -24,5 +29,13 @@ func buildCharacter(ctx context.Context, h *host.Host, data *gamedata.Data, item
 	if err != nil {
 		return nil, err
 	}
-	return character.New(character.Deps{Calls: calls, Logger: m.Logger, Data: data, Item: items, Store: repository.NewPostgres(pool, dbMetrics)})
+	return character.New(
+		character.Deps{
+			Calls:  calls,
+			Logger: m.Logger,
+			Data:   data,
+			Item:   items,
+			Store:  repository.NewPostgres(pool, dbMetrics),
+		},
+	)
 }

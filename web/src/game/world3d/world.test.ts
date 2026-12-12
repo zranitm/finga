@@ -85,6 +85,7 @@ import { ui } from '@/state/ui';
 import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
 import { FakeWebSocket } from '@/testing/fake-socket';
 import type { ServerInit } from '@/testing/fake-socket';
+import { storesHost } from '@/testing/game-host';
 import { mapJson, servePublic } from '@/testing/public-on-disk';
 import { fixtureFile, HOLLOW, SHOAL, TINY, tinyFile } from '@/testing/region-fixture';
 import { resetStores } from '@/testing/reset-stores';
@@ -418,6 +419,7 @@ async function playing(mapId: string, x: number, z: number, cls = 'warrior'): Pr
         },
       },
       now: () => t,
+      host: storesHost(),
       reload: () => chunkWork.reloads++,
     },
     arriving,

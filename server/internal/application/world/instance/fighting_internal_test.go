@@ -23,13 +23,23 @@ func TestAWindUpLandsOnlyInTheFight(t *testing.T) {
 		p.ID = kernel.NewCharacterID()
 		landed := 0
 		p.windUps = []windUp{{at: 5, land: func() { landed++ }}}
-		i := &Instance{tick: 5, players: map[kernel.CharacterID]*player{p.ID: p}, order: []kernel.CharacterID{p.ID}, match: &match{phase: tc.phase}}
+		i := &Instance{
+			tick:    5,
+			players: map[kernel.CharacterID]*player{p.ID: p},
+			order:   []kernel.CharacterID{p.ID},
+			match:   &match{phase: tc.phase},
+		}
 		i.landWindUps()
 		i.match.phase = model.PhaseFight // the next round
 		i.tick++
 		i.landWindUps()
 		if (landed > 0) != tc.lands {
-			t.Errorf("a wind-up due in phase %v: landed %d times, want it %v", tc.phase, landed, map[bool]string{true: "landed in the fight", false: "dropped"}[tc.lands])
+			t.Errorf(
+				"a wind-up due in phase %v: landed %d times, want it %v",
+				tc.phase,
+				landed,
+				map[bool]string{true: "landed in the fight", false: "dropped"}[tc.lands],
+			)
 		}
 	}
 }
@@ -48,8 +58,20 @@ func TestDamageOverTimeHurtsOnlyInTheFight(t *testing.T) {
 	} {
 		p := &player{}
 		p.ID, p.HP = kernel.NewCharacterID(), 100
-		p.statuses.Inflict(model.Infliction{Status: gamedata.Status{ID: "poison", Group: gamedata.Dot}, Ticks: 100, Every: 1}, 1, 0, 0, 0)
-		i := &Instance{tick: 3, m: &gamedata.Map{}, players: map[kernel.CharacterID]*player{p.ID: p}, order: []kernel.CharacterID{p.ID}, match: tc.match}
+		p.statuses.Inflict(
+			model.Infliction{Status: gamedata.Status{ID: "poison", Group: gamedata.Dot}, Ticks: 100, Every: 1},
+			1,
+			0,
+			0,
+			0,
+		)
+		i := &Instance{
+			tick:    3,
+			m:       &gamedata.Map{},
+			players: map[kernel.CharacterID]*player{p.ID: p},
+			order:   []kernel.CharacterID{p.ID},
+			match:   tc.match,
+		}
 		i.runStatuses()
 		if hurt := len(i.events) > 0; hurt != tc.hurt {
 			t.Errorf("%s: %d damage events, want them only in the fight", tc.name, len(i.events))

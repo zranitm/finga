@@ -89,7 +89,14 @@ func TestEveryShippedAreaPlaysOnItsPlansLines(t *testing.T) {
 				slanted = slanted || crossedBySlant(ar.Area, cx, cz)
 			}
 			if !slanted && int(a) != want {
-				t.Errorf("%s: the square at [%g %g] plays in %s; its plan puts it in %s", f, cx-AreaCell/2, cz-AreaCell/2, areaName(p, int(a)), areaName(p, want))
+				t.Errorf(
+					"%s: the square at [%g %g] plays in %s; its plan puts it in %s",
+					f,
+					cx-AreaCell/2,
+					cz-AreaCell/2,
+					areaName(p, int(a)),
+					areaName(p, want),
+				)
 			}
 		}
 	}

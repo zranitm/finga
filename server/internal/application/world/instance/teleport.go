@@ -71,7 +71,12 @@ func (i *Instance) startTeleport(m teleportMsg) {
 	case p.channel != nil:
 		m.done <- kernel.ErrTeleportBusy
 	default:
-		p.channel = &channel{target: target, at: at, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
+		p.channel = &channel{
+			target: target,
+			at:     at,
+			seq:    p.pressedDuring(m.seq),
+			end:    i.tick + i.ticksFor(i.data.TeleportChannel()),
+		}
 		m.done <- nil
 	}
 }
@@ -105,7 +110,12 @@ func (i *Instance) startSwitch(m switchMsg) {
 	case p.channel != nil:
 		m.done <- kernel.ErrTeleportBusy
 	default:
-		p.channel = &channel{target: i.m, to: m.n, seq: p.pressedDuring(m.seq), end: i.tick + i.ticksFor(i.data.TeleportChannel())}
+		p.channel = &channel{
+			target: i.m,
+			to:     m.n,
+			seq:    p.pressedDuring(m.seq),
+			end:    i.tick + i.ticksFor(i.data.TeleportChannel()),
+		}
 		m.done <- nil
 	}
 }

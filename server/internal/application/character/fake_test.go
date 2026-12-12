@@ -28,7 +28,14 @@ type fakeStore struct {
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{chars: map[kernel.CharacterID]model.Character{}, quests: map[kernel.CharacterID]map[string]model.Quest{}, skills: map[kernel.CharacterID]map[string]model.SkillPoints{}, timers: map[kernel.CharacterID][]model.SkillTimer{}, found: map[kernel.CharacterID][]model.Waypoint{}, explore: map[kernel.CharacterID]map[string]model.Explored{}}
+	return &fakeStore{
+		chars:   map[kernel.CharacterID]model.Character{},
+		quests:  map[kernel.CharacterID]map[string]model.Quest{},
+		skills:  map[kernel.CharacterID]map[string]model.SkillPoints{},
+		timers:  map[kernel.CharacterID][]model.SkillTimer{},
+		found:   map[kernel.CharacterID][]model.Waypoint{},
+		explore: map[kernel.CharacterID]map[string]model.Explored{},
+	}
 }
 
 // Saves are the direct writes: each takes the lock a transaction would.
@@ -48,7 +55,12 @@ func (d directSaves) SaveWaypoints(ctx context.Context, id kernel.CharacterID, f
 	return fakeRepo(d).SaveWaypoints(ctx, id, found)
 }
 
-func (d directSaves) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
+func (d directSaves) SetSkillBar(
+	ctx context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+	bar []string,
+) error {
 	d.s.mu.Lock()
 	defer d.s.mu.Unlock()
 	return fakeRepo(d).SetSkillBar(ctx, id, account, bar)
@@ -58,7 +70,9 @@ func (s *fakeStore) InTx(_ context.Context, fn func(uow application.UnitOfWork) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.txCount++
-	chars, quests, skills := maps.Clone(s.chars), map[kernel.CharacterID]map[string]model.Quest{}, map[kernel.CharacterID]map[string]model.SkillPoints{}
+	chars, quests, skills := maps.Clone(
+		s.chars,
+	), map[kernel.CharacterID]map[string]model.Quest{}, map[kernel.CharacterID]map[string]model.SkillPoints{}
 	for id, qs := range s.quests {
 		quests[id] = maps.Clone(qs)
 	}

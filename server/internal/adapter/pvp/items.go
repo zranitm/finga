@@ -20,7 +20,11 @@ type Items struct{ m ItemModule }
 func NewItems(m ItemModule) Items { return Items{m: m} }
 
 // GrantRankPieces puts each rank's piece in the account's wardrobe, giving back those new to it.
-func (i Items) GrantRankPieces(ctx context.Context, account kernel.AccountID, pieces []model.RankPiece) ([]model.RankPiece, error) {
+func (i Items) GrantRankPieces(
+	ctx context.Context,
+	account kernel.AccountID,
+	pieces []model.RankPiece,
+) ([]model.RankPiece, error) {
 	grants := make([]item.PieceGrant, 0, len(pieces))
 	for _, p := range pieces {
 		grants = append(grants, item.PieceGrant{Piece: p.Piece, Cause: item.PieceFromRank, Ref: p.Rank})
@@ -34,7 +38,11 @@ func (i Items) GrantRankPieces(ctx context.Context, account kernel.AccountID, pi
 }
 
 // GrantFeatPieces puts each feat's piece in the account's wardrobe, giving back those new to it.
-func (i Items) GrantFeatPieces(ctx context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (i Items) GrantFeatPieces(
+	ctx context.Context,
+	account kernel.AccountID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	grants := make([]item.PieceGrant, 0, len(pieces))
 	for _, p := range pieces {
 		grants = append(grants, item.PieceGrant{Piece: p.Piece, Cause: item.PieceFromFeat, Ref: p.Feat})

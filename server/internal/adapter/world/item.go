@@ -43,7 +43,12 @@ type ItemModule interface {
 	MarketMine(ctx context.Context, seller kernel.CharacterID) ([]item.Listing, error)
 	MarketWaiting(ctx context.Context, owner kernel.CharacterID) ([]item.Item, error)
 	Debit(ctx context.Context, actor item.Actor, r item.GoldRequest) (item.Result, error)
-	Charged(ctx context.Context, character kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error)
+	Charged(
+		ctx context.Context,
+		character kernel.CharacterID,
+		cause item.GoldCause,
+		id uuid.UUID,
+	) (item.Wallet, bool, error)
 }
 
 // Loot adapts the item module to loot.Items.
@@ -56,7 +61,18 @@ func NewLoot(items ItemModule) Loot { return Loot{items: items} }
 func (l Loot) AddMany(ctx context.Context, in model.GrantCall) (model.Granted, error) {
 	drops := make([]item.AddRequest, 0, len(in.Drops))
 	for _, d := range in.Drops {
-		drops = append(drops, item.AddRequest{Key: d.Key.String(), TemplateID: d.Template, Quantity: d.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: d.Key}, Stats: cloned(d.Stats), Gold: d.Gold, GoldCause: item.GoldCause(d.GoldCause)})
+		drops = append(
+			drops,
+			item.AddRequest{
+				Key:        d.Key.String(),
+				TemplateID: d.Template,
+				Quantity:   d.Quantity,
+				Cause:      item.Cause{Type: item.CauseDrop, ID: d.Key},
+				Stats:      cloned(d.Stats),
+				Gold:       d.Gold,
+				GoldCause:  item.GoldCause(d.GoldCause),
+			},
+		)
 	}
 	b, err := l.items.AddMany(ctx, item.Actor{Account: in.Account, Character: in.Character}, drops)
 	if err != nil {
@@ -74,10 +90,16 @@ func grantOutcome(o item.Outcome) model.GrantOutcome {
 	wallet := walletOf(o.Wallet)
 	switch {
 	case o.Err == nil && o.Replayed:
-		return model.GrantOutcome{Kind: model.GrantReplayed, Replayed: model.Inventory{Revision: o.Result.Revision, Slots: slotsOf(o.Result.Changed)}, Wallet: wallet}
+		return model.GrantOutcome{
+			Kind:     model.GrantReplayed,
+			Replayed: model.Inventory{Revision: o.Result.Revision, Slots: slotsOf(o.Result.Changed)},
+			Wallet:   wallet,
+		}
 	case o.Err == nil:
 		return model.GrantOutcome{Kind: model.GrantAdded, Wallet: wallet}
-	case errors.Is(o.Err, kernel.ErrEquipTabFull), errors.Is(o.Err, kernel.ErrUseTabFull), errors.Is(o.Err, kernel.ErrEtcTabFull):
+	case errors.Is(o.Err, kernel.ErrEquipTabFull),
+		errors.Is(o.Err, kernel.ErrUseTabFull),
+		errors.Is(o.Err, kernel.ErrEtcTabFull):
 		return model.GrantOutcome{Kind: model.GrantNoRoom}
 	case errors.Is(o.Err, kernel.ErrIdempotencyKeyReused):
 		return model.GrantOutcome{Kind: model.GrantReplayed}
@@ -109,7 +131,11 @@ func (e Equipment) Equip(ctx context.Context, c model.EquipCall) (model.Equipped
 
 // Unequip puts a worn item back in the Equip tab.
 func (e Equipment) Unequip(ctx context.Context, c model.UnequipCall) (model.Equipped, error) {
-	res, err := e.items.Unequip(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.UnequipRequest{Key: c.Key, EquipSlot: c.EquipSlot, ToSlot: c.ToSlot})
+	res, err := e.items.Unequip(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.UnequipRequest{Key: c.Key, EquipSlot: c.EquipSlot, ToSlot: c.ToSlot},
+	)
 	if err != nil {
 		return model.Equipped{}, ruleOr(err)
 	}
@@ -118,20 +144,37 @@ func (e Equipment) Unequip(ctx context.Context, c model.UnequipCall) (model.Equi
 
 // Enhance tries once to raise a weapon, worn or in the bags.
 func (e Equipment) Enhance(ctx context.Context, c model.EnhanceCall) (model.Enhancing, error) {
-	res, err := e.items.Enhance(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.EnhanceRequest{Key: c.Key, ItemID: c.Item, At: c.At})
+	res, err := e.items.Enhance(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.EnhanceRequest{Key: c.Key, ItemID: c.Item, At: c.At},
+	)
 	if err != nil {
 		return model.Enhancing{}, ruleOr(err)
 	}
 	out := model.Enhancing{Equipped: equipped(res), Wallet: walletOf(res.Wallet)}
 	if x := res.Enhanced; x != nil {
-		out.Outcome = model.Enhanced{Item: c.Item, Result: string(x.Result), From: x.From, To: x.To, Chance: x.Chance, Roll: x.Roll, BreakChance: x.BreakChance, BreakRoll: x.BreakRoll}
+		out.Outcome = model.Enhanced{
+			Item:        c.Item,
+			Result:      string(x.Result),
+			From:        x.From,
+			To:          x.To,
+			Chance:      x.Chance,
+			Roll:        x.Roll,
+			BreakChance: x.BreakChance,
+			BreakRoll:   x.BreakRoll,
+		}
 	}
 	return out, nil
 }
 
 // Use takes one of a usable item from its stack, refused when the item isn't the template named.
 func (e Equipment) Use(ctx context.Context, c model.UseCall) (model.Inventory, bool, error) {
-	res, replayed, err := e.items.Use(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.UseRequest{Key: c.Key, ItemID: c.Item, Template: c.Template})
+	res, replayed, err := e.items.Use(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.UseRequest{Key: c.Key, ItemID: c.Item, Template: c.Template},
+	)
 	if err != nil {
 		return model.Inventory{}, false, ruleOr(err)
 	}
@@ -140,19 +183,31 @@ func (e Equipment) Use(ctx context.Context, c model.UseCall) (model.Inventory, b
 
 // Buy buys a count of a template from a shop.
 func (e Equipment) Buy(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.ShopBuy(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ShopBuyRequest{Key: c.Key, TemplateID: c.Template, Quantity: c.Quantity})
+	res, err := e.items.ShopBuy(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.ShopBuyRequest{Key: c.Key, TemplateID: c.Template, Quantity: c.Quantity},
+	)
 	return shopResultOf(res, err)
 }
 
 // Sell sells whole items to a shop.
 func (e Equipment) Sell(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.ShopSell(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ShopSellRequest{Key: c.Key, ItemIDs: c.Items})
+	res, err := e.items.ShopSell(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.ShopSellRequest{Key: c.Key, ItemIDs: c.Items},
+	)
 	return shopResultOf(res, err)
 }
 
 // BuyBack takes back an item sold.
 func (e Equipment) BuyBack(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.BuyBack(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.BuyBackRequest{Key: c.Key, Sale: c.Sale})
+	res, err := e.items.BuyBack(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.BuyBackRequest{Key: c.Key, Sale: c.Sale},
+	)
 	return shopResultOf(res, err)
 }
 
@@ -164,7 +219,16 @@ func (e Equipment) Sales(ctx context.Context, character kernel.CharacterID) ([]m
 	}
 	out := make([]model.ShopSale, 0, len(found))
 	for _, s := range found {
-		out = append(out, model.ShopSale{ID: s.ID, Template: s.Template, Quantity: s.Quantity, Price: s.Price, Stats: cloned(s.Stats)})
+		out = append(
+			out,
+			model.ShopSale{
+				ID:       s.ID,
+				Template: s.Template,
+				Quantity: s.Quantity,
+				Price:    s.Price,
+				Stats:    cloned(s.Stats),
+			},
+		)
 	}
 	return out, nil
 }
@@ -175,39 +239,80 @@ func shopResultOf(res item.Result, err error) (model.ShopResult, error) {
 	}
 	out := model.ShopResult{Items: inventoryOf(res), Wallet: walletOf(res.Wallet)}
 	if n := res.Sold; n != nil {
-		out.Sold = &model.SoldNotice{Seller: n.Seller, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance, Revision: n.Revision}
+		out.Sold = &model.SoldNotice{
+			Seller:   n.Seller,
+			Template: n.Template,
+			Quantity: n.Quantity,
+			Price:    n.Price,
+			Fee:      n.Fee,
+			Balance:  n.Balance,
+			Revision: n.Revision,
+		}
 	}
 	return out, nil
 }
 
 // List offers an inventory item on the marketplace.
 func (e Equipment) List(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.MarketList(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.ListRequest{Key: c.Key, ItemID: c.Item, Quantity: c.Quantity, Price: c.Price})
+	res, err := e.items.MarketList(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.ListRequest{Key: c.Key, ItemID: c.Item, Quantity: c.Quantity, Price: c.Price},
+	)
 	return shopResultOf(res, err)
 }
 
 // Unlist takes a listing back.
 func (e Equipment) Unlist(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.MarketUnlist(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.UnlistRequest{Key: c.Key, Listing: c.Listing})
+	res, err := e.items.MarketUnlist(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.UnlistRequest{Key: c.Key, Listing: c.Listing},
+	)
 	return shopResultOf(res, err)
 }
 
 // MarketBuy buys a whole listing.
 func (e Equipment) MarketBuy(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.MarketBuy(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.MarketBuyRequest{Key: c.Key, Listing: c.Listing})
+	res, err := e.items.MarketBuy(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.MarketBuyRequest{Key: c.Key, Listing: c.Listing},
+	)
 	return shopResultOf(res, err)
 }
 
 // Collect moves what waits at Collect into the inventory.
 func (e Equipment) Collect(ctx context.Context, c model.ShopCall) (model.ShopResult, error) {
-	res, err := e.items.MarketCollect(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.CollectRequest{Key: c.Key})
+	res, err := e.items.MarketCollect(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.CollectRequest{Key: c.Key},
+	)
 	return shopResultOf(res, err)
 }
 
 // Search is a page of the marketplace's listings.
 func (e Equipment) Search(ctx context.Context, s model.MarketSearch) ([]model.Listing, error) {
-	found, err := e.items.MarketSearch(ctx, item.SearchRequest{Kinds: s.Kinds, Name: s.Name, MinLevel: s.MinLevel, MaxLevel: s.MaxLevel, MinStars: s.MinStars, MaxStars: s.MaxStars, Class: s.Class,
-		MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, Stat: s.Stat, MinStat: s.MinStat, MinEnhancement: s.MinEnhancement, Sort: s.Sort, Page: s.Page})
+	found, err := e.items.MarketSearch(
+		ctx,
+		item.SearchRequest{
+			Kinds:          s.Kinds,
+			Name:           s.Name,
+			MinLevel:       s.MinLevel,
+			MaxLevel:       s.MaxLevel,
+			MinStars:       s.MinStars,
+			MaxStars:       s.MaxStars,
+			Class:          s.Class,
+			MinPrice:       s.MinPrice,
+			MaxPrice:       s.MaxPrice,
+			Stat:           s.Stat,
+			MinStat:        s.MinStat,
+			MinEnhancement: s.MinEnhancement,
+			Sort:           s.Sort,
+			Page:           s.Page,
+		},
+	)
 	if err != nil {
 		return nil, ruleOr(err)
 	}
@@ -226,7 +331,16 @@ func (e Equipment) Mine(ctx context.Context, character kernel.CharacterID) (mode
 	}
 	out := model.MarketMine{Listings: listingsOf(found)}
 	for _, it := range waiting {
-		out.Waiting = append(out.Waiting, model.WaitingItem{Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
+		out.Waiting = append(
+			out.Waiting,
+			model.WaitingItem{
+				Item:        it.ID,
+				Template:    it.TemplateID,
+				Quantity:    it.Quantity,
+				Stats:       cloned(it.Stats),
+				Enhancement: it.Enhancement,
+			},
+		)
 	}
 	return out, nil
 }
@@ -234,7 +348,23 @@ func (e Equipment) Mine(ctx context.Context, character kernel.CharacterID) (mode
 func listingsOf(found []item.Listing) []model.Listing {
 	out := make([]model.Listing, 0, len(found))
 	for _, l := range found {
-		out = append(out, model.Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: cloned(l.Stats), Enhancement: l.Enhancement, State: l.State, ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+		out = append(
+			out,
+			model.Listing{
+				ID:          l.ID,
+				Seller:      l.Seller,
+				Template:    l.Template,
+				Quantity:    l.Quantity,
+				Price:       l.Price,
+				Stats:       cloned(l.Stats),
+				Enhancement: l.Enhancement,
+				State:       l.State,
+				ListedAt:    l.ListedAt,
+				Expires:     l.Expires,
+				SoldAt:      l.SoldAt,
+				Fee:         l.Fee,
+			},
+		)
 	}
 	return out
 }
@@ -249,7 +379,13 @@ func (e Equipment) HandIn(ctx context.Context, c model.HandInCall) (model.Handed
 	if err != nil {
 		return model.HandedIn{}, ruleOr(err)
 	}
-	return model.HandedIn{Quest: c.Quest, Completion: c.Completion, Items: inventoryOf(res), Pieces: res.Pieces, Wallet: walletOf(res.Wallet)}, nil
+	return model.HandedIn{
+		Quest:      c.Quest,
+		Completion: c.Completion,
+		Items:      inventoryOf(res),
+		Pieces:     res.Pieces,
+		Wallet:     walletOf(res.Wallet),
+	}, nil
 }
 
 // handedInMax is the most completions one HandedIn may ask about: the item module's MaxHandedIn.
@@ -258,7 +394,12 @@ const handedInMax = 32
 // Give adds one item under the call's key, as a trainer's gift: a retried call, or one after a crash, gives it once while the item module keeps the key. A weapon look the class promoted to can't hold is cleared with it.
 func (e Equipment) Give(ctx context.Context, c model.GiftCall) (model.Gift, error) {
 	res, err := e.items.Add(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.AddRequest{
-		Key: c.Key.String(), TemplateID: c.Template, Quantity: 1, Cause: item.Cause{Type: item.CausePromotion, ID: c.Key}, Stats: cloned(c.Stats), Promotes: c.Promotes,
+		Key:        c.Key.String(),
+		TemplateID: c.Template,
+		Quantity:   1,
+		Cause:      item.Cause{Type: item.CausePromotion, ID: c.Key},
+		Stats:      cloned(c.Stats),
+		Promotes:   c.Promotes,
 	})
 	if err != nil {
 		return model.Gift{}, ruleOr(err)
@@ -272,7 +413,11 @@ func (e Equipment) Give(ctx context.Context, c model.GiftCall) (model.Gift, erro
 
 // Debit takes gold from the character's wallet under the call's key, so a retried charge takes it once; the wallet's refusal is kernel.ErrNotEnoughGold.
 func (e Equipment) Debit(ctx context.Context, c model.DebitCall) (model.Wallet, error) {
-	res, err := e.items.Debit(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.GoldRequest{Key: c.Key.String(), Amount: c.Amount, Cause: item.GoldCause(c.Cause), CauseID: c.CauseID})
+	res, err := e.items.Debit(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.GoldRequest{Key: c.Key.String(), Amount: c.Amount, Cause: item.GoldCause(c.Cause), CauseID: c.CauseID},
+	)
 	if err != nil {
 		return model.Wallet{}, ruleOr(err)
 	}
@@ -283,7 +428,12 @@ func (e Equipment) Debit(ctx context.Context, c model.DebitCall) (model.Wallet, 
 }
 
 // Charged is what the cause with that key moved in the character's wallet, false when it moved none.
-func (e Equipment) Charged(ctx context.Context, id kernel.CharacterID, cause string, key uuid.UUID) (model.Wallet, bool, error) {
+func (e Equipment) Charged(
+	ctx context.Context,
+	id kernel.CharacterID,
+	cause string,
+	key uuid.UUID,
+) (model.Wallet, bool, error) {
 	w, found, err := e.items.Charged(ctx, id, item.GoldCause(cause), key)
 	if err != nil {
 		return model.Wallet{}, false, ruleOr(err)
@@ -292,7 +442,11 @@ func (e Equipment) Charged(ctx context.Context, id kernel.CharacterID, cause str
 }
 
 // GrantFeatPieces grants the account each feat's piece, returning those new to it.
-func (e Equipment) GrantFeatPieces(ctx context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (e Equipment) GrantFeatPieces(
+	ctx context.Context,
+	account kernel.AccountID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	grants := make([]item.PieceGrant, 0, len(pieces))
 	for _, p := range pieces {
 		grants = append(grants, item.PieceGrant{Piece: p.Piece, Cause: item.PieceFromFeat, Ref: p.Feat})
@@ -310,7 +464,11 @@ func (e Equipment) GrantFeatPieces(ctx context.Context, account kernel.AccountID
 
 // SetLook wears a look, checked against the account's wardrobe and the live class.
 func (e Equipment) SetLook(ctx context.Context, c model.LookCall) (model.Look, error) {
-	res, err := e.items.SetLook(ctx, item.Actor{Account: c.Account, Character: c.Character}, item.LookRequest{Key: c.Key, Look: item.Look(c.Look), Class: c.Class})
+	res, err := e.items.SetLook(
+		ctx,
+		item.Actor{Account: c.Account, Character: c.Character},
+		item.LookRequest{Key: c.Key, Look: item.Look(c.Look), Class: c.Class},
+	)
 	if err != nil {
 		return model.Look{}, ruleOr(err)
 	}
@@ -330,7 +488,11 @@ func (e Equipment) Look(ctx context.Context, id kernel.CharacterID) (model.Look,
 }
 
 // HandedIn is which of the completions asked the item module handed in, each with the slots it changed, asked in batches of its limit.
-func (e Equipment) HandedIn(ctx context.Context, id kernel.CharacterID, asked []model.Completion) ([]model.HandedIn, error) {
+func (e Equipment) HandedIn(
+	ctx context.Context,
+	id kernel.CharacterID,
+	asked []model.Completion,
+) ([]model.HandedIn, error) {
 	var out []model.HandedIn
 	for part := range slices.Chunk(asked, handedInMax) {
 		in := make([]item.Completion, 0, len(part))
@@ -342,7 +504,16 @@ func (e Equipment) HandedIn(ctx context.Context, id kernel.CharacterID, asked []
 			return nil, ruleOr(err)
 		}
 		for _, h := range got {
-			out = append(out, model.HandedIn{Quest: h.Quest, Completion: h.Completion, Items: inventoryOf(h.Result), Pieces: h.Result.Pieces, Wallet: walletOf(h.Result.Wallet)})
+			out = append(
+				out,
+				model.HandedIn{
+					Quest:      h.Quest,
+					Completion: h.Completion,
+					Items:      inventoryOf(h.Result),
+					Pieces:     h.Result.Pieces,
+					Wallet:     walletOf(h.Result.Wallet),
+				},
+			)
 		}
 	}
 	return out, nil
@@ -370,7 +541,10 @@ func wornOf(items []item.Item, revision uint64) model.Worn {
 	out := model.Worn{Revision: revision}
 	for _, it := range items {
 		if it.Stats != nil && it.EquipSlot != "" {
-			out.Items = append(out.Items, model.WornItem{Template: it.TemplateID, Stats: *it.Stats, Enhancement: it.Enhancement})
+			out.Items = append(
+				out.Items,
+				model.WornItem{Template: it.TemplateID, Stats: *it.Stats, Enhancement: it.Enhancement},
+			)
 		}
 	}
 	return out
@@ -401,7 +575,13 @@ func slotItem(it *item.Item) *model.SlotItem {
 	if it == nil {
 		return nil
 	}
-	return &model.SlotItem{ID: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement}
+	return &model.SlotItem{
+		ID:          it.ID,
+		Template:    it.TemplateID,
+		Quantity:    it.Quantity,
+		Stats:       cloned(it.Stats),
+		Enhancement: it.Enhancement,
+	}
 }
 
 // cloned is a copy of a roll, so neither module sees the other change it.
@@ -434,7 +614,12 @@ func (s Starter) GrantStarter(ctx context.Context, account kernel.AccountID, id 
 }
 
 // Offered reads what the character holds of the items asked, as the other side of a trade will see them: an item that isn't theirs is not found, one worn is refused, and a count over the stack's or gold over the wallet's is refused too.
-func (e Equipment) Offered(ctx context.Context, who kernel.CharacterID, asked []model.TradeAsk, gold int64) ([]model.TradeItem, error) {
+func (e Equipment) Offered(
+	ctx context.Context,
+	who kernel.CharacterID,
+	asked []model.TradeAsk,
+	gold int64,
+) ([]model.TradeItem, error) {
 	inv, err := e.items.Inventory(ctx, who)
 	if err != nil {
 		return nil, ruleOr(err)
@@ -454,7 +639,16 @@ func (e Equipment) Offered(ctx context.Context, who kernel.CharacterID, asked []
 			return nil, kernel.ErrBadQuantity
 		}
 		it := inv.Items[k]
-		out = append(out, model.TradeItem{ID: it.ID, Template: it.TemplateID, Quantity: a.Quantity, Stats: cloned(it.Stats), Enhancement: it.Enhancement})
+		out = append(
+			out,
+			model.TradeItem{
+				ID:          it.ID,
+				Template:    it.TemplateID,
+				Quantity:    a.Quantity,
+				Stats:       cloned(it.Stats),
+				Enhancement: it.Enhancement,
+			},
+		)
 	}
 	return out, nil
 }

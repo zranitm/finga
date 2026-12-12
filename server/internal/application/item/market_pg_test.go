@@ -27,7 +27,18 @@ func (h *harness) other() model.Actor {
 // fund gives a player gold, as a drop does.
 func (h *harness) fund(t *testing.T, a model.Actor, amount int64) {
 	t.Helper()
-	b, err := h.svc.AddMany(context.Background(), a, []application.AddInput{{Key: uuidv7.NewString(), Gold: amount, GoldCause: model.GoldDrop, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}}})
+	b, err := h.svc.AddMany(
+		context.Background(),
+		a,
+		[]application.AddInput{
+			{
+				Key:       uuidv7.NewString(),
+				Gold:      amount,
+				GoldCause: model.GoldDrop,
+				Cause:     model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			},
+		},
+	)
 	if err != nil || b.Outcomes[0].Err != nil {
 		t.Fatalf("funding %d: %v, %v", amount, err, b.Outcomes)
 	}
@@ -37,7 +48,8 @@ func (h *harness) fund(t *testing.T, a model.Actor, amount int64) {
 func (h *harness) goldOf(t *testing.T, a model.Actor) int64 {
 	t.Helper()
 	var b int64
-	if err := h.pool.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, uuid.UUID(a.Character)).Scan(&b); err != nil {
+	if err := h.pool.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, uuid.UUID(a.Character)).
+		Scan(&b); err != nil {
 		t.Fatal(err)
 	}
 	return b
@@ -45,7 +57,17 @@ func (h *harness) goldOf(t *testing.T, a model.Actor) int64 {
 
 func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) model.Item {
 	t.Helper()
-	res, err := h.svc.Add(context.Background(), a, application.AddInput{Key: uuidv7.NewString(), TemplateID: template, Quantity: qty, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: h.roll(template)})
+	res, err := h.svc.Add(
+		context.Background(),
+		a,
+		application.AddInput{
+			Key:        uuidv7.NewString(),
+			TemplateID: template,
+			Quantity:   qty,
+			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Stats:      h.roll(template),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +75,11 @@ func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) mo
 }
 
 func (h *harness) list(a model.Actor, id kernel.ItemID, qty int, price int64) (application.Changes, error) {
-	return h.svc.List(context.Background(), a, application.ListInput{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price})
+	return h.svc.List(
+		context.Background(),
+		a,
+		application.ListInput{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price},
+	)
 }
 
 func (h *harness) mine(t *testing.T, a model.Actor) []model.Listing {
@@ -87,7 +113,8 @@ func (h *harness) heldBy(t *testing.T, a model.Actor, template string) int {
 func (h *harness) locationOf(t *testing.T, id kernel.ItemID) string {
 	t.Helper()
 	var loc string
-	if err := h.pool.QueryRow(context.Background(), `SELECT location FROM items WHERE id = $1`, uuid.UUID(id)).Scan(&loc); err != nil {
+	if err := h.pool.QueryRow(context.Background(), `SELECT location FROM items WHERE id = $1`, uuid.UUID(id)).
+		Scan(&loc); err != nil {
 		t.Fatal(err)
 	}
 	return loc
@@ -111,7 +138,8 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 		t.Fatalf("the retry: %v, %d listings", err, len(h.mine(t, h.actor)))
 	}
 	l := h.mine(t, h.actor)[0]
-	if l.Price != 500 || l.Quantity != 1 || l.Stats == nil || !l.Expires.After(time.Now().Add(6*24*time.Hour)) || l.State != model.ListingOpen {
+	if l.Price != 500 || l.Quantity != 1 || l.Stats == nil || !l.Expires.After(time.Now().Add(6*24*time.Hour)) ||
+		l.State != model.ListingOpen {
 		t.Fatalf("the listing %+v", l)
 	}
 	worn := h.give(t, h.actor, "wooden_club", 1)
@@ -184,7 +212,9 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	if err != nil || res.Wallet == nil || res.Wallet.Delta != -1000 || res.Wallet.Balance != 500 {
 		t.Fatalf("the buy: %+v, %v", res.Wallet, err)
 	}
-	if n := res.Sold; n == nil || n.Seller != h.actor.Character || n.Price != 1000 || n.Fee != 50 || n.Balance != 950 || n.Template != "iron_sword" || n.Quantity != 1 {
+	if n := res.Sold; n == nil || n.Seller != h.actor.Character || n.Price != 1000 || n.Fee != 50 || n.Balance != 950 ||
+		n.Template != "iron_sword" ||
+		n.Quantity != 1 {
 		t.Fatalf("what the seller is told: %+v", res.Sold)
 	}
 	if got := h.goldOf(t, h.actor); got != 950 { // the price less 5%
@@ -207,7 +237,12 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	if again, err := h.svc.MarketBuy(context.Background(), buyer, in); err != nil || again.Sold != nil {
 		t.Fatalf("the retry tells the seller again: %+v, %v", again.Sold, err)
 	}
-	if _, err := h.svc.MarketBuy(context.Background(), buyer, in); err != nil || h.goldOf(t, buyer) != 500 || h.goldOf(t, h.actor) != 950 {
+	if _, err := h.svc.MarketBuy(
+		context.Background(),
+		buyer,
+		in,
+	); err != nil || h.goldOf(t, buyer) != 500 ||
+		h.goldOf(t, h.actor) != 950 {
 		t.Fatalf("the retry: %v, buyer %d, seller %d", err, h.goldOf(t, buyer), h.goldOf(t, h.actor))
 	}
 	if sold := h.mine(t, h.actor)[0]; sold.State != model.ListingSold || sold.Fee != 50 {
@@ -299,7 +334,11 @@ func TestBuyersRacingForOneListingOneWins(t *testing.T) {
 		case err == nil:
 			won++
 			if h.goldOf(t, buyers[i]) != 600 || h.heldBy(t, buyers[i], "iron_sword") != 1 {
-				t.Fatalf("the winner holds %d gold and %d swords", h.goldOf(t, buyers[i]), h.heldBy(t, buyers[i], "iron_sword"))
+				t.Fatalf(
+					"the winner holds %d gold and %d swords",
+					h.goldOf(t, buyers[i]),
+					h.heldBy(t, buyers[i], "iron_sword"),
+				)
 			}
 		case !errors.Is(err, kernel.ErrListingGone):
 			t.Fatalf("a buyer lost with %v, want ErrListingGone", err)
@@ -329,7 +368,8 @@ func TestAListingRacingAShopSaleOfTheSameItem(t *testing.T) {
 			t.Fatal("both the listing and the shop sale took the sword")
 		case listErr != nil && sellErr != nil:
 			t.Fatalf("neither took it: %v, %v", listErr, sellErr)
-		case listErr != nil && !errors.Is(listErr, kernel.ErrItemNotFound), sellErr != nil && !errors.Is(sellErr, kernel.ErrItemNotFound):
+		case listErr != nil && !errors.Is(listErr, kernel.ErrItemNotFound),
+			sellErr != nil && !errors.Is(sellErr, kernel.ErrItemNotFound):
 			t.Fatalf("the loser was told %v, %v, want not found", listErr, sellErr)
 		}
 		checkInvariants(t, h.pool, h.data)
@@ -345,14 +385,32 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := h.mine(t, h.actor)[0]
-	back, err := h.svc.Unlist(context.Background(), h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID})
+	back, err := h.svc.Unlist(
+		context.Background(),
+		h.actor,
+		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+	)
 	if err != nil || len(back.Changed) != 1 || back.Changed[0].Item == nil || h.heldBy(t, h.actor, "iron_sword") != 1 {
 		t.Fatalf("the unlisting: %+v, %v", back.Changed, err)
 	}
-	if _, err := h.svc.Unlist(context.Background(), h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, kernel.ErrListingGone) {
+	if _, err := h.svc.Unlist(
+		context.Background(),
+		h.actor,
+		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+	); !errors.Is(
+		err,
+		kernel.ErrListingGone,
+	) {
 		t.Fatalf("a second unlisting: %v, want ErrListingGone", err)
 	}
-	if _, err := h.svc.Unlist(context.Background(), h.other(), application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); !errors.Is(err, kernel.ErrListingGone) {
+	if _, err := h.svc.Unlist(
+		context.Background(),
+		h.other(),
+		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+	); !errors.Is(
+		err,
+		kernel.ErrListingGone,
+	) {
 		t.Fatalf("another's unlisting: %v, want ErrListingGone", err)
 	}
 	// Two more listed, then the tab filled, so both come back to Collect.
@@ -369,15 +427,27 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	}
 	for _, l := range listed {
 		if l.State == model.ListingOpen {
-			if _, err := h.svc.Unlist(context.Background(), h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID}); err != nil {
+			if _, err := h.svc.Unlist(
+				context.Background(),
+				h.actor,
+				application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+			); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	if n := h.count(t, `SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`, h.actor.Character.String()); n == 0 {
+	if n := h.count(
+		t,
+		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
+		h.actor.Character.String(),
+	); n == 0 {
 		t.Fatal("nothing waits at Collect for a character with a full tab")
 	}
-	if waiting, err := h.svc.Waiting(context.Background(), h.actor.Character); err != nil || len(waiting) == 0 || waiting[0].Stats == nil && waiting[0].TemplateID == "iron_sword" {
+	if waiting, err := h.svc.Waiting(
+		context.Background(),
+		h.actor.Character,
+	); err != nil || len(waiting) == 0 ||
+		waiting[0].Stats == nil && waiting[0].TemplateID == "iron_sword" {
 		t.Fatalf("what waits at Collect: %+v, %v", waiting, err)
 	}
 	// Free two slots, then collect: those that fit come, the rest stay.
@@ -385,17 +455,35 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	freed := 0
 	for _, it := range inv.Items {
 		if it.TemplateID == "wooden_club" && freed < 1 {
-			if _, err := h.svc.Discard(context.Background(), h.actor, application.DiscardInput{Key: uuidv7.NewString(), ItemID: it.ID, Quantity: 1}); err != nil {
+			if _, err := h.svc.Discard(
+				context.Background(),
+				h.actor,
+				application.DiscardInput{Key: uuidv7.NewString(), ItemID: it.ID, Quantity: 1},
+			); err != nil {
 				t.Fatal(err)
 			}
 			freed++
 		}
 	}
-	before := h.count(t, `SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`, h.actor.Character.String())
+	before := h.count(
+		t,
+		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
+		h.actor.Character.String(),
+	)
 	res, err := h.svc.CollectItems(context.Background(), h.actor, application.CollectInput{Key: uuidv7.NewString()})
-	after := h.count(t, `SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`, h.actor.Character.String())
+	after := h.count(
+		t,
+		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
+		h.actor.Character.String(),
+	)
 	if err != nil || len(res.Changed) != 1 || after != before-1 {
-		t.Fatalf("collect: %d changed, %d waiting before and %d after, %v; want one that fit", len(res.Changed), before, after, err)
+		t.Fatalf(
+			"collect: %d changed, %d waiting before and %d after, %v; want one that fit",
+			len(res.Changed),
+			before,
+			after,
+			err,
+		)
 	}
 	checkInvariants(t, h.pool, h.data)
 }
@@ -424,14 +512,19 @@ func TestTheSweepExpiresWhatIsPastItsLife(t *testing.T) {
 	if _, err := h.buyListing(buyer, soldID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = now() - interval '1 hour' WHERE template_id IN ('iron_sword', 'wooden_club')`); err != nil {
+	if _, err := h.pool.Exec(
+		ctx,
+		`UPDATE listings SET expires_at = now() - interval '1 hour' WHERE template_id IN ('iron_sword', 'wooden_club')`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	n, err := h.svc.ExpireDue(ctx, time.Now(), 100)
 	if err != nil || n != 1 {
 		t.Fatalf("the sweep expired %d, %v, want the one open past its life", n, err)
 	}
-	if h.heldBy(t, h.actor, "iron_sword") != 0 || h.locationOf(t, old.ID) != "collect" || h.heldBy(t, buyer, "wooden_club") != 1 || h.locationOf(t, fresh.ID) != "listed" {
+	if h.heldBy(t, h.actor, "iron_sword") != 0 || h.locationOf(t, old.ID) != "collect" ||
+		h.heldBy(t, buyer, "wooden_club") != 1 ||
+		h.locationOf(t, fresh.ID) != "listed" {
 		t.Fatal("the sweep moved the wrong items")
 	}
 	if n, err := h.svc.ExpireDue(ctx, time.Now(), 100); err != nil || n != 0 {
@@ -455,12 +548,22 @@ func TestOneBadListingDoesNotStallTheSweep(t *testing.T) {
 	if _, err := h.pool.Exec(ctx, `UPDATE items SET template_id = 'no_such_item' WHERE id = $1`, bad.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = CASE item_id WHEN $1 THEN now() - interval '2 hours' ELSE now() - interval '1 hour' END`, bad.ID); err != nil {
+	if _, err := h.pool.Exec(
+		ctx,
+		`UPDATE listings SET expires_at = CASE item_id WHEN $1 THEN now() - interval '2 hours' ELSE now() - interval '1 hour' END`,
+		bad.ID,
+	); err != nil {
 		t.Fatal(err)
 	}
 	n, err := h.svc.ExpireDue(ctx, time.Now(), 100)
 	if err != nil || n != 1 || h.locationOf(t, good.ID) != "collect" || h.locationOf(t, bad.ID) != "listed" {
-		t.Fatalf("the sweep expired %d, %v; the good sword is %s and the bad one %s, want it to go on past the bad listing", n, err, h.locationOf(t, good.ID), h.locationOf(t, bad.ID))
+		t.Fatalf(
+			"the sweep expired %d, %v; the good sword is %s and the bad one %s, want it to go on past the bad listing",
+			n,
+			err,
+			h.locationOf(t, good.ID),
+			h.locationOf(t, bad.ID),
+		)
 	}
 }
 
@@ -472,18 +575,30 @@ func TestOneUnknownItemAtCollectDoesNotStopTheRest(t *testing.T) {
 	ghost := h.give(t, h.actor, "iron_sword", 1)
 	fine := h.give(t, h.actor, "wooden_sword", 1)
 	for _, it := range []model.Item{ghost, fine} {
-		if _, err := h.pool.Exec(ctx, `UPDATE items SET location = 'collect', tab = NULL, slot = NULL WHERE id = $1`, it.ID); err != nil {
+		if _, err := h.pool.Exec(
+			ctx,
+			`UPDATE items SET location = 'collect', tab = NULL, slot = NULL WHERE id = $1`,
+			it.ID,
+		); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := h.pool.Exec(ctx, `UPDATE items SET template_id = 'no_such_item', created_at = created_at - interval '1 hour' WHERE id = $1`, ghost.ID); err != nil {
+	if _, err := h.pool.Exec(
+		ctx,
+		`UPDATE items SET template_id = 'no_such_item', created_at = created_at - interval '1 hour' WHERE id = $1`,
+		ghost.ID,
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectInput{Key: uuidv7.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	if h.locationOf(t, fine.ID) != "inventory" || h.locationOf(t, ghost.ID) != "collect" {
-		t.Fatalf("the sword is %s and the unknown item %s, want the one collected and the other left", h.locationOf(t, fine.ID), h.locationOf(t, ghost.ID))
+		t.Fatalf(
+			"the sword is %s and the unknown item %s, want the one collected and the other left",
+			h.locationOf(t, fine.ID),
+			h.locationOf(t, ghost.ID),
+		)
 	}
 }
 
@@ -505,23 +620,48 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 			cancelID = l.ID
 		}
 	}
-	if _, err := h.svc.Unlist(ctx, h.actor, application.UnlistInput{Key: uuidv7.NewString(), Listing: cancelID}); err != nil {
+	if _, err := h.svc.Unlist(
+		ctx,
+		h.actor,
+		application.UnlistInput{Key: uuidv7.NewString(), Listing: cancelID},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if h.locationOf(t, cancelled.ID) != "inventory" || h.heldBy(t, h.actor, "iron_sword") != 1 {
-		t.Fatalf("a cancel with room: the sword is %s, %d held; want it back in the bag", h.locationOf(t, cancelled.ID), h.heldBy(t, h.actor, "iron_sword"))
+		t.Fatalf(
+			"a cancel with room: the sword is %s, %d held; want it back in the bag",
+			h.locationOf(t, cancelled.ID),
+			h.heldBy(t, h.actor, "iron_sword"),
+		)
 	}
-	if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = now() - interval '1 hour' WHERE template_id = 'wooden_sword'`); err != nil {
+	if _, err := h.pool.Exec(
+		ctx,
+		`UPDATE listings SET expires_at = now() - interval '1 hour' WHERE template_id = 'wooden_sword'`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := h.svc.ExpireDue(ctx, time.Now(), 100); err != nil || n != 1 {
 		t.Fatalf("the sweep expired %d, %v", n, err)
 	}
 	if h.locationOf(t, expiring.ID) != "collect" || h.heldBy(t, h.actor, "wooden_sword") != 0 {
-		t.Fatalf("an expiry with room in the bag: the sword is %s, %d held; want it at Collect", h.locationOf(t, expiring.ID), h.heldBy(t, h.actor, "wooden_sword"))
+		t.Fatalf(
+			"an expiry with room in the bag: the sword is %s, %d held; want it at Collect",
+			h.locationOf(t, expiring.ID),
+			h.heldBy(t, h.actor, "wooden_sword"),
+		)
 	}
-	if res, err := h.svc.CollectItems(ctx, h.actor, application.CollectInput{Key: uuidv7.NewString()}); err != nil || len(res.Changed) != 1 || h.locationOf(t, expiring.ID) != "inventory" {
-		t.Fatalf("collect: %d changed, the sword %s, %v; want it brought to the bag", len(res.Changed), h.locationOf(t, expiring.ID), err)
+	if res, err := h.svc.CollectItems(
+		ctx,
+		h.actor,
+		application.CollectInput{Key: uuidv7.NewString()},
+	); err != nil || len(res.Changed) != 1 ||
+		h.locationOf(t, expiring.ID) != "inventory" {
+		t.Fatalf(
+			"collect: %d changed, the sword %s, %v; want it brought to the bag",
+			len(res.Changed),
+			h.locationOf(t, expiring.ID),
+			err,
+		)
 	}
 	checkInvariants(t, h.pool, h.data)
 }
@@ -539,7 +679,10 @@ func TestABuyRacingTheSweep(t *testing.T) {
 			t.Fatal(err)
 		}
 		l := h.mine(t, h.actor)[0]
-		if _, err := h.pool.Exec(ctx, `UPDATE listings SET expires_at = now() + interval '200 milliseconds'`); err != nil {
+		if _, err := h.pool.Exec(
+			ctx,
+			`UPDATE listings SET expires_at = now() + interval '200 milliseconds'`,
+		); err != nil {
 			t.Fatal(err)
 		}
 		time.Sleep(250 * time.Millisecond)
@@ -552,7 +695,8 @@ func TestABuyRacingTheSweep(t *testing.T) {
 		if sweepErr != nil {
 			t.Fatal(sweepErr)
 		}
-		if buyErr == nil && expired != 0 || buyErr != nil && (!errors.Is(buyErr, kernel.ErrListingGone) || expired != 1) {
+		if buyErr == nil && expired != 0 ||
+			buyErr != nil && (!errors.Is(buyErr, kernel.ErrListingGone) || expired != 1) {
 			t.Fatalf("the buy: %v, the sweep expired %d; exactly one must take it", buyErr, expired)
 		}
 		checkInvariants(t, h.pool, h.data)
@@ -655,19 +799,61 @@ func TestABrowseFiltersAndSorts(t *testing.T) {
 			t.Fatalf("%s: %v, want %v", name, got, want)
 		}
 	}
-	eq("by price", search(model.Search{Sort: model.SortPrice}), "slime_gel", "red_potion", "wooden_sword", "leather_cap", "iron_sword")
-	eq("by unit price, ties newest first", search(model.Search{Sort: model.SortUnitPrice, MaxPrice: 100}), "slime_gel", "red_potion")
-	eq("newest first", search(model.Search{Sort: model.SortNewest}), "slime_gel", "red_potion", "leather_cap", "wooden_sword", "iron_sword")
+	eq(
+		"by price",
+		search(model.Search{Sort: model.SortPrice}),
+		"slime_gel",
+		"red_potion",
+		"wooden_sword",
+		"leather_cap",
+		"iron_sword",
+	)
+	eq(
+		"by unit price, ties newest first",
+		search(model.Search{Sort: model.SortUnitPrice, MaxPrice: 100}),
+		"slime_gel",
+		"red_potion",
+	)
+	eq(
+		"newest first",
+		search(model.Search{Sort: model.SortNewest}),
+		"slime_gel",
+		"red_potion",
+		"leather_cap",
+		"wooden_sword",
+		"iron_sword",
+	)
 	eq("potions", search(model.Search{Kinds: []model.Kind{model.KindPotion}}), "red_potion")
-	eq("materials and weapons", search(model.Search{Kinds: []model.Kind{model.KindMaterial, "weapon"}, Sort: model.SortPrice}), "slime_gel", "wooden_sword", "iron_sword")
+	eq(
+		"materials and weapons",
+		search(model.Search{Kinds: []model.Kind{model.KindMaterial, "weapon"}, Sort: model.SortPrice}),
+		"slime_gel",
+		"wooden_sword",
+		"iron_sword",
+	)
 	eq("a name", search(model.Search{Name: "SWORD", Sort: model.SortPrice}), "wooden_sword", "iron_sword")
 	eq("from level 8", search(model.Search{MinLevel: 8, Sort: model.SortPrice}), "iron_sword")
 	eq("two stars up", search(model.Search{MinStars: 2}), "iron_sword")
-	eq("a class's weapons and the rest", search(model.Search{Class: "warrior", Kinds: []model.Kind{"weapon"}, Sort: model.SortPrice}), "wooden_sword", "iron_sword")
+	eq(
+		"a class's weapons and the rest",
+		search(model.Search{Class: "warrior", Kinds: []model.Kind{"weapon"}, Sort: model.SortPrice}),
+		"wooden_sword",
+		"iron_sword",
+	)
 	eq("another class's", search(model.Search{Class: "bowman", Kinds: []model.Kind{"weapon"}}))
 	eq("a price range", search(model.Search{MinPrice: 250, MaxPrice: 500}), "leather_cap")
-	eq("a least rolled stat", search(model.Search{Stat: "physical_attack", MinStat: 1, Sort: model.SortPrice}), "wooden_sword", "iron_sword")
-	eq("page 2 of a page of 3", search(model.Search{Sort: model.SortPrice, Page: 1, PageSize: 3}), "leather_cap", "iron_sword")
+	eq(
+		"a least rolled stat",
+		search(model.Search{Stat: "physical_attack", MinStat: 1, Sort: model.SortPrice}),
+		"wooden_sword",
+		"iron_sword",
+	)
+	eq(
+		"page 2 of a page of 3",
+		search(model.Search{Sort: model.SortPrice, Page: 1, PageSize: 3}),
+		"leather_cap",
+		"iron_sword",
+	)
 }
 
 // Check 17 sees a sold listing whose fee, price or items were changed behind the module's back.
@@ -693,7 +879,9 @@ func TestCheckSeventeenCatchesACorruptedListing(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
-		if err != nil || len(got) == 0 || !strings.Contains(strings.Join(got, "\n"), "17 listings match their gold and items") || !strings.Contains(strings.Join(got, "\n"), c.want) {
+		if err != nil || len(got) == 0 ||
+			!strings.Contains(strings.Join(got, "\n"), "17 listings match their gold and items") ||
+			!strings.Contains(strings.Join(got, "\n"), c.want) {
 			t.Fatalf("%s: found %v, want check 17's %q", c.name, got, c.want)
 		}
 		if _, err := h.pool.Exec(ctx, c.undo); err != nil {
@@ -710,7 +898,8 @@ func TestAWalletsRevisionOnlyGrows(t *testing.T) {
 	h := newHarness(t)
 	first := h.credited(t, 100, model.GoldDrop)
 	second, err := h.svc.Debit(ctx, h.actor, h.gold(uuidv7.NewString(), 30, model.GoldShop))
-	if err != nil || first.Wallet == nil || second.Wallet == nil || first.Wallet.Revision < 1 || second.Wallet.Revision <= first.Wallet.Revision {
+	if err != nil || first.Wallet == nil || second.Wallet == nil || first.Wallet.Revision < 1 ||
+		second.Wallet.Revision <= first.Wallet.Revision {
 		t.Fatalf("revisions %+v then %+v, %v", first.Wallet, second.Wallet, err)
 	}
 	third := h.credited(t, 5, model.GoldQuest)
@@ -719,14 +908,24 @@ func TestAWalletsRevisionOnlyGrows(t *testing.T) {
 	}
 	inv, err := h.svc.Inventory(ctx, h.actor.Character)
 	if err != nil || inv.GoldRevision != third.Wallet.Revision || inv.Gold != 75 {
-		t.Fatalf("the inventory read holds %d gold at %d, want 75 at %d, %v", inv.Gold, inv.GoldRevision, third.Wallet.Revision, err)
+		t.Fatalf(
+			"the inventory read holds %d gold at %d, want 75 at %d, %v",
+			inv.Gold,
+			inv.GoldRevision,
+			third.Wallet.Revision,
+			err,
+		)
 	}
 	other := h.other()
 	if inv, err := h.svc.Inventory(ctx, other.Character); err != nil || inv.GoldRevision != 0 {
 		t.Fatalf("a character with no wallet holds revision %d, %v", inv.GoldRevision, err)
 	}
 	cause := uuidv7.New()
-	made, err := h.svc.Debit(ctx, h.actor, application.GoldInput{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause})
+	made, err := h.svc.Debit(
+		ctx,
+		h.actor,
+		application.GoldInput{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

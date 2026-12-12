@@ -320,10 +320,17 @@ func Step(s State, in Input, g Geometry, p Params) State {
 			s.Ceiling = s.Y + p.Flight.Ceiling
 		}
 		if !s.Plunging {
-			if in.Jump && !s.Pressed && s.Beats < p.Flight.Beats && s.VY < p.Flight.Beat { // a press, not a hold, while rising slower than a beat lifts
+			if in.Jump && !s.Pressed && s.Beats < p.Flight.Beats &&
+				s.VY < p.Flight.Beat { // a press, not a hold, while rising slower than a beat lifts
 				s.VY, s.Beats, s.Flying = p.Flight.Beat, s.Beats+1, true
 			}
-			if s.Jumped && !s.Flying && s.Y-Ground(s.X, s.Z, s.Y+p.Step, g) >= p.Flight.Open { // a jump off a high place opens them by themselves
+			if s.Jumped && !s.Flying &&
+				s.Y-Ground(
+					s.X,
+					s.Z,
+					s.Y+p.Step,
+					g,
+				) >= p.Flight.Open { // a jump off a high place opens them by themselves
 				s.Flying = true
 			}
 		}
@@ -590,16 +597,22 @@ func slide(s State, d float64, alongZ bool, g Geometry, p Params) (float64, bool
 	if alongZ {
 		x, z = across, at+d
 	}
-	if g.Terrain.Walled(x, z) && !g.Terrain.Walled(s.X, s.Z) { // into deep water, a cave's rock or the ring, at any height; a body already in one walks out
+	if g.Terrain.Walled(x, z) &&
+		!g.Terrain.Walled(
+			s.X,
+			s.Z,
+		) { // into deep water, a cave's rock or the ring, at any height; a body already in one walks out
 		return 0, false, -1, mob
 	}
-	if g.Terrain.Barred(x, z) && !g.Terrain.Barred(s.X, s.Z) && !(!s.OnGround && p.Flight.Beats > 0 && s.Y >= g.Terrain.Top(x, z)) { // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
+	if g.Terrain.Barred(x, z) && !g.Terrain.Barred(s.X, s.Z) &&
+		!(!s.OnGround && p.Flight.Beats > 0 && s.Y >= g.Terrain.Top(x, z)) { // into a cliff's face, which only a body in the air that may fly passes, its feet at the cell's highest sample or over it
 		return 0, false, -1, mob
 	}
 	steep, h := g.Terrain.Steep(x, z, alongZ), g.Terrain.Height(x, z)
 	roofs := g.near(false, x, z, x, z)
 	for i, ok := roofs.next(); ok; i, ok = roofs.next() {
-		if b := g.Boxes[i]; b.Roof && b.Holds(x, z) && b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
+		if b := g.Boxes[i]; b.Roof && b.Holds(x, z) &&
+			b.roofSlope() > p.MaxSlope { // a roof steeper than a walk climbs: no walking up it, and no walking down it glued to it
 			if b.Holds(s.X, s.Z) && b.RoofAt(x, z) > s.Y {
 				return 0, false, -1, mob
 			}

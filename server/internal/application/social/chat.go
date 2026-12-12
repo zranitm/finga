@@ -29,11 +29,20 @@ type chatCasesDeps struct {
 
 // newChatCases makes the use cases over deps.
 func newChatCases(deps chatCasesDeps) *chatCases {
-	return &chatCases{parties: deps.Parties, lineMax: deps.LineMax, limiter: ratelimit.NewBuckets(model.LineRatePerSecond, model.LineBurst)}
+	return &chatCases{
+		parties: deps.Parties,
+		lineMax: deps.LineMax,
+		limiter: ratelimit.NewBuckets(model.LineRatePerSecond, model.LineBurst),
+	}
 }
 
 // Send cleans and rate-limits a line; map lines have nil recipients, party lines the whole party.
-func (s *chatCases) Send(ctx context.Context, from model.Sender, channel model.Channel, text string) (model.Message, []kernel.CharacterID, error) {
+func (s *chatCases) Send(
+	ctx context.Context,
+	from model.Sender,
+	channel model.Channel,
+	text string,
+) (model.Message, []kernel.CharacterID, error) {
 	if channel != model.ChannelMap && channel != model.ChannelParty {
 		return model.Message{}, nil, kernel.ErrBadChatChannel
 	}

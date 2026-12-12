@@ -41,7 +41,10 @@ func TestAWaypointFoundIsInTheNextWelcome(t *testing.T) {
 // Step 6b (large-regions.md section 8): one who found the west field's stone is refused an unfound field and the region by its map id, then teleports to the test region's main town, unfound, and back to the west field, each time landing beside the stone, facing away.
 func TestATeleportGoesToAFoundWaypointOrTheMainTown(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 1s"}))
+	s := newStackOver(
+		t,
+		e2etest.GameData(t, e2etest.DataEdit{File: "world.yaml", Old: "channel: 3s", New: "channel: 1s"}),
+	)
 	data, err := load.Dir(s.Data)
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +80,8 @@ func TestATeleportGoesToAFoundWaypointOrTheMainTown(t *testing.T) {
 			mc, _ = m.Data.(*clientv1.MapChange)
 			return mc != nil
 		})
-		if mc == nil || mc.GetMapId() != "test_region" || mc.GetX() != w.Arrive.X || mc.GetZ() != w.Arrive.Z || mc.GetYaw() != float32(w.Yaw) {
+		if mc == nil || mc.GetMapId() != "test_region" || mc.GetX() != w.Arrive.X || mc.GetZ() != w.Arrive.Z ||
+			mc.GetYaw() != float32(w.Yaw) {
 			t.Fatalf("map change %+v; want the test region beside %s, at %+v facing %v", mc, to, w.Arrive, w.Yaw)
 		}
 		if !l.Await(5*time.Second, func(m wsconn.Message) bool { return m.Type == "Snapshot" }) {

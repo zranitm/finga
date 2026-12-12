@@ -33,7 +33,10 @@ func (unheard) AccountRevoked(context.Context, kernel.AccountID, string) {}
 
 func newCases(t *testing.T, store application.Store) *application.Cases {
 	t.Helper()
-	return build(t, application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(cheapHash, 4, time.Second)})
+	return build(
+		t,
+		application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(cheapHash, 4, time.Second)},
+	)
 }
 
 func build(t *testing.T, deps application.CasesDeps) *application.Cases {
@@ -62,7 +65,9 @@ func TestRegister(t *testing.T) {
 		acc := register(t, svc, "Alice_01", "correct horse")
 		stored := store.accounts[acc.ID]
 		// created_at is the store's, not a clock the use cases reads.
-		if acc.Username != "Alice_01" || acc.ID.IsZero() || acc.CreatedAt.IsZero() || !acc.CreatedAt.Equal(stored.Account.CreatedAt) || !reflect.DeepEqual(acc.Settings, model.Settings{}) {
+		if acc.Username != "Alice_01" || acc.ID.IsZero() || acc.CreatedAt.IsZero() ||
+			!acc.CreatedAt.Equal(stored.Account.CreatedAt) ||
+			!reflect.DeepEqual(acc.Settings, model.Settings{}) {
 			t.Fatalf("account = %+v", acc)
 		}
 		if !strings.HasPrefix(stored.PasswordHash, "$argon2id$v=19$") {
@@ -160,9 +165,18 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	old := store.accounts[acc.ID].PasswordHash
 	raised := cheapHash
 	raised.Time = 2
-	svc := build(t, application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(raised, 4, time.Second)})
+	svc := build(
+		t,
+		application.CasesDeps{Store: store, Notifier: unheard{}, Hasher: password.NewHasher(raised, 4, time.Second)},
+	)
 
-	if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong horse"}); !errors.Is(err, kernel.ErrUnauthenticated) {
+	if _, err := svc.Login(
+		ctx,
+		application.LoginInput{Username: "alice", Password: "wrong horse"},
+	); !errors.Is(
+		err,
+		kernel.ErrUnauthenticated,
+	) {
 		t.Fatalf("err = %v", err)
 	}
 	if store.accounts[acc.ID].PasswordHash != old {
@@ -211,7 +225,8 @@ func TestLoginIssuesATokenAndStoresOnlyItsHash(t *testing.T) {
 		if strings.Contains(string(se.TokenHash), token) {
 			t.Fatal("the token itself reached the repository")
 		}
-		if se.ExpiresAt.Before(before.Add(idleTTL)) || se.ExpiresAt.After(after.Add(idleTTL)) || se.AccountID != acc.ID {
+		if se.ExpiresAt.Before(before.Add(idleTTL)) || se.ExpiresAt.After(after.Add(idleTTL)) ||
+			se.AccountID != acc.ID {
 			t.Fatalf("session = %+v", se)
 		}
 	}
@@ -300,7 +315,13 @@ func TestLoginThrottling(t *testing.T) {
 			svc := newCases(t, newFakeStore())
 			register(t, svc, "alice", "correct horse")
 			for i := range 5 {
-				if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "wrong"}); !errors.Is(err, kernel.ErrUnauthenticated) {
+				if _, err := svc.Login(
+					ctx,
+					application.LoginInput{Username: "alice", Password: "wrong"},
+				); !errors.Is(
+					err,
+					kernel.ErrUnauthenticated,
+				) {
 					t.Fatalf("attempt %d: %v", i, err)
 				}
 			}
@@ -309,7 +330,10 @@ func TestLoginThrottling(t *testing.T) {
 				t.Fatalf("sixth attempt: %v, want rate_limited even with the right password", err)
 			}
 			time.Sleep(time.Minute)
-			if _, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"}); err != nil {
+			if _, err := svc.Login(
+				ctx,
+				application.LoginInput{Username: "alice", Password: "correct horse"},
+			); err != nil {
 				t.Fatalf("after the window: %v", err)
 			}
 		})
@@ -318,7 +342,13 @@ func TestLoginThrottling(t *testing.T) {
 		svc := newCases(t, newFakeStore())
 		for _, name := range []string{strings.Repeat("a", 64<<10), "ab", "has space", "bad-name"} {
 			for i := range 10 {
-				if _, err := svc.Login(ctx, application.LoginInput{Username: name, Password: "wrong"}); !errors.Is(err, kernel.ErrUnauthenticated) {
+				if _, err := svc.Login(
+					ctx,
+					application.LoginInput{Username: name, Password: "wrong"},
+				); !errors.Is(
+					err,
+					kernel.ErrUnauthenticated,
+				) {
 					t.Fatalf("%.10q attempt %d: %v, want bad credentials every time, never rate_limited", name, i, err)
 				}
 			}
@@ -350,7 +380,13 @@ func TestSettings(t *testing.T) {
 	svc := newCases(t, newFakeStore())
 	acc := register(t, svc, "alice", "correct horse")
 	// Any action the client names: the server checks the shape, and a left Shift on its own is a key.
-	want := model.Settings{AutoAssignPoints: true, HideMinimap: true, Zoom: 0.375, Walk: true, Keys: map[string]string{"attack": "KeyV", "skill1": "ShiftLeft", "someLaterAction": "Digit9"}}
+	want := model.Settings{
+		AutoAssignPoints: true,
+		HideMinimap:      true,
+		Zoom:             0.375,
+		Walk:             true,
+		Keys:             map[string]string{"attack": "KeyV", "skill1": "ShiftLeft", "someLaterAction": "Digit9"},
+	}
 	if err := svc.UpdateSettings(ctx, acc.ID, want); err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +413,14 @@ func TestSettings(t *testing.T) {
 		"an action that isn't a word": {"at-tack": "KeyV"},
 		"more than the most kept":     many,
 	} {
-		if err := svc.UpdateSettings(ctx, acc.ID, model.Settings{Keys: keys}); !errors.Is(err, kernel.ErrBadKeyBindings) {
+		if err := svc.UpdateSettings(
+			ctx,
+			acc.ID,
+			model.Settings{Keys: keys},
+		); !errors.Is(
+			err,
+			kernel.ErrBadKeyBindings,
+		) {
 			t.Errorf("%s: %v, want ErrBadKeyBindings", name, err)
 		}
 	}
@@ -406,7 +449,13 @@ func TestSettings(t *testing.T) {
 func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 	t.Run("Issue for an unknown account fails", func(t *testing.T) {
 		svc := newCases(t, newFakeStore())
-		if _, err := svc.Issue(context.Background(), kernel.NewAccountID()); !errors.Is(err, kernel.ErrAccountNotFound) {
+		if _, err := svc.Issue(
+			context.Background(),
+			kernel.NewAccountID(),
+		); !errors.Is(
+			err,
+			kernel.ErrAccountNotFound,
+		) {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -414,7 +463,11 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 		store := newFakeStore()
 		svc := newCases(t, store)
 		store.failWrites = errors.New("db down")
-		if _, err := svc.Register(context.Background(), application.RegisterInput{Username: "alice", Password: "correct horse"}); err == nil || !strings.Contains(err.Error(), "db down") {
+		if _, err := svc.Register(
+			context.Background(),
+			application.RegisterInput{Username: "alice", Password: "correct horse"},
+		); err == nil ||
+			!strings.Contains(err.Error(), "db down") {
 			t.Fatalf("err = %v", err)
 		}
 	})
@@ -422,12 +475,22 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 
 // A burst of sign-ups past the hash slots answers busy once the wait runs out, instead of taking 64 MiB a hash.
 func TestSignUpsPastTheHashSlotsAreBusy(t *testing.T) {
-	svc := build(t, application.CasesDeps{Store: newFakeStore(), Notifier: unheard{}, Hasher: password.NewHasher(password.Default, 1, time.Millisecond)})
+	svc := build(
+		t,
+		application.CasesDeps{
+			Store:    newFakeStore(),
+			Notifier: unheard{},
+			Hasher:   password.NewHasher(password.Default, 1, time.Millisecond),
+		},
+	)
 	var wg sync.WaitGroup
 	var ok, busy atomic.Int32
 	for k := range 16 {
 		wg.Go(func() {
-			_, err := svc.Register(context.Background(), application.RegisterInput{Username: fmt.Sprintf("player_%d", k), Password: "correct horse"})
+			_, err := svc.Register(
+				context.Background(),
+				application.RegisterInput{Username: fmt.Sprintf("player_%d", k), Password: "correct horse"},
+			)
 			switch {
 			case err == nil:
 				ok.Add(1)

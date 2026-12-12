@@ -51,11 +51,28 @@ func TestAMatchOfBotsAloneRunsToItsEndTheSameEachTime(t *testing.T) {
 // A bot in a match sees a player's attacks and skills through the match's ring, its reaction late, and guards the blow that may follow, as its brain does on fixed views.
 func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sure, lasting := edit(t, "{id: novice, mu: 15, reaction: 450ms, defend: 0.15", "{id: novice, mu: 15, reaction: 100ms, defend: 1"), scaleOf(t, "20.0", "1.0")
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"pvp.yaml": func(s string) string { return lasting(sure(s)) }}) // both up for the round
+		sure, lasting := edit(
+			t,
+			"{id: novice, mu: 15, reaction: 450ms, defend: 0.15",
+			"{id: novice, mu: 15, reaction: 100ms, defend: 1",
+		), scaleOf(
+			t,
+			"20.0",
+			"1.0",
+		)
+		data := worldtest.LoadDataWith(
+			t,
+			map[string]func(string) string{"pvp.yaml": func(s string) string { return lasting(sure(s)) }},
+		) // both up for the round
 		ayla := fighterFrom(t, data, "Ayla")
 		bot := botOf(data, "Ash")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		sink := &worldtest.Sink{}
 		if err := inst.Join(context.Background(), ayla, sink); err != nil {
@@ -65,7 +82,11 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 		for range 15 {
 			me, _ := sink.Own(ayla.ID)
 			it, _ := sink.Own(bot.ID)
-			if err := inst.Attack(ayla.ID, float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z)), model.EntityRef{Player: bot.ID}); err != nil {
+			if err := inst.Attack(
+				ayla.ID,
+				float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z)),
+				model.EntityRef{Player: bot.ID},
+			); err != nil {
 				t.Fatal(err)
 			}
 			sleep(time.Second)
@@ -93,7 +114,16 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 				me, _ := sink.Own(ayla.ID)
 				it, _ := sink.Own(bot.ID)
 				aim := float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z))
-				if err = inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}}, uint32(1000+k)); !errors.Is(err, kernel.ErrCantAct) { //nolint:gosec // a few presses
+				if err = inst.UseSkill(
+					context.Background(),
+					ayla.ID,
+					ayla.Connection,
+					model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}},
+					uint32(1000+k),
+				); !errors.Is(
+					err,
+					kernel.ErrCantAct,
+				) { //nolint:gosec // a few presses
 					break
 				}
 				sleep(worldtest.TickInterval)
@@ -113,18 +143,43 @@ func TestABotGuardsAPlayersAttacksAndSkillsThroughTheRing(t *testing.T) {
 
 // parryOnly is an expert Thief bot whose bar holds Parry alone, so its one guard blocks in place.
 func parryOnly() *model.Bot {
-	return &model.Bot{ID: kernel.NewCharacterID(), Name: "Ash", Class: "thief", Tier: "expert", Build: model.Build{Bar: []string{"parry", "", "", "", "", "", "", ""}}}
+	return &model.Bot{
+		ID:    kernel.NewCharacterID(),
+		Name:  "Ash",
+		Class: "thief",
+		Tier:  "expert",
+		Build: model.Build{Bar: []string{"parry", "", "", "", "", "", "", ""}},
+	}
 }
 
 // thiefDuel runs Ayla against bot, the expert tier defending at defend and more edits made, both up for the round, from the fight's start.
-func thiefDuel(t *testing.T, bot *model.Bot, defend string, more map[string]func(string) string) (*instance.Instance, *worldtest.Sink, model.Player, func()) {
+func thiefDuel(
+	t *testing.T,
+	bot *model.Bot,
+	defend string,
+	more map[string]func(string) string,
+) (*instance.Instance, *worldtest.Sink, model.Player, func()) {
 	t.Helper()
-	tier, lasting := edit(t, "{id: expert, mu: 30, reaction: 190ms, defend: 0.7", "{id: expert, mu: 30, reaction: 190ms, defend: "+defend), scaleOf(t, "20.0", "1.0")
+	tier, lasting := edit(
+		t,
+		"{id: expert, mu: 30, reaction: 190ms, defend: 0.7",
+		"{id: expert, mu: 30, reaction: 190ms, defend: "+defend,
+	), scaleOf(
+		t,
+		"20.0",
+		"1.0",
+	)
 	edits := map[string]func(string) string{"pvp.yaml": func(s string) string { return lasting(tier(s)) }}
 	maps.Copy(edits, more)
 	data := worldtest.LoadDataWith(t, edits)
 	ayla := fighterFrom(t, data, "Ayla")
-	inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}), nil, worldtest.Options{})
+	inst, stop := worldtest.RunMatch(
+		t,
+		data,
+		duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}),
+		nil,
+		worldtest.Options{},
+	)
 	sink := &worldtest.Sink{}
 	if err := inst.Join(context.Background(), ayla, sink); err != nil {
 		t.Fatal(err)
@@ -138,7 +193,11 @@ func xAt(t *testing.T, inst *instance.Instance, sink *worldtest.Sink, ayla model
 	t.Helper()
 	me, _ := sink.Own(ayla.ID)
 	it, _ := sink.Own(bot.ID)
-	if err := inst.Attack(ayla.ID, float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z)), model.EntityRef{Player: bot.ID}); err != nil {
+	if err := inst.Attack(
+		ayla.ID,
+		float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z)),
+		model.EntityRef{Player: bot.ID},
+	); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -204,7 +263,11 @@ func parriesOf(sink *worldtest.Sink, id kernel.CharacterID) []uint64 {
 func TestXSpamIsGuardedAtTheTiersChance(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		bot := parryOnly()
-		quick := edit(t, "    effect: block\n    level: 10\n    granted: true\n    energy: 0\n    cooldown: 4s", "    effect: block\n    level: 10\n    granted: true\n    energy: 0\n    cooldown: 600ms")
+		quick := edit(
+			t,
+			"    effect: block\n    level: 10\n    granted: true\n    energy: 0\n    cooldown: 4s",
+			"    effect: block\n    level: 10\n    granted: true\n    energy: 0\n    cooldown: 600ms",
+		)
 		inst, sink, ayla, stop := thiefDuel(t, bot, "0.7", map[string]func(string) string{"skills.yaml": quick})
 		defer stop()
 		for len(swingsOf(sink, ayla.ID)) < 61 {
@@ -250,7 +313,13 @@ func TestXCutIntoASkillLandsThroughTheGuard(t *testing.T) {
 		me, _ := sink.Own(ayla.ID)
 		it, _ := sink.Own(bot.ID)
 		aim := float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z))
-		if err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}}, 900); err != nil {
+		if err := inst.UseSkill(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}},
+			900,
+		); err != nil {
 			t.Fatal(err)
 		}
 		sleep(time.Second)
@@ -265,7 +334,13 @@ func TestXCutIntoASkillLandsThroughTheGuard(t *testing.T) {
 			}
 		}
 		if blocked, ok := blows[strike]; strike == 0 || strike >= cut.Tick+cut.Length || !ok || blocked {
-			t.Fatalf("Strike at %d, cut into the swing at %d of %d ticks: blows %v, want it landing before the swing's end", strike, cut.Tick, cut.Length, blows)
+			t.Fatalf(
+				"Strike at %d, cut into the swing at %d of %d ticks: blows %v, want it landing before the swing's end",
+				strike,
+				cut.Tick,
+				cut.Length,
+				blows,
+			)
 		}
 		if parries := parriesOf(sink, bot.ID)[first:]; len(parries) == 0 || parries[0] <= strike {
 			t.Fatalf("the bot parried at %v, want once after Strike at %d, for the swing's end", parries, strike)
@@ -277,10 +352,27 @@ func TestXCutIntoASkillLandsThroughTheGuard(t *testing.T) {
 func TestAnEarlyPressGivesTheBotsNoWarning(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		bot := parryOnly()
-		quick, lasting := edit(t, "{id: expert, mu: 30, reaction: 190ms, defend: 0.7", "{id: expert, mu: 30, reaction: 50ms, defend: 1"), scaleOf(t, "20.0", "1.0")
-		data := worldtest.LoadDataWith(t, map[string]func(string) string{"pvp.yaml": func(s string) string { return lasting(quick(s)) }})
+		quick, lasting := edit(
+			t,
+			"{id: expert, mu: 30, reaction: 190ms, defend: 0.7",
+			"{id: expert, mu: 30, reaction: 50ms, defend: 1",
+		), scaleOf(
+			t,
+			"20.0",
+			"1.0",
+		)
+		data := worldtest.LoadDataWith(
+			t,
+			map[string]func(string) string{"pvp.yaml": func(s string) string { return lasting(quick(s)) }},
+		)
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		sink := &worldtest.Sink{}
 		if err := inst.Join(context.Background(), ayla, sink); err != nil {
@@ -296,13 +388,23 @@ func TestAnEarlyPressGivesTheBotsNoWarning(t *testing.T) {
 		me, _ := sink.Own(ayla.ID)
 		it, _ := sink.Own(bot.ID)
 		aim := float32(math.Atan2(it.State.X-me.State.X, it.State.Z-me.State.Z))
-		if err := inst.UseSkill(context.Background(), ayla.ID, ayla.Connection, model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}}, 900); err != nil {
+		if err := inst.UseSkill(
+			context.Background(),
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "strike", Root: "strike", Aim: aim, Target: model.EntityRef{Player: bot.ID}},
+			900,
+		); err != nil {
 			t.Fatal(err)
 		}
 		synctest.Wait()
 		pressed, start := sink.Last().Tick, cut.Tick+cancel
 		if pressed >= start {
-			t.Fatalf("Strike went at %d, want it within the slack before the swing's cancel point at %d", pressed, start)
+			t.Fatalf(
+				"Strike went at %d, want it within the slack before the swing's cancel point at %d",
+				pressed,
+				start,
+			)
 		}
 		sleep(time.Second)
 		var shown uint64
@@ -316,7 +418,12 @@ func TestAnEarlyPressGivesTheBotsNoWarning(t *testing.T) {
 		}
 		blows := blowsOn(sink, ayla.ID, bot.ID)
 		if parried, landed := blows[start]; !landed || parried {
-			t.Fatalf("Strike pressed at %d, starting at %d: blows %v, want it landing there unparried", pressed, start, blows)
+			t.Fatalf(
+				"Strike pressed at %d, starting at %d: blows %v, want it landing there unparried",
+				pressed,
+				start,
+				blows,
+			)
 		}
 		for _, at := range parriesOf(sink, bot.ID)[before:] {
 			if at <= start {

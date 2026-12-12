@@ -28,7 +28,15 @@ func (i *Instance) startExploring(p *player) {
 	seen := explore.New(i.place.Rock.W(), i.place.Rock.H())
 	if rec := p.Explored; rec != nil && rec.Place == i.m.ID {
 		if got, err := explore.Decode(rec.Cells, seen.W(), seen.H()); err != nil {
-			i.log.Warn("a stored map of a place couldn't be read; the player starts it again", "character_id", p.ID, "place", i.m.ID, "err", err)
+			i.log.Warn(
+				"a stored map of a place couldn't be read; the player starts it again",
+				"character_id",
+				p.ID,
+				"place",
+				i.m.ID,
+				"err",
+				err,
+			)
 		} else {
 			seen = got
 		}
@@ -36,7 +44,15 @@ func (i *Instance) startExploring(p *player) {
 	p.Explored = nil
 	p.explore = &exploring{seen: seen, count: i.place.Explored(seen), cell: [2]int{-1, -1}}
 	i.reveal(p)
-	p.private = append(p.private, model.Explored{Place: i.m.ID, Cells: explore.Encode(p.explore.seen), Explored: p.explore.count, Reachable: i.place.Total})
+	p.private = append(
+		p.private,
+		model.Explored{
+			Place:     i.m.ID,
+			Cells:     explore.Encode(p.explore.seen),
+			Explored:  p.explore.count,
+			Reachable: i.place.Total,
+		},
+	)
 }
 
 // reveal uncovers what the player's cell sees when they have moved into a new one.

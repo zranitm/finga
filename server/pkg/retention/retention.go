@@ -35,7 +35,16 @@ func Run(ctx context.Context, store string, p Policy, del Delete, obs Observer, 
 		case err != nil && ctx.Err() == nil:
 			log.WarnContext(ctx, "retention pass failed", "store", store, "deleted", n, "err", err)
 		case n > 0:
-			log.InfoContext(ctx, "expired rows deleted", "store", store, "deleted", n, "duration_ms", time.Since(start).Milliseconds())
+			log.InfoContext(
+				ctx,
+				"expired rows deleted",
+				"store",
+				store,
+				"deleted",
+				n,
+				"duration_ms",
+				time.Since(start).Milliseconds(),
+			)
 		}
 		select {
 		case <-ctx.Done():

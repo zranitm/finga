@@ -19,6 +19,9 @@ func Status(err error) (int, string) {
 // Session signs username up and logs in: the session's token.
 func (s *Stack) Session(t *testing.T, username string) string {
 	t.Helper()
-	s.MustStatus(s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}), http.StatusCreated)
+	s.MustStatus(
+		s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}),
+		http.StatusCreated,
+	)
 	return s.Call("POST", "/api/sessions", "", map[string]string{"username": username, "password": "correct horse"}).Body["token"].(string)
 }

@@ -28,7 +28,11 @@ var hopBack = []e2etest.DataEdit{
       - {at: 0, name: Hop Back, description: "Hops back, dodging."}
   - id: strike
 `},
-	{File: "classes.yaml", Old: "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]", New: "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, hop_back]"},
+	{
+		File: "classes.yaml",
+		Old:  "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard]",
+		New:  "skills: [strike, throw, spark, second_wind, lunge, roll_back, break_free, guard, hop_back]",
+	},
 }
 
 // C17: a moving skill's way crosses the wire, its leap shows in the player's frames from the input after the press, and the slimes' attacks pass through its dodge with no damage.
@@ -77,7 +81,13 @@ func TestASlimesAttackPassesThroughADodge(t *testing.T) {
 	if err := l.Input(&clientv1.Input{}); err != nil {
 		t.Fatal(err)
 	}
-	l.Send(wsconn.Message{ReqID: "hop", Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "hop_back", Way: &clientv1.SkillWay{Z: -1, Length: 1}}})
+	l.Send(
+		wsconn.Message{
+			ReqID: "hop",
+			Seq:   l.Seq,
+			Data:  &clientv1.UseSkill{Skill: "hop_back", Way: &clientv1.SkillWay{Z: -1, Length: 1}},
+		},
+	)
 	pressed := now
 	answered, leapt, dodging := false, false, false
 	var used uint64
@@ -125,7 +135,15 @@ func TestASlimesAttackPassesThroughADodge(t *testing.T) {
 		})
 	}
 	if !done() {
-		t.Fatalf("by tick %d, the skill used at %d: answered %v, a frame of the leap southward %v, of the dodge %v, %d attacks dodged; want all, and two", now, used, answered, leapt, dodging, len(dodged))
+		t.Fatalf(
+			"by tick %d, the skill used at %d: answered %v, a frame of the leap southward %v, of the dodge %v, %d attacks dodged; want all, and two",
+			now,
+			used,
+			answered,
+			leapt,
+			dodging,
+			len(dodged),
+		)
 	}
 	if l.HP < hp { // the bite before the press leaves room for regen to add
 		t.Fatalf("HP %d after the dodged attacks, want at least the %d at the press", l.HP, hp)
@@ -161,7 +179,13 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 		l.Await(50*time.Millisecond, nil)
 	}
 	press := l.Seq // pressed two inputs into the swing, before its cancel point
-	l.Send(wsconn.Message{ReqID: "hop", Seq: press, Data: &clientv1.UseSkill{Skill: "hop_back", Way: &clientv1.SkillWay{Z: -1, Length: 1}}})
+	l.Send(
+		wsconn.Message{
+			ReqID: "hop",
+			Seq:   press,
+			Data:  &clientv1.UseSkill{Skill: "hop_back", Way: &clientv1.SkillWay{Z: -1, Length: 1}},
+		},
+	)
 	var pressed, used uint64
 	var answered bool
 	var after *clientv1.PlayerView // the player in the first frame acking an input past the press
@@ -198,11 +222,20 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 		t.Fatalf("answered %v, a frame past the press %v, within 10 s", answered, after != nil)
 	}
 	if m := after.GetMove(); m.GetLeft() != 15 || m.GetVz() >= 0 {
-		t.Fatalf("the first frame acking past the press's input %d (it acks %d) has move %+v; want the leap 3 of its 18 sub-steps in", press, afterAck, m)
+		t.Fatalf(
+			"the first frame acking past the press's input %d (it acks %d) has move %+v; want the leap 3 of its 18 sub-steps in",
+			press,
+			afterAck,
+			m,
+		)
 	}
 	if used > pressed {
 		t.Logf("Hop Back waited: the press's input acked on tick %d, the skill used on %d", pressed, used)
 	} else {
-		t.Logf("the press reached the world past the attack's cancel point: input acked on tick %d, the skill used on %d", pressed, used)
+		t.Logf(
+			"the press reached the world past the attack's cancel point: input acked on tick %d, the skill used on %d",
+			pressed,
+			used,
+		)
 	}
 }

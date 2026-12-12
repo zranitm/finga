@@ -40,7 +40,16 @@ func TestAnAttackLastsItsClassesLength(t *testing.T) {
 func TestTheSheetCarriesTheAttacksLength(t *testing.T) {
 	data := worldtest.LoadData(t)
 	warrior, _ := data.Class(kernel.Class("warrior"))
-	if got := instance.StatsOf(data, warrior, 1, model.Points{}, model.Skills{}, model.Worn{}, progression.ItemStats{}, worldtest.TickInterval).Sheet.AttackLengthTicks; got != 18 {
+	if got := instance.StatsOf(
+		data,
+		warrior,
+		1,
+		model.Points{},
+		model.Skills{},
+		model.Worn{},
+		progression.ItemStats{},
+		worldtest.TickInterval,
+	).Sheet.AttackLengthTicks; got != 18 {
 		t.Fatalf("an attack of %d ticks, want the warrior's 18", got)
 	}
 }
@@ -72,7 +81,13 @@ func TestHasteSpeedsItsCasterOnFoot(t *testing.T) {
 					t.Fatal(err)
 				}
 				h, _ := data.Skill("haste")
-				seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, int(model.TicksIn(h.Stages[0].Length, worldtest.TickInterval))+1) // standing until its action ends
+				seq = worldtest.Walk(
+					inst,
+					p.ID,
+					seq,
+					sim.Input{},
+					int(model.TicksIn(h.Stages[0].Length, worldtest.TickInterval))+1,
+				) // standing until its action ends
 				changed := sheets(s)
 				if len(changed) != 1 {
 					t.Fatalf("stats changed %+v, want Haste's sheet", changed)
@@ -89,7 +104,12 @@ func TestHasteSpeedsItsCasterOnFoot(t *testing.T) {
 	base, _ := walked(t, false)
 	fast, bonus := walked(t, true)
 	if math.Abs(bonus-0.085) > 1e-9 || base <= 0 || math.Abs(fast/base-1.095/1.01) > 1e-6 {
-		t.Fatalf("Haste's share %v, and walked %v m with it against %v without; want 0.085, and 1.095 times a town's pace against 1.01", bonus, fast, base)
+		t.Fatalf(
+			"Haste's share %v, and walked %v m with it against %v without; want 0.085, and 1.095 times a town's pace against 1.01",
+			bonus,
+			fast,
+			base,
+		)
 	}
 }
 
@@ -141,7 +161,11 @@ func TestHasteSwitchesThePaceOnTheClientsSchedule(t *testing.T) {
 			}
 		}
 		if hitAck != pressed {
-			t.Fatalf("Haste landed with input %d applied, want %d: pressed during it, it lands that tick", hitAck, pressed)
+			t.Fatalf(
+				"Haste landed with input %d applied, want %d: pressed during it, it lands that tick",
+				hitAck,
+				pressed,
+			)
 		}
 		dx := func(seq uint64) float64 { return math.Abs(x[uint32(seq)] - x[uint32(seq-1)]) } //nolint:gosec // small seqs
 		base, fast := dx(pressed), dx(pressed+1)

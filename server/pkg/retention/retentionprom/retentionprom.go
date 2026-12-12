@@ -19,7 +19,9 @@ var _ retention.Observer = (*Metrics)(nil)
 // New is module's deleted-rows count, whose family it registers on reg or shares with the modules already there.
 func New(reg prometheus.Registerer, module string) (*Metrics, error) {
 	deleted, err := metrics.Shared(reg, prometheus.NewCounterVec(prometheus.CounterOpts{
-		Namespace: metrics.Namespace, Name: "retention_deleted_total", Help: "Rows a retention task deleted once kept their time, by module and store: a table, or social's in-memory members.",
+		Namespace: metrics.Namespace,
+		Name:      "retention_deleted_total",
+		Help:      "Rows a retention task deleted once kept their time, by module and store: a table, or social's in-memory members.",
 	}, []string{"module", "store"}))
 	if err != nil {
 		return nil, err

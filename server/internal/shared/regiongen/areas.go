@@ -55,7 +55,14 @@ func (p Plan) AreaGrid() (AreaGrid, error) {
 	for i, a := range p.Areas {
 		g.fill(a.Area, func(s int) {
 			if o := out.Of[s]; o >= 0 && err == nil {
-				err = fmt.Errorf("areas %s and %s both hold the %d m square at [%g %g]", p.Areas[o].ID, a.ID, AreaCell, g.x(s%g.nx), g.x(s/g.nx))
+				err = fmt.Errorf(
+					"areas %s and %s both hold the %d m square at [%g %g]",
+					p.Areas[o].ID,
+					a.ID,
+					AreaCell,
+					g.x(s%g.nx),
+					g.x(s/g.nx),
+				)
 			}
 			out.Of[s] = int16(i) //nolint:gosec // a plan has far fewer than 2¹⁵ areas
 		})

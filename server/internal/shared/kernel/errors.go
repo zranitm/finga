@@ -97,9 +97,18 @@ func (r *Rule) Is(target error) bool { return r.retryable && target == transient
 
 // The rules the transport itself enforces on a request.
 var (
-	ErrHelloRejected = NewRule("hello_rejected", ErrUnauthenticated.Public()) // a bad token, or a character that isn't the account's
-	ErrBadAim        = NewRule("bad_aim", MalformedBody)                      // an attack or a skill aimed along a yaw that isn't a finite number
-	ErrTooManyPicks  = NewRule("too_many_picks", MalformedBody)               // a TakeLoot of more picks than any reach holds
+	ErrHelloRejected = NewRule(
+		"hello_rejected",
+		ErrUnauthenticated.Public(),
+	) // a bad token, or a character that isn't the account's
+	ErrBadAim = NewRule(
+		"bad_aim",
+		MalformedBody,
+	) // an attack or a skill aimed along a yaw that isn't a finite number
+	ErrTooManyPicks = NewRule(
+		"too_many_picks",
+		MalformedBody,
+	) // a TakeLoot of more picks than any reach holds
 )
 
 // badID is the rule ErrBadID breaks; ErrBadID stays typedid's error, so an ID decoded from JSON matches it.

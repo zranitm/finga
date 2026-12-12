@@ -66,7 +66,16 @@ func New(g sim.Geometry, step float64) *Grid {
 		}
 		ground[i], n.clear[i] = s.ground, uint16(math.Floor(s.clear/clearUnit)) // s.clear is at most maxClear
 		n.flags[i] = flag(s.raised, raised) | flag(s.barred, barred)
-		marks[i] = flag(s.onTop, onTop) | flag(g.Terrain.Steep(c.X, c.Z, false), steepX) | flag(g.Terrain.Steep(c.X, c.Z, true), steepZ)
+		marks[i] = flag(
+			s.onTop,
+			onTop,
+		) | flag(
+			g.Terrain.Steep(c.X, c.Z, false),
+			steepX,
+		) | flag(
+			g.Terrain.Steep(c.X, c.Z, true),
+			steepZ,
+		)
 	}
 	for i := range size {
 		for k, j := range n.sides(i) {
@@ -95,7 +104,11 @@ type spot struct {
 
 // openStand is stand where no solid is within maxClear of p: the ground is the terrain, and nothing is nearer than the edge.
 func openStand(g sim.Geometry, p Point) spot {
-	return spot{ground: g.Terrain.Height(p.X, p.Z), barred: g.Terrain.Barred(p.X, p.Z), clear: min(p.X, g.SizeX-p.X, p.Z, g.SizeZ-p.Z, maxClear)}
+	return spot{
+		ground: g.Terrain.Height(p.X, p.Z),
+		barred: g.Terrain.Barred(p.X, p.Z),
+		clear:  min(p.X, g.SizeX-p.X, p.Z, g.SizeZ-p.Z, maxClear),
+	}
 }
 
 func stand(g sim.Geometry, step float64, p Point) spot {
@@ -169,7 +182,10 @@ func CheckRadius(r float64) error {
 	case !(r >= 0 && r <= maxClear):
 		return fmt.Errorf("radius %v m is outside the walk grid's 0 to %v m", r, maxClear)
 	case r/clearUnit != math.Trunc(r/clearUnit):
-		return fmt.Errorf("radius %v m isn't a whole number of the walk grid's 2⁻¹³ m steps; a multiple of 1/32 m is", r)
+		return fmt.Errorf(
+			"radius %v m isn't a whole number of the walk grid's 2⁻¹³ m steps; a multiple of 1/32 m is",
+			r,
+		)
 	}
 	return nil
 }
@@ -210,7 +226,8 @@ func (n *Grid) open(ground []float64, marks []uint8, a, b int) bool {
 		c := n.centre(b)
 		return gb-ga <= n.step && !(steep && n.g.Terrain.Height(c.X, c.Z) > ga)
 	}
-	return gb <= ga || !steep && (!from || marks[a]&onTop != 0) // a body on a solid stands clear of the terrain under it
+	return gb <= ga ||
+		!steep && (!from || marks[a]&onTop != 0) // a body on a solid stands clear of the terrain under it
 }
 
 // sides are a cell's four side neighbours inside the grid, west, east, south and north; -1 where there's none.

@@ -82,11 +82,17 @@ func TestEachSessionEndKeepsItsFields(t *testing.T) {
 		return out
 	}
 	reason := map[reflect.Type]any{reflect.TypeFor[account.RevokeReason](): account.RevokeTokenReuse}
-	revoked := copytest.Match{Skip: map[string]string{"Reason": "one session ends the same to its player whatever ended it"}, Enums: reason}
+	revoked := copytest.Match{
+		Skip:  map[string]string{"Reason": "one session ends the same to its player whatever ended it"},
+		Enums: reason,
+	}
 	if got := copytest.Diff(revoked, func(e account.SessionRevoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("SessionRevoked: %v", got)
 	}
-	all := copytest.Match{Computed: map[string]string{"NewLogin": "the one reason told apart, checked below"}, Enums: reason}
+	all := copytest.Match{
+		Computed: map[string]string{"NewLogin": "the one reason told apart, checked below"},
+		Enums:    reason,
+	}
 	if got := copytest.Diff(all, func(e account.Revoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("Revoked: %v", got)
 	}

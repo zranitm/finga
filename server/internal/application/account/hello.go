@@ -42,8 +42,18 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 		g.deps.Logger.ErrorContext(ctx, "welcome failed", "character_id", charID, "err", err)
 		return fmt.Errorf("welcome: %w", err)
 	}
-	if err := g.deps.Items.ClearBuyBack(ctx, charID); err != nil { // what it sold stays out of reach until the next login, which tries again; a rejoin keeps it
-		g.deps.Logger.WarnContext(ctx, "a login left its buy-back list for the next to clear", "character_id", charID, "err", err)
+	if err := g.deps.Items.ClearBuyBack(
+		ctx,
+		charID,
+	); err != nil { // what it sold stays out of reach until the next login, which tries again; a rejoin keeps it
+		g.deps.Logger.WarnContext(
+			ctx,
+			"a login left its buy-back list for the next to clear",
+			"character_id",
+			charID,
+			"err",
+			err,
+		)
 	}
 	// Last, so a Hello that fails before here leaves the client's token as it was.
 	welcome.Token, err = g.rotate(ctx, p.SessionID)

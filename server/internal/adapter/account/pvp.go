@@ -56,11 +56,17 @@ func (p Pvp) Told(ctx context.Context, who kernel.CharacterID, matches []kernel.
 
 // FollowDeliveries follows the module's pushes until ctx ends; a break loses only pushes, as the queue lives on.
 func (p Pvp) FollowDeliveries(ctx context.Context, node string, deliver func(model.PvpDelivery)) {
-	hub.Follow(ctx, func() *hub.Sub[pvp.Push] { return p.p.Subscribe(node) }, func(context.Context) error { return nil }, func(d pvp.Push) {
-		deliver(pvpDelivery(d))
-	}, hub.FollowOptions{Panics: p.panics, OnBreak: func(err error) {
-		p.log.WarnContext(ctx, "pvp stream broke; subscribing again", "err", err)
-	}})
+	hub.Follow(
+		ctx,
+		func() *hub.Sub[pvp.Push] { return p.p.Subscribe(node) },
+		func(context.Context) error { return nil },
+		func(d pvp.Push) {
+			deliver(pvpDelivery(d))
+		},
+		hub.FollowOptions{Panics: p.panics, OnBreak: func(err error) {
+			p.log.WarnContext(ctx, "pvp stream broke; subscribing again", "err", err)
+		}},
+	)
 }
 
 // pvpDelivery is a pvp push as the connection flows route it: to the player it names, as the module sent it, with the match an away player was told of marked.

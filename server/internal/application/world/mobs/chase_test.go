@@ -194,7 +194,11 @@ func TestChasersEndOnSpotsOfTheirOwn(t *testing.T) {
 			t.Run(fmt.Sprintf("%v, %d solids", seed, len(g.Boxes)), func(t *testing.T) {
 				a := newArena(t, meadow(t, g, spawn("wild_boar", 6, 17, 14, 3)), &cycle{v: seed})
 				if c := settle(t, a, player(20, 20), 0.875, boarReach, 1); len(c.biting) < 2 || len(c.waiting) == 0 {
-					t.Fatalf("%d biting, %d waiting; want the player's side full and the rest waiting", len(c.biting), len(c.waiting))
+					t.Fatalf(
+						"%d biting, %d waiting; want the player's side full and the rest waiting",
+						len(c.biting),
+						len(c.waiting),
+					)
 				}
 			})
 		}
@@ -213,12 +217,23 @@ func biting(t *testing.T) *gamedata.Data {
 func TestAWaitingChaserMovesInWhenOneAtThePlayersSideDies(t *testing.T) {
 	slimes := spawn("green_slime", 10, 20, 14, 3)
 	slimes.Respawn = time.Hour // the dead one stays dead
-	a := mobs.NewArena(mobs.Deps{Map: meadow(t, open(), slimes), Data: biting(t), Roll: &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}}}, mobs.Tuning{TickInterval: tick})
+	a := mobs.NewArena(
+		mobs.Deps{
+			Map:  meadow(t, open(), slimes),
+			Data: biting(t),
+			Roll: &cycle{v: []float64{0.1, 0.7, 0.4, 0.9, 0.25}},
+		},
+		mobs.Tuning{TickInterval: tick},
+	)
 	p := player(20, 20)
 	const reach = 0.5 + playerRadius + 0.75
 	c := settle(t, a, p, 0.5, reach, 1)
 	if len(c.biting) < 4 || len(c.waiting) == 0 {
-		t.Fatalf("%d biting, %d waiting; want the player's side full and the rest waiting", len(c.biting), len(c.waiting))
+		t.Fatalf(
+			"%d biting, %d waiting; want the player's side full and the rest waiting",
+			len(c.biting),
+			len(c.waiting),
+		)
 	}
 	var inner model.MobView
 	for _, v := range a.Views() {
@@ -226,19 +241,41 @@ func TestAWaitingChaserMovesInWhenOneAtThePlayersSideDies(t *testing.T) {
 			inner = v
 		}
 	}
-	kill := mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.01}, Most: 1, Power: strong, Aim: model.Aim{X: inner.X, Z: inner.Z}}
+	kill := mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.01},
+		Most:  1,
+		Power: strong,
+		Aim:   model.Aim{X: inner.X, Z: inner.Z},
+	}
 	if blow, _ := one(t, a.Strike(kill)); blow.Killed == nil || blow.Damage.Target.Mob != inner.ID {
 		t.Fatalf("blow %+v; want the slime %d killed", blow, inner.ID)
 	}
-	if after := settle(t, a, p, 0.5, reach, 401); len(after.biting) != len(c.biting) || len(after.waiting) != len(c.waiting)-1 {
-		t.Fatalf("%d biting, %d waiting after one died, from %d and %d; want a waiting one moved in", len(after.biting), len(after.waiting), len(c.biting), len(c.waiting))
+	if after := settle(
+		t,
+		a,
+		p,
+		0.5,
+		reach,
+		401,
+	); len(after.biting) != len(c.biting) ||
+		len(after.waiting) != len(c.waiting)-1 {
+		t.Fatalf(
+			"%d biting, %d waiting after one died, from %d and %d; want a waiting one moved in",
+			len(after.biting),
+			len(after.waiting),
+			len(c.biting),
+			len(c.waiting),
+		)
 	}
 }
 
 // A mob never steps into a portal, even with its target standing in one, so the player can always leave by it.
 func TestAMobNeverStepsIntoAPortal(t *testing.T) {
 	m := meadow(t, open(), spawn("wild_boar", 1, 20, 20, 0.01))
-	m.Portals = []gamedata.Portal{{Name: "out", At: gamedata.Point{X: 20, Z: 26}, Radius: 1, TargetMap: "town", TargetPortal: "to_meadow"}}
+	m.Portals = []gamedata.Portal{
+		{Name: "out", At: gamedata.Point{X: 20, Z: 26}, Radius: 1, TargetMap: "town", TargetPortal: "to_meadow"},
+	}
 	a := newArena(t, m, worldtest.FixedRoll{V: 0.5})
 	p := player(20, 26)
 	bit := false
@@ -305,7 +342,14 @@ func TestAPileComingIntoReachTogetherWindsUpApart(t *testing.T) {
 	a := twoBoars(t)
 	v := a.Views()
 	p := player(20, 20)
-	if got := stepThrough(a, 1, 80, up(p, 2.5)).started; len(got) != 0 { // seen, 2.5 m up and out of reach: they stand under them
+	if got := stepThrough(
+		a,
+		1,
+		80,
+		up(p, 2.5),
+	).started; len(
+		got,
+	) != 0 { // seen, 2.5 m up and out of reach: they stand under them
 		t.Fatalf("windups %+v; want none at a player out of reach above", got)
 	}
 	first := firstWindups(stepThrough(a, 81, 100, p).started) // down among them at tick 81
@@ -320,9 +364,15 @@ func TestASwitchOfTargetInReachHasNoWait(t *testing.T) {
 	v := a.Views()[0]
 	first, second := player(v.X, v.Z-1.3), player(v.X+1.3, v.Z) // both at its side; first, found first, is its target
 	got := stepThrough(a, 1, 2, first, second).started
-	got = append(got, stepThrough(a, 3, 12, second).started...) // first gone at tick 3: it switches to second, still in reach
+	got = append(
+		got,
+		stepThrough(a, 3, 12, second).started...) // first gone at tick 3: it switches to second, still in reach
 	if len(got) != 1 || got[0].Tick != 1+wait || math.Abs(float64(got[0].Yaw)-math.Pi/2) > 1e-3 {
-		t.Fatalf("windups %+v; want the bite at second, east, at tick %d: the wait from tick 1, none rolled again at the switch", got, 1+wait)
+		t.Fatalf(
+			"windups %+v; want the bite at second, east, at tick %d: the wait from tick 1, none rolled again at the switch",
+			got,
+			1+wait,
+		)
 	}
 }
 
@@ -332,10 +382,17 @@ func TestAMobWaitsAgainWhenItsTargetComesBackIntoReach(t *testing.T) {
 	v := a.Views()[0]
 	p := player(v.X, v.Z-1.3)
 	ticks := stepThrough(a, 1, 20, p).startTicks()
-	ticks = append(ticks, stepThrough(a, 21, 60, up(p, 2.5)).startTicks()...) // out of its reach above it, still in sight
+	ticks = append(
+		ticks,
+		stepThrough(a, 21, 60, up(p, 2.5)).startTicks()...) // out of its reach above it, still in sight
 	ticks = append(ticks, stepThrough(a, 61, 70, p).startTicks()...)
 	if want := []uint64{1 + wait, 61 + wait}; !slices.Equal(ticks, want) {
-		t.Fatalf("windups at ticks %v; want %v: its bite ready from tick %d, but a wait rolled again when the player came back at 61", ticks, want, 1+wait+40)
+		t.Fatalf(
+			"windups at ticks %v; want %v: its bite ready from tick %d, but a wait rolled again when the player came back at 61",
+			ticks,
+			want,
+			1+wait+40,
+		)
 	}
 }
 
@@ -359,12 +416,22 @@ func TestALeapStopsAtABlock(t *testing.T) {
 // A boss keeps out of portals too: with its target on one, who woke it with a blow, it stands at the portal's edge, facing them, and its attacks reach across.
 func TestABossHoldsAtAPortalsEdge(t *testing.T) {
 	m := meadow(t, open())
-	m.Portals = []gamedata.Portal{{Name: "out", At: gamedata.Point{X: 30, Z: 36}, Radius: 1, TargetMap: "town", TargetPortal: "to_meadow"}}
+	m.Portals = []gamedata.Portal{
+		{Name: "out", At: gamedata.Point{X: 30, Z: 36}, Radius: 1, TargetMap: "town", TargetPortal: "to_meadow"},
+	}
 	a := newArena(t, m, worldtest.FixedRoll{V: 0.5})
 	def, spot := king(t)
 	a.SpawnBoss(def, spot)
 	p := player(30, 36)
-	a.Strike(mobs.Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1}, Aim: model.Aim{X: 30, Z: 36}})
+	a.Strike(
+		mobs.Strike{
+			By:    p.ID,
+			Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+			Most:  1,
+			Power: model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1},
+			Aim:   model.Aim{X: 30, Z: 36},
+		},
+	)
 	hit := false
 	for n := range uint64(300) {
 		a.Step(n+1, []mobs.Body{p}, nil)

@@ -252,6 +252,7 @@ describe('App', () => {
       { mapId: 'town', tickRateHz: 30, characterId: 'c-ayla', cls: 'warrior', name: 'Ayla' },
       expect.any(Arrival), // holding the map's frames till the world is built
       expect.any(GameSocket),
+      expect.any(Object), // the game's port over the stores
     ); // drawn in #game
 
     await waitFor(() => expect(wardrobe.getState().collected).toEqual(new Set(['knight_plate']))); // for the inventory's Add

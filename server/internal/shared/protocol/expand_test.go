@@ -14,22 +14,34 @@ import (
 func TestAnExpanderReadsStepsAgainstTheViewsHeld(t *testing.T) {
 	e := protocol.NewExpander("a")
 	e.Snapshot(&clientv1.Snapshot{
-		Players: []*clientv1.PlayerView{{Id: "a", Slot: 1, X: 10}, {Id: "r", Slot: 2, X: 20.126, Z: 6, Vx: 1, Hp: 50, Name: "Robin"}},
-		Mobs:    []*clientv1.MobView{{Id: 9, X: 3.333, Hp: 34, Type: "green_slime"}},
+		Players: []*clientv1.PlayerView{
+			{Id: "a", Slot: 1, X: 10},
+			{Id: "r", Slot: 2, X: 20.126, Z: 6, Vx: 1, Hp: 50, Name: "Robin"},
+		},
+		Mobs: []*clientv1.MobView{{Id: 9, X: 3.333, Hp: 34, Type: "green_slime"}},
 	})
 	d := &clientv1.Delta{
-		Steps:    []*clientv1.PlayerStep{{Slot: 1, Dx: 5}, {Slot: 2, Dx: -13, Dz: 4, Vx: proto.Int32(2500), Hp: proto.Int32(45)}},
+		Steps: []*clientv1.PlayerStep{
+			{Slot: 1, Dx: 5},
+			{Slot: 2, Dx: -13, Dz: 4, Vx: proto.Int32(2500), Hp: proto.Int32(45)},
+		},
 		MobSteps: []*clientv1.MobStep{{Id: 9, Dx: 1, Yaw: proto.Int32(-1813), Hp: proto.Int32(20)}},
 	}
 	e.Delta(d)
 	if len(d.Players) != 1 || d.Steps != nil || d.MobSteps != nil {
-		t.Fatalf("%d players, steps %v, mob steps %v; want Robin's step alone, read", len(d.Players), d.Steps, d.MobSteps)
+		t.Fatalf(
+			"%d players, steps %v, mob steps %v; want Robin's step alone, read",
+			len(d.Players),
+			d.Steps,
+			d.MobSteps,
+		)
 	}
 	r := d.Players[0]
 	if r.Name != "Robin" || math.Abs(r.X-20) > 1e-9 || math.Abs(r.Z-6.04) > 1e-9 || r.Vx != 2.5 || r.Hp != 45 {
 		t.Fatalf("Robin read as %+v", r)
 	}
-	if m := d.Mobs[0]; m.Type != "green_slime" || math.Abs(m.X-3.34) > 1e-9 || m.Hp != 20 || math.Abs(float64(m.Yaw)+1.813) > 1e-6 {
+	if m := d.Mobs[0]; m.Type != "green_slime" || math.Abs(m.X-3.34) > 1e-9 || m.Hp != 20 ||
+		math.Abs(float64(m.Yaw)+1.813) > 1e-6 {
 		t.Fatalf("the slime read as %+v", m)
 	}
 	e.Delta(&clientv1.Delta{RemovedPlayers: []string{"r"}})
@@ -71,10 +83,18 @@ func TestAnExpanderTakesAWholeViewAsAFramesLastWordOnABody(t *testing.T) {
 func TestAnExpanderHoldsOthersWholeViewsAtTheCentimetre(t *testing.T) {
 	e := protocol.NewExpander("a")
 	d := &clientv1.Delta{
-		Players: []*clientv1.PlayerView{{Id: "a", Slot: 1, X: 10.0049, Z: 5.1234}, {Id: "r", Slot: 2, X: 20.1249, Y: 0.0051, Z: 6.5}},
-		Mobs:    []*clientv1.MobView{{Id: 9, X: 3.3349, Z: 4.0051}},
+		Players: []*clientv1.PlayerView{
+			{Id: "a", Slot: 1, X: 10.0049, Z: 5.1234},
+			{Id: "r", Slot: 2, X: 20.1249, Y: 0.0051, Z: 6.5},
+		},
+		Mobs: []*clientv1.MobView{{Id: 9, X: 3.3349, Z: 4.0051}},
 	}
-	e.Snapshot(&clientv1.Snapshot{Players: []*clientv1.PlayerView{{Id: "a", Slot: 1}, {Id: "r", Slot: 2}}, Mobs: []*clientv1.MobView{{Id: 9}}})
+	e.Snapshot(
+		&clientv1.Snapshot{
+			Players: []*clientv1.PlayerView{{Id: "a", Slot: 1}, {Id: "r", Slot: 2}},
+			Mobs:    []*clientv1.MobView{{Id: 9}},
+		},
+	)
 	e.Delta(d)
 	a, r, m := d.Players[0], d.Players[1], d.Mobs[0]
 	if a.X != 10.0049 || a.Z != 5.1234 {

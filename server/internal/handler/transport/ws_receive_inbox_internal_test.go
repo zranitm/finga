@@ -51,8 +51,20 @@ func (t *panicTally) Inc(flow string) {
 func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	count := &panicTally{n: map[string]int{}}
-	reg := application.NewConnections(application.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider()}, application.ConnectionsOptions{})
-	h, err := NewReceiver(application.NewCommands(application.CommandsDeps{Logger: log, Registry: reg}, application.CommandsOptions{}), ReceiveOptions{Logger: log, Traces: noop.NewTracerProvider(), Panics: panics.NewRecorder(log, count), HelloTimeout: time.Hour, CommandQueue: 4})
+	reg := application.NewConnections(
+		application.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider()},
+		application.ConnectionsOptions{},
+	)
+	h, err := NewReceiver(
+		application.NewCommands(application.CommandsDeps{Logger: log, Registry: reg}, application.CommandsOptions{}),
+		ReceiveOptions{
+			Logger:       log,
+			Traces:       noop.NewTracerProvider(),
+			Panics:       panics.NewRecorder(log, count),
+			HelloTimeout: time.Hour,
+			CommandQueue: 4,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +85,11 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 	for deadline := time.Now().Add(5 * time.Second); recorded() == 0 && time.Now().Before(deadline); time.Sleep(time.Millisecond) { // recorded once the goroutine unwinds past drained
 	}
 	if conn.closedWith() != wsconn.CloseInternal || recorded() != 1 {
-		t.Fatalf("closed with %d, %d panics recorded; want %d and 1", conn.closedWith(), recorded(), wsconn.CloseInternal)
+		t.Fatalf(
+			"closed with %d, %d panics recorded; want %d and 1",
+			conn.closedWith(),
+			recorded(),
+			wsconn.CloseInternal,
+		)
 	}
 }

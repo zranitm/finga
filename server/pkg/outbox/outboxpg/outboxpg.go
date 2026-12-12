@@ -69,7 +69,18 @@ func (w *writer) Add(ctx context.Context, events ...outbox.Event) error {
 		if e.Payload == nil {
 			e.Payload = []byte("{}")
 		}
-		if _, err := w.db.Exec(ctx, insertSQL, uuidv7.New(), e.Topic, e.Key, e.Type, e.ContentType, e.Payload, e.OccurredAt, w.now); err != nil {
+		if _, err := w.db.Exec(
+			ctx,
+			insertSQL,
+			uuidv7.New(),
+			e.Topic,
+			e.Key,
+			e.Type,
+			e.ContentType,
+			e.Payload,
+			e.OccurredAt,
+			w.now,
+		); err != nil {
 			return fmt.Errorf("outbox: add %s: %w", e.Type, err)
 		}
 	}

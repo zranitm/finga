@@ -46,7 +46,13 @@ type Module struct {
 
 // service is the module's application, as the facade calls it.
 type service interface {
-	Join(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, conn string, sink instance.Sink) (model.View, error)
+	Join(
+		ctx context.Context,
+		account kernel.AccountID,
+		id kernel.CharacterID,
+		conn string,
+		sink instance.Sink,
+	) (model.View, error)
 	Leave(ctx context.Context, id kernel.CharacterID, conn string) error
 	Drop(ctx context.Context, id kernel.CharacterID, conn string) error
 	Offline(ctx context.Context, id kernel.CharacterID, do func(ctx context.Context) error) (bool, error)
@@ -108,13 +114,22 @@ func (d Deps) portsOf(rec *panics.Recorder) (ports, error) {
 		return ports{}, errors.New("world: give Character, Item and Social")
 	}
 	return ports{
-		social: adapter.NewSocial(d.Social, rec), equipment: adapter.NewEquipment(d.Item), loot: adapter.NewLoot(d.Item),
-		saver: adapter.NewSaver(d.Character), characters: adapter.NewCharacters(d.Character), starter: adapter.NewStarter(d.Item),
+		social: adapter.NewSocial(
+			d.Social,
+			rec,
+		),
+		equipment: adapter.NewEquipment(d.Item),
+		loot:      adapter.NewLoot(d.Item),
+		saver: adapter.NewSaver(
+			d.Character,
+		),
+		characters: adapter.NewCharacters(d.Character),
+		starter:    adapter.NewStarter(d.Item),
 	}, nil
 }
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(_ context.Context, d Deps) (*Module, error) {
+func New(d Deps) (*Module, error) {
 	cfg, data := d.Config, d.Data
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err
@@ -136,9 +151,17 @@ func New(_ context.Context, d Deps) (*Module, error) {
 	equipment := others.equipment
 	held := holds.New()
 	outcomes := newResults(func(r model.MatchResult) {
-		log.ErrorContext(context.Background(), "a match's outcome found no room to wait; it goes unrated", "match_id", r.Match)
+		log.ErrorContext(
+			context.Background(),
+			"a match's outcome found no room to wait; it goes unrated",
+			"match_id",
+			r.Match,
+		)
 	})
-	itemCalls := itemcalls.NewPool(itemcalls.Deps{Observer: meters, Panics: rec}, itemcalls.Options{Workers: cfg.ItemCalls.Workers})
+	itemCalls := itemcalls.NewPool(
+		itemcalls.Deps{Observer: meters, Panics: rec},
+		itemcalls.Options{Workers: cfg.ItemCalls.Workers},
+	)
 	maps := game.New(game.Deps{
 		Data:         data,
 		NewRoll:      newRoll,
@@ -170,21 +193,37 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		Channels:     meters,
 		Results:      outcomes,
 	}, game.Tuning{
-		TickInterval: cfg.TickInterval(), CheckpointInterval: cfg.CheckpointInterval, FlushTimeout: cfg.FlushTimeout, BatchMax: cfg.ItemCalls.BatchMax,
-		ChannelCap: cfg.Channels.Cap, ChannelIdle: cfg.Channels.Idle,
+		TickInterval:       cfg.TickInterval(),
+		CheckpointInterval: cfg.CheckpointInterval,
+		FlushTimeout:       cfg.FlushTimeout,
+		BatchMax:           cfg.ItemCalls.BatchMax,
+		ChannelCap:         cfg.Channels.Cap,
+		ChannelIdle:        cfg.Channels.Idle,
 	})
 	d.Tasks.Task("parties", parties.Run, runner.Restartable)
 	d.Tasks.Task("world", maps.Run, runner.Vital)
 	d.Tasks.Task("saves", maps.Save, runner.Vital)
 	d.Tasks.Task("item calls", itemCalls.Run, runner.Vital)
-	return &Module{calls: d.Calls, svc: maps, deliver: hub.New[Delivery](deliverQueue), results: outcomes, tickRate: cfg.TickRateHz, holds: held}, nil
+	return &Module{
+		calls:    d.Calls,
+		svc:      maps,
+		deliver:  hub.New[Delivery](deliverQueue),
+		results:  outcomes,
+		tickRate: cfg.TickRateHz,
+		holds:    held,
+	}, nil
 }
 
 // wholeSteps refuses a rate whose tick splits a movement step, as the client predicts in whole steps; the rate, unlike the interval, is exact.
 func wholeSteps(hz int, dt float64) error {
 	steps := 1 / (float64(hz) * dt)
 	if steps < 1 || math.Abs(steps-math.Round(steps)) > 1e-9 {
-		return fmt.Errorf("tick_rate_hz: a %d Hz tick holds %.3g movement steps of %.4gs; it must hold a whole number", hz, steps, dt)
+		return fmt.Errorf(
+			"tick_rate_hz: a %d Hz tick holds %.3g movement steps of %.4gs; it must hold a whole number",
+			hz,
+			steps,
+			dt,
+		)
 	}
 	return nil
 }
@@ -193,7 +232,13 @@ func wholeSteps(hz int, dt float64) error {
 func actionsLastATick(data *gamedata.Data, hz int, tick time.Duration) error {
 	for _, c := range data.Classes() {
 		if c.Attack.Length < tick {
-			return fmt.Errorf("tick_rate_hz: a %d Hz tick lasts %s, longer than class %s's %s attack; every action must last at least a tick", hz, tick, c.ID, c.Attack.Length)
+			return fmt.Errorf(
+				"tick_rate_hz: a %d Hz tick lasts %s, longer than class %s's %s attack; every action must last at least a tick",
+				hz,
+				tick,
+				c.ID,
+				c.Attack.Length,
+			)
 		}
 	}
 	for _, s := range data.Skills() {
@@ -203,7 +248,14 @@ func actionsLastATick(data *gamedata.Data, hz int, tick time.Duration) error {
 		}
 		for _, st := range stages {
 			if s.Kind == gamedata.Active && st.Length < tick {
-				return fmt.Errorf("tick_rate_hz: a %d Hz tick lasts %s, longer than skill %s's %s at %s; every action must last at least a tick", hz, tick, s.ID, st.Length, st.Name)
+				return fmt.Errorf(
+					"tick_rate_hz: a %d Hz tick lasts %s, longer than skill %s's %s at %s; every action must last at least a tick",
+					hz,
+					tick,
+					s.ID,
+					st.Length,
+					st.Name,
+				)
 			}
 		}
 	}
@@ -247,7 +299,11 @@ func (m *Module) Drop(ctx context.Context, p Presence) (err error) {
 }
 
 // Offline runs do if the character is on no map and no save of it is pending, holding it so no join starts before do returns; ran is false, and do not run, while the world holds the character. A write the world would overwrite with its next save goes through it.
-func (m *Module) Offline(ctx context.Context, id kernel.CharacterID, do func(ctx context.Context) error) (ran bool, err error) {
+func (m *Module) Offline(
+	ctx context.Context,
+	id kernel.CharacterID,
+	do func(ctx context.Context) error,
+) (ran bool, err error) {
 	ctx, call := m.calls.Start(ctx, "Offline")
 	defer call.End(&err)
 	return m.svc.Offline(ctx, id, do)
@@ -265,7 +321,12 @@ func (m *Module) Attack(ctx context.Context, p Presence, aim float32, target Ent
 
 // EnterPortal takes the portal the character stands in.
 func (m *Module) EnterPortal(ctx context.Context, p Presence) error {
-	return m.wait(ctx, "EnterPortal", p, func(ctx context.Context, i *instance.Instance) error { return i.EnterPortal(ctx, p.Character, p.Seq) })
+	return m.wait(
+		ctx,
+		"EnterPortal",
+		p,
+		func(ctx context.Context, i *instance.Instance) error { return i.EnterPortal(ctx, p.Character, p.Seq) },
+	)
 }
 
 // Say is a map chat line for everyone on the map.
@@ -418,7 +479,12 @@ func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (model.Sh
 
 // Trade applies one message of the player's about a trade; a confirm that finishes it answers once the swap has applied.
 func (m *Module) Trade(ctx context.Context, p Presence, act model.TradeAct) error {
-	return m.wait(ctx, "Trade", p, func(ctx context.Context, i *instance.Instance) error { return i.Trade(ctx, p.Character, p.Conn, act) })
+	return m.wait(
+		ctx,
+		"Trade",
+		p,
+		func(ctx context.Context, i *instance.Instance) error { return i.Trade(ctx, p.Character, p.Conn, act) },
+	)
 }
 
 // Held is whether the character offered any of the items in an open trade, which they may not touch until it ends.
@@ -462,7 +528,14 @@ func (m *Module) MarketMine(ctx context.Context, p Presence, npc string) (Market
 }
 
 // MarketList offers an inventory item for a price, and answers once the character has the slots it changed.
-func (m *Module) MarketList(ctx context.Context, p Presence, npc, key string, item kernel.ItemID, quantity int, price int64) error {
+func (m *Module) MarketList(
+	ctx context.Context,
+	p Presence,
+	npc, key string,
+	item kernel.ItemID,
+	quantity int,
+	price int64,
+) error {
 	return m.wait(ctx, "MarketList", p, func(ctx context.Context, i *instance.Instance) error {
 		return i.MarketList(ctx, p.Character, p.Conn, npc, key, item, quantity, price)
 	})
@@ -511,7 +584,12 @@ func (m *Module) HandInQuest(ctx context.Context, p Presence, npc, quest string)
 }
 
 // wait is a call that runs on the map the presence is on, and answers once the map has: its span, its metrics and its recovered panic are the call's.
-func (m *Module) wait(ctx context.Context, name string, p Presence, run func(ctx context.Context, i *instance.Instance) error) (err error) {
+func (m *Module) wait(
+	ctx context.Context,
+	name string,
+	p Presence,
+	run func(ctx context.Context, i *instance.Instance) error,
+) (err error) {
 	ctx, call := m.calls.Start(ctx, name)
 	defer call.End(&err)
 	return m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
@@ -525,7 +603,13 @@ func (m *Module) post(ctx context.Context, name string, p Presence, post func(i 
 }
 
 // waitFor is wait for a call with an answer.
-func waitFor[T any](m *Module, ctx context.Context, name string, p Presence, run func(ctx context.Context, i *instance.Instance) (T, error)) (out T, err error) {
+func waitFor[T any](
+	m *Module,
+	ctx context.Context,
+	name string,
+	p Presence,
+	run func(ctx context.Context, i *instance.Instance) (T, error),
+) (out T, err error) {
 	ctx, call := m.calls.Start(ctx, name)
 	defer call.End(&err)
 	err = m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) (err error) {

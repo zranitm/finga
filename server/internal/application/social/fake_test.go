@@ -19,7 +19,11 @@ type fakeStore struct {
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{members: map[kernel.CharacterID]model.Member{}, parties: map[model.PartyID]model.Party{}, invites: map[model.InviteID]model.Invite{}}
+	return &fakeStore{
+		members: map[kernel.CharacterID]model.Member{},
+		parties: map[model.PartyID]model.Party{},
+		invites: map[model.InviteID]model.Invite{},
+	}
 }
 
 func (s *fakeStore) InTx(_ context.Context, fn func(application.PartyTx) error) error {

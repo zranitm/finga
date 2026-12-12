@@ -16,9 +16,19 @@ func TestAPartyMateOutOfSightIsSpottedOnceASecond(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cell := data.Interest().Cell
-		ayla, robin := worldtest.NewPlayer("Ayla", 20, 20), worldtest.NewPlayer("Robin", 20, 5*cell+16) // rows 0 and 5, out of each other's blocks
+		ayla, robin := worldtest.NewPlayer(
+			"Ayla",
+			20,
+			20,
+		), worldtest.NewPlayer(
+			"Robin",
+			20,
+			5*cell+16,
+		) // rows 0 and 5, out of each other's blocks
 		kai := worldtest.NewPlayer("Kai", 300, 300)
-		parties := &fakeParties{parties: [][]kernel.CharacterID{{ayla.ID, robin.ID, kernel.NewCharacterID()}, {kai.ID}}} // the third on another map; Kai alone
+		parties := &fakeParties{
+			parties: [][]kernel.CharacterID{{ayla.ID, robin.ID, kernel.NewCharacterID()}, {kai.ID}},
+		} // the third on another map; Kai alone
 		inst, stop := worldtest.RunMap(t, data, plain(t, nil, nil), nil, worldtest.Options{Parties: parties})
 		defer stop()
 		sa, sr := join(t, inst, ayla), join(t, inst, robin)
@@ -31,8 +41,13 @@ func TestAPartyMateOutOfSightIsSpottedOnceASecond(t *testing.T) {
 				t.Fatalf("spots %+v; want the one mate out of sight on the map", s.Spots)
 			}
 		}
-		if len(told) != 1 || told[0].Spots[0] != (model.PartySpot{ID: robin.ID, X: robin.X, Z: robin.Z}) || len(eventsOf[model.PartySpots](sr)) != 1 {
-			t.Fatalf("Ayla told %+v, Robin told %d times in a second; want each the other, where they stand, once", told, len(eventsOf[model.PartySpots](sr)))
+		if len(told) != 1 || told[0].Spots[0] != (model.PartySpot{ID: robin.ID, X: robin.X, Z: robin.Z}) ||
+			len(eventsOf[model.PartySpots](sr)) != 1 {
+			t.Fatalf(
+				"Ayla told %+v, Robin told %d times in a second; want each the other, where they stand, once",
+				told,
+				len(eventsOf[model.PartySpots](sr)),
+			)
 		}
 		p, _ := sr.Own(robin.ID)
 		for seq := uint32(0); p.State.Z >= 4*cell; p, _ = sr.Own(robin.ID) { // into row 3, the last of her block

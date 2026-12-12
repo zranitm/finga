@@ -6,6 +6,8 @@ import type { RestClient } from '@/net/rest';
 import { GameSocket } from '@/net/socket';
 import { binaryCodec, jsonCodec } from '@/protocol/codec';
 
+import { storesHost } from './game-host';
+
 export interface Services {
   readonly rest: RestClient;
   readonly socket: GameSocket;
@@ -24,5 +26,5 @@ export function createServices(): Services {
     codec: env.wsJson ? jsonCodec : binaryCodec,
     delayMs: env.netDelayMs,
   });
-  return { rest: createRestClient(), socket, game: new World3DHandle(socket) };
+  return { rest: createRestClient(), socket, game: new World3DHandle(socket, storesHost()) };
 }

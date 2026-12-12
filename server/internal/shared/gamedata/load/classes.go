@@ -83,24 +83,51 @@ func (l *loader) loadClasses(dir string) error {
 		root := len(line) == 1
 		switch {
 		case root != (c.BaseStats != primaryYAML{}):
-			return fmt.Errorf("%s: class %s: the root, and only the root, has base_stats: every character starts with them", classesFile, id)
+			return fmt.Errorf(
+				"%s: class %s: the root, and only the root, has base_stats: every character starts with them",
+				classesFile,
+				id,
+			)
 		case !root && len(c.StarterItems) > 0:
-			return fmt.Errorf("%s: class %s: only the root has starter_items: every character starts with them", classesFile, id)
+			return fmt.Errorf(
+				"%s: class %s: only the root has starter_items: every character starts with them",
+				classesFile,
+				id,
+			)
 		case root == (c.AutoAssign != primaryYAML{}):
-			return fmt.Errorf("%s: class %s: every class but the root has an auto_assign split; the root's players spend their own", classesFile, id)
+			return fmt.Errorf(
+				"%s: class %s: every class but the root has an auto_assign split; the root's players spend their own",
+				classesFile,
+				id,
+			)
 		case root == (c.Promotion != nil):
-			return fmt.Errorf("%s: class %s: every class but the root has a promotion; the root is where every character starts", classesFile, id)
+			return fmt.Errorf(
+				"%s: class %s: every class but the root has a promotion; the root is where every character starts",
+				classesFile,
+				id,
+			)
 		}
 		promotion, err := promotionOf(c.Promotion)
 		if err != nil {
 			return fmt.Errorf("%s: class %s: promotion: %w", classesFile, id, err)
 		}
-		if c.Look.Model == "" || c.Look.Tint != nil && (*c.Look.Tint < 0 || *c.Look.Tint > 0xffffff) || c.Look.Scale != nil {
-			return fmt.Errorf("%s: class %s: look needs a model, a tint is an RGB color, and a class has no scale", classesFile, id)
+		if c.Look.Model == "" || c.Look.Tint != nil && (*c.Look.Tint < 0 || *c.Look.Tint > 0xffffff) ||
+			c.Look.Scale != nil {
+			return fmt.Errorf(
+				"%s: class %s: look needs a model, a tint is an RGB color, and a class has no scale",
+				classesFile,
+				id,
+			)
 		}
 		weapon := gamedata.WeaponKind(c.Weapon)
 		if !slices.Contains(weaponKinds, weapon) {
-			return fmt.Errorf("%s: class %s: weapon is the kind it holds, one of %v, got %q", classesFile, id, weaponKinds, c.Weapon)
+			return fmt.Errorf(
+				"%s: class %s: weapon is the kind it holds, one of %v, got %q",
+				classesFile,
+				id,
+				weaponKinds,
+				c.Weapon,
+			)
 		}
 		shape := c.Attack.shape()
 		if shape.Kind != gamedata.ArcShape && shape.Kind != gamedata.ShotShape {
@@ -117,7 +144,8 @@ func (l *loader) loadClasses(dir string) error {
 		if err != nil {
 			return fmt.Errorf("%s: class %s: attack: %w", classesFile, id, err)
 		}
-		if c.AutoAssign.STR < 0 || c.AutoAssign.DEX < 0 || c.AutoAssign.INT < 0 || c.AutoAssign.AGI < 0 || c.AutoAssign.VIT < 0 {
+		if c.AutoAssign.STR < 0 || c.AutoAssign.DEX < 0 || c.AutoAssign.INT < 0 || c.AutoAssign.AGI < 0 ||
+			c.AutoAssign.VIT < 0 {
 			return fmt.Errorf("%s: class %s: auto_assign must not be negative", classesFile, id)
 		}
 		chains, err := l.chainsOf(c.Chains)
@@ -125,7 +153,12 @@ func (l *loader) loadClasses(dir string) error {
 			return fmt.Errorf("%s: class %s: %w", classesFile, id, err)
 		}
 		l.classes.add(id, gamedata.Class{
-			ID: id, Name: c.Name, Description: c.Description, Parent: kernel.Class(c.Parent), Line: line, Promotion: promotion,
+			ID:           id,
+			Name:         c.Name,
+			Description:  c.Description,
+			Parent:       kernel.Class(c.Parent),
+			Line:         line,
+			Promotion:    promotion,
 			Attack:       gamedata.Attack{Shape: shape, Damage: damage, Timing: timing},
 			Weapon:       weapon,
 			BaseStats:    gamedata.Stats(c.BaseStats),
@@ -157,7 +190,14 @@ func promotionOf(raw *promotionYAML) (gamedata.Promotion, error) {
 			return gamedata.Promotion{}, fmt.Errorf("skill %s: at least 1 point", id)
 		}
 	}
-	return gamedata.Promotion{Trainer: raw.Trainer, Level: raw.Level, Stats: gamedata.Stats(st), Skills: raw.Skills, Quests: raw.Quests, Weapon: raw.Weapon}, nil
+	return gamedata.Promotion{
+		Trainer: raw.Trainer,
+		Level:   raw.Level,
+		Stats:   gamedata.Stats(st),
+		Skills:  raw.Skills,
+		Quests:  raw.Quests,
+		Weapon:  raw.Weapon,
+	}, nil
 }
 
 // checkPromotions holds each promotion to the files read after classes.yaml: its trainer trains the class, its skills are the parent's to learn, its quests exist, and its weapon is the class's own, wearable at its level.
@@ -166,30 +206,72 @@ func (l *loader) checkPromotions(string) error {
 		p := c.Promotion
 		parent, _ := l.classes.get(c.Parent)
 		if n, ok := l.npcs.get(p.Trainer); !ok || n.Trainer != c.ID {
-			return fmt.Errorf("%s: class %s: trainer %q is not an NPC in %s who trains it", classesFile, c.ID, p.Trainer, npcsFile)
+			return fmt.Errorf(
+				"%s: class %s: trainer %q is not an NPC in %s who trains it",
+				classesFile,
+				c.ID,
+				p.Trainer,
+				npcsFile,
+			)
 		}
 		for id := range p.Skills {
 			if s, ok := l.skills.get(id); !ok || !parent.Learnable(s) {
-				return fmt.Errorf("%s: class %s: promotion asks for skill %s, which a %s can't learn", classesFile, c.ID, id, parent.ID)
+				return fmt.Errorf(
+					"%s: class %s: promotion asks for skill %s, which a %s can't learn",
+					classesFile,
+					c.ID,
+					id,
+					parent.ID,
+				)
 			} else if s.Granted {
-				return fmt.Errorf("%s: class %s: promotion asks for points in skill %s, which is granted and takes none", classesFile, c.ID, id)
+				return fmt.Errorf(
+					"%s: class %s: promotion asks for points in skill %s, which is granted and takes none",
+					classesFile,
+					c.ID,
+					id,
+				)
 			}
 		}
 		for _, id := range p.Quests {
 			if !l.quests.has(id) {
-				return fmt.Errorf("%s: class %s: promotion asks for quest %s, which %s doesn't have", classesFile, c.ID, id, questsFile)
+				return fmt.Errorf(
+					"%s: class %s: promotion asks for quest %s, which %s doesn't have",
+					classesFile,
+					c.ID,
+					id,
+					questsFile,
+				)
 			}
 		}
 		if p.Level > l.levelCap {
-			return fmt.Errorf("%s: class %s: promotion level %d is above the level cap, %d", classesFile, c.ID, p.Level, l.levelCap)
+			return fmt.Errorf(
+				"%s: class %s: promotion level %d is above the level cap, %d",
+				classesFile,
+				c.ID,
+				p.Level,
+				l.levelCap,
+			)
 		}
 		if it, ok := l.items.get(p.Weapon); !ok || it.Slot != "weapon" || it.Class != c.ID || it.MinLevel > p.Level {
-			return fmt.Errorf("%s: class %s: promotion weapon %q is not a %s weapon wearable at level %d", classesFile, c.ID, p.Weapon, c.ID, p.Level)
+			return fmt.Errorf(
+				"%s: class %s: promotion weapon %q is not a %s weapon wearable at level %d",
+				classesFile,
+				c.ID,
+				p.Weapon,
+				c.ID,
+				p.Level,
+			)
 		}
 	}
 	for _, n := range l.npcs.list {
 		if c, ok := l.classes.get(n.Trainer); ok && c.Promotion.Trainer != n.ID {
-			return fmt.Errorf("%s: npc %s: trains %s, whose promotion names trainer %s", npcsFile, n.ID, c.ID, c.Promotion.Trainer)
+			return fmt.Errorf(
+				"%s: npc %s: trains %s, whose promotion names trainer %s",
+				npcsFile,
+				n.ID,
+				c.ID,
+				c.Promotion.Trainer,
+			)
 		}
 	}
 	return nil
@@ -199,7 +281,11 @@ func (l *loader) checkPromotions(string) error {
 func (l *loader) lineOf(i int, id, parent kernel.Class) ([]kernel.Class, error) {
 	switch {
 	case i == 0 && parent != "":
-		return nil, fmt.Errorf("%s: class %s: the first class is the root, which every character starts as, and has no parent", classesFile, id)
+		return nil, fmt.Errorf(
+			"%s: class %s: the first class is the root, which every character starts as, and has no parent",
+			classesFile,
+			id,
+		)
 	case i > 0 && parent == "":
 		return nil, fmt.Errorf("%s: class %s: only the first class is the root; name a parent", classesFile, id)
 	case i > 0 && !l.classes.has(parent):

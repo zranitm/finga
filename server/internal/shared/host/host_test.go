@@ -46,7 +46,15 @@ func module(t *testing.T, h *host.Host, name string) *host.Module {
 // newPublic is a process that serves players over HTTP, as the game does.
 func newPublic(t *testing.T, log *runnertest.Log) *host.Host {
 	t.Helper()
-	h := newHost(t, host.Options{Name: "edge", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: 2 * time.Second}, Logger: log.Logger(), Registry: metrics.NewRegistry()})
+	h := newHost(
+		t,
+		host.Options{
+			Name:     "edge",
+			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: 2 * time.Second},
+			Logger:   log.Logger(),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	h.Serve("http", "127.0.0.1:0", http.NotFoundHandler())
 	return h
 }
@@ -62,7 +70,11 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 		Logger:   log.Logger(),
 		Registry: metrics.NewRegistry(), // with the Go collectors, as every binary builds it
 	})
-	module(t, h, "shop").Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, host.Vital)
+	module(
+		t,
+		h,
+		"shop",
+	).Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, host.Vital)
 	h.OnClose(func() { closed = append(closed, "pool") })
 	h.OnClose(func() { closed = append(closed, "cache") })
 
@@ -98,7 +110,11 @@ func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
 	p := runnertest.Start(t, log, h.Run, "http", "ops")
 	// Readiness checks no dependency, so a shared outage cannot pull every instance out of rotation at once.
 	for _, path := range []string{"/readyz", "/healthz"} {
-		if status, body := runnertest.Get(t, "http://"+p.Addr("ops")+path); status != http.StatusOK || (path == "/readyz" && !strings.Contains(body, "ready")) {
+		if status, body := runnertest.Get(
+			t,
+			"http://"+p.Addr("ops")+path,
+		); status != http.StatusOK ||
+			(path == "/readyz" && !strings.Contains(body, "ready")) {
 			t.Errorf("ops %s: status %d body %s", path, status, body)
 		}
 	}
@@ -108,7 +124,11 @@ func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
 			t.Errorf("the public listener answered %s with %d", path, status)
 		}
 	}
-	if status, body := runnertest.Get(t, "http://"+p.Addr("ops")+"/metrics"); status != http.StatusOK || !strings.Contains(body, "finga_panics_total") {
+	if status, body := runnertest.Get(
+		t,
+		"http://"+p.Addr("ops")+"/metrics",
+	); status != http.StatusOK ||
+		!strings.Contains(body, "finga_panics_total") {
 		t.Errorf("ops /metrics: status %d, the panic counter missing", status)
 	}
 	if err := p.Stop(); err != nil {
@@ -147,7 +167,15 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 
 // The host's tracer provider samples every module's entry points, and Close flushes and ends it.
 func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
-	h := newHost(t, host.Options{Name: "mall", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second}, Logger: runnertest.NewLog().Logger(), Registry: metrics.NewRegistry()})
+	h := newHost(
+		t,
+		host.Options{
+			Name:     "mall",
+			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second},
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	module(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
 	module(t, h, "edge").TraceRoots(func(name string) bool { return name == "edge.enter" })
 	_, enter := h.Traces.Tracer("test").Start(context.Background(), "edge.enter")
@@ -159,7 +187,12 @@ func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
 	_, buy := tracer.Start(context.Background(), "shop.buy")
 	_, tick := tracer.Start(context.Background(), "shop.tick")
 	if !buy.IsRecording() || tick.IsRecording() || !tick.SpanContext().TraceID().IsValid() {
-		t.Fatalf("an entry point recording %v, another root recording %v with IDs %v", buy.IsRecording(), tick.IsRecording(), tick.SpanContext())
+		t.Fatalf(
+			"an entry point recording %v, another root recording %v with IDs %v",
+			buy.IsRecording(),
+			tick.IsRecording(),
+			tick.SpanContext(),
+		)
 	}
 	buy.End()
 	tick.End()
@@ -185,8 +218,19 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 			defer c.Close()
 		}
 	}()
-	h := newHost(t, host.Options{Name: "shop", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second, Tracing: tracing.Config{OTLPEndpoint: silent.Addr().String()}},
-		Logger: runnertest.NewLog().Logger(), Registry: metrics.NewRegistry()})
+	h := newHost(
+		t,
+		host.Options{
+			Name: "shop",
+			Settings: host.Settings{
+				Ops:           "127.0.0.1:0",
+				ShutdownGrace: time.Second,
+				Tracing:       tracing.Config{OTLPEndpoint: silent.Addr().String()},
+			},
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	module(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
 	_, buy := h.Traces.Tracer("test").Start(context.Background(), "shop.buy")
 	buy.End()
@@ -201,7 +245,15 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	var logs lockedBuffer
 	reg := metrics.NewRegistry()
-	h := newHost(t, host.Options{Name: "mall", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second}, Logger: slog.New(slog.NewJSONHandler(&logs, nil)), Registry: reg})
+	h := newHost(
+		t,
+		host.Options{
+			Name:     "mall",
+			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second},
+			Logger:   slog.New(slog.NewJSONHandler(&logs, nil)),
+			Registry: reg,
+		},
+	)
 	shop, edge := module(t, h, "shop"), module(t, h, "edge")
 	restarted := make(chan struct{})
 	var runs atomic.Int32
@@ -276,7 +328,19 @@ func (b *lockedBuffer) String() string {
 }
 
 func TestGameDataLoadsOnce(t *testing.T) {
-	h := newHost(t, host.Options{Name: "mall", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second, DataDir: gamedatatest.ShippedDir(t)}, Logger: runnertest.NewLog().Logger(), Registry: metrics.NewRegistry()})
+	h := newHost(
+		t,
+		host.Options{
+			Name: "mall",
+			Settings: host.Settings{
+				Ops:           "127.0.0.1:0",
+				ShutdownGrace: time.Second,
+				DataDir:       gamedatatest.ShippedDir(t),
+			},
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	first, err := h.GameData()
 	if err != nil {
 		t.Fatal(err)
@@ -285,7 +349,15 @@ func TestGameDataLoadsOnce(t *testing.T) {
 	if err != nil || second != first {
 		t.Fatalf("the second call got %p, %v; want the first copy %p", second, err, first)
 	}
-	missing := newHost(t, host.Options{Name: "mall", Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second, DataDir: t.TempDir()}, Logger: runnertest.NewLog().Logger(), Registry: metrics.NewRegistry()})
+	missing := newHost(
+		t,
+		host.Options{
+			Name:     "mall",
+			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second, DataDir: t.TempDir()},
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: metrics.NewRegistry(),
+		},
+	)
 	if _, err := missing.GameData(); err == nil {
 		t.Fatal("game data loaded from an empty directory")
 	}

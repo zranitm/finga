@@ -41,7 +41,16 @@ func fighter(f fixture) (kernel.CharacterID, kernel.AccountID) {
 
 // record stores a match of mode won by winner (0 a draw), with ayla on side 1, leaving if left, against a novice bot.
 func record(f fixture, mode string, ayla kernel.CharacterID, winner int, left bool) {
-	f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: mode, Winner: winner, Score: [2]int{1000, 640}, Sides: [2][]model.Outcome{{{Character: ayla, Left: left}}, {{Tier: "novice"}}}})
+	f.svc.Record(
+		context.Background(),
+		model.Result{
+			Match:  kernel.NewMatchID(),
+			Mode:   mode,
+			Winner: winner,
+			Score:  [2]int{1000, 640},
+			Sides:  [2][]model.Outcome{{{Character: ayla, Left: left}}, {{Tier: "novice"}}},
+		},
+	)
 }
 
 // outfits.md section 4: a win, rated or not, asks for the pieces of each win feat the character's wins over every mode reach; the winner hears of those new to the account, once. A loss, a draw or a win the character left asks for none.
@@ -56,7 +65,11 @@ func TestAWinAsksForTheWinFeats(t *testing.T) {
 			t.Fatalf("a loss, a draw and a win left asked %d times: %+v", f.items.featAsks, f.items.featCalls)
 		}
 		record(f, "battle", ayla, 1, false) // unrated
-		if got, pushes := winsTold(f, ayla); !slices.Equal(got, firstWin) || pushes != 1 || !f.items.feats[account]["victors_horns"] {
+		if got, pushes := winsTold(
+			f,
+			ayla,
+		); !slices.Equal(got, firstWin) || pushes != 1 ||
+			!f.items.feats[account]["victors_horns"] {
 			t.Fatalf("the first win told of %+v in %d pushes", got, pushes)
 		}
 		if _, ok := f.notes.of(ayla)[len(f.notes.of(ayla))-2].(pvp.Ended); !ok {
@@ -70,7 +83,12 @@ func TestAWinAsksForTheWinFeats(t *testing.T) {
 		}
 		record(f, "duel", ayla, 1, false)
 		if got, pushes := winsTold(f, ayla); len(got) != 1 || pushes != 1 || f.items.featAsks != 2 {
-			t.Fatalf("a second win told of %+v in %d pushes after %d asks, want the first win's ask again and nothing new", got, pushes, f.items.featAsks)
+			t.Fatalf(
+				"a second win told of %+v in %d pushes after %d asks, want the first win's ask again and nothing new",
+				got,
+				pushes,
+				f.items.featAsks,
+			)
 		}
 	})
 }
@@ -108,7 +126,13 @@ func TestWinsCountOverEveryMode(t *testing.T) {
 		f.store.modes["team"] = map[kernel.CharacterID]model.Rating{ayla: {Matches: 3, Wins: 3}}
 		record(f, "battle", ayla, 1, false)
 		got, _ := winsTold(f, ayla)
-		if want := append(slices.Clone(firstWin), model.FeatPiece{Piece: "ten_win_cape", Feat: "ten_wins"}); !slices.Equal(got, want) {
+		if want := append(
+			slices.Clone(firstWin),
+			model.FeatPiece{Piece: "ten_win_cape", Feat: "ten_wins"},
+		); !slices.Equal(
+			got,
+			want,
+		) {
 			t.Fatalf("the tenth win told of %+v, want %+v", got, want)
 		}
 	})
@@ -122,8 +146,17 @@ func tenWinsData(t *testing.T) *gamedata.Data {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(string(raw), "\nfeats:\n", "\n  - {id: ten_win_cape, slot: outfit, name: Ten-Win Cape, stars: 3, look: knight_body, from: [{feat: ten_wins}]}\nfeats:\n", 1)
-	if err := os.WriteFile(filepath.Join(dir, "outfits.yaml"), []byte(text+"  - {id: ten_wins, name: Win ten PvP matches, when: {pvp_wins: 10}}\n"), 0o600); err != nil {
+	text := strings.Replace(
+		string(raw),
+		"\nfeats:\n",
+		"\n  - {id: ten_win_cape, slot: outfit, name: Ten-Win Cape, stars: 3, look: knight_body, from: [{feat: ten_wins}]}\nfeats:\n",
+		1,
+	)
+	if err := os.WriteFile(
+		filepath.Join(dir, "outfits.yaml"),
+		[]byte(text+"  - {id: ten_wins, name: Win ten PvP matches, when: {pvp_wins: 10}}\n"),
+		0o600,
+	); err != nil {
 		t.Fatal(err)
 	}
 	d, err := load.Dir(dir)

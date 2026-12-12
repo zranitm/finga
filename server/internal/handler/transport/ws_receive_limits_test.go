@@ -76,8 +76,16 @@ func TestGroupedCommandsShareOneBudget(t *testing.T) {
 			repeat(wsconn.Message{Type: "UseItem", Data: &clientv1.UseItem{}}, 8),
 			wsconn.Message{Type: "InventoryMove", Data: &clientv1.InventoryMove{}},
 		), 6},
-		{"ten skills at one instant: one for each of the bar's eight keys", repeat(wsconn.Message{Type: "UseSkill", Data: &clientv1.UseSkill{}}, 10), 8},
-		{"five portals at one instant", repeat(wsconn.Message{Type: "EnterPortal", Data: &clientv1.EnterPortal{}}, 5), 2},
+		{
+			"ten skills at one instant: one for each of the bar's eight keys",
+			repeat(wsconn.Message{Type: "UseSkill", Data: &clientv1.UseSkill{}}, 10),
+			8,
+		},
+		{
+			"five portals at one instant",
+			repeat(wsconn.Message{Type: "EnterPortal", Data: &clientv1.EnterPortal{}}, 5),
+			2,
+		},
 		{"five teleports and five portals at one instant", append(
 			repeat(wsconn.Message{Type: "Teleport", Data: &clientv1.Teleport{}}, 5),
 			repeat(wsconn.Message{Type: "EnterPortal", Data: &clientv1.EnterPortal{}}, 5)...,
@@ -96,7 +104,9 @@ func TestGroupedCommandsShareOneBudget(t *testing.T) {
 					m.ReqID = fmt.Sprintf("r-%d", i)
 					c.send(m)
 				}
-				c.send(wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}}) // the read loop answers a Ping after every refusal before it
+				c.send(
+					wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}},
+				) // the read loop answers a Ping after every refusal before it
 				refused := 0
 				for {
 					m, _ := c.read()
@@ -150,9 +160,13 @@ func TestAChatFloodIsRefusedBeforeTheModule(t *testing.T) {
 		c.expect("Snapshot")
 		const sent = 20
 		for range sent {
-			c.send(wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "flood"}})
+			c.send(
+				wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "flood"}},
+			)
 		}
-		c.send(wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}}) // the read loop answers a Ping after every refusal before it
+		c.send(
+			wsconn.Message{ReqID: "ping", Data: &clientv1.Ping{}},
+		) // the read loop answers a Ping after every refusal before it
 		refused := 0
 		for {
 			m, _ := c.read()
