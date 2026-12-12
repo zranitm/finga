@@ -262,12 +262,15 @@ func TestAShutChannelsNumberOpensAgainAtOnce(t *testing.T) {
 		ticks := &stall{hold: make(chan struct{})}
 		heard := &told{}
 		w := New(Deps{
-			NewRoll:      func() model.Roll { return half{} },
-			Observer:     ticks,
-			Parties:      alone{},
-			Items:        nothing{},
-			Batches:      nothing{},
-			ItemCalls:    itemcalls.NewPool(itemcalls.Deps{Observer: quiet{}, Panics: rec}, itemcalls.Options{Workers: 1}),
+			NewRoll:  func() model.Roll { return half{} },
+			Observer: ticks,
+			Parties:  alone{},
+			Items:    nothing{},
+			Batches:  nothing{},
+			ItemCalls: itemcalls.NewPool(
+				itemcalls.Deps{Observer: quiet{}, Panics: rec},
+				itemcalls.Options{Workers: 1},
+			),
 			Traces:       noop.NewTracerProvider(),
 			Data:         data,
 			Saver:        nothing{},

@@ -62,12 +62,15 @@ func TestALeaveItsCallerGaveUpOnStillClearsTheRegistry(t *testing.T) {
 		data := gamedatatest.Shipped(t)
 		rec := panics.NewRecorder(slog.New(slog.DiscardHandler), nil)
 		w := New(Deps{
-			NewRoll:      func() model.Roll { return half{} },
-			Observer:     quiet{},
-			Parties:      alone{},
-			Items:        nothing{},
-			Batches:      nothing{},
-			ItemCalls:    itemcalls.NewPool(itemcalls.Deps{Observer: quiet{}, Panics: rec}, itemcalls.Options{Workers: 1}),
+			NewRoll:  func() model.Roll { return half{} },
+			Observer: quiet{},
+			Parties:  alone{},
+			Items:    nothing{},
+			Batches:  nothing{},
+			ItemCalls: itemcalls.NewPool(
+				itemcalls.Deps{Observer: quiet{}, Panics: rec},
+				itemcalls.Options{Workers: 1},
+			),
 			Traces:       noop.NewTracerProvider(),
 			Data:         data,
 			Saver:        nothing{},

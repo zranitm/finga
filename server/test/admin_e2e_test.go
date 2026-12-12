@@ -61,7 +61,9 @@ func TestTheAdminAPI(t *testing.T) {
 		var level, count int
 		var z, yaw float32
 		if err := s.DB.QueryRow(context.Background(), `SELECT c.level, c.pos_z, c.yaw, q.progress[1] FROM characters c JOIN character_quests q ON q.character_id = c.id WHERE c.id = $1 AND q.quest_id = 'slime_cleanup'`, id).
-			Scan(&level, &z, &yaw, &count); err != nil || level != 5 || z != 162.5 ||
+			Scan(&level, &z, &yaw, &count); err != nil ||
+			level != 5 ||
+			z != 162.5 ||
 			yaw != -1.25 ||
 			count != 3 {
 			t.Fatalf("the database holds level %d, z %v, yaw %v, quest count %d (%v)", level, z, yaw, count, err)

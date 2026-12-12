@@ -84,8 +84,10 @@ func TestEquipment(t *testing.T) {
 			t.Fatalf("swap answered %+v", r)
 		}
 		ic := got["InventoryChanged"].Data.(*clientv1.InventoryChanged)
-		if len(ic.Slots) != 1 || ic.Slots[0].GetTab() != "equip" || ic.Slots[0].GetSlot() != 0 || ic.Slots[0].GetItem().GetItemId() != starter.GetItemId() ||
-			len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "weapon" ||
+		if len(ic.Slots) != 1 || ic.Slots[0].GetTab() != "equip" || ic.Slots[0].GetSlot() != 0 ||
+			ic.Slots[0].GetItem().GetItemId() != starter.GetItemId() ||
+			len(ic.Equipment) != 1 ||
+			ic.Equipment[0].GetEquipSlot() != "weapon" ||
 			ic.Equipment[0].GetItem().GetItemId() != better ||
 			ic.Revision <= w.InventoryRevision {
 			t.Fatalf("swap changed %+v; want the starter club in the slot the better bow left, the bow worn", ic)
