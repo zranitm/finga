@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world"
@@ -19,14 +20,13 @@ import (
 	"finga/internal/application/world/itemcalls"
 	game "finga/internal/application/world/world"
 	model "finga/internal/model/world"
+	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 	"finga/pkg/hub"
-	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 )
 
@@ -173,17 +173,12 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	running.Go(func() { _ = calls.Run(ctx) })
 	t.Cleanup(func() { cancel(); running.Wait() })
 
-	h, err := host.New(host.Options{Name: "world", Logger: slog.New(slog.DiscardHandler), Registry: metrics.NewRegistry()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(h.Close)
-	m, err := h.Module("world")
+	facadeCalls, err := facade.New(facade.Options{Module: "world", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sinks := make(chan instance.Sink, 1)
-	return &stack{world: world.Over(t, m, capturing{World: w, sinks: sinks}, 20), ctx: ctx, chars: chars, sinks: sinks, account: kernel.NewAccountID(), data: data}
+	return &stack{world: world.Over(facadeCalls, capturing{World: w, sinks: sinks}, 20), ctx: ctx, chars: chars, sinks: sinks, account: kernel.NewAccountID(), data: data}
 }
 
 func (s *stack) character(name string) model.Character {

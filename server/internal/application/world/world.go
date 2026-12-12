@@ -5,12 +5,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"math/rand/v2"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
 	adapter "finga/internal/adapter/world"
@@ -24,11 +27,11 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
+	"finga/pkg/runner"
 )
 
 // Module is the world module; every call to it goes through these methods.
@@ -62,13 +65,19 @@ type service interface {
 
 // Deps are what the module is built from, the other modules it calls among them.
 type Deps struct {
-	Module    *host.Module // its logs, panics, tasks, metrics and traces
-	Config    config.World
-	Data      *gamedata.Data
-	ID        string // random per process start: the party copy watches under it
-	Character adapter.CharacterModule
-	Item      adapter.ItemModule
-	Social    adapter.SocialModule
+	Calls      *facade.Calls                      // traces, counts and times its facade calls
+	Logger     *slog.Logger                       // its lines, tagged with the module
+	Panics     *panics.Recorder                   // its recovered panics
+	Registry   prometheus.Registerer              // where it registers its own metrics
+	Tasks      runner.Tasks                       // where it adds its background jobs
+	Traces     trace.TracerProvider               // for its own spans beyond its calls
+	TraceRoots func(roots func(name string) bool) // adds its entry points, whose root spans start a sampled trace
+	Config     config.World
+	Data       *gamedata.Data
+	ID         string // random per process start: the party copy watches under it
+	Character  adapter.CharacterModule
+	Item       adapter.ItemModule
+	Social     adapter.SocialModule
 }
 
 // ports are the other modules as the world's application calls them.
@@ -106,16 +115,16 @@ func (d Deps) portsOf(rec *panics.Recorder) (ports, error) {
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
 func New(_ context.Context, d Deps) (*Module, error) {
-	m, cfg, data := d.Module, d.Config, d.Data
+	cfg, data := d.Config, d.Data
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err
 	}
 	if err := actionsLastATick(data, cfg.TickRateHz, cfg.TickInterval()); err != nil {
 		return nil, err
 	}
-	m.TraceRoots(loot.EntryPoint)
-	log, rec := m.Logger, m.Panics
-	meters, err := metrics.New(m.Registry(), game.DropReasons())
+	d.TraceRoots(loot.EntryPoint)
+	log, rec := d.Logger, d.Panics
+	meters, err := metrics.New(d.Registry, game.DropReasons())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
@@ -150,7 +159,7 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
 		Parties:      parties,
-		Traces:       m.Traces(),
+		Traces:       d.Traces,
 		Saver:        others.saver,
 		Characters:   others.characters,
 		Starter:      others.starter,
@@ -163,15 +172,11 @@ func New(_ context.Context, d Deps) (*Module, error) {
 		TickInterval: cfg.TickInterval(), CheckpointInterval: cfg.CheckpointInterval, FlushTimeout: cfg.FlushTimeout, BatchMax: cfg.ItemCalls.BatchMax,
 		ChannelCap: cfg.Channels.Cap, ChannelIdle: cfg.Channels.Idle,
 	})
-	m.Task("parties", parties.Run, host.Restartable)
-	m.Task("world", maps.Run, host.Vital)
-	m.Task("saves", maps.Save, host.Vital)
-	m.Task("item calls", itemCalls.Run, host.Vital)
-	calls, err := m.Calls()
-	if err != nil {
-		return nil, err
-	}
-	return &Module{calls: calls, svc: maps, deliver: hub.New[Delivery](deliverQueue), results: outcomes, tickRate: cfg.TickRateHz, holds: held}, nil
+	d.Tasks.Task("parties", parties.Run, runner.Restartable)
+	d.Tasks.Task("world", maps.Run, runner.Vital)
+	d.Tasks.Task("saves", maps.Save, runner.Vital)
+	d.Tasks.Task("item calls", itemCalls.Run, runner.Vital)
+	return &Module{calls: d.Calls, svc: maps, deliver: hub.New[Delivery](deliverQueue), results: outcomes, tickRate: cfg.TickRateHz, holds: held}, nil
 }
 
 // wholeSteps refuses a rate whose tick splits a movement step, as the client predicts in whole steps; the rate, unlike the interval, is exact.

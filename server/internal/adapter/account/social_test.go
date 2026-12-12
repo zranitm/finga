@@ -53,7 +53,11 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := social.New(social.Deps{Module: m, Data: data, Store: repository.NewMemory()}) // its retention never runs on a host never run
+	calls, err := m.Calls()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := social.New(social.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Data: data, Store: repository.NewMemory()}) // its retention never runs on a host never run
 	if err != nil {
 		t.Fatal(err)
 	}

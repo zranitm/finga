@@ -4,23 +4,25 @@ package item
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"finga/config"
 	model "finga/internal/model/item"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"finga/pkg/idempotency/idempotencypg"
 	"finga/pkg/outbox/outboxpg"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
+	"finga/pkg/runner"
 )
 
 // Module is the item module; every call to it goes through these methods.
@@ -80,62 +82,61 @@ const outboxCountEvery = 15 * time.Second
 
 // Deps are what the module is built from.
 type Deps struct {
-	Module *host.Module // its logs, panics, tasks and metrics
-	Config config.Item
-	Data   *gamedata.Data
-	Pool   *pgxpool.Pool // the process's database, for its outbox and key retention
-	Store  Store         // its persistence, which the wiring builds on Pool
-	Dice   Dice          // the forge's random source, which the wiring chooses
+	Calls    *facade.Calls         // traces, counts and times its facade calls
+	Logger   *slog.Logger          // its lines, tagged with the module
+	Registry prometheus.Registerer // where it registers its own metrics
+	Tasks    runner.Tasks          // where it adds its background jobs
+	Config   config.Item
+	Data     *gamedata.Data
+	Pool     *pgxpool.Pool // the process's database, for its outbox and key retention
+	Store    Store         // its persistence, which the wiring builds on Pool
+	Dice     Dice          // the forge's random source, which the wiring chooses
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
 func New(d Deps) (*Module, error) {
-	m, cfg, log := d.Module, d.Config, d.Module.Logger
-	outboxMetrics, err := outboxprom.New(m.Registry(), "item")
+	cfg, log := d.Config, d.Logger
+	outboxMetrics, err := outboxprom.New(d.Registry, "item")
 	if err != nil {
 		return nil, err
 	}
-	retentionMetrics, err := retentionprom.New(m.Registry(), "item")
+	retentionMetrics, err := retentionprom.New(d.Registry, "item")
 	if err != nil {
 		return nil, err
 	}
 	pool := d.Pool
-	m.Task("outbox gauge", func(ctx context.Context) error {
+	d.Tasks.Task("outbox gauge", func(ctx context.Context) error {
 		return outboxMetrics.Track(ctx, outboxCountEvery, func(ctx context.Context) (int64, error) { return outboxpg.Unpublished(ctx, pool) }, log)
-	}, host.Restartable)
+	}, runner.Restartable)
 	keys := retention.Policy{Keep: cfg.IdempotencyKeys.Keep, Every: cfg.IdempotencyKeys.PruneEvery, Batch: cfg.IdempotencyKeys.PruneBatch, Gap: cfg.IdempotencyKeys.PruneGap}
 	pruneKeys := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 		return idempotencypg.Prune(ctx, pool, before, limit)
 	}
-	m.Task("idempotency key retention", func(ctx context.Context) error {
+	d.Tasks.Task("idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, pruneKeys, retentionMetrics, log)
-	}, host.Restartable)
+	}, runner.Restartable)
 	outboxRows := func(keep time.Duration) retention.Policy {
 		return retention.Policy{Keep: keep, Every: cfg.Outbox.PruneEvery, Batch: cfg.Outbox.PruneBatch, Gap: cfg.Outbox.PruneGap}
 	}
-	m.Task("outbox published retention", func(ctx context.Context) error {
+	d.Tasks.Task("outbox published retention", func(ctx context.Context) error {
 		prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 			return outboxpg.PrunePublished(ctx, pool, before, limit)
 		}
 		return retention.Run(ctx, "outbox", outboxRows(cfg.Outbox.PublishedKeep), prune, retentionMetrics, log.With("rows", "published"))
-	}, host.Restartable)
+	}, runner.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		m.Task("outbox unpublished retention", func(ctx context.Context) error {
+		d.Tasks.Task("outbox unpublished retention", func(ctx context.Context) error {
 			prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 				return outboxpg.PruneUnpublished(ctx, pool, before, limit)
 			}
 			return retention.Run(ctx, "outbox", outboxRows(cfg.Outbox.UnpublishedKeep), prune, retentionMetrics, log.With("rows", "unpublished"))
-		}, host.Restartable)
-	}
-	calls, err := m.Calls()
-	if err != nil {
-		return nil, err
+		}, runner.Restartable)
 	}
 	if d.Dice == nil {
 		return nil, errors.New("item: the module needs a random source for the forge")
 	}
 	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Logger: log, Dice: d.Dice})
-	m.Task("market expiry", func(ctx context.Context) error {
+	d.Tasks.Task("market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()
 		for {
@@ -150,8 +151,8 @@ func New(d Deps) (*Module, error) {
 				log.InfoContext(ctx, "listings expired", "count", n)
 			}
 		}
-	}, host.Restartable)
-	return &Module{calls: calls, svc: svc}, nil
+	}, runner.Restartable)
+	return &Module{calls: d.Calls, svc: svc}, nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.

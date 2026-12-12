@@ -23,5 +23,9 @@ func buildPvp(ctx context.Context, h *host.Host, data *gamedata.Data, maps *worl
 	if err != nil {
 		return nil, err
 	}
-	return pvp.New(pvp.Deps{Module: m, Data: data, World: maps, Social: parties, Character: characters, Items: items, Store: repository.NewPostgres(pool, dbMetrics)})
+	calls, err := m.Calls()
+	if err != nil {
+		return nil, err
+	}
+	return pvp.New(pvp.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Tasks: m, Data: data, World: maps, Social: parties, Character: characters, Items: items, Store: repository.NewPostgres(pool, dbMetrics)})
 }

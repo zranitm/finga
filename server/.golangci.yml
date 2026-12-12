@@ -103,6 +103,12 @@ linters:
               desc: a module takes option structs; its facade is given its section, and the wiring fills it from configuration
             - pkg: finga/internal/shared/host
               desc: a module knows nothing of how its process runs
+        # A module's facade takes its config and plain values, never the host: what it uses of the process is a field of its Deps, which the wiring fills from the host's module.
+        modules-facades-no-host:
+          files: ["**/internal/application/*/*.go", "!$test"]
+          deny:
+            - pkg: finga/internal/shared/host
+              desc: a module's Deps names what it uses of the process (its calls, logger, registry, tasks), so it cannot reach the database or the rest of the host
         modules-no-contracts:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
           deny:

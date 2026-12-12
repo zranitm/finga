@@ -20,5 +20,9 @@ func buildItem(ctx context.Context, h *host.Host, cfg config.Config, data *gamed
 	if err != nil {
 		return nil, err
 	}
-	return item.New(item.Deps{Module: m, Config: cfg.Item, Data: data, Pool: pool, Store: repository.NewPostgres(pool, dbMetrics), Dice: item.SystemDice()})
+	calls, err := m.Calls()
+	if err != nil {
+		return nil, err
+	}
+	return item.New(item.Deps{Calls: calls, Logger: m.Logger, Registry: m.Registry(), Tasks: m, Config: cfg.Item, Data: data, Pool: pool, Store: repository.NewPostgres(pool, dbMetrics), Dice: item.SystemDice()})
 }

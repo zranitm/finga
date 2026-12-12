@@ -33,7 +33,7 @@ const opsListener = "ops"
 type Options struct {
 	Name     string // the process, as its own logs and its traces name it
 	Settings Settings
-	Logger   *slog.Logger
+	Logger   *slog.Logger         // with the process's "service" already on it, as Start gives it
 	Registry *prometheus.Registry // served on /metrics
 }
 
@@ -43,7 +43,6 @@ type Host struct {
 	Traces trace.TracerProvider
 
 	opts      Options
-	logger    *slog.Logger
 	restarts  *metrics.TaskRestarts
 	roots     []func(name string) bool
 	listeners []runner.Listener
@@ -67,13 +66,13 @@ const (
 
 // New builds the process; add its modules, then Run.
 func New(opts Options) (*Host, error) {
-	h := &Host{opts: opts, logger: opts.Logger.With("service", opts.Name)}
+	h := &Host{opts: opts}
 	restarts, err := metrics.NewTaskRestarts(opts.Registry)
 	if err != nil {
 		return nil, err
 	}
 	h.restarts = restarts
-	traces, err := tracing.New(context.Background(), opts.Settings.Tracing, tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.isRoot, Logger: h.logger})
+	traces, err := tracing.New(context.Background(), opts.Settings.Tracing, tracing.Options{Service: opts.Name, Version: buildVersion, Root: h.isRoot, Logger: opts.Logger})
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +182,7 @@ func (h *Host) OnDrain(drain func(ctx context.Context)) { h.drains = append(h.dr
 func (h *Host) Run(ctx context.Context) error {
 	ops := runner.Probes(func() bool { return h.run.Ready() }, metrics.Handler(h.opts.Registry))
 	listeners := append(slices.Clone(h.listeners), runner.Listener{Name: opsListener, Addr: h.opts.Settings.Ops, Server: runner.HTTP(ops)})
-	h.run = runner.New(runner.Options{Logger: h.logger, ShutdownGrace: h.opts.Settings.ShutdownGrace, Drain: h.drain, Restarts: h.restarts}, listeners, h.tasks)
+	h.run = runner.New(runner.Options{Logger: h.opts.Logger, ShutdownGrace: h.opts.Settings.ShutdownGrace, Drain: h.drain, Restarts: h.restarts}, listeners, h.tasks)
 	return h.run.Run(ctx)
 }
 

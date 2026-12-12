@@ -7,13 +7,16 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/trace/noop"
+
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
-	"finga/internal/shared/host"
+	"finga/internal/shared/facade"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
-	"finga/pkg/observability/metrics"
+	"finga/pkg/panics"
 )
 
 // A frame reaches the server's stream as the facade's own, with every field the wire reads.
@@ -129,17 +132,12 @@ func (j *joins) Join(_ context.Context, _ kernel.AccountID, id kernel.CharacterI
 
 // A join goes through its node's stream, which must be open: its events then go on that stream, for its connection.
 func TestAJoinNeedsItsNodesStream(t *testing.T) {
-	h, err := host.New(host.Options{Name: "world", Logger: slog.New(slog.DiscardHandler), Registry: metrics.NewRegistry()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(h.Close)
-	mod, err := h.Module("world")
+	calls, err := facade.New(facade.Options{Module: "world", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	j := &joins{}
-	m := Over(t, mod, j, 20)
+	m := Over(calls, j, 20)
 	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
 	if _, err := m.Join(t.Context(), "gw", kernel.NewAccountID(), p); !errors.Is(err, kernel.ErrNotSubscribed) || j.sink != nil {
 		t.Fatalf("a join with no stream: %v, the maps reached: %v", err, j.sink != nil)
