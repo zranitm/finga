@@ -132,7 +132,7 @@ func TestAFailedEnterHangsUp(t *testing.T) {
 	if err := b.enter(ctx, "token"); err == nil {
 		t.Fatal("entered with no Snapshot")
 	}
-	for name, ch := range map[string]chan struct{}{"the world to see it hang up": w.hungUp, "its reader to stop": b.closed} {
+	for name, ch := range map[string]chan struct{}{"the world to see it hang up": w.hungUp, "its reader to stop": b.conn.Done} {
 		select {
 		case <-ch:
 		case <-time.After(2 * time.Second):
