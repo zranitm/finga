@@ -342,8 +342,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				Players: []*clientv1.PlayerView{
 					{
 						Id:       p1.String(),
-						Held:     30,
-						Slow:     &clientv1.SlowWalk{Left: 12, Factor: 0.6},
 						Statuses: []*clientv1.StatusView{{Id: "slow", Ends: 81246}, {Id: "stun", Ends: 81250}},
 						Look:     &clientv1.Look{},
 					},
@@ -380,37 +378,29 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		{ // walk mode, the mode the player's own reconcile steps on in
 			framed(
 				&world.Frame{
-					Parts: []world.Part{{Players: []world.PlayerView{{ID: p1, State: sim.State{Walk: true}}}}},
+					Parts: []world.Part{{}},
 				},
-				world.Recipient{Parts: []int{0}},
+				world.Recipient{Parts: []int{0}, Own: &world.PlayerView{ID: p1, State: sim.State{Walk: true}}},
 			),
-			&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: p1.String(), Walk: true, Look: &clientv1.Look{}}}},
+			&clientv1.Delta{
+				Players:  []*clientv1.PlayerView{{Id: p1.String(), Look: &clientv1.Look{}}},
+				OwnState: &clientv1.OwnState{Walk: true},
+			},
 		},
 		{ // a break-free's leap through mobs, with the farthest point it reached clear of them
 			framed(
 				&world.Frame{
-					Parts: []world.Part{
-						{
-							Players: []world.PlayerView{
-								{
-									ID: p1,
-									State: sim.State{
-										Move: sim.Move{VX: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3},
-									},
-								},
-							},
-						},
-					},
+					Parts: []world.Part{{}},
 				},
-				world.Recipient{Parts: []int{0}},
+				world.Recipient{Parts: []int{0}, Own: &world.PlayerView{
+					ID:    p1,
+					State: sim.State{Move: sim.Move{VX: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3}},
+				}},
 			),
 			&clientv1.Delta{
-				Players: []*clientv1.PlayerView{
-					{
-						Id:   p1.String(),
-						Move: &clientv1.SkillMove{Vx: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3},
-						Look: &clientv1.Look{},
-					},
+				Players: []*clientv1.PlayerView{{Id: p1.String(), Look: &clientv1.Look{}}},
+				OwnState: &clientv1.OwnState{
+					Move: &clientv1.SkillMove{Vx: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3},
 				},
 			},
 		},

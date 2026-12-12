@@ -271,7 +271,6 @@ func facadeFrame(f *model.Frame) *world.Frame {
 					OnGround: v.OnGround,
 					HP:       v.HP,
 					Sprint:   v.Sprint,
-					Held:     v.Held,
 					Aim:      v.Aim,
 				},
 			)

@@ -86,7 +86,7 @@ type PlayerStep struct {
 	DX, DY, DZ         int32
 	VX, VY, VZ, HX, HZ *int32
 	OnGround           *bool
-	HP, Sprint, Held   *int32
+	HP, Sprint         *int32
 	Aim                *float32
 	Flying             *bool
 	Climbing           *bool
@@ -221,7 +221,6 @@ func playerSteps(ss []model.PlayerStep) []PlayerStep {
 			OnGround: s.OnGround,
 			HP:       s.HP,
 			Sprint:   s.Sprint,
-			Held:     s.Held,
 			Aim:      s.Aim,
 			Flying:   s.Flying,
 			Climbing: s.Climbing,

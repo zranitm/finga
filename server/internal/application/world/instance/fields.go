@@ -14,6 +14,7 @@ type playerField struct {
 	covers string                                               // the PlayerView field it carries, as reflection names it; "State.X" for a field of the state
 	same   func(a, b *model.PlayerView) bool                    // whether a and b agree in it
 	step   func(st *model.PlayerStep, v, was *model.PlayerView) // sets it on a step; nil for a field only a whole view carries
+	own    bool                                                 // a field only the player's own reconcile reads: it goes in OwnState, in no view others hold
 }
 
 // quantizedFields are the fields of the view's state a step carries as whole units, from the baseline kept in sentPlayer.
@@ -39,13 +40,29 @@ var playerFields = []playerField{
 		covers: "WeaponEnhancement",
 		same:   func(a, b *model.PlayerView) bool { return a.WeaponEnhancement == b.WeaponEnhancement },
 	},
-	{covers: "State.Move", same: func(a, b *model.PlayerView) bool { return a.State.Move == b.State.Move }},
-	{covers: "State.Slow", same: func(a, b *model.PlayerView) bool { return a.State.Slow == b.State.Slow }},
-	{covers: "State.Walk", same: func(a, b *model.PlayerView) bool { return a.State.Walk == b.State.Walk }},
-	{covers: "State.Beats", same: func(a, b *model.PlayerView) bool { return a.State.Beats == b.State.Beats }},
-	{covers: "State.Ceiling", same: func(a, b *model.PlayerView) bool { return a.State.Ceiling == b.State.Ceiling }},
-	{covers: "State.Jumped", same: func(a, b *model.PlayerView) bool { return a.State.Jumped == b.State.Jumped }},
-	{covers: "State.Pressed", same: func(a, b *model.PlayerView) bool { return a.State.Pressed == b.State.Pressed }},
+	{covers: "State.Move", own: true, same: func(a, b *model.PlayerView) bool { return a.State.Move == b.State.Move }},
+	{covers: "State.Slow", own: true, same: func(a, b *model.PlayerView) bool { return a.State.Slow == b.State.Slow }},
+	{covers: "State.Walk", own: true, same: func(a, b *model.PlayerView) bool { return a.State.Walk == b.State.Walk }},
+	{
+		covers: "State.Beats",
+		own:    true,
+		same:   func(a, b *model.PlayerView) bool { return a.State.Beats == b.State.Beats },
+	},
+	{
+		covers: "State.Ceiling",
+		own:    true,
+		same:   func(a, b *model.PlayerView) bool { return a.State.Ceiling == b.State.Ceiling },
+	},
+	{
+		covers: "State.Jumped",
+		own:    true,
+		same:   func(a, b *model.PlayerView) bool { return a.State.Jumped == b.State.Jumped },
+	},
+	{
+		covers: "State.Pressed",
+		own:    true,
+		same:   func(a, b *model.PlayerView) bool { return a.State.Pressed == b.State.Pressed },
+	},
 	{covers: "State.Plunging", same: func(a, b *model.PlayerView) bool { return a.State.Plunging == b.State.Plunging }},
 	{covers: "Statuses", same: func(a, b *model.PlayerView) bool { return slices.Equal(a.Statuses, b.Statuses) }},
 	{
@@ -86,15 +103,7 @@ var playerFields = []playerField{
 			}
 		},
 	},
-	{
-		covers: "State.Held",
-		same:   func(a, b *model.PlayerView) bool { return a.State.Held == b.State.Held },
-		step: func(st *model.PlayerStep, v, was *model.PlayerView) {
-			if v.State.Held != was.State.Held {
-				st.Held = new(int32(v.State.Held)) //nolint:gosec // a hold is a few hundred sub-steps
-			}
-		},
-	},
+	{covers: "State.Held", own: true, same: func(a, b *model.PlayerView) bool { return a.State.Held == b.State.Held }},
 	{
 		covers: "State.Flying",
 		same:   func(a, b *model.PlayerView) bool { return a.State.Flying == b.State.Flying },
@@ -118,7 +127,7 @@ var playerFields = []playerField{
 // sameButMotion is whether a and b differ in nothing a step can say: what only a whole view carries is the same in both.
 func sameButMotion(a, b *model.PlayerView) bool {
 	for _, f := range playerFields {
-		if f.step == nil && !f.same(a, b) {
+		if !f.own && f.step == nil && !f.same(a, b) {
 			return false
 		}
 	}
@@ -129,7 +138,7 @@ func sameButMotion(a, b *model.PlayerView) bool {
 // else may wait for its tick.
 func motionOnly(a, b *model.PlayerView) bool {
 	for _, f := range playerFields {
-		if f.step != nil && !f.same(a, b) {
+		if !f.own && f.step != nil && !f.same(a, b) {
 			return false
 		}
 	}

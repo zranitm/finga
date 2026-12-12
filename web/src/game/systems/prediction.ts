@@ -11,17 +11,8 @@ export const HISTORY_MS = 2000;
 /** The frames of its mobs the world keeps (mobs.History), which bound the view an input blocks at. */
 const KEPT_FRAMES = 8;
 
-/** A body as the server sends it, in a PlayerView. */
-export interface ServerState {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly vx: number;
-  readonly vy: number;
-  readonly vz: number;
-  readonly onGround: boolean;
-  readonly hx: number;
-  readonly hz: number;
+/** What only the player's own reconcile reads of its body, in an OwnState: each unset or zero when the body holds nothing of it. */
+export interface OwnServerState {
   /** A skill's dash or leap under way; unset when none. */
   readonly move?:
     | {
@@ -38,16 +29,30 @@ export interface ServerState {
   readonly held?: number;
   /** A status slowing its walk; unset when none. */
   readonly slow?: { readonly left: number; readonly factor: number } | undefined;
-  /** Sub-steps walked toward a sprint; 0 when none. */
-  readonly sprint?: number;
   /** The mode it last stepped in: walk mode, or sprint mode when false. */
   readonly walk?: boolean;
-  /** Flight's State: the wings open, beats spent, the ceiling over the surface left, left it by a jump, the key's last sub-step, a plunge under way; each unset when zero. */
-  readonly flying?: boolean;
+  /** Flight's State beside the wings: beats spent, the ceiling over the surface left, left it by a jump, the key's last sub-step. */
   readonly beats?: number;
   readonly ceiling?: number;
   readonly jumped?: boolean;
   readonly pressed?: boolean;
+}
+
+/** A body as the server sends it, in a PlayerView. */
+export interface ServerState {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly vz: number;
+  readonly onGround: boolean;
+  readonly hx: number;
+  readonly hz: number;
+  /** Sub-steps walked toward a sprint; 0 when none. */
+  readonly sprint?: number;
+  /** Flight's State others draw: the wings open, a plunge under way; each unset when false. */
+  readonly flying?: boolean;
   readonly plunging?: boolean;
   /** Its hold on a climb; unset when none. */
   readonly climb?:
@@ -68,7 +73,8 @@ function climbOf(c: NonNullable<ServerState['climb']>): Pick<State, 'climb'> {
   return Object.keys(held).length > 0 ? { climb: held } : {};
 }
 
-export function wireState(s: ServerState): State {
+/** A body as the sim steps it: the view of it, and for the player's own, the state only its reconcile reads. */
+export function wireState(s: ServerState, own: OwnServerState = {}): State {
   const body = {
     x: s.x,
     y: s.y,
@@ -80,7 +86,7 @@ export function wireState(s: ServerState): State {
     hx: s.hx,
     hz: s.hz,
   };
-  const m = s.move;
+  const m = own.move;
   const moving: State =
     m && m.left > 0
       ? {
@@ -94,21 +100,21 @@ export function wireState(s: ServerState): State {
           },
         }
       : body;
-  const held: State = s.held ? { ...moving, held: s.held } : moving;
+  const held: State = own.held ? { ...moving, held: own.held } : moving;
   const sprint: State = s.sprint ? { ...held, sprint: s.sprint } : held;
-  const walk: State = s.walk ? { ...sprint, walk: true } : sprint;
+  const walk: State = own.walk ? { ...sprint, walk: true } : sprint;
   const winged: State = {
     ...walk,
     ...(s.flying && { flying: true }),
-    ...(s.beats && { beats: s.beats }),
-    ...(s.ceiling && { ceiling: s.ceiling }),
-    ...(s.jumped && { jumped: true }),
-    ...(s.pressed && { pressed: true }),
+    ...(own.beats && { beats: own.beats }),
+    ...(own.ceiling && { ceiling: own.ceiling }),
+    ...(own.jumped && { jumped: true }),
+    ...(own.pressed && { pressed: true }),
     ...(s.plunging && { plunging: true }),
     ...(s.climb && climbOf(s.climb)),
   };
-  return s.slow && s.slow.left > 0
-    ? { ...winged, slow: { left: s.slow.left, factor: s.slow.factor } }
+  return own.slow && own.slow.left > 0
+    ? { ...winged, slow: { left: own.slow.left, factor: own.slow.factor } }
     : winged;
 }
 

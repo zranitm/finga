@@ -320,8 +320,35 @@ type MobWire = NonNullable<ServerInit<'snapshot'>['mobs']>[number];
 
 /** The local player in state s, as a frame carries them. */
 function wireOf(s: State): PlayerWire {
-  const { on_ground: onGround, ...rest } = s;
+  const {
+    on_ground: onGround,
+    move,
+    held,
+    slow,
+    walk,
+    beats,
+    ceiling,
+    jumped,
+    pressed,
+    ...rest
+  } = s;
+  void [move, held, slow, walk, beats, ceiling, jumped, pressed]; // the own state goes in its own message
   return { id: ME, name: 'Ayla', class: 'warrior', ...rest, onGround, hp: 50, maxHp: 50 };
+}
+
+/** The state only the local player's own reconcile reads, as the frame with their view carries it. */
+function ownOf(s: State): ServerInit<'delta'>['ownState'] {
+  const { move: m } = s;
+  return {
+    move: m && { ...m, clearX: m.clear_x ?? 0, clearZ: m.clear_z ?? 0 },
+    held: s.held ?? 0,
+    slow: s.slow,
+    walk: s.walk ?? false,
+    beats: s.beats ?? 0,
+    ceiling: s.ceiling ?? 0,
+    jumped: s.jumped ?? false,
+    pressed: s.pressed ?? false,
+  };
 }
 
 /** The player standing at (x, z) on flat ground, facing east. */
@@ -3097,11 +3124,14 @@ describe('World', () => {
     skillBar.getState().load(['roll_back']);
     const stunned = {
       ...standing(4, 20),
-      held: 60,
       statuses: [create(StatusViewSchema, { id: 'stun', ends: 30 })],
     };
     p.frames(2);
-    p.push('delta', { players: [stunned], ackSeq: p.inputs() - 1 }, { tick: 3 });
+    p.push(
+      'delta',
+      { players: [stunned], ownState: { held: 60 }, ackSeq: p.inputs() - 1 },
+      { tick: 3 },
+    );
     p.frames(1);
     expect(skillBar.getState().live[0]).toBe('unyielding');
     key('KeyQ', true);
@@ -3138,10 +3168,9 @@ describe('World', () => {
     const heldBy = (id: string, tick: number) => {
       const me = {
         ...standing(4, 20),
-        held: 60,
         statuses: [create(StatusViewSchema, { id, ends: 30 })],
       };
-      p.push('delta', { players: [me], ackSeq: p.inputs() - 1 }, { tick });
+      p.push('delta', { players: [me], ownState: { held: 60 }, ackSeq: p.inputs() - 1 }, { tick });
       p.frames(1);
     };
     p.frames(2);
@@ -3175,11 +3204,14 @@ describe('World', () => {
     skillBar.getState().load(['blink']);
     const stunned = {
       ...standing(4, 20, ME, 'magician'),
-      held: 60,
       statuses: [create(StatusViewSchema, { id: 'stun', ends: 30 })],
     };
     p.frames(2);
-    p.push('delta', { players: [stunned], ackSeq: p.inputs() - 1 }, { tick: 3 });
+    p.push(
+      'delta',
+      { players: [stunned], ownState: { held: 60 }, ackSeq: p.inputs() - 1 },
+      { tick: 3 },
+    );
     key('ArrowRight', true);
     p.frames(1);
     key('KeyQ', true);
@@ -4745,7 +4777,11 @@ describe('World', () => {
         for (let k = 0; k < steps; k++) {
           server = step(server, f.d as unknown as Parameters<typeof step>[1], g, movement);
         }
-        p.push('delta', { players: [wireOf(server)], ackSeq: f.seq }, { tick: ++tick });
+        p.push(
+          'delta',
+          { players: [wireOf(server)], ownState: ownOf(server), ackSeq: f.seq },
+          { tick: ++tick },
+        );
       }
     }
     expect(server.x).toBeGreaterThan(8); // it walked, jumped and turned
@@ -4827,7 +4863,7 @@ describe('World', () => {
             }
             p.push(
               'delta',
-              { players: [wireOf(server)], mobs: [north], ackSeq: f.seq },
+              { players: [wireOf(server)], ownState: ownOf(server), mobs: [north], ackSeq: f.seq },
               { tick: ++tick },
             );
           }
@@ -4894,7 +4930,11 @@ describe('World', () => {
         for (let k = 0; k < steps; k++) {
           server = step(server, f.d as unknown as Parameters<typeof step>[1], g, movement);
         }
-        p.push('delta', { players: [wireOf(server)], ackSeq: f.seq }, { tick: ++tick });
+        p.push(
+          'delta',
+          { players: [wireOf(server)], ownState: ownOf(server), ackSeq: f.seq },
+          { tick: ++tick },
+        );
       }
     }
     const press = p.ws.frames().find((f) => f.t === 'useSkill')!;
@@ -4963,7 +5003,7 @@ describe('World', () => {
         const resets = p.world.resets;
         p.push(
           'delta',
-          { players: [{ ...wireOf(server), statuses }], ackSeq: f.seq },
+          { players: [{ ...wireOf(server), statuses }], ownState: ownOf(server), ackSeq: f.seq },
           { tick: ++tick },
         );
         if (press && p.world.resets > resets) {

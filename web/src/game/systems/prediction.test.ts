@@ -786,23 +786,23 @@ describe('wireState', () => {
   it('takes a move under way from the wire, and leaves out none', () => {
     const view = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, onGround: true, hx: 0, hz: -1 };
     const none = { through: false, clearX: 0, clearZ: 0 };
+    expect(wireState(view, { move: { vx: 0, vz: 20, left: 7, stop: true, ...none } }).move).toEqual(
+      {
+        vx: 0,
+        vz: 20,
+        left: 7,
+        stop: true,
+      },
+    );
     expect(
-      wireState({ ...view, move: { vx: 0, vz: 20, left: 7, stop: true, ...none } }).move,
-    ).toEqual({
-      vx: 0,
-      vz: 20,
-      left: 7,
-      stop: true,
-    });
-    expect(
-      wireState({ ...view, move: { vx: 0, vz: 0, left: 0, stop: false, ...none } }),
+      wireState(view, { move: { vx: 0, vz: 0, left: 0, stop: false, ...none } }),
     ).not.toHaveProperty('move');
   });
 
   it('takes a move passing through mobs with the farthest point it reached clear of them, as the sim keeps it', () => {
     const view = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, onGround: true, hx: 0, hz: -1 };
     const leap = { vx: -13, vz: 0, left: 5, stop: false, through: true, clearX: 6.5, clearZ: 3 };
-    expect(wireState({ ...view, move: leap }).move).toEqual({
+    expect(wireState(view, { move: leap }).move).toEqual({
       vx: -13,
       vz: 0,
       left: 5,
@@ -816,18 +816,26 @@ describe('wireState', () => {
   it('takes a hold, a slow, a sprint and walk mode from the wire, and leaves out none', () => {
     const view = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, onGround: true, hx: 0, hz: -1 };
     expect(
-      wireState({ ...view, held: 12, slow: { left: 30, factor: 0.6 }, sprint: 7, walk: true }),
+      wireState({ ...view, sprint: 7 }, { held: 12, slow: { left: 30, factor: 0.6 }, walk: true }),
     ).toMatchObject({
       held: 12,
       slow: { left: 30, factor: 0.6 },
       sprint: 7,
       walk: true,
     });
-    const none = wireState({ ...view, held: 0, slow: undefined, sprint: 0, walk: false });
+    const none = wireState({ ...view, sprint: 0 }, { held: 0, slow: undefined, walk: false });
     expect(none).not.toHaveProperty('held');
     expect(none).not.toHaveProperty('slow');
     expect(none).not.toHaveProperty('sprint');
     expect(none).not.toHaveProperty('walk');
+  });
+
+  it("takes flight's own state from the own state: beats, the ceiling, a jump and its key", () => {
+    const view = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, onGround: true, hx: 0, hz: -1 };
+    expect(
+      wireState({ ...view, flying: true }, { beats: 2, ceiling: 5.5, jumped: true, pressed: true }),
+    ).toMatchObject({ flying: true, beats: 2, ceiling: 5.5, jumped: true, pressed: true });
+    expect(wireState({ ...view, flying: true })).not.toHaveProperty('beats');
   });
 
   it('takes a body from the wire into sim terms', () => {

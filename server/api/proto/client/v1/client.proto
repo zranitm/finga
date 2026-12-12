@@ -835,40 +835,32 @@ message PlayerView {
   double hz = 20;
   // The yaw its latest attack or skill aimed along.
   float aim = 21;
-  // A skill's dash or leap under way, so a reconcile resumes it; unset when none.
-  SkillMove move = 22;
   // Set while a skill's dodge runs: enemies' attacks pass through.
   bool dodging = 23;
   // What's left of its shields, which take enemies' damage before HP.
   int32 shield = 24;
-  // Sub-steps left of a status holding it, which the sim steps as State.Held; 0 when none.
-  int32 held = 25;
-  // A status slowing its walk, which the sim steps as State.Slow; unset when none.
-  SlowWalk slow = 26;
   // Its statuses, sent when they change.
   repeated StatusView statuses = 27;
   reserved 28;
   reserved "immune";
+  // 22, 25, 26, 32 and 36 to 39 were the state only the player's own reconcile reads, now OwnState.
+  reserved 22, 25, 26, 32, 36, 37, 38, 39;
+  reserved "move", "held", "slow", "walk", "beats", "ceiling", "jumped", "pressed";
   // Its side in a match, 1 or 2; 0 outside one, where no player is anyone's enemy.
   int32 team = 29;
   // A bot fighting in a match, which no one plays.
   bool bot = 30;
   // Sub-steps walked toward a sprint, which the sim steps as State.Sprint, held at movement.yaml's sprint.after once there: from the next, it sprints; 0 when none.
   int32 sprint = 31;
-  // The mode it last stepped in, State.Walk: walk mode, or sprint mode when false; the player's own reconcile replays from it.
-  bool walk = 32;
   // Its look, in every view: the client draws what this says, as it does the class.
   Look look = 33;
   // Its number on the map it stands on, which the PlayerSteps that follow this view name it by, instead of its id: set in every full view.
   uint32 slot = 34;
-  // Flight's State, which the sim steps as State.Flying and the rest: the wings are open, wingbeats spent, the height the feet may not rise past, left a surface by a jump, the jump key at the last sub-step, and a plunge under way. Others read flying alone; the player's own reconcile replays from all six.
+  // The wings are open, State.Flying: others draw the flight from it.
   bool flying = 35;
-  int32 beats = 36;
-  double ceiling = 37;
-  bool jumped = 38;
-  bool pressed = 39;
+  // A plunge is under way, State.Plunging: others draw the dive from it. The rest of flight's state, with the jump's, is the player's own, in OwnState.
   bool plunging = 40;
-  // Climbing's State, which the sim steps as State.Climb: unset when it holds nothing. Others read only that it is set.
+  // Climbing's State, which the sim steps as State.Climb: unset when it holds nothing. Others draw the pose from its kind and the pull up's count; the player's own reconcile reads the rest.
   Climb climb = 41;
 }
 
@@ -882,8 +874,28 @@ message Climb {
   double nz = 6;
 }
 
+// OwnState is the state of the player's own body that only its own reconcile reads, as the sim steps it: a skill's move under way, the hold of a status and its slow, the mode last stepped in, and flight's and the jump's bookkeeping. Others draw a body from its PlayerView alone, so these go to the player alone: in its Snapshot, and in the Delta that carries its own view.
+message OwnState {
+  // A skill's dash or leap under way, so a reconcile resumes it; unset when none.
+  SkillMove move = 1;
+  // Sub-steps left of a status holding it, which the sim steps as State.Held; 0 when none.
+  int32 held = 2;
+  // A status slowing its walk, which the sim steps as State.Slow; unset when none.
+  SlowWalk slow = 3;
+  // The mode it last stepped in, State.Walk: walk mode, or sprint mode when false.
+  bool walk = 4;
+  // Flight's State beside the wings: wingbeats spent, the height the feet may not rise past, left a surface by a jump, the jump key at the last sub-step.
+  int32 beats = 5;
+  double ceiling = 6;
+  bool jumped = 7;
+  bool pressed = 8;
+}
+
 // PlayerStep is a player's change when only where it is and how it moves changed since the last view or step of it that the client took: a full view comes when anything else did. Positions are whole centimetres, velocities millimetres a second and the heading's parts thousandths, so the client reads the view back from the last one it holds; its own, which it reconciles to exactly, is sent whole.
 message PlayerStep {
+  // 13 was held, which only the player's own reconcile reads.
+  reserved 13;
+  reserved "held";
   uint32 slot = 1;
   // The centimetres its position moved by.
   sint32 dx = 2;
@@ -898,7 +910,6 @@ message PlayerStep {
   optional bool on_ground = 10;
   optional int32 hp = 11;
   optional int32 sprint = 12;
-  optional int32 held = 13;
   optional float aim = 14;
   optional bool flying = 15;
   optional bool climbing = 16;
@@ -1038,6 +1049,8 @@ message Snapshot {
   uint32 channel = 8;
   // The region's area the player stands in, by its id in the region's plan; empty on any other map. AreaEntered tells each change after.
   string area = 9;
+  // The player's own state, which the client reconciles from.
+  OwnState own_state = 10;
 }
 
 // FieldBoss says the map's field boss is up: as it appears, which its map's players hear of, and in the Snapshot of a player joining while it is. It stays until it's beaten.
@@ -1091,6 +1104,8 @@ message Delta {
   // The players and mobs whose change is only a step, which the client reads back against the last view of each it took.
   repeated PlayerStep steps = 14;
   repeated MobStep mob_steps = 15;
+  // The player's own state as of ack_seq, set with the player's own view and in no other player's Delta.
+  OwnState own_state = 16;
 }
 
 // Unseen are entities the player no longer sees, though still on the map: the client drops them, with no death.

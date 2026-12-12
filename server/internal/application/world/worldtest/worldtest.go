@@ -163,9 +163,6 @@ func steppedPlayer(v model.PlayerView, st model.PlayerStep) model.PlayerView {
 	if st.Sprint != nil {
 		s.Sprint = int(*st.Sprint)
 	}
-	if st.Held != nil {
-		s.Held = int(*st.Held)
-	}
 	if st.Aim != nil {
 		v.Aim = *st.Aim
 	}
