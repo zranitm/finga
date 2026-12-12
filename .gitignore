@@ -3,7 +3,7 @@
 server/config/config.local.yaml
 server/cmd/migrate/config/config.local.yaml
 
-# build and test output; go build in server/ leaves a binary named after its package
+# build and test output; go build in a main package's directory leaves a binary named after it, go test -cpuprofile a .test
 bin/
 /server/migrate
 /server/gameserver
@@ -14,6 +14,16 @@ bin/
 /server/world
 /server/social
 /server/gateway
+/server/cmd/finga/finga
+/server/cmd/migrate/migrate
+/server/cmd/tools/bot/bot
+/server/cmd/tools/mapjson/mapjson
+/server/cmd/tools/pgtest/pgtest
+/server/cmd/tools/regionbake/regionbake
+/server/cmd/tools/testers/testers
+/server/cmd/tools/testtimes/testtimes
+*.test
+*.prof
 coverage.out
 coverage.html
 coverage.tmp

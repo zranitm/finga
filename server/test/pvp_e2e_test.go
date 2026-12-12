@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -340,7 +339,7 @@ func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 		t.Fatalf("no round under way; heard %v", h.types(from))
 	}
 
-	_ = h.l.Conn.Close(websocket.StatusNormalClosure, "dropped")
+	h.l.Conn.Close("dropped")
 	l, w := s.Hello(t, h.l.Token, id)
 	if w.GetMapId() != "ring" {
 		t.Fatalf("back within the grace on %q, want the ring", w.GetMapId())
@@ -372,7 +371,7 @@ func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 	}
 	t.Logf("back on the ring at tick %d, the body in the frame at tick %d", w.GetTick(), back.got[k].Tick)
 
-	_ = l.Conn.Close(websocket.StatusNormalClosure, "dropped again")
+	l.Conn.Close("dropped again")
 	ctx := context.Background()
 	var matches int
 	for deadline := time.Now().Add(time.Minute); matches == 0; time.Sleep(100 * time.Millisecond) {

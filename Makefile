@@ -18,7 +18,7 @@ NPM       ?= npm --prefix web
 # The build's version, which logs and spans carry: the nearest tag and the commits since, or the commit alone.
 VERSION   ?= $(shell git describe --tags --always --dirty --abbrev=12 2>/dev/null || echo dev)
 
-.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover cover-go-race cover-go-race-bot cover-go-race-rest race-shards cover-web lint lint-go lint-web fmt-go fma-check breaking gen region-preview smoke edge bots testers recipes-check
+.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover cover-go-race cover-go-race-bot cover-go-race-rest race-shards cover-web lint lint-go lint-web fmt-go fma-check breaking gen region-preview smoke edge bots testers recipes-check no-executables
 
 # OBS=1 also runs the observability stack and sends it the game's traces: Grafana at http://localhost:3000.
 OBSERVED = $(if $(OBS),FINGA_TRACING_OTLP_ENDPOINT=alloy:4317)
@@ -132,6 +132,20 @@ lint-web:
 BREAKING_AGAINST ?= HEAD~1
 breaking:      ## buf breaking: the client contract against BREAKING_AGAINST (default HEAD~1)
 	cd $(SERVER) && $(GO) tool buf breaking --against '../.git#ref=$(BREAKING_AGAINST),subdir=server'
+
+# A binary in a PR is 30 MB of history nobody can take back (#641's build output; a profiled test, 11-19). Each commit's own changes are read, so one added and deleted later still fails. The first bytes tell an executable whatever its name; no size cap, the art is large on purpose. CI can only stop the merge: a pushed blob is already on GitHub, so .gitignore is what guards the push, and this is the alarm and the guard on main.
+NO_EXEC_BASE ?= HEAD~1
+no-executables: ## fails when a commit since NO_EXEC_BASE (default HEAD~1) added or changed a file that starts as an ELF, Mach-O or PE executable (CI runs it)
+	@found=$$(git log --raw --no-renames --diff-filter=ACMR --format= $(NO_EXEC_BASE)..HEAD | while IFS=$$(printf ' \t') read -r _ mode _ sha _ path; do \
+	  [ "$$mode" = 120000 ] && continue; \
+	  magic=$$(git cat-file blob "$$sha" | head -c 4 | od -An -tx1 | tr -d ' \n'); \
+	  case "$$magic" in \
+	    (7f454c46) echo "$$path: an ELF executable";; \
+	    (feedface|feedfacf|cefaedfe|cffaedfe|cafebabe) echo "$$path: a Mach-O executable";; \
+	    (4d5a*) echo "$$path: a PE executable";; \
+	  esac; \
+	done); \
+	if [ -n "$$found" ]; then printf '%s\n' "$$found"; exit 1; fi; echo "no commit since $(NO_EXEC_BASE) adds an executable"
 
 smoke:         ## against a running stack (make up): a client signs up, enters the world and moves
 	cd $(SERVER) && FINGA_SMOKE_URL=$(SMOKE_URL) $(GO) test -count=1 -run TestSmoke ./test/
