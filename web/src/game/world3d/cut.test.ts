@@ -697,7 +697,7 @@ const mobsOf = once(async (e: Swept) => {
 });
 
 afterEach((ctx) => {
-  console.info(
+  console.warn(
     `cut-time ${Math.round(ctx.task.result?.duration ?? -1)} ms: ${ctx.task.name.slice(-40)}`,
   ); // temporary: the per-map times for the PR body
 });
