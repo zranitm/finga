@@ -17,7 +17,6 @@ import (
 	"finga/internal/application/world/loot"
 	"finga/internal/application/world/mobs"
 	model "finga/internal/model/world"
-	"finga/internal/shared/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
@@ -107,9 +106,10 @@ type Instance struct {
 	numbers  uint32               // the last number a player was given on this map, for the steps that name them
 	mobSent  map[uint64]sentMob   // each mob's baseline for its steps: the view last sent, and its place and yaw in whole units
 
-	bosses []*bossSlot    // the map's field bosses, up or beaten
-	trades []*tradeRun    // the trades between this map's players, in the order they began
-	place  *explore.Place // a place below's exploration grid; nil on a region and a match's map
+	bosses      *bosses      // the map's field bosses, up or beaten
+	trades      []*tradeRun  // the trades between this map's players, in the order they began
+	exploration *exploration // a place below's exploration grid, if any
+	components  []component  // the map's features, in the order they run in a tick
 	// stones is, by interest cell, the waypoints whose finding circle reaches into it; nil on a map without any.
 	stones [][]int
 
@@ -306,12 +306,14 @@ func New(d Deps, t Tuning) *Instance {
 		i.match = newMatch(*d.Match, d.Data.Pvp(), d.Map.Points, t.TickInterval, d.Now())
 		i.addBots()
 	}
-	i.bosses = bossSlots(d.Map)
+	i.bosses = &bosses{slots: bossSlots(d.Map)}
+	i.exploration = &exploration{}
 	i.stones = stonesNear(d.Map.Waypoints, i.interest)
 	if d.Match == nil {
-		i.place = d.Map.Explore
+		i.exploration.place = d.Map.Explore
 	}
-	for _, s := range i.bosses {
+	i.components = []component{i.bosses, tradesStep{}, i.exploration}
+	for _, s := range i.bosses.slots {
 		i.raise(s) // up from the start, before anyone is here to hear it
 	}
 	i.ground = loot.NewGround(loot.Deps{
@@ -517,9 +519,7 @@ func (i *Instance) stepPlaces() {
 	i.teleports()
 	i.trackAreas()
 	i.trackWaypoints(i.now)
-	i.stepBosses()
-	i.stepTrades()
-	i.stepExploring()
+	i.stepComponents() // the field bosses, the trades, what players uncover: in that order
 	if i.tick%i.ticksFor(time.Second) == 0 {
 		i.regen()
 		i.tellSpots()
