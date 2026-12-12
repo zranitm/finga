@@ -16,10 +16,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the whole history: buf breaking compares with the commit before the push or the PR's base
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum   # the module is in server/, not at the root, where setup-go looks by default
+      - uses: ./.github/actions/go
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0   # built with Go 1.27: an older build refuses server/go.mod's version
@@ -63,18 +60,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/go
       # setup-go's cache is the plain build whichever job saved it first; the coverage build is this job's own, saved from main's pushes alone.
-      - uses: actions/cache/restore@v6
+      - uses: ./.github/actions/go-build-cache
         with:
-          path: ~/.cache/go-build
-          key: go-cover-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-cover-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
-            go-cover-${{ runner.os }}-${{ runner.arch }}-
+          name: go-cover
+          phase: restore
       - run: make cover-go-cover
       - uses: actions/upload-artifact@v7
         if: always()
@@ -82,31 +73,22 @@ jobs:
           name: go-test-times-${{ github.run_attempt }} # a re-run's times beside the first's, each under its own name
           path: server/go-test-times.tsv
           if-no-files-found: warn
-      - uses: actions/cache/save@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: ./.github/actions/go-build-cache
         with:
-          path: ~/.cache/go-build
-          key: go-cover-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
+          name: go-cover
+          phase: save
 
   # Every test once with the race detector and no coverage, the crash test included: the game is killed mid-pickup and restarts. Run apart from go-cover: the detector checks each of coverage's counters, which made the two together far slower than their sum. Not the packages GO_RACE_SKIP names in the Makefile, which start no goroutine. In two jobs, the bots' (GO_RACE_BOT) and every other: beside the end-to-end tests the bots' soak starves them of CPU.
   go-race-bot:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go
+      # The -race build is this job's own, saved from main's pushes alone.
+      - uses: ./.github/actions/go-build-cache
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-      # The -race build is this job's own, saved from main's pushes alone; the first run falls back to the one go-race kept before it was two jobs.
-      - uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/go-build
-          key: go-race-bot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-race-bot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
-            go-race-bot-${{ runner.os }}-${{ runner.arch }}-
-            go-race-heavy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
-            go-race-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
+          name: go-race-bot
+          phase: restore
       - run: make cover-go-race-bot
       - uses: actions/upload-artifact@v7
         if: always()
@@ -114,29 +96,21 @@ jobs:
           name: go-race-bot-times-${{ github.run_attempt }}
           path: server/go-race-bot-times.tsv
           if-no-files-found: warn
-      - uses: actions/cache/save@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: ./.github/actions/go-build-cache
         with:
-          path: ~/.cache/go-build
-          key: go-race-bot-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
+          name: go-race-bot
+          phase: save
 
   go-race-rest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/go
       # As go-race-bot's.
-      - uses: actions/cache/restore@v6
+      - uses: ./.github/actions/go-build-cache
         with:
-          path: ~/.cache/go-build
-          key: go-race-rest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-race-rest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
-            go-race-rest-${{ runner.os }}-${{ runner.arch }}-
-            go-race-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
+          name: go-race-rest
+          phase: restore
       - run: make cover-go-race-rest
       - uses: actions/upload-artifact@v7
         if: always()
@@ -144,21 +118,17 @@ jobs:
           name: go-race-rest-times-${{ github.run_attempt }}
           path: server/go-race-rest-times.tsv
           if-no-files-found: warn
-      - uses: actions/cache/save@v6
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: ./.github/actions/go-build-cache
         with:
-          path: ~/.cache/go-build
-          key: go-race-rest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
+          name: go-race-rest
+          phase: save
 
   # On arm64: the 3D movement vectors replayed by Go and TypeScript, the 3D maps' geometry and walk grids and the region bakes hashed, as checked on amd64, and no fused multiply-add where those numbers are made.
   sim-arm64:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/go
       - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
@@ -181,10 +151,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # npm run maps builds the client's maps with the server's Go.
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/go
       - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
@@ -201,10 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+      - uses: ./.github/actions/go
       # A second stack (infra/README.md) is its own project on its own network, and its Alloy reads its logs alone.
       - name: a second stack shares nothing with the first
         env:

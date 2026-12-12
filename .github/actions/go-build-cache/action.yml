@@ -1,0 +1,28 @@
+name: go-build-cache
+description: >
+  A job's own Go build cache, apart from setup-go's plain one: the build with coverage or the race detector differs from
+  it. Called twice in a job, with phase restore before the tests and phase save after them. Only a push to main saves,
+  so a pull request reads what main last built.
+inputs:
+  name:
+    description: The job's own name in the key, so each build's cache is its own.
+    required: true
+  phase:
+    description: restore or save.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v6
+      if: inputs.phase == 'restore'
+      with:
+        path: ~/.cache/go-build
+        key: ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-
+          ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-
+    - uses: actions/cache/save@v6
+      if: inputs.phase == 'save' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      with:
+        path: ~/.cache/go-build
+        key: ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/go.sum') }}-${{ github.sha }}
