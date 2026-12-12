@@ -3,10 +3,12 @@ package instance
 import (
 	"math"
 
+	"finga/internal/application/world/bots"
 	"finga/internal/application/world/mobs"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
+	"finga/internal/shared/sim"
 )
 
 // feature is something a map may let a player do.
@@ -51,6 +53,30 @@ type mode interface {
 	revive(i *Instance, p *player) bool
 	// settleDowns is what follows the tick's blows.
 	settleDowns(i *Instance)
+	// admit lets a join in, or answers it; false refuses it, as a match does one it doesn't have.
+	admit(i *Instance, j *joinMsg) bool
+	// joined is what follows a player's arrival on the map.
+	joined(i *Instance, p *player)
+	// away is whether id's place is held through a drop.
+	away(id kernel.CharacterID) bool
+	// fighterOf is id's place in the match while they're on the map before the outcome; nil otherwise.
+	fighterIn(i *Instance, id kernel.CharacterID) (*player, *fighter)
+	// forfeit answers a player's leaving the match, left a fighter's leaving the map some other way.
+	forfeit(i *Instance, m forfeitMsg)
+	left(i *Instance, id kernel.CharacterID, body *player)
+	// walled is whether the prep wall stands, and geometry what p's body moves through.
+	walled() bool
+	geometry(i *Instance, p *player) sim.Geometry
+	// botRing is the bots' memory of the match, nil for none.
+	botRing() *bots.Ring
+	// The match's work in a tick, in the order of Step's phases: drop the fighters whose grace ran out, run the
+	// clock, have the bots decide, judge a round, run a battle, and tell the match; a world map has none.
+	dropAway(i *Instance)
+	begin(i *Instance)
+	think(i *Instance)
+	judge(i *Instance)
+	runBattle(i *Instance)
+	tellMatch(i *Instance)
 }
 
 // mode is the map's: its match, or the world map's plain one.
@@ -87,6 +113,31 @@ func (worldMode) kill(i *Instance, p *player) { i.die(p) }
 func (worldMode) revive(*Instance, *player) bool { return false }
 
 func (worldMode) settleDowns(*Instance) {}
+
+func (worldMode) admit(*Instance, *joinMsg) bool { return true }
+
+func (worldMode) joined(*Instance, *player) {}
+
+func (worldMode) away(kernel.CharacterID) bool { return false }
+
+func (worldMode) fighterIn(*Instance, kernel.CharacterID) (*player, *fighter) { return nil, nil }
+
+func (worldMode) forfeit(_ *Instance, m forfeitMsg) { m.done <- kernel.ErrPvpNotInMatch }
+
+func (worldMode) left(*Instance, kernel.CharacterID, *player) {}
+
+func (worldMode) walled() bool { return false }
+
+func (worldMode) geometry(i *Instance, _ *player) sim.Geometry { return i.m.Geometry }
+
+func (worldMode) botRing() *bots.Ring { return nil }
+
+func (worldMode) dropAway(*Instance)  {}
+func (worldMode) begin(*Instance)     {}
+func (worldMode) think(*Instance)     {}
+func (worldMode) judge(*Instance)     {}
+func (worldMode) runBattle(*Instance) {}
+func (worldMode) tellMatch(*Instance) {}
 
 var (
 	_ mode = worldMode{}
@@ -152,3 +203,55 @@ func (m *match) revive(i *Instance, p *player) bool {
 	i.backInBase(p)
 	return true
 }
+
+// admit lets in a fighter the match has, and refuses one it doesn't, or has had.
+func (m *match) admit(i *Instance, j *joinMsg) bool { return i.joinMatch(j) }
+
+// joined gives a fighter its bot's brain, if it is one, and tells it the match.
+func (m *match) joined(i *Instance, p *player) {
+	p.bot = i.botFor(p)
+	i.welcome(p)
+}
+
+// away is whether id's place is held through a drop.
+func (m *match) away(id kernel.CharacterID) bool {
+	f := m.fighters[id]
+	return f != nil && f.away != 0
+}
+
+// fighterOf is id's place in the match while they're on its map before the outcome.
+func (m *match) fighterIn(i *Instance, id kernel.CharacterID) (*player, *fighter) {
+	p, ok := i.players[id]
+	if !ok || m.phase == model.PhaseResult {
+		return nil, nil
+	}
+	return p, m.fighters[id]
+}
+
+func (m *match) forfeit(i *Instance, msg forfeitMsg) { i.forfeit(msg) }
+
+func (m *match) left(i *Instance, id kernel.CharacterID, body *player) { i.leftMatch(id, body) }
+
+// walled is whether the prep wall stands: before a round or a battle's fight starts.
+func (m *match) walled() bool { return m.phase == model.PhasePrep || m.phase == model.PhaseCountdown }
+
+// geometry is what p's body moves through: the map's solids, with the prep wall while it stands, and in a battle's
+// fight the other side's base.
+func (m *match) geometry(i *Instance, p *player) sim.Geometry {
+	switch {
+	case m.walled():
+		return i.m.Walled
+	case m.battle != nil:
+		return i.m.Kept[m.fighters[p.ID].side]
+	}
+	return i.m.Geometry
+}
+
+func (m *match) botRing() *bots.Ring { return m.ring }
+
+func (m *match) dropAway(i *Instance)  { i.dropAway() }
+func (m *match) begin(i *Instance)     { i.stepMatch() }
+func (m *match) think(i *Instance)     { i.thinkBots() }
+func (m *match) judge(i *Instance)     { i.judgeRound() }
+func (m *match) runBattle(i *Instance) { i.stepBattle() }
+func (m *match) tellMatch(i *Instance) { i.tellMatch() }

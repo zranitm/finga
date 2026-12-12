@@ -97,7 +97,7 @@ type (
 )
 
 func (m forfeitMsg) apply(i *Instance) {
-	i.forfeit(m)
+	i.mode().forfeit(i, m)
 }
 func (m toMatchMsg) apply(i *Instance) {
 	i.goToMatch(m)
@@ -216,13 +216,13 @@ func onArenaBar(p *player, in model.SkillUse) error {
 }
 
 // IsMatch reports whether the instance runs a match.
-func (i *Instance) IsMatch() bool { return i.match != nil }
+func (i *Instance) IsMatch() bool { return i.mode().pvp() }
 
 // canFight answers a fightMsg.
 func (i *Instance) canFight(m fightMsg) {
 	p, ok := i.players[m.id]
 	switch {
-	case i.match != nil:
+	case i.mode().pvp():
 		m.done <- kernel.ErrPvpInMatch
 	case !ok:
 		m.done <- fmt.Errorf("%w: the character is not on this map", transient.ErrUnavailable)
@@ -239,7 +239,7 @@ func (i *Instance) canFight(m fightMsg) {
 func (i *Instance) goToMatch(m toMatchMsg) {
 	p, ok := i.players[m.id]
 	switch {
-	case i.match != nil:
+	case i.mode().pvp():
 		m.done <- kernel.ErrPvpInMatch
 		return
 	case !ok:
@@ -337,21 +337,8 @@ func (i *Instance) walkGrid(side int) *nav.Grid {
 	return i.m.Grid()
 }
 
-// walled is whether the prep wall stands: before a round or a battle's fight starts.
-func (i *Instance) walled() bool {
-	return i.match != nil && (i.match.phase == model.PhasePrep || i.match.phase == model.PhaseCountdown)
-}
-
 // geometry is what p's body moves through: the map's solids, with the prep wall while it stands, and in a battle's fight the other side's base.
-func (i *Instance) geometry(p *player) sim.Geometry {
-	switch {
-	case i.walled():
-		return i.m.Walled
-	case i.match != nil && i.match.battle != nil:
-		return i.m.Kept[i.match.fighters[p.ID].side]
-	}
-	return i.m.Geometry
-}
+func (i *Instance) geometry(p *player) sim.Geometry { return i.mode().geometry(i, p) }
 
 // joinMatch is a fighter's arrival: kitted at their side's spot, told the match and their sheet; false for one the match doesn't have, or has had: arrived already, or gone.
 func (i *Instance) joinMatch(j *joinMsg) bool {
@@ -410,7 +397,7 @@ func (i *Instance) enterPhase(phase model.MatchPhase, d time.Duration) {
 
 // tellMatch tells everyone on the map the match once a tick, as the tick left it, when something in it changed.
 func (i *Instance) tellMatch() {
-	if mt := i.match; mt != nil && mt.tell {
+	if mt := i.match; mt.tell {
 		mt.tell = false
 		i.events = append(i.events, i.matchState())
 	}
@@ -419,7 +406,7 @@ func (i *Instance) tellMatch() {
 // stepMatch runs the match's clock at the tick's start: prep and between into a countdown, the countdown into a round, a round out of time to its outcome, and the result out. A battle's prep goes straight into its fight, which stepBattle ends.
 func (i *Instance) stepMatch() {
 	mt := i.match
-	if mt == nil || i.tick < mt.ends {
+	if i.tick < mt.ends {
 		return
 	}
 	switch mt.phase {
@@ -463,7 +450,7 @@ func (i *Instance) stepMatch() {
 
 // judgeRound ends the round when a whole side is down or gone: the other side takes it, and an even round when both are. A battle has no rounds: its downed get up.
 func (i *Instance) judgeRound() {
-	if i.match == nil || i.match.battle != nil || i.match.phase != model.PhaseFight {
+	if i.match.battle != nil || i.match.phase != model.PhaseFight {
 		return
 	}
 	out := [2]bool{i.sideOut(0), i.sideOut(1)}
@@ -798,11 +785,7 @@ func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
 // forfeit takes the player out of the match: before the outcome it's a loss, which ends a match whose side has no one left.
 func (i *Instance) forfeit(m forfeitMsg) {
 	p, ok := i.players[m.id]
-	switch {
-	case !ok || p.Connection != m.conn:
-		m.done <- kernel.ErrPvpNotInMatch
-		return
-	case i.match == nil:
+	if !ok || p.Connection != m.conn {
 		m.done <- kernel.ErrPvpNotInMatch
 		return
 	}
@@ -817,9 +800,6 @@ func (i *Instance) forfeit(m forfeitMsg) {
 
 // leftMatch marks a fighter who left the map some other way than the outcome, logged out or dropped, body as they were; in a team mode a stand-in takes it.
 func (i *Instance) leftMatch(id kernel.CharacterID, body *player) {
-	if i.match == nil {
-		return
-	}
 	if f, ok := i.match.fighters[id]; ok && !f.gone {
 		f.gone, f.away = true, 0
 		if i.match.phase != model.PhaseResult {

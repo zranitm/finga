@@ -463,15 +463,15 @@ func (i *Instance) beginTick(n uint64) {
 // takeInbox is what the map was asked since the last tick, and the players its match let go.
 func (i *Instance) takeInbox() {
 	i.drain()
-	i.dropAway()
+	i.mode().dropAway(i)
 }
 
 // stepMatchStart is what a match and the map's hand-offs begin the tick with, and the bots' decisions.
 func (i *Instance) stepMatchStart() {
-	i.stepMatch()
+	i.mode().begin(i)
 	i.pendingMatches()
 	i.pendingPortals()
-	i.thinkBots()
+	i.mode().think(i)
 }
 
 // moveBodies moves the players by their inputs and releases the presses waiting on them; it returns whose views changed.
@@ -508,8 +508,8 @@ func (i *Instance) landEffects() {
 func (i *Instance) settleOutcomes() {
 	i.settleDowns()
 	i.deathsAndRespawns()
-	i.judgeRound()
-	i.stepBattle()
+	i.mode().judge(i)
+	i.mode().runBattle(i)
 }
 
 // stepPlaces is what the map's places do: teleports, areas, waypoints, bosses, trades and exploring, and each second's regen.
@@ -543,7 +543,7 @@ func (i *Instance) tellTick(n uint64, changed []kernel.CharacterID) {
 		}
 	}
 	i.retellParties()
-	i.tellMatch()
+	i.mode().tellMatch(i)
 	i.broadcast(changed)
 }
 

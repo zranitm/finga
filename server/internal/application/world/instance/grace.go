@@ -48,11 +48,7 @@ func answer[T any](ctx context.Context, i *Instance, m message, done <-chan T) (
 
 // fighterOf is id's place in the match while they're on its map before the outcome; nil otherwise.
 func (i *Instance) fighterOf(id kernel.CharacterID) (*player, *fighter) {
-	p, ok := i.players[id]
-	if i.match == nil || !ok || i.match.phase == model.PhaseResult {
-		return nil, nil
-	}
-	return p, i.match.fighters[id]
+	return i.mode().fighterIn(i, id)
 }
 
 // hold keeps the place of the fighter connected through conn: their body stays and is the player's, its timers running and open to hits and resets, but sent nothing and stepping on no keys till they're back or the grace ends, its attack and skill still to come dropped. A grace already running keeps its end, so a return that fails buys no time.
@@ -76,13 +72,7 @@ func (i *Instance) hold(id kernel.CharacterID, conn string) bool {
 }
 
 // away reports whether id's place is held through a drop, so their keys, any still on their way included, step nothing.
-func (i *Instance) away(id kernel.CharacterID) bool {
-	if i.match == nil {
-		return false
-	}
-	f := i.match.fighters[id]
-	return f != nil && f.away != 0
-}
+func (i *Instance) away(id kernel.CharacterID) bool { return i.mode().away(id) }
 
 // rejoin puts conn and sink on the fighter's body as it stands: the inputs count from the new connection's, the map, the fighter's sheet and timers and the arena bar they wear are told afresh, and the match hears they're back.
 func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.View, error) {
@@ -120,9 +110,6 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 // dropAway takes off each fighter whose grace ran out at the tick's start, as a dropped connection was taken off before the grace: they've left, a bot stands in, and their next login lands where they came from.
 func (i *Instance) dropAway() {
 	mt := i.match
-	if mt == nil {
-		return
-	}
 	var out []kernel.CharacterID
 	for _, side := range mt.order {
 		for _, id := range side {

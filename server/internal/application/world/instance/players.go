@@ -113,7 +113,7 @@ type player struct {
 }
 
 func (i *Instance) add(j *joinMsg) {
-	if i.match != nil && !i.joinMatch(j) {
+	if !i.mode().admit(i, j) {
 		j.done <- kernel.ErrPvpNotInMatch // a fighter there already keeps their place
 		return
 	}
@@ -165,10 +165,7 @@ func (i *Instance) add(j *joinMsg) {
 		j.done <- ErrSinkClosed
 		return
 	}
-	if i.match != nil {
-		p.bot = i.botFor(p)
-		i.welcome(p)
-	}
+	i.mode().joined(i, p)
 	i.tellParty(p, i.m.ID, i.channel) // a join is a map change, and gives the party the member as the world has them
 	i.startExploring(p)
 	for _, h := range p.HandedIn {
@@ -232,7 +229,7 @@ func (i *Instance) remove(id kernel.CharacterID) {
 	i.checkpoint(p)
 	body := *p
 	i.detach(id)
-	i.leftMatch(id, &body)
+	i.mode().left(i, id, &body)
 }
 
 // detach drops a player without a checkpoint; the caller has saved one. A skill use still waiting for its turn, and a hand-off to a match waiting for an item call, hear it won't go.
@@ -644,7 +641,7 @@ func (i *Instance) pressPortal(id kernel.CharacterID, done chan<- error) {
 	case !ok:
 		done <- fmt.Errorf("%w: the character is not on this map", transient.ErrUnavailable)
 		return
-	case i.match != nil:
+	case !i.mode().allows(canPortal):
 		done <- nil
 		return
 	}
