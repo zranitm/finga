@@ -14,11 +14,8 @@ import (
 	"finga/internal/shared/kernel"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"finga/pkg/idempotency/idempotencypg"
-	"finga/pkg/outbox/outboxpg"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -93,9 +90,8 @@ type Deps struct {
 	Tasks    runner.Tasks          // where it adds its background jobs
 	Config   config.Item
 	Data     *gamedata.Data
-	Pool     *pgxpool.Pool // the process's database, for its outbox and key retention
-	Store    Store         // its persistence, which the wiring builds on Pool
-	Dice     Dice          // the forge's random source, which the wiring chooses
+	Store    Store // its persistence
+	Dice     Dice  // the forge's random source, which the wiring chooses
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
@@ -109,12 +105,11 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool := d.Pool
 	d.Tasks.Task("outbox gauge", func(ctx context.Context) error {
 		return outboxMetrics.Track(
 			ctx,
 			outboxCountEvery,
-			func(ctx context.Context) (int64, error) { return outboxpg.Unpublished(ctx, pool) },
+			d.Store.Unpublished,
 			log,
 		)
 	}, runner.Restartable)
@@ -124,11 +119,8 @@ func New(d Deps) (*Module, error) {
 		Batch: cfg.IdempotencyKeys.PruneBatch,
 		Gap:   cfg.IdempotencyKeys.PruneGap,
 	}
-	pruneKeys := func(ctx context.Context, before time.Time, limit int) (int64, error) {
-		return idempotencypg.Prune(ctx, pool, before, limit)
-	}
 	d.Tasks.Task("idempotency key retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "idempotency_keys", keys, pruneKeys, retentionMetrics, log)
+		return retention.Run(ctx, "idempotency_keys", keys, d.Store.PruneKeys, retentionMetrics, log)
 	}, runner.Restartable)
 	outboxRows := func(keep time.Duration) retention.Policy {
 		return retention.Policy{
@@ -139,28 +131,22 @@ func New(d Deps) (*Module, error) {
 		}
 	}
 	d.Tasks.Task("outbox published retention", func(ctx context.Context) error {
-		prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
-			return outboxpg.PrunePublished(ctx, pool, before, limit)
-		}
 		return retention.Run(
 			ctx,
 			"outbox",
 			outboxRows(cfg.Outbox.PublishedKeep),
-			prune,
+			d.Store.PrunePublished,
 			retentionMetrics,
 			log.With("rows", "published"),
 		)
 	}, runner.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
 		d.Tasks.Task("outbox unpublished retention", func(ctx context.Context) error {
-			prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
-				return outboxpg.PruneUnpublished(ctx, pool, before, limit)
-			}
 			return retention.Run(
 				ctx,
 				"outbox",
 				outboxRows(cfg.Outbox.UnpublishedKeep),
-				prune,
+				d.Store.PruneUnpublished,
 				retentionMetrics,
 				log.With("rows", "unpublished"),
 			)

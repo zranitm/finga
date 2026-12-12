@@ -1,9 +1,8 @@
-package outboxpg_test
+package migration_test
 
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 	"testing"
 	"time"
@@ -15,27 +14,8 @@ import (
 	"finga/pkg/dbx"
 	"finga/pkg/outbox"
 	"finga/pkg/outbox/outboxpg"
-	"finga/pkg/outbox/outboxpg/outboxpgtest"
-	"finga/pkg/pgtest"
 	"finga/pkg/uuidv7"
 )
-
-var cluster *pgtest.Cluster
-
-func TestMain(m *testing.M) {
-	ctx := context.Background()
-	var err error
-	cluster, err = pgtest.Start(ctx, func(ctx context.Context, pool *pgxpool.Pool) error {
-		_, err := pool.Exec(ctx, outboxpgtest.Schema)
-		return err
-	})
-	if err != nil {
-		panic(err)
-	}
-	code := m.Run()
-	_ = cluster.Close(ctx)
-	os.Exit(code)
-}
 
 var errBoom = errors.New("boom")
 
@@ -65,9 +45,9 @@ func rows(t *testing.T, pool *pgxpool.Pool) []row {
 	return out
 }
 
-func TestAdd(t *testing.T) {
+func TestTheOutboxWriterAdds(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	t0 := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	now := dbx.Now()
 
@@ -155,7 +135,7 @@ func TestAdd(t *testing.T) {
 
 func TestUnpublishedCountsWhatNoRelayHasPublished(t *testing.T) {
 	ctx := context.Background()
-	pool := cluster.DB(t)
+	pool := migratedDB(t)
 	if err := outboxpg.NewWriter(pool, dbx.Now()).
 		Add(ctx, outbox.Event{Topic: "item", Key: "a", Type: "A"}, outbox.Event{Topic: "item", Key: "b", Type: "B"}); err != nil {
 		t.Fatal(err)
@@ -217,7 +197,7 @@ func TestPruneDeletesOnlyItsRowsPastTheCutoff(t *testing.T) {
 		{"unpublished rows past the TTL", outboxpg.PruneUnpublished, []string{"published-new", "published-old", "unpublished-new"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			pool := cluster.DB(t)
+			pool := migratedDB(t)
 			stamped(t, pool, "published-old", t0.Add(-30*time.Hour), t0.Add(-25*time.Hour))
 			stamped(
 				t,
@@ -245,7 +225,7 @@ func TestPruneDeletesABatchOldestFirst(t *testing.T) {
 	t0 := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
 	for name, prune := range map[string]func(context.Context, dbx.DBTX, time.Time, int) (int64, error){"published": outboxpg.PrunePublished, "unpublished": outboxpg.PruneUnpublished} {
 		t.Run(name, func(t *testing.T) {
-			pool := cluster.DB(t)
+			pool := migratedDB(t)
 			for _, key := range []string{"e", "c", "a", "d", "b"} { // written out of order; a is the oldest, e the newest
 				at := t0.Add(-time.Duration(10-int(key[0]-'a')) * time.Hour)
 				published := time.Time{}

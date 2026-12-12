@@ -226,7 +226,6 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			Tasks:    m,
 			Config:   cfg.Item,
 			Data:     data,
-			Pool:     pool,
 			Store:    repository.NewPostgres(pool, dbMetrics),
 			Dice:     item.SystemDice(),
 		},
