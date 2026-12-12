@@ -32,7 +32,6 @@ func buildItem(ctx context.Context, h *host.Host, cfg config.Config, data *gamed
 			Tasks:    m,
 			Config:   cfg.Item,
 			Data:     data,
-			Pool:     pool,
 			Store:    repository.NewPostgres(pool, dbMetrics),
 			Dice:     item.SystemDice(),
 		},
