@@ -180,7 +180,7 @@ jobs:
             terraform -chdir="$dir" validate
           done
       - name: shellcheck
-        run: shellcheck infra/deploy/*.sh infra/terraform/gh-variables.sh
+        run: shellcheck -x infra/deploy/*.sh infra/terraform/gh-variables.sh
       # finga.conf as the web image has it, with the production listener and stand-ins for what the deploy supplies: a certificate, its key and the real-IP list.
       - name: nginx accepts the production configuration
         run: |
