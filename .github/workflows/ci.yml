@@ -168,8 +168,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
+          terraform_version: 1.17.1   # one release, so fmt and validate change when this line does, not when HashiCorp ships
           terraform_wrapper: false
       - run: terraform fmt -check -recursive infra/terraform
       # The committed lock files name the providers; -backend=false keeps validate from asking for the state bucket.
