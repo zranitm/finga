@@ -3,12 +3,9 @@ package item
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -164,69 +161,8 @@ const (
 	scopeLook        = "item.look"
 )
 
-// cases is the item module's use cases.
-type cases struct {
-	*ledger
-	*stock
-	*market
-	*shop
-	*trade
-	*forge
-	*wardrobe
-	store   Store
-	content Content
-}
-
-// Dice is the module's random source: a whole number from 0 up to n, not including it.
-type Dice interface{ IntN(n int) int }
-
-type systemDice struct{}
-
-// IntN draws from the process's random source, which the runtime seeds from the system's.
-func (systemDice) IntN(n int) int { return rand.IntN(n) }
-
-// SystemDice is the production random source.
-func SystemDice() Dice { return systemDice{} }
-
-// casesDeps are what the use cases is built over.
-type casesDeps struct {
-	Store   Store
-	Content Content
-	Logger  *slog.Logger
-	Dice    Dice // the forge's random source; a call that rolls needs one
-}
-
-// newCases wires the use cases over deps.
-func newCases(deps casesDeps) *cases {
-	l, st := &ledger{store: deps.Store}, &stock{store: deps.Store}
-	wd := &wardrobe{store: deps.Store, content: deps.Content}
-	m := &market{ledger: l, stock: st, store: deps.Store, content: deps.Content, log: deps.Logger}
-	m.browse = sync.OnceValue(m.browsable)
-	s := &cases{
-		ledger:   l,
-		stock:    st,
-		market:   m,
-		shop:     &shop{ledger: l, stock: st, store: deps.Store, content: deps.Content},
-		trade:    &trade{ledger: l, stock: st, store: deps.Store, content: deps.Content},
-		wardrobe: wd,
-		store:    deps.Store,
-		content:  deps.Content,
-	}
-	s.forge = &forge{
-		ledger:   l,
-		stock:    st,
-		wardrobe: wd,
-		adder:    s,
-		store:    deps.Store,
-		content:  deps.Content,
-		log:      deps.Logger,
-		dice:     deps.Dice,
-	}
-	return s
-}
-
 // Add fills stacks with room, then the first free slot; a full inventory writes nothing.
-func (s *cases) Add(ctx context.Context, actor model.Actor, in AddInput) (Changes, error) {
+func (s *inventory) Add(ctx context.Context, actor model.Actor, in AddInput) (Changes, error) {
 	tmpl, err := s.addable(in)
 	if err != nil {
 		return Changes{}, err
@@ -248,7 +184,7 @@ func (s *cases) Add(ctx context.Context, actor model.Actor, in AddInput) (Change
 }
 
 // addable is the template in adds, unless a rule refuses the add before it runs.
-func (s *cases) addable(in AddInput) (gamedata.Item, error) {
+func (s *inventory) addable(in AddInput) (gamedata.Item, error) {
 	if in.TemplateID == "" {
 		return gamedata.Item{}, goldable(in)
 	}
@@ -297,7 +233,7 @@ var dropRules = []error{
 }
 
 // AddMany adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
-func (s *cases) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
+func (s *inventory) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
 	if len(drops) == 0 || len(drops) > MaxBatch {
 		return DropBatch{}, kernel.ErrBadBatchSize
 	}
@@ -338,7 +274,7 @@ type batchOutcome struct {
 }
 
 // addOne is one drop of a batch under its own savepoint; the first grant that changes something takes the batch's revision, which every later one shares.
-func (s *cases) addOne(
+func (s *inventory) addOne(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
@@ -389,7 +325,7 @@ func (s *cases) addOne(
 }
 
 // grant is one drop of an add or a batch: a gold line credits the wallet, anything else goes in the inventory.
-func (s *cases) grant(
+func (s *inventory) grant(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -411,7 +347,7 @@ func takesRoll(tmpl gamedata.Item, stats *progression.ItemStats) bool {
 }
 
 // Move puts an item in a slot of its tab, merging into a matching stack; there is no swap.
-func (s *cases) Move(ctx context.Context, actor model.Actor, in MoveInput) (Changes, error) {
+func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveInput) (Changes, error) {
 	if in.Slot < 0 || in.Slot >= model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadSlot
 	}
@@ -428,7 +364,7 @@ func (s *cases) Move(ctx context.Context, actor model.Actor, in MoveInput) (Chan
 	return res, err
 }
 
-func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in MoveInput) (Changes, error) {
+func (s *inventory) move(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in MoveInput) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -498,7 +434,7 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 }
 
 // Discard destroys a whole item or part of a stack.
-func (s *cases) Discard(ctx context.Context, actor model.Actor, in DiscardInput) (Changes, error) {
+func (s *inventory) Discard(ctx context.Context, actor model.Actor, in DiscardInput) (Changes, error) {
 	if in.Quantity < 1 {
 		return Changes{}, kernel.ErrBadQuantity
 	}
@@ -515,7 +451,7 @@ func (s *cases) Discard(ctx context.Context, actor model.Actor, in DiscardInput)
 	return res, err
 }
 
-func (s *cases) discard(
+func (s *inventory) discard(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -536,7 +472,7 @@ func (s *cases) discard(
 }
 
 // DiscardMany destroys whole items or stacks in one transaction, all of them or none: a missing, someone else's or worn one refuses the lot. It takes one to a tab's slots, each once.
-func (s *cases) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyInput) (Changes, error) {
+func (s *inventory) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyInput) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -559,7 +495,7 @@ func (s *cases) DiscardMany(ctx context.Context, actor model.Actor, in DiscardMa
 	return res, err
 }
 
-func (s *cases) discardMany(
+func (s *inventory) discardMany(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -616,7 +552,7 @@ func discardLocked(
 
 // Use takes one of a usable item from its stack, once per key; what it does, such as the HP a potion restores, the caller applies.
 // replayed is true when an earlier call under the key took it, so the caller applies nothing again.
-func (s *cases) Use(ctx context.Context, actor model.Actor, in UseInput) (res Changes, replayed bool, err error) {
+func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseInput) (res Changes, replayed bool, err error) {
 	if t, ok := s.content.Item(in.Template); !ok || !t.Usable() {
 		return Changes{}, false, kernel.ErrNotUsable
 	}
@@ -634,7 +570,7 @@ func (s *cases) Use(ctx context.Context, actor model.Actor, in UseInput) (res Ch
 	return res, replayed, err
 }
 
-func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseInput) (Changes, error) {
+func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseInput) (Changes, error) {
 	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner)
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
@@ -665,7 +601,7 @@ func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 }
 
 // Equip wears an inventory item; a worn item in that slot swaps into the inventory slot the new one left, so a swap works with a full tab.
-func (s *cases) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Changes, error) {
+func (s *inventory) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Changes, error) {
 	if in.EquipSlot != "" {
 		if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
 			return Changes{}, kernel.ErrWrongEquipSlot
@@ -684,7 +620,12 @@ func (s *cases) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Ch
 	return res, err
 }
 
-func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in EquipInput) (Changes, error) {
+func (s *inventory) equip(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in EquipInput,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -761,7 +702,7 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 }
 
 // Unequip puts a worn item in the Equip tab, in the slot asked for or the first free one.
-func (s *cases) Unequip(ctx context.Context, actor model.Actor, in UnequipInput) (Changes, error) {
+func (s *inventory) Unequip(ctx context.Context, actor model.Actor, in UnequipInput) (Changes, error) {
 	if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
 		return Changes{}, kernel.ErrWrongEquipSlot
 	}
@@ -781,7 +722,7 @@ func (s *cases) Unequip(ctx context.Context, actor model.Actor, in UnequipInput)
 	return res, err
 }
 
-func (s *cases) unequip(
+func (s *inventory) unequip(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -831,7 +772,7 @@ func keyID(key string) uuid.UUID {
 }
 
 // GrantStarter gives a new character the start class's starter items once, recorded in starter_grants; later calls change nothing. Equipment is worn, unless its slot is taken.
-func (s *cases) GrantStarter(ctx context.Context, actor model.Actor) (Changes, error) {
+func (s *inventory) GrantStarter(ctx context.Context, actor model.Actor) (Changes, error) {
 	c := s.content.StartClass()
 	tmpls := make([]gamedata.Item, 0, len(c.StarterItems))
 	for _, g := range c.StarterItems {
@@ -879,7 +820,7 @@ func (s *cases) GrantStarter(ctx context.Context, actor model.Actor) (Changes, e
 }
 
 // wear puts a new equipment item straight into the first empty equip slot of its kind; nil, writing nothing, when every one is taken.
-func (s *cases) wear(
+func (s *inventory) wear(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -959,4 +900,18 @@ func revised(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, res 
 		return Changes{}, err
 	}
 	return res, nil
+}
+
+// inventory is the use cases of a character's own items: adding, moving, discarding, using, equipping, the starter kit.
+type inventory struct {
+	*ledger
+	*stock
+	*wardrobe
+	store   inventoryStore
+	content Content
+}
+
+// inventoryStore is what the inventory asks of persistence outside a unit of work.
+type inventoryStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
 }
