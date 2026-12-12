@@ -5,6 +5,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -116,6 +117,46 @@ func TestDTOsMatchOpenAPISchemas(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A request's required fields are those its DTO tags binding:"required", the spec's own list the same.
+func TestRequestRequiredFieldsMatchBindings(t *testing.T) {
+	spec := loadSpec(t)
+	tests := []struct {
+		schema string
+		dto    any
+	}{
+		{"RegisterRequest", haccount.RegisterRequest{}},
+		{"LoginRequest", haccount.LoginRequest{}},
+		{"CreateCharacterRequest", hcharacter.CreateCharacterRequest{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.schema, func(t *testing.T) {
+			schema, ok := spec.Components.Schemas[tt.schema]
+			if !ok {
+				t.Fatalf("schema %s missing from openapi.yaml", tt.schema)
+			}
+			inSpec := slices.Sorted(slices.Values(schema.Required))
+			inCode := requiredFields(reflect.TypeOf(tt.dto))
+			sort.Strings(inCode)
+			if !slices.Equal(inSpec, inCode) {
+				t.Fatalf("required fields differ\nspec: %v\ncode: %v", inSpec, inCode)
+			}
+		})
+	}
+}
+
+// requiredFields are the JSON names of the fields tagged binding:"required".
+func requiredFields(t reflect.Type) []string {
+	var out []string
+	for field := range t.Fields() {
+		if field.Tag.Get("binding") != "required" {
+			continue
+		}
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		out = append(out, name)
+	}
+	return out
 }
 
 func jsonFields(t reflect.Type) []string {

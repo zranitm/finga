@@ -8,8 +8,8 @@ import (
 
 // RegisterRequest is POST /api/accounts.
 type RegisterRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 // AccountResponse is an account, never with its password hash.
@@ -21,8 +21,8 @@ type AccountResponse struct { //nolint:revive // named as its schema in api/open
 
 // LoginRequest is POST /api/sessions.
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 // SessionResponse carries the opaque token, the only time it is visible.

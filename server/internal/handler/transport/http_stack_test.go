@@ -365,6 +365,10 @@ func TestCharacters(t *testing.T) {
 			{"missing name", `{}`, kernel.MissingField},
 			{"a class, which a new character can't choose", `{"name":"Ayla","class":"warrior"}`, kernel.MalformedBody},
 			{"not JSON", `nope`, kernel.MalformedBody},
+			{"a second document", `{"name":"Ayla"}{}`, kernel.MalformedBody},
+			{"a stray bracket after it", `{"name":"Ayla"}]`, kernel.MalformedBody},
+			{"a number after it", `{"name":"Ayla"}5`, kernel.MalformedBody},
+			{"garbage after it", `{"name":"Ayla"} garbage`, kernel.MalformedBody},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
