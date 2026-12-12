@@ -193,3 +193,52 @@ func TestAReplyKeepsWhatIsWorn(t *testing.T) {
 		t.Fatalf("an unequip with nothing left worn decoded %s as %+v, %v", raw, got, err)
 	}
 }
+
+// A reply with a full roll, every slot kind and every stat set, as the item module wrote it before its rolls were converted by type; its names are stored, so it never changes.
+const storedFullReply = `{"changed":[{"tab":"equip","slot":2,"item":{"ID":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9a0b","TemplateID":"iron_sword","Owner":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9012","Tab":"equip","Slot":2,"Quantity":1,"Stats":{"STR":1,"DEX":2,"INT":3,"AGI":4,"VIT":5,"PhysicalAttack":6,"MagicAttack":7,"PhysicalDefense":8,"MagicDefense":9,"MaxHP":10,"Accuracy":11,"Evasion":12,"CritRate":13,"CritDamage":14,"Penetration":15,"HPRegen":16,"CooldownSpeed":17,"MoveSpeed":18},"EquipSlot":"weapon","Enhancement":4}}],"revision":9,"equipment":[{"slot":"weapon","item":{"ID":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9a0b","TemplateID":"iron_sword","Owner":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9012","Tab":"equip","Slot":2,"Quantity":1,"Stats":{"STR":1,"DEX":2,"INT":3,"AGI":4,"VIT":5,"PhysicalAttack":6,"MagicAttack":7,"PhysicalDefense":8,"MagicDefense":9,"MaxHP":10,"Accuracy":11,"Evasion":12,"CritRate":13,"CritDamage":14,"Penetration":15,"HPRegen":16,"CooldownSpeed":17,"MoveSpeed":18},"EquipSlot":"weapon","Enhancement":4}}],"worn":[{"ID":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9a0b","TemplateID":"iron_sword","Owner":"0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9012","Tab":"equip","Slot":2,"Quantity":1,"Stats":{"STR":1,"DEX":2,"INT":3,"AGI":4,"VIT":5,"PhysicalAttack":6,"MagicAttack":7,"PhysicalDefense":8,"MagicDefense":9,"MaxHP":10,"Accuracy":11,"Evasion":12,"CritRate":13,"CritDamage":14,"Penetration":15,"HPRegen":16,"CooldownSpeed":17,"MoveSpeed":18},"EquipSlot":"weapon","Enhancement":4}]}`
+
+func fullResult(t *testing.T) application.Changes {
+	t.Helper()
+	id, err := kernel.ParseItemID("0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9a0b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := kernel.ParseCharacterID("0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9012")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stats := progression.ItemStats{
+		STR: 1, DEX: 2, INT: 3, AGI: 4, VIT: 5, PhysicalAttack: 6, MagicAttack: 7, PhysicalDefense: 8, MagicDefense: 9,
+		MaxHP: 10, Accuracy: 11, Evasion: 12, CritRate: 13, CritDamage: 14, Penetration: 15, HPRegen: 16,
+		CooldownSpeed: 17, MoveSpeed: 18,
+	}
+	sword := model.Item{
+		ID: id, TemplateID: "iron_sword", Owner: owner, Tab: gamedata.Equip, Slot: 2, Quantity: 1,
+		Stats: &stats, EquipSlot: "weapon", Enhancement: 4,
+	}
+	return application.Changes{
+		Changed:   []model.Slot{{Tab: gamedata.Equip, Slot: 2, Item: &sword}},
+		Equipment: []model.WornSlot{{Slot: "weapon", Item: &sword}},
+		Worn:      []model.Item{sword},
+		Revision:  9,
+	}
+}
+
+func TestAStoredReplyWithARollDecodesAndIsWrittenAsStored(t *testing.T) {
+	t.Parallel()
+	want := fullResult(t)
+	got, err := decodeReply([]byte(storedFullReply))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("decoded %+v, want %+v", got, want)
+	}
+	written, err := encodeReply(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(written) != storedFullReply {
+		t.Fatalf("written %s, stored %s", written, storedFullReply)
+	}
+}
