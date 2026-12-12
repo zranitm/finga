@@ -50,7 +50,7 @@ func (s *cases) enhance(
 	if err != nil {
 		return Changes{}, err
 	}
-	at := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
+	at := model.Find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if at == nil || at.Quantity == 0 {
 		return Changes{}, kernel.ErrItemNotFound // someone else's, listed or gone
 	}
@@ -172,7 +172,7 @@ func (s *cases) enhance(
 	case out.Result == model.EnhanceBroke:
 		res.Changed = merged(res.Changed, model.Slot{Tab: weapon.Tab, Slot: weapon.Slot})
 	default:
-		res.Changed = merged(res.Changed, slotOf(weapon))
+		res.Changed = merged(res.Changed, model.SlotOf(weapon))
 	}
 	return res, nil
 }
@@ -213,7 +213,7 @@ func (s *cases) RaiseEnhancement(
 		if err != nil {
 			return err
 		}
-		at := find(inv, func(it model.Item) bool { return it.ID == id })
+		at := model.Find(inv, func(it model.Item) bool { return it.ID == id })
 		if at == nil || at.Quantity == 0 {
 			return kernel.ErrItemNotFound
 		}
@@ -244,7 +244,7 @@ func (s *cases) RaiseEnhancement(
 		if weapon.Worn() {
 			res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot, Item: &weapon}}
 		} else {
-			res.Changed = []model.Slot{slotOf(weapon)}
+			res.Changed = []model.Slot{model.SlotOf(weapon)}
 		}
 		res, err = revised(ctx, uow, owner, res, nil)
 		return err
