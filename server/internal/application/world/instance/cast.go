@@ -349,8 +349,13 @@ type struck struct {
 
 var _ model.Struck = struck{}
 
-func (s struck) Shatter() float64      { return s.p.statuses.Shatter(s.i.tick) }
+// Shatter ends the player's freeze and is its factor.
+func (s struck) Shatter() float64 { return s.p.statuses.Shatter(s.i.tick) }
+
+// Absorb is the damage left once the player's shields took theirs.
 func (s struck) Absorb(damage int) int { return s.p.shielded(damage) }
+
+// Hurt takes damage off the player's HP.
 func (s struck) Hurt(damage int) bool {
 	s.p.HP -= damage
 	return s.p.HP <= 0
