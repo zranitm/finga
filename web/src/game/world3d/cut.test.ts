@@ -696,10 +696,12 @@ const mobsOf = once(async (e: Swept) => {
   return { near, crossed, whole, hidden, floor };
 });
 
+let began = 0; // temporary: the per-map times for the PR body
+beforeEach(() => {
+  began = performance.now();
+});
 afterEach((ctx) => {
-  console.warn(
-    `cut-time ${Math.round(ctx.task.result?.duration ?? -1)} ms: ${ctx.task.name.slice(-40)}`,
-  ); // temporary: the per-map times for the PR body
+  console.warn(`cut-time ${Math.round(performance.now() - began)} ms: ${ctx.task.name.slice(-40)}`);
 });
 
 describe('the cut-away round the player', () => {
