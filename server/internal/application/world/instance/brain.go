@@ -90,7 +90,7 @@ func (i *Instance) tierOf(id string) gamedata.BotTier {
 // thinkBots keeps the match's fighters in its ring, has each bot decide on its beat, and queues its keys for the tick, as a client sends one input a tick; a match with no bots keeps no ring.
 func (i *Instance) thinkBots() {
 	mt := i.match
-	if mt == nil || mt.ring == nil {
+	if mt.ring == nil {
 		return
 	}
 	mt.seen = mt.seen[:0]
@@ -208,7 +208,8 @@ func (i *Instance) seenStarting(
 	lock model.EntityRef,
 	mv gamedata.Move,
 ) {
-	if i.match == nil || i.match.ring == nil {
+	ring := i.mode().botRing()
+	if ring == nil {
 		return
 	}
 	hitAt, cancelAt := model.ActionPoints(length, t.Hit, t.Cancel)
@@ -222,7 +223,7 @@ func (i *Instance) seenStarting(
 			s.Toward = mv.Distance
 		}
 	}
-	i.match.ring.Start(s)
+	ring.Start(s)
 }
 
 // botSink is a bot's: nothing it's sent goes anywhere.

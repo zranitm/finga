@@ -39,7 +39,7 @@ func (b *battle) leader() int {
 // stepBattle runs a battle's tick while it's fought: each point turns, and at each whole second from the fight's start, its end's included, each side scores its points and heals its own in its base. The first side to the goal wins, the higher score if both reach it at once; on time the side ahead wins. The score's seconds and each change tell the match.
 func (i *Instance) stepBattle() {
 	mt := i.match
-	if mt == nil || mt.battle == nil || mt.phase != model.PhaseFight {
+	if mt.battle == nil || mt.phase != model.PhaseFight {
 		return
 	}
 	b := mt.battle
