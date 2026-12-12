@@ -2,6 +2,7 @@ package e2etest
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,6 +31,7 @@ type Player struct {
 	Joined      uint64 // the tick of the Snapshot it joined to, in its map's ticks
 	MapID       string // the map it's on, from the Welcome and each MapChange read
 	stack       *Stack // whose game data a walk paths on
+	bad         *atomic.Pointer[error]
 }
 
 // NextSeq numbers the next input or action this connection sends.
@@ -115,11 +117,25 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	// A same-page browser Origin, so the server's origin check runs as it does for players.
-	conn, err := playerclient.Dial(ctx, s.URL, playerclient.DialOptions{Origin: s.URL, Block: true})
+	var bad atomic.Pointer[error] // the first frame the server sent that wouldn't decode
+	conn, err := playerclient.Dial(
+		ctx,
+		s.URL,
+		playerclient.DialOptions{
+			Origin:     s.URL,
+			Block:      true,
+			OnBadFrame: func(err error) { bad.CompareAndSwap(nil, &err) },
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(conn.CloseNow)
+	t.Cleanup(func() {
+		conn.CloseNow()
+		if err := bad.Load(); err != nil {
+			t.Errorf("%s: a frame from the server did not decode: %v", id, *err)
+		}
+	})
 	p := &Player{
 		t:     t,
 		ID:    id,
@@ -127,6 +143,7 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 		msgs:  make(chan wsconn.Message, 1024),
 		done:  make(chan struct{}),
 		stack: s,
+		bad:   &bad,
 	}
 	go func() {
 		defer close(p.done)
@@ -186,6 +203,9 @@ func (p *Player) Read(d time.Duration) (wsconn.Message, bool) {
 
 // receive is the next message off the connection, waiting up to d; with no d, only one already come.
 func (p *Player) receive(d time.Duration) (wsconn.Message, bool) {
+	if err := p.bad.Load(); err != nil {
+		p.t.Fatalf("%s: a frame from the server did not decode: %v", p.ID, *err)
+	}
 	if d <= 0 {
 		select {
 		case m := <-p.msgs:

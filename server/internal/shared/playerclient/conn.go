@@ -28,6 +28,9 @@ type DialOptions struct {
 	Block bool
 	// OnFrame, if set, is told the size of every frame read, as it arrives.
 	OnFrame func(size int, at time.Time)
+	// OnBadFrame, if set, is told of a frame that wouldn't decode, which is then skipped; a caller that must not miss
+	// a server's encoding fault records it here.
+	OnBadFrame func(err error)
 }
 
 // Conn is a connection to the world: a reader decoding every message the server sends, and a sender numbering the ones
@@ -83,6 +86,9 @@ func (c *Conn) read(o DialOptions) {
 		}
 		m, err := c.codec.Decode(data)
 		if err != nil {
+			if o.OnBadFrame != nil {
+				o.OnBadFrame(err)
+			}
 			continue
 		}
 		if !o.Block {

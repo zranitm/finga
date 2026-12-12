@@ -248,3 +248,41 @@ func TestAReaderThatBlocksLetsGoWhenToldAndOneThatDropsNeverHolds(t *testing.T) 
 		})
 	}
 }
+
+func TestAFrameThatWontDecodeIsToldAndSkipped(t *testing.T) {
+	server := protocol.ServerCodec(wsconn.Binary)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{protocol.SubprotocolProto}})
+		if err != nil {
+			return
+		}
+		defer func() { _ = c.CloseNow() }()
+		good, _ := server.Encode(wsconn.Message{Data: &clientv1.Pong{}})
+		_ = c.Write(r.Context(), websocket.MessageBinary, []byte{0xff, 0xff, 0xff, 0xff, 0xff})
+		_ = c.Write(r.Context(), websocket.MessageBinary, good)
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	bad := make(chan error, 4)
+	conn, err := playerclient.Dial(
+		t.Context(),
+		srv.URL,
+		playerclient.DialOptions{OnBadFrame: func(err error) { bad <- err }},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	if _, err := conn.Await(
+		t.Context(),
+		5*time.Second,
+		func(m wsconn.Message) bool { return m.Type == "Pong" },
+	); err != nil {
+		t.Fatalf("the good frame after the bad one: %v", err)
+	}
+	select {
+	case <-bad:
+	default:
+		t.Error("the bad frame was skipped without a word")
+	}
+}
