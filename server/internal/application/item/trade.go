@@ -222,7 +222,7 @@ func (s *cases) splitOff(
 	for k := range w.inv {
 		if w.inv[k].ID == it.ID {
 			w.inv[k].Quantity = rest
-			w.res.Changed = append(w.res.Changed, slotOf(w.inv[k]))
+			w.res.Changed = append(w.res.Changed, model.SlotOf(w.inv[k]))
 		}
 	}
 	return model.Item{ID: kernel.NewItemID(), TemplateID: it.TemplateID, Quantity: quantity}, nil
@@ -234,7 +234,7 @@ func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 	if !ok {
 		return kernel.ErrUnknownItem
 	}
-	slot, free := freeSlot(t.to.inv, tmpl.Tab)
+	slot, free := model.FreeSlot(t.to.inv, tmpl.Tab)
 	if !free {
 		return model.TabFull(tmpl.Tab)
 	}
@@ -262,7 +262,7 @@ func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 	}
 	given.Owner, given.Tab, given.Slot = to, tmpl.Tab, slot
 	t.to.inv = append(t.to.inv, given)
-	t.to.res.Changed = append(t.to.res.Changed, slotOf(given))
+	t.to.res.Changed = append(t.to.res.Changed, model.SlotOf(given))
 	return nil
 }
 

@@ -253,7 +253,7 @@ func (s *cases) restore(
 	if err != nil {
 		return Changes{}, err
 	}
-	slot, ok := freeSlot(inv, tmpl.Tab)
+	slot, ok := model.FreeSlot(inv, tmpl.Tab)
 	if !ok {
 		return Changes{}, model.TabFull(tmpl.Tab)
 	}
@@ -282,7 +282,7 @@ func (s *cases) restore(
 		Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	return Changes{Changed: []model.Slot{slotOf(it)}}, nil
+	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil
 }
 
 // OpenSales is what the character may buy back, newest first.

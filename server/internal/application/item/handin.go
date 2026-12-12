@@ -272,7 +272,7 @@ func (s *cases) takeStacks(
 			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
 				return nil, err
 			}
-			changed = merged(changed, slotOf(*it))
+			changed = merged(changed, model.SlotOf(*it))
 		}
 		if left -= take; left == 0 {
 			break

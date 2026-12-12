@@ -1,4 +1,4 @@
-package item
+package item_test
 
 import (
 	"errors"
@@ -8,6 +8,30 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 )
+
+func TestAFullTabHasNoFreeSlot(t *testing.T) {
+	owner := kernel.NewCharacterID()
+	var inv []model.Item
+	for slot := range model.SlotsPerTab {
+		inv = append(
+			inv,
+			model.Item{
+				ID:         kernel.NewItemID(),
+				TemplateID: "slime_gel",
+				Owner:      owner,
+				Tab:        gamedata.Etc,
+				Slot:       slot,
+				Quantity:   100,
+			},
+		)
+	}
+	if _, ok := model.FreeSlot(inv, gamedata.Etc); ok {
+		t.Fatal("a full tab reported a free slot")
+	}
+	if slot, ok := model.FreeSlot(inv, gamedata.Use); !ok || slot != 0 {
+		t.Fatalf("another tab: %d, %v", slot, ok)
+	}
+}
 
 func TestAnItemGoesToASlotOfItsKind(t *testing.T) {
 	slots := []gamedata.EquipSlot{
@@ -43,7 +67,7 @@ func TestAnItemGoesToASlotOfItsKind(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := equipSlotFor(slots, tt.kind, tt.asked, tt.inv)
+			got, err := model.EquipSlotFor(slots, tt.kind, tt.asked, tt.inv)
 			if got != tt.want || !errors.Is(err, tt.err) {
 				t.Fatalf("got %q, %v; want %q, %v", got, err, tt.want, tt.err)
 			}

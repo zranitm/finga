@@ -114,7 +114,7 @@ func (s *cases) addToWardrobe(
 	if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
 		return Changes{}, err
 	}
-	return Changes{Changed: []model.Slot{slotOf(it)}, Piece: piece.ID}, nil
+	return Changes{Changed: []model.Slot{model.SlotOf(it)}, Piece: piece.ID}, nil
 }
 
 // GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back the grants whose piece was new; a piece the wardrobe has stays as it was. Each grant must name a source its piece has.
