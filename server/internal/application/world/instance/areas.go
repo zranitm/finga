@@ -12,6 +12,13 @@ func (i *Instance) areaID(a int) string {
 	return i.m.Areas[a].ID
 }
 
+// areasStep is the areas' place in the components' order.
+type areasStep struct{}
+
+var _ component = areasStep{}
+
+func (areasStep) step(i *Instance) { i.trackAreas() }
+
 // trackAreas tells each player who stepped into another of the region's areas which one.
 func (i *Instance) trackAreas() {
 	if len(i.m.Areas) == 0 {
