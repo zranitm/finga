@@ -157,7 +157,16 @@ func (i *Instance) teleports() {
 		if c.to > 0 {
 			moved := p.Player
 			moved.Timers = i.timersOf(p, i.now)
-			i.leave(p, i.m, p.state.X, p.state.Y, p.state.Z, facing(p.state), moved, Dest{ID: i.m.ID, Channel: c.to, Switch: true})
+			i.leave(
+				p,
+				i.m,
+				p.state.X,
+				p.state.Y,
+				p.state.Z,
+				facing(p.state),
+				moved,
+				Dest{ID: i.m.ID, Channel: c.to, Switch: true},
+			)
 			continue
 		}
 		if w := c.at; w != nil {

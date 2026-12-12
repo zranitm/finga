@@ -563,7 +563,25 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 		)
 		return
 	}
-	cp := model.Checkpoint{Explored: i.exploredSave(p), ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, i.now), Waypoints: p.Waypoints.Clone()}
+	cp := model.Checkpoint{
+		Explored:  i.exploredSave(p),
+		ID:        p.ID,
+		Class:     p.Class,
+		MapID:     mapID,
+		X:         p.state.X,
+		Y:         p.state.Y,
+		Z:         p.state.Z,
+		Yaw:       facing(p.state),
+		HP:        p.HP,
+		Energy:    p.Energy,
+		Level:     p.Level,
+		Exp:       p.Exp,
+		Points:    p.Points,
+		Skills:    p.Skills.Clone(),
+		Quests:    p.Quests.Clone(),
+		Timers:    i.timersOf(p, i.now),
+		Waypoints: p.Waypoints.Clone(),
+	}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken
 		town, up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		at := standOn(town, i.params, up.X, 0, up.Z, float32(yaw))

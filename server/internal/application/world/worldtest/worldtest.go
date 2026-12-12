@@ -586,7 +586,27 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Now: time.Now, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, Trading: o.Trading, Holds: o.Holds, Notify: o.Notify, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{
+		NewRoll:   o.NewRoll,
+		Now:       time.Now,
+		Observer:  o.Observer,
+		Items:     o.Items,
+		Batches:   o.Batches,
+		Equipment: o.Equipment,
+		HandIns:   o.HandIns,
+		Wallet:    o.Wallet,
+		Gifts:     o.Gifts,
+		Feats:     o.Feats,
+		Looks:     o.Looks,
+		Potions:   o.Potions,
+		Shopping:  o.Shopping,
+		Trading:   o.Trading,
+		Holds:     o.Holds,
+		Notify:    o.Notify,
+		ItemCalls: o.ItemCalls,
+		Parties:   o.Parties,
+		Traces:    o.Traces,
+	}
 }
 
 // Checkpoints records what a map puts for saving.
