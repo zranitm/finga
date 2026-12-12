@@ -169,7 +169,6 @@ func TestEquipment(t *testing.T) {
 			{&clientv1.Unequip{IdempotencyKey: e2etest.Key(), EquipSlot: "hat"}, "NOTHING_WORN"},
 			{&clientv1.InventoryMove{IdempotencyKey: e2etest.Key(), ItemId: sword, Tab: "equip", Slot: 9}, "ITEM_WORN"},
 		} {
-			time.Sleep(250 * time.Millisecond) // under the inventory limit of 5 a second
 			if r := l.Command(t, fmt.Sprintf("r-%d", k), tt.msg); r.GetOk() || r.GetCode() != code(tt.code) {
 				t.Fatalf("%T answered %+v, want %s", tt.msg, r, tt.code)
 			}
@@ -343,7 +342,6 @@ func TestEquipment(t *testing.T) {
 			if r := l.Gather("Response", "StatsChanged")["Response"]; !r.Data.(*clientv1.Response).GetOk() {
 				t.Fatalf("spend answered %+v", r)
 			}
-			time.Sleep(250 * time.Millisecond) // under the inventory limit
 			l.Send(wsconn.Message{ReqID: "e-2", Data: &clientv1.Equip{IdempotencyKey: e2etest.Key(), ItemId: iron}})
 			got := l.Gather("Response", "StatsChanged")
 			if !got["Response"].Data.(*clientv1.Response).GetOk() {

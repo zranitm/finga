@@ -26,7 +26,9 @@ const (
 type ReceiveOptions struct {
 	HelloTimeout time.Duration // a connection that sends no Hello in this long is closed
 	CommandQueue int           // commands waiting their turn, and as many actions; one more answers rate_limited
-	Logger       *slog.Logger
+	// Limits are each limit group's rates, by name; every group a route uses needs usable ones.
+	Limits map[string]Rates
+	Logger *slog.Logger
 	// Panics records a panic in a message's chain.
 	Panics *panics.Recorder
 	// Traces starts each queued command's trace.
@@ -41,6 +43,7 @@ type Receiver struct {
 	failures *rate.Sometimes
 	tracer   trace.Tracer
 	names    map[string]bool // the messages routed, so a second route for one is an error
+	rated    map[string]bool // the limit groups whose rates were checked
 	errs     []error
 }
 
@@ -52,6 +55,7 @@ func NewReceiver(gw *application.Commands, opts ReceiveOptions, routes ...Routes
 		failures: &rate.Sometimes{First: 1, Interval: failureLogGap},
 		tracer:   opts.Traces.Tracer(tracerName),
 		names:    map[string]bool{},
+		rated:    map[string]bool{},
 	}
 	h.build(routes)
 	return h, errors.Join(h.errs...)
@@ -66,6 +70,7 @@ type Inbox struct {
 	// Owned by the read loop.
 	helloSeen bool
 	limiters  map[string]*rate.Limiter
+	limits    map[string]Rates // the rates of each group, from the receiver
 
 	// One goroutine runs queued commands in order, another the actions once Hello is answered; Stop cancels ctx and waits for both.
 	queue   chan func()
@@ -84,6 +89,7 @@ func (h *Receiver) Open(out *Outbox, s *application.Connection) *Inbox {
 		out:      out,
 		session:  s,
 		limiters: map[string]*rate.Limiter{},
+		limits:   h.opts.Limits,
 		queue:    make(chan func(), h.opts.CommandQueue),
 		actions:  make(chan func(), h.opts.CommandQueue),
 		drained:  make(chan struct{}),
@@ -154,7 +160,7 @@ func (in *Inbox) run(q <-chan func()) {
 
 // allow takes a token from the connection's bucket for l's group, sized for the world's tick rate as the session knows it.
 func (in *Inbox) allow(l Limit, now time.Time) bool {
-	r, burst := l.at(in.session.TickRateHz())
+	r, burst := in.limits[l.group].at(in.session.TickRateHz())
 	b, ok := in.limiters[l.group]
 	switch {
 	case !ok:

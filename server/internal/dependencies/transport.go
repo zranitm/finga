@@ -128,8 +128,14 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 		return fmt.Errorf("push encoders: %w", err)
 	}
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
-		Origins: public.CORSOrigins, HelloTimeout: cfg.WS.HelloTimeout, CommandQueue: cfg.WS.CommandQueue,
-		Observer: socket, Logger: log, Panics: rec, Traces: h.Traces,
+		Origins:      public.CORSOrigins,
+		HelloTimeout: cfg.WS.HelloTimeout,
+		CommandQueue: cfg.WS.CommandQueue,
+		Limits:       wsLimits(cfg.WS.Limits),
+		Observer:     socket,
+		Logger:       log,
+		Panics:       rec,
+		Traces:       h.Traces,
 	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
@@ -150,4 +156,13 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 // entryPoint keeps the traces of REST requests and of the commands that answer after calls across modules.
 func entryPoint(span string) bool {
 	return transport.HTTPEntryPoint(span) || transport.WSEntryPoint(span)
+}
+
+// wsLimits are the configured limit groups' rates, as the transport reads them.
+func wsLimits(limits map[string]config.WSLimit) map[string]transport.Rates {
+	out := make(map[string]transport.Rates, len(limits))
+	for group, l := range limits {
+		out[group] = transport.Rates{PerSecond: l.PerSecond, Burst: l.Burst, PerTick: l.PerTick}
+	}
+	return out
 }

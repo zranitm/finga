@@ -75,6 +75,18 @@ func (p *Player) Await(d time.Duration, pred func(wsconn.Message) bool) bool {
 	}
 }
 
+// Until polls ok between the frames the player reads, until it holds, d of the world's ticks pass, no frame comes for
+// Stalled or the connection closes; ok gets a last look at the end. It is the wait for something the server writes
+// elsewhere (a row of the database) in the budget the others use, in place of a wall-clock deadline and a sleep.
+func (p *Player) Until(d time.Duration, ok func() bool) bool {
+	for game := p.Game(d); game.Left(); game.Next() {
+		if ok() {
+			return true
+		}
+	}
+	return ok()
+}
+
 // Tick is the newest frame's tick, in the player's map's ticks.
 func (p *Player) Tick() uint64 { return p.tick }
 

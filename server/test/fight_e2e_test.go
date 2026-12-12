@@ -234,17 +234,17 @@ func TestFightAndGrow(t *testing.T) {
 			lu.GetCharacter().GetSheet().GetSkills().GetUnspent() != 5 {
 			t.Fatalf("level-up %+v", lu.Character)
 		}
-		dl := time.Now().Add(5 * time.Second)
-		for time.Now().Before(dl) {
+		if !p.Until(5*time.Second, func() bool {
 			list := s.Call("GET", "/api/characters", p.Token, nil)
 			for _, c := range list.Body["characters"].([]any) {
 				if cm := c.(map[string]any); cm["id"] == id && cm["level"] == float64(2) {
-					return
+					return true
 				}
 			}
-			time.Sleep(100 * time.Millisecond)
+			return false
+		}) {
+			t.Fatal("the level-up was not saved within 5 s")
 		}
-		t.Fatal("the level-up was not saved within 5 s")
 	})
 
 	t.Run("C5/a-level's-points-are-spent-and-reset-over-the-socket-and-saved-at-once", func(t *testing.T) {
@@ -270,11 +270,12 @@ func TestFightAndGrow(t *testing.T) {
 		saved := func(want string, q string) {
 			t.Helper()
 			var ok bool
-			for dl := time.Now().Add(5 * time.Second); time.Now().Before(dl) && !ok; time.Sleep(100 * time.Millisecond) {
+			l.Until(5*time.Second, func() bool {
 				if err := s.DB.QueryRow(context.Background(), q, id).Scan(&ok); err != nil {
 					t.Fatal(err)
 				}
-			}
+				return ok
+			})
 			if !ok {
 				t.Fatalf("not saved within 5 s: %s", want)
 			}
@@ -423,12 +424,13 @@ func TestFightAndGrow(t *testing.T) {
 			t.Fatalf("the skills' share %+v; want 0.7 HP a second", d)
 		}
 		var saved bool
-		for dl := time.Now().Add(5 * time.Second); time.Now().Before(dl) && !saved; time.Sleep(100 * time.Millisecond) {
+		l.Until(5*time.Second, func() bool {
 			if err := s.DB.QueryRow(context.Background(), `SELECT unspent_skill_points = 0 AND (SELECT count(*) FROM character_skills WHERE character_id = $1 AND (skill_id, points) IN (('strike', 10), ('second_wind', 2))) = 2 FROM characters WHERE id = $1`, id).
 				Scan(&saved); err != nil {
 				t.Fatal(err)
 			}
-		}
+			return saved
+		})
 		if !saved {
 			t.Fatal("the skill points were not saved within 5 s")
 		}
@@ -456,7 +458,6 @@ func TestFightAndGrow(t *testing.T) {
 			&clientv1.SpendSkillPoints{ExpectedUnspent: 0, Points: map[string]int32{"strike": -1}},
 			"BAD_SKILL_POINTS",
 		)
-		time.Sleep(600 * time.Millisecond) // under the points limit
 		refused(
 			"k-5",
 			&clientv1.SpendSkillPoints{ExpectedUnspent: 0, Points: map[string]int32{"strike": 1}},

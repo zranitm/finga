@@ -35,9 +35,6 @@ func TestPlayTogether(t *testing.T) {
 
 	t.Run("E3/invite-accept-and-everyone-sees-the-party", func(t *testing.T) {
 		for k, m := range []*e2etest.Looter{ben, cat, dan} {
-			if k > 0 {
-				time.Sleep(600 * time.Millisecond) // party commands are limited to 2 per second
-			}
 			if r := ann.Command(t, "inv-"+m.ID, &clientv1.PartyInvite{CharacterId: m.ID}); !r.GetOk() {
 				t.Fatalf("invite %s: %+v", m.ID, r)
 			}
@@ -274,6 +271,5 @@ func TestARestartForgetsPartiesAndAPartyFormsAgain(t *testing.T) {
 	if r := ls[0].Command(t, "leave", &clientv1.PartyLeave{}); r.GetOk() || r.GetCode() != code("NO_PARTY") {
 		t.Fatalf("leaving the party the restart forgot answered %+v", r)
 	}
-	time.Sleep(time.Second) // party commands are limited to 2 per second
 	party("2")
 }

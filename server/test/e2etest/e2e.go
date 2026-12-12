@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -24,6 +26,7 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"
+	"finga/pkg/configload"
 	"finga/pkg/dbx"
 	"finga/pkg/pgtest"
 	"finga/pkg/runner/runnertest"
@@ -94,6 +97,32 @@ var ItemConfig = config.Item{
 // cheapPasswords keeps the stack's hashing fast; production's cost is in config/config.yaml.
 var cheapPasswords = config.Password{Time: 1, MemoryKiB: 8 * 1024, Threads: 1, Concurrent: 2, Wait: time.Second}
 
+// limitRaise is how many times faster than production a test stack's message groups refill and how many times as much they hold: a test
+// waits on the server's ticks and answers, not on a message limit, and nothing here tests those limits (the transport's tests do).
+const limitRaise = 100
+
+// raisedWSLimits are config.yaml's ws.limits, the groups the server has, each limitRaise times as generous.
+func raisedWSLimits(t *testing.T) map[string]config.WSLimit {
+	t.Helper()
+	_, file, _, _ := runtime.Caller(0)
+	cfg, err := configload.Load[config.Config](configload.Options{
+		Path:   filepath.Join(filepath.Dir(file), "..", "..", "config", "config.yaml"),
+		Strict: true,
+	})
+	if err != nil {
+		t.Fatalf("the shipped configuration: %v", err)
+	}
+	limits := make(map[string]config.WSLimit, len(cfg.WS.Limits))
+	for group, l := range cfg.WS.Limits {
+		limits[group] = config.WSLimit{
+			PerSecond: l.PerSecond * limitRaise,
+			Burst:     l.Burst * limitRaise,
+			PerTick:   l.PerTick * limitRaise,
+		}
+	}
+	return limits
+}
+
 // NewStackBuilt runs the game composed by build over the game data in data, its config as edits change it.
 func NewStackBuilt(t *testing.T, data string, build host.Build[config.Config], edits ...func(*config.Config)) *Stack {
 	t.Helper()
@@ -116,7 +145,7 @@ func NewStackBuilt(t *testing.T, data string, build host.Build[config.Config], e
 			ShutdownGrace: grace,
 			DataDir:       data,
 			Database:      dbx.Config{URL: Cluster.URL(t), MaxConns: 12},
-			WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
+			WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: raisedWSLimits(t)},
 			Account: config.Account{
 				Password:    cheapPasswords,
 				Sessions:    config.AccountSessions{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},

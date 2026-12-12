@@ -16,92 +16,61 @@ type Step = wsrouter.HandlerFunc[*Inbox]
 // Context is a message on its way through its chain.
 type Context = wsrouter.Context[*Inbox]
 
-// Limit is a token bucket each connection keeps per group: the messages of a group share it.
+// Limit names the token bucket each connection keeps per group: the messages of a group share it. How fast it fills is
+// configuration, ws.limits, by the group's name.
 type Limit struct {
-	group     string
-	perSecond float64
-	burst     int
-	answered  bool    // a refusal is answered even to a message with no request ID, as RespondOnError answers a failure
-	perTick   float64 // when set, the rate and burst follow the world's tick rate: perTick a tick
+	group    string
+	answered bool // a refusal is answered even to a message with no request ID, as RespondOnError answers a failure
 }
 
-// The limits, per connection.
+// The limit groups, per connection; ws.limits in config.yaml holds each one's numbers and says why.
 var (
-	LimitInput  = Limit{group: "input", perTick: 1.5} // one a tick, plus half again for a burst after a stall
-	LimitAttack = Limit{group: "attack", perSecond: 10, burst: 10}
-	LimitSkill  = Limit{
-		group:     "skill",
-		perSecond: 5,
-		burst:     8,
-	} // eight bar keys at once; each skill's cooldown bounds it further
-	LimitPortal   = Limit{group: "portal", perSecond: 2, burst: 2}
-	LimitTeleport = Limit{
-		group:     "teleport",
-		perSecond: 2,
-		burst:     2,
-	} // teleports and channel switches together
-	LimitChannels = Limit{
-		group:     "channels",
-		perSecond: 1,
-		burst:     3,
-	} // the map window asks every 5 s while open
-	LimitBosses = Limit{group: "bosses", perSecond: 1, burst: 3} // so does a region's map window
-	LimitPing   = Limit{group: "ping", perSecond: 1, burst: 3}   // the client pings every 15 s
-	LimitChat   = Limit{
-		group:     "chat",
-		perSecond: 2,
-		burst:     6,
-		answered:  true,
-	} // above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
-	LimitInventory = Limit{
-		group:     "inventory",
-		perSecond: 5,
-		burst:     5,
-	} // moves, discards, equips and unequips together
-	LimitPotion = Limit{
-		group:     "potion",
-		perSecond: 5,
-		burst:     5,
-	} // potions have no cooldown, so this is the only bound on drinking
-	LimitParty = Limit{
-		group:     "party",
-		perSecond: 2,
-		burst:     5,
-	} // the five party commands together; a leader may use each at once
-	LimitPoints = Limit{
-		group:     "points",
-		perSecond: 2,
-		burst:     4,
-	} // spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
-	LimitDialog = Limit{
-		group:     "dialog",
-		perSecond: 5,
-		burst:     5,
-	} // talks and the three quest commands together
-	LimitPvp = Limit{
-		group:     "pvp",
-		perSecond: 2,
-		burst:     4,
-	} // queueing, leaving, answering and forfeiting together
-	LimitLoot = Limit{
-		group:     "loot",
-		perSecond: 5,
-		burst:     5,
-	} // takes: a click on a row, or Take all
+	LimitInput     = Limit{group: "input"}
+	LimitAttack    = Limit{group: "attack"}
+	LimitSkill     = Limit{group: "skill"}
+	LimitPortal    = Limit{group: "portal"}
+	LimitTeleport  = Limit{group: "teleport"}
+	LimitChannels  = Limit{group: "channels"}
+	LimitBosses    = Limit{group: "bosses"}
+	LimitPing      = Limit{group: "ping"}
+	LimitChat      = Limit{group: "chat", answered: true}
+	LimitInventory = Limit{group: "inventory"}
+	LimitPotion    = Limit{group: "potion"}
+	LimitParty     = Limit{group: "party"}
+	LimitPoints    = Limit{group: "points"}
+	LimitDialog    = Limit{group: "dialog"}
+	LimitPvp       = Limit{group: "pvp"}
+	LimitLoot      = Limit{group: "loot"}
 )
+
+// Rates is how fast a group's messages may come: PerSecond refilling up to Burst, or PerTick, the world's tick rate
+// times it, for the group that follows the world's clock.
+type Rates struct {
+	PerSecond float64
+	Burst     int
+	PerTick   float64
+}
+
+// valid says whether the rates can make a bucket.
+func (r Rates) valid() bool {
+	if r.PerTick > 0 {
+		return r.PerSecond == 0 && r.Burst == 0
+	}
+	return r.PerSecond > 0 && r.Burst >= 1
+}
 
 // assumedTickRate sizes a per-tick limit until a join reports the world's rate.
 const assumedTickRate = 20
 
-// at is the limit's rate and burst when the world ticks hz times a second.
-func (l Limit) at(hz int) (rate.Limit, int) {
-	if l.perTick == 0 {
-		return rate.Limit(l.perSecond), l.burst
+// at is the rate and burst of the bucket when the world ticks hz times a second.
+func (r Rates) at(hz int) (rate.Limit, int) {
+	if r.PerTick == 0 {
+		return rate.Limit(r.PerSecond), r.Burst
 	}
 	if hz <= 0 {
 		hz = assumedTickRate
 	}
-	n := l.perTick * float64(hz)
+	n := r.PerTick * float64(hz)
 	return rate.Limit(n), int(math.Ceil(n))
 }
 

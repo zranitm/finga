@@ -33,6 +33,25 @@ data_dir: data           # the game data, relative to server/, loaded once per p
 ws:
   hello_timeout: 5s       # a connection that sends no Hello in this long is closed
   command_queue: 64       # a connection's commands waiting their turn; one more answers rate_limited
+  # Each group of a connection's messages shares a token bucket: per_second refilling up to burst, or per_tick, the world's
+  # tick rate times it, for the group that follows the world's clock. A message past its bucket answers rate_limited.
+  limits:
+    input: { per_tick: 1.5 }                 # one a tick, plus half again for a burst after a stall
+    attack: { per_second: 10, burst: 10 }
+    skill: { per_second: 5, burst: 8 }       # eight bar keys at once; each skill's cooldown bounds it further
+    portal: { per_second: 2, burst: 2 }
+    teleport: { per_second: 2, burst: 2 }    # teleports and channel switches together
+    channels: { per_second: 1, burst: 3 }    # the map window asks every 5 s while open
+    bosses: { per_second: 1, burst: 3 }      # so does a region's map window
+    ping: { per_second: 1, burst: 3 }        # the client pings every 15 s
+    chat: { per_second: 2, burst: 6 }        # above the social module's own bucket (1 a second, 3 at once), which answers chat_rate_limited in normal use; this one only bounds a flood
+    inventory: { per_second: 5, burst: 5 }   # moves, discards, equips, unequips, trades and shops together
+    potion: { per_second: 5, burst: 5 }      # potions have no cooldown, so this is the only bound on drinking
+    party: { per_second: 2, burst: 5 }       # the five party commands together; a leader may use each at once
+    points: { per_second: 2, burst: 4 }      # spends, resets and trait choices together: an Apply, or an auto-assign on a level-up
+    dialog: { per_second: 5, burst: 5 }      # talks, shops and the three quest commands together
+    pvp: { per_second: 2, burst: 4 }         # queueing, leaving, answering and forfeiting together
+    loot: { per_second: 5, burst: 5 }        # takes: a click on a row, or Take all
 
 account:
   connections:
