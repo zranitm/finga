@@ -11,7 +11,6 @@
 - **One process has** no network failures between modules, no RPC plumbing, and one deploy unit.
 - **The module boundaries stay,** so a later split remains possible. Sharding the world across nodes is the one case where a separate connection tier pays off.
 
-
 ## 2. What has to hold
 
 - **A module's internals stay private.** Another module reaches it only through its facade, and the rule tests enforce it.
@@ -40,8 +39,8 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 ### The facade
 
-- **It exports** `New(Deps) (*Module, error)`, which adds the module's tasks and drains to its `host.Module`, methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
-- **Its types are its contract.** The facade declares Go types for its requests, results and events. Identifiers, errors and anything already shared stay in `internal/shared/kernel`. The facade converts between them and the module's model, so the internals can change without changing the contract.
+- **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `shared/host`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
+- **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/shared/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event, world stream event and push.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `Deps` carries its `Store`, built by the wiring on the host's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
   - A `kernel.Rule` is a failure named by its contract reason, in `internal/shared/kernel/errors_<module>.go`. `kernel.Declare(code, name, status, message)` declares one with everything a client reads: the six-digit code, the name, the HTTP status and the message, and its reason is the name in snake case. A rule the client never meets, or one that answers a code others share, is `kernel.NewRule(reason, public)`. The reason is unique across modules, and `kernel.ReasonOf` reads it.
@@ -83,12 +82,11 @@ Hello is account's: it joins the player and answers with the Welcome, which each
 
 ### Streams
 
-- **A producer's facade has `Subscribe(id) *hub.Sub[Event]`** over a hub it owns, with bounded queues: world 8192, social 4096 for the nodes and 4096 for the worlds, sessions 1024. The events are the facade's own types, and a full subscriber is closed.
-- **`hub.Follow` follows a subscription** for a consumer: `subscribe` opens one, then `sync` hands over what comes first (the party table, or a registration); after a break it calls `OnBreak` so the consumer resyncs, and resubscribes after a wait doubling from 10 ms to 1 s with each wait jittered ±50%, reset once a subscription held past 1 s. A panic in `sync` or in handling an event breaks the subscription and is counted.
+- **A producer's facade has `Subscribe(id) *hub.Sub[Event]`** over a hub it owns, with bounded queues: world's deliveries 8192 (`deliverQueue`), social's deliveries and memberships 4096 each (`deliveriesQueue`, `membershipsQueue`), pvp's pushes 4096 (`pushQueue`), account's sessions 1024 (`sessionsQueue`). The events are the facade's own types, and a full subscriber is closed.
+- **`hub.Follow` follows a subscription** for a consumer: `subscribe` opens one, then `sync` hands over what comes first (the party table, or a registration); after a break it calls `OnBreak` so the consumer resyncs, and resubscribes after a wait doubling from 10 ms to 1 s (`minBackoff` and `maxBackoff` in `pkg/hub/follow.go`) with each wait jittered ±50%, reset once a subscription held past 1 s. A panic in `sync` or in handling an event breaks the subscription and is counted.
 - **Kept and tested:** the publisher never blocks, a full subscriber is closed, and the consumer resubscribes and resyncs. One process has one boot, so a break always means a resync.
 
 ## 4. One host
-
 
 - **One process, one host:**
   - one Prometheus registry;
@@ -132,14 +130,14 @@ The host decides what a failure does, by what the goroutine owns:
     - social's sweeps and retention;
     - the account's stream pumps;
     - world's party copy.
-  - The host restarts it with backoff, 100 ms to 5 s.
+  - The host restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `pkg/runner/runner.go`).
   - It counts `finga_task_restarts_total{module,task}` and logs the panic with its stack.
   - Streams resync through `OnBreak`, as after any break.
 - **A vital task,** one that owns live game state: world's map tick loops, its persistence loop, and its `itemcalls` workers, which hold players' pending items.
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`m.Task(name, run, host.Restartable)` or `host.Vital`, on its `host.Module`). There's no default, so every new task chooses.
+- **Each task says which it is** when it's registered (`Tasks.Task(name, run, runner.Restartable)` or `runner.Vital`, through the module's `Deps.Tasks`; `host.Restartable` and `host.Vital` are the host's aliases of them). There's no default, so every new task chooses.
 
 ## 5. Config
 
@@ -240,6 +238,6 @@ social: {...}
 
 - **Keeping six services:** see section 1.
 - **Merging without facades,** with modules importing each other's packages directly: simpler at first, but the boundaries would erode and a later split would be a rewrite.
-- **Facade types as aliases of each module's model types:** no conversion code, but every internal change would become a contract change.
+- **Facade types always the model's own,** with no conversion code: every internal change to them would be a contract change. The facade aliases the model's type only where the two already match, and declares its own where the contract differs.
 - **Testers writing to Postgres directly:** it would skip the item rules and idempotency, and it's safe only while the characters are offline.
 - **Keeping gRPC between modules inside one process:** it keeps the plumbing, the error maps, and the conversion costs for no isolation.
