@@ -35,6 +35,10 @@ var playerFields = []playerField{
 	{covers: "Team", same: func(a, b model.PlayerView) bool { return a.Team == b.Team }},
 	{covers: "Bot", same: func(a, b model.PlayerView) bool { return a.Bot == b.Bot }},
 	{covers: "Look", same: func(a, b model.PlayerView) bool { return a.Look == b.Look }},
+	{
+		covers: "WeaponEnhancement",
+		same:   func(a, b model.PlayerView) bool { return a.WeaponEnhancement == b.WeaponEnhancement },
+	},
 	{covers: "State.Move", same: func(a, b model.PlayerView) bool { return a.State.Move == b.State.Move }},
 	{covers: "State.Slow", same: func(a, b model.PlayerView) bool { return a.State.Slow == b.State.Slow }},
 	{covers: "State.Walk", same: func(a, b model.PlayerView) bool { return a.State.Walk == b.State.Walk }},
