@@ -184,7 +184,7 @@ type PlayerStep struct {
 	// What differs from the last, velocity in mm/s and the heading's parts in thousandths; nil when it doesn't.
 	VX, VY, VZ, HX, HZ *int32
 	OnGround           *bool
-	HP, Sprint, Held   *int32
+	HP, Sprint         *int32
 	Aim                *float32
 	Flying             *bool
 	Climbing           *bool
@@ -247,6 +247,7 @@ type Snapshot struct {
 	Channel       int    // the region's channel, from 1; 0 on any other map
 	Area          string // the region's area the joiner stands in; empty on any other map
 	Players       []PlayerView
+	Own           *PlayerView // the joiner's own, whole, which its reconcile reads the rest of its state from
 	Mobs          []MobView
 	Pouches       []PouchView    // the joiner's own
 	FieldBoss     *FieldBoss     // while one is up
@@ -280,6 +281,7 @@ type Recipient struct {
 	Energy     *int
 	Unseen     *Unseen     // nil when nothing went out of their sight
 	Own        *PlayerView // their own view, whole, when it changed: the client reconciles to it exactly, which a step's rounding wouldn't give
+	OwnInParts bool        // the view went whole in a part they're sent, so only its OwnState goes in their private part
 	Pouches    Pouches
 }
 

@@ -71,7 +71,7 @@ func TestASlamStunsAPlayer(t *testing.T) {
 						func(s *clientv1.StatusView) bool { return s.GetId() == "stun" && uint64(s.GetEnds()) == ends },
 					)
 					switch {
-					case v.GetHeld() > 0 && stunned && m.Tick < ends:
+					case d.GetOwnState().GetHeld() > 0 && stunned && m.Tick < ends:
 						switch {
 						case heldAt == nil:
 							heldAt = v
@@ -125,7 +125,8 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 	l.Await(300*time.Millisecond, nil)
 
 	var press uint32
-	var west bool                                // the walk's way: away from the slime nearest the player when it presses
+	var west bool // the walk's way: away from the slime nearest the player when it presses
+	var afterOwn *clientv1.OwnState
 	var last, before, after *clientv1.PlayerView // the player's latest frame, the one before the first acking an input past the press, and that one
 	answered := false
 	for game := l.Game(15 * time.Second); game.Left() && (after == nil || !answered); {
@@ -151,7 +152,7 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 						func(s *clientv1.StatusView) bool { return s.GetId() == "stun" },
 					)
 					switch {
-					case press == 0 && stunned && v.GetHeld() > 0:
+					case press == 0 && stunned && d.GetOwnState().GetHeld() > 0:
 						press = l.Seq
 						west = nearest(l.Mobs, v.GetX(), v.GetZ()) > v.GetX()
 						l.Send(
@@ -162,7 +163,7 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 							},
 						)
 					case press > 0 && d.GetAckSeq() > press && after == nil:
-						before, after = last, v
+						before, after, afterOwn = last, v, d.GetOwnState()
 					}
 					last = v
 				}
@@ -182,12 +183,12 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 	if !west {
 		away = after.GetX() > before.GetX()
 	}
-	if len(after.GetStatuses()) != 0 || after.GetHeld() != 0 || !away {
+	if len(after.GetStatuses()) != 0 || afterOwn == nil || afterOwn.GetHeld() != 0 || !away {
 		t.Fatalf(
 			"the first frame acking past the press's input %d: statuses %v, held %d, x %v from %v; want free, walking away from the slimes (west %v)",
 			press,
 			after.GetStatuses(),
-			after.GetHeld(),
+			afterOwn.GetHeld(),
 			after.GetX(),
 			before.GetX(),
 			west,

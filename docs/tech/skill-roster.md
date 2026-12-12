@@ -90,7 +90,7 @@ Both sims (`server/internal/sim`, `web/src/sim`) gain a scripted move:
   - gravity runs as usual, so a leap's hop rises and falls.
 - **A blink** is a move of one sub-step whose length the sim tests in 0.25 m steps, as above.
 - **Start:** the move starts from the first input after the press's seq, as the casting once did. So the client predicts it exactly. The predictor's marks come back for it: a mark per move start.
-- **`PlayerView.move`:** the move left, so a reconcile resumes it.
+- **`OwnState.move`:** the move left, so a reconcile resumes it.
 - **No trigonometry:** the vector comes in from outside, so the sim does none.
 - **Vectors** for dash, leap, and blink:
   - along open ground, into a wall, along a wall at an angle, up a steep cell, and off a mesa;
@@ -137,7 +137,7 @@ Both sims (`server/internal/sim`, `web/src/sim`) gain a scripted move:
   - The world marks the move for the first input past the press's seq. A press during an input it hasn't stepped yet waits for the one after.
   - A move waits for an input, so a held, starved player doesn't start one.
   - The predictor keeps its marks per tick for a replay. A refusal drops the mark. An ack past its history keeps the marks still waiting.
-  - `PlayerView.move` resumes a move after a reconcile.
+  - `OwnState.move` resumes a move after a reconcile.
 - **The dodge:**
   - It runs from the action's start, the tick the action begins, for its time.
   - Damage carries `dodge`, and the client shows DODGE with a miss's puff.

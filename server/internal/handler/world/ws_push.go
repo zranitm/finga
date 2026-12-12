@@ -98,31 +98,44 @@ func playerViews(ps []world.PlayerView) []*clientv1.PlayerView {
 			Hx:           st.HX,
 			Hz:           st.HZ,
 			Aim:          p.Aim,
-			Move: skillMove(
-				st.Move,
-			),
-			Dodging: p.Dodging,
-			Shield:  int32(p.Shield), //nolint:gosec // a shield is a few hundred
-			Held: int32(
-				st.Held,
-			),
-			Slow:     slowWalk(st.Slow),
-			Statuses: statusViews(p.Statuses), //nolint:gosec // a hold is a few hundred sub-steps
-			Team:     int32(p.Team),
-			Bot:      p.Bot,            //nolint:gosec // 0, 1 or 2
-			Sprint:   int32(st.Sprint), //nolint:gosec // a sprint's count stops at its start, a few hundred sub-steps
-			Walk:     st.Walk,
+			Dodging:      p.Dodging,
+			Shield:       int32(p.Shield),         //nolint:gosec // a shield is a few hundred
+			Statuses:     statusViews(p.Statuses), //nolint:gosec // a hold is a few hundred sub-steps
+			Team:         int32(p.Team),
+			Bot:          p.Bot, //nolint:gosec // 0, 1 or 2
+			Sprint: int32(
+				st.Sprint,
+			), //nolint:gosec // a sprint's count stops at its start, a few hundred sub-steps
 			Flying:   st.Flying,
-			Beats:    int32(st.Beats),
-			Ceiling:  st.Ceiling,
-			Jumped:   st.Jumped,
-			Pressed:  st.Pressed,
 			Plunging: st.Plunging,
 			Climb:    climbOf(st.Climb), //nolint:gosec // three beats at most
 			Look:     lookOf(p.Look, p.WeaponEnhancement),
 		})
 	}
 	return out
+}
+
+// ownState is the state of the player's own body that only its reconcile reads, from the view of it.
+func ownState(p world.PlayerView) *clientv1.OwnState {
+	st := p.State
+	return &clientv1.OwnState{
+		Move:    skillMove(st.Move),
+		Held:    int32(st.Held), //nolint:gosec // a hold is a few hundred sub-steps
+		Slow:    slowWalk(st.Slow),
+		Walk:    st.Walk,
+		Beats:   int32(st.Beats), //nolint:gosec // three beats at most
+		Ceiling: st.Ceiling,
+		Jumped:  st.Jumped,
+		Pressed: st.Pressed,
+	}
+}
+
+// ownViewUnlessSent is the recipient's own view, left out when a part they're sent carries it whole.
+func ownViewUnlessSent(r world.Recipient) []*clientv1.PlayerView {
+	if r.OwnInParts {
+		return nil
+	}
+	return ownView(r.Own)
 }
 
 // ownView is the player's own view as a one-view list, nil when it didn't change.
@@ -152,7 +165,6 @@ func playerSteps(ss []world.PlayerStep) []*clientv1.PlayerStep {
 			OnGround: s.OnGround,
 			Hp:       s.HP,
 			Sprint:   s.Sprint,
-			Held:     s.Held,
 			Aim:      s.Aim,
 			Flying:   s.Flying,
 			Climbing: s.Climbing,
@@ -893,6 +905,9 @@ func snapshot(p world.Snapshot) *clientv1.Snapshot {
 		Pouches: pouchViews(p.Pouches),
 		Boss:    mobView(p.Boss),
 	} //nolint:gosec // a channel is small
+	if p.Own != nil {
+		snap.OwnState = ownState(*p.Own)
+	}
 	snap.FieldBoss, snap.FieldBossGone = bossState(p.FieldBoss, p.FieldBossGone)
 	return snap
 }
@@ -916,9 +931,14 @@ func recipientDelta(r world.Recipient) *clientv1.Delta {
 		v := uint32(*r.Energy) //nolint:gosec // energy is 0 to the data's max
 		energy = &v
 	}
+	var own *clientv1.OwnState
+	if r.Own != nil {
+		own = ownState(*r.Own)
+	}
 	return &clientv1.Delta{
 		AckSeq:      r.AckSeq,
-		Players:     ownView(r.Own),
+		Players:     ownViewUnlessSent(r),
+		OwnState:    own,
 		Energy:      energy,
 		Unseen:      unseen(r.Unseen),
 		Pouches:     pouchViews(r.Pouches.Changed),

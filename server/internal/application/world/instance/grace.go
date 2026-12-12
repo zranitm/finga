@@ -88,6 +88,8 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	p.dodged, p.dodgedSeq, p.blocked, p.blockedSeq = false, 0, false, 0
 	snap := model.Snapshot{MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(id)}
 	i.watchFrom(p, &snap)
+	own := i.view(p)
+	snap.Own = &own
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
 	if !sink.Send(i.tick, snap) {
 		i.hold(id, conn) // its stream went too: held again

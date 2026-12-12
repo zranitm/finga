@@ -89,8 +89,8 @@ func (i *Instance) sendFrame(
 			Unseen:     unseen,
 			Pouches:    i.ground.Changes(id),
 		}
-		if v, ok := own[id]; ok && !framedWhole(frame, parts, id) {
-			r.Own = &v
+		if v, ok := own[id]; ok {
+			r.Own, r.OwnInParts = &v, framedWhole(frame, parts, id)
 		}
 		if e := p.energyAsOfAck(); e != p.toldEnergy {
 			r.Energy, p.toldEnergy = &e, e
