@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -61,6 +62,26 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		market:  market{q: q, now: now},
 		tries:   tries{q: q, now: now},
 	}
+}
+
+// PruneKeys deletes at most limit idempotency keys made before the time.
+func (p *Postgres) PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return idempotencypg.Prune(ctx, p.pool, before, limit)
+}
+
+// PrunePublished deletes at most limit outbox events published before the time.
+func (p *Postgres) PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return outboxpg.PrunePublished(ctx, p.pool, before, limit)
+}
+
+// PruneUnpublished deletes at most limit outbox events made before the time that no relay sent.
+func (p *Postgres) PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return outboxpg.PruneUnpublished(ctx, p.pool, before, limit)
+}
+
+// Unpublished is how many outbox events wait for a relay.
+func (p *Postgres) Unpublished(ctx context.Context) (int64, error) {
+	return outboxpg.Unpublished(ctx, p.pool)
 }
 
 // Inventory lists the owner's inventory, by tab and slot, read with its revision from one snapshot.

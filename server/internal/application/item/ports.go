@@ -41,6 +41,14 @@ type Store interface {
 		cause model.GoldCause,
 		id uuid.UUID,
 	) (model.Wallet, bool, error)
+	// PruneKeys deletes at most limit idempotency keys made before the time, and says how many.
+	PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error)
+	// PrunePublished deletes at most limit outbox events published before the time, and says how many.
+	PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error)
+	// PruneUnpublished deletes at most limit outbox events made before the time that no relay sent, and says how many.
+	PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error)
+	// Unpublished is how many outbox events wait for a relay.
+	Unpublished(ctx context.Context) (int64, error)
 }
 
 // UnitOfWork is everything bound to one transaction.
