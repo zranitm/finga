@@ -312,7 +312,9 @@ func New(d Deps, t Tuning) *Instance {
 	if d.Match == nil {
 		i.exploration.place = d.Map.Explore
 	}
-	i.components = []component{i.bosses, tradesStep{}, i.exploration}
+	i.components = []component{
+		teleportStep{}, areasStep{}, waypointsStep{}, i.bosses, tradesStep{}, i.exploration,
+	}
 	for _, s := range i.bosses.slots {
 		i.raise(s) // up from the start, before anyone is here to hear it
 	}
@@ -516,10 +518,7 @@ func (i *Instance) settleOutcomes() {
 
 // stepPlaces is what the map's places do: teleports, areas, waypoints, bosses, trades and exploring, and each second's regen.
 func (i *Instance) stepPlaces() {
-	i.teleports()
-	i.trackAreas()
-	i.trackWaypoints(i.now)
-	i.stepComponents() // the field bosses, the trades, what players uncover: in that order
+	i.stepComponents() // the teleports, areas and waypoints, the field bosses, the trades, what players uncover
 	if i.tick%i.ticksFor(time.Second) == 0 {
 		i.regen()
 		i.tellSpots()

@@ -14,6 +14,7 @@ import (
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"
+	"finga/internal/shared/playerclient"
 )
 
 func main() { os.Exit(run()) }
@@ -45,7 +46,7 @@ func run() int {
 	client := &http.Client{Timeout: 30 * time.Second}
 	s := seeder{
 		data:     data,
-		gw:       server{url: cfg.Server, http: client},
+		gw:       server{API: playerclient.API{URL: cfg.Server, HTTP: client}},
 		admin:    adminapi.Client{URL: cfg.Admin, HTTP: client},
 		password: cfg.Password,
 	}
