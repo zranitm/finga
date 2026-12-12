@@ -422,6 +422,13 @@ func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
 	}
 }
 
+// tradesStep is the trades' place in the components' order; their state moves here with their code.
+type tradesStep struct{}
+
+var _ component = tradesStep{}
+
+func (tradesStep) step(i *Instance) { i.stepTrades() }
+
 // stepTrades ends the trades whose invite lapsed, or whose players moved out of reach.
 func (i *Instance) stepTrades() {
 	for _, run := range slices.Clone(i.trades) {

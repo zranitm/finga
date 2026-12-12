@@ -22,10 +22,10 @@ type exploring struct {
 
 // startExploring opens the map the player stored of this place, or an empty one, reveals what's round them at the gate and tells them what they have uncovered, once; only a place below keeps a map.
 func (i *Instance) startExploring(p *player) {
-	if i.place == nil || !i.mode().allows(canExplore) || p.bot != nil {
+	if i.exploration.place == nil || !i.mode().allows(canExplore) || p.bot != nil {
 		return
 	}
-	seen := explore.New(i.place.Rock.W(), i.place.Rock.H())
+	seen := explore.New(i.exploration.place.Rock.W(), i.exploration.place.Rock.H())
 	if rec := p.Explored; rec != nil && rec.Place == i.m.ID {
 		if got, err := explore.Decode(rec.Cells, seen.W(), seen.H()); err != nil {
 			i.log.Warn(
@@ -42,7 +42,7 @@ func (i *Instance) startExploring(p *player) {
 		}
 	}
 	p.Explored = nil
-	p.explore = &exploring{seen: seen, count: i.place.Explored(seen), cell: [2]int{-1, -1}}
+	p.explore = &exploring{seen: seen, count: i.exploration.place.Explored(seen), cell: [2]int{-1, -1}}
 	i.reveal(p)
 	p.private = append(
 		p.private,
@@ -50,7 +50,7 @@ func (i *Instance) startExploring(p *player) {
 			Place:     i.m.ID,
 			Cells:     explore.Encode(p.explore.seen),
 			Explored:  p.explore.count,
-			Reachable: i.place.Total,
+			Reachable: i.exploration.place.Total,
 		},
 	)
 }
@@ -63,21 +63,26 @@ func (i *Instance) reveal(p *player) {
 		return
 	}
 	e.cell = [2]int{cx, cz}
-	added := explore.Reveal(i.place.Rock, e.seen, cx, cz)
+	added := explore.Reveal(i.exploration.place.Rock, e.seen, cx, cz)
 	if len(added) == 0 {
 		return
 	}
 	for _, k := range added {
-		if i.place.Reachable.Has(k%e.seen.W(), k/e.seen.W()) {
+		if i.exploration.place.Reachable.Has(k%e.seen.W(), k/e.seen.W()) {
 			e.count++
 		}
 	}
 	e.dirty = true
 }
 
-// stepExploring runs each living player's reveal, and queues a save of a changed map at most every exploreEvery seconds.
-func (i *Instance) stepExploring() {
-	if i.place == nil {
+// exploration is a place below's map of what its players have uncovered; a region and a match's map have none.
+type exploration struct{ place *explore.Place }
+
+var _ component = (*exploration)(nil)
+
+// step runs each living player's reveal, and queues a save of a changed map at most every exploreEvery seconds.
+func (e *exploration) step(i *Instance) {
+	if e.place == nil {
 		return
 	}
 	for _, id := range i.order {

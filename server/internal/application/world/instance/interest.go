@@ -327,7 +327,7 @@ func (i *Instance) cut(
 		a.Mobs = append(a.Mobs, s.view)
 	}
 	n.boss = n.boss[:0]
-	for _, s := range i.bosses {
+	for _, s := range i.bosses.slots {
 		k := -1
 		if s.up != nil &&
 			(s.due || slices.ContainsFunc(mobs, func(v model.MobView) bool { return v.ID == s.up.id }) || slices.ContainsFunc(mobSteps, func(m model.MobStep) bool { return m.ID == s.up.id })) {
@@ -577,8 +577,8 @@ func (i *Instance) watchFrom(p *player, snap *model.Snapshot) {
 			}
 		}
 	}
-	if k := i.bossOf(p); k >= 0 && i.bosses[k].up != nil {
-		if v, up := i.arena.View(i.bosses[k].up.id); up {
+	if k := i.bossOf(p); k >= 0 && i.bosses.slots[k].up != nil {
+		if v, up := i.arena.View(i.bosses.slots[k].up.id); up {
 			snap.Boss = &v
 		}
 	}
