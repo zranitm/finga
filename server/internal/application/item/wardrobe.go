@@ -48,17 +48,17 @@ func (in LookInput) fingerprint(c kernel.CharacterID) []byte {
 }
 
 // Pieces lists the account's wardrobe, oldest first.
-func (s *cases) Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error) {
+func (s *wardrobe) Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error) {
 	return s.store.Pieces(ctx, account)
 }
 
 // Look is the character's look, the zero Look when it never set one.
-func (s *cases) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
+func (s *wardrobe) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
 	return s.store.Look(ctx, character)
 }
 
 // AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a piece the wardrobe has changes nothing.
-func (s *cases) AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
+func (s *wardrobe) AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
@@ -72,7 +72,7 @@ func (s *cases) AddToWardrobe(ctx context.Context, actor model.Actor, in Wardrob
 	return res, err
 }
 
-func (s *cases) addToWardrobe(
+func (s *wardrobe) addToWardrobe(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
@@ -118,7 +118,7 @@ func (s *cases) addToWardrobe(
 }
 
 // GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back the grants whose piece was new; a piece the wardrobe has stays as it was. Each grant must name a source its piece has.
-func (s *cases) GrantPieces(
+func (s *wardrobe) GrantPieces(
 	ctx context.Context,
 	account kernel.AccountID,
 	grants []model.PieceGrant,
@@ -149,7 +149,7 @@ func (s *cases) GrantPieces(
 const adminUnlock = "unlock"
 
 // UnlockPieces puts each piece in the account's wardrobe, in one transaction, for the admin's unlock: any piece in the catalogue, none by its sources. It gives back those the wardrobe lacked; the rest stay as they were.
-func (s *cases) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
+func (s *wardrobe) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	for _, id := range pieces {
 		if _, ok := s.content.Piece(id); !ok {
 			return nil, kernel.ErrUnknownPiece
@@ -174,7 +174,7 @@ func (s *cases) UnlockPieces(ctx context.Context, account kernel.AccountID, piec
 }
 
 // grantable is whether g names a source its piece has: the rank, the quest or the feat that gives it.
-func (s *cases) grantable(g model.PieceGrant) bool {
+func (s *wardrobe) grantable(g model.PieceGrant) bool {
 	p, ok := s.content.Piece(g.Piece)
 	return ok && g.Ref != "" && slices.ContainsFunc(p.From, func(src gamedata.PieceSource) bool {
 		switch g.Cause {
@@ -190,7 +190,7 @@ func (s *cases) grantable(g model.PieceGrant) bool {
 }
 
 // SetLook wears in's picks: each a piece of its slot the account has collected, a weapon look of the class's kind, or "" for the class's own.
-func (s *cases) SetLook(ctx context.Context, actor model.Actor, in LookInput) (Changes, error) {
+func (s *wardrobe) SetLook(ctx context.Context, actor model.Actor, in LookInput) (Changes, error) {
 	picks, err := s.picks(in.Look, in.Class)
 	if err != nil {
 		return Changes{}, err
@@ -216,7 +216,7 @@ func (s *cases) SetLook(ctx context.Context, actor model.Actor, in LookInput) (C
 }
 
 // picks are look's pieces, each checked against the catalogue: known, of its slot, and a weapon look of class's kind.
-func (s *cases) picks(look model.Look, class kernel.Class) ([]string, error) {
+func (s *wardrobe) picks(look model.Look, class kernel.Class) ([]string, error) {
 	c, ok := s.content.Class(class)
 	if !ok {
 		return nil, kernel.ErrWrongClass
@@ -244,7 +244,7 @@ func (s *cases) picks(look model.Look, class kernel.Class) ([]string, error) {
 }
 
 // fitLook clears a weapon look the class promoted to can't hold, in the gift's transaction, and returns the look as it stands.
-func (s *cases) fitLook(
+func (s *wardrobe) fitLook(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -264,4 +264,19 @@ func (s *cases) fitLook(
 	look.Weapon = ""
 	look, err = uow.Wardrobe().SetLook(ctx, owner, look)
 	return &look, err
+}
+
+// wardrobe is a player's collected pieces and the look they wear.
+type wardrobe struct {
+	store   wardrobeStore
+	content Content
+}
+
+// wardrobeStore is what the wardrobe asks of persistence outside a unit of work.
+type wardrobeStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	// Pieces lists the account's wardrobe, oldest first.
+	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
+	// Look is the character's look, the zero Look when it never set one.
+	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 }

@@ -86,7 +86,7 @@ func (in TradeInput) check(slots int) error {
 
 // Trade swaps what two players offered in one transaction: each side's items move to the other's inventory and their gold to the other's wallet, or nothing happens. Both inventories are locked in character order, so two trades or a trade and another call never wait on each other in a circle; an item that is worn, listed, sold or another's is not found for its side. Each side must have room for what comes in; a slot a whole item leaves is free for what takes its place, so a swap goes in the order the slots free up, and two full tabs that only swap are refused.
 // The reply of side A is stored under A's account and B's under B's, so a retry of the same trade answers both without moving anything again.
-func (s *cases) Trade(ctx context.Context, in TradeInput) (Changes, Changes, error) {
+func (s *trade) Trade(ctx context.Context, in TradeInput) (Changes, Changes, error) {
 	if err := in.check(s.content.Economy().Trade.Slots); err != nil {
 		return Changes{}, Changes{}, err
 	}
@@ -120,7 +120,7 @@ type swap struct {
 	res  Changes
 }
 
-func (s *cases) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Changes, Changes, error) {
+func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Changes, Changes, error) {
 	sides := [2]*swap{{side: in.A}, {side: in.B}}
 	order := []*swap{sides[0], sides[1]}
 	slices.SortFunc(order, func(x, y *swap) int {
@@ -201,7 +201,7 @@ func isFull(err error) bool {
 }
 
 // splitOff takes quantity of a stack into an item of its own, which has no slot yet; the rest stays where it was.
-func (s *cases) splitOff(
+func (s *trade) splitOff(
 	ctx context.Context,
 	uow UnitOfWork,
 	w *swap,
@@ -225,7 +225,7 @@ func (s *cases) splitOff(
 }
 
 // arrive puts a transfer's item in the first free slot of its tab in the receiver's inventory, as it stands now, and logs the trade: a whole item's row changes hands, the part of a stack is a new row; the tab having no room is its tab's full error, and nothing is written.
-func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
+func (s *trade) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
 	tmpl, ok := s.content.Item(t.item.TemplateID)
 	if !ok {
 		return kernel.ErrUnknownItem
@@ -263,7 +263,7 @@ func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 }
 
 // moveGold debits each giving side, then credits the other, each in character order, so the gold a side offered must be in its wallet before any it is given counts; it leaves each side's Wallet as its net change.
-func (s *cases) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, order []*swap, id uuid.UUID) error {
+func (s *trade) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, order []*swap, id uuid.UUID) error {
 	net := map[kernel.CharacterID]*model.Wallet{}
 	move := func(w *swap, amount int64, credit bool) error {
 		if amount == 0 {
@@ -317,4 +317,17 @@ type TradeRequest struct {
 // Traded is what a trade changed for each side.
 type Traded struct {
 	A, B Result
+}
+
+// trade is the exchange of items and gold between two characters.
+type trade struct {
+	*ledger
+	*stock
+	store   tradeStore
+	content Content
+}
+
+// tradeStore is what a trade asks of persistence outside a unit of work.
+type tradeStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
 }

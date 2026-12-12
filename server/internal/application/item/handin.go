@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 	"time"
@@ -76,7 +77,7 @@ func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
 
 // HandIn takes what a quest asks for, smallest stacks first and never worn items, then gives its rewards as Add places them and its pieces as GrantPieces does; any part failing changes nothing.
 // Each completion is handed in once: a repeat, however late and whatever its lines, changes nothing and gets the stored reply.
-func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (Changes, error) {
+func (s *forge) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (Changes, error) {
 	if in.Quest == "" || in.Completion < 1 {
 		return Changes{}, kernel.ErrBadCause
 	}
@@ -150,7 +151,7 @@ func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 }
 
 // HandedIn is which of the completions asked about the owner handed in, each with its stored reply.
-func (s *cases) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error) {
+func (s *forge) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error) {
 	if len(asked) > MaxHandedIn {
 		return nil, kernel.ErrBadBatchSize
 	}
@@ -161,7 +162,7 @@ func (s *cases) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []
 }
 
 // handIn takes first, so the slots it empties can hold the rewards; the pieces go to the actor's account.
-func (s *cases) handIn(
+func (s *forge) handIn(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
@@ -233,4 +234,28 @@ func merged(out []model.Slot, slots ...model.Slot) []model.Slot {
 		out = append(out, sl)
 	}
 	return out
+}
+
+// forge is what takes items for a purpose: the enhancement of a weapon and a quest's hand-in.
+type forge struct {
+	*ledger
+	*stock
+	*wardrobe
+	adder
+	store   forgeStore
+	content Content
+	log     *slog.Logger
+	dice    Dice
+}
+
+// adder is what a hand-in asks of the inventory's use cases: what an add may name.
+type adder interface {
+	addable(in AddInput) (gamedata.Item, error)
+}
+
+// forgeStore is what the forge asks of persistence outside a unit of work.
+type forgeStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	// HandedIn finds the owner's hand-ins of the completions asked, leaving out those it has none of.
+	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error)
 }

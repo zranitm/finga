@@ -59,7 +59,7 @@ func (in BuyBackInput) fingerprint(c kernel.CharacterID) []byte {
 }
 
 // ShopBuy puts the items in the inventory and takes their price in gold, in one transaction: gear comes at the lowest of each roll, so a drop is never worse. A full tab or too little gold changes nothing.
-func (s *cases) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error) {
+func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error) {
 	tmpl, ok := s.content.Item(in.TemplateID)
 	switch {
 	case !ok:
@@ -108,7 +108,7 @@ func (s *cases) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput)
 }
 
 // ShopSell destroys the items, each a sale to buy back, and pays a share of their price in one credit, in one transaction. A worn, someone else's or missing item refuses the lot.
-func (s *cases) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
+func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -130,7 +130,7 @@ func (s *cases) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInpu
 	return res, err
 }
 
-func (s *cases) shopSell(
+func (s *shop) shopSell(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -188,7 +188,7 @@ func (s *cases) shopSell(
 }
 
 // BuyBack gives the item of an open sale back, as it was (a piece of equipment is the very item, its roll and level kept), for the price the shop paid, in one transaction. A sale bought back, cleared or another's is model.ErrNotFound.
-func (s *cases) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
+func (s *shop) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
@@ -202,7 +202,7 @@ func (s *cases) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput)
 	return res, err
 }
 
-func (s *cases) buyBack(
+func (s *shop) buyBack(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -241,7 +241,7 @@ func (s *cases) buyBack(
 }
 
 // restore gives back the very item that was sold, a piece of equipment that is not stacked: its roll and its level are the row's own, destroyed not deleted, so it is what it was.
-func (s *cases) restore(
+func (s *shop) restore(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -286,11 +286,28 @@ func (s *cases) restore(
 }
 
 // OpenSales is what the character may buy back, newest first.
-func (s *cases) OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error) {
+func (s *shop) OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error) {
 	return s.store.OpenSales(ctx, owner, s.content.Economy().Buyback)
 }
 
 // ClearBuyBack empties the character's buy-back list, as at log-out and login.
-func (s *cases) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
+func (s *shop) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
 	return s.store.Sales().ClearAll(ctx, owner)
+}
+
+// shop is the vendors' counter: buying, selling and buying back.
+type shop struct {
+	*ledger
+	*stock
+	store   shopStore
+	content Content
+}
+
+// shopStore is what the shop asks of persistence outside a unit of work.
+type shopStore interface {
+	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
+	// Sales is the sales repository bound to the pool, stamped at this call.
+	Sales() SaleClearer
+	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
+	OpenSales(ctx context.Context, owner kernel.CharacterID, max int) ([]model.ShopSale, error)
 }
