@@ -696,14 +696,6 @@ const mobsOf = once(async (e: Swept) => {
   return { near, crossed, whole, hidden, floor };
 });
 
-let began = 0; // temporary: the per-map times for the PR body
-beforeEach(() => {
-  began = performance.now();
-});
-afterEach((ctx) => {
-  console.warn(`cut-time ${Math.round(performance.now() - began)} ms: ${ctx.task.name.slice(-40)}`);
-});
-
 describe('the cut-away round the player', () => {
   it('drops a place fragment over 0.5 m nearer the camera than the chest and within about 1.2 m of it on screen, dithered at the edge, and squashed below it; a body’s material has no cut', async () => {
     const base = { texture: null, color: new Color3(0.4, 0.5, 0.3) };
