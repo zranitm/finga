@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
-
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata/load"
@@ -149,7 +147,7 @@ func TestALeavingPlayerIsSeenToGo(t *testing.T) {
 		t.Fatal("the world doesn't hold Robin before his close: the probe is no use")
 	}
 	before := ayla.Tick()
-	_ = robin.Conn.Close(websocket.StatusNormalClosure, "bye")
+	robin.Conn.Close("bye")
 	game := ayla.Game(3 * time.Second)
 	// What Ayla's stream did while she waited, so a miss says which of its causes it was: her frames stopped, he went on being seen, or he was dropped from her view without a removal; and whether the world still holds him.
 	var deltas int

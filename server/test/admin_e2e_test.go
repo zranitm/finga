@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
-
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/shared/adminapi"
@@ -337,7 +335,7 @@ func TestTheAdminAPI(t *testing.T) {
 			reason != "character_online" {
 			t.Fatalf("an enhancement for Ada on a map: %d %s; want 409 character_online", code, reason)
 		}
-		_ = p.Conn.Close(websocket.StatusNormalClosure, "bye")
+		p.Conn.Close("bye")
 		deadline := time.Now().Add(10 * time.Second)
 		for err = admin.SetProgress(ctx, ada, id, progress); err != nil; err = admin.SetProgress(ctx, ada, id, progress) {
 			if code, _ := e2etest.Status(err); code != http.StatusConflict || time.Now().After(deadline) {

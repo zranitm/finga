@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/google/uuid"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -355,8 +354,7 @@ func TestLootAndKeep(t *testing.T) {
 		if !died {
 			t.Fatalf("Ravi never died among the slimes (at %.2f, %.2f, %.2f, %d HP)", ravi.X, ravi.Y, ravi.Z, ravi.HP)
 		}
-		_ = ravi.Conn.Close(
-			websocket.StatusNormalClosure,
+		ravi.Conn.Close(
 			"gone",
 		) // the region gets him up beside a stone on the same map, a member alive there who'd take his turns
 		if !pia.WalkTo(e2etest.Spots(t).SlimeField, 30*time.Second) {
