@@ -107,7 +107,7 @@ type Instance struct {
 	mobSent  map[uint64]sentMob   // each mob's baseline for its steps: the view last sent, and its place and yaw in whole units
 
 	bosses      *bosses      // the map's field bosses, up or beaten
-	trades      []*tradeRun  // the trades between this map's players, in the order they began
+	trading     *trading     // the trades between this map's players
 	exploration *exploration // a place below's exploration grid, if any
 	components  []component  // the map's features, in the order they run in a tick
 	// stones is, by interest cell, the waypoints whose finding circle reaches into it; nil on a map without any.
@@ -308,12 +308,13 @@ func New(d Deps, t Tuning) *Instance {
 	}
 	i.bosses = &bosses{slots: bossSlots(d.Map)}
 	i.exploration = &exploration{}
+	i.trading = &trading{}
 	i.stones = stonesNear(d.Map.Waypoints, i.interest)
 	if d.Match == nil {
 		i.exploration.place = d.Map.Explore
 	}
 	i.components = []component{
-		teleportStep{}, areasStep{}, waypointsStep{}, i.bosses, tradesStep{}, i.exploration,
+		teleportStep{}, areasStep{}, waypointsStep{}, i.bosses, i.trading, i.exploration,
 	}
 	for _, s := range i.bosses.slots {
 		i.raise(s) // up from the start, before anyone is here to hear it

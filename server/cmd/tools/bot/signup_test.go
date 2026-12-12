@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"finga/internal/shared/playerclient"
 )
 
 // node is a fake node's sign-up calls: each path refused 429 its first refuse[path] times, and how many hashing calls ran at once at most.
@@ -101,7 +103,7 @@ func TestASignUpRetriesABusyRefusal(t *testing.T) {
 			"http://server",
 			0,
 			make(chan struct{}, 1),
-		).signUp(ctx); err == nil || busy(err) ||
+		).signUp(ctx); err == nil || playerclient.Busy(err) ||
 			ctx.Err() != nil {
 			t.Errorf("a conflict: %v, retried till %v", err, ctx.Err())
 		}
@@ -170,5 +172,29 @@ func TestTheBotsPaceToTheServersHashes(t *testing.T) {
 	}
 	if c.Account.Password.Concurrent != serverHashes {
 		t.Errorf("the server runs %d hashes at once; the bots pace to %d", c.Account.Password.Concurrent, serverHashes)
+	}
+}
+
+// A bot started against a server it signed up on before finds its account taken, and goes on to log in as it.
+func TestASignUpOnATakenAccountGoesOnToLogIn(t *testing.T) {
+	defer func(rt http.RoundTripper) { http.DefaultClient.Transport = rt }(http.DefaultClient.Transport)
+	http.DefaultClient.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		rec := httptest.NewRecorder()
+		switch r.URL.Path {
+		case "/api/accounts":
+			http.Error(rec, `{"code":110001,"message":"username taken"}`, http.StatusConflict)
+		case "/api/sessions":
+			rec.WriteHeader(http.StatusCreated)
+			_, _ = rec.WriteString(`{"token":"tok"}`)
+		default:
+			rec.WriteHeader(http.StatusCreated)
+			_, _ = rec.WriteString(`{"id":"c-1"}`)
+		}
+		return rec.Result(), nil
+	})
+	b := signUpBot("http://server", 0, make(chan struct{}, 1))
+	token, err := b.signUp(t.Context())
+	if err != nil || token != "tok" || b.id != "c-1" {
+		t.Errorf("a taken account: token %q, id %q, %v", token, b.id, err)
 	}
 }

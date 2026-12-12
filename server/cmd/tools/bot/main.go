@@ -2,17 +2,12 @@
 package main
 
 import (
-	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"maps"
 	"math/rand/v2"
-	"net/http"
 	"os"
 	"slices"
 	"strconv"
@@ -21,7 +16,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -30,8 +24,10 @@ import (
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/nav"
+	"finga/internal/shared/playerclient"
 	"finga/internal/shared/protocol"
 	"finga/internal/shared/steer"
+	"finga/pkg/retry"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 )
@@ -259,7 +255,7 @@ type bot struct {
 	world    *world
 	start    time.Time     // the session's
 	hashing  chan struct{} // a slot for each password hash the server runs at once, which every bot shares
-	codec    *wsconn.ProtoCodec
+	api      playerclient.API
 	rng      *rand.Rand
 
 	mu    sync.Mutex
@@ -268,10 +264,8 @@ type bot struct {
 	token string
 
 	// world state, owned by the play loop
-	conn    *websocket.Conn
-	msgs    chan wsconn.Message
-	closed  chan struct{}
-	quit    chan struct{} // closed as the bot hangs up, so the reader never blocks on msgs
+	conn    *playerclient.Conn
+	quit    chan struct{} // closed as the bot hangs up, so the reader never blocks on the messages
 	mapID   string
 	x, y, z float64
 	dead    bool
@@ -418,7 +412,7 @@ func newBot(url, name, charName string, index int) *bot {
 		name:        name,
 		charName:    charName,
 		index:       index,
-		codec:       protocol.ClientCodec(wsconn.Binary),
+		api:         playerclient.API{URL: url},
 		rng:         rand.New(rand.NewPCG(uint64(index), uint64(time.Now().UnixNano()))),
 		kills:       newKills(),
 		born:        time.Now(),
@@ -475,17 +469,11 @@ func (b *bot) play(ctx context.Context, all []*bot) {
 	}
 }
 
-// signUp makes the bot's account, logs in and makes its character, each call tried again after a busy refusal, so a crowd of bots all get in.
+// signUp makes the bot's account, logs in and makes its character, each call tried again after a busy refusal, so a crowd of bots all get in. An account that is there already is the bot's, from an earlier run.
 func (b *bot) signUp(ctx context.Context) (string, error) {
 	err := b.retried(ctx, func() error {
 		return b.hashed(ctx, func() error {
-			_, err := b.rest(
-				ctx,
-				"POST",
-				"/api/accounts",
-				"",
-				map[string]string{"username": b.name, "password": "correct horse"},
-			)
+			_, err := b.api.SignUp(ctx, b.name, playerclient.Password)
 			return err
 		})
 	})
@@ -499,34 +487,25 @@ func (b *bot) signUp(ctx context.Context) (string, error) {
 	}); err != nil {
 		return "", err
 	}
-	var created map[string]any
-	if err := b.retried(ctx, func() (err error) {
-		created, err = b.rest(ctx, "POST", "/api/characters", token, map[string]string{"name": b.charName})
-		return err
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := b.retried(ctx, func() error {
+		return b.api.Call(ctx, "POST", "/api/characters", token, map[string]string{"name": b.charName}, &created)
 	}); err != nil {
 		return "", err
 	}
-	b.id, _ = created["id"].(string)
+	b.id = created.ID
 	return token, nil
 }
 
 func (b *bot) login(ctx context.Context) (string, error) {
-	var res map[string]any
+	var token string
 	err := b.hashed(ctx, func() (err error) {
-		res, err = b.rest(
-			ctx,
-			"POST",
-			"/api/sessions",
-			"",
-			map[string]string{"username": b.name, "password": "correct horse"},
-		)
+		token, err = b.api.Login(ctx, b.name, playerclient.Password)
 		return err
 	})
-	if err != nil {
-		return "", err
-	}
-	token, _ := res["token"].(string)
-	return token, nil
+	return token, err
 }
 
 // hashed runs call, which hashes a password at the server, once one of the bots' shared slots is free, so they never ask for more hashes at once than the server runs.
@@ -548,100 +527,24 @@ const (
 
 // retried runs call until it isn't refused as busy, waiting longer each time, or until ctx ends.
 func (b *bot) retried(ctx context.Context, call func() error) error {
-	wait := backoffFirst
-	for {
-		err := call()
-		if !busy(err) {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return err
-		case <-time.After(time.Duration(float64(wait) * (0.5 + b.rng.Float64()))):
-		}
-		wait = min(2*wait, backoffMost)
-	}
-}
-
-// refused is a REST call the server answered with an error status.
-type refused struct {
-	call   string
-	status int
-	body   []byte
-}
-
-func (e *refused) Error() string { return fmt.Sprintf("%s: %d %s", e.call, e.status, e.body) }
-
-// busy is whether err is a refusal worth trying again: 429 rate_limited, as a hash finding every slot taken answers, or a login past its rate, or 503.
-func busy(err error) bool {
-	var r *refused
-	return errors.As(err, &r) && (r.status == http.StatusTooManyRequests || r.status == http.StatusServiceUnavailable)
-}
-
-func (b *bot) rest(ctx context.Context, method, path, token string, body any) (map[string]any, error) {
-	var buf bytes.Buffer
-	if body != nil {
-		if err := json.NewEncoder(&buf).Encode(body); err != nil {
-			return nil, err
-		}
-	}
-	req, err := http.NewRequestWithContext(ctx, method, b.url+path, &buf)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	raw, _ := io.ReadAll(res.Body)
-	out := map[string]any{}
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &out)
-	}
-	if res.StatusCode >= 300 {
-		return out, &refused{call: method + " " + path, status: res.StatusCode, body: raw}
-	}
-	return out, nil
+	return playerclient.Retry(ctx, retry.Backoff(backoffFirst, backoffMost), call)
 }
 
 // enter connects and waits for the bot's first Snapshot; on failure it hangs up again.
 func (b *bot) enter(ctx context.Context, token string) (err error) {
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(
-		dialCtx,
-		"ws"+strings.TrimPrefix(b.url, "http")+"/ws",
-		&websocket.DialOptions{Subprotocols: []string{protocol.SubprotocolProto}},
-	)
+	b.quit = make(chan struct{})
+	conn, err := playerclient.Dial(dialCtx, b.url, playerclient.DialOptions{
+		Buffer:  4096,
+		Block:   true, // the bot reads every message: none is dropped
+		Quit:    b.quit,
+		OnFrame: b.down.add,
+	})
 	if err != nil {
 		return err
 	}
-	msgs, closed, quit := make(chan wsconn.Message, 4096), make(chan struct{}), make(chan struct{})
-	b.conn, b.msgs, b.closed, b.quit = conn, msgs, closed, quit
-	go func() {
-		defer close(closed)
-		for {
-			_, data, err := conn.Read(context.Background())
-			if err != nil {
-				return
-			}
-			b.down.add(len(data), time.Now())
-			m, err := b.codec.Decode(data)
-			if err != nil {
-				continue
-			}
-			select {
-			case msgs <- m:
-			case <-quit:
-				return // hung up while the bot wasn't reading
-			}
-		}
-	}()
+	b.conn = conn
 	defer func() {
 		if err != nil {
 			b.hangUp(false) // else its reader would read on, into a channel nobody drains
@@ -658,12 +561,12 @@ func (b *bot) enter(ctx context.Context, token string) (err error) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		select {
-		case m := <-b.msgs:
+		case m := <-b.conn.Msgs:
 			b.observe(m)
 			if m.Type == "Snapshot" {
 				return nil
 			}
-		case <-b.closed:
+		case <-b.conn.Done:
 			return fmt.Errorf("closed before Welcome")
 		case <-ctx.Done():
 			return ctx.Err()
@@ -677,18 +580,14 @@ func (b *bot) enter(ctx context.Context, token string) (err error) {
 func (b *bot) hangUp(normal bool) {
 	close(b.quit)
 	if normal {
-		_ = b.conn.Close(websocket.StatusNormalClosure, "the session is over")
+		b.conn.Close("the session is over")
 	} else {
-		_ = b.conn.CloseNow()
+		b.conn.CloseNow()
 	}
 }
 
 func (b *bot) send(m wsconn.Message) error {
-	data, err := b.codec.Encode(m)
-	if err != nil {
-		return err
-	}
-	return b.conn.Write(context.Background(), websocket.MessageBinary, data)
+	return b.conn.SendMessage(context.Background(), m)
 }
 
 // input holds keys, which go out with the next tick's Input.
@@ -1255,13 +1154,13 @@ func (b *bot) loop(ctx context.Context, all []*bot) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-b.closed:
+		case <-b.conn.Done:
 			return
 		case <-ticker.C:
 		}
 		for drained := false; !drained; {
 			select {
-			case m := <-b.msgs:
+			case m := <-b.conn.Msgs:
 				b.observe(m)
 			default:
 				drained = true
