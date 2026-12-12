@@ -5,9 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
-
 	"finga/pkg/panics"
+	"finga/pkg/retry"
 )
 
 // The resubscribe backoff, doubling from minBackoff to maxBackoff with ±50% jitter: no network sits between the two.
@@ -35,12 +34,7 @@ func Follow[T any](
 	handle func(T),
 	opts FollowOptions,
 ) {
-	b := &backoff.ExponentialBackOff{
-		InitialInterval:     minBackoff,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         maxBackoff,
-	}
+	b := retry.Backoff(minBackoff, maxBackoff)
 	for {
 		start := time.Now()
 		err := follow(ctx, subscribe, sync, handle)
@@ -53,15 +47,9 @@ func Follow[T any](
 		if opts.OnBreak != nil {
 			opts.OnBreak(err)
 		}
-		if time.Since(start) > maxBackoff {
-			b.Reset() // it held, so this is no crash loop
-		}
-		t := time.NewTimer(b.NextBackOff())
-		select {
-		case <-ctx.Done():
-			t.Stop()
+		retry.AfterRun(b, time.Since(start))
+		if !retry.Sleep(ctx, b.NextBackOff()) {
 			return
-		case <-t.C:
 		}
 	}
 }

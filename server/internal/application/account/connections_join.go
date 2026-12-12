@@ -12,6 +12,7 @@ import (
 
 	model "finga/internal/model/account"
 	"finga/internal/shared/kernel"
+	"finga/pkg/retry"
 )
 
 const (
@@ -272,12 +273,7 @@ func (r *Connections) join(
 			return joined, err
 		},
 		backoff.WithBackOff(
-			&backoff.ExponentialBackOff{
-				InitialInterval:     joinRetryFirst,
-				RandomizationFactor: backoff.DefaultRandomizationFactor,
-				Multiplier:          2,
-				MaxInterval:         joinRetryMax,
-			},
+			retry.Backoff(joinRetryFirst, joinRetryMax),
 		),
 		backoff.WithMaxElapsedTime(0),
 	)
@@ -350,12 +346,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 			return struct{}{}, err
 		},
 		backoff.WithBackOff(
-			&backoff.ExponentialBackOff{
-				InitialInterval:     joinRetryFirst,
-				RandomizationFactor: backoff.DefaultRandomizationFactor,
-				Multiplier:          2,
-				MaxInterval:         joinRetryMax,
-			},
+			retry.Backoff(joinRetryFirst, joinRetryMax),
 		),
 		backoff.WithMaxElapsedTime(0),
 	)
@@ -399,12 +390,7 @@ func (r *Connections) Register(s *Connection) {
 				return struct{}{}, err
 			},
 			backoff.WithBackOff(
-				&backoff.ExponentialBackOff{
-					InitialInterval:     registerRetry,
-					RandomizationFactor: backoff.DefaultRandomizationFactor,
-					Multiplier:          2,
-					MaxInterval:         registerRetryMax,
-				},
+				retry.Backoff(registerRetry, registerRetryMax),
 			),
 			backoff.WithMaxElapsedTime(0),
 		)

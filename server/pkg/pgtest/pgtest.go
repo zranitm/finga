@@ -21,6 +21,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"finga/pkg/dbx"
+	"finga/pkg/retry"
 )
 
 const (
@@ -239,12 +240,7 @@ func startContainer(ctx context.Context) (*postgres.PostgresContainer, error) {
 			return c, nil
 		},
 		backoff.WithBackOff(
-			&backoff.ExponentialBackOff{
-				InitialInterval:     startBackoff,
-				RandomizationFactor: backoff.DefaultRandomizationFactor,
-				Multiplier:          2,
-				MaxInterval:         4 * startBackoff,
-			},
+			retry.Backoff(startBackoff, 4*startBackoff),
 		),
 		backoff.WithMaxElapsedTime(startBudget),
 	)

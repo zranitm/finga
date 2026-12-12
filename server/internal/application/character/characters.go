@@ -12,6 +12,7 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
+	"finga/pkg/retry"
 )
 
 // CreateInput is a new character; every one starts as the class at the root of the tree.
@@ -111,12 +112,7 @@ func (s *cases) grantStarter(ctx context.Context, c model.Character) {
 			return struct{}{}, last
 		},
 		backoff.WithBackOff(
-			&backoff.ExponentialBackOff{
-				InitialInterval:     starterBackoff,
-				RandomizationFactor: backoff.DefaultRandomizationFactor,
-				Multiplier:          2,
-				MaxInterval:         maxStarterBackoff,
-			},
+			retry.Backoff(starterBackoff, maxStarterBackoff),
 		),
 		backoff.WithMaxElapsedTime(0),
 	)

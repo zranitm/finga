@@ -13,6 +13,7 @@ import (
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
+	"finga/pkg/retry"
 )
 
 // Join takes the character off any map it is on first, so a login elsewhere or a rejoin never starts at an older save; it holds the character's lock throughout.
@@ -427,12 +428,7 @@ func withCheckpoint(c model.Character, cp model.Checkpoint) model.Character {
 }
 
 func busyBackOff() *backoff.ExponentialBackOff {
-	return &backoff.ExponentialBackOff{
-		InitialInterval:     busyRetryFirst,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         busyRetryMax,
-	}
+	return retry.Backoff(busyRetryFirst, busyRetryMax)
 }
 
 // Offline runs do if the character is on no map and no save of it is pending or under way, holding its lock so no join or leave starts before do returns; ran is false, and do not run, while the world holds the character.
