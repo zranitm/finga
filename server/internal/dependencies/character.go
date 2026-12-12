@@ -17,25 +17,15 @@ func buildCharacter(
 	data *gamedata.Data,
 	items *item.Module,
 ) (*character.Module, error) {
-	m, err := h.Module("character")
-	if err != nil {
-		return nil, err
-	}
-	pool, dbMetrics, err := m.Database(ctx) // fails fast on an unreachable database
-	if err != nil {
-		return nil, err
-	}
-	calls, err := m.Calls()
-	if err != nil {
-		return nil, err
-	}
-	return character.New(
-		character.Deps{
-			Calls:  calls,
-			Logger: m.Logger,
-			Data:   data,
-			Item:   items,
-			Store:  repository.NewPostgres(pool, dbMetrics),
-		},
-	)
+	return build(ctx, h, "character", withDatabase, func(p parts) (*character.Module, error) {
+		return character.New(
+			character.Deps{
+				Calls:  p.Calls,
+				Logger: p.Logger,
+				Data:   data,
+				Item:   items,
+				Store:  repository.NewPostgres(p.Pool, p.DBMetrics),
+			},
+		)
+	})
 }
