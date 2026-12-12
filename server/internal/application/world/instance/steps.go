@@ -82,17 +82,19 @@ func (n *interest) shiftOf(b body, x, z float64) shift {
 func (i *Instance) stepPlayers(
 	views []model.PlayerView,
 ) (full []model.PlayerView, steps []model.PlayerStep, shifted []shiftedPlayer) {
-	for _, v := range views {
+	for k := range views {
+		vp := &views[k] // the field table reads it by address, so it stays in the slice
+		v := *vp
 		p := i.players[v.ID]
 		now := sentPlayerOf(v)
 		old := p.sent
 		at := i.interest.shiftOf(playerOf(v.ID), v.State.X, v.State.Z)
-		if old == nil || at == unfiled || !sameButMotion(v, old.view) {
+		if old == nil || at == unfiled || !sameButMotion(vp, &old.view) {
 			p.sent, p.waiting = now, false
 			full = append(full, v)
 			continue
 		}
-		if at == stays && !i.mode().pvp() && motionOnly(v, old.view) && (i.tick+uint64(v.Slot))%2 != 0 &&
+		if at == stays && !i.mode().pvp() && motionOnly(vp, &old.view) && (i.tick+uint64(v.Slot))%2 != 0 &&
 			i.interest.crowded(i.interest.of(v.State.X, v.State.Z), i.tick) {
 			p.waiting = true // its baseline stays, so the step it goes in is read from where all its watchers hold it
 			continue
@@ -122,12 +124,16 @@ func (i *Instance) stepPlayers(
 		if now.hz != old.hz {
 			st.HZ = new(now.hz)
 		}
-		stepFields(&st, v, old.view)
+		steps = append(
+			steps,
+			st,
+		) // set in place: its fields are set through a pointer, which would put it on the heap alone
+		cur := &steps[len(steps)-1]
+		stepFields(cur, vp, &old.view)
 		if at == moves {
-			shifted = append(shifted, shiftedPlayer{v, st})
-			continue
+			shifted = append(shifted, shiftedPlayer{v, *cur})
+			steps = steps[:len(steps)-1]
 		}
-		steps = append(steps, st)
 	}
 	return full, steps, shifted
 }
@@ -137,7 +143,9 @@ func (i *Instance) stepMobs(
 	views []model.MobView,
 	removed []uint64,
 ) (full []model.MobView, steps []model.MobStep, shifted []shiftedMob) {
-	for _, v := range views {
+	for k := range views {
+		vp := &views[k]
+		v := *vp
 		now := sentMobOf(v)
 		old, had := i.mobSent[v.ID]
 		i.mobSent[v.ID] = now
@@ -146,7 +154,7 @@ func (i *Instance) stepMobs(
 			slices.Contains(removed, v.ID) { // a mob killed as it came is sent whole in the cell it's lifted from
 			at = unfiled
 		}
-		if !had || at == unfiled || !sameMobButMotion(v, old.view) {
+		if !had || at == unfiled || !sameMobButMotion(vp, &old.view) {
 			full = append(full, v)
 			continue
 		}
@@ -154,12 +162,13 @@ func (i *Instance) stepMobs(
 		if now.yaw != old.yaw {
 			st.Yaw = new(now.yaw)
 		}
-		stepMobFields(&st, v, old.view)
-		if at == moves {
-			shifted = append(shifted, shiftedMob{v, st})
-			continue
-		}
 		steps = append(steps, st)
+		cur := &steps[len(steps)-1]
+		stepMobFields(cur, vp, &old.view)
+		if at == moves {
+			shifted = append(shifted, shiftedMob{v, *cur})
+			steps = steps[:len(steps)-1]
+		}
 	}
 	for _, id := range removed {
 		delete(i.mobSent, id)
@@ -190,12 +199,12 @@ func (i *Instance) toldMob(v model.MobView) {
 
 // sameSent is whether two views of a player are the same in every field a step or a whole view carries, as the wire has them.
 func sameSent(a, b *sentPlayer) bool {
-	return sameButMotion(a.view, b.view) && motionOnly(a.view, b.view) &&
+	return sameButMotion(&a.view, &b.view) && motionOnly(&a.view, &b.view) &&
 		a.x == b.x && a.y == b.y && a.z == b.z && a.vx == b.vx && a.vy == b.vy && a.vz == b.vz && a.hx == b.hx && a.hz == b.hz
 }
 
 func sameMobSent(a, b sentMob) bool {
-	return sameMobButMotion(a.view, b.view) && sameMobMotion(a.view, b.view) &&
+	return sameMobButMotion(&a.view, &b.view) && sameMobMotion(&a.view, &b.view) &&
 		a.x == b.x && a.y == b.y && a.z == b.z && a.yaw == b.yaw
 }
 

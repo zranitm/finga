@@ -70,7 +70,7 @@ func TestAnEnhancedWeaponMakesTheViewWhole(t *testing.T) {
 	was := model.PlayerView{WeaponEnhancement: 3}
 	now := was
 	now.WeaponEnhancement = 4
-	if sameButMotion(now, was) {
+	if sameButMotion(&now, &was) {
 		t.Fatal("a weapon enhanced from 3 to 4 left the view a candidate for a step, which can't carry it")
 	}
 }
