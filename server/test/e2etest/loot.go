@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -206,11 +205,7 @@ func (l *Looter) Pump(d time.Duration, pred func(wsconn.Message) bool) bool {
 
 // trySend is send without failing the test, for goroutines.
 func (l *Looter) trySend(m wsconn.Message) error {
-	b, err := l.codec.Encode(m)
-	if err != nil {
-		return err
-	}
-	return l.Conn.Write(context.Background(), websocket.MessageBinary, b)
+	return l.Conn.SendMessage(context.Background(), m)
 }
 
 // Input sends one input at the next sequence number.

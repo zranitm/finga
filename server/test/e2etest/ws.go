@@ -2,14 +2,11 @@ package e2etest
 
 import (
 	"context"
-	"net/http"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
-
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/shared/playerclient"
 	"finga/internal/shared/protocol"
 	"finga/pkg/wsconn"
 )
@@ -19,8 +16,7 @@ type Player struct {
 	t     *testing.T
 	ID    string
 	Token string // the session token after Hello rotated it
-	Conn  *websocket.Conn
-	codec *wsconn.ProtoCodec
+	Conn  *playerclient.Conn
 	msgs  chan wsconn.Message
 	done  chan struct{}    // closed when the reader stops (connection closed)
 	held  []wsconn.Message // read past by hello, for the next read
@@ -45,11 +41,14 @@ func (p *Player) NextSeq() uint32 {
 // Enter signs username up, creates their character and connects it, checking the Welcome names it.
 func (s *Stack) Enter(t *testing.T, username, charName, class string) *Player {
 	t.Helper()
-	s.MustStatus(
-		s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}),
-		http.StatusCreated,
-	)
-	token := s.Call("POST", "/api/sessions", "", map[string]string{"username": username, "password": "correct horse"}).Body["token"].(string)
+	api := playerclient.API{URL: s.URL}
+	if made, err := api.SignUp(t.Context(), username, playerclient.Password); err != nil || !made {
+		t.Fatalf("sign up %s: made %t, %v", username, made, err)
+	}
+	token, err := api.Login(t.Context(), username, playerclient.Password)
+	if err != nil {
+		t.Fatal(err)
+	}
 	id := s.newCharacter(t, token, charName, class)
 	p := s.Connect(t, id)
 	if w, _ := p.Hello(token); w.GetCharacter().GetName() != charName {
@@ -113,26 +112,18 @@ func (p *Player) Hello(token string) (*clientv1.Welcome, *clientv1.Snapshot) {
 // Connect opens the WebSocket for a character without saying Hello.
 func (s *Stack) Connect(t *testing.T, id string) *Player {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	// A same-page browser Origin, so the server's origin check runs as it does for players.
-	conn, _, err := websocket.Dial(
-		ctx,
-		"ws"+strings.TrimPrefix(s.URL, "http")+"/ws",
-		&websocket.DialOptions{
-			HTTPHeader:   http.Header{"Origin": {s.URL}},
-			Subprotocols: []string{protocol.SubprotocolProto},
-		},
-	)
+	conn, err := playerclient.Dial(ctx, s.URL, playerclient.DialOptions{Origin: s.URL, Block: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = conn.CloseNow() })
+	t.Cleanup(conn.CloseNow)
 	p := &Player{
 		t:     t,
 		ID:    id,
 		Conn:  conn,
-		codec: protocol.ClientCodec(wsconn.Binary),
 		msgs:  make(chan wsconn.Message, 1024),
 		done:  make(chan struct{}),
 		stack: s,
@@ -140,15 +131,7 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	go func() {
 		defer close(p.done)
 		view := protocol.NewExpander(id)
-		for {
-			_, data, err := conn.Read(context.Background())
-			if err != nil {
-				return
-			}
-			m, err := p.codec.Decode(data)
-			if err != nil {
-				return
-			}
+		forward := func(m wsconn.Message) {
 			switch d := m.Data.(type) {
 			case *clientv1.Snapshot:
 				view.Snapshot(d)
@@ -157,6 +140,21 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 			}
 			p.msgs <- m
 		}
+		for {
+			select {
+			case m := <-conn.Msgs:
+				forward(m)
+			case <-conn.Done:
+				for {
+					select {
+					case m := <-conn.Msgs:
+						forward(m)
+					default:
+						return
+					}
+				}
+			}
+		}
 	}()
 	return p
 }
@@ -164,11 +162,7 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 // Send encodes m and writes it to the connection.
 func (p *Player) Send(m wsconn.Message) {
 	p.t.Helper()
-	b, err := p.codec.Encode(m)
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	if err := p.Conn.Write(context.Background(), websocket.MessageBinary, b); err != nil {
+	if err := p.Conn.SendMessage(context.Background(), m); err != nil {
 		p.t.Fatal(err)
 	}
 }
