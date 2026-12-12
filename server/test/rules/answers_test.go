@@ -5,6 +5,7 @@ package rules_test
 import (
 	"go/ast"
 	"go/token"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -53,17 +54,16 @@ func answersOf(files []*ast.File) map[string]string {
 
 // namesIn is the quoted names between start and the next stop in the client's source, lower-camel as the client writes them.
 func namesIn(src, start, stop string) []string {
-	i := strings.Index(src, start)
-	if i < 0 {
+	_, rest, found := strings.Cut(src, start)
+	if !found {
 		return nil
 	}
-	rest := src[i+len(start):]
-	end := strings.Index(rest, stop)
-	if end < 0 {
+	union, _, found := strings.Cut(rest, stop)
+	if !found {
 		return nil
 	}
 	var out []string
-	for _, m := range regexp.MustCompile(`'(\w+)'`).FindAllStringSubmatch(rest[:end], -1) {
+	for _, m := range regexp.MustCompile(`'(\w+)'`).FindAllStringSubmatch(union, -1) {
 		out = append(out, m[1])
 	}
 	slices.Sort(out)
@@ -145,10 +145,7 @@ type ActionType = 'attack';
 		"a send the route answers with a reply":  func(a map[string]string) { a["ChatSend"] = "Responds" },
 		"an action that now answers":             func(a map[string]string) { a["Attack"] = "Responds" },
 	} {
-		a := map[string]string{}
-		for k, v := range agreeing {
-			a[k] = v
-		}
+		a := maps.Clone(agreeing)
 		change(a)
 		if len(answerDrift(a, socket)) == 0 {
 			t.Errorf("%s was not found", name)
