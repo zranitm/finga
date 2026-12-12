@@ -13,7 +13,7 @@ import (
 
 var cluster *pgtest.Cluster
 
-// TestMain starts an empty template: some tests migrate only some files,.
+// TestMain starts an empty template: some tests migrate only some files.
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 	var err error
