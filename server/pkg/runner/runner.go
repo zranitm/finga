@@ -13,10 +13,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
 	"golang.org/x/sync/errgroup"
 
 	"finga/pkg/panics"
+	"finga/pkg/retry"
 )
 
 // Server is what a listener serves.
@@ -128,7 +128,7 @@ func (r *Runner) runTasks(ctx context.Context, fatal fatalFunc) {
 
 // keep runs t again after each failure before shutdown, waiting longer after each failure in a row; a run past restartMax starts the wait over.
 func (r *Runner) keep(ctx context.Context, t Task, fatal fatalFunc) {
-	wait := &backoff.ExponentialBackOff{InitialInterval: restartFirst, Multiplier: 2, MaxInterval: restartMax}
+	wait := retry.Backoff(restartFirst, restartMax)
 	wait.Reset()
 	for {
 		began := time.Now()
@@ -139,20 +139,14 @@ func (r *Runner) keep(ctx context.Context, t Task, fatal fatalFunc) {
 			}
 			return
 		}
-		if time.Since(began) > restartMax {
-			wait.Reset()
-		}
+		retry.AfterRun(wait, time.Since(began))
 		pause := wait.NextBackOff()
 		r.opts.Logger.ErrorContext(
 			ctx,
 			"task failed; restarting",
 			append(t.attrs(), "err", early(ctx, err), "after", pause)...)
-		timer := time.NewTimer(pause)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
+		if !retry.Sleep(ctx, pause) {
 			return
-		case <-timer.C:
 		}
 		if r.opts.Restarts != nil { // counted as it restarts, so a shutdown during the wait counts none
 			r.opts.Restarts.Inc(t.Module, t.Name)

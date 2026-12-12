@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"finga/pkg/retry"
 )
 
 // DBTX is what queries run on; *pgxpool.Pool, pgx.Tx and sqlc's DBTX satisfy it.
@@ -112,12 +114,7 @@ func InTx(ctx context.Context, db Beginner, fn func(tx pgx.Tx) error, opts ...Tx
 			return struct{}{}, last
 		},
 		backoff.WithBackOff(
-			&backoff.ExponentialBackOff{
-				InitialInterval:     retryFirst,
-				RandomizationFactor: backoff.DefaultRandomizationFactor,
-				Multiplier:          2,
-				MaxInterval:         retryMax,
-			},
+			retry.Backoff(retryFirst, retryMax),
 		),
 		backoff.WithMaxTries(maxAttempts),
 		backoff.WithMaxElapsedTime(0),

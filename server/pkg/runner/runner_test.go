@@ -655,12 +655,10 @@ func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 	if err := stop(); err != nil {
 		t.Fatal(err)
 	}
-	if first, second := began[1].Sub(
-		began[0],
-	), began[2].Sub(
-		began[1],
-	); first < 100*time.Millisecond ||
-		second < 200*time.Millisecond {
+	// The waits are jittered by up to half either way, so a sample says only that the first was not shorter than half of
+	// 100 ms and the second not shorter than half of the doubled 200 ms.
+	first, second := began[1].Sub(began[0]), began[2].Sub(began[1])
+	if first < 50*time.Millisecond || second < 100*time.Millisecond {
 		t.Fatalf("restarted after %s, then %s", first, second)
 	}
 }

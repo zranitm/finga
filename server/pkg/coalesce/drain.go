@@ -2,9 +2,10 @@ package coalesce
 
 import (
 	"context"
-	"time"
 
 	"github.com/cenkalti/backoff/v5"
+
+	"finga/pkg/retry"
 )
 
 // Outcome is what a consumer made of a value it took.
@@ -38,17 +39,7 @@ func (q *Queue[K, V]) Drain(ctx context.Context, wait backoff.BackOff, handle fu
 		case Handled:
 			wait.Reset()
 		case Retry:
-			pause(ctx, wait.NextBackOff())
+			retry.Sleep(ctx, wait.NextBackOff())
 		}
-	}
-}
-
-// pause waits d, or until ctx ends.
-func pause(ctx context.Context, d time.Duration) {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-	case <-ctx.Done():
 	}
 }

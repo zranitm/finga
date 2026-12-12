@@ -9,13 +9,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
 	"golang.org/x/sync/errgroup"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 	"finga/pkg/coalesce"
 	"finga/pkg/panics"
+	"finga/pkg/retry"
 )
 
 const (
@@ -129,12 +129,7 @@ func (p *Copy) reset() {
 
 // sendUpdates sends each member's newest update in turn; one that may pass is retried behind the others, after a pause.
 func (p *Copy) sendUpdates(ctx context.Context) {
-	wait := &backoff.ExponentialBackOff{
-		InitialInterval:     retryFirst,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         retryMax,
-	}
+	wait := retry.Backoff(retryFirst, retryMax)
 	p.updates.Drain(ctx, wait, func(u model.MemberUpdate) coalesce.Outcome {
 		callCtx, cancel := context.WithTimeout(ctx, callTimeout)
 		err := p.social.UpdateMember(callCtx, u)

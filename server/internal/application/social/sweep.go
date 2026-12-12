@@ -5,10 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
-
 	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
+	"finga/pkg/retry"
 )
 
 // A node's players go offline once its subscription has stayed gone nodeGrace; marking them takes up to sweepTimeout, and a sweep cut short tries again after sweepRetry, backing off to sweepRetryMax.
@@ -21,17 +20,12 @@ const (
 
 // NodeLeft says a node's subscription ended: once it has stayed gone nodeGrace, its players go offline; one back in time registers them again.
 func (m *Module) NodeLeft(node string) {
-	retry := &backoff.ExponentialBackOff{
-		InitialInterval:     sweepRetry,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         sweepRetryMax,
-	}
+	wait := retry.Backoff(sweepRetry, sweepRetryMax)
 	var try func()
 	try = func() {
 		m.panics.Do(context.Background(), panics.FlowJob, func() {
 			if err := m.sweepGone(node); err != nil && !errors.Is(err, errBack) {
-				time.AfterFunc(retry.NextBackOff(), try) // a dead node never comes back to finish it
+				time.AfterFunc(wait.NextBackOff(), try) // a dead node never comes back to finish it
 			}
 		}, "job", "sweep", "node_id", node)
 	}

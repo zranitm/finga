@@ -6,12 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
-
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
 	"finga/pkg/coalesce"
 	"finga/pkg/panics"
+	"finga/pkg/retry"
 )
 
 // persistence saves with retries until the maps have stopped, then retries each checkpoint left until it lands or the flush budget ends; a flusher's panic is returned.
@@ -35,12 +34,7 @@ func (w *World) persistence() error {
 
 // saveWhile saves until ctx ends; a failed save retries behind the others, so one failing save holds up no other.
 func (w *World) saveWhile(ctx context.Context) {
-	wait := &backoff.ExponentialBackOff{
-		InitialInterval:     saveRetryFirst,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         saveRetryMax,
-	}
+	wait := retry.Backoff(saveRetryFirst, saveRetryMax)
 	unexplained := map[kernel.CharacterID]time.Time{} // since when each character's saves fail without a reason
 	w.saves.Drain(ctx, wait, func(cp model.Checkpoint) coalesce.Outcome {
 		err := w.saveOnce(ctx, cp)
@@ -89,12 +83,7 @@ func (w *World) dropped(ctx context.Context, cp model.Checkpoint, reason string,
 // lastTries saves cp once the maps have stopped, retrying until it lands, is refused or ctx, the flush budget, ends; a lost save is logged and counted.
 func (w *World) lastTries(ctx context.Context, cp model.Checkpoint) {
 	defer w.saves.Done(cp, false)
-	wait := &backoff.ExponentialBackOff{
-		InitialInterval:     saveRetryFirst,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         saveRetryMax,
-	}
+	wait := retry.Backoff(saveRetryFirst, saveRetryMax)
 	wait.Reset()
 	for {
 		err := w.saveOnce(ctx, cp)
@@ -108,12 +97,7 @@ func (w *World) lastTries(ctx context.Context, cp model.Checkpoint) {
 			w.dropped(ctx, cp, DropShutdown, err)
 			return
 		}
-		t := time.NewTimer(wait.NextBackOff())
-		select {
-		case <-t.C:
-		case <-ctx.Done():
-			t.Stop()
-		}
+		retry.Sleep(ctx, wait.NextBackOff())
 	}
 }
 

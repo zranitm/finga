@@ -9,6 +9,7 @@ import (
 
 	"github.com/cenkalti/backoff/v5"
 
+	"finga/pkg/retry"
 	"finga/pkg/transient"
 )
 
@@ -53,12 +54,7 @@ func retried[T any](
 	)
 	defer cancel()
 	tries := 0
-	wait := &backoff.ExponentialBackOff{
-		InitialInterval:     retryFirst,
-		RandomizationFactor: backoff.DefaultRandomizationFactor,
-		Multiplier:          2,
-		MaxInterval:         retryMax,
-	}
+	wait := retry.Backoff(retryFirst, retryMax)
 	out, err := backoff.Retry(ctx, func() (T, error) {
 		tries++
 		tryCtx, cancelTry := context.WithTimeout(ctx, tryTimeout)
