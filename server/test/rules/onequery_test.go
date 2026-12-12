@@ -76,6 +76,29 @@ func isQuery(fn *types.Func) bool {
 	return poolTypes[named.Obj().Name()] == path && slices.Contains(poolCalls, fn.Name())
 }
 
+// handed reports whether the call gives a function of another package a pool, a transaction or a dbx.DBTX to run on: a library's own statement, as outboxpg's and idempotencypg's are, one each; a constructor only keeps it.
+func handed(fn *types.Func, call *ast.CallExpr, info *types.Info, here *types.Package) bool {
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Recv() != nil || fn.Pkg() == nil || fn.Pkg() == here || strings.HasPrefix(fn.Name(), "New") {
+		return false
+	}
+	for _, arg := range call.Args {
+		t := types.Unalias(info.TypeOf(arg))
+		if p, ok := t.(*types.Pointer); ok {
+			t = types.Unalias(p.Elem())
+		}
+		named, ok := t.(*types.Named)
+		if !ok || named.Obj().Pkg() == nil {
+			continue
+		}
+		path, name := named.Obj().Pkg().Path(), named.Obj().Name()
+		if poolTypes[name] == path || name == "DBTX" && strings.HasSuffix(path, "/pkg/dbx") {
+			return true
+		}
+	}
+	return false
+}
+
 func isInTx(fn *types.Func) bool {
 	return fn.Name() == "InTx" && fn.Pkg() != nil && strings.HasSuffix(fn.Pkg().Path(), "/pkg/dbx")
 }
@@ -114,7 +137,7 @@ func (c *counter) count(decl *ast.FuncDecl, visiting map[*ast.FuncDecl]bool) que
 		case fn == nil:
 		case isInTx(fn):
 			out.inTx = true
-		case isQuery(fn):
+		case isQuery(fn), handed(fn, call, c.pkg.TypesInfo, c.pkg.Types):
 			out.n++
 			out.looped = out.looped || loops > 0
 		case c.decls[fn] != nil:
@@ -247,6 +270,7 @@ func TestTheCheckFindsEveryMethodThatIsNotOneQuery(t *testing.T) {
 	}
 	got := moreThanOne(stores)
 	want := []string{
+		"store.Postgres.DelegatedTwice: 2 queries",
 		"store.Postgres.FindAndCount: 2 queries",
 		"store.Postgres.FindEach: a query in a loop",
 		"store.Postgres.FindInTx: a transaction around one query",
