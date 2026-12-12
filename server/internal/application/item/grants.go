@@ -422,31 +422,20 @@ func (s *cases) add(
 			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: delta, Cause: cause, OccurredAt: now})
 	}
 	var res Changes
-	left := quantity
-	if tmpl.MaxStack > 1 {
-		for k := range inv {
-			it := &inv[k]
-			room := tmpl.MaxStack - it.Quantity
-			if it.Worn() || it.TemplateID != tmpl.ID || room <= 0 {
-				continue
-			}
-			take := min(room, left)
-			it.Quantity += take
-			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
-				return Changes{}, err
-			}
-			if err := record(it, model.EventStacked, take); err != nil {
-				return Changes{}, err
-			}
-			res.Changed = append(res.Changed, slotOf(*it))
-			left -= take
-			if left == 0 {
-				break
-			}
+	steps, left := model.StackInto(inv, tmpl.ID, tmpl.MaxStack, quantity)
+	for _, st := range steps {
+		it := &inv[st.At]
+		it.Quantity += st.Take
+		if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+			return Changes{}, err
 		}
+		if err := record(it, model.EventStacked, st.Take); err != nil {
+			return Changes{}, err
+		}
+		res.Changed = append(res.Changed, model.SlotOf(*it))
 	}
 	if left > 0 {
-		slot, ok := freeSlot(inv, tmpl.Tab)
+		slot, ok := model.FreeSlot(inv, tmpl.Tab)
 		if !ok {
 			return Changes{}, model.TabFull(tmpl.Tab)
 		}
@@ -465,7 +454,7 @@ func (s *cases) add(
 		if err := record(&it, model.EventCreated, left); err != nil {
 			return Changes{}, err
 		}
-		res.Changed = append(res.Changed, slotOf(it))
+		res.Changed = append(res.Changed, model.SlotOf(it))
 	}
 	return res, nil
 }
@@ -493,7 +482,7 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	if err != nil {
 		return Changes{}, err
 	}
-	src := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
+	src := model.Find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if src == nil {
 		return Changes{}, kernel.ErrItemNotFound
 	}
@@ -508,7 +497,7 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	}
 	now := time.Now()
 	from := model.Slot{Tab: src.Tab, Slot: src.Slot}
-	dst := find(inv, func(it model.Item) bool { return it.Tab == in.Tab && it.Slot == in.Slot })
+	dst := model.Find(inv, func(it model.Item) bool { return it.Tab == in.Tab && it.Slot == in.Slot })
 	switch {
 	case dst == nil:
 		src.Slot = in.Slot
@@ -519,7 +508,7 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 			Append(ctx, model.Event{ItemID: src.ID, Kind: model.EventMoved, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
-		return Changes{Changed: []model.Slot{from, slotOf(*src)}}, nil
+		return Changes{Changed: []model.Slot{from, model.SlotOf(*src)}}, nil
 	case dst.TemplateID != src.TemplateID:
 		return Changes{}, kernel.ErrSlotHoldsOtherItem
 	}
@@ -549,12 +538,12 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		if err := uow.Items().Destroy(ctx, src.ID); err != nil {
 			return Changes{}, err
 		}
-		return Changes{Changed: []model.Slot{from, slotOf(*dst)}}, nil
+		return Changes{Changed: []model.Slot{from, model.SlotOf(*dst)}}, nil
 	}
 	if err := uow.Items().SetQuantity(ctx, src.ID, src.Quantity); err != nil {
 		return Changes{}, err
 	}
-	return Changes{Changed: []model.Slot{slotOf(*src), slotOf(*dst)}}, nil
+	return Changes{Changed: []model.Slot{model.SlotOf(*src), model.SlotOf(*dst)}}, nil
 }
 
 // Discard destroys a whole item or part of a stack.
@@ -671,7 +660,7 @@ func discardLocked(
 	if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
 		return model.Slot{}, err
 	}
-	return slotOf(it), nil
+	return model.SlotOf(it), nil
 }
 
 // Use takes one of a usable item from its stack, once per key; what it does, such as the HP a potion restores, the caller applies.
@@ -721,7 +710,7 @@ func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 	if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
 		return Changes{}, err
 	}
-	return Changes{Changed: []model.Slot{slotOf(it)}}, nil
+	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil
 }
 
 // Equip wears an inventory item; a worn item in that slot swaps into the inventory slot the new one left, so a swap works with a full tab.
@@ -749,7 +738,7 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	if err != nil {
 		return Changes{}, err
 	}
-	it := find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
+	it := model.Find(inv, func(it model.Item) bool { return it.ID == in.ItemID })
 	if it == nil {
 		return Changes{}, kernel.ErrItemNotFound
 	}
@@ -763,7 +752,7 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	if tmpl.Tab != gamedata.Equip {
 		return Changes{}, kernel.ErrNotEquipment
 	}
-	slot, err := equipSlotFor(s.content.EquipSlots(), tmpl.Slot, in.EquipSlot, inv)
+	slot, err := model.EquipSlotFor(s.content.EquipSlots(), tmpl.Slot, in.EquipSlot, inv)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -790,7 +779,7 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	}
 	now, cause := time.Now(), playerCause(in.Key)
 	left := model.Slot{Tab: it.Tab, Slot: it.Slot}
-	off := find(inv, func(w model.Item) bool { return w.EquipSlot == slot })
+	off := model.Find(inv, func(w model.Item) bool { return w.EquipSlot == slot })
 	// In before the worn item leaves: one item per equip slot holds at commit.
 	if err := uow.Items().SetEquipped(ctx, it.ID, slot); err != nil {
 		return Changes{}, err
@@ -810,13 +799,13 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 			return Changes{}, err
 		}
 		off.Tab, off.Slot, off.EquipSlot = left.Tab, left.Slot, ""
-		changed = slotOf(*off)
+		changed = model.SlotOf(*off)
 	}
 	on := *it
 	return Changes{
 		Changed:   []model.Slot{changed},
 		Equipment: []model.WornSlot{{Slot: slot, Item: &on}},
-		Worn:      wornOf(inv),
+		Worn:      model.WornItems(inv),
 	}, nil
 }
 
@@ -851,14 +840,14 @@ func (s *cases) unequip(
 	if err != nil {
 		return Changes{}, err
 	}
-	off := find(inv, func(it model.Item) bool { return it.EquipSlot == in.EquipSlot })
+	off := model.Find(inv, func(it model.Item) bool { return it.EquipSlot == in.EquipSlot })
 	if off == nil {
 		return Changes{}, kernel.ErrNothingWorn
 	}
-	to, ok := freeSlot(inv, gamedata.Equip)
+	to, ok := model.FreeSlot(inv, gamedata.Equip)
 	if in.ToSlot != nil {
 		to = *in.ToSlot
-		if find(inv, func(it model.Item) bool { return it.Tab == gamedata.Equip && it.Slot == to }) != nil {
+		if model.Find(inv, func(it model.Item) bool { return it.Tab == gamedata.Equip && it.Slot == to }) != nil {
 			return Changes{}, kernel.ErrSlotTaken
 		}
 	} else if !ok {
@@ -873,36 +862,10 @@ func (s *cases) unequip(
 	}
 	off.Tab, off.Slot, off.EquipSlot = gamedata.Equip, to, ""
 	return Changes{
-		Changed:   []model.Slot{slotOf(*off)},
+		Changed:   []model.Slot{model.SlotOf(*off)},
 		Equipment: []model.WornSlot{{Slot: in.EquipSlot}},
-		Worn:      wornOf(inv),
+		Worn:      model.WornItems(inv),
 	}, nil
-}
-
-// equipSlotFor is where an item of kind goes: the slot asked for, which must take that kind; else the first empty slot of the kind, else its first.
-func equipSlotFor(slots []gamedata.EquipSlot, kind gamedata.SlotKind, asked string, inv []model.Item) (string, error) {
-	first := ""
-	for _, es := range slots {
-		if es.Kind != kind {
-			continue
-		}
-		if asked != "" {
-			if es.ID == asked {
-				return asked, nil
-			}
-			continue
-		}
-		if first == "" {
-			first = es.ID
-		}
-		if find(inv, func(it model.Item) bool { return it.EquipSlot == es.ID }) == nil {
-			return es.ID, nil
-		}
-	}
-	if first == "" {
-		return "", kernel.ErrWrongEquipSlot
-	}
-	return first, nil
 }
 
 // playerCause is a change the request under key caused.
@@ -914,18 +877,6 @@ func playerCause(key string) model.Cause {
 func keyID(key string) uuid.UUID {
 	id, _ := uuid.Parse(strings.TrimPrefix(key, "k-"))
 	return id
-}
-
-// wornOf is every worn item of inv, by equip slot.
-func wornOf(inv []model.Item) []model.Item {
-	var out []model.Item
-	for _, it := range inv {
-		if it.Worn() {
-			out = append(out, it)
-		}
-	}
-	model.SortInventory(out)
-	return out
 }
 
 // GrantStarter gives a new character the start class's starter items once, recorded in starter_grants; later calls change nothing. Equipment is worn, unless its slot is taken.
@@ -989,8 +940,8 @@ func (s *cases) wear(
 	if err != nil {
 		return nil, err
 	}
-	slot, err := equipSlotFor(s.content.EquipSlots(), tmpl.Slot, "", inv)
-	if err != nil || find(inv, func(it model.Item) bool { return it.EquipSlot == slot }) != nil {
+	slot, err := model.EquipSlotFor(s.content.EquipSlots(), tmpl.Slot, "", inv)
+	if err != nil || model.Find(inv, func(it model.Item) bool { return it.EquipSlot == slot }) != nil {
 		return nil, err
 	}
 	it := model.Item{
@@ -1021,6 +972,32 @@ func (s *cases) wear(
 	return &model.WornSlot{Slot: slot, Item: &it}, nil
 }
 
+// splitStack takes quantity off a stack that stays where it is, logs the split, and gives what the stack keeps; the part taken is the caller's to make an item of.
+func splitStack(
+	ctx context.Context,
+	uow UnitOfWork,
+	it model.Item,
+	quantity int,
+	owner kernel.CharacterID,
+	cause model.Cause,
+	now time.Time,
+) (int, error) {
+	rest := it.Quantity - quantity
+	if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
+		return 0, err
+	}
+	err := uow.Events().Append(ctx, model.Event{
+		ItemID:        it.ID,
+		Kind:          model.EventSplit,
+		QuantityDelta: -quantity,
+		FromOwner:     &owner,
+		ToOwner:       &owner,
+		Cause:         cause,
+		OccurredAt:    now,
+	})
+	return rest, err
+}
+
 // revised gives a change the owner's next revision, last in its transaction so the revision row's lock is the last it takes; nothing changed takes none.
 func revised(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, res Changes, err error) (Changes, error) {
 	if err != nil || len(res.Changed)+len(res.Equipment) == 0 {
@@ -1031,33 +1008,4 @@ func revised(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, res 
 		return Changes{}, err
 	}
 	return res, nil
-}
-
-func slotOf(it model.Item) model.Slot {
-	copied := it
-	return model.Slot{Tab: it.Tab, Slot: it.Slot, Item: &copied}
-}
-
-func find(inv []model.Item, pred func(model.Item) bool) *model.Item {
-	for k := range inv {
-		if pred(inv[k]) {
-			return &inv[k]
-		}
-	}
-	return nil
-}
-
-func freeSlot(inv []model.Item, tab gamedata.Tab) (int, bool) {
-	used := make([]bool, model.SlotsPerTab)
-	for _, it := range inv {
-		if it.Tab == tab && it.Slot >= 0 && it.Slot < model.SlotsPerTab {
-			used[it.Slot] = true
-		}
-	}
-	for slot, taken := range used {
-		if !taken {
-			return slot, true
-		}
-	}
-	return 0, false
 }

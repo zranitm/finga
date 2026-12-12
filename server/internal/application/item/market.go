@@ -134,12 +134,8 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		}
 		res.Changed = append(res.Changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
 	} else { // part of a stack: the rest stays in its slot, and the part listed is an item of its own
-		rest := it.Quantity - in.Quantity
-		if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
-			return Changes{}, err
-		}
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -in.Quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		rest, err := splitStack(ctx, uow, it, in.Quantity, owner, cause, now)
+		if err != nil {
 			return Changes{}, err
 		}
 		listed = model.Item{ID: kernel.NewItemID(), TemplateID: it.TemplateID, Owner: owner, Quantity: in.Quantity}
@@ -152,7 +148,7 @@ func (s *cases) list(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		}
 		kept := it
 		kept.Quantity = rest
-		res.Changed = append(res.Changed, slotOf(kept))
+		res.Changed = append(res.Changed, model.SlotOf(kept))
 	}
 	_, isPiece := s.content.PieceIn(it.TemplateID)
 	l := model.Listing{
@@ -237,12 +233,12 @@ func (s *cases) giveBack(
 	}
 	var res Changes
 	owner := l.Seller
-	if slot, free := freeSlot(inv, tmpl.Tab); free && toBag {
+	if slot, free := model.FreeSlot(inv, tmpl.Tab); free && toBag {
 		if err := uow.Market().Hand(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
 			return Changes{}, err
 		}
 		it.Tab, it.Slot = tmpl.Tab, slot
-		res.Changed = append(res.Changed, slotOf(it))
+		res.Changed = append(res.Changed, model.SlotOf(it))
 	} else if err := uow.Market().SetCollect(ctx, it.ID); err != nil {
 		return Changes{}, err
 	}
@@ -299,7 +295,7 @@ func (s *cases) marketBuy(
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
-	slot, free := freeSlot(inv, tmpl.Tab)
+	slot, free := model.FreeSlot(inv, tmpl.Tab)
 	if !free {
 		return Changes{}, model.TabFull(tmpl.Tab) // refused before any gold moves
 	}
@@ -360,7 +356,7 @@ func (s *cases) marketBuy(
 	}
 	it.Owner, it.Tab, it.Slot = buyer, tmpl.Tab, slot
 	return Changes{
-		Changed: []model.Slot{slotOf(it)},
+		Changed: []model.Slot{model.SlotOf(it)},
 		Wallet:  paid.Wallet,
 		Sold: &model.SoldNotice{
 			Seller:   seller,
@@ -414,7 +410,7 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 			)
 			continue
 		}
-		slot, free := freeSlot(inv, tmpl.Tab)
+		slot, free := model.FreeSlot(inv, tmpl.Tab)
 		if !free {
 			continue
 		}
@@ -423,7 +419,7 @@ func (s *cases) collect(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 		}
 		it.Tab, it.Slot = tmpl.Tab, slot
 		inv = append(inv, it) // its slot is taken for the next
-		res.Changed = append(res.Changed, slotOf(it))
+		res.Changed = append(res.Changed, model.SlotOf(it))
 		if err := uow.Events().
 			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventMoved, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket}, OccurredAt: now}); err != nil {
 			return Changes{}, err

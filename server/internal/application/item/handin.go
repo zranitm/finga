@@ -2,7 +2,6 @@ package item
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -237,32 +236,29 @@ func (s *cases) takeStacks(
 	cause model.Cause,
 	now time.Time,
 ) ([]model.Slot, error) {
-	var stacks []*model.Item
-	held := 0
-	for k := range inv {
-		if it := &inv[k]; !it.Worn() && it.TemplateID == template && it.Quantity > 0 {
-			stacks, held = append(stacks, it), held+it.Quantity
-		}
+	steps, err := model.TakeFrom(inv, template, quantity)
+	if err != nil {
+		return nil, err
 	}
-	if held < quantity {
-		return nil, kernel.ErrNotEnoughItems
-	}
-	slices.SortStableFunc(stacks, func(a, b *model.Item) int {
-		return cmp.Or(cmp.Compare(a.Quantity, b.Quantity), cmp.Compare(a.Tab, b.Tab), cmp.Compare(a.Slot, b.Slot))
-	})
 	var changed []model.Slot
-	left := quantity
-	for _, it := range stacks {
-		take := min(it.Quantity, left)
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: -take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	for _, st := range steps {
+		it := &inv[st.At]
+		err := uow.Events().Append(ctx, model.Event{
+			ItemID:        it.ID,
+			Kind:          kind,
+			QuantityDelta: -st.Take,
+			FromOwner:     &owner,
+			Cause:         cause,
+			OccurredAt:    now,
+		})
+		if err != nil {
 			return nil, err
 		}
 		if err := uow.Notices().
-			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -take, Cause: cause, OccurredAt: now}); err != nil {
+			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -st.Take, Cause: cause, OccurredAt: now}); err != nil {
 			return nil, err
 		}
-		it.Quantity -= take
+		it.Quantity -= st.Take
 		if it.Quantity == 0 {
 			if err := uow.Items().Destroy(ctx, it.ID); err != nil {
 				return nil, err
@@ -272,10 +268,7 @@ func (s *cases) takeStacks(
 			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
 				return nil, err
 			}
-			changed = merged(changed, slotOf(*it))
-		}
-		if left -= take; left == 0 {
-			break
+			changed = merged(changed, model.SlotOf(*it))
 		}
 	}
 	return changed, nil

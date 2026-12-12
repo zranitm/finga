@@ -89,7 +89,7 @@ jobs:
         with:
           name: go-race-bot
           phase: restore
-      - run: make cover-go-race-bot
+      - run: make test-go-race-bot
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -111,7 +111,7 @@ jobs:
         with:
           name: go-race-rest
           phase: restore
-      - run: make cover-go-race-rest
+      - run: make test-go-race-rest
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -162,6 +162,40 @@ jobs:
       - run: npm run lint
       - run: npm run coverage
       - run: npm run build
+
+  # The deploy half, which nothing else runs until a first release: Terraform's format and validity, the scripts the host runs, and nginx accepting its production configuration. All offline; no cloud account is touched.
+  infra-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1   # one release, so fmt and validate change when this line does, not when HashiCorp ships
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra/terraform
+      # The committed lock files name the providers; -backend=false keeps validate from asking for the state bucket.
+      - name: terraform validate
+        run: |
+          for dir in infra/terraform/bootstrap infra/terraform/envs/prod; do
+            terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$dir" validate
+          done
+      - name: shellcheck
+        run: shellcheck -x infra/deploy/*.sh infra/terraform/gh-variables.sh
+      # finga.conf as the web image has it, with the production listener and stand-ins for what the deploy supplies: a certificate, its key and the real-IP list.
+      - name: nginx accepts the production configuration
+        run: |
+          conf="$RUNNER_TEMP/nginx"
+          mkdir -p "$conf/finga.d" "$conf/tls"
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=check -keyout "$conf/tls/origin.key" -out "$conf/tls/origin.pem"
+          cp infra/deploy/nginx/tls.conf "$conf/finga.d/tls.conf"
+          printf 'set_real_ip_from 192.0.2.0/24;\nreal_ip_header CF-Connecting-IP;\n' > "$conf/finga.d/realip.conf"
+          docker run --rm \
+            -v "$PWD/infra/nginx/finga.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$PWD/infra/nginx/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro" \
+            -v "$conf/finga.d:/etc/nginx/finga.d:ro" \
+            -v "$conf/tls:/etc/nginx/tls:ro" \
+            nginx:1.30-alpine nginx -t
 
   # From a clean clone: build the images, bring the game up, smoke-test it directly and through nginx.
   compose:
