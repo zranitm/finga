@@ -28,4 +28,5 @@ RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -nam
 
 FROM nginx:1.30-alpine
 COPY --from=edge finga.conf /etc/nginx/conf.d/default.conf
+COPY --from=edge security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /src/web/dist /usr/share/nginx/html

@@ -133,3 +133,29 @@ func edgeCall(t *testing.T, method, url, body string) (int, http.Header, string)
 	raw, _ := io.ReadAll(res.Body)
 	return res.StatusCode, res.Header, strings.TrimSpace(string(raw))
 }
+
+// TestEdgeSecurityHeaders checks every kind of response nginx serves carries the security headers: the page, a map's file and a refusal from the game alike.
+func TestEdgeSecurityHeaders(t *testing.T) {
+	t.Parallel()
+	url := os.Getenv("FINGA_EDGE_URL")
+	if url == "" {
+		t.Skip("FINGA_EDGE_URL not set")
+	}
+	for _, path := range []string{"/", "/maps/none.json", "/api/none"} {
+		res, err := http.Get(url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		for name, want := range map[string]string{
+			"X-Content-Type-Options":              "nosniff",
+			"X-Frame-Options":                     "DENY",
+			"Referrer-Policy":                     "same-origin",
+			"Content-Security-Policy-Report-Only": "default-src 'self'",
+		} {
+			if got := res.Header.Get(name); !strings.Contains(got, want) {
+				t.Errorf("GET %s: %s is %q, want it to hold %q", path, name, got, want)
+			}
+		}
+	}
+}
