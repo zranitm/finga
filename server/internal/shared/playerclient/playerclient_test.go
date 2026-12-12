@@ -280,9 +280,7 @@ func TestAFrameThatWontDecodeIsToldAndSkipped(t *testing.T) {
 	); err != nil {
 		t.Fatalf("the good frame after the bad one: %v", err)
 	}
-	select {
-	case <-bad:
-	default:
+	if len(bad) == 0 {
 		t.Error("the bad frame was skipped without a word")
 	}
 }
