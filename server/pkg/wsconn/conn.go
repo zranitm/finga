@@ -22,11 +22,13 @@ import (
 const (
 	CloseInternal      = int(websocket.StatusInternalError)
 	CloseNoSubprotocol = int(websocket.StatusPolicyViolation) // the client asked for none of the server's subprotocols
-	CloseDropped       = int(websocket.StatusAbnormalClosure) // never sent: what a browser reports for a connection that ended with no close frame
-	CloseSlowConsumer  = 4001
-	CloseTimeout       = 4002
-	CloseKicked        = 4003 // the handler ended the session
-	CloseBadMessage    = 4004
+	CloseDropped       = int(
+		websocket.StatusAbnormalClosure,
+	) // never sent: what a browser reports for a connection that ended with no close frame
+	CloseSlowConsumer = 4001
+	CloseTimeout      = 4002
+	CloseKicked       = 4003 // the handler ended the session
+	CloseBadMessage   = 4004
 )
 
 // Defaults for Options.
@@ -134,7 +136,11 @@ func Serve[S any](w http.ResponseWriter, r *http.Request, h Handler[S], opts Opt
 		names = append(names, sp.Name)
 	}
 	hj := &hijackKeeper{ResponseWriter: w}
-	ws, err := websocket.Accept(hj, r, &websocket.AcceptOptions{OriginPatterns: originPatterns(opts.AllowedOrigins), Subprotocols: names})
+	ws, err := websocket.Accept(
+		hj,
+		r,
+		&websocket.AcceptOptions{OriginPatterns: originPatterns(opts.AllowedOrigins), Subprotocols: names},
+	)
 	if err != nil {
 		return // Accept has written the HTTP error
 	}
@@ -148,7 +154,15 @@ func Serve[S any](w http.ResponseWriter, r *http.Request, h Handler[S], opts Opt
 	if codec.Binary() {
 		frame = websocket.MessageBinary
 	}
-	c := &conn{id: uuidv7.NewString(), ws: ws, raw: hj.conn, codec: codec, frame: frame, send: make(chan Message, opts.SendQueue), closed: make(chan struct{})}
+	c := &conn{
+		id:     uuidv7.NewString(),
+		ws:     ws,
+		raw:    hj.conn,
+		codec:  codec,
+		frame:  frame,
+		send:   make(chan Message, opts.SendQueue),
+		closed: make(chan struct{}),
+	}
 	run(c, r.Context(), h, opts)
 }
 
@@ -439,7 +453,11 @@ func (c *conn) flush(ctx context.Context) {
 func (c *conn) write(ctx context.Context, m Message) *CloseError {
 	b, err := c.codec.Encode(m)
 	if err != nil {
-		return &CloseError{Code: CloseInternal, Reason: "internal error", Err: fmt.Errorf("%w: %s: %w", ErrEncode, m.Type, err)}
+		return &CloseError{
+			Code:   CloseInternal,
+			Reason: "internal error",
+			Err:    fmt.Errorf("%w: %s: %w", ErrEncode, m.Type, err),
+		}
 	}
 	wctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()

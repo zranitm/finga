@@ -50,7 +50,10 @@ func (l *loader) loadActions(dir string) error {
 	case y.Energy.PerBlock < 0 || y.Energy.PerBlock > y.Energy.Max:
 		return fmt.Errorf("%s: energy's per_block must be from 0 to its max", actionsFile)
 	case !(y.Block.Arc > 0 && y.Block.Arc <= 360):
-		return fmt.Errorf("%s: block's arc is the degrees round its user it covers, above 0 and at most 360", actionsFile)
+		return fmt.Errorf(
+			"%s: block's arc is the degrees round its user it covers, above 0 and at most 360",
+			actionsFile,
+		)
 	case !positive(y.Plunge.Radius) || !positive(y.Plunge.Damage) || y.Plunge.After <= 0:
 		return fmt.Errorf("%s: plunge needs a radius, a damage and an after, each above 0", actionsFile)
 	}

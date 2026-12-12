@@ -150,7 +150,10 @@ func TestGroupsOpenOnlyOnceTheyHoldAField(t *testing.T) {
 func TestARecordCarriesItsContextsTrace(t *testing.T) {
 	log, buf := newLogger(t, jsonAt("info"))
 	traceID, spanID := trace.TraceID{1: 0xab}, trace.SpanID{7: 0xcd}
-	ctx := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}))
+	ctx := trace.ContextWithSpanContext(
+		context.Background(),
+		trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID}),
+	)
 	log.InfoContext(ctx, "with", "n", 1)
 	log.WithGroup("req").InfoContext(ctx, "nothing in the group")
 	log.Info("without")
@@ -198,7 +201,11 @@ func TestAFailedWriteIsReportedOnStderr(t *testing.T) {
 	saved := os.Stderr
 	os.Stderr = stderr // the handler takes stderr when it is built
 	t.Cleanup(func() { os.Stderr = saved })
-	core := zapcore.NewCore(zapcore.NewJSONEncoder(zapcore.EncoderConfig{MessageKey: "msg"}), zapcore.AddSync(failingWriter{}), zapcore.DebugLevel)
+	core := zapcore.NewCore(
+		zapcore.NewJSONEncoder(zapcore.EncoderConfig{MessageKey: "msg"}),
+		zapcore.AddSync(failingWriter{}),
+		zapcore.DebugLevel,
+	)
 	log := slog.New(logger.NewHandler(core, logger.HandlerOptions{}))
 	log.Info("lost")
 	errs, err := os.ReadFile(stderr.Name())

@@ -37,11 +37,25 @@ import (
 const goodToken = "tok-good-0123456789abcdef"
 
 var (
-	accountID   = kernel.NewAccountID()
-	sessionID   = kernel.NewSessionID()
-	principal   = account.Principal{AccountID: accountID, SessionID: sessionID}
-	t0          = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
-	sampleChar  = character.Character{ID: kernel.NewCharacterID(), AccountID: accountID, Name: "Ayla", Class: "warrior", Level: 1, OwnStats: gamedata.Stats{STR: 12, DEX: 5, INT: 4, AGI: 5, VIT: 10}, HP: 204, MaxHP: 204, MapID: "town", X: 416, Y: 608, UpdatedAt: t0, SkillBar: []string{"strike", "", "", "", "", "spark", "", ""}}
+	accountID  = kernel.NewAccountID()
+	sessionID  = kernel.NewSessionID()
+	principal  = account.Principal{AccountID: accountID, SessionID: sessionID}
+	t0         = time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
+	sampleChar = character.Character{
+		ID:        kernel.NewCharacterID(),
+		AccountID: accountID,
+		Name:      "Ayla",
+		Class:     "warrior",
+		Level:     1,
+		OwnStats:  gamedata.Stats{STR: 12, DEX: 5, INT: 4, AGI: 5, VIT: 10},
+		HP:        204,
+		MaxHP:     204,
+		MapID:     "town",
+		X:         416,
+		Y:         608,
+		UpdatedAt: t0,
+		SkillBar:  []string{"strike", "", "", "", "", "spark", "", ""},
+	}
 	errInternal = errors.New("pq: connection reset") // a facade passes an error its table lacks as it is
 )
 
@@ -49,7 +63,11 @@ var (
 var restTraceProvider, restSpans = restTraces()
 
 func restTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
-	tp, err := tracing.New(context.Background(), tracing.Config{}, tracing.Options{Service: "server", Root: transport.HTTPEntryPoint})
+	tp, err := tracing.New(
+		context.Background(),
+		tracing.Config{},
+		tracing.Options{Service: "server", Root: transport.HTTPEntryPoint},
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -84,8 +102,12 @@ func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness 
 	e := transport.NewEngine()
 	log := slog.New(slog.NewJSONHandler(h.logs, nil))
 	mountREST(transport.RESTOptions{
-		Sessions: h.accounts,
-		Logger:   log, CORSOrigins: origins, Panics: panics.NewRecorder(log, nil), Traces: restTraceProvider, Limit: limit,
+		Sessions:    h.accounts,
+		Logger:      log,
+		CORSOrigins: origins,
+		Panics:      panics.NewRecorder(log, nil),
+		Traces:      restTraceProvider,
+		Limit:       limit,
 	}, restModules{Accounts: h.accounts, Characters: h.characters, Wardrobes: h.items, Arena: h.arena})(e)
 	h.handler = e
 	return h
@@ -132,13 +154,43 @@ var errorRows = []struct {
 	status int
 	code   kernel.Public
 }{
-	{"bad input is 400 with its own code", fmt.Errorf("%w: too short", kernel.ErrBadPassword), http.StatusBadRequest, kernel.ErrBadPassword.Public()},
+	{
+		"bad input is 400 with its own code",
+		fmt.Errorf("%w: too short", kernel.ErrBadPassword),
+		http.StatusBadRequest,
+		kernel.ErrBadPassword.Public(),
+	},
 	{"unauthenticated is 401", errUnauthenticated, http.StatusUnauthorized, kernel.ErrUnauthenticated.Public()},
-	{"a missing character is 404 CHARACTER_NOT_FOUND", fmt.Errorf("%w: no such row", kernel.ErrCharacterNotFound), http.StatusNotFound, kernel.ErrCharacterNotFound.Public()},
-	{"a taken username is 409 USERNAME_TAKEN", fmt.Errorf("%w: unique violation", kernel.ErrUsernameTaken), http.StatusConflict, kernel.ErrUsernameTaken.Public()},
-	{"too many logins is 429 LOGIN_RATE_LIMITED", fmt.Errorf("%w: 5 in a minute", kernel.ErrLoginRateLimited), http.StatusTooManyRequests, kernel.ErrLoginRateLimited.Public()},
-	{"a module out of reach is 503 unavailable", fmt.Errorf("%w: connection refused", transient.ErrUnavailable), http.StatusServiceUnavailable, kernel.Unavailable},
-	{"a wrapped error keeps its code and hides its cause", fmt.Errorf("create: %w", fmt.Errorf("%w: %w", kernel.ErrNameTaken, errInternal)), http.StatusConflict, kernel.ErrNameTaken.Public()},
+	{
+		"a missing character is 404 CHARACTER_NOT_FOUND",
+		fmt.Errorf("%w: no such row", kernel.ErrCharacterNotFound),
+		http.StatusNotFound,
+		kernel.ErrCharacterNotFound.Public(),
+	},
+	{
+		"a taken username is 409 USERNAME_TAKEN",
+		fmt.Errorf("%w: unique violation", kernel.ErrUsernameTaken),
+		http.StatusConflict,
+		kernel.ErrUsernameTaken.Public(),
+	},
+	{
+		"too many logins is 429 LOGIN_RATE_LIMITED",
+		fmt.Errorf("%w: 5 in a minute", kernel.ErrLoginRateLimited),
+		http.StatusTooManyRequests,
+		kernel.ErrLoginRateLimited.Public(),
+	},
+	{
+		"a module out of reach is 503 unavailable",
+		fmt.Errorf("%w: connection refused", transient.ErrUnavailable),
+		http.StatusServiceUnavailable,
+		kernel.Unavailable,
+	},
+	{
+		"a wrapped error keeps its code and hides its cause",
+		fmt.Errorf("create: %w", fmt.Errorf("%w: %w", kernel.ErrNameTaken, errInternal)),
+		http.StatusConflict,
+		kernel.ErrNameTaken.Public(),
+	},
 	{"a plain error is 500 internal without its text", errInternal, http.StatusInternalServerError, kernel.Internal},
 }
 
@@ -148,7 +200,11 @@ func TestRegister(t *testing.T) {
 		var got account.Credentials
 		h.accounts.register = func(_ context.Context, c account.Credentials) (account.Account, error) {
 			got = c
-			return account.Account{ID: accountID, Username: c.Username, CreatedAt: t0.In(time.FixedZone("east", 7*3600))}, nil
+			return account.Account{
+				ID:        accountID,
+				Username:  c.Username,
+				CreatedAt: t0.In(time.FixedZone("east", 7*3600)),
+			}, nil
 		}
 		rec := h.do("POST", "/api/accounts", `{"username":"alice","password":"correct horse"}`, nil)
 		if rec.Code != http.StatusCreated {
@@ -159,7 +215,8 @@ func TestRegister(t *testing.T) {
 		}
 		var body haccount.AccountResponse
 		decode(t, rec, &body)
-		if body.ID != accountID.String() || body.Username != "alice" || !body.CreatedAt.Equal(t0) || body.CreatedAt.Location() != time.UTC {
+		if body.ID != accountID.String() || body.Username != "alice" || !body.CreatedAt.Equal(t0) ||
+			body.CreatedAt.Location() != time.UTC {
 			t.Fatalf("body %+v", body)
 		}
 		if strings.Contains(h.logs.String(), "correct horse") {
@@ -218,7 +275,12 @@ func TestLogin(t *testing.T) {
 			return "secret-token", nil
 		}
 		// The client's address stays at the edge, even when a forwarding header claims one.
-		rec := h.do("POST", "/api/sessions", `{"username":"alice","password":"correct horse"}`, map[string]string{"X-Forwarded-For": "203.0.113.7"})
+		rec := h.do(
+			"POST",
+			"/api/sessions",
+			`{"username":"alice","password":"correct horse"}`,
+			map[string]string{"X-Forwarded-For": "203.0.113.7"},
+		)
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 		}
@@ -236,14 +298,24 @@ func TestLogin(t *testing.T) {
 	})
 	t.Run("malformed input", func(t *testing.T) {
 		h := newRestHarness()
-		assertError(t, h.do("POST", "/api/sessions", `{"username":"alice"}`, nil), http.StatusBadRequest, kernel.MissingField)
+		assertError(
+			t,
+			h.do("POST", "/api/sessions", `{"username":"alice"}`, nil),
+			http.StatusBadRequest,
+			kernel.MissingField,
+		)
 	})
 	t.Run("module errors", func(t *testing.T) {
 		for _, tt := range errorRows {
 			t.Run(tt.name, func(t *testing.T) {
 				h := newRestHarness()
 				h.accounts.login = func(context.Context, account.Credentials) (string, error) { return "", tt.err }
-				assertError(t, h.do("POST", "/api/sessions", `{"username":"alice","password":"correct horse"}`, nil), tt.status, tt.code)
+				assertError(
+					t,
+					h.do("POST", "/api/sessions", `{"username":"alice","password":"correct horse"}`, nil),
+					tt.status,
+					tt.code,
+				)
 			})
 		}
 	})
@@ -262,7 +334,12 @@ func TestLogout(t *testing.T) {
 	})
 	t.Run("needs a session", func(t *testing.T) {
 		h := newRestHarness()
-		assertError(t, h.do("DELETE", "/api/sessions/current", "", nil), http.StatusUnauthorized, kernel.ErrUnauthenticated.Public())
+		assertError(
+			t,
+			h.do("DELETE", "/api/sessions/current", "", nil),
+			http.StatusUnauthorized,
+			kernel.ErrUnauthenticated.Public(),
+		)
 	})
 }
 
@@ -326,7 +403,11 @@ func TestCharacters(t *testing.T) {
 			t.Fatalf("body %+v", body)
 		}
 		c := body.Characters[0]
-		if c.ID != sampleChar.ID.String() || c.Name != "Ayla" || c.Class != "warrior" || c.Level != 1 || c.Stats.STR != 12 || c.HP != 204 || c.MapID != "town" || !slices.Equal(c.SkillBar, sampleChar.SkillBar) {
+		if c.ID != sampleChar.ID.String() || c.Name != "Ayla" || c.Class != "warrior" || c.Level != 1 ||
+			c.Stats.STR != 12 ||
+			c.HP != 204 ||
+			c.MapID != "town" ||
+			!slices.Equal(c.SkillBar, sampleChar.SkillBar) {
 			t.Fatalf("character %+v", c)
 		}
 	})
@@ -390,25 +471,47 @@ func TestCharacters(t *testing.T) {
 		}
 		path := "/api/characters/" + sampleChar.ID.String() + "/skill-bar"
 		rec := h.do("PUT", path, `{"slots":["","throw","","","","strike","","spark"]}`, authed())
-		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"slots":["","throw","","","","strike","","spark"]}` {
+		if rec.Code != http.StatusOK ||
+			strings.TrimSpace(rec.Body.String()) != `{"slots":["","throw","","","","strike","","spark"]}` {
 			t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 		}
-		if gotID != sampleChar.ID || gotOwner != accountID || !slices.Equal(gotBar, []string{"", "throw", "", "", "", "strike", "", "spark"}) {
+		if gotID != sampleChar.ID || gotOwner != accountID ||
+			!slices.Equal(gotBar, []string{"", "throw", "", "", "", "strike", "", "spark"}) {
 			t.Fatalf("module got %v for %s of %s", gotBar, gotID, gotOwner)
 		}
-		assertError(t, h.do("PUT", "/api/characters/nope/skill-bar", `{"slots":[]}`, authed()), http.StatusBadRequest, kernel.BadID)
+		assertError(
+			t,
+			h.do("PUT", "/api/characters/nope/skill-bar", `{"slots":[]}`, authed()),
+			http.StatusBadRequest,
+			kernel.BadID,
+		)
 		assertError(t, h.do("PUT", path, `{"slots":"strike"}`, authed()), http.StatusBadRequest, kernel.MalformedBody)
 		h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error {
 			return fmt.Errorf("%w: unknown skill fireball", kernel.ErrBadSkillBar)
 		}
-		assertError(t, h.do("PUT", path, `{"slots":["fireball","","","","","","",""]}`, authed()), http.StatusBadRequest, kernel.ErrBadSkillBar.Public())
+		assertError(
+			t,
+			h.do("PUT", path, `{"slots":["fireball","","","","","","",""]}`, authed()),
+			http.StatusBadRequest,
+			kernel.ErrBadSkillBar.Public(),
+		)
 	})
 	t.Run("module errors", func(t *testing.T) {
 		for _, tt := range errorRows {
 			t.Run(tt.name, func(t *testing.T) {
 				h := newRestHarness()
 				h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error { return tt.err }
-				assertError(t, h.do("PUT", "/api/characters/"+sampleChar.ID.String()+"/skill-bar", `{"slots":["","","","","","","",""]}`, authed()), tt.status, tt.code)
+				assertError(
+					t,
+					h.do(
+						"PUT",
+						"/api/characters/"+sampleChar.ID.String()+"/skill-bar",
+						`{"slots":["","","","","","","",""]}`,
+						authed(),
+					),
+					tt.status,
+					tt.code,
+				)
 				h.characters.create = func(context.Context, kernel.AccountID, string) (character.Character, error) {
 					return character.Character{}, tt.err
 				}
@@ -433,11 +536,18 @@ func TestWardrobe(t *testing.T) {
 	rec := h.do("GET", "/api/wardrobe", "", authed())
 	var body hitem.WardrobeResponse
 	decode(t, rec, &body)
-	if want := (hitem.WardrobeResponse{Pieces: []hitem.PieceResponse{{ID: "knight_plate", Cause: "item", ItemID: plate.String(), AddedAt: added}}}); rec.Code != http.StatusOK || !reflect.DeepEqual(body, want) {
+	if want := (hitem.WardrobeResponse{Pieces: []hitem.PieceResponse{{ID: "knight_plate", Cause: "item", ItemID: plate.String(), AddedAt: added}}}); rec.Code != http.StatusOK ||
+		!reflect.DeepEqual(body, want) {
 		t.Fatalf("status %d, body %+v", rec.Code, body)
 	}
 	h.items.pieces = func(kernel.AccountID) []item.Piece { return nil }
-	if rec := h.do("GET", "/api/wardrobe", "", authed()); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"pieces":[]`) {
+	if rec := h.do(
+		"GET",
+		"/api/wardrobe",
+		"",
+		authed(),
+	); rec.Code != http.StatusOK ||
+		!strings.Contains(rec.Body.String(), `"pieces":[]`) {
 		t.Fatalf("an empty wardrobe: %d %s", rec.Code, rec.Body.String())
 	}
 	if rec := h.do("GET", "/api/wardrobe", "", nil); rec.Code != http.StatusUnauthorized {
@@ -452,7 +562,14 @@ func TestSettings(t *testing.T) {
 			if id != accountID {
 				t.Fatalf("id %s", id)
 			}
-			return account.Settings{AutoAssignPoints: true, ChatPinned: true, HideMinimap: true, Zoom: 0.5, Walk: true, Keys: map[string]string{"attack": "KeyV"}}, nil
+			return account.Settings{
+				AutoAssignPoints: true,
+				ChatPinned:       true,
+				HideMinimap:      true,
+				Zoom:             0.5,
+				Walk:             true,
+				Keys:             map[string]string{"attack": "KeyV"},
+			}, nil
 		}
 		rec := h.do("GET", "/api/settings", "", authed())
 		if rec.Code != http.StatusOK {
@@ -460,7 +577,17 @@ func TestSettings(t *testing.T) {
 		}
 		var body haccount.SettingsResponse
 		decode(t, rec, &body)
-		if !reflect.DeepEqual(body, haccount.SettingsResponse{AutoAssignPoints: true, ChatPinned: true, HideMinimap: true, Zoom: 0.5, Walk: true, Keys: map[string]string{"attack": "KeyV"}}) {
+		if !reflect.DeepEqual(
+			body,
+			haccount.SettingsResponse{
+				AutoAssignPoints: true,
+				ChatPinned:       true,
+				HideMinimap:      true,
+				Zoom:             0.5,
+				Walk:             true,
+				Keys:             map[string]string{"attack": "KeyV"},
+			},
+		) {
 			t.Fatalf("body %+v", body)
 		}
 	})
@@ -482,18 +609,55 @@ func TestSettings(t *testing.T) {
 			savedFor, saved = id, s
 			return nil
 		}
-		rec := h.do("PUT", "/api/settings", `{"auto_assign_points":true,"chat_pinned":true,"hide_minimap":true,"zoom":0.25,"walk":true,"keys":{"attack":"KeyV","skill1":"KeyX"}}`, authed())
+		rec := h.do(
+			"PUT",
+			"/api/settings",
+			`{"auto_assign_points":true,"chat_pinned":true,"hide_minimap":true,"zoom":0.25,"walk":true,"keys":{"attack":"KeyV","skill1":"KeyX"}}`,
+			authed(),
+		)
 		keys := map[string]string{"attack": "KeyV", "skill1": "KeyX"}
-		if rec.Code != http.StatusOK || !reflect.DeepEqual(saved, account.Settings{AutoAssignPoints: true, ChatPinned: true, HideMinimap: true, Zoom: 0.25, Walk: true, Keys: keys}) || savedFor != accountID {
+		if rec.Code != http.StatusOK ||
+			!reflect.DeepEqual(
+				saved,
+				account.Settings{
+					AutoAssignPoints: true,
+					ChatPinned:       true,
+					HideMinimap:      true,
+					Zoom:             0.25,
+					Walk:             true,
+					Keys:             keys,
+				},
+			) ||
+			savedFor != accountID {
 			t.Fatalf("status %d saved %+v for %s", rec.Code, saved, savedFor)
 		}
 		var body haccount.SettingsResponse
 		decode(t, rec, &body)
-		if !reflect.DeepEqual(body, haccount.SettingsResponse{AutoAssignPoints: true, ChatPinned: true, HideMinimap: true, Zoom: 0.25, Walk: true, Keys: keys}) {
+		if !reflect.DeepEqual(
+			body,
+			haccount.SettingsResponse{
+				AutoAssignPoints: true,
+				ChatPinned:       true,
+				HideMinimap:      true,
+				Zoom:             0.25,
+				Walk:             true,
+				Keys:             keys,
+			},
+		) {
 			t.Fatalf("body %+v", body)
 		}
-		if rec := h.do("PUT", "/api/settings", `{}`, authed()); rec.Code != http.StatusOK || saved.AutoAssignPoints || saved.ChatPinned || saved.HideMinimap || saved.Zoom != 0 || saved.Walk || len(saved.Keys) != 0 {
-			t.Fatalf("status %d saved %+v; want the flags left out as false, sprint mode, the zoom 0 and no keys changed", rec.Code, saved)
+		if rec := h.do(
+			"PUT",
+			"/api/settings",
+			`{}`,
+			authed(),
+		); rec.Code != http.StatusOK || saved.AutoAssignPoints || saved.ChatPinned || saved.HideMinimap || saved.Zoom != 0 || saved.Walk ||
+			len(saved.Keys) != 0 {
+			t.Fatalf(
+				"status %d saved %+v; want the flags left out as false, sprint mode, the zoom 0 and no keys changed",
+				rec.Code,
+				saved,
+			)
 		}
 	})
 	t.Run("bad key bindings are the module's rule", func(t *testing.T) {
@@ -501,18 +665,33 @@ func TestSettings(t *testing.T) {
 		h.accounts.updateSettings = func(context.Context, kernel.AccountID, account.Settings) error {
 			return fmt.Errorf("%w: Enter", kernel.ErrBadKeyBindings)
 		}
-		assertError(t, h.do("PUT", "/api/settings", `{"keys":{"attack":"Enter"}}`, authed()), http.StatusBadRequest, kernel.ErrBadKeyBindings.Public())
+		assertError(
+			t,
+			h.do("PUT", "/api/settings", `{"keys":{"attack":"Enter"}}`, authed()),
+			http.StatusBadRequest,
+			kernel.ErrBadKeyBindings.Public(),
+		)
 	})
 	t.Run("a zoom past its ends is the module's rule", func(t *testing.T) {
 		h := newRestHarness()
 		h.accounts.updateSettings = func(context.Context, kernel.AccountID, account.Settings) error {
 			return fmt.Errorf("%w: 2", kernel.ErrBadZoom)
 		}
-		assertError(t, h.do("PUT", "/api/settings", `{"zoom":2}`, authed()), http.StatusBadRequest, kernel.ErrBadZoom.Public())
+		assertError(
+			t,
+			h.do("PUT", "/api/settings", `{"zoom":2}`, authed()),
+			http.StatusBadRequest,
+			kernel.ErrBadZoom.Public(),
+		)
 	})
 	t.Run("write with a setting the server doesn't know, such as the presets' control_preset", func(t *testing.T) {
 		h := newRestHarness()
-		assertError(t, h.do("PUT", "/api/settings", `{"control_preset":"wasd"}`, authed()), http.StatusBadRequest, kernel.MalformedBody)
+		assertError(
+			t,
+			h.do("PUT", "/api/settings", `{"control_preset":"wasd"}`, authed()),
+			http.StatusBadRequest,
+			kernel.MalformedBody,
+		)
 	})
 	t.Run("module errors", func(t *testing.T) {
 		for _, tt := range errorRows {
@@ -559,11 +738,21 @@ func TestCORS(t *testing.T) {
 		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
 			return nil, nil
 		}
-		rec := h.do("GET", "/api/characters", "", map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"})
+		rec := h.do(
+			"GET",
+			"/api/characters",
+			"",
+			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"},
+		)
 		if rec.Code != http.StatusOK || rec.Header().Get("Access-Control-Allow-Origin") != "" {
 			t.Fatalf("status %d ACAO %q", rec.Code, rec.Header().Get("Access-Control-Allow-Origin"))
 		}
-		pre := h.do("OPTIONS", "/api/characters", "", map[string]string{"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"})
+		pre := h.do(
+			"OPTIONS",
+			"/api/characters",
+			"",
+			map[string]string{"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
+		)
 		if pre.Code != http.StatusForbidden {
 			t.Fatalf("preflight status %d", pre.Code)
 		}
@@ -573,11 +762,26 @@ func TestCORS(t *testing.T) {
 		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
 			return nil, nil
 		}
-		rec := h.do("GET", "/api/characters", "", map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"})
-		if rec.Header().Get("Access-Control-Allow-Origin") != "http://localhost:5173" || !strings.Contains(rec.Header().Get("Vary"), "Origin") {
+		rec := h.do(
+			"GET",
+			"/api/characters",
+			"",
+			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"},
+		)
+		if rec.Header().Get("Access-Control-Allow-Origin") != "http://localhost:5173" ||
+			!strings.Contains(rec.Header().Get("Vary"), "Origin") {
 			t.Fatalf("headers %v", rec.Header())
 		}
-		pre := h.do("OPTIONS", "/api/characters", "", map[string]string{"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type"})
+		pre := h.do(
+			"OPTIONS",
+			"/api/characters",
+			"",
+			map[string]string{
+				"Origin":                         "http://localhost:5173",
+				"Access-Control-Request-Method":  "POST",
+				"Access-Control-Request-Headers": "authorization,content-type",
+			},
+		)
 		if pre.Code != http.StatusNoContent {
 			t.Fatalf("preflight status %d", pre.Code)
 		}
@@ -586,11 +790,21 @@ func TestCORS(t *testing.T) {
 				t.Fatalf("preflight lacks %s", hdr)
 			}
 		}
-		other := h.do("GET", "/api/characters", "", map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://evil.example"})
+		other := h.do(
+			"GET",
+			"/api/characters",
+			"",
+			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://evil.example"},
+		)
 		if other.Header().Get("Access-Control-Allow-Origin") != "" {
 			t.Fatal("a foreign origin got CORS headers")
 		}
-		if pre := h.do("OPTIONS", "/api/characters", "", map[string]string{"Origin": "http://evil.example", "Access-Control-Request-Method": "GET"}); pre.Code != http.StatusForbidden {
+		if pre := h.do(
+			"OPTIONS",
+			"/api/characters",
+			"",
+			map[string]string{"Origin": "http://evil.example", "Access-Control-Request-Method": "GET"},
+		); pre.Code != http.StatusForbidden {
 			t.Fatalf("foreign preflight status %d", pre.Code)
 		}
 	})
@@ -623,13 +837,22 @@ func TestEachAPIRequestStartsATraceOfItsOwn(t *testing.T) {
 	}
 	const foreign = "0af7651916cd43dd8448eb211c80319c"
 	before := len(restSpans.Ended())
-	h.do("GET", "/api/characters", "", map[string]string{"Authorization": "Bearer " + goodToken, "traceparent": "00-" + foreign + "-b7ad6b7169203331-01"})
+	h.do(
+		"GET",
+		"/api/characters",
+		"",
+		map[string]string{
+			"Authorization": "Bearer " + goodToken,
+			"traceparent":   "00-" + foreign + "-b7ad6b7169203331-01",
+		},
+	)
 	h.do("GET", "/nowhere", "", nil)
 	ended := restSpans.Ended()[before:]
 	if len(ended) != 1 {
 		t.Fatalf("%d restSpans kept, want the /api request's", len(ended))
 	}
-	if s := ended[0]; s.Name() != "GET /api/characters" || s.Parent().IsValid() || s.SpanContext().TraceID().String() == foreign {
+	if s := ended[0]; s.Name() != "GET /api/characters" || s.Parent().IsValid() ||
+		s.SpanContext().TraceID().String() == foreign {
 		t.Fatalf("kept %s, parent %v, in trace %s", s.Name(), s.Parent(), s.SpanContext().TraceID())
 	}
 }
@@ -699,14 +922,17 @@ func TestRequestLog(t *testing.T) {
 	}
 	for i, want := range []float64{200, 401} {
 		l := lines[i]
-		if l["msg"] != "request" || l["method"] != "GET" || l["path"] != "/api/characters" || l["status"] != want || l["duration_ms"] == nil {
+		if l["msg"] != "request" || l["method"] != "GET" || l["path"] != "/api/characters" || l["status"] != want ||
+			l["duration_ms"] == nil {
 			t.Fatalf("line %d = %v", i, l)
 		}
 	}
 	if strings.Contains(h.logs.String(), goodToken) {
 		t.Fatal("the token reached a log line")
 	}
-	if lines[0]["code"] != nil || lines[1]["code"] != float64(kernel.ErrUnauthenticated.Public().Code) || lines[1]["refusal"] != kernel.ErrUnauthenticated.Public().Name || lines[1]["err"] != nil {
+	if lines[0]["code"] != nil || lines[1]["code"] != float64(kernel.ErrUnauthenticated.Public().Code) ||
+		lines[1]["refusal"] != kernel.ErrUnauthenticated.Public().Name ||
+		lines[1]["err"] != nil {
 		t.Fatalf("a success carries no code, a refusal its own and no cause: %v / %v", lines[0], lines[1])
 	}
 }
@@ -721,7 +947,8 @@ func TestRequestLogCarriesTheCauseOfAnUnexpectedError(t *testing.T) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
 		t.Fatalf("log %q: %v", h.logs.String(), err)
 	}
-	if l["level"] != "ERROR" || l["code"] != float64(kernel.Internal.Code) || l["refusal"] != kernel.Internal.Name || l["err"] != "list characters: pq: connection reset" {
+	if l["level"] != "ERROR" || l["code"] != float64(kernel.Internal.Code) || l["refusal"] != kernel.Internal.Name ||
+		l["err"] != "list characters: pq: connection reset" {
 		t.Fatalf("log line %v, want level ERROR, code internal and the cause", l)
 	}
 }
@@ -736,7 +963,9 @@ func TestAServiceDownAnswers503AndWarns(t *testing.T) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
 		t.Fatalf("log %q: %v", h.logs.String(), err)
 	}
-	if l["level"] != "WARN" || l["code"] != float64(kernel.Unavailable.Code) || l["refusal"] != kernel.Unavailable.Name || l["err"] == nil {
+	if l["level"] != "WARN" || l["code"] != float64(kernel.Unavailable.Code) ||
+		l["refusal"] != kernel.Unavailable.Name ||
+		l["err"] == nil {
 		t.Fatalf("log line %v, want level WARN, code unavailable and the cause", l)
 	}
 }
@@ -769,7 +998,12 @@ func TestLogoutEverywhere(t *testing.T) {
 	})
 	t.Run("needs a session", func(t *testing.T) {
 		h := newRestHarness()
-		assertError(t, h.do("DELETE", "/api/sessions", "", nil), http.StatusUnauthorized, kernel.ErrUnauthenticated.Public())
+		assertError(
+			t,
+			h.do("DELETE", "/api/sessions", "", nil),
+			http.StatusUnauthorized,
+			kernel.ErrUnauthenticated.Public(),
+		)
 	})
 }
 

@@ -60,12 +60,25 @@ func (l *loader) loadNPCs(dir string) error {
 		if len(slices.Compact(slices.Sorted(slices.Values(n.Lines)))) != len(n.Lines) {
 			return fmt.Errorf("%s: npc %q: a line is said twice", npcsFile, n.ID)
 		}
-		npc := gamedata.NPC{ID: n.ID, Name: n.Name, Look: n.Look, Gives: n.Gives, Takes: n.Takes, Broker: n.Broker, Blacksmith: n.Blacksmith}
+		npc := gamedata.NPC{
+			ID:         n.ID,
+			Name:       n.Name,
+			Look:       n.Look,
+			Gives:      n.Gives,
+			Takes:      n.Takes,
+			Broker:     n.Broker,
+			Blacksmith: n.Blacksmith,
+		}
 		// A trainer teaches a class a character is promoted to, so never the root.
 		if n.Trainer != "" {
 			c, ok := l.classes.get(kernel.Class(n.Trainer))
 			if !ok || c.Parent == "" {
-				return fmt.Errorf("%s: npc %s: trainer %q is not a class a character is promoted to", npcsFile, n.ID, n.Trainer)
+				return fmt.Errorf(
+					"%s: npc %s: trainer %q is not a class a character is promoted to",
+					npcsFile,
+					n.ID,
+					n.Trainer,
+				)
 			}
 			npc.Trainer = c.ID
 		}
@@ -113,7 +126,12 @@ func (l *loader) shopOf(raw *shopYAML) (*gamedata.Shop, error) {
 		case it.Tab != gamedata.Equip || !slices.Contains(shopSlots, it.Slot):
 			return nil, fmt.Errorf("shop gear %s is not a weapon or armour; a shop sells no jewellery", id)
 		case it.Stars > shopMaxStars:
-			return nil, fmt.Errorf("shop gear %s has %d stars; a shop sells no more than %d", id, it.Stars, shopMaxStars)
+			return nil, fmt.Errorf(
+				"shop gear %s has %d stars; a shop sells no more than %d",
+				id,
+				it.Stars,
+				shopMaxStars,
+			)
 		case seen[id]:
 			return nil, fmt.Errorf("shop sells %s twice", id)
 		}

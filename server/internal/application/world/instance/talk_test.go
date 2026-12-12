@@ -21,7 +21,13 @@ import (
 func TestTalk(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		p := besideNPC(t, data, "Ayla", "town_guide")
 		p.Level, p.Connection = 2, "c1"
@@ -40,9 +46,21 @@ func TestTalk(t *testing.T) {
 		want := model.NpcDialog{NPC: "town_guide",
 			Gives: []model.QuestOffer{
 				{Quest: "slime_cleanup", State: model.OfferActive},
-				{Quest: "sticky_samples", State: model.OfferUnmet, Unmet: model.Unmet{Quests: []string{"slime_cleanup"}}},
-				{Quest: "meet_the_trainers", State: model.OfferUnmet, Unmet: model.Unmet{Quests: []string{"slime_cleanup"}}},
-				{Quest: "ready_for_the_wilds", State: model.OfferUnmet, Unmet: model.Unmet{Quests: []string{"slime_cleanup"}}},
+				{
+					Quest: "sticky_samples",
+					State: model.OfferUnmet,
+					Unmet: model.Unmet{Quests: []string{"slime_cleanup"}},
+				},
+				{
+					Quest: "meet_the_trainers",
+					State: model.OfferUnmet,
+					Unmet: model.Unmet{Quests: []string{"slime_cleanup"}},
+				},
+				{
+					Quest: "ready_for_the_wilds",
+					State: model.OfferUnmet,
+					Unmet: model.Unmet{Quests: []string{"slime_cleanup"}},
+				},
 			},
 			Takes: []model.QuestTurnIn{{Quest: "slime_cleanup", Ready: false}},
 		}
@@ -77,14 +95,29 @@ func TestTalk(t *testing.T) {
 func TestTalkWhileDeadIsRefused(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Transfer: &transferRecorder{}})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		tick(1)
 		p := warriorAt(nextToSlime)
 		p.HP, p.Connection = 1, "c1"
 		untilDead(t, join(t, inst, p), p.ID) // the slime's hop kills
 		tick(1)
-		if err := inst.Talk(context.Background(), p.ID, "c1", "town_guide", 0); !errors.Is(err, kernel.ErrCharacterDead) {
+		if err := inst.Talk(
+			context.Background(),
+			p.ID,
+			"c1",
+			"town_guide",
+			0,
+		); !errors.Is(
+			err,
+			kernel.ErrCharacterDead,
+		) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
 		}
 	})
@@ -95,7 +128,13 @@ func TestACheckpointCarriesACopyOfTheQuestLog(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		p := besideNPC(t, data, "Ayla", "town_guide")
 		p.Connection = "c1"

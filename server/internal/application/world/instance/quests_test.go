@@ -56,7 +56,12 @@ func questData(t *testing.T) *gamedata.Data {
 `
 		},
 		"outfits.yaml": func(s string) string {
-			return strings.Replace(s, "\nfeats:\n", "\n  - {id: bounty_badge, slot: headwear, name: Bounty Badge, stars: 1, look: knight_helmet, from: [{quest: bounty}]}\nfeats:\n", 1)
+			return strings.Replace(
+				s,
+				"\nfeats:\n",
+				"\n  - {id: bounty_badge, slot: headwear, name: Bounty Badge, stars: 1, look: knight_helmet, from: [{quest: bounty}]}\nfeats:\n",
+				1,
+			)
 		},
 	})
 }
@@ -76,7 +81,11 @@ func (f *fakeHandIns) HandIn(ctx context.Context, c model.HandInCall) (model.Han
 		select {
 		case <-f.gate:
 		case <-ctx.Done():
-			return model.HandedIn{}, fmt.Errorf("%w: %w", transient.ErrUnavailable, ctx.Err()) // as the client wraps a timeout
+			return model.HandedIn{}, fmt.Errorf(
+				"%w: %w",
+				transient.ErrUnavailable,
+				ctx.Err(),
+			) // as the client wraps a timeout
 		}
 	}
 	f.mu.Lock()
@@ -187,10 +196,18 @@ func TestAcceptingAQuest(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := model.Quest{Status: model.QuestActive, Progress: []int{0}}
-			if got := changes(q.sink); !reflect.DeepEqual(got, []model.QuestChanged{{ID: "sticky_samples", Change: model.QuestAccepted, Quest: want}}) {
+			if got := changes(
+				q.sink,
+			); !reflect.DeepEqual(
+				got,
+				[]model.QuestChanged{{ID: "sticky_samples", Change: model.QuestAccepted, Quest: want}},
+			) {
 				t.Fatalf("told %+v", got)
 			}
-			if got := q.saved(t); !reflect.DeepEqual(got["sticky_samples"], want) || !reflect.DeepEqual(got["slime_cleanup"], finished) {
+			if got := q.saved(
+				t,
+			); !reflect.DeepEqual(got["sticky_samples"], want) ||
+				!reflect.DeepEqual(got["slime_cleanup"], finished) {
 				t.Fatalf("saved %+v", got)
 			}
 		})
@@ -201,7 +218,10 @@ func TestAcceptingAQuest(t *testing.T) {
 			if err := q.accept("bounty"); err != nil {
 				t.Fatal(err)
 			}
-			if got := q.saved(t)["bounty"]; !reflect.DeepEqual(got, model.Quest{Status: model.QuestActive, Progress: []int{0, 0}, TimesFinished: 2}) {
+			if got := q.saved(t)["bounty"]; !reflect.DeepEqual(
+				got,
+				model.Quest{Status: model.QuestActive, Progress: []int{0, 0}, TimesFinished: 2},
+			) {
 				t.Fatalf("saved %+v", got)
 			}
 		})
@@ -241,12 +261,19 @@ func TestAbandoningAQuest(t *testing.T) {
 		if err := q.abandon("bounty"); err != nil {
 			t.Fatal(err)
 		}
-		if got := q.saved(t)["bounty"]; !reflect.DeepEqual(got, model.Quest{Status: model.QuestFinished, TimesFinished: 1}) {
+		if got := q.saved(t)["bounty"]; !reflect.DeepEqual(
+			got,
+			model.Quest{Status: model.QuestFinished, TimesFinished: 1},
+		) {
 			t.Fatalf("a repeatable quest finished before is %+v", got)
 		}
 		want := []model.QuestChanged{
 			{ID: "errand", Change: model.QuestAbandoned},
-			{ID: "bounty", Change: model.QuestAbandoned, Quest: model.Quest{Status: model.QuestFinished, TimesFinished: 1}},
+			{
+				ID:     "bounty",
+				Change: model.QuestAbandoned,
+				Quest:  model.Quest{Status: model.QuestFinished, TimesFinished: 1},
+			},
 		}
 		if got := changes(q.sink); !reflect.DeepEqual(got, want) {
 			t.Fatalf("told %+v", got)
@@ -269,7 +296,18 @@ func TestTalkingToTheNPCATalkObjectiveNames(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(1)
-		if got := changes(q.sink); !reflect.DeepEqual(got, []model.QuestChanged{{ID: "errand", Change: model.QuestProgressed, Quest: model.Quest{Status: model.QuestActive, Progress: []int{1, 0}}}}) {
+		if got := changes(
+			q.sink,
+		); !reflect.DeepEqual(
+			got,
+			[]model.QuestChanged{
+				{
+					ID:     "errand",
+					Change: model.QuestProgressed,
+					Quest:  model.Quest{Status: model.QuestActive, Progress: []int{1, 0}},
+				},
+			},
+		) {
 			t.Fatalf("told %+v", got)
 		}
 		d := worldtest.TicksNpcDialog(q.sink)
@@ -305,7 +343,13 @@ func TestKillsCountForEveryoneWhoSharesTheExp(t *testing.T) {
 		parties.mu.Unlock()
 		untilDead(t, sinks[dead.ID], dead.ID)
 		killSlime(t, inst, killer.ID)
-		want := []model.QuestChanged{{ID: "slime_cleanup", Change: model.QuestProgressed, Quest: model.Quest{Status: model.QuestActive, Progress: []int{4}}}}
+		want := []model.QuestChanged{
+			{
+				ID:     "slime_cleanup",
+				Change: model.QuestProgressed,
+				Quest:  model.Quest{Status: model.QuestActive, Progress: []int{4}},
+			},
+		}
 		for _, p := range []model.Player{killer, member} {
 			if got := changes(sinks[p.ID]); !reflect.DeepEqual(got, want) {
 				t.Fatalf("%s told %+v, want %+v", p.Name, got, want)
@@ -322,47 +366,70 @@ func TestHandingInAQuest(t *testing.T) {
 		return model.Quests{"bounty": {Status: model.QuestActive, Progress: []int{1, 0}, TimesFinished: times}}
 	}
 	cap := &model.SlotItem{ID: kernel.NewItemID(), Template: "leather_cap", Quantity: 1}
-	answer := model.Inventory{Revision: 7, Slots: []model.Slot{{Tab: gamedata.Etc, Slot: 0}, {Tab: gamedata.Equip, Slot: 0, Item: cap}}}
+	answer := model.Inventory{
+		Revision: 7,
+		Slots:    []model.Slot{{Tab: gamedata.Etc, Slot: 0}, {Tab: gamedata.Equip, Slot: 0, Item: cap}},
+	}
 
-	t.Run("the item module takes and gives, then the quest finishes, awards its EXP, tells of the pieces new to the account and saves", func(t *testing.T) {
-		synctest.Test(t, func(t *testing.T) {
-			f := &fakeHandIns{answer: model.HandedIn{Items: answer, Pieces: []string{"bounty_badge"}}}
-			q := newQuestTown(t, 1, ready(0), f)
-			if err := q.handIn("bounty"); err != nil {
-				t.Fatal(err)
-			}
-			tmpl, _ := q.data.Item("leather_cap")
-			bountyQuest, _ := q.data.Quest("bounty")
-			roll := progression.Rolled(tmpl.Rolls, func(r gamedata.Range) int { return min(r.Min+int(0.5*float64(r.Max-r.Min+1)), r.Max) })
-			want := model.HandInCall{
-				Account: q.p.Account, Character: q.p.ID, Quest: "bounty", Completion: 1,
-				Take:   []gamedata.Grant{{Item: "slime_gel", Quantity: 2}},
-				Give:   []model.Reward{{Template: "leather_cap", Quantity: 1, Stats: &roll}, {Template: "red_potion", Quantity: 3}},
-				Pieces: []string{"bounty_badge"},
-				Gold:   quests.Gold(q.data, bountyQuest),
-			}
-			if got := f.called(); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
-				t.Fatalf("called %+v, want %+v", got, want)
-			}
-			done := model.Quest{Status: model.QuestFinished, TimesFinished: 1}
-			if got := changes(q.sink); !reflect.DeepEqual(got, []model.QuestChanged{{ID: "bounty", Change: model.QuestHandedIn, Quest: done}}) {
-				t.Fatalf("told %+v", got)
-			}
-			inv := eventsOf[model.InventoryChanged](q.sink)
-			if len(inv) != 1 || inv[0].Revision != 7 || !reflect.DeepEqual(inv[0].Slots, answer.Slots) {
-				t.Fatalf("inventory changes %+v", inv)
-			}
-			if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 4 {
-				t.Fatalf("EXP %+v", exp)
-			}
-			if added := eventsOf[model.PiecesAdded](q.sink); len(added) != 1 || !slices.Equal(added[0].Pieces, []string{"bounty_badge"}) || added[0].Cause != model.PieceFromQuest {
-				t.Fatalf("pieces added %+v", added)
-			}
-			if got := q.saved(t)["bounty"]; !reflect.DeepEqual(got, done) {
-				t.Fatalf("saved %+v", got)
-			}
-		})
-	})
+	t.Run(
+		"the item module takes and gives, then the quest finishes, awards its EXP, tells of the pieces new to the account and saves",
+		func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f := &fakeHandIns{answer: model.HandedIn{Items: answer, Pieces: []string{"bounty_badge"}}}
+				q := newQuestTown(t, 1, ready(0), f)
+				if err := q.handIn("bounty"); err != nil {
+					t.Fatal(err)
+				}
+				tmpl, _ := q.data.Item("leather_cap")
+				bountyQuest, _ := q.data.Quest("bounty")
+				roll := progression.Rolled(
+					tmpl.Rolls,
+					func(r gamedata.Range) int { return min(r.Min+int(0.5*float64(r.Max-r.Min+1)), r.Max) },
+				)
+				want := model.HandInCall{
+					Account:    q.p.Account,
+					Character:  q.p.ID,
+					Quest:      "bounty",
+					Completion: 1,
+					Take:       []gamedata.Grant{{Item: "slime_gel", Quantity: 2}},
+					Give: []model.Reward{
+						{Template: "leather_cap", Quantity: 1, Stats: &roll},
+						{Template: "red_potion", Quantity: 3},
+					},
+					Pieces: []string{"bounty_badge"},
+					Gold:   quests.Gold(q.data, bountyQuest),
+				}
+				if got := f.called(); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+					t.Fatalf("called %+v, want %+v", got, want)
+				}
+				done := model.Quest{Status: model.QuestFinished, TimesFinished: 1}
+				if got := changes(
+					q.sink,
+				); !reflect.DeepEqual(
+					got,
+					[]model.QuestChanged{{ID: "bounty", Change: model.QuestHandedIn, Quest: done}},
+				) {
+					t.Fatalf("told %+v", got)
+				}
+				inv := eventsOf[model.InventoryChanged](q.sink)
+				if len(inv) != 1 || inv[0].Revision != 7 || !reflect.DeepEqual(inv[0].Slots, answer.Slots) {
+					t.Fatalf("inventory changes %+v", inv)
+				}
+				if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 4 {
+					t.Fatalf("EXP %+v", exp)
+				}
+				if added := eventsOf[model.PiecesAdded](
+					q.sink,
+				); len(added) != 1 || !slices.Equal(added[0].Pieces, []string{"bounty_badge"}) ||
+					added[0].Cause != model.PieceFromQuest {
+					t.Fatalf("pieces added %+v", added)
+				}
+				if got := q.saved(t)["bounty"]; !reflect.DeepEqual(got, done) {
+					t.Fatalf("saved %+v", got)
+				}
+			})
+		},
+	)
 	t.Run("a piece the account had already tells of nothing", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			q := newQuestTown(t, 1, ready(0), &fakeHandIns{answer: model.HandedIn{Items: answer}})
@@ -405,69 +472,93 @@ func TestHandingInAQuest(t *testing.T) {
 			if got := f.called(); len(got) != 3 || got[0].Completion != 1 || !reflect.DeepEqual(got[0], got[2]) {
 				t.Fatalf("called %+v", got)
 			}
-			if got := changes(q.sink); len(got) != 1 || got[0].Change != model.QuestHandedIn || q.saved(t)["bounty"].TimesFinished != 1 {
+			if got := changes(
+				q.sink,
+			); len(got) != 1 || got[0].Change != model.QuestHandedIn ||
+				q.saved(t)["bounty"].TimesFinished != 1 {
 				t.Fatalf("told %+v", got)
 			}
 		})
 	})
-	t.Run("an item module down past the tries leaves the quest as it was, and answers within the server's 5 s", func(t *testing.T) {
-		synctest.Test(t, func(t *testing.T) {
-			var logs bytes.Buffer
-			f := &fakeHandIns{answer: model.HandedIn{Items: answer}, down: 1000}
-			q := questTownWith(t, 1, ready(0), worldtest.Options{HandIns: f, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
-			start := time.Now()
-			err := q.inst.HandInQuest(context.Background(), q.p.ID, "c1", "town_guide", "bounty", 0)
-			if took := time.Since(start); !errors.Is(err, transient.ErrUnavailable) || len(f.called()) < 2 || took > 4*time.Second {
-				t.Fatalf("err = %v after %d calls and %s", err, len(f.called()), took)
-			}
-			tick(1)
-			if len(changes(q.sink)) != 0 || len(q.cps.Drain()) != 0 {
-				t.Fatal("something changed")
-			}
-			if n := strings.Count(logs.String(), `"call":"hand-in","try"`); n == 0 || n > len(f.called()) || !strings.Contains(logs.String(), `"level":"ERROR","msg":"hand-in given up`) {
-				t.Fatalf("%d calls, logged:\n%s", len(f.called()), logs.String())
-			}
-		})
-	})
+	t.Run(
+		"an item module down past the tries leaves the quest as it was, and answers within the server's 5 s",
+		func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				var logs bytes.Buffer
+				f := &fakeHandIns{answer: model.HandedIn{Items: answer}, down: 1000}
+				q := questTownWith(
+					t,
+					1,
+					ready(0),
+					worldtest.Options{HandIns: f, Logger: slog.New(slog.NewJSONHandler(&logs, nil))},
+				)
+				start := time.Now()
+				err := q.inst.HandInQuest(context.Background(), q.p.ID, "c1", "town_guide", "bounty", 0)
+				if took := time.Since(
+					start,
+				); !errors.Is(err, transient.ErrUnavailable) || len(f.called()) < 2 ||
+					took > 4*time.Second {
+					t.Fatalf("err = %v after %d calls and %s", err, len(f.called()), took)
+				}
+				tick(1)
+				if len(changes(q.sink)) != 0 || len(q.cps.Drain()) != 0 {
+					t.Fatal("something changed")
+				}
+				if n := strings.Count(
+					logs.String(),
+					`"call":"hand-in","try"`,
+				); n == 0 || n > len(f.called()) ||
+					!strings.Contains(logs.String(), `"level":"ERROR","msg":"hand-in given up`) {
+					t.Fatalf("%d calls, logged:\n%s", len(f.called()), logs.String())
+				}
+			})
+		},
+	)
 	t.Run("a hung item module is given up within the server's 5 s too", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			f := &fakeHandIns{answer: model.HandedIn{Items: answer}, gate: make(chan struct{})}
 			q := newQuestTown(t, 1, ready(0), f)
 			start := time.Now()
 			err := q.inst.HandInQuest(context.Background(), q.p.ID, "c1", "town_guide", "bounty", 0)
-			if took := time.Since(start); !errors.Is(err, transient.ErrUnavailable) || took < 3*time.Second || took > 4*time.Second {
+			if took := time.Since(
+				start,
+			); !errors.Is(err, transient.ErrUnavailable) || took < 3*time.Second ||
+				took > 4*time.Second {
 				t.Fatalf("err = %v after %s; want a try again past the first 1.5 s, given up by 4 s", err, took)
 			}
 			close(f.gate)
 			tick(1)
 		})
 	})
-	t.Run("an answer after the character joined again through another connection finishes the quest for it", func(t *testing.T) {
-		synctest.Test(t, func(t *testing.T) {
-			f := &fakeHandIns{answer: model.HandedIn{Items: answer}, gate: make(chan struct{})}
-			q := newQuestTown(t, 1, ready(0), f)
-			first := make(chan error, 1)
-			go func() { first <- q.inst.HandInQuest(context.Background(), q.p.ID, "c1", "town_guide", "bounty", 0) }()
-			tick(1)
-			again := q.p
-			again.Connection, again.Quests = "c2", ready(0)
-			s := join(t, q.inst, again)
-			close(f.gate)
-			tick(1)
-			if err := <-first; err != nil {
-				t.Fatal(err)
-			}
-			if got := changes(s); len(got) != 1 || got[0].Change != model.QuestHandedIn {
-				t.Fatalf("told %+v", got)
-			}
-			if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
-				t.Fatalf("inventory changes %+v", inv)
-			}
-			if cps := q.cps.Drain(); len(cps) == 0 || cps[len(cps)-1].Quests["bounty"].TimesFinished != 1 {
-				t.Fatalf("saved %+v", cps)
-			}
-		})
-	})
+	t.Run(
+		"an answer after the character joined again through another connection finishes the quest for it",
+		func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				f := &fakeHandIns{answer: model.HandedIn{Items: answer}, gate: make(chan struct{})}
+				q := newQuestTown(t, 1, ready(0), f)
+				first := make(chan error, 1)
+				go func() { first <- q.inst.HandInQuest(context.Background(), q.p.ID, "c1", "town_guide", "bounty", 0) }()
+				tick(1)
+				again := q.p
+				again.Connection, again.Quests = "c2", ready(0)
+				s := join(t, q.inst, again)
+				close(f.gate)
+				tick(1)
+				if err := <-first; err != nil {
+					t.Fatal(err)
+				}
+				if got := changes(s); len(got) != 1 || got[0].Change != model.QuestHandedIn {
+					t.Fatalf("told %+v", got)
+				}
+				if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+					t.Fatalf("inventory changes %+v", inv)
+				}
+				if cps := q.cps.Drain(); len(cps) == 0 || cps[len(cps)-1].Quests["bounty"].TimesFinished != 1 {
+					t.Fatalf("saved %+v", cps)
+				}
+			})
+		},
+	)
 	t.Run("an answer after the character left the map changes nothing here", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			f := &fakeHandIns{answer: model.HandedIn{Items: answer}, gate: make(chan struct{})}
@@ -489,56 +580,77 @@ func TestHandingInAQuest(t *testing.T) {
 			}
 		})
 	})
-	t.Run("a join finishes each completion the item module handed in, unless the log moved past it", func(t *testing.T) {
-		for _, c := range []struct {
-			name     string
-			log      model.Quests
-			handedIn []model.HandedIn
-			finished int // the completion it finishes; 0 none
-		}{
-			{"the next completion, with its new piece", ready(0), []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer, Pieces: []string{"bounty_badge"}}}, 1},
-			{"a repeatable quest's next", ready(2), []model.HandedIn{{Quest: "bounty", Completion: 3, Items: answer}}, 3},
-			{"one already finished", model.Quests{"bounty": {Status: model.QuestFinished, TimesFinished: 1}}, []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer}}, 0},
-			{"one past the next", ready(0), []model.HandedIn{{Quest: "bounty", Completion: 2, Items: answer, Pieces: []string{"bounty_badge"}}}, 0},
-			{"a quest not in the log", nil, []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer}}, 0},
-		} {
-			t.Run(c.name, func(t *testing.T) {
-				synctest.Test(t, func(t *testing.T) {
-					var logs bytes.Buffer
-					cps := &worldtest.Checkpoints{}
-					inst, stop := worldtest.RunMap(t, questData(t), worldtest.Town(questData(t)), cps, worldtest.Options{CheckpointInterval: time.Hour, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
-					defer stop()
-					p := besideNPC(t, questData(t), "Ayla", "town_guide")
-					p.Connection, p.Quests, p.HandedIn = "c1", c.log, c.handedIn
-					s := join(t, inst, p)
-					got := changes(s)
-					if logged := strings.Contains(logs.String(), `"msg":"a hand-in the world missed finished at the join"`); logged != (c.finished > 0) {
-						t.Fatalf("logged %s", logs.String())
-					}
-					if c.finished == 0 {
-						if len(got) != 0 || len(eventsOf[model.InventoryChanged](s)) != 0 || len(eventsOf[model.PiecesAdded](s)) != 0 {
+	t.Run(
+		"a join finishes each completion the item module handed in, unless the log moved past it",
+		func(t *testing.T) {
+			for _, c := range []struct {
+				name     string
+				log      model.Quests
+				handedIn []model.HandedIn
+				finished int // the completion it finishes; 0 none
+			}{
+				{"the next completion, with its new piece", ready(0), []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer, Pieces: []string{"bounty_badge"}}}, 1},
+				{"a repeatable quest's next", ready(2), []model.HandedIn{{Quest: "bounty", Completion: 3, Items: answer}}, 3},
+				{"one already finished", model.Quests{"bounty": {Status: model.QuestFinished, TimesFinished: 1}}, []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer}}, 0},
+				{"one past the next", ready(0), []model.HandedIn{{Quest: "bounty", Completion: 2, Items: answer, Pieces: []string{"bounty_badge"}}}, 0},
+				{"a quest not in the log", nil, []model.HandedIn{{Quest: "bounty", Completion: 1, Items: answer}}, 0},
+			} {
+				t.Run(c.name, func(t *testing.T) {
+					synctest.Test(t, func(t *testing.T) {
+						var logs bytes.Buffer
+						cps := &worldtest.Checkpoints{}
+						inst, stop := worldtest.RunMap(
+							t,
+							questData(t),
+							worldtest.Town(questData(t)),
+							cps,
+							worldtest.Options{
+								CheckpointInterval: time.Hour,
+								Logger:             slog.New(slog.NewJSONHandler(&logs, nil)),
+							},
+						)
+						defer stop()
+						p := besideNPC(t, questData(t), "Ayla", "town_guide")
+						p.Connection, p.Quests, p.HandedIn = "c1", c.log, c.handedIn
+						s := join(t, inst, p)
+						got := changes(s)
+						if logged := strings.Contains(
+							logs.String(),
+							`"msg":"a hand-in the world missed finished at the join"`,
+						); logged != (c.finished > 0) {
+							t.Fatalf("logged %s", logs.String())
+						}
+						if c.finished == 0 {
+							if len(got) != 0 || len(eventsOf[model.InventoryChanged](s)) != 0 ||
+								len(eventsOf[model.PiecesAdded](s)) != 0 {
+								t.Fatalf("told %+v", got)
+							}
+							return
+						}
+						added := eventsOf[model.PiecesAdded](s)
+						if pieces := c.handedIn[0].Pieces; (len(pieces) == 0) != (len(added) == 0) ||
+							len(added) > 0 && !slices.Equal(added[0].Pieces, pieces) {
+							t.Fatalf("pieces added %+v", added)
+						}
+						done := model.Quest{Status: model.QuestFinished, TimesFinished: c.finished}
+						if !reflect.DeepEqual(
+							got,
+							[]model.QuestChanged{{ID: "bounty", Change: model.QuestHandedIn, Quest: done}},
+						) {
 							t.Fatalf("told %+v", got)
 						}
-						return
-					}
-					added := eventsOf[model.PiecesAdded](s)
-					if pieces := c.handedIn[0].Pieces; (len(pieces) == 0) != (len(added) == 0) || len(added) > 0 && !slices.Equal(added[0].Pieces, pieces) {
-						t.Fatalf("pieces added %+v", added)
-					}
-					done := model.Quest{Status: model.QuestFinished, TimesFinished: c.finished}
-					if !reflect.DeepEqual(got, []model.QuestChanged{{ID: "bounty", Change: model.QuestHandedIn, Quest: done}}) {
-						t.Fatalf("told %+v", got)
-					}
-					if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
-						t.Fatalf("inventory changes %+v", inv)
-					}
-					if saved := cps.Drain(); len(saved) != 1 || !reflect.DeepEqual(saved[0].Quests["bounty"], done) {
-						t.Fatalf("saved %+v", saved)
-					}
+						if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+							t.Fatalf("inventory changes %+v", inv)
+						}
+						if saved := cps.Drain(); len(saved) != 1 ||
+							!reflect.DeepEqual(saved[0].Quests["bounty"], done) {
+							t.Fatalf("saved %+v", saved)
+						}
+					})
 				})
-			})
-		}
-	})
+			}
+		},
+	)
 	t.Run("a repeatable quest hands in its next completion", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			f := &fakeHandIns{answer: model.HandedIn{Items: answer}}
@@ -562,7 +674,9 @@ func TestHandingInAQuest(t *testing.T) {
 				t.Fatal(err)
 			}
 			errand, _ := q.data.Quest("errand")
-			if got := f.called(); len(got) != 1 || len(got[0].Take) != 0 || len(got[0].Give) != 0 || got[0].Gold != quests.Gold(q.data, errand) || got[0].Gold < 1 {
+			if got := f.called(); len(got) != 1 || len(got[0].Take) != 0 || len(got[0].Give) != 0 ||
+				got[0].Gold != quests.Gold(q.data, errand) ||
+				got[0].Gold < 1 {
 				t.Fatalf("called %+v; want the quest's gold asked for with no items", got)
 			}
 			if q.saved(t)["errand"].Status != model.QuestFinished {
@@ -571,7 +685,10 @@ func TestHandingInAQuest(t *testing.T) {
 			if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 7 {
 				t.Fatalf("EXP %+v", exp)
 			}
-			if got := eventsOf[model.WalletChanged](q.sink); len(got) != 1 || got[0].Balance != 90 || got[0].Delta != 40 || got[0].Cause != "quest" {
+			if got := eventsOf[model.WalletChanged](
+				q.sink,
+			); len(got) != 1 || got[0].Balance != 90 || got[0].Delta != 40 ||
+				got[0].Cause != "quest" {
 				t.Fatalf("wallet %+v; want 40 gold gained, 90 in all, for a quest", got)
 			}
 		})
@@ -627,7 +744,13 @@ func TestAQuestChangeInThePortalsTickReachesThePlayer(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := questData(t)
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{CheckpointInterval: time.Hour, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			nil,
+			worldtest.Options{CheckpointInterval: time.Hour, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		at := worldtest.Town(data).Portals[0].At
 		p := worldtest.NewPlayer("Ayla", at.X, at.Z)
@@ -636,7 +759,9 @@ func TestAQuestChangeInThePortalsTickReachesThePlayer(t *testing.T) {
 		done := make(chan error, 1)
 		go func() { done <- inst.AbandonQuest(context.Background(), p.ID, "c1", "slime_cleanup") }()
 		synctest.Wait()
-		_ = answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 0) }) // pressed once, not waited on, as the client does
+		_ = answered(
+			func() error { return inst.EnterPortal(context.Background(), p.ID, 0) },
+		) // pressed once, not waited on, as the client does
 		tick(1)
 		if err := <-done; err != nil {
 			t.Fatal(err)
@@ -644,7 +769,14 @@ func TestAQuestChangeInThePortalsTickReachesThePlayer(t *testing.T) {
 		if moved(tr) != 1 {
 			t.Fatal("the portal wasn't taken in the abandon's tick")
 		}
-		if got, want := changes(s), []model.QuestChanged{{ID: "slime_cleanup", Change: model.QuestAbandoned}}; !reflect.DeepEqual(got, want) {
+		if got, want := changes(
+			s,
+		), []model.QuestChanged{
+			{ID: "slime_cleanup", Change: model.QuestAbandoned},
+		}; !reflect.DeepEqual(
+			got,
+			want,
+		) {
 			t.Fatalf("quest changes %+v, want %+v", got, want)
 		}
 	})

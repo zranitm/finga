@@ -49,7 +49,8 @@ func TestASlowTakeNeverHoldsThePlayerStill(t *testing.T) {
 	}
 
 	every := func(r *clientv1.Response, n int, want int32) bool {
-		return r.GetOk() && len(r.GetPicks()) == n && !slices.ContainsFunc(e2etest.Codes(r), func(c int32) bool { return c != want })
+		return r.GetOk() && len(r.GetPicks()) == n &&
+			!slices.ContainsFunc(e2etest.Codes(r), func(c int32) bool { return c != want })
 	}
 
 	first := pouches[0]
@@ -80,13 +81,22 @@ func TestASlowTakeNeverHoldsThePlayerStill(t *testing.T) {
 	_ = l.Input(&clientv1.Input{})
 	early := answer("slow") // a starved run may pass the call's budget first: then the walk need only have begun
 	if walked < 10 && (early == nil || walked == 0) {
-		t.Fatalf("walked %d frames with the take answered %+v; want the world applying the player's inputs while the take waits", walked, early)
+		t.Fatalf(
+			"walked %d frames with the take answered %+v; want the world applying the player's inputs while the take waits",
+			walked,
+			early,
+		)
 	}
 	release()
 	if !l.Until(10*time.Second, func() bool {
-		return answer("slow") != nil && l.Inventory > gained && len(l.LootOf(first.GetId(), clientv1.LootKind_LOOT_KIND_TAKEN)) == 1
+		return answer("slow") != nil && l.Inventory > gained &&
+			len(l.LootOf(first.GetId(), clientv1.LootKind_LOOT_KIND_TAKEN)) == 1
 	}) {
-		t.Fatalf("the take answered %+v, %d InventoryChanged; want its items once the lock went", answer("slow"), l.Inventory-gained)
+		t.Fatalf(
+			"the take answered %+v, %d InventoryChanged; want its items once the lock went",
+			answer("slow"),
+			l.Inventory-gained,
+		)
 	}
 	switch r, n := answer("slow"), len(first.GetItems()); {
 	case every(r, n, 0):
@@ -115,6 +125,10 @@ func TestASlowTakeNeverHoldsThePlayerStill(t *testing.T) {
 	if !l.Until(10*time.Second, func() bool {
 		return l.Inventory > gained && len(l.LootOf(second.GetId(), clientv1.LootKind_LOOT_KIND_TAKEN)) == 1
 	}) {
-		t.Fatalf("%d InventoryChanged, loot %v; want the items asked again and taken once the module answered", l.Inventory-gained, l.Loots)
+		t.Fatalf(
+			"%d InventoryChanged, loot %v; want the items asked again and taken once the module answered",
+			l.Inventory-gained,
+			l.Loots,
+		)
 	}
 }

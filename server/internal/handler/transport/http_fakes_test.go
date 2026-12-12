@@ -93,7 +93,12 @@ type fakeCharacters struct {
 	setBar func(ctx context.Context, id kernel.CharacterID, owner kernel.AccountID, bar []string) error
 }
 
-func (f *fakeCharacters) SetSkillBar(ctx context.Context, id kernel.CharacterID, owner kernel.AccountID, bar []string) error {
+func (f *fakeCharacters) SetSkillBar(
+	ctx context.Context,
+	id kernel.CharacterID,
+	owner kernel.AccountID,
+	bar []string,
+) error {
 	if f.setBar == nil {
 		panic("unexpected SetSkillBar")
 	}
@@ -154,7 +159,13 @@ func (f *fakeArena) Profile(_ context.Context, account kernel.AccountID, id kern
 	return f.profile(account, id)
 }
 
-func (f *fakeArena) SetBuild(_ context.Context, account kernel.AccountID, id kernel.CharacterID, bar []string, traits map[string]string) error {
+func (f *fakeArena) SetBuild(
+	_ context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	bar []string,
+	traits map[string]string,
+) error {
 	return f.setBuild(account, id, bar, traits)
 }
 

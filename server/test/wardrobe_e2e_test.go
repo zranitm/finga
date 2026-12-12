@@ -36,23 +36,39 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 	}
 	knight := &clientv1.Look{Outfit: "knight_plate", HideHeadwear: true}
 
-	if r := ask("l-1", &clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: knight}); r.GetOk() || r.Code != code("PIECE_NOT_COLLECTED") {
+	if r := ask(
+		"l-1",
+		&clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: knight},
+	); r.GetOk() ||
+		r.Code != code("PIECE_NOT_COLLECTED") {
 		t.Fatalf("a look before its piece: %+v", r)
 	}
 	if r := ask("w-1", &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate}); !r.GetOk() {
 		t.Fatalf("adding the piece: %+v", r)
 	}
-	if ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 || ic.Slots[0].GetItem().GetQuantity() != 1 {
+	if ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 ||
+		ic.Slots[0].GetItem().GetQuantity() != 1 {
 		t.Fatalf("adding took %+v, want one of the two", ic.Slots)
 	}
-	if r := ask("w-3", &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate}); r.GetOk() || r.Code != code("PIECE_COLLECTED") {
+	if r := ask(
+		"w-3",
+		&clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate},
+	); r.GetOk() ||
+		r.Code != code("PIECE_COLLECTED") {
 		t.Fatalf("a piece the wardrobe holds: %+v", r)
 	}
 	if rows, quantity, _ := s.ItemTotals(t, ayla, "piece.knight_plate"); rows != 1 || quantity != 1 {
 		t.Fatalf("%d rows holding %d, want the one left of two", rows, quantity)
 	}
 
-	if r := ask("l-2", &clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: &clientv1.Look{Outfit: "knight_plate", Weapon: "greatsword"}}); r.GetOk() || r.Code != code("PIECE_NOT_COLLECTED") {
+	if r := ask(
+		"l-2",
+		&clientv1.SetLook{
+			IdempotencyKey: "k-" + uuidv7.NewString(),
+			Look:           &clientv1.Look{Outfit: "knight_plate", Weapon: "greatsword"},
+		},
+	); r.GetOk() ||
+		r.Code != code("PIECE_NOT_COLLECTED") {
 		t.Fatalf("a look with a piece not collected: %+v", r)
 	}
 	if r := ask("l-3", &clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: knight}); !r.GetOk() {
@@ -83,7 +99,9 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 	}
 	other := s.Connect(t, cleo.Body["id"].(string))
 	other.Hello(login(s, "dresser"))
-	other.Send(wsconn.Message{ReqID: "l-4", Data: &clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: knight}})
+	other.Send(
+		wsconn.Message{ReqID: "l-4", Data: &clientv1.SetLook{IdempotencyKey: "k-" + uuidv7.NewString(), Look: knight}},
+	)
 	if r := other.Expect("Response"); !r.Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("the account's other character wearing the plate: %+v", r)
 	}

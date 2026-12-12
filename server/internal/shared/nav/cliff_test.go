@@ -35,14 +35,24 @@ func TestNoPlayerClimbsACliff(t *testing.T) {
 				got := grid.Reach([]nav.Point{mapfile.Point(plan.Start.At)}, p.Radius, rise)
 				for _, c := range cliffs {
 					road := slices.ContainsFunc(plan.Features, func(f regiongen.Feature) bool {
-						return f.Road != nil && slices.ContainsFunc(f.Road.Path, func(at [2]float64) bool { return inside(c.Area, at) })
+						return f.Road != nil &&
+							slices.ContainsFunc(f.Road.Path, func(at [2]float64) bool { return inside(c.Area, at) })
 					})
 					reached, hit := topReached(c, got)
 					switch {
 					case road && !hit:
-						t.Errorf("a player rising %g never reaches the top of the cliff plateau at %v by its road", rise, c.Area[0])
+						t.Errorf(
+							"a player rising %g never reaches the top of the cliff plateau at %v by its road",
+							rise,
+							c.Area[0],
+						)
 					case !road && hit:
-						t.Errorf("a player rising %g reaches %v, on the cliff plateau at %v with no road onto it", rise, reached, c.Area[0])
+						t.Errorf(
+							"a player rising %g reaches %v, on the cliff plateau at %v with no road onto it",
+							rise,
+							reached,
+							c.Area[0],
+						)
 					}
 					if rise == 0 && road {
 						roaded++
@@ -64,7 +74,8 @@ func topReached(c regiongen.Plateau, got nav.Reached) ([2]float64, bool) {
 	lo, hi := bounds(c.Area)
 	for z := lo[1] + 0.25; z < hi[1]; z += 0.5 {
 		for x := lo[0] + 0.25; x < hi[0]; x += 0.5 {
-			if at := (nav.Point{X: x, Z: z}); inside(c.Area, [2]float64{x, z}) && fromPath(edge, at) > 2 && got.Has(at) {
+			if at := (nav.Point{X: x, Z: z}); inside(c.Area, [2]float64{x, z}) && fromPath(edge, at) > 2 &&
+				got.Has(at) {
 				return [2]float64{x, z}, true
 			}
 		}
@@ -137,7 +148,13 @@ type plateauStart struct {
 }
 
 // plateauLeak is the first cell of cliff plateau c's top that a player reaches from the plan's start or any gate, with every ramp of its roads gone, rising rise at most, and how: which place they came in at, walking or at the most a jump lifts. A start on the plateau itself is where its players arrive, so it floods nothing.
-func plateauLeak(grid *nav.Grid, plan regiongen.Plan, c regiongen.Plateau, p sim.Params, rise float64) (at [2]float64, how string, found bool) {
+func plateauLeak(
+	grid *nav.Grid,
+	plan regiongen.Plan,
+	c regiongen.Plateau,
+	p sim.Params,
+	rise float64,
+) (at [2]float64, how string, found bool) {
 	gone := rampsOnto(plan, c)
 	var starts []plateauStart
 	for _, s := range append([]plateauStart{{"the start", plan.Start.At}}, gatesOf(plan)...) {
@@ -183,7 +200,11 @@ func TestAPlateauIsReachedOnlyByItsRoads(t *testing.T) {
 	for id, plan := range everyPlan(t) {
 		var cliffs []regiongen.Plateau
 		for _, f := range plan.Features {
-			if f.Plateau != nil && f.Plateau.Edge == regiongen.Cliff && f.Plateau.Height > 0 && slices.ContainsFunc(plan.Features, func(g regiongen.Feature) bool { return g.Road != nil && roadOnto(g.Road, *f.Plateau) }) {
+			if f.Plateau != nil && f.Plateau.Edge == regiongen.Cliff && f.Plateau.Height > 0 &&
+				slices.ContainsFunc(
+					plan.Features,
+					func(g regiongen.Feature) bool { return g.Road != nil && roadOnto(g.Road, *f.Plateau) },
+				) {
 				cliffs = append(cliffs, *f.Plateau)
 			}
 		}
@@ -197,7 +218,13 @@ func TestAPlateauIsReachedOnlyByItsRoads(t *testing.T) {
 				at, how, found := plateauLeak(grid, plan, c, p, rise)
 				t.Logf("the plateau at %v: %v", c.Area[0], time.Since(began).Round(time.Millisecond))
 				if found {
-					t.Errorf("%s: with its roads' ramps gone, a player reaches %v on the cliff plateau at %v, %s", id, at, c.Area[0], how)
+					t.Errorf(
+						"%s: with its roads' ramps gone, a player reaches %v on the cliff plateau at %v, %s",
+						id,
+						at,
+						c.Area[0],
+						how,
+					)
 				}
 				checked++
 			}
@@ -210,7 +237,11 @@ func TestAPlateauIsReachedOnlyByItsRoads(t *testing.T) {
 
 // A plateau with a gap in its cliff is found (the plant that must fail): a stair of boxes against its west face, each a jump higher than the one before, leaves a way up that is no road, which a player jumps with a road's ramp gone; with no stair, none reaches the top.
 func TestAPlateauWithAGapInItsCliffIsFound(t *testing.T) {
-	plateau := regiongen.Plateau{Area: [][2]float64{{40, 40}, {70, 40}, {70, 70}, {40, 70}}, Height: 6, Edge: regiongen.Cliff}
+	plateau := regiongen.Plateau{
+		Area:   [][2]float64{{40, 40}, {70, 40}, {70, 70}, {40, 70}},
+		Height: 6,
+		Edge:   regiongen.Cliff,
+	}
 	plan := flatRegion()
 	plan.Features = []regiongen.Feature{{Plateau: &plateau}}
 	plan.Start = regiongen.Place{At: [2]float64{20, 55}}

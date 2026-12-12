@@ -33,7 +33,15 @@ func (r *Recording) Take(m wsconn.Message) {
 	case *clientv1.Delta:
 		for _, v := range d.GetPlayers() {
 			if v.GetId() == r.id {
-				r.Paces = append(r.Paces, Pace{Tick: m.Tick, Ack: d.GetAckSeq(), Sprint: int(v.GetSprint()), Speed: math.Hypot(v.GetVx(), v.GetVz())})
+				r.Paces = append(
+					r.Paces,
+					Pace{
+						Tick:   m.Tick,
+						Ack:    d.GetAckSeq(),
+						Sprint: int(v.GetSprint()),
+						Speed:  math.Hypot(v.GetVx(), v.GetVz()),
+					},
+				)
 			}
 		}
 	case *clientv1.Damage:
@@ -100,7 +108,13 @@ func (r *Recording) Fault(combat uint64, perTick, steps int, mult float64) strin
 		case hurt:
 			if p.Tick < hit+combat {
 				if p.Sprint != 0 {
-					return fmt.Sprintf("tick %d, %d ticks after a hit at %d, in combat: a sprint count of %d", p.Tick, p.Tick-hit, hit, p.Sprint)
+					return fmt.Sprintf(
+						"tick %d, %d ticks after a hit at %d, in combat: a sprint count of %d",
+						p.Tick,
+						p.Tick-hit,
+						hit,
+						p.Sprint,
+					)
 				}
 				continue
 			}
@@ -110,11 +124,25 @@ func (r *Recording) Fault(combat uint64, perTick, steps int, mult float64) strin
 		}
 		walked, gap := r.stepped(i, base)
 		if want := min(steps, perTick*(walked-gap)); p.Sprint < want {
-			return fmt.Sprintf("tick %d, %d steps into the walk out of combat: a sprint count of %d, want %d or more", p.Tick, walked, p.Sprint, want)
+			return fmt.Sprintf(
+				"tick %d, %d steps into the walk out of combat: a sprint count of %d, want %d or more",
+				p.Tick,
+				walked,
+				p.Sprint,
+				want,
+			)
 		}
 		if walked > (steps+perTick-1)/perTick+gap {
 			if p.Sprint != steps || math.Abs(p.Speed-walk*mult) > 1e-6 {
-				return fmt.Sprintf("tick %d, %d steps into the walk out of combat: count %d at %.4f m/s, want %d at %.4f", p.Tick, walked, p.Sprint, p.Speed, steps, walk*mult)
+				return fmt.Sprintf(
+					"tick %d, %d steps into the walk out of combat: count %d at %.4f m/s, want %d at %.4f",
+					p.Tick,
+					walked,
+					p.Sprint,
+					p.Speed,
+					steps,
+					walk*mult,
+				)
 			}
 			reached = true
 		}

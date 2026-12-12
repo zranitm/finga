@@ -218,19 +218,34 @@ func startContainer(ctx context.Context) (*postgres.PostgresContainer, error) {
 	if err := pullIfMissing(ctx, image); err != nil {
 		return nil, err
 	}
-	return backoff.Retry(ctx, func() (*postgres.PostgresContainer, error) {
-		tryCtx, cancel := context.WithTimeout(ctx, startWait) // bounds the reaper's wait for its port too, which takes no timeout of its own
-		defer cancel()
-		c, err := postgres.Run(tryCtx, image,
-			postgres.WithDatabase(adminDB), postgres.WithUsername("pgtest"), postgres.WithPassword("pgtest"),
-			testcontainers.WithCmdArgs("-c", "max_connections="+maxConnections),
-			postgres.BasicWaitStrategies())
-		if err != nil {
-			return nil, errors.Join(err, testcontainers.TerminateContainer(c)) // a try that ran out of time leaves its container
-		}
-		return c, nil
-	},
-		backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: startBackoff, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: 4 * startBackoff}),
+	return backoff.Retry(
+		ctx,
+		func() (*postgres.PostgresContainer, error) {
+			tryCtx, cancel := context.WithTimeout(
+				ctx,
+				startWait,
+			) // bounds the reaper's wait for its port too, which takes no timeout of its own
+			defer cancel()
+			c, err := postgres.Run(tryCtx, image,
+				postgres.WithDatabase(adminDB), postgres.WithUsername("pgtest"), postgres.WithPassword("pgtest"),
+				testcontainers.WithCmdArgs("-c", "max_connections="+maxConnections),
+				postgres.BasicWaitStrategies())
+			if err != nil {
+				return nil, errors.Join(
+					err,
+					testcontainers.TerminateContainer(c),
+				) // a try that ran out of time leaves its container
+			}
+			return c, nil
+		},
+		backoff.WithBackOff(
+			&backoff.ExponentialBackOff{
+				InitialInterval:     startBackoff,
+				RandomizationFactor: backoff.DefaultRandomizationFactor,
+				Multiplier:          2,
+				MaxInterval:         4 * startBackoff,
+			},
+		),
 		backoff.WithMaxElapsedTime(startBudget),
 	)
 }

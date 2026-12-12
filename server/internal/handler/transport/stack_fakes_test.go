@@ -41,7 +41,11 @@ import (
 var traces, spans = serverTraces()
 
 func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
-	tp, err := tracing.New(context.Background(), tracing.Config{}, tracing.Options{Service: "server", Root: transport.WSEntryPoint})
+	tp, err := tracing.New(
+		context.Background(),
+		tracing.Config{},
+		tracing.Options{Service: "server", Root: transport.WSEntryPoint},
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -134,10 +138,14 @@ type fakeAccount struct {
 }
 
 func newFakeAccount() *fakeAccount {
-	return &fakeAccount{ends: newStream[account.Event](), expired: map[kernel.SessionID]bool{}, tokens: map[string]account.Principal{
-		tokenAlice: {AccountID: alice, SessionID: sessAlice},
-		tokenBob:   {AccountID: bob, SessionID: sessBob},
-	}}
+	return &fakeAccount{
+		ends:    newStream[account.Event](),
+		expired: map[kernel.SessionID]bool{},
+		tokens: map[string]account.Principal{
+			tokenAlice: {AccountID: alice, SessionID: sessAlice},
+			tokenBob:   {AccountID: bob, SessionID: sessBob},
+		},
+	}
 }
 
 func (f *fakeAccount) Validate(_ context.Context, token string) (account.Principal, error) {
@@ -362,9 +370,33 @@ func newFakeWorld() *fakeWorld {
 	return &fakeWorld{
 		deliveries: newStream[world.Delivery](),
 		chars: map[kernel.CharacterID]fakeCharacter{
-			aylaID:  {alice, &world.View{ID: aylaID, Name: "Ayla", Class: "warrior", Level: 1, HP: 204, MaxHP: 204, MapID: "town", Stats: gamedata.Stats{STR: 12}}, 13, 2},
-			robinID: {alice, &world.View{ID: robinID, Name: "Robin", Class: "bowman", Level: 1, HP: 105, MaxHP: 105, MapID: "town"}, 12.5, 2},
-			brunoID: {bob, &world.View{ID: brunoID, Name: "Bruno", Class: "warrior", Level: 1, HP: 204, MaxHP: 204, MapID: "town"}, 15.625, 2},
+			aylaID: {
+				alice,
+				&world.View{
+					ID:    aylaID,
+					Name:  "Ayla",
+					Class: "warrior",
+					Level: 1,
+					HP:    204,
+					MaxHP: 204,
+					MapID: "town",
+					Stats: gamedata.Stats{STR: 12},
+				},
+				13,
+				2,
+			},
+			robinID: {
+				alice,
+				&world.View{ID: robinID, Name: "Robin", Class: "bowman", Level: 1, HP: 105, MaxHP: 105, MapID: "town"},
+				12.5,
+				2,
+			},
+			brunoID: {
+				bob,
+				&world.View{ID: brunoID, Name: "Bruno", Class: "warrior", Level: 1, HP: 204, MaxHP: 204, MapID: "town"},
+				15.625,
+				2,
+			},
 		},
 		conns: map[kernel.CharacterID]string{},
 	}
@@ -381,7 +413,12 @@ func (f *fakeWorld) Subscribe(node string) *hub.Sub[world.Delivery] {
 	return sub
 }
 
-func (f *fakeWorld) Join(ctx context.Context, node string, acc kernel.AccountID, p world.Presence) (_ world.View, err error) {
+func (f *fakeWorld) Join(
+	ctx context.Context,
+	node string,
+	acc kernel.AccountID,
+	p world.Presence,
+) (_ world.View, err error) {
 	f.ops.Add(1)
 	ctx, call := worldCalls.Start(ctx, "Join")
 	defer call.End(&err)
@@ -445,7 +482,18 @@ func (f *fakeWorld) land(node string, acc kernel.AccountID, p world.Presence) (w
 	f.tick++
 	v := *c.view
 	f.deliveries.send(world.Delivery{Character: p.Character, Conn: p.Conn, Tick: f.tick, Event: world.Snapshot{
-		MapID: v.MapID, Players: []world.PlayerView{{ID: v.ID, Name: v.Name, Class: v.Class, Level: v.Level, HP: v.HP, MaxHP: v.MaxHP, State: sim.State{X: c.x, Z: c.z, HZ: 1}}},
+		MapID: v.MapID,
+		Players: []world.PlayerView{
+			{
+				ID:    v.ID,
+				Name:  v.Name,
+				Class: v.Class,
+				Level: v.Level,
+				HP:    v.HP,
+				MaxHP: v.MaxHP,
+				State: sim.State{X: c.x, Z: c.z, HZ: 1},
+			},
+		},
 	}})
 	v.TickRateHz = cmp.Or(f.tickRate, 30)
 	v.JoinSeq = uint64(len(f.joined))
@@ -803,7 +851,12 @@ func (f *fakeWorld) ShopBuyBack(_ context.Context, p world.Presence, npc, key st
 	return f.shopCall(shopCall{method: "ShopBuyBack", p: p, npc: npc, key: key, sale: sale})
 }
 
-func (f *fakeWorld) MarketSearch(_ context.Context, p world.Presence, npc string, s world.MarketSearch) ([]world.Listing, error) {
+func (f *fakeWorld) MarketSearch(
+	_ context.Context,
+	p world.Presence,
+	npc string,
+	s world.MarketSearch,
+) ([]world.Listing, error) {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -819,8 +872,17 @@ func (f *fakeWorld) MarketMine(_ context.Context, p world.Presence, npc string) 
 	return f.mine, f.shopErr
 }
 
-func (f *fakeWorld) MarketList(_ context.Context, p world.Presence, npc, key string, item kernel.ItemID, quantity int, price int64) error {
-	return f.shopCall(shopCall{method: "MarketList", p: p, npc: npc, key: key, item: item, quantity: quantity, price: price})
+func (f *fakeWorld) MarketList(
+	_ context.Context,
+	p world.Presence,
+	npc, key string,
+	item kernel.ItemID,
+	quantity int,
+	price int64,
+) error {
+	return f.shopCall(
+		shopCall{method: "MarketList", p: p, npc: npc, key: key, item: item, quantity: quantity, price: price},
+	)
 }
 
 func (f *fakeWorld) MarketUnlist(_ context.Context, p world.Presence, npc, key string, listing uuid.UUID) error {
@@ -888,7 +950,9 @@ func (f *fakeWorld) delta(to kernel.CharacterID, tick uint64, ack uint32, part w
 	for _, e := range energy {
 		r.Energy = &e
 	}
-	f.deliveries.send(world.Delivery{Tick: tick, Event: world.Frame{Parts: []world.Part{part}, Recipients: []world.Recipient{r}}})
+	f.deliveries.send(
+		world.Delivery{Tick: tick, Event: world.Frame{Parts: []world.Part{part}, Recipients: []world.Recipient{r}}},
+	)
 }
 
 // frame sends one Frame to each recipient, every one through the connection it last joined by.
@@ -904,7 +968,10 @@ func (f *fakeWorld) frame(tick uint64, fr world.Frame, to ...world.Recipient) {
 
 // frameTo is an empty Frame whose one recipient is the character through conn, with ack as its AckSeq.
 func frameTo(to kernel.CharacterID, conn string, tick uint64, ack uint32) world.Delivery {
-	return world.Delivery{Tick: tick, Event: world.Frame{Recipients: []world.Recipient{{Character: to, Connection: conn, AckSeq: ack}}}}
+	return world.Delivery{
+		Tick:  tick,
+		Event: world.Frame{Recipients: []world.Recipient{{Character: to, Connection: conn, AckSeq: ack}}},
+	}
 }
 
 // push sends the character an event through its connection.
@@ -1261,7 +1328,9 @@ func (f *fakeSocial) Invite(_ context.Context, from, to kernel.CharacterID) (soc
 }
 
 func (f *fakeSocial) Respond(_ context.Context, who kernel.CharacterID, invite social.InviteID, accept bool) error {
-	return f.record("respond " + who.String() + " " + invite.String() + " " + map[bool]string{true: "yes", false: "no"}[accept])
+	return f.record(
+		"respond " + who.String() + " " + invite.String() + " " + map[bool]string{true: "yes", false: "no"}[accept],
+	)
 }
 
 func (f *fakeSocial) LeaveParty(_ context.Context, who kernel.CharacterID) error {

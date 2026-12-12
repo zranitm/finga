@@ -63,12 +63,15 @@ func named[In, Out any](m copytest.Match) copytest.Match {
 				walk(f.Type, out, inPath, outPath)
 				continue
 			}
-			if f.Name == "State" && f.Type == reflect.TypeFor[sim.State]() { // the movement state lies flat in the wire's view
+			if f.Name == "State" &&
+				f.Type == reflect.TypeFor[sim.State]() { // the movement state lies flat in the wire's view
 				m.Renames[ip] = outPath
 				walk(f.Type, out, ip, outPath)
 				continue
 			}
-			g, ok := out.FieldByNameFunc(func(n string) bool { return token.IsExported(n) && strings.EqualFold(n, f.Name) })
+			g, ok := out.FieldByNameFunc(
+				func(n string) bool { return token.IsExported(n) && strings.EqualFold(n, f.Name) },
+			)
 			if !ok {
 				continue
 			}
@@ -103,7 +106,12 @@ func join(prefix, name string) string {
 
 // match is a Match with its maps made, so a row adds to them.
 func match() copytest.Match {
-	return copytest.Match{Renames: map[string]string{}, Skip: map[string]string{}, Computed: map[string]string{}, Enums: worldEnums}
+	return copytest.Match{
+		Renames:  map[string]string{},
+		Skip:     map[string]string{},
+		Computed: map[string]string{},
+		Enums:    worldEnums,
+	}
 }
 
 // with adds renames, skips or computed paths to a map of a Match.
@@ -308,14 +316,22 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 
 // A battle counts its score and its capture points, and every other match its rounds' wins.
 func TestAMatchStateNamesAScoreOrWinsByItsKind(t *testing.T) {
-	st := world.MatchState{Wins: [2]int{2, 1}, Score: [2]int{30, 28}, Points: []world.CapturePoint{{ID: "a", Holder: 1, Progress: 0.5, Contested: true}}}
+	st := world.MatchState{
+		Wins:   [2]int{2, 1},
+		Score:  [2]int{30, 28},
+		Points: []world.CapturePoint{{ID: "a", Holder: 1, Progress: 0.5, Contested: true}},
+	}
 	rounds := matchState(st)
 	if !slices.Equal(rounds.Wins, []int32{2, 1}) || rounds.Score != nil || rounds.Points != nil {
 		t.Fatalf("a round match went out as %+v", rounds)
 	}
 	st.Battle = true
 	battle := matchState(st)
-	if !slices.Equal(battle.Score, []int32{30, 28}) || battle.Wins != nil || len(battle.Points) != 1 || battle.Points[0].Id != "a" || battle.Points[0].Holder != 1 || battle.Points[0].Progress != 0.5 || !battle.Points[0].Contested {
+	if !slices.Equal(battle.Score, []int32{30, 28}) || battle.Wins != nil || len(battle.Points) != 1 ||
+		battle.Points[0].Id != "a" ||
+		battle.Points[0].Holder != 1 ||
+		battle.Points[0].Progress != 0.5 ||
+		!battle.Points[0].Contested {
 		t.Fatalf("a battle went out as %+v", battle)
 	}
 }
@@ -338,8 +354,24 @@ func TestAFramesRecipientKeepsItsValues(t *testing.T) {
 	const shared = "the frame's parts they're sent are the shared ones: TestAFramesPartKeepsItsValues"
 	const elsewhere = "the delivery names who gets it, not the message"
 	m := match()
-	with(m.Skip, map[string]string{"Character": elsewhere, "Connection": elsewhere, "Parts": shared, "Own": "a player's own view: TestAPlayersOwnViewKeepsItsValues", "Pouches.Changed": "a pouch: the Snapshot row of TestEveryWorldEventKeepsItsValues"})
-	with(m.Renames, map[string]string{"Pouches.Gone": "PouchesGone", "Unseen.Players": "Unseen.Players", "Unseen.Mobs": "Unseen.Mobs"})
+	with(
+		m.Skip,
+		map[string]string{
+			"Character":       elsewhere,
+			"Connection":      elsewhere,
+			"Parts":           shared,
+			"Own":             "a player's own view: TestAPlayersOwnViewKeepsItsValues",
+			"Pouches.Changed": "a pouch: the Snapshot row of TestEveryWorldEventKeepsItsValues",
+		},
+	)
+	with(
+		m.Renames,
+		map[string]string{
+			"Pouches.Gone":   "PouchesGone",
+			"Unseen.Players": "Unseen.Players",
+			"Unseen.Mobs":    "Unseen.Mobs",
+		},
+	)
 	got := copytest.Diff(named[world.Recipient, clientv1.Delta](m), func(r world.Recipient) *clientv1.Delta {
 		d := recipientDelta(r)
 		d.Players, d.Pouches = nil, nil
@@ -355,7 +387,12 @@ func TestAPlayersOwnViewKeepsItsValues(t *testing.T) {
 	m := match()
 	m.Skip["Look.Revision"] = "the revision stays on the server"
 	m.Renames["WeaponEnhancement"] = "Look.WeaponEnhancement"
-	if got := copytest.Diff(named[world.PlayerView, clientv1.PlayerView](m), func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] }); len(got) > 0 {
+	if got := copytest.Diff(
+		named[world.PlayerView, clientv1.PlayerView](m),
+		func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] },
+	); len(
+		got,
+	) > 0 {
 		t.Error(got)
 	}
 	if ownView(nil) != nil {
@@ -412,10 +449,16 @@ func TestASkillsLockNamesItsMobOrNothing(t *testing.T) {
 // A ref names a mob when it names no player.
 func TestADamageRefNamesItsMob(t *testing.T) {
 	player := kernel.NewCharacterID()
-	if d := damage(world.Damage{Source: world.EntityRef{Player: player}, Target: world.EntityRef{Mob: 7}, Amount: 3}); d.Source != "p:"+player.String() || d.Target != "m:7" {
+	if d := damage(
+		world.Damage{Source: world.EntityRef{Player: player}, Target: world.EntityRef{Mob: 7}, Amount: 3},
+	); d.Source != "p:"+player.String() ||
+		d.Target != "m:7" {
 		t.Fatalf("damage %+v", d)
 	}
-	if d := damage(world.Damage{Source: world.EntityRef{Mob: 9}, Target: world.EntityRef{Player: player}, Amount: 5}); d.Source != "m:9" || d.Target != "p:"+player.String() {
+	if d := damage(
+		world.Damage{Source: world.EntityRef{Mob: 9}, Target: world.EntityRef{Player: player}, Amount: 5},
+	); d.Source != "m:9" ||
+		d.Target != "p:"+player.String() {
 		t.Fatalf("a mob's hit %+v", d)
 	}
 }
@@ -438,7 +481,10 @@ func TestAStatsChangedKeepsAnUnsetSheetUnset(t *testing.T) {
 	}
 	sh := world.Sheet{Points: world.Points{Unspent: 4}}
 	sh.Primary.STR = 11
-	if sc := statsChanged(world.StatsChanged{Sheet: &sh, HP: 50, MaxHP: 208}); sc.Sheet == nil || sc.Sheet.Primary.Str != 11 || sc.Sheet.Points.Unspent != 4 {
+	if sc := statsChanged(
+		world.StatsChanged{Sheet: &sh, HP: 50, MaxHP: 208},
+	); sc.Sheet == nil || sc.Sheet.Primary.Str != 11 ||
+		sc.Sheet.Points.Unspent != 4 {
 		t.Fatalf("got %+v, want the sheet carried", sc)
 	}
 }
@@ -461,7 +507,10 @@ func TestAMobCarriesItsPose(t *testing.T) {
 		world.Rising:     clientv1.MobPose_MOB_POSE_RISING,
 		world.MobPose(9): clientv1.MobPose_MOB_POSE_UNSPECIFIED,
 	} {
-		if s := snapshot(world.Snapshot{Mobs: []world.MobView{{ID: 4, Pose: pose}}}); len(s.Mobs) != 1 || s.Mobs[0].Pose != want {
+		if s := snapshot(
+			world.Snapshot{Mobs: []world.MobView{{ID: 4, Pose: pose}}},
+		); len(s.Mobs) != 1 ||
+			s.Mobs[0].Pose != want {
 			t.Errorf("pose %d: got %+v, want a mob in pose %v", pose, s.Mobs, want)
 		}
 	}
@@ -488,8 +537,11 @@ func TestASnapshotCarriesTheFieldBossUpOrDown(t *testing.T) {
 	if up.FieldBoss == nil || up.FieldBoss.MobId != 9 || up.FieldBoss.Type != "king_slime" || up.FieldBossGone != nil {
 		t.Fatalf("got %+v, want the king up", up)
 	}
-	down := snapshot(world.Snapshot{FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 3 * time.Minute}})
-	if down.FieldBoss != nil || down.FieldBossGone == nil || down.FieldBossGone.MobId != 9 || down.FieldBossGone.BackInMs != 180000 {
+	down := snapshot(
+		world.Snapshot{FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 3 * time.Minute}},
+	)
+	if down.FieldBoss != nil || down.FieldBossGone == nil || down.FieldBossGone.MobId != 9 ||
+		down.FieldBossGone.BackInMs != 180000 {
 		t.Fatalf("got %+v, want the king back in 3 minutes", down)
 	}
 	none := snapshot(world.Snapshot{MapID: "town"})
@@ -500,12 +552,14 @@ func TestASnapshotCarriesTheFieldBossUpOrDown(t *testing.T) {
 
 // A trainer's promotion names each condition by its kind, as the client words it.
 func TestEachPromotionConditionKeepsItsKind(t *testing.T) {
-	d := npcDialog(world.NpcDialog{NPC: "trainer", Promotion: &world.PromotionOffer{Class: "knight", Conditions: []world.Condition{
-		{Kind: world.ConditionLevel, Need: 10, Have: 3},
-		{Kind: world.ConditionStat, ID: "str", Need: 20, Have: 12},
-		{Kind: world.ConditionSkill, ID: "strike", Need: 5, Have: 5},
-		{Kind: world.ConditionQuest, ID: "slime_cleanup", Need: 1, Have: 0},
-	}}})
+	d := npcDialog(
+		world.NpcDialog{NPC: "trainer", Promotion: &world.PromotionOffer{Class: "knight", Conditions: []world.Condition{
+			{Kind: world.ConditionLevel, Need: 10, Have: 3},
+			{Kind: world.ConditionStat, ID: "str", Need: 20, Have: 12},
+			{Kind: world.ConditionSkill, ID: "strike", Need: 5, Have: 5},
+			{Kind: world.ConditionQuest, ID: "slime_cleanup", Need: 1, Have: 0},
+		}}},
+	)
 	if d.Promotion == nil || d.Promotion.Class != "knight" || len(d.Promotion.Conditions) != 4 {
 		t.Fatalf("got %+v, want knight with four conditions", d.Promotion)
 	}
@@ -569,7 +623,9 @@ func TestEachWorldEnumKeepsItsName(t *testing.T) {
 func TestPiecesAddedNamesEachPieceAndItsCause(t *testing.T) {
 	for cause, want := range map[world.PieceCause]string{world.PieceFromQuest: "quest", world.PieceFromFeat: "feat", world.PieceCause(9): ""} {
 		got := piecesAdded(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: cause})
-		if len(got.Pieces) != 2 || got.Pieces[0].Id != "bronze_sword" || got.Pieces[1].Id != "bronze_knife" || got.Pieces[0].Cause != want || got.Pieces[1].Cause != want {
+		if len(got.Pieces) != 2 || got.Pieces[0].Id != "bronze_sword" || got.Pieces[1].Id != "bronze_knife" ||
+			got.Pieces[0].Cause != want ||
+			got.Pieces[1].Cause != want {
 			t.Errorf("cause %d: %+v", cause, got)
 		}
 	}
@@ -583,7 +639,11 @@ func TestARetimeCarriesEachTimersTimeLeft(t *testing.T) {
 		Buffs:     map[string]world.BuffTimer{"war_cry": {Until: soon, Points: 3, Trait: "rally"}},
 	}})
 	ts := sc.GetTimers().GetTimers()
-	if len(ts) != 2 || ts[0].Skill != "strike" || ts[0].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_COOLDOWN || ts[1].Skill != "war_cry" || ts[1].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_BUFF || ts[1].Points != 3 || ts[1].Trait != "rally" {
+	if len(ts) != 2 || ts[0].Skill != "strike" || ts[0].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_COOLDOWN ||
+		ts[1].Skill != "war_cry" ||
+		ts[1].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_BUFF ||
+		ts[1].Points != 3 ||
+		ts[1].Trait != "rally" {
 		t.Fatalf("pushed %+v", sc)
 	}
 	for _, tm := range ts {
@@ -591,7 +651,10 @@ func TestARetimeCarriesEachTimersTimeLeft(t *testing.T) {
 			t.Errorf("%s has %v left, want about an hour", tm.Skill, left)
 		}
 	}
-	if none := statsChanged(world.StatsChanged{Timers: &world.SkillTimers{}}); none.Timers == nil || len(none.Timers.Timers) != 0 {
+	if none := statsChanged(
+		world.StatsChanged{Timers: &world.SkillTimers{}},
+	); none.Timers == nil ||
+		len(none.Timers.Timers) != 0 {
 		t.Fatalf("an empty retime pushed %+v", none)
 	}
 	if plain := statsChanged(world.StatsChanged{HP: 5}); plain.Timers != nil {
@@ -618,7 +681,8 @@ func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
 
 // The causes a world event names a piece by are the item module's names for them: the handler may not import the item module, so the test holds them to it.
 func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
-	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest || pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
+	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest ||
+		pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
 		t.Fatalf("the causes are %v, the item module's %q and %q", pieceCauses, item.PieceFromQuest, item.PieceFromFeat)
 	}
 }
@@ -645,7 +709,14 @@ func TestTradeRefusalsReachTheClientByName(t *testing.T) {
 	} {
 		got := tradeState(world.TradeState{Refused: &world.TradeRefusal{Character: who, Reason: why}}).GetRefused()
 		if got.GetReason() != want || got.GetCharacterId() != who.String() {
-			t.Errorf("%s reached the client as %v for %v; want %v for %v", why, got.GetReason(), got.GetCharacterId(), want, who)
+			t.Errorf(
+				"%s reached the client as %v for %v; want %v for %v",
+				why,
+				got.GetReason(),
+				got.GetCharacterId(),
+				want,
+				who,
+			)
 		}
 	}
 	if tradeState(world.TradeState{}).GetRefused() != nil {

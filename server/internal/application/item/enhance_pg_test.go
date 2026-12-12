@@ -31,7 +31,9 @@ func (s *script) IntN(n int) int {
 // rolling has the harness's use cases roll from draws.
 func (h *harness) rolling(draws ...int) *script {
 	d := &script{draws: draws}
-	h.svc = application.NewCases(application.CasesDeps{Store: h.store, Content: h.data, Logger: slog.New(slog.DiscardHandler), Dice: d})
+	h.svc = application.NewCases(
+		application.CasesDeps{Store: h.store, Content: h.data, Logger: slog.New(slog.DiscardHandler), Dice: d},
+	)
 	return d
 }
 
@@ -52,7 +54,12 @@ func (h *harness) raise(t *testing.T, id kernel.ItemID, from, to int) {
 	t.Helper()
 	d := h.rolling(slices.Repeat([]int{0}, to-from)...)
 	for at := from; at < to; at++ {
-		if res, err := h.enhance(uuidv7.NewString(), id, at); err != nil || res.Enhanced.Result != model.EnhanceSucceeded {
+		if res, err := h.enhance(
+			uuidv7.NewString(),
+			id,
+			at,
+		); err != nil ||
+			res.Enhanced.Result != model.EnhanceSucceeded {
 			t.Fatalf("raising from +%d: %+v, %v", at, res.Enhanced, err)
 		}
 	}
@@ -64,7 +71,8 @@ func (h *harness) raise(t *testing.T, id kernel.ItemID, from, to int) {
 func (h *harness) level(t *testing.T, id kernel.ItemID) int {
 	t.Helper()
 	var n int
-	if err := h.pool.QueryRow(context.Background(), `SELECT enhancement FROM items WHERE id = $1`, id).Scan(&n); err != nil {
+	if err := h.pool.QueryRow(context.Background(), `SELECT enhancement FROM items WHERE id = $1`, id).
+		Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -79,7 +87,9 @@ func TestATrySucceedsAndKeepsItsRoll(t *testing.T) {
 	h.rolling(0)
 	before := h.balance(t)
 	res, err := h.enhance(uuidv7.NewString(), sword.ID, 0)
-	if err != nil || res.Enhanced == nil || res.Enhanced.Result != model.EnhanceSucceeded || res.Enhanced.To != 1 || res.Enhanced.Chance != 100 || res.Enhanced.Roll != 0 {
+	if err != nil || res.Enhanced == nil || res.Enhanced.Result != model.EnhanceSucceeded || res.Enhanced.To != 1 ||
+		res.Enhanced.Chance != 100 ||
+		res.Enhanced.Roll != 0 {
 		t.Fatalf("the try: %+v, %v", res.Enhanced, err)
 	}
 	if h.level(t, sword.ID) != 1 || h.held(t, sword.ID).Enhancement != 1 {
@@ -91,9 +101,20 @@ func TestATrySucceedsAndKeepsItsRoll(t *testing.T) {
 	if h.quantity(t, "rough_whetstone") != 59 {
 		t.Fatalf("%d whetstones; want one taken", h.quantity(t, "rough_whetstone"))
 	}
-	if h.count(t, `SELECT count(*) FROM enhance_tries WHERE item_id = $1 AND result = 'succeeded' AND chance = 100 AND roll = 0 AND gold = 20 AND stones = 1 AND NOT essence AND from_level = 0`, sword.ID) != 1 ||
-		h.count(t, `SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'enhanced' AND cause_type = 'enhance'`, sword.ID) != 1 ||
-		h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'used' AND cause_type = 'enhance' AND quantity_delta = -1`) != 1 ||
+	if h.count(
+		t,
+		`SELECT count(*) FROM enhance_tries WHERE item_id = $1 AND result = 'succeeded' AND chance = 100 AND roll = 0 AND gold = 20 AND stones = 1 AND NOT essence AND from_level = 0`,
+		sword.ID,
+	) != 1 ||
+		h.count(
+			t,
+			`SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'enhanced' AND cause_type = 'enhance'`,
+			sword.ID,
+		) != 1 ||
+		h.count(
+			t,
+			`SELECT count(*) FROM item_events WHERE kind = 'used' AND cause_type = 'enhance' AND quantity_delta = -1`,
+		) != 1 ||
 		h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'enhance' AND delta = -20`) != 1 ||
 		h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemEnhanced'`) != 1 {
 		t.Fatal("the try left no record, event or notice")
@@ -117,22 +138,39 @@ func TestAFailureKeepsTheLevelUpToTenAndMayBreakFromEleven(t *testing.T) {
 		d := h.rolling(99, 5) // +11 is 30%, and a failure breaks at under 5
 		essences := h.quantity(t, "spirit_essence")
 		res, err := h.enhance(uuidv7.NewString(), sword.ID, 10)
-		if err != nil || res.Enhanced.Result != model.EnhanceFailed || res.Enhanced.To != 10 || res.Enhanced.BreakRoll == nil || *res.Enhanced.BreakRoll != 5 || len(d.draws) != 0 {
+		if err != nil || res.Enhanced.Result != model.EnhanceFailed || res.Enhanced.To != 10 ||
+			res.Enhanced.BreakRoll == nil ||
+			*res.Enhanced.BreakRoll != 5 ||
+			len(d.draws) != 0 {
 			t.Fatalf("the try: %+v, %v", res.Enhanced, err)
 		}
 		if h.level(t, sword.ID) != 10 || h.quantity(t, "spirit_essence") != essences-1 {
-			t.Fatalf("level %d, essences %d from %d; want the level kept and an essence taken", h.level(t, sword.ID), h.quantity(t, "spirit_essence"), essences)
+			t.Fatalf(
+				"level %d, essences %d from %d; want the level kept and an essence taken",
+				h.level(t, sword.ID),
+				h.quantity(t, "spirit_essence"),
+				essences,
+			)
 		}
 		checkInvariants(t, h.pool, h.data)
 	})
 	t.Run("+11 fails and breaks at a roll under the break chance", func(t *testing.T) {
 		h.rolling(99, 4)
 		res, err := h.enhance(uuidv7.NewString(), sword.ID, 10)
-		if err != nil || res.Enhanced.Result != model.EnhanceBroke || res.Enhanced.BreakRoll == nil || *res.Enhanced.BreakRoll != 4 {
+		if err != nil || res.Enhanced.Result != model.EnhanceBroke || res.Enhanced.BreakRoll == nil ||
+			*res.Enhanced.BreakRoll != 4 {
 			t.Fatalf("the try: %+v, %v", res.Enhanced, err)
 		}
-		if h.count(t, `SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed' AND quantity = 0`, sword.ID) != 1 ||
-			h.count(t, `SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'broken' AND cause_type = 'enhance' AND quantity_delta = -1`, sword.ID) != 1 {
+		if h.count(
+			t,
+			`SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed' AND quantity = 0`,
+			sword.ID,
+		) != 1 ||
+			h.count(
+				t,
+				`SELECT count(*) FROM item_events WHERE item_id = $1 AND kind = 'broken' AND cause_type = 'enhance' AND quantity_delta = -1`,
+				sword.ID,
+			) != 1 {
 			t.Fatal("the weapon is not destroyed with a broken event")
 		}
 		for _, it := range h.inventory(t) {
@@ -152,7 +190,8 @@ func TestAFailureKeepsTheLevelUpToTenAndMayBreakFromEleven(t *testing.T) {
 		h2.raise(t, axe.ID, 0, 9)
 		d := h2.rolling(99)
 		res, err := h2.enhance(uuidv7.NewString(), axe.ID, 9)
-		if err != nil || res.Enhanced.Result != model.EnhanceFailed || res.Enhanced.BreakRoll != nil || len(d.draws) != 0 {
+		if err != nil || res.Enhanced.Result != model.EnhanceFailed || res.Enhanced.BreakRoll != nil ||
+			len(d.draws) != 0 {
 			t.Fatalf("the try: %+v, %v", res.Enhanced, err)
 		}
 	})
@@ -173,7 +212,11 @@ func TestABrokenWornWeaponEmptiesItsSlot(t *testing.T) {
 	}
 	h.rolling(0) // +11, which a worn weapon's result lists among what is worn
 	up, err := h.enhance(uuidv7.NewString(), sword.ID, 10)
-	if err != nil || up.Enhanced.Result != model.EnhanceSucceeded || len(up.Worn) != 1 || up.Worn[0].ID != sword.ID || up.Worn[0].Enhancement != 11 || len(up.Equipment) != 1 || up.Equipment[0].Item == nil || up.Equipment[0].Item.Enhancement != 11 {
+	if err != nil || up.Enhanced.Result != model.EnhanceSucceeded || len(up.Worn) != 1 || up.Worn[0].ID != sword.ID ||
+		up.Worn[0].Enhancement != 11 ||
+		len(up.Equipment) != 1 ||
+		up.Equipment[0].Item == nil ||
+		up.Equipment[0].Item.Enhancement != 11 {
 		t.Fatalf("the try: %+v, worn %+v, equipment %+v, %v", up.Enhanced, up.Worn, up.Equipment, err)
 	}
 	h.rolling(99, 0)
@@ -212,7 +255,12 @@ func TestARefusedTryChangesNothing(t *testing.T) {
 	theirs := h.give(t, other, "wooden_sword", 1)
 	h.raise(t, sword.ID, 0, 2)
 	snapshot := func() [4]int {
-		return [4]int{int(h.balance(t)), h.quantity(t, "rough_whetstone"), h.count(t, `SELECT count(*) FROM enhance_tries`), h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'enhance'`)}
+		return [4]int{
+			int(h.balance(t)),
+			h.quantity(t, "rough_whetstone"),
+			h.count(t, `SELECT count(*) FROM enhance_tries`),
+			h.count(t, `SELECT count(*) FROM wallet_events WHERE cause_type = 'enhance'`),
+		}
 	}
 	before := snapshot()
 	h.rolling() // no draw is allowed
@@ -264,7 +312,8 @@ func TestATryShortOfGoldOrMaterialsChangesNothing(t *testing.T) {
 			if _, err := h.enhance(uuidv7.NewString(), sword.ID, 0); !errors.Is(err, c.want) {
 				t.Fatalf("%v; want %v", err, c.want)
 			}
-			if h.balance(t) != c.gold || h.quantity(t, "rough_whetstone") != c.stone || h.level(t, sword.ID) != 0 || h.count(t, `SELECT count(*) FROM enhance_tries`) != 0 {
+			if h.balance(t) != c.gold || h.quantity(t, "rough_whetstone") != c.stone || h.level(t, sword.ID) != 0 ||
+				h.count(t, `SELECT count(*) FROM enhance_tries`) != 0 {
 				t.Fatal("a refused try took gold or stones, raised the weapon or kept a try")
 			}
 		})
@@ -320,7 +369,14 @@ func TestTheCostsFollowTheWeaponsLevelAndTheLevelTried(t *testing.T) {
 			t.Fatalf("+%d: %+v, %v", at+1, res.Enhanced, err)
 		}
 		if got := gold - h.balance(t); got != try.Gold || stones-h.quantity(t, "starsteel_whetstone") != try.Stones {
-			t.Fatalf("+%d cost %d gold and %d stones; want %d and %d", at+1, got, stones-h.quantity(t, "starsteel_whetstone"), try.Gold, try.Stones)
+			t.Fatalf(
+				"+%d cost %d gold and %d stones; want %d and %d",
+				at+1,
+				got,
+				stones-h.quantity(t, "starsteel_whetstone"),
+				try.Gold,
+				try.Stones,
+			)
 		}
 	}
 	if h.level(t, item.ID) != 15 {
@@ -346,8 +402,14 @@ func TestAKeyWithAndWithoutItsPrefixIsOneKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	again, err := h.enhance("k-"+key, sword.ID, 0)
-	if err != nil || again.Enhanced == nil || again.Enhanced.Roll != first.Enhanced.Roll || len(d.draws) != 0 || h.count(t, `SELECT count(*) FROM enhance_tries`) != 1 {
-		t.Fatalf("the prefixed retry: %+v, %v; want the first answer %+v and one try", again.Enhanced, err, first.Enhanced)
+	if err != nil || again.Enhanced == nil || again.Enhanced.Roll != first.Enhanced.Roll || len(d.draws) != 0 ||
+		h.count(t, `SELECT count(*) FROM enhance_tries`) != 1 {
+		t.Fatalf(
+			"the prefixed retry: %+v, %v; want the first answer %+v and one try",
+			again.Enhanced,
+			err,
+			first.Enhanced,
+		)
 	}
 }
 
@@ -365,10 +427,13 @@ func TestARetriedKeyReplaysTheTryWithoutRollingAgain(t *testing.T) {
 	}
 	gold := h.balance(t)
 	again, err := h.enhance(key, sword.ID, 0)
-	if err != nil || again.Enhanced == nil || again.Enhanced.Result != first.Enhanced.Result || again.Enhanced.Roll != first.Enhanced.Roll || again.Revision != first.Revision {
+	if err != nil || again.Enhanced == nil || again.Enhanced.Result != first.Enhanced.Result ||
+		again.Enhanced.Roll != first.Enhanced.Roll ||
+		again.Revision != first.Revision {
 		t.Fatalf("the retry: %+v, %v; want %+v", again.Enhanced, err, first.Enhanced)
 	}
-	if h.balance(t) != gold || h.level(t, sword.ID) != 1 || len(d.draws) != 0 || h.count(t, `SELECT count(*) FROM enhance_tries`) != 1 {
+	if h.balance(t) != gold || h.level(t, sword.ID) != 1 || len(d.draws) != 0 ||
+		h.count(t, `SELECT count(*) FROM enhance_tries`) != 1 {
 		t.Fatal("the retry took more, rose again, or kept a second try")
 	}
 	// the same key for another try is a reused key
@@ -495,7 +560,11 @@ func TestRaisingAnEnhancementForTheAdminOnlyRaises(t *testing.T) {
 		t.Fatalf("a bagged weapon raised: %v, level %d", err, h.level(t, spare.ID))
 	}
 	events := h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'enhanced' AND cause_type = 'admin'`)
-	if res, err := raise(sword.ID, 3); err != nil || res.Revision != 0 || h.level(t, sword.ID) != 15 || h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'enhanced' AND cause_type = 'admin'`) != events {
+	if res, err := raise(
+		sword.ID,
+		3,
+	); err != nil || res.Revision != 0 || h.level(t, sword.ID) != 15 ||
+		h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'enhanced' AND cause_type = 'admin'`) != events {
 		t.Fatalf("a lower level: %+v, %v; want it left as it is, with no event", res, err)
 	}
 	for name, c := range map[string]struct {

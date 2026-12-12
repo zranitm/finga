@@ -39,14 +39,26 @@ type parties interface {
 	Leave(ctx context.Context, who kernel.CharacterID) error
 	Kick(ctx context.Context, leader, target kernel.CharacterID) error
 	Promote(ctx context.Context, leader, target kernel.CharacterID) error
-	Update(ctx context.Context, id kernel.CharacterID, mapID string, channel int, class kernel.Class, level, hp, maxHP int) error
+	Update(
+		ctx context.Context,
+		id kernel.CharacterID,
+		mapID string,
+		channel int,
+		class kernel.Class,
+		level, hp, maxHP int,
+	) error
 	Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error
 	Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
 }
 
 // chat is the module's chat application, as the facade calls it.
 type chat interface {
-	Send(ctx context.Context, from model.Sender, channel model.Channel, text string) (model.Message, []kernel.CharacterID, error)
+	Send(
+		ctx context.Context,
+		from model.Sender,
+		channel model.Channel,
+		text string,
+	) (model.Message, []kernel.CharacterID, error)
 }
 
 // Deps are what the module is built from.

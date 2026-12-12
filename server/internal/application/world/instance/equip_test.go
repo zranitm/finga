@@ -90,7 +90,10 @@ func (f *fakeEquipment) calls() int {
 // runningPool is an item-call pool whose workers run until the test ends.
 func runningPool(t *testing.T) *itemcalls.Pool {
 	t.Helper()
-	pool := itemcalls.NewPool(itemcalls.Deps{Observer: idleJobs{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 2})
+	pool := itemcalls.NewPool(
+		itemcalls.Deps{Observer: idleJobs{}, Panics: worldtest.DiscardPanics()},
+		itemcalls.Options{Workers: 2},
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); _ = pool.Run(ctx) }()
@@ -100,7 +103,12 @@ func runningPool(t *testing.T) *itemcalls.Pool {
 
 // sword is an equip's answer: the sword leaves Equip-tab slot 0 for the weapon slot, giving 12 attack and 30 max HP, at revision 5.
 func sword() model.Equipped {
-	item := &model.SlotItem{ID: kernel.NewItemID(), Template: "wooden_sword", Quantity: 1, Stats: &progression.ItemStats{PhysicalAttack: 12, MaxHP: 30}}
+	item := &model.SlotItem{
+		ID:       kernel.NewItemID(),
+		Template: "wooden_sword",
+		Quantity: 1,
+		Stats:    &progression.ItemStats{PhysicalAttack: 12, MaxHP: 30},
+	}
 	return model.Equipped{
 		Slots:     []model.Slot{{Tab: gamedata.Equip, Slot: 0}},
 		Equipment: []model.EquipSlot{{Slot: "weapon", Item: item}},
@@ -154,14 +162,20 @@ func TestEquipChangesStatsOnlyOnceTheResultArrives(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if c := eq.equips[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" || c.Level != 1 || c.Class != kernel.Class("warrior") || c.Stats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) {
+		if c := eq.equips[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" || c.Level != 1 ||
+			c.Class != kernel.Class("warrior") ||
+			c.Stats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) {
 			t.Fatalf("call %+v; want the live level, class and own stats", c)
 		}
 		inv, stats := eventsOf[model.InventoryChanged](s), eventsOf[model.StatsChanged](s)
-		if len(inv) != 1 || inv[0].Revision != 5 || len(inv[0].Equipment) != 1 || inv[0].Equipment[0].Slot != "weapon" || len(inv[0].Slots) != 1 {
+		if len(inv) != 1 || inv[0].Revision != 5 || len(inv[0].Equipment) != 1 ||
+			inv[0].Equipment[0].Slot != "weapon" ||
+			len(inv[0].Slots) != 1 {
 			t.Fatalf("inventory changes %+v", inv)
 		}
-		if len(stats) != 1 || stats[0].Sheet == nil || stats[0].MaxHP != before.MaxHP+30 || stats[0].Sheet.DerivedWorn.PhysicalAttack != 12 || stats[0].Sheet.DerivedWorn.MaxHP != 30 {
+		if len(stats) != 1 || stats[0].Sheet == nil || stats[0].MaxHP != before.MaxHP+30 ||
+			stats[0].Sheet.DerivedWorn.PhysicalAttack != 12 ||
+			stats[0].Sheet.DerivedWorn.MaxHP != 30 {
 			t.Fatalf("stats changes %+v; want 30 more max HP and the sword's 12 attack as the equipment's share", stats)
 		}
 		if v, _ := s.Own(p.ID); v.MaxHP != before.MaxHP+30 {
@@ -195,7 +209,13 @@ func TestEquipIsRefusedBeforeTheCall(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			eq := &fakeEquipment{answer: sword()}
-			inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+			inst, stop := worldtest.RunMap(
+				t,
+				data,
+				arena(t, time.Hour),
+				nil,
+				worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+			)
 			defer stop()
 			tick(1)
 			p := warriorAt(nextToSlime)
@@ -229,11 +249,16 @@ func TestEquipIsRefusedBeforeTheCall(t *testing.T) {
 func TestUnequipLowersHPToTheNewMaximum(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		eq := &fakeEquipment{answer: model.Equipped{Equipment: []model.EquipSlot{{Slot: "hat"}}, Worn: model.Worn{Revision: 4}}}
+		eq := &fakeEquipment{
+			answer: model.Equipped{Equipment: []model.EquipSlot{{Slot: "hat"}}, Worn: model.Worn{Revision: 4}},
+		}
 		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t)})
 		defer stop()
 		p := atSpawn(data, "Ayla")
-		p.Connection, p.Worn = "c1", model.Worn{Revision: 3, Items: []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 50}}}}
+		p.Connection, p.Worn = "c1", model.Worn{
+			Revision: 3,
+			Items:    []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 50}}},
+		}
 		p.HP = 194 // full with the hat's 50 HP
 		s := join(t, inst, p)
 		if v, _ := s.Own(p.ID); v.MaxHP != 194 || v.HP != 194 {
@@ -280,7 +305,13 @@ func TestWornStatsAtJoinAndLevelUp(t *testing.T) {
 		defer stop()
 		tick(1)
 		p := warriorAt(nextToSlime)
-		p.Exp, p.Worn = 18, model.Worn{Revision: 2, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}}, {Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}}}}
+		p.Exp, p.Worn = 18, model.Worn{
+			Revision: 2,
+			Items: []model.WornItem{
+				{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}},
+				{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}},
+			},
+		}
 		s := join(t, inst, p)
 		if v, _ := s.Own(p.ID); v.MaxHP != 174 {
 			t.Fatalf("max HP %d at join, want 144 and the worn 30", v.MaxHP)
@@ -308,7 +339,12 @@ func TestAnEquipInFlightHoldsThePlayerOnItsMap(t *testing.T) {
 					data := worldtest.LoadData(t)
 					eq := &fakeEquipment{answer: sword(), gate: make(chan struct{})}
 					tr := &transferRecorder{}
-					inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+					inst, stop := worldtest.Run(
+						t,
+						data,
+						nil,
+						worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+					)
 					defer stop()
 					portal := worldtest.Town(data).Portals[0]
 					p := worldtest.NewPlayer("Ayla", portal.At.X, portal.At.Z)
@@ -316,7 +352,9 @@ func TestAnEquipInFlightHoldsThePlayerOnItsMap(t *testing.T) {
 					s := join(t, inst, p)
 					done := equipAsync(inst, p.ID, "c1")
 					tick(1)
-					_ = answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 0) }) // pressed once, not waited on, as the client does // pressed once, as the client does
+					_ = answered(
+						func() error { return inst.EnterPortal(context.Background(), p.ID, 0) },
+					) // pressed once, not waited on, as the client does // pressed once, as the client does
 					tick(1)
 					if moved(tr) != 0 {
 						t.Fatal("took a portal with an equip in flight")
@@ -326,7 +364,12 @@ func TestAnEquipInFlightHoldsThePlayerOnItsMap(t *testing.T) {
 						tick(20)
 						_ = inst.Input(p.ID, 2, sim.Input{}, 0)
 						tick(1)
-						if v, _ := s.Own(p.ID); math.Hypot(v.State.X-portal.At.X, v.State.Z-portal.At.Z) <= portal.Radius {
+						if v, _ := s.Own(
+							p.ID,
+						); math.Hypot(
+							v.State.X-portal.At.X,
+							v.State.Z-portal.At.Z,
+						) <= portal.Radius {
 							t.Fatalf("still in the portal at %+v", v.State)
 						}
 					}
@@ -341,7 +384,12 @@ func TestAnEquipInFlightHoldsThePlayerOnItsMap(t *testing.T) {
 						tick(20)
 						_ = inst.Input(p.ID, 4, sim.Input{}, 0)
 						tick(2)
-						if v, _ := s.Own(p.ID); math.Hypot(v.State.X-portal.At.X, v.State.Z-portal.At.Z) > portal.Radius {
+						if v, _ := s.Own(
+							p.ID,
+						); math.Hypot(
+							v.State.X-portal.At.X,
+							v.State.Z-portal.At.Z,
+						) > portal.Radius {
 							t.Fatalf("not back in the portal at %+v", v.State)
 						}
 					}
@@ -366,7 +414,12 @@ func TestAnAnswerToAnEarlierJoinLeavesTheNewJoinsCallsCounted(t *testing.T) {
 		first := make(chan struct{})
 		eq := &fakeEquipment{answer: sword(), gate: first}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr})
+		inst, stop := worldtest.Run(
+			t,
+			data,
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: tr},
+		)
 		defer stop()
 		at := worldtest.Town(data).Portals[0].At
 		p := worldtest.NewPlayer("Ayla", at.X, at.Z)
@@ -386,7 +439,9 @@ func TestAnAnswerToAnEarlierJoinLeavesTheNewJoinsCallsCounted(t *testing.T) {
 		eq.mu.Unlock()
 		done := equipAsync(inst, p.ID, "c1")
 		tick(1)
-		_ = answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 0) }) // pressed once, not waited on, as the client does
+		_ = answered(
+			func() error { return inst.EnterPortal(context.Background(), p.ID, 0) },
+		) // pressed once, not waited on, as the client does
 		tick(1)
 		if moved(tr) != 0 {
 			t.Fatal("took a portal with an equip in flight")
@@ -410,7 +465,12 @@ func TestAPanickingItemCallSettlesItsCaller(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		eq := &fakeEquipment{answer: sword(), boom: true}
-		inst, stop := worldtest.Run(t, data, nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}})
+		inst, stop := worldtest.Run(
+			t,
+			data,
+			nil,
+			worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), Transfer: &transferRecorder{}},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"

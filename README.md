@@ -189,6 +189,7 @@ Account, character and item use the shared `database`; migrate reads
 make test    # every test, with the race detector
 make cover   # coverage report over server/internal/ (the shared code and the modules), server/pkg/ and the composition roots; fails below 80%
 make lint    # golangci-lint (sloglint, depguard import directions, revive, staticcheck) and buf lint
+make fmt-go  # rewrites the Go files as the formatters want them (gofmt, goimports, golines at 120), pass after pass until none changes anything; make lint fails on a file it would change
 make breaking   # buf breaking: the client contract against the previous commit
 make smoke   # the packaging check, against a running stack
 make edge    # nginx limits each client address, the server does not; run it last

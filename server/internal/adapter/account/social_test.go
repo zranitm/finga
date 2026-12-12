@@ -40,7 +40,14 @@ func (l *leaving) NodeLeft(node string) {
 func newSocial(t *testing.T) *social.Module {
 	t.Helper()
 	log := slog.New(slog.DiscardHandler)
-	h, err := host.New(host.Options{Name: "finga", Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)}, Logger: log, Registry: prometheus.NewRegistry()})
+	h, err := host.New(
+		host.Options{
+			Name:     "finga",
+			Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)},
+			Logger:   log,
+			Registry: prometheus.NewRegistry(),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +64,17 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := social.New(social.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Data: data, Store: repository.NewMemory()}) // its retention never runs on a host never run
+	s, err := social.New(
+		social.Deps{
+			Calls:    calls,
+			Logger:   m.Logger,
+			Panics:   m.Panics,
+			Registry: m.Registry(),
+			Tasks:    m,
+			Data:     data,
+			Store:    repository.NewMemory(),
+		},
+	) // its retention never runs on a host never run
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +138,11 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if subscribed != 2 || len(mod.left) != 1 || mod.left[0] != "gw" {
-			t.Fatalf("subscribed %d times, the server left %v; want a second subscription after one NodeLeft", subscribed, mod.left)
+			t.Fatalf(
+				"subscribed %d times, the server left %v; want a second subscription after one NodeLeft",
+				subscribed,
+				mod.left,
+			)
 		}
 		for _, id := range []kernel.CharacterID{ann.ID, bo.ID} {
 			p := parties[id]
@@ -130,7 +151,11 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 			}
 		}
 		var members int
-		if err := mod.Memberships(ctx, func(_ social.PartyID, in []kernel.CharacterID) { members += len(in) }); err != nil || members != 2 {
+		if err := mod.Memberships(
+			ctx,
+			func(_ social.PartyID, in []kernel.CharacterID) { members += len(in) },
+		); err != nil ||
+			members != 2 {
 			t.Fatalf("the module holds %d members in parties (%v)", members, err)
 		}
 		cancel()
@@ -171,8 +196,10 @@ func TestOnlineKeepsItsFields(t *testing.T) {
 		MapID      string
 	}
 	match := copytest.Match{
-		Renames:  map[string]string{"Conn": "Connection", "Player": "Member", "MapID": "Member.MapID"},
-		Computed: map[string]string{"Member.Channel": "the world's report of the member names it, and social keeps a report over an older login's values"},
+		Renames: map[string]string{"Conn": "Connection", "Player": "Member", "MapID": "Member.MapID"},
+		Computed: map[string]string{
+			"Member.Channel": "the world's report of the member names it, and social keeps a report over an older login's values",
+		},
 	}
 	got := copytest.Diff(match, func(o online) social.Presence {
 		if err := s.Online(t.Context(), o.Node, o.Conn, o.JoinSeq, o.Player, o.MapID); err != nil {
@@ -194,12 +221,17 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 		Channel model.ChatChannel
 		Text    string
 	}
-	channels := map[reflect.Type]any{reflect.TypeFor[model.ChatChannel](): model.ChatParty, reflect.TypeFor[social.Channel](): social.ChannelParty}
+	channels := map[reflect.Type]any{
+		reflect.TypeFor[model.ChatChannel](): model.ChatParty,
+		reflect.TypeFor[social.Channel]():    social.ChannelParty,
+	}
 	sent := copytest.Match{
 		Renames: map[string]string{"Sender.ID": "From", "Sender.Name": "FromName"},
 		Skip: map[string]string{
-			"Sender.Class": "a line names its sender by ID and name", "Sender.Level": "a line names its sender by ID and name",
-			"Sender.HP": "a line names its sender by ID and name", "Sender.MaxHP": "a line names its sender by ID and name",
+			"Sender.Class": "a line names its sender by ID and name",
+			"Sender.Level": "a line names its sender by ID and name",
+			"Sender.HP":    "a line names its sender by ID and name",
+			"Sender.MaxHP": "a line names its sender by ID and name",
 		},
 		Enums: channels,
 	}
@@ -210,7 +242,10 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 		t.Errorf("sent: %v", got)
 	}
 	back := copytest.Match{
-		Skip:  map[string]string{"Sender": "the line goes back to its own sender", "SenderName": "the line goes back to its own sender"},
+		Skip: map[string]string{
+			"Sender":     "the line goes back to its own sender",
+			"SenderName": "the line goes back to its own sender",
+		},
 		Enums: channels,
 	}
 	if got := copytest.Diff(back, func(msg social.Message) model.ChatLine {
@@ -244,7 +279,8 @@ func TestEachSocialDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 	} {
 		ev, ok := socialEvent(in)
 		d, is := ev.(model.SocialDelivery)
-		if !ok || !is || d.Character != to || d.Delivery.Tick != 0 || d.Delivery.Starts || d.Delivery.MapID != "" || !reflect.DeepEqual(d.Delivery.Event, in) {
+		if !ok || !is || d.Character != to || d.Delivery.Tick != 0 || d.Delivery.Starts || d.Delivery.MapID != "" ||
+			!reflect.DeepEqual(d.Delivery.Event, in) {
 			t.Errorf("%T became %+v", in, ev)
 		}
 	}

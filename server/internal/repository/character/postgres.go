@@ -91,7 +91,15 @@ func (p *Postgres) Quests(ctx context.Context, id kernel.CharacterID) ([]model.Q
 		for k, n := range q.Progress {
 			progress[k] = int(n)
 		}
-		out = append(out, model.Quest{ID: q.QuestID, Status: model.QuestStatus(q.Status), Progress: progress, TimesFinished: int(q.TimesFinished)})
+		out = append(
+			out,
+			model.Quest{
+				ID:            q.QuestID,
+				Status:        model.QuestStatus(q.Status),
+				Progress:      progress,
+				TimesFinished: int(q.TimesFinished),
+			},
+		)
 	}
 	return out, nil
 }
@@ -117,7 +125,16 @@ func (p *Postgres) Timers(ctx context.Context, id kernel.CharacterID) ([]model.S
 	}
 	out := make([]model.SkillTimer, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, model.SkillTimer{Skill: r.SkillID, Kind: model.TimerKind(r.Kind), Until: r.Until, Points: int(r.Points), Trait: r.Trait})
+		out = append(
+			out,
+			model.SkillTimer{
+				Skill:  r.SkillID,
+				Kind:   model.TimerKind(r.Kind),
+				Until:  r.Until,
+				Points: int(r.Points),
+				Trait:  r.Trait,
+			},
+		)
 	}
 	return out, nil
 }
@@ -149,12 +166,36 @@ func (p *Postgres) Explored(ctx context.Context, id kernel.CharacterID, place st
 
 func toCharacter(r db.Character) model.Character {
 	return model.Character{
-		ID: kernel.CharacterID(r.ID), AccountID: kernel.AccountID(r.AccountID), Name: r.Name, Class: kernel.Class(r.Class),
-		Level: int(r.Level), Exp: r.Exp,
-		Points:        gamedata.Stats{STR: int(r.StrPoints), DEX: int(r.DexPoints), INT: int(r.IntPoints), AGI: int(r.AgiPoints), VIT: int(r.VitPoints)},
-		UnspentPoints: int(r.UnspentPoints), FreeResetUsed: r.FreeResetUsed, PaidResets: int(r.PaidResets), HP: int(r.Hp), Energy: int(r.Energy),
-		MapID: r.MapID, X: float64(r.PosX), Y: float64(r.PosY), Z: float64(r.PosZ), Yaw: r.Yaw, UpdatedAt: r.UpdatedAt.Time(),
-		UnspentSkillPoints: int(r.UnspentSkillPoints), SkillBar: r.SkillBar,
+		ID: kernel.CharacterID(
+			r.ID,
+		),
+		AccountID: kernel.AccountID(r.AccountID),
+		Name:      r.Name,
+		Class:     kernel.Class(r.Class),
+		Level:     int(r.Level),
+		Exp:       r.Exp,
+		Points: gamedata.Stats{
+			STR: int(r.StrPoints),
+			DEX: int(r.DexPoints),
+			INT: int(r.IntPoints),
+			AGI: int(r.AgiPoints),
+			VIT: int(r.VitPoints),
+		},
+		UnspentPoints: int(
+			r.UnspentPoints,
+		),
+		FreeResetUsed:      r.FreeResetUsed,
+		PaidResets:         int(r.PaidResets),
+		HP:                 int(r.Hp),
+		Energy:             int(r.Energy),
+		MapID:              r.MapID,
+		X:                  float64(r.PosX),
+		Y:                  float64(r.PosY),
+		Z:                  float64(r.PosZ),
+		Yaw:                r.Yaw,
+		UpdatedAt:          r.UpdatedAt.Time(),
+		UnspentSkillPoints: int(r.UnspentSkillPoints),
+		SkillBar:           r.SkillBar,
 	}
 }
 
@@ -187,12 +228,32 @@ func (r repo) CountLocked(ctx context.Context, account kernel.AccountID) (int, e
 // Insert adds a character row and returns it as stored.
 func (r repo) Insert(ctx context.Context, c model.Character) (model.Character, error) {
 	row, err := r.q.InsertCharacter(ctx, db.InsertCharacterParams{
-		ID: uuid.UUID(c.ID), AccountID: uuid.UUID(c.AccountID), Name: c.Name, Class: string(c.Class),
-		Level: int32(c.Level), Exp: c.Exp, //nolint:gosec // levels are small
-		StrPoints: int32(c.Points.STR), DexPoints: int32(c.Points.DEX), IntPoints: int32(c.Points.INT), //nolint:gosec // points are small
-		AgiPoints: int32(c.Points.AGI), VitPoints: int32(c.Points.VIT), UnspentPoints: int32(c.UnspentPoints), FreeResetUsed: c.FreeResetUsed, //nolint:gosec // points are small
-		Hp: int32(c.HP), MapID: c.MapID, PosX: float32(c.X), PosY: float32(c.Y), PosZ: float32(c.Z), Yaw: c.Yaw, //nolint:gosec // HP fits
-		Now: r.now,
+		ID:        uuid.UUID(c.ID),
+		AccountID: uuid.UUID(c.AccountID),
+		Name:      c.Name,
+		Class:     string(c.Class),
+		Level:     int32(c.Level),
+		Exp:       c.Exp, //nolint:gosec // levels are small
+		StrPoints: int32(
+			c.Points.STR,
+		),
+		DexPoints: int32(c.Points.DEX),
+		IntPoints: int32(c.Points.INT), //nolint:gosec // points are small
+		AgiPoints: int32(
+			c.Points.AGI,
+		),
+		VitPoints:     int32(c.Points.VIT),
+		UnspentPoints: int32(c.UnspentPoints),
+		FreeResetUsed: c.FreeResetUsed, //nolint:gosec // points are small
+		Hp: int32(
+			c.HP,
+		),
+		MapID: c.MapID,
+		PosX:  float32(c.X),
+		PosY:  float32(c.Y),
+		PosZ:  float32(c.Z),
+		Yaw:   c.Yaw, //nolint:gosec // HP fits
+		Now:   r.now,
 	})
 	if err != nil {
 		return model.Character{}, err
@@ -203,17 +264,46 @@ func (r repo) Insert(ctx context.Context, c model.Character) (model.Character, e
 // SaveCheckpoint updates the class, position, HP, energy, level, EXP and points; no row is pgx.ErrNoRows.
 func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	n, err := r.q.SaveCheckpoint(ctx, db.SaveCheckpointParams{
-		ID: uuid.UUID(cp.ID), Class: cp.Class.String(), MapID: cp.MapID, PosX: float32(cp.X), PosY: float32(cp.Y), PosZ: float32(cp.Z), Yaw: cp.Yaw,
-		Hp: int32(cp.HP), Energy: int16(cp.Energy), Level: int32(cp.Level), Exp: cp.Exp, //nolint:gosec // HP, energy and levels fit
-		StrPoints: int32(cp.Points.STR), DexPoints: int32(cp.Points.DEX), IntPoints: int32(cp.Points.INT), //nolint:gosec // points are small
-		AgiPoints: int32(cp.Points.AGI), VitPoints: int32(cp.Points.VIT), UnspentPoints: int32(cp.UnspentPoints), FreeResetUsed: cp.FreeResetUsed, PaidResets: int32(cp.PaidResets), //nolint:gosec // points are small
+		ID: uuid.UUID(
+			cp.ID,
+		),
+		Class: cp.Class.String(),
+		MapID: cp.MapID,
+		PosX:  float32(cp.X),
+		PosY:  float32(cp.Y),
+		PosZ:  float32(cp.Z),
+		Yaw:   cp.Yaw,
+		Hp: int32(
+			cp.HP,
+		),
+		Energy: int16(cp.Energy),
+		Level:  int32(cp.Level),
+		Exp:    cp.Exp, //nolint:gosec // HP, energy and levels fit
+		StrPoints: int32(
+			cp.Points.STR,
+		),
+		DexPoints: int32(cp.Points.DEX),
+		IntPoints: int32(cp.Points.INT), //nolint:gosec // points are small
+		AgiPoints: int32(
+			cp.Points.AGI,
+		),
+		VitPoints:          int32(cp.Points.VIT),
+		UnspentPoints:      int32(cp.UnspentPoints),
+		FreeResetUsed:      cp.FreeResetUsed,
+		PaidResets:         int32(cp.PaidResets),         //nolint:gosec // points are small
 		UnspentSkillPoints: int32(cp.UnspentSkillPoints), //nolint:gosec // points are small
 		Now:                r.now,
 	})
 	if err := dbx.RowsOrNotFound(n, err); err != nil {
 		return err
 	}
-	sk := db.SaveSkillsParams{CharacterID: uuid.UUID(cp.ID), SkillIds: []string{}, Points: []int32{}, Traits: []string{}, Now: r.now}
+	sk := db.SaveSkillsParams{
+		CharacterID: uuid.UUID(cp.ID),
+		SkillIds:    []string{},
+		Points:      []int32{},
+		Traits:      []string{},
+		Now:         r.now,
+	}
 	for _, s := range cp.Skills {
 		sk.SkillIds = append(sk.SkillIds, s.ID)
 		sk.Points = append(sk.Points, int32(s.Points)) //nolint:gosec // points are small
@@ -236,10 +326,21 @@ func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	if err := r.q.SaveQuests(ctx, q); err != nil {
 		return err
 	}
-	if err := r.q.DropOtherQuests(ctx, db.DropOtherQuestsParams{CharacterID: uuid.UUID(cp.ID), QuestIds: q.QuestIds}); err != nil {
+	if err := r.q.DropOtherQuests(
+		ctx,
+		db.DropOtherQuestsParams{CharacterID: uuid.UUID(cp.ID), QuestIds: q.QuestIds},
+	); err != nil {
 		return err
 	}
-	t := db.SaveSkillTimersParams{CharacterID: uuid.UUID(cp.ID), SkillIds: []string{}, Kinds: []string{}, Untils: []time.Time{}, Points: []int32{}, Traits: []string{}, Now: r.now}
+	t := db.SaveSkillTimersParams{
+		CharacterID: uuid.UUID(cp.ID),
+		SkillIds:    []string{},
+		Kinds:       []string{},
+		Untils:      []time.Time{},
+		Points:      []int32{},
+		Traits:      []string{},
+		Now:         r.now,
+	}
 	for _, timer := range cp.Timers {
 		t.SkillIds = append(t.SkillIds, timer.Skill)
 		t.Kinds = append(t.Kinds, string(timer.Kind))
@@ -250,7 +351,10 @@ func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	if err := r.q.SaveSkillTimers(ctx, t); err != nil {
 		return err
 	}
-	if err := r.q.DropOtherSkillTimers(ctx, db.DropOtherSkillTimersParams{CharacterID: uuid.UUID(cp.ID), SkillIds: t.SkillIds, Kinds: t.Kinds}); err != nil {
+	if err := r.q.DropOtherSkillTimers(
+		ctx,
+		db.DropOtherSkillTimersParams{CharacterID: uuid.UUID(cp.ID), SkillIds: t.SkillIds, Kinds: t.Kinds},
+	); err != nil {
 		return err
 	}
 	if err := r.SaveWaypoints(ctx, cp.ID, cp.Waypoints); err != nil {
@@ -264,12 +368,26 @@ func (r repo) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 
 // SaveExplored replaces what the character has uncovered of a place below.
 func (r repo) SaveExplored(ctx context.Context, id kernel.CharacterID, e model.Explored) error {
-	return r.q.SaveExplored(ctx, db.SaveExploredParams{CharacterID: uuid.UUID(id), PlaceID: e.Place, Cells: e.Cells, Explored: int32(e.Count), CreatedAt: r.now}) //nolint:gosec // a count of cells
+	return r.q.SaveExplored(
+		ctx,
+		db.SaveExploredParams{
+			CharacterID: uuid.UUID(id),
+			PlaceID:     e.Place,
+			Cells:       e.Cells,
+			Explored:    int32(e.Count),
+			CreatedAt:   r.now,
+		},
+	) //nolint:gosec // a count of cells
 }
 
 // SaveWaypoints adds the waypoints not found yet; one found keeps its row, and when it was found.
 func (r repo) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error {
-	w := db.SaveWaypointsParams{CharacterID: uuid.UUID(id), WaypointIds: []string{}, FoundAts: []time.Time{}, Now: r.now}
+	w := db.SaveWaypointsParams{
+		CharacterID: uuid.UUID(id),
+		WaypointIds: []string{},
+		FoundAts:    []time.Time{},
+		Now:         r.now,
+	}
 	for _, f := range found {
 		w.WaypointIds = append(w.WaypointIds, f.ID)
 		w.FoundAts = append(w.FoundAts, f.FoundAt)
@@ -280,21 +398,34 @@ func (r repo) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []
 // SaveLevelUp updates level, EXP, points and HP; no row is pgx.ErrNoRows.
 func (r repo) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
 	n, err := r.q.SaveLevelUp(ctx, db.SaveLevelUpParams{
-		ID: uuid.UUID(lu.ID), Level: int32(lu.Level), Exp: lu.Exp, //nolint:gosec // levels are small
-		StrPoints: int32(lu.Points.STR), DexPoints: int32(lu.Points.DEX), IntPoints: int32(lu.Points.INT), //nolint:gosec // points are small
-		AgiPoints: int32(lu.Points.AGI), VitPoints: int32(lu.Points.VIT), //nolint:gosec // points are small
-		Hp:  int32(lu.HP), //nolint:gosec // HP fits
-		Now: r.now,
+		ID:    uuid.UUID(lu.ID),
+		Level: int32(lu.Level),
+		Exp:   lu.Exp, //nolint:gosec // levels are small
+		StrPoints: int32(
+			lu.Points.STR,
+		),
+		DexPoints: int32(lu.Points.DEX),
+		IntPoints: int32(lu.Points.INT), //nolint:gosec // points are small
+		AgiPoints: int32(lu.Points.AGI),
+		VitPoints: int32(lu.Points.VIT), //nolint:gosec // points are small
+		Hp:        int32(lu.HP),         //nolint:gosec // HP fits
+		Now:       r.now,
 	})
 	return failures.Classify(dbx.RowsOrNotFound(n, err))
 }
 
 // SetSkillBar replaces the character's skill bar, if the account owns it; otherwise ErrNotFound.
 func (r repo) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
-	n, err := r.q.SetSkillBar(ctx, db.SetSkillBarParams{ID: uuid.UUID(id), AccountID: uuid.UUID(account), SkillBar: bar, Now: r.now})
+	n, err := r.q.SetSkillBar(
+		ctx,
+		db.SetSkillBarParams{ID: uuid.UUID(id), AccountID: uuid.UUID(account), SkillBar: bar, Now: r.now},
+	)
 	return failures.Classify(dbx.RowsOrNotFound(n, err))
 }
 
 const constraintName = "characters_name_key"
 
-var failures = dbx.Errors{NotFound: kernel.ErrCharacterNotFound, Constraints: map[string]error{constraintName: kernel.ErrNameTaken}}
+var failures = dbx.Errors{
+	NotFound:    kernel.ErrCharacterNotFound,
+	Constraints: map[string]error{constraintName: kernel.ErrNameTaken},
+}

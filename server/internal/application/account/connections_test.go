@@ -71,7 +71,16 @@ func (outbox) End(model.EndReason)    {}
 
 // Pushes and logs read who a session plays while its join sets it, so the identity is replaced whole, never in place.
 func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
-	r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+	r := account.NewConnections(
+		filled(
+			account.ConnectionsDeps{
+				World:  world{},
+				Logger: slog.New(slog.DiscardHandler),
+				Traces: noop.NewTracerProvider(),
+			},
+		),
+		account.ConnectionsOptions{JoinTimeout: time.Second},
+	)
 	s := r.Open("conn-1", outbox{})
 	account, login, character := kernel.NewAccountID(), kernel.NewSessionID(), kernel.NewCharacterID()
 	stop, reading := make(chan struct{}), make(chan struct{})
@@ -97,7 +106,8 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 	j.Finish(model.Player{ID: character, Name: "Ayla"}, model.Welcome{})
 	close(stop)
 	wg.Wait()
-	if s.Character() != character || s.Player().Name != "Ayla" || s.LoginSession() != login || s.Presence().Connection != "conn-1" {
+	if s.Character() != character || s.Player().Name != "Ayla" || s.LoginSession() != login ||
+		s.Presence().Connection != "conn-1" {
 		t.Fatalf("after the join: %v %+v %v %+v", s.Character(), s.Player(), s.LoginSession(), s.Presence())
 	}
 }
@@ -110,7 +120,12 @@ type recordingWorld struct {
 	running, most int
 }
 
-func (w *recordingWorld) Join(ctx context.Context, _, conn string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
+func (w *recordingWorld) Join(
+	ctx context.Context,
+	_, conn string,
+	_ kernel.AccountID,
+	c kernel.CharacterID,
+) (model.Joined, error) {
 	w.mu.Lock()
 	gate := w.held[conn]
 	w.running++
@@ -207,7 +222,17 @@ func (p *offlinePvp) Offline(_ context.Context, id kernel.CharacterID) error {
 func TestAReplacedConnectionsCloseLeavesThePvpQueueAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		pvp := &offlinePvp{}
-		r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Pvp: pvp, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+		r := account.NewConnections(
+			filled(
+				account.ConnectionsDeps{
+					World:  world{},
+					Pvp:    pvp,
+					Logger: slog.New(slog.DiscardHandler),
+					Traces: noop.NewTracerProvider(),
+				},
+			),
+			account.ConnectionsOptions{JoinTimeout: time.Second},
+		)
 		ayla := kernel.NewCharacterID()
 		older := play(t, r, "c-1", ayla)
 		newer := play(t, r, "c-2", ayla)
@@ -242,14 +267,29 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+			r := account.NewConnections(
+				filled(
+					account.ConnectionsDeps{
+						World:  world{},
+						Logger: slog.New(slog.DiscardHandler),
+						Traces: noop.NewTracerProvider(),
+					},
+				),
+				account.ConnectionsOptions{JoinTimeout: time.Second},
+			)
 			out := &endsOutbox{}
 			s := r.Open("c-1", out)
 			for _, e := range tt.ends {
 				s.End(e)
 			}
 			if s.LoggedOut() != tt.wantOut || !slices.Equal(out.reasons, tt.wantReason) {
-				t.Fatalf("logged out %v, outbox ended with %v; want %v and %v", s.LoggedOut(), out.reasons, tt.wantOut, tt.wantReason)
+				t.Fatalf(
+					"logged out %v, outbox ended with %v; want %v and %v",
+					s.LoggedOut(),
+					out.reasons,
+					tt.wantOut,
+					tt.wantReason,
+				)
 			}
 		})
 	}
@@ -258,7 +298,17 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 // A registration again that comes after the connection closed sends nothing: the close's Offline has the last word.
 func TestAClosedConnectionIsNotRegisteredAgain(t *testing.T) {
 	soc := &social{}
-	r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Social: soc, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+	r := account.NewConnections(
+		filled(
+			account.ConnectionsDeps{
+				World:  world{},
+				Social: soc,
+				Logger: slog.New(slog.DiscardHandler),
+				Traces: noop.NewTracerProvider(),
+			},
+		),
+		account.ConnectionsOptions{JoinTimeout: time.Second},
+	)
 	s := play(t, r, "c-1", kernel.NewCharacterID())
 	r.Close(s)
 	r.Online(t.Context(), s)
@@ -270,7 +320,17 @@ func TestAClosedConnectionIsNotRegisteredAgain(t *testing.T) {
 // A registration again of a tab whose character a newer login took sends nothing, so it can't pull the player back to the old tab.
 func TestATabThatLostItsCharacterIsNotRegisteredAgain(t *testing.T) {
 	soc := &social{}
-	r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Social: soc, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+	r := account.NewConnections(
+		filled(
+			account.ConnectionsDeps{
+				World:  world{},
+				Social: soc,
+				Logger: slog.New(slog.DiscardHandler),
+				Traces: noop.NewTracerProvider(),
+			},
+		),
+		account.ConnectionsOptions{JoinTimeout: time.Second},
+	)
 	character := kernel.NewCharacterID()
 	older := play(t, r, "c-1", character)
 	play(t, r, "c-2", character)
@@ -283,7 +343,12 @@ func TestATabThatLostItsCharacterIsNotRegisteredAgain(t *testing.T) {
 // seqWorld gives each join the next sequence, as the world does.
 type seqWorld struct{ joins atomic.Uint64 }
 
-func (w *seqWorld) Join(_ context.Context, _, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
+func (w *seqWorld) Join(
+	_ context.Context,
+	_, _ string,
+	_ kernel.AccountID,
+	c kernel.CharacterID,
+) (model.Joined, error) {
 	return model.Joined{Player: model.Player{ID: c}, MapID: "town", JoinSeq: w.joins.Add(1)}, nil
 }
 
@@ -294,7 +359,17 @@ func (*seqWorld) Drop(context.Context, model.Presence) error  { return nil }
 func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		soc := &social{}
-		r := account.NewConnections(filled(account.ConnectionsDeps{World: &seqWorld{}, Social: soc, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Minute})
+		r := account.NewConnections(
+			filled(
+				account.ConnectionsDeps{
+					World:  &seqWorld{},
+					Social: soc,
+					Logger: slog.New(slog.DiscardHandler),
+					Traces: noop.NewTracerProvider(),
+				},
+			),
+			account.ConnectionsOptions{JoinTimeout: time.Minute},
+		)
 		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Online(t.Context(), s)
@@ -305,7 +380,10 @@ func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		if calls := soc.list(); !slices.Equal(calls, []string{"online c-1 #1", "online c-1 #2"}) {
-			t.Fatalf("calls %v; want the join's sequence, then the rejoin's, which registers again so the party follows its Welcome", calls)
+			t.Fatalf(
+				"calls %v; want the join's sequence, then the rejoin's, which registers again so the party follows its Welcome",
+				calls,
+			)
 		}
 	})
 }
@@ -314,7 +392,16 @@ func TestARegistrationCarriesItsJoinsSequence(t *testing.T) {
 func TestRejoinsRunAFewAtATime(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &recordingWorld{}
-		r := account.NewConnections(filled(account.ConnectionsDeps{World: w, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Minute})
+		r := account.NewConnections(
+			filled(
+				account.ConnectionsDeps{
+					World:  w,
+					Logger: slog.New(slog.DiscardHandler),
+					Traces: noop.NewTracerProvider(),
+				},
+			),
+			account.ConnectionsOptions{JoinTimeout: time.Minute},
+		)
 		r.WorldSubscribed()
 		for i := range 100 {
 			play(t, r, fmt.Sprint("c-", i), kernel.NewCharacterID())
@@ -335,7 +422,16 @@ func TestRejoinsRunAFewAtATime(t *testing.T) {
 func TestANewerJoinOutlastsAStaleRejoin(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &recordingWorld{}
-		r := account.NewConnections(filled(account.ConnectionsDeps{World: w, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Minute})
+		r := account.NewConnections(
+			filled(
+				account.ConnectionsDeps{
+					World:  w,
+					Logger: slog.New(slog.DiscardHandler),
+					Traces: noop.NewTracerProvider(),
+				},
+			),
+			account.ConnectionsOptions{JoinTimeout: time.Minute},
+		)
 		r.WorldSubscribed()
 		ayla := kernel.NewCharacterID()
 		old := play(t, r, "c-old", ayla)
@@ -361,10 +457,26 @@ func TestANewerJoinOutlastsAStaleRejoin(t *testing.T) {
 func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 	for _, closed := range []bool{false, true} {
 		synctest.Test(t, func(t *testing.T) {
-			r := account.NewConnections(filled(account.ConnectionsDeps{World: world{}, Social: &social{}, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Second})
+			r := account.NewConnections(
+				filled(
+					account.ConnectionsDeps{
+						World:  world{},
+						Social: &social{},
+						Logger: slog.New(slog.DiscardHandler),
+						Traces: noop.NewTracerProvider(),
+					},
+				),
+				account.ConnectionsOptions{JoinTimeout: time.Second},
+			)
 			character := kernel.NewCharacterID()
 			older := play(t, r, "c-1", character)
-			j, err := r.Join(t.Context(), r.Open("c-2", outbox{}), kernel.NewAccountID(), kernel.NewSessionID(), character)
+			j, err := r.Join(
+				t.Context(),
+				r.Open("c-2", outbox{}),
+				kernel.NewAccountID(),
+				kernel.NewSessionID(),
+				character,
+			)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -388,7 +500,16 @@ func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 func TestRejoinsAskedForTogetherJoinOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &recordingWorld{}
-		r := account.NewConnections(filled(account.ConnectionsDeps{World: w, Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider()}), account.ConnectionsOptions{JoinTimeout: time.Minute})
+		r := account.NewConnections(
+			filled(
+				account.ConnectionsDeps{
+					World:  w,
+					Logger: slog.New(slog.DiscardHandler),
+					Traces: noop.NewTracerProvider(),
+				},
+			),
+			account.ConnectionsOptions{JoinTimeout: time.Minute},
+		)
 		r.WorldSubscribed()
 		s := play(t, r, "c-1", kernel.NewCharacterID())
 		r.Rejoin(s)

@@ -29,7 +29,8 @@ func (b *Brain) objective(v View, others []Seen) (nav.Point, bool) {
 	me := v.Self
 	at := point(me.State)
 	for k := range others {
-		if o := &others[k]; b.reachable(v, o) && nav.Distance(at, nav.Point{X: o.Body.X, Z: o.Body.Z}) <= objectiveNear {
+		if o := &others[k]; b.reachable(v, o) &&
+			nav.Distance(at, nav.Point{X: o.Body.X, Z: o.Body.Z}) <= objectiveNear {
 			return nav.Point{}, false
 		}
 	}
@@ -78,7 +79,11 @@ func (b *Brain) pickUpTo(v View, needed bool, most int) (role, bool) {
 		if taken[k] >= most || needed && rank == 2 {
 			continue
 		}
-		if d := nav.Distance(at, nav.Point{X: pt.At.X, Z: pt.At.Z}); best < 0 || rank < bestRank || rank == bestRank && d < bestD {
+		if d := nav.Distance(
+			at,
+			nav.Point{X: pt.At.X, Z: pt.At.Z},
+		); best < 0 || rank < bestRank ||
+			rank == bestRank && d < bestD {
 			best, bestRank, bestD = k, rank, d
 		}
 	}
@@ -107,7 +112,11 @@ func (b *Brain) goesOn(v View, others []Seen, r role) bool {
 	}
 	ahead := 0
 	for id, o := range v.Team.roles {
-		if s := find(others, id); o.point == r.point && s != nil && s.Up && pt.Holds(s.Body.X, s.Body.Z) && bytes.Compare(id[:], me.ID[:]) < 0 {
+		if s := find(
+			others,
+			id,
+		); o.point == r.point && s != nil && s.Up && pt.Holds(s.Body.X, s.Body.Z) &&
+			bytes.Compare(id[:], me.ID[:]) < 0 {
 			ahead++
 		}
 	}

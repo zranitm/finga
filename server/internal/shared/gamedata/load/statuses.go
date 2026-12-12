@@ -38,7 +38,11 @@ type statusDefYAML struct {
 
 var (
 	statusGroups = []gamedata.StatusGroup{gamedata.Hard, gamedata.Soft, gamedata.Dot, gamedata.Weaken, gamedata.Aggro}
-	blockNames   = map[string]gamedata.Blocks{"move": gamedata.BlocksMove, "act": gamedata.BlocksAct, "skills": gamedata.BlocksSkills}
+	blockNames   = map[string]gamedata.Blocks{
+		"move":   gamedata.BlocksMove,
+		"act":    gamedata.BlocksAct,
+		"skills": gamedata.BlocksSkills,
+	}
 )
 
 // loadStatuses reads statuses.yaml before the skills and mobs that name its statuses.
@@ -49,9 +53,17 @@ func (l *loader) loadStatuses(dir string) error {
 	}
 	switch {
 	case file.SuperArmor.Hard != "immune":
-		return fmt.Errorf("%s: super_armor hard %q: super armor is immune to hard statuses", statusesFile, file.SuperArmor.Hard)
+		return fmt.Errorf(
+			"%s: super_armor hard %q: super armor is immune to hard statuses",
+			statusesFile,
+			file.SuperArmor.Hard,
+		)
 	case !positive(file.SuperArmor.Others) || file.SuperArmor.Others > 1:
-		return fmt.Errorf("%s: super_armor others %g: a share of the time, above 0 and at most 1", statusesFile, file.SuperArmor.Others)
+		return fmt.Errorf(
+			"%s: super_armor others %g: a share of the time, above 0 and at most 1",
+			statusesFile,
+			file.SuperArmor.Others,
+		)
 	}
 	l.statusRules = gamedata.StatusRules{SuperArmor: file.SuperArmor.Others}
 	for i, raw := range file.Statuses {
@@ -67,7 +79,10 @@ func (l *loader) loadStatuses(dir string) error {
 		}
 		l.statuses.add(s.ID, s)
 	}
-	if s, ok := l.statuses.get(gamedata.Knockdown); !ok || s.Group != gamedata.Hard || !s.Blocks.Has(gamedata.BlocksMove|gamedata.BlocksAct) {
+	if s, ok := l.statuses.get(
+		gamedata.Knockdown,
+	); !ok || s.Group != gamedata.Hard ||
+		!s.Blocks.Has(gamedata.BlocksMove|gamedata.BlocksAct) {
 		return fmt.Errorf("%s: needs a knockdown, a hard status that blocks move and act: the down pose", statusesFile)
 	}
 	return nil
@@ -75,7 +90,13 @@ func (l *loader) loadStatuses(dir string) error {
 
 // statusOf checks one status: a known group and blocks, positive factors, and a tick only for damage over time.
 func statusOf(raw statusDefYAML) (gamedata.Status, error) {
-	s := gamedata.Status{ID: raw.ID, Group: gamedata.StatusGroup(raw.Group), Shatter: raw.Shatter, Wakes: raw.Wakes, Every: raw.Every}
+	s := gamedata.Status{
+		ID:      raw.ID,
+		Group:   gamedata.StatusGroup(raw.Group),
+		Shatter: raw.Shatter,
+		Wakes:   raw.Wakes,
+		Every:   raw.Every,
+	}
 	if !slices.Contains(statusGroups, s.Group) {
 		return s, fmt.Errorf("group %q: hard, soft, dot, weaken or aggro", raw.Group)
 	}

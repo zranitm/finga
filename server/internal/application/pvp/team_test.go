@@ -56,7 +56,12 @@ func TestALeaderQueuesTheirParty(t *testing.T) {
 	}
 	solo := newFixture(t)
 	mates := solo.party(player("Dee", "warrior"), player("Eli", "warrior"))
-	if err := solo.svc.Queue(ctx, mates[1], "duel"); err != nil || !solo.queued(mates[1].ID) || solo.queued(mates[0].ID) {
+	if err := solo.svc.Queue(
+		ctx,
+		mates[1],
+		"duel",
+	); err != nil || !solo.queued(mates[1].ID) ||
+		solo.queued(mates[0].ID) {
 		t.Fatalf("a member queueing a duel: %v; want them queued alone", err)
 	}
 }
@@ -144,7 +149,10 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 			if bo, _ := last[pvp.Offered](f.notes, ps[1].ID); !ok || bo.Offer != offer.Offer || offer.Bots != 3 {
 				t.Fatalf("Cy heard %+v, Bo %+v; want one offer for the three with three bots", offer, bo)
 			}
-			f.svc.PartyChanged([]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()}, []kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()})
+			f.svc.PartyChanged(
+				[]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()},
+				[]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()},
+			)
 			left(t, f, ps, pvp.UnqueuePartyChanged)
 			if g, ok := last[pvp.OfferGone](f.notes, cy.ID); !ok || !g.Requeued {
 				t.Fatalf("Cy heard %+v; want back in the queue", f.notes.of(cy.ID))
@@ -306,7 +314,11 @@ func TestAPartyOutOverOneMembersAnswerNamesThem(t *testing.T) {
 					wait(f.data.Pvp().Queue.Offer)
 				}
 				for _, p := range ps {
-					if u, ok := last[pvp.Unqueued](f.notes, p.ID); !ok || u.Reason != want.Reason || !slices.Equal(u.By, want.By) {
+					if u, ok := last[pvp.Unqueued](
+						f.notes,
+						p.ID,
+					); !ok || u.Reason != want.Reason ||
+						!slices.Equal(u.By, want.By) {
 						t.Fatalf("%s heard %+v, want %+v", p.Name, f.notes.of(p.ID), want)
 					}
 				}
@@ -330,7 +342,13 @@ func (f fixture) open(t *testing.T, ps ...model.Player) []model.Spec {
 	t.Helper()
 	for _, p := range ps {
 		if o, ok := last[pvp.Offered](f.notes, p.ID); ok {
-			if err := f.svc.Answer(context.Background(), p.ID, o.Offer, true); err != nil && !errors.Is(err, kernel.ErrPvpOfferGone) {
+			if err := f.svc.Answer(
+				context.Background(),
+				p.ID,
+				o.Offer,
+				true,
+			); err != nil &&
+				!errors.Is(err, kernel.ErrPvpOfferGone) {
 				t.Fatal(err)
 			}
 		}
@@ -347,7 +365,14 @@ func TestTeamsSplitPartiesWholeAtTheBestBalance(t *testing.T) {
 		a := f.party(player("A1", "warrior"), player("A2", "warrior"))
 		b := f.party(player("B1", "warrior"), player("B2", "warrior"))
 		c, d := player("C", "magician"), player("D", "magician")
-		mu := map[kernel.CharacterID]float64{a[0].ID: 25.5, a[1].ID: 25.5, b[0].ID: 24.5, b[1].ID: 24.5, c.ID: 26, d.ID: 24}
+		mu := map[kernel.CharacterID]float64{
+			a[0].ID: 25.5,
+			a[1].ID: 25.5,
+			b[0].ID: 24.5,
+			b[1].ID: 24.5,
+			c.ID:    26,
+			d.ID:    24,
+		}
 		for id, m := range mu {
 			f.store.ratings[id] = model.Rating{Mu: m, Sigma: 3}
 		}
@@ -364,10 +389,16 @@ func TestTeamsSplitPartiesWholeAtTheBestBalance(t *testing.T) {
 		}
 		spec := opened[0]
 		s := sideOf(spec, a[0].ID)
-		if sideOf(spec, a[1].ID) != s || sideOf(spec, d.ID) != s || sideOf(spec, b[0].ID) != 1-s || sideOf(spec, b[1].ID) != 1-s || sideOf(spec, c.ID) != 1-s {
+		if sideOf(spec, a[1].ID) != s || sideOf(spec, d.ID) != s || sideOf(spec, b[0].ID) != 1-s ||
+			sideOf(spec, b[1].ID) != 1-s ||
+			sideOf(spec, c.ID) != 1-s {
 			t.Fatalf("spec %+v; want A's party with D, B's with C", spec)
 		}
-		if len(spec.Sides[0]) != 3 || len(spec.Sides[1]) != 3 || slices.ContainsFunc(slices.Concat(spec.Sides[0], spec.Sides[1]), func(p model.Place) bool { return p.Bot != nil }) {
+		if len(spec.Sides[0]) != 3 || len(spec.Sides[1]) != 3 ||
+			slices.ContainsFunc(
+				slices.Concat(spec.Sides[0], spec.Sides[1]),
+				func(p model.Place) bool { return p.Bot != nil },
+			) {
 			t.Fatalf("spec %+v; want three players a side, no bots", spec)
 		}
 	})
@@ -469,7 +500,11 @@ func TestEachSidesBotsMatchItsPlayers(t *testing.T) {
 		w := sideOf(spec, weak[0].ID)
 		bot := spec.Sides[w][2].Bot
 		if bot == nil || bot.Tier != "adept" || spec.StandIn != "veteran" {
-			t.Fatalf("the weak side's bot %+v, stand-in %q; want an adept, and a veteran for the 22.7 of all five", bot, spec.StandIn)
+			t.Fatalf(
+				"the weak side's bot %+v, stand-in %q; want an adept, and a veteran for the 22.7 of all five",
+				bot,
+				spec.StandIn,
+			)
 		}
 	})
 }

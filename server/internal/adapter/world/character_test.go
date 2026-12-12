@@ -27,12 +27,20 @@ type characterFake struct {
 	explored character.Explored // what Explored answers, found when it names a place
 }
 
-func (f *characterFake) Load(_ context.Context, id kernel.CharacterID, account kernel.AccountID) (character.Loaded, error) {
+func (f *characterFake) Load(
+	_ context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+) (character.Loaded, error) {
 	f.loadedID, f.loadedAc = id, account
 	return f.loaded, f.err
 }
 
-func (f *characterFake) Explored(_ context.Context, _ kernel.CharacterID, place string) (character.Explored, bool, error) {
+func (f *characterFake) Explored(
+	_ context.Context,
+	_ kernel.CharacterID,
+	place string,
+) (character.Explored, bool, error) {
 	if f.explored.Place != place {
 		return character.Explored{}, false, f.err
 	}
@@ -58,7 +66,10 @@ func TestSaverSendsEveryFieldOfTheCheckpointInOrder(t *testing.T) {
 		Skills: model.Skills{Points: map[string]int{"throw": 7, "second_wind": 2}, Unspent: 3},
 		Timers: model.SkillTimers{
 			Cooldowns: map[string]time.Time{"iron_body": end.Add(30 * time.Second), "focus": end},
-			Buffs:     map[string]model.BuffTimer{"iron_body": {Until: end, Points: 3}, "anger": {Until: end, Points: 1}},
+			Buffs: map[string]model.BuffTimer{
+				"iron_body": {Until: end, Points: 3},
+				"anger":     {Until: end, Points: 1},
+			},
 		},
 		Waypoints: model.Waypoints{"woods": end, "town": end.Add(-time.Hour)},
 	}
@@ -108,14 +119,27 @@ func TestSaverKeepsEveryFieldOfTheCheckpoint(t *testing.T) {
 	f := &characterFake{}
 	match := copytest.Match{
 		Renames: map[string]string{
-			"Points.Spent": "Points", "Points.Unspent": "UnspentPoints", "Points.FreeResetUsed": "FreeResetUsed", "Points.PaidResets": "PaidResets",
-			"Skills.Unspent": "UnspentSkillPoints", "Skills.Points.key": "Skills.ID", "Skills.Points.value": "Skills.Points",
-			"Quests.key": "Quests.ID", "Quests.value": "Quests",
-			"Timers.Cooldowns.key": "Timers.Skill", "Timers.Cooldowns.value": "Timers.Until",
-			"Timers.Buffs.key": "Timers.Skill", "Timers.Buffs.value": "Timers",
-			"Waypoints.key": "Waypoints.ID", "Waypoints.value": "Waypoints.FoundAt",
+			"Points.Spent":           "Points",
+			"Points.Unspent":         "UnspentPoints",
+			"Points.FreeResetUsed":   "FreeResetUsed",
+			"Points.PaidResets":      "PaidResets",
+			"Skills.Unspent":         "UnspentSkillPoints",
+			"Skills.Points.key":      "Skills.ID",
+			"Skills.Points.value":    "Skills.Points",
+			"Quests.key":             "Quests.ID",
+			"Quests.value":           "Quests",
+			"Timers.Cooldowns.key":   "Timers.Skill",
+			"Timers.Cooldowns.value": "Timers.Until",
+			"Timers.Buffs.key":       "Timers.Skill",
+			"Timers.Buffs.value":     "Timers",
+			"Waypoints.key":          "Waypoints.ID",
+			"Waypoints.value":        "Waypoints.FoundAt",
 		},
-		Skip:     map[string]string{"Timers.Buffs.value.Shield": shieldKept, "Timers.Buffs.value.From": giverKept, "Skills.Traits": traitByPoints},
+		Skip: map[string]string{
+			"Timers.Buffs.value.Shield": shieldKept,
+			"Timers.Buffs.value.From":   giverKept,
+			"Skills.Traits":             traitByPoints,
+		},
 		Computed: map[string]string{"Skills.Trait": traitByPoints},
 		Enums:    characterEnums,
 	}
@@ -137,7 +161,12 @@ const traitByPoints = "a skill's trait is saved on its points' row"
 // C20 §4: a skill's trait is saved beside its points, the default as ""; a skill needs a point to have a row, so a trait without one isn't saved.
 func TestSaverSavesEachSkillsTraitWithItsPoints(t *testing.T) {
 	f := &characterFake{}
-	cp := model.Checkpoint{Skills: model.Skills{Points: map[string]int{"strike": 25, "throw": 3}, Traits: map[string]string{"strike": "concussion", "spark": "static"}}}
+	cp := model.Checkpoint{
+		Skills: model.Skills{
+			Points: map[string]int{"strike": 25, "throw": 3},
+			Traits: map[string]string{"strike": "concussion", "spark": "static"},
+		},
+	}
 	if err := adapter.NewSaver(f).SaveCheckpoint(t.Context(), cp); err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +211,13 @@ func TestCharactersLoadAsTheWorldJoinsThem(t *testing.T) {
 		},
 		Timers: []character.SkillTimer{
 			{Skill: "focus", Kind: character.CooldownTimer, Until: until},
-			{Skill: "focus", Kind: character.BuffTimer, Until: until.Add(-10 * time.Second), Points: 2, Trait: "expose"},
+			{
+				Skill:  "focus",
+				Kind:   character.BuffTimer,
+				Until:  until.Add(-10 * time.Second),
+				Points: 2,
+				Trait:  "expose",
+			},
 			{Skill: "odd", Kind: character.TimerKind("odd"), Until: until},
 		},
 		Waypoints: []character.Waypoint{{ID: "town", FoundAt: until}},
@@ -192,14 +227,32 @@ func TestCharactersLoadAsTheWorldJoinsThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := model.Character{
-		ID: id, Account: account, Name: "Ayla", Class: kernel.Class("bowman"), Level: 3, Exp: 40,
-		Points: model.Points{Spent: gamedata.Stats{DEX: 6, AGI: 4}, Unspent: 2, FreeResetUsed: true},
-		Skills: model.Skills{Points: map[string]int{"throw": 7, "second_wind": 2}, Traits: map[string]string{"throw": "bola"}, Unspent: 3}, // a default isn't listed
-		HP:     90, Energy: 3, MapID: "cave", X: 12.5, Y: 600,
-		Quests: model.Quests{"slime_cleanup": {Status: model.QuestActive, Progress: []int{7}}, "first_steps": {Status: model.QuestFinished, TimesFinished: 2}},
+		ID:      id,
+		Account: account,
+		Name:    "Ayla",
+		Class:   kernel.Class("bowman"),
+		Level:   3,
+		Exp:     40,
+		Points:  model.Points{Spent: gamedata.Stats{DEX: 6, AGI: 4}, Unspent: 2, FreeResetUsed: true},
+		Skills: model.Skills{
+			Points:  map[string]int{"throw": 7, "second_wind": 2},
+			Traits:  map[string]string{"throw": "bola"},
+			Unspent: 3,
+		}, // a default isn't listed
+		HP:     90,
+		Energy: 3,
+		MapID:  "cave",
+		X:      12.5,
+		Y:      600,
+		Quests: model.Quests{
+			"slime_cleanup": {Status: model.QuestActive, Progress: []int{7}},
+			"first_steps":   {Status: model.QuestFinished, TimesFinished: 2},
+		},
 		Timers: model.SkillTimers{ // a kind this build doesn't know is left out
 			Cooldowns: map[string]time.Time{"focus": until},
-			Buffs:     map[string]model.BuffTimer{"focus": {Until: until.Add(-10 * time.Second), Points: 2, Trait: "expose"}},
+			Buffs: map[string]model.BuffTimer{
+				"focus": {Until: until.Add(-10 * time.Second), Points: 2, Trait: "expose"},
+			},
 		},
 		Waypoints: model.Waypoints{"town": until},
 	}
@@ -224,11 +277,19 @@ func TestCharactersLoadEveryFieldTheWorldKeeps(t *testing.T) {
 	} {
 		match := copytest.Match{
 			Renames: map[string]string{
-				"Loaded.Character": "", "Loaded.Character.Points": "Points.Spent", "Loaded.Character.UnspentPoints": "Points.Unspent",
-				"Loaded.Character.FreeResetUsed": "Points.FreeResetUsed", "Loaded.Character.PaidResets": "Points.PaidResets", "Loaded.Character.UnspentSkillPoints": "Skills.Unspent",
-				"Loaded.Skills.ID": "Skills.Points.key", "Loaded.Skills.Points": "Skills.Points.value", "Loaded.Skills.Trait": "Skills.Traits.value",
-				"Loaded.Quests.ID": "Quests.key", "Loaded.Quests": "Quests.value",
-				"Loaded.Waypoints.ID": "Waypoints.key", "Loaded.Waypoints.FoundAt": "Waypoints.value",
+				"Loaded.Character":                    "",
+				"Loaded.Character.Points":             "Points.Spent",
+				"Loaded.Character.UnspentPoints":      "Points.Unspent",
+				"Loaded.Character.FreeResetUsed":      "Points.FreeResetUsed",
+				"Loaded.Character.PaidResets":         "Points.PaidResets",
+				"Loaded.Character.UnspentSkillPoints": "Skills.Unspent",
+				"Loaded.Skills.ID":                    "Skills.Points.key",
+				"Loaded.Skills.Points":                "Skills.Points.value",
+				"Loaded.Skills.Trait":                 "Skills.Traits.value",
+				"Loaded.Quests.ID":                    "Quests.key",
+				"Loaded.Quests":                       "Quests.value",
+				"Loaded.Waypoints.ID":                 "Waypoints.key",
+				"Loaded.Waypoints.FoundAt":            "Waypoints.value",
 			},
 			Skip: map[string]string{
 				"Loaded.Character.ID":        "the character asked for is the one loaded",
@@ -238,8 +299,12 @@ func TestCharactersLoadEveryFieldTheWorldKeeps(t *testing.T) {
 				"Loaded.Character.UpdatedAt": "the world keeps no save times",
 				"Loaded.Character.SkillBar":  "the skill bar reaches the client with the character list, not through the world",
 			},
-			Computed: map[string]string{"Timers.Buffs.value.Shield": shieldKept, "Timers.Buffs.value.From": giverKept, "Skills.Traits.key": "the skill's ID, as Skills.Points.key"},
-			Enums:    maps.Clone(characterEnums),
+			Computed: map[string]string{
+				"Timers.Buffs.value.Shield": shieldKept,
+				"Timers.Buffs.value.From":   giverKept,
+				"Skills.Traits.key":         "the skill's ID, as Skills.Points.key",
+			},
+			Enums: maps.Clone(characterEnums),
 		}
 		maps.Copy(match.Renames, timers)
 		match.Enums[reflect.TypeFor[character.TimerKind]()] = kind
@@ -269,12 +334,17 @@ func TestCharactersFailWhatTheyCannotJoin(t *testing.T) {
 		loaded character.Loaded
 		err    error
 	}{
-		{"a quest status this build doesn't know", character.Loaded{Quests: []character.Quest{{ID: "q", Status: character.QuestStatus("odd")}}}, nil},
+		{
+			"a quest status this build doesn't know",
+			character.Loaded{Quests: []character.Quest{{ID: "q", Status: character.QuestStatus("odd")}}},
+			nil,
+		},
 		{"the module's failure", character.Loaded{}, cause},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := adapter.NewCharacters(&characterFake{loaded: tt.loaded, err: tt.err}).Load(t.Context(), id, account)
+			_, err := adapter.NewCharacters(&characterFake{loaded: tt.loaded, err: tt.err}).
+				Load(t.Context(), id, account)
 			if err == nil || (tt.err != nil && !errors.Is(err, tt.err)) {
 				t.Fatalf("got %v", err)
 			}
@@ -286,20 +356,33 @@ func TestCharactersFailWhatTheyCannotJoin(t *testing.T) {
 func TestTheExploredMapTravelsBothWays(t *testing.T) {
 	f := &characterFake{explored: character.Explored{Place: "greyfang_cave", Cells: []byte{1, 5, 6}, Count: 12}}
 	saver, chars := adapter.NewSaver(f), adapter.NewCharacters(f)
-	if err := saver.SaveCheckpoint(context.Background(), model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner", Explored: &model.ExploredRecord{Place: "greyfang_cave", Cells: []byte{1, 5, 6}, Count: 12}}); err != nil {
+	if err := saver.SaveCheckpoint(
+		context.Background(),
+		model.Checkpoint{
+			ID:       kernel.NewCharacterID(),
+			Class:    "beginner",
+			Explored: &model.ExploredRecord{Place: "greyfang_cave", Cells: []byte{1, 5, 6}, Count: 12},
+		},
+	); err != nil {
 		t.Fatal(err)
 	}
-	if err := saver.SaveCheckpoint(context.Background(), model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner"}); err != nil {
+	if err := saver.SaveCheckpoint(
+		context.Background(),
+		model.Checkpoint{ID: kernel.NewCharacterID(), Class: "beginner"},
+	); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.saved[0].Explored; got == nil || got.Place != "greyfang_cave" || !slices.Equal(got.Cells, []byte{1, 5, 6}) || got.Count != 12 {
+	if got := f.saved[0].Explored; got == nil || got.Place != "greyfang_cave" ||
+		!slices.Equal(got.Cells, []byte{1, 5, 6}) ||
+		got.Count != 12 {
 		t.Fatalf("the checkpoint carried %+v", got)
 	}
 	if f.saved[1].Explored != nil {
 		t.Fatalf("a checkpoint with no map carried %+v", f.saved[1].Explored)
 	}
 	got, found, err := chars.Explored(context.Background(), kernel.NewCharacterID(), "greyfang_cave")
-	if err != nil || !found || got.Place != "greyfang_cave" || got.Count != 12 || !slices.Equal(got.Cells, []byte{1, 5, 6}) {
+	if err != nil || !found || got.Place != "greyfang_cave" || got.Count != 12 ||
+		!slices.Equal(got.Cells, []byte{1, 5, 6}) {
 		t.Fatalf("read back %+v (found %v, %v)", got, found, err)
 	}
 	if _, found, _ := chars.Explored(context.Background(), kernel.NewCharacterID(), "sunken_shrine"); found {

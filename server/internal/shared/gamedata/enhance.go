@@ -49,7 +49,14 @@ func (e Enhance) TryFor(weaponLevel, from int) (Try, bool) {
 	}
 	to := from + 1
 	lv := e.Levels[to-1]
-	t := Try{To: to, Gold: int64(weaponLevel) * e.GoldRate * int64(to), Stones: lv.Stones, Essence: to >= e.Essence.From, Success: lv.Success, Break: lv.Break}
+	t := Try{
+		To:      to,
+		Gold:    int64(weaponLevel) * e.GoldRate * int64(to),
+		Stones:  lv.Stones,
+		Essence: to >= e.Essence.From,
+		Success: lv.Success,
+		Break:   lv.Break,
+	}
 	for _, g := range e.Grades {
 		if weaponLevel >= g.From && weaponLevel <= g.To {
 			t.Stone = g.Item

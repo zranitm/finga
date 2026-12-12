@@ -29,7 +29,12 @@ type Outbox interface {
 // ConnectionsWorld is the world module as joins use it.
 type ConnectionsWorld interface {
 	// Join fails with failure.ErrUnavailable or failure.ErrNotSubscribed while the world cannot take it yet.
-	Join(ctx context.Context, node, conn string, account kernel.AccountID, character kernel.CharacterID) (model.Joined, error)
+	Join(
+		ctx context.Context,
+		node, conn string,
+		account kernel.AccountID,
+		character kernel.CharacterID,
+	) (model.Joined, error)
 	// Leave removes the player, if it joined through the presence's connection.
 	Leave(ctx context.Context, p model.Presence) error
 	// Drop is the presence's connection lost, not logged out: a match holds the player's place a while; elsewhere it's a Leave.
@@ -142,7 +147,10 @@ func (r *Connections) Close(s *Connection) (online bool) {
 	if joined, current := r.remove(s); joined {
 		r.leaveAs(ctx, s)
 		if current {
-			r.unqueue(ctx, s) // a newer connection of the character has its queue entry and offer, which this one's close must not take
+			r.unqueue(
+				ctx,
+				s,
+			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}
 	if !s.Active() {

@@ -80,7 +80,11 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 		return
 	}
 	if damages {
-		h := model.Landed(s.Power, t.statuses.Defending(model.PlayerDefender(t.derived)), i.roll) // no evasion between players: dodges and blocks are their defence
+		h := model.Landed(
+			s.Power,
+			t.statuses.Defending(model.PlayerDefender(t.derived)),
+			i.roll,
+		) // no evasion between players: dodges and blocks are their defence
 		dealt := model.Damage{Source: src, Target: dst, Crit: h.Crit, Miss: h.Miss}
 		if h.Miss {
 			i.events = append(i.events, dealt)
@@ -93,7 +97,13 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 	t.invulnUntil = tick + i.ticksFor(i.data.MobRules().HitGuard) // the blink only: nextHit stays
 	t.changed = true
 	if s.Push > 0 {
-		t.state = sim.Push(t.state, dx*s.Push, dz*s.Push, i.geometry(t).Blocking(i.foesNow(t)), i.params) // stopped at its enemies where they stand
+		t.state = sim.Push(
+			t.state,
+			dx*s.Push,
+			dz*s.Push,
+			i.geometry(t).Blocking(i.foesNow(t)),
+			i.params,
+		) // stopped at its enemies where they stand
 		t.moved = true
 	}
 	if t.HP <= 0 {
@@ -106,5 +116,8 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 			i.inflict(t, in)
 		}
 	}
-	i.restrain(t, tick+1) // as a mob's blow does: the Delta's one correction for the hit carries the hold and slow it puts on
+	i.restrain(
+		t,
+		tick+1,
+	) // as a mob's blow does: the Delta's one correction for the hit carries the hold and slow it puts on
 }

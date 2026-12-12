@@ -28,16 +28,22 @@ func NewSocial(s SocialModule, rec *panics.Recorder) Social { return Social{s: s
 
 // FollowParties follows the memberships as world until ctx ends, subscribing again after a break: each subscription tells PartiesSubscribed, then the whole table, then each change since.
 func (s Social) FollowParties(ctx context.Context, world string, on func(model.PartyEvent)) {
-	hub.Follow(ctx, func() *hub.Sub[social.MembershipEvent] { return s.s.SubscribeMemberships(world) }, func(ctx context.Context) error {
-		on(model.PartiesSubscribed{})
-		return s.s.Memberships(ctx, func(party social.PartyID, members []kernel.CharacterID) {
-			on(membershipOf(social.Membership{Characters: members, Members: members, Party: party}))
-		})
-	}, func(e social.MembershipEvent) {
-		if m, ok := e.(social.Membership); ok {
-			on(membershipOf(m))
-		}
-	}, hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) { on(model.PartiesLost{Err: err}) }})
+	hub.Follow(
+		ctx,
+		func() *hub.Sub[social.MembershipEvent] { return s.s.SubscribeMemberships(world) },
+		func(ctx context.Context) error {
+			on(model.PartiesSubscribed{})
+			return s.s.Memberships(ctx, func(party social.PartyID, members []kernel.CharacterID) {
+				on(membershipOf(social.Membership{Characters: members, Members: members, Party: party}))
+			})
+		},
+		func(e social.MembershipEvent) {
+			if m, ok := e.(social.Membership); ok {
+				on(membershipOf(m))
+			}
+		},
+		hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) { on(model.PartiesLost{Err: err}) }},
+	)
 }
 
 // membershipOf is a membership as the party copy keeps it, in slices of its own: every world hears the same one.
@@ -55,7 +61,18 @@ func ids(in []kernel.CharacterID) []kernel.CharacterID {
 
 // UpdateMember tells the social module what a map saw of a member.
 func (s Social) UpdateMember(ctx context.Context, u model.MemberUpdate) error {
-	return s.s.UpdateMember(ctx, social.MemberUpdate{ID: u.ID, MapID: u.MapID, Channel: u.Channel, Class: u.Class, Level: u.Level, HP: u.HP, MaxHP: u.MaxHP})
+	return s.s.UpdateMember(
+		ctx,
+		social.MemberUpdate{
+			ID:      u.ID,
+			MapID:   u.MapID,
+			Channel: u.Channel,
+			Class:   u.Class,
+			Level:   u.Level,
+			HP:      u.HP,
+			MaxHP:   u.MaxHP,
+		},
+	)
 }
 
 // Retryable is a failure the social module may yet get past; any other would be retried forever.

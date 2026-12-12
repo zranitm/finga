@@ -33,7 +33,13 @@ func TestTheNoiseIsTheLibrarysAsAmd64ComputesIt(t *testing.T) {
 			t.Errorf("seed %d over %d², hash %s; want the library's %s", c.seed, c.n, got, c.want)
 		}
 	}
-	if got, got2 := newNoise(11).at(1.25, -3.5), newNoise(-7).at(-100.125, 42.75); got != 0.33533847807820155 || got2 != 0.03956341680488316 {
+	if got, got2 := newNoise(
+		11,
+	).at(1.25, -3.5),
+		newNoise(
+			-7,
+		).at(-100.125, 42.75); got != 0.33533847807820155 ||
+		got2 != 0.03956341680488316 {
 		t.Errorf("noise %v and %v; want the library's 0.33533847807820155 and 0.03956341680488316", got, got2)
 	}
 }

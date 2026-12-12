@@ -23,8 +23,23 @@ func (t tries) Record(ctx context.Context, x model.EnhanceTry) error {
 		breakRoll = &r
 	}
 	return t.q.InsertEnhanceTry(ctx, db.InsertEnhanceTryParams{
-		KeyID: x.Key, CharacterID: uuid.UUID(x.Character), ItemID: uuid.UUID(x.Item), TemplateID: x.Template,
-		FromLevel: int16(x.From), Result: string(x.Result), Chance: int16(x.Chance), Roll: int16(x.Roll), BreakChance: int16(x.BreakChance), BreakRoll: breakRoll, //nolint:gosec // levels, chances and rolls are small
-		Gold: x.Gold, Stone: x.Stone, Stones: int16(x.Stones), Essence: x.Essence, TriedAt: x.TriedAt, Now: t.now, //nolint:gosec // stones are 1 to 5
+		KeyID:       x.Key,
+		CharacterID: uuid.UUID(x.Character),
+		ItemID:      uuid.UUID(x.Item),
+		TemplateID:  x.Template,
+		FromLevel: int16(
+			x.From,
+		),
+		Result:      string(x.Result),
+		Chance:      int16(x.Chance),
+		Roll:        int16(x.Roll),
+		BreakChance: int16(x.BreakChance),
+		BreakRoll:   breakRoll, //nolint:gosec // levels, chances and rolls are small
+		Gold:        x.Gold,
+		Stone:       x.Stone,
+		Stones:      int16(x.Stones),
+		Essence:     x.Essence,
+		TriedAt:     x.TriedAt,
+		Now:         t.now, //nolint:gosec // stones are 1 to 5
 	})
 }

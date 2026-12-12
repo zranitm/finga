@@ -84,7 +84,13 @@ func (i *Instance) inflicting(p *player, damage gamedata.DamageType, ins []gamed
 }
 
 // strike lands p's hit of damage through the arena, from where they stand or round their lock, their statuses' factors on its power: what it inflicts on each mob it lands on is own, then their buffs' on_hit. It credits what it does, and reports whether it reached a mob that could be hit. From a town it lands nothing, as when a hit started outside comes due after its player stepped in.
-func (i *Instance) strike(p *player, lock model.EntityRef, s mobs.Strike, damage gamedata.DamageType, own gamedata.Inflict) bool {
+func (i *Instance) strike(
+	p *player,
+	lock model.EntityRef,
+	s mobs.Strike,
+	damage gamedata.DamageType,
+	own gamedata.Inflict,
+) bool {
 	if i.m.TownAt(p.state.X, p.state.Z) || !i.fighting() {
 		return false
 	}
@@ -95,7 +101,10 @@ func (i *Instance) strike(p *player, lock model.EntityRef, s mobs.Strike, damage
 	}
 	blows := i.arena.Strike(s)
 	i.credit(p, blows)
-	return slices.ContainsFunc(blows, func(b mobs.Blow) bool { return !b.Damage.Evade }) // a blow a mob untouchable on its way home took reached nothing
+	return slices.ContainsFunc(
+		blows,
+		func(b mobs.Blow) bool { return !b.Damage.Evade },
+	) // a blow a mob untouchable on its way home took reached nothing
 }
 
 // afflict lands a status skill's stage, used with points, on every mob its shape reaches: no hit, so no buff's on_hit; its damage over time takes the class's damage type. From a town it lands nothing, as strike.
@@ -104,7 +113,12 @@ func (i *Instance) afflict(p *player, st gamedata.Stage, points int, target mode
 		return
 	}
 	s := mobs.Strike{
-		By: p.ID, Shape: st.Shape, Most: math.MaxInt, Target: lockedMob(target), Aim: i.aimOf(p, st.Shape, target), Push: st.Push,
+		By:       p.ID,
+		Shape:    st.Shape,
+		Most:     math.MaxInt,
+		Target:   lockedMob(target),
+		Aim:      i.aimOf(p, st.Shape, target),
+		Push:     st.Push,
 		Inflicts: i.inflicting(p, p.class.Attack.Damage, []gamedata.Inflict{st.Status.At(points)}),
 	}
 	if i.match != nil {

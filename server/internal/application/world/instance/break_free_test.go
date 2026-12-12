@@ -19,7 +19,11 @@ import (
 )
 
 // heldBy joins the status caster, of class cls, to an arena whose slime's hop puts on hop, and waits out the hop's landing: the player is held, as of input seq.
-func heldBy(t *testing.T, hop string, cls kernel.Class) (inst *instance.Instance, p model.Player, s *worldtest.Sink, data *gamedata.Data, m *gamedata.Map, seq uint32, stop func()) {
+func heldBy(
+	t *testing.T,
+	hop string,
+	cls kernel.Class,
+) (inst *instance.Instance, p model.Player, s *worldtest.Sink, data *gamedata.Data, m *gamedata.Map, seq uint32, stop func()) {
 	t.Helper()
 	data, m = statusData(t, hop, false), arena(t, time.Hour)
 	inst, stop = worldtest.RunMap(t, data, m, nil, worldtest.Options{})
@@ -36,7 +40,12 @@ func heldBy(t *testing.T, hop string, cls kernel.Class) (inst *instance.Instance
 }
 
 // escapeRoot is the key each class breaks free from: its escape root, whose chain lists its break-free first.
-var escapeRoot = map[kernel.Class]string{"warrior": "roll_back", "thief": "smoke_bomb", "bowman": "disengage", "magician": "blink"}
+var escapeRoot = map[kernel.Class]string{
+	"warrior":  "roll_back",
+	"thief":    "smoke_bomb",
+	"bowman":   "disengage",
+	"magician": "blink",
+}
 
 // breakFree uses p's break-free from their escape root's key going way, as pressed during input seq; the answer comes once a tick resolves it.
 func breakFree(inst *instance.Instance, p model.Player, skill string, way sim.Way, seq uint32) <-chan error {
@@ -80,7 +89,13 @@ func TestABreakFreeEndsEachHardStatus(t *testing.T) {
 // C19 §13: unheld, a break-free is refused with NOT_CONTROLLED, its cooldown not started, silence alone holding no one.
 func TestABreakFreeIsRefusedUnheld(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		inst, stop := worldtest.RunMap(t, statusData(t, "{id: silence, time: 2s}", false), arena(t, time.Hour), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMap(
+			t,
+			statusData(t, "{id: silence, time: 2s}", false),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		tick(1)
 		p := statusCaster()
@@ -95,7 +110,13 @@ func TestABreakFreeIsRefusedUnheld(t *testing.T) {
 		}
 	})
 	synctest.Test(t, func(t *testing.T) { // refused, it didn't cool down: held, it goes from Roll Back's key alone
-		inst, stop := worldtest.RunMap(t, statusData(t, "{id: stun, time: 2s}", false), arena(t, time.Hour), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMap(
+			t,
+			statusData(t, "{id: stun, time: 2s}", false),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		tick(1)
 		p := statusCaster()
@@ -118,15 +139,39 @@ func TestABreakFreeIsRefusedUnheld(t *testing.T) {
 func TestAHeldAndSilencedPlayerBreaksFree(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := skillDataWith(t, map[string]func(string) string{"mobs.yaml": func(s string) string {
-			s = edit(t, "attacks: [{use: hop}]", "attacks: [{use: hop, status: {id: stun, time: 2s}}]")(s)       // the green slime's
-			s = edit(t, "attacks: [{use: bite}]", "attacks: [{use: bite, status: {id: silence, time: 20s}}]")(s) // the wild boar's
+			s = edit(
+				t,
+				"attacks: [{use: hop}]",
+				"attacks: [{use: hop, status: {id: stun, time: 2s}}]",
+			)(
+				s,
+			) // the green slime's
+			s = edit(
+				t,
+				"attacks: [{use: bite}]",
+				"attacks: [{use: bite, status: {id: silence, time: 20s}}]",
+			)(
+				s,
+			) // the wild boar's
 			return edit(t, "hp: 34", "hp: 1000000")(s)
 		}})
 		m := worldtest.Gridded(t, &gamedata.Map{
 			ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40),
 			Spawns: []gamedata.Spawn{
-				{Mob: "green_slime", Max: 1, Respawn: time.Hour, At: gamedata.Point{X: arenaX, Z: slimeZ}, Radius: 0.01},
-				{Mob: "wild_boar", Max: 1, Respawn: time.Hour, At: gamedata.Point{X: arenaX, Z: nextToSlime - 1.5}, Radius: 0.01},
+				{
+					Mob:     "green_slime",
+					Max:     1,
+					Respawn: time.Hour,
+					At:      gamedata.Point{X: arenaX, Z: slimeZ},
+					Radius:  0.01,
+				},
+				{
+					Mob:     "wild_boar",
+					Max:     1,
+					Respawn: time.Hour,
+					At:      gamedata.Point{X: arenaX, Z: nextToSlime - 1.5},
+					Radius:  0.01,
+				},
 			},
 			PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
 		})
@@ -205,8 +250,20 @@ func TestABreakFreesMoveStartsFromTheHeldBody(t *testing.T) {
 				inst, p, s, data, m, seq, stop := heldBy(t, "{id: stun, time: 2s}", tc.cls)
 				defer stop()
 				cls, _ := data.Class(tc.cls)
-				derived := instance.StatsOf(data, cls, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived
-				params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed)).Fighting() // held by a slime, so in combat, as the world steps them
+				derived := instance.StatsOf(
+					data,
+					cls,
+					1,
+					p.Points,
+					p.Skills,
+					p.Worn,
+					progression.ItemStats{},
+					worldtest.TickInterval,
+				).Derived
+				params := data.Movement().
+					Faster(sim.SpeedFactor(derived.MoveSpeed)).
+					Fighting()
+					// held by a slime, so in combat, as the world steps them
 				held := viewAfter(t, s, p.ID, seq)
 				way := sim.Way{Z: -1, Length: 4} // south, away from the slime
 				done := breakFree(inst, p, tc.skill, way, seq)
@@ -250,13 +307,35 @@ func TestABreakFreesLeapPassesThroughAMobInItsWay(t *testing.T) {
 				if err := <-done; err != nil {
 					t.Fatalf("%s stunned: %v, want it used", tc.skill, err)
 				}
-				seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 7) // the leap's 18 sub-steps from the input after the press
+				seq = worldtest.Walk(
+					inst,
+					p.ID,
+					seq,
+					sim.Input{},
+					7,
+				) // the leap's 18 sub-steps from the input after the press
 				got, now := viewAfter(t, s, p.ID, seq), slimeOf(t, s)
 				if gone := math.Hypot(got.X-held.X, got.Z-held.Z); math.Abs(gone-4) > 1e-9 {
-					t.Fatalf("%s from %+v through the slime at (%v, %v): went %v m to %+v; want 4", tc.skill, held, slime.X, slime.Z, gone, got)
+					t.Fatalf(
+						"%s from %+v through the slime at (%v, %v): went %v m to %+v; want 4",
+						tc.skill,
+						held,
+						slime.X,
+						slime.Z,
+						gone,
+						got,
+					)
 				}
-				if apart := math.Hypot(got.X-now.X, got.Z-now.Z); apart < ring-1e-9 { // the slime may have walked up to touch since
-					t.Fatalf("%s landed %v m from the slime's centre; want clear of its body, %v", tc.skill, apart, ring)
+				if apart := math.Hypot(
+					got.X-now.X,
+					got.Z-now.Z,
+				); apart < ring-1e-9 { // the slime may have walked up to touch since
+					t.Fatalf(
+						"%s landed %v m from the slime's centre; want clear of its body, %v",
+						tc.skill,
+						apart,
+						ring,
+					)
 				}
 			})
 		})

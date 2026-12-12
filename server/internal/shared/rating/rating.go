@@ -42,7 +42,10 @@ func Rate(r Rules, sides [2][]Rating, score float64) [2][]Rating {
 		delta := gamma * sigma2[s] / (c * c) * p * (1 - p)
 		for _, m := range in[s] {
 			share := m.Sigma * m.Sigma / sigma2[s]
-			out[s] = append(out[s], Rating{Mu: m.Mu + share*omega, Sigma: m.Sigma * math.Sqrt(math.Max(1-share*delta, kappa))})
+			out[s] = append(
+				out[s],
+				Rating{Mu: m.Mu + share*omega, Sigma: m.Sigma * math.Sqrt(math.Max(1-share*delta, kappa))},
+			)
 		}
 	}
 	return out

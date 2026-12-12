@@ -111,19 +111,36 @@ func (s *cases) HandIn(ctx context.Context, actor model.Actor, in HandInInput) (
 	fp := in.fingerprint(actor.Character)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
-		stored, found, err := uow.HandIns().Claim(ctx, actor.Character, QuestCompletion{Quest: in.Quest, Completion: in.Completion})
+		stored, found, err := uow.HandIns().
+			Claim(ctx, actor.Character, QuestCompletion{Quest: in.Quest, Completion: in.Completion})
 		if err != nil {
 			return err
 		}
 		if found {
 			if !bytes.Equal(stored.Fingerprint, fp) {
-				s.log.WarnContext(ctx, "a hand-in repeated with other lines gets its stored reply", "character_id", actor.Character, "quest_id", in.Quest, "completion", in.Completion)
+				s.log.WarnContext(
+					ctx,
+					"a hand-in repeated with other lines gets its stored reply",
+					"character_id",
+					actor.Character,
+					"quest_id",
+					in.Quest,
+					"completion",
+					in.Completion,
+				)
 			}
 			res = stored.Result
 			return nil
 		}
 		h := HandIn{Quest: in.Quest, Completion: in.Completion, ID: uuidv7.New(), Fingerprint: fp}
-		h.Result, err = s.handIn(ctx, uow, actor, in, gives, model.Cause{Type: model.CauseQuest, ID: h.ID, Quest: in.Quest})
+		h.Result, err = s.handIn(
+			ctx,
+			uow,
+			actor,
+			in,
+			gives,
+			model.Cause{Type: model.CauseQuest, ID: h.ID, Quest: in.Quest},
+		)
 		if h.Result, err = revised(ctx, uow, actor.Character, h.Result, err); err != nil {
 			return err
 		}
@@ -145,7 +162,14 @@ func (s *cases) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []
 }
 
 // handIn takes first, so the slots it empties can hold the rewards; the pieces go to the actor's account.
-func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, in HandInInput, gives []gamedata.Item, cause model.Cause) (Changes, error) {
+func (s *cases) handIn(
+	ctx context.Context,
+	uow UnitOfWork,
+	actor model.Actor,
+	in HandInInput,
+	gives []gamedata.Item,
+	cause model.Cause,
+) (Changes, error) {
 	owner := actor.Character
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
@@ -154,7 +178,18 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	now := time.Now()
 	var changed []model.Slot
 	for _, t := range in.Take {
-		slots, err := s.takeStacks(ctx, uow, owner, inv, t.Item, t.Quantity, model.EventHandedIn, model.NoticeHandedIn, cause, now)
+		slots, err := s.takeStacks(
+			ctx,
+			uow,
+			owner,
+			inv,
+			t.Item,
+			t.Quantity,
+			model.EventHandedIn,
+			model.NoticeHandedIn,
+			cause,
+			now,
+		)
 		if err != nil {
 			return Changes{}, err
 		}
@@ -169,7 +204,8 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	}
 	var added []string
 	for _, p := range in.Pieces {
-		ok, err := uow.Wardrobe().Grant(ctx, actor.Account, model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest})
+		ok, err := uow.Wardrobe().
+			Grant(ctx, actor.Account, model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest})
 		if err != nil {
 			return Changes{}, err
 		}
@@ -189,7 +225,18 @@ func (s *cases) handIn(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 }
 
 // takeStacks takes quantity of a template from the stacks of inv that aren't worn, smallest first, each an event of kind with its notice and the cause, and gives the slots it changed; ErrNotEnoughItems when they hold less. It updates inv's items as it goes, so a second take from the same stacks sees what the first left.
-func (s *cases) takeStacks(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, inv []model.Item, template string, quantity int, kind model.EventKind, notice model.NoticeKind, cause model.Cause, now time.Time) ([]model.Slot, error) {
+func (s *cases) takeStacks(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	inv []model.Item,
+	template string,
+	quantity int,
+	kind model.EventKind,
+	notice model.NoticeKind,
+	cause model.Cause,
+	now time.Time,
+) ([]model.Slot, error) {
 	var stacks []*model.Item
 	held := 0
 	for k := range inv {
@@ -207,10 +254,12 @@ func (s *cases) takeStacks(ctx context.Context, uow UnitOfWork, owner kernel.Cha
 	left := quantity
 	for _, it := range stacks {
 		take := min(it.Quantity, left)
-		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: -take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: -take, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return nil, err
 		}
-		if err := uow.Notices().Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -take, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Notices().
+			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -take, Cause: cause, OccurredAt: now}); err != nil {
 			return nil, err
 		}
 		it.Quantity -= take

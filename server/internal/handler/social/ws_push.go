@@ -19,7 +19,12 @@ func Encoders(e *transport.Encoders) error {
 
 // chatLine is a party's line: the social module delivers those, and the world a map's.
 func chatLine(p social.ChatLine) *clientv1.ChatMessage {
-	return &clientv1.ChatMessage{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Sender: p.Sender.String(), SenderName: p.SenderName, Text: p.Text}
+	return &clientv1.ChatMessage{
+		Channel:    clientv1.ChatChannel_CHAT_CHANNEL_PARTY,
+		Sender:     p.Sender.String(),
+		SenderName: p.SenderName,
+		Text:       p.Text,
+	}
 }
 
 func invited(p social.Invited) *clientv1.PartyInvited {
@@ -38,7 +43,15 @@ func partyView(p *social.Party) *clientv1.PartyView {
 	v := &clientv1.PartyView{Leader: p.Leader.String(), Members: make([]*clientv1.PartyMember, 0, len(p.Members))}
 	for _, m := range p.Members {
 		v.Members = append(v.Members, &clientv1.PartyMember{
-			CharacterId: m.ID.String(), Name: m.Name, Class: m.Class.String(), Level: int32(m.Level), Hp: int32(m.HP), MaxHp: int32(m.MaxHP), MapId: m.MapID, Channel: uint32(m.Channel), Online: m.Online, //nolint:gosec // small
+			CharacterId: m.ID.String(),
+			Name:        m.Name,
+			Class:       m.Class.String(),
+			Level:       int32(m.Level),
+			Hp:          int32(m.HP),
+			MaxHp:       int32(m.MaxHP),
+			MapId:       m.MapID,
+			Channel:     uint32(m.Channel),
+			Online:      m.Online, //nolint:gosec // small
 		})
 	}
 	return v

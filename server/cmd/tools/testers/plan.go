@@ -79,7 +79,13 @@ func plan(data *gamedata.Data, t tester) (seed, error) {
 	if !ok || future.Promotion.Level < 1 {
 		return seed{}, fmt.Errorf("%s: no promotion to %q in the data", t.username, t.future)
 	}
-	s := seed{class: start, level: future.Promotion.Level, waypoints: shippedWaypoints(data), pieces: allPieces(data), forge: kit(data)}
+	s := seed{
+		class:     start,
+		level:     future.Promotion.Level,
+		waypoints: shippedWaypoints(data),
+		pieces:    allPieces(data),
+		forge:     kit(data),
+	}
 	if t.stage == capped {
 		s.class, s.level = future, data.LevelCap()
 	}
@@ -91,9 +97,21 @@ func plan(data *gamedata.Data, t tester) (seed, error) {
 	// Skill points go as a bot's do: the levels before the promotion toward it and a point into each skill they open, the rest into the class's first skill.
 	reached := min(s.level, future.Promotion.Level)
 	before := (reached - 1) * rules.SkillPointsPerLevel
-	s.skills = spend.Skills(int32(before), nil, future.Promotion.Skills, spend.Opened(data, start.ID, reached), spend.MainSkill(future, false)) //nolint:gosec // points are small
+	s.skills = spend.Skills(
+		int32(before),
+		nil,
+		future.Promotion.Skills,
+		spend.Opened(data, start.ID, reached),
+		spend.MainSkill(future, false),
+	) //nolint:gosec // points are small
 	if s.class.ID == future.ID {
-		after := spend.Skills(int32((s.level-future.Promotion.Level)*rules.SkillPointsPerLevel), s.skills, nil, spend.Opened(data, future.ID, s.level), spend.MainSkill(future, true)) //nolint:gosec // points are small
+		after := spend.Skills(
+			int32((s.level-future.Promotion.Level)*rules.SkillPointsPerLevel),
+			s.skills,
+			nil,
+			spend.Opened(data, future.ID, s.level),
+			spend.MainSkill(future, true),
+		) //nolint:gosec // points are small
 		for id, n := range after {
 			s.skills[id] += n
 		}
@@ -129,7 +147,13 @@ func plan(data *gamedata.Data, t tester) (seed, error) {
 
 // barToSet is the skill bar to give a character whose keys are all empty, from the skills it has points in: its main skill, then its class's chain roots in their order, then its other actives, its own class's before those of the classes above it, each in file order.
 // Only an active skill that may sit on a key of its own goes, never a passive or a follow-up, nor one dealing the other damage than the class's attack, as a Magician's strike would; false when the character has a bar already or nothing to put on one.
-func barToSet(data *gamedata.Data, class gamedata.Class, main string, skills map[string]int, current []string) ([]string, bool) {
+func barToSet(
+	data *gamedata.Data,
+	class gamedata.Class,
+	main string,
+	skills map[string]int,
+	current []string,
+) ([]string, bool) {
 	if slices.ContainsFunc(current, func(s string) bool { return s != "" }) {
 		return nil, false
 	}
@@ -169,7 +193,8 @@ func gearFor(data *gamedata.Data, level int, class gamedata.Class, own gamedata.
 	for _, slot := range data.EquipSlots() {
 		var best *gamedata.Item
 		for _, it := range data.Items() {
-			if it.Tab != gamedata.Equip || it.Slot != slot.Kind || progression.Meets(it, level, class, own) != progression.NothingUnmet {
+			if it.Tab != gamedata.Equip || it.Slot != slot.Kind ||
+				progression.Meets(it, level, class, own) != progression.NothingUnmet {
 				continue
 			}
 			if best == nil || it.MinLevel > best.MinLevel || (it.MinLevel == best.MinLevel && it.Stars > best.Stars) {

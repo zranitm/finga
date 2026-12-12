@@ -65,13 +65,19 @@ func (l *loader) conditionOf(w whenYAML) (gamedata.ChainCondition, error) {
 	window := func(d *time.Duration) bool { return d == nil || *d >= shortestWindow && *d <= longestWindow }
 	switch {
 	case keys != 1:
-		return gamedata.ChainCondition{}, errors.New("when holds exactly one of after, controlled, far, dodged, blocked and controlled_self")
+		return gamedata.ChainCondition{}, errors.New(
+			"when holds exactly one of after, controlled, far, dodged, blocked and controlled_self",
+		)
 	case w.ControlledSelf != nil && !*w.ControlledSelf:
 		return gamedata.ChainCondition{}, errors.New("controlled_self is true when given")
 	case w.Controlled != nil && len(w.Controlled) == 0:
 		return gamedata.ChainCondition{}, errors.New("controlled names at least one status")
 	case !window(w.After) || !window(w.Dodged) || !window(w.Blocked):
-		return gamedata.ChainCondition{}, fmt.Errorf("after, dodged and blocked run from %v to %v", shortestWindow, longestWindow)
+		return gamedata.ChainCondition{}, fmt.Errorf(
+			"after, dodged and blocked run from %v to %v",
+			shortestWindow,
+			longestWindow,
+		)
 	case w.Far != nil && !(*w.Far > 0):
 		return gamedata.ChainCondition{}, errors.New("far is more than 0 metres")
 	}
@@ -108,37 +114,80 @@ func (l *loader) checkChains(string) error {
 			ids := []string{ch.Root}
 			for _, f := range ch.Follow {
 				if slices.Contains(ids, f.Skill) {
-					return fmt.Errorf("%s: class %s: chain %s: %s is its root or listed twice", classesFile, c.ID, ch.Root, f.Skill)
+					return fmt.Errorf(
+						"%s: class %s: chain %s: %s is its root or listed twice",
+						classesFile,
+						c.ID,
+						ch.Root,
+						f.Skill,
+					)
 				}
 				ids = append(ids, f.Skill)
 				if s, ok := l.skills.get(f.Skill); ok && s.BreaksControl != f.When.ControlledSelf {
-					return fmt.Errorf("%s: class %s: chain %s: %s: a break-free skill follows on controlled_self, and only one does", classesFile, c.ID, ch.Root, f.Skill)
+					return fmt.Errorf(
+						"%s: class %s: chain %s: %s: a break-free skill follows on controlled_self, and only one does",
+						classesFile,
+						c.ID,
+						ch.Root,
+						f.Skill,
+					)
 				}
 			}
 			if s, ok := l.skills.get(ch.Root); ok && s.BreaksControl {
-				return fmt.Errorf("%s: class %s: %s breaks control, so it's a follow-up on controlled_self, never a root", classesFile, c.ID, ch.Root)
+				return fmt.Errorf(
+					"%s: class %s: %s breaks control, so it's a follow-up on controlled_self, never a root",
+					classesFile,
+					c.ID,
+					ch.Root,
+				)
 			}
 			for _, id := range ids {
 				s, ok := l.skills.get(id)
 				switch {
 				case !ok || !c.Learnable(s):
-					return fmt.Errorf("%s: class %s: chain %s: %s isn't a skill the class can learn", classesFile, c.ID, ch.Root, id)
+					return fmt.Errorf(
+						"%s: class %s: chain %s: %s isn't a skill the class can learn",
+						classesFile,
+						c.ID,
+						ch.Root,
+						id,
+					)
 				case s.Kind == gamedata.Passive:
-					return fmt.Errorf("%s: class %s: chain %s: %s is a passive, which no key uses", classesFile, c.ID, ch.Root, id)
+					return fmt.Errorf(
+						"%s: class %s: chain %s: %s is a passive, which no key uses",
+						classesFile,
+						c.ID,
+						ch.Root,
+						id,
+					)
 				}
 			}
 		}
 		for _, id := range c.Skills {
-			if s, ok := l.skills.get(id); ok && s.BreaksControl && !slices.ContainsFunc(c.Chains, func(ch gamedata.Chain) bool {
-				return slices.ContainsFunc(ch.Follow, func(f gamedata.FollowUp) bool { return f.Skill == id })
-			}) {
-				return fmt.Errorf("%s: class %s: %s breaks control but follows in none of its chains; it goes from its escape root's key alone", classesFile, c.ID, id)
+			if s, ok := l.skills.get(
+				id,
+			); ok && s.BreaksControl &&
+				!slices.ContainsFunc(c.Chains, func(ch gamedata.Chain) bool {
+					return slices.ContainsFunc(ch.Follow, func(f gamedata.FollowUp) bool { return f.Skill == id })
+				}) {
+				return fmt.Errorf(
+					"%s: class %s: %s breaks control but follows in none of its chains; it goes from its escape root's key alone",
+					classesFile,
+					c.ID,
+					id,
+				)
 			}
 		}
 		if p, ok := l.classes.get(c.Parent); ok {
 			for _, s := range l.skills.list {
 				if s.Kind == gamedata.Active && p.Learnable(s) && p.Keyable(s.ID) && !c.Keyable(s.ID) {
-					return fmt.Errorf("%s: class %s: %s, which a %s may hold on a key, is a follow-up here, so its promotion would leave a key no save takes", classesFile, c.ID, s.ID, p.ID)
+					return fmt.Errorf(
+						"%s: class %s: %s, which a %s may hold on a key, is a follow-up here, so its promotion would leave a key no save takes",
+						classesFile,
+						c.ID,
+						s.ID,
+						p.ID,
+					)
 				}
 			}
 		}

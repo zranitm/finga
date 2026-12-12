@@ -65,18 +65,28 @@ var callBuckets = []float64{.0002, .0005, .001, .0025, .005, .01, .025, .05, .1,
 // New is opts.Module's calls; its metric families are shared with every other module's on the registry.
 func New(opts Options) (*Calls, error) {
 	total, err := metrics.Shared(opts.Registry, prometheus.NewCounterVec(prometheus.CounterOpts{
-		Namespace: metrics.Namespace, Name: "module_calls_total", Help: "Calls to a module's facade, by module, method and code: ok, the rule's reason, unavailable, canceled or internal.",
+		Namespace: metrics.Namespace,
+		Name:      "module_calls_total",
+		Help:      "Calls to a module's facade, by module, method and code: ok, the rule's reason, unavailable, canceled or internal.",
 	}, []string{"module", "method", "code"}))
 	if err != nil {
 		return nil, err
 	}
 	duration, err := metrics.Shared(opts.Registry, prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Namespace: metrics.Namespace, Name: "module_call_duration_seconds", Help: "Time a module's facade takes to answer a call, by module and method.", Buckets: callBuckets,
+		Namespace: metrics.Namespace,
+		Name:      "module_call_duration_seconds",
+		Help:      "Time a module's facade takes to answer a call, by module and method.",
+		Buckets:   callBuckets,
 	}, []string{"module", "method"}))
 	if err != nil {
 		return nil, err
 	}
-	return &Calls{opts: opts, tracer: opts.Traces.Tracer("finga/internal/shared/facade"), total: total, duration: duration}, nil
+	return &Calls{
+		opts:     opts,
+		tracer:   opts.Traces.Tracer("finga/internal/shared/facade"),
+		total:    total,
+		duration: duration,
+	}, nil
 }
 
 // Call is one call under way.
@@ -90,7 +100,11 @@ type Call struct {
 
 // Start begins a call to method under a span named module.Method, whose transactions are labelled method; the method defers the call's End.
 func (c *Calls) Start(ctx context.Context, method string) (context.Context, *Call) {
-	ctx, span := c.tracer.Start(metrics.WithOperation(ctx, method), c.opts.Module+"."+method, trace.WithAttributes(attribute.String("module", c.opts.Module)))
+	ctx, span := c.tracer.Start(
+		metrics.WithOperation(ctx, method),
+		c.opts.Module+"."+method,
+		trace.WithAttributes(attribute.String("module", c.opts.Module)),
+	)
 	return ctx, &Call{calls: c, ctx: ctx, method: method, span: span, start: time.Now()}
 }
 

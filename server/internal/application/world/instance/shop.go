@@ -80,25 +80,60 @@ func (i *Instance) ShopOpen(ctx context.Context, id kernel.CharacterID, conn, np
 }
 
 // ShopBuy buys a count of one of the NPC's items, and returns once the player has the inventory and the gold it changed.
-func (i *Instance) ShopBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key, template string, quantity int) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: shopBuy, call: model.ShopCall{Key: key, Template: template, Quantity: quantity}})
+func (i *Instance) ShopBuy(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key, template string,
+	quantity int,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{
+			id:   id,
+			conn: conn,
+			npc:  npc,
+			kind: shopBuy,
+			call: model.ShopCall{Key: key, Template: template, Quantity: quantity},
+		},
+	)
 	return err
 }
 
 // ShopSell sells whole items to the NPC.
-func (i *Instance) ShopSell(ctx context.Context, id kernel.CharacterID, conn, npc, key string, items []kernel.ItemID) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: shopSell, call: model.ShopCall{Key: key, Items: items}})
+func (i *Instance) ShopSell(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	items []kernel.ItemID,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{id: id, conn: conn, npc: npc, kind: shopSell, call: model.ShopCall{Key: key, Items: items}},
+	)
 	return err
 }
 
 // ShopBuyBack takes back an item the player sold.
-func (i *Instance) ShopBuyBack(ctx context.Context, id kernel.CharacterID, conn, npc, key string, sale uuid.UUID) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: shopBuyBack, call: model.ShopCall{Key: key, Sale: sale}})
+func (i *Instance) ShopBuyBack(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	sale uuid.UUID,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{id: id, conn: conn, npc: npc, kind: shopBuyBack, call: model.ShopCall{Key: key, Sale: sale}},
+	)
 	return err
 }
 
 // MarketSearch is a page of the marketplace's listings, asked of a broker within reach.
-func (i *Instance) MarketSearch(ctx context.Context, id kernel.CharacterID, conn, npc string, s model.MarketSearch) ([]model.Listing, error) {
+func (i *Instance) MarketSearch(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc string,
+	s model.MarketSearch,
+) ([]model.Listing, error) {
 	a, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: marketSearch, search: s})
 	return a.listings, err
 }
@@ -110,20 +145,52 @@ func (i *Instance) MarketMine(ctx context.Context, id kernel.CharacterID, conn, 
 }
 
 // MarketList offers an inventory item for a price, at a broker within reach.
-func (i *Instance) MarketList(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, quantity int, price int64) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: marketList, call: model.ShopCall{Key: key, Item: item, Quantity: quantity, Price: price}})
+func (i *Instance) MarketList(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	item kernel.ItemID,
+	quantity int,
+	price int64,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{
+			id:   id,
+			conn: conn,
+			npc:  npc,
+			kind: marketList,
+			call: model.ShopCall{Key: key, Item: item, Quantity: quantity, Price: price},
+		},
+	)
 	return err
 }
 
 // MarketUnlist takes a listing back, at a broker within reach.
-func (i *Instance) MarketUnlist(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: marketUnlist, call: model.ShopCall{Key: key, Listing: listing}})
+func (i *Instance) MarketUnlist(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	listing uuid.UUID,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{id: id, conn: conn, npc: npc, kind: marketUnlist, call: model.ShopCall{Key: key, Listing: listing}},
+	)
 	return err
 }
 
 // MarketBuy buys a whole listing, at a broker within reach.
-func (i *Instance) MarketBuy(ctx context.Context, id kernel.CharacterID, conn, npc, key string, listing uuid.UUID) error {
-	_, err := i.askShop(ctx, shopMsg{id: id, conn: conn, npc: npc, kind: marketBuy, call: model.ShopCall{Key: key, Listing: listing}})
+func (i *Instance) MarketBuy(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	listing uuid.UUID,
+) error {
+	_, err := i.askShop(
+		ctx,
+		shopMsg{id: id, conn: conn, npc: npc, kind: marketBuy, call: model.ShopCall{Key: key, Listing: listing}},
+	)
 	return err
 }
 
@@ -169,7 +236,8 @@ func (i *Instance) startShop(m shopMsg) {
 		return
 	}
 	npc, ok := i.reachable(p, m.npc)
-	if !ok || (!m.kind.market() && npc.Shop == nil) || (m.kind.market() && !npc.Broker) { // an NPC of the wrong sort is no shopkeeper, or no broker, within reach
+	if !ok || (!m.kind.market() && npc.Shop == nil) ||
+		(m.kind.market() && !npc.Broker) { // an NPC of the wrong sort is no shopkeeper, or no broker, within reach
 		m.done <- shopAnswer{err: kernel.ErrNpcOutOfReach}
 		return
 	}
@@ -243,14 +311,20 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 		m.done <- shopAnswer{err: fmt.Errorf("%w: the character left the map before the shop call applied", transient.ErrUnavailable)}
 	default:
 		if len(m.result.Items.Slots) > 0 {
-			p.private = append(p.private, model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots})
+			p.private = append(
+				p.private,
+				model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots},
+			)
 		}
 		if w := m.result.Wallet; w != nil {
 			cause := "shop"
 			if m.kind.market() {
 				cause = "market"
 			}
-			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision})
+			p.private = append(
+				p.private,
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
+			)
 		}
 		if n := m.result.Sold; n != nil && i.deps.Notify != nil {
 			i.deps.Notify.Sold(*n) // the seller hears, wherever they are

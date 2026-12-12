@@ -94,7 +94,13 @@ type Changes struct {
 // A fingerprint is a command's values in fixed order; a value added later goes in only when set, so old retries match.
 
 func (in AddInput) fingerprint(c kernel.CharacterID) []byte {
-	values := []string{c.String(), in.TemplateID, strconv.Itoa(in.Quantity), string(in.Cause.Type), in.Cause.ID.String()}
+	values := []string{
+		c.String(),
+		in.TemplateID,
+		strconv.Itoa(in.Quantity),
+		string(in.Cause.Type),
+		in.Cause.ID.String(),
+	}
 	if s := in.Stats; s != nil {
 		values = append(values, "stats")
 		for _, v := range []int{
@@ -212,13 +218,14 @@ func (s *cases) Add(ctx context.Context, actor model.Actor, in AddInput) (Change
 	var res Changes
 	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
-			if err == nil && in.Promotes != "" {
-				res.Look, err = s.fitLook(ctx, uow, actor.Character, in.Promotes)
-			}
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
+				if err == nil && in.Promotes != "" {
+					res.Look, err = s.fitLook(ctx, uow, actor.Character, in.Promotes)
+				}
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
@@ -261,7 +268,17 @@ type DropBatch struct {
 }
 
 // dropRules are the refusals that are one drop's own; anything else fails the whole batch.
-var dropRules = []error{kernel.ErrBadAmount, kernel.ErrBadGoldCause, kernel.ErrUnknownItem, kernel.ErrBadQuantity, kernel.ErrBadRoll, kernel.ErrEquipTabFull, kernel.ErrUseTabFull, kernel.ErrEtcTabFull, kernel.ErrIdempotencyKeyReused}
+var dropRules = []error{
+	kernel.ErrBadAmount,
+	kernel.ErrBadGoldCause,
+	kernel.ErrUnknownItem,
+	kernel.ErrBadQuantity,
+	kernel.ErrBadRoll,
+	kernel.ErrEquipTabFull,
+	kernel.ErrUseTabFull,
+	kernel.ErrEtcTabFull,
+	kernel.ErrIdempotencyKeyReused,
+}
 
 // AddMany adds each drop as Add would, all for one owner in one transaction: a drop a rule refuses rolls back to its savepoint and stores no reply, and the others carry on.
 func (s *cases) AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error) {
@@ -305,7 +322,13 @@ type batchOutcome struct {
 }
 
 // addOne is one drop of a batch under its own savepoint; the first grant that changes something takes the batch's revision, which every later one shares.
-func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, in AddInput, revision *uint64) (batchOutcome, error) {
+func (s *cases) addOne(
+	ctx context.Context,
+	uow UnitOfWork,
+	actor model.Actor,
+	in AddInput,
+	revision *uint64,
+) (batchOutcome, error) {
 	tmpl, err := s.addable(in)
 	if err != nil {
 		return batchOutcome{outcome: DropOutcome{Err: err}}, nil
@@ -314,21 +337,22 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 	var res Changes
 	err = uow.Savepoint(ctx, func() error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			ran = true
-			res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
-			if err != nil || len(res.Changed) == 0 {
-				return res, err
-			}
-			if *revision == 0 {
-				if *revision, err = uow.Items().NextRevision(ctx, actor.Character); err != nil {
-					return Changes{}, err
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeAdd, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				ran = true
+				res, err := s.grant(ctx, uow, actor.Character, tmpl, in)
+				if err != nil || len(res.Changed) == 0 {
+					return res, err
 				}
-				took = true
-			}
-			res.Revision = *revision
-			return res, nil
-		})
+				if *revision == 0 {
+					if *revision, err = uow.Items().NextRevision(ctx, actor.Character); err != nil {
+						return Changes{}, err
+					}
+					took = true
+				}
+				res.Revision = *revision
+				return res, nil
+			})
 		return err
 	})
 	switch {
@@ -349,7 +373,13 @@ func (s *cases) addOne(ctx context.Context, uow UnitOfWork, actor model.Actor, i
 }
 
 // grant is one drop of an add or a batch: a gold line credits the wallet, anything else goes in the inventory.
-func (s *cases) grant(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, in AddInput) (Changes, error) {
+func (s *cases) grant(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	tmpl gamedata.Item,
+	in AddInput,
+) (Changes, error) {
 	if in.TemplateID == "" {
 		return s.credit(ctx, uow, owner, GoldInput{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
 	}
@@ -365,7 +395,15 @@ func takesRoll(tmpl gamedata.Item, stats *progression.ItemStats) bool {
 }
 
 // add puts quantity of tmpl in the inventory; stats is equipment's roll, nil for anything else.
-func (s *cases) add(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, quantity int, stats *progression.ItemStats, cause model.Cause) (Changes, error) {
+func (s *cases) add(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	tmpl gamedata.Item,
+	quantity int,
+	stats *progression.ItemStats,
+	cause model.Cause,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -376,10 +414,12 @@ func (s *cases) add(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 		notice = model.NoticeLooted
 	}
 	record := func(it *model.Item, kind model.EventKind, delta int) error {
-		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: delta, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: delta, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return err
 		}
-		return uow.Notices().Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: delta, Cause: cause, OccurredAt: now})
+		return uow.Notices().
+			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: delta, Cause: cause, OccurredAt: now})
 	}
 	var res Changes
 	left := quantity
@@ -410,7 +450,15 @@ func (s *cases) add(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 		if !ok {
 			return Changes{}, model.TabFull(tmpl.Tab)
 		}
-		it := model.Item{ID: kernel.NewItemID(), TemplateID: tmpl.ID, Owner: owner, Tab: tmpl.Tab, Slot: slot, Quantity: left, Stats: stats}
+		it := model.Item{
+			ID:         kernel.NewItemID(),
+			TemplateID: tmpl.ID,
+			Owner:      owner,
+			Tab:        tmpl.Tab,
+			Slot:       slot,
+			Quantity:   left,
+			Stats:      stats,
+		}
 		if err := uow.Items().Insert(ctx, it); err != nil {
 			return Changes{}, err
 		}
@@ -430,10 +478,11 @@ func (s *cases) Move(ctx context.Context, actor model.Actor, in MoveInput) (Chan
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeMove, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.move(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeMove, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.move(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
@@ -466,7 +515,8 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 		if err := uow.Items().SetSlot(ctx, src.ID, in.Tab, in.Slot); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: src.ID, Kind: model.EventMoved, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: src.ID, Kind: model.EventMoved, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		return Changes{Changed: []model.Slot{from, slotOf(*src)}}, nil
@@ -486,10 +536,12 @@ func (s *cases) move(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	if err := uow.Items().SetQuantity(ctx, dst.ID, dst.Quantity); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: dst.ID, Kind: model.EventStacked, QuantityDelta: take, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: dst.ID, Kind: model.EventStacked, QuantityDelta: take, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: src.ID, Kind: model.EventSplit, QuantityDelta: -take, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: src.ID, Kind: model.EventSplit, QuantityDelta: -take, FromOwner: &owner, ToOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	src.Quantity -= take
@@ -513,16 +565,22 @@ func (s *cases) Discard(ctx context.Context, actor model.Actor, in DiscardInput)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeDiscard, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.discard(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeDiscard, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.discard(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) discard(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in DiscardInput) (Changes, error) {
+func (s *cases) discard(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in DiscardInput,
+) (Changes, error) {
 	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner)
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
@@ -551,16 +609,22 @@ func (s *cases) DiscardMany(ctx context.Context, actor model.Actor, in DiscardMa
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeDiscardMany, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.discardMany(ctx, uow, actor.Character, in.ItemIDs)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeDiscardMany, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.discardMany(ctx, uow, actor.Character, in.ItemIDs)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) discardMany(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, ids []kernel.ItemID) (Changes, error) {
+func (s *cases) discardMany(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	ids []kernel.ItemID,
+) (Changes, error) {
 	items := make([]model.Item, 0, len(ids))
 	for _, id := range ids {
 		it, err := uow.Items().LockOwned(ctx, id, owner)
@@ -581,12 +645,20 @@ func (s *cases) discardMany(ctx context.Context, uow UnitOfWork, owner kernel.Ch
 }
 
 // discardLocked takes quantity from a locked item, which the caller checked it holds, destroying it at none, and returns its slot after.
-func discardLocked(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, it model.Item, quantity int) (model.Slot, error) {
+func discardLocked(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	it model.Item,
+	quantity int,
+) (model.Slot, error) {
 	now := time.Now()
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventDiscarded, QuantityDelta: -quantity, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventDiscarded, QuantityDelta: -quantity, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return model.Slot{}, err
 	}
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeDiscarded, Item: it, Quantity: -quantity, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeDiscarded, Item: it, Quantity: -quantity, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return model.Slot{}, err
 	}
 	it.Quantity -= quantity
@@ -611,11 +683,12 @@ func (s *cases) Use(ctx context.Context, actor model.Actor, in UseInput) (res Ch
 	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
 		replayed = true
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeUse, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			replayed = false
-			res, err := s.use(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeUse, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				replayed = false
+				res, err := s.use(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, replayed, err
@@ -630,10 +703,12 @@ func (s *cases) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterI
 		return Changes{}, kernel.ErrNotUsable
 	}
 	now := time.Now()
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUsed, QuantityDelta: -1, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUsed, QuantityDelta: -1, FromOwner: &owner, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeUsed, Item: it, Quantity: -1, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeUsed, Item: it, Quantity: -1, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	it.Quantity--
@@ -659,10 +734,11 @@ func (s *cases) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Ch
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeEquip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.equip(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeEquip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.equip(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
@@ -719,7 +795,8 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	if err := uow.Items().SetEquipped(ctx, it.ID, slot); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventEquipped, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventEquipped, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	it.Tab, it.Slot, it.EquipSlot = "", 0, slot
@@ -728,14 +805,19 @@ func (s *cases) equip(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 		if err := uow.Items().SetSlot(ctx, off.ID, left.Tab, left.Slot); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: off.ID, Kind: model.EventUnequipped, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: off.ID, Kind: model.EventUnequipped, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
 		off.Tab, off.Slot, off.EquipSlot = left.Tab, left.Slot, ""
 		changed = slotOf(*off)
 	}
 	on := *it
-	return Changes{Changed: []model.Slot{changed}, Equipment: []model.WornSlot{{Slot: slot, Item: &on}}, Worn: wornOf(inv)}, nil
+	return Changes{
+		Changed:   []model.Slot{changed},
+		Equipment: []model.WornSlot{{Slot: slot, Item: &on}},
+		Worn:      wornOf(inv),
+	}, nil
 }
 
 // Unequip puts a worn item in the Equip tab, in the slot asked for or the first free one.
@@ -749,16 +831,22 @@ func (s *cases) Unequip(ctx context.Context, actor model.Actor, in UnequipInput)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeUnequip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.unequip(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeUnequip, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.unequip(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) unequip(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UnequipInput) (Changes, error) {
+func (s *cases) unequip(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in UnequipInput,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -779,11 +867,16 @@ func (s *cases) unequip(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if err := uow.Items().SetSlot(ctx, off.ID, gamedata.Equip, to); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: off.ID, Kind: model.EventUnequipped, FromOwner: &owner, ToOwner: &owner, Cause: playerCause(in.Key), OccurredAt: time.Now()}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: off.ID, Kind: model.EventUnequipped, FromOwner: &owner, ToOwner: &owner, Cause: playerCause(in.Key), OccurredAt: time.Now()}); err != nil {
 		return Changes{}, err
 	}
 	off.Tab, off.Slot, off.EquipSlot = gamedata.Equip, to, ""
-	return Changes{Changed: []model.Slot{slotOf(*off)}, Equipment: []model.WornSlot{{Slot: in.EquipSlot}}, Worn: wornOf(inv)}, nil
+	return Changes{
+		Changed:   []model.Slot{slotOf(*off)},
+		Equipment: []model.WornSlot{{Slot: in.EquipSlot}},
+		Worn:      wornOf(inv),
+	}, nil
 }
 
 // equipSlotFor is where an item of kind goes: the slot asked for, which must take that kind; else the first empty slot of the kind, else its first.
@@ -884,7 +977,14 @@ func (s *cases) GrantStarter(ctx context.Context, actor model.Actor) (Changes, e
 }
 
 // wear puts a new equipment item straight into the first empty equip slot of its kind; nil, writing nothing, when every one is taken.
-func (s *cases) wear(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, stats *progression.ItemStats, cause model.Cause) (*model.WornSlot, error) {
+func (s *cases) wear(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	tmpl gamedata.Item,
+	stats *progression.ItemStats,
+	cause model.Cause,
+) (*model.WornSlot, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return nil, err
@@ -893,7 +993,14 @@ func (s *cases) wear(ctx context.Context, uow UnitOfWork, owner kernel.Character
 	if err != nil || find(inv, func(it model.Item) bool { return it.EquipSlot == slot }) != nil {
 		return nil, err
 	}
-	it := model.Item{ID: kernel.NewItemID(), TemplateID: tmpl.ID, Owner: owner, EquipSlot: slot, Quantity: 1, Stats: stats}
+	it := model.Item{
+		ID:         kernel.NewItemID(),
+		TemplateID: tmpl.ID,
+		Owner:      owner,
+		EquipSlot:  slot,
+		Quantity:   1,
+		Stats:      stats,
+	}
 	if err := uow.Items().Insert(ctx, it); err != nil {
 		return nil, err
 	}
@@ -907,7 +1014,8 @@ func (s *cases) wear(ctx context.Context, uow UnitOfWork, owner kernel.Character
 			return nil, err
 		}
 	}
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: 1, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: 1, Cause: cause, OccurredAt: now}); err != nil {
 		return nil, err
 	}
 	return &model.WornSlot{Slot: slot, Item: &it}, nil

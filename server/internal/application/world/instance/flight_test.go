@@ -36,7 +36,11 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 			seq = worldtest.Walk(inst, id, seq, up, 1)
 		}
 		if len(damages(s)) != 0 || viewAfter(t, s, id, seq).Y < 3 {
-			t.Fatalf("over the slime %+v with %d hits; want it high and out of sight, out of combat", viewAfter(t, s, id, seq), len(damages(s)))
+			t.Fatalf(
+				"over the slime %+v with %d hits; want it high and out of sight, out of combat",
+				viewAfter(t, s, id, seq),
+				len(damages(s)),
+			)
 		}
 		_ = inst.Attack(id, 0, model.EntityRef{})
 		seq = worldtest.Walk(inst, id, seq, sim.Input{}, 1)
@@ -56,7 +60,12 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 		own, _ := s.Own(id)
 		st := own.State
 		if !st.OnGround || st.Plunging || len(hit) != 1 || len(worldtest.Of[model.AttackUsed](s)) != 1 {
-			t.Fatalf("landed %+v with %d hits and %d attacks used; want one strike on the slime", st, len(hit), len(worldtest.Of[model.AttackUsed](s)))
+			t.Fatalf(
+				"landed %+v with %d hits and %d attacks used; want one strike on the slime",
+				st,
+				len(hit),
+				len(worldtest.Of[model.AttackUsed](s)),
+			)
 		}
 	})
 }
@@ -83,7 +92,10 @@ func TestASkillPressedInFlightEndsIt(t *testing.T) {
 		synctest.Wait()                        // the press reaches the map before the next input
 		seq = worldtest.Walk(inst, id, seq, up, 1)
 		if st := viewAfter(t, s, id, seq); st.Flying || st.Jumped || st.OnGround {
-			t.Fatalf("an input after the press %+v; want the wings folded in the air, the ground not reopening them", st)
+			t.Fatalf(
+				"an input after the press %+v; want the wings folded in the air, the ground not reopening them",
+				st,
+			)
 		}
 		worldtest.Walk(inst, id, seq, up, 40)
 		if own, _ := s.Own(id); !own.State.OnGround {
@@ -126,10 +138,22 @@ func flyUp(inst *instance.Instance, id kernel.CharacterID, seq uint32) uint32 {
 }
 
 // plungeOver flies a warrior north from z 0 over a map holding spawns, presses attack at the first input at 3.3 m or lower, and lets the dive land: where it did, and the sink's events.
-func plungeOver(t *testing.T, spawns ...gamedata.Spawn) (z float64, s *worldtest.Sink, id kernel.CharacterID, seq uint32, inst *instance.Instance) {
+func plungeOver(
+	t *testing.T,
+	spawns ...gamedata.Spawn,
+) (z float64, s *worldtest.Sink, id kernel.CharacterID, seq uint32, inst *instance.Instance) {
 	t.Helper()
 	data := worldtest.LoadData(t)
-	m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: spawns, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+	m := worldtest.Gridded(
+		t,
+		&gamedata.Map{
+			ID:          "arena",
+			Kind:        gamedata.Region,
+			Geometry:    worldtest.Flat(40),
+			Spawns:      spawns,
+			PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
+		},
+	)
 	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 	t.Cleanup(stop)
 	tick(1)
@@ -282,7 +306,13 @@ func TestThePlungeStrikeIsTwiceABasicAttackWithEnergyAndCombat(t *testing.T) {
 			t.Fatalf("energy %d after the strike; want a basic attack's 2", energy)
 		}
 		data := worldtest.LoadData(t)
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{NewRoll: worldtest.Rolls(0.5)},
+		)
 		defer stop()
 		tick(1)
 		b := join(t, inst, warriorAt(slimeStands-1))
@@ -413,7 +443,12 @@ func TestAMobAPlungeKillsIsRemovedFromEveryScreen(t *testing.T) {
 			t.Fatalf("the dive hit %+v and gave exp %d times, want it to kill the slime", dive, kills)
 		}
 		if len(held) != len(mobsIn(fresh)) {
-			t.Fatalf("the plunge killed the slime (exp %d) but the holder still holds %d mobs and a fresh join %d", kills, len(held), len(mobsIn(fresh)))
+			t.Fatalf(
+				"the plunge killed the slime (exp %d) but the holder still holds %d mobs and a fresh join %d",
+				kills,
+				len(held),
+				len(mobsIn(fresh)),
+			)
 		}
 	})
 }
@@ -422,7 +457,16 @@ func TestAMobAPlungeKillsIsRemovedFromEveryScreen(t *testing.T) {
 func TestAMobAPlungeKillsIsNotSentToALaterJoinOnACutMap(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(256), Spawns: []gamedata.Spawn{slimeNorth(arenaX, landed)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+		m := worldtest.Gridded(
+			t,
+			&gamedata.Map{
+				ID:          "arena",
+				Kind:        gamedata.Region,
+				Geometry:    worldtest.Flat(256),
+				Spawns:      []gamedata.Spawn{slimeNorth(arenaX, landed)},
+				PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
+			},
+		)
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 		defer stop()
 		tick(1)

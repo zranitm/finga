@@ -48,7 +48,12 @@ func huntingGrounds(t *testing.T, data *gamedata.Data) []ground {
 		if !ok {
 			t.Fatalf("no region %s in the data", id)
 		}
-		g := ground{id: id, geo: m.Geometry, grid: m.Grid, starts: []nav.Point{{X: m.PlayerSpawn.X, Z: m.PlayerSpawn.Z}}}
+		g := ground{
+			id:     id,
+			geo:    m.Geometry,
+			grid:   m.Grid,
+			starts: []nav.Point{{X: m.PlayerSpawn.X, Z: m.PlayerSpawn.Z}},
+		}
 		g.arrivals = []place{{"the player spawn", g.starts[0]}}
 		for _, pt := range m.Portals {
 			at := nav.Point{X: pt.At.X, Z: pt.At.Z}
@@ -64,11 +69,22 @@ func huntingGrounds(t *testing.T, data *gamedata.Data) []ground {
 			g.starts = append(g.starts, at)
 		}
 		for _, s := range m.Spawns {
-			g.homes = append(g.homes, home{"spawn " + s.Mob + " at " + pointName(s.At), s.Mob, nav.Point{X: s.At.X, Z: s.At.Z}, s.Radius})
+			g.homes = append(
+				g.homes,
+				home{"spawn " + s.Mob + " at " + pointName(s.At), s.Mob, nav.Point{X: s.At.X, Z: s.At.Z}, s.Radius},
+			)
 		}
 		for _, a := range m.Areas {
 			if a.Kind == gamedata.Hunting && a.Boss != nil {
-				g.homes = append(g.homes, home{"area " + a.ID + "'s boss", a.Boss.Mob, nav.Point{X: a.Boss.At.X, Z: a.Boss.At.Z}, a.Boss.Radius})
+				g.homes = append(
+					g.homes,
+					home{
+						"area " + a.ID + "'s boss",
+						a.Boss.Mob,
+						nav.Point{X: a.Boss.At.X, Z: a.Boss.At.Z},
+						a.Boss.Radius,
+					},
+				)
 			}
 		}
 		out = append(out, g)
@@ -87,7 +103,14 @@ func TestNoSpawnSeesAnArrivalOrAnNPC(t *testing.T) {
 			for _, a := range g.arrivals {
 				for _, h := range g.homes {
 					if gap := nav.Distance(a.at, h.at) - h.r; gap < clear {
-						t.Errorf("%s's circle comes within %.2f m of %s; it keeps %.2f m, a mob's sight and %.0f m more", h.what, gap, a.what, clear, arrivalMargin)
+						t.Errorf(
+							"%s's circle comes within %.2f m of %s; it keeps %.2f m, a mob's sight and %.0f m more",
+							h.what,
+							gap,
+							a.what,
+							clear,
+							arrivalMargin,
+						)
 					}
 				}
 			}

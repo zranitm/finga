@@ -10,8 +10,19 @@ import (
 )
 
 // UseItem drinks a potion and returns once its HP applies, or ctx ends; template is what the client saw in the slot.
-func (i *Instance) UseItem(ctx context.Context, id kernel.CharacterID, conn, key string, item kernel.ItemID, template string) error {
-	m := useMsg{id: id, conn: conn, call: model.UseCall{Key: key, Item: item, Template: template}, done: make(chan error, 1)}
+func (i *Instance) UseItem(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, key string,
+	item kernel.ItemID,
+	template string,
+) error {
+	m := useMsg{
+		id:   id,
+		conn: conn,
+		call: model.UseCall{Key: key, Item: item, Template: template},
+		done: make(chan error, 1),
+	}
 	return i.askItem(ctx, m, m.done, "a potion")
 }
 
@@ -33,7 +44,10 @@ func (i *Instance) startUse(m useMsg) {
 	c := m.call
 	c.Account, c.Character = p.Account, p.ID
 	settle := func(ctx context.Context, result model.Inventory, replayed bool, err error) {
-		i.answerTo(ctx, usedMsg{id: m.id, caller: p, call: c, result: result, replayed: replayed, err: err, done: m.done})
+		i.answerTo(
+			ctx,
+			usedMsg{id: m.id, caller: p, call: c, result: result, replayed: replayed, err: err, done: m.done},
+		)
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		type used struct {

@@ -94,7 +94,10 @@ func Start[C Config](ctx context.Context, stdout, stderr io.Writer, name string,
 		_, _ = fmt.Fprintln(stderr, name+":", err)
 		return 1
 	}
-	log := base.With("service", name)                             // every line of the process, its modules' too, says whose it is
+	log := base.With(
+		"service",
+		name,
+	) // every line of the process, its modules' too, says whose it is
 	for _, unknown := range configload.UnknownEnv[C](EnvPrefix) { // warned, not refused, so a shell's own FINGA_ variables don't stop a service
 		log.WarnContext(ctx, "an environment variable names no configuration key; ignored", "var", unknown)
 	}

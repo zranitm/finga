@@ -15,7 +15,17 @@ const statsFile = "stats.yaml"
 var (
 	primaryNames = []string{"str", "dex", "int", "agi", "vit"}
 	rateNames    = []string{"crit_rate", "cooldown_speed", "move_speed"}
-	flatNames    = []string{"physical_attack", "magic_attack", "physical_defense", "magic_defense", "max_hp", "accuracy", "evasion", "crit_damage", "hp_regen"}
+	flatNames    = []string{
+		"physical_attack",
+		"magic_attack",
+		"physical_defense",
+		"magic_defense",
+		"max_hp",
+		"accuracy",
+		"evasion",
+		"crit_damage",
+		"hp_regen",
+	}
 )
 
 // primaryYAML is the five primary stats as the data files write them.
@@ -135,7 +145,11 @@ func (l *loader) loadStats(dir string) error {
 	if err := readYAML(dir, statsFile, &file); err != nil {
 		return err
 	}
-	r := gamedata.StatRules{PointsPerLevel: file.PointsPerLevel, SkillPointsPerLevel: file.SkillPointsPerLevel, Classes: map[kernel.Class]gamedata.Flats[gamedata.Grows]{}}
+	r := gamedata.StatRules{
+		PointsPerLevel:      file.PointsPerLevel,
+		SkillPointsPerLevel: file.SkillPointsPerLevel,
+		Classes:             map[kernel.Class]gamedata.Flats[gamedata.Grows]{},
+	}
 	if r.PointsPerLevel < 1 || r.SkillPointsPerLevel < 1 {
 		return fmt.Errorf("%s: points_per_level and skill_points_per_level must each be at least 1", statsFile)
 	}
@@ -147,7 +161,12 @@ func (l *loader) loadStats(dir string) error {
 		for _, name := range slices.Sorted(maps.Keys(file.PerPoint[stat])) {
 			f := flatField(per, name)
 			if f == nil {
-				return fmt.Errorf("%s: per_point: %s: unknown stat %q (a point gives flat stats; rates have their curves)", statsFile, stat, name)
+				return fmt.Errorf(
+					"%s: per_point: %s: unknown stat %q (a point gives flat stats; rates have their curves)",
+					statsFile,
+					stat,
+					name,
+				)
 			}
 			if v := file.PerPoint[stat][name]; nonNegative(v) {
 				*f = v
@@ -169,7 +188,13 @@ func (l *loader) loadStats(dir string) error {
 	if h := file.Hit; !(h.Top > 0 && h.Top <= 1) || !positive(h.K) || !positive(h.Power) {
 		return fmt.Errorf("%s: hit: top must be within (0, 1], and k and power above 0", statsFile)
 	}
-	r.Hit = gamedata.HitCurve{Top: file.Hit.Top, K: file.Hit.K, Power: file.Hit.Power, Min: file.Limits.HitChance[0], Max: file.Limits.HitChance[1]}
+	r.Hit = gamedata.HitCurve{
+		Top:   file.Hit.Top,
+		K:     file.Hit.K,
+		Power: file.Hit.Power,
+		Min:   file.Limits.HitChance[0],
+		Max:   file.Limits.HitChance[1],
+	}
 	for _, name := range slices.Sorted(maps.Keys(file.Classes)) {
 		id := kernel.Class(name)
 		if !l.classes.has(id) {
@@ -179,7 +204,12 @@ func (l *loader) loadStats(dir string) error {
 		for _, stat := range slices.Sorted(maps.Keys(file.Classes[name])) {
 			f := flatField(&bases, stat)
 			if f == nil {
-				return fmt.Errorf("%s: classes: %s: unknown stat %q (a class has bases for flat stats)", statsFile, id, stat)
+				return fmt.Errorf(
+					"%s: classes: %s: unknown stat %q (a class has bases for flat stats)",
+					statsFile,
+					id,
+					stat,
+				)
 			}
 			g := file.Classes[name][stat]
 			if !finite(g.Base) || !finite(g.PerLevel) {
@@ -194,7 +224,13 @@ func (l *loader) loadStats(dir string) error {
 			return fmt.Errorf("%s: classes: %s has no bases", statsFile, c.ID)
 		}
 		if got := c.AutoAssign.Total(); c.Parent != "" && got != r.PointsPerLevel {
-			return fmt.Errorf("%s: class %s: auto_assign must add up to points_per_level (%d), got %d", classesFile, c.ID, r.PointsPerLevel, got)
+			return fmt.Errorf(
+				"%s: class %s: auto_assign must add up to points_per_level (%d), got %d",
+				classesFile,
+				c.ID,
+				r.PointsPerLevel,
+				got,
+			)
 		}
 		if err := notBelowParent(r, c); err != nil {
 			return err
@@ -215,7 +251,14 @@ func noneHardier(r gamedata.StatRules, hardiest kernel.Class) error {
 	}
 	for _, id := range slices.Sorted(maps.Keys(r.Classes)) {
 		if g := r.Classes[id].MaxHP.PerLevel; g > most.MaxHP.PerLevel {
-			return fmt.Errorf("%s: classes: %s: max_hp per_level %g is above %s's %g, the hardiest's", statsFile, id, g, hardiest, most.MaxHP.PerLevel)
+			return fmt.Errorf(
+				"%s: classes: %s: max_hp per_level %g is above %s's %g, the hardiest's",
+				statsFile,
+				id,
+				g,
+				hardiest,
+				most.MaxHP.PerLevel,
+			)
 		}
 	}
 	return nil
@@ -230,7 +273,17 @@ func notBelowParent(r gamedata.StatRules, c gamedata.Class) error {
 	for _, name := range flatNames {
 		g, p := *flatField(&own, name), *flatField(&parent, name)
 		if g.Base < p.Base || g.PerLevel < p.PerLevel {
-			return fmt.Errorf("%s: classes: %s: %s (base %g, per_level %g) is below %s's (base %g, per_level %g); a promotion must not lower a value", statsFile, c.ID, name, g.Base, g.PerLevel, c.Parent, p.Base, p.PerLevel)
+			return fmt.Errorf(
+				"%s: classes: %s: %s (base %g, per_level %g) is below %s's (base %g, per_level %g); a promotion must not lower a value",
+				statsFile,
+				c.ID,
+				name,
+				g.Base,
+				g.PerLevel,
+				c.Parent,
+				p.Base,
+				p.PerLevel,
+			)
 		}
 	}
 	return nil

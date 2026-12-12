@@ -46,7 +46,10 @@ type row struct {
 
 func rows(t *testing.T, pool *pgxpool.Pool) []row {
 	t.Helper()
-	rs, err := pool.Query(context.Background(), `SELECT event_id, topic, key, type, content_type, payload, occurred_at FROM outbox ORDER BY id`)
+	rs, err := pool.Query(
+		context.Background(),
+		`SELECT event_id, topic, key, type, content_type, payload, occurred_at FROM outbox ORDER BY id`,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +74,13 @@ func TestAdd(t *testing.T) {
 	t.Run("rows exist exactly when the transaction commits", func(t *testing.T) {
 		err := dbx.InTx(ctx, pool, func(tx pgx.Tx) error {
 			return outboxpg.NewWriter(tx, now).Add(ctx,
-				outbox.Event{Topic: "item", Key: "item-1", Type: "ItemLooted", Payload: []byte(`{"item":"1"}`), OccurredAt: t0},
+				outbox.Event{
+					Topic:      "item",
+					Key:        "item-1",
+					Type:       "ItemLooted",
+					Payload:    []byte(`{"item":"1"}`),
+					OccurredAt: t0,
+				},
 				outbox.Event{Topic: "item", Key: "item-2", Type: "ItemDiscarded"},
 			)
 		})
@@ -90,25 +99,30 @@ func TestAdd(t *testing.T) {
 		if got[0].ID == got[1].ID {
 			t.Fatalf("both rows have ID %v, want one each", got[0].ID)
 		}
-		if got[0].Type != "ItemLooted" || string(got[0].Payload) != `{"item":"1"}` || !got[0].OccurredAt.Equal(t0) || got[0].ContentType != "application/json" {
+		if got[0].Type != "ItemLooted" || string(got[0].Payload) != `{"item":"1"}` || !got[0].OccurredAt.Equal(t0) ||
+			got[0].ContentType != "application/json" {
 			t.Fatalf("row 0 %+v", got[0])
 		}
 		if string(got[1].Payload) != "{}" || !got[1].OccurredAt.Equal(now.Time()) {
 			t.Fatalf("row 1 %+v: defaults not applied", got[1])
 		}
 		var stamped int
-		if err := pool.QueryRow(ctx, `SELECT count(*) FROM outbox WHERE created_at = $1 AND updated_at = $1`, now.Time()).Scan(&stamped); err != nil || stamped != 2 {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM outbox WHERE created_at = $1 AND updated_at = $1`, now.Time()).
+			Scan(&stamped); err != nil ||
+			stamped != 2 {
 			t.Fatalf("%d rows carry the writer's stamp (%v), want 2", stamped, err)
 		}
 	})
 	t.Run("a writer without a stamp writes nothing", func(t *testing.T) {
-		if err := outboxpg.NewWriter(pool, dbx.Stamp{}).Add(ctx, outbox.Event{Topic: "item", Key: "x", Type: "Unstamped"}); err == nil {
+		if err := outboxpg.NewWriter(pool, dbx.Stamp{}).
+			Add(ctx, outbox.Event{Topic: "item", Key: "x", Type: "Unstamped"}); err == nil {
 			t.Fatal("an event without a stamp was written")
 		}
 	})
 	t.Run("none after a rollback", func(t *testing.T) {
 		err := dbx.InTx(ctx, pool, func(tx pgx.Tx) error {
-			if err := outboxpg.NewWriter(tx, now).Add(ctx, outbox.Event{Topic: "item", Key: "x", Type: "Lost"}); err != nil {
+			if err := outboxpg.NewWriter(tx, now).
+				Add(ctx, outbox.Event{Topic: "item", Key: "x", Type: "Lost"}); err != nil {
 				return err
 			}
 			return errBoom
@@ -142,10 +156,14 @@ func TestAdd(t *testing.T) {
 func TestUnpublishedCountsWhatNoRelayHasPublished(t *testing.T) {
 	ctx := context.Background()
 	pool := cluster.DB(t)
-	if err := outboxpg.NewWriter(pool, dbx.Now()).Add(ctx, outbox.Event{Topic: "item", Key: "a", Type: "A"}, outbox.Event{Topic: "item", Key: "b", Type: "B"}); err != nil {
+	if err := outboxpg.NewWriter(pool, dbx.Now()).
+		Add(ctx, outbox.Event{Topic: "item", Key: "a", Type: "A"}, outbox.Event{Topic: "item", Key: "b", Type: "B"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE outbox SET published_at = now(), updated_at = now() WHERE key = 'a'`); err != nil {
+	if _, err := pool.Exec(
+		ctx,
+		`UPDATE outbox SET published_at = now(), updated_at = now() WHERE key = 'a'`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := outboxpg.Unpublished(ctx, pool); err != nil || n != 1 {
@@ -160,8 +178,15 @@ func stamped(t *testing.T, pool *pgxpool.Pool, key string, created, published ti
 	if !published.IsZero() {
 		at = &published
 	}
-	if _, err := pool.Exec(context.Background(), `INSERT INTO outbox (event_id, topic, key, type, content_type, payload, occurred_at, published_at, created_at, updated_at)
-		VALUES ($1, 'item', $2, 'T', 'application/json', '{}', $3, $4, $3, $3)`, uuidv7.New(), key, created, at); err != nil {
+	if _, err := pool.Exec(
+		context.Background(),
+		`INSERT INTO outbox (event_id, topic, key, type, content_type, payload, occurred_at, published_at, created_at, updated_at)
+		VALUES ($1, 'item', $2, 'T', 'application/json', '{}', $3, $4, $3, $3)`,
+		uuidv7.New(),
+		key,
+		created,
+		at,
+	); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -194,7 +219,13 @@ func TestPruneDeletesOnlyItsRowsPastTheCutoff(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pool := cluster.DB(t)
 			stamped(t, pool, "published-old", t0.Add(-30*time.Hour), t0.Add(-25*time.Hour))
-			stamped(t, pool, "published-new", t0.Add(-30*time.Hour), t0.Add(-23*time.Hour)) // written long ago, published inside the grace
+			stamped(
+				t,
+				pool,
+				"published-new",
+				t0.Add(-30*time.Hour),
+				t0.Add(-23*time.Hour),
+			) // written long ago, published inside the grace
 			stamped(t, pool, "unpublished-old", t0.Add(-25*time.Hour), time.Time{})
 			stamped(t, pool, "unpublished-new", t0.Add(-23*time.Hour), time.Time{})
 			n, err := tt.prune(ctx, pool, t0.Add(-24*time.Hour), 100)

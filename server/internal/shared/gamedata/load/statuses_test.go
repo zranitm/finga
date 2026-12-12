@@ -61,23 +61,73 @@ func TestStatusesRejections(t *testing.T) {
 		name, old, replace string
 		wantAll            []string
 	}{
-		{"super armor taking hard statuses", "{hard: immune, others: 0.5}", "{hard: halved, others: 0.5}", []string{"super_armor hard", "halved"}},
-		{"super armor lengthening the rest", "{hard: immune, others: 0.5}", "{hard: immune, others: 1.5}", []string{"super_armor others"}},
-		{"super armor ending the rest", "{hard: immune, others: 0.5}", "{hard: immune, others: 0}", []string{"super_armor others"}},
+		{
+			"super armor taking hard statuses",
+			"{hard: immune, others: 0.5}",
+			"{hard: halved, others: 0.5}",
+			[]string{"super_armor hard", "halved"},
+		},
+		{
+			"super armor lengthening the rest",
+			"{hard: immune, others: 0.5}",
+			"{hard: immune, others: 1.5}",
+			[]string{"super_armor others"},
+		},
+		{
+			"super armor ending the rest",
+			"{hard: immune, others: 0.5}",
+			"{hard: immune, others: 0}",
+			[]string{"super_armor others"},
+		},
 		{"a status without an id", "{id: pin, group: hard", "{group: hard", []string{"status 5", "id"}},
 		{"a duplicate status", "{id: pin, group: hard", "{id: stun, group: hard", []string{"duplicate status stun"}},
 		{"an unknown group", "{id: pin, group: hard", "{id: pin, group: odd", []string{"pin", "odd"}},
-		{"an unknown block", "{id: pin, group: hard, blocks: [move]}", "{id: pin, group: hard, blocks: [jump]}", []string{"pin", "jump"}},
-		{"a block twice", "{id: pin, group: hard, blocks: [move]}", "{id: pin, group: hard, blocks: [move, move]}", []string{"pin", "once"}},
+		{
+			"an unknown block",
+			"{id: pin, group: hard, blocks: [move]}",
+			"{id: pin, group: hard, blocks: [jump]}",
+			[]string{"pin", "jump"},
+		},
+		{
+			"a block twice",
+			"{id: pin, group: hard, blocks: [move]}",
+			"{id: pin, group: hard, blocks: [move, move]}",
+			[]string{"pin", "once"},
+		},
 		{"a factor of 0", "move_speed: 0.6", "move_speed: 0", []string{"slow", "move_speed"}},
 		{"a factor below 0", "attack: 0.75", "attack: -0.75", []string{"weaken", "attack"}},
 		{"a shatter below 0", "shatter: 1.5", "shatter: -1.5", []string{"freeze", "shatter"}},
-		{"damage over time that never ticks", "{id: poison, group: dot, every: 1s}", "{id: poison, group: dot}", []string{"poison", "ticks every"}},
-		{"a tick on a status not over time", "{id: slow, group: soft,", "{id: slow, group: soft, every: 1s,", []string{"slow", "ticks every"}},
-		{"moving on a status not over time", "{id: slow, group: soft,", "{id: slow, group: soft, moving: 2,", []string{"slow", "moving"}},
-		{"an aggro status the mobs don't know", "{id: taunt, group: aggro}", "{id: charm, group: aggro}", []string{"charm", "taunt or lose_sight"}},
+		{
+			"damage over time that never ticks",
+			"{id: poison, group: dot, every: 1s}",
+			"{id: poison, group: dot}",
+			[]string{"poison", "ticks every"},
+		},
+		{
+			"a tick on a status not over time",
+			"{id: slow, group: soft,",
+			"{id: slow, group: soft, every: 1s,",
+			[]string{"slow", "ticks every"},
+		},
+		{
+			"moving on a status not over time",
+			"{id: slow, group: soft,",
+			"{id: slow, group: soft, moving: 2,",
+			[]string{"slow", "moving"},
+		},
+		{
+			"an aggro status the mobs don't know",
+			"{id: taunt, group: aggro}",
+			"{id: charm, group: aggro}",
+			[]string{"charm", "taunt or lose_sight"},
+		},
 		{"no knockdown", "  - {id: knockdown, group: hard, blocks: [move, act]}\n", "", []string{"knockdown"}},
-		{"a knockdown that doesn't hold", "{id: knockdown, group: hard, blocks: [move, act]}", "{id: knockdown, group: hard, blocks: [move]}", []string{"knockdown", "move and act"}},
+		{
+			"a knockdown that doesn't hold",
+			"{id: knockdown, group: hard, blocks: [move, act]}",
+			"{id: knockdown, group: hard, blocks: [move]}",
+			[]string{"knockdown", "move and act"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -104,8 +154,18 @@ func TestStatusesRejections(t *testing.T) {
 // slamStuns has the slam stun in the table, and the slime's hop poison as its own use.
 func slamStuns() map[string]string {
 	files := fixture()
-	files["mobs.yaml"] = strings.Replace(files["mobs.yaml"], "cooldown: 5s, power: 1.5}", "cooldown: 5s, power: 1.5, status: {id: stun, time: 1s}}", 1)
-	files["mobs.yaml"] = strings.Replace(files["mobs.yaml"], "attacks: [{use: hop}]", "attacks: [{use: hop, status: {id: poison, time: 4s, power: 0.15}}, {use: slam, status: {id: slow, time: 2s}}]", 1)
+	files["mobs.yaml"] = strings.Replace(
+		files["mobs.yaml"],
+		"cooldown: 5s, power: 1.5}",
+		"cooldown: 5s, power: 1.5, status: {id: stun, time: 1s}}",
+		1,
+	)
+	files["mobs.yaml"] = strings.Replace(
+		files["mobs.yaml"],
+		"attacks: [{use: hop}]",
+		"attacks: [{use: hop, status: {id: poison, time: 4s, power: 0.15}}, {use: slam, status: {id: slow, time: 2s}}]",
+		1,
+	)
 	return files
 }
 
@@ -173,14 +233,49 @@ func TestMobAttackStatusRejections(t *testing.T) {
 		wantAll            []string
 	}{
 		{"an unknown status", "status: {id: stun, time: 1s}", "status: {id: daze, time: 1s}", []string{"slam", "daze"}},
-		{"a stun with no time", "status: {id: stun, time: 1s}", "status: {id: stun}", []string{"slam", "stun lasts a time"}},
-		{"a stun with power", "status: {id: stun, time: 1s}", "status: {id: stun, time: 1s, power: 1}", []string{"slam", "no power"}},
-		{"a poison with no power", "status: {id: poison, time: 4s, power: 0.15}", "status: {id: poison, time: 4s}", []string{"green_slime", "hop", "poison has power"}},
+		{
+			"a stun with no time",
+			"status: {id: stun, time: 1s}",
+			"status: {id: stun}",
+			[]string{"slam", "stun lasts a time"},
+		},
+		{
+			"a stun with power",
+			"status: {id: stun, time: 1s}",
+			"status: {id: stun, time: 1s, power: 1}",
+			[]string{"slam", "no power"},
+		},
+		{
+			"a poison with no power",
+			"status: {id: poison, time: 4s, power: 0.15}",
+			"status: {id: poison, time: 4s}",
+			[]string{"green_slime", "hop", "poison has power"},
+		},
 		{"a taunt", "status: {id: stun, time: 1s}", "status: {id: taunt, time: 1s}", []string{"slam", "aggro"}},
-		{"a lose_sight in a use", "status: {id: slow, time: 2s}", "status: {id: lose_sight, time: 2s}", []string{"green_slime", "slam", "aggro"}},
-		{"a knockdown with a time", "status: {id: stun, time: 1s}", "status: {id: knockdown, time: 1s}", []string{"slam", "knockdown names no time"}},
-		{"a stun as long as its attack's cooldown", "status: {id: stun, time: 1s}", "status: {id: stun, time: 5s}", []string{"slam", "stun holds a player 5s", "cooldown, 5s"}},
-		{"a freeze past a use's cooldown", "status: {id: slow, time: 2s}", "status: {id: freeze, time: 6s}", []string{"green_slime", "slam", "freeze holds a player 6s"}},
+		{
+			"a lose_sight in a use",
+			"status: {id: slow, time: 2s}",
+			"status: {id: lose_sight, time: 2s}",
+			[]string{"green_slime", "slam", "aggro"},
+		},
+		{
+			"a knockdown with a time",
+			"status: {id: stun, time: 1s}",
+			"status: {id: knockdown, time: 1s}",
+			[]string{"slam", "knockdown names no time"},
+		},
+		{
+			"a stun as long as its attack's cooldown",
+			"status: {id: stun, time: 1s}",
+			"status: {id: stun, time: 5s}",
+			[]string{"slam", "stun holds a player 5s", "cooldown, 5s"},
+		},
+		{
+			"a freeze past a use's cooldown",
+			"status: {id: slow, time: 2s}",
+			"status: {id: freeze, time: 6s}",
+			[]string{"green_slime", "slam", "freeze holds a player 6s"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

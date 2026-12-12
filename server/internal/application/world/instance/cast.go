@@ -96,7 +96,8 @@ func (m skillMsg) apply(i *Instance) {
 	if p, ok := i.players[m.id]; ok {
 		p.pressedSkill()
 	}
-	if p := i.players[m.id]; p != nil && (p.state.Plunging || p.state.Flying) { // a dive may start or end in the inputs waiting: judged on the body as the press's input leaves it, as the client does
+	if p := i.players[m.id]; p != nil &&
+		(p.state.Plunging || p.state.Flying) { // a dive may start or end in the inputs waiting: judged on the body as the press's input leaves it, as the client does
 		i.atSeq(m.id, m.seq, func() { i.queueCast(m) }, func(err error) { m.done <- err })
 		return
 	}
@@ -114,7 +115,13 @@ type buff struct {
 }
 
 // UseSkill uses one of the player's active skills, pressed during input seq, and returns once the tick resolves it.
-func (i *Instance) UseSkill(ctx context.Context, id kernel.CharacterID, conn string, in model.SkillUse, seq uint32) error {
+func (i *Instance) UseSkill(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn string,
+	in model.SkillUse,
+	seq uint32,
+) error {
 	m := skillMsg{id: id, conn: conn, in: in, seq: seq, done: make(chan error, 1)}
 	return i.ask(ctx, m, m.done)
 }
@@ -161,7 +168,10 @@ func (i *Instance) castSkills() {
 		p.waitingCast = nil
 		u, err := i.usable(*m, m.trait) // refuses one whose cooldown ends past the slack
 		if err == nil {
-			i.cast(u, max(start, u.ready, i.tick)) // the action counts from when both the last action and the cooldown allow it
+			i.cast(
+				u,
+				max(start, u.ready, i.tick),
+			) // the action counts from when both the last action and the cooldown allow it
 		}
 		m.done <- err
 	}
@@ -216,7 +226,18 @@ func (i *Instance) usable(m skillMsg, trait string) (use, error) {
 	if k, ok := s.Trait(trait); !ok || k == 0 || !s.TraitOpen(points) {
 		trait = ""
 	}
-	u := use{p: p, s: s, points: points, stage: s.StageAt(points), trait: trait, spec: s.Spec(points, trait), ready: p.skillReady[m.in.Skill], seq: m.seq, aim: m.in.Aim, target: m.in.Target}
+	u := use{
+		p:      p,
+		s:      s,
+		points: points,
+		stage:  s.StageAt(points),
+		trait:  trait,
+		spec:   s.Spec(points, trait),
+		ready:  p.skillReady[m.in.Skill],
+		seq:    m.seq,
+		aim:    m.in.Aim,
+		target: m.in.Target,
+	}
 	st := u.spec
 	switch {
 	case u.ready > i.tick+i.ticksFor(castSlack):
@@ -248,7 +269,17 @@ func (i *Instance) cast(u use, start uint64) {
 	i.landAt(p, start, func() { // seen by the map and its bots as it starts, not at a press up to castSlack early
 		p.aimAt(u.aim)
 		i.events = append(i.events, used)
-		i.seenStarting(p, start, length, st.Timing, st.Cancelable, s.Effect == gamedata.DamageEffect || s.Effect == gamedata.StatusEffect, st.Shape, u.target, st.Move)
+		i.seenStarting(
+			p,
+			start,
+			length,
+			st.Timing,
+			st.Cancelable,
+			s.Effect == gamedata.DamageEffect || s.Effect == gamedata.StatusEffect,
+			st.Shape,
+			u.target,
+			st.Move,
+		)
 	})
 	i.begin(p, skillAction, start, length, st.Timing, st.Cancelable, hit)
 	hitAt, _ := model.ActionPoints(length, st.Hit, st.Cancel)
@@ -263,7 +294,14 @@ func (i *Instance) cast(u use, start uint64) {
 		if mv.Delay > 0 { // ticksFor holds any time to a tick at least
 			after += uint32(i.ticksFor(mv.Delay)) //nolint:gosec // a delay's ticks are few
 		}
-		p.moveMark = &moveMark{after: after, way: u.way, kind: mv.Kind, steps: int(i.ticksFor(mv.Time)) * i.subSteps, mobs: mobsOf(mv), breaks: s.BreaksControl} //nolint:gosec // a move's ticks are few
+		p.moveMark = &moveMark{
+			after:  after,
+			way:    u.way,
+			kind:   mv.Kind,
+			steps:  int(i.ticksFor(mv.Time)) * i.subSteps,
+			mobs:   mobsOf(mv),
+			breaks: s.BreaksControl,
+		} //nolint:gosec // a move's ticks are few
 		if mv.Kind == gamedata.BlinkMove && mv.Toward == gamedata.TowardLock && u.target.Player.IsZero() {
 			p.moveMark.lock, p.moveMark.reach = u.target.Mob, mv.Distance
 		}
@@ -286,7 +324,13 @@ func (i *Instance) effect(u use) func() {
 	case gamedata.DamageEffect:
 		attacker := model.PlayerAttacker(p.derived, st.Damage).Times(power)
 		return func() {
-			i.strike(p, u.target, mobs.Strike{Shape: st.Shape, Most: st.Targets, Power: attacker, Push: st.Push}, st.Damage, st.Status.At(u.points))
+			i.strike(
+				p,
+				u.target,
+				mobs.Strike{Shape: st.Shape, Most: st.Targets, Power: attacker, Push: st.Push},
+				st.Damage,
+				st.Status.At(u.points),
+			)
 		}
 	case gamedata.HealEffect:
 		amount := int(math.Round(p.derived.MagicAttack * power))
@@ -304,7 +348,14 @@ func (i *Instance) effect(u use) func() {
 				pool = int(math.Round(p.derived.MagicAttack * st.Shield.Power.At(u.points)))
 			}
 			for _, t := range i.buffed(p, st) {
-				t.buffs[s.ID] = buff{until: i.tick + i.ticksFor(st.Duration), bonus: bonus, points: u.points, trait: u.trait, shield: pool, from: p.ID}
+				t.buffs[s.ID] = buff{
+					until:  i.tick + i.ticksFor(st.Duration),
+					bonus:  bonus,
+					points: u.points,
+					trait:  u.trait,
+					shield: pool,
+					from:   p.ID,
+				}
 				i.restat(t)
 			}
 		}
@@ -417,7 +468,13 @@ func (i *Instance) timersOf(p *player, now time.Time) model.SkillTimers {
 	}
 	for s, b := range p.buffs {
 		if b.until > i.tick {
-			t.Buffs[s] = model.BuffTimer{Until: now.Add(time.Duration(b.until-i.tick) * i.tuning.TickInterval), Points: b.points, Trait: b.trait, Shield: b.shield, From: b.from}
+			t.Buffs[s] = model.BuffTimer{
+				Until:  now.Add(time.Duration(b.until-i.tick) * i.tuning.TickInterval),
+				Points: b.points,
+				Trait:  b.trait,
+				Shield: b.shield,
+				From:   b.from,
+			}
 		}
 	}
 	return t
@@ -434,7 +491,14 @@ func (i *Instance) startTimers(p *player, now time.Time) {
 	for s, b := range p.Timers.Buffs {
 		bonus, ok := buffBonus(i.data, s, b.Points, b.Trait)
 		if left := b.Until.Sub(now); ok && left > 0 {
-			p.buffs[s] = buff{until: i.tick + i.ticksFor(left), bonus: bonus, points: b.Points, trait: b.Trait, shield: b.Shield, from: b.From}
+			p.buffs[s] = buff{
+				until:  i.tick + i.ticksFor(left),
+				bonus:  bonus,
+				points: b.Points,
+				trait:  b.Trait,
+				shield: b.Shield,
+				from:   b.From,
+			}
 		}
 	}
 	p.Timers = model.SkillTimers{}

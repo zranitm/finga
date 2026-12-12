@@ -12,18 +12,39 @@ import (
 )
 
 // Equip wears an inventory item, checked against the player's live level and class, and returns once the new stats apply, or ctx ends.
-func (i *Instance) Equip(ctx context.Context, id kernel.CharacterID, conn, key string, item kernel.ItemID, equipSlot string) error {
-	return i.askEquip(ctx, equipMsg{id: id, conn: conn, equip: &model.EquipCall{Key: key, Item: item, EquipSlot: equipSlot}})
+func (i *Instance) Equip(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, key string,
+	item kernel.ItemID,
+	equipSlot string,
+) error {
+	return i.askEquip(
+		ctx,
+		equipMsg{id: id, conn: conn, equip: &model.EquipCall{Key: key, Item: item, EquipSlot: equipSlot}},
+	)
 }
 
 // Unequip puts a worn item back in the Equip tab, in toSlot or, nil, the first free slot, and returns once the new stats apply.
 func (i *Instance) Unequip(ctx context.Context, id kernel.CharacterID, conn, key, equipSlot string, toSlot *int) error {
-	return i.askEquip(ctx, equipMsg{id: id, conn: conn, unequip: &model.UnequipCall{Key: key, EquipSlot: equipSlot, ToSlot: toSlot}})
+	return i.askEquip(
+		ctx,
+		equipMsg{id: id, conn: conn, unequip: &model.UnequipCall{Key: key, EquipSlot: equipSlot, ToSlot: toSlot}},
+	)
 }
 
 // Enhance tries once to raise a weapon at the blacksmith within reach, and returns once the player has what it changed and its outcome.
-func (i *Instance) Enhance(ctx context.Context, id kernel.CharacterID, conn, npc, key string, item kernel.ItemID, at int) error {
-	return i.askEquip(ctx, equipMsg{id: id, conn: conn, npc: npc, enhance: &model.EnhanceCall{Key: key, Item: item, At: at}})
+func (i *Instance) Enhance(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn, npc, key string,
+	item kernel.ItemID,
+	at int,
+) error {
+	return i.askEquip(
+		ctx,
+		equipMsg{id: id, conn: conn, npc: npc, enhance: &model.EnhanceCall{Key: key, Item: item, At: at}},
+	)
 }
 
 func (i *Instance) askEquip(ctx context.Context, m equipMsg) error {
@@ -121,7 +142,10 @@ func (i *Instance) settleEquip(m equippedMsg) {
 	}
 	if ok && m.err == nil && m.forge != nil { // the gold the try cost, then how it ended
 		if w := m.forge.Wallet; w != nil {
-			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision})
+			p.private = append(
+				p.private,
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision},
+			)
 		}
 		out := m.forge.Outcome
 		p.private = append(p.private, out)
@@ -132,7 +156,10 @@ func (i *Instance) settleEquip(m equippedMsg) {
 // putOn takes what the player now wears, re-derives, and tells the player and the party.
 func (i *Instance) putOn(p *player, eq model.Equipped) {
 	p.Worn = eq.Worn
-	p.private = append(p.private, model.InventoryChanged{Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment})
+	p.private = append(
+		p.private,
+		model.InventoryChanged{Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment},
+	)
 	i.restat(p)
 	i.tellParty(p, i.m.ID, i.channel)
 }

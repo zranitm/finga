@@ -41,13 +41,23 @@ func TestABotsWarCryAtTheRoundsStartReachesItsTeammate(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		bea, robin := fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-		spec := team([2][]model.Fighter{{{Bot: botAs(data, "Ash", "warrior", "novice")}, {Character: bea.ID}}, {{Character: robin.ID}}}, "novice")
+		spec := team(
+			[2][]model.Fighter{
+				{{Bot: botAs(data, "Ash", "warrior", "novice")}, {Character: bea.ID}},
+				{{Character: robin.ID}},
+			},
+			"novice",
+		)
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: &worldtest.Results{}})
 		defer stop()
 		sinks := joinAll(t, inst, bea, robin)
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + 1500*time.Millisecond)
 		if !buffedBy(sinks[bea.ID], "war_cry") || buffedBy(sinks[robin.ID], "war_cry") {
-			t.Fatalf("War Cry on Bea %v, on Robin %v; want it out at the start, on the teammate and not the enemy", buffedBy(sinks[bea.ID], "war_cry"), buffedBy(sinks[robin.ID], "war_cry"))
+			t.Fatalf(
+				"War Cry on Bea %v, on Robin %v; want it out at the start, on the teammate and not the enemy",
+				buffedBy(sinks[bea.ID], "war_cry"),
+				buffedBy(sinks[robin.ID], "war_cry"),
+			)
 		}
 	})
 }
@@ -60,13 +70,20 @@ func TestABotHealsItsSideOnceOneIsUnder60(t *testing.T) {
 		healer := botAs(data, "Birch", "magician", "master")
 		spec := team([2][]model.Fighter{
 			{{Bot: healer}, {Character: bea.ID}, {Character: cy.ID}},
-			{{Bot: botAs(data, "Elm", "warrior", "master")}, {Bot: botAs(data, "Fern", "warrior", "master")}, {Bot: botAs(data, "Hazel", "thief", "master")}},
+			{
+				{Bot: botAs(data, "Elm", "warrior", "master")},
+				{Bot: botAs(data, "Fern", "warrior", "master")},
+				{Bot: botAs(data, "Hazel", "thief", "master")},
+			},
 		}, "novice")
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: &worldtest.Results{}})
 		defer stop()
 		sinks := joinAll(t, inst, bea, cy)
 		heals := func() []worldtest.TickedSkillUsed {
-			return slices.DeleteFunc(worldtest.TicksSkillUsed(sinks[bea.ID]), func(u worldtest.TickedSkillUsed) bool { return u.Caster != healer.ID || u.Skill != "heal" })
+			return slices.DeleteFunc(
+				worldtest.TicksSkillUsed(sinks[bea.ID]),
+				func(u worldtest.TickedSkillUsed) bool { return u.Caster != healer.ID || u.Skill != "heal" },
+			)
 		}
 		for k := 0; len(heals()) == 0 && k < 600; k++ {
 			sleep(100 * time.Millisecond)
@@ -106,8 +123,16 @@ func TestABotHealsItsSideOnceOneIsUnder60(t *testing.T) {
 func TestATeamMatchOfBotsAloneRunsTheSameEachTime(t *testing.T) {
 	data := worldtest.LoadData(t)
 	spec := team([2][]model.Fighter{
-		{{Bot: botAs(data, "Ash", "warrior", "adept")}, {Bot: botAs(data, "Birch", "magician", "adept")}, {Bot: botAs(data, "Cedar", "bowman", "adept")}},
-		{{Bot: botAs(data, "Elm", "thief", "veteran")}, {Bot: botAs(data, "Fern", "warrior", "novice")}, {Bot: botAs(data, "Hazel", "magician", "novice")}},
+		{
+			{Bot: botAs(data, "Ash", "warrior", "adept")},
+			{Bot: botAs(data, "Birch", "magician", "adept")},
+			{Bot: botAs(data, "Cedar", "bowman", "adept")},
+		},
+		{
+			{Bot: botAs(data, "Elm", "thief", "veteran")},
+			{Bot: botAs(data, "Fern", "warrior", "novice")},
+			{Bot: botAs(data, "Hazel", "magician", "novice")},
+		},
 	}, "adept")
 	var runs []model.MatchResult
 	for range 2 {

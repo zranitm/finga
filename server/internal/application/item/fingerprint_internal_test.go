@@ -29,7 +29,12 @@ func TestFingerprintsAreStable(t *testing.T) {
 	}
 	drop := uuid.MustParse("0190a0f4-1c2d-7e3f-8a4b-5c6d7e8f9c0d")
 	slot := 7
-	trial := HandInInput{Quest: "warriors_trial", Completion: 1, Take: []model.Grant{{Item: "slime_gel", Quantity: 4}}, Give: []RewardLine{{TemplateID: "red_potion", Quantity: 20}}}
+	trial := HandInInput{
+		Quest:      "warriors_trial",
+		Completion: 1,
+		Take:       []model.Grant{{Item: "slime_gel", Quantity: 4}},
+		Give:       []RewardLine{{TemplateID: "red_potion", Quantity: 20}},
+	}
 	withPiece := trial
 	withPiece.Pieces = []string{"bronze_sword"}
 	for _, tc := range []struct {
@@ -50,7 +55,12 @@ func TestFingerprintsAreStable(t *testing.T) {
 		{"hand-in with a piece", withPiece.fingerprint(c), "e197560b071796382fc94bddfa4ac05e0ce390ce1d5876ad25670725166887b6"},
 	} {
 		if got := hex.EncodeToString(tc.got); got != tc.want {
-			t.Errorf("%s fingerprint changed: retries made before this deploy would be refused\ngot  %s\nwant %s", tc.name, got, tc.want)
+			t.Errorf(
+				"%s fingerprint changed: retries made before this deploy would be refused\ngot  %s\nwant %s",
+				tc.name,
+				got,
+				tc.want,
+			)
 		}
 	}
 }
@@ -72,12 +82,19 @@ func TestAFingerprintNamesTheCharacterNotTheKey(t *testing.T) {
 // A roll is part of an add: the same drop rolled otherwise is another request.
 func TestAnAddsRollIsPartOfItsFingerprint(t *testing.T) {
 	c := kernel.NewCharacterID()
-	in := AddInput{Key: "k-1", TemplateID: "iron_sword", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}, Stats: &progression.ItemStats{PhysicalAttack: 17}}
+	in := AddInput{
+		Key:        "k-1",
+		TemplateID: "iron_sword",
+		Quantity:   1,
+		Cause:      model.Cause{Type: model.CauseDrop},
+		Stats:      &progression.ItemStats{PhysicalAttack: 17},
+	}
 	other := in
 	other.Stats = &progression.ItemStats{PhysicalAttack: 18}
 	none := in
 	none.Stats = nil
-	if hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(other.fingerprint(c)) || hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(none.fingerprint(c)) {
+	if hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(other.fingerprint(c)) ||
+		hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(none.fingerprint(c)) {
 		t.Fatal("two rolls, or a roll and none, share a fingerprint")
 	}
 	seen := map[string]string{hex.EncodeToString(none.fingerprint(c)): "no roll"}
@@ -103,7 +120,8 @@ func TestAnEquipsFingerprintLeavesOutTheLevelClassAndStats(t *testing.T) {
 	later.Level, later.Class, later.Stats = 4, kernel.Class("bowman"), gamedata.Stats{STR: 13, DEX: 5}
 	elsewhere := in
 	elsewhere.EquipSlot = "ring_2"
-	if hex.EncodeToString(in.fingerprint(c)) != hex.EncodeToString(later.fingerprint(c)) || hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(elsewhere.fingerprint(c)) {
+	if hex.EncodeToString(in.fingerprint(c)) != hex.EncodeToString(later.fingerprint(c)) ||
+		hex.EncodeToString(in.fingerprint(c)) == hex.EncodeToString(elsewhere.fingerprint(c)) {
 		t.Fatal("the level, class or stats are part of an equip, or the slot is not")
 	}
 }

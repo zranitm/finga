@@ -85,7 +85,14 @@ func TestTheChancesHoldAcrossAHundredThousandSeededTriesAtEachLevel(t *testing.T
 			t.Errorf("+%d: %.4f succeeded; want %.2f", from+1, got, want)
 		}
 		if lost := failed + broke; lost > 0 {
-			if got, want := float64(broke)/float64(lost), float64(try.Break)/100; got < want-tolerance*1.5 || got > want+tolerance*1.5 {
+			if got, want := float64(
+				broke,
+			)/float64(
+				lost,
+			), float64(
+				try.Break,
+			)/100; got < want-tolerance*1.5 ||
+				got > want+tolerance*1.5 {
 				t.Errorf("+%d: %.4f of the failures broke it; want %.2f", from+1, got, want)
 			}
 		}

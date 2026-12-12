@@ -113,7 +113,8 @@ func writeBindError(c *gin.Context, err error) {
 // onlyRequired reports whether err is the validator's, and every field it names is a required one left out.
 func onlyRequired(err error) bool {
 	invalid, ok := errors.AsType[validator.ValidationErrors](err)
-	return ok && len(invalid) > 0 && !slices.ContainsFunc(invalid, func(f validator.FieldError) bool { return f.Tag() != "required" })
+	return ok && len(invalid) > 0 &&
+		!slices.ContainsFunc(invalid, func(f validator.FieldError) bool { return f.Tag() != "required" })
 }
 
 // decodeJSON reads one JSON document of at most limit bytes into v, refusing trailing data and unknown fields, then checks v's `binding` tags as Gin's own binding does; it answers nothing.

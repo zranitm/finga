@@ -38,7 +38,21 @@ func (r *Sights) Take(m wsconn.Message) {
 	}
 	for _, v := range d.GetPlayers() {
 		if v.GetId() == r.id {
-			r.All = append(r.All, Sight{Tick: m.Tick, Ack: d.GetAckSeq(), X: v.GetX(), Y: v.GetY(), Z: v.GetZ(), OnGround: v.GetOnGround(), Flying: v.GetFlying(), Cl: v.GetClimb() != nil && v.GetClimb().GetKind() != 0, Beats: v.GetBeats(), Plunging: v.GetPlunging()})
+			r.All = append(
+				r.All,
+				Sight{
+					Tick:     m.Tick,
+					Ack:      d.GetAckSeq(),
+					X:        v.GetX(),
+					Y:        v.GetY(),
+					Z:        v.GetZ(),
+					OnGround: v.GetOnGround(),
+					Flying:   v.GetFlying(),
+					Cl:       v.GetClimb() != nil && v.GetClimb().GetKind() != 0,
+					Beats:    v.GetBeats(),
+					Plunging: v.GetPlunging(),
+				},
+			)
 		}
 	}
 }
@@ -86,13 +100,20 @@ func EdgeSpotOf(t testing.TB) EdgeSpot {
 			// a plateau's west edge is where the ground rises to the east; the player starts on it and walks west
 			level := true
 			for d := 1.0; d <= 3; d += 0.5 { // the foot
-				level = level && math.Abs(g.Terrain.Height(x-d, z)-foot) < 0.05 && nav.FitsAt(g, p.Step, nav.Point{X: x - d, Z: z}, p.Radius)
+				level = level && math.Abs(g.Terrain.Height(x-d, z)-foot) < 0.05 &&
+					nav.FitsAt(g, p.Step, nav.Point{X: x - d, Z: z}, p.Radius)
 			}
 			for d := 2.0; d <= 12; d += 0.5 {
-				level = level && math.Abs(g.Terrain.Height(end+d, z)-top) < 0.05 && nav.FitsAt(g, p.Step, nav.Point{X: end + d, Z: z}, p.Radius)
+				level = level && math.Abs(g.Terrain.Height(end+d, z)-top) < 0.05 &&
+					nav.FitsAt(g, p.Step, nav.Point{X: end + d, Z: z}, p.Radius)
 			}
 			if level {
-				return EdgeSpot{From: gamedata.Point{X: end + 5, Z: z}, Foot: gamedata.Point{X: x - 3, Z: z}, Plateau: top, Ground: foot}
+				return EdgeSpot{
+					From:    gamedata.Point{X: end + 5, Z: z},
+					Foot:    gamedata.Point{X: x - 3, Z: z},
+					Plateau: top,
+					Ground:  foot,
+				}
 			}
 		}
 	}

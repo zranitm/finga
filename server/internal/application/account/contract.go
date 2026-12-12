@@ -44,9 +44,23 @@ func accountOf(a model.Account) Account {
 }
 
 func settingsOf(s model.Settings) Settings {
-	return Settings{AutoAssignPoints: s.AutoAssignPoints, ChatPinned: s.ChatPinned, HideMinimap: s.HideMinimap, Zoom: s.Zoom, Walk: s.Walk, Keys: maps.Clone(s.Keys)}
+	return Settings{
+		AutoAssignPoints: s.AutoAssignPoints,
+		ChatPinned:       s.ChatPinned,
+		HideMinimap:      s.HideMinimap,
+		Zoom:             s.Zoom,
+		Walk:             s.Walk,
+		Keys:             maps.Clone(s.Keys),
+	}
 }
 
 func (s Settings) model() model.Settings {
-	return model.Settings{AutoAssignPoints: s.AutoAssignPoints, ChatPinned: s.ChatPinned, HideMinimap: s.HideMinimap, Zoom: s.Zoom, Walk: s.Walk, Keys: maps.Clone(s.Keys)}
+	return model.Settings{
+		AutoAssignPoints: s.AutoAssignPoints,
+		ChatPinned:       s.ChatPinned,
+		HideMinimap:      s.HideMinimap,
+		Zoom:             s.Zoom,
+		Walk:             s.Walk,
+		Keys:             maps.Clone(s.Keys),
+	}
 }

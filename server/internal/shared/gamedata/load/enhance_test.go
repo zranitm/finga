@@ -15,7 +15,14 @@ func TestShippedEnhancementIsTheDesignsTables(t *testing.T) {
 	broke := []int{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25}
 	for i, lv := range e.Levels {
 		if lv.Success != success[i] || lv.Break != broke[i] {
-			t.Errorf("+%d: success %d%% and break %d%%; want %d%% and %d%%", i+1, lv.Success, lv.Break, success[i], broke[i])
+			t.Errorf(
+				"+%d: success %d%% and break %d%%; want %d%% and %d%%",
+				i+1,
+				lv.Success,
+				lv.Break,
+				success[i],
+				broke[i],
+			)
 		}
 	}
 	for level, want := range map[int]int{1: 3, 5: 15, 6: 19, 10: 35, 11: 41, 15: 65} {
@@ -48,8 +55,19 @@ func TestATryCostsByTheWeaponsLevelAndTheLevelTried(t *testing.T) {
 		{22, 6, 22 * 20 * 7, "starsteel_whetstone", 3, false},
 	} {
 		got, ok := e.TryFor(c.weapon, c.from)
-		if !ok || got.Gold != c.gold || got.Stone != c.stone || got.Stones != c.stones || got.Essence != c.essence || got.To != c.from+1 {
-			t.Errorf("a level-%d weapon from +%d: %+v, %v; want %d gold, %d of %s, essence %v", c.weapon, c.from, got, ok, c.gold, c.stones, c.stone, c.essence)
+		if !ok || got.Gold != c.gold || got.Stone != c.stone || got.Stones != c.stones || got.Essence != c.essence ||
+			got.To != c.from+1 {
+			t.Errorf(
+				"a level-%d weapon from +%d: %+v, %v; want %d gold, %d of %s, essence %v",
+				c.weapon,
+				c.from,
+				got,
+				ok,
+				c.gold,
+				c.stones,
+				c.stone,
+				c.essence,
+			)
 		}
 	}
 	for _, from := range []int{-1, gamedata.MaxEnhancement, 40} {
@@ -118,7 +136,11 @@ func TestABlacksmithStandsInEachMainTownBesideItsBroker(t *testing.T) {
 // enhancement.md section 6: every mob of a region, and of the places below it, drops that region's whetstone; an elite adds a spirit essence, and a field boss's box holds five stones and an essence half the time.
 func TestEveryRegionsMobsDropItsWhetstoneAndEliteAndBossesTheMore(t *testing.T) {
 	data := gamedatatest.Full(t)
-	grade := map[string]string{"willowmere": "rough_whetstone", "sunreach": "fine_whetstone", "hoarfell": "starsteel_whetstone"}
+	grade := map[string]string{
+		"willowmere": "rough_whetstone",
+		"sunreach":   "fine_whetstone",
+		"hoarfell":   "starsteel_whetstone",
+	}
 	essence := data.Enhance().Essence.Item
 	dropOf := func(mob gamedata.Mob, item string) (gamedata.Drop, bool) {
 		for _, d := range mob.Drops {
@@ -143,9 +165,19 @@ func TestEveryRegionsMobsDropItsWhetstoneAndEliteAndBossesTheMore(t *testing.T) 
 		case mob.Boss && (d.Chance != 1 || d.Min != 5 || d.Max != 5):
 			t.Errorf("boss %s drops %+v of %s; want five, always", id, d, stone)
 		case mob.Elite && !mob.Boss && d.Chance != 0.8:
-			t.Errorf("elite %s drops %s at %v; want about 1 elite kill in 4 (0.8 of a pouch of a third)", id, stone, d.Chance)
+			t.Errorf(
+				"elite %s drops %s at %v; want about 1 elite kill in 4 (0.8 of a pouch of a third)",
+				id,
+				stone,
+				d.Chance,
+			)
 		case !mob.Elite && !mob.Boss && d.Chance != 0.5:
-			t.Errorf("%s drops %s at %v; want about 1 kill in 12 (0.5 of a pouch of a sixth; an elite's is 1.6 times it, as the balance test holds elites to about twice the gear they share)", id, stone, d.Chance)
+			t.Errorf(
+				"%s drops %s at %v; want about 1 kill in 12 (0.5 of a pouch of a sixth; an elite's is 1.6 times it, as the balance test holds elites to about twice the gear they share)",
+				id,
+				stone,
+				d.Chance,
+			)
 		}
 		e, has := dropOf(mob, essence)
 		switch {

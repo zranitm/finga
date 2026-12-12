@@ -118,7 +118,10 @@ func (b *builder) prop(model string, x, z, yaw float64) {
 func (b *builder) cylinder(x, z, r, height float64, climb bool, placed *solidsNear) {
 	r = f32(r)
 	g := &b.r.Geometry
-	g.Cylinders = append(g.Cylinders, sim.Cylinder{X: x, Z: z, Radius: r, Top: f32(g.Terrain.Height(x, z) + height), Climb: climb})
+	g.Cylinders = append(
+		g.Cylinders,
+		sim.Cylinder{X: x, Z: z, Radius: r, Top: f32(g.Terrain.Height(x, z) + height), Climb: climb},
+	)
 	placed.add(x, z, r)
 }
 
@@ -127,7 +130,16 @@ func (b *builder) box(x, z, halfW, halfD, yaw, height, eaves float64, climb bool
 	ux, uz := mapfile.Axis(yaw)
 	g := &b.r.Geometry
 	ground := g.Terrain.Height(x, z)
-	box := sim.Box{X: x, Z: z, HalfW: f32(halfW), HalfD: f32(halfD), UX: f32(ux), UZ: f32(uz), Top: f32(ground + height), Climb: climb}
+	box := sim.Box{
+		X:     x,
+		Z:     z,
+		HalfW: f32(halfW),
+		HalfD: f32(halfD),
+		UX:    f32(ux),
+		UZ:    f32(uz),
+		Top:   f32(ground + height),
+		Climb: climb,
+	}
 	if eaves > 0 { // the kit's share over 0 makes a roof, whatever height over the sea its eaves come to
 		box.Roof, box.Eaves = true, f32(ground+eaves)
 	}

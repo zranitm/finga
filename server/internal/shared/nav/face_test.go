@@ -67,7 +67,15 @@ func TestEveryShippedFaceIsWithinAClimbsReach(t *testing.T) {
 					}
 				}
 			}
-			t.Logf("%s: %d face points, the deepest run %.2f m at (%.1f, %.1f); %d end on a wall", id, points, deepest, at[0], at[1], ended)
+			t.Logf(
+				"%s: %d face points, the deepest run %.2f m at (%.1f, %.1f); %d end on a wall",
+				id,
+				points,
+				deepest,
+				at[0],
+				at[1],
+				ended,
+			)
 			if deepest > reach {
 				t.Errorf("a face %.2f m deep at (%.1f, %.1f); a climb reaches %.1f m", deepest, at[0], at[1], reach)
 			}

@@ -36,13 +36,25 @@ func NewWorld(w WorldModule, log *slog.Logger, rec *panics.Recorder) World {
 }
 
 // Join joins a character through one of this node's connections.
-func (w World) Join(ctx context.Context, node, conn string, account kernel.AccountID, character kernel.CharacterID) (model.Joined, error) {
+func (w World) Join(
+	ctx context.Context,
+	node, conn string,
+	account kernel.AccountID,
+	character kernel.CharacterID,
+) (model.Joined, error) {
 	v, err := w.w.Join(ctx, node, account, world.Presence{Character: character, Conn: conn})
 	if err != nil {
 		return model.Joined{}, worldErr(err)
 	}
 	return model.Joined{
-		Player:     model.Player{ID: v.ID, Name: v.Name, Class: v.Class.String(), Level: v.Level, HP: v.HP, MaxHP: v.MaxHP},
+		Player: model.Player{
+			ID:    v.ID,
+			Name:  v.Name,
+			Class: v.Class.String(),
+			Level: v.Level,
+			HP:    v.HP,
+			MaxHP: v.MaxHP,
+		},
 		MapID:      v.MapID,
 		TickRateHz: v.TickRateHz,
 		JoinSeq:    v.JoinSeq,

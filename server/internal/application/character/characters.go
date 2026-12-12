@@ -64,9 +64,18 @@ func (s *cases) Create(ctx context.Context, account kernel.AccountID, in CreateI
 	town := s.content.StartTown()
 	derived := progression.DeriveStats(s.content.StatRules(), class.ID, 1, class.BaseStats, progression.ItemStats{})
 	c := model.Character{
-		ID: kernel.NewCharacterID(), AccountID: account, Name: in.Name, Class: class.ID,
-		Level: 1, Exp: 0, HP: derived.MaxHP,
-		MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z, Yaw: float32(town.SpawnYaw), SkillBar: make([]string, model.SkillBarKeys),
+		ID:        kernel.NewCharacterID(),
+		AccountID: account,
+		Name:      in.Name,
+		Class:     class.ID,
+		Level:     1,
+		Exp:       0,
+		HP:        derived.MaxHP,
+		MapID:     town.ID,
+		X:         town.PlayerSpawn.X,
+		Z:         town.PlayerSpawn.Z,
+		Yaw:       float32(town.SpawnYaw),
+		SkillBar:  make([]string, model.SkillBarKeys),
 	}
 	var stored model.Character
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -92,20 +101,36 @@ func (s *cases) grantStarter(ctx context.Context, c model.Character) {
 	ctx, cancel := context.WithTimeout(ctx, starterTimeout)
 	defer cancel()
 	var last error
-	_, err := backoff.Retry(ctx, func() (struct{}, error) {
-		last = s.starter.GrantStarter(ctx, c.AccountID, c.ID)
-		if last != nil && !s.starter.Retryable(last) {
-			return struct{}{}, backoff.Permanent(last)
-		}
-		return struct{}{}, last
-	},
-		backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: starterBackoff, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: maxStarterBackoff}),
+	_, err := backoff.Retry(
+		ctx,
+		func() (struct{}, error) {
+			last = s.starter.GrantStarter(ctx, c.AccountID, c.ID)
+			if last != nil && !s.starter.Retryable(last) {
+				return struct{}{}, backoff.Permanent(last)
+			}
+			return struct{}{}, last
+		},
+		backoff.WithBackOff(
+			&backoff.ExponentialBackOff{
+				InitialInterval:     starterBackoff,
+				RandomizationFactor: backoff.DefaultRandomizationFactor,
+				Multiplier:          2,
+				MaxInterval:         maxStarterBackoff,
+			},
+		),
 		backoff.WithMaxElapsedTime(0),
 	)
 	switch {
 	case err == nil:
 	case ctx.Err() != nil:
-		s.log.WarnContext(ctx, "starter items not granted yet; the next join grants them", "character_id", c.ID, "err", last)
+		s.log.WarnContext(
+			ctx,
+			"starter items not granted yet; the next join grants them",
+			"character_id",
+			c.ID,
+			"err",
+			last,
+		)
 	default:
 		s.log.ErrorContext(ctx, "starter items refused", "character_id", c.ID, "class", c.Class, "err", err)
 	}
@@ -181,7 +206,8 @@ func (s *cases) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 		}
 		timed[key] = true
 	}
-	if e := cp.Explored; e != nil && (e.Place == "" || e.Count < 0 || len(e.Cells) == 0 || len(e.Cells) > model.MaxExploredBytes) {
+	if e := cp.Explored; e != nil &&
+		(e.Place == "" || e.Count < 0 || len(e.Cells) == 0 || len(e.Cells) > model.MaxExploredBytes) {
 		return kernel.ErrBadExplored
 	}
 	found := make(map[string]bool, len(cp.Waypoints))

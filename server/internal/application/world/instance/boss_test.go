@@ -32,7 +32,10 @@ func bossData(t *testing.T, hp int, respawn string, share float64) *gamedata.Dat
 		if next := strings.Index(s[start+1:], "\n  - id: "); next >= 0 {
 			end = start + 1 + next + 1
 		}
-		king := fmt.Sprintf("  - {id: king_slime, name: King Slime, boss: true, level: 6, hp: %d, attack: 24, damage: physical, physical_defense: 8, magic_defense: 5, accuracy: 32, evasion: 4, exp: 840, speed: 0, radius: 1.5, height: 2.625, behavior: patrol, attacks: [{use: bite, reach: 0.03125}], look: {model: green_blob}, drops: [{item: leather_cap, chance: 1, min: 1, max: 1}]}\n", hp)
+		king := fmt.Sprintf(
+			"  - {id: king_slime, name: King Slime, boss: true, level: 6, hp: %d, attack: 24, damage: physical, physical_defense: 8, magic_defense: 5, accuracy: 32, evasion: 4, exp: 840, speed: 0, radius: 1.5, height: 2.625, behavior: patrol, attacks: [{use: bite, reach: 0.03125}], look: {model: green_blob}, drops: [{item: leather_cap, chance: 1, min: 1, max: 1}]}\n",
+			hp,
+		)
 		s = s[:start] + king + s[end:]
 		s = regexp.MustCompile(`(?m)^  respawn: .*$`).ReplaceAllString(s, "  respawn: "+respawn)
 		return regexp.MustCompile(`(?m)^  drop_share: .*$`).ReplaceAllString(s, fmt.Sprintf("  drop_share: %g", share))
@@ -43,14 +46,19 @@ func bossData(t *testing.T, hp int, respawn string, share float64) *gamedata.Dat
 func oneField(m *gamedata.Map, boss gamedata.BossSpot) *gamedata.Map {
 	nx, nz := int(m.Geometry.SizeX/regiongen.AreaCell), int(m.Geometry.SizeZ/regiongen.AreaCell)
 	m.Kind, m.AreaGrid = gamedata.Region, regiongen.AreaGrid{NX: nx, NZ: nz, Of: make([]int16, nx*nz)}
-	m.Areas = []gamedata.Area{{ID: "field", Name: "Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 20, Boss: &boss}}
+	m.Areas = []gamedata.Area{
+		{ID: "field", Name: "Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 20, Boss: &boss},
+	}
 	return m
 }
 
 // bossArena puts King Slime at kingZ on the arena's line, north of a slime that respawns two ticks after a kill, in a region of the one hunting area.
 func bossArena(t *testing.T) *gamedata.Map {
 	t.Helper()
-	return oneField(arena(t, 2*worldtest.TickInterval), gamedata.BossSpot{Mob: "king_slime", At: gamedata.Point{X: arenaX, Z: kingZ}, Radius: 0.01})
+	return oneField(
+		arena(t, 2*worldtest.TickInterval),
+		gamedata.BossSpot{Mob: "king_slime", At: gamedata.Point{X: arenaX, Z: kingZ}, Radius: 0.01},
+	)
 }
 
 const (
@@ -61,14 +69,35 @@ const (
 // armed is a warrior at z on the arena's line swinging a sword of the given attack: 200 kills a slime or a weak king in one blow.
 func armed(name string, z float64, attack int) model.Player {
 	p := worldtest.NewPlayer(name, arenaX, z)
-	p.Worn = model.Worn{Revision: 1, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: attack}}}}
+	p.Worn = model.Worn{
+		Revision: 1,
+		Items:    []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: attack}}},
+	}
 	return p
 }
 
 // runBossArena runs m at the fixed roll, its drops granted by the fake item module, with o's parties, and o's feats through o's item-call pool.
-func runBossArena(t *testing.T, data *gamedata.Data, m *gamedata.Map, roll float64, o worldtest.Options) (*instance.Instance, func()) {
+func runBossArena(
+	t *testing.T,
+	data *gamedata.Data,
+	m *gamedata.Map,
+	roll float64,
+	o worldtest.Options,
+) (*instance.Instance, func()) {
 	t.Helper()
-	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(roll), Items: newFakeItems(), Parties: o.Parties, Feats: o.Feats, ItemCalls: o.ItemCalls})
+	inst, stop := worldtest.RunMap(
+		t,
+		data,
+		m,
+		nil,
+		worldtest.Options{
+			NewRoll:   worldtest.Rolls(roll),
+			Items:     newFakeItems(),
+			Parties:   o.Parties,
+			Feats:     o.Feats,
+			ItemCalls: o.ItemCalls,
+		},
+	)
 	settle(worldtest.TickInterval)
 	return inst, stop
 }
@@ -142,7 +171,8 @@ func boxesOf(template string, sinks map[kernel.CharacterID]*worldtest.Sink) map[
 		seen := map[uint64]bool{}
 		for _, d := range s.Deltas() {
 			for _, p := range d.Pouches.Changed {
-				if p.Kind == model.PouchBox && !seen[p.ID] && slices.ContainsFunc(p.Items, func(it model.PouchItem) bool { return it.Template == template }) {
+				if p.Kind == model.PouchBox && !seen[p.ID] &&
+					slices.ContainsFunc(p.Items, func(it model.PouchItem) bool { return it.Template == template }) {
 					seen[p.ID] = true
 					out[id]++
 				}
@@ -163,8 +193,16 @@ func TestTheMapsBossIsUpFromItsStart(t *testing.T) {
 		s := join(t, inst, hunter)
 		snap := joinedTo(s)
 		king, ok := mobsIn(s)[kingOf(t, s)]
-		if *snap.FieldBoss != (model.FieldBoss{Mob: king.ID, Type: "king_slime"}) || snap.FieldBossGone != nil || !ok || king.X != arenaX || king.Z != kingZ || king.HP != 100 {
-			t.Fatalf("joined to %+v, %+v, the king %+v; want it up at its spot with all its HP", snap.FieldBoss, snap.FieldBossGone, king)
+		if *snap.FieldBoss != (model.FieldBoss{Mob: king.ID, Type: "king_slime"}) || snap.FieldBossGone != nil || !ok ||
+			king.X != arenaX ||
+			king.Z != kingZ ||
+			king.HP != 100 {
+			t.Fatalf(
+				"joined to %+v, %+v, the king %+v; want it up at its spot with all its HP",
+				snap.FieldBoss,
+				snap.FieldBossGone,
+				king,
+			)
 		}
 		swing(inst, hunter.ID)
 		swing(inst, hunter.ID)
@@ -185,7 +223,9 @@ func TestABeatenBossIsBackAfterItsRespawn(t *testing.T) {
 		swing(inst, slayer.ID)
 		g := bossGones(s)
 		kill := worldtest.TicksDamage(s)[0]
-		if len(g) != 1 || g[0].FieldBossGone != (model.FieldBossGone{Mob: fallen, Type: "king_slime", BackIn: 2 * time.Second}) || g[0].Tick != kill.Tick {
+		if len(g) != 1 ||
+			g[0].FieldBossGone != (model.FieldBossGone{Mob: fallen, Type: "king_slime", BackIn: 2 * time.Second}) ||
+			g[0].Tick != kill.Tick {
 			t.Fatalf("gone %+v; want the king beaten on tick %d, back in 2 s", g, kill.Tick)
 		}
 		untilTick(s, g[0].Tick+39)
@@ -214,9 +254,17 @@ func TestAnUnbeatenBossNeverLeaves(t *testing.T) {
 		s := join(t, inst, watcher)
 		king := kingOf(t, s)
 		settle(15 * time.Minute)
-		removed := slices.ContainsFunc(s.Deltas(), func(d worldtest.Delta) bool { return slices.Contains(d.RemovedMobs, king) })
+		removed := slices.ContainsFunc(
+			s.Deltas(),
+			func(d worldtest.Delta) bool { return slices.Contains(d.RemovedMobs, king) },
+		)
 		if g := bossGones(s); len(g) != 0 || removed || s.Last().Tick < 18000 {
-			t.Fatalf("gone %+v, removed %v, the last frame on tick %d; want the king up 15 minutes on", g, removed, s.Last().Tick)
+			t.Fatalf(
+				"gone %+v, removed %v, the last frame on tick %d; want the king up 15 minutes on",
+				g,
+				removed,
+				s.Last().Tick,
+			)
 		}
 	})
 }
@@ -226,7 +274,13 @@ func TestABeatenBossPaysEachPlayerByTheHPTheyTook(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		const hp = 400
 		feats := &fakeFeats{}
-		inst, stop := runBossArena(t, bossData(t, hp, "5m", 0.3), bossArena(t), 0.5, worldtest.Options{Feats: feats, ItemCalls: runningPool(t)})
+		inst, stop := runBossArena(
+			t,
+			bossData(t, hp, "5m", 0.3),
+			bossArena(t),
+			0.5,
+			worldtest.Options{Feats: feats, ItemCalls: runningPool(t)},
+		)
 		defer stop()
 		hunter, ayla, robin := armed("Hunter", nextToSlime, 200), armed("Ayla", atKing, 40), armed("Robin", atKing, 80)
 		hunter.Account, ayla.Account, robin.Account = kernel.NewAccountID(), kernel.NewAccountID(), kernel.NewAccountID()
@@ -257,15 +311,27 @@ func TestABeatenBossPaysEachPlayerByTheHPTheyTook(t *testing.T) {
 		if got := expAfterBoss(s); got != 0 {
 			t.Errorf("the hunter, who never hit the king, got %d EXP", got)
 		}
-		if caps := boxesOf("leather_cap", map[kernel.CharacterID]*worldtest.Sink{hunter.ID: s, ayla.ID: sa, robin.ID: sr}); len(caps) != 1 || caps[robin.ID] != 1 {
+		if caps := boxesOf(
+			"leather_cap",
+			map[kernel.CharacterID]*worldtest.Sink{hunter.ID: s, ayla.ID: sa, robin.ID: sr},
+		); len(caps) != 1 ||
+			caps[robin.ID] != 1 {
 			t.Fatalf("boxes by owner %v; want Robin's alone, Ayla being under the drop share", caps)
 		}
 		tick(2)
 		feats.mu.Lock()
 		accounts := slices.Clone(feats.accounts)
 		feats.mu.Unlock()
-		if asked, _ := feats.asked(); !slices.Equal(asked, []model.FeatPiece{{Piece: "crimson_helm", Feat: "first_boss"}}) || !slices.Equal(accounts, []kernel.AccountID{robin.Account}) {
-			t.Fatalf("asked %+v for %v; want Beat a field boss's piece for Robin's account alone, as a drop", asked, accounts)
+		if asked, _ := feats.asked(); !slices.Equal(
+			asked,
+			[]model.FeatPiece{{Piece: "crimson_helm", Feat: "first_boss"}},
+		) ||
+			!slices.Equal(accounts, []kernel.AccountID{robin.Account}) {
+			t.Fatalf(
+				"asked %+v for %v; want Beat a field boss's piece for Robin's account alone, as a drop",
+				asked,
+				accounts,
+			)
 		}
 	})
 }
@@ -274,11 +340,37 @@ func TestABeatenBossPaysEachPlayerByTheHPTheyTook(t *testing.T) {
 func TestAPartyPoolsItsDamageAndOnlyThePresentCollect(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		const hp = 400
-		ayla, bram, cora, eli, lone := armed("Ayla", atKing, 40), armed("Bram", nextToSlime, 200), armed("Cora", nextToSlime, 10), armed("Eli", atKing, 40), armed("Lone", atKing, 5000)
+		ayla, bram, cora, eli, lone := armed(
+			"Ayla",
+			atKing,
+			40,
+		), armed(
+			"Bram",
+			nextToSlime,
+			200,
+		), armed(
+			"Cora",
+			nextToSlime,
+			10,
+		), armed(
+			"Eli",
+			atKing,
+			40,
+		), armed(
+			"Lone",
+			atKing,
+			5000,
+		)
 		cora.HP = 1 // by Bram, whom the respawned slime goes after: dies to its hop, which comes every 2.5 s
 		away := kernel.NewCharacterID()
 		parties := &fakeParties{parties: [][]kernel.CharacterID{{bram.ID, ayla.ID, cora.ID, away, eli.ID}}}
-		inst, stop := runBossArena(t, bossData(t, hp, "5m", 0.01), bossArena(t), 0.5, worldtest.Options{Parties: parties})
+		inst, stop := runBossArena(
+			t,
+			bossData(t, hp, "5m", 0.01),
+			bossArena(t),
+			0.5,
+			worldtest.Options{Parties: parties},
+		)
 		defer stop()
 		sa, sb, se, sl := join(t, inst, ayla), join(t, inst, bram), join(t, inst, eli), join(t, inst, lone)
 		swing(inst, bram.ID)
@@ -290,12 +382,19 @@ func TestAPartyPoolsItsDamageAndOnlyThePresentCollect(t *testing.T) {
 		untilDead(t, sc, cora.ID)
 		swing(inst, lone.ID) // the last blow, within Cora's 3 s dead
 		took := dealt(sb, king, hp)
-		if g := bossGones(sb); len(g) != 1 || g[0].Mob != king || took[ayla.ID] == 0 || took[eli.ID] == 0 || took[lone.ID] == 0 || len(worldtest.TicksDied(sb)) != 1 {
+		if g := bossGones(
+			sb,
+		); len(g) != 1 || g[0].Mob != king || took[ayla.ID] == 0 || took[eli.ID] == 0 || took[lone.ID] == 0 ||
+			len(worldtest.TicksDied(sb)) != 1 {
 			t.Fatalf("gone %+v, took %v; want Ayla, Eli and Lone to have beaten the king, Cora dead", g, took)
 		}
 		group := bossExp(took[ayla.ID]+took[eli.ID], hp) * 11 / 10
 		if got, want := expAfterBoss(sa), group-group/2; got != want {
-			t.Errorf("Ayla got %d EXP, want %d: half the party's share with its bonus, and what doesn't divide", got, want)
+			t.Errorf(
+				"Ayla got %d EXP, want %d: half the party's share with its bonus, and what doesn't divide",
+				got,
+				want,
+			)
 		}
 		if got, want := expAfterBoss(sb), group/2; got != want {
 			t.Errorf("Bram got %d EXP, want %d: half the party's share though he never hit it", got, want)
@@ -307,7 +406,11 @@ func TestAPartyPoolsItsDamageAndOnlyThePresentCollect(t *testing.T) {
 			t.Error("the dead member or the one who left got EXP")
 		}
 		sinks := map[kernel.CharacterID]*worldtest.Sink{ayla.ID: sa, bram.ID: sb, cora.ID: sc, eli.ID: se, lone.ID: sl}
-		if caps := boxesOf("leather_cap", sinks); len(caps) != 3 || caps[ayla.ID] != 1 || caps[bram.ID] != 1 || caps[lone.ID] != 1 {
+		if caps := boxesOf(
+			"leather_cap",
+			sinks,
+		); len(caps) != 3 || caps[ayla.ID] != 1 || caps[bram.ID] != 1 ||
+			caps[lone.ID] != 1 {
 			t.Fatalf("boxes by owner %v; want one each for Ayla, Bram and Lone", caps)
 		}
 	})
@@ -325,7 +428,11 @@ func TestAPlayerJoiningSeesTheBossOrItsTimeBack(t *testing.T) {
 		g := bossGones(s)[0]
 		lateSink := join(t, inst, armed("Late", spawnZ, 10))
 		late, lateAt := joinedTo(lateSink), worldtest.TicksSnapshot(lateSink)[0].Tick
-		want := model.FieldBossGone{Mob: fallen, Type: "king_slime", BackIn: 2*time.Second - time.Duration(lateAt-g.Tick)*worldtest.TickInterval}
+		want := model.FieldBossGone{
+			Mob:    fallen,
+			Type:   "king_slime",
+			BackIn: 2*time.Second - time.Duration(lateAt-g.Tick)*worldtest.TickInterval,
+		}
 		if late.FieldBoss != nil || late.FieldBossGone == nil || *late.FieldBossGone != want || want.BackIn <= 0 {
 			t.Fatalf("joined to %+v, %+v; want the king down, %+v", late.FieldBoss, late.FieldBossGone, want)
 		}
@@ -344,7 +451,13 @@ func TestAPlayerWalkingPastACalmBossIsNeverChased(t *testing.T) {
 		forest := arenaOf(t, time.Hour, 80)
 		forest.Spawns = nil // the king alone
 		oneField(forest, gamedata.BossSpot{Mob: "king_slime", At: gamedata.Point{X: 30, Z: 20}, Radius: 6})
-		inst, stop := worldtest.RunMap(t, data, forest, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5), Items: newFakeItems()})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			forest,
+			nil,
+			worldtest.Options{NewRoll: worldtest.Rolls(0.5), Items: newFakeItems()},
+		)
 		defer stop()
 		walker := worldtest.NewPlayer("Walker", 2, 19)
 		s := join(t, inst, walker)
@@ -357,7 +470,8 @@ func TestAPlayerWalkingPastACalmBossIsNeverChased(t *testing.T) {
 			}
 			k := mobsIn(s)[king]
 			closest = min(closest, math.Hypot(k.X-v.State.X, k.Z-v.State.Z))
-			ahead := k.X-v.State.X > -3 && k.X-v.State.X < 5 && math.Abs(k.Z-v.State.Z) < 3 // round its body by the north or south
+			ahead := k.X-v.State.X > -3 && k.X-v.State.X < 5 &&
+				math.Abs(k.Z-v.State.Z) < 3 // round its body by the north or south
 			in := sim.Input{Right: true, Up: ahead && v.State.Z >= k.Z, Down: ahead && v.State.Z < k.Z}
 			if closest < 3.5 && stopped < 100 {
 				in, stopped = sim.Input{}, stopped+1 // 5 s at its side
@@ -372,7 +486,11 @@ func TestAPlayerWalkingPastACalmBossIsNeverChased(t *testing.T) {
 			t.Fatalf("the walker stopped at %+v, short of the cave's portal", v.State)
 		}
 		if closest > 3.5 || stopped < 100 {
-			t.Fatalf("the walker passed %.2f m from the king at the closest, stopping %d ticks; want 100 within 3.5 m", closest, stopped)
+			t.Fatalf(
+				"the walker passed %.2f m from the king at the closest, stopping %d ticks; want 100 within 3.5 m",
+				closest,
+				stopped,
+			)
 		}
 		if a := worldtest.TicksMobAttacked(s); len(a) != 0 {
 			t.Fatalf("the king attacked %+v", a)

@@ -36,21 +36,55 @@ func TestEveryMapIsWrittenAsTheServerBuildsIt(t *testing.T) {
 		want := m.Geometry
 		switch {
 		case m.Kind == gamedata.Region:
-			if got.Geometry != nil || got.Region == nil || *got.Region != (Region{ID: m.ID, Hash: m.Bake}) || len(got.BoxModels)+len(got.CylinderModels)+len(got.Props) > 0 || got.Sky == "" {
-				t.Errorf("%s: region %+v, %d box and %d cylinder models, %d props, sky %q", m.ID, got.Region, len(got.BoxModels), len(got.CylinderModels), len(got.Props), got.Sky)
+			if got.Geometry != nil || got.Region == nil || *got.Region != (Region{ID: m.ID, Hash: m.Bake}) ||
+				len(got.BoxModels)+len(got.CylinderModels)+len(got.Props) > 0 ||
+				got.Sky == "" {
+				t.Errorf(
+					"%s: region %+v, %d box and %d cylinder models, %d props, sky %q",
+					m.ID,
+					got.Region,
+					len(got.BoxModels),
+					len(got.CylinderModels),
+					len(got.Props),
+					got.Sky,
+				)
 			}
 			var waypoints []Waypoint
 			for _, w := range m.Waypoints {
-				waypoints = append(waypoints, Waypoint{ID: w.ID, Name: w.Name, At: [2]float64{w.At.X, w.At.Z}, Ground: m.Geometry.Terrain.Height(w.At.X, w.At.Z), Main: w.Main})
+				waypoints = append(
+					waypoints,
+					Waypoint{
+						ID:     w.ID,
+						Name:   w.Name,
+						At:     [2]float64{w.At.X, w.At.Z},
+						Ground: m.Geometry.Terrain.Height(w.At.X, w.At.Z),
+						Main:   w.Main,
+					},
+				)
 			}
-			if !reflect.DeepEqual(got.Waypoints, waypoints) || (m.Under == "") != slices.ContainsFunc(waypoints, func(w Waypoint) bool { return w.Main }) {
-				t.Errorf("%s: waypoints %+v; want the server's %+v, a main town's among them on the land and none in a place below", m.ID, got.Waypoints, waypoints)
+			if !reflect.DeepEqual(got.Waypoints, waypoints) ||
+				(m.Under == "") != slices.ContainsFunc(waypoints, func(w Waypoint) bool { return w.Main }) {
+				t.Errorf(
+					"%s: waypoints %+v; want the server's %+v, a main town's among them on the land and none in a place below",
+					m.ID,
+					got.Waypoints,
+					waypoints,
+				)
 			}
 			regions++
 		case got.Region != nil || len(got.Waypoints) > 0 || len(got.BoxModels) != len(want.Boxes) || len(got.CylinderModels) != len(want.Cylinders):
-			t.Errorf("%s: region %+v, %d box and %d cylinder models", m.ID, got.Region, len(got.BoxModels), len(got.CylinderModels))
+			t.Errorf(
+				"%s: region %+v, %d box and %d cylinder models",
+				m.ID,
+				got.Region,
+				len(got.BoxModels),
+				len(got.CylinderModels),
+			)
 		case !reflect.DeepEqual(got.Geometry.Terrain.Heights, want.Terrain.Heights) || !reflect.DeepEqual(got.Geometry.Boxes, want.Boxes) ||
-			!reflect.DeepEqual(got.Geometry.Cylinders, want.Cylinders) || got.Geometry.SizeX != want.SizeX || got.Geometry.SizeZ != want.SizeZ:
+			!reflect.DeepEqual(
+				got.Geometry.Cylinders,
+				want.Cylinders,
+			) || got.Geometry.SizeX != want.SizeX || got.Geometry.SizeZ != want.SizeZ:
 			t.Errorf("%s: the written geometry differs from the server's", m.ID)
 		}
 		if len(m.Points) > 0 {
@@ -61,13 +95,25 @@ func TestEveryMapIsWrittenAsTheServerBuildsIt(t *testing.T) {
 			}
 			for s := range 2 {
 				kept := append(slices.Clone(got.Geometry.Cylinders), b.Kept[s]...)
-				if b.Bases[s] != (Circle{At: [2]float64{m.Bases[s].At.X, m.Bases[s].At.Z}, Radius: m.Bases[s].Radius}) || !reflect.DeepEqual(kept, m.Kept[s].Cylinders) || !reflect.DeepEqual(got.Geometry.Boxes, m.Kept[s].Boxes) {
-					t.Errorf("%s: side %d's base %+v and kept cylinders %+v; want the server's %+v and its geometry's, the other base standing", m.ID, s+1, b.Bases[s], b.Kept[s], m.Bases[s])
+				if b.Bases[s] != (Circle{At: [2]float64{m.Bases[s].At.X, m.Bases[s].At.Z}, Radius: m.Bases[s].Radius}) ||
+					!reflect.DeepEqual(kept, m.Kept[s].Cylinders) ||
+					!reflect.DeepEqual(got.Geometry.Boxes, m.Kept[s].Boxes) {
+					t.Errorf(
+						"%s: side %d's base %+v and kept cylinders %+v; want the server's %+v and its geometry's, the other base standing",
+						m.ID,
+						s+1,
+						b.Bases[s],
+						b.Kept[s],
+						m.Bases[s],
+					)
 				}
 			}
 			var points []CapturePoint
 			for _, p := range m.Points {
-				points = append(points, CapturePoint{ID: p.ID, Name: p.Name, At: [2]float64{p.At.X, p.At.Z}, Radius: p.Radius})
+				points = append(
+					points,
+					CapturePoint{ID: p.ID, Name: p.Name, At: [2]float64{p.At.X, p.At.Z}, Radius: p.Radius},
+				)
 			}
 			if !reflect.DeepEqual(b.Points, points) {
 				t.Errorf("%s: points %+v; want %+v", m.ID, b.Points, points)
@@ -83,7 +129,11 @@ func TestEveryMapIsWrittenAsTheServerBuildsIt(t *testing.T) {
 				t.Errorf("%s: portal %+v; want %s to %s", m.ID, p, m.Portals[k].Name, m.Portals[k].TargetMap)
 			}
 		}
-		if strings.Contains(string(raw), "kills") || slices.ContainsFunc(m.Areas, func(a gamedata.Area) bool { return a.Boss != nil && strings.Contains(string(raw), a.Boss.Mob) }) {
+		if strings.Contains(string(raw), "kills") ||
+			slices.ContainsFunc(
+				m.Areas,
+				func(a gamedata.Area) bool { return a.Boss != nil && strings.Contains(string(raw), a.Boss.Mob) },
+			) {
 			t.Errorf("%s: a boss is written out", m.ID)
 		}
 	}

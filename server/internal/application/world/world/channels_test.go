@@ -145,7 +145,12 @@ func TestABossesQueryAnswersForThePlayersRegionChannel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := channelWorld(t, worldtest.Options{})
 		ayla, _ := w.enterRegion(t, "Ayla")
-		want := []model.AreaBoss{{Area: "west", Up: true}, {Area: "south", Up: true}, {Area: "north", Up: true}, {Area: "woods", Up: true}}
+		want := []model.AreaBoss{
+			{Area: "west", Up: true},
+			{Area: "south", Up: true},
+			{Area: "north", Up: true},
+			{Area: "woods", Up: true},
+		}
 		if got, err := w.Bosses(t.Context(), ayla.ID, "c-Ayla"); err != nil || !slices.Equal(got, want) {
 			t.Fatalf("in the region: %+v, %v; want %+v", got, err, want)
 		}
@@ -214,7 +219,11 @@ func TestAPartyJoinsItsChannelWhileItHasRoom(t *testing.T) {
 		w.enter(t, mira, "test_region", "c-Mira", sm)
 		w.enter(t, nia, "test_region", "c-Nia", sn)
 		if channelOf(t, sm) != 1 || channelOf(t, sn) != 2 {
-			t.Fatalf("Mira joined %d, Nia %d; want Ayla's 1 while it had room, then the least full 2", channelOf(t, sm), channelOf(t, sn))
+			t.Fatalf(
+				"Mira joined %d, Nia %d; want Ayla's 1 while it had room, then the least full 2",
+				channelOf(t, sm),
+				channelOf(t, sn),
+			)
 		}
 	})
 }
@@ -232,7 +241,10 @@ func TestATeleportIntoARegionIsPicked(t *testing.T) {
 		}
 		time.Sleep(data.TeleportChannel() + 3*worldtest.TickInterval)
 		synctest.Wait()
-		if snaps := worldtest.Of[model.Snapshot](s); len(snaps) != 2 || snaps[1].MapID != "test_region" || snaps[1].Channel != 2 {
+		if snaps := worldtest.Of[model.Snapshot](
+			s,
+		); len(snaps) != 2 || snaps[1].MapID != "test_region" ||
+			snaps[1].Channel != 2 {
 			t.Fatalf("snapshots %+v; want the test region's channel 2 after the town", snaps)
 		}
 	})
@@ -277,7 +289,10 @@ func TestAnIdleChannelCloses(t *testing.T) {
 		time.Sleep(closed)
 		synctest.Wait()
 		if _, s := w.enterRegion(t, "Nia"); channelOf(t, s) != 1 || w.MapActor("test_region").Players() != 1 {
-			t.Fatalf("Nia joined %d; want the first channel, open after it stood empty past the idle time", channelOf(t, s))
+			t.Fatalf(
+				"Nia joined %d; want the first channel, open after it stood empty past the idle time",
+				channelOf(t, s),
+			)
 		}
 	})
 }
@@ -310,10 +325,19 @@ func TestADeathInAChannelGetsUpInIt(t *testing.T) {
 		if len(got) != 1 || got[0].MapID != "test_region" {
 			t.Fatalf("respawned %+v; want once in the test region", got)
 		}
-		if snaps := worldtest.Of[model.Snapshot](sk); len(snaps) != 1 || snaps[0].Channel != 2 || len(worldtest.Of[model.Teleport](sk)) != 0 {
+		if snaps := worldtest.Of[model.Snapshot](
+			sk,
+		); len(snaps) != 1 || snaps[0].Channel != 2 ||
+			len(worldtest.Of[model.Teleport](sk)) != 0 {
 			t.Fatalf("snapshots %+v; want the join's alone, in channel 2", snaps)
 		}
-		if got := w.open(t, ayla); !slices.Equal(got, []model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 1}}) {
+		if got := w.open(
+			t,
+			ayla,
+		); !slices.Equal(
+			got,
+			[]model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 1}},
+		) {
 			t.Fatalf("channels %+v; want Kai still in 2", got)
 		}
 	})
@@ -358,7 +382,13 @@ func TestASwitchMovesToTheSameSpotInAnotherChannel(t *testing.T) {
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		_ = w.Input(bo.ID, "c-Bo", 2, sim.Input{Up: true}, 0)
-		if _, s := w.enterRegion(t, "Eve"); channelOf(t, s) != 2 { // channel 1 still holds Ayla, so 2 fills under her switch
+		if _, s := w.enterRegion(
+			t,
+			"Eve",
+		); channelOf(
+			t,
+			s,
+		) != 2 { // channel 1 still holds Ayla, so 2 fills under her switch
 			t.Fatalf("Eve joined %d", channelOf(t, s))
 		}
 		time.Sleep(data.TeleportChannel() + 3*worldtest.TickInterval)
@@ -370,13 +400,30 @@ func TestASwitchMovesToTheSameSpotInAnotherChannel(t *testing.T) {
 		if len(snaps) != 2 || snaps[1].Channel != 2 {
 			t.Fatalf("snapshots %+v; want channel 2's after channel 1's", snaps)
 		}
-		if i := slices.IndexFunc(snaps[1].Players, func(v model.PlayerView) bool { return v.ID == ayla.ID }); i < 0 || snaps[1].Players[i].State.X != here.X || snaps[1].Players[i].State.Z != here.Z {
+		if i := slices.IndexFunc(
+			snaps[1].Players,
+			func(v model.PlayerView) bool { return v.ID == ayla.ID },
+		); i < 0 || snaps[1].Players[i].State.X != here.X ||
+			snaps[1].Players[i].State.Z != here.Z {
 			t.Fatalf("Ayla in channel 2's snapshot: %+v; want at %v", snaps[1].Players, here)
 		}
-		if cancelled := worldtest.Of[model.TeleportCancelled](sb); len(cancelled) != 1 || cancelled[0].Reason != model.TeleportMoved || channelOf(t, sb) != 1 {
-			t.Fatalf("Bo's switch: cancelled %+v, in channel %d; want it cancelled by the move, in 1", cancelled, channelOf(t, sb))
+		if cancelled := worldtest.Of[model.TeleportCancelled](
+			sb,
+		); len(cancelled) != 1 || cancelled[0].Reason != model.TeleportMoved ||
+			channelOf(t, sb) != 1 {
+			t.Fatalf(
+				"Bo's switch: cancelled %+v, in channel %d; want it cancelled by the move, in 1",
+				cancelled,
+				channelOf(t, sb),
+			)
 		}
-		if got := w.open(t, ayla); !slices.Equal(got, []model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 3}}) {
+		if got := w.open(
+			t,
+			ayla,
+		); !slices.Equal(
+			got,
+			[]model.ChannelLoad{{Channel: 1, Players: 1}, {Channel: 2, Players: 3}},
+		) {
 			t.Fatalf("channels %+v; want Bo alone in 1, and Ayla in 2 past its cap with Cy and Eve", got)
 		}
 	})
@@ -403,7 +450,12 @@ func TestASwitchKeepsItsChannelOpen(t *testing.T) {
 		time.Sleep(after)
 		synctest.Wait()
 		if got := w.open(t, ayla); len(got) != 2 {
-			t.Fatalf("%v after channel 2 emptied, %v after the switch started: %+v; want it open", before+after, after, got)
+			t.Fatalf(
+				"%v after channel 2 emptied, %v after the switch started: %+v; want it open",
+				before+after,
+				after,
+				got,
+			)
 		}
 		time.Sleep(closed - after)
 		synctest.Wait()

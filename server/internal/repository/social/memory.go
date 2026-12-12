@@ -37,7 +37,13 @@ func NewMemory() *Memory {
 func (s *Memory) InTx(_ context.Context, fn func(application.PartyTx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	tx := &memoryTx{s: s, members: map[kernel.CharacterID]*model.Member{}, parties: map[model.PartyID]*model.Party{}, invites: map[model.InviteID]*model.Invite{}, seq: s.seq}
+	tx := &memoryTx{
+		s:       s,
+		members: map[kernel.CharacterID]*model.Member{},
+		parties: map[model.PartyID]*model.Party{},
+		invites: map[model.InviteID]*model.Invite{},
+		seq:     s.seq,
+	}
 	if err := fn(tx); err != nil {
 		return err
 	}

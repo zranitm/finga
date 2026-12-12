@@ -2,10 +2,20 @@ package kernel
 
 // The social module's rules.
 var (
-	ErrNotPartyLeader  = Declare(440001, "NOT_PARTY_LEADER", StatusConflict, "only the party leader can do that")
-	ErrPartyFull       = Declare(440002, "PARTY_FULL", StatusConflict, "the party is full")
-	ErrAlreadyInParty  = Declare(440003, "ALREADY_IN_PARTY", StatusConflict, "the player accepting an invite is in a party already")
-	ErrTargetInParty   = Declare(440004, "TARGET_IN_PARTY", StatusConflict, "the character invited is in a party already")
+	ErrNotPartyLeader = Declare(440001, "NOT_PARTY_LEADER", StatusConflict, "only the party leader can do that")
+	ErrPartyFull      = Declare(440002, "PARTY_FULL", StatusConflict, "the party is full")
+	ErrAlreadyInParty = Declare(
+		440003,
+		"ALREADY_IN_PARTY",
+		StatusConflict,
+		"the player accepting an invite is in a party already",
+	)
+	ErrTargetInParty = Declare(
+		440004,
+		"TARGET_IN_PARTY",
+		StatusConflict,
+		"the character invited is in a party already",
+	)
 	ErrNoParty         = Declare(440005, "NO_PARTY", StatusNotFound, "not in a party")
 	ErrNotPartyMember  = Declare(440006, "NOT_PARTY_MEMBER", StatusNotFound, "not a member of your party")
 	ErrTargetNotOnMap  = Declare(440007, "TARGET_NOT_ON_MAP", StatusNotFound, "that character is not on your map")

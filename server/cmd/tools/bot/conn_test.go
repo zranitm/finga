@@ -26,7 +26,11 @@ func fakeWorld(t *testing.T, answer func(ctx context.Context, write func(wsconn.
 	w := &server{sent: make(chan wsconn.Message, 1024), hungUp: make(chan struct{})}
 	codec := protocol.ServerCodec(wsconn.Binary)
 	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		conn, err := websocket.Accept(rw, r, &websocket.AcceptOptions{Subprotocols: []string{protocol.SubprotocolProto}})
+		conn, err := websocket.Accept(
+			rw,
+			r,
+			&websocket.AcceptOptions{Subprotocols: []string{protocol.SubprotocolProto}},
+		)
 		if err != nil {
 			return
 		}
@@ -93,11 +97,22 @@ func TestABotSendsAnInputEachTickAndItsAttacksNameTheLatest(t *testing.T) {
 	}
 	for i, m := range inputs {
 		if m.Seq != uint32(i+1) || m.Data.(*clientv1.Input).GetView() != 7 { //nolint:gosec // a handful of inputs
-			t.Fatalf("input %d: seq %d, view %d; want seq %d naming frame 7", i, m.Seq, m.Data.(*clientv1.Input).GetView(), i+1)
+			t.Fatalf(
+				"input %d: seq %d, view %d; want seq %d naming frame 7",
+				i,
+				m.Seq,
+				m.Data.(*clientv1.Input).GetView(),
+				i+1,
+			)
 		}
 	}
 	if attack == nil || attackAfter != 1 || attack.Seq != 1 || chat == nil || chat.Seq != 0 {
-		t.Fatalf("attack %+v after %d inputs, chat %+v; want the attack right after the first tick's input, naming it, the chat naming none", attack, attackAfter, chat)
+		t.Fatalf(
+			"attack %+v after %d inputs, chat %+v; want the attack right after the first tick's input, naming it, the chat naming none",
+			attack,
+			attackAfter,
+			chat,
+		)
 	}
 }
 

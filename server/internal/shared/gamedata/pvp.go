@@ -178,7 +178,12 @@ func PvpBuildFault(c Class, skill func(string) (Skill, bool), bar []string, trai
 }
 
 // PvpCopy is the pvp build a character of c has before they save one: their world bar and traits, with a block not c's own swapped for c's block, moved there if it stood on another key as a promotion does, and keys c can't use or repeats left empty; the traits kept are those of c's active skills, a follow-up's off the bar included.
-func PvpCopy(c Class, skill func(string) (Skill, bool), bar []string, traits map[string]string) ([]string, map[string]string) {
+func PvpCopy(
+	c Class,
+	skill func(string) (Skill, bool),
+	bar []string,
+	traits map[string]string,
+) ([]string, map[string]string) {
 	out := make([]string, BarKeys)
 	copy(out, bar)
 	isBlock := func(id string) bool { s, ok := skill(id); return ok && s.Effect == BlockEffect }
@@ -192,7 +197,10 @@ func PvpCopy(c Class, skill func(string) (Skill, bool), bar []string, traits map
 		}
 	}
 	for k, id := range out {
-		if s, ok := skill(id); id != "" && (!ok || s.Kind != Active || !c.Learnable(s) || slices.Contains(out[:k], id)) {
+		if s, ok := skill(
+			id,
+		); id != "" &&
+			(!ok || s.Kind != Active || !c.Learnable(s) || slices.Contains(out[:k], id)) {
 			out[k] = ""
 		}
 	}

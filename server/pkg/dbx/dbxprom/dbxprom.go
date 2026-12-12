@@ -26,13 +26,18 @@ var _ dbx.Observer = (*Metrics)(nil)
 // New is module's transaction metrics, whose families it registers on reg or shares with the modules already there.
 func New(reg prometheus.Registerer, module string) (*Metrics, error) {
 	duration, err := metrics.Shared(reg, prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Namespace: metrics.Namespace, Name: "db_tx_duration_seconds", Help: "Database transaction time by module and operation, retries included.", Buckets: txBuckets,
+		Namespace: metrics.Namespace,
+		Name:      "db_tx_duration_seconds",
+		Help:      "Database transaction time by module and operation, retries included.",
+		Buckets:   txBuckets,
 	}, []string{"module", "operation"}))
 	if err != nil {
 		return nil, err
 	}
 	retries, err := metrics.Shared(reg, prometheus.NewCounterVec(prometheus.CounterOpts{
-		Namespace: metrics.Namespace, Name: "db_tx_retries_total", Help: "Transactions re-run after a deadlock, a serialization failure or a lock timeout, by module and operation.",
+		Namespace: metrics.Namespace,
+		Name:      "db_tx_retries_total",
+		Help:      "Transactions re-run after a deadlock, a serialization failure or a lock timeout, by module and operation.",
 	}, []string{"module", "operation"}))
 	if err != nil {
 		return nil, err

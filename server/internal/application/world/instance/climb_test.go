@@ -18,7 +18,10 @@ func rock(t *testing.T, under string) *gamedata.Map {
 	t.Helper()
 	m := arena(t, time.Hour)
 	m.Under = under
-	m.Geometry.Boxes = append(m.Geometry.Boxes, sim.Box{X: arenaX, Z: 6, HalfW: 2, HalfD: 1, UX: 1, Top: 4, Climb: true})
+	m.Geometry.Boxes = append(
+		m.Geometry.Boxes,
+		sim.Box{X: arenaX, Z: 6, HalfW: 2, HalfD: 1, UX: 1, Top: 4, Climb: true},
+	)
 	return worldtest.Gridded(t, m)
 }
 
@@ -95,7 +98,16 @@ func TestAPlaceBelowHasNoClimbing(t *testing.T) {
 func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: []gamedata.Spawn{slimeNorth(arenaX, 38)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+		m := worldtest.Gridded(
+			t,
+			&gamedata.Map{
+				ID:          "arena",
+				Kind:        gamedata.Region,
+				Geometry:    worldtest.Flat(40),
+				Spawns:      []gamedata.Spawn{slimeNorth(arenaX, 38)},
+				PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
+			},
+		)
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 		defer stop()
 		tick(1)
@@ -130,7 +142,16 @@ func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 func TestASkillPressedAsTheDiveLandsGoesAhead(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
-		m := worldtest.Gridded(t, &gamedata.Map{ID: "arena", Kind: gamedata.Region, Geometry: worldtest.Flat(40), Spawns: []gamedata.Spawn{slimeNorth(arenaX, 38)}, PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ}})
+		m := worldtest.Gridded(
+			t,
+			&gamedata.Map{
+				ID:          "arena",
+				Kind:        gamedata.Region,
+				Geometry:    worldtest.Flat(40),
+				Spawns:      []gamedata.Spawn{slimeNorth(arenaX, 38)},
+				PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
+			},
+		)
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{NewRoll: worldtest.Rolls(0.5)})
 		defer stop()
 		tick(1)

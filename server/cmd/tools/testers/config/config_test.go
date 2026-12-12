@@ -10,7 +10,9 @@ import (
 )
 
 func load() (*config.Config, error) {
-	return configload.Load[config.Config](configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true})
+	return configload.Load[config.Config](
+		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+	)
 }
 
 func TestTheDefaultsLoad(t *testing.T) {
@@ -18,7 +20,12 @@ func TestTheDefaultsLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := config.Config{DataDir: "data", Server: "http://localhost:8080", Admin: "http://localhost:9200", Password: "testers-only"}
+	want := config.Config{
+		DataDir:  "data",
+		Server:   "http://localhost:8080",
+		Admin:    "http://localhost:9200",
+		Password: "testers-only",
+	}
 	if !reflect.DeepEqual(*cfg, want) {
 		t.Fatalf("got  %+v\nwant %+v", *cfg, want)
 	}

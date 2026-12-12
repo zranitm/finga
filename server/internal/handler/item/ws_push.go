@@ -22,7 +22,11 @@ func Encoders(e *transport.Encoders) error {
 
 // welcomeInventory fills the Welcome's items, what is worn, the revision they show and the gold read with them.
 func welcomeInventory(_ model.Welcome, inv item.Inventory, out *clientv1.Welcome) {
-	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold, out.GoldRevision = inventoryItems(inv), worn(inv), inv.Revision, inv.Gold, inv.GoldRevision
+	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold, out.GoldRevision = inventoryItems(
+		inv,
+	), worn(
+		inv,
+	), inv.Revision, inv.Gold, inv.GoldRevision
 }
 
 // inventoryItems are the items in the character's tabs, an empty list when it has none.
@@ -62,7 +66,15 @@ func inventoryChanged(res item.Result) *clientv1.InventoryChanged {
 
 // itemView is an item on the wire, in the tab and slot the item module names for it (a worn item's are empty).
 func itemView(it item.Item) *clientv1.ItemView {
-	return &clientv1.ItemView{ItemId: it.ID.String(), Template: it.TemplateID, Tab: string(it.Tab), Slot: int32(it.Slot), Quantity: int32(it.Quantity), Stats: transport.ItemStats(it.Stats), Enhancement: int32(it.Enhancement)} //nolint:gosec // a slot and a stack are small
+	return &clientv1.ItemView{
+		ItemId:      it.ID.String(),
+		Template:    it.TemplateID,
+		Tab:         string(it.Tab),
+		Slot:        int32(it.Slot),
+		Quantity:    int32(it.Quantity),
+		Stats:       transport.ItemStats(it.Stats),
+		Enhancement: int32(it.Enhancement),
+	} //nolint:gosec // a slot and a stack are small
 }
 
 // pieceAdded tells of the wardrobe piece an item gave, as the item's.

@@ -14,14 +14,31 @@ import (
 )
 
 // params are movement.yaml's.
-var params = sim.Params{Dt: 1.0 / 60, WalkSpeed: 5, JumpVelocity: 12.34, Gravity: 38, MaxFallSpeed: 22.5, Radius: 0.375, Height: 1.75, Step: 0.3, MaxSlope: 0.7, Snap: 0.5}
+var params = sim.Params{
+	Dt:           1.0 / 60,
+	WalkSpeed:    5,
+	JumpVelocity: 12.34,
+	Gravity:      38,
+	MaxFallSpeed: 22.5,
+	Radius:       0.375,
+	Height:       1.75,
+	Step:         0.3,
+	MaxSlope:     0.7,
+	Snap:         0.5,
+}
 
 // rise is the reach check's jump limit at the fastest move speed, as the loader takes it.
 var rise = nav.JumpRise(params.Faster(1.3)) - 0.1
 
 // flat is a sizeX × sizeZ map of level ground with the given solids.
 func flat(sizeX, sizeZ float64, boxes []sim.Box, cylinders []sim.Cylinder) sim.Geometry {
-	return sim.Geometry{SizeX: sizeX, SizeZ: sizeZ, Terrain: sim.NewTerrain(sizeX, 2, 2, []float64{0, 0, 0, 0}, params.MaxSlope), Boxes: boxes, Cylinders: cylinders}
+	return sim.Geometry{
+		SizeX:     sizeX,
+		SizeZ:     sizeZ,
+		Terrain:   sim.NewTerrain(sizeX, 2, 2, []float64{0, 0, 0, 0}, params.MaxSlope),
+		Boxes:     boxes,
+		Cylinders: cylinders,
+	}
 }
 
 // rising is a 12 × 6 m map at cell 0.5 whose ground stands at profile(x) along x.
@@ -33,7 +50,13 @@ func rising(profile func(x float64) float64) sim.Geometry {
 			h[iz*nx+ix] = profile(float64(ix) * 0.5)
 		}
 	}
-	return sim.Geometry{SizeX: 12, SizeZ: 6, Terrain: sim.NewTerrain(0.5, nx, nz, h, params.MaxSlope), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+	return sim.Geometry{
+		SizeX:     12,
+		SizeZ:     6,
+		Terrain:   sim.NewTerrain(0.5, nx, nz, h, params.MaxSlope),
+		Boxes:     []sim.Box{},
+		Cylinders: []sim.Cylinder{},
+	}
 }
 
 // simGetsUp plays a player holding east from x = 3 for 5 s, jumping whenever they stand if jumping: do they ever stand on top?
@@ -81,8 +104,14 @@ func TestOneSetOfRules(t *testing.T) {
 			g := tt.g
 			n := nav.New(g, params.Step)
 			from, up := nav.Point{X: 3.25, Z: 3.25}, nav.Point{X: 10.25, Z: 3.25}
-			walk := map[string]bool{"sim": simGetsUp(g, tt.top, false), "A*": new(nav.Finder).Path(n, from, up, params.Radius, from, 20) != nil}
-			climb := map[string]bool{"sim": simGetsUp(g, tt.top, true), "reach": n.Reach([]nav.Point{from}, params.Radius, rise).Near(up, 0.1)}
+			walk := map[string]bool{
+				"sim": simGetsUp(g, tt.top, false),
+				"A*":  new(nav.Finder).Path(n, from, up, params.Radius, from, 20) != nil,
+			}
+			climb := map[string]bool{
+				"sim":   simGetsUp(g, tt.top, true),
+				"reach": n.Reach([]nav.Point{from}, params.Radius, rise).Near(up, 0.1),
+			}
 			for by, got := range walk {
 				if got != tt.walks {
 					t.Errorf("walking up, %s says %v, want %v", by, got, tt.walks)
@@ -146,7 +175,15 @@ func TestAPathOffACliffFaceIsOneTheSimWalks(t *testing.T) {
 				was := s
 				s = sim.Push(s, dx/d*step, dz/d*step, m.Geometry, body)
 				if s.X == was.X && s.Z == was.Z {
-					t.Fatalf("from the face at (%.2f, %.2f), the sim stops the body at (%.2f, %.2f) short of the path's (%.2f, %.2f)", from.X, from.Z, s.X, s.Z, w.X, w.Z)
+					t.Fatalf(
+						"from the face at (%.2f, %.2f), the sim stops the body at (%.2f, %.2f) short of the path's (%.2f, %.2f)",
+						from.X,
+						from.Z,
+						s.X,
+						s.Z,
+						w.X,
+						w.Z,
+					)
 				}
 				s.Y = m.Geometry.Terrain.Height(s.X, s.Z)
 			}
@@ -225,7 +262,13 @@ func TestPathGoesAround(t *testing.T) {
 				}
 			}
 		}
-		g := sim.Geometry{SizeX: 20, SizeZ: 20, Terrain: sim.NewTerrain(0.5, nx, nz, h, params.MaxSlope), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+		g := sim.Geometry{
+			SizeX:     20,
+			SizeZ:     20,
+			Terrain:   sim.NewTerrain(0.5, nx, nz, h, params.MaxSlope),
+			Boxes:     []sim.Box{},
+			Cylinders: []sim.Cylinder{},
+		}
 		p := path(t, nav.New(g, params.Step), from, to, r)
 		for _, c := range p {
 			if c.X > 7.5 && c.X < 12.5 && c.Z > 5.5 && c.Z < 14.5 {
@@ -238,7 +281,10 @@ func TestPathGoesAround(t *testing.T) {
 // A jump over a cell needs room among the solids too tall to clear: a body can't jump a gap narrower than itself between tall walls.
 func TestReachJumpsOnlyThroughRoom(t *testing.T) {
 	walls := func(top float64) []sim.Box { // thin walls along z across a 3 m map, 0.5 m apart, over the cell at x = 6.25
-		return []sim.Box{{X: 6.25, Z: 0.75, HalfW: 0.1, HalfD: 0.75, UX: 1, Top: top}, {X: 6.25, Z: 2.5, HalfW: 0.1, HalfD: 0.5, UX: 1, Top: top}}
+		return []sim.Box{
+			{X: 6.25, Z: 0.75, HalfW: 0.1, HalfD: 0.75, UX: 1, Top: top},
+			{X: 6.25, Z: 2.5, HalfW: 0.1, HalfD: 0.5, UX: 1, Top: top},
+		}
 	}
 	from, past := nav.Point{X: 2.25, Z: 1.75}, nav.Point{X: 10.25, Z: 1.75}
 	if nav.New(flat(12, 3, walls(6), nil), params.Step).Reach([]nav.Point{from}, params.Radius, rise).Near(past, 0.1) {
@@ -264,7 +310,10 @@ func TestPathDoesntCutCorners(t *testing.T) {
 func TestPathFromToItsOwnCell(t *testing.T) {
 	n := nav.New(flat(10, 10, nil, nil), params.Step)
 	from := nav.Point{X: 5.1, Z: 5.1}
-	if p := new(nav.Finder).Path(n, from, nav.Point{X: 5.4, Z: 5.4}, params.Radius, from, 5); len(p) != 1 || p[0] != (nav.Point{X: 5.25, Z: 5.25}) {
+	if p := new(
+		nav.Finder,
+	).Path(n, from, nav.Point{X: 5.4, Z: 5.4}, params.Radius, from, 5); len(p) != 1 ||
+		p[0] != (nav.Point{X: 5.25, Z: 5.25}) {
 		t.Errorf("path %v, want the cell's centre alone", p)
 	}
 }
@@ -286,12 +335,26 @@ func TestPathKeepsToTheLeash(t *testing.T) {
 
 // A search keeps state only for the leash's cells, so a failing one on a big map costs what it would on a small one.
 func TestPathSearchIsBounded(t *testing.T) {
-	ring := []sim.Box{{X: 100, Z: 95, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3}, {X: 100, Z: 105, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3},
-		{X: 97, Z: 100, HalfW: 0.25, HalfD: 5.25, UX: 1, Top: 3}, {X: 103, Z: 100, HalfW: 0.25, HalfD: 5.25, UX: 1, Top: 3}}
+	ring := []sim.Box{
+		{X: 100, Z: 95, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3},
+		{X: 100, Z: 105, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3},
+		{
+			X:     97,
+			Z:     100,
+			HalfW: 0.25,
+			HalfD: 5.25,
+			UX:    1,
+			Top:   3,
+		},
+		{X: 103, Z: 100, HalfW: 0.25, HalfD: 5.25, UX: 1, Top: 3},
+	}
 	n := nav.New(flat(200, 200, ring, nil), params.Step)
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
-	if new(nav.Finder).Path(n, nav.Point{X: 90.25, Z: 100.25}, nav.Point{X: 100.25, Z: 100.25}, 0.5, nav.Point{X: 95.25, Z: 100.25}, 16) != nil {
+	if new(
+		nav.Finder,
+	).Path(n, nav.Point{X: 90.25, Z: 100.25}, nav.Point{X: 100.25, Z: 100.25}, 0.5, nav.Point{X: 95.25, Z: 100.25}, 16) !=
+		nil {
 		t.Fatal("a path into the walled ring")
 	}
 	runtime.ReadMemStats(&after)
@@ -346,7 +409,9 @@ func TestPathAvoidsCells(t *testing.T) {
 func TestPathRefusesALeashThatIsntFinite(t *testing.T) {
 	n := nav.New(flat(40, 40, nil, nil), params.Step)
 	for _, leash := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
-		if p := new(nav.Finder).Path(n, nav.Point{X: 5.25, Z: 5.25}, nav.Point{X: 10.25, Z: 5.25}, 0.5, nav.Point{X: 5, Z: 5}, leash); p != nil {
+		if p := new(
+			nav.Finder,
+		).Path(n, nav.Point{X: 5.25, Z: 5.25}, nav.Point{X: 10.25, Z: 5.25}, 0.5, nav.Point{X: 5, Z: 5}, leash); p != nil {
 			t.Errorf("leash %v: path %v", leash, p)
 		}
 	}
@@ -362,12 +427,26 @@ func TestAFinderReusesItsBuffers(t *testing.T) {
 	searches := []search{
 		{nav.Point{X: 17.25, Z: 20.25}, nav.Point{X: 23.25, Z: 20.25}, nav.Point{X: 20.25, Z: 20.25}, 9},
 		{nav.Point{X: 5.25, Z: 5.25}, nav.Point{X: 35.25, Z: 35.25}, nav.Point{X: 20, Z: 20}, 30},
-		{nav.Point{X: 17.25, Z: 20.25}, nav.Point{X: 23.25, Z: 20.25}, nav.Point{X: 20.25, Z: 20.25}, 6}, // none: the leash cuts the way round
+		{
+			nav.Point{X: 17.25, Z: 20.25},
+			nav.Point{X: 23.25, Z: 20.25},
+			nav.Point{X: 20.25, Z: 20.25},
+			6,
+		}, // none: the leash cuts the way round
 	}
 	f := new(nav.Finder)
 	for round := range 3 {
 		for i, s := range searches {
-			got, want := f.Path(n, s.from, s.to, 0.5, s.home, s.leash), new(nav.Finder).Path(n, s.from, s.to, 0.5, s.home, s.leash)
+			got, want := f.Path(
+				n,
+				s.from,
+				s.to,
+				0.5,
+				s.home,
+				s.leash,
+			), new(
+				nav.Finder,
+			).Path(n, s.from, s.to, 0.5, s.home, s.leash)
 			if !slices.Equal(got, want) {
 				t.Fatalf("round %d, search %d: %v; a fresh finder found %v", round, i, got, want)
 			}

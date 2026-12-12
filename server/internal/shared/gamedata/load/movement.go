@@ -106,11 +106,20 @@ func (l *loader) loadMovement(dir string) error {
 		return fmt.Errorf("%s: sprint.speed must be over 1", movementFile)
 	}
 	l.movement = sim.Params{
-		Dt: m.Dt, WalkSpeed: m.WalkSpeed, JumpVelocity: m.JumpVelocity, Gravity: m.Gravity, MaxFallSpeed: m.MaxFallSpeed,
-		Radius: m.Radius, Height: m.Height, EnemyHeight: m.EnemyHeight, Step: m.Step, MaxSlope: m.MaxSlope, Snap: m.Snap,
-		Sprint: sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed},
-		Flight: sim.Flight(m.Flight),
-		Climb:  sim.Climb(m.Climb),
+		Dt:           m.Dt,
+		WalkSpeed:    m.WalkSpeed,
+		JumpVelocity: m.JumpVelocity,
+		Gravity:      m.Gravity,
+		MaxFallSpeed: m.MaxFallSpeed,
+		Radius:       m.Radius,
+		Height:       m.Height,
+		EnemyHeight:  m.EnemyHeight,
+		Step:         m.Step,
+		MaxSlope:     m.MaxSlope,
+		Snap:         m.Snap,
+		Sprint:       sim.Sprint{After: m.Sprint.After, Speed: m.Sprint.Speed},
+		Flight:       sim.Flight(m.Flight),
+		Climb:        sim.Climb(m.Climb),
 	}
 	return nil
 }

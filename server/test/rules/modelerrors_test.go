@@ -26,7 +26,8 @@ func modelErrors(pkgs []*packages.Package, models *regexp.Regexp) ([]string, err
 		seen = true
 		scope := p.Types.Scope()
 		for _, name := range scope.Names() {
-			if v, ok := scope.Lookup(name).(*types.Var); ok && token.IsExported(name) && types.Implements(v.Type(), errType) {
+			if v, ok := scope.Lookup(name).(*types.Var); ok && token.IsExported(name) &&
+				types.Implements(v.Type(), errType) {
 				out = append(out, fmt.Sprintf("%s.%s", p.Name, name))
 			}
 		}
@@ -76,6 +77,9 @@ func TestModelsDeclareNoErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range got {
-		t.Errorf("%s: a model returns the kernel's rule (declared in shared/kernel with Declare) instead of declaring an error", e)
+		t.Errorf(
+			"%s: a model returns the kernel's rule (declared in shared/kernel with Declare) instead of declaring an error",
+			e,
+		)
 	}
 }

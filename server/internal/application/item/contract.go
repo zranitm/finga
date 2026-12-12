@@ -342,7 +342,16 @@ func (r AddRequest) input(keyFirst bool) (AddInput, error) {
 	case !ok:
 		return AddInput{}, kernel.ErrBadCause
 	}
-	return AddInput{Key: r.Key, TemplateID: r.TemplateID, Quantity: r.Quantity, Cause: model.Cause{Type: t, ID: r.Cause.ID}, Stats: r.Stats, Promotes: r.Promotes, Gold: r.Gold, GoldCause: r.GoldCause}, nil
+	return AddInput{
+		Key:        r.Key,
+		TemplateID: r.TemplateID,
+		Quantity:   r.Quantity,
+		Cause:      model.Cause{Type: t, ID: r.Cause.ID},
+		Stats:      r.Stats,
+		Promotes:   r.Promotes,
+		Gold:       r.Gold,
+		GoldCause:  r.GoldCause,
+	}, nil
 }
 
 func (r HandInRequest) input() HandInInput {
@@ -354,7 +363,16 @@ func (r HandInRequest) input() HandInInput {
 }
 
 func itemOf(it model.Item) Item {
-	return Item{ID: it.ID, TemplateID: it.TemplateID, Tab: it.Tab, Slot: it.Slot, Quantity: it.Quantity, Stats: it.Stats, EquipSlot: it.EquipSlot, Enhancement: it.Enhancement}
+	return Item{
+		ID:          it.ID,
+		TemplateID:  it.TemplateID,
+		Tab:         it.Tab,
+		Slot:        it.Slot,
+		Quantity:    it.Quantity,
+		Stats:       it.Stats,
+		EquipSlot:   it.EquipSlot,
+		Enhancement: it.Enhancement,
+	}
 }
 
 func itemsOf(its []model.Item) []Item {
@@ -382,12 +400,27 @@ func slotsOf(slots []model.Slot) []Slot {
 }
 
 func resultOf(res Changes) Result {
-	out := Result{Changed: slotsOf(res.Changed), Worn: itemsOf(res.Worn), Revision: res.Revision, Piece: res.Piece, Pieces: res.Pieces}
+	out := Result{
+		Changed:  slotsOf(res.Changed),
+		Worn:     itemsOf(res.Worn),
+		Revision: res.Revision,
+		Piece:    res.Piece,
+		Pieces:   res.Pieces,
+	}
 	if w := res.Wallet; w != nil {
 		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
 	}
 	if n := res.Sold; n != nil {
-		out.Sold = &Sold{Seller: n.Seller, Listing: n.Listing, Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance, Revision: n.Revision}
+		out.Sold = &Sold{
+			Seller:   n.Seller,
+			Listing:  n.Listing,
+			Template: n.Template,
+			Quantity: n.Quantity,
+			Price:    n.Price,
+			Fee:      n.Fee,
+			Balance:  n.Balance,
+			Revision: n.Revision,
+		}
 	}
 	out.Enhanced = res.Enhanced
 	if res.Look != nil {
@@ -446,8 +479,22 @@ func (r SearchRequest) model() model.Search {
 	for _, k := range r.Kinds {
 		kinds = append(kinds, model.Kind(k))
 	}
-	return model.Search{Kinds: kinds, Name: r.Name, MinLevel: r.MinLevel, MaxLevel: r.MaxLevel, MinStars: r.MinStars, MaxStars: r.MaxStars, Class: r.Class,
-		MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, Stat: r.Stat, MinStat: r.MinStat, MinEnhancement: r.MinEnhancement, Sort: model.SortBy(r.Sort), Page: r.Page}
+	return model.Search{
+		Kinds:          kinds,
+		Name:           r.Name,
+		MinLevel:       r.MinLevel,
+		MaxLevel:       r.MaxLevel,
+		MinStars:       r.MinStars,
+		MaxStars:       r.MaxStars,
+		Class:          r.Class,
+		MinPrice:       r.MinPrice,
+		MaxPrice:       r.MaxPrice,
+		Stat:           r.Stat,
+		MinStat:        r.MinStat,
+		MinEnhancement: r.MinEnhancement,
+		Sort:           model.SortBy(r.Sort),
+		Page:           r.Page,
+	}
 }
 
 // Listing is an item offered on the marketplace.
@@ -469,7 +516,23 @@ type Listing struct {
 func listingsOf(found []model.Listing) []Listing {
 	out := make([]Listing, 0, len(found))
 	for _, l := range found {
-		out = append(out, Listing{ID: l.ID, Seller: l.Seller, Template: l.Template, Quantity: l.Quantity, Price: l.Price, Stats: l.Stats, Enhancement: l.Enhancement, State: string(l.State), ListedAt: l.ListedAt, Expires: l.Expires, SoldAt: l.SoldAt, Fee: l.Fee})
+		out = append(
+			out,
+			Listing{
+				ID:          l.ID,
+				Seller:      l.Seller,
+				Template:    l.Template,
+				Quantity:    l.Quantity,
+				Price:       l.Price,
+				Stats:       l.Stats,
+				Enhancement: l.Enhancement,
+				State:       string(l.State),
+				ListedAt:    l.ListedAt,
+				Expires:     l.Expires,
+				SoldAt:      l.SoldAt,
+				Fee:         l.Fee,
+			},
+		)
 	}
 	return out
 }

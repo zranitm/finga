@@ -42,7 +42,12 @@ type TradeInput struct {
 func (in TradeInput) fingerprint() []byte {
 	var values []string
 	for _, side := range []TradeSide{in.A, in.B} {
-		values = append(values, side.Actor.Character.String(), strconv.FormatInt(side.Gold, 10), strconv.Itoa(len(side.Items)))
+		values = append(
+			values,
+			side.Actor.Character.String(),
+			strconv.FormatInt(side.Gold, 10),
+			strconv.Itoa(len(side.Items)),
+		)
 		for _, it := range side.Items {
 			values = append(values, it.ItemID.String(), strconv.Itoa(it.Quantity))
 		}
@@ -89,15 +94,17 @@ func (s *cases) Trade(ctx context.Context, in TradeInput) (Changes, Changes, err
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var forB Changes
 		var err error
-		resA, err = uow.Idempotency().Run(ctx, in.A.Actor.Account, scopeTrade, in.Key, in.fingerprint(), func() (Changes, error) {
-			a, b, err := s.trade(ctx, uow, in)
-			forB = b
-			return a, err
-		})
+		resA, err = uow.Idempotency().
+			Run(ctx, in.A.Actor.Account, scopeTrade, in.Key, in.fingerprint(), func() (Changes, error) {
+				a, b, err := s.trade(ctx, uow, in)
+				forB = b
+				return a, err
+			})
 		if err != nil {
 			return err
 		}
-		resB, err = uow.Idempotency().Run(ctx, in.B.Actor.Account, scopeTradeB, in.Key, in.fingerprint(), func() (Changes, error) { return forB, nil })
+		resB, err = uow.Idempotency().
+			Run(ctx, in.B.Actor.Account, scopeTradeB, in.Key, in.fingerprint(), func() (Changes, error) { return forB, nil })
 		return err
 	})
 	if err != nil {
@@ -131,7 +138,9 @@ func (s *cases) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Chang
 	var pending []transfer
 	for k, w := range sides {
 		for _, offered := range w.side.Items {
-			it, err := uow.Items().LockOwned(ctx, offered.ItemID, w.side.Actor.Character) // a worn item is ErrItemWorn; one listed, sold or another's is not found
+			it, err := uow.Items().
+				LockOwned(ctx, offered.ItemID, w.side.Actor.Character)
+				// a worn item is ErrItemWorn; one listed, sold or another's is not found
 			if err != nil {
 				return Changes{}, Changes{}, err
 			}
@@ -187,17 +196,27 @@ type transfer struct {
 }
 
 func isFull(err error) bool {
-	return errors.Is(err, kernel.ErrEquipTabFull) || errors.Is(err, kernel.ErrUseTabFull) || errors.Is(err, kernel.ErrEtcTabFull)
+	return errors.Is(err, kernel.ErrEquipTabFull) || errors.Is(err, kernel.ErrUseTabFull) ||
+		errors.Is(err, kernel.ErrEtcTabFull)
 }
 
 // splitOff takes quantity of a stack into an item of its own, which has no slot yet; the rest stays where it was.
-func (s *cases) splitOff(ctx context.Context, uow UnitOfWork, w *swap, it model.Item, quantity int, cause model.Cause, now time.Time) (model.Item, error) {
+func (s *cases) splitOff(
+	ctx context.Context,
+	uow UnitOfWork,
+	w *swap,
+	it model.Item,
+	quantity int,
+	cause model.Cause,
+	now time.Time,
+) (model.Item, error) {
 	owner := w.side.Actor.Character
 	rest := it.Quantity - quantity
 	if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
 		return model.Item{}, err
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 		return model.Item{}, err
 	}
 	for k := range w.inv {
@@ -226,7 +245,8 @@ func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 		if err := uow.Items().Insert(ctx, given); err != nil {
 			return err
 		}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventCreated, QuantityDelta: given.Quantity, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventCreated, QuantityDelta: given.Quantity, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
 			return err
 		}
 	} else {
@@ -236,7 +256,8 @@ func (s *cases) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause mo
 		t.from.res.Changed = append(t.from.res.Changed, model.Slot{Tab: given.Tab, Slot: given.Slot})
 		t.from.inv = slices.DeleteFunc(t.from.inv, func(x model.Item) bool { return x.ID == given.ID })
 	}
-	if err := uow.Events().Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventTraded, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventTraded, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
 		return err
 	}
 	given.Owner, given.Tab, given.Slot = to, tmpl.Tab, slot

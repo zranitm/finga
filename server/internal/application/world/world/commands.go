@@ -81,6 +81,12 @@ func (w *World) Sold(n model.SoldNotice) {
 		return
 	}
 	if err := at.inst.TellSold(n); err != nil {
-		w.deps.Logger.Warn("a seller was not told of a sale: their map couldn't take it", "character_id", n.Seller, "err", err)
+		w.deps.Logger.Warn(
+			"a seller was not told of a sale: their map couldn't take it",
+			"character_id",
+			n.Seller,
+			"err",
+			err,
+		)
 	}
 }

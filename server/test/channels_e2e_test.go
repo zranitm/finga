@@ -16,7 +16,12 @@ import (
 // A region's channels through the stack (large-regions.md section 4): with two players a channel, a third joins channel 2, the list shows both, and a switch to 2 lands where the player stood, among channel 2's players, who see them come.
 func TestARegionsChannels(t *testing.T) {
 	t.Parallel()
-	s := e2etest.NewStackBuilt(t, e2etest.GameData(t), dependencies.Build, func(c *config.Config) { c.World.Channels.Cap = 2 })
+	s := e2etest.NewStackBuilt(
+		t,
+		e2etest.GameData(t),
+		dependencies.Build,
+		func(c *config.Config) { c.World.Channels.Cap = 2 },
+	)
 	join := func(user, name string, at gamedata.Point) (*e2etest.Looter, *clientv1.Snapshot, string) {
 		token, id := s.CreateCharacter(t, user, name, "warrior")
 		s.Place(t, id, "test_region", at, 100, 0)
@@ -31,7 +36,8 @@ func TestARegionsChannels(t *testing.T) {
 		t.Fatalf("joined channels %v; want Ann and Bo in 1, Cy in 2", got)
 	}
 	list := ann.Channels(t, "c-1").GetChannels()
-	if list.GetCap() != 2 || len(list.GetChannels()) != 2 || list.GetChannels()[0].GetPlayers() != 2 || list.GetChannels()[1].GetPlayers() != 1 {
+	if list.GetCap() != 2 || len(list.GetChannels()) != 2 || list.GetChannels()[0].GetPlayers() != 2 ||
+		list.GetChannels()[1].GetPlayers() != 1 {
 		t.Fatalf("channels %+v; want 1 with two, 2 with one, of 2", list)
 	}
 	if r := ann.SwitchChannel(t, "s-1", 1); r.GetOk() {
@@ -53,15 +59,21 @@ func TestARegionsChannels(t *testing.T) {
 	}) || change == nil {
 		t.Fatal("no MapChange and Snapshot after the switch")
 	}
-	if change.GetMapId() != "test_region" || change.GetX() != start.X || change.GetZ() != start.Z || snap.GetChannel() != 2 {
-		t.Fatalf("map change %+v, snapshot channel %d; want the test region where Ann stood, channel 2", change, snap.GetChannel())
+	if change.GetMapId() != "test_region" || change.GetX() != start.X || change.GetZ() != start.Z ||
+		snap.GetChannel() != 2 {
+		t.Fatalf(
+			"map change %+v, snapshot channel %d; want the test region where Ann stood, channel 2",
+			change,
+			snap.GetChannel(),
+		)
 	}
 	if !slices.ContainsFunc(snap.GetPlayers(), func(v *clientv1.PlayerView) bool { return v.GetName() == "Cyd" }) {
 		t.Fatalf("channel 2's snapshot has %+v; want Cy", snap.GetPlayers())
 	}
 	if !cy.Pump(5*time.Second, func(m wsconn.Message) bool {
 		d, ok := m.Data.(*clientv1.Delta)
-		return ok && slices.ContainsFunc(d.GetPlayers(), func(v *clientv1.PlayerView) bool { return v.GetId() == annID })
+		return ok &&
+			slices.ContainsFunc(d.GetPlayers(), func(v *clientv1.PlayerView) bool { return v.GetId() == annID })
 	}) {
 		t.Fatal("Cy didn't see Ann come")
 	}

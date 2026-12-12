@@ -29,13 +29,19 @@ type Derived struct {
 // minus is d less o, stat by stat.
 func (d Derived) minus(o Derived) Derived {
 	return Derived{
-		MaxHP:          d.MaxHP - o.MaxHP,
-		PhysicalAttack: d.PhysicalAttack - o.PhysicalAttack, MagicAttack: d.MagicAttack - o.MagicAttack,
-		PhysicalDefense: d.PhysicalDefense - o.PhysicalDefense, MagicDefense: d.MagicDefense - o.MagicDefense,
-		Accuracy: d.Accuracy - o.Accuracy, Evasion: d.Evasion - o.Evasion,
-		CritRate: d.CritRate - o.CritRate, CritDamage: d.CritDamage - o.CritDamage, Penetration: d.Penetration - o.Penetration,
-		HPRegen:       d.HPRegen - o.HPRegen,
-		CooldownSpeed: d.CooldownSpeed - o.CooldownSpeed, MoveSpeed: d.MoveSpeed - o.MoveSpeed,
+		MaxHP:           d.MaxHP - o.MaxHP,
+		PhysicalAttack:  d.PhysicalAttack - o.PhysicalAttack,
+		MagicAttack:     d.MagicAttack - o.MagicAttack,
+		PhysicalDefense: d.PhysicalDefense - o.PhysicalDefense,
+		MagicDefense:    d.MagicDefense - o.MagicDefense,
+		Accuracy:        d.Accuracy - o.Accuracy,
+		Evasion:         d.Evasion - o.Evasion,
+		CritRate:        d.CritRate - o.CritRate,
+		CritDamage:      d.CritDamage - o.CritDamage,
+		Penetration:     d.Penetration - o.Penetration,
+		HPRegen:         d.HPRegen - o.HPRegen,
+		CooldownSpeed:   d.CooldownSpeed - o.CooldownSpeed,
+		MoveSpeed:       d.MoveSpeed - o.MoveSpeed,
 	}
 }
 

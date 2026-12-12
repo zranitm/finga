@@ -33,7 +33,8 @@ func (t *Team) focusOf(tick, hold uint64, me Self, seen []Seen) *Seen {
 	var best *Seen
 	for k := range seen {
 		o := &seen[k]
-		if o.Side != me.Side && o.Up && nearSide(o.Body, me, seen) && (best == nil || o.HP*best.MaxHP < best.HP*o.MaxHP) {
+		if o.Side != me.Side && o.Up && nearSide(o.Body, me, seen) &&
+			(best == nil || o.HP*best.MaxHP < best.HP*o.MaxHP) {
 			best = o
 		}
 	}
@@ -50,7 +51,8 @@ func nearSide(b model.Body, me Self, seen []Seen) bool {
 		return true
 	}
 	for _, s := range seen {
-		if s.Side == me.Side && s.ID != me.ID && s.Up && nav.Distance(at, nav.Point{X: s.Body.X, Z: s.Body.Z}) <= focusReach {
+		if s.Side == me.Side && s.ID != me.ID && s.Up &&
+			nav.Distance(at, nav.Point{X: s.Body.X, Z: s.Body.Z}) <= focusReach {
 			return true
 		}
 	}
@@ -76,7 +78,8 @@ func (b *Brain) mend(v View, others []Seen, yaw float32, lock model.EntityRef) (
 	for k := range others {
 		o := &others[k]
 		near := v.Battle == nil || nav.Distance(point(me.State), nav.Point{X: o.Body.X, Z: o.Body.Z}) <= healReach
-		if o.Side == me.Side && o.ID != me.ID && o.Up && near && low(o.HP, o.MaxHP) && (!found || o.HP*most < hp*o.MaxHP) {
+		if o.Side == me.Side && o.ID != me.ID && o.Up && near && low(o.HP, o.MaxHP) &&
+			(!found || o.HP*most < hp*o.MaxHP) {
 			lowest, hp, most, found = o, o.HP, o.MaxHP, true
 		}
 	}
@@ -101,7 +104,8 @@ func (b *Brain) heals(me Self, others []Seen, st gamedata.Stage, t *Seen) bool {
 		left--
 	}
 	for k := range others {
-		if o := &others[k]; o.ID != t.ID && o.ID != me.ID && o.Side == me.Side && o.Up && o.HP < o.MaxHP && gap(o) < gap(t) {
+		if o := &others[k]; o.ID != t.ID && o.ID != me.ID && o.Side == me.Side && o.Up && o.HP < o.MaxHP &&
+			gap(o) < gap(t) {
 			left--
 		}
 	}

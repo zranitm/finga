@@ -136,7 +136,10 @@ func TestAChargeEndsOnTheFirstPlayerItMeetsOrAWallOrAMob(t *testing.T) {
 	// charge runs the mushroom's charge at a player at (20, 16) beside a slime that starts at (slimeX, 16.875), and returns its windup, its views after, and whether it hit.
 	charge := func(t *testing.T, data *gamedata.Data, slimeX float64) (model.MobAttacked, []model.MobView, bool) {
 		m := meadow(t, open(), spawn("orange_mushroom", 1, 20, 20, 0.01), spawn("green_slime", 1, slimeX, 16.875, 0.01))
-		a := mobs.NewArena(mobs.Deps{Map: m, Data: data, Roll: worldtest.FixedRoll{V: 0.5}}, mobs.Tuning{TickInterval: tick})
+		a := mobs.NewArena(
+			mobs.Deps{Map: m, Data: data, Roll: worldtest.FixedRoll{V: 0.5}},
+			mobs.Tuning{TickInterval: tick},
+		)
 		p := []mobs.Body{player(20, 16)}
 		var at model.MobAttacked
 		hit := false
@@ -158,23 +161,43 @@ func TestAChargeEndsOnTheFirstPlayerItMeetsOrAWallOrAMob(t *testing.T) {
 	}
 	for _, cell := range []string{"32", "1"} { // in 1 m cells, the slime's cell is far from the mushroom's
 		t.Run("a mob waiting beside the player in its lane, cells of "+cell+" m", func(t *testing.T) {
-			at, v, hit := charge(t, withCell(t, cell), 20) // the slime touches the player, between them and the mushroom
+			at, v, hit := charge(
+				t,
+				withCell(t, cell),
+				20,
+			) // the slime touches the player, between them and the mushroom
 			touching := 16.875 + 0.5 + 0.5625
 			if math.Abs(at.ToZ-touching) > 1e-9 {
-				t.Fatalf("windup %+v; want its end, which the telegraph's lane runs to, touching the slime at z %v", at, touching)
+				t.Fatalf(
+					"windup %+v; want its end, which the telegraph's lane runs to, touching the slime at z %v",
+					at,
+					touching,
+				)
 			}
 			if hit || math.Abs(v[0].Z-touching) > 1e-6 {
-				t.Fatalf("the mushroom ended at z %v, hitting %v; want it stopped touching the slime, short of the player", v[0].Z, hit)
+				t.Fatalf(
+					"the mushroom ended at z %v, hitting %v; want it stopped touching the slime, short of the player",
+					v[0].Z,
+					hit,
+				)
 			}
 		})
 	}
 	t.Run("a mob that steps into its lane after the windup", func(t *testing.T) {
-		at, v, hit := charge(t, worldtest.LoadData(t), 21.2) // off the lane at the windup, the slime hops to the player's side, into it
+		at, v, hit := charge(
+			t,
+			worldtest.LoadData(t),
+			21.2,
+		) // off the lane at the windup, the slime hops to the player's side, into it
 		if at.ToZ > 16.5 {
 			t.Fatalf("windup %+v; want it run to the player, the slime off its lane then", at)
 		}
 		if gap := distance(v[0], v[1].X, v[1].Z) - (0.5 + 0.5625); hit || math.Abs(gap) > 1e-6 {
-			t.Fatalf("the mushroom ended %.4f m from touching the slime, hitting %v; want it stopped touching it, short of the player", gap, hit)
+			t.Fatalf(
+				"the mushroom ended %.4f m from touching the slime, hitting %v; want it stopped touching it, short of the player",
+				gap,
+				hit,
+			)
 		}
 	})
 }
@@ -209,7 +232,11 @@ func TestChargersRingingAPlayerLandTheirCharges(t *testing.T) {
 
 // A neighbour walking past a charger's side, already overlapping it, doesn't cut the charge off from a player just ahead: it goes no more than crowdedBy deeper into the neighbour before it meets them.
 func TestAChargePastANeighbourAtItsSideLandsOnAPlayerJustAhead(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 1, 20.375, 20, 0.001), spawn("orange_mushroom", 1, 20, 20, 0.001)), worldtest.FixedRoll{V: 0.5})
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 1, 20.375, 20, 0.001), spawn("orange_mushroom", 1, 20, 20, 0.001)),
+		worldtest.FixedRoll{V: 0.5},
+	)
 	p := []mobs.Body{player(20, a.Views()[1].Z-0.5625-playerRadius-0.05)}
 	var at model.MobAttacked
 	n := uint64(1)
@@ -233,7 +260,12 @@ func TestAChargePastANeighbourAtItsSideLandsOnAPlayerJustAhead(t *testing.T) {
 		overlap := 0.5 + 0.5625 - math.Hypot(dx, dz)
 		gap := distance(mushroom, p[0].X, p[0].Z) - 0.5625 - playerRadius
 		if overlap < 0.15 || overlap > 0.25 || off < 55 || off > 65 || gap > 0.15 {
-			t.Fatalf("at the windup the slime overlaps the mushroom by %.3f m, %.1f° off its heading, the player %.3f m ahead; want the case: about 0.2 m, 60°, a few cm", overlap, off, gap)
+			t.Fatalf(
+				"at the windup the slime overlaps the mushroom by %.3f m, %.1f° off its heading, the player %.3f m ahead; want the case: about 0.2 m, 60°, a few cm",
+				overlap,
+				off,
+				gap,
+			)
 		}
 	}
 	if hits := landed(a, p, n, 26); len(hits) == 0 { // the windup's 800 ms and the travel's 400
@@ -265,7 +297,13 @@ func TestASpitFliesToItsTargetUnlessAWallStopsIt(t *testing.T) {
 func TestASpitFliesOverDeepWaterAndACliffsFace(t *testing.T) {
 	for _, mark := range []string{"deep water", "a cliff's face"} {
 		t.Run(mark, func(t *testing.T) {
-			g := sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: sim.NewTerrain(1, 41, 41, make([]float64, 41*41), 0.7), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+			g := sim.Geometry{
+				SizeX:     40,
+				SizeZ:     40,
+				Terrain:   sim.NewTerrain(1, 41, 41, make([]float64, 41*41), 0.7),
+				Boxes:     []sim.Box{},
+				Cylinders: []sim.Cylinder{},
+			}
 			strip := make([]bool, 41*41)
 			for x := range 41 {
 				strip[17*41+x] = true // cells from z 16 to 18
@@ -292,7 +330,15 @@ func TestASpitterWalksRoundAWallToSpit(t *testing.T) {
 	for _, id := range []string{"cave_bat", "vampire_bat"} {
 		t.Run(id, func(t *testing.T) {
 			def, _ := worldtest.LoadData(t).Mob(id)
-			a := newArena(t, meadow(t, open(sim.Box{X: 20, Z: 17, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3}), spawn(id, 1, 20, 20, 0.01)), worldtest.FixedRoll{V: 0.5})
+			a := newArena(
+				t,
+				meadow(
+					t,
+					open(sim.Box{X: 20, Z: 17, HalfW: 3, HalfD: 0.25, UX: 1, Top: 3}),
+					spawn(id, 1, 20, 20, 0.01),
+				),
+				worldtest.FixedRoll{V: 0.5},
+			)
 			v := a.Views()[0]
 			p := player(20, v.Z-6) // in range, straight behind the wall
 			got := stepThrough(a, 1, 400, p)
@@ -306,7 +352,11 @@ func TestASpitterWalksRoundAWallToSpit(t *testing.T) {
 				t.Fatalf("windups %+v; want a spit in 18 s", got.started)
 			}
 			if first := spits[0]; math.Hypot(first.ToX-v.X, first.ToZ-v.Z) < 3 {
-				t.Fatalf("first spit from (%.2f, %.2f); want it from round the wall, not where it stood behind it", first.ToX, first.ToZ)
+				t.Fatalf(
+					"first spit from (%.2f, %.2f); want it from round the wall, not where it stood behind it",
+					first.ToX,
+					first.ToZ,
+				)
 			}
 			hits := 0
 			for _, l := range got.landed {
@@ -360,7 +410,13 @@ func stepThrough(a *mobs.Arena, from, to uint64, players ...mobs.Body) happened 
 
 // slay is a strike at (x, z) that kills whatever mob stands there.
 func slay(x, z float64) mobs.Strike {
-	return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.01}, Most: 1, Power: strong, Aim: model.Aim{X: x, Z: z}}
+	return mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 0.01},
+		Most:  1,
+		Power: strong,
+		Aim:   model.Aim{X: x, Z: z},
+	}
 }
 
 // heading is the unit vector a mob's yaw faces in x and z.
@@ -395,7 +451,16 @@ func TestABossAlternatesItsAttacks(t *testing.T) {
 		order = append(order, [2]uint64{s.Tick, uint64(s.Attack)})
 	}
 	// The hop is busy 1.3 s and ready every 4.75 s, the slam busy 1.6 s and ready every 9.25 s, so the slam ready at 212 waits for the hop.
-	if want := [][2]uint64{{1 + wait, 0}, {27 + wait, 1}, {96 + wait, 0}, {191 + wait, 0}, {217 + wait, 1}}; !slices.Equal(order, want) {
+	if want := [][2]uint64{
+		{1 + wait, 0},
+		{27 + wait, 1},
+		{96 + wait, 0},
+		{191 + wait, 0},
+		{217 + wait, 1},
+	}; !slices.Equal(
+		order,
+		want,
+	) {
 		t.Fatalf("attacks by tick %v; want %v", order, want)
 	}
 }
@@ -419,7 +484,13 @@ func TestAKilledMobLandsNothing(t *testing.T) {
 	a = alone(t, "cave_bat")
 	v = a.Views()[0]
 	p = player(20, v.Z-6)
-	if got := stepThrough(a, 1, 13+wait, p); len(got.started) != 1 || len(got.landed) != 0 { // its spit thrown at tick 13+wait, 6 m to fly
+	if got := stepThrough(
+		a,
+		1,
+		13+wait,
+		p,
+	); len(got.started) != 1 ||
+		len(got.landed) != 0 { // its spit thrown at tick 13+wait, 6 m to fly
 		t.Fatalf("windups %+v, landings %+v; want the spit thrown and in flight", got.started, got.landed)
 	}
 	if blow, _ := one(t, a.Strike(slay(v.X, v.Z))); blow.Killed == nil {
@@ -497,10 +568,19 @@ func TestAShooterHoldsAtRange(t *testing.T) {
 			}
 			v := a.Views()[0]
 			if d := distance(v, p.X, p.Z); d > inRange+1e-9 || d < min(tt.off, inRange-step)-1e-9 {
-				t.Fatalf("the bat %.3f m off the player; want it where it stood if in range, else within a step of where its spit first reaches, %.3f m", d, inRange)
+				t.Fatalf(
+					"the bat %.3f m off the player; want it where it stood if in range, else within a step of where its spit first reaches, %.3f m",
+					d,
+					inRange,
+				)
 			}
 			if got := stepThrough(a, 41, 100, p); len(got.started) == 0 || distance(a.Views()[0], v.X, v.Z) != 0 {
-				t.Fatalf("windups %+v, the bat moved to (%.3f, %.3f); want it spitting again from where it held", got.started, a.Views()[0].X, a.Views()[0].Z)
+				t.Fatalf(
+					"windups %+v, the bat moved to (%.3f, %.3f); want it spitting again from where it held",
+					got.started,
+					a.Views()[0].X,
+					a.Views()[0].Z,
+				)
 			}
 		})
 	}
@@ -541,7 +621,11 @@ func TestAProvokedMobFollowsItsAttackerThenWalksBack(t *testing.T) {
 	p := player(20, 5) // 15 m off: out of its sight even after following them 5 m
 	a.Step(1, []mobs.Body{p}, nil)
 	s := slay(home.X, home.Z)
-	s.By, s.Power = p.ID, model.Attacker{Damage: gamedata.Physical, PhysicalAttack: 1, Accuracy: 0} // a MISS provokes too
+	s.By, s.Power = p.ID, model.Attacker{
+		Damage:         gamedata.Physical,
+		PhysicalAttack: 1,
+		Accuracy:       0,
+	} // a MISS provokes too
 	if blow, _ := one(t, a.Strike(s)); !blow.Damage.Miss {
 		t.Fatalf("blow %+v; want a MISS, which neither flinches nor pushes", blow)
 	}
@@ -569,12 +653,23 @@ func TestAMobAttacksWhoItCanReachOnlyWhenStuck(t *testing.T) {
 		v := a.Views()[0]
 		beside := player(v.X-1.3, v.Z) // in its bite's reach, out of its way
 		if got := stepThrough(a, 2, 30, far, beside); len(got.started) != 0 || a.Views()[0].Z < v.Z+2 {
-			t.Fatalf("windups %+v, boar %+v; want it walking on to its target, no bite at the player beside it", got.started, a.Views()[0])
+			t.Fatalf(
+				"windups %+v, boar %+v; want it walking on to its target, no bite at the player beside it",
+				got.started,
+				a.Views()[0],
+			)
 		}
 	})
 	for _, cell := range []string{"32", "1"} { // in 1 m cells, the player beside the boar is in another cell
 		boar := func(t *testing.T, g sim.Geometry) *mobs.Arena {
-			return mobs.NewArena(mobs.Deps{Map: meadow(t, g, spawn("wild_boar", 1, 20, 20, 0.01)), Data: withCell(t, cell), Roll: worldtest.FixedRoll{V: 0.5}}, mobs.Tuning{TickInterval: tick})
+			return mobs.NewArena(
+				mobs.Deps{
+					Map:  meadow(t, g, spawn("wild_boar", 1, 20, 20, 0.01)),
+					Data: withCell(t, cell),
+					Roll: worldtest.FixedRoll{V: 0.5},
+				},
+				mobs.Tuning{TickInterval: tick},
+			)
 		}
 		stuck(t, cell, boar)
 	}
@@ -590,7 +685,11 @@ func stuck(t *testing.T, cell string, boar func(t *testing.T, g sim.Geometry) *m
 		block := player(v.X, v.Z+1.25) // touching its north side, between it and its target
 		got := stepThrough(a, 2, 40, far, block)
 		if len(got.started) != 1 || len(got.landed) != 1 || got.landed[0].Hits[0].Player != block.ID {
-			t.Fatalf("windups %+v, landings %+v; want a bite on the player in its way once it stalled against them and waited", got.started, got.landed)
+			t.Fatalf(
+				"windups %+v, landings %+v; want a bite on the player in its way once it stalled against them and waited",
+				got.started,
+				got.landed,
+			)
 		}
 		if w := got.started[0]; w.Yaw != model.YawOf(block.X-w.ToX, block.Z-w.ToZ) {
 			t.Fatalf("windup %+v; want it turned to the player in its way", w)
@@ -606,7 +705,14 @@ func stuck(t *testing.T, cell string, boar func(t *testing.T, g sim.Geometry) *m
 			t.Fatalf("windups %+v, boar %+v; want it waiting still at its spot", got.started, a.Views()[0])
 		}
 		near := player(v.X+1.6, v.Z) // come into its bite's reach
-		if got := stepThrough(a, 71, 71+wait, far, near); len(got.started) != 1 || got.started[0].Tick != 71+wait || math.Abs(float64(got.started[0].Yaw)-math.Pi/2) > 1e-3 {
+		if got := stepThrough(
+			a,
+			71,
+			71+wait,
+			far,
+			near,
+		); len(got.started) != 1 || got.started[0].Tick != 71+wait ||
+			math.Abs(float64(got.started[0].Yaw)-math.Pi/2) > 1e-3 {
 			t.Fatalf("windups %+v; want a bite east at the player come beside it, after its wait", got.started)
 		}
 	})
@@ -624,7 +730,12 @@ func TestMobsOnOneSpotDontAttackTillTheyHaveParted(t *testing.T) {
 		apart := distance(v[0], v[1].X, v[1].Z)
 		for _, s := range a.Started() {
 			if overlap := 2*slime.Radius - apart; overlap > 0.25 {
-				t.Fatalf("tick %d: mob %d began an attack %.3f m into the other; want them parted first", n, s.Mob, overlap)
+				t.Fatalf(
+					"tick %d: mob %d began an attack %.3f m into the other; want them parted first",
+					n,
+					s.Mob,
+					overlap,
+				)
 			}
 			attacked[s.Mob] = true
 		}

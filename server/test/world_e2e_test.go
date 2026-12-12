@@ -43,11 +43,19 @@ func TestARestartBringsPlayersBackByReconnecting(t *testing.T) {
 		}
 		var level int
 		var exp int64
-		if err := s.DB.QueryRow(context.Background(), `SELECT level, exp FROM characters WHERE id = $1`, l.ID).Scan(&level, &exp); err != nil {
+		if err := s.DB.QueryRow(context.Background(), `SELECT level, exp FROM characters WHERE id = $1`, l.ID).
+			Scan(&level, &exp); err != nil {
 			t.Fatal(err)
 		}
 		if c := w.GetCharacter(); int(c.GetLevel()) != level || c.GetExp() != exp {
-			t.Fatalf("%s is welcomed back at level %d with %d EXP, the database holds %d and %d", l.ID, c.GetLevel(), c.GetExp(), level, exp)
+			t.Fatalf(
+				"%s is welcomed back at level %d with %d EXP, the database holds %d and %d",
+				l.ID,
+				c.GetLevel(),
+				c.GetExp(),
+				level,
+				exp,
+			)
 		}
 	}
 	if held := s.InventoryTotals(t, ls[0].ID); held["red_potion"] == 0 {

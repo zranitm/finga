@@ -42,7 +42,12 @@ func TestPromotion(t *testing.T) {
 				t.Fatalf("condition %+v unmet", c)
 			}
 		}
-		if r := p.Command(t, "p-1", &clientv1.Promote{NpcId: "warrior_trainer", Class: "thief"}); r.GetOk() || r.GetCode() != code("NOT_YOUR_NEXT_CLASS") {
+		if r := p.Command(
+			t,
+			"p-1",
+			&clientv1.Promote{NpcId: "warrior_trainer", Class: "thief"},
+		); r.GetOk() ||
+			r.GetCode() != code("NOT_YOUR_NEXT_CLASS") {
 			t.Fatalf("promoting to a class the trainer doesn't train: %+v", r)
 		}
 
@@ -66,7 +71,12 @@ func TestPromotion(t *testing.T) {
 			t.Fatalf("%d wooden swords in the bag; want 1", rows)
 		}
 
-		if r := p.Command(t, "p-3", &clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"}); r.GetOk() || r.GetCode() != code("NOT_YOUR_NEXT_CLASS") {
+		if r := p.Command(
+			t,
+			"p-3",
+			&clientv1.Promote{NpcId: "warrior_trainer", Class: "warrior"},
+		); r.GetOk() ||
+			r.GetCode() != code("NOT_YOUR_NEXT_CLASS") {
 			t.Fatalf("promoting again: %+v", r)
 		}
 		// The class is saved at once, so a fresh login comes back a Warrior.

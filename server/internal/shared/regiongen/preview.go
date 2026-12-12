@@ -48,7 +48,9 @@ func (r *Region) Preview() *image.NRGBA {
 		}
 	}
 	line := func(a, b [2]float64, c color.NRGBA) {
-		steps := int(math.Ceil(math.Sqrt(float64((b[0]-a[0])*(b[0]-a[0]))+float64((b[1]-a[1])*(b[1]-a[1]))) * float64(2*k)))
+		steps := int(
+			math.Ceil(math.Sqrt(float64((b[0]-a[0])*(b[0]-a[0]))+float64((b[1]-a[1])*(b[1]-a[1]))) * float64(2*k)),
+		)
 		for i := range steps + 1 {
 			p := lerp2(a, b, float64(i)/float64(max(steps, 1)))
 			dot(p[0], p[1], c, 0)
@@ -94,7 +96,17 @@ func (r *Region) Preview() *image.NRGBA {
 
 // unitCircle is the i-th of 32 points round a unit circle, from a table so no sine is taken.
 func unitCircle(i int) (float64, float64) {
-	q := [...]float64{0, 0.19509032201612825, 0.3826834323650898, 0.5555702330196022, 0.7071067811865476, 0.8314696123025452, 0.9238795325112867, 0.9807852804032304, 1}
+	q := [...]float64{
+		0,
+		0.19509032201612825,
+		0.3826834323650898,
+		0.5555702330196022,
+		0.7071067811865476,
+		0.8314696123025452,
+		0.9238795325112867,
+		0.9807852804032304,
+		1,
+	}
 	j := i % 8
 	switch i / 8 {
 	case 0:

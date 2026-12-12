@@ -16,7 +16,11 @@ var unreachedGround = []struct {
 	area  [4]float64 // x, z, width and depth from the south-west corner, edges included
 	why   string
 }{
-	{"forest", [4]float64{43.5, 23.5, 13, 9}, "the mesa, 1.2 m, that only a jump climbs: the scoped ledge rule (Systems → Combat) keeps it until mobs climb"},
+	{
+		"forest",
+		[4]float64{43.5, 23.5, 13, 9},
+		"the mesa, 1.2 m, that only a jump climbs: the scoped ledge rule (Systems → Combat) keeps it until mobs climb",
+	},
 }
 
 // band is how far over and under a mob's feet a player's may stand, centre to centre within across, for one of its blows to land.
@@ -93,7 +97,15 @@ func TestEveryMobReachesAPlayerAnywhereInItsLeash(t *testing.T) {
 					}
 				}
 				if missed > 0 {
-					t.Errorf("%s (%s): %d spots a player reaches inside its leash where none of its blows lands, the first at (%.2f, %.2f), %.2f m up", h.what, h.mob, missed, first.X, first.Z, g.GroundAt(first))
+					t.Errorf(
+						"%s (%s): %d spots a player reaches inside its leash where none of its blows lands, the first at (%.2f, %.2f), %.2f m up",
+						h.what,
+						h.mob,
+						missed,
+						first.X,
+						first.Z,
+						g.GroundAt(first),
+					)
 				}
 			}
 		})
@@ -103,7 +115,8 @@ func TestEveryMobReachesAPlayerAnywhereInItsLeash(t *testing.T) {
 // excused reports whether q lies on ground unreachedGround lets map id keep from its mobs.
 func excused(id string, q nav.Point) bool {
 	for _, u := range unreachedGround {
-		if u.mapID == id && q.X >= u.area[0] && q.X <= u.area[0]+u.area[2] && q.Z >= u.area[1] && q.Z <= u.area[1]+u.area[3] {
+		if u.mapID == id && q.X >= u.area[0] && q.X <= u.area[0]+u.area[2] && q.Z >= u.area[1] &&
+			q.Z <= u.area[1]+u.area[3] {
 			return true
 		}
 	}

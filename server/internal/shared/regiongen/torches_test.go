@@ -29,7 +29,13 @@ func TestTorchesHangAlongATunnelsTwoWalls(t *testing.T) {
 	for k, h := range hung {
 		south := k >= 10 // left of an eastward path is north
 		if off := math.Abs(h.Z - 64); off < 1.5 || off > 2.5 || (h.Z < 64) != south {
-			t.Fatalf("torch %d at (%v, %v); want by the %s wall's foot, a cell and a half short of the rock 3 m off the path", k, h.X, h.Z, map[bool]string{true: "south", false: "north"}[south])
+			t.Fatalf(
+				"torch %d at (%v, %v); want by the %s wall's foot, a cell and a half short of the rock 3 m off the path",
+				k,
+				h.X,
+				h.Z,
+				map[bool]string{true: "south", false: "north"}[south],
+			)
 		}
 		if want := map[bool]float64{true: 0, false: 180}[south]; h.Yaw != want {
 			t.Errorf("torch %d faces %v; want %v, across the tunnel", k, h.Yaw, want)
@@ -122,7 +128,12 @@ func TestTorchesHangAtAWanderingWallsFoot(t *testing.T) {
 	for _, h := range hung {
 		ux, uz := mapfile.Axis(h.Yaw)
 		if back := float64(1.5 * cell); rock(h.X, h.Z) || !rock(h.X+float64(uz*back), h.Z-float64(ux*back)) {
-			t.Errorf("a torch at (%v, %v) facing %v; want it on carved floor, the rock a cell and a half behind", h.X, h.Z, h.Yaw)
+			t.Errorf(
+				"a torch at (%v, %v) facing %v; want it on carved floor, the rock a cell and a half behind",
+				h.X,
+				h.Z,
+				h.Yaw,
+			)
 		}
 	}
 }
@@ -141,7 +152,14 @@ func TestTheTestCavesTorchesStandAtTheirWallsFeet(t *testing.T) {
 		at := tr.Height(h.X, h.Z)
 		ahead, behind := tr.Height(h.X+f[0], h.Z+f[1]), tr.Height(h.X-float64(2*f[0]), h.Z-float64(2*f[1]))
 		if math.Abs(ahead-at) > 0.5 || behind-at < p.Rock.Height/2 {
-			t.Errorf("the torch at (%g, %g) facing %v: the ground %g ahead and %g behind; want floor ahead, the wall behind", h.X, h.Z, f, ahead-at, behind-at)
+			t.Errorf(
+				"the torch at (%g, %g) facing %v: the ground %g ahead and %g behind; want floor ahead, the wall behind",
+				h.X,
+				h.Z,
+				f,
+				ahead-at,
+				behind-at,
+			)
 		}
 	}
 }
@@ -153,7 +171,11 @@ func TestTheLightMapClampsAtFull(t *testing.T) {
 	p := flat()
 	cave(&p)
 	p.Features = []Feature{{Hall: &Hall{Area: [][2]float64{{32, 32}, {96, 32}, {96, 96}, {32, 96}}}}}
-	p.Pieces = []Piece{{Model: "test_torch", At: &[2]float64{60, 64}}, {Model: "test_torch", At: &[2]float64{40, 40}}, {Model: "test_torch", At: &[2]float64{61, 64}}}
+	p.Pieces = []Piece{
+		{Model: "test_torch", At: &[2]float64{60, 64}},
+		{Model: "test_torch", At: &[2]float64{40, 40}},
+		{Model: "test_torch", At: &[2]float64{61, 64}},
+	}
 	r, err := Generate(p, k, body(t))
 	if err != nil {
 		t.Fatal(err)
@@ -233,7 +255,10 @@ func TestScatterKeepsClearOfTorches(t *testing.T) {
 	cave(&p)
 	p.Features = []Feature{{Hall: &Hall{Area: [][2]float64{{24, 24}, {104, 24}, {104, 104}, {24, 104}}}}}
 	p.Torches = &Torches{Spacing: 8, Model: "torch_mounted"}
-	p.Biomes["meadow"] = Biome{Colours: flat().Biomes["meadow"].Colours, Scatter: []Scatter{{Model: "pebbles", Spacing: 1, Away: Away{Torch: 1.5}}}}
+	p.Biomes["meadow"] = Biome{
+		Colours: flat().Biomes["meadow"].Colours,
+		Scatter: []Scatter{{Model: "pebbles", Spacing: 1, Away: Away{Torch: 1.5}}},
+	}
 	r := build(t, p)
 	torches, pebbles := torchesOf(r, "torch_mounted"), torchesOf(r, "pebbles")
 	if len(torches) < 30 || len(pebbles) < 1000 {
@@ -246,7 +271,14 @@ func TestScatterKeepsClearOfTorches(t *testing.T) {
 			dx, dz := pb.X-tc.X, pb.Z-tc.Z
 			d := math.Sqrt(float64(dx*dx) + float64(dz*dz))
 			if d <= 1.5-slack {
-				t.Fatalf("a pebble at (%g, %g), %g m from the torch at (%g, %g); want past 1.5 m", pb.X, pb.Z, d, tc.X, tc.Z)
+				t.Fatalf(
+					"a pebble at (%g, %g), %g m from the torch at (%g, %g); want past 1.5 m",
+					pb.X,
+					pb.Z,
+					d,
+					tc.X,
+					tc.Z,
+				)
 			}
 			if d < 3 {
 				near++

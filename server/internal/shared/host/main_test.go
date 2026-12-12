@@ -61,13 +61,76 @@ func TestStart(t *testing.T) {
 		wantLog  string
 		closed   bool
 	}{
-		{"reads the file, builds, runs until the context ends, and closes", testdata, "shop", nil, wantStock(3), 0, `"msg":"stopped"`, true},
-		{"an override reaches a module's own key", testdata, "shop", map[string]string{"FINGA_SHOP_STOCK": "7"}, wantStock(7), 0, `"msg":"stopped"`, true},
-		{"a configuration error stops it before the build", testdata, "shop", map[string]string{"FINGA_SHOP_STOCK": "0"}, wantStock(3), 1, "invalid configuration", false},
-		{"a bad log level stops it", testdata, "shop", map[string]string{"FINGA_LOG_LEVEL": "loud"}, wantStock(3), 1, "log.level", false},
-		{"a variable that names no key is warned about, not refused", testdata, "shop", map[string]string{"FINGA_SHOP_STOK": "7"}, wantStock(3), 0, `"var":"FINGA_SHOP_STOK"`, true},
-		{"a key no field names stops it, as every binary loads strictly", filepath.Join(testdata, "unknown-key"), "shop", nil, wantStock(3), 1, "colour", false},
-		{"a missing file is named in the error", t.TempDir(), "shop", nil, wantStock(3), 1, filepath.Join("config", "config.yaml"), false},
+		{
+			"reads the file, builds, runs until the context ends, and closes",
+			testdata,
+			"shop",
+			nil,
+			wantStock(3),
+			0,
+			`"msg":"stopped"`,
+			true,
+		},
+		{
+			"an override reaches a module's own key",
+			testdata,
+			"shop",
+			map[string]string{"FINGA_SHOP_STOCK": "7"},
+			wantStock(7),
+			0,
+			`"msg":"stopped"`,
+			true,
+		},
+		{
+			"a configuration error stops it before the build",
+			testdata,
+			"shop",
+			map[string]string{"FINGA_SHOP_STOCK": "0"},
+			wantStock(3),
+			1,
+			"invalid configuration",
+			false,
+		},
+		{
+			"a bad log level stops it",
+			testdata,
+			"shop",
+			map[string]string{"FINGA_LOG_LEVEL": "loud"},
+			wantStock(3),
+			1,
+			"log.level",
+			false,
+		},
+		{
+			"a variable that names no key is warned about, not refused",
+			testdata,
+			"shop",
+			map[string]string{"FINGA_SHOP_STOK": "7"},
+			wantStock(3),
+			0,
+			`"var":"FINGA_SHOP_STOK"`,
+			true,
+		},
+		{
+			"a key no field names stops it, as every binary loads strictly",
+			filepath.Join(testdata, "unknown-key"),
+			"shop",
+			nil,
+			wantStock(3),
+			1,
+			"colour",
+			false,
+		},
+		{
+			"a missing file is named in the error",
+			t.TempDir(),
+			"shop",
+			nil,
+			wantStock(3),
+			1,
+			filepath.Join("config", "config.yaml"),
+			false,
+		},
 		{"a process the file has no settings for", testdata, "kiosk", nil, wantStock(3), 1, "no process kiosk", false},
 		{"a failed build", testdata, "shop", nil, func(closed *bool) host.Build[mallConfig] {
 			return func(_ context.Context, h *host.Host, _ mallConfig) error {
@@ -186,7 +249,12 @@ func TestAFailedStartLeavesNoExporterRunning(t *testing.T) {
 			deadline := time.Now().Add(5 * time.Second)
 			for exporters() > before {
 				if time.Now().After(deadline) {
-					t.Fatalf("%d batch processors running, %d before Start, after it returned %d", exporters(), before, c.code)
+					t.Fatalf(
+						"%d batch processors running, %d before Start, after it returned %d",
+						exporters(),
+						before,
+						c.code,
+					)
 				}
 				time.Sleep(10 * time.Millisecond)
 			}
@@ -197,7 +265,13 @@ func TestAFailedStartLeavesNoExporterRunning(t *testing.T) {
 // exporters is how many tracer providers' batch processors run: their goroutines.
 func exporters() int {
 	buf := make([]byte, 1<<20)
-	return strings.Count(string(buf[:runtime.Stack(buf, true)]), "(*batchSpanProcessor).processQueue") + strings.Count(string(buf[:runtime.Stack(buf, true)]), "NewBatchSpanProcessor.func")
+	return strings.Count(
+		string(buf[:runtime.Stack(buf, true)]),
+		"(*batchSpanProcessor).processQueue",
+	) + strings.Count(
+		string(buf[:runtime.Stack(buf, true)]),
+		"NewBatchSpanProcessor.func",
+	)
 }
 
 // wantStock builds when it got the shop's stock and the process's settings, and marks the host closed.

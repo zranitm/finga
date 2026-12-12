@@ -54,13 +54,19 @@ func body(t testing.TB) sim.Params {
 func flat() Plan {
 	square := [][2]float64{{0, 0}, {128, 0}, {128, 128}, {0, 128}}
 	return Plan{
-		Name: "Flat", Size: [2]float64{128, 128}, Cell: 1, Seed: 1, Look: Look{Sky: "day"},
+		Name:   "Flat",
+		Size:   [2]float64{128, 128},
+		Cell:   1,
+		Seed:   1,
+		Look:   Look{Sky: "day"},
 		Ground: Ground{Noise: Noise{Scale: 50, Amplitude: 0, Octaves: 1}},
 		Edge:   Edge{Width: AreaCell, Biome: "meadow"},
 		Colour: Colour{Slope: 0.25, High: 100},
 		Areas:  []Area{{ID: "all", Area: square, Biome: "meadow", Kind: Hunting}},
 		Start:  Place{At: [2]float64{2, 2}},
-		Biomes: map[string]Biome{"meadow": {Colours: Colours{Flat: "grass", Slope: "dirt", Steep: "stone", High: "snow"}}},
+		Biomes: map[string]Biome{
+			"meadow": {Colours: Colours{Flat: "grass", Slope: "dirt", Steep: "stone", High: "snow"}},
+		},
 	}
 }
 
@@ -154,10 +160,20 @@ func TestDeepWaterIsWaterTooDeepToWade(t *testing.T) {
 		{"dry land", 50, 50, false, false},
 	} {
 		if deep(c.x, c.z) != c.deep || wet(c.x, c.z) != c.wet {
-			t.Errorf("%s (%d, %d): deep %v, wet %v; want %v, %v", c.what, c.x, c.z, deep(c.x, c.z), wet(c.x, c.z), c.deep, c.wet)
+			t.Errorf(
+				"%s (%d, %d): deep %v, wet %v; want %v, %v",
+				c.what,
+				c.x,
+				c.z,
+				deep(c.x, c.z),
+				wet(c.x, c.z),
+				c.deep,
+				c.wet,
+			)
 		}
 	}
-	if g := r.Geometry.Terrain; !g.Barred(63.5, 63.5) || !g.Barred(66.5, 63.5) || g.Barred(67.5, 63.5) || g.Barred(64.5, 40.5) {
+	if g := r.Geometry.Terrain; !g.Barred(63.5, 63.5) || !g.Barred(66.5, 63.5) || g.Barred(67.5, 63.5) ||
+		g.Barred(64.5, 40.5) {
 		t.Error("a cell is deep where any of its samples is")
 	}
 }
@@ -243,7 +259,14 @@ func TestARoadThroughAFordWadesIt(t *testing.T) {
 	}
 	for x := 62; x <= 66; x++ {
 		if s := 40*129 + x; !r.Wet[s] || tr.Barrier[s] || tr.Heights[s] >= level {
-			t.Errorf("(%d, 40), in the ford on the road: wet %v, deep %v, ground %v under water at %v", x, r.Wet[s], tr.Barrier[s], tr.Heights[s], level)
+			t.Errorf(
+				"(%d, 40), in the ford on the road: wet %v, deep %v, ground %v under water at %v",
+				x,
+				r.Wet[s],
+				tr.Barrier[s],
+				tr.Heights[s],
+				level,
+			)
 		}
 	}
 	for z := 38.5; z < 42; z++ {
@@ -254,7 +277,12 @@ func TestARoadThroughAFordWadesIt(t *testing.T) {
 		}
 	}
 	if s := 90*129 + 64; r.Wet[s] || tr.Heights[s] < level {
-		t.Errorf("the road over the river at (64, 90), no ford: wet %v, ground %v; want a dry causeway over the water at %v", r.Wet[s], tr.Heights[s], level)
+		t.Errorf(
+			"the road over the river at (64, 90), no ford: wet %v, ground %v; want a dry causeway over the water at %v",
+			r.Wet[s],
+			tr.Heights[s],
+			level,
+		)
 	}
 }
 
@@ -391,8 +419,16 @@ func TestEveryFordHoldsShallowWater(t *testing.T) {
 				}
 				x, z := int(math.Round(at[0]/p.Cell)), int(math.Round(at[1]/p.Cell))
 				s := z*nx + x
-				if depth := water.Levels[near] - tr.Heights[s]; !r.Wet[s] || tr.Barrier[s] || depth <= 0 || depth > wadeDepth {
-					t.Errorf("%s: the ford at %v: wet %v, deep %v, water %v over it", name, at, r.Wet[s], tr.Barrier[s], depth)
+				if depth := water.Levels[near] - tr.Heights[s]; !r.Wet[s] || tr.Barrier[s] || depth <= 0 ||
+					depth > wadeDepth {
+					t.Errorf(
+						"%s: the ford at %v: wet %v, deep %v, water %v over it",
+						name,
+						at,
+						r.Wet[s],
+						tr.Barrier[s],
+						depth,
+					)
 				}
 			}
 		}
@@ -402,7 +438,9 @@ func TestEveryFordHoldsShallowWater(t *testing.T) {
 // A river's bed lies its depth under water half a metre below the ground, between banks too steep to climb, wet across its width; at a ford it's shallow, and its banks walkable.
 func TestARiverCarvesABedWithSteepBanksAndAWalkableFord(t *testing.T) {
 	p := flat()
-	p.Features = []Feature{{River: &River{Path: [][2]float64{{0, 64}, {128, 60}}, Width: 10, Depth: 2, Fords: [][2]float64{{64, 62}}}}}
+	p.Features = []Feature{
+		{River: &River{Path: [][2]float64{{0, 64}, {128, 60}}, Width: 10, Depth: 2, Fords: [][2]float64{{64, 62}}}},
+	}
 	r := build(t, p)
 	water := -freeboard
 	near(t, "its middle", r.at(32, 63), water-2)
@@ -467,7 +505,13 @@ func TestAGentleLakeHoldsTheGroundRoundItUnderACone(t *testing.T) {
 	p := flat()
 	p.Features = []Feature{
 		{Plateau: &Plateau{Area: [][2]float64{{70, 0}, {128, 0}, {128, 128}, {70, 128}}, Height: 10, Edge: Cliff}},
-		{Lake: &Lake{Area: [][2]float64{{40.9, 40.9}, {60.1, 40.9}, {60.1, 60.1}, {40.9, 60.1}}, Depth: 3, Banks: GentleBanks}},
+		{
+			Lake: &Lake{
+				Area:  [][2]float64{{40.9, 40.9}, {60.1, 40.9}, {60.1, 60.1}, {40.9, 60.1}},
+				Depth: 3,
+				Banks: GentleBanks,
+			},
+		},
 	}
 	r := build(t, p)
 	level := r.Lakes[0].Level
@@ -493,7 +537,13 @@ func TestARiversWaterFallsWithTheGroundAndNeverRises(t *testing.T) {
 	r := build(t, p)
 	lv := r.Rivers[0].Levels
 	if first, last := lv[0], lv[len(lv)-1]; first != f32(2-freeboard) || last != f32(-freeboard) {
-		t.Errorf("levels from %v to %v; want from %v on the plateau to %v below it", first, last, 2-freeboard, -freeboard)
+		t.Errorf(
+			"levels from %v to %v; want from %v on the plateau to %v below it",
+			first,
+			last,
+			2-freeboard,
+			-freeboard,
+		)
 	}
 
 	p.Features[1].River.Path = [][2]float64{{128, 64}, {0, 64}} // drawn uphill
@@ -529,7 +579,13 @@ func TestARoadIsLevelAcrossAndWalkableAlong(t *testing.T) {
 	for x := 20; x <= 100; x++ {
 		for z := 61; z <= 67; z++ {
 			if r.at(x, z) != r.at(x, 64) {
-				t.Fatalf("at x %d the road is %v at z %d and %v at its middle; want it level across", x, r.at(x, z), z, r.at(x, 64))
+				t.Fatalf(
+					"at x %d the road is %v at z %d and %v at its middle; want it level across",
+					x,
+					r.at(x, z),
+					z,
+					r.at(x, 64),
+				)
 			}
 			if int(r.Colours[z*129+x]) != dirt {
 				t.Fatalf("(%d, %d) on the road isn't dirt", x, z)
@@ -658,7 +714,10 @@ func TestEachWaypointStandsItsStone(t *testing.T) {
 			continue
 		}
 		c := r.Geometry.Cylinders[k]
-		if want := f32(r.Geometry.Terrain.Height(x, z) + 2.82); c.Radius != 0.5 || c.Top != want { // the model's obelisk top, web/scripts/waypoint_stone.py
+		if want := f32(
+			r.Geometry.Terrain.Height(x, z) + 2.82,
+		); c.Radius != 0.5 ||
+			c.Top != want { // the model's obelisk top, web/scripts/waypoint_stone.py
 			t.Errorf("waypoint %s's stone %+v; want radius 0.5 to %v", w.ID, c, want)
 		}
 		if slices.ContainsFunc(r.Props, func(p Prop) bool { return p.X == x && p.Z == z }) {
@@ -748,7 +807,11 @@ func TestARoadOverARiverIsACauseway(t *testing.T) {
 func TestTheFirstOfOverlappingAreasHoldsTheGround(t *testing.T) {
 	p := flat()
 	p.Biomes["snowfield"] = Biome{Colours: Colours{Flat: "snow", Slope: "snow", Steep: "snow", High: "snow"}}
-	p.Areas = append([]Area{{ID: "snow", Area: [][2]float64{{0, 0}, {64, 0}, {64, 128}, {0, 128}}, Biome: "snowfield", Kind: Hunting}}, p.Areas...)
+	p.Areas = append(
+		[]Area{
+			{ID: "snow", Area: [][2]float64{{0, 0}, {64, 0}, {64, 128}, {0, 128}}, Biome: "snowfield", Kind: Hunting},
+		},
+		p.Areas...)
 	r := build(t, p)
 	if got := r.Palette[r.Colours[64*129+32]]; got != "snow" {
 		t.Errorf("ground in both areas is %s; want the first's snow", got)
@@ -778,16 +841,43 @@ func TestNoSolidStandsInAGatesCorridor(t *testing.T) {
 			checked++
 			away := func(x, z, reach float64) float64 { return segmentDistance(x, z, q, g.At) - reach - width/2 }
 			for _, c := range e.region.Geometry.Cylinders {
-				if dx, dz := c.X-q[0], c.Z-q[1]; float64(dx*dx)+float64(dz*dz) < 1 { // the stone a plan sets at the road's end, a waypoint's
+				if dx, dz := c.X-q[0], c.Z-q[1]; float64(
+					dx*dx,
+				)+float64(
+					dz*dz,
+				) < 1 { // the stone a plan sets at the road's end, a waypoint's
 					continue
 				}
 				if d := away(c.X, c.Z, float64(c.Radius)); d < -cornerTolerance {
-					t.Errorf("%s: a cylinder at (%.1f, %.1f) radius %.2f stands %.1f m into the corridor from gate %s at %v to the road's end at (%.1f, %.1f)", name, c.X, c.Z, c.Radius, -d, g.Name, g.At, q[0], q[1])
+					t.Errorf(
+						"%s: a cylinder at (%.1f, %.1f) radius %.2f stands %.1f m into the corridor from gate %s at %v to the road's end at (%.1f, %.1f)",
+						name,
+						c.X,
+						c.Z,
+						c.Radius,
+						-d,
+						g.Name,
+						g.At,
+						q[0],
+						q[1],
+					)
 				}
 			}
 			for _, c := range e.region.Geometry.Boxes {
-				if d := away(c.X, c.Z, math.Sqrt(float64(c.HalfW*c.HalfW)+float64(c.HalfD*c.HalfD))); d < -cornerTolerance {
-					t.Errorf("%s: a box at (%.1f, %.1f) stands %.1f m into the corridor from gate %s at %v", name, c.X, c.Z, -d, g.Name, g.At)
+				if d := away(
+					c.X,
+					c.Z,
+					math.Sqrt(float64(c.HalfW*c.HalfW)+float64(c.HalfD*c.HalfD)),
+				); d < -cornerTolerance {
+					t.Errorf(
+						"%s: a box at (%.1f, %.1f) stands %.1f m into the corridor from gate %s at %v",
+						name,
+						c.X,
+						c.Z,
+						-d,
+						g.Name,
+						g.At,
+					)
 				}
 			}
 			dx, dz := g.At[0]-q[0], g.At[1]-q[1]
@@ -795,7 +885,17 @@ func TestNoSolidStandsInAGatesCorridor(t *testing.T) {
 			for along := 1.5; along <= length; along += 0.25 { // from past the stone at the road's end
 				at := nav.Point{X: q[0] + float64(along/length*dx), Z: q[1] + float64(along/length*dz)}
 				if !nav.FitsAt(e.region.Geometry, bodyParams.Step, at, bodyParams.Radius) {
-					t.Errorf("%s: a player body doesn't fit at (%.2f, %.2f), %.2f m along the way from the road's end at (%.1f, %.1f) to gate %s at %v", name, at.X, at.Z, along, q[0], q[1], g.Name, g.At)
+					t.Errorf(
+						"%s: a player body doesn't fit at (%.2f, %.2f), %.2f m along the way from the road's end at (%.1f, %.1f) to gate %s at %v",
+						name,
+						at.X,
+						at.Z,
+						along,
+						q[0],
+						q[1],
+						g.Name,
+						g.At,
+					)
 					break
 				}
 			}
@@ -826,13 +926,19 @@ func TestARoadsRampTakesTheRunItNeeds(t *testing.T) {
 	steep, prev, prevAt := 0.0, 0.0, line[0]
 	for _, at := range line {
 		h := r.Geometry.Terrain.Height(at[0], at[1])
-		if run := math.Sqrt(float64((at[0]-prevAt[0])*(at[0]-prevAt[0])) + float64((at[1]-prevAt[1])*(at[1]-prevAt[1]))); run > 0 {
+		if run := math.Sqrt(
+			float64((at[0]-prevAt[0])*(at[0]-prevAt[0])) + float64((at[1]-prevAt[1])*(at[1]-prevAt[1])),
+		); run > 0 {
 			steep = max(steep, math.Abs(h-prev)/run)
 		}
 		prev, prevAt = h, at
 	}
 	if steep > maxSlope {
-		t.Fatalf("the road's middle rises %.2f a metre between its points; want no more than the walkable %.2f", steep, maxSlope)
+		t.Fatalf(
+			"the road's middle rises %.2f a metre between its points; want no more than the walkable %.2f",
+			steep,
+			maxSlope,
+		)
 	}
 	top := r.Geometry.Terrain.Height(64, 80)
 	if base := r.Geometry.Terrain.Height(40, 14); top-base < 10 {
@@ -842,7 +948,12 @@ func TestARoadsRampTakesTheRunItNeeds(t *testing.T) {
 	short := p
 	short.Features = slices.Clone(p.Features)
 	short.Features[1] = Feature{Road: &Road{Path: [][2]float64{{64, 62}, {64, 100}}, Width: 5}}
-	if _, err := Generate(short, shippedKit(t), body(t)); err == nil || !strings.Contains(err.Error(), "road from [64 62]") || !strings.Contains(err.Error(), "no room") {
+	if _, err := Generate(
+		short,
+		shippedKit(t),
+		body(t),
+	); err == nil || !strings.Contains(err.Error(), "road from [64 62]") ||
+		!strings.Contains(err.Error(), "no room") {
 		t.Fatalf("a road with 8 m to climb 12: error %v; want it named, with no room for its ramp", err)
 	}
 }

@@ -23,7 +23,12 @@ func TestEdge(t *testing.T) {
 	t.Run("the server itself limits no address: every login reaches the account module", func(t *testing.T) {
 		for i := range 10 {
 			body := fmt.Sprintf(`{"username":"direct%s%d","password":"wrong password"}`, run, i)
-			if status, _, got := edgeCall(t, http.MethodPost, direct+"/api/sessions", body); status != http.StatusUnauthorized {
+			if status, _, got := edgeCall(
+				t,
+				http.MethodPost,
+				direct+"/api/sessions",
+				body,
+			); status != http.StatusUnauthorized {
 				t.Fatalf("attempt %d: status %d: %s, want the account module's 401", i, status, got)
 			}
 		}
@@ -43,7 +48,10 @@ func TestEdge(t *testing.T) {
 				t.Fatalf("attempt %d: status %d: %s", i, status, got)
 			}
 			if passed == 0 || passed > 5 {
-				t.Fatalf("limited after %d attempts passed, want 1 to 5 (an earlier login from this address counts)", passed)
+				t.Fatalf(
+					"limited after %d attempts passed, want 1 to 5 (an earlier login from this address counts)",
+					passed,
+				)
 			}
 			if ct := header.Get("Content-Type"); ct != "application/json" {
 				t.Fatalf("Content-Type %q", ct)
@@ -52,7 +60,11 @@ func TestEdge(t *testing.T) {
 				Code    int32
 				Message string
 			}
-			if err := json.Unmarshal([]byte(got), &e); err != nil || e.Code != code("LOGIN_RATE_LIMITED") || e.Message != "too many login attempts, try again in a minute" {
+			if err := json.Unmarshal(
+				[]byte(got),
+				&e,
+			); err != nil || e.Code != code("LOGIN_RATE_LIMITED") ||
+				e.Message != "too many login attempts, try again in a minute" {
 				t.Fatalf("body %q (err %v), want the server's LOGIN_RATE_LIMITED", got, err)
 			}
 			return
@@ -60,16 +72,28 @@ func TestEdge(t *testing.T) {
 		t.Fatalf("10 logins from one address passed the edge")
 	})
 
-	t.Run("a registration from the address that used its logins up is limited too, as a plain rate limit", func(t *testing.T) {
-		body := fmt.Sprintf(`{"username":"edgeacct%s","password":"a long enough password"}`, run)
-		status, _, got := edgeCall(t, http.MethodPost, url+"/api/accounts", body)
-		if want := fmt.Sprintf(`{"code":%d,"message":"slow down"}`, code("RATE_LIMITED")); status != http.StatusTooManyRequests || got != want {
-			t.Fatalf("registration: status %d: %s, want 429 %s", status, got, want)
-		}
-	})
+	t.Run(
+		"a registration from the address that used its logins up is limited too, as a plain rate limit",
+		func(t *testing.T) {
+			body := fmt.Sprintf(`{"username":"edgeacct%s","password":"a long enough password"}`, run)
+			status, _, got := edgeCall(t, http.MethodPost, url+"/api/accounts", body)
+			if want := fmt.Sprintf(
+				`{"code":%d,"message":"slow down"}`,
+				code("RATE_LIMITED"),
+			); status != http.StatusTooManyRequests ||
+				got != want {
+				t.Fatalf("registration: status %d: %s, want 429 %s", status, got, want)
+			}
+		},
+	)
 
 	t.Run("only logging in counts as a login: logging out everywhere still reaches the server", func(t *testing.T) {
-		if status, _, got := edgeCall(t, http.MethodDelete, url+"/api/sessions", ""); status != http.StatusUnauthorized {
+		if status, _, got := edgeCall(
+			t,
+			http.MethodDelete,
+			url+"/api/sessions",
+			"",
+		); status != http.StatusUnauthorized {
 			t.Fatalf("status %d: %s, want the server's 401 for a missing token", status, got)
 		}
 	})

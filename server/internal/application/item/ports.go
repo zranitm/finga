@@ -35,7 +35,12 @@ type Store interface {
 	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
 	OpenSales(ctx context.Context, owner kernel.CharacterID, max int) ([]model.ShopSale, error)
 	// Charged is what a cause made of the character's wallet: the gold it moved and the balance it left; false when the cause hasn't moved any.
-	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
+	Charged(
+		ctx context.Context,
+		character kernel.CharacterID,
+		cause model.GoldCause,
+		id uuid.UUID,
+	) (model.Wallet, bool, error)
 }
 
 // UnitOfWork is everything bound to one transaction.
@@ -96,7 +101,13 @@ type Notices interface {
 
 // Idempotency runs a command once per key and replays its Changes; one key with another fingerprint is ErrKeyReused.
 type Idempotency interface {
-	Run(ctx context.Context, owner kernel.AccountID, scope, key string, fingerprint []byte, fn func() (Changes, error)) (Changes, error)
+	Run(
+		ctx context.Context,
+		owner kernel.AccountID,
+		scope, key string,
+		fingerprint []byte,
+		fn func() (Changes, error),
+	) (Changes, error)
 	// Lock takes the lock Run takes for key, until the transaction ends.
 	Lock(ctx context.Context, owner kernel.AccountID, scope, key string) error
 }

@@ -49,7 +49,9 @@ func PublicOf(err error) kernel.Public {
 	switch {
 	case errors.Is(err, kernel.ErrBadID):
 		return kernel.BadID
-	case errors.Is(err, transient.ErrUnavailable), errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, transient.ErrUnavailable),
+		errors.Is(err, context.Canceled),
+		errors.Is(err, context.DeadlineExceeded):
 		return kernel.Unavailable // a module down or busy for now, or a call its caller abandoned or that ran out of time
 	}
 	return kernel.Internal

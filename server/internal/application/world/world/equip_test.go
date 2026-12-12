@@ -32,7 +32,15 @@ func (f fakeWardrobe) Look(context.Context, kernel.CharacterID) (model.Look, err
 type capEquipment struct{}
 
 func (capEquipment) Equip(context.Context, model.EquipCall) (model.Equipped, error) {
-	return model.Equipped{Equipment: []model.EquipSlot{{Slot: "hat", Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "leather_cap", Quantity: 1}}}, Worn: model.Worn{Revision: 4, Items: []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}}}}}, nil
+	return model.Equipped{
+		Equipment: []model.EquipSlot{
+			{Slot: "hat", Item: &model.SlotItem{ID: kernel.NewItemID(), Template: "leather_cap", Quantity: 1}},
+		},
+		Worn: model.Worn{
+			Revision: 4,
+			Items:    []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}}},
+		},
+	}, nil
 }
 
 func (capEquipment) Unequip(context.Context, model.UnequipCall) (model.Equipped, error) {
@@ -56,8 +64,15 @@ func wearingWorld(t *testing.T, ayla model.Character, o worldtest.Options) (*wor
 
 func aylaInTown() model.Character {
 	return model.Character{
-		ID: kernel.NewCharacterID(), Account: kernel.NewAccountID(), Name: "Ayla", Class: kernel.Class("warrior"), Level: 1,
-		HP: 999, MapID: "willowmere", X: 512, Z: 160,
+		ID:      kernel.NewCharacterID(),
+		Account: kernel.NewAccountID(),
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   1,
+		HP:      999,
+		MapID:   "willowmere",
+		X:       512,
+		Z:       160,
 	}
 }
 
@@ -65,13 +80,27 @@ func TestAJoinWearsWhatTheItemServiceSays(t *testing.T) {
 	ayla := aylaInTown()
 	t.Run("derived with it, the view carrying the sheet", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			w, stop := wearingWorld(t, ayla, worldtest.Options{Wardrobe: fakeWardrobe{worn: model.Worn{Revision: 3, Items: []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}}}}}})
+			w, stop := wearingWorld(
+				t,
+				ayla,
+				worldtest.Options{
+					Wardrobe: fakeWardrobe{
+						worn: model.Worn{
+							Revision: 3,
+							Items: []model.WornItem{
+								{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}},
+							},
+						},
+					},
+				},
+			)
 			defer stop()
 			view, err := w.Join(context.Background(), ayla.Account, ayla.ID, "c1", &worldtest.Sink{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if view.MaxHP != 174 || view.HP != 174 || view.Sheet.DerivedWorn.MaxHP != 30 || view.Sheet.Derived.MaxHP != 174 {
+			if view.MaxHP != 174 || view.HP != 174 || view.Sheet.DerivedWorn.MaxHP != 30 ||
+				view.Sheet.Derived.MaxHP != 174 {
 				t.Fatalf("view %+v; want 144 HP and the worn 30, in the sheet too", view)
 			}
 		})
@@ -82,7 +111,16 @@ func TestAJoinWearsWhatTheItemServiceSays(t *testing.T) {
 			w, stop := wearingWorld(t, ayla, worldtest.Options{Wardrobe: fakeWardrobe{err: down}})
 			defer stop()
 			s := &worldtest.Sink{}
-			if _, err := w.Join(context.Background(), ayla.Account, ayla.ID, "c1", s); !errors.Is(err, transient.ErrUnavailable) {
+			if _, err := w.Join(
+				context.Background(),
+				ayla.Account,
+				ayla.ID,
+				"c1",
+				s,
+			); !errors.Is(
+				err,
+				transient.ErrUnavailable,
+			) {
 				t.Fatalf("err = %v, want unavailable", err)
 			}
 			time.Sleep(worldtest.TickInterval)
@@ -103,7 +141,17 @@ func TestEquipGoesToTheCharactersMap(t *testing.T) {
 		if _, err := w.Join(context.Background(), ayla.Account, ayla.ID, "c1", s); err != nil {
 			t.Fatal(err)
 		}
-		if err := w.Equip(context.Background(), ayla.ID, "c2", "k-1", kernel.NewItemID(), ""); !errors.Is(err, transient.ErrUnavailable) {
+		if err := w.Equip(
+			context.Background(),
+			ayla.ID,
+			"c2",
+			"k-1",
+			kernel.NewItemID(),
+			"",
+		); !errors.Is(
+			err,
+			transient.ErrUnavailable,
+		) {
 			t.Fatalf("from another connection: %v, want unavailable", err)
 		}
 		if err := w.Equip(context.Background(), ayla.ID, "c1", "k-1", kernel.NewItemID(), ""); err != nil {

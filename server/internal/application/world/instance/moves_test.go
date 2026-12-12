@@ -22,7 +22,13 @@ func moveData(t *testing.T) *gamedata.Data {
 	t.Helper()
 	return skillDataWith(t, map[string]func(string) string{
 		"classes.yaml": func(s string) string {
-			return edit(t, "guard, mend]", "guard, mend, test_lunge, hop_back, test_shadow_step, test_disengage, test_shadow_hop]")(s)
+			return edit(
+				t,
+				"guard, mend]",
+				"guard, mend, test_lunge, hop_back, test_shadow_step, test_disengage, test_shadow_hop]",
+			)(
+				s,
+			)
 		},
 		"skills.yaml": func(s string) string {
 			return s + `  - id: test_lunge
@@ -111,7 +117,10 @@ func useWay(inst *instance.Instance, id kernel.CharacterID, skill string, way si
 }
 
 // moving is a mover on the arena, walked right for two inputs, with its frames and the arena's ground.
-func moving(t *testing.T, z float64) (*instance.Instance, model.Player, *worldtest.Sink, *gamedata.Data, sim.Geometry, func()) {
+func moving(
+	t *testing.T,
+	z float64,
+) (*instance.Instance, model.Player, *worldtest.Sink, *gamedata.Data, sim.Geometry, func()) {
 	t.Helper()
 	data, m := moveData(t), arena(t, time.Hour)
 	inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{Transfer: &transferRecorder{}})
@@ -165,7 +174,13 @@ func TestAMoveWaitsForTheInputAfterItsPressAhead(t *testing.T) {
 		inst, p, s, _, _, stop := moving(t, spawnZ)
 		defer stop()
 		seq := worldtest.Walk(inst, p.ID, 0, right, 2)
-		done := useWay(inst, p.ID, "test_lunge", sim.Way{Z: 1, Length: 4}, seq+1) // pressed during input 3, which the world hasn't had
+		done := useWay(
+			inst,
+			p.ID,
+			"test_lunge",
+			sim.Way{Z: 1, Length: 4},
+			seq+1,
+		) // pressed during input 3, which the world hasn't had
 		tick(1)
 		if err := <-done; err != nil {
 			t.Fatal(err)
@@ -246,7 +261,12 @@ func TestABlinkPassesThroughAMob(t *testing.T) {
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 		if got := viewAfter(t, s, p.ID, seq); got.Z != pressed.Z+8 || got.Z < slimeZ {
-			t.Fatalf("after the input past the press at z %v, want 8 m on at %v, past the slime at %v", got.Z, pressed.Z+8, slimeZ)
+			t.Fatalf(
+				"after the input past the press at z %v, want 8 m on at %v, past the slime at %v",
+				got.Z,
+				pressed.Z+8,
+				slimeZ,
+			)
 		}
 	})
 }
@@ -301,8 +321,12 @@ func walled(t *testing.T, z float64, boxes ...sim.Box) *gamedata.Map {
 	g := worldtest.Flat(40)
 	g.Boxes = boxes
 	return still(worldtest.Gridded(t, &gamedata.Map{
-		ID: "arena", Kind: gamedata.Region, Geometry: g,
-		Spawns:      []gamedata.Spawn{{Mob: "green_slime", Max: 1, Respawn: time.Hour, At: gamedata.Point{X: arenaX, Z: z}}},
+		ID:       "arena",
+		Kind:     gamedata.Region,
+		Geometry: g,
+		Spawns: []gamedata.Spawn{
+			{Mob: "green_slime", Max: 1, Respawn: time.Hour, At: gamedata.Point{X: arenaX, Z: z}},
+		},
 		PlayerSpawn: gamedata.Point{X: arenaX, Z: spawnZ},
 	}))
 }
@@ -366,8 +390,20 @@ func TestABlinkAtTheLockLandsBehindIt(t *testing.T) {
 		{"drawn farther, as one coming", slimeZ, slimeZ - 3.7, -0.3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := blinkBehind(t, walled(t, tc.slime), tc.from, tc.miss); got.X != arenaX || math.Abs(got.Z-farSide(tc.slime)) > 1e-9 {
-				t.Fatalf("landed at (%v, %v); want (%v, %v), just past the slime's far side", got.X, got.Z, arenaX, farSide(tc.slime))
+			if got := blinkBehind(
+				t,
+				walled(t, tc.slime),
+				tc.from,
+				tc.miss,
+			); got.X != arenaX ||
+				math.Abs(got.Z-farSide(tc.slime)) > 1e-9 {
+				t.Fatalf(
+					"landed at (%v, %v); want (%v, %v), just past the slime's far side",
+					got.X,
+					got.Z,
+					arenaX,
+					farSide(tc.slime),
+				)
 			}
 		})
 	}
@@ -390,6 +426,10 @@ func TestABlinkAtALockByAWall(t *testing.T) {
 		t.Fatalf("landed at z %v with room behind; want %v, just past the slime's far side", got.Z, farSide(slimeZ))
 	}
 	if got := blinkBehind(t, walled(t, slimeZ, wallFrom(slimeZ+touching+0.1)), slimeZ-4, 0); got.Z > slimeZ-touching {
-		t.Fatalf("landed at z %v with no room behind; want in front, short of the slime's near side at %v", got.Z, slimeZ-touching)
+		t.Fatalf(
+			"landed at z %v with no room behind; want in front, short of the slime's near side at %v",
+			got.Z,
+			slimeZ-touching,
+		)
 	}
 }

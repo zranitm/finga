@@ -76,18 +76,32 @@ func (s *cases) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeShopBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.add(ctx, uow, actor.Character, tmpl, in.Quantity, stats, model.Cause{Type: model.CauseShop, ID: keyID(in.Key)}) // the inventory's lock, then the wallet's
-			if err != nil {
-				return Changes{}, err
-			}
-			paid, err := s.debit(ctx, uow, actor.Character, GoldInput{Amount: cost, Cause: model.GoldShop, CauseID: keyID(in.Key)})
-			if err != nil {
-				return Changes{}, err
-			}
-			res.Wallet = paid.Wallet
-			return revised(ctx, uow, actor.Character, res, nil)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeShopBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.add(
+					ctx,
+					uow,
+					actor.Character,
+					tmpl,
+					in.Quantity,
+					stats,
+					model.Cause{Type: model.CauseShop, ID: keyID(in.Key)},
+				) // the inventory's lock, then the wallet's
+				if err != nil {
+					return Changes{}, err
+				}
+				paid, err := s.debit(
+					ctx,
+					uow,
+					actor.Character,
+					GoldInput{Amount: cost, Cause: model.GoldShop, CauseID: keyID(in.Key)},
+				)
+				if err != nil {
+					return Changes{}, err
+				}
+				res.Wallet = paid.Wallet
+				return revised(ctx, uow, actor.Character, res, nil)
+			})
 		return err
 	})
 	return res, err
@@ -106,17 +120,27 @@ func (s *cases) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInpu
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeShopSell, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.shopSell(ctx, uow, actor.Character, in)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeShopSell, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.shopSell(ctx, uow, actor.Character, in)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) shopSell(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ShopSellInput) (Changes, error) {
-	if _, err := s.lockInventory(ctx, uow, owner); err != nil { // the inventory's lock first, then the sales', then the wallet's, as a buy-back takes them
+func (s *cases) shopSell(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in ShopSellInput,
+) (Changes, error) {
+	if _, err := s.lockInventory(
+		ctx,
+		uow,
+		owner,
+	); err != nil { // the inventory's lock first, then the sales', then the wallet's, as a buy-back takes them
 		return Changes{}, err
 	}
 	key, now := keyID(in.Key), time.Now()
@@ -134,13 +158,16 @@ func (s *cases) shopSell(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 		}
 		price := econ.SellPrice(tmpl) * int64(it.Quantity)
 		cause := model.Cause{Type: model.CauseShop, ID: key}
-		if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, QuantityDelta: -it.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, QuantityDelta: -it.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeSold, Item: it, Quantity: -it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
+		if err := uow.Notices().
+			Send(ctx, model.Notice{Kind: model.NoticeSold, Item: it, Quantity: -it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Sales().Record(ctx, model.ShopSale{ID: uuidv7.New(), Key: key, Owner: owner, Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Price: price, SoldAt: now}); err != nil {
+		if err := uow.Sales().
+			Record(ctx, model.ShopSale{ID: uuidv7.New(), Key: key, Owner: owner, Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Price: price, SoldAt: now}); err != nil {
 			return Changes{}, err
 		}
 		if err := uow.Items().Destroy(ctx, it.ID); err != nil {
@@ -165,16 +192,22 @@ func (s *cases) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput)
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
-		res, err = uow.Idempotency().Run(ctx, actor.Account, scopeBuyBack, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-			res, err := s.buyBack(ctx, uow, actor.Character, in.Sale)
-			return revised(ctx, uow, actor.Character, res, err)
-		})
+		res, err = uow.Idempotency().
+			Run(ctx, actor.Account, scopeBuyBack, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+				res, err := s.buyBack(ctx, uow, actor.Character, in.Sale)
+				return revised(ctx, uow, actor.Character, res, err)
+			})
 		return err
 	})
 	return res, err
 }
 
-func (s *cases) buyBack(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, sale uuid.UUID) (Changes, error) {
+func (s *cases) buyBack(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	sale uuid.UUID,
+) (Changes, error) {
 	if _, err := s.lockInventory(ctx, uow, owner); err != nil {
 		return Changes{}, err
 	}
@@ -208,7 +241,14 @@ func (s *cases) buyBack(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 }
 
 // restore gives back the very item that was sold, a piece of equipment that is not stacked: its roll and its level are the row's own, destroyed not deleted, so it is what it was.
-func (s *cases) restore(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, tmpl gamedata.Item, sold model.ShopSale, cause model.Cause) (Changes, error) {
+func (s *cases) restore(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	tmpl gamedata.Item,
+	sold model.ShopSale,
+	cause model.Cause,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -224,12 +264,22 @@ func (s *cases) restore(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	if err != nil {
 		return Changes{}, err
 	}
-	it := model.Item{ID: sold.Item, TemplateID: tmpl.ID, Owner: owner, Tab: tmpl.Tab, Slot: slot, Quantity: sold.Quantity, Stats: stats}
+	it := model.Item{
+		ID:         sold.Item,
+		TemplateID: tmpl.ID,
+		Owner:      owner,
+		Tab:        tmpl.Tab,
+		Slot:       slot,
+		Quantity:   sold.Quantity,
+		Stats:      stats,
+	}
 	now := time.Now()
-	if err := uow.Events().Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCreated, QuantityDelta: it.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCreated, QuantityDelta: it.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Notices().Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
+	if err := uow.Notices().
+		Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	return Changes{Changed: []model.Slot{slotOf(it)}}, nil

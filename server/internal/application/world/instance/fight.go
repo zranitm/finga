@@ -74,10 +74,30 @@ func (i *Instance) resolveAttacks() {
 		a, power := p.class.Attack, model.PlayerAttacker(p.derived, p.class.Attack.Damage)
 		length := model.TicksIn(a.Length, i.tuning.TickInterval)
 		p.aimAt(p.attackAim)
-		i.events = append(i.events, model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim})             // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
-		i.seenStarting(p, i.tick, length, a.Timing, false, true, a.Shape, model.EntityRef{}, gamedata.Move{}) // the next swing comes at the end, which a skill cut in at the cancel point beats; AttackUsed shows no target
+		i.events = append(
+			i.events,
+			model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim},
+		) // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
+		i.seenStarting(
+			p,
+			i.tick,
+			length,
+			a.Timing,
+			false,
+			true,
+			a.Shape,
+			model.EntityRef{},
+			gamedata.Move{},
+		) // the next swing comes at the end, which a skill cut in at the cancel point beats; AttackUsed shows no target
 		i.begin(p, attackAction, i.tick, length, a.Timing, true, func() {
-			if i.strike(p, p.attackTarget, mobs.Strike{Shape: a.Shape, Most: 1, Power: power}, a.Damage, gamedata.Inflict{}) || i.m.TownAt(p.state.X, p.state.Z) {
+			if i.strike(
+				p,
+				p.attackTarget,
+				mobs.Strike{Shape: a.Shape, Most: 1, Power: power},
+				a.Damage,
+				gamedata.Inflict{},
+			) ||
+				i.m.TownAt(p.state.X, p.state.Z) {
 				i.gainEnergy(p) // a basic attack that reaches a mob, hit or MISS, or one swung in a town
 			}
 		})
@@ -97,7 +117,13 @@ func (i *Instance) plunged(p *player) {
 	i.events = append(i.events, model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim})
 	i.seenStarting(p, i.tick, length, t, false, true, shape, model.EntityRef{}, gamedata.Move{})
 	i.begin(p, attackAction, i.tick, length, t, true, func() {
-		if i.strike(p, model.EntityRef{}, mobs.Strike{Shape: shape, Most: math.MaxInt, Power: power}, a.Damage, gamedata.Inflict{}) {
+		if i.strike(
+			p,
+			model.EntityRef{},
+			mobs.Strike{Shape: shape, Most: math.MaxInt, Power: power},
+			a.Damage,
+			gamedata.Inflict{},
+		) {
 			i.gainEnergy(p)
 		}
 	})
@@ -146,7 +172,8 @@ func (i *Instance) mobHits() {
 	front := i.data.Block().Front
 	for _, l := range i.arena.Landings() {
 		for _, h := range l.Hits {
-			if p, ok := i.players[h.Player]; ok && !p.dead && p.nextHit <= i.tick && !i.m.TownAt(p.state.X, p.state.Z) { // a town's safe, even from a blow already flying
+			if p, ok := i.players[h.Player]; ok && !p.dead && p.nextHit <= i.tick &&
+				!i.m.TownAt(p.state.X, p.state.Z) { // a town's safe, even from a blow already flying
 				dealt := i.arena.Roll(l, p.ID, p.statuses.Defending(model.PlayerDefender(p.derived)))
 				if p.dodging(i.tick) { // it passes through: no damage, knockback or guard
 					i.events = append(i.events, model.Damage{Source: dealt.Source, Target: dealt.Target, Dodge: true})
@@ -192,13 +219,28 @@ func (i *Instance) mobHit(p *player, dealt model.Damage, h mobs.Hit, guard uint6
 	for _, in := range inflicts {
 		i.inflict(p, in)
 	}
-	i.restrain(p, i.tick+1) // the hold and slow the next input steps with, so the Delta's one correction for the blow carries them
+	i.restrain(
+		p,
+		i.tick+1,
+	) // the hold and slow the next input steps with, so the Delta's one correction for the blow carries them
 	i.cancelTeleport(p, model.TeleportHit)
 }
 
 // rescue takes a player who fell out of the map back to its spawn, or a fighter to their spot, alive and with nothing lost; the Delta corrects the client.
 func (i *Instance) rescue(p *player) {
-	i.log.Warn("a player fell out of the map; it took them back to its spawn", "character_id", p.ID, "map_id", i.m.ID, "x", p.state.X, "y", p.state.Y, "z", p.state.Z)
+	i.log.Warn(
+		"a player fell out of the map; it took them back to its spawn",
+		"character_id",
+		p.ID,
+		"map_id",
+		i.m.ID,
+		"x",
+		p.state.X,
+		"y",
+		p.state.Y,
+		"z",
+		p.state.Z,
+	)
 	at, yaw := i.m.PlayerSpawn, i.m.SpawnYaw
 	if f, ok := i.match.fighterOf(p.ID); ok {
 		spot := i.m.Sides[f.side][f.slot]
@@ -257,7 +299,10 @@ func (i *Instance) deathsAndRespawns() {
 		yaw := float32(upYaw)
 		if town == i.m { // a region revives its own dead
 			p.state = i.standing(up.X, 0, up.Z, yaw)
-			i.events = append(i.events, model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: yaw})
+			i.events = append(
+				i.events,
+				model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: yaw},
+			)
 			i.tellParty(p, i.m.ID, i.channel)
 			p.moved = true
 			continue

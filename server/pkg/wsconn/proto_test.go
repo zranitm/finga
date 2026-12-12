@@ -40,7 +40,8 @@ func TestProtoCodecRoundTrips(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.Type != "Input" || got.Seq != 7 || got.ReqID != "r-1" || got.Tick != 0 || !proto.Equal(got.Data.(proto.Message), in.Data.(proto.Message)) {
+			if got.Type != "Input" || got.Seq != 7 || got.ReqID != "r-1" || got.Tick != 0 ||
+				!proto.Equal(got.Data.(proto.Message), in.Data.(proto.Message)) {
 				t.Fatalf("decoded %+v", got)
 			}
 
@@ -53,7 +54,8 @@ func TestProtoCodecRoundTrips(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if back.Type != "Delta" || back.Tick != 81235 || back.ReqID != "r-1" || !proto.Equal(back.Data.(proto.Message), out.Data.(proto.Message)) {
+			if back.Type != "Delta" || back.Tick != 81235 || back.ReqID != "r-1" ||
+				!proto.Equal(back.Data.(proto.Message), out.Data.(proto.Message)) {
 				t.Fatalf("decoded %+v", back)
 			}
 		})
@@ -62,12 +64,19 @@ func TestProtoCodecRoundTrips(t *testing.T) {
 
 // Shared parts in turn and a message's own fields after them read as one message, each repeated field the parts' in order; with no parts, the own alone.
 func TestSplicedPartsReadAsTheirUnion(t *testing.T) {
-	east := wsconn.NewShared(&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-1", X: 40}}, RemovedMobs: []uint32{6}})
-	west := wsconn.NewShared(&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-2", X: 3}}, Mobs: []*clientv1.MobView{{Id: 9}}})
+	east := wsconn.NewShared(
+		&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-1", X: 40}}, RemovedMobs: []uint32{6}},
+	)
+	west := wsconn.NewShared(
+		&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-2", X: 3}}, Mobs: []*clientv1.MobView{{Id: 9}}},
+	)
 	own := &clientv1.Delta{AckSeq: 7, Unseen: &clientv1.Unseen{Mobs: []uint32{4}}}
 	want := &clientv1.Delta{
-		AckSeq: 7, Players: []*clientv1.PlayerView{{Id: "p-1", X: 40}, {Id: "p-2", X: 3}}, Mobs: []*clientv1.MobView{{Id: 9}},
-		RemovedMobs: []uint32{6}, Unseen: &clientv1.Unseen{Mobs: []uint32{4}},
+		AckSeq:      7,
+		Players:     []*clientv1.PlayerView{{Id: "p-1", X: 40}, {Id: "p-2", X: 3}},
+		Mobs:        []*clientv1.MobView{{Id: 9}},
+		RemovedMobs: []uint32{6},
+		Unseen:      &clientv1.Unseen{Mobs: []uint32{4}},
 	}
 	for _, f := range []wsconn.Format{wsconn.Binary, wsconn.JSON} {
 		t.Run(f.String(), func(t *testing.T) {
@@ -75,7 +84,9 @@ func TestSplicedPartsReadAsTheirUnion(t *testing.T) {
 				parts []*wsconn.Shared
 				want  *clientv1.Delta
 			}{{[]*wsconn.Shared{east, west}, want}, {nil, own}} {
-				b, err := serverCodec(f).Encode(wsconn.Message{Tick: 9, Data: wsconn.Spliced{Shared: c.parts, Own: own}})
+				b, err := serverCodec(
+					f,
+				).Encode(wsconn.Message{Tick: 9, Data: wsconn.Spliced{Shared: c.parts, Own: own}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -93,12 +104,16 @@ func TestSplicedPartsReadAsTheirUnion(t *testing.T) {
 
 // A spliced body, shared bytes and a message's own fields after them, reads as the whole message.
 func TestASplicedBodyReadsAsTheWholeMessage(t *testing.T) {
-	shared := wsconn.NewShared(&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-1", X: 3}}, RemovedMobs: []uint32{6}})
+	shared := wsconn.NewShared(
+		&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: "p-1", X: 3}}, RemovedMobs: []uint32{6}},
+	)
 	want := &clientv1.Delta{AckSeq: 7, Players: []*clientv1.PlayerView{{Id: "p-1", X: 3}}, RemovedMobs: []uint32{6}}
 	for _, f := range []wsconn.Format{wsconn.Binary, wsconn.JSON} {
 		t.Run(f.String(), func(t *testing.T) {
 			for _, ack := range []uint32{7, 7} { // the second reuses the shared bytes
-				b, err := serverCodec(f).Encode(wsconn.Message{ReqID: "r-2", Tick: 81235, Data: wsconn.Spliced{Shared: []*wsconn.Shared{shared}, Own: &clientv1.Delta{AckSeq: ack}}})
+				b, err := serverCodec(
+					f,
+				).Encode(wsconn.Message{ReqID: "r-2", Tick: 81235, Data: wsconn.Spliced{Shared: []*wsconn.Shared{shared}, Own: &clientv1.Delta{AckSeq: ack}}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -106,19 +121,25 @@ func TestASplicedBodyReadsAsTheWholeMessage(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if back.Type != "Delta" || back.ReqID != "r-2" || back.Tick != 81235 || !proto.Equal(back.Data.(proto.Message), want) {
+				if back.Type != "Delta" || back.ReqID != "r-2" || back.Tick != 81235 ||
+					!proto.Equal(back.Data.(proto.Message), want) {
 					t.Fatalf("decoded %+v", back)
 				}
 			}
 		})
 	}
 	t.Run("as one message", func(t *testing.T) {
-		if got := (wsconn.Spliced{Shared: []*wsconn.Shared{shared}, Own: &clientv1.Delta{AckSeq: 7}}).Message(); !proto.Equal(got, want) {
+		if got := (wsconn.Spliced{Shared: []*wsconn.Shared{shared}, Own: &clientv1.Delta{AckSeq: 7}}).Message(); !proto.Equal(
+			got,
+			want,
+		) {
 			t.Fatalf("got %v", got)
 		}
 	})
 	t.Run("a body the envelope does not carry", func(t *testing.T) {
-		_, err := serverCodec(wsconn.Binary).Encode(wsconn.Message{Data: wsconn.Spliced{Shared: []*wsconn.Shared{wsconn.NewShared(&clientv1.Input{})}, Own: &clientv1.Input{}}})
+		_, err := serverCodec(
+			wsconn.Binary,
+		).Encode(wsconn.Message{Data: wsconn.Spliced{Shared: []*wsconn.Shared{wsconn.NewShared(&clientv1.Input{})}, Own: &clientv1.Input{}}})
 		if !errors.Is(err, wsconn.ErrUnknownType) {
 			t.Fatalf("err = %v", err)
 		}
@@ -171,7 +192,12 @@ func TestProtoCodecRefuses(t *testing.T) {
 		{"not the wire format", server, []byte{0xff, 0xff, 0xff}, wsconn.ErrMalformed},
 		{"no body: empty, or one this side does not know", server, noBody, wsconn.ErrUnknownType},
 		{"not JSON", serverCodec(wsconn.JSON), []byte(`{"input":`), wsconn.ErrMalformed},
-		{"a JSON field of the wrong type", serverCodec(wsconn.JSON), []byte(`{"seq":"soon","input":{}}`), wsconn.ErrMalformed},
+		{
+			"a JSON field of the wrong type",
+			serverCodec(wsconn.JSON),
+			[]byte(`{"seq":"soon","input":{}}`),
+			wsconn.ErrMalformed,
+		},
 	}
 	for _, tt := range decode {
 		t.Run("decode: "+tt.name, func(t *testing.T) {

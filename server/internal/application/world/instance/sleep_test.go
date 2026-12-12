@@ -32,10 +32,20 @@ func TestAFarCampSleepsFullAndWakesAsAPlayerComes(t *testing.T) {
 		killed, wandering := slimeAt(160, 160), slimeAt(100, 160)
 		killed.Respawn, wandering.Radius = time.Second, 6
 		rolls := func() model.Roll { return rand.New(rand.NewPCG(1, 2)) } // so a mob awake wanders, each spot a new one
-		inst, stop := worldtest.RunMap(t, data, plain(t, []gamedata.Spawn{killed, wandering}, nil), nil, worldtest.Options{NewRoll: rolls})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			plain(t, []gamedata.Spawn{killed, wandering}, nil),
+			nil,
+			worldtest.Options{NewRoll: rolls},
+		)
 		defer stop()
-		join(t, inst, worldtest.NewPlayer("Ayla", 160, 300)) // row 9: her block reaches back to row 8, keeping the map up but not the camps' row 5
-		bruno := warriorAt(158.5)                            // in a swing's reach of the first camp, facing it
+		join(
+			t,
+			inst,
+			worldtest.NewPlayer("Ayla", 160, 300),
+		) // row 9: her block reaches back to row 8, keeping the map up but not the camps' row 5
+		bruno := warriorAt(158.5) // in a swing's reach of the first camp, facing it
 		bruno.X = 160
 		bruno.Worn.Items[0].Stats.PhysicalAttack = 200 // a swing kills
 		sb := join(t, inst, bruno)
@@ -54,7 +64,13 @@ func TestAFarCampSleepsFullAndWakesAsAPlayerComes(t *testing.T) {
 		sr := join(t, inst, worldtest.NewPlayer("Robin", 130, 150)) // 30 m from each camp: out of their sight
 		snap := eventsOf[model.Snapshot](sr)[0]
 		if m := mobIn(t, snap, 2); m.X != asleep.X || m.Z != asleep.Z {
-			t.Fatalf("the second camp's mob at (%.2f, %.2f) after 30 s nobody watched it; want where it fell asleep, (%.2f, %.2f)", m.X, m.Z, asleep.X, asleep.Z)
+			t.Fatalf(
+				"the second camp's mob at (%.2f, %.2f) after 30 s nobody watched it; want where it fell asleep, (%.2f, %.2f)",
+				m.X,
+				m.Z,
+				asleep.X,
+				asleep.Z,
+			)
 		}
 		mobIn(t, snap, 3) // the first camp's next, come while it slept
 		for k := 0; ; k++ {
@@ -74,11 +90,21 @@ func TestAMobNobodyWatchesMidChaseWalksHome(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		second := int(time.Second / worldtest.TickInterval)
-		camp := gamedata.Spawn{Mob: "wild_boar", Max: 1, Respawn: time.Hour, At: gamedata.Point{X: 160, Z: 160}, Radius: 2} // it bites, so it walks up to its target
+		camp := gamedata.Spawn{
+			Mob:     "wild_boar",
+			Max:     1,
+			Respawn: time.Hour,
+			At:      gamedata.Point{X: 160, Z: 160},
+			Radius:  2,
+		} // it bites, so it walks up to its target
 		inst, stop := worldtest.RunMap(t, data, plain(t, []gamedata.Spawn{camp}, nil), nil, worldtest.Options{})
 		defer stop()
 		join(t, inst, worldtest.NewPlayer("Ayla", 160, 300))
-		bruno := worldtest.NewPlayer("Bruno", 160, 167) // 7 m north of the camp's middle: in its sight from anywhere in it, well inside its leash
+		bruno := worldtest.NewPlayer(
+			"Bruno",
+			160,
+			167,
+		) // 7 m north of the camp's middle: in its sight from anywhere in it, well inside its leash
 		sb := join(t, inst, bruno)
 		worldtest.Walk(inst, bruno.ID, 0, sim.Input{}, 7*second) // it comes at him
 		led := sightOf(t, sb).mobs[1]
@@ -89,9 +115,17 @@ func TestAMobNobodyWatchesMidChaseWalksHome(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(20 * second)
-		m := mobIn(t, eventsOf[model.Snapshot](join(t, inst, worldtest.NewPlayer("Robin", 160, 130)))[0], 1) // 30 m south: out of its sight
+		m := mobIn(
+			t,
+			eventsOf[model.Snapshot](join(t, inst, worldtest.NewPlayer("Robin", 160, 130)))[0],
+			1,
+		) // 30 m south: out of its sight
 		if d := math.Hypot(m.X-160, m.Z-160); d > camp.Radius+0.5 {
-			t.Fatalf("the boar %.2f m from its camp's middle 20 s after nobody watched it; want it home, within %.1f m", d, camp.Radius)
+			t.Fatalf(
+				"the boar %.2f m from its camp's middle 20 s after nobody watched it; want it home, within %.1f m",
+				d,
+				camp.Radius,
+			)
 		}
 	})
 }
@@ -106,7 +140,12 @@ func TestTheMobsAtTheBlocksCornersAreAwake(t *testing.T) {
 			c.Radius = 4
 			return c
 		}
-		camps := []gamedata.Spawn{corner(36, 100), corner(252, 100), corner(36, 252), corner(252, 252)} // the block round cell (4, 4): columns 1 to 7, rows 3 to 7
+		camps := []gamedata.Spawn{
+			corner(36, 100),
+			corner(252, 100),
+			corner(36, 252),
+			corner(252, 252),
+		} // the block round cell (4, 4): columns 1 to 7, rows 3 to 7
 		rolls := func() model.Roll { return rand.New(rand.NewPCG(3, 4)) }
 		inst, stop := worldtest.RunMap(t, data, plain(t, camps, nil), nil, worldtest.Options{NewRoll: rolls})
 		defer stop()

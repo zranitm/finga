@@ -22,7 +22,11 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 	ctx := t.Context()
 	s := repository.NewMemory()
 	ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
-	party := model.Party{ID: partyID, Leader: ayla, Members: []model.Member{{ID: ayla, Name: "Ayla"}, {ID: robin, Name: "Robin"}}}
+	party := model.Party{
+		ID:      partyID,
+		Leader:  ayla,
+		Members: []model.Member{{ID: ayla, Name: "Ayla"}, {ID: robin, Name: "Robin"}},
+	}
 
 	t.Run("a failed transaction leaves nothing behind", func(t *testing.T) {
 		err := s.InTx(ctx, func(tx application.PartyTx) error {
@@ -44,7 +48,8 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 			_, member := tx.Member(ayla)
 			_, inParty := tx.PartyOf(ayla)
 			_, invited := tx.Invite(inviteID)
-			if member || inParty || invited || len(tx.Parties()) != 0 || len(tx.Invites()) != 0 || tx.NextJoinOrder() != 1 {
+			if member || inParty || invited || len(tx.Parties()) != 0 || len(tx.Invites()) != 0 ||
+				tx.NextJoinOrder() != 1 {
 				t.Fatal("the failed transaction's writes landed")
 			}
 		})
@@ -64,7 +69,10 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 			if m, ok := tx.Member(ayla); !ok || !m.Online {
 				t.Fatalf("member %+v %v", m, ok)
 			}
-			if inv, ok := tx.Invite(inviteID); !ok || inv.To != robin || len(tx.Invites()) != 1 || len(tx.Parties()) != 1 {
+			if inv, ok := tx.Invite(
+				inviteID,
+			); !ok || inv.To != robin || len(tx.Invites()) != 1 ||
+				len(tx.Parties()) != 1 {
 				t.Fatalf("invite %+v %v", inv, ok)
 			}
 		})
@@ -131,7 +139,13 @@ func update(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
 // view reads in a transaction it then aborts, so it never changes the store.
 func view(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
 	t.Helper()
-	if err := s.InTx(context.Background(), func(tx application.PartyTx) error { fn(tx); return errAbort }); !errors.Is(err, errAbort) {
+	if err := s.InTx(
+		context.Background(),
+		func(tx application.PartyTx) error { fn(tx); return errAbort },
+	); !errors.Is(
+		err,
+		errAbort,
+	) {
 		t.Fatal(err)
 	}
 }

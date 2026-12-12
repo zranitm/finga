@@ -158,7 +158,14 @@ func (l *loader) loadPvp(dir string) error {
 	}
 	for _, m := range p.Modes {
 		if len(p.Bots.Builds)*m.ClassCap() < m.Team {
-			return fmt.Errorf("%s: mode %s: %d classes of bots, %d of each at most, can't fill a side of %d", pvpFile, m.ID, len(p.Bots.Builds), m.ClassCap(), m.Team)
+			return fmt.Errorf(
+				"%s: mode %s: %d classes of bots, %d of each at most, can't fill a side of %d",
+				pvpFile,
+				m.ID,
+				len(p.Bots.Builds),
+				m.ClassCap(),
+				m.Team,
+			)
 		}
 	}
 	l.pvp = p
@@ -186,11 +193,21 @@ func (l *loader) pvpModes(modes map[string]modeYAML) ([]gamedata.PvpMode, error)
 		case r == roundsYAML{} && len(mp.Points) == 0:
 			return nil, fmt.Errorf("mode %s: a battle, with no rounds, is fought on a map with bases and points", id)
 		case r != roundsYAML{} && (r.BestOf < 1 || r.BestOf%2 == 0 || r.Most < r.BestOf || r.Length <= 0):
-			return nil, fmt.Errorf("mode %s: rounds need an odd best_of, most at least best_of, and a length over 0", id)
+			return nil, fmt.Errorf(
+				"mode %s: rounds need an odd best_of, most at least best_of, and a length over 0",
+				id,
+			)
 		case r != roundsYAML{} && (len(mp.Points) > 0 || len(mp.Bases) > 0):
-			return nil, fmt.Errorf("mode %s: a round mode is fought on a map with no bases or points, and %s has them", id, m.Map)
+			return nil, fmt.Errorf(
+				"mode %s: a round mode is fought on a map with no bases or points, and %s has them",
+				id,
+				m.Map,
+			)
 		case m.Rated == (m.RatingFrom != ""):
-			return nil, fmt.Errorf("mode %s: a rated mode has its own rating, and an unrated one reads rating_from's", id)
+			return nil, fmt.Errorf(
+				"mode %s: a rated mode has its own rating, and an unrated one reads rating_from's",
+				id,
+			)
 		case m.Reconnect < 0:
 			return nil, fmt.Errorf("mode %s: reconnect can't be negative", id)
 		}
@@ -203,11 +220,18 @@ func (l *loader) pvpModes(modes map[string]modeYAML) ([]gamedata.PvpMode, error)
 		if m.RatingFrom == "" {
 			continue
 		}
-		if k := slices.IndexFunc(out, func(o gamedata.PvpMode) bool { return o.ID == m.RatingFrom }); k < 0 || !out[k].Rated {
+		if k := slices.IndexFunc(
+			out,
+			func(o gamedata.PvpMode) bool { return o.ID == m.RatingFrom },
+		); k < 0 ||
+			!out[k].Rated {
 			return nil, fmt.Errorf("mode %s: rating_from %q is no rated mode", m.ID, m.RatingFrom)
 		}
 	}
-	slices.SortFunc(out, func(a, b gamedata.PvpMode) int { return cmp.Or(cmp.Compare(a.Team, b.Team), cmp.Compare(a.ID, b.ID)) })
+	slices.SortFunc(
+		out,
+		func(a, b gamedata.PvpMode) int { return cmp.Or(cmp.Compare(a.Team, b.Team), cmp.Compare(a.ID, b.ID)) },
+	)
 	return out, nil
 }
 
@@ -231,7 +255,10 @@ func (l *loader) kits(level int, classes map[kernel.Class]gamedata.PvpScale) (ma
 			return nil, fmt.Errorf("classes: %s needs its hp and damage, each over 0", c.ID)
 		}
 		root, _ := l.classes.get(c.Line[len(c.Line)-1])
-		own := progression.AddStats(root.BaseStats, autoAssigned(c.AutoAssign, (level-1)*l.stats.PointsPerLevel, l.stats.PointsPerLevel))
+		own := progression.AddStats(
+			root.BaseStats,
+			autoAssigned(c.AutoAssign, (level-1)*l.stats.PointsPerLevel, l.stats.PointsPerLevel),
+		)
 		kit := gamedata.Kit{Level: level, Own: own, HP: f.HP, Damage: f.Damage}
 		for _, slot := range l.slots {
 			best, found := gamedata.Item{}, false
@@ -239,7 +266,12 @@ func (l *loader) kits(level int, classes map[kernel.Class]gamedata.PvpScale) (ma
 				if it.Slot != slot.Kind || progression.Meets(it, level, c, own) != progression.NothingUnmet {
 					continue
 				}
-				if !found || cmp.Or(cmp.Compare(it.MinLevel, best.MinLevel), cmp.Compare(it.Stars, best.Stars), cmp.Compare(best.ID, it.ID)) > 0 {
+				if !found ||
+					cmp.Or(
+						cmp.Compare(it.MinLevel, best.MinLevel),
+						cmp.Compare(it.Stars, best.Stars),
+						cmp.Compare(best.ID, it.ID),
+					) > 0 {
 					best, found = it, true
 				}
 			}
@@ -260,15 +292,33 @@ func autoAssigned(split gamedata.Stats, n, per int) gamedata.Stats {
 		left -= extra
 		return share*whole + extra
 	}
-	return gamedata.Stats{STR: spend(split.STR), DEX: spend(split.DEX), INT: spend(split.INT), AGI: spend(split.AGI), VIT: spend(split.VIT)}
+	return gamedata.Stats{
+		STR: spend(split.STR),
+		DEX: spend(split.DEX),
+		INT: spend(split.INT),
+		AGI: spend(split.AGI),
+		VIT: spend(split.VIT),
+	}
 }
 
 func ratingRules(y pvpYAML) (gamedata.RatingRules, error) {
 	r := y.Rating
-	if !positive(r.Mu) || !positive(r.Sigma) || !positive(r.Beta) || !nonNegative(r.Tau) || !positive(r.Shown.PerPoint) || !finite(r.Shown.Base) || r.Placement < 0 {
-		return gamedata.RatingRules{}, errors.New("mu, sigma, beta and shown.per_point must be over 0, tau and placement not below 0")
+	if !positive(r.Mu) || !positive(r.Sigma) || !positive(r.Beta) || !nonNegative(r.Tau) ||
+		!positive(r.Shown.PerPoint) ||
+		!finite(r.Shown.Base) ||
+		r.Placement < 0 {
+		return gamedata.RatingRules{}, errors.New(
+			"mu, sigma, beta and shown.per_point must be over 0, tau and placement not below 0",
+		)
 	}
-	return gamedata.RatingRules{Mu: r.Mu, Sigma: r.Sigma, Beta: r.Beta, Tau: r.Tau, Shown: gamedata.ShownRating(r.Shown), Placement: r.Placement}, nil
+	return gamedata.RatingRules{
+		Mu:        r.Mu,
+		Sigma:     r.Sigma,
+		Beta:      r.Beta,
+		Tau:       r.Tau,
+		Shown:     gamedata.ShownRating(r.Shown),
+		Placement: r.Placement,
+	}, nil
 }
 
 // botRules checks the tiers rise, the names suffice, and every promoted class has builds it can use.
@@ -285,11 +335,30 @@ func (l *loader) botRules(y pvpYAML) (gamedata.BotRules, error) {
 		case i > 0 && !(t.Mu > b.Tiers[i-1].Mu):
 			return out, fmt.Errorf("tier %s: mu must rise", t.ID)
 		case t.Reaction < 0 || t.BreakFree < 0 || !nonNegative(t.Aim) || !(t.Defend >= 0 && t.Defend <= 1) || !(t.Chain >= 0 && t.Chain <= 1):
-			return out, fmt.Errorf("tier %s: reaction, break_free and aim not below 0, defend and chain from 0 to 1", t.ID)
+			return out, fmt.Errorf(
+				"tier %s: reaction, break_free and aim not below 0, defend and chain from 0 to 1",
+				t.ID,
+			)
 		case t.Reaction >= gamedata.BotMemory:
-			return out, fmt.Errorf("tier %s: reaction %s, under the %s a bot remembers", t.ID, t.Reaction, gamedata.BotMemory)
+			return out, fmt.Errorf(
+				"tier %s: reaction %s, under the %s a bot remembers",
+				t.ID,
+				t.Reaction,
+				gamedata.BotMemory,
+			)
 		}
-		out.Tiers = append(out.Tiers, gamedata.BotTier{ID: t.ID, Mu: t.Mu, Reaction: t.Reaction, Defend: t.Defend, Chain: t.Chain, BreakFree: t.BreakFree, Aim: radians(t.Aim)})
+		out.Tiers = append(
+			out.Tiers,
+			gamedata.BotTier{
+				ID:        t.ID,
+				Mu:        t.Mu,
+				Reaction:  t.Reaction,
+				Defend:    t.Defend,
+				Chain:     t.Chain,
+				BreakFree: t.BreakFree,
+				Aim:       radians(t.Aim),
+			},
+		)
 	}
 	if len(out.Tiers) == 0 {
 		return out, errors.New("no tiers")
@@ -312,7 +381,10 @@ func (l *loader) botRules(y pvpYAML) (gamedata.BotRules, error) {
 			if err := l.botBuild(c, bd); err != nil {
 				return out, fmt.Errorf("%s's build %d: %w", id, i+1, err)
 			}
-			out.Builds[c.ID] = append(out.Builds[c.ID], gamedata.BotBuild{Bar: bd.Bar, Traits: bd.Traits, Order: bd.Order})
+			out.Builds[c.ID] = append(
+				out.Builds[c.ID],
+				gamedata.BotBuild{Bar: bd.Bar, Traits: bd.Traits, Order: bd.Order},
+			)
 		}
 	}
 	for _, c := range l.classes.list {
@@ -348,8 +420,18 @@ func battleRules(y pvpYAML) (gamedata.PvpBattle, error) {
 	case b.Goal < 1 || b.PerPoint < 1 || b.PerDown < 1:
 		return gamedata.PvpBattle{}, errors.New("goal, per_point and per_down must be over 0")
 	case !positive(b.BaseHeal) || b.BaseHeal > 1 || !nonNegative(c.PerExtra) || !(c.Fastest >= 1):
-		return gamedata.PvpBattle{}, errors.New("base_heal must be over 0 and at most 1, per_extra not below 0, and fastest at least 1")
+		return gamedata.PvpBattle{}, errors.New(
+			"base_heal must be over 0 and at most 1, per_extra not below 0, and fastest at least 1",
+		)
 	}
-	return gamedata.PvpBattle{Prep: b.Prep, Length: b.Length, Respawn: b.Respawn, Goal: b.Goal, PerPoint: b.PerPoint, PerDown: b.PerDown, BaseHeal: b.BaseHeal,
-		Capture: gamedata.Capture{Time: c.Time, PerExtra: c.PerExtra, Fastest: c.Fastest}}, nil
+	return gamedata.PvpBattle{
+		Prep:     b.Prep,
+		Length:   b.Length,
+		Respawn:  b.Respawn,
+		Goal:     b.Goal,
+		PerPoint: b.PerPoint,
+		PerDown:  b.PerDown,
+		BaseHeal: b.BaseHeal,
+		Capture:  gamedata.Capture{Time: c.Time, PerExtra: c.PerExtra, Fastest: c.Fastest},
+	}, nil
 }

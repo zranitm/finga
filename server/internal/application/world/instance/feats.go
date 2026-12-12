@@ -38,7 +38,8 @@ func (i *Instance) askMetFeats(m metFeatsMsg) {
 	}
 	class, _ := i.data.Class(p.Class)
 	i.grantFeats(p, func(w gamedata.FeatWhen) bool {
-		return w.Level > 0 && w.Level <= p.Level || w.Promoted && class.Parent != "" || w.Quest != "" && p.Quests[w.Quest].TimesFinished > 0
+		return w.Level > 0 && w.Level <= p.Level || w.Promoted && class.Parent != "" ||
+			w.Quest != "" && p.Quests[w.Quest].TimesFinished > 0
 	})
 }
 
@@ -67,18 +68,32 @@ func (i *Instance) grantFeats(p *player, met func(gamedata.FeatWhen) bool) {
 		i.answerTo(ctx, featsMsg{id: id, added: added})
 	}, func(context.Context, error) {}) // nobody waits on a grant: the panic is recorded, and the next meeting or join grants it
 	if !submitted {
-		i.log.Warn("a feat's grant dropped, every item-call worker busy; the next time it's met, or the next join, grants it", "character_id", id, "pieces", len(pieces))
+		i.log.Warn(
+			"a feat's grant dropped, every item-call worker busy; the next time it's met, or the next join, grants it",
+			"character_id",
+			id,
+			"pieces",
+			len(pieces),
+		)
 	}
 }
 
 // callFeats tries the grant as retried does; the log hears a grant given up.
-func (i *Instance) callFeats(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (i *Instance) callFeats(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	who := []any{"character_id", id}
 	added, tries, err := retried(ctx, i.log, "feat's grant", who, func(ctx context.Context) ([]model.FeatPiece, error) {
 		return i.deps.Feats.GrantFeatPieces(ctx, account, pieces)
 	})
 	if err != nil {
-		i.log.ErrorContext(ctx, "a feat's grant given up; the next time it's met, or the next join, grants it", append(who, "tries", tries, "err", err)...)
+		i.log.ErrorContext(
+			ctx,
+			"a feat's grant given up; the next time it's met, or the next join, grants it",
+			append(who, "tries", tries, "err", err)...)
 	}
 	return added, err
 }

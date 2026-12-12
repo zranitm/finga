@@ -72,7 +72,19 @@ type Message struct {
 
 func (p Presence) model() model.Member {
 	m := p.Member
-	return model.Member{ID: m.ID, Name: m.Name, Class: m.Class, Level: m.Level, HP: m.HP, MaxHP: m.MaxHP, MapID: m.MapID, Channel: m.Channel, Connection: p.Connection, Node: p.Node, JoinSeq: p.JoinSeq}
+	return model.Member{
+		ID:         m.ID,
+		Name:       m.Name,
+		Class:      m.Class,
+		Level:      m.Level,
+		HP:         m.HP,
+		MaxHP:      m.MaxHP,
+		MapID:      m.MapID,
+		Channel:    m.Channel,
+		Connection: p.Connection,
+		Node:       p.Node,
+		JoinSeq:    p.JoinSeq,
+	}
 }
 
 func messageOf(m model.Message) Message {

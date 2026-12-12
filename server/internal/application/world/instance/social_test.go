@@ -69,7 +69,9 @@ func TestANewPartySubscriptionRetellsEveryPlayer(t *testing.T) {
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		got := parties.updated()[before:]
-		if len(got) != 2 || got[0].ID != ayla.ID || got[1].ID != robin.ID || got[0].Level != 1 || got[0].MapID != worldtest.Town(data).ID || got[0].Class != "warrior" {
+		if len(got) != 2 || got[0].ID != ayla.ID || got[1].ID != robin.ID || got[0].Level != 1 ||
+			got[0].MapID != worldtest.Town(data).ID ||
+			got[0].Class != "warrior" {
 			t.Fatalf("updates %+v; want each player's again", got)
 		}
 		time.Sleep(worldtest.TickInterval)
@@ -217,7 +219,8 @@ func TestPartyHearsHPLostToAMob(t *testing.T) {
 			t.Fatalf("damages %+v; want the slime's one hit", got)
 		}
 		ups := parties.updated()
-		if len(ups) != 2 || ups[1] != (model.MemberUpdate{ID: id, MapID: "arena", Class: "warrior", Level: 1, HP: 139, MaxHP: 144}) {
+		if len(ups) != 2 ||
+			ups[1] != (model.MemberUpdate{ID: id, MapID: "arena", Class: "warrior", Level: 1, HP: 139, MaxHP: 144}) {
 			t.Fatalf("updates %+v; want the join's, then 139 of 144 once", ups)
 		}
 	})
@@ -228,7 +231,13 @@ func TestPartyHearsLevelsRespawnsAndMapChanges(t *testing.T) {
 		data := worldtest.LoadData(t)
 		parties := &fakeParties{}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, data, arena(t, time.Hour), nil, worldtest.Options{Parties: parties, Transfer: tr})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Parties: parties, Transfer: tr},
+		)
 		defer stop()
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
@@ -240,14 +249,17 @@ func TestPartyHearsLevelsRespawnsAndMapChanges(t *testing.T) {
 		ups := slices.Clone(parties.updates)
 		parties.mu.Unlock()
 		// A join is a map change too; after a world restart it is what corrects the frames social kept.
-		if len(ups) != 1 || ups[0] != (model.MemberUpdate{ID: p.ID, MapID: "arena", Class: "warrior", Level: 1, HP: 120, MaxHP: 144}) {
+		if len(ups) != 1 ||
+			ups[0] != (model.MemberUpdate{ID: p.ID, MapID: "arena", Class: "warrior", Level: 1, HP: 120, MaxHP: 144}) {
 			t.Fatalf("updates after a join: %+v", ups)
 		}
 		killSlime(t, inst, p.ID)
 		parties.mu.Lock()
 		ups = slices.Clone(parties.updates)
 		parties.mu.Unlock()
-		if len(ups) != 2 || ups[1].ID != p.ID || ups[1].Level != 2 || ups[1].MapID != "arena" || ups[1].Class != "warrior" || ups[1].HP != ups[1].MaxHP {
+		if len(ups) != 2 || ups[1].ID != p.ID || ups[1].Level != 2 || ups[1].MapID != "arena" ||
+			ups[1].Class != "warrior" ||
+			ups[1].HP != ups[1].MaxHP {
 			t.Fatalf("updates after a level-up: %+v", ups)
 		}
 	})

@@ -23,7 +23,10 @@ func TestSmoke(t *testing.T) {
 	}
 	s := &e2etest.Stack{T: t, URL: url, DB: (*pgxpool.Pool)(nil)}
 	name := "smoke" + time.Now().Format("150405")
-	s.MustStatus(s.Call("POST", "/api/accounts", "", map[string]string{"username": name, "password": "correct horse"}), http.StatusCreated)
+	s.MustStatus(
+		s.Call("POST", "/api/accounts", "", map[string]string{"username": name, "password": "correct horse"}),
+		http.StatusCreated,
+	)
 	token := s.Call("POST", "/api/sessions", "", map[string]string{"username": name, "password": "correct horse"}).Body["token"].(string)
 	created := s.Call("POST", "/api/characters", token, map[string]string{"name": "S" + name[len(name)-6:]})
 	s.MustStatus(created, http.StatusCreated)

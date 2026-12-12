@@ -30,28 +30,48 @@ type Metrics struct {
 func New(reg prometheus.Registerer, dropReasons []string) (*Metrics, error) {
 	m := &Metrics{
 		tickDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
-			Namespace: metrics.Namespace, Name: "tick_duration_seconds", Help: "Processing time of one map instance tick: a region's by channel, 0 off regions.", Buckets: tickBuckets,
+			Namespace: metrics.Namespace,
+			Name:      "tick_duration_seconds",
+			Help:      "Processing time of one map instance tick: a region's by channel, 0 off regions.",
+			Buckets:   tickBuckets,
 		}, []string{"map", "channel"}),
 		tickOverruns: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: metrics.Namespace, Name: "tick_overruns_total", Help: "Ticks that took longer than the tick interval: a region's by channel, 0 off regions.",
+			Namespace: metrics.Namespace,
+			Name:      "tick_overruns_total",
+			Help:      "Ticks that took longer than the tick interval: a region's by channel, 0 off regions.",
 		}, []string{"map", "channel"}),
 		channelsOpen: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Namespace: metrics.Namespace, Name: "channels_open", Help: "A region's open channels.",
 		}, []string{"region"}),
 		itemCalls: prometheus.NewGauge(prometheus.GaugeOpts{
-			Namespace: metrics.Namespace, Name: "item_calls_inflight", Help: "Calls to the item module waiting for a worker or running.",
+			Namespace: metrics.Namespace,
+			Name:      "item_calls_inflight",
+			Help:      "Calls to the item module waiting for a worker or running.",
 		}),
 		batchSize: prometheus.NewHistogram(prometheus.HistogramOpts{
-			Namespace: metrics.Namespace, Name: "item_calls_batch_size", Help: "Drops carried by each grant call to the item module.", Buckets: batchBuckets,
+			Namespace: metrics.Namespace,
+			Name:      "item_calls_batch_size",
+			Help:      "Drops carried by each grant call to the item module.",
+			Buckets:   batchBuckets,
 		}),
 		savesDropped: prometheus.NewCounterVec(prometheus.CounterOpts{
-			Namespace: metrics.Namespace, Name: "saves_dropped_total", Help: "Checkpoints the world gave up on, so progress lost, by why. One at shutdown is counted after /metrics has closed: alert on its ERROR log line instead, \"persistence failed\" with dropped=shutdown.",
+			Namespace: metrics.Namespace,
+			Name:      "saves_dropped_total",
+			Help:      "Checkpoints the world gave up on, so progress lost, by why. One at shutdown is counted after /metrics has closed: alert on its ERROR log line instead, \"persistence failed\" with dropped=shutdown.",
 		}, []string{"reason"}),
 	}
 	for _, reason := range dropReasons {
 		m.savesDropped.WithLabelValues(reason)
 	}
-	return m, metrics.Register(reg, m.tickDuration, m.tickOverruns, m.channelsOpen, m.itemCalls, m.batchSize, m.savesDropped)
+	return m, metrics.Register(
+		reg,
+		m.tickDuration,
+		m.tickOverruns,
+		m.channelsOpen,
+		m.itemCalls,
+		m.batchSize,
+		m.savesDropped,
+	)
 }
 
 // SaveDropped counts a checkpoint given up on.

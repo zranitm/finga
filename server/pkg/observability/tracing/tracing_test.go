@@ -20,7 +20,11 @@ import (
 
 func TestOnlyTheEntryPointsStartASampledTrace(t *testing.T) {
 	ctx := context.Background()
-	tp, err := tracing.New(ctx, tracing.Config{}, tracing.Options{Service: "shop", Root: func(name string) bool { return name == "shop.buy" }})
+	tp, err := tracing.New(
+		ctx,
+		tracing.Config{},
+		tracing.Options{Service: "shop", Root: func(name string) bool { return name == "shop.buy" }},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +44,11 @@ func TestOnlyTheEntryPointsStartASampledTrace(t *testing.T) {
 	}{
 		{"an entry point is sampled", true, buy.SpanContext().IsSampled()},
 		{"any other root is not", false, other.SpanContext().IsSampled()},
-		{"a child follows its parent", true, child.SpanContext().IsSampled() && child.SpanContext().TraceID() == buy.SpanContext().TraceID()},
+		{
+			"a child follows its parent",
+			true,
+			child.SpanContext().IsSampled() && child.SpanContext().TraceID() == buy.SpanContext().TraceID(),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -59,7 +67,11 @@ func TestOnlyTheEntryPointsStartASampledTrace(t *testing.T) {
 // A configured collector gets the sampled spans, flushed at Shutdown; an unreachable one fails no call.
 func TestAnEndpointExportsWithoutBlocking(t *testing.T) {
 	ctx := context.Background()
-	tp, err := tracing.New(ctx, tracing.Config{OTLPEndpoint: "127.0.0.1:1"}, tracing.Options{Service: "shop", Root: func(string) bool { return true }})
+	tp, err := tracing.New(
+		ctx,
+		tracing.Config{OTLPEndpoint: "127.0.0.1:1"},
+		tracing.Options{Service: "shop", Root: func(string) bool { return true }},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +89,11 @@ func TestAnEndpointExportsWithoutBlocking(t *testing.T) {
 func TestTheResourceNamesTheServiceItsVersionAndProcess(t *testing.T) {
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment.name=test,service.name=other")
 	instance := func() attribute.Set {
-		tp, err := tracing.New(t.Context(), tracing.Config{}, tracing.Options{Service: "shop", Version: "v1.2.3", Root: func(string) bool { return true }})
+		tp, err := tracing.New(
+			t.Context(),
+			tracing.Config{},
+			tracing.Options{Service: "shop", Version: "v1.2.3", Root: func(string) bool { return true }},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -106,18 +122,30 @@ func TestOpenTelemetrysErrorsGoToTheLoggerSampled(t *testing.T) {
 	t.Cleanup(func() { otel.SetErrorHandler(prev) }) // the handler is process-wide
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		if _, err := tracing.New(t.Context(), tracing.Config{}, tracing.Options{Service: "shop", Logger: slog.New(slog.NewJSONHandler(&logs, nil))}); err != nil {
+		if _, err := tracing.New(
+			t.Context(),
+			tracing.Config{},
+			tracing.Options{Service: "shop", Logger: slog.New(slog.NewJSONHandler(&logs, nil))},
+		); err != nil {
 			t.Fatal(err)
 		}
 		for range 3 {
 			otel.Handle(errors.New("traces export: connection refused"))
 		}
-		if got := strings.Count(logs.String(), "connection refused"); got != 1 || !strings.Contains(logs.String(), `"suppressed":0`) {
+		if got := strings.Count(
+			logs.String(),
+			"connection refused",
+		); got != 1 ||
+			!strings.Contains(logs.String(), `"suppressed":0`) {
 			t.Fatalf("%d lines for 3 errors; want 1, with none suppressed before it:\n%s", got, logs.String())
 		}
 		time.Sleep(time.Minute)
 		otel.Handle(errors.New("traces export: connection refused"))
-		if got := strings.Count(logs.String(), "connection refused"); got != 2 || !strings.Contains(logs.String(), `"suppressed":2`) {
+		if got := strings.Count(
+			logs.String(),
+			"connection refused",
+		); got != 2 ||
+			!strings.Contains(logs.String(), `"suppressed":2`) {
 			t.Fatalf("%d lines; want a second a minute on, counting the 2 left out:\n%s", got, logs.String())
 		}
 	})
@@ -129,7 +157,11 @@ func TestShutdownReportsTheErrorsLeftOut(t *testing.T) {
 	t.Cleanup(func() { otel.SetErrorHandler(prev) })
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		tp, err := tracing.New(t.Context(), tracing.Config{}, tracing.Options{Service: "shop", Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
+		tp, err := tracing.New(
+			t.Context(),
+			tracing.Config{},
+			tracing.Options{Service: "shop", Logger: slog.New(slog.NewJSONHandler(&logs, nil))},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -139,8 +171,16 @@ func TestShutdownReportsTheErrorsLeftOut(t *testing.T) {
 		if err := tp.Shutdown(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if got := strings.Count(logs.String(), `"msg":"opentelemetry error"`); got != 2 || !strings.Contains(logs.String(), `"err":"traces export: context deadline exceeded","suppressed":1`) {
-			t.Fatalf("%d lines; want a second at Shutdown, the last error left out, counting the 1 before it:\n%s", got, logs.String())
+		if got := strings.Count(
+			logs.String(),
+			`"msg":"opentelemetry error"`,
+		); got != 2 ||
+			!strings.Contains(logs.String(), `"err":"traces export: context deadline exceeded","suppressed":1`) {
+			t.Fatalf(
+				"%d lines; want a second at Shutdown, the last error left out, counting the 1 before it:\n%s",
+				got,
+				logs.String(),
+			)
 		}
 	})
 }
@@ -153,7 +193,11 @@ func TestTheEndpointIsAHostAndPort(t *testing.T) {
 		"": true, "alloy:4317": true, "127.0.0.1:4317": true, "[::1]:4317": true, "otel_collector:4317": true, "collector.obs.svc.:4317": true,
 		"http://alloy:4317": false, "alloy": false, ":4317": false, "alloy:0": false, "alloy:65536": false, "::1:4317": false, "al loy:4317": false,
 	} {
-		_, err := configload.LoadFrom[config](strings.NewReader("tracing:\n  otlp_endpoint: \""+endpoint+"\"\n"), "test", configload.Options{})
+		_, err := configload.LoadFrom[config](
+			strings.NewReader("tracing:\n  otlp_endpoint: \""+endpoint+"\"\n"),
+			"test",
+			configload.Options{},
+		)
 		if (err == nil) != valid {
 			t.Errorf("%q: %v", endpoint, err)
 		}

@@ -46,7 +46,11 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		case *clientv1.Delta:
 			frame = m.Tick
 			for _, mv := range d.GetMobs() {
-				stunned = stunned || slices.ContainsFunc(mv.GetStatuses(), func(s *clientv1.StatusView) bool { return s.GetId() == "stun" })
+				stunned = stunned ||
+					slices.ContainsFunc(
+						mv.GetStatuses(),
+						func(s *clientv1.StatusView) bool { return s.GetId() == "stun" },
+					)
 			}
 		case *clientv1.Damage:
 			if d.GetSource() == "p:"+id || d.GetTarget() == "p:"+id {
@@ -77,10 +81,18 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		return chosen != nil && chosen.GetSheet().GetSkills().GetTraits()["strike"] == trait
 	}
 
-	if r := ask("locked", &clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"}); r.GetCode() != code("TRAIT_LOCKED") {
+	if r := ask(
+		"locked",
+		&clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"},
+	); r.GetCode() != code(
+		"TRAIT_LOCKED",
+	) {
 		t.Fatalf("Concussion at 24 points answered %+v, want TRAIT_LOCKED", r)
 	}
-	if r := ask("spend", &clientv1.SpendSkillPoints{ExpectedUnspent: 1, Points: map[string]int32{"strike": 1}}); !r.GetOk() {
+	if r := ask(
+		"spend",
+		&clientv1.SpendSkillPoints{ExpectedUnspent: 1, Points: map[string]int32{"strike": 1}},
+	); !r.GetOk() {
 		t.Fatalf("the 25th point answered %+v", r)
 	}
 	if r := ask("choose", &clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"}); !r.GetOk() {
@@ -101,10 +113,27 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		if last := trail[len(trail)-1]; math.Hypot(l.X-last.X, l.Z-last.Z) > 1 {
 			trail = append(trail, gamedata.Point{X: l.X, Z: l.Z})
 		}
-		if m := l.Nearest("green_slime"); !stunned && frame >= next && m != nil && math.Hypot(m.GetX()-l.X, m.GetZ()-l.Z) < 2 {
+		if m := l.Nearest(
+			"green_slime",
+		); !stunned && frame >= next && m != nil &&
+			math.Hypot(m.GetX()-l.X, m.GetZ()-l.Z) < 2 {
 			req := fmt.Sprintf("strike-%d", len(strikes))
-			strikes, next = append(strikes, req), frame+150 // Concussion's 7 s cooldown and half a second, at 20 ticks a second
-			l.Send(wsconn.Message{ReqID: req, Seq: l.Seq, Data: &clientv1.UseSkill{Skill: "strike", ChainRoot: "strike", Aim: l.AimAt(m), Target: e2etest.MobRef(m.GetId())}})
+			strikes, next = append(
+				strikes,
+				req,
+			), frame+150 // Concussion's 7 s cooldown and half a second, at 20 ticks a second
+			l.Send(
+				wsconn.Message{
+					ReqID: req,
+					Seq:   l.Seq,
+					Data: &clientv1.UseSkill{
+						Skill:     "strike",
+						ChainRoot: "strike",
+						Aim:       l.AimAt(m),
+						Target:    e2etest.MobRef(m.GetId()),
+					},
+				},
+			)
 		}
 		if stunned && used != "" && answers["fight"] == nil {
 			l.Send(wsconn.Message{ReqID: "fight", Data: &clientv1.ChooseTrait{Skill: "strike", Trait: "swift"}})
@@ -118,7 +147,12 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		}
 	}
 	if len(strikes) == 0 || used != "concussion" || !stunned {
-		t.Fatalf("Strike pressed %d times, used with %q, a slime stunned %v; want Crushing Blow with Concussion stunning one", len(strikes), used, stunned)
+		t.Fatalf(
+			"Strike pressed %d times, used with %q, a slime stunned %v; want Crushing Blow with Concussion stunning one",
+			len(strikes),
+			used,
+			stunned,
+		)
 	}
 	l.Pump(5*time.Second, func(m wsconn.Message) bool {
 		watch(m)
@@ -156,16 +190,34 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		case r.GetCode() != code("IN_COMBAT"):
 			t.Fatalf("%s answered %+v", req, r)
 		case sentAfter[req] >= lastFight+combatTicks:
-			t.Fatalf("%s refused IN_COMBAT, sent after frame %d, 5 s of ticks past the last fight event at %d", req, sentAfter[req], lastFight)
+			t.Fatalf(
+				"%s refused IN_COMBAT, sent after frame %d, 5 s of ticks past the last fight event at %d",
+				req,
+				sentAfter[req],
+				lastFight,
+			)
 		}
 		l.Await(600*time.Millisecond, func(m wsconn.Message) bool { watch(m); return false })
 	}
 	if through == "" || !l.Pump(5*time.Second, func(m wsconn.Message) bool { watch(m); return sheetWith("") }) {
-		t.Fatalf("no change went through within 15 s of leaving; the last fight event at tick %d, the latest frame %d", lastFight, frame)
+		t.Fatalf(
+			"no change went through within 15 s of leaving; the last fight event at tick %d, the latest frame %d",
+			lastFight,
+			frame,
+		)
 	}
-	before := slices.Max(slices.DeleteFunc(fights, func(at uint64) bool { return at > chosenAt })) // a slime may hit again once it's chosen
+	before := slices.Max(
+		slices.DeleteFunc(fights, func(at uint64) bool { return at > chosenAt }),
+	) // a slime may hit again once it's chosen
 	if chosenAt < before+combatTicks {
 		t.Fatalf("Swift chosen at tick %d, under 5 s of ticks after the last fight event at %d", chosenAt, before)
 	}
-	t.Logf("chosen at tick %d, %d ticks after the last fight event; %d tries refused, from (%.1f, %.1f)", chosenAt, chosenAt-before, len(sentAfter)-1, l.X, l.Z)
+	t.Logf(
+		"chosen at tick %d, %d ticks after the last fight event; %d tries refused, from (%.1f, %.1f)",
+		chosenAt,
+		chosenAt-before,
+		len(sentAfter)-1,
+		l.X,
+		l.Z,
+	)
 }

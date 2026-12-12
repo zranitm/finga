@@ -17,7 +17,8 @@ import (
 func (s *Stack) Actor(t *testing.T, id string) item.Actor {
 	t.Helper()
 	var account string
-	if err := s.DB.QueryRow(context.Background(), `SELECT account_id FROM characters WHERE id = $1`, id).Scan(&account); err != nil {
+	if err := s.DB.QueryRow(context.Background(), `SELECT account_id FROM characters WHERE id = $1`, id).
+		Scan(&account); err != nil {
 		t.Fatal(err)
 	}
 	return item.Actor{Account: MustID(t, accountID, account), Character: MustID(t, kernel.ParseCharacterID, id)}
@@ -44,7 +45,17 @@ func MustID[ID any](t *testing.T, parse func(string) (ID, error), s string) ID {
 func (s *Stack) Give(t *testing.T, id, template string, stats *progression.ItemStats) string {
 	t.Helper()
 	key := uuidv7.New()
-	res, err := s.Items.Add(context.Background(), s.Actor(t, id), item.AddRequest{Key: key.String(), TemplateID: template, Quantity: 1, Cause: item.Cause{Type: item.CauseDrop, ID: key}, Stats: stats})
+	res, err := s.Items.Add(
+		context.Background(),
+		s.Actor(t, id),
+		item.AddRequest{
+			Key:        key.String(),
+			TemplateID: template,
+			Quantity:   1,
+			Cause:      item.Cause{Type: item.CauseDrop, ID: key},
+			Stats:      stats,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +65,11 @@ func (s *Stack) Give(t *testing.T, id, template string, stats *progression.ItemS
 // Worn is what the database says the character wears, item ID by equip slot.
 func (s *Stack) Worn(t *testing.T, id string) map[string]string {
 	t.Helper()
-	rows, err := s.DB.Query(context.Background(), `SELECT equip_slot, id::text FROM items WHERE owner_id = $1 AND location = 'equipped'`, id)
+	rows, err := s.DB.Query(
+		context.Background(),
+		`SELECT equip_slot, id::text FROM items WHERE owner_id = $1 AND location = 'equipped'`,
+		id,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

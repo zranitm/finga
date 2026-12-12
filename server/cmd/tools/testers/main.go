@@ -26,7 +26,11 @@ func run() int {
 	}
 	for _, u := range []string{cfg.Server, cfg.Admin} {
 		if !cfg.Remote && !local(u) {
-			fmt.Fprintf(os.Stderr, "testers: %s isn't a local stack; set remote: true (FINGA_REMOTE=true) to seed it anyway\n", u)
+			fmt.Fprintf(
+				os.Stderr,
+				"testers: %s isn't a local stack; set remote: true (FINGA_REMOTE=true) to seed it anyway\n",
+				u,
+			)
 			return 1
 		}
 	}
@@ -39,7 +43,12 @@ func run() int {
 	defer stop()
 
 	client := &http.Client{Timeout: 30 * time.Second}
-	s := seeder{data: data, gw: server{url: cfg.Server, http: client}, admin: adminapi.Client{URL: cfg.Admin, HTTP: client}, password: cfg.Password}
+	s := seeder{
+		data:     data,
+		gw:       server{url: cfg.Server, http: client},
+		admin:    adminapi.Client{URL: cfg.Admin, HTTP: client},
+		password: cfg.Password,
+	}
 
 	failed := 0
 	fmt.Printf("Test accounts on %s, each with the password %q:\n", cfg.Server, cfg.Password)

@@ -45,5 +45,12 @@ func (c Config) Host(process string) (host.Settings, error) {
 	if process != "finga" {
 		return host.Settings{}, fmt.Errorf("no process %s", process)
 	}
-	return host.Settings{Ops: c.Ops.Addr, ShutdownGrace: c.ShutdownGrace, Log: c.Log, Tracing: c.Tracing, DataDir: c.DataDir, Database: c.Database}, nil
+	return host.Settings{
+		Ops:           c.Ops.Addr,
+		ShutdownGrace: c.ShutdownGrace,
+		Log:           c.Log,
+		Tracing:       c.Tracing,
+		DataDir:       c.DataDir,
+		Database:      c.Database,
+	}, nil
 }

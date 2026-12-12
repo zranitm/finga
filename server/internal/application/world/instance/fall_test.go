@@ -53,7 +53,10 @@ func TestKnockbackStopsAtAWall(t *testing.T) {
 						}
 					}
 				}
-				if v, _ := s.Own(p.ID); math.Abs(v.State.Z-z) > 1e-9 || v.State.X != arenaX || v.State.Y != 0 || !v.State.OnGround {
+				if v, _ := s.Own(
+					p.ID,
+				); math.Abs(v.State.Z-z) > 1e-9 || v.State.X != arenaX || v.State.Y != 0 ||
+					!v.State.OnGround {
 					t.Fatalf("landed at %+v, want back on the ground at z %v", v.State, z)
 				}
 			})

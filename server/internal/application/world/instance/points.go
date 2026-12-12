@@ -42,7 +42,13 @@ func (m pointsMsg) apply(i *Instance) {
 }
 
 // SpendPoints adds points to the player's stats out of their unspent ones, if expected is still that count, and returns once the new stats apply.
-func (i *Instance) SpendPoints(ctx context.Context, id kernel.CharacterID, conn string, expected int, points gamedata.Stats) error {
+func (i *Instance) SpendPoints(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn string,
+	expected int,
+	points gamedata.Stats,
+) error {
 	m := pointsMsg{id: id, conn: conn, expected: expected, spend: &points, done: make(chan error, 1)}
 	return i.ask(ctx, m, m.done)
 }
@@ -95,15 +101,37 @@ func (i *Instance) chargeReset(p *player, m pointsMsg) {
 		return
 	}
 	key := model.ResetKey(p.ID, p.Points.PaidResets+1)
-	call := model.DebitCall{Account: p.Account, Character: p.ID, Key: key, Amount: i.resetCost(p), Cause: "reset", CauseID: key}
+	call := model.DebitCall{
+		Account:   p.Account,
+		Character: p.ID,
+		Key:       key,
+		Amount:    i.resetCost(p),
+		Cause:     "reset",
+		CauseID:   key,
+	}
 	settle := func(ctx context.Context, wallet model.Wallet, err error) {
 		i.answerTo(ctx, paidMsg{id: call.Character, caller: p, wallet: wallet, err: err, done: m.done})
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		who := []any{"character_id", call.Character, "amount", call.Amount}
-		wallet, _, err := retried(ctx, i.log, "reset's charge", who, func(ctx context.Context) (model.Wallet, error) { return i.deps.Wallet.Debit(ctx, call) })
-		if errors.Is(err, kernel.ErrIdempotencyKeyReused) { // this reset was charged before, at another cost, and never applied: the charge it holds is the one to apply
-			if held, found, lookErr := i.deps.Wallet.Charged(ctx, call.Character, call.Cause, call.Key); lookErr == nil && found {
+		wallet, _, err := retried(
+			ctx,
+			i.log,
+			"reset's charge",
+			who,
+			func(ctx context.Context) (model.Wallet, error) { return i.deps.Wallet.Debit(ctx, call) },
+		)
+		if errors.Is(
+			err,
+			kernel.ErrIdempotencyKeyReused,
+		) { // this reset was charged before, at another cost, and never applied: the charge it holds is the one to apply
+			if held, found, lookErr := i.deps.Wallet.Charged(
+				ctx,
+				call.Character,
+				call.Cause,
+				call.Key,
+			); lookErr == nil &&
+				found {
 				wallet, err = held, nil
 			}
 		}
@@ -129,7 +157,15 @@ func (i *Instance) settleReset(m paidMsg) {
 		m.done <- m.err
 		return
 	case !ok:
-		i.log.Warn("a reset was paid for but its character left the map before it applied; the next join applies it", "character_id", m.id, "balance", m.wallet.Balance, "delta", m.wallet.Delta)
+		i.log.Warn(
+			"a reset was paid for but its character left the map before it applied; the next join applies it",
+			"character_id",
+			m.id,
+			"balance",
+			m.wallet.Balance,
+			"delta",
+			m.wallet.Delta,
+		)
 		m.done <- fmt.Errorf("%w: the character left the map before the reset applied", transient.ErrUnavailable)
 		return
 	}
@@ -139,8 +175,15 @@ func (i *Instance) settleReset(m paidMsg) {
 
 // applyPaidReset gives back every point the levels earned for a charge the item module holds, and counts it so the next reset's charge has a key of its own; the player hears of the gold it took, and the checkpoint saves at once.
 func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
-	p.Points = model.Points{Unspent: i.data.StatRules().PointsPerLevel * (p.Level - 1), FreeResetUsed: true, PaidResets: p.Points.PaidResets + 1}
-	p.private = append(p.private, model.WalletChanged{Balance: charge.Balance, Delta: charge.Delta, Cause: "reset", Revision: charge.Revision})
+	p.Points = model.Points{
+		Unspent:       i.data.StatRules().PointsPerLevel * (p.Level - 1),
+		FreeResetUsed: true,
+		PaidResets:    p.Points.PaidResets + 1,
+	}
+	p.private = append(
+		p.private,
+		model.WalletChanged{Balance: charge.Balance, Delta: charge.Delta, Cause: "reset", Revision: charge.Revision},
+	)
 	i.restat(p)
 	i.checkpoint(p)
 }

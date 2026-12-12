@@ -52,14 +52,32 @@ type closet struct {
 // Add puts piece in the account's wardrobe, from item; false when it has it.
 func (c closet) Add(ctx context.Context, account kernel.AccountID, piece string, item kernel.ItemID) (bool, error) {
 	id := uuid.UUID(item)
-	n, err := c.q.AddPiece(ctx, db.AddPieceParams{AccountID: uuid.UUID(account), PieceID: piece, CauseType: string(model.PieceFromItem), ItemID: &id, Now: c.now})
+	n, err := c.q.AddPiece(
+		ctx,
+		db.AddPieceParams{
+			AccountID: uuid.UUID(account),
+			PieceID:   piece,
+			CauseType: string(model.PieceFromItem),
+			ItemID:    &id,
+			Now:       c.now,
+		},
+	)
 	return n == 1, err
 }
 
 // Grant puts g's piece in the account's wardrobe for its cause; false when it has it.
 func (c closet) Grant(ctx context.Context, account kernel.AccountID, g model.PieceGrant) (bool, error) {
 	ref := g.Ref
-	n, err := c.q.AddPiece(ctx, db.AddPieceParams{AccountID: uuid.UUID(account), PieceID: g.Piece, CauseType: string(g.Cause), CauseRef: &ref, Now: c.now})
+	n, err := c.q.AddPiece(
+		ctx,
+		db.AddPieceParams{
+			AccountID: uuid.UUID(account),
+			PieceID:   g.Piece,
+			CauseType: string(g.Cause),
+			CauseRef:  &ref,
+			Now:       c.now,
+		},
+	)
 	return n == 1, err
 }
 
@@ -83,8 +101,16 @@ func (c closet) LockLook(ctx context.Context, character kernel.CharacterID) (mod
 // SetLook stores the character's look one revision on.
 func (c closet) SetLook(ctx context.Context, character kernel.CharacterID, look model.Look) (model.Look, error) {
 	revision, err := c.q.SetLook(ctx, db.SetLookParams{
-		CharacterID: uuid.UUID(character), Outfit: pick(look.Outfit), Headwear: pick(look.Headwear), Face: pick(look.Face), Weapon: pick(look.Weapon), Wings: pick(look.Wings),
-		HideHeadwear: look.HideHeadwear, Now: c.now,
+		CharacterID: uuid.UUID(
+			character,
+		),
+		Outfit:       pick(look.Outfit),
+		Headwear:     pick(look.Headwear),
+		Face:         pick(look.Face),
+		Weapon:       pick(look.Weapon),
+		Wings:        pick(look.Wings),
+		HideHeadwear: look.HideHeadwear,
+		Now:          c.now,
 	})
 	look.Revision = uint64(revision) //nolint:gosec // a revision is never negative
 	return look, err
@@ -105,5 +131,13 @@ func lookOf(r db.LockLookRow) model.Look {
 		}
 		return *p
 	}
-	return model.Look{Outfit: of(r.Outfit), Headwear: of(r.Headwear), Face: of(r.Face), Weapon: of(r.Weapon), Wings: of(r.Wings), HideHeadwear: r.HideHeadwear, Revision: uint64(r.Revision)} //nolint:gosec // a revision is never negative
+	return model.Look{
+		Outfit:       of(r.Outfit),
+		Headwear:     of(r.Headwear),
+		Face:         of(r.Face),
+		Weapon:       of(r.Weapon),
+		Wings:        of(r.Wings),
+		HideHeadwear: r.HideHeadwear,
+		Revision:     uint64(r.Revision),
+	} //nolint:gosec // a revision is never negative
 }

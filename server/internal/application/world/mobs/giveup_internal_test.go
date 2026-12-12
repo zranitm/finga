@@ -16,11 +16,27 @@ import (
 func hurtSlime(t *testing.T) (*Arena, *mob, Body) {
 	t.Helper()
 	data := gamedatatest.Shipped(t)
-	g := sim.Geometry{SizeX: 40, SizeZ: 40, Terrain: sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+	g := sim.Geometry{
+		SizeX:     40,
+		SizeZ:     40,
+		Terrain:   sim.NewTerrain(40, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+		Boxes:     []sim.Box{},
+		Cylinders: []sim.Cylinder{},
+	}
 	grid := nav.New(g, data.Movement().Step)
-	m := &gamedata.Map{ID: "meadow", Kind: gamedata.Region, Geometry: g, Grid: func() *nav.Grid { return grid },
-		Spawns: []gamedata.Spawn{{Mob: "green_slime", Max: 1, Respawn: 5 * time.Second, At: gamedata.Point{X: 20, Z: 20}, Radius: 0.01}}}
-	a := NewArena(Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(1, 3))}, Tuning{TickInterval: 50 * time.Millisecond})
+	m := &gamedata.Map{
+		ID:       "meadow",
+		Kind:     gamedata.Region,
+		Geometry: g,
+		Grid:     func() *nav.Grid { return grid },
+		Spawns: []gamedata.Spawn{
+			{Mob: "green_slime", Max: 1, Respawn: 5 * time.Second, At: gamedata.Point{X: 20, Z: 20}, Radius: 0.01},
+		},
+	}
+	a := NewArena(
+		Deps{Map: m, Data: data, Roll: rand.New(rand.NewPCG(1, 3))},
+		Tuning{TickInterval: 50 * time.Millisecond},
+	)
 	k := a.mobs[0]
 	k.hp = k.def.HP / 2
 	return a, k, Body{ID: kernel.NewCharacterID(), X: 20, Z: 14, Radius: 0.375, Height: 1.75}
@@ -42,7 +58,12 @@ func TestAMobThatLostItsTargetFromSightGivesUpHealed(t *testing.T) {
 		}
 	}
 	if gave < 20 || gave > 2+20+3 || k.hp != k.def.HP {
-		t.Fatalf("it gave up at tick %d at %d of %d HP; want it a second after it lost them, tick 20 to 25, healed", gave, k.hp, k.def.HP)
+		t.Fatalf(
+			"it gave up at tick %d at %d of %d HP; want it a second after it lost them, tick 20 to 25, healed",
+			gave,
+			k.hp,
+			k.def.HP,
+		)
 	}
 }
 
@@ -78,7 +99,12 @@ func TestAMobStuckBeyondItsLeashIsSnappedHome(t *testing.T) {
 		a.goHome(k)
 		atHome := nav.Distance(k.at(), k.home) <= k.homeR
 		if k.homing || atHome != beyond {
-			t.Fatalf("beyond %v: homing %v, home %v; want it stopped, and home only if it was beyond its leash", beyond, k.homing, atHome)
+			t.Fatalf(
+				"beyond %v: homing %v, home %v; want it stopped, and home only if it was beyond its leash",
+				beyond,
+				k.homing,
+				atHome,
+			)
 		}
 	}
 }

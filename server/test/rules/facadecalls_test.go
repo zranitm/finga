@@ -16,7 +16,12 @@ import (
 
 // startsNoCall lists each exported method of a Module type, in the packages whose path matches modules, whose body never reaches the function start, directly or through the package's own functions and methods, as "pkg.Method"; exempt are skipped.
 // It errors when no package has a Module, so a changed layout can't pass with nothing checked.
-func startsNoCall(pkgs []*packages.Package, modules *regexp.Regexp, start string, exempt map[string]string) ([]string, error) {
+func startsNoCall(
+	pkgs []*packages.Package,
+	modules *regexp.Regexp,
+	start string,
+	exempt map[string]string,
+) ([]string, error) {
 	var out []string
 	seen := false
 	for _, p := range pkgs {
@@ -92,7 +97,13 @@ func startsNoCall(pkgs []*packages.Package, modules *regexp.Regexp, start string
 				continue
 			}
 			if !reach(fn, map[*types.Func]bool{}) {
-				out = append(out, fmt.Sprintf("%s never starts a call: run its body under calls.Start, or give it a reason in the exemptions", name))
+				out = append(
+					out,
+					fmt.Sprintf(
+						"%s never starts a call: run its body under calls.Start, or give it a reason in the exemptions",
+						name,
+					),
+				)
 			}
 		}
 	}
@@ -110,7 +121,12 @@ func TestTheCheckFindsEveryMethodWithoutACall(t *testing.T) {
 		t.Fatal(err)
 	}
 	const start = "(*finga/test/rules/testdata/facadecalls/calls.Calls).Start"
-	got, err := startsNoCall(pkgs, regexp.MustCompile(`/testdata/facadecalls/shop$`), start, map[string]string{"shop.Subscribe": "a subscription is no call"})
+	got, err := startsNoCall(
+		pkgs,
+		regexp.MustCompile(`/testdata/facadecalls/shop$`),
+		start,
+		map[string]string{"shop.Subscribe": "a subscription is no call"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +169,12 @@ func TestEveryFacadeMethodStartsACall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := startsNoCall(built(pkgs), regexp.MustCompile(`^finga/internal/application/[^/]+$`), "(*finga/internal/shared/facade.Calls).Start", facadeExemptions)
+	got, err := startsNoCall(
+		built(pkgs),
+		regexp.MustCompile(`^finga/internal/application/[^/]+$`),
+		"(*finga/internal/shared/facade.Calls).Start",
+		facadeExemptions,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -89,11 +89,25 @@ func marked(pkgs []*packages.Package, path, marker string) []*types.TypeName {
 
 // The check finds a member its table's functions never name, though the file names it elsewhere, and passes over a type without the mark.
 func TestTheCheckFindsEveryMemberWithoutARow(t *testing.T) {
-	pkgs, err := load(".", false, "finga/test/rules/testdata/copytables/notes", "file=testdata/copytables/checks/checks.go")
+	pkgs, err := load(
+		".",
+		false,
+		"finga/test/rules/testdata/copytables/notes",
+		"file=testdata/copytables/checks/checks.go",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := unrowed(".", pkgs, copyTable{members: "finga/test/rules/testdata/copytables/notes", marker: "note", file: "testdata/copytables/checks/checks.go", tests: []string{"keepsEachNote"}})
+	got, err := unrowed(
+		".",
+		pkgs,
+		copyTable{
+			members: "finga/test/rules/testdata/copytables/notes",
+			marker:  "note",
+			file:    "testdata/copytables/checks/checks.go",
+			tests:   []string{"keepsEachNote"},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,10 +123,31 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := unrowed("../..", pkgs,
-		copyTable{members: "finga/internal/model/world", marker: "event", file: "internal/handler/world/ws_push_test.go", tests: []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"}},
-		copyTable{members: "finga/internal/application/social", marker: "delivery", file: "internal/handler/social/ws_push_test.go", tests: []string{"TestAPartyKeepsEveryField", "TestAnInviteAndAPartyLineKeepEveryField"}},
-		copyTable{members: "finga/internal/application/pvp", marker: "delivery", file: "internal/handler/pvp/ws_push_test.go", tests: []string{"TestEachQueuePushKeepsItsFields", "TestAMatchEndKeepsItsFields", "TestThePieceCausesAreTheItemModulesNames"}},
+	got, err := unrowed(
+		"../..",
+		pkgs,
+		copyTable{
+			members: "finga/internal/model/world",
+			marker:  "event",
+			file:    "internal/handler/world/ws_push_test.go",
+			tests:   []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"},
+		},
+		copyTable{
+			members: "finga/internal/application/social",
+			marker:  "delivery",
+			file:    "internal/handler/social/ws_push_test.go",
+			tests:   []string{"TestAPartyKeepsEveryField", "TestAnInviteAndAPartyLineKeepEveryField"},
+		},
+		copyTable{
+			members: "finga/internal/application/pvp",
+			marker:  "delivery",
+			file:    "internal/handler/pvp/ws_push_test.go",
+			tests: []string{
+				"TestEachQueuePushKeepsItsFields",
+				"TestAMatchEndKeepsItsFields",
+				"TestThePieceCausesAreTheItemModulesNames",
+			},
+		},
 	)
 	if err != nil {
 		t.Fatal(err)

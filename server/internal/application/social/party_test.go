@@ -86,13 +86,25 @@ type fixture struct {
 
 func newFixture(t *testing.T, names ...string) *fixture {
 	t.Helper()
-	f := &fixture{ctx: t.Context(), store: newFakeStore(), rec: &recorder{}, ids: map[string]kernel.CharacterID{}, name: map[kernel.CharacterID]string{}}
+	f := &fixture{
+		ctx:   t.Context(),
+		store: newFakeStore(),
+		rec:   &recorder{},
+		ids:   map[string]kernel.CharacterID{},
+		name:  map[kernel.CharacterID]string{},
+	}
 	f.svc = application.NewPartyCases(application.PartyCasesDeps{Store: f.store, Notifier: f.rec})
 	for k, n := range names {
 		id := kernel.NewCharacterID()
 		f.ids[n] = id
 		f.name[id] = n
-		must(t, f.svc.Online(f.ctx, model.Member{ID: id, Name: n, Level: 1 + k, HP: 100, MaxHP: 100, MapID: "forest", Connection: "c-" + n}))
+		must(
+			t,
+			f.svc.Online(
+				f.ctx,
+				model.Member{ID: id, Name: n, Level: 1 + k, HP: 100, MaxHP: 100, MapID: "forest", Connection: "c-" + n},
+			),
+		)
 	}
 	return f
 }
@@ -203,7 +215,9 @@ func TestPartyLifecycle(t *testing.T) {
 			t.Fatalf("leader %s members %v", leader, members)
 		}
 		last := f.rec.last()
-		if !equal(f.names(last.to), []string{"Ayla", "Robin"}) || last.party == nil || last.party.Leader != f.id("Ayla") || last.party.Members[1].Level != 2 {
+		if !equal(f.names(last.to), []string{"Ayla", "Robin"}) || last.party == nil ||
+			last.party.Leader != f.id("Ayla") ||
+			last.party.Members[1].Level != 2 {
 			t.Fatalf("notified %+v", last)
 		}
 	})
@@ -256,7 +270,10 @@ func TestPartyLifecycle(t *testing.T) {
 		if _, ok := f.of(t, f.id("Dinh")); ok {
 			t.Fatal("Dinh still in a party")
 		}
-		if n := len(f.rec.states); n != 2 || f.rec.states[0].party != nil || f.names(f.rec.states[0].to)[0] != "Dinh" || !equal(f.names(f.rec.states[1].to), []string{"Ayla", "Robin", "Cass"}) {
+		if n := len(
+			f.rec.states,
+		); n != 2 || f.rec.states[0].party != nil || f.names(f.rec.states[0].to)[0] != "Dinh" ||
+			!equal(f.names(f.rec.states[1].to), []string{"Ayla", "Robin", "Cass"}) {
 			t.Fatalf("notifications %+v", f.rec.states)
 		}
 	})
@@ -350,7 +367,14 @@ func TestInvitesExpireAndNeedTheSameMap(t *testing.T) {
 		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Cass")); !errors.Is(err, kernel.ErrTargetNotOnMap) {
 			t.Fatalf("offline: %v", err)
 		}
-		if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), kernel.NewCharacterID()); !errors.Is(err, kernel.ErrTargetNotOnMap) {
+		if _, err := f.svc.Invite(
+			f.ctx,
+			f.id("Ayla"),
+			kernel.NewCharacterID(),
+		); !errors.Is(
+			err,
+			kernel.ErrTargetNotOnMap,
+		) {
 			t.Fatalf("unknown: %v", err)
 		}
 	})
@@ -369,7 +393,21 @@ func TestMembersStayThroughDisconnectsAndStateFollowsThem(t *testing.T) {
 		t.Fatal("Robin left the party by disconnecting")
 	}
 	// Reconnecting on another map at a new level: the row follows.
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", Level: 5, HP: 10, MaxHP: 300, MapID: "cave", Connection: "c-Robin-2"}))
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{
+				ID:         f.id("Robin"),
+				Name:       "Robin",
+				Level:      5,
+				HP:         10,
+				MaxHP:      300,
+				MapID:      "cave",
+				Connection: "c-Robin-2",
+			},
+		),
+	)
 	last = f.rec.last()
 	if m := last.party.Members[1]; !m.Online || m.Level != 5 || m.MapID != "cave" || m.HP != 10 || m.MaxHP != 300 {
 		t.Fatalf("after Robin came back: %+v", m)
@@ -391,7 +429,16 @@ func TestRegisteringAgainKeepsWhatTheWorldReported(t *testing.T) {
 	f := newFixture(t, "Ayla", "Robin")
 	f.invite(t, "Ayla", "Robin")
 	must(t, f.svc.Update(f.ctx, f.id("Robin"), "cave", 0, "magician", 9, 40, 300))
-	atHello := model.Member{ID: f.id("Robin"), Name: "Robin", Class: "beginner", Level: 2, HP: 100, MaxHP: 100, MapID: "forest", Connection: "c-Robin"}
+	atHello := model.Member{
+		ID:         f.id("Robin"),
+		Name:       "Robin",
+		Class:      "beginner",
+		Level:      2,
+		HP:         100,
+		MaxHP:      100,
+		MapID:      "forest",
+		Connection: "c-Robin",
+	}
 	for _, step := range []struct {
 		name    string
 		offline bool // the server's stream stayed gone long enough for its players to be taken offline
@@ -401,8 +448,14 @@ func TestRegisteringAgainKeepsWhatTheWorldReported(t *testing.T) {
 		}
 		f.rec.reset()
 		must(t, f.svc.Online(f.ctx, atHello))
-		if m := f.rec.last().party.Members[1]; !m.Online || m.Class != "magician" || m.Level != 9 || m.HP != 40 || m.MaxHP != 300 || m.MapID != "cave" {
-			t.Fatalf("%s: Robin registered again as %+v, want online, a level 9 magician, 40/300 HP, in the cave", step.name, m)
+		if m := f.rec.last().party.Members[1]; !m.Online || m.Class != "magician" || m.Level != 9 || m.HP != 40 ||
+			m.MaxHP != 300 ||
+			m.MapID != "cave" {
+			t.Fatalf(
+				"%s: Robin registered again as %+v, want online, a level 9 magician, 40/300 HP, in the cave",
+				step.name,
+				m,
+			)
 		}
 	}
 }
@@ -421,13 +474,39 @@ func TestALoginKeepsWhatTheWorldReportedSinceTheMemberWentOffline(t *testing.T) 
 			must(t, f.svc.Offline(f.ctx, robin, "c-Robin"))
 			time.Sleep(time.Second)
 			if since {
-				must(t, f.svc.Update(f.ctx, robin, "test_region", 2, "magician", 9, 40, 300)) // the new login's join, ahead of its Online
+				must(
+					t,
+					f.svc.Update(f.ctx, robin, "test_region", 2, "magician", 9, 40, 300),
+				) // the new login's join, ahead of its Online
 			}
 			f.rec.reset()
-			must(t, f.svc.Online(f.ctx, model.Member{ID: robin, Name: "Robin", Class: "magician", Level: 9, HP: 300, MaxHP: 300, MapID: "test_region", Connection: "c-Robin-2", JoinSeq: 2}))
+			must(
+				t,
+				f.svc.Online(
+					f.ctx,
+					model.Member{
+						ID:         robin,
+						Name:       "Robin",
+						Class:      "magician",
+						Level:      9,
+						HP:         300,
+						MaxHP:      300,
+						MapID:      "test_region",
+						Connection: "c-Robin-2",
+						JoinSeq:    2,
+					},
+				),
+			)
 			m := f.rec.last().party.Members[1]
-			if want := map[bool]int{true: 2, false: 0}[since]; !m.Online || m.Channel != want || m.MapID != "test_region" || m.HP != map[bool]int{true: 40, false: 300}[since] {
-				t.Fatalf("reported since going offline %v: Robin logged in as %+v; want online, channel %d", since, m, want)
+			if want := map[bool]int{true: 2, false: 0}[since]; !m.Online || m.Channel != want ||
+				m.MapID != "test_region" ||
+				m.HP != map[bool]int{true: 40, false: 300}[since] {
+				t.Fatalf(
+					"reported since going offline %v: Robin logged in as %+v; want online, channel %d",
+					since,
+					m,
+					want,
+				)
 			}
 		})
 	}
@@ -437,7 +516,10 @@ func TestALoginKeepsWhatTheWorldReportedSinceTheMemberWentOffline(t *testing.T) 
 func TestAnOfflineFromAReplacedConnectionChangesNothing(t *testing.T) {
 	f := newFixture(t, "Ayla", "Robin")
 	f.invite(t, "Ayla", "Robin")
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2"}))
+	must(
+		t,
+		f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2"}),
+	)
 	f.rec.reset()
 	must(t, f.svc.Offline(f.ctx, f.id("Robin"), "c-Robin"))
 	if n := len(f.rec.states); n != 0 {
@@ -453,8 +535,20 @@ func TestAnOfflineFromAReplacedConnectionChangesNothing(t *testing.T) {
 func TestALateOnlineFromAnOlderJoinChangesNothing(t *testing.T) {
 	f := newFixture(t, "Ayla", "Robin")
 	f.invite(t, "Ayla", "Robin")
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2", JoinSeq: 2}))
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "town", Connection: "c-Robin", JoinSeq: 1}))
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2", JoinSeq: 2},
+		),
+	)
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "town", Connection: "c-Robin", JoinSeq: 1},
+		),
+	)
 	must(t, f.svc.Offline(f.ctx, f.id("Robin"), "c-Robin"))
 	p, ok := f.of(t, f.id("Ayla"))
 	if !ok {
@@ -476,9 +570,26 @@ func TestWhatTheWorldReportsBeforeALoginLandsIsKept(t *testing.T) {
 	id := kernel.NewCharacterID()
 	f.ids["Bruno"], f.name[id] = id, "Bruno"
 	must(t, f.svc.Update(f.ctx, id, "forest", 0, "bowman", 7, 120, 300))
-	must(t, f.svc.Online(f.ctx, model.Member{ID: id, Name: "Bruno", Class: "beginner", Level: 5, HP: 300, MaxHP: 300, MapID: "town", Connection: "c-Bruno"}))
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{
+				ID:         id,
+				Name:       "Bruno",
+				Class:      "beginner",
+				Level:      5,
+				HP:         300,
+				MaxHP:      300,
+				MapID:      "town",
+				Connection: "c-Bruno",
+			},
+		),
+	)
 	f.invite(t, "Ayla", "Bruno") // on Ayla's map, the forest, as the world reported
-	if m := f.rec.last().party.Members[1]; !m.Online || m.Class != "bowman" || m.Level != 7 || m.HP != 120 || m.MapID != "forest" || m.Name != "Bruno" {
+	if m := f.rec.last().party.Members[1]; !m.Online || m.Class != "bowman" || m.Level != 7 || m.HP != 120 ||
+		m.MapID != "forest" ||
+		m.Name != "Bruno" {
 		t.Fatalf("member %+v; want online with what the world reported", m)
 	}
 }
@@ -602,13 +713,17 @@ func TestRegisteringTellsTheMemberTheirParty(t *testing.T) {
 	must(t, f.svc.Offline(f.ctx, f.id("Robin"), "c-Robin"))
 	must(t, f.svc.Kick(f.ctx, f.id("Ayla"), f.id("Robin"))) // the empty party sent to Robin finds no connection
 	f.rec.reset()
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2"}))
+	must(
+		t,
+		f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", MapID: "forest", Connection: "c-Robin-2"}),
+	)
 	if last := f.rec.last(); last.party != nil || !equal(f.names(last.to), []string{"Robin"}) {
 		t.Fatalf("Robin, kicked while away, was told %+v", last)
 	}
 	f.rec.reset()
 	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Ayla"), Name: "Ayla", MapID: "forest", Connection: "c-Ayla-2"}))
-	if last := f.rec.last(); last.party == nil || !equal(f.names(last.to), []string{"Ayla"}) || last.party.Leader != f.id("Ayla") {
+	if last := f.rec.last(); last.party == nil || !equal(f.names(last.to), []string{"Ayla"}) ||
+		last.party.Leader != f.id("Ayla") {
 		t.Fatalf("Ayla, leading a party of one, was told %+v", last)
 	}
 }
@@ -633,7 +748,21 @@ func TestMembersOfflineWithoutAPartyAreForgotten(t *testing.T) {
 		t.Fatal("Robin left his party by being forgotten")
 	}
 	// Forgotten, Cass registering through the same connection starts afresh, not from what the world reported.
-	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Cass"), Name: "Cass", Level: 2, HP: 100, MaxHP: 100, MapID: "forest", Connection: "c-Cass"}))
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{
+				ID:         f.id("Cass"),
+				Name:       "Cass",
+				Level:      2,
+				HP:         100,
+				MaxHP:      100,
+				MapID:      "forest",
+				Connection: "c-Cass",
+			},
+		),
+	)
 	f.invite(t, "Ayla", "Cass")
 	if m := f.rec.last().party.Members[2]; m.ID != f.id("Cass") || m.Level != 2 {
 		t.Fatalf("Cass joined as %+v, want level 2", m)
@@ -672,7 +801,23 @@ func TestAnUnchangedReportSendsNoPartyState(t *testing.T) {
 		t.Fatalf("party states %+v for a lost HP point; want one saying 39", f.rec.states)
 	}
 	f.rec.reset()
-	must(t, f.svc.Online(f.ctx, model.Member{ID: robin, Name: "Robin", Class: "magician", Level: 9, HP: 39, MaxHP: 300, MapID: "cave", Connection: "c-Robin", JoinSeq: 1}))
+	must(
+		t,
+		f.svc.Online(
+			f.ctx,
+			model.Member{
+				ID:         robin,
+				Name:       "Robin",
+				Class:      "magician",
+				Level:      9,
+				HP:         39,
+				MaxHP:      300,
+				MapID:      "cave",
+				Connection: "c-Robin",
+				JoinSeq:    1,
+			},
+		),
+	)
 	if n := len(f.rec.states); n != 1 {
 		t.Fatalf("%d party states for a login changing nothing shown; want one, for its connection", n)
 	}

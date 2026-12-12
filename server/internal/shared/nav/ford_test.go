@@ -134,7 +134,14 @@ func TestARiverIsCrossedOnlyAtItsFordsAndCauseways(t *testing.T) {
 				for _, at := range river.Fords {
 					a, b := banks(t, r.Geometry, p, river, at)
 					if got.Has(a) == got.Has(b) {
-						t.Errorf("beside the ford at %v, with the river's crossings gone, %v is reached %v and %v across it %v; want one side alone", at, a, got.Has(a), b, got.Has(b))
+						t.Errorf(
+							"beside the ford at %v, with the river's crossings gone, %v is reached %v and %v across it %v; want one side alone",
+							at,
+							a,
+							got.Has(a),
+							b,
+							got.Has(b),
+						)
 					}
 					checked++
 				}
@@ -174,9 +181,15 @@ func crossingsOf(plan regiongen.Plan, river *regiongen.River, water regiongen.Ri
 		for i := 1; i < len(f.Road.Path); i++ {
 			a, b := f.Road.Path[i-1], f.Road.Path[i]
 			leg := [][2]float64{a, b}
-			mark(min(a[0], b[0])-reach, min(a[1], b[1])-reach, max(a[0], b[0])+reach, max(a[1], b[1])+reach, func(c nav.Point) bool {
-				return fromPath(leg, c) <= reach && fromPath(water.Path, c) <= river.Width/2+1
-			})
+			mark(
+				min(a[0], b[0])-reach,
+				min(a[1], b[1])-reach,
+				max(a[0], b[0])+reach,
+				max(a[1], b[1])+reach,
+				func(c nav.Point) bool {
+					return fromPath(leg, c) <= reach && fromPath(water.Path, c) <= river.Width/2+1
+				},
+			)
 		}
 	}
 	return func(c nav.Point) bool { return gone[int(c.Z/cell)*nx+int(c.X/cell)] }

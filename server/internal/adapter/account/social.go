@@ -34,7 +34,15 @@ func NewSocial(s SocialModule, log *slog.Logger, rec *panics.Recorder) Social {
 
 // Online registers a player connected to this node through conn, behind the world's join of sequence joinSeq.
 func (s Social) Online(ctx context.Context, node, conn string, joinSeq uint64, p model.Player, mapID string) error {
-	member := social.Member{ID: p.ID, Name: p.Name, Class: kernel.Class(p.Class), Level: p.Level, HP: p.HP, MaxHP: p.MaxHP, MapID: mapID}
+	member := social.Member{
+		ID:    p.ID,
+		Name:  p.Name,
+		Class: kernel.Class(p.Class),
+		Level: p.Level,
+		HP:    p.HP,
+		MaxHP: p.MaxHP,
+		MapID: mapID,
+	}
 	return wrap(s.s.Online(ctx, social.Presence{Member: member, Node: node, Connection: conn, JoinSeq: joinSeq}))
 }
 
@@ -50,8 +58,16 @@ var chatChannels = map[model.ChatChannel]social.Channel{
 }
 
 // Chat cleans and limits a line.
-func (s Social) Chat(ctx context.Context, sender model.Player, channel model.ChatChannel, text string) (model.ChatLine, error) {
-	msg, err := s.s.Chat(ctx, social.Line{From: sender.ID, FromName: sender.Name, Channel: chatChannels[channel], Text: text})
+func (s Social) Chat(
+	ctx context.Context,
+	sender model.Player,
+	channel model.ChatChannel,
+	text string,
+) (model.ChatLine, error) {
+	msg, err := s.s.Chat(
+		ctx,
+		social.Line{From: sender.ID, FromName: sender.Name, Channel: chatChannels[channel], Text: text},
+	)
 	if err != nil {
 		return model.ChatLine{}, wrap(err)
 	}

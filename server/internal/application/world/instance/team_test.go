@@ -80,7 +80,13 @@ func TestSidesNotPartiesDecideWhoASkillReaches(t *testing.T) {
 		ayla.Skills.Traits = map[string]string{"slash_blast": "whirlwind"} // a full circle round her
 		parties := &fakeParties{parties: [][]kernel.CharacterID{{ayla.ID, bea.ID, cy.ID}}}
 		spec := team([2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: cy.ID}}}, "novice")
-		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: &worldtest.Results{}, Parties: parties})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			spec,
+			nil,
+			worldtest.Options{Results: &worldtest.Results{}, Parties: parties},
+		)
 		defer stop()
 		sinks := joinAll(t, inst, ayla, bea, cy)
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
@@ -100,12 +106,22 @@ func TestSidesNotPartiesDecideWhoASkillReaches(t *testing.T) {
 		}
 		sleep(time.Second)
 		if len(hitsOn(sinks[cy.ID], cy.ID)) == 0 || len(hitsOn(sinks[bea.ID], bea.ID)) != 0 {
-			t.Fatalf("hits on Cy %+v, on Bea %+v; want the whirlwind on the enemy and not the teammate beside them", hitsOn(sinks[cy.ID], cy.ID), hitsOn(sinks[bea.ID], bea.ID))
+			t.Fatalf(
+				"hits on Cy %+v, on Bea %+v; want the whirlwind on the enemy and not the teammate beside them",
+				hitsOn(sinks[cy.ID], cy.ID),
+				hitsOn(sinks[bea.ID], bea.ID),
+			)
 		}
 		aylaHurt, _ := sinks[ayla.ID].Own(ayla.ID)
 		cyHurt, _ := sinks[cy.ID].Own(cy.ID)
 		if aylaHurt.HP >= aylaHurt.MaxHP || cyHurt.HP >= cyHurt.MaxHP {
-			t.Fatalf("Ayla %d/%d, Cy %d/%d; want both hurt before the heal", aylaHurt.HP, aylaHurt.MaxHP, cyHurt.HP, cyHurt.MaxHP)
+			t.Fatalf(
+				"Ayla %d/%d, Cy %d/%d; want both hurt before the heal",
+				aylaHurt.HP,
+				aylaHurt.MaxHP,
+				cyHurt.HP,
+				cyHurt.MaxHP,
+			)
 		}
 		if err := useSkill(inst, bea, "heal", 0); err != nil {
 			t.Fatal(err)
@@ -114,13 +130,23 @@ func TestSidesNotPartiesDecideWhoASkillReaches(t *testing.T) {
 		aylaNow, _ := sinks[ayla.ID].Own(ayla.ID)
 		cyNow, _ := sinks[cy.ID].Own(cy.ID)
 		if aylaNow.HP <= aylaHurt.HP || cyNow.HP > cyHurt.HP {
-			t.Fatalf("Ayla %d → %d, Cy %d → %d; want the teammate mended and the enemy not", aylaHurt.HP, aylaNow.HP, cyHurt.HP, cyNow.HP)
+			t.Fatalf(
+				"Ayla %d → %d, Cy %d → %d; want the teammate mended and the enemy not",
+				aylaHurt.HP,
+				aylaNow.HP,
+				cyHurt.HP,
+				cyNow.HP,
+			)
 		}
 		if err := useSkill(inst, ayla, "war_cry", 0); err != nil {
 			t.Fatal(err)
 		}
 		if !buffedBy(sinks[bea.ID], "war_cry") || buffedBy(sinks[cy.ID], "war_cry") {
-			t.Fatalf("War Cry on Bea %v, on Cy %v; want the teammate and not the enemy", buffedBy(sinks[bea.ID], "war_cry"), buffedBy(sinks[cy.ID], "war_cry"))
+			t.Fatalf(
+				"War Cry on Bea %v, on Cy %v; want the teammate and not the enemy",
+				buffedBy(sinks[bea.ID], "war_cry"),
+				buffedBy(sinks[cy.ID], "war_cry"),
+			)
 		}
 	})
 }
@@ -148,9 +174,30 @@ func TestATeamLeaverIsStoodInTheTickTheyGo(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := worldtest.LoadData(t)
 				results, moves := &worldtest.Results{}, &worldtest.Moves{}
-				ayla, bea, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-				spec := team([2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}, "expert") // Bea stays, so her side plays on
-				inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: results, Transfer: moves})
+				ayla, bea, robin := fighterFrom(
+					t,
+					data,
+					"Ayla",
+				), fighterFrom(
+					t,
+					data,
+					"Bea",
+				), fighterFrom(
+					t,
+					data,
+					"Robin",
+				)
+				spec := team(
+					[2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}},
+					"expert",
+				) // Bea stays, so her side plays on
+				inst, stop := worldtest.RunMatch(
+					t,
+					data,
+					spec,
+					nil,
+					worldtest.Options{Results: results, Transfer: moves},
+				)
 				defer stop()
 				sinks := joinAll(t, inst, ayla, bea, robin)
 				sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
@@ -187,17 +234,32 @@ func TestATeamLeaverIsStoodInTheTickTheyGo(t *testing.T) {
 					t.Fatalf("no frame took Ayla away with a bot in her place")
 				}
 				// The frame shows the body after the bot's first step: within a tick's walk of where it stood.
-				if standIn.Name != "Ayla" || standIn.Class != "warrior" || standIn.HP != body.HP || math.Hypot(standIn.State.X-body.State.X, standIn.State.Z-body.State.Z) > 0.5 {
+				if standIn.Name != "Ayla" || standIn.Class != "warrior" || standIn.HP != body.HP ||
+					math.Hypot(standIn.State.X-body.State.X, standIn.State.Z-body.State.Z) > 0.5 {
 					t.Fatalf("the stand-in %+v, want Ayla's warrior body where it stood, %+v", standIn, body)
 				}
 				st := worldtest.Of[model.MatchState](sinks[robin.ID])
-				if last := st[len(st)-1]; len(last.Sides[0]) != 2 || last.Sides[0][0].ID != standIn.ID || !last.Sides[0][0].Bot || len(results.All()) != 0 {
-					t.Fatalf("the match %+v with outcomes %+v; want it going on, the bot in Ayla's place", last, results.All())
+				if last := st[len(st)-1]; len(last.Sides[0]) != 2 || last.Sides[0][0].ID != standIn.ID ||
+					!last.Sides[0][0].Bot ||
+					len(results.All()) != 0 {
+					t.Fatalf(
+						"the match %+v with outcomes %+v; want it going on, the bot in Ayla's place",
+						last,
+						results.All(),
+					)
 				}
-				if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
+				if err := inst.Join(
+					context.Background(),
+					ayla,
+					&worldtest.Sink{},
+				); !errors.Is(
+					err,
+					kernel.ErrPvpNotInMatch,
+				) {
 					t.Fatalf("Ayla coming back: %v, want her place taken", err)
 				}
-				if mv := moves.All(); len(mv) == 0 && tc.name == "a forfeit" || len(mv) > 0 && mv[0].Dest.ID != worldtest.Town(data).ID {
+				if mv := moves.All(); len(mv) == 0 && tc.name == "a forfeit" ||
+					len(mv) > 0 && mv[0].Dest.ID != worldtest.Town(data).ID {
 					t.Fatalf("hand-offs %+v, want Ayla back in town", mv)
 				}
 				sleep(10 * time.Second)
@@ -206,7 +268,8 @@ func TestATeamLeaverIsStoodInTheTickTheyGo(t *testing.T) {
 				}
 				sleep(10 * time.Minute)
 				got := results.All()
-				if len(got) != 1 || len(got[0].Sides[0]) != 2 || got[0].Sides[0][0].Character != ayla.ID || !got[0].Sides[0][0].Left {
+				if len(got) != 1 || len(got[0].Sides[0]) != 2 || got[0].Sides[0][0].Character != ayla.ID ||
+					!got[0].Sides[0][0].Left {
 					t.Fatalf("outcomes %+v, want Ayla in her slot, having left", got)
 				}
 			})
@@ -228,7 +291,10 @@ func TestASideWhoseFightersAllLeaveConcedes(t *testing.T) {
 			data := worldtest.LoadData(t)
 			results := &worldtest.Results{}
 			ayla, bea, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-			spec := team([2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}, "novice")
+			spec := team(
+				[2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}},
+				"novice",
+			)
 			inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{Results: results})
 			defer stop()
 			sinks := joinAll(t, inst, ayla, bea, robin)
@@ -239,7 +305,9 @@ func TestASideWhoseFightersAllLeaveConcedes(t *testing.T) {
 			}
 			forfeit(t, inst, bea)
 			got := results.All()
-			if len(got) != 1 || got[0].Winner != 2 || !got[0].Sides[0][0].Left || got[0].Sides[0][1].Character != bea.ID || !got[0].Sides[0][1].Left {
+			if len(got) != 1 || got[0].Winner != 2 || !got[0].Sides[0][0].Left ||
+				got[0].Sides[0][1].Character != bea.ID ||
+				!got[0].Sides[0][1].Left {
 				t.Fatalf("outcomes %+v; want side 2 winning the tick Bea left, both listed as having left", got)
 			}
 			for _, st := range worldtest.Of[model.MatchState](sinks[robin.ID]) {
@@ -263,7 +331,8 @@ func TestASideWhoseFightersAllLeaveConcedes(t *testing.T) {
 			joinAll(t, inst, ayla)
 			sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
 			forfeit(t, inst, ayla)
-			if got := results.All(); len(got) != 1 || got[0].Winner != 2 || got[0].Sides[0][0].Character != ayla.ID || !got[0].Sides[0][0].Left {
+			if got := results.All(); len(got) != 1 || got[0].Winner != 2 || got[0].Sides[0][0].Character != ayla.ID ||
+				!got[0].Sides[0][0].Left {
 				t.Fatalf("outcomes %+v; want the bots' side winning the tick Ayla left", got)
 			}
 		})
@@ -278,7 +347,13 @@ func TestADroppedTeamFighterIsStoodInForEveryone(t *testing.T) {
 		spec := team([2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}, "novice")
 		inst, stop := worldtest.RunMatch(t, data, spec, nil, worldtest.Options{})
 		defer stop()
-		sinks := joinAll(t, inst, ayla, robin, bea) // Bea last: the others were sent the tick's events before she's dropped
+		sinks := joinAll(
+			t,
+			inst,
+			ayla,
+			robin,
+			bea,
+		) // Bea last: the others were sent the tick's events before she's dropped
 		sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
 		sinks[bea.ID].Refuse()
 		sleep(3 * worldtest.TickInterval)
@@ -304,12 +379,14 @@ func TestATeamFighterWhoNeverCameIsStoodIn(t *testing.T) {
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
 		st := worldtest.Of[model.MatchState](sinks[ayla.ID])
 		last := st[len(st)-1]
-		if len(last.Sides[0]) != 2 || !last.Sides[0][1].Bot || last.Sides[0][1].Class == "warrior" || last.Sides[0][1].Name == "Bea" {
+		if len(last.Sides[0]) != 2 || !last.Sides[0][1].Bot || last.Sides[0][1].Class == "warrior" ||
+			last.Sides[0][1].Name == "Bea" {
 			t.Fatalf("side 1 %+v, want a bot of another class than Ayla's in Bea's place", last.Sides[0])
 		}
 		v, ok := sinks[ayla.ID].Own(last.Sides[0][1].ID)
 		ring, _ := data.Map("ring")
-		if !ok || v.HP != v.MaxHP || math.Abs(v.State.X-ring.Sides[0][1].At.X) > 0.5 || math.Abs(v.State.Z-ring.Sides[0][1].At.Z) > 0.5 {
+		if !ok || v.HP != v.MaxHP || math.Abs(v.State.X-ring.Sides[0][1].At.X) > 0.5 ||
+			math.Abs(v.State.Z-ring.Sides[0][1].At.Z) > 0.5 {
 			t.Fatalf("the stand-in %+v, want at Bea's spot %+v at full HP", v, ring.Sides[0][1].At)
 		}
 		sleep(15 * time.Minute)
@@ -348,8 +425,18 @@ func TestEachArrivalNamesTheNewcomerToEveryoneInTheRing(t *testing.T) {
 					}
 				}
 				slices.Sort(named)
-				if want := slices.Sorted(slices.Values(here)); st[len(st)-1].Phase != model.PhasePrep || !slices.Equal(named, want) {
-					t.Fatalf("after %s came, %s's latest state %+v names %v, want %v in prep", p.Name, q.Name, st[len(st)-1], named, want)
+				if want := slices.Sorted(
+					slices.Values(here),
+				); st[len(st)-1].Phase != model.PhasePrep ||
+					!slices.Equal(named, want) {
+					t.Fatalf(
+						"after %s came, %s's latest state %+v names %v, want %v in prep",
+						p.Name,
+						q.Name,
+						st[len(st)-1],
+						named,
+						want,
+					)
 				}
 			}
 		}
