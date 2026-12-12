@@ -74,9 +74,9 @@ func (i *Instance) askQuest(ctx context.Context, m questMsg) error {
 
 func (i *Instance) quest(m questMsg) {
 	if m.action == abandonQuest {
-		p, ok := i.players[m.id]
-		if !ok || p.Connection != m.conn {
-			m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
+		p, err := i.playerOf(m.id, m.conn, nil)
+		if err != nil {
+			m.done <- err
 			return
 		}
 		m.done <- i.abandon(p, m.quest)
