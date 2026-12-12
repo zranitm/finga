@@ -648,162 +648,42 @@ Behind `GameView`:
 ### The scene
 
 - **The ground** is a mesh from the height grid, in a toon material keyed by `look.ground`.
-- **Solids and props** load their kit models by key. Every instance of a model shares one copy.
-- **Sky, fog, and light** follow `look.sky`. A sun casts soft shadows from characters and mobs only.
-  - As built in the crowd PR, another player casts only within 25 m of the camera's target (Crowds, under Characters and mobs).
-- **The camera** is a fixed-angle follow camera: 50° down, 16 m back, looking north, easing toward the player at 0.15 a frame as today. A map's edge holds it.
-- **Fading:** a solid or prop between the camera and the player's head fades to 30%.
+- **Solids and props** are kit models from a registry, `world3d/kit-models.ts`, giving each model key its file, scale and lift. A key with no file draws a stand-in of its collision shape. Each kit model is loaded once per key and baked into model space, and every solid and prop drawn with it is a thin instance of it.
+- **Sky, fog, and light** follow `look.sky`. A sun casts soft shadows from characters and mobs only, cascaded over a region. Another player casts only within 25 m of the camera's target (`CAST_M` in `world3d/drawn.ts`, with a metre either way so one on the line doesn't flicker).
+- **The camera** follows the player at a pitch and distance that zoom sets: 50° down and 16 m back at the closest, 35° and 40 m at full zoom, looking north at the player's chest (0.9 m). It eases over time, not per frame: a lag that is 0.15 of the gap in a 60 fps frame, and as much in the same time at any frame rate. A map's edge holds it.
 
-As built in slice PR 7:
-- **The camera** eases over time, not per frame: a 103 ms lag is 0.15 of the gap in a 60 fps frame, and as much in the same time at any frame rate.
-- **Kit models** come from a registry, `world3d/kit-models.ts`, giving each model key its file, scale and lift. A key with no file draws a stand-in of its collision shape. Each kit model is loaded once per key, baked into model space, and every solid and prop drawn with it is a thin instance of it.
-- **Fading:**
-  - A faded solid swaps to its 30% material, since a node material ignores visibility. Each 30% material is compiled while the map loads, once for each kind of mesh it draws (bones, shadows, vertex data), so a first fade doesn't stall.
-  - A kit solid fades by hiding its instance and showing a faded copy of itself.
-  - Props were low scatters that never stood between the camera and the head, so they didn't fade. Tall props fade since the camera follow-up below.
-- **A solid at the lens is gone,** as built in the camera PR, after a playtest tour of all 14 maps:
-  - **What the tour found:** on the crossroads' road in from the heights, the camera sat inside the small house at (11, 8). It also sat inside both inns, the crossroads' at (12, 31) and town's at (39, 24). Faded, a solid the camera is in still covers the view in large shapes, and further on the house's roof edge filled a corner.
-  - **The rule:** a solid whose drawn box comes within 2 m of the camera, or holds it, is drawn at alpha 0, ink off. It's back to faded or whole once the camera is 2 m clear. Its shadow was meant to stay, but it only did from the camera follow-up below.
-  - **Why 2 m:** the roof edge the tour saw was 1.7 m off the house's box, with the player at (17, 20).
-  - **Why a client rule:** a map test that no building may hold the camera would bar tall buildings beside routes, and moving them changes nav, the goldens and the maps' designs. The rule holds on any map, the camera's hold at a map's edge included.
-- **Faded and gone solids keep their shadows and step in and out, and tall props fade too,** as built in the camera follow-up, after the live test of the camera PR:
-  - **Shadows:** Babylon's shadow pass skips see-through meshes unless the generator's `transparencyShadow` is on.
-    - So the 30% copy had cast no shadow since slice PR 7, and the camera PR's alpha-0 copy cast none either. That PR's test checked the copy was in the shadow map's list, not that the pass drew it.
-    - The sun's generator, `sunShadows` in `world3d/body.ts`, now turns it on, so a faded or gone solid casts its full shadow.
-    - A region's sun casts through cascades instead, which do the same ([Large regions](./large-regions.md) section 10, as built in 5b-3).
-    - Among the casters, only place copies are ever see-through: bodies and drops draw at alpha 1, and the portal glows cast no shadow.
-  - **Steps:** a look steps through alphas 1, 0.65, 0.3, 0.15 and 0, one step each 50 ms, toward whole, faded (0.3) or gone (0).
-    - The first step starts at once, so whole to gone takes 0.15 s.
-    - The instance swaps for its copy only at whole, since setting one thin instance uploads them all.
-    - Every see-through step's material is compiled while the map loads, as before.
-  - **Props:** a kit prop drawn taller than half a player (0.875 m) fades and goes as a solid does. A lower one hides at most a player's legs and gets no copy.
-    - **The sweep:** all 14 maps, a player every 0.5 m, the game's camera at 1280 by 800. It found 516 of the 2,858 kit props crossing the camera's line or at the lens from some spot.
-    - **What the rule covers:** all 496 of those taller than 0.875 m now fade: trees, dead trees, palms, pillars, crags, dead shrubs, bushes, cacti and small rocks. That's 531 props with a look in all.
-    - **What it leaves out:** the 20 lower ones, grass, flowers, small mushrooms and pebbles. Each sits on a bank top and is seen across it only from the bank's foot.
-    - **Why not every prop:** a copy for every prop would add about 700 meshes on each of the mushroom maps.
-    - **The crag the live test saw at (40, 1.5) on Sandstone Cliffs:** it now fades for players at x 37.5–41.5, z 2–7.5.
-  - **Cost:**
-    - **Building a map** (the test engine, median of five): 9–32 ms more. Up to 90 more meshes (Spore Hollow, 40 to 130). Twice the see-through materials, for the two new steps (the crossroads, 46 to 92).
-    - **Live,** in Chrome at 1280 by 800 on Spore Hollow: the world showed 579 ms after Play. The next 5.4 s ran 542 frames, the longest 11 ms. A frame's work at the map's busiest spot, with seven see-through copies and a fight on, was a median 2.5 ms, against 2.3 ms in the open. Both held the 100 fps cap.
-  - **Which looks a frame steps:** since large-regions step 5b-1, only those a grid of 8 m cells gives near the camera's line, and those on their way back to whole (large-regions.md section 10).
-- **The place opens round the player,** as built in the cut-away PR, after the live re-check of the camera follow-up:
-  - **What it found:** at (40, 6) on Sandstone Cliffs, with the crag gone, the cliff itself hid the player. The camera's line to the chest crosses the 4 m mesa's edge at 3.2 m. Terrain didn't fade.
-  - **The sweep:**
-    - **How:** a player every 0.5 m on reachable ground: from the portals, round the solids, and up no cliff higher than a 2.0 m jump. The game's camera at 1280 by 800, and each line to the chest sampled against the drawn ground's triangles.
-    - **What it found:** the ground covered the chest on 3,212 spots, 3.4% of reachable ground (803 m²), and the head too on 1,849. That's 71 areas on 11 maps.
-    - **Where:** 88% is a strip 1–2.5 m deep at the foot of every hunting map's south bank, which is 3–4.5 m high. The rest is the portals' notches, the mesas on Sandstone Cliffs and Fallen Keep, and the grove's mound.
-  - **The rule:** every place material drops a fragment over 0.5 m nearer the camera than the player's chest and within 1 m of it on screen, measured at the chest's depth. Out to 1.4 m, a dither thins the drop. Below the chest, the way down counts 1.5 times, so the circle is squashed under the feet.
-    - **What it covers:** the ground, the cliffs, the scatter, kit models and stand-ins, their faded steps, and their ink. The decals laid on it, the red areas and the lock ring, show faintly where it opens (below). The apron round and under the map counts as the place too, but isn't cut.
-    - **What shows:** the hole is about 1.2 m round the chest, so the player, the mobs at their side and the telegraphs on the floor between show through.
-    - **Why the place, not the ground alone:** a low prop or a tuft on a bank's top would float in the hole with its ink. A kit model's meshes are also shared by all its placements, low and tall.
-    - **The floor before the feet stays:** walkable floor toward the camera, rising at most 0.7 m a metre, never opens; past about 1.4 m it's off the circle. On flat ground nothing opens.
-    - **Why squashed:** a round circle opened walkable floor rising toward the camera 1.25–1.5 m before the feet, on 313 spots, mostly on Sandstone Cliffs, the forest and Dune Road. That floor hides nothing. The feet, 0.58 m below the chest on screen, count 0.87 m and stay inside the fully open metre.
-    - **Shadows:** the drop is in the main pass only. A material with a discard is alpha-tested, but a node material has no alpha-test texture, so the shadow pass draws it whole. The banks keep their shadows over the strip.
-    - **What isn't cut:** bodies, drops and glows. The palette keys the place's materials apart, `cut` in their names, with their own ink.
-    - **Each frame:** the camera sets the chest (`cutAround` in `world3d/toon.ts`). Till there's a player, nothing opens.
-  - **Round the mobs too,** as built in the mob holes PR, after the live test of the cut:
-    - **What it found:** on Fallen Keep's south strip, bats and a gloom slime 2–3 m from the player showed only their tops above the bank, and the lock ring was cut in half. The hole round the chest is about 1.2 m.
-    - **The sweep:** mobs 1–4 m round 779 hidden spots, in 16 directions, each map's own kinds, 79,969 placements the ground covers. A mob counts as seen when no drawn place fragment over its body or its lock ring is left. That's where each line enters the ground from the camera's side; the ground beyond is seen from inside, and its back faces aren't drawn.
-      - **As built before:** 6% were seen whole.
-      - **A wider hole round the player** saw 54% at 2.5 m and 70% at 3 m, and opened 9.6 and 12.8 m² of bank round every hidden spot, against 2.0. Along the bank it lost every mob past 2–2.5 m.
-      - **A hole round each mob** saw 99%, at every distance along the bank.
-    - **The rule:** each of up to four mobs (`world3d/cut-mobs.ts`) opens the place where it's in front of the mob's middle and over 1.5 m above its feet, fully within its radius and 0.5 m of the middle on screen, at the middle's depth, and dithered 0.4 m further.
-      - **Which mobs:** the locked one, then those whose attack is showing within 8 m, then any within 4 m, nearest first.
-      - **Why four:** a spawn circle holds 1–5 mobs, mostly 1 or 2, and a mob sees a player 9.4 m off, so a fight may bring more. The slots go to the lock and the nearest attackers first. Each slot adds a transform and a few operations to every place fragment.
-      - **Why over 1.5 m, not a depth margin:** a mob stands in the strip right against the bank, so the bank in front of its lower half is under 0.5 m nearer than its middle. What hides a mob in the strip is the bank's top, 2.5–4.5 m up, and cutting it shows the strip beyond, as the bank drops by a cliff.
-      - **Why not lower:** walkable floor cut shows nothing behind it, as the ground under a ramp is empty. Over 1 m opened the floor round a player standing on a ridge over a mob on 2.1% of reachable spots; over 1.5 m on none.
-      - **What it leaves:** ground under 1.5 m over a mob's feet, as a dune or a low ledge, may still cover its bottom: 0.9% of the placements.
-      - **The lanes:** a spit or charge lane over 2 m long may still lose its middle behind the bank's top: 60% are seen whole. Both its ends show, in the mob's hole and the player's. The middle shows faintly, below.
-  - **What it still hides of a warning shows faintly,** as built in the telegraph ghosts PR, after the live test of the mob holes:
-    - **What it found:** on Fallen Keep's west strip, bats spit diagonally across the strip, and 19 of 27 lanes lost their middle on the floor 1–3 m north of the bank's foot, outside every hole.
-      - It also saw a scarab's lock ring and a gloom slime's hop circle cut at the bank's foot. Read at the ring's own heights, as it climbs the bank's toe, and at the middles of the area's cells, both showed whole.
-    - **The rule:** each warning has a ghost, drawn at half its strength and only where the place is in front of it.
-      - **Which warnings:** each boss attack's area and fill (`Patch` in `effects/draw.ts`), its rim and status edge (a telegraph's `Line`), each spit's ball in flight, and the lock ring.
-      - **The ghost:** a child sharing its mesh's geometry, so it moves, reshapes and hides with it. A glowing area's ghost is drawn over at its strength, as a standard material premultiplies its colour.
-      - **How it knows the place** (`game/core/see-through.ts`): whatever is drawn nearest marks the stencil, but the place's materials and their ink clear it. A ghost tests the depth reversed, so it draws only behind what's nearest, and only where that cleared the mark.
-      - **So** it shows through the bank, props and trees, never over a body: the player standing in a hop circle isn't tinted.
-      - **The stencil is on every frame.** A mesh with no stencil of its own writes 1, as the lock's outline leaves it for the meshes it doesn't outline. The outline turns the stencil on only while it shows.
-      - **Decals draw only on a clear mark** and leave it as the ground under them left it, the red areas and the ring both. So a decal never draws over a body, and a red area on a bank's top doesn't stop a ghost behind it.
-    - **Live,** in frozen frames, at the middles of each area's cells, with bodies hidden so only the place hides:
-      - **the keep's west strip:** lane middles drawn went from 218 to all 332 cells. Lanes with under half their middle showing went from 7 of 28 to none.
-      - **Dune Road among the scarabs:** charge lanes went from 273 to all 384 cells.
-      - **Bodies:** of 144,274 ghost pixels across the keep and Dune Road with bodies shown, 3 fell on a body, at its edge.
-    - **Why not cut the place in front of the telegraphs too:** a lane would need a hole along its length through the bank, and every slot costs every place fragment. A ghost costs a draw per warning.
-    - **Cost:** in a fight on the keep's strip, with up to 6 areas up, a frame took 3.49 ms on the GPU against 3.48 ms without the ghosts. With 98 areas held up round the player, it took 0.27 ms more on the GPU and 0.7 ms more of JS.
-    - **The test** (`world3d/see-through.test.ts`, with `effects/looks.test.ts` and the lock's test in `world3d/world.test.ts`):
-      - the place's materials and ink clear the mark, and a body's don't;
-      - after a frame the stencil is on and marks 1, whatever turned it off;
-      - a ghost tests the depth reversed and draws on a clear mark, and a decal draws only on a clear mark and leaves it;
-      - an attack's area and balls have ghosts that show as they do, and the ring's ghost is in the ring's group.
-  - **The decals open with the place,** as built in the decal cut PR, after the live test of the ghosts:
-    - **What it found:** a red area laid on a bank's top wasn't cut with it, so it floated in front of whoever stood in the hole. It showed as straight-edged red blocks over the player and the mobs: 56,384 red pixels on bodies in 21 of 44 reads on Dune Road, and 36,501 in 16 of 39 on the keep's strip. The lock ring did the same.
-    - **The rule:**
-      - **The cut:** each red area and the lock ring is a palette decal (`decal` in `world3d/toon.ts`), an unlit node material carrying the place's own cut on the place's own state. A decal opens wherever the place under it opens, and now shows faintly there (next note).
-      - **Why it can't float:** where a line from the camera meets a decal and then the ground just behind it, the decal is the nearer and the higher of the two, at the same spot on screen. Each part of the cut (nearer than the chest, in front of a mob's middle, over its feet) opens the decal at least as readily as that ground.
-      - **The stencil:** a decal draws only where the place is nearest. A patch is laid on the ground at its corners, so a cell spanning a bank's foot is a chord in the air, on no place, and the stencil keeps it off a body.
-      - **Its alpha is its material's:** a node material takes no visibility, so the fill's 0.6 is built in, and a patch shows or hides.
-      - **Not cut:** a spit's ball, a body flying at the player, which may be in front of it.
-    - **Live,** in frozen frames, the decals as main drew them against as built. Body pixels are counted 2 px in from a body's edge.
-      - **Dune Road among the scarabs:** red pixels inside bodies went from 89,365 in 40 reads to 37.
-      - **The keep's strip by the gloom slime:** from 90,561 to 104.
-      - **What's left** is mostly a body's edge: in 30 more reads on the keep, 68 of 76 such pixels lay partly on the place under the red.
-      - **The red elsewhere still reads:** 280,390 pixels against 447,566 on Dune Road. The difference is red that floated in the hole, over the floor behind it.
-    - **Cost:** with 96 areas held up round the player, a frame took 4.23 ms on the GPU against 3.84 ms with the same areas uncut. In a fight on Dune Road, with up to 4 areas, both took 3.35 ms.
-    - **The test** (`world3d/cut.test.ts`):
-      - A decal carries the place's cut, its reach and its mob slots, on the place's state, and draws only on a clear mark.
-      - **The sweeps:** in the player's sweep and the mob sweep, wherever the ground on a line to a chest, a head or a mob is opened, the decal 5 cm over it is opened too: 1,239 and 9,746 crossings.
-      - **A fault it catches:** decals without the mob holes leave 7,342 floating.
-  - **A decal's opened part shows faintly, and decals draw before the effects,** as built in the faint decals PR, after the live test of the decal cut:
-    - **What it found:** less of the red read at a bank than with the ghosts alone, for two reasons.
-      - **Cut parts had no ghost.** The part of an area or the ring on opened place went with it, and a ghost draws only behind the place. Dune Road's lanes read 78.5–85.7% of their cells, against 96.9% before. The ring's part lifted onto a bank's toe read 23–30%.
-      - **Effects erased red.** An effect mesh marks the stencil and writes depth, so a decal drawn after it found no place there. A brown strip ran along a slash arc through a hop circle. With effect meshes hidden, the keep's circles read 92% of their cells, not 78%.
-    - **The rule:**
-      - **Faint, not dropped:** a decal takes the place's own drop test, the same noise against the same share (`cutShare` in `world3d/toon.ts`). Where the place's fragment would go, the decal draws at the ghost's strength (`GHOST`): the fill and the ring at that share of their alpha, and the tint halfway to white, as its ghost is. The ring is blended for this. The stencil still keeps it off bodies.
-      - **First among the blended:** a red area and then the ring take the lowest alpha indices of the scene's group (`AREA_ORDER` and `RING_ORDER` in `world3d/see-through.ts`). So they draw before every effect, and a ghost draws with its mesh. The ring left rendering group 1, which drew after every effect.
-      - **The apron is the place:** the flat ground round and under the map (`apron` in `world3d/place.ts`) is what a hole shows inside a bank. It now clears the mark too, so a faint decal draws on it. It isn't cut, as only the void lies behind it.
-      - **Why order, not the effects' stencil:** effects write depth too, so a decal drawn after one would still be hidden by it. Drawn first, the red sits under every effect, which is how it should layer.
-    - **Live,** in frozen frames: the decal cut PR's way, set in the page, against as built. Cells are read at their middles, with the player swinging.
-      - **Dune Road among the scarabs, bodies hidden,** in 30 reads: area cells shown went from 88.6% to 98.7%, and those on opened place from 72.0% to 100%. The ring went from 84.5% to 99.4%.
-      - **The keep's strip by the gloom slime, bodies hidden,** in 25 reads: area cells went from 86.7% to 99.0%, and those on opened place from 43.8% to 100%. With effect meshes hidden too, the decal cut PR read 94.5% and this 99.6%. What's left under an effect is the effect drawn over the red.
-      - **As seen:** area cells on opened place went from 35.5% to 100% on Dune Road, and from 25.5% to 100% on the keep. Red 2 px inside bodies stayed level: 55 and 62 px in 30 reads on Dune Road, 28 and 28 on the keep.
-    - **Cost:** in a 40 s fight on the keep, a frame took 3.17 ms on the GPU against 3.19 ms the decal cut PR's way.
-    - **The test:**
-      - `world3d/cut.test.ts`: a decal never drops a fragment. It draws at the ghost's strength where the place's own discard goes, by the same noise and share, and the sweeps find every decal fragment in front of a chest, head or mob faded.
-      - `effects/looks.test.ts`: in a frame with a mob's red area, the lock ring and a warrior's swing set farther from the camera, the areas draw first, then the ring, then the swing.
-      - `world3d/see-through.test.ts` and `world3d/place.test.ts`: a ghost takes its mesh's alpha index, and the apron clears the mark and isn't cut.
-      - **Each fault fails a test:** decals dropped again, faint at 0, areas or a ghost drawn by distance, the ring back in group 1, the apron's old material.
-  - **A cut shows a model's inside, not its ink,** as built in the hollow insides PR, after a live test in the test region:
-    - **What it found:** a glow slime in a round bush in the woods showed in a black box. The bush opened round it, and through the hole showed the far side of the bush's ink, drawn as the back faces of a hull 3 cm out, since the bush's own back faces were culled. The forest's pines showed the same at their trunks' cut tops.
-    - **The rule:** a kit model or stand-in drawn whole also draws its back faces, in its colour in the shade band at 0.6 (`INSIDE` in `world3d/toon.ts`). It draws them only where an opening shows them: where the chest's or a mob's hole would drop a fragment in front, by the same share and noise, at any height. Elsewhere they go, so every silhouette stays as it was.
-      - **Facing** comes from the triangle's winding (`gl_FrontFacing`, which counts the other way under Babylon's clockwise front faces), not the normal. A smooth normal turns away near a silhouette, and judging by it dropped silhouette fragments.
-      - **Why at any height:** the camera looks down 50°, so a line through a mob's hole, over 1.5 m up, meets the far wall lower.
-      - **Faded steps aren't hollow:** a faded model is drawn single-sided as before. The palette keys hollow materials apart, `hollow` after `cut` in their names.
-    - **Pixels:** in the two live views, every pixel that changed lies in the bush's box, 2,433 and 2,655, and none outside it. A second render of the same build changes none.
-    - **Cost:** on a profile page at 960×540 on an M3, every frame waited on the GPU, three to eight alternating rounds:
-      - **40 players in town:** no change, 9.30 and 9.26 ms in the quietest rounds.
-      - **The test region's woods at zoom 1:** about 0.25 ms more by the median, 3.2–3.4 against 2.9–3.1 ms, as every thin-instanced tree and bush rasterizes its back faces before they go.
-    - **The test** (`world3d/toon.test.ts`, `world3d/place.test.ts`): a hollow toon draws both faces and carries the back faces' discard, and a faded, uncut or plain one doesn't. Every solid in the town and the forest is drawn hollow while whole.
-  - **Ruled out:**
-    - **Easing the camera in:** it would have to come within a median 1.6 m of the chest, from 16 m.
-    - **Tilting it up:** a median 61° and up to 77°, from 50°, at every south bank. The view ahead would narrow from 13.6 m to as little as 7.7 m.
-    - **A map rule:** 11 maps' south banks lowered under the 2.0 m jump, or their feet walled off.
-    - **A silhouette through the ground:** it shows the player alone, not the mobs or telegraphs in the strip.
-  - **The test** (`world3d/cut.test.ts`): on every map, at reachable spots every 2 m east and in every row north, every line from the camera to the chest or head that the drawn ground covers lies in the fully open cut, and walkable floor up to 2 m toward the camera is never cut.
-    - **Why every row:** the row by a bank's foot is the one a shallow cut fails. A 1 m grid that skipped it let a 0.7 m cut pass.
-    - The maps' grids, spots and cameras are built once for the file, in about 0.08 s, 0.16 s under the coverage run, and the sweeps share them.
-    - It catches a cut too shallow, too small or round: 0.7 m deep leaves 62 spots hidden, a fully open radius of 0.4 m, not 1 m, leaves 448 heads hidden, and an unsquashed circle opens floor before the feet on 78 spots. On every spot these were 251, 1,847 and 313.
-    - The nearest covering ground is 0.65–0.7 m in front of the chest, so 0.5 m keeps a margin.
-    - It takes about 0.03 s, 0.08 s under the coverage run.
-  - **The mob test** (`world3d/cut.test.ts`): every hunting map's widest kind, 1.5 and 3 m from the hidden spots every 16 m east and in every row; and mobs 1.5–4.5 m round the spots every 8 m east and 4 m north:
-    - Under 2% of the mobs the ground covers stay hidden: none of 541.
-    - No walkable floor opens within 3 m of a mob, or within 1 m of a player with a mob 1.5–4.5 m away.
-    - It catches a hole too small or too low: a pad of 0.25 m leaves 64% hidden, no mob holes 94%, and over 1 m or 0.5 m opens floor in 8 or 115 places.
-    - It takes about 0.06 s, 0.18 s under the coverage run.
-  - **Cost:** a few operations per place fragment, and the place draws in Babylon's alpha-test queue. Live on Fallen Keep's south strip, a frame's work was 2.2–2.7 ms, against 2.5–3.0 ms before. Both held the 100 fps cap.
+Between the camera and the player there is terrain, solids and props. Six rules keep the player, the mobs and the warnings on the ground in sight:
+
+- **Fading.** A solid or prop between the camera and the player's head fades through the alphas 1, 0.65, 0.3, 0.15 and 0 (`STEPS` in `world3d/place.ts`), one step each 50 ms, toward whole, faded (0.3) or gone (0).
+  - A solid whose drawn box comes within 2 m of the camera, or holds it, goes (alpha 0, ink off), and returns to faded or whole once the camera is 2 m clear. It is a client rule, since a map rule against buildings by routes would bar tall buildings beside them.
+  - A kit prop fades only if it is drawn taller than half a player (0.875 m): a lower one hides at most the legs and gets no copy.
+  - A kit solid fades by hiding its instance and showing a faded copy of itself, since setting one thin instance uploads them all; the swap happens only at whole. Every see-through step's material is compiled while the map loads, so a first fade doesn't stall.
+  - A faded or gone solid keeps its shadow: the sun's generator has `transparencyShadow` on (`world3d/body.ts`), as a region's cascades do, since Babylon's shadow pass skips see-through meshes otherwise.
+  - A frame steps only the looks a grid of 8 m cells (`LOOK_CELL_M`) gives near the camera's line, and those on their way back to whole.
+- **The cut-away.** Terrain doesn't fade, so every place material (the ground, the cliffs, the scatter, kit models and stand-ins, their faded steps and their ink) drops a fragment that is more than 0.5 m nearer the camera than the player's chest and within 1 m of it on screen, measured at the chest's depth (`CUT_NEARER`, `CUT_INNER` in `world3d/toon.ts`). A dither thins the drop out to 1.4 m (`CUT_OUTER`). Below the chest, the way down to the feet counts 1.5 times (`CUT_BELOW`), so the circle is squashed under the feet and walkable floor rising toward the camera stays.
+  - The hole is about 1.2 m round the chest, so the player, the mobs at their side and the telegraphs on the floor between show through.
+  - The camera sets the chest each frame (`cutAround`); until there is a player, nothing opens.
+  - Bodies, drops and glows aren't cut. The palette keys the place's materials apart, `cut` in their names, with their own ink.
+  - The drop is in the main pass only: a material with a discard is alpha-tested, but a node material has no alpha-test texture, so the shadow pass draws it whole and the banks keep their shadows.
+  - It covers the place, not the ground alone, since a low prop on a bank's top would float in the hole with its ink.
+- **Mob holes.** A mob in a strip under a bank is hidden by the bank's top, which a hole round the player doesn't reach. Each of up to four mobs (`CUT_MOBS` in `world3d/cut-mobs.ts`) opens the place where it is in front of the mob's middle and over 1.5 m above its feet (`CUT_MOB_OVER`), fully within its radius and 0.5 m of the middle on screen (`CUT_MOB_PAD`), at the middle's depth, and dithered 0.4 m further (`CUT_EDGE`).
+  - The slots go to the locked mob, then those whose attack is showing within 8 m, then any within 4 m, nearest first. Each slot adds a transform and a few operations to every place fragment.
+  - It is 1.5 m and not a depth margin, since a mob stands right against the bank and what hides it is the bank's top; and not lower, since walkable floor cut shows nothing behind it.
+- **Ghosts.** What the holes still hide of a warning shows faintly. Each boss attack's area and fill, its rim and status edge, each spit's ball in flight and the lock ring has a ghost, drawn at half its strength (`GHOST` in `game/core/see-through.ts`) and only where the place is in front of it.
+  - The ghost is a child sharing its mesh's geometry, so it moves, reshapes and hides with it. A glowing area's ghost is drawn over at its strength.
+  - Whatever is drawn nearest marks the stencil, but the place's materials and their ink clear it; a ghost tests the depth reversed, so it draws only behind what's nearest, and only where that cleared the mark. So it shows through the bank, props and trees and never over a body. A mesh with no stencil of its own writes 1, so the stencil is on every frame; the lock's outline turns it on only while it shows.
+- **Decals.** The red areas and the lock ring are palette decals (`decal` in `world3d/toon.ts`), unlit node materials that carry the place's own cut, so a decal opens wherever the place under it opens and can't float in the hole. A decal never drops a fragment: where the place's fragment would go, it draws at the ghost's strength, the fill and the ring at that share of their alpha and the tint halfway to white. A decal draws only on a clear mark, so it never draws over a body.
+  - A red area and then the ring take the lowest alpha indices of the scene's group (`AREA_ORDER` and `RING_ORDER` in `game/core/see-through.ts`), so they draw before every effect and the red sits under them; effects write depth, so a decal drawn after one would be hidden by it.
+  - The flat apron round and under the map (`apron` in `world3d/place.ts`) is what a hole shows inside a bank; it clears the mark so a faint decal draws on it, and isn't cut. A spit's ball isn't a decal.
+- **Hollow insides.** A kit model or stand-in drawn whole also draws its back faces, in its colour in the shade band at 0.6 (`INSIDE`), only where an opening shows them: where the chest's or a mob's hole would drop a fragment in front, by the same share and noise, at any height. Elsewhere they go, so every silhouette stays as it was. Facing comes from the triangle's winding (`gl_FrontFacing`), not the normal, which turns away near a silhouette. A faded model is drawn single-sided; the palette keys hollow materials apart, `hollow` after `cut`.
+
+Not done, because each costs more than the cut: easing the camera in to within a metre or two of the chest, tilting it up (which narrows the view ahead), a map rule lowering the south banks, and a silhouette through the ground, which shows the player alone and not the mobs or telegraphs.
+
+The tests (`world3d/cut.test.ts`, `toon.test.ts`, `place.test.ts`, `see-through.test.ts` and `effects/looks.test.ts`) sweep every map at reachable spots, every 2 m east and in every row north, and check that every line from the camera to the chest or head that the drawn ground covers lies in the fully open cut and that walkable floor up to 2 m toward the camera is never cut; that no mob the ground covers stays hidden; that a decal opens wherever the ground under it does; that a ghost takes its mesh's alpha index and draws on a clear mark; and that the areas draw first, then the ring, then an effect. A cut too shallow, too small or round fails them.
+
 - **The map builds under a veil.**
   - A map that doesn't load tries again after a backoff.
   - If a MapChange or Welcome names another map while one loads, that one builds instead.
-- **The `?fps` readout** sits bottom right, clear of the HUD and chat. It shows the ms of work a frame, the frame rate, and the prediction's resets.
 
 ### Characters and mobs
 
@@ -879,7 +759,7 @@ As built in slice PR 7:
     - each body takes its own beat as it's made, so the far ones spread across the frames;
     - **the player's own body and the locked one are posed every frame,** wherever they stand: the locked figure wears the outline, so a stutter would show most there, and the camera eases after a teleport;
     - **a new body is posed on its first update,** whatever its pacing, so it's never drawn in its rig's rest pose.
-  - **Shadows:** another player farther than 25 m from the camera's target casts none (`CAST_M` in `world3d/world.ts`). Mobs, solids, props and the player cast as before.
+  - **Shadows:** another player farther than 25 m from the camera's target casts none (`CAST_M` in `world3d/drawn.ts`). Mobs, solids, props and the player cast as before.
     - **A metre either way** (`CAST_EDGE_M`): a shadow starts within 24 m and stops past 26 m, so a player on the line doesn't flicker.
     - **A new figure** takes its player's state before any frame draws it, so a redraw past 25 m never casts for a frame.
     - **Why 25 m:** at the closest zoom, everything past it is off the screen. At full zoom, it's where figures stand about 20 px tall in the fog, their shadows blobs of about 6 px.
