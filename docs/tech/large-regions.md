@@ -385,8 +385,9 @@ biomes:
 
 - **As built (the slim update, protocol 3):**
   - **Why:** the soak's downstream went to the players in view. A `PlayerView` is 138 bytes on the wire (its id, name, class, look and eight doubles), sent whole each tick a player moves; at a camp with 105 other players in the block that is 12 kB of a client's 13 kB a tick, and a mob's 45 bytes add 0.7 to 2.3 kB at 5 to 15 mobs a camp (`BenchmarkACrowdInACamp`: 150 players clumped on six camps, the worst case the cap allows).
+  - **The own state, as built:** the state only the player's own reconcile reads (`move`, `held`, `slow`, `walk`, `beats`, `ceiling`, `jumped`, `pressed`) is an `OwnState` message, `Snapshot.own_state` and `Delta.own_state`, sent with the player's own view and to no one else. A change in it makes no view or step for other players. What a remote's drawing reads (`sprint`, `flying`, `plunging`, `climb`) stays in `PlayerView`. The numbers it left (22, 25, 26, 32, 36 to 39, and `PlayerStep` 13) are reserved.
   - **A step, not a view:** when a body changed only in where it is and how it moves, its frame carries a `PlayerStep` or `MobStep`, which names it by a number and gives each channel as a small whole number against the last view the client holds of it.
-    - A player's step: its `slot` (a number the map gives each join and never reuses, in place of the 36-character id), the place as whole centimetres from its last place (`sint32`, so a small move is a byte or two), and the fields that differ: velocity in mm/s, heading in thousandths, `on_ground`, `hp`, `sprint`, `held`, `aim`. A field that didn't change is left out.
+    - A player's step: its `slot` (a number the map gives each join and never reuses, in place of the 36-character id), the place as whole centimetres from its last place (`sint32`, so a small move is a byte or two), and the fields that differ: velocity in mm/s, heading in thousandths, `on_ground`, `hp`, `sprint`, `aim` (and, as built, `flying` and `climbing`). A field that didn't change is left out.
     - A mob's step: its id, the place the same way, and `yaw` in thousandths of a radian, `hp` and `pose` when they changed.
     - **The heading is two numbers still,** its east and north parts in thousandths: the sim keeps them as a unit pair, and one angle would round-trip through `atan2` and `sincos` on every CPU. A walking player's heading rarely changes, so it's mostly absent.
   - **A whole view still goes** when anything a step can't say changed (level, look, a status, a dodge, the shield, the side, the move or slow state), and when the body has no baseline yet. A part a player gets as a cell's full part, and a snapshot, are whole. A body that *came to a cell* goes out as a step in the part of the cell it left, to those who hold it, and whole in an arrival part, one for each pair of cells (from, to) a body came between that frame, to those who see its new cell without being sent the old cell's part (the strip that came into their block with it, and a block that moved off the cell it left that frame). A watcher whose block moved can be sent both, the step in a cell still in their block and the whole view in the cell new to them, so a reader applies a frame's steps to what it held before the frame and takes the whole views after them: a whole view is a frame's last word on a body (`Expander.Delta`, `ViewExpander.delta`).
@@ -534,7 +535,7 @@ Built with step 1, which says who watches a cell.
   - Inputs predicted before the client hears of a hit replay with no sprint as it does. The correction is those inputs' sprint alone, never the sprint before the hit.
   - A rejoin is a new player, out of combat. A respawn keeps the clock, as the world does.
 - **A press:** the world ends the count from the first input past the newest it has had when an attack or skill message arrives, sent or refused. The client marks the same input, the first it sends after the press, so a sprinting player who attacks isn't pulled back.
-- **The wire:** `PlayerView.sprint` (31) carries the count, as `held` and `slow` carry theirs, so the player's own reconcile replays from it. Others sprint at a count of 120, whatever their speed.
+- **The wire:** `PlayerView.sprint` (31) carries the count, as `OwnState.held` and `slow` carry theirs, so the player's own reconcile replays from it. Others sprint at a count of 120, whatever their speed.
 - **The look:** the run clip at 1.3× with an 8° forward lean from the feet.
 
 ### Walk mode
@@ -548,7 +549,7 @@ Built with step 1, which says who watches a cell.
   - A hold empties the keys but keeps the mode.
 - **The wire:**
   - `Input.walk` (7) carries the mode with every input, so both sides step a switch at the same sub-step, with no marking as a press needs.
-  - `PlayerView.walk` (32) carries `State.Walk`, so the player's own reconcile replays from it. Others need only the count.
+  - `OwnState.walk` carries `State.Walk`, so the player's own reconcile replays from it. Others need only the count.
 - **No check:** walk only slows a player. The sprint at once is what any player gets from two presses out of combat.
 - **Kept** with the account's settings as `walk`, as the zoom is. A rejoin starts in the saved mode. Bots never walk.
 - **Shown:**

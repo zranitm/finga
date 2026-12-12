@@ -159,6 +159,8 @@ func (i *Instance) add(j *joinMsg) {
 		Pouches: i.ground.Views(j.player.ID),
 	}
 	i.watchFrom(p, &snap)
+	own := i.view(p)
+	snap.Own = &own
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
 	if !j.sink.Send(i.tick, snap) {
 		i.remove(p.ID)

@@ -117,9 +117,10 @@ func TestASlimesAttackPassesThroughADodge(t *testing.T) {
 				}
 			case *clientv1.Delta:
 				now = m.Tick
+				move := d.GetOwnState().GetMove()
 				for _, v := range d.GetPlayers() {
 					if v.GetId() == id {
-						leapt = leapt || v.GetMove().GetLeft() > 0 && v.GetMove().GetVz() < 0
+						leapt = leapt || move.GetLeft() > 0 && move.GetVz() < 0
 						dodging = dodging || v.GetDodging()
 					}
 				}
@@ -188,6 +189,7 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 	)
 	var pressed, used uint64
 	var answered bool
+	var afterOwn *clientv1.OwnState
 	var after *clientv1.PlayerView // the player in the first frame acking an input past the press
 	var afterAck uint32
 	for game := l.Game(10 * time.Second); game.Left() && (after == nil || !answered); {
@@ -211,7 +213,7 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 				}
 				for _, v := range d.GetPlayers() {
 					if v.GetId() == id && d.GetAckSeq() > press && after == nil {
-						after, afterAck = v, d.GetAckSeq()
+						after, afterOwn, afterAck = v, d.GetOwnState(), d.GetAckSeq()
 					}
 				}
 			}
@@ -221,7 +223,7 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 	if !answered || after == nil {
 		t.Fatalf("answered %v, a frame past the press %v, within 10 s", answered, after != nil)
 	}
-	if m := after.GetMove(); m.GetLeft() != 15 || m.GetVz() >= 0 {
+	if m := afterOwn.GetMove(); m.GetLeft() != 15 || m.GetVz() >= 0 {
 		t.Fatalf(
 			"the first frame acking past the press's input %d (it acks %d) has move %+v; want the leap 3 of its 18 sub-steps in",
 			press,

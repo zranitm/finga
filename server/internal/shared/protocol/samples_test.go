@@ -116,10 +116,6 @@ func samples() []wsconn.Message {
 			Hx:       0.6,
 			Hz:       0.8,
 			Aim:      0.75,
-			Slow: &clientv1.SlowWalk{
-				Left:   33,
-				Factor: 0.6,
-			},
 			Statuses: []*clientv1.StatusView{{Id: "slow", Ends: 81246}},
 			Look: &clientv1.Look{
 				Outfit:            "knight_plate",
@@ -142,30 +138,21 @@ func samples() []wsconn.Message {
 		MaxHp:        105,
 		Invulnerable: true,
 		Hx:           -1,
-		Held:         57,
 		Statuses:     []*clientv1.StatusView{{Id: "poison", Ends: 81316}, {Id: "stun", Ends: 81255}},
 	}
 	// A player breaking free with Vanish: leaping back through a mob, nine sub-steps of its move left, the farthest point it reached clear of mobs behind it, dodging, behind a shield.
 	leaping := &clientv1.PlayerView{
-		Id:    charD,
-		Name:  "Mira",
-		Class: "thief",
-		Level: 12,
-		X:     20,
-		Y:     0.25,
-		Vy:    3.5,
-		Hp:    300,
-		MaxHp: 300,
-		Z:     8,
-		Hz:    1,
-		Move: &clientv1.SkillMove{
-			Vx:      0,
-			Vz:      -13.333333333333334,
-			Left:    9,
-			Through: true,
-			ClearX:  20,
-			ClearZ:  8.5,
-		},
+		Id:      charD,
+		Name:    "Mira",
+		Class:   "thief",
+		Level:   12,
+		X:       20,
+		Y:       0.25,
+		Vy:      3.5,
+		Hp:      300,
+		MaxHp:   300,
+		Z:       8,
+		Hz:      1,
 		Dodging: true,
 		Shield:  64,
 	}
@@ -384,7 +371,20 @@ func samples() []wsconn.Message {
 				AckSeq:  117,
 				Energy:  proto.Uint32(8),
 				Players: []*clientv1.PlayerView{player(), hurt, leaping, bot},
-				Mobs:    []*clientv1.MobView{mob()},
+				// The own view's: a break-free's leap through mobs, slowed, held, in walk mode.
+				OwnState: &clientv1.OwnState{
+					Move: &clientv1.SkillMove{
+						Vz: -13.333333333333334, Left: 9, Through: true, ClearX: 20, ClearZ: 8.5,
+					},
+					Held:    57,
+					Slow:    &clientv1.SlowWalk{Left: 33, Factor: 0.6},
+					Walk:    true,
+					Beats:   2,
+					Ceiling: 5.5,
+					Jumped:  true,
+					Pressed: true,
+				},
+				Mobs: []*clientv1.MobView{mob()},
 				Steps: []*clientv1.PlayerStep{
 					{
 						Slot:     7,

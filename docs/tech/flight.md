@@ -117,7 +117,7 @@ The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pin
 
 ## 6. The wire
 
-- `PlayerView` gains the new `State` fields for the player's own reconcile, as `sprint`, `held` and `walk` carry theirs.
+- The player's own reconcile gets the new `State` fields in `OwnState` (`beats`, `ceiling`, `jumped`, `pressed`), as `held` and `walk` carry theirs.
 - Other players are sent `flying` alone, in views and in `PlayerStep` as an optional field, to draw the wings and the pose. A beat shows as the body's rise.
 - **The plunge** needs no new message: the client sends `Attack` as always, and the world turns it into a plunge for a flier. The strike goes out as a basic attack's action and its `Damage` events do. Others see the dive from the body's speed.
 - `client.proto` changes, so the web `src/protocol` tests run and the codec's pinned sizes are updated.

@@ -99,7 +99,7 @@ The server applies statuses on its ticks, and the client can't predict them. The
 - **`State.Held`:** sub-steps left of no walking and no jumping. The heading is held, and gravity runs.
 - **`State.Slow`:** sub-steps left, and a factor on the walk speed.
 - **Starting:** the world sets them from the status's end tick, for the input it steps next.
-- **`PlayerView`** carries both, so the client's reconcile resets to them.
+- **`OwnState`** carries both, so the client's reconcile resets to them. It goes to the player alone, with its own view (see `large-regions.md`, the own state).
 - **The cost:** a player stunned by a mob is corrected once on their own screen, as a knockback already is today.
 - **Vectors** in `server/testdata/movement`:
   - held, with keys and jump pressed;

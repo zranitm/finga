@@ -19,10 +19,6 @@
         "hx": 0.6,
         "hz": 0.8,
         "aim": 0.75,
-        "slow": {
-          "left": 33,
-          "factor": 0.6
-        },
         "statuses": [
           {
             "id": "slow",
@@ -49,7 +45,6 @@
         "max_hp": 105,
         "invulnerable": true,
         "hx": -1,
-        "held": 57,
         "statuses": [
           {
             "id": "poison",
@@ -73,13 +68,6 @@
         "max_hp": 300,
         "z": 8,
         "hz": 1,
-        "move": {
-          "vz": -13.333333333333334,
-          "left": 9,
-          "through": true,
-          "clear_x": 20,
-          "clear_z": 8.5
-        },
         "dodging": true,
         "shield": 64
       },
@@ -179,6 +167,25 @@
         "hp": 20,
         "pose": "MOB_POSE_FLINCH"
       }
-    ]
+    ],
+    "own_state": {
+      "move": {
+        "vz": -13.333333333333334,
+        "left": 9,
+        "through": true,
+        "clear_x": 20,
+        "clear_z": 8.5
+      },
+      "held": 57,
+      "slow": {
+        "left": 33,
+        "factor": 0.6
+      },
+      "walk": true,
+      "beats": 2,
+      "ceiling": 5.5,
+      "jumped": true,
+      "pressed": true
+    }
   }
 }

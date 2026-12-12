@@ -900,3 +900,26 @@ func TestAMapChangeLeavesStatusesBehind(t *testing.T) {
 		}
 	})
 }
+
+// A stun that lands in the same tick as the player's own whole view, which goes in a part they're sent, still reaches their reconcile: the own view, whose state the OwnState is read from, is in the recipient's frame.
+func TestAStunLandingWithTheOwnWholeViewReachesTheReconcile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		data, m := statusData(t, "{id: stun, time: 1s}", false), arena(t, time.Hour)
+		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
+		defer stop()
+		tick(1)
+		p := statusCaster()
+		s := join(t, inst, p)
+		hit := mobHitsOn(t, s, p.ID, 1)[0].Tick
+		for _, d := range s.Deltas() {
+			if d.Tick < hit || d.Own == nil {
+				continue
+			}
+			if d.Own.State.Held == 0 {
+				t.Fatalf("the frame at tick %d with the stun on them has its own view holding nothing", d.Tick)
+			}
+			return
+		}
+		t.Fatalf("no frame from the hit's tick %d carries the stunned player's own view", hit)
+	})
+}

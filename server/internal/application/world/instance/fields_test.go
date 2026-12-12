@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	model "finga/internal/model/world"
+	"finga/internal/shared/sim"
 )
 
 // fieldsOf are the names of a struct's fields, those of a nested struct named State prefixed with it.
@@ -72,5 +73,16 @@ func TestAnEnhancedWeaponMakesTheViewWhole(t *testing.T) {
 	now.WeaponEnhancement = 4
 	if sameButMotion(&now, &was) {
 		t.Fatal("a weapon enhanced from 3 to 4 left the view a candidate for a step, which can't carry it")
+	}
+}
+
+// A change in the state only the player's own reconcile reads isn't a change others hold: it sends neither a whole view nor a step.
+func TestAChangeInOwnStateLeavesOthersViewsAsTheyAre(t *testing.T) {
+	was := model.PlayerView{}
+	now := was
+	now.State.Held, now.State.Walk, now.State.Beats = 30, true, 2
+	now.State.Move = sim.Move{VX: -13, Left: 9}
+	if !sameButMotion(&now, &was) || !motionOnly(&now, &was) {
+		t.Fatal("a change in the own state alone made the view one others must be sent again")
 	}
 }

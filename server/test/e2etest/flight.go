@@ -49,7 +49,7 @@ func (r *Sights) Take(m wsconn.Message) {
 					OnGround: v.GetOnGround(),
 					Flying:   v.GetFlying(),
 					Cl:       v.GetClimb() != nil && v.GetClimb().GetKind() != 0,
-					Beats:    v.GetBeats(),
+					Beats:    d.GetOwnState().GetBeats(),
 					Plunging: v.GetPlunging(),
 				},
 			)

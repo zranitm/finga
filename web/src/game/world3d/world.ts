@@ -82,7 +82,7 @@ import type { Point } from '../systems/mob-attacks';
 import { MobTracker } from '../systems/mobs';
 import { PotionKeys } from '../systems/potion-keys';
 import { Predictor, movementParams, wireState } from '../systems/prediction';
-import type { Mark as MoveMark, Pace } from '../systems/prediction';
+import type { Mark as MoveMark, OwnServerState, Pace } from '../systems/prediction';
 import { healReach, SkillKeys } from '../systems/skill-keys';
 import { moveStart, wayFor } from '../systems/skill-way';
 import { relationOf } from '../systems/teams';
@@ -327,6 +327,7 @@ export class World {
   private heldSince = 0;
   private veiled = false; // the veil waits for what the arrival sees to be drawn
   private reloading = false;
+  private latestOwn: OwnServerState | undefined; // the state only its reconcile reads, from the frame of latestMe
   private latestMe: Wire | null = null; // the newest frame of the local player, which places them after a respawn here
   private myTeam = 0; // the player's side in a match as their last frame gave it, kept while they're down
   private transitionState: TransitionState = initialTransition;
@@ -853,7 +854,7 @@ export class World {
         this.host.map.inChannel(m.d.channel); // with the map it's of, which a teardown cleared
         this.enteredArea(m.d.area);
         this.view.snapshot(m.d.players, m.d.mobs);
-        this.onSnapshot(m.d.players, m.d.mobs, m.d.boss, this.tickOf(m.tick));
+        this.onSnapshot(m.d.players, m.d.mobs, m.d.boss, m.d.ownState, this.tickOf(m.tick));
         return;
       case 'delta':
         this.onDelta(m.d, this.view.delta(m.d), this.tickOf(m.tick));
@@ -880,6 +881,7 @@ export class World {
     players: readonly Wire[],
     mobs: readonly MobWire[],
     boss: MobWire | undefined,
+    own: OwnServerState | undefined,
     tick: number,
   ): void {
     const now = this.deps.now();
@@ -897,6 +899,7 @@ export class World {
     const me = players.find((p) => p.id === this.deps.player.characterId);
     if (me) {
       this.latestMe = me;
+      this.latestOwn = own;
       this.dressMe();
       this.myTeam = me.team;
       this.placeAt(me);
@@ -937,6 +940,7 @@ export class World {
     }
     const acting = !this.restrained().act;
     this.latestMe = me;
+    this.latestOwn = d.ownState;
     this.dressMe();
     this.myTeam = me.team;
     if (acting && this.restrained().act) {
@@ -949,7 +953,7 @@ export class World {
     }
     if (!this.transitionState.dead) {
       const resets = this.predictor.resets;
-      this.predictor.reconcile(wireState(me), d.ackSeq, tick);
+      this.predictor.reconcile(wireState(me, d.ownState), d.ackSeq, tick);
       if (this.predictor.resets !== resets) {
         this.corrected(now);
       }
@@ -981,7 +985,7 @@ export class World {
     if (!this.predictor) {
       return;
     }
-    this.predictor.reset(wireState(me));
+    this.predictor.reset(wireState(me, this.latestOwn));
     this.before = this.predictor.state;
     this.correction = null; // a placement jumps
     if (!this.placed) {
@@ -2500,6 +2504,7 @@ export class World {
     }
     this.dropBanner();
     this.latestMe = null;
+    this.latestOwn = undefined;
     this.stopListening();
     this.arriving?.take(); // a build never finished, or a fade under way
     this.arriving = null;

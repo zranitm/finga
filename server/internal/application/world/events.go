@@ -86,7 +86,7 @@ type PlayerStep struct {
 	DX, DY, DZ         int32
 	VX, VY, VZ, HX, HZ *int32
 	OnGround           *bool
-	HP, Sprint, Held   *int32
+	HP, Sprint         *int32
 	Aim                *float32
 	Flying             *bool
 	Climbing           *bool
@@ -194,6 +194,7 @@ func frameOf(f *model.Frame, to []model.Recipient) Frame {
 		if r.Own != nil {
 			own := playerViews([]model.PlayerView{*r.Own})
 			out.Recipients[i].Own = &own[0]
+			out.Recipients[i].OwnInParts = r.OwnInParts
 		}
 		if u := r.Unseen; u != nil {
 			out.Recipients[i].Unseen = &Unseen{Players: slices.Clone(u.Players), Mobs: slices.Clone(u.Mobs)}
@@ -221,7 +222,6 @@ func playerSteps(ss []model.PlayerStep) []PlayerStep {
 			OnGround: s.OnGround,
 			HP:       s.HP,
 			Sprint:   s.Sprint,
-			Held:     s.Held,
 			Aim:      s.Aim,
 			Flying:   s.Flying,
 			Climbing: s.Climbing,
