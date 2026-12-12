@@ -109,7 +109,13 @@ func (m buildMsg) apply(i *Instance) {
 	i.setBuild(m)
 }
 
-func newMatch(m Match, rules gamedata.PvpRules, points []gamedata.CapturePoint, tickInterval time.Duration) *match {
+func newMatch(
+	m Match,
+	rules gamedata.PvpRules,
+	points []gamedata.CapturePoint,
+	tickInterval time.Duration,
+	started time.Time,
+) *match {
 	tick := func(d time.Duration) uint64 { return model.TicksIn(d, tickInterval) }
 	mt := &match{
 		Match:    m,
@@ -117,7 +123,7 @@ func newMatch(m Match, rules gamedata.PvpRules, points []gamedata.CapturePoint, 
 		phase:    model.PhasePrep,
 		round:    1,
 		ends:     tick(rules.Rounds.Prep),
-		started:  time.Now(),
+		started:  started,
 		fighters: map[kernel.CharacterID]*fighter{},
 	}
 	if m.Mode.Battle() {
@@ -253,7 +259,7 @@ func (i *Instance) goToMatch(m toMatchMsg) {
 	target, _ := i.data.Map(m.mapID)
 	back := model.Return{MapID: i.m.ID, Channel: i.channel, Player: p.Player}
 	back.Player.X, back.Player.Y, back.Player.Z, back.Player.Yaw = p.state.X, p.state.Y, p.state.Z, facing(p.state)
-	back.Player.Timers = i.timersOf(p, time.Now())
+	back.Player.Timers = i.timersOf(p, i.now)
 	back.Player.Quests = p.Quests.Clone()
 	moved := back.Player
 	moved.Back = &back
@@ -368,7 +374,7 @@ func (i *Instance) welcome(p *player) {
 func (i *Instance) retime(p *player) {
 	s := i.stats(p)
 	p.derived = s.Derived
-	t := i.timersOf(p, time.Now())
+	t := i.timersOf(p, i.now)
 	p.private = append(p.private, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t})
 }
 
@@ -531,7 +537,7 @@ func (i *Instance) endMatch(winner int) {
 		Match:   mt.Spec.ID,
 		Mode:    mt.Mode.ID,
 		Started: mt.started,
-		Ended:   time.Now(),
+		Ended:   i.now,
 		Winner:  winner,
 		Wins:    mt.wins,
 	}
@@ -773,7 +779,7 @@ func (i *Instance) goBack(p *player) {
 // worldStats is the sheet, HP and timers of pl back on a world map, which replace the match's.
 func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
 	class, _ := i.data.Class(pl.Class)
-	now := time.Now()
+	now := i.now
 	s := StatsOf(
 		i.data,
 		class,

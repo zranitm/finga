@@ -4,7 +4,6 @@ import (
 	"errors"
 	"math"
 	"slices"
-	"time"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
@@ -82,7 +81,7 @@ func (i *Instance) handOff(p *player, target *gamedata.Map, x, z float64, yaw fl
 // handOffTo is handOff to dest, which may name a region's channel.
 func (i *Instance) handOffTo(p *player, target *gamedata.Map, x, z float64, yaw float32, dest Dest) {
 	moved := p.Player
-	moved.Timers = i.timersOf(p, time.Now())
+	moved.Timers = i.timersOf(p, i.now)
 	i.leave(p, target, x, 0, z, yaw, moved, dest)
 }
 

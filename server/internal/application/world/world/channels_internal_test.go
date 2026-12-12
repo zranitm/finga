@@ -263,6 +263,7 @@ func TestAShutChannelsNumberOpensAgainAtOnce(t *testing.T) {
 		heard := &told{}
 		w := New(Deps{
 			NewRoll:  func() model.Roll { return half{} },
+			Now:      time.Now,
 			Observer: ticks,
 			Parties:  alone{},
 			Items:    nothing{},

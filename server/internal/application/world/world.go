@@ -165,6 +165,7 @@ func New(d Deps) (*Module, error) {
 	maps := game.New(game.Deps{
 		Data:         data,
 		NewRoll:      newRoll,
+		Now:          time.Now,
 		Observer:     meters,
 		Items:        others.loot,
 		Batches:      meters,

@@ -143,7 +143,7 @@ func (i *Instance) add(j *joinMsg) {
 		toldEnergy: -1,
 		hitSeqs:    map[string]uint64{},
 	}
-	i.startTimers(p, time.Now())
+	i.startTimers(p, i.now)
 	p.derived = i.derive(p)
 	p.HP = min(p.HP, p.derived.MaxHP)
 	p.Energy = min(max(p.Energy, 0), i.data.Energy().Max)
@@ -579,7 +579,7 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 		Points:    p.Points,
 		Skills:    p.Skills.Clone(),
 		Quests:    p.Quests.Clone(),
-		Timers:    i.timersOf(p, time.Now()),
+		Timers:    i.timersOf(p, i.now),
 		Waypoints: p.Waypoints.Clone(),
 	}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken

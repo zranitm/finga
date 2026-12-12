@@ -2,7 +2,6 @@ package instance
 
 import (
 	"context"
-	"time"
 
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
@@ -114,7 +113,7 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	return model.View{
 		ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
 		HP: p.HP, MaxHP: p.derived.MaxHP, Energy: p.Energy, MapID: i.m.ID, Sheet: s.Sheet,
-		Quests: p.Quests.Clone(), Timers: i.timersOf(p, time.Now()), Waypoints: p.Waypoints.Clone(),
+		Quests: p.Quests.Clone(), Timers: i.timersOf(p, i.now), Waypoints: p.Waypoints.Clone(),
 	}, nil
 }
 

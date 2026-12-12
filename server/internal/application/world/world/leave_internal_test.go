@@ -63,6 +63,7 @@ func TestALeaveItsCallerGaveUpOnStillClearsTheRegistry(t *testing.T) {
 		rec := panics.NewRecorder(slog.New(slog.DiscardHandler), nil)
 		w := New(Deps{
 			NewRoll:  func() model.Roll { return half{} },
+			Now:      time.Now,
 			Observer: quiet{},
 			Parties:  alone{},
 			Items:    nothing{},

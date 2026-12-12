@@ -588,6 +588,7 @@ func (o Options) Fill() Options {
 func (o Options) Services() instance.Services {
 	return instance.Services{
 		NewRoll:   o.NewRoll,
+		Now:       time.Now,
 		Observer:  o.Observer,
 		Items:     o.Items,
 		Batches:   o.Batches,

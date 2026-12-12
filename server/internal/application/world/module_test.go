@@ -189,6 +189,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	w := game.New(game.Deps{
 		Data:         data,
 		NewRoll:      func() model.Roll { return idle{} },
+		Now:          time.Now,
 		Observer:     idle{},
 		Items:        idle{},
 		Batches:      idle{},
