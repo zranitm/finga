@@ -4,12 +4,12 @@ package character
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	adapter "finga/internal/adapter/character"
 	model "finga/internal/model/character"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 )
@@ -44,7 +44,8 @@ type Items = adapter.Items
 
 // Deps are what the module is built from; Item grants a new character its starter items.
 type Deps struct {
-	Module *host.Module   // its logs, panics and metrics
+	Calls  *facade.Calls  // traces, counts and times its facade calls
+	Logger *slog.Logger   // its lines, tagged with the module
 	Data   *gamedata.Data // classes, stat rules, the start town and skills
 	Item   Items
 	Store  Store // its persistence, which the wiring builds on the process's database
@@ -55,12 +56,8 @@ func New(d Deps) (*Module, error) {
 	if d.Item == nil {
 		return nil, errors.New("character: give Item")
 	}
-	calls, err := d.Module.Calls()
-	if err != nil {
-		return nil, err
-	}
-	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Starter: adapter.NewStarter(d.Item), Logger: d.Module.Logger})
-	return &Module{calls: calls, svc: svc}, nil
+	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Starter: adapter.NewStarter(d.Item), Logger: d.Logger})
+	return &Module{calls: d.Calls, svc: svc}, nil
 }
 
 // Create makes a level 1 character of the account and grants its starter items.

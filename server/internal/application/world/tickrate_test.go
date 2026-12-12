@@ -31,7 +31,11 @@ func built(t *testing.T, hz int) error {
 		t.Fatal(err)
 	}
 	cfg := config.World{TickRateHz: hz, CheckpointInterval: 30 * time.Second, FlushTimeout: time.Second, ItemCalls: config.ItemCalls{Workers: 1, BatchMax: 32}, Channels: config.Channels{Cap: 150, Idle: 5 * time.Minute}}
-	_, err = world.New(t.Context(), world.Deps{Module: m, Config: cfg, Data: data, ID: "w",
+	calls, err := m.Calls()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = world.New(t.Context(), world.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Traces: m.Traces(), TraceRoots: m.TraceRoots, Config: cfg, Data: data, ID: "w",
 		Character: struct{ adapter.CharacterModule }{}, Item: struct{ adapter.ItemModule }{}, Social: struct{ adapter.SocialModule }{}})
 	return err
 }

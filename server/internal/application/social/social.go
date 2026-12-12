@@ -3,18 +3,20 @@ package social
 
 import (
 	"context"
+	"log/slog"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/semaphore"
 
 	"finga/config"
 	model "finga/internal/model/social"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
+	"finga/pkg/runner"
 )
 
 // Module is the social module; every call to it goes through these methods.
@@ -49,15 +51,19 @@ type chat interface {
 
 // Deps are what the module is built from.
 type Deps struct {
-	Module *host.Module // its logs, panics, tasks and metrics
-	Config config.Social
-	Data   *gamedata.Data // how long a chat line may be
-	Store  PartyStore     // the parties' storage, which the wiring builds
+	Calls    *facade.Calls         // traces, counts and times its facade calls
+	Logger   *slog.Logger          // its lines, tagged with the module
+	Panics   *panics.Recorder      // its recovered panics
+	Registry prometheus.Registerer // where it registers its own metrics
+	Tasks    runner.Tasks          // where it adds its background jobs
+	Config   config.Social
+	Data     *gamedata.Data // how long a chat line may be
+	Store    PartyStore     // the parties' storage, which the wiring builds
 }
 
 // New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
 func New(d Deps) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(d.Module.Registry(), "social")
+	retentionMetrics, err := retentionprom.New(d.Registry, "social")
 	if err != nil {
 		return nil, err
 	}
@@ -65,19 +71,15 @@ func New(d Deps) (*Module, error) {
 	ps := newPartyCases(partyCasesDeps{Store: d.Store, Notifier: notes})
 	c := d.Config.Members
 	gone := retention.Policy{Keep: c.Keep, Every: c.PruneEvery, Batch: c.PruneBatch, Gap: c.PruneGap}
-	d.Module.Task("member retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, d.Module.Logger)
-	}, host.Restartable)
-	calls, err := d.Module.Calls()
-	if err != nil {
-		return nil, err
-	}
+	d.Tasks.Task("member retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, d.Logger)
+	}, runner.Restartable)
 	return &Module{
-		calls:       calls,
+		calls:       d.Calls,
 		parties:     ps,
 		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: d.Data.ChatLineMax()}),
 		notes:       notes,
-		panics:      d.Module.Panics,
+		panics:      d.Panics,
 		registering: semaphore.NewWeighted(1),
 	}, nil
 }
