@@ -129,7 +129,7 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 		)
 		joins = append(joins, float64(r.join)/1000)
 		fmt.Printf(
-			"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d  down %.1f kB/s, busiest second after the join %.1f (at +%s), in the join's %.1f\n",
+			"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d  bad frames %d  down %.1f kB/s, busiest second after the join %.1f (at +%s), in the join's %.1f\n",
 			b.name,
 			s.kills,
 			s.items,
@@ -146,6 +146,7 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 			s.reconnects,
 			s.loginFailures,
 			s.stalls,
+			s.badFrames,
 			average[len(average)-1],
 			busiest[len(busiest)-1],
 			r.peakAt.Round(time.Second),
@@ -153,7 +154,7 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 		)
 	}
 	fmt.Printf(
-		"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d\n",
+		"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d  bad frames %d\n",
 		"total",
 		total.kills,
 		total.items,
@@ -170,6 +171,7 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 		total.reconnects,
 		total.loginFailures,
 		total.stalls,
+		total.badFrames,
 	)
 	if len(average) > 0 {
 		slices.Sort(average)
@@ -202,8 +204,8 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 }
 
 type stats struct {
-	messages, kills, items, deaths, hops, chats, spends, skills, accepted, handedIn, refused, busy, reconnects, loginFailures, promotes, stalls, entries int
-	refusals                                                                                                                                             map[string]int // what each refusal was: the request and the answer's code
+	messages, kills, items, deaths, hops, chats, spends, skills, accepted, handedIn, refused, busy, reconnects, loginFailures, promotes, stalls, badFrames, entries int
+	refusals                                                                                                                                                        map[string]int // what each refusal was: the request and the answer's code
 	// where the bot stands at the end, and when it promoted; 0 if it didn't
 	class      string
 	level      int
@@ -241,6 +243,7 @@ func (s *stats) add(o stats) {
 	s.loginFailures += o.loginFailures
 	s.promotes += o.promotes
 	s.stalls += o.stalls
+	s.badFrames += o.badFrames
 	s.entries += o.entries
 }
 
@@ -536,10 +539,11 @@ func (b *bot) enter(ctx context.Context, token string) (err error) {
 	defer cancel()
 	b.quit = make(chan struct{})
 	conn, err := playerclient.Dial(dialCtx, b.url, playerclient.DialOptions{
-		Buffer:  4096,
-		Block:   true, // the bot reads every message: none is dropped
-		Quit:    b.quit,
-		OnFrame: b.down.add,
+		Buffer:     4096,
+		Block:      true, // the bot reads every message: none is dropped
+		Quit:       b.quit,
+		OnFrame:    b.down.add,
+		OnBadFrame: func(error) { b.count(func(s *stats) { s.badFrames++ }) },
 	})
 	if err != nil {
 		return err
