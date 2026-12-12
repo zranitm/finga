@@ -35,17 +35,8 @@ type Cause struct {
 	ID   uuid.UUID
 }
 
-// Item is an item in an inventory slot, or worn in an equip slot.
-type Item struct {
-	ID          kernel.ItemID
-	TemplateID  string
-	Tab         gamedata.Tab
-	Slot        int
-	Quantity    int
-	Stats       *progression.ItemStats // what it rolled; nil for anything but equipment
-	EquipSlot   string                 // where it is worn; empty in the inventory, where Tab and Slot say where it is
-	Enhancement int                    // a weapon's level, 0 to 15
-}
+// Item is an item in an inventory slot, or worn in an equip slot: the model's, as its owner asked for it.
+type Item = model.Item
 
 // Inventory is a character's items as they stood at Revision, the count of their changes.
 type Inventory struct {
@@ -362,39 +353,10 @@ func (r HandInRequest) input() HandInInput {
 	return in
 }
 
-func itemOf(it model.Item) Item {
-	return Item{
-		ID:          it.ID,
-		TemplateID:  it.TemplateID,
-		Tab:         it.Tab,
-		Slot:        it.Slot,
-		Quantity:    it.Quantity,
-		Stats:       it.Stats,
-		EquipSlot:   it.EquipSlot,
-		Enhancement: it.Enhancement,
-	}
-}
-
-func itemsOf(its []model.Item) []Item {
-	out := make([]Item, 0, len(its))
-	for _, it := range its {
-		out = append(out, itemOf(it))
-	}
-	return out
-}
-
-func itemAt(it *model.Item) *Item {
-	if it == nil {
-		return nil
-	}
-	out := itemOf(*it)
-	return &out
-}
-
 func slotsOf(slots []model.Slot) []Slot {
 	out := make([]Slot, 0, len(slots))
 	for _, s := range slots {
-		out = append(out, Slot{Tab: s.Tab, Slot: s.Slot, Item: itemAt(s.Item)})
+		out = append(out, Slot{Tab: s.Tab, Slot: s.Slot, Item: s.Item})
 	}
 	return out
 }
@@ -402,7 +364,7 @@ func slotsOf(slots []model.Slot) []Slot {
 func resultOf(res Changes) Result {
 	out := Result{
 		Changed:  slotsOf(res.Changed),
-		Worn:     itemsOf(res.Worn),
+		Worn:     res.Worn,
 		Revision: res.Revision,
 		Piece:    res.Piece,
 		Pieces:   res.Pieces,
@@ -428,7 +390,7 @@ func resultOf(res Changes) Result {
 		out.Look = &look
 	}
 	for _, s := range res.Equipment {
-		out.Equipment = append(out.Equipment, EquipSlot{Slot: s.Slot, Item: itemAt(s.Item)})
+		out.Equipment = append(out.Equipment, EquipSlot{Slot: s.Slot, Item: s.Item})
 	}
 	return out
 }

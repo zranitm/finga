@@ -154,28 +154,7 @@ func encodeItem(it *model.Item) *replyItem {
 		EquipSlot:   it.EquipSlot,
 		Enhancement: it.Enhancement,
 	}
-	if st := it.Stats; st != nil {
-		out.Stats = &replyStats{
-			STR:             st.STR,
-			DEX:             st.DEX,
-			INT:             st.INT,
-			AGI:             st.AGI,
-			VIT:             st.VIT,
-			PhysicalAttack:  st.PhysicalAttack,
-			MagicAttack:     st.MagicAttack,
-			PhysicalDefense: st.PhysicalDefense,
-			MagicDefense:    st.MagicDefense,
-			MaxHP:           st.MaxHP,
-			Accuracy:        st.Accuracy,
-			Evasion:         st.Evasion,
-			CritRate:        st.CritRate,
-			CritDamage:      st.CritDamage,
-			Penetration:     st.Penetration,
-			HPRegen:         st.HPRegen,
-			CooldownSpeed:   st.CooldownSpeed,
-			MoveSpeed:       st.MoveSpeed,
-		}
-	}
+	out.Stats = (*replyStats)(it.Stats) // the same fields, the stored names
 	return out
 }
 
@@ -262,27 +241,6 @@ func decodeItem(ri *replyItem) (*model.Item, error) {
 		EquipSlot:   ri.EquipSlot,
 		Enhancement: ri.Enhancement,
 	}
-	if st := ri.Stats; st != nil {
-		it.Stats = &progression.ItemStats{
-			STR:             st.STR,
-			DEX:             st.DEX,
-			INT:             st.INT,
-			AGI:             st.AGI,
-			VIT:             st.VIT,
-			PhysicalAttack:  st.PhysicalAttack,
-			MagicAttack:     st.MagicAttack,
-			PhysicalDefense: st.PhysicalDefense,
-			MagicDefense:    st.MagicDefense,
-			MaxHP:           st.MaxHP,
-			Accuracy:        st.Accuracy,
-			Evasion:         st.Evasion,
-			CritRate:        st.CritRate,
-			CritDamage:      st.CritDamage,
-			Penetration:     st.Penetration,
-			HPRegen:         st.HPRegen,
-			CooldownSpeed:   st.CooldownSpeed,
-			MoveSpeed:       st.MoveSpeed,
-		}
-	}
+	it.Stats = (*progression.ItemStats)(ri.Stats)
 	return it, nil
 }
