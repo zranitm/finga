@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { height } from '@/sim/terrain';
 import { mapJson as json, servePublic } from '@/testing/public-on-disk';
 
+import { groundUnder } from '../core/ground';
+
 import { BattleMarks } from './battle-marks';
-import { groundUnder, loadMap } from './map';
+import { loadMap } from './map';
 import type { WorldMap } from './map';
 import { Palette } from './toon';
 

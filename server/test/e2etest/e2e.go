@@ -155,7 +155,11 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := item.New(item.Deps{Module: m, Config: cfg.Item, Data: data, Pool: pool, Store: repository.NewPostgres(pool, dbMetrics), Dice: item.SystemDice()})
+	calls, err := m.Calls()
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := item.New(item.Deps{Calls: calls, Logger: m.Logger, Registry: m.Registry(), Tasks: m, Config: cfg.Item, Data: data, Pool: pool, Store: repository.NewPostgres(pool, dbMetrics), Dice: item.SystemDice()})
 	if err != nil {
 		t.Fatal(err)
 	}

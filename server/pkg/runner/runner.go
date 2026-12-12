@@ -322,3 +322,9 @@ func (s *httpServer) Shutdown(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Tasks is where a module adds its background jobs; the host's Module is one.
+type Tasks interface {
+	// Task adds a job that runs until the process stops; kind says what its failure does.
+	Task(name string, run func(ctx context.Context) error, kind Kind)
+}

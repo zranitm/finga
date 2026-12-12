@@ -12,6 +12,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { backoff } from '@/lib/backoff';
 import { height } from '@/sim/terrain';
 
+import { warm } from '../core/warm';
+
 import type { Lighting } from './body';
 import type { BuiltChunk, ChunkSource } from './chunk-build';
 import {
@@ -40,7 +42,6 @@ import type { KitPart, Look, Place } from './place';
 import { bakeUrl, chunkFile } from './region-bake';
 import type { Overview, Region } from './region-bake';
 import type { RegionGround } from './region-ground';
-import { warm } from './toon';
 import { drawWater } from './water';
 import { WaypointStones } from './waypoint-stones';
 

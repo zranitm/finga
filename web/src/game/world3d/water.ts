@@ -5,8 +5,9 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import earcut from 'earcut';
 
+import { WATER_ORDER } from '../core/see-through';
+
 import type { Lake, Region, River } from './region-bake';
-import { WATER_ORDER } from './see-through';
 import { linearOf } from './toon';
 import type { Palette } from './toon';
 

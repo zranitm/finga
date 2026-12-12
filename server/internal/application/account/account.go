@@ -3,16 +3,19 @@ package account
 
 import (
 	"context"
+	"log/slog"
+
+	"github.com/prometheus/client_golang/prometheus"
 
 	"finga/config"
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
 	"finga/internal/shared/facade"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
+	"finga/pkg/runner"
 )
 
 // Module is the account module; every call to it goes through these methods.
@@ -37,14 +40,17 @@ type useCases interface {
 
 // Deps are what the module is built from.
 type Deps struct {
-	Module *host.Module // its logs, panics, tasks and metrics
-	Config config.Account
-	Store  Store // its persistence, which the wiring builds on the process's database
+	Calls    *facade.Calls         // traces, counts and times its facade calls
+	Logger   *slog.Logger          // its lines, tagged with the module
+	Registry prometheus.Registerer // where it registers its own metrics
+	Tasks    runner.Tasks          // where it adds its background jobs
+	Config   config.Account
+	Store    Store // its persistence, which the wiring builds on the process's database
 }
 
 // New builds the module and adds its session retention task.
 func New(d Deps) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(d.Module.Registry(), "account")
+	retentionMetrics, err := retentionprom.New(d.Registry, "account")
 	if err != nil {
 		return nil, err
 	}
@@ -60,14 +66,10 @@ func New(d Deps) (*Module, error) {
 	}
 	s := d.Config.Sessions
 	ended := retention.Policy{Keep: s.Keep, Every: s.PruneEvery, Batch: s.PruneBatch, Gap: s.PruneGap}
-	d.Module.Task("session retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, d.Module.Logger)
-	}, host.Restartable)
-	calls, err := d.Module.Calls()
-	if err != nil {
-		return nil, err
-	}
-	return &Module{calls: calls, svc: svc, sessions: sessions}, nil
+	d.Tasks.Task("session retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, d.Logger)
+	}, runner.Restartable)
+	return &Module{calls: d.Calls, svc: svc, sessions: sessions}, nil
 }
 
 // Register creates an account.

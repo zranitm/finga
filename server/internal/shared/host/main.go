@@ -89,32 +89,33 @@ func Start[C Config](ctx context.Context, stdout, stderr io.Writer, name string,
 		_, _ = fmt.Fprintln(stderr, name+": invalid configuration:", err)
 		return 1
 	}
-	log, err := logger.New(stdout, settings.Log)
+	base, err := logger.New(stdout, settings.Log)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, name+":", err)
 		return 1
 	}
+	log := base.With("service", name)                             // every line of the process, its modules' too, says whose it is
 	for _, unknown := range configload.UnknownEnv[C](EnvPrefix) { // warned, not refused, so a shell's own FINGA_ variables don't stop a service
-		log.WarnContext(ctx, "an environment variable names no configuration key; ignored", "service", name, "var", unknown)
+		log.WarnContext(ctx, "an environment variable names no configuration key; ignored", "var", unknown)
 	}
 	h, err := New(Options{Name: name, Settings: settings, Logger: log, Registry: metrics.NewRegistry()})
 	if err != nil {
-		log.ErrorContext(ctx, "startup failed", "service", name, "err", err)
+		log.ErrorContext(ctx, "startup failed", "err", err)
 		return 1
 	}
 	defer h.Close()
 	buildCtx, cancel := context.WithTimeout(ctx, buildTimeout)
 	defer cancel()
 	if err := build(buildCtx, h, *cfg); err != nil {
-		log.ErrorContext(ctx, "startup failed", "service", name, "err", err)
+		log.ErrorContext(ctx, "startup failed", "err", err)
 		return 1
 	}
-	log.InfoContext(ctx, "starting", "service", name, "version", buildVersion)
+	log.InfoContext(ctx, "starting", "version", buildVersion)
 	if err := h.Run(ctx); err != nil {
-		log.ErrorContext(ctx, "stopped with an error", "service", name, "err", err)
+		log.ErrorContext(ctx, "stopped with an error", "err", err)
 		return 1
 	}
-	log.InfoContext(ctx, "stopped", "service", name)
+	log.InfoContext(ctx, "stopped")
 	return 0
 }
 

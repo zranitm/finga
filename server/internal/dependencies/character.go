@@ -20,5 +20,9 @@ func buildCharacter(ctx context.Context, h *host.Host, data *gamedata.Data, item
 	if err != nil {
 		return nil, err
 	}
-	return character.New(character.Deps{Module: m, Data: data, Item: items, Store: repository.NewPostgres(pool, dbMetrics)})
+	calls, err := m.Calls()
+	if err != nil {
+		return nil, err
+	}
+	return character.New(character.Deps{Calls: calls, Logger: m.Logger, Data: data, Item: items, Store: repository.NewPostgres(pool, dbMetrics)})
 }

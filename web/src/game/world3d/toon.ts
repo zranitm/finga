@@ -1,6 +1,5 @@
 // The scene's materials (3d-world.md section 11): one toon NodeMaterial per base colour or texture, its light posterized into flat bands, the sun's, a sea's with its caustics or a cave's torches', an inverted hull for the ink line, and an unlit glow; all take the scene's fog.
 import { Constants } from '@babylonjs/core/Engines/constants';
-import type { Material } from '@babylonjs/core/Materials/material';
 import { AddBlock } from '@babylonjs/core/Materials/Node/Blocks/addBlock';
 import { ClampBlock } from '@babylonjs/core/Materials/Node/Blocks/clampBlock';
 import { ColorSplitterBlock } from '@babylonjs/core/Materials/Node/Blocks/colorSplitterBlock';
@@ -47,13 +46,12 @@ import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import type { Scene } from '@babylonjs/core/scene';
+
+import { clearsMark, GHOST, markOthers, onPlace } from '../core/see-through';
 
 import { CUT_MOBS } from './cut-mobs';
 import { CAUSTIC_PATCHES, CAUSTICS, SEA_LIT, SEA_SHADE, SWAY } from './sealight';
-import { clearsMark, GHOST, markOthers, onPlace } from './see-through';
 import { FLICKERS, FLOOR, Torchlight, TORCH } from './torchlight';
 
 /** What lights a palette's toon materials: the land's sun, a sea's, cyan and softer with its caustics, or a cave's torches. */
@@ -1238,45 +1236,4 @@ export class Palette {
 /** An sRGB 0xrrggbb as a linear colour. */
 export function linearOf(hex: number): Color3 {
   return Color3.FromInts((hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff).toLinearSpace();
-}
-
-/** Builds each material's shaders for each kind of mesh it draws, and a depth pre-pass's own, so a first fade or afterimage doesn't stall a frame; as forceCompilation does, but stopping once the mesh is gone. */
-export function warm(fades: readonly (readonly [Material, AbstractMesh])[]): void {
-  const done = new Set<string>();
-  for (const [m, mesh] of fades) {
-    mesh.computeWorldMatrix(true); // its scale's state settles here, and picks a shader
-    const key = `${m.uniqueId} ${shaderKind(mesh)}`;
-    if (done.has(key)) {
-      continue;
-    }
-    done.add(key);
-    const engine = mesh.getEngine();
-    const passes = (m.needDepthPrePass ? [true, false] : [true]).map((color) => ({
-      color, // the pre-pass draws without colour, which its shader's defines follow
-      trial: new SubMesh(0, 0, 0, 0, 0, mesh, undefined, false, false), // its own, so the mesh's drawn effect stays
-    }));
-    const check = () => {
-      if (mesh.isDisposed()) {
-        return;
-      }
-      const ready = passes.map(({ color, trial }) => {
-        engine.setColorWrite(color);
-        const built = m.isReadyForSubMesh(mesh, trial);
-        engine.setColorWrite(true);
-        return built;
-      });
-      if (!ready.every(Boolean)) {
-        setTimeout(check, WARM_MS);
-      }
-    };
-    check();
-  }
-}
-
-const WARM_MS = 16;
-
-/** What of a mesh changes its material's shader: its bones, its shadows, its vertex data and its scale's state; a model's weapon and body can share a material and not a shader. */
-function shaderKind(mesh: AbstractMesh): string {
-  const kinds = mesh instanceof Mesh ? mesh.getVerticesDataKinds().toSorted().join() : '';
-  return `${mesh.useBones ? mesh.numBoneInfluencers : 0} ${mesh.receiveShadows} ${kinds} ${mesh.nonUniformScaling}`;
 }

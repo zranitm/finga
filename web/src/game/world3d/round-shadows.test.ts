@@ -8,8 +8,9 @@ import { indexed } from '@/sim/solids';
 import type { Geometry } from '@/sim/step';
 import { terrain } from '@/sim/terrain';
 
+import { SHADOW_ORDER } from '../core/see-through';
+
 import { RoundShadows } from './round-shadows';
-import { SHADOW_ORDER } from './see-through';
 import { Palette } from './toon';
 import { Torchlight } from './torchlight';
 

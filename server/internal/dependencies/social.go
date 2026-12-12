@@ -14,5 +14,9 @@ func buildSocial(h *host.Host, cfg config.Config, data *gamedata.Data) (*social.
 	if err != nil {
 		return nil, err
 	}
-	return social.New(social.Deps{Module: m, Config: cfg.Social, Data: data, Store: repository.NewMemory()})
+	calls, err := m.Calls()
+	if err != nil {
+		return nil, err
+	}
+	return social.New(social.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Config: cfg.Social, Data: data, Store: repository.NewMemory()})
 }

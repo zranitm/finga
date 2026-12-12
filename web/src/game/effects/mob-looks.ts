@@ -4,7 +4,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 
 import { mobs } from '@/gamedata/mobs';
 
-import { groundUnder } from '../world3d/map';
+import { groundUnder } from '../core/ground';
 
 import { animate, Band, ball, beatsOf, clamp01, Line, Patch, ring } from './draw';
 import type { Fx } from './fx';

@@ -6,9 +6,10 @@ import type { Scene } from '@babylonjs/core/scene';
 
 import { height } from '@/sim/terrain';
 
-import { groundUnder } from './map';
+import { groundUnder } from '../core/ground';
+import { SHADOW_ORDER } from '../core/see-through';
+
 import type { WorldMap } from './map';
-import { SHADOW_ORDER } from './see-through';
 import type { Palette } from './toon';
 
 const SHADOW_M = 25; // a body this far from the camera's target or nearer has one, as others cast the sun's within it on the land

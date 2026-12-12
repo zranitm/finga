@@ -3,14 +3,16 @@ package pvp
 
 import (
 	"context"
+	"log/slog"
 	"math/rand/v2"
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/hub"
+	"finga/pkg/panics"
+	"finga/pkg/runner"
 )
 
 // pushQueue bounds a node's stream of pvp pushes.
@@ -25,7 +27,10 @@ type Module struct {
 
 // Deps are what the module is built from.
 type Deps struct {
-	Module    *host.Module // its logs, panics, tasks and metrics
+	Calls     *facade.Calls    // traces, counts and times its facade calls
+	Logger    *slog.Logger     // its lines, tagged with the module
+	Panics    *panics.Recorder // its recovered panics
+	Tasks     runner.Tasks     // where it adds its background jobs
 	Data      *gamedata.Data
 	World     adapter.WorldModule
 	Social    adapter.SocialModule
@@ -37,22 +42,18 @@ type Deps struct {
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
 func New(d Deps) (*Module, error) {
 	pushes := hub.New[Push](pushQueue)
-	world, social := adapter.NewWorld(d.World), adapter.NewSocial(d.Social, d.Module.Panics)
+	world, social := adapter.NewWorld(d.World), adapter.NewSocial(d.Social, d.Panics)
 	svc := newCases(casesDeps{
-		Data: d.Data, World: world, Social: social, Characters: adapter.NewCharacters(d.Character), Store: d.Store, Items: adapter.NewItems(d.Items), Notifier: notifier{pushes}, Logger: d.Module.Logger, Panics: d.Module.Panics,
+		Data: d.Data, World: world, Social: social, Characters: adapter.NewCharacters(d.Character), Store: d.Store, Items: adapter.NewItems(d.Items), Notifier: notifier{pushes}, Logger: d.Logger, Panics: d.Panics,
 		Rand: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots' classes and names, not a secret
 	})
-	d.Module.Task("matcher", svc.Run, host.Restartable)
-	d.Module.Task("parties", func(ctx context.Context) error {
+	d.Tasks.Task("matcher", svc.Run, runner.Restartable)
+	d.Tasks.Task("parties", func(ctx context.Context) error {
 		social.FollowParties(ctx, svc.PartyChanged, svc.Resync)
 		return nil
-	}, host.Restartable)
-	d.Module.Task("outcomes", func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) }, host.Restartable)
-	calls, err := d.Module.Calls()
-	if err != nil {
-		return nil, err
-	}
-	return &Module{calls: calls, svc: svc, pushes: pushes}, nil
+	}, runner.Restartable)
+	d.Tasks.Task("outcomes", func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) }, runner.Restartable)
+	return &Module{calls: d.Calls, svc: svc, pushes: pushes}, nil
 }
 
 // Queue puts the character in a mode's queue.

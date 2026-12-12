@@ -116,6 +116,41 @@ func TestStart(t *testing.T) {
 	}
 }
 
+// Every line the process writes says whose it is, a module's too: Start tags the service once, and the module's logger derives from that.
+func TestEveryLineCarriesTheServiceAndAModuleLineItsModule(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(testdata)
+	var out lockedBuffer
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	build := func(_ context.Context, h *host.Host, _ mallConfig) error {
+		m, err := h.Module("till")
+		if err != nil {
+			return err
+		}
+		m.Logger.InfoContext(context.Background(), "counted")
+		return nil
+	}
+	if code := host.Start(ctx, &out, &out, "shop", build); code != 0 {
+		t.Fatalf("code %d, output %s", code, out.String())
+	}
+	var sawModule bool
+	for line := range strings.SplitSeq(strings.TrimSpace(out.String()), "\n") {
+		if !strings.Contains(line, `"service":"shop"`) {
+			t.Errorf("no service on %s", line)
+		}
+		if strings.Contains(line, `"msg":"counted"`) {
+			sawModule = strings.Contains(line, `"module":"till"`)
+		}
+	}
+	if !sawModule {
+		t.Fatalf("no module line with its module in %s", out.String())
+	}
+}
+
 // However a start fails, the tracer provider's batch processor, which Start makes with the host, is shut down: no exporter goroutine is left running.
 func TestAFailedStartLeavesNoExporterRunning(t *testing.T) {
 	testdata, err := filepath.Abs("testdata")

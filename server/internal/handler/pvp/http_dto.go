@@ -4,6 +4,11 @@ import (
 	"finga/internal/application/pvp"
 )
 
+// LeaderboardQuery is GET /api/leaderboard's query: the mode to rank.
+type LeaderboardQuery struct {
+	Mode string `form:"mode" binding:"required"`
+}
+
 // ArenaBuildRequest is a character's arena build: eight keys, "" for an empty one, and the trait chosen for skills on it.
 type ArenaBuildRequest struct {
 	SkillBar []string          `json:"skill_bar"`

@@ -33,6 +33,7 @@ import { teleport } from '@/state/teleport';
 import { toasts } from '@/state/toasts';
 import { ui } from '@/state/ui';
 import { wardrobe } from '@/state/wardrobe';
+import { fakeControls } from '@/testing/controls';
 import { fakeFetch, sampleCharacter } from '@/testing/fake-fetch';
 import type { FakeFetch, Script } from '@/testing/fake-fetch';
 import { FakeWebSocket } from '@/testing/fake-socket';
@@ -106,7 +107,11 @@ describe('App', () => {
     vi.stubGlobal('WebSocket', FakeWebSocket);
     close.mockReset();
     vi.mocked(run).mockReset();
-    vi.mocked(run).mockReturnValue({ close, portrait: () => fakePortrait() });
+    vi.mocked(run).mockReturnValue({
+      close,
+      portrait: () => fakePortrait(),
+      controls: fakeControls(),
+    });
     resetStores();
     parent = document.createElement('div');
     parent.id = 'game';

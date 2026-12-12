@@ -20,11 +20,13 @@ import { movement } from '@/gamedata/movement';
 import { height } from '@/sim/terrain';
 import { servePublic } from '@/testing/public-on-disk';
 
+import { groundUnder } from '../core/ground';
+
 import { sunShadows } from './body';
 import type { Lighting } from './body';
 import { CHEST_M, cameraAt, heldView } from './follow';
 import type { KitModel } from './kit-models';
-import { groundUnder, loadMap } from './map';
+import { loadMap } from './map';
 import type { Solid, WorldMap } from './map';
 import { Models } from './models';
 import type { ModelSource } from './models';

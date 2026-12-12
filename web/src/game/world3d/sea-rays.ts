@@ -5,9 +5,10 @@ import '@babylonjs/core/Meshes/thinInstanceMesh'; // the thin instance methods o
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 
+import { GLOW_ORDER } from '../core/see-through';
+
 import { CHEST_M } from './follow';
 import { SEA_SUN } from './sealight';
-import { GLOW_ORDER } from './see-through';
 import type { Palette } from './toon';
 
 const RAYS = 7;

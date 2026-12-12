@@ -9,7 +9,8 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { behindPlace, ghostOf, onPlace } from './see-through';
+import { behindPlace, ghostOf, onPlace } from '../core/see-through';
+
 import { Palette } from './toon';
 
 let engine: NullEngine;

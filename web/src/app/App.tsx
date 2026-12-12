@@ -41,6 +41,7 @@ import { ui } from '@/state/ui';
 import type { Portrait } from '@/state/wardrobe';
 
 import { GameMount } from './GameMount';
+import { bindAppKeys } from './input';
 import { watchKeyboardLayout } from './keyboard-layout';
 import { createServices } from './services';
 import type { Services } from './services';
@@ -151,6 +152,7 @@ function LoggedIn({ svc, account }: { readonly svc: Services; readonly account: 
     <WorldOverlay
       socket={svc.socket}
       rest={svc.rest}
+      controls={svc.game.controls}
       figureIn={figureIn}
       keepSaves={keepSaves}
       onLeave={() => {
@@ -166,12 +168,14 @@ function LoggedIn({ svc, account }: { readonly svc: Services; readonly account: 
 function WorldOverlay({
   socket,
   rest,
+  controls,
   figureIn,
   keepSaves,
   onLeave,
 }: {
   readonly socket: Services['socket'];
   readonly rest: Services['rest'];
+  readonly controls: Services['game']['controls'];
   /** A character drawn into a window's canvas, as the game draws one. */
   readonly figureIn: (canvas: HTMLCanvasElement) => Portrait;
   /** Takes each of the saves still running when the world is left. */
@@ -183,6 +187,7 @@ function WorldOverlay({
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The next entry starts with no window open, whichever way this one ends.
   useEffect(() => () => ui.reset(), []);
+  useEffect(() => bindAppKeys(controls), [controls]);
   useEffect(() => {
     if (me === '') {
       return undefined;

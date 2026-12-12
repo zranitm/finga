@@ -44,7 +44,7 @@ func (h *rest) listCharacters(c *gin.Context) {
 
 func (h *rest) createCharacter(c *gin.Context) {
 	var req CreateCharacterRequest
-	if transport.Decode(c, &req) != nil || transport.Missing(c, req.Name) {
+	if transport.Decode(c, &req) != nil {
 		return
 	}
 	ch, err := h.characters.Create(c.Request.Context(), transport.PrincipalOf(c).AccountID, req.Name)

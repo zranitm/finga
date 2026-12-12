@@ -41,7 +41,7 @@ func RESTRoutes(accounts Accounts) func(transport.REST) {
 
 func (h *rest) register(c *gin.Context) {
 	var req RegisterRequest
-	if transport.Decode(c, &req) != nil || transport.Missing(c, req.Username, req.Password) {
+	if transport.Decode(c, &req) != nil {
 		return
 	}
 	acc, err := h.accounts.Register(c.Request.Context(), account.Credentials{Username: req.Username, Password: req.Password})
@@ -54,7 +54,7 @@ func (h *rest) register(c *gin.Context) {
 
 func (h *rest) login(c *gin.Context) {
 	var req LoginRequest
-	if transport.Decode(c, &req) != nil || transport.Missing(c, req.Username, req.Password) {
+	if transport.Decode(c, &req) != nil {
 		return
 	}
 	token, err := h.accounts.Login(c.Request.Context(), account.Credentials{Username: req.Username, Password: req.Password})
