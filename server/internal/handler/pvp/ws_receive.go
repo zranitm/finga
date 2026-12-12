@@ -25,9 +25,25 @@ type ws struct {
 func WSRoutes(q Queue) transport.Routes {
 	h := &ws{pvp: q}
 	return func(r *transport.Receiver) {
-		transport.Handle(r, "PvpQueue", h.pvpQueue, r.Command(transport.LimitPvp, r.Respond)...)
-		transport.Handle(r, "PvpLeaveQueue", h.pvpLeaveQueue, r.Command(transport.LimitPvp, r.Respond)...)
-		transport.Handle(r, "PvpAnswer", h.pvpAnswer, r.Command(transport.LimitPvp, r.Respond)...)
+		command := transport.Command
+		transport.Handle(
+			r,
+			"PvpQueue",
+			h.pvpQueue,
+			command(transport.LimitPvp, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"PvpLeaveQueue",
+			h.pvpLeaveQueue,
+			command(transport.LimitPvp, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"PvpAnswer",
+			h.pvpAnswer,
+			command(transport.LimitPvp, transport.Responds, transport.Sampled),
+		)
 	}
 }
 

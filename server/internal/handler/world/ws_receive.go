@@ -74,46 +74,247 @@ type ws struct {
 func WSRoutes(w World) transport.Routes {
 	h := &ws{world: w}
 	return func(r *transport.Receiver) {
-		transport.Handle(r, "Input", h.input, r.Action(transport.LimitInput, r.Logged)...)
-		transport.Handle(r, "Attack", h.attack, r.Action(transport.LimitAttack, r.Logged)...)
-		transport.Handle(r, "TakeLoot", h.takeLoot, r.Command(transport.LimitLoot, r.Respond)...)
-		transport.Handle(r, "EnterPortal", h.enterPortal, r.Action(transport.LimitPortal, r.Respond)...)
-		transport.Handle(r, "Teleport", h.teleport, r.Action(transport.LimitTeleport, r.Respond)...)
-		transport.Handle(r, "SwitchChannel", h.switchChannel, r.Action(transport.LimitTeleport, r.Respond)...)
-		transport.Handle(r, "Channels", h.channels, r.Command(transport.LimitChannels, r.Respond)...)
-		transport.Handle(r, "Bosses", h.bosses, r.Command(transport.LimitBosses, r.Respond)...)
-		transport.Handle(r, "Equip", h.equip, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "Enhance", h.enhance, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeInvite", h.tradeInvite, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeRespond", h.tradeRespond, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeOffer", h.tradeOffer, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeLock", h.tradeLock, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeConfirm", h.tradeConfirm, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "TradeCancel", h.tradeCancel, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "Unequip", h.unequip, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "UseItem", h.useItem, r.Command(transport.LimitPotion, r.Respond)...)
-		transport.Handle(r, "SetLook", h.setLook, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "SpendPoints", h.spendPoints, r.Command(transport.LimitPoints, r.Respond)...)
-		transport.Handle(r, "ResetPoints", h.resetPoints, r.Command(transport.LimitPoints, r.Respond)...)
-		transport.Handle(r, "SpendSkillPoints", h.spendSkillPoints, r.Command(transport.LimitPoints, r.Respond)...)
-		transport.Handle(r, "ChooseTrait", h.chooseTrait, r.Command(transport.LimitPoints, r.Respond)...)
-		transport.Handle(r, "UseSkill", h.useSkill, r.Action(transport.LimitSkill, r.Respond)...)
-		transport.Handle(r, "Talk", h.talk, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "ShopOpen", h.shopOpen, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "ShopBuy", h.shopBuy, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "ShopSell", h.shopSell, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "MarketSearch", h.marketSearch, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "MarketMine", h.marketMine, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "MarketList", h.marketList, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "MarketUnlist", h.marketUnlist, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "MarketBuy", h.marketBuy, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "MarketCollect", h.marketCollect, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "ShopBuyBack", h.shopBuyBack, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "Promote", h.promote, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "AcceptQuest", h.acceptQuest, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "AbandonQuest", h.abandonQuest, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "HandInQuest", h.handInQuest, r.Command(transport.LimitDialog, r.Respond)...)
-		transport.Handle(r, "PvpForfeit", h.pvpForfeit, r.Command(transport.LimitPvp, r.Respond)...)
+		command, action := transport.Command, transport.Action
+		transport.Handle(
+			r,
+			"Input",
+			h.input,
+			action(transport.LimitInput, transport.Logs, transport.Unsampled),
+		)
+		transport.Handle(
+			r,
+			"Attack",
+			h.attack,
+			action(transport.LimitAttack, transport.Logs, transport.Unsampled),
+		)
+		transport.Handle(
+			r,
+			"TakeLoot",
+			h.takeLoot,
+			command(transport.LimitLoot, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"EnterPortal",
+			h.enterPortal,
+			action(transport.LimitPortal, transport.Responds, transport.Unsampled),
+		)
+		transport.Handle(
+			r,
+			"Teleport",
+			h.teleport,
+			action(transport.LimitTeleport, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"SwitchChannel",
+			h.switchChannel,
+			action(transport.LimitTeleport, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Channels",
+			h.channels,
+			command(transport.LimitChannels, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Bosses",
+			h.bosses,
+			command(transport.LimitBosses, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Equip",
+			h.equip,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Enhance",
+			h.enhance,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeInvite",
+			h.tradeInvite,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeRespond",
+			h.tradeRespond,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeOffer",
+			h.tradeOffer,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeLock",
+			h.tradeLock,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeConfirm",
+			h.tradeConfirm,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"TradeCancel",
+			h.tradeCancel,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Unequip",
+			h.unequip,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"UseItem",
+			h.useItem,
+			command(transport.LimitPotion, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"SetLook",
+			h.setLook,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"SpendPoints",
+			h.spendPoints,
+			command(transport.LimitPoints, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ResetPoints",
+			h.resetPoints,
+			command(transport.LimitPoints, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"SpendSkillPoints",
+			h.spendSkillPoints,
+			command(transport.LimitPoints, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ChooseTrait",
+			h.chooseTrait,
+			command(transport.LimitPoints, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"UseSkill",
+			h.useSkill,
+			action(transport.LimitSkill, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Talk",
+			h.talk,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ShopOpen",
+			h.shopOpen,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ShopBuy",
+			h.shopBuy,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ShopSell",
+			h.shopSell,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketSearch",
+			h.marketSearch,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketMine",
+			h.marketMine,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketList",
+			h.marketList,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketUnlist",
+			h.marketUnlist,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketBuy",
+			h.marketBuy,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"MarketCollect",
+			h.marketCollect,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"ShopBuyBack",
+			h.shopBuyBack,
+			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"Promote",
+			h.promote,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"AcceptQuest",
+			h.acceptQuest,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"AbandonQuest",
+			h.abandonQuest,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"HandInQuest",
+			h.handInQuest,
+			command(transport.LimitDialog, transport.Responds, transport.Sampled),
+		)
+		transport.Handle(
+			r,
+			"PvpForfeit",
+			h.pvpForfeit,
+			command(transport.LimitPvp, transport.Responds, transport.Sampled),
+		)
 	}
 }
 
