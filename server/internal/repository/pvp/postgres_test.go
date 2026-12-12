@@ -22,7 +22,7 @@ func TestMain(m *testing.M) {
 	var err error
 	cluster, err = pgtest.Start(
 		ctx,
-		pgtest.Migrations(migration.FS, migration.Table),
+		pgtest.Migrations(migration.FS),
 	) // the whole sequence, as the server runs on it
 	if err != nil {
 		panic(err)
