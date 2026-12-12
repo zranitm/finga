@@ -241,16 +241,11 @@ type forge struct {
 	*ledger
 	*stock
 	*wardrobe
-	adder
-	store   forgeStore
-	content Content
-	log     *slog.Logger
-	dice    Dice
-}
-
-// adder is what a hand-in asks of the inventory's use cases: what an add may name.
-type adder interface {
-	addable(in AddInput) (gamedata.Item, error)
+	*inventory // what an add may name, for a hand-in
+	store      forgeStore
+	content    Content
+	log        *slog.Logger
+	dice       Dice
 }
 
 // forgeStore is what the forge asks of persistence outside a unit of work.
