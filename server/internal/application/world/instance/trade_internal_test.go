@@ -34,7 +34,7 @@ func tradeBetween(t *testing.T) (i *Instance, a, b *player, run *tradeRun, item 
 	_ = run.Offer(a.ID, model.TradeOffer{Items: []model.TradeItem{{ID: item, Quantity: 1}}})
 	i.deps.Holds.Set(a.ID, run.Held(a.ID))
 	a.trade, b.trade = run, run
-	i.trades = []*tradeRun{run}
+	i.trading = &trading{runs: []*tradeRun{run}}
 	return i, a, b, run, item
 }
 
@@ -79,7 +79,7 @@ func TestCombatAndDeathEndATrade(t *testing.T) {
 				t.Errorf("%s, %s: ended %+v; want %s", name, who, end, c.want)
 			}
 		}
-		if a.trade != nil || b.trade != nil || len(i.trades) != 0 || i.deps.Holds.Any(a.ID, item) {
+		if a.trade != nil || b.trade != nil || len(i.trading.runs) != 0 || i.deps.Holds.Any(a.ID, item) {
 			t.Errorf("%s: the trade or its hold is still there", name)
 		}
 	}
@@ -91,7 +91,7 @@ func TestCombatDoesntEndASwapAlreadyRunning(t *testing.T) {
 	run.swapping = true
 	i.events = append(i.events, model.Damage{Source: model.EntityRef{Mob: 7}, Target: model.EntityRef{Player: a.ID}})
 	i.stampFights()
-	if len(endedFor(a)) != 0 || a.trade == nil || len(i.trades) != 1 {
+	if len(endedFor(a)) != 0 || a.trade == nil || len(i.trading.runs) != 1 {
 		t.Fatal("combat ended a trade whose swap runs")
 	}
 }
