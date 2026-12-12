@@ -281,6 +281,7 @@ type Recipient struct {
 	Energy     *int
 	Unseen     *Unseen     // nil when nothing went out of their sight
 	Own        *PlayerView // their own view, whole, when it changed: the client reconciles to it exactly, which a step's rounding wouldn't give
+	OwnInParts bool        // the view went whole in a part they're sent, so only its OwnState goes in their private part
 	Pouches    Pouches
 }
 

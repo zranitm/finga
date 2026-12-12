@@ -194,6 +194,7 @@ func frameOf(f *model.Frame, to []model.Recipient) Frame {
 		if r.Own != nil {
 			own := playerViews([]model.PlayerView{*r.Own})
 			out.Recipients[i].Own = &own[0]
+			out.Recipients[i].OwnInParts = r.OwnInParts
 		}
 		if u := r.Unseen; u != nil {
 			out.Recipients[i].Unseen = &Unseen{Players: slices.Clone(u.Players), Mobs: slices.Clone(u.Mobs)}

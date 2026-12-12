@@ -130,6 +130,14 @@ func ownState(p world.PlayerView) *clientv1.OwnState {
 	}
 }
 
+// ownViewUnlessSent is the recipient's own view, left out when a part they're sent carries it whole.
+func ownViewUnlessSent(r world.Recipient) []*clientv1.PlayerView {
+	if r.OwnInParts {
+		return nil
+	}
+	return ownView(r.Own)
+}
+
 // ownView is the player's own view as a one-view list, nil when it didn't change.
 func ownView(p *world.PlayerView) []*clientv1.PlayerView {
 	if p == nil {
@@ -929,7 +937,7 @@ func recipientDelta(r world.Recipient) *clientv1.Delta {
 	}
 	return &clientv1.Delta{
 		AckSeq:      r.AckSeq,
-		Players:     ownView(r.Own),
+		Players:     ownViewUnlessSent(r),
 		OwnState:    own,
 		Energy:      energy,
 		Unseen:      unseen(r.Unseen),

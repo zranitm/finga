@@ -388,6 +388,7 @@ func TestAFramesRecipientKeepsItsValues(t *testing.T) {
 			"Connection":      elsewhere,
 			"Parts":           shared,
 			"Own":             "a player's own view: TestAPlayersOwnViewKeepsItsValues",
+			"OwnInParts":      "whether the own view is left out of their share: TestAFrameLeavesOutAnOwnViewASharedPartCarries",
 			"Pouches.Changed": "a pouch: the Snapshot row of TestEveryWorldEventKeepsItsValues",
 		},
 	)
@@ -780,5 +781,18 @@ func TestTradeEndsReachTheClientByName(t *testing.T) {
 		if got := tradeEnded(world.TradeEnded{Reason: why}).GetReason(); got != want {
 			t.Errorf("%s reached the client as %v; want %v", why, got, want)
 		}
+	}
+}
+
+// A part that carries the player's own view whole leaves it out of their share, whose OwnState stays.
+func TestAFrameLeavesOutAnOwnViewASharedPartCarries(t *testing.T) {
+	own := &world.PlayerView{State: sim.State{Held: 30}}
+	inPart := recipientDelta(world.Recipient{Own: own, OwnInParts: true})
+	if len(inPart.Players) != 0 || inPart.OwnState.GetHeld() != 30 {
+		t.Errorf("a view in a part went out as %+v", inPart)
+	}
+	alone := recipientDelta(world.Recipient{Own: own})
+	if len(alone.Players) != 1 || alone.OwnState.GetHeld() != 30 {
+		t.Errorf("a view alone went out as %+v", alone)
 	}
 }

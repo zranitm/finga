@@ -387,6 +387,17 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				OwnState: &clientv1.OwnState{Walk: true},
 			},
 		},
+		{ // their own view whole in a part they're sent: only the state its reconcile reads is in their own share
+			framed(
+				&world.Frame{Parts: []world.Part{{}}},
+				world.Recipient{
+					Parts:      []int{0},
+					Own:        &world.PlayerView{ID: p1, State: sim.State{Held: 30}},
+					OwnInParts: true,
+				},
+			),
+			&clientv1.Delta{OwnState: &clientv1.OwnState{Held: 30}},
+		},
 		{ // a break-free's leap through mobs, with the farthest point it reached clear of them
 			framed(
 				&world.Frame{

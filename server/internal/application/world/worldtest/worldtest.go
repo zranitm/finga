@@ -51,9 +51,10 @@ type Delta struct {
 	Sent        *model.Part // as the map sent it, steps among them
 	Tick        uint64
 	AckSeq      uint32
-	Energy      *int          // set when the player's energy changed, and in the first frame after a join
-	Unseen      model.Unseen  // what they stopped seeing
-	Pouches     model.Pouches // the player's own that changed
+	Energy      *int              // set when the player's energy changed, and in the first frame after a join
+	Unseen      model.Unseen      // what they stopped seeing
+	Pouches     model.Pouches     // the player's own that changed
+	Own         *model.PlayerView // their own view as the recipient got it, which the own state is read from: set whenever it changed, even when a part carries it whole
 }
 
 // Sink records a player's events, and each frame as its Delta: the player has a stream of its own.
@@ -80,7 +81,7 @@ func (s *Sink) SendFrame(f *model.Frame, to []model.Recipient) bool {
 	sent := Joined(f, r.Parts)
 	part := s.read(sent, r.Own)
 	s.mu.Unlock()
-	d := Delta{Part: part, Sent: sent, Tick: f.Tick, AckSeq: r.AckSeq, Energy: r.Energy, Pouches: r.Pouches}
+	d := Delta{Part: part, Sent: sent, Tick: f.Tick, AckSeq: r.AckSeq, Energy: r.Energy, Pouches: r.Pouches, Own: r.Own}
 	if r.Unseen != nil {
 		d.Unseen = *r.Unseen
 	}

@@ -126,7 +126,7 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 
 	var press uint32
 	var west bool // the walk's way: away from the slime nearest the player when it presses
-	var afterHeld int32
+	var afterOwn *clientv1.OwnState
 	var last, before, after *clientv1.PlayerView // the player's latest frame, the one before the first acking an input past the press, and that one
 	answered := false
 	for game := l.Game(15 * time.Second); game.Left() && (after == nil || !answered); {
@@ -163,7 +163,7 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 							},
 						)
 					case press > 0 && d.GetAckSeq() > press && after == nil:
-						before, after, afterHeld = last, v, d.GetOwnState().GetHeld()
+						before, after, afterOwn = last, v, d.GetOwnState()
 					}
 					last = v
 				}
@@ -183,12 +183,12 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 	if !west {
 		away = after.GetX() > before.GetX()
 	}
-	if len(after.GetStatuses()) != 0 || afterHeld != 0 || !away {
+	if len(after.GetStatuses()) != 0 || afterOwn == nil || afterOwn.GetHeld() != 0 || !away {
 		t.Fatalf(
 			"the first frame acking past the press's input %d: statuses %v, held %d, x %v from %v; want free, walking away from the slimes (west %v)",
 			press,
 			after.GetStatuses(),
-			afterHeld,
+			afterOwn.GetHeld(),
 			after.GetX(),
 			before.GetX(),
 			west,
