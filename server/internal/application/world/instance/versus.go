@@ -90,10 +90,9 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 			i.events = append(i.events, dealt)
 			return
 		}
-		dealt.Amount = i.scaled(by.ID, float64(h.Damage)*t.statuses.Shatter(tick))
-		dealt.Shielded = dealt.Amount - t.shielded(dealt.Amount)
+		dealt.Amount = h.Damage
+		dealt, _ = model.Land(dealt, struck{i, t}, i.damageFactor(by.ID))
 		i.events = append(i.events, dealt)
-		t.HP -= dealt.Amount - dealt.Shielded
 	}
 	t.invulnUntil = tick + i.ticksFor(i.data.MobRules().HitGuard) // the blink only: nextHit stays
 	t.changed = true

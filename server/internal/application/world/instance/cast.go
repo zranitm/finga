@@ -392,6 +392,26 @@ func (p *player) shielded(damage int) int {
 	return damage
 }
 
+// struck is a player as damage lands on it: the freeze that shatters, the buffs' shields and HP.
+type struck struct {
+	i *Instance
+	p *player
+}
+
+var _ model.Struck = struck{}
+
+// Shatter ends the player's freeze and is its factor.
+func (s struck) Shatter() float64 { return s.p.statuses.Shatter(s.i.tick) }
+
+// Absorb is the damage left once the player's shields took theirs.
+func (s struck) Absorb(damage int) int { return s.p.shielded(damage) }
+
+// Hurt takes damage off the player's HP.
+func (s struck) Hurt(damage int) bool {
+	s.p.HP -= damage
+	return s.p.HP <= 0
+}
+
 // shield is what's left of p's shields.
 func (p *player) shield() int {
 	sum := 0
