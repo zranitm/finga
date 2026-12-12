@@ -53,7 +53,13 @@ func TestLandShattersThenShieldsThenHurts(t *testing.T) {
 			got, dead := model.Land(model.Damage{Amount: tt.damage, Crit: true}, &tt.body, tt.scale)
 			have := landed{got.Amount, got.Shielded, tt.body.hp, dead}
 			if have != tt.want || !got.Crit || tt.body.broke != 1 {
-				t.Fatalf("got %+v, crit %v, freeze checked %d times; want %+v, crit, once", have, got.Crit, tt.body.broke, tt.want)
+				t.Fatalf(
+					"got %+v, crit %v, freeze checked %d times; want %+v, crit, once",
+					have,
+					got.Crit,
+					tt.body.broke,
+					tt.want,
+				)
 			}
 		})
 	}
