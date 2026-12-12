@@ -60,6 +60,9 @@ type LeaderboardRowResponse struct {
 
 func toArenaBuild(b pvp.Build) ArenaBuildResponse {
 	out := ArenaBuildResponse{SkillBar: b.Bar, Traits: b.Traits}
+	if out.SkillBar == nil {
+		out.SkillBar = []string{}
+	}
 	if out.Traits == nil {
 		out.Traits = map[string]string{}
 	}

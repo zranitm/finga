@@ -1,6 +1,8 @@
 package character
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"finga/internal/application/character"
@@ -34,5 +36,22 @@ func TestACharacterKeepsWhatTheClientShows(t *testing.T) {
 		return toCharacters([]character.Character{c}).Characters[0]
 	}); len(got) > 0 {
 		t.Errorf("a list: %v", got)
+	}
+}
+
+// What openapi.yaml calls a required array is an array on the wire even when nothing is behind it, never null, which the
+// client's parser refuses.
+func TestACharacterWithNoSkillBarAndAnEmptyListAreNeverNull(t *testing.T) {
+	for name, v := range map[string]any{
+		"a character with no skill bar": toCharacter(character.Character{}),
+		"no characters":                 toCharacters(nil),
+	} {
+		got, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(got), "null") {
+			t.Errorf("%s: %s", name, got)
+		}
 	}
 }

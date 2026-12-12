@@ -1,6 +1,8 @@
 package pvp
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"finga/internal/application/pvp"
@@ -29,5 +31,23 @@ func TestALeaderboardRowKeepsEveryField(t *testing.T) {
 		got,
 	) > 0 {
 		t.Error(got)
+	}
+}
+
+// What openapi.yaml calls a required array or object is one on the wire even when nothing is behind it, never null,
+// which the client's parser refuses.
+func TestAnEmptyProfileBuildAndBoardAreNeverNull(t *testing.T) {
+	for name, v := range map[string]any{
+		"a profile of nothing": toPvpProfile(pvp.Profile{}),
+		"a build of nothing":   toArenaBuild(pvp.Build{}),
+		"a board of nothing":   toLeaderboard("duel", nil),
+	} {
+		got, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(got), "null") {
+			t.Errorf("%s: %s", name, got)
+		}
 	}
 }
