@@ -28,9 +28,9 @@ func (i *Instance) UseItem(
 
 // startUse checks the potion would restore something, then has a worker take it from the item module; the player stays on the map until its answer settles.
 func (i *Instance) startUse(m useMsg) {
-	p, ok := i.players[m.id]
-	if !ok || p.Connection != m.conn {
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
+	p, err := i.playerOf(m.id, m.conn, nil)
+	if err != nil {
+		m.done <- err
 		return
 	}
 	if i.held(p, m.call.Item) {

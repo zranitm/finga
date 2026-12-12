@@ -80,13 +80,10 @@ func (i *Instance) askItem(ctx context.Context, m message, done <-chan error, wh
 
 // startEquip hands the call to a worker with the player's live level, class and own stats; the player stays on the map until its result settles.
 func (i *Instance) startEquip(m equipMsg) {
-	p, ok := i.players[m.id]
+	p, err := i.playerOf(m.id, m.conn, kernel.ErrCharacterDead)
 	switch {
-	case !ok || p.Connection != m.conn:
-		m.done <- fmt.Errorf("%w: the character is not on this map through that connection", transient.ErrUnavailable)
-		return
-	case p.dead:
-		m.done <- kernel.ErrCharacterDead
+	case err != nil:
+		m.done <- err
 		return
 	case (m.equip != nil && i.held(p, m.equip.Item)) || (m.enhance != nil && i.held(p, m.enhance.Item)):
 		m.done <- kernel.ErrItemHeld
