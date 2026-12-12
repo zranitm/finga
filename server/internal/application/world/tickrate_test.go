@@ -35,8 +35,21 @@ func built(t *testing.T, hz int) error {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = world.New(t.Context(), world.Deps{Calls: calls, Logger: m.Logger, Panics: m.Panics, Registry: m.Registry(), Tasks: m, Traces: m.Traces(), TraceRoots: m.TraceRoots, Config: cfg, Data: data, ID: "w",
-		Character: struct{ adapter.CharacterModule }{}, Item: struct{ adapter.ItemModule }{}, Social: struct{ adapter.SocialModule }{}})
+	_, err = world.New(world.Deps{
+		Calls:      calls,
+		Logger:     m.Logger,
+		Panics:     m.Panics,
+		Registry:   m.Registry(),
+		Tasks:      m,
+		Traces:     m.Traces(),
+		TraceRoots: m.TraceRoots,
+		Config:     cfg,
+		Data:       data,
+		ID:         "w",
+		Character:  struct{ adapter.CharacterModule }{},
+		Item:       struct{ adapter.ItemModule }{},
+		Social:     struct{ adapter.SocialModule }{},
+	})
 	return err
 }
 
