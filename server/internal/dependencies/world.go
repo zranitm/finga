@@ -23,41 +23,35 @@ func buildWorld(
 	items *item.Module,
 	parties *social.Module,
 ) (*world.Module, error) {
-	m, err := h.Module("world")
-	if err != nil {
-		return nil, err
-	}
-	calls, err := m.Calls()
-	if err != nil {
-		return nil, err
-	}
-	maps, err := world.New(world.Deps{
-		Calls:      calls,
-		Logger:     m.Logger,
-		Panics:     m.Panics,
-		Registry:   m.Registry(),
-		Tasks:      m,
-		Traces:     m.Traces(),
-		TraceRoots: m.TraceRoots,
-		Config:     cfg.World,
-		Data:       data,
-		ID:         uuidv7.NewString(),
-		Character:  characters,
-		Item:       items,
-		Social:     parties,
+	return build(ctx, h, "world", noDatabase, func(p parts) (*world.Module, error) {
+		maps, err := world.New(world.Deps{
+			Calls:      p.Calls,
+			Logger:     p.Logger,
+			Panics:     p.Panics,
+			Registry:   p.Registry(),
+			Tasks:      p.Module,
+			Traces:     p.Traces(),
+			TraceRoots: p.TraceRoots,
+			Config:     cfg.World,
+			Data:       data,
+			ID:         uuidv7.NewString(),
+			Character:  characters,
+			Item:       items,
+			Social:     parties,
+		})
+		if err != nil {
+			return nil, err
+		}
+		p.Logger.InfoContext(
+			ctx,
+			"built",
+			"maps",
+			len(data.Maps()),
+			"classes",
+			len(data.Classes()),
+			"mobs",
+			len(data.Mobs()),
+		)
+		return maps, nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	m.Logger.InfoContext(
-		ctx,
-		"built",
-		"maps",
-		len(data.Maps()),
-		"classes",
-		len(data.Classes()),
-		"mobs",
-		len(data.Mobs()),
-	)
-	return maps, nil
 }
