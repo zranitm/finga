@@ -737,7 +737,9 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newTradeRun(t)
 		r.tr.lose = 2
-		r.tr.gate = make(chan struct{}) // the swap that goes through waits here, so the trade stays pending as long as the test says
+		r.tr.gate = make(
+			chan struct{},
+		) // the swap that goes through waits here, so the trade stays pending as long as the test says
 		r.tr.traded = model.Traded{Sides: [2]model.ShopResult{
 			{
 				Items:  model.Inventory{Revision: 5, Slots: []model.Slot{{Tab: "equip", Slot: 0}}},
