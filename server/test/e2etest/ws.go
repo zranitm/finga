@@ -23,15 +23,15 @@ type Player struct {
 	held  []wsconn.Message // read past by hello, for the next read
 	// seq is the last Seq sent: inputs and actions on one connection count up together, as the world drops an input no newer than the last it applied.
 	Seq         uint32
-	attackTicks uint64 // the basic attack's length in the world's ticks, from the Welcome
-	TickHz      uint32 // the world's ticks a second, from the Welcome
-	tick        uint64 // the newest frame read, Delta or Snapshot, in its map's ticks
-	elapsed     uint64 // the world's ticks the frames read have stepped through, across maps
-	moved       bool   // a MapChange was read: the next frame is on the new map's clock
-	Joined      uint64 // the tick of the Snapshot it joined to, in its map's ticks
-	MapID       string // the map it's on, from the Welcome and each MapChange read
-	stack       *Stack // whose game data a walk paths on
-	bad         *atomic.Pointer[error]
+	attackTicks uint64                // the basic attack's length in the world's ticks, from the Welcome
+	TickHz      uint32                // the world's ticks a second, from the Welcome
+	tick        uint64                // the newest frame read, Delta or Snapshot, in its map's ticks
+	elapsed     uint64                // the world's ticks the frames read have stepped through, across maps
+	moved       bool                  // a MapChange was read: the next frame is on the new map's clock
+	Joined      uint64                // the tick of the Snapshot it joined to, in its map's ticks
+	MapID       string                // the map it's on, from the Welcome and each MapChange read
+	stack       *Stack                // whose game data a walk paths on
+	bad         atomic.Pointer[error] // the first frame the server sent that wouldn't decode
 }
 
 // NextSeq numbers the next input or action this connection sends.
@@ -117,14 +117,14 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	// A same-page browser Origin, so the server's origin check runs as it does for players.
-	var bad atomic.Pointer[error] // the first frame the server sent that wouldn't decode
+	p := &Player{t: t, ID: id, msgs: make(chan wsconn.Message, 1024), done: make(chan struct{}), stack: s}
 	conn, err := playerclient.Dial(
 		ctx,
 		s.URL,
 		playerclient.DialOptions{
 			Origin:     s.URL,
 			Block:      true,
-			OnBadFrame: func(err error) { bad.CompareAndSwap(nil, &err) },
+			OnBadFrame: func(err error) { p.bad.CompareAndSwap(nil, &err) },
 		},
 	)
 	if err != nil {
@@ -132,19 +132,11 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	}
 	t.Cleanup(func() {
 		conn.CloseNow()
-		if err := bad.Load(); err != nil {
+		if err := p.bad.Load(); err != nil {
 			t.Errorf("%s: a frame from the server did not decode: %v", id, *err)
 		}
 	})
-	p := &Player{
-		t:     t,
-		ID:    id,
-		Conn:  conn,
-		msgs:  make(chan wsconn.Message, 1024),
-		done:  make(chan struct{}),
-		stack: s,
-		bad:   &bad,
-	}
+	p.Conn = conn
 	go func() {
 		defer close(p.done)
 		view := protocol.NewExpander(id)
