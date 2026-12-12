@@ -4,6 +4,7 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import type { GameSocket } from '@/net/socket';
 import type { Portrait } from '@/state/wardrobe';
 
+import type { GameHost } from '../host';
 import type { Arrival } from '../systems/arrival';
 import type { GameControls, WorldEntry } from '../view';
 
@@ -28,6 +29,7 @@ export function run(
   entry: WorldEntry,
   arriving: Arrival,
   socket: GameSocket,
+  host: GameHost,
 ): Running {
   fetchLoader();
   const canvas = document.createElement('canvas');
@@ -45,6 +47,7 @@ export function run(
       models,
       chunks: workerChunks(CHUNK_WORKERS),
       now: () => performance.now(),
+      host,
       reload: () => location.reload(),
     },
     arriving,

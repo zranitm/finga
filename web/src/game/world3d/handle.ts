@@ -3,6 +3,7 @@ import type { GameSocket } from '@/net/socket';
 import { toasts } from '@/state/toasts';
 import type { Portrait } from '@/state/wardrobe';
 
+import type { GameHost } from '../host';
 import { Arrival } from '../systems/arrival';
 import type { GameControls, GameView, WorldEntry } from '../view';
 
@@ -26,7 +27,10 @@ export class World3DHandle implements GameView {
     act: (a) => this.running?.controls.act(a),
   };
 
-  constructor(private readonly socket: GameSocket) {}
+  constructor(
+    private readonly socket: GameSocket,
+    private readonly host: GameHost,
+  ) {}
 
   attach(parent: HTMLElement): () => void {
     this.parent = parent;
@@ -73,7 +77,7 @@ export class World3DHandle implements GameView {
           arriving.take(); // left before the code came
           return;
         }
-        this.running = run(parent, entry, arriving, this.socket);
+        this.running = run(parent, entry, arriving, this.socket, this.host);
       },
       (err: unknown) => {
         arriving.take();

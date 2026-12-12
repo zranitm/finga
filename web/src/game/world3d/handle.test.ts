@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameSocket } from '@/net/socket';
 import { OWN_LOOK } from '@/state/wardrobe';
 import { fakeControls } from '@/testing/controls';
+import { storesHost } from '@/testing/game-host';
 
 import { Arrival } from '../systems/arrival';
 
@@ -22,13 +23,14 @@ describe('World3DHandle', () => {
   it('opens the world once it is mounted and a world is entered, holding the map’s messages from the entry, and closes it on leave', async () => {
     const close = vi.fn();
     vi.mocked(run).mockReturnValue({ close, portrait: vi.fn(), controls: fakeControls() });
-    const handle = new World3DHandle(socket);
+    const host = storesHost();
+    const handle = new World3DHandle(socket, host);
     const parent = document.createElement('div');
     handle.attach(parent);
     expect(run).not.toHaveBeenCalled();
     handle.enter(entry);
     await vi.waitFor(() =>
-      expect(run).toHaveBeenCalledWith(parent, entry, expect.any(Arrival), socket),
+      expect(run).toHaveBeenCalledWith(parent, entry, expect.any(Arrival), socket, host),
     );
     expect(vi.mocked(run).mock.calls[0]![2].mapId).toBe('forest');
     handle.leave();
@@ -38,7 +40,7 @@ describe('World3DHandle', () => {
   it('hands the keys to the open world, and takes none with none', async () => {
     const controls = fakeControls();
     vi.mocked(run).mockReturnValue({ close: vi.fn(), portrait: vi.fn(), controls });
-    const handle = new World3DHandle(socket);
+    const handle = new World3DHandle(socket, storesHost());
     handle.controls.press('left', false); // no world yet
     handle.attach(document.createElement('div'));
     handle.enter(entry);
@@ -62,7 +64,7 @@ describe('World3DHandle', () => {
     const drawn = { show: vi.fn(), turn: vi.fn(), close: vi.fn() };
     const portrait = vi.fn(() => drawn);
     vi.mocked(run).mockReturnValue({ close: vi.fn(), portrait, controls: fakeControls() });
-    const handle = new World3DHandle(socket);
+    const handle = new World3DHandle(socket, storesHost());
     const canvas = document.createElement('canvas');
     const before = handle.portrait(canvas);
     before.show('warrior', OWN_LOOK);
@@ -78,7 +80,7 @@ describe('World3DHandle', () => {
   });
 
   it('opens nothing for a world left before its code loaded', async () => {
-    const handle = new World3DHandle(socket);
+    const handle = new World3DHandle(socket, storesHost());
     handle.enter(entry);
     const detach = handle.attach(document.createElement('div'));
     detach();
