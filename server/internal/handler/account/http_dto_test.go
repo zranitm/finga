@@ -1,8 +1,11 @@
 package account
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
+	"finga/internal/application/account"
 	"finga/pkg/copytest"
 )
 
@@ -25,5 +28,16 @@ func TestSettingsKeepEveryField(t *testing.T) {
 	}
 	if got := copytest.Diff(copytest.Match{}, settingsOf); len(got) > 0 {
 		t.Errorf("UpdateSettings: %v", got)
+	}
+}
+
+// The settings of an account that set none carry their keys as {}, never null.
+func TestSettingsWithNoKeysAreNeverNull(t *testing.T) {
+	got, err := json.Marshal(toSettings(account.Settings{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "null") {
+		t.Errorf("%s", got)
 	}
 }

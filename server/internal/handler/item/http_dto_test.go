@@ -1,6 +1,8 @@
 package item
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"finga/internal/application/item"
@@ -17,5 +19,16 @@ func TestAWardrobeKeepsItsFields(t *testing.T) {
 		got,
 	) > 0 {
 		t.Error(got)
+	}
+}
+
+// A wardrobe with no pieces lists them as [], never null.
+func TestAnEmptyWardrobeIsNeverNull(t *testing.T) {
+	got, err := json.Marshal(toWardrobe(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "null") {
+		t.Errorf("%s", got)
 	}
 }

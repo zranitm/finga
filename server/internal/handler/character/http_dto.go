@@ -49,10 +49,14 @@ type CharactersResponse struct {
 
 func toCharacter(c character.Character) CharacterResponse {
 	s := c.OwnStats
+	bar := c.SkillBar
+	if bar == nil {
+		bar = []string{} // an array on the wire, as the contract says, never null
+	}
 	return CharacterResponse{
 		ID: c.ID.String(), Name: c.Name, Class: c.Class.String(), Level: c.Level, Exp: c.Exp,
 		Stats: StatsResponse{STR: s.STR, DEX: s.DEX, INT: s.INT, AGI: s.AGI, VIT: s.VIT},
-		HP:    c.HP, MapID: c.MapID, SkillBar: c.SkillBar,
+		HP:    c.HP, MapID: c.MapID, SkillBar: bar,
 	}
 }
 
