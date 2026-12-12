@@ -66,10 +66,11 @@ func (h *rest) setArenaBuild(c *gin.Context) {
 }
 
 func (h *rest) leaderboard(c *gin.Context) {
-	mode := c.Query("mode")
-	if transport.Missing(c, mode) {
+	var q LeaderboardQuery
+	if transport.DecodeQuery(c, &q) != nil {
 		return
 	}
+	mode := q.Mode
 	rows, err := h.arena.Leaderboard(c.Request.Context(), mode)
 	if err != nil {
 		transport.WriteError(c, err)
