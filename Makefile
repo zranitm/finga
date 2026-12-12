@@ -133,10 +133,10 @@ BREAKING_AGAINST ?= HEAD~1
 breaking:      ## buf breaking: the client contract against BREAKING_AGAINST (default HEAD~1)
 	cd $(SERVER) && $(GO) tool buf breaking --against '../.git#ref=$(BREAKING_AGAINST),subdir=server'
 
-# A binary in a PR is 30 MB of history nobody can take back (#641's build output; a profiled test, 11-19). The first bytes tell an executable whatever its name; no size cap, the art is large on purpose.
+# A binary in a PR is 30 MB of history nobody can take back (#641's build output; a profiled test, 11-19). Each commit's own changes are read, so one added and deleted later still fails. The first bytes tell an executable whatever its name; no size cap, the art is large on purpose. CI can only stop the merge: a pushed blob is already on GitHub, so .gitignore is what guards the push, and this is the alarm and the guard on main.
 NO_EXEC_BASE ?= HEAD~1
-no-executables: ## fails when a commit since NO_EXEC_BASE (default HEAD~1) adds or changes a file that starts as an ELF, Mach-O or PE executable (CI runs it)
-	@found=$$(git diff --raw --no-renames --diff-filter=ACMR $(NO_EXEC_BASE) HEAD | while IFS=$$(printf ' \t') read -r _ mode _ sha _ path; do \
+no-executables: ## fails when a commit since NO_EXEC_BASE (default HEAD~1) added or changed a file that starts as an ELF, Mach-O or PE executable (CI runs it)
+	@found=$$(git log --raw --no-renames --diff-filter=ACMR --format= $(NO_EXEC_BASE)..HEAD | while IFS=$$(printf ' \t') read -r _ mode _ sha _ path; do \
 	  [ "$$mode" = 120000 ] && continue; \
 	  magic=$$(git cat-file blob "$$sha" | head -c 4 | od -An -tx1 | tr -d ' \n'); \
 	  case "$$magic" in \
