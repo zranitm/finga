@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SETTINGS_SAVE_DELAY_MS } from '@/features/shared/useSettingsSaves';
 import { isTyping } from '@/input/typing';
-import type { Settings } from '@/net/rest';
 import {
   CharacterViewSchema,
   ChatChannel,
@@ -23,6 +22,7 @@ import {
   QuestStatus,
   WelcomeSchema,
 } from '@/protocol/messages';
+import type { Settings } from '@/protocol/rest';
 import { character } from '@/state/character';
 import { chat, MAX_LINES } from '@/state/chat';
 import { combatLog, MAX_COMBAT_LINES } from '@/state/combat-log';

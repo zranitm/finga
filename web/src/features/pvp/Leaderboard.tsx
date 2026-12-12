@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { Tabs } from '@/components/Tabs';
 import { problemOf } from '@/features/shared/problem';
 import { pvp as data } from '@/gamedata/pvp';
-import type { LeaderboardRow } from '@/net/rest';
 import { className } from '@/progression/classes';
 import { rankName } from '@/progression/names';
+import type { LeaderboardRow } from '@/protocol/rest';
 import { character } from '@/state/character';
 import { pvpProfile, standingIn } from '@/state/pvp-profile';
 

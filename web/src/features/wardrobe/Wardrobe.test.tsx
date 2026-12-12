@@ -26,7 +26,11 @@ function open(answer: () => Promise<unknown> = () => Promise.resolve(ok)) {
     rest: {
       getWardrobe: vi.fn(() =>
         Promise.resolve({
-          pieces: COLLECTED.map((id) => ({ id, cause: 'item', added_at: '2026-11-25T00:00:00Z' })),
+          pieces: COLLECTED.map((id) => ({
+            id,
+            cause: 'item' as const,
+            added_at: '2026-11-25T00:00:00Z',
+          })),
         }),
       ),
     },

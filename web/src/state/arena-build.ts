@@ -1,4 +1,6 @@
 // The character's arena build (pvp.md section 6), as the skill window's Arena tab edits it: the skill on each of its eight keys and the trait chosen by skill. The server keeps it, and a match fights with it from its next countdown.
+import type { ArenaBuild } from '@/protocol/rest';
+
 import { SKILL_KEYS } from './skill-bar';
 import { defineStore } from './store';
 
@@ -12,10 +14,7 @@ export interface ArenaBuildState {
   /** Counts the asks to save a change still waiting at once, as the skill window closes. */
   readonly saveAsks: number;
   /** The server's build, taken while the player hasn't changed theirs: once they have, theirs is the newest. */
-  load(build: {
-    readonly skill_bar: readonly string[];
-    readonly traits: Readonly<Record<string, string>>;
-  }): void;
+  load(build: ArenaBuild): void;
   /** Puts the skill on the key; on another key already, it leaves that one. */
   put(key: number, skill: string): void;
   swap(a: number, b: number): void;

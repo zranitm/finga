@@ -111,7 +111,14 @@ describe('LoginScreen', () => {
   it('sign up registers, then logs in', async () => {
     const ff = fakeFetch(({ path }) =>
       path === '/api/accounts'
-        ? { status: 201, body: { id: 'a1', username: 'alice', created_at: 'now' } }
+        ? {
+            status: 201,
+            body: {
+              id: '00000000-0000-4000-8000-0000000000b1',
+              username: 'alice',
+              created_at: '2026-10-22T00:00:00Z',
+            },
+          }
         : { status: 201, body: { token: 'tok-new' } },
     );
     const onLoggedIn = vi.fn();

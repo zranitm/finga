@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "gen": "node scripts/gen-gamedata.ts && buf generate",
+    "gen": "node scripts/gen-gamedata.ts && buf generate && openapi-ts",
     "maps": "cd ../server && go run ./cmd/tools/mapjson -data data -out ../web/public/maps && go run ./cmd/tools/regionbake -data data -out ../web/public/regions",
     "wings": "node scripts/wings.ts",
     "face": "node scripts/face.ts",
@@ -43,6 +43,7 @@
     "@bufbuild/protoc-gen-es": "2.16.0",
     "@eslint/js": "9.39.5",
     "@gltf-transform/cli": "4.5.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.8",

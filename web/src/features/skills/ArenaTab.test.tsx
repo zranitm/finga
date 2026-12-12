@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WelcomeSchema } from '@/protocol/messages';
+import { barOf } from '@/protocol/rest';
 import { arenaBuild } from '@/state/arena-build';
 import { character } from '@/state/character';
 import { SKILL_DRAG_TYPE, skillBar } from '@/state/skill-bar';
@@ -61,7 +62,7 @@ describe('the skill window’s Arena tab', () => {
     open();
     await user.click(screen.getByRole('tab', { name: 'Arena' }));
     expect(screen.getByText('Reading your arena build…')).toBeInTheDocument();
-    act(() => arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} }));
+    act(() => arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} }));
     expect(screen.getByText(/level 30, every skill full and every trait open/)).toBeInTheDocument();
     const beginner = screen.getByRole('region', { name: 'Beginner skills' });
     expect(within(beginner).getByRole('listitem', { name: 'Crushing Blow' })).toBeInTheDocument(); // Strike's last stage
@@ -76,7 +77,7 @@ describe('the skill window’s Arena tab', () => {
 
   it('every trait is open to choose, a follow-up’s too, and the default goes back to none', async () => {
     joined('warrior');
-    arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} });
+    arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} });
     open();
     await user.click(screen.getByRole('tab', { name: 'Arena' }));
     const strike = screen.getByRole('group', { name: 'Crushing Blow’s traits' });
@@ -95,7 +96,7 @@ describe('the skill window’s Arena tab', () => {
   it('a skill dropped on the arena bar goes on its key, a follow-up is refused, keys swap, and one dropped off the bar empties', async () => {
     joined('warrior');
     skillBar.getState().load(['taunt']);
-    arenaBuild.getState().load({ skill_bar: ['strike'], traits: {} });
+    arenaBuild.getState().load({ skill_bar: barOf(['strike']), traits: {} });
     open();
     await user.click(screen.getByRole('tab', { name: 'Arena' }));
     expect(arenaKey(1)).toHaveAccessibleName('Key Q: Crushing Blow');

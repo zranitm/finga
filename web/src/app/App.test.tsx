@@ -73,7 +73,13 @@ const welcome = {
 function fetching(script: Script): FakeFetch {
   const ff = fakeFetch((call) =>
     call.method === 'GET' && /^\/api\/characters\/[^/]+\/pvp$/.test(call.path)
-      ? { status: 200, body: { standings: [], build: { skill_bar: [], traits: {} } } }
+      ? {
+          status: 200,
+          body: {
+            standings: [],
+            build: { skill_bar: ['', '', '', '', '', '', '', ''], traits: {} },
+          },
+        }
       : call.method === 'GET' && call.path === '/api/wardrobe'
         ? {
             status: 200,
@@ -240,7 +246,10 @@ describe('App', () => {
     const ws = FakeWebSocket.latest();
     expect(ws.url).toBe(`ws://${location.host}/ws`); // the page's origin, as VITE_API_ORIGIN is unset
     ws.open();
-    expect(ws.frames()[0]?.d).toMatchObject({ token: 'tok-1', characterId: 'c-ayla' });
+    expect(ws.frames()[0]?.d).toMatchObject({
+      token: 'tok-1',
+      characterId: '00000000-0000-4000-8000-0000000000a1',
+    });
     ws.push('welcome', welcome);
     expect(await screen.findByLabelText('Status')).toHaveTextContent('Ayla');
     expect(screen.getByText('Lv. 1')).toBeInTheDocument();
@@ -249,7 +258,13 @@ describe('App', () => {
     await waitFor(() => expect(run).toHaveBeenCalledOnce());
     expect(run).toHaveBeenCalledWith(
       parent,
-      { mapId: 'town', tickRateHz: 30, characterId: 'c-ayla', cls: 'warrior', name: 'Ayla' },
+      {
+        mapId: 'town',
+        tickRateHz: 30,
+        characterId: '00000000-0000-4000-8000-0000000000a1',
+        cls: 'warrior',
+        name: 'Ayla',
+      },
       expect.any(Arrival), // holding the map's frames till the world is built
       expect.any(GameSocket),
       expect.any(Object), // the game's port over the stores
@@ -310,7 +325,11 @@ describe('App', () => {
     expect(await screen.findByText("alice's characters")).toBeInTheDocument();
     expect(ff.of('GET', '/api/characters')).toHaveLength(1); // the list waits for the saves
     arenaRelease(); // the last save handed over, first to land
-    await waitFor(() => expect(ff.of('PUT', '/api/characters/c-ayla/pvp-build')).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        ff.of('PUT', '/api/characters/00000000-0000-4000-8000-0000000000a1/pvp-build'),
+      ).toHaveLength(1),
+    );
     expect(ff.of('GET', '/api/characters')).toHaveLength(1); // and for the skill bar's too
     release();
     await waitFor(() => expect(ff.of('GET', '/api/characters')).toHaveLength(2));
@@ -324,8 +343,8 @@ describe('App', () => {
         .map((c) => `${c.method} ${c.path}`),
     ).toEqual([
       'GET /api/characters',
-      'PUT /api/characters/c-ayla/pvp-build',
-      'PUT /api/characters/c-ayla/skill-bar',
+      'PUT /api/characters/00000000-0000-4000-8000-0000000000a1/pvp-build',
+      'PUT /api/characters/00000000-0000-4000-8000-0000000000a1/skill-bar',
       'GET /api/characters',
     ]);
   });

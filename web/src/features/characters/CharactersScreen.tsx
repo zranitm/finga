@@ -3,8 +3,9 @@ import type { FormEvent } from 'react';
 
 import { Button } from '@/components/Button';
 import { RestError } from '@/net/rest';
-import type { Character, RestClient } from '@/net/rest';
+import type { RestClient } from '@/net/rest';
 import { className } from '@/progression/classes';
+import type { Character } from '@/protocol/rest';
 
 export const MAX_CHARACTERS = 3; // per account
 export const NAME_RULE = 'Name: 3 to 12 letters and digits, starting with a letter.';

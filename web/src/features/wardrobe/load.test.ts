@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Wardrobe } from '@/net/rest';
+import type { Wardrobe } from '@/protocol/rest';
 import { wardrobe } from '@/state/wardrobe';
 import { resetStores } from '@/testing/reset-stores';
 

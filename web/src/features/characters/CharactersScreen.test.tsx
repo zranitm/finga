@@ -85,7 +85,12 @@ describe('CharactersScreen', () => {
           ? { status: 409, body: { code: ERR.NAME_TAKEN, message: 'that name is taken' } }
           : {
               status: 201,
-              body: { ...sampleCharacter, id: 'c-robin', name: b.name, class: 'beginner' },
+              body: {
+                ...sampleCharacter,
+                id: '00000000-0000-4000-8000-0000000000c2',
+                name: b.name,
+                class: 'beginner',
+              },
             };
       }
       return list([]);
@@ -103,7 +108,11 @@ describe('CharactersScreen', () => {
   });
 
   it('the cap message appears when the third character exists, and the fourth attempt is refused', async () => {
-    const three = [1, 2, 3].map((n) => ({ ...sampleCharacter, id: `c${n}`, name: `Hero${n}` }));
+    const three = [1, 2, 3].map((n) => ({
+      ...sampleCharacter,
+      id: `00000000-0000-4000-8000-0000000000c${n}`,
+      name: `Hero${n}`,
+    }));
     setup(() => list(three));
     expect(await screen.findByText(/most characters allowed \(3\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();

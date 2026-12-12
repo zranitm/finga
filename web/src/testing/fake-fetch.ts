@@ -67,7 +67,7 @@ export function fakeFetch(script: Script): FakeFetch {
 }
 
 export const sampleCharacter = {
-  id: 'c-ayla',
+  id: '00000000-0000-4000-8000-0000000000a1',
   name: 'Ayla',
   class: 'warrior',
   level: 1,
@@ -75,5 +75,5 @@ export const sampleCharacter = {
   stats: { str: 12, dex: 5, int: 4, agi: 5, vit: 10 },
   hp: 204,
   map_id: 'willowmere',
-  skill_bar: ['', '', '', '', '', ''],
+  skill_bar: ['', '', '', '', '', '', '', ''],
 };

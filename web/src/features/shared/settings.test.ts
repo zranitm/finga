@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RestError } from '@/net/rest';
-import type { Settings } from '@/net/rest';
+import type { Settings } from '@/protocol/rest';
 import { settings } from '@/state/settings';
 import { resetStores } from '@/testing/reset-stores';
 

@@ -1,5 +1,6 @@
 // Each mode's leaderboard, read at most once in the time the server serves one read of it, so flipping between the Leaderboard's modes spends no calls; a read under way is shared, and a failed one is tried again at the next ask.
-import type { Leaderboard, RestClient } from '@/net/rest';
+import type { RestClient } from '@/net/rest';
+import type { Leaderboard } from '@/protocol/rest';
 
 /** How long the server serves one read of a board (pvp.md section 10). */
 export const BOARD_FOR_MS = 30_000;

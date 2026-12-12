@@ -137,7 +137,7 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { paths: stores() }] },
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint.config.js', 'vite.config.ts'],
+    files: ['scripts/**/*.mjs', 'eslint.config.js', 'vite.config.ts', 'openapi-ts.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
