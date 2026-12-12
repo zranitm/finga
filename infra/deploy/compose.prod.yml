@@ -60,3 +60,8 @@ services:
   grafana:
     profiles: [obs]
     mem_limit: 256m
+    environment:
+      # The base file's anonymous admin is for a developer's machine; here Grafana asks for the admin's password.
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_SECURITY_ADMIN_PASSWORD: ${FINGA_GRAFANA_PASSWORD:?the deploy exports it from SSM}
