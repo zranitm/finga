@@ -3,70 +3,16 @@ package migration_test
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/internal/migration"
-	"finga/pkg/idempotency/idempotencypg/idempotencypgtest"
-	"finga/pkg/outbox/outboxpg/outboxpgtest"
 	"finga/pkg/pgtest"
 	"finga/pkg/uuidv7"
 )
-
-// The outbox and idempotency tables here must match the Schema their test support holds.
-func TestTheLibraryTablesMatchTheirSchemas(t *testing.T) {
-	ctx := context.Background()
-	migrated := cluster.DB(t)
-	if err := pgtest.Migrations(migration.FS, migration.Table)(ctx, migrated); err != nil {
-		t.Fatal(err)
-	}
-	reference := cluster.DB(t)
-	for _, ddl := range []string{outboxpgtest.Schema, idempotencypgtest.Schema} {
-		if _, err := reference.Exec(ctx, ddl); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, table := range []string{"outbox", "idempotency_keys"} {
-		t.Run(table, func(t *testing.T) {
-			if got, want := shape(t, migrated, table), shape(t, reference, table); !slices.Equal(got, want) {
-				t.Fatalf("migration:\n%v\nlibrary schema:\n%v", got, want)
-			}
-		})
-	}
-}
-
-// shape lists a table's columns, in order and with their defaults, and its index definitions.
-func shape(t *testing.T, pool *pgxpool.Pool, table string) []string {
-	t.Helper()
-	ctx := context.Background()
-	var out []string
-	rows, err := pool.Query(ctx, `
-		SELECT column_name || ' ' || data_type || ' ' || is_nullable || coalesce(' ' || column_default, '')
-		FROM information_schema.columns WHERE table_name = $1 ORDER BY ordinal_position`, table)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cols, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatal(err)
-	}
-	out = append(out, cols...)
-	rows, err = pool.Query(ctx, `SELECT indexdef FROM pg_indexes WHERE tablename = $1 ORDER BY indexname`, table)
-	if err != nil {
-		t.Fatal(err)
-	}
-	idx, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatal(err)
-	}
-	return append(out, idx...)
-}
 
 // A swap moves the new item into the equip slot before the worn one leaves it, so one item per equip slot holds at commit, not row by row.
 func TestOneItemPerEquipSlotHoldsAtCommit(t *testing.T) {

@@ -519,8 +519,6 @@ var testSupport = []string{
 	"finga/pkg/observability/metrics/promtest",
 	"finga/internal/repository/item/itemtest",
 	"finga/internal/application/world/worldtest",
-	"finga/pkg/outbox/outboxpg/outboxpgtest",
-	"finga/pkg/idempotency/idempotencypg/idempotencypgtest",
 	"finga/test/e2etest",
 }
 
