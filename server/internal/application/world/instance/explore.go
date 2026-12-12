@@ -22,7 +22,7 @@ type exploring struct {
 
 // startExploring opens the map the player stored of this place, or an empty one, reveals what's round them at the gate and tells them what they have uncovered, once; only a place below keeps a map.
 func (i *Instance) startExploring(p *player) {
-	if i.place == nil || i.match != nil || p.bot != nil {
+	if i.place == nil || !i.mode().allows(canExplore) || p.bot != nil {
 		return
 	}
 	seen := explore.New(i.place.Rock.W(), i.place.Rock.H())
