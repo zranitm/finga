@@ -60,7 +60,8 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 	if err != nil {
 		return err
 	}
-	m.TraceRoots(entryPoint)
+	entries := transport.NewEntries()
+	m.TraceRoots(func(span string) bool { return transport.HTTPEntryPoint(span) || entries.Point(span) })
 	log, rec := m.Logger, m.Panics
 	online, err := metricsaccount.New(h.Registry())
 	if err != nil {
@@ -136,6 +137,7 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 		Logger:       log,
 		Panics:       rec,
 		Traces:       h.Traces,
+		Entries:      entries,
 	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
@@ -151,11 +153,6 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 	h.OnDrain(pushFlow.Drain)
 	log.InfoContext(ctx, "built")
 	return nil
-}
-
-// entryPoint keeps the traces of REST requests and of the commands that answer after calls across modules.
-func entryPoint(span string) bool {
-	return transport.HTTPEntryPoint(span) || transport.WSEntryPoint(span)
 }
 
 // wsLimits are the configured limit groups' rates, as the transport reads them.

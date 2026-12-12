@@ -37,6 +37,9 @@ import (
 	"finga/pkg/uuidv7"
 )
 
+// entries are the commands whose traces the server keeps, filled as its routes register.
+var entries = transport.NewEntries()
+
 // traces samples as the server does, and spans records every span it samples.
 var traces, spans = serverTraces()
 
@@ -44,7 +47,7 @@ func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 	tp, err := tracing.New(
 		context.Background(),
 		tracing.Config{},
-		tracing.Options{Service: "server", Root: transport.WSEntryPoint},
+		tracing.Options{Service: "server", Root: entries.Point},
 	)
 	if err != nil {
 		panic(err)

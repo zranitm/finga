@@ -23,6 +23,7 @@ func allEncoders() *transport.Encoders {
 
 // newServer is the WebSocket server over every module's routes and encoders, as the wiring builds it.
 func newServer(gw *application.Commands, m deps, opts transport.ServerOptions) *transport.Server {
+	opts.Entries = entries
 	srv, err := transport.NewServer(
 		gw,
 		opts,

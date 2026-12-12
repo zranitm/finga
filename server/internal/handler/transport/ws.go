@@ -28,6 +28,8 @@ type ServerOptions struct {
 	Panics *panics.Recorder
 	// Traces starts each command's trace.
 	Traces trace.TracerProvider
+	// Entries is filled with the commands whose traces are kept, as the routes name them.
+	Entries *Entries
 }
 
 // Server serves /ws.
@@ -59,6 +61,7 @@ func NewServer(gw *application.Commands, opts ServerOptions, encoders *Encoders,
 			Logger:       opts.Logger,
 			Panics:       opts.Panics,
 			Traces:       opts.Traces,
+			Entries:      opts.Entries,
 		},
 		routes...)
 	if err != nil {
