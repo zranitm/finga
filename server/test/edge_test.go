@@ -148,10 +148,10 @@ func TestEdgeSecurityHeaders(t *testing.T) {
 		}
 		_ = res.Body.Close()
 		for name, want := range map[string]string{
-			"X-Content-Type-Options":              "nosniff",
-			"X-Frame-Options":                     "DENY",
-			"Referrer-Policy":                     "same-origin",
-			"Content-Security-Policy-Report-Only": "default-src 'self'",
+			"X-Content-Type-Options":  "nosniff",
+			"X-Frame-Options":         "DENY",
+			"Referrer-Policy":         "same-origin",
+			"Content-Security-Policy": "default-src 'self'",
 		} {
 			if got := res.Header.Get(name); !strings.Contains(got, want) {
 				t.Errorf("GET %s: %s is %q, want it to hold %q", path, name, got, want)

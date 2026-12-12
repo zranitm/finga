@@ -56,7 +56,7 @@ func TestEveryEdgeLocationThatSetsAHeaderIncludesTheSecurityHeaders(t *testing.T
 		"X-Content-Type-Options",
 		"X-Frame-Options",
 		"Referrer-Policy",
-		"Content-Security-Policy-Report-Only",
+		`add_header Content-Security-Policy "`, // the enforcing header, not Report-Only
 		"frame-ancestors 'none'",
 		"object-src 'none'",
 	} {
