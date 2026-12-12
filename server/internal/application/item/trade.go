@@ -211,12 +211,8 @@ func (s *cases) splitOff(
 	now time.Time,
 ) (model.Item, error) {
 	owner := w.side.Actor.Character
-	rest := it.Quantity - quantity
-	if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
-		return model.Item{}, err
-	}
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	rest, err := splitStack(ctx, uow, it, quantity, owner, cause, now)
+	if err != nil {
 		return model.Item{}, err
 	}
 	for k := range w.inv {

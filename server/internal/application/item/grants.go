@@ -422,28 +422,17 @@ func (s *cases) add(
 			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: delta, Cause: cause, OccurredAt: now})
 	}
 	var res Changes
-	left := quantity
-	if tmpl.MaxStack > 1 {
-		for k := range inv {
-			it := &inv[k]
-			room := tmpl.MaxStack - it.Quantity
-			if it.Worn() || it.TemplateID != tmpl.ID || room <= 0 {
-				continue
-			}
-			take := min(room, left)
-			it.Quantity += take
-			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
-				return Changes{}, err
-			}
-			if err := record(it, model.EventStacked, take); err != nil {
-				return Changes{}, err
-			}
-			res.Changed = append(res.Changed, model.SlotOf(*it))
-			left -= take
-			if left == 0 {
-				break
-			}
+	steps, left := model.StackInto(inv, tmpl.ID, tmpl.MaxStack, quantity)
+	for _, st := range steps {
+		it := &inv[st.At]
+		it.Quantity += st.Take
+		if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+			return Changes{}, err
 		}
+		if err := record(it, model.EventStacked, st.Take); err != nil {
+			return Changes{}, err
+		}
+		res.Changed = append(res.Changed, model.SlotOf(*it))
 	}
 	if left > 0 {
 		slot, ok := model.FreeSlot(inv, tmpl.Tab)
@@ -981,6 +970,25 @@ func (s *cases) wear(
 		return nil, err
 	}
 	return &model.WornSlot{Slot: slot, Item: &it}, nil
+}
+
+// splitStack takes quantity off a stack that stays where it is, logs the split, and gives what the stack keeps; the part taken is the caller's to make an item of.
+func splitStack(
+	ctx context.Context,
+	uow UnitOfWork,
+	it model.Item,
+	quantity int,
+	owner kernel.CharacterID,
+	cause model.Cause,
+	now time.Time,
+) (int, error) {
+	rest := it.Quantity - quantity
+	if err := uow.Items().SetQuantity(ctx, it.ID, rest); err != nil {
+		return 0, err
+	}
+	err := uow.Events().
+		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSplit, QuantityDelta: -quantity, FromOwner: &owner, ToOwner: &owner, Cause: cause, OccurredAt: now})
+	return rest, err
 }
 
 // revised gives a change the owner's next revision, last in its transaction so the revision row's lock is the last it takes; nothing changed takes none.
