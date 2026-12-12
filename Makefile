@@ -18,7 +18,7 @@ NPM       ?= npm --prefix web
 # The build's version, which logs and spans carry: the nearest tag and the commits since, or the commit alone.
 VERSION   ?= $(shell git describe --tags --always --dirty --abbrev=12 2>/dev/null || echo dev)
 
-.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover cover-go-race cover-go-race-bot cover-go-race-rest race-shards cover-web lint lint-go lint-web fmt-go fma-check breaking gen region-preview smoke edge bots testers recipes-check no-executables
+.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover test-go-race test-go-race-bot test-go-race-rest race-shards cover-web lint lint-go lint-web fmt-go fma-check breaking gen region-preview smoke edge bots testers recipes-check no-executables
 
 # OBS=1 also runs the observability stack and sends it the game's traces: Grafana at http://localhost:3000.
 OBSERVED = $(if $(OBS),FINGA_TRACING_OTLP_ENDPOINT=alloy:4317)
@@ -85,7 +85,7 @@ test-web:
 cover: cover-go cover-web   ## coverage for both halves; each fails below its 80% floor
 
 # cover-go runs every test twice, apart: with coverage and no race detector, then with the race detector and no coverage. Together they cost far less than one run with both, as the detector checks each of coverage's atomic counters: 36x slower than plain in the region generation. CI runs each as a job of its own.
-cover-go: cover-go-cover cover-go-race
+cover-go: cover-go-cover test-go-race
 
 # cover-go-cover also writes server/go-test-times.tsv: when each package and test ran, slowest first.
 cover-go-cover:
@@ -96,12 +96,12 @@ cover-go-cover:
 	awk -v t="$$total" -v m="$(COVER_MIN)" 'BEGIN { if (t+0 < m+0) { printf "coverage %.1f%% is below the %d%% floor\n", t, m; exit 1 } printf "coverage %.1f%% meets the %d%% floor\n", t, m }'
 
 # The race run in its two shards, each writing its own times file like cover-go-cover's; CI runs each as a job.
-cover-go-race: cover-go-race-bot cover-go-race-rest
+test-go-race: test-go-race-bot test-go-race-rest
 
-cover-go-race-bot:
+test-go-race-bot:
 	cd $(SERVER) && $(GO) build -o bin/ ./cmd/tools/testtimes && $(PGTEST) ./bin/testtimes -o go-race-bot-times.tsv $(GO) test -json -race -parallel $(GO_PARALLEL) $(GO_RACE_BOT)
 
-cover-go-race-rest:
+test-go-race-rest:
 	cd $(SERVER) && $(GO) build -o bin/ ./cmd/tools/testtimes && $(PGTEST) ./bin/testtimes -o go-race-rest-times.tsv $(GO) test -json -race -skip '$(GO_RACE_SKIP_TESTS_RE)' -parallel $(GO_PARALLEL) $(GO_RACE_REST)
 
 # The packages each shard runs and those the run skips, one a line: the rule test reads it to check that together they are every package of GO_PKGS, once each.
