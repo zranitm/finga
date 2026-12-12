@@ -784,11 +784,16 @@ func (i *Instance) settleDowns() {
 
 // scaled is a fighter's damage on another in a match, by scale.damage and their class's kit's damage factor.
 func (i *Instance) scaled(by kernel.CharacterID, amount float64) int {
+	return int(math.Round(amount * i.damageFactor(by)))
+}
+
+// damageFactor is what a match makes of the damage by deals: the mode's scale, and their class's kit.
+func (i *Instance) damageFactor(by kernel.CharacterID) float64 {
 	factor := i.match.rules.Scale.Damage
 	if f, ok := i.match.fighters[by]; ok {
 		factor *= i.match.rules.Kits[f.class].Damage
 	}
-	return int(math.Round(amount * factor))
+	return factor
 }
 
 // down is a fighter at 0 HP in a match: out of the round with their action, statuses and buffs gone, as a death, but with no penalty; the round's reset brings them back, or in a battle the respawn, and the down scores for the other side.
