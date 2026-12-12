@@ -137,7 +137,7 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	expires := i.tick + i.ticksFor(i.data.Economy().Trade.Invite)
 	run := &tradeRun{Trade: model.Invite(uuidv7.New(), p.ID, q.ID, expires)}
 	p.trade, q.trade = run, run
-	i.trades = append(i.trades, run)
+	i.trading.runs = append(i.trading.runs, run)
 	q.private = append(q.private, model.TradeInvited{Trade: run.ID, From: p.ID, Name: p.Name, Expires: expires})
 	i.tellTrade(run)
 	return nil
@@ -233,7 +233,7 @@ func (i *Instance) settleOffered(m offeredMsg) {
 }
 
 // running is whether the trade is still one of this map's.
-func (i *Instance) running(run *tradeRun) bool { return slices.Contains(i.trades, run) }
+func (i *Instance) running(run *tradeRun) bool { return slices.Contains(i.trading.runs, run) }
 
 // confirmTrade confirms the player's side; the confirm that completes the trade has a worker run the swap, and its caller hears the outcome.
 func (i *Instance) confirmTrade(run *tradeRun, p *player, done chan error) {
@@ -353,7 +353,7 @@ func (i *Instance) endTrade(run *tradeRun, why model.TradeEnd) {
 	if !i.running(run) {
 		return
 	}
-	i.trades = slices.DeleteFunc(i.trades, func(r *tradeRun) bool { return r == run })
+	i.trading.runs = slices.DeleteFunc(i.trading.runs, func(r *tradeRun) bool { return r == run })
 	for _, s := range run.Sides {
 		if i.deps.Holds != nil {
 			i.deps.Holds.Clear(s.Character)
@@ -422,16 +422,14 @@ func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
 	}
 }
 
-// tradesStep is the trades' place in the components' order; their state moves here with their code.
-type tradesStep struct{}
+// trading is the trades between a map's players, in the order they began; each player holds the one they are in.
+type trading struct{ runs []*tradeRun }
 
-var _ component = tradesStep{}
+var _ component = (*trading)(nil)
 
-func (tradesStep) step(i *Instance) { i.stepTrades() }
-
-// stepTrades ends the trades whose invite lapsed, or whose players moved out of reach.
-func (i *Instance) stepTrades() {
-	for _, run := range slices.Clone(i.trades) {
+// step ends the trades whose invite lapsed, or whose players moved out of reach.
+func (t *trading) step(i *Instance) {
+	for _, run := range slices.Clone(t.runs) {
 		if run.swapping {
 			run.resend = run.resend && !i.sendSwap(run)
 			continue
