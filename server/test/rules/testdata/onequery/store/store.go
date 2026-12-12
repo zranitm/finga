@@ -9,6 +9,7 @@ import (
 
 	"finga/pkg/dbx"
 
+	"finga/test/rules/testdata/onequery/lib"
 	"finga/test/rules/testdata/onequery/store/internal/db"
 )
 
@@ -107,4 +108,15 @@ func (p *Postgres) RawAndQuery(ctx context.Context) error {
 // InTx is what the use cases call, with the work in fn.
 func (p *Postgres) InTx(ctx context.Context, fn func() error) error {
 	return dbx.InTx(ctx, p.pool, func(pgx.Tx) error { return fn() })
+}
+
+// Delegated hands the pool to a library that runs one statement on it.
+func (p *Postgres) Delegated(ctx context.Context) error { return lib.Count(ctx, p.pool) }
+
+// DelegatedTwice hands the pool to it twice.
+func (p *Postgres) DelegatedTwice(ctx context.Context) error {
+	if err := lib.Count(ctx, p.pool); err != nil {
+		return err
+	}
+	return lib.Count(ctx, p.pool)
 }
