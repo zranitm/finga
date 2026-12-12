@@ -24,7 +24,7 @@ import (
 
 // Options controls a Load.
 type Options struct {
-	Path      string // the file Load reads; LoadFrom ignores it
+	Path      string // the file Load reads
 	EnvPrefix string // "APP": server.addr is overridden by APP_SERVER_ADDR
 	Strict    bool   // fail on a YAML key that no field names
 }
@@ -49,21 +49,16 @@ const (
 	defaultFile   = "config.yaml"
 )
 
-// Load reads opts.Path and decodes it into T.
+// Load reads opts.Path and decodes it into T; validation errors never echo values.
 func Load[T any](opts Options) (*T, error) {
 	f, err := os.Open(opts.Path)
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}
 	defer f.Close()
-	return LoadFrom[T](f, opts.Path, opts)
-}
-
-// LoadFrom loads T from r; validation errors never echo values.
-func LoadFrom[T any](r io.Reader, source string, opts Options) (*T, error) {
-	cfg, err := loadFrom[T](r, opts)
+	cfg, err := loadFrom[T](f, opts)
 	if err != nil {
-		return nil, fmt.Errorf("config %s: %w", source, err)
+		return nil, fmt.Errorf("config %s: %w", opts.Path, err)
 	}
 	return cfg, nil
 }

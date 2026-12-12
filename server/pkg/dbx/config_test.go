@@ -1,6 +1,8 @@
 package dbx_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,11 +19,11 @@ func TestTheURLMustBePostgres(t *testing.T) {
 	for url, valid := range map[string]bool{"postgres://finga@localhost:5432/finga": true, "mysql://finga@localhost/finga": false, "not a url": false} {
 		t.Run(url, func(t *testing.T) {
 			yaml := "database:\n  url: " + url + "\n  max_conns: 1\n"
-			_, err := configload.LoadFrom[binary](
-				strings.NewReader(yaml),
-				"config.yaml",
-				configload.Options{EnvPrefix: "DBX_TEST", Strict: true},
-			)
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := configload.Load[binary](configload.Options{Path: path, EnvPrefix: "DBX_TEST", Strict: true})
 			if (err == nil) != valid || !valid && !strings.Contains(err.Error(), "database.url") {
 				t.Fatalf("url %q: %v", url, err)
 			}

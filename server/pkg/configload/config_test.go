@@ -85,7 +85,7 @@ func base() schema {
 	}
 }
 
-func TestLoadFrom(t *testing.T) {
+func TestLoadReadsEachSchema(t *testing.T) {
 	tests := []struct {
 		name    string
 		yaml    string // empty means baseYAML
@@ -271,24 +271,24 @@ func TestLoadFrom(t *testing.T) {
 			if yaml == "" {
 				yaml = baseYAML
 			}
-			got, err := configload.LoadFrom[schema](
-				strings.NewReader(yaml),
-				tt.name,
-				configload.Options{EnvPrefix: prefix, Strict: tt.strict},
-			)
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got, err := configload.Load[schema](configload.Options{Path: path, EnvPrefix: prefix, Strict: tt.strict})
 			if tt.wantErr {
 				checkErr(t, err, tt.errIs, tt.errHas, tt.errNot)
 				return
 			}
 			if err != nil {
-				t.Fatalf("LoadFrom() error = %v", err)
+				t.Fatalf("Load() error = %v", err)
 			}
 			want := base()
 			if tt.mutate != nil {
 				tt.mutate(&want)
 			}
 			if !reflect.DeepEqual(*got, want) {
-				t.Errorf("LoadFrom() = %+v\nwant %+v", *got, want)
+				t.Errorf("Load() = %+v\nwant %+v", *got, want)
 			}
 		})
 	}
