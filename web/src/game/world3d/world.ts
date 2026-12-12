@@ -42,38 +42,16 @@ import type { Input } from '@/sim/input';
 import { endClimb, endFlight, endSprint, plunge, sprintSteps, unwinged } from '@/sim/step';
 import type { Params, State, Way } from '@/sim/step';
 import { height } from '@/sim/terrain';
-import { character } from '@/state/character';
-import { combatLog } from '@/state/combat-log';
-import { connection } from '@/state/connection';
-import { energy } from '@/state/energy';
-import { explored } from '@/state/explored';
-import { fieldBoss } from '@/state/field-boss';
-import { fighters } from '@/state/fighters';
 import type { FighterLive } from '@/state/fighters';
-import { forge } from '@/state/forge';
-import { inventory } from '@/state/inventory';
-import { keyboardLayout } from '@/state/keyboard-layout';
-import { mapView } from '@/state/map-view';
 import type { Spot as MapSpot } from '@/state/map-view';
-import { market } from '@/state/market';
-import { nearby } from '@/state/nearby';
-import { isMember, party } from '@/state/party';
+import { isMember } from '@/state/party';
 import type { PartyState } from '@/state/party';
-import { picksInReach, pouches } from '@/state/pouches';
-import { awayIn, countdownTicks, pvp, sideOf, walled } from '@/state/pvp';
-import { questPlayer, quests } from '@/state/quests';
-import { settings } from '@/state/settings';
-import { shop } from '@/state/shop';
-import { skillBar } from '@/state/skill-bar';
+import { picksInReach } from '@/state/pouches';
+import { awayIn, countdownTicks, sideOf, walled } from '@/state/pvp';
 import type { ShownStatus } from '@/state/statuses';
-import { statuses as shownStatuses } from '@/state/statuses';
-import { target } from '@/state/target';
 import type { Target } from '@/state/target';
-import { teleport } from '@/state/teleport';
 import type { Destination } from '@/state/teleport';
-import { toasts } from '@/state/toasts';
-import { ui } from '@/state/ui';
-import { OWN_LOOK, wardrobe } from '@/state/wardrobe';
+import { OWN_LOOK } from '@/state/wardrobe';
 
 import { beatsOf } from '../core/beats';
 import type { Beats } from '../core/beats';
@@ -82,6 +60,7 @@ import { loadArt } from '../effects/fx';
 import type { Fx } from '../effects/fx';
 import type { Body } from '../effects/types';
 import { warnOnce } from '../effects/warn';
+import type { GameHost } from '../host';
 import { mapGround } from '../map-image';
 import { ActionClock, attackIn, attackTiming, skillTiming } from '../systems/actions';
 import type { ActionTiming } from '../systems/actions';
@@ -165,6 +144,8 @@ export interface WorldDeps {
   readonly chunks: ChunkSource;
   /** The page's clock in ms, which the keys, actions and frames share. */
   readonly now: () => number;
+  /** What the world reads of the app's state and tells it. */
+  readonly host: GameHost;
   /** Reloads the page, for a world that can't go on: a region whose chunk won't come. */
   readonly reload: () => void;
 }
@@ -398,12 +379,6 @@ function sideEdge(sizeX: number, sizeZ: number): number | null {
   return whole ? null : interest.side * interest.cell;
 }
 
-/** Moves the zoom setting by d, held between close and far. */
-function zoomBy(d: number): void {
-  const s = settings.getState();
-  s.setZoom(Math.min(1, Math.max(0, s.zoom + d)));
-}
-
 /** A body moving at speed m/s, its sprint's count at sprint: a count at the sprint's start sprints, whatever a buff makes the walk. */
 function gaitAt(speed: number, onGround: boolean, sprint = 0): Gait {
   const pace =
@@ -432,6 +407,9 @@ function poseOf(p: MobPose): Pose {
 }
 
 export class World {
+  private get host(): GameHost {
+    return this.deps.host;
+  }
   private session: MapSession | null = null; // what the map's scene is made of, built or not yet
   private get scene(): Scene | null {
     return this.session?.scene ?? null;
@@ -567,7 +545,7 @@ export class World {
   private meCls = '';
   private readonly follow = new Vector3();
   private readonly pacing = new Pacing();
-  private zoom = settings.getState().zoom; // the zoom drawn, easing toward the setting
+  private zoom = 0; // the zoom drawn, easing toward the setting
   private readonly lookAt = new Vector3();
   private reach = 1; // the share of its line from its target the camera sits at: 1 unless the ground would swallow it
   private readonly head = new Vector3();
@@ -593,9 +571,10 @@ export class World {
   >();
 
   private constructor(private readonly deps: WorldDeps) {
+    this.zoom = deps.host.settings.zoom();
     this.sender = new InputSender({
       send: (input, tick, view) => deps.socket.sendInput(input, tick, view),
-      walk: () => settings.getState().walk,
+      walk: () => this.host.settings.walk(),
     });
     this.overlay = new Overlay(deps.parent);
     this.labels = new Labels(this.overlay);
@@ -625,7 +604,7 @@ export class World {
     if (!map) {
       return;
     }
-    const match = pvp.getState().match;
+    const match = this.host.match();
     const up = !!map.prepWall && walled(match?.phase);
     const side = !up && map.battle ? sideOf(match, this.deps.player.characterId) : 0;
     if (up === this.walledUp && side === this.keptSide) {
@@ -657,14 +636,14 @@ export class World {
     const now = this.deps.now();
     this.setStalled(this.feed.stalled(now));
     this.setGround(predictor);
-    const match = pvp.getState().match;
+    const match = this.host.match();
     this.battleMarks?.show(
       match?.points ?? [],
       sideOf(match, this.deps.player.characterId),
       this.keptSide,
       now,
     );
-    predictor.holdFor(countdownTicks(pvp.getState().match, this.timing.tickMs)); // known from prep's or the gap's end, before the count's first Delta
+    predictor.holdFor(countdownTicks(this.host.match(), this.timing.tickMs)); // known from prep's or the gap's end, before the count's first Delta
     if (this.placed) {
       const held = this.holdForGround(predictor.state, now);
       if (this.attackHeld) {
@@ -722,7 +701,7 @@ export class World {
     this.closeShopOutOfReach();
     this.reachPouches();
     this.showPrompt();
-    skillBar.getState().endBuffs(now);
+    this.host.skillBar.endBuffs(now);
     if (this.camera) {
       this.overlay.frame(scene, this.camera);
       this.bars.place();
@@ -758,7 +737,7 @@ export class World {
           `finga: map ${arriving.mapId} didn't load: ${err instanceof Error ? err.message : String(err)}`,
         );
         if (attempt === 0) {
-          toasts.getState().push('The map didn’t load. Trying again…');
+          this.host.toast('The map didn’t load. Trying again…');
         }
         this.retrying = setTimeout(tryBuild, backoff(attempt++, RETRY));
       });
@@ -800,17 +779,20 @@ export class World {
     this.session = session;
     const { fx } = session;
     fx.warm(); // every look's shaders built before a fight needs them
-    mapView
-      .getState()
-      .showMap(map.id, [map.geometry.size_x, map.geometry.size_z], mapGround(map), map.waypoints);
-    explored.getState().settle(map.id, [map.geometry.size_x, map.geometry.size_z]); // the server's map of a place below, if it came first
+    this.host.map.showMap(
+      map.id,
+      [map.geometry.size_x, map.geometry.size_z],
+      mapGround(map),
+      map.waypoints,
+    );
+    this.host.map.settle(map.id, [map.geometry.size_x, map.geometry.size_z]); // the server's map of a place below, if it came first
     this.start(arriving, fx);
   }
 
   /** Starts the built map: its clocks and trackers, the player hidden until their frame, the NPCs and portal labels, and the socket's frames. */
   private start(arriving: Arrival, fx: Fx): void {
     const map = this.map!;
-    const socket = this.deps.socket;
+    const { socket, host } = this.deps;
     const { characterId } = this.deps.player;
     this.mapId = map.id;
     this.sideM = sideEdge(map.geometry.size_x, map.geometry.size_z);
@@ -857,46 +839,35 @@ export class World {
     if (m) {
       this.banner(m.name); // a region's area's follows with its Snapshot
     }
-    this.pouchMarks?.show(pouches.getState().pouches);
+    this.pouchMarks?.show(this.host.pouches.state().pouches);
     this.offs.push(
-      pouches.subscribe((now, before) => {
-        if (now.pouches !== before.pouches) {
-          this.pouchMarks?.show(now.pouches);
-        }
+      host.pouches.onPouches((pouches) => {
+        this.pouchMarks?.show(pouches);
       }),
-      quests.subscribe((now, before) => {
-        if (now.log !== before.log) {
+      host.onQuests(() => {
+        this.showMarkers();
+      }),
+      host.character.onChange((now, before) => {
+        if (now?.level !== before?.level) {
           this.showMarkers();
         }
-      }),
-      character.subscribe((now, before) => {
-        if (now.character?.level !== before.character?.level) {
-          this.showMarkers();
-        }
-        if (now.character && now.character.class !== this.meCls) {
-          this.meCls = now.character.class;
+        if (now && now.class !== this.meCls) {
+          this.meCls = now.class;
           this.dressMe();
         }
-        if (now.character?.sheet !== before.character?.sheet) {
+        if (now?.sheet !== before?.sheet) {
           this.predictor?.setParams(this.moves(this.moveSpeed()));
         }
       }),
-      inventory.subscribe((now, before) => {
-        if (now.slots !== before.slots) {
-          this.showMarkers();
-        }
+      host.onInventory(() => {
+        this.showMarkers();
       }),
-      teleport.subscribe((now, before) => {
-        if (now.started !== before.started || now.to !== before.to) {
-          this.channelGlow(fx, now.to);
-        }
+      host.onChannel((to) => {
+        this.channelGlow(fx, to);
       }),
       // A potion drunk from a key or the inventory shows what it restored over the drinker only.
-      combatLog.subscribe((now, before) => {
-        const line = now.lines.at(-1);
-        if (line?.kind === 'drank' && line !== before.lines.at(-1)) {
-          this.combat?.restored(line.hp);
-        }
+      host.onDrank((hp) => {
+        this.combat?.restored(hp);
       }),
       socket.on('snapshot', (m) => this.onWorld(m), 'scene'),
       socket.on('delta', (m) => this.onWorld(m), 'scene'),
@@ -946,12 +917,12 @@ export class World {
     if (
       !region ||
       !id ||
-      explored.getState().held?.place !== id ||
+      this.host.map.exploredPlace() !== id ||
       !region.ground.covers(s.x, s.z, EXPLORE_GROUND_M)
     ) {
       return; // only a place below the server sent a map of, with the ground its reveal reads in
     }
-    explored.getState().walk(id, s.x, s.z, region.ground.geometry.terrain);
+    this.host.map.explore(id, s.x, s.z, region.ground.geometry.terrain);
   }
 
   /** Whether the player's keys wait for the region's ground: while a chunk is missing within the farthest one input could carry them, a move under way included, and its solids' reach past that, as they travel with their centre's chunk (large-regions.md section 10). Every arrival meets it, a walk to the ground's edge too. */
@@ -960,7 +931,7 @@ export class World {
     const held = !!region && !region.ground.covers(s.x, s.z, CARRY_M + region.region.solids.reach);
     if (held !== this.groundHeld) {
       this.groundHeld = held;
-      connection.getState().setGroundLoading(held);
+      this.host.setGroundLoading(held);
       if (held) {
         this.heldSince = now;
         console.info(
@@ -980,7 +951,7 @@ export class World {
     }
     this.reloading = true;
     console.info(`finga: chunk ${chunk} of ${mapId} won't load; reloading`);
-    toasts.getState().push('The map’s ground didn’t load. Reloading…');
+    this.host.toast('The map’s ground didn’t load. Reloading…');
     setTimeout(() => this.deps.reload(), RELOAD_MS);
   }
 
@@ -1017,7 +988,7 @@ export class World {
     const parent = this.deps.parent;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      zoomBy(
+      this.zoomBy(
         e.deltaMode === WheelEvent.DOM_DELTA_PIXEL
           ? e.deltaY / WHEEL_PX
           : Math.sign(e.deltaY) * ZOOM_STEP,
@@ -1025,6 +996,12 @@ export class World {
     };
     parent.addEventListener('wheel', wheel, { passive: false });
     this.wheelOff = () => parent.removeEventListener('wheel', wheel);
+  }
+
+  /** Moves the zoom setting by d, held between close and far. */
+  private zoomBy(d: number): void {
+    const { settings } = this.host;
+    settings.setZoom(Math.min(1, Math.max(0, settings.zoom() + d)));
   }
 
   private keyAction(action: Action): void {
@@ -1037,10 +1014,10 @@ export class World {
     }
     switch (action) {
       case 'zoomIn':
-        zoomBy(-ZOOM_STEP);
+        this.zoomBy(-ZOOM_STEP);
         return;
       case 'zoomOut':
-        zoomBy(ZOOM_STEP);
+        this.zoomBy(ZOOM_STEP);
         return;
       case 'talk':
         this.talk();
@@ -1071,7 +1048,7 @@ export class World {
     switch (m.t) {
       case 'snapshot':
         this.channel = m.d.channel;
-        mapView.getState().inChannel(m.d.channel); // with the map it's of, which a teardown cleared
+        this.host.map.inChannel(m.d.channel); // with the map it's of, which a teardown cleared
         this.enteredArea(m.d.area);
         this.view.snapshot(m.d.players, m.d.mobs);
         this.onSnapshot(m.d.players, m.d.mobs, m.d.boss, this.tickOf(m.tick));
@@ -1175,8 +1152,8 @@ export class World {
         this.corrected(now);
       }
     }
-    character.getState().setHp(me.hp);
-    character.getState().setShield(me.shield);
+    this.host.character.setHp(me.hp);
+    this.host.character.setShield(me.shield);
   }
 
   /** The world put the player elsewhere than predicted, as a knockback does: the sim takes it at once, and the drawn player eases there from where they were drawn. */
@@ -1213,8 +1190,8 @@ export class World {
       }
     }
     this.placed = true;
-    character.getState().setHp(me.hp);
-    character.getState().setShield(me.shield);
+    this.host.character.setHp(me.hp);
+    this.host.character.setShield(me.shield);
   }
 
   private drawMe(now: number, dtMs: number): void {
@@ -1259,13 +1236,13 @@ export class World {
     }
     const { shown, looks, gone } = remotes.render(renderTime);
     this.named.pick(shown, this.follow);
-    const members = party.getState().party;
+    const members = this.host.party();
     this.remoteLooks = looks;
     let changed = gone.length > 0;
     for (const id of gone) {
       const at = this.remoteViews.get(id)?.at;
-      if (at && this.sideM !== null && isMember(party.getState().party, id)) {
-        this.leftSight.set(id, { at: { x: at.x, z: at.z }, spots: party.getState().spots });
+      if (at && this.sideM !== null && isMember(this.host.party(), id)) {
+        this.leftSight.set(id, { at: { x: at.x, z: at.z }, spots: this.host.partySpots() });
       }
       this.remoteViews.get(id)?.dispose();
       this.remoteViews.delete(id);
@@ -1274,7 +1251,7 @@ export class World {
       this.remoteAims.delete(id);
       this.combat?.forget(id);
     }
-    const away = awayIn(pvp.getState().match);
+    const away = awayIn(this.host.match());
     for (const [id, s] of shown) {
       let v = this.remoteViews.get(id);
       const cls = remotes.classOf(id);
@@ -1317,9 +1294,9 @@ export class World {
       );
     }
     if (changed) {
-      nearby
-        .getState()
-        .setNearby([...this.remoteViews.keys()].map((id) => ({ id, name: remotes.nameOf(id) })));
+      this.host.setNearby(
+        [...this.remoteViews.keys()].map((id) => ({ id, name: remotes.nameOf(id) })),
+      );
     }
   }
 
@@ -1428,11 +1405,11 @@ export class World {
       v.fade(edge === 'faded');
     }
     this.marks.length = this.markFoes(marked);
-    const boss = fieldBoss.getState().boss;
+    const boss = this.host.fieldBoss();
     const drawn = boss && shown.get(boss.mobId);
     const sent = boss && this.bossSent?.id === boss.mobId ? this.bossSent : null;
     const hp = drawn ?? sent; // the boss bar shows what is drawn, else the boss as the frames send it from anywhere on the map
-    fieldBoss.getState().setHp(hp ? { hp: hp.hp, maxHp: hp.maxHp } : null);
+    this.host.setFieldBossHp(hp ? { hp: hp.hp, maxHp: hp.maxHp } : null);
   }
 
   /** Stops drawing mob id: its figure, which it returns, its type and its bar. */
@@ -1567,7 +1544,7 @@ export class World {
       return;
     }
     const share = easeShare(dtMs);
-    const zoom = settings.getState().zoom;
+    const zoom = this.host.settings.zoom();
     if (this.zoom !== zoom) {
       this.zoom = Math.abs(zoom - this.zoom) < 1e-3 ? zoom : this.zoom + (zoom - this.zoom) * share;
       fogFor(this.scene!, map.sky, this.zoom);
@@ -1695,7 +1672,7 @@ export class World {
   /** Redraws the player when their class or what their newest frame says they wear has changed, and tells the wardrobe what's worn. */
   private dressMe(): void {
     this.me?.dress(this.meCls, this.latestMe?.look, this.dressing);
-    wardrobe.getState().wear(this.latestMe?.look ?? OWN_LOOK);
+    this.host.wear(this.latestMe?.look ?? OWN_LOOK);
   }
 
   private readonly dressing = (look: ModelLook) => this.made(look);
@@ -1721,7 +1698,7 @@ export class World {
 
   /** The player's class: the store's, which a promotion changes, else the one the world was entered with. */
   private get cls(): string {
-    return character.getState().character?.class ?? this.deps.player.cls;
+    return this.host.character.now()?.class ?? this.deps.player.cls;
   }
 
   /** The region's area the player stands in, from its bake; undefined off a region. */
@@ -1742,13 +1719,13 @@ export class World {
   }
 
   private moveSpeed(): number {
-    return character.getState().character?.sheet?.derived?.moveSpeed ?? 0;
+    return this.host.character.now()?.sheet?.derived?.moveSpeed ?? 0;
   }
 
   private setStalled(stalled: boolean): void {
     if (stalled !== this.stalled) {
       this.stalled = stalled;
-      connection.getState().setWorldStalled(stalled);
+      this.host.setWorldStalled(stalled);
     }
   }
 
@@ -1822,19 +1799,19 @@ export class World {
       });
     const me = this.deps.player.characterId;
     const here: Record<string, ShownStatus[] | null> = {};
-    for (const m of party.getState().party?.members ?? []) {
+    for (const m of this.host.party()?.members ?? []) {
       const known = m.characterId === me ? null : this.mateAt(m);
       if (known) {
         here[m.characterId] = known.drawn ? timed(`p:${m.characterId}`) : null; // out of sight: the frames don't bring theirs
       }
     }
-    shownStatuses.getState().show({
+    this.host.showStatuses({
       me: timed(`p:${me}`),
       target: this.lockedId === null ? [] : timed(this.lockedId),
       party: here,
     });
     const fought: Record<string, FighterLive> = {};
-    for (const f of pvp.getState().match?.sides.flat() ?? []) {
+    for (const f of this.host.match()?.sides.flat() ?? []) {
       const p = this.remotes?.infoOf(f.id); // never the player, who isn't among the remotes
       if (p) {
         const down = this.deadRemotes.has(f.id);
@@ -1847,7 +1824,7 @@ export class World {
         };
       }
     }
-    fighters.getState().show(fought);
+    this.host.showFighters(fought);
     for (const key of this.statusTimes.keys()) {
       if (!seen.has(key)) {
         this.statusTimes.delete(key);
@@ -1873,7 +1850,7 @@ export class World {
     this.ring?.show(locked && at ? { ...at, radius: locked.radius } : null, now);
     this.lockedAt = locked && at ? { x: at.x, z: at.z } : null;
     this.lockedId = locked?.id ?? null;
-    target.getState().show(locked && ref ? this.targetOf(ref, locked) : null);
+    this.host.showTarget(locked && ref ? this.targetOf(ref, locked) : null);
   }
 
   /** The target window's lock: a mob's kind and its HP as drawn, a player's name, class, level and HP as of the newest frame. */
@@ -1908,15 +1885,15 @@ export class World {
 
   /** What each key offers now, for the skill bar: its root, or the follow-up its chain gives now, judged on the lock as drawn. */
   private showChains(): void {
-    const bar = skillBar.getState();
-    const cls = character.getState().character?.class ?? '';
+    const bar = this.host.skillBar;
+    const cls = this.host.character.now()?.class ?? '';
     const n = this.chainNow(this.marks.find((m) => m.id === this.lockedId) ?? null);
-    bar.showLive(bar.slots.map((root) => (root && n ? liveSkill(cls, root, n) : root)));
+    bar.showLive(bar.slots().map((root) => (root && n ? liveSkill(cls, root, n) : root)));
   }
 
   /** What chains are judged by now, with the lock as given: the input a press would go with, the player's points and cooldowns, their latest hits and dodge, and how far the lock is and its statuses as of the newest frame. */
   private chainNow(locked: Mark | null): ChainNow | null {
-    const c = character.getState().character;
+    const c = this.host.character.now();
     const s = this.predictor?.state;
     if (!c || !s) {
       return null;
@@ -1926,7 +1903,7 @@ export class World {
       tickMs: this.timing.tickMs,
       now: this.deps.now(),
       invested: c.sheet?.skills?.invested ?? {},
-      cooldowns: skillBar.getState().cooldowns,
+      cooldowns: this.host.skillBar.cooldowns(),
       hits: this.chainMemory.hits,
       dodged: this.chainMemory.dodged,
       blocked: this.chainMemory.blocked,
@@ -1961,16 +1938,17 @@ export class World {
     this.marksDue = now + MARKS_MS;
     const s = this.predictor?.state;
     const me = this.me?.at;
-    const { party: joined, spots } = party.getState();
+    const joined = this.host.party();
+    const spots = this.host.partySpots();
     const members = joined?.members ?? [];
     for (const [id, left] of this.leftSight) {
       if (left.spots !== spots) {
         this.leftSight.delete(id); // the server has spoken since, a second at most
       }
     }
-    const boss = fieldBoss.getState().boss;
+    const boss = this.host.fieldBoss();
     const bossAt = boss ? this.mobViews.get(boss.mobId)?.at : undefined;
-    mapView.getState().mark({
+    this.host.map.mark({
       me: me && s ? { x: me.x, z: me.z, yaw: yawOf(s.hx, s.hz) } : null,
       party: members.flatMap((m) => {
         if (m.characterId === this.deps.player.characterId) {
@@ -2000,7 +1978,7 @@ export class World {
     if (!m.online || m.mapId !== this.mapId || m.channel !== this.channel) {
       return null;
     }
-    const spots = party.getState().spots;
+    const spots = this.host.partySpots();
     const left = this.leftSight.get(m.characterId);
     const at = spots[m.characterId] ?? (left?.spots === spots ? left.at : undefined);
     return at ? { at, drawn: false } : null;
@@ -2043,12 +2021,8 @@ export class World {
       this.plunge.sent();
       return; // a flier's attack is the plunge: no swing to play
     }
-    teleport.getState().end(); // an attack starting cancels the channel
-    const timing = attackTiming(
-      character.getState().character?.sheet,
-      this.cls,
-      this.timing.tickMs,
-    );
+    this.host.endChannel(); // an attack starting cancels the channel
+    const timing = attackTiming(this.host.character.now()?.sheet, this.cls, this.timing.tickMs);
     clock.begin(timing);
     const beats = this.act(timing, 'attack');
     this.myAim = { yaw: aim, until: beats.strikeEnd, target }; // facing free once it has struck, as a skill's
@@ -2148,8 +2122,8 @@ export class World {
       return;
     }
     if (skill.effect === 'buff') {
-      const points = character.getState().character?.sheet?.skills?.invested[d.skill] ?? 0;
-      skillBar.getState().buff({
+      const points = this.host.character.now()?.sheet?.skills?.invested[d.skill] ?? 0;
+      this.host.skillBar.buff({
         skill: d.skill,
         points,
         trait: d.trait,
@@ -2160,7 +2134,7 @@ export class World {
 
   /** A buff that speeds the player paces the prediction as the world moves them: faster from the input after its hit, back from the one after its end. */
   private buffPaces(skill: Skill, stage: SkillStage, timing: ActionTiming): readonly Pace[] {
-    const c = character.getState().character;
+    const c = this.host.character.now();
     const bonus =
       skill.effect === 'buff'
         ? (bonusAt(stage.bonus, c?.sheet?.skills?.invested[skill.id] ?? 0).moveSpeed ?? 0)
@@ -2174,14 +2148,14 @@ export class World {
     return [
       predictor.pace(hit, () => fast),
       predictor.pace(hit + ticksIn(stage.duration_ms, this.timing.tickMs), () => {
-        const now = character.getState().character;
+        const now = this.host.character.now();
         const sheet = {
           moveSpeed: now?.sheet?.derived?.moveSpeed ?? 0,
           skillsMoveSpeed: now?.sheet?.derivedSkills?.moveSpeed ?? 0,
         };
         const invested = now?.sheet?.skills?.invested ?? {};
         return this.moves(
-          moveSpeedWithout(sheet, now?.class ?? '', invested, skillBar.getState().buffs, skill.id),
+          moveSpeedWithout(sheet, now?.class ?? '', invested, this.host.skillBar.buffs(), skill.id),
         );
       }),
     ];
@@ -2207,7 +2181,7 @@ export class World {
 
   /** The player's own skill starts as sent: its action, beats, pace and move; the undo, for a refusal, takes them back. */
   private beginSkill(skill: Skill, stage: SkillStage): () => void {
-    teleport.getState().end(); // a skill starting cancels the channel
+    this.host.endChannel(); // a skill starting cancels the channel
     const timing = skillTiming(stage, this.timing.tickMs);
     const giveBack = this.actions?.begin(timing) ?? (() => undefined);
     const paces = this.buffPaces(skill, stage, timing);
@@ -2252,15 +2226,15 @@ export class World {
   private newSkillKeys(): SkillKeys {
     const socket = this.deps.socket;
     return new SkillKeys({
-      slots: () => skillBar.getState().slots,
+      slots: () => this.host.skillBar.slots(),
       caster: () => {
-        const c = character.getState().character;
+        const c = this.host.character.now();
         const p = this.predictor?.state;
         return c
           ? {
               invested: c.sheet?.skills?.invested ?? {},
               traits: c.sheet?.skills?.traits ?? {},
-              energy: energy.getState().shown,
+              energy: this.host.energyShown(),
               cooldownSpeed: c.sheet?.derived?.cooldownSpeed ?? 0,
               dead: this.transitionState.dead,
               cantAct: this.restrained().act,
@@ -2276,14 +2250,14 @@ export class World {
       diving: () => this.predictor?.state.plunging === true,
       tickMs: this.timing.tickMs,
       now: this.deps.now,
-      cooldowns: () => skillBar.getState().cooldowns,
-      cool: (skill, cooldown) => skillBar.getState().cool(skill, cooldown),
-      keyable: (skill) => keyable(character.getState().character?.class ?? '', skill),
+      cooldowns: () => this.host.skillBar.cooldowns(),
+      cool: (skill, cooldown) => this.host.skillBar.cool(skill, cooldown),
+      keyable: (skill) => keyable(this.host.character.now()?.class ?? '', skill),
       live: (root) => {
         const s = this.predictor?.state;
         const locked = s ? this.lock.update(s.x, s.z, this.marks) : null; // the lock the press would aim at
         const n = this.chainNow(locked);
-        return n ? liveSkill(character.getState().character?.class ?? '', root, n) : root;
+        return n ? liveSkill(this.host.character.now()?.class ?? '', root, n) : root;
       },
       remember: (skill, stage) =>
         this.chainMemory.used(
@@ -2305,26 +2279,26 @@ export class World {
           socket.sequence,
         ); // the aim, lock and way its begin just took
       },
-      notice: (text) => toasts.getState().push(text),
+      notice: (text) => this.host.toast(text),
       free: (again) => this.actions?.press('skill', again) ?? false,
       awaitCount: (again) => this.actions?.awaitCount(again) ?? false,
       begin: (skill, stage) => this.beginSkill(skill, stage),
-      spend: (cost) => energy.getState().spend(socket.sequence, cost),
+      spend: (cost) => this.host.spendEnergy(socket.sequence, cost),
     });
   }
 
   private newPotionKeys(): PotionKeys {
     return new PotionKeys({
-      vitals: () => character.getState().character,
-      useTab: () => inventory.getState().slots.use,
+      vitals: () => this.host.character.now(),
+      useTab: () => this.host.useTab(),
       use: (potion) =>
         this.deps.socket.request('useItem', {
           idempotencyKey: idempotencyKey(),
           itemId: potion.itemId,
           template: potion.template,
         }),
-      drank: (template, hp) => combatLog.getState().drank(template, hp),
-      notice: (text) => toasts.getState().push(text),
+      drank: (template, hp) => this.host.drank(template, hp),
+      notice: (text) => this.host.toast(text),
     });
   }
 
@@ -2352,7 +2326,7 @@ export class World {
 
   /** Whom the player's own heal finds, as the world picks: themselves if hurt, then the nearest hurt members it reaches. */
   private healedBy(stage: SkillStage): string[] {
-    const c = character.getState().character;
+    const c = this.host.character.now();
     const feet = this.predictor?.state;
     if (!c || !feet) {
       return [];
@@ -2368,7 +2342,7 @@ export class World {
 
   /** The party members alive on this map below full HP, but for self, and where each is drawn, null for one not yet. */
   private hurtAllies(self: string): { id: string; at: Point | null }[] {
-    return (party.getState().party?.members ?? [])
+    return (this.host.party()?.members ?? [])
       .filter(
         (m) =>
           m.characterId !== self &&
@@ -2385,7 +2359,7 @@ export class World {
   private press(sent: Promise<unknown>): void {
     sent.catch((err: unknown) => {
       if (err instanceof RequestError && err.code !== 'disconnected' && err.code !== 'timeout') {
-        toasts.getState().push(err.message);
+        this.host.toast(err.message);
       }
     });
   }
@@ -2410,12 +2384,12 @@ export class World {
 
   /** The loot key opens the loot window on the player's pouches within reach; while it's open, it takes every item in them. */
   private loot(): void {
-    const s = pouches.getState();
+    const s = this.host.pouches.state();
     if (!this.free() || s.inReach.length === 0) {
       return;
     }
-    if (!ui.getState().windows.includes('loot')) {
-      ui.getState().openWindow('loot');
+    if (!this.host.windows.open().includes('loot')) {
+      this.host.windows.openWindow('loot');
       return;
     }
     void s.take(picksInReach(s), (picks) =>
@@ -2433,14 +2407,14 @@ export class World {
     const p = this.predictor?.state;
     const inReach =
       p && this.placed && !this.transitionState.dead
-        ? pouches
-            .getState()
+        ? this.host.pouches
+            .state()
             .pouches.filter((o) => this.reachToPouch(o.x, o.y, o.z, p) <= lootData.reach)
             .map((o) => o.id)
         : [];
-    pouches.getState().setInReach(inReach);
-    if (inReach.length === 0 && ui.getState().windows.includes('loot')) {
-      ui.getState().closeWindow('loot');
+    this.host.pouches.setInReach(inReach);
+    if (inReach.length === 0 && this.host.windows.open().includes('loot')) {
+      this.host.windows.closeWindow('loot');
     }
   }
 
@@ -2459,10 +2433,10 @@ export class World {
 
   /** The NPC's dialog closes once the player dies, walks out of its reach, or leaves its map. */
   private closeDialogOutOfReach(): void {
-    if (!ui.getState().windows.includes('npc')) {
+    if (!this.host.windows.open().includes('npc')) {
       return;
     }
-    const dialog = quests.getState().dialog;
+    const dialog = this.host.windows.dialog();
     const npc = dialog ? npcById(dialog.npcId) : undefined;
     const p = this.predictor?.state;
     if (
@@ -2472,7 +2446,7 @@ export class World {
       this.reachTo(npc, p) > npcData.talk_reach ||
       this.transitionState.dead
     ) {
-      ui.getState().closeWindow('npc');
+      this.host.windows.closeWindow('npc');
     }
   }
 
@@ -2480,11 +2454,11 @@ export class World {
   private closeShopOutOfReach(): void {
     const p = this.predictor?.state;
     for (const [name, id] of [
-      ['shop', shop.getState().npcId],
-      ['market', market.getState().npcId],
-      ['forge', forge.getState().npcId],
+      ['shop', this.host.windows.shopNpc()],
+      ['market', this.host.windows.marketNpc()],
+      ['forge', this.host.windows.forgeNpc()],
     ] as const) {
-      if (!ui.getState().windows.includes(name)) {
+      if (!this.host.windows.open().includes(name)) {
         continue;
       }
       const npc = id ? npcById(id) : undefined;
@@ -2495,7 +2469,7 @@ export class World {
         this.reachTo(npc, p) > npcData.talk_reach ||
         this.transitionState.dead
       ) {
-        ui.getState().closeWindow(name);
+        this.host.windows.closeWindow(name);
       }
     }
   }
@@ -2504,14 +2478,10 @@ export class World {
   private showPrompt(): void {
     const p = this.predictor?.state;
     const map = this.map;
-    const key = keyOf(
-      keyTable(settings.getState().keys),
-      'talk',
-      keyboardLayout.getState().printed,
-    );
+    const key = keyOf(keyTable(this.host.settings.keys()), 'talk', this.host.settings.printed());
     const portal = p && map && this.free() ? standsIn(p, map) : undefined;
     const npc =
-      p && !portal && this.free() && !ui.getState().windows.includes('npc')
+      p && !portal && this.free() && !this.host.windows.open().includes('npc')
         ? this.nearestInReach(p)
         : undefined;
     if (portal && map) {
@@ -2528,9 +2498,9 @@ export class World {
 
   /** The loot key's prompt over the nearest pouch in reach while the loot window is shut. */
   private showLootPrompt(p: State | undefined): void {
-    const s = pouches.getState();
+    const s = this.host.pouches.state();
     const near =
-      p && this.free() && !ui.getState().windows.includes('loot')
+      p && this.free() && !this.host.windows.open().includes('loot')
         ? s.pouches
             .filter((o) => s.inReach.includes(o.id))
             .map((o) => ({ o, d: this.reachToPouch(o.x, o.y, o.z, p) }))
@@ -2540,11 +2510,7 @@ export class World {
       this.labels.set('loot-prompt', 'prompt', '', 0, 0, 0);
       return;
     }
-    const key = keyOf(
-      keyTable(settings.getState().keys),
-      'loot',
-      keyboardLayout.getState().printed,
-    );
+    const key = keyOf(keyTable(this.host.settings.keys()), 'loot', this.host.settings.printed());
     this.labels.set(
       'loot-prompt',
       'prompt',
@@ -2586,7 +2552,7 @@ export class World {
 
   /** Each NPC's name, and over it the marker of what it has for the player. */
   private showMarkers(): void {
-    const player = questPlayer();
+    const player = this.host.questPlayer();
     for (const { npc, y } of this.npcViews.values()) {
       const id = npc.id;
       const top = y + movement.height + NAME_LIFT_M;
@@ -2607,7 +2573,7 @@ export class World {
   /** Into a region's area, on a join or a step: its banner, its name and a hunting area's levels. */
   private enteredArea(id: string): void {
     this.areaId = id;
-    mapView.getState().inArea(id);
+    this.host.map.inArea(id);
     const a = this.area();
     if (a) {
       this.banner(a.kind === 'hunting' ? `${a.name} · Lv ${a.levels[0]}–${a.levels[1]}` : a.name);
@@ -2671,18 +2637,18 @@ export class World {
         this.myDodge = null;
         this.actions?.reset();
         this.lock.clear();
-        skillBar.getState().endBuffs(); // the world ends them at death
-        character.getState().setDead(true);
-        ui.getState().closeWindow('npc');
-        ui.getState().closeWindow('shop');
-        ui.getState().closeWindow('market');
+        this.host.skillBar.endBuffs(); // the world ends them at death
+        this.host.character.setDead(true);
+        this.host.windows.closeWindow('npc');
+        this.host.windows.closeWindow('shop');
+        this.host.windows.closeWindow('market');
         return;
       case 'respawn-here':
         this.myDodge = null;
         this.actions?.reset(); // a round's reset gets up the one still standing too, mid-swing or mid-dodge (pvp.md section 7)
         this.lock.clear();
-        character.getState().setHp(a.hp);
-        character.getState().setDead(false);
+        this.host.character.setHp(a.hp);
+        this.host.character.setDead(false);
         if (this.latestMe && !this.latestMe.dead) {
           this.placeAt(this.latestMe); // the world sends a tick's frame before its events, so the respawn's frame came first
         } else {
@@ -2690,7 +2656,7 @@ export class World {
         }
         return;
       case 'change-map':
-        character.getState().setDead(false);
+        this.host.character.setDead(false);
         this.restartOn(a.mapId, this.tickRateHz, true, a.at);
         return;
     }
@@ -2736,7 +2702,7 @@ export class World {
     this.remoteViews.clear();
     this.remoteAims.clear();
     this.deadRemotes.clear();
-    nearby.reset();
+    this.host.forgetNearby();
     for (const v of this.mobViews.values()) {
       v.dispose();
     }
@@ -2750,7 +2716,7 @@ export class World {
     }
     this.dying.length = 0;
     this.pouchMarks?.dispose();
-    pouches.getState().setInReach([]);
+    this.host.pouches.setInReach([]);
   }
 
   /** Takes the map down: its scene and all it drew, its listeners and keys' state; the next build starts afresh. */
@@ -2794,8 +2760,8 @@ export class World {
     this.remoteLooks = new Map();
     this.leftSight.clear(); // where a member was last drawn is the old map's
     this.lastTick = 0; // the next map's clock is its own
-    target.getState().show(null);
-    mapView.reset();
+    this.host.showTarget(null);
+    this.host.map.reset();
     this.lockedAt = null;
     this.lockedId = null;
     this.marksDue = 0;
@@ -2808,7 +2774,7 @@ export class World {
     this.setStalled(false);
     if (this.groundHeld) {
       this.groundHeld = false;
-      connection.getState().setGroundLoading(false);
+      this.host.setGroundLoading(false);
     }
     this.session?.dispose(); // its scene and all made on it, the last made first; a region's chunk work and stones' listener outlive the scene
     this.session = null;
