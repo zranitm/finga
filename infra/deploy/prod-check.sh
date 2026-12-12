@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.." # the release's root, where prod.env's paths start
 set -a
-# shellcheck source=prod.env
+# shellcheck source=/dev/null # prod.env is plain assignments; its variables are Compose's
 . infra/deploy/prod.env
 export REGISTRY=registry.invalid IMAGE_TAG=check DEPLOY_SHARED_DIR=/nonexistent FINGA_POSTGRES_PASSWORD=check FINGA_GRAFANA_PASSWORD=check
 set +a
