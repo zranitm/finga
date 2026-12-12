@@ -37,7 +37,7 @@ config:        ## print the Compose configuration make up runs (FORMAT=json for 
 	$(COMPOSE) config --format $(or $(FORMAT),yaml)
 	$(if $(OBS),$(OBS_COMPOSE) config --format $(or $(FORMAT),yaml))
 
-prod-check:    ## production's Compose config, rendered from infra/deploy/prod.env as the deploy does, keeps the admin API off and unreachable (CI runs it)
+prod-check:    ## production's Compose config, rendered from infra/deploy/prod.env as the deploy does, keeps the admin API off and unreachable, Grafana closed and no default password (CI runs it)
 	@infra/deploy/prod-check.sh
 
 down:          ## stop everything and drop the database volume (and containers of services the Compose file no longer has)

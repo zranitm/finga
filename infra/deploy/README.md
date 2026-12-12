@@ -23,9 +23,9 @@ flowchart LR
 |---|---|---|
 | The game, migrations, nginx | ECR images tagged with the commit SHA | They ship together: one SHA, every image |
 | Compose files, nginx TLS include, deploy scripts | `infra/` as a tarball in S3, one per SHA | The deploy logic always matches the release it deploys |
-| Postgres password, Origin CA key and cert, nginx real-IP list | SSM Parameter Store (SecureString) | Nothing secret in the repo or the images |
+| Postgres and Grafana passwords, Origin CA key and cert, nginx real-IP list | SSM Parameter Store (SecureString) | Nothing secret in the repo or the images |
 | Postgres data | A Docker volume on the instance's encrypted EBS volume | Nightly `pg_dump` to S3 and daily EBS snapshots |
-| Grafana | `127.0.0.1:3000` on the instance | Anonymous admin, so never public: reach it through an SSM tunnel |
+| Grafana | `127.0.0.1:3000` on the instance | Logs in as `admin` with the password from SSM (`env/FINGA_GRAFANA_PASSWORD`), and stays on loopback: reach it through an SSM tunnel |
 
 Nothing listens to the internet except nginx on 443, and the security group lets only Cloudflare's ranges reach it.
 There is no SSH: you and CI reach the instance through SSM.
@@ -175,7 +175,7 @@ sudo finga-compose exec postgres psql -U finga
 
 `finga-compose` is `docker compose` with the current release's files, settings and secrets.
 
-**Grafana.** `$(terraform output -raw grafana_tunnel)`, then open http://localhost:3000.
+**Grafana.** `$(terraform output -raw grafana_tunnel)`, then open http://localhost:3000 and sign in as `admin`; the password is `aws ssm get-parameter --name /finga/prod/env/FINGA_GRAFANA_PASSWORD --with-decryption --query Parameter.Value --output text`.
 
 **Roll back or redeploy** any commit whose images ECR still keeps (the last 30): Actions → deploy → Run workflow
 with the SHA, or `sudo compose-release <sha>` on the host. Rolling back across a migration is safe only if that
