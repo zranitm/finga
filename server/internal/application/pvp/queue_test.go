@@ -106,7 +106,18 @@ type store struct {
 }
 
 func newStore() *store {
-	return &store{ratings: map[kernel.CharacterID]model.Rating{}, matches: map[kernel.MatchID]model.Rated{}, recorded: map[kernel.MatchID]string{}, stored: map[kernel.MatchID]model.Match{}, told: map[kernel.MatchID]map[kernel.CharacterID]bool{}, hold: map[kernel.MatchID]chan struct{}{}, modes: map[string]map[kernel.CharacterID]model.Rating{}, builds: map[kernel.CharacterID]model.Build{}, stall: map[kernel.CharacterID]bool{}, stalled: map[kernel.CharacterID]time.Duration{}}
+	return &store{
+		ratings:  map[kernel.CharacterID]model.Rating{},
+		matches:  map[kernel.MatchID]model.Rated{},
+		recorded: map[kernel.MatchID]string{},
+		stored:   map[kernel.MatchID]model.Match{},
+		told:     map[kernel.MatchID]map[kernel.CharacterID]bool{},
+		hold:     map[kernel.MatchID]chan struct{}{},
+		modes:    map[string]map[kernel.CharacterID]model.Rating{},
+		builds:   map[kernel.CharacterID]model.Build{},
+		stall:    map[kernel.CharacterID]bool{},
+		stalled:  map[kernel.CharacterID]time.Duration{},
+	}
 }
 
 func (s *store) Ratings(_ context.Context, id kernel.CharacterID) (map[string]model.Rating, error) {
@@ -221,7 +232,12 @@ func (s *store) Rating(_ context.Context, id kernel.CharacterID, _ string) (mode
 	return r, ok, nil
 }
 
-func (s *store) Record(_ context.Context, m model.Match, characters []kernel.CharacterID, rate func(map[kernel.CharacterID]model.Rating) model.Rated) ([]model.Fighter, error) {
+func (s *store) Record(
+	_ context.Context,
+	m model.Match,
+	characters []kernel.CharacterID,
+	rate func(map[kernel.CharacterID]model.Rating) model.Rated,
+) ([]model.Fighter, error) {
 	s.mu.Lock()
 	hold := s.hold[m.ID]
 	s.mu.Unlock()
@@ -235,7 +251,14 @@ func (s *store) Record(_ context.Context, m model.Match, characters []kernel.Cha
 		for _, f := range done.Fighters {
 			if !f.Character.IsZero() {
 				r := s.ratings[f.Character]
-				f.After = model.Rating{Mu: f.After.Mu, Sigma: f.After.Sigma, Matches: r.Matches, Wins: r.Wins, Losses: r.Losses, Draws: r.Draws}
+				f.After = model.Rating{
+					Mu:      f.After.Mu,
+					Sigma:   f.After.Sigma,
+					Matches: r.Matches,
+					Wins:    r.Wins,
+					Losses:  r.Losses,
+					Draws:   r.Draws,
+				}
 				f.Before = model.Rating{Mu: f.Before.Mu, Sigma: f.Before.Sigma}
 				out = append(out, f)
 			}
@@ -270,7 +293,17 @@ func (s *store) Untold(_ context.Context, id kernel.CharacterID) ([]model.Untold
 		for _, f := range rated.Fighters {
 			if f.Untold && f.Character == id && !s.told[mid][id] {
 				m := s.stored[mid]
-				out = append(out, model.Untold{Match: mid, Mode: m.Mode, Ended: m.Ended, Winner: m.Winner, Side: f.Side, Left: f.Left})
+				out = append(
+					out,
+					model.Untold{
+						Match:  mid,
+						Mode:   m.Mode,
+						Ended:  m.Ended,
+						Winner: m.Winner,
+						Side:   f.Side,
+						Left:   f.Left,
+					},
+				)
 			}
 		}
 	}
@@ -374,9 +407,30 @@ func seeded(t *testing.T, seed uint64) fixture {
 // seededWith is a fixture over data whose bots are drawn from seed.
 func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 	t.Helper()
-	f := fixture{world: &world{cant: map[kernel.CharacterID]error{}, builds: map[kernel.CharacterID][]model.Build{}}, store: newStore(), chars: &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}}, items: &items{has: map[kernel.AccountID]map[string]bool{}}, notes: &notes{got: map[kernel.CharacterID][]pvp.Delivery{}}, social: &social{}, data: data}
+	f := fixture{
+		world:  &world{cant: map[kernel.CharacterID]error{}, builds: map[kernel.CharacterID][]model.Build{}},
+		store:  newStore(),
+		chars:  &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
+		items:  &items{has: map[kernel.AccountID]map[string]bool{}},
+		notes:  &notes{got: map[kernel.CharacterID][]pvp.Delivery{}},
+		social: &social{},
+		data:   data,
+	}
 	log := slog.New(slog.DiscardHandler)
-	f.svc = pvp.NewCases(pvp.CasesDeps{Data: data, World: f.world, Social: f.social, Characters: f.chars, Store: f.store, Items: f.items, Notifier: f.notes, Logger: log, Panics: panics.NewRecorder(log, nil), Rand: rand.New(rand.NewPCG(seed, 2))}) //nolint:gosec // a test's bots
+	f.svc = pvp.NewCases(
+		pvp.CasesDeps{
+			Data:       data,
+			World:      f.world,
+			Social:     f.social,
+			Characters: f.chars,
+			Store:      f.store,
+			Items:      f.items,
+			Notifier:   f.notes,
+			Logger:     log,
+			Panics:     panics.NewRecorder(log, nil),
+			Rand:       rand.New(rand.NewPCG(seed, 2)),
+		},
+	) //nolint:gosec // a test's bots
 	return f
 }
 
@@ -410,7 +464,11 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 		}
 		wait(time.Second)
 		offer, ok := last[pvp.Offered](f.notes, ayla)
-		if other, _ := last[pvp.Offered](f.notes, robin); !ok || offer.Bots != 0 || offer.Offer != other.Offer || offer.Until != f.data.Pvp().Queue.Offer {
+		if other, _ := last[pvp.Offered](
+			f.notes,
+			robin,
+		); !ok || offer.Bots != 0 || offer.Offer != other.Offer ||
+			offer.Until != f.data.Pvp().Queue.Offer {
 			t.Fatalf("offers %+v and %+v, want one for both, no bots", offer, other)
 		}
 		for _, id := range []kernel.CharacterID{ayla, robin} {
@@ -422,7 +480,8 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 			t.Fatalf("opened %+v, want one match", f.world.opened)
 		}
 		spec := f.world.opened[0]
-		if spec.Mode != "duel" || len(spec.Sides[0]) != 1 || len(spec.Sides[1]) != 1 || spec.Sides[0][0].Character == spec.Sides[1][0].Character {
+		if spec.Mode != "duel" || len(spec.Sides[0]) != 1 || len(spec.Sides[1]) != 1 ||
+			spec.Sides[0][0].Character == spec.Sides[1][0].Character {
 			t.Fatalf("spec %+v, want Ayla and Robin a side each", spec)
 		}
 		if err := f.svc.Leave(ctx, ayla); !errors.Is(err, kernel.ErrPvpNotQueued) {
@@ -514,7 +573,9 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); !errors.Is(err, kernel.ErrPvpOfferGone) {
 			t.Fatalf("accepting a declined offer: %v, want ErrOfferGone", err)
 		}
-		wait(f.data.Pvp().Queue.BotsAfter - time.Second) // bots_after since she joined, a second less since she went back
+		wait(
+			f.data.Pvp().Queue.BotsAfter - time.Second,
+		) // bots_after since she joined, a second less since she went back
 		if o, _ := last[pvp.Offered](f.notes, ayla); o.Bots != 1 {
 			t.Fatal("the wait didn't count from when Ayla first joined")
 		}
@@ -597,7 +658,9 @@ func TestAnOutcomeRatesItsPlayersOnce(t *testing.T) {
 		if !ok || e.Outcome != pvp.Win || e.Wins != [2]int{2, 1} || e.Rating == nil {
 			t.Fatalf("Ayla heard %+v, want her win with its rating", f.notes.of(ayla))
 		}
-		if e.Rating.Before != 1000 || e.Rating.After <= e.Rating.Before || e.Rating.PlacementLeft != f.data.Pvp().Rating.Placement-1 || e.Rating.RankBefore != "bronze" {
+		if e.Rating.Before != 1000 || e.Rating.After <= e.Rating.Before ||
+			e.Rating.PlacementLeft != f.data.Pvp().Rating.Placement-1 ||
+			e.Rating.RankBefore != "bronze" {
 			t.Fatalf("rating change %+v", *e.Rating)
 		}
 		rt := f.store.ratings[ayla]
@@ -611,7 +674,12 @@ func TestAnOutcomeRatesItsPlayersOnce(t *testing.T) {
 		f.svc.Record(context.Background(), r)
 		again, _ := last[pvp.Ended](f.notes, ayla)
 		if f.store.ratings[ayla] != rt || again.Rating == nil || *again.Rating != *e.Rating {
-			t.Fatalf("a repeat moved the rating to %+v, or told %+v; want it kept and told as before, %+v", f.store.ratings[ayla], again.Rating, *e.Rating)
+			t.Fatalf(
+				"a repeat moved the rating to %+v, or told %+v; want it kept and told as before, %+v",
+				f.store.ratings[ayla],
+				again.Rating,
+				*e.Rating,
+			)
 		}
 	})
 }
@@ -624,8 +692,14 @@ func TestABattleCountsTheRecordAndMovesNoRating(t *testing.T) {
 		placement := f.data.Pvp().Rating.Placement
 		for k := range placement {
 			r := model.Result{
-				Match: kernel.NewMatchID(), Mode: "battle", Winner: 1, Score: [2]int{1000, 640},
-				Sides: [2][]model.Outcome{{{Character: ayla}, {Tier: "novice"}}, {{Character: bram, Left: true}, {Tier: "adept"}}},
+				Match:  kernel.NewMatchID(),
+				Mode:   "battle",
+				Winner: 1,
+				Score:  [2]int{1000, 640},
+				Sides: [2][]model.Outcome{
+					{{Character: ayla}, {Tier: "novice"}},
+					{{Character: bram, Left: true}, {Tier: "adept"}},
+				},
 			}
 			f.svc.Record(context.Background(), r)
 			if f.store.recorded[r.Match] != "battle" {
@@ -653,14 +727,24 @@ func TestALostCommitStillTellsTheRating(t *testing.T) {
 		f := newFixture(t)
 		f.store.lost = 1
 		ayla := kernel.NewCharacterID()
-		f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: "duel", Winner: 2, Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}}})
+		f.svc.Record(
+			context.Background(),
+			model.Result{
+				Match:  kernel.NewMatchID(),
+				Mode:   "duel",
+				Winner: 2,
+				Sides:  [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
+			},
+		)
 		var ended []pvp.Ended
 		for _, d := range f.notes.of(ayla) {
 			if e, ok := d.(pvp.Ended); ok {
 				ended = append(ended, e)
 			}
 		}
-		if len(ended) != 1 || ended[0].Outcome != pvp.Loss || ended[0].Rating == nil || ended[0].Rating.After >= ended[0].Rating.Before || ended[0].Rating.PlacementLeft != f.data.Pvp().Rating.Placement-1 {
+		if len(ended) != 1 || ended[0].Outcome != pvp.Loss || ended[0].Rating == nil ||
+			ended[0].Rating.After >= ended[0].Rating.Before ||
+			ended[0].Rating.PlacementLeft != f.data.Pvp().Rating.Placement-1 {
 			t.Fatalf("Ayla heard %+v, want one loss with its rating", ended)
 		}
 	})

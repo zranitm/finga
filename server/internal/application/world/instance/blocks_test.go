@@ -68,8 +68,12 @@ const blockSkills = `  - id: test_bulwark
 func blockData(t *testing.T, attacks string) *gamedata.Data {
 	t.Helper()
 	return skillDataWith(t, map[string]func(string) string{
-		"classes.yaml": edit(t, "bastion, rally]", "bastion, rally, test_bulwark, test_brief, test_shell, test_sidestep]"),
-		"skills.yaml":  func(s string) string { return s + blockSkills },
+		"classes.yaml": edit(
+			t,
+			"bastion, rally]",
+			"bastion, rally, test_bulwark, test_brief, test_shell, test_sidestep]",
+		),
+		"skills.yaml": func(s string) string { return s + blockSkills },
 		"mobs.yaml": func(s string) string {
 			s = edit(t, "attacks: [{use: hop}]", "attacks: "+attacks)(s)
 			return edit(t, "hp: 34", "hp: 1000000")(s)
@@ -135,7 +139,13 @@ func TestABlockStopsEachKindOfMobAttackFromTheFront(t *testing.T) {
 	}{{"bite", nextToSlime}, {"hop", nextToSlime}, {"charge", nextToSlime}, {"spit", farFromSlime}} {
 		t.Run(c.use, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				inst, stop := worldtest.RunMap(t, blockData(t, "[{use: "+c.use+", status: {id: slow, time: 2s}}]"), arena(t, time.Hour), nil, worldtest.Options{})
+				inst, stop := worldtest.RunMap(
+					t,
+					blockData(t, "[{use: "+c.use+", status: {id: slow, time: 2s}}]"),
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{},
+				)
 				defer stop()
 				tick(1)
 				p := blocker(c.z)
@@ -148,8 +158,14 @@ func TestABlockStopsEachKindOfMobAttackFromTheFront(t *testing.T) {
 				}
 				tick(2)
 				v, _ := s.Own(p.ID)
-				if v.HP != before.HP || v.State.X != before.State.X || v.State.Z != before.State.Z || v.Invulnerable || len(v.Statuses) != 0 {
-					t.Fatalf("after the blocked %s %+v, want the HP and place of %+v, no guard and no slow", c.use, v, before)
+				if v.HP != before.HP || v.State.X != before.State.X || v.State.Z != before.State.Z || v.Invulnerable ||
+					len(v.Statuses) != 0 {
+					t.Fatalf(
+						"after the blocked %s %+v, want the HP and place of %+v, no guard and no slow",
+						c.use,
+						v,
+						before,
+					)
 				}
 				if got := energiesTold(s); !slices.Equal(got, []int{3, 5}) {
 					t.Fatalf("energy told %v, want 3, then the block's 2", got)
@@ -173,7 +189,13 @@ func TestABlockHoldsFromItsFirstTickToItsLast(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				inst, stop := worldtest.RunMap(t, blockData(t, "[{use: bite}]"), arena(t, time.Hour), nil, worldtest.Options{})
+				inst, stop := worldtest.RunMap(
+					t,
+					blockData(t, "[{use: bite}]"),
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{},
+				)
 				defer stop()
 				tick(1)
 				p := blocker(nextToSlime)
@@ -206,13 +228,20 @@ func TestABlockCoversTheFrontHalf(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				inst, stop := worldtest.RunMap(t, blockData(t, "[{use: bite}]"), arena(t, time.Hour), nil, worldtest.Options{})
+				inst, stop := worldtest.RunMap(
+					t,
+					blockData(t, "[{use: bite}]"),
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{},
+				)
 				defer stop()
 				tick(1)
 				p := blocker(nextToSlime)
 				s := join(t, inst, p)
 				guarded(t, inst, p.ID, "test_bulwark", c.aim)
-				if hit := mobHitsOn(t, s, p.ID, 1)[0]; hit.Block != c.blocked || !c.blocked && hit.Amount == 0 && !hit.Miss {
+				if hit := mobHitsOn(t, s, p.ID, 1)[0]; hit.Block != c.blocked ||
+					!c.blocked && hit.Amount == 0 && !hit.Miss {
 					t.Fatalf("a bite from the north on a block at yaw %v: %+v, want blocked %v", c.aim, hit, c.blocked)
 				}
 			})
@@ -280,10 +309,17 @@ func TestABossSlamGoesThroughABlock(t *testing.T) {
 			hits := mobHitsWithin(t, s, p.ID, 3) // the hop, the slam, the next hop
 			hop, slam, next := hits[0], hits[1], hits[2]
 			if !hop.Block || slam.Block || slam.Dodge || next.Block {
-				t.Fatalf("King Slime's hop, slam and hop on a block: %+v, want the first hop blocked, the slam through it, and its stun ending the block", hits)
+				t.Fatalf(
+					"King Slime's hop, slam and hop on a block: %+v, want the first hop blocked, the slam through it, and its stun ending the block",
+					hits,
+				)
 			}
 			if next.Tick > hop.Tick+uint64(10*time.Second/worldtest.TickInterval) {
-				t.Fatalf("the next hop at tick %d, past the block's 10 s from %d: it shows nothing", next.Tick, hop.Tick)
+				t.Fatalf(
+					"the next hop at tick %d, past the block's 10 s from %d: it shows nothing",
+					next.Tick,
+					hop.Tick,
+				)
 			}
 		})
 	})
@@ -320,7 +356,13 @@ func TestABlockedFollowUpHoldsWithinItsWindow(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				inst, stop := worldtest.RunMap(t, blockData(t, "[{use: bite}]"), arena(t, time.Hour), nil, worldtest.Options{})
+				inst, stop := worldtest.RunMap(
+					t,
+					blockData(t, "[{use: bite}]"),
+					arena(t, time.Hour),
+					nil,
+					worldtest.Options{},
+				)
 				defer stop()
 				tick(1)
 				p := blocker(nextToSlime)
@@ -328,7 +370,18 @@ func TestABlockedFollowUpHoldsWithinItsWindow(t *testing.T) {
 				s := join(t, inst, p)
 				seq := worldtest.Walk(inst, p.ID, 0, sim.Input{}, 1)
 				if !c.block {
-					if err := press(t, inst, p.ID, "ground_slam", "bastion", 0, seq); !errors.Is(err, kernel.ErrSkillChainNotReady) {
+					if err := press(
+						t,
+						inst,
+						p.ID,
+						"ground_slam",
+						"bastion",
+						0,
+						seq,
+					); !errors.Is(
+						err,
+						kernel.ErrSkillChainNotReady,
+					) {
 						t.Fatalf("Ground Slam with no block: %v, want ErrChainNotReady", err)
 					}
 					return
@@ -385,8 +438,14 @@ func TestDeflectBlocksThenLeaps(t *testing.T) {
 		way := sim.Way{Z: -1, Length: 2} // back, from the slime north
 		pressedAt := seq
 		pressed, _ := s.Own(p.ID)
-		done := useWay(inst, p.ID, "deflect", way, seq) // aimed north, its 12 ticks of guard hold the bite, 12 into its windup
-		tick(1)                                         // cast before the next input, so it counts from this one
+		done := useWay(
+			inst,
+			p.ID,
+			"deflect",
+			way,
+			seq,
+		) // aimed north, its 12 ticks of guard hold the bite, 12 into its windup
+		tick(1) // cast before the next input, so it counts from this one
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
@@ -409,8 +468,13 @@ func TestDeflectBlocksThenLeaps(t *testing.T) {
 		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 		leap := sim.Dash(still, way, 6*3, sim.StopAtMob, true, data.Movement()) // 300 ms, three sub-steps a tick
 		got, want := viewAfter(t, s, p.ID, seq), replayed(leap, 1, m.Geometry, data.Movement())
-		if got.X != want.X || got.Z != want.Z || got.Move != want.Move || got.OnGround { // its hop's arc goes by the player's own move speed
-			t.Fatalf("on the input after the guard %+v, want the leap's first three sub-steps %+v, off the ground", got, want)
+		if got.X != want.X || got.Z != want.Z || got.Move != want.Move ||
+			got.OnGround { // its hop's arc goes by the player's own move speed
+			t.Fatalf(
+				"on the input after the guard %+v, want the leap's first three sub-steps %+v, off the ground",
+				got,
+				want,
+			)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 5)
 		if got := viewAfter(t, s, p.ID, seq); math.Abs(still.Z-got.Z-2) > 1e-9 || got.Move != (sim.Move{}) {
@@ -426,7 +490,11 @@ func TestDeflectBlocksThenLeaps(t *testing.T) {
 func TestAStunInDeflectsGuardDropsItsLeap(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := skillDataWith(t, map[string]func(string) string{
-			"mobs.yaml": edit(t, "attacks: [{use: hop, distance: 5, spread: 1, cooldown: 4750ms}, {use: slam, cooldown: 9250ms}]", "attacks: [{use: slam, cooldown: 9250ms}]"),
+			"mobs.yaml": edit(
+				t,
+				"attacks: [{use: hop, distance: 5, spread: 1, cooldown: 4750ms}, {use: slam, cooldown: 9250ms}]",
+				"attacks: [{use: slam, cooldown: 9250ms}]",
+			),
 		})
 		inst, stop := worldtest.RunMap(t, data, kingArena(t), nil, worldtest.Options{})
 		defer stop()
@@ -438,7 +506,13 @@ func TestAStunInDeflectsGuardDropsItsLeap(t *testing.T) {
 		for len(worldtest.TicksMobAttacked(s)) == 0 {
 			seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 1)
 		}
-		seq = worldtest.Walk(inst, p.ID, seq, sim.Input{}, 12) // the slam's 20 ticks of windup land 8 into the guard: 400 ms
+		seq = worldtest.Walk(
+			inst,
+			p.ID,
+			seq,
+			sim.Input{},
+			12,
+		) // the slam's 20 ticks of windup land 8 into the guard: 400 ms
 		pressedAt := seq
 		pressed, _ := s.Own(p.ID)
 		done := useWay(inst, p.ID, "deflect", sim.Way{Z: -1, Length: 2}, seq) // aimed at the king, leaping back from it
@@ -452,7 +526,11 @@ func TestAStunInDeflectsGuardDropsItsLeap(t *testing.T) {
 			own, _ := s.Own(p.ID)
 			lowest = min(lowest, own.State.Z)
 			if own.State.Move != (sim.Move{}) {
-				t.Fatalf("input %d after the press %+v, want no leap under the stun nor after it", seq-pressedAt, own.State)
+				t.Fatalf(
+					"input %d after the press %+v, want no leap under the stun nor after it",
+					seq-pressedAt,
+					own.State,
+				)
 			}
 		}
 		hits := damages(s)
@@ -469,10 +547,20 @@ func TestAStunInDeflectsGuardDropsItsLeap(t *testing.T) {
 			}
 		}
 		if in := hits[0].Tick - guardFrom; hits[0].Tick >= guardTo || in < 6 || in > 10 {
-			t.Fatalf("the slam at tick %d, %d into the guard from %d to %d, want it near 8: 400 ms", hits[0].Tick, in, guardFrom, guardTo)
+			t.Fatalf(
+				"the slam at tick %d, %d into the guard from %d to %d, want it near 8: 400 ms",
+				hits[0].Tick,
+				in,
+				guardFrom,
+				guardTo,
+			)
 		}
 		if pressed.State.Z-lowest > 0.5+1e-9 {
-			t.Fatalf("went %v m back of %v, want the slam's 0.5 m knockback at most, no 2 m leap", pressed.State.Z-lowest, pressed.State.Z)
+			t.Fatalf(
+				"went %v m back of %v, want the slam's 0.5 m knockback at most, no 2 m leap",
+				pressed.State.Z-lowest,
+				pressed.State.Z,
+			)
 		}
 	})
 }

@@ -18,7 +18,12 @@ type Expander struct {
 
 // NewExpander is an expander for the player of that id, whose own steps it leaves out: their own view comes whole.
 func NewExpander(me string) *Expander {
-	return &Expander{me: me, players: map[uint32]*clientv1.PlayerView{}, slots: map[string]uint32{}, mobs: map[uint32]*clientv1.MobView{}}
+	return &Expander{
+		me:      me,
+		players: map[uint32]*clientv1.PlayerView{},
+		slots:   map[string]uint32{},
+		mobs:    map[uint32]*clientv1.MobView{},
+	}
 }
 
 // Snapshot takes a map's join: the views it holds, from which the steps that follow run.
@@ -106,7 +111,13 @@ func atCentimetre(x, y, z *float64) {
 // steppedPlayer is v after s: its place moved by whole centimetres from where v's rounds to, the rest as s says.
 func steppedPlayer(v *clientv1.PlayerView, s *clientv1.PlayerStep) *clientv1.PlayerView {
 	out := proto.Clone(v).(*clientv1.PlayerView)
-	out.X, out.Y, out.Z = quant.Metres(quant.Position(v.X)+s.Dx), quant.Metres(quant.Position(v.Y)+s.Dy), quant.Metres(quant.Position(v.Z)+s.Dz)
+	out.X, out.Y, out.Z = quant.Metres(
+		quant.Position(v.X)+s.Dx,
+	), quant.Metres(
+		quant.Position(v.Y)+s.Dy,
+	), quant.Metres(
+		quant.Position(v.Z)+s.Dz,
+	)
 	if s.Vx != nil {
 		out.Vx = quant.MetresPerSecond(s.GetVx())
 	}
@@ -151,7 +162,13 @@ func steppedPlayer(v *clientv1.PlayerView, s *clientv1.PlayerStep) *clientv1.Pla
 
 func steppedMob(m *clientv1.MobView, s *clientv1.MobStep) *clientv1.MobView {
 	out := proto.Clone(m).(*clientv1.MobView)
-	out.X, out.Y, out.Z = quant.Metres(quant.Position(m.X)+s.Dx), quant.Metres(quant.Position(m.Y)+s.Dy), quant.Metres(quant.Position(m.Z)+s.Dz)
+	out.X, out.Y, out.Z = quant.Metres(
+		quant.Position(m.X)+s.Dx,
+	), quant.Metres(
+		quant.Position(m.Y)+s.Dy,
+	), quant.Metres(
+		quant.Position(m.Z)+s.Dz,
+	)
 	if s.Yaw != nil {
 		out.Yaw = quant.Radians(s.GetYaw())
 	}

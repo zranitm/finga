@@ -18,16 +18,39 @@ func TestNoRegionHasAOneWayPocket(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			m, _ := data.Map(id)
 			if got := m.Grid().Stranded(mapfile.Point(plan.Start.At), p.Radius, rise); len(got) > 0 {
-				t.Fatalf("%d cells reached from the start lead back to it by no steps, such as %v", len(got), got[:min(len(got), 5)])
+				t.Fatalf(
+					"%d cells reached from the start lead back to it by no steps, such as %v",
+					len(got),
+					got[:min(len(got), 5)],
+				)
 			}
 		})
 	}
 	banked := func(banks string) regiongen.Plan {
 		plan := flatRegion()
 		plan.Features = []regiongen.Feature{
-			{Plateau: &regiongen.Plateau{Area: [][2]float64{{0, 0}, {128, 0}, {128, 40}, {0, 40}}, Height: 6, Edge: regiongen.Ramp}},
-			{River: &regiongen.River{Path: [][2]float64{{0, 70}, {64, 80}, {128, 70}}, Width: 8, Depth: 2, Banks: banks}},
-			{Lake: &regiongen.Lake{Area: [][2]float64{{80, 20}, {110, 20}, {110, 45}, {80, 45}}, Depth: 3, Banks: banks}},
+			{
+				Plateau: &regiongen.Plateau{
+					Area:   [][2]float64{{0, 0}, {128, 0}, {128, 40}, {0, 40}},
+					Height: 6,
+					Edge:   regiongen.Ramp,
+				},
+			},
+			{
+				River: &regiongen.River{
+					Path:  [][2]float64{{0, 70}, {64, 80}, {128, 70}},
+					Width: 8,
+					Depth: 2,
+					Banks: banks,
+				},
+			},
+			{
+				Lake: &regiongen.Lake{
+					Area:  [][2]float64{{80, 20}, {110, 20}, {110, 45}, {80, 45}},
+					Depth: 3,
+					Banks: banks,
+				},
+			},
 		}
 		return plan
 	}
@@ -50,7 +73,15 @@ func TestNoRegionHasAOneWayPocket(t *testing.T) {
 	})
 	t.Run("a pit", func(t *testing.T) {
 		plan := flatRegion()
-		plan.Features = []regiongen.Feature{{Plateau: &regiongen.Plateau{Area: [][2]float64{{40, 40}, {56, 40}, {56, 56}, {40, 56}}, Height: -4, Edge: regiongen.Cliff}}}
+		plan.Features = []regiongen.Feature{
+			{
+				Plateau: &regiongen.Plateau{
+					Area:   [][2]float64{{40, 40}, {56, 40}, {56, 56}, {40, 56}},
+					Height: -4,
+					Edge:   regiongen.Cliff,
+				},
+			},
+		}
 		r, err := regiongen.Generate(plan, shippedKit(t), p)
 		if err != nil {
 			t.Fatal(err)
@@ -66,7 +97,11 @@ func TestNoRegionHasAOneWayPocket(t *testing.T) {
 			found = found || at == floor
 		}
 		if !found || len(got) < 32*32 {
-			t.Fatalf("%d cells stranded, the pit's floor among them %v; want at least its floor's 32 by 32", len(got), found)
+			t.Fatalf(
+				"%d cells stranded, the pit's floor among them %v; want at least its floor's 32 by 32",
+				len(got),
+				found,
+			)
 		}
 	})
 }

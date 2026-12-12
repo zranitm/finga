@@ -142,7 +142,14 @@ func (c Client) SetProgress(ctx context.Context, token, id string, p Progress) e
 
 // FindWaypoints adds the waypoints to the token's account's character id's found ones; one found already is kept as it is.
 func (c Client) FindWaypoints(ctx context.Context, token, id string, ids []string) error {
-	return c.do(ctx, http.MethodPost, "/admin/characters/"+url.PathEscape(id)+"/waypoints", token, Waypoints{IDs: ids}, nil)
+	return c.do(
+		ctx,
+		http.MethodPost,
+		"/admin/characters/"+url.PathEscape(id)+"/waypoints",
+		token,
+		Waypoints{IDs: ids},
+		nil,
+	)
 }
 
 // UnlockPieces adds the pieces to the wardrobe of the token's account's character id, whatever their sources; one held already is kept as it is. It gives how many it added.

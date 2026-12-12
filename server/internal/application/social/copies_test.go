@@ -23,7 +23,12 @@ type chatSent struct {
 	Text    string
 }
 
-func (c *echoChat) Send(_ context.Context, from model.Sender, channel model.Channel, text string) (model.Message, []kernel.CharacterID, error) {
+func (c *echoChat) Send(
+	_ context.Context,
+	from model.Sender,
+	channel model.Channel,
+	text string,
+) (model.Message, []kernel.CharacterID, error) {
 	c.sent = chatSent{from, channel, text}
 	return c.msg, c.to, nil
 }

@@ -45,7 +45,10 @@ func (p *Player) NextSeq() uint32 {
 // Enter signs username up, creates their character and connects it, checking the Welcome names it.
 func (s *Stack) Enter(t *testing.T, username, charName, class string) *Player {
 	t.Helper()
-	s.MustStatus(s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}), http.StatusCreated)
+	s.MustStatus(
+		s.Call("POST", "/api/accounts", "", map[string]string{"username": username, "password": "correct horse"}),
+		http.StatusCreated,
+	)
 	token := s.Call("POST", "/api/sessions", "", map[string]string{"username": username, "password": "correct horse"}).Body["token"].(string)
 	id := s.newCharacter(t, token, charName, class)
 	p := s.Connect(t, id)
@@ -61,7 +64,9 @@ func (p *Player) Hello(token string) (*clientv1.Welcome, *clientv1.Snapshot) {
 	p.Send(wsconn.Message{Data: &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: p.ID}})
 	w := p.Expect("Welcome").Data.(*clientv1.Welcome)
 	p.Token = w.Token // rotated on Hello; REST calls use this one from now on
-	p.attackTicks, p.TickHz, p.MapID = uint64(w.GetCharacter().GetSheet().GetAttackLengthTicks()), w.GetTickRateHz(), w.GetMapId()
+	p.attackTicks, p.TickHz, p.MapID = uint64(
+		w.GetCharacter().GetSheet().GetAttackLengthTicks(),
+	), w.GetTickRateHz(), w.GetMapId()
 	var snap *clientv1.Snapshot
 	registered := false
 	deadline := time.Now().Add(5 * time.Second)
@@ -78,7 +83,12 @@ func (p *Player) Hello(token string) (*clientv1.Welcome, *clientv1.Snapshot) {
 	for snap == nil || !registered {
 		m, ok := next()
 		if !ok || time.Now().After(deadline) {
-			p.t.Fatalf("%s: within 5 s of the Welcome, a Snapshot %t and the registration's PartyState %t", p.ID, snap != nil, registered)
+			p.t.Fatalf(
+				"%s: within 5 s of the Welcome, a Snapshot %t and the registration's PartyState %t",
+				p.ID,
+				snap != nil,
+				registered,
+			)
 		}
 		switch d := m.Data.(type) {
 		case *clientv1.Snapshot:
@@ -106,13 +116,27 @@ func (s *Stack) Connect(t *testing.T, id string) *Player {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	// A same-page browser Origin, so the server's origin check runs as it does for players.
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(s.URL, "http")+"/ws",
-		&websocket.DialOptions{HTTPHeader: http.Header{"Origin": {s.URL}}, Subprotocols: []string{protocol.SubprotocolProto}})
+	conn, _, err := websocket.Dial(
+		ctx,
+		"ws"+strings.TrimPrefix(s.URL, "http")+"/ws",
+		&websocket.DialOptions{
+			HTTPHeader:   http.Header{"Origin": {s.URL}},
+			Subprotocols: []string{protocol.SubprotocolProto},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.CloseNow() })
-	p := &Player{t: t, ID: id, Conn: conn, codec: protocol.ClientCodec(wsconn.Binary), msgs: make(chan wsconn.Message, 1024), done: make(chan struct{}), stack: s}
+	p := &Player{
+		t:     t,
+		ID:    id,
+		Conn:  conn,
+		codec: protocol.ClientCodec(wsconn.Binary),
+		msgs:  make(chan wsconn.Message, 1024),
+		done:  make(chan struct{}),
+		stack: s,
+	}
 	go func() {
 		defer close(p.done)
 		view := protocol.NewExpander(id)

@@ -21,7 +21,10 @@ func TestAHallIsCarvedToItsFloorBetweenSteepWalls(t *testing.T) {
 	p := flat()
 	cave(&p)
 	p.Features = []Feature{{Hall: &Hall{Area: [][2]float64{{40, 40}, {88, 40}, {88, 88}, {40, 88}}}}}
-	p.Biomes["meadow"] = Biome{Colours: p.Biomes["meadow"].Colours, Scatter: []Scatter{{Model: "rock_small", Spacing: 3}}}
+	p.Biomes["meadow"] = Biome{
+		Colours: p.Biomes["meadow"].Colours,
+		Scatter: []Scatter{{Model: "rock_small", Spacing: 3}},
+	}
 	r := build(t, p)
 	near(t, "the hall's floor", r.at(64, 64), 0)
 	near(t, "the rock", r.at(20, 20), 4.5)
@@ -30,7 +33,12 @@ func TestAHallIsCarvedToItsFloorBetweenSteepWalls(t *testing.T) {
 	if !r.steepBetween(88, 64, false) || !r.steepBetween(89, 64, false) {
 		t.Error("the hall's east wall is walkable")
 	}
-	if got := []string{r.colourAt(64, 64), r.colourAt(89, 64), r.colourAt(20, 20)}; got[0] != "grass" || got[1] != rockColour || got[2] != rockColour {
+	if got := []string{
+		r.colourAt(64, 64),
+		r.colourAt(89, 64),
+		r.colourAt(20, 20),
+	}; got[0] != "grass" || got[1] != rockColour ||
+		got[2] != rockColour {
 		t.Errorf("the floor, the wall and the rock are %v; want grass, then cave_rock twice", got)
 	}
 	if len(r.Props) == 0 {
@@ -83,7 +91,11 @@ func TestAFlatHallIsLevel(t *testing.T) {
 		return hi - lo
 	}
 	if flat, follows := spread(20, 48), spread(80, 108); flat != 0 || follows < 0.5 {
-		t.Errorf("the flat hall's floor spans %v m and the other's %v; want 0, and the ground's rise and fall", flat, follows)
+		t.Errorf(
+			"the flat hall's floor spans %v m and the other's %v; want 0, and the ground's rise and fall",
+			flat,
+			follows,
+		)
 	}
 }
 
@@ -109,7 +121,9 @@ func TestATunnelIsCarvedItsWidthAndLevelled(t *testing.T) {
 		t.Errorf("the tunnel's floor steps up to %v m a metre, the ground's %v; want it levelled", lv, gr)
 	}
 	for _, x := range []int{30, 64, 97} {
-		if tunnel.colourAt(x, 67) == rockColour || tunnel.colourAt(x, 61) == rockColour || tunnel.colourAt(x, 69) != rockColour || tunnel.colourAt(x, 59) != rockColour {
+		if tunnel.colourAt(x, 67) == rockColour || tunnel.colourAt(x, 61) == rockColour ||
+			tunnel.colourAt(x, 69) != rockColour ||
+			tunnel.colourAt(x, 59) != rockColour {
 			t.Errorf("at x = %d the tunnel isn't carved 3 m each side of its path, rock 2 m past that", x)
 		}
 	}
@@ -176,7 +190,11 @@ func TestATunnelJoinsTheSpacesItMeets(t *testing.T) {
 		p.Seed, p.Rock.Rough = seed, 1
 		p.Ground.Noise = Noise{Scale: 30, Amplitude: 3, Octaves: 2}
 		hall := [][2]float64{{16, 40}, {48, 40}, {48, 88}, {16, 88}}
-		p.Features = []Feature{{Hall: &Hall{Area: hall}}, {Tunnel: &Tunnel{Path: [][2]float64{{40, 64}, {108, 64}}, Width: 8}}, {Tunnel: &Tunnel{Path: [][2]float64{{80, 64}, {80, 104}}, Width: 8}}}
+		p.Features = []Feature{
+			{Hall: &Hall{Area: hall}},
+			{Tunnel: &Tunnel{Path: [][2]float64{{40, 64}, {108, 64}}, Width: 8}},
+			{Tunnel: &Tunnel{Path: [][2]float64{{80, 64}, {80, 104}}, Width: 8}},
+		}
 		r := build(t, p)
 		keep := p.Rock.Rough + p.Cell // a wall's foot wanders in this far
 		for what, in := range map[string]func(x, z float64) bool{
@@ -196,7 +214,9 @@ func TestATunnelJoinsTheSpacesItMeets(t *testing.T) {
 // join holds a tunnel's floor to a flat hall's and an earlier tunnel's where its path runs through them, and between them keeps it within half the walkable slope of theirs.
 func TestJoinHoldsATunnelToTheFloorsItMeets(t *testing.T) {
 	b := &builder{
-		p:        Plan{Features: []Feature{{Hall: &Hall{Area: [][2]float64{{0, -5}, {10, -5}, {10, 5}, {0, 5}}, Flat: true}}}},
+		p: Plan{
+			Features: []Feature{{Hall: &Hall{Area: [][2]float64{{0, -5}, {10, -5}, {10, 5}, {0, 5}}, Flat: true}}},
+		},
 		maxSlope: 0.7,
 		flat:     []float64{2},
 		tunnels:  []carved{{path: [][2]float64{{60, -10}, {60, 10}}, levels: []float64{9, 9}, half: 3}},
@@ -204,7 +224,15 @@ func TestJoinHoldsATunnelToTheFloorsItMeets(t *testing.T) {
 	path := [][2]float64{{5, 0}, {15, 0}, {25, 0}, {35, 0}, {45, 0}, {55, 0}, {60, 0}}
 	levels := make([]float64, len(path))
 	b.join(path, along(path), levels)
-	want := []float64{2, 0, 0, 0.25, 3.75, 7.25, 9} // the hall's 2, the ground's 0 where both ramps allow it, then 0.35 a metre down from the tunnel's 9
+	want := []float64{
+		2,
+		0,
+		0,
+		0.25,
+		3.75,
+		7.25,
+		9,
+	} // the hall's 2, the ground's 0 where both ramps allow it, then 0.35 a metre down from the tunnel's 9
 	for i := range want {
 		if math.Abs(levels[i]-want[i]) > 1e-9 {
 			t.Fatalf("levels %v; want %v", levels, want)
@@ -215,7 +243,10 @@ func TestJoinHoldsATunnelToTheFloorsItMeets(t *testing.T) {
 	levels = make([]float64, len(short))
 	b.join(short, along(short), levels)
 	if math.Abs(levels[1]-5.5) > 1e-9 {
-		t.Errorf("between joins too far apart for the ramp: %v; want 5.5, halfway between the hall's 2 + 2.1 and the tunnel's 9 − 2.1", levels[1])
+		t.Errorf(
+			"between joins too far apart for the ramp: %v; want 5.5, halfway between the hall's 2 + 2.1 and the tunnel's 9 − 2.1",
+			levels[1],
+		)
 	}
 }
 

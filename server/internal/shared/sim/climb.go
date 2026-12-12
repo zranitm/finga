@@ -111,7 +111,14 @@ func clingTo(s State, g Geometry, p Params) (kind int, idx int, found bool) {
 func grabbing(s State, x, z float64, g Geometry, p Params) State {
 	kind, idx, found := clingTo(s, g, p)
 	if found {
-		if qx, qz, nx, nz, _, _, _, ok := surface(g, kind, idx, s.X, s.Z); ok && -(float64(x*nx)+float64(z*nz)) > pressesInto {
+		if qx, qz, nx, nz, _, _, _, ok := surface(
+			g,
+			kind,
+			idx,
+			s.X,
+			s.Z,
+		); ok &&
+			-(float64(x*nx)+float64(z*nz)) > pressesInto {
 			if s.Climb.Push++; s.Climb.Push >= climbSteps(p.Climb.Grab, p) {
 				s.Climb = Cling{Kind: kind, Index: idx}
 				s.X, s.Z = qx+float64(nx*p.Radius), qz+float64(nz*p.Radius)
@@ -180,7 +187,18 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	into, along := -(float64(x*nx) + float64(z*nz)), float64(x*-nz)+float64(z*nx)
 	a := float64(along * step)
 	if rx, rz, mx, mz, _, _, _, ok := surface(g, c.Kind, c.Index, s.X+float64(a*-nz), s.Z+float64(a*nx)); ok {
-		if x, z := rx+float64(mx*p.Radius), rz+float64(mz*p.Radius); fits(s, x, z, c, g, p) { // along only where a body may stand
+		if x, z := rx+float64(
+			mx*p.Radius,
+		), rz+float64(
+			mz*p.Radius,
+		); fits(
+			s,
+			x,
+			z,
+			c,
+			g,
+			p,
+		) { // along only where a body may stand
 			s.X, s.Z = x, z
 		}
 	}
@@ -188,7 +206,18 @@ func climbing(s State, in Input, g Geometry, p Params) State {
 	switch ground := Ground(s.X, s.Z, y, g); {
 	case y >= top:
 		s.Y = top
-		if ex, ez := s.X-float64(nx*(p.Radius+inset)), s.Z-float64(nz*(p.Radius+inset)); fitsAt(ex, ez, top, c, g, p) { // pulled up only onto a top with room
+		if ex, ez := s.X-float64(
+			nx*(p.Radius+inset),
+		), s.Z-float64(
+			nz*(p.Radius+inset),
+		); fitsAt(
+			ex,
+			ez,
+			top,
+			c,
+			g,
+			p,
+		) { // pulled up only onto a top with room
 			s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), nx, nz
 		}
 	case y <= ground && into < 0: // going down, the foot ends it on the ground

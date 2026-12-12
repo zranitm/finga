@@ -100,7 +100,17 @@ func (i *Instance) tellParty(p *player, mapID string, channel int) {
 	if p.Back != nil { // a match's kit level isn't theirs
 		level = p.Back.Player.Level
 	}
-	i.deps.Parties.Update(model.MemberUpdate{ID: p.ID, MapID: mapID, Channel: channel, Class: p.Class, Level: level, HP: p.HP, MaxHP: p.derived.MaxHP})
+	i.deps.Parties.Update(
+		model.MemberUpdate{
+			ID:      p.ID,
+			MapID:   mapID,
+			Channel: channel,
+			Class:   p.Class,
+			Level:   level,
+			HP:      p.HP,
+			MaxHP:   p.derived.MaxHP,
+		},
+	)
 	p.toldHP, p.toldMaxHP, p.toldAt = p.HP, p.derived.MaxHP, i.tick
 }
 

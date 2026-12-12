@@ -23,7 +23,13 @@ func newPGCases(t *testing.T) (*application.Cases, *pgxpool.Pool) {
 	t.Helper()
 	pool := dbtest.DB(t)
 	store := repository.NewPostgres(pool, nil)
-	svc, err := application.NewCases(application.CasesDeps{Store: store, Notifier: &notices{}, Hasher: password.NewHasher(cheapHash, 4, time.Second)})
+	svc, err := application.NewCases(
+		application.CasesDeps{
+			Store:    store,
+			Notifier: &notices{},
+			Hasher:   password.NewHasher(cheapHash, 4, time.Second),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +40,10 @@ func TestLoggingInTwiceStopsTheFirstSession(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	svc, _ := newPGCases(t)
-	if _, err := svc.Register(ctx, application.RegisterInput{Username: "alice", Password: "correct horse"}); err != nil {
+	if _, err := svc.Register(
+		ctx,
+		application.RegisterInput{Username: "alice", Password: "correct horse"},
+	); err != nil {
 		t.Fatal(err)
 	}
 	first, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
@@ -80,7 +89,8 @@ func TestConcurrentLoginsLeaveExactlyOneActiveSession(t *testing.T) {
 		}
 	}
 	var active int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE account_id = $1 AND revoked_at IS NULL`, acc.ID).Scan(&active); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE account_id = $1 AND revoked_at IS NULL`, acc.ID).
+		Scan(&active); err != nil {
 		t.Fatal(err)
 	}
 	if active != 1 {
@@ -132,7 +142,8 @@ func TestTheRetiredTokenWorksThroughTheGraceUnderARace(t *testing.T) {
 		t.Fatalf("the retired token validated %d times of %d, want all", got, n)
 	}
 	var revoked bool
-	if err := pool.QueryRow(ctx, `SELECT revoked_at IS NOT NULL FROM sessions WHERE id = $1`, p.SessionID).Scan(&revoked); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT revoked_at IS NOT NULL FROM sessions WHERE id = $1`, p.SessionID).
+		Scan(&revoked); err != nil {
 		t.Fatal(err)
 	}
 	if revoked {

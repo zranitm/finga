@@ -24,7 +24,14 @@ func TestThePartyHearsHPAtMostEveryQuarterSecond(t *testing.T) {
 		h := &heard{}
 		id := kernel.NewCharacterID()
 		p := &player{ID: id, Class: "warrior", Level: 9, HP: 1000, derived: progression.Derived{MaxHP: 1000}}
-		i := &Instance{m: &gamedata.Map{ID: "arena"}, tuning: Tuning{TickInterval: 50 * time.Millisecond}, deps: Services{Parties: h}, players: map[kernel.CharacterID]*player{id: p}, order: []kernel.CharacterID{id}, tick: 100}
+		i := &Instance{
+			m:       &gamedata.Map{ID: "arena"},
+			tuning:  Tuning{TickInterval: 50 * time.Millisecond},
+			deps:    Services{Parties: h},
+			players: map[kernel.CharacterID]*player{id: p},
+			order:   []kernel.CharacterID{id},
+			tick:    100,
+		}
 		i.tellParty(p, i.m.ID, i.channel) // as its join does
 		h.updates = nil
 		return i, p, h

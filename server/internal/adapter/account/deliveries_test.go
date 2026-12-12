@@ -20,8 +20,11 @@ func deliveryOf(d world.Delivery) []model.WorldEvent {
 func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 	a, b := kernel.NewCharacterID(), kernel.NewCharacterID()
 	got := deliveryOf(world.Delivery{Tick: 9, Event: world.Frame{
-		Parts:      []world.Part{{RemovedMobs: []uint64{1}}},
-		Recipients: []world.Recipient{{Character: a, Connection: "c-a", AckSeq: 3}, {Character: b, Connection: "c-b", AckSeq: 4}},
+		Parts: []world.Part{{RemovedMobs: []uint64{1}}},
+		Recipients: []world.Recipient{
+			{Character: a, Connection: "c-a", AckSeq: 3},
+			{Character: b, Connection: "c-b", AckSeq: 4},
+		},
 	}})
 	if len(got) != 2 {
 		t.Fatalf("%d events", len(got))
@@ -33,7 +36,9 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 		ack       uint32
 	}{{a, "c-a", 3}, {b, "c-b", 4}} {
 		d, ok := got[i].(model.WorldDelivery)
-		if !ok || d.Character != want.character || d.Connection != want.conn || d.Delivery.Tick != 9 || d.Delivery.Starts || d.Delivery.MapID != "" {
+		if !ok || d.Character != want.character || d.Connection != want.conn || d.Delivery.Tick != 9 ||
+			d.Delivery.Starts ||
+			d.Delivery.MapID != "" {
 			t.Fatalf("event %d is %+v", i, got[i])
 		}
 		framed, ok := d.Delivery.Event.(world.Framed)
@@ -64,7 +69,8 @@ func TestASnapshotStartsTheTicksAndATeleportNamesItsMap(t *testing.T) {
 	} {
 		got := deliveryOf(world.Delivery{Character: kernel.NewCharacterID(), Conn: "c", Tick: 4, Event: c.event})
 		d, ok := got[0].(model.WorldDelivery)
-		if len(got) != 1 || !ok || d.Delivery.Starts != c.starts || d.Delivery.MapID != c.mapID || d.Delivery.Tick != 4 {
+		if len(got) != 1 || !ok || d.Delivery.Starts != c.starts || d.Delivery.MapID != c.mapID ||
+			d.Delivery.Tick != 4 {
 			t.Errorf("%T became %+v", c.event, got)
 		}
 	}
@@ -84,7 +90,9 @@ func TestEveryOtherWorldEventReachesItsPlayerAsItIs(t *testing.T) {
 	}
 	m := copytest.Match{Renames: map[string]string{"Conn": "Connection", "Tick": "Delivery.Tick"}}
 	if got := copytest.Diff(m, func(s streamed) delivered {
-		out := deliveryOf(world.Delivery{Character: s.Character, Conn: s.Conn, Tick: s.Tick, Event: world.ExpGained{Amount: 1}})
+		out := deliveryOf(
+			world.Delivery{Character: s.Character, Conn: s.Conn, Tick: s.Tick, Event: world.ExpGained{Amount: 1}},
+		)
 		d := out[0].(model.WorldDelivery)
 		return delivered{d.Character, d.Connection, struct{ Tick uint64 }{d.Delivery.Tick}}
 	}); len(got) > 0 {

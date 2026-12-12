@@ -24,15 +24,56 @@ func TestTheJoinedReadsGiveTheRollTheTypedMappingDoes(t *testing.T) {
 	store := NewPostgres(pool, nil)
 	seller := kernel.NewCharacterID()
 	rolled := progression.ItemStats{
-		STR: 1, DEX: 2, INT: 3, AGI: 4, VIT: 5, PhysicalAttack: 6, MagicAttack: 7, PhysicalDefense: 8, MagicDefense: 9,
-		MaxHP: 10, Accuracy: 11, Evasion: 12, CritRate: 13, CritDamage: 14, Penetration: 15, HPRegen: 16, CooldownSpeed: 17, MoveSpeed: 18,
+		STR:             1,
+		DEX:             2,
+		INT:             3,
+		AGI:             4,
+		VIT:             5,
+		PhysicalAttack:  6,
+		MagicAttack:     7,
+		PhysicalDefense: 8,
+		MagicDefense:    9,
+		MaxHP:           10,
+		Accuracy:        11,
+		Evasion:         12,
+		CritRate:        13,
+		CritDamage:      14,
+		Penetration:     15,
+		HPRegen:         16,
+		CooldownSpeed:   17,
+		MoveSpeed:       18,
 	}
-	sword := model.Item{ID: kernel.NewItemID(), TemplateID: "wooden_sword", Owner: seller, Tab: gamedata.Equip, Slot: 0, Quantity: 1, Stats: &rolled}
+	sword := model.Item{
+		ID:         kernel.NewItemID(),
+		TemplateID: "wooden_sword",
+		Owner:      seller,
+		Tab:        gamedata.Equip,
+		Slot:       0,
+		Quantity:   1,
+		Stats:      &rolled,
+	}
 	listing := model.Listing{
-		ID: uuidv7.New(), Seller: seller, Item: sword.ID, Template: sword.TemplateID, Quantity: 1, Price: 100, Kind: "weapon", Name: "wooden sword",
-		ListedAt: t0, Expires: t0.AddDate(10, 0, 0),
+		ID:       uuidv7.New(),
+		Seller:   seller,
+		Item:     sword.ID,
+		Template: sword.TemplateID,
+		Quantity: 1,
+		Price:    100,
+		Kind:     "weapon",
+		Name:     "wooden sword",
+		ListedAt: t0,
+		Expires:  t0.AddDate(10, 0, 0),
 	}
-	sale := model.ShopSale{ID: uuidv7.New(), Key: uuidv7.New(), Owner: seller, Item: sword.ID, Template: sword.TemplateID, Quantity: 1, Price: 5, SoldAt: t0}
+	sale := model.ShopSale{
+		ID:       uuidv7.New(),
+		Key:      uuidv7.New(),
+		Owner:    seller,
+		Item:     sword.ID,
+		Template: sword.TemplateID,
+		Quantity: 1,
+		Price:    5,
+		SoldAt:   t0,
+	}
 	err := store.InTx(ctx, func(uow application.UnitOfWork) error {
 		if err := uow.Items().Insert(ctx, sword); err != nil {
 			return err

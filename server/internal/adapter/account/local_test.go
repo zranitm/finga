@@ -20,9 +20,19 @@ func TestWrapNamesWhatTheUseCasesActOn(t *testing.T) {
 		kind error // nil: none
 		pub  kernel.Public
 	}{
-		{"a final rule is its Public", fmt.Errorf("invite: %w", kernel.ErrPartyFull), nil, kernel.ErrPartyFull.Public()},
+		{
+			"a final rule is its Public",
+			fmt.Errorf("invite: %w", kernel.ErrPartyFull),
+			nil,
+			kernel.ErrPartyFull.Public(),
+		},
 		{"the world not holding the stream", kernel.ErrNotSubscribed, failure.ErrNotSubscribed, kernel.Internal},
-		{"a module down for now", fmt.Errorf("%w: pool closed", transient.ErrUnavailable), failure.ErrUnavailable, kernel.Unavailable},
+		{
+			"a module down for now",
+			fmt.Errorf("%w: pool closed", transient.ErrUnavailable),
+			failure.ErrUnavailable,
+			kernel.Unavailable,
+		},
 		{"a world too busy to take a join", kernel.ErrMapBusy, failure.ErrUnavailable, kernel.Unavailable},
 		{"a world that is stopping", kernel.ErrWorldStopped, failure.ErrUnavailable, kernel.Unavailable},
 		{"a module's own failure", kernel.ErrInternal, nil, kernel.Internal},

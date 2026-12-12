@@ -26,7 +26,17 @@ func TestAGridOverIndexedSolidsIsAFullScans(t *testing.T) {
 		for range 50 {
 			x, z := simtest.Near(t, g)
 			r := rapid.Float64Range(0, nav.MaxClear+1).Draw(t, "r")
-			if a, b := nav.FitsAt(g, step, nav.Point{X: x, Z: z}, r), nav.FitsAt(ix, step, nav.Point{X: x, Z: z}, r); a != b {
+			if a, b := nav.FitsAt(
+				g,
+				step,
+				nav.Point{X: x, Z: z},
+				r,
+			), nav.FitsAt(
+				ix,
+				step,
+				nav.Point{X: x, Z: z},
+				r,
+			); a != b {
 				t.Fatalf("FitsAt (%v, %v) r %v: %v scanned, %v binned", x, z, r, a, b)
 			}
 		}

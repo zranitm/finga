@@ -95,7 +95,10 @@ func AdminAccount(c *gin.Context) kernel.AccountID {
 }
 
 // AdminOwned is the character the path names as its account's, the bearer token's, loaded by load; any other is not found.
-func AdminOwned[L any](c *gin.Context, load func(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (L, error)) (kernel.CharacterID, kernel.AccountID, L, error) {
+func AdminOwned[L any](
+	c *gin.Context,
+	load func(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (L, error),
+) (kernel.CharacterID, kernel.AccountID, L, error) {
 	var (
 		none      L
 		noAccount kernel.AccountID
@@ -114,7 +117,16 @@ func (a *Admin) Fail(c *gin.Context, err error) {
 	defer c.Abort()
 	status, reason, detail := adminStatus(err)
 	if status == http.StatusInternalServerError {
-		a.opts.Log.ErrorContext(c.Request.Context(), "admin call failed", "method", c.Request.Method, "path", c.Request.URL.Path, "err", err)
+		a.opts.Log.ErrorContext(
+			c.Request.Context(),
+			"admin call failed",
+			"method",
+			c.Request.Method,
+			"path",
+			c.Request.URL.Path,
+			"err",
+			err,
+		)
 	}
 	WriteJSON(c, status, adminapi.Error{Reason: reason, Detail: detail})
 }
@@ -137,7 +149,9 @@ func adminStatus(err error) (status int, reason, detail string) {
 	switch {
 	case kernel.IsRule(err):
 		return http.StatusUnprocessableEntity, kernelReason, ""
-	case errors.Is(err, transient.ErrUnavailable), errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, transient.ErrUnavailable),
+		errors.Is(err, context.Canceled),
+		errors.Is(err, context.DeadlineExceeded):
 		if !ok {
 			kernelReason = "unavailable"
 		}

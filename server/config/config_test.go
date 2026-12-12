@@ -15,10 +15,18 @@ import (
 
 // load reads the committed file, as every binary does from server/.
 func load() (*config.Config, error) {
-	return configload.Load[config.Config](configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true})
+	return configload.Load[config.Config](
+		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+	)
 }
 
-var database = dbx.Config{URL: "postgres://finga:finga@localhost:5432/finga?sslmode=disable", MaxConns: 60, StatementTimeout: 5 * time.Second, LockTimeout: 2 * time.Second, IdleInTransactionTimeout: 10 * time.Second}
+var database = dbx.Config{
+	URL:                      "postgres://finga:finga@localhost:5432/finga?sslmode=disable",
+	MaxConns:                 60,
+	StatementTimeout:         5 * time.Second,
+	LockTimeout:              2 * time.Second,
+	IdleInTransactionTimeout: 10 * time.Second,
+}
 
 func TestTheDefaultsLoad(t *testing.T) {
 	cfg, err := load()
@@ -26,26 +34,62 @@ func TestTheDefaultsLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := config.Config{
-		HTTP:          config.HTTP{Addr: ":8080", CORSOrigins: []string{}, AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10}},
+		HTTP: config.HTTP{
+			Addr:         ":8080",
+			CORSOrigins:  []string{},
+			AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
+		},
 		Ops:           host.OpsSection{Addr: ":9100"},
 		Admin:         config.AdminSection{Addr: "127.0.0.1:9200"},
 		ShutdownGrace: 10 * time.Second,
-		Log:           logger.Config{Level: "info", Format: "json", Sampling: logger.Sampling{Initial: 100, Thereafter: 100}},
-		Database:      database,
-		DataDir:       "data",
-		WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
+		Log: logger.Config{
+			Level:    "info",
+			Format:   "json",
+			Sampling: logger.Sampling{Initial: 100, Thereafter: 100},
+		},
+		Database: database,
+		DataDir:  "data",
+		WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64},
 		Account: config.Account{
 			Password:    config.Password{Time: 1, MemoryKiB: 64 * 1024, Threads: 4, Concurrent: 4, Wait: time.Second},
 			Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
-			Sessions:    config.AccountSessions{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000, PruneGap: 100 * time.Millisecond}},
+			Sessions: config.AccountSessions{
+				Keep:       30 * 24 * time.Hour,
+				PruneEvery: time.Hour,
+				PruneBatch: 1000,
+				PruneGap:   100 * time.Millisecond,
+			},
+		},
 		Item: config.Item{
-			IdempotencyKeys: config.IdempotencyKeys{Keep: 24 * time.Hour, PruneEvery: 10 * time.Minute, PruneBatch: 1000, PruneGap: 100 * time.Millisecond},
-			Outbox:          config.Outbox{PublishedKeep: 24 * time.Hour, UnpublishedKeep: 7 * 24 * time.Hour, PruneEvery: 10 * time.Minute, PruneBatch: 1000, PruneGap: 100 * time.Millisecond}},
+			IdempotencyKeys: config.IdempotencyKeys{
+				Keep:       24 * time.Hour,
+				PruneEvery: 10 * time.Minute,
+				PruneBatch: 1000,
+				PruneGap:   100 * time.Millisecond,
+			},
+			Outbox: config.Outbox{
+				PublishedKeep:   24 * time.Hour,
+				UnpublishedKeep: 7 * 24 * time.Hour,
+				PruneEvery:      10 * time.Minute,
+				PruneBatch:      1000,
+				PruneGap:        100 * time.Millisecond,
+			},
+		},
 		World: config.World{
-			TickRateHz: 20, CheckpointInterval: 30 * time.Second, FlushTimeout: 10 * time.Second, ItemCalls: config.ItemCalls{Workers: 8, BatchMax: 32},
-			Channels: config.Channels{Cap: 150, Idle: 5 * time.Minute}},
+			TickRateHz:         20,
+			CheckpointInterval: 30 * time.Second,
+			FlushTimeout:       10 * time.Second,
+			ItemCalls:          config.ItemCalls{Workers: 8, BatchMax: 32},
+			Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
+		},
 		Social: config.Social{
-			Members: config.Members{Keep: time.Hour, PruneEvery: 5 * time.Minute, PruneBatch: 1000, PruneGap: 100 * time.Millisecond}},
+			Members: config.Members{
+				Keep:       time.Hour,
+				PruneEvery: 5 * time.Minute,
+				PruneBatch: 1000,
+				PruneGap:   100 * time.Millisecond,
+			},
+		},
 	}
 	if !reflect.DeepEqual(*cfg, want) {
 		t.Fatalf("got  %+v\nwant %+v", *cfg, want)
@@ -59,7 +103,8 @@ func TestOnlyFingaHasSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, err := cfg.Host("finga")
-	if err != nil || s.Ops != ":9100" || s.DataDir != "data" || s.Database != database || s.ShutdownGrace != 10*time.Second {
+	if err != nil || s.Ops != ":9100" || s.DataDir != "data" || s.Database != database ||
+		s.ShutdownGrace != 10*time.Second {
 		t.Errorf("finga: %+v, %v", s, err)
 	}
 	for _, process := range []string{"server", "world", "auction"} {
@@ -77,7 +122,8 @@ func TestAnOverrideReachesItsModulesSection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.World.ItemCalls.Workers != 2 || cfg.Account.Sessions.PruneBatch != 50 || cfg.Item.IdempotencyKeys.PruneBatch != 1000 {
+	if cfg.World.ItemCalls.Workers != 2 || cfg.Account.Sessions.PruneBatch != 50 ||
+		cfg.Item.IdempotencyKeys.PruneBatch != 1000 {
 		t.Fatalf("world %+v, account %+v, item %+v", cfg.World, cfg.Account, cfg.Item)
 	}
 }

@@ -15,7 +15,10 @@ import (
 )
 
 // delveRun is Greyfang Cave with the checkpoints its map puts, and a player at its gate.
-func delveRun(t *testing.T, o worldtest.Options) (*instance.Instance, *gamedata.Map, *worldtest.Checkpoints, model.Player) {
+func delveRun(
+	t *testing.T,
+	o worldtest.Options,
+) (*instance.Instance, *gamedata.Map, *worldtest.Checkpoints, model.Player) {
 	t.Helper()
 	data := worldtest.LoadData(t)
 	m, _ := data.Map("greyfang_cave")
@@ -53,7 +56,11 @@ func TestEnteringAPlaceBelowTellsWhatIsUncovered(t *testing.T) {
 		cells, e := told(t, m, s)
 		cx, cz := explore.CellOf(p.X, p.Z)
 		if e.Place != "greyfang_cave" || e.Reachable != m.Explore.Total || !cells.Has(cx, cz) {
-			t.Fatalf("told %+v; want the place, its %d reachable cells, and the gate's cell uncovered", e, m.Explore.Total)
+			t.Fatalf(
+				"told %+v; want the place, its %d reachable cells, and the gate's cell uncovered",
+				e,
+				m.Explore.Total,
+			)
 		}
 		if got := m.Explore.Explored(cells); got != e.Explored || got == 0 || got >= e.Reachable {
 			t.Fatalf("explored %d, the cells hold %d of %d; want a part", e.Explored, got, e.Reachable)
@@ -146,8 +153,14 @@ func TestWalkingUncoversAndTheMapIsSavedAtMostEveryTenSeconds(t *testing.T) {
 		}
 		last := withMap[len(withMap)-1].Explored
 		cells, err := explore.Decode(last.Cells, m.Explore.Rock.W(), m.Explore.Rock.H())
-		if err != nil || last.Place != "greyfang_cave" || last.Count != m.Explore.Explored(cells) || last.Count <= start.Explored {
-			t.Fatalf("saved %+v (%v); want more than the %d at the join, counted from its cells", last, err, start.Explored)
+		if err != nil || last.Place != "greyfang_cave" || last.Count != m.Explore.Explored(cells) ||
+			last.Count <= start.Explored {
+			t.Fatalf(
+				"saved %+v (%v); want more than the %d at the join, counted from its cells",
+				last,
+				err,
+				start.Explored,
+			)
 		}
 		walkOut(t, inst, s, p)
 		cps.Drain()
@@ -212,7 +225,13 @@ func TestEachCharacterKeepsAMapOfTheirOwnAndARegionNeverDoes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cps := &worldtest.Checkpoints{}
-		inst, stop := worldtest.RunMap(t, data, worldtest.Town(data), cps, worldtest.Options{CheckpointInterval: time.Second})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			worldtest.Town(data),
+			cps,
+			worldtest.Options{CheckpointInterval: time.Second},
+		)
 		defer stop()
 		p := atSpawn(data, "Ayla")
 		p.Connection = "c1"

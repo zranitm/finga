@@ -45,7 +45,12 @@ func outbox(b *testing.B) *transport.Outbox {
 	if err := handlerworld.Encoders(enc); err != nil {
 		b.Fatal(err)
 	}
-	return transport.NewOutbox(&encodingConn{codec: protocol.ServerCodec(wsconn.Binary), b: b}, silent{}, slog.New(slog.DiscardHandler), enc)
+	return transport.NewOutbox(
+		&encodingConn{codec: protocol.ServerCodec(wsconn.Binary), b: b},
+		silent{},
+		slog.New(slog.DiscardHandler),
+		enc,
+	)
 }
 
 // busyFrame is a tick on a map where every one of n players moved and ten mobs walked, all in one cell.
@@ -53,12 +58,20 @@ func busyFrame(n int) *world.Frame {
 	f := &world.Part{}
 	for i := range n {
 		f.Players = append(f.Players, world.PlayerView{
-			ID: kernel.NewCharacterID(), Name: fmt.Sprintf("Player%03d", i), Class: "warrior", Level: 12, HP: 180, MaxHP: 204,
+			ID:    kernel.NewCharacterID(),
+			Name:  fmt.Sprintf("Player%03d", i),
+			Class: "warrior",
+			Level: 12,
+			HP:    180,
+			MaxHP: 204,
 			State: sim.State{X: 3 + float64(i)/8, Z: 20, VX: 5, HZ: 1, OnGround: true},
 		})
 	}
 	for i := range 10 {
-		f.Mobs = append(f.Mobs, world.MobView{ID: uint64(i), Type: "green_slime", X: float64(i), Z: 25, Yaw: 1.5, HP: 30, MaxHP: 30})
+		f.Mobs = append(
+			f.Mobs,
+			world.MobView{ID: uint64(i), Type: "green_slime", X: float64(i), Z: 25, Yaw: 1.5, HP: 30, MaxHP: 30},
+		)
 	}
 	return &world.Frame{Parts: []world.Part{*f}}
 }
@@ -72,7 +85,15 @@ func BenchmarkAMapsFrameToThePlayers(b *testing.B) {
 			for b.Loop() {
 				frame, parts := busyFrame(n), []int{0} // one list for all, as the server's adapter shares one
 				for i := range n {
-					o.Deliver(model.Delivery{Tick: 9, Event: world.Framed{Frame: frame, Recipient: world.Recipient{Parts: parts, AckSeq: uint32(i)}}}) //nolint:gosec // a benchmark's index
+					o.Deliver(
+						model.Delivery{
+							Tick: 9,
+							Event: world.Framed{
+								Frame:     frame,
+								Recipient: world.Recipient{Parts: parts, AckSeq: uint32(i)},
+							},
+						},
+					) //nolint:gosec // a benchmark's index
 				}
 			}
 		})
@@ -88,7 +109,15 @@ func BenchmarkTwoMapsFramesToTheirPlayers(b *testing.B) {
 			for b.Loop() {
 				maps, parts := []*world.Frame{busyFrame(n), busyFrame(n)}, []int{0}
 				for i := range 2 * n {
-					o.Deliver(model.Delivery{Tick: 9, Event: world.Framed{Frame: maps[i%2], Recipient: world.Recipient{Parts: parts, AckSeq: uint32(i)}}}) //nolint:gosec // a benchmark's index
+					o.Deliver(
+						model.Delivery{
+							Tick: 9,
+							Event: world.Framed{
+								Frame:     maps[i%2],
+								Recipient: world.Recipient{Parts: parts, AckSeq: uint32(i)},
+							},
+						},
+					) //nolint:gosec // a benchmark's index
 				}
 			}
 		})

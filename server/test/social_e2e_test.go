@@ -18,7 +18,12 @@ func TestPlayTogether(t *testing.T) {
 	s := newStackOver(t, e2etest.GameData(t, e2etest.GateByTheSlimes(t)))
 	// Three hunters in the slime field; Dan stands on the cave's gate, west of it, to leave later.
 	names := [][2]string{{"ann", "Ann"}, {"ben", "Ben"}, {"cat", "Cat"}, {"dan", "Dan"}}
-	at := []gamedata.Point{{X: e2etest.Spots(t).SlimeField.X, Z: e2etest.Spots(t).SlimeField.Z - 1}, e2etest.Spots(t).SlimeField, {X: e2etest.Spots(t).SlimeField.X, Z: e2etest.Spots(t).SlimeField.Z + 1}, e2etest.Spots(t).SlimesGate}
+	at := []gamedata.Point{
+		{X: e2etest.Spots(t).SlimeField.X, Z: e2etest.Spots(t).SlimeField.Z - 1},
+		e2etest.Spots(t).SlimeField,
+		{X: e2etest.Spots(t).SlimeField.X, Z: e2etest.Spots(t).SlimeField.Z + 1},
+		e2etest.Spots(t).SlimesGate,
+	}
 	var ls []*e2etest.Looter
 	for k, n := range names {
 		token, id := s.CreateCharacter(t, n[0], n[1], "warrior")
@@ -40,21 +45,38 @@ func TestPlayTogether(t *testing.T) {
 			if inv.From != ann.ID || inv.FromName != "Ann" || inv.GetInviteId() == "" {
 				t.Fatalf("invited %+v", inv)
 			}
-			if r := m.Command(t, "acc-"+m.ID, &clientv1.PartyRespond{InviteId: inv.GetInviteId(), Accept: true}); !r.GetOk() {
+			if r := m.Command(
+				t,
+				"acc-"+m.ID,
+				&clientv1.PartyRespond{InviteId: inv.GetInviteId(), Accept: true},
+			); !r.GetOk() {
 				t.Fatalf("accept: %+v", r)
 			}
 			for _, l := range ls[:k+2] {
 				ps := l.PartyState(t, k+2)
-				if ps.GetParty().GetLeader() != ann.ID || ps.GetParty().GetMembers()[0].GetCharacterId() != ann.ID || !ps.GetParty().GetMembers()[k+1].GetOnline() || ps.GetParty().GetMembers()[k+1].GetMapId() != "willowmere" || ps.GetParty().GetMembers()[k+1].GetClass() != "warrior" {
+				if ps.GetParty().GetLeader() != ann.ID || ps.GetParty().GetMembers()[0].GetCharacterId() != ann.ID ||
+					!ps.GetParty().GetMembers()[k+1].GetOnline() ||
+					ps.GetParty().GetMembers()[k+1].GetMapId() != "willowmere" ||
+					ps.GetParty().GetMembers()[k+1].GetClass() != "warrior" {
 					t.Fatalf("%s sees %+v", l.ID, ps.Party)
 				}
 			}
 		}
 		// A member cannot invite, and a full party's leader cannot invite anyone: PARTY_FULL answers first.
-		if r := ben.Command(t, "inv-x", &clientv1.PartyInvite{CharacterId: cat.ID}); r.GetOk() || r.Code != code("NOT_PARTY_LEADER") {
+		if r := ben.Command(
+			t,
+			"inv-x",
+			&clientv1.PartyInvite{CharacterId: cat.ID},
+		); r.GetOk() ||
+			r.Code != code("NOT_PARTY_LEADER") {
 			t.Fatalf("member invites: %+v", r)
 		}
-		if r := ann.Command(t, "inv-y", &clientv1.PartyInvite{CharacterId: cat.ID}); r.GetOk() || r.Code != code("PARTY_FULL") {
+		if r := ann.Command(
+			t,
+			"inv-y",
+			&clientv1.PartyInvite{CharacterId: cat.ID},
+		); r.GetOk() ||
+			r.Code != code("PARTY_FULL") {
 			t.Fatalf("inviting from a full party: %+v", r)
 		}
 	})
@@ -89,7 +111,8 @@ func TestPlayTogether(t *testing.T) {
 				}
 			}
 			for _, r := range ben.Responses {
-				if r.Req == "" && (r.R.GetOk() || (r.R.Code != code("CHAT_RATE_LIMITED") && r.R.Code != code("RATE_LIMITED"))) { // the module's bucket refuses first in normal use; the transport's past its burst of 6
+				if r.Req == "" &&
+					(r.R.GetOk() || (r.R.Code != code("CHAT_RATE_LIMITED") && r.R.Code != code("RATE_LIMITED"))) { // the module's bucket refuses first in normal use; the transport's past its burst of 6
 					t.Fatalf("a spam line answered %+v", r.R)
 				} else if r.Req == "" {
 					refused++
@@ -109,25 +132,45 @@ func TestPlayTogether(t *testing.T) {
 		ben.Pump(250*time.Millisecond, nil)
 		ann.Pump(250*time.Millisecond, nil)
 		if heard, refused := tally(); refused == 0 || heard < 3 || heard+refused != lines {
-			t.Fatalf("of %d lines, Ann heard %d and Ben had %d refused; want the burst of 3 or more heard, some refused, and no refused line heard", lines, heard, refused)
+			t.Fatalf(
+				"of %d lines, Ann heard %d and Ben had %d refused; want the burst of 3 or more heard, some refused, and no refused line heard",
+				lines,
+				heard,
+				refused,
+			)
 		}
-		ann.ChatLines = slices.DeleteFunc(ann.ChatLines, func(cm *clientv1.ChatMessage) bool { return strings.HasPrefix(cm.Text, "spam ") })
+		ann.ChatLines = slices.DeleteFunc(
+			ann.ChatLines,
+			func(cm *clientv1.ChatMessage) bool { return strings.HasPrefix(cm.Text, "spam ") },
+		)
 		ben.Responses = slices.DeleteFunc(ben.Responses, func(r e2etest.Reply) bool { return r.Req == "" })
 	})
 
 	t.Run("E1-E3/party-chat-crosses-maps-and-map-chat-does-not", func(t *testing.T) {
 		dan.Hop(t, e2etest.Spots(t).SlimesGate, "greyfang_cave", e2etest.Spots(t).CaveMouth)
 		for _, l := range ls {
-			ps := e2etest.Take(t, l, "PartyState with Dan in the cave", &l.PartyStates, 5*time.Second, func(ps *clientv1.PartyState) bool {
-				return ps.Party != nil && len(ps.GetParty().GetMembers()) == 4 && ps.GetParty().GetMembers()[3].GetMapId() == "greyfang_cave"
-			})
+			ps := e2etest.Take(
+				t,
+				l,
+				"PartyState with Dan in the cave",
+				&l.PartyStates,
+				5*time.Second,
+				func(ps *clientv1.PartyState) bool {
+					return ps.Party != nil && len(ps.GetParty().GetMembers()) == 4 &&
+						ps.GetParty().GetMembers()[3].GetMapId() == "greyfang_cave"
+				},
+			)
 			if ps.GetParty().GetMembers()[3].GetCharacterId() != dan.ID {
 				t.Fatalf("%s sees %+v", l.ID, ps.Party)
 			}
 		}
 		ann.Say(t, clientv1.ChatChannel_CHAT_CHANNEL_PARTY, "regroup at the well")
 		for _, l := range ls {
-			if cm := l.Hears(t, "regroup at the well"); cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY || cm.Sender != ann.ID {
+			if cm := l.Hears(
+				t,
+				"regroup at the well",
+			); cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY ||
+				cm.Sender != ann.ID {
 				t.Fatalf("%s heard %+v", l.ID, cm)
 			}
 		}
@@ -143,7 +186,11 @@ func TestPlayTogether(t *testing.T) {
 	t.Run("E3/a-kill-shares-exp-with-the-members-alive-on-the-map", func(t *testing.T) {
 		// Ann, Ben and Cat share floor(8 × 1.2) = 9, 3 each; Dan, in the cave, gets nothing.
 		before := len(ann.Exp)
-		ann.HuntUntil(90*time.Second, func() bool { return len(ann.Exp) != before }, nil) // the gain is taken from what Ann heard
+		ann.HuntUntil(
+			90*time.Second,
+			func() bool { return len(ann.Exp) != before },
+			nil,
+		) // the gain is taken from what Ann heard
 		if got := ann.Exp[before:]; len(got) != 1 || got[0].GetAmount() != 3 {
 			t.Fatalf("the killer gained %v, want 3 once", got)
 		}
@@ -165,7 +212,12 @@ func TestPlayTogether(t *testing.T) {
 		for _, l := range []*e2etest.Looter{ann, cat, dan} {
 			l.PartyState(t, 3)
 		}
-		if r := cat.Command(t, "kick", &clientv1.PartyKick{CharacterId: dan.ID}); r.GetOk() || r.Code != code("NOT_PARTY_LEADER") {
+		if r := cat.Command(
+			t,
+			"kick",
+			&clientv1.PartyKick{CharacterId: dan.ID},
+		); r.GetOk() ||
+			r.Code != code("NOT_PARTY_LEADER") {
 			t.Fatalf("a member kicks: %+v", r)
 		}
 		if r := ann.Command(t, "leave", &clientv1.PartyLeave{}); !r.GetOk() {
@@ -201,7 +253,11 @@ func TestARestartForgetsPartiesAndAPartyFormsAgain(t *testing.T) {
 			t.Fatalf("invite: %+v", r)
 		}
 		inv := e2etest.Take(t, fin, "PartyInvited", &fin.Invites, 5*time.Second, nil)
-		if r := fin.Command(t, "acc-"+req, &clientv1.PartyRespond{InviteId: inv.GetInviteId(), Accept: true}); !r.GetOk() {
+		if r := fin.Command(
+			t,
+			"acc-"+req,
+			&clientv1.PartyRespond{InviteId: inv.GetInviteId(), Accept: true},
+		); !r.GetOk() {
 			t.Fatalf("accept: %+v", r)
 		}
 		for _, l := range ls {

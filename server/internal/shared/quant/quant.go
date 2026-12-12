@@ -12,7 +12,11 @@ const (
 )
 
 // round is v to the nearest whole number, halves toward +∞, so the client's Math.floor(v + 0.5) agrees at every value.
-func round(v float64) int32 { return int32(math.Floor(v + 0.5)) } //nolint:gosec // a place, a speed or a heading's part fits an int32 by far
+func round(
+	v float64,
+) int32 {
+	return int32(math.Floor(v + 0.5))
+} //nolint:gosec // a place, a speed or a heading's part fits an int32 by far
 
 // Position is metres as whole centimetres.
 func Position(m float64) int32 { return round(float64(m * PerMetre)) }

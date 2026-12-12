@@ -19,7 +19,18 @@ import (
 var update = flag.Bool("update", false, "rewrite testdata/maps/geometry.sha256 from the shipped maps")
 
 // params are data/movement.yaml's.
-var params = sim.Params{Dt: 1.0 / 60, WalkSpeed: 5, JumpVelocity: 12.34, Gravity: 38, MaxFallSpeed: 22.5, Radius: 0.375, Height: 1.75, Step: 0.3, MaxSlope: 0.7, Snap: 0.5}
+var params = sim.Params{
+	Dt:           1.0 / 60,
+	WalkSpeed:    5,
+	JumpVelocity: 12.34,
+	Gravity:      38,
+	MaxFallSpeed: 22.5,
+	Radius:       0.375,
+	Height:       1.75,
+	Step:         0.3,
+	MaxSlope:     0.7,
+	Snap:         0.5,
+}
 
 func TestHill(t *testing.T) {
 	h := Hill{At: [2]float64{10, 10}, Radius: 4, Height: 2}
@@ -57,8 +68,12 @@ func TestBoxStandsOnTheGroundTurnedByItsYaw(t *testing.T) {
 	box := func(yaw float64) Solid {
 		return Solid{Box: &[4]float64{10, 10, 4, 2}, Height: 1, Yaw: yaw, Model: "rock"}
 	}
-	f := File{Look: Look{Ground: "g", Sky: "s"}, Size: [2]float64{20, 20}, Terrain: Terrain{Cell: 0.5, Hills: []Hill{{At: [2]float64{10, 10}, Radius: 8, Height: 0.5}}},
-		Solids: []Solid{box(0), box(90), box(15)}}
+	f := File{
+		Look:    Look{Ground: "g", Sky: "s"},
+		Size:    [2]float64{20, 20},
+		Terrain: Terrain{Cell: 0.5, Hills: []Hill{{At: [2]float64{10, 10}, Radius: 8, Height: 0.5}}},
+		Solids:  []Solid{box(0), box(90), box(15)},
+	}
 	m, err := Build("test", f, params)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +81,8 @@ func TestBoxStandsOnTheGroundTurnedByItsYaw(t *testing.T) {
 	s15, c15 := math.Sincos(15 * math.Pi / 180)
 	for i, want := range [][2]float64{{1, 0}, {0, -1}, {c15, -s15}} {
 		b := m.Geometry.Boxes[i]
-		if math.Abs(b.UX-want[0]) > 1e-15 || math.Abs(b.UZ-want[1]) > 1e-15 || b.HalfW != 2 || b.HalfD != 1 || b.Top != 1.5 {
+		if math.Abs(b.UX-want[0]) > 1e-15 || math.Abs(b.UZ-want[1]) > 1e-15 || b.HalfW != 2 || b.HalfD != 1 ||
+			b.Top != 1.5 {
 			t.Errorf("box %d: %+v, want axis %v, half sizes 2 and 1, top 1.5", i, b, want)
 		}
 	}
@@ -79,9 +95,17 @@ func TestBoxStandsOnTheGroundTurnedByItsYaw(t *testing.T) {
 // awkward is a map whose every product rounds, where the shipped maps' whole-metre centres would hide a fused one.
 var awkward = File{
 	Look: Look{Ground: "g", Sky: "s"}, Size: [2]float64{23.5, 17},
-	Terrain: Terrain{Cell: 0.5,
-		Hills: []Hill{{At: [2]float64{7.3, 5.9}, Radius: 4.7, Height: 1.37}, {At: [2]float64{15.1, 11.3}, Radius: 6.1, Height: 0.83}},
-		Mesas: []Mesa{{Area: [4]float64{3.3, 10.1, 4.9, 3.7}, Height: 1.13, Edge: 0.7}, {Area: [4]float64{17.1, 2.3, 3.1, 4.3}, Height: 0.91, Edge: 2.9}}},
+	Terrain: Terrain{
+		Cell: 0.5,
+		Hills: []Hill{
+			{At: [2]float64{7.3, 5.9}, Radius: 4.7, Height: 1.37},
+			{At: [2]float64{15.1, 11.3}, Radius: 6.1, Height: 0.83},
+		},
+		Mesas: []Mesa{
+			{Area: [4]float64{3.3, 10.1, 4.9, 3.7}, Height: 1.13, Edge: 0.7},
+			{Area: [4]float64{17.1, 2.3, 3.1, 4.3}, Height: 0.91, Edge: 2.9},
+		},
+	},
 	Solids: []Solid{
 		{Box: &[4]float64{11.3, 3.7, 2.9, 1.3}, Height: 1.7, Yaw: 27, Model: "m"},
 		{Box: &[4]float64{6.1, 13.3, 1.9, 2.3}, Height: 0.29, Yaw: 64.3, Model: "m"},
@@ -138,7 +162,11 @@ func TestShippedGeometryBits(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got != string(want) {
-		t.Errorf("geometry differs (go test ./internal/shared/mapfile -update after a map edit)\ngot:\n%swant:\n%s", got, want)
+		t.Errorf(
+			"geometry differs (go test ./internal/shared/mapfile -update after a map edit)\ngot:\n%swant:\n%s",
+			got,
+			want,
+		)
 	}
 }
 
@@ -162,14 +190,25 @@ func TestMapsBuiltAlikeShareTheirGrid(t *testing.T) {
 	}
 	stepped := params
 	stepped.Step = 0.5
-	if c, d := build(file(2.25), params), build(file(1.25), stepped); c.Grid() == a.Grid() || d.Grid() == a.Grid() || c.Grid() == d.Grid() {
+	if c, d := build(
+		file(2.25),
+		params,
+	), build(
+		file(1.25),
+		stepped,
+	); c.Grid() == a.Grid() || d.Grid() == a.Grid() ||
+		c.Grid() == d.Grid() {
 		t.Fatal("a map with other solids or another step shares a grid")
 	}
 }
 
 // Maps generated over the same geometry, as every load of one region is, share its grid by the slices they're built on; another step gets its own.
 func TestMapsGeneratedOverOneGeometryShareTheirGrid(t *testing.T) {
-	m, err := Build("test", File{Look: Look{Ground: "g", Sky: "s"}, Size: [2]float64{20, 20}, Terrain: Terrain{Cell: 0.5}}, params)
+	m, err := Build(
+		"test",
+		File{Look: Look{Ground: "g", Sky: "s"}, Size: [2]float64{20, 20}, Terrain: Terrain{Cell: 0.5}},
+		params,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

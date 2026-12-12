@@ -24,15 +24,34 @@ var rules = []rule{
 		name: "the shared kernel is below every module and knows no transport or database",
 		from: regexp.MustCompile(`^finga/internal/shared/(kernel|gamedata|sim|progression)(/|$)`),
 		deny: []string{
-			"finga/internal/application", "finga/internal/model", "finga/internal/repository", "finga/internal/handler", "finga/internal/metrics", "finga/internal/adapter", "finga/internal/dependencies", "finga/internal/migration",
-			"finga/api/gen", "google.golang.org/grpc", "net/http", "github.com/jackc/pgx", "finga/pkg/dbx",
+			"finga/internal/application",
+			"finga/internal/model",
+			"finga/internal/repository",
+			"finga/internal/handler",
+			"finga/internal/metrics",
+			"finga/internal/adapter",
+			"finga/internal/dependencies",
+			"finga/internal/migration",
+			"finga/api/gen",
+			"google.golang.org/grpc",
+			"net/http",
+			"github.com/jackc/pgx",
+			"finga/pkg/dbx",
 		},
 	},
 	{
-		name:   "a module's use cases and model know no transport, contract or database; its other layers do: the handlers, the adapters (other modules' facades bring the host), the repository, and metrics, whose Prometheus client brings net/http",
-		from:   regexp.MustCompile(`^finga/internal/(application/[^/]+/[^/]+|model/[^/]+)(/|$)`),
-		except: regexp.MustCompile(`^finga/internal/application/world/worldtest$`), // test support, which builds Worlds with tracing, outside the rule before the move too
-		deny:   []string{"finga/api/gen", "google.golang.org/grpc", "net/http", "github.com/jackc/pgx", "finga/pkg/dbx"},
+		name: "a module's use cases and model know no transport, contract or database; its other layers do: the handlers, the adapters (other modules' facades bring the host), the repository, and metrics, whose Prometheus client brings net/http",
+		from: regexp.MustCompile(`^finga/internal/(application/[^/]+/[^/]+|model/[^/]+)(/|$)`),
+		except: regexp.MustCompile(
+			`^finga/internal/application/world/worldtest$`,
+		), // test support, which builds Worlds with tracing, outside the rule before the move too
+		deny: []string{
+			"finga/api/gen",
+			"google.golang.org/grpc",
+			"net/http",
+			"github.com/jackc/pgx",
+			"finga/pkg/dbx",
+		},
 	},
 }
 
@@ -135,7 +154,12 @@ func cycleIn(graph map[string]map[string]bool) []string {
 }
 
 func TestTheCycleCheckFindsACycle(t *testing.T) {
-	graph := map[string]map[string]bool{"world": {"item": true, "social": true}, "social": {"account": true}, "account": {"world": true}, "item": {}}
+	graph := map[string]map[string]bool{
+		"world":   {"item": true, "social": true},
+		"social":  {"account": true},
+		"account": {"world": true},
+		"item":    {},
+	}
 	if got, want := cycleIn(graph), []string{"account", "world", "social", "account"}; !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}

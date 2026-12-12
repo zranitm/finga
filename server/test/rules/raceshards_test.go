@@ -74,7 +74,10 @@ func TestTheRaceShardsAreEveryPackageOnce(t *testing.T) {
 		}
 	}
 	if gaps := shardGaps(string(shards), all); len(gaps) > 0 {
-		t.Fatalf("the race shards miss or repeat packages; GO_RACE_SKIP in the Makefile names those the run skips, GO_RACE_BOT the bots', and every other package is in rest:\n%s", strings.Join(gaps, "\n"))
+		t.Fatalf(
+			"the race shards miss or repeat packages; GO_RACE_SKIP in the Makefile names those the run skips, GO_RACE_BOT the bots', and every other package is in rest:\n%s",
+			strings.Join(gaps, "\n"),
+		)
 	}
 }
 
@@ -96,7 +99,8 @@ func goroutineStarts(dir string) ([]string, error) {
 			case *ast.GoStmt:
 				out = append(out, fset.Position(n.Pos()).String())
 			case *ast.CallExpr:
-				if sel, ok := n.Fun.(*ast.SelectorExpr); ok && slices.Contains([]string{"Go", "TryGo", "AfterFunc", "Parallel"}, sel.Sel.Name) {
+				if sel, ok := n.Fun.(*ast.SelectorExpr); ok &&
+					slices.Contains([]string{"Go", "TryGo", "AfterFunc", "Parallel"}, sel.Sel.Name) {
 					out = append(out, fset.Position(n.Pos()).String()+": "+sel.Sel.Name)
 				}
 			}
@@ -120,7 +124,10 @@ func TestTheCheckFindsEveryWayToStartAGoroutine(t *testing.T) {
 		t.Fatalf("a package with none: got %q, %v", got, err)
 	}
 	write("go_test.go", "package p\n\nfunc f() { go g() }\nfunc g() {}\n")
-	write("calls_test.go", "package p\n\nfunc h(t T, w W, e E) { t.Parallel(); w.Go(nil); e.TryGo(nil); time.AfterFunc(0, nil) }\n")
+	write(
+		"calls_test.go",
+		"package p\n\nfunc h(t T, w W, e E) { t.Parallel(); w.Go(nil); e.TryGo(nil); time.AfterFunc(0, nil) }\n",
+	)
 	got, err := goroutineStarts(dir)
 	if err != nil || len(got) != 5 {
 		t.Fatalf("got %d starts, want 5: %q, %v", len(got), got, err)
@@ -146,7 +153,11 @@ func TestTheRaceRunSkipsOnlyPackagesThatStartNoGoroutine(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(starts) > 0 {
-			t.Errorf("%s starts goroutines, so take it out of GO_RACE_SKIP in the Makefile:\n%s", pkg, strings.Join(starts, "\n"))
+			t.Errorf(
+				"%s starts goroutines, so take it out of GO_RACE_SKIP in the Makefile:\n%s",
+				pkg,
+				strings.Join(starts, "\n"),
+			)
 		}
 	}
 	if skipped == 0 {
@@ -178,8 +189,12 @@ func skippedTestGaps(root string, names []string) ([]string, error) {
 				case *ast.GoStmt:
 					gaps = append(gaps, fn.Name.Name+" starts a goroutine at "+fset.Position(n.Pos()).String())
 				case *ast.CallExpr:
-					if sel, ok := n.Fun.(*ast.SelectorExpr); ok && slices.Contains([]string{"Go", "TryGo", "AfterFunc"}, sel.Sel.Name) {
-						gaps = append(gaps, fn.Name.Name+" starts a goroutine at "+fset.Position(n.Pos()).String()+": "+sel.Sel.Name)
+					if sel, ok := n.Fun.(*ast.SelectorExpr); ok &&
+						slices.Contains([]string{"Go", "TryGo", "AfterFunc"}, sel.Sel.Name) {
+						gaps = append(
+							gaps,
+							fn.Name.Name+" starts a goroutine at "+fset.Position(n.Pos()).String()+": "+sel.Sel.Name,
+						)
 					}
 				}
 				return true
@@ -192,7 +207,10 @@ func skippedTestGaps(root string, names []string) ([]string, error) {
 	}
 	for _, name := range names {
 		if !found[name] {
-			gaps = append(gaps, name+" is no test function: it was renamed or removed, so the race run's skip names nothing")
+			gaps = append(
+				gaps,
+				name+" is no test function: it was renamed or removed, so the race run's skip names nothing",
+			)
 		}
 	}
 	return gaps, nil

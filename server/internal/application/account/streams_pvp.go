@@ -25,7 +25,13 @@ func (g *Streams) pvpDelivered(ev model.PvpDelivery) {
 		select {
 		case g.told <- ev:
 		default:
-			g.deps.Logger.Warn("the told queue is full: an outcome handed on live stays untold, and the next Welcome tells it again", "character", ev.Character, "match", ev.Untold)
+			g.deps.Logger.Warn(
+				"the told queue is full: an outcome handed on live stays untold, and the next Welcome tells it again",
+				"character",
+				ev.Character,
+				"match",
+				ev.Untold,
+			)
 		}
 	}
 }
@@ -41,7 +47,16 @@ func (g *Streams) markTold(ctx context.Context) {
 				ctx, cancel := context.WithTimeout(ctx, streamsToldTimeout)
 				defer cancel()
 				if err := g.deps.Pvp.Told(ctx, ev.Character, []kernel.MatchID{ev.Untold}); err != nil {
-					g.deps.Logger.WarnContext(ctx, "an outcome handed on live stays untold", "character", ev.Character, "match", ev.Untold, "err", err)
+					g.deps.Logger.WarnContext(
+						ctx,
+						"an outcome handed on live stays untold",
+						"character",
+						ev.Character,
+						"match",
+						ev.Untold,
+						"err",
+						err,
+					)
 				}
 			}, "job", "mark_told")
 		}

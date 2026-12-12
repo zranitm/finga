@@ -41,7 +41,13 @@ func TestABodyPressingPastATrunkGoesRoundIt(t *testing.T) {
 			}
 			beyond := (s.X-trunk.X)*tt.ux + (s.Z-trunk.Z)*tt.uz
 			if tt.past && beyond <= reach {
-				t.Fatalf("ends at (%v, %v), %v m past the trunk's centre; want round it, over %v", s.X, s.Z, beyond, reach)
+				t.Fatalf(
+					"ends at (%v, %v), %v m past the trunk's centre; want round it, over %v",
+					s.X,
+					s.Z,
+					beyond,
+					reach,
+				)
 			}
 			if !tt.past && (math.Abs(s.X-(trunk.X-reach)) > 1e-9 || s.Z != tt.start.Z) {
 				t.Fatalf("ends at (%v, %v); want stopped at its rim, (%v, %v)", s.X, s.Z, trunk.X-reach, tt.start.Z)

@@ -31,8 +31,22 @@ func vale(t *testing.T, more ...gamedata.Waypoint) *gamedata.Map {
 		}
 	}
 	m.AreaGrid = grid
-	m.Areas = []gamedata.Area{{ID: "town", Name: "Vale Town", Kind: gamedata.Town}, {ID: "field", Name: "Vale Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 5}}
-	m.Waypoints = append([]gamedata.Waypoint{{ID: "town", Name: "Vale Town", At: gamedata.Point{X: arenaX, Z: 6}, Arrive: gamedata.Point{X: arenaX + 2, Z: 6}, Yaw: math.Pi / 2, Main: true}}, more...)
+	m.Areas = []gamedata.Area{
+		{ID: "town", Name: "Vale Town", Kind: gamedata.Town},
+		{ID: "field", Name: "Vale Field", Kind: gamedata.Hunting, MinLevel: 1, MaxLevel: 5},
+	}
+	m.Waypoints = append(
+		[]gamedata.Waypoint{
+			{
+				ID:     "town",
+				Name:   "Vale Town",
+				At:     gamedata.Point{X: arenaX, Z: 6},
+				Arrive: gamedata.Point{X: arenaX + 2, Z: 6},
+				Yaw:    math.Pi / 2,
+				Main:   true,
+			},
+		},
+		more...)
 	return m
 }
 
@@ -49,10 +63,25 @@ func TestAPlayerWhoDiesInARegionGetsUpAtItsNearestWaypoint(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := worldtest.LoadData(t)
-				m := vale(t, gamedata.Waypoint{ID: "field", Name: "Vale Field", At: gamedata.Point{X: arenaX, Z: c.field}, Arrive: gamedata.Point{X: arenaX + 2, Z: c.field}, Yaw: math.Pi / 2})
+				m := vale(
+					t,
+					gamedata.Waypoint{
+						ID:     "field",
+						Name:   "Vale Field",
+						At:     gamedata.Point{X: arenaX, Z: c.field},
+						Arrive: gamedata.Point{X: arenaX + 2, Z: c.field},
+						Yaw:    math.Pi / 2,
+					},
+				)
 				m.SpawnYaw = 1.5 // the spawn's, which a getting up beside a waypoint doesn't take
 				tr := &transferRecorder{}
-				inst, stop := worldtest.RunMap(t, data, m, &worldtest.Checkpoints{}, worldtest.Options{Transfer: tr, Channel: 2})
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					m,
+					&worldtest.Checkpoints{},
+					worldtest.Options{Transfer: tr, Channel: 2},
+				)
 				defer stop()
 				tick(1)
 				p := warriorAt(nextToSlime)
@@ -62,7 +91,8 @@ func TestAPlayerWhoDiesInARegionGetsUpAtItsNearestWaypoint(t *testing.T) {
 				time.Sleep(3 * time.Second)
 				synctest.Wait()
 				got := eventsOf[model.Respawned](s)
-				if len(got) != 1 || got[0].MapID != "vale" || got[0].X != c.want.X || got[0].Z != c.want.Z || got[0].Yaw != math.Pi/2 {
+				if len(got) != 1 || got[0].MapID != "vale" || got[0].X != c.want.X || got[0].Z != c.want.Z ||
+					got[0].Yaw != math.Pi/2 {
 					t.Fatalf("respawned %+v; want once in vale at %v", got, c.want)
 				}
 				if v, ok := s.Own(p.ID); !ok || v.Dead || v.State.X != c.want.X || v.State.Z != c.want.Z {
@@ -94,7 +124,16 @@ func TestAPlayerWhoLeavesARegionDeadIsSavedAtItsNearestWaypoint(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				data := worldtest.LoadData(t)
-				m := vale(t, gamedata.Waypoint{ID: "field", Name: "Vale Field", At: gamedata.Point{X: arenaX, Z: c.field}, Arrive: gamedata.Point{X: arenaX + 2, Z: c.field}, Yaw: math.Pi / 2})
+				m := vale(
+					t,
+					gamedata.Waypoint{
+						ID:     "field",
+						Name:   "Vale Field",
+						At:     gamedata.Point{X: arenaX, Z: c.field},
+						Arrive: gamedata.Point{X: arenaX + 2, Z: c.field},
+						Yaw:    math.Pi / 2,
+					},
+				)
 				m.SpawnYaw = 1.5
 				cps := &worldtest.Checkpoints{}
 				inst, stop := worldtest.RunMap(t, data, m, cps, worldtest.Options{})
@@ -108,8 +147,15 @@ func TestAPlayerWhoLeavesARegionDeadIsSavedAtItsNearestWaypoint(t *testing.T) {
 				_ = inst.Leave(p.ID, "", nil)
 				tick(1)
 				saved := cps.Drain()
-				if len(saved) != 1 || saved[0].MapID != "vale" || saved[0].X != c.want.X || saved[0].Z != c.want.Z || saved[0].Yaw != math.Pi/2 || saved[0].HP != 72 || saved[0].Exp != 9 {
-					t.Fatalf("checkpoint of a dead player %+v; want vale at %v facing away from the stone, with 72 HP and EXP 9", saved, c.want)
+				if len(saved) != 1 || saved[0].MapID != "vale" || saved[0].X != c.want.X || saved[0].Z != c.want.Z ||
+					saved[0].Yaw != math.Pi/2 ||
+					saved[0].HP != 72 ||
+					saved[0].Exp != 9 {
+					t.Fatalf(
+						"checkpoint of a dead player %+v; want vale at %v facing away from the stone, with 72 HP and EXP 9",
+						saved,
+						c.want,
+					)
 				}
 			})
 		})
@@ -183,7 +229,11 @@ func TestNobodyIsHurtByAPlayerInARegionsTown(t *testing.T) {
 				t.Fatalf("in the town %v: someone was hurt: %v; want a mob hurt only from the field", town, hurt)
 			}
 			if e := energiesTold(s); town && (len(e) < 2 || e[len(e)-1] <= p.Energy) {
-				t.Fatalf("energies told %v from %d after a strike and a swing in the town; want the swing's energy told on top", e, p.Energy)
+				t.Fatalf(
+					"energies told %v from %d after a strike and a swing in the town; want the swing's energy told on top",
+					e,
+					p.Energy,
+				)
 			}
 		})
 	}
@@ -194,11 +244,23 @@ func TestAHitDueInARegionsTownLandsNothing(t *testing.T) {
 	data := func(t *testing.T) *gamedata.Data {
 		return skillDataWith(t, map[string]func(string) string{
 			"mobs.yaml": func(m string) string { // the slime outlasts the strike, and its first blow comes long after
-				return edit(t, "hp: 34", "hp: 1000000")(edit(t, "attacks: [{use: hop}]", "attacks: [{use: bite, windup: 3s, cooldown: 4s}]")(m))
+				return edit(
+					t,
+					"hp: 34",
+					"hp: 1000000",
+				)(
+					edit(t, "attacks: [{use: hop}]", "attacks: [{use: bite, windup: 3s, cooldown: 4s}]")(m),
+				)
 			},
 			"classes.yaml": edit(t, "bastion, rally]", "bastion, rally, test_glare]"),
 			"skills.yaml": func(s string) string { // each lands 12 ticks in
-				return edit(t, "    cancel: 0.45\n    power: {base: 1.5, per_point: 0.05}", "    cancel: 0.6\n    hit: 0.6\n    power: {base: 1.5, per_point: 0.05}")(s) + `
+				return edit(
+					t,
+					"    cancel: 0.45\n    power: {base: 1.5, per_point: 0.05}",
+					"    cancel: 0.6\n    hit: 0.6\n    power: {base: 1.5, per_point: 0.05}",
+				)(
+					s,
+				) + `
   - id: test_glare
     icon: lorc/shouting
     kind: active
@@ -252,9 +314,17 @@ func TestAHitDueInARegionsTownLandsNothing(t *testing.T) {
 					case in != (own.State.Z < townLine):
 						t.Fatalf("the player at z %.2f; want them in the town %v", own.State.Z, in)
 					case in && landed != 0:
-						t.Fatalf("damage %+v, the slime %+v: a hit that came due in the town landed", damages(s), mobsIn(s))
+						t.Fatalf(
+							"damage %+v, the slime %+v: a hit that came due in the town landed",
+							damages(s),
+							mobsIn(s),
+						)
 					case !in && landed != 1:
-						t.Fatalf("damage %+v, the slime %+v; want the hit landed, out of the town", damages(s), mobsIn(s))
+						t.Fatalf(
+							"damage %+v, the slime %+v; want the hit landed, out of the town",
+							damages(s),
+							mobsIn(s),
+						)
 					}
 				})
 			})
@@ -266,21 +336,32 @@ func TestAHitDueInARegionsTownLandsNothing(t *testing.T) {
 func TestARegionsTownIsSafeFromBlowsAndPoison(t *testing.T) {
 	// The slime's hop goes up to 8 m, landing touching its target, lands 3 m wide, and poisons for 4 s.
 	data := func(t *testing.T) *gamedata.Data {
-		return slimeAttacking(t, "[{use: hop, distance: 8, spread: 3, status: {id: poison, time: 4s, power: 0.5}}]", false)
+		return slimeAttacking(
+			t,
+			"[{use: hop, distance: 8, spread: 3, status: {id: poison, time: 4s, power: 0.5}}]",
+			false,
+		)
 	}
 	t.Run("a blow reaching in", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			inst, stop := worldtest.RunMap(t, data(t), vale(t), nil, worldtest.Options{})
 			defer stop()
 			tick(1)
-			out, in := warriorAt(townLine+1.5), warriorAt(townLine-0.5) // the slime comes for the one out, side by side with one in
+			out, in := warriorAt(
+				townLine+1.5,
+			), warriorAt(
+				townLine-0.5,
+			) // the slime comes for the one out, side by side with one in
 			in.X += 1
 			so, si := join(t, inst, out), join(t, inst, in)
 			before, _ := si.Own(in.ID)
 			at := windupOn(t, so)
 			mobHitsOn(t, so, out.ID, 1)
 			if d := math.Hypot(in.X-at.ToX, in.Z-at.ToZ); d > 3+0.875 {
-				t.Fatalf("the player in the town %.2f m from the hop's landing: out of its reach, so this shows nothing", d)
+				t.Fatalf(
+					"the player in the town %.2f m from the hop's landing: out of its reach, so this shows nothing",
+					d,
+				)
 			}
 			own, _ := si.Own(in.ID)
 			for _, d := range damages(si) {
@@ -362,7 +443,12 @@ func TestTheTestRegionsBoarsStopAtItsTownsLine(t *testing.T) {
 		walk(60, 64)
 		wait(5)
 		if own, _ := s.Own(p.ID); len(boars) == 0 || own.State.Z < 63 || nearest < 58.5 {
-			t.Fatalf("%d boars, the player at z %.2f, the boars' nearest z %.2f; want boars following the player into the town to its line", len(boars), own.State.Z, nearest)
+			t.Fatalf(
+				"%d boars, the player at z %.2f, the boars' nearest z %.2f; want boars following the player into the town to its line",
+				len(boars),
+				own.State.Z,
+				nearest,
+			)
 		}
 	})
 }
@@ -384,7 +470,9 @@ func TestAMatchFromARegionsChannelGoesBackToIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		tr.mu.Lock()
-		if len(tr.moved) != 1 || tr.dests[0] != (instance.Dest{ID: "m-1"}) || tr.moved[0].Back == nil || tr.moved[0].Back.MapID != "vale" || tr.moved[0].Back.Channel != 2 {
+		if len(tr.moved) != 1 || tr.dests[0] != (instance.Dest{ID: "m-1"}) || tr.moved[0].Back == nil ||
+			tr.moved[0].Back.MapID != "vale" ||
+			tr.moved[0].Back.Channel != 2 {
 			t.Fatalf("hand-offs to %+v, back %+v; want the match, back to vale's channel 2", tr.dests, tr.moved)
 		}
 		tr.mu.Unlock()
@@ -392,7 +480,13 @@ func TestAMatchFromARegionsChannelGoesBackToIt(t *testing.T) {
 		results, moves := &worldtest.Results{}, &worldtest.Moves{}
 		ayla := fighterFrom(t, data, "Ayla")
 		ayla.Back.MapID, ayla.Back.Channel = "test_region", 2
-		match, stopMatch := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}), nil, worldtest.Options{Results: results, Transfer: moves})
+		match, stopMatch := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: botOf(data, "Ash")}),
+			nil,
+			worldtest.Options{Results: results, Transfer: moves},
+		)
 		defer stopMatch()
 		if err := match.Join(context.Background(), ayla, &worldtest.Sink{}); err != nil {
 			t.Fatal(err)
@@ -415,13 +509,20 @@ func TestARegionsChannelReachesThePartyAndTheTicks(t *testing.T) {
 		m := arena(t, time.Hour)
 		m.ID, m.Kind = "vale", gamedata.Region
 		parties, ticks := &fakeParties{}, &worldtest.Observer{}
-		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{Parties: parties, Observer: ticks, Transfer: &transferRecorder{}, Channel: 2})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			m,
+			nil,
+			worldtest.Options{Parties: parties, Observer: ticks, Transfer: &transferRecorder{}, Channel: 2},
+		)
 		defer stop()
 		p := warriorAt(outOfSight)
 		p.Connection = "c1"
 		s := join(t, inst, p)
 		tick(1)
-		if got := parties.updated(); len(got) == 0 || got[0].MapID != "vale" || got[0].Channel != 2 || ticks.Channel() != 2 {
+		if got := parties.updated(); len(got) == 0 || got[0].MapID != "vale" || got[0].Channel != 2 ||
+			ticks.Channel() != 2 {
 			t.Fatalf("party updates %+v, ticks of channel %d; want vale's channel 2 for both", got, ticks.Channel())
 		}
 		teleport(t, inst, s, p.ID, "palmwater", 0)
@@ -438,7 +539,13 @@ func TestAWaypointFoundIsToldOnceKeptAndCarried(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cps := &worldtest.Checkpoints{}
 		tr := &transferRecorder{}
-		inst, stop := worldtest.RunMap(t, data, vale(t), cps, worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			vale(t),
+			cps,
+			worldtest.Options{Transfer: tr, CheckpointInterval: time.Hour},
+		)
 		defer stop()
 		tick(1)
 		p := warriorAt(8) // 2 m north of the town's stone
@@ -455,7 +562,8 @@ func TestAWaypointFoundIsToldOnceKeptAndCarried(t *testing.T) {
 		if len(tr.moved) != 1 || len(tr.moved[0].Waypoints) != 1 || tr.moved[0].Waypoints["town"].IsZero() {
 			t.Fatalf("handed off %+v; want one carrying the town's", tr.moved)
 		}
-		if cp := cps.Drain(); len(cp) != 1 || len(cp[0].Waypoints) != 1 || !cp[0].Waypoints["town"].Equal(tr.moved[0].Waypoints["town"]) {
+		if cp := cps.Drain(); len(cp) != 1 || len(cp[0].Waypoints) != 1 ||
+			!cp[0].Waypoints["town"].Equal(tr.moved[0].Waypoints["town"]) {
 			t.Fatalf("checkpoints %+v; want the hand-off's, keeping the town's as found", cp)
 		}
 	})

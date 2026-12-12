@@ -144,7 +144,18 @@ func (i *Instance) backInBase(p *player) {
 	p.aim = float32(spot.Yaw)
 	p.HP, p.hpCarry = p.derived.MaxHP, 0
 	p.changed, p.moved = true, true
-	i.events = append(i.events, model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: float32(spot.Yaw)})
+	i.events = append(
+		i.events,
+		model.Respawned{
+			ID:    p.ID,
+			MapID: i.m.ID,
+			X:     p.state.X,
+			Y:     p.state.Y,
+			Z:     p.state.Z,
+			HP:    p.HP,
+			Yaw:   float32(spot.Yaw),
+		},
+	)
 }
 
 // freestSpot is side's starting spot whose nearest body, p aside, is farthest; the first on a tie.

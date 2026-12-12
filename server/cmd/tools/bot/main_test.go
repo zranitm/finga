@@ -29,14 +29,58 @@ func TestKillsAreTheBotsOwnKillingBlows(t *testing.T) {
 		events []event
 		want   int
 	}{
-		{"its blow and the mob's removal in one tick, the Delta first as the world sends them", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: mine("m:3")}, next}, 1},
+		{
+			"its blow and the mob's removal in one tick, the Delta first as the world sends them",
+			[]event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: mine("m:3")}, next},
+			1,
+		},
 		{"the same, the Damage first", []event{{tick: 7, blow: mine("m:3")}, {tick: 7, removed: []uint32{3}}, next}, 1},
-		{"its blow, then a party member's killing blow, in one tick", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: mine("m:3")}, {tick: 7, blow: other("m:3")}, next}, 0},
-		{"a party member's blow, then its killing blow, in one tick", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: other("m:3")}, {tick: 7, blow: mine("m:3")}, next}, 1},
-		{"its miss after a party member's killing blow", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: other("m:3")}, {tick: 7, blow: &clientv1.Damage{Source: "p:c-bot", Target: "m:3", Miss: true}}, next}, 0},
-		{"its blow a tick before another's killing blow", []event{{tick: 6, blow: mine("m:3")}, {tick: 7, removed: []uint32{3}}, {tick: 7, blow: other("m:3")}, next}, 0},
-		{"a mob hitting the bot as it dies", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: &clientv1.Damage{Source: "m:3", Target: "p:c-bot", Amount: 4}}, next}, 0},
-		{"two mobs in one tick, one its own, and one the next", []event{{tick: 7, removed: []uint32{3, 4}}, {tick: 7, blow: other("m:3")}, {tick: 7, blow: mine("m:4")}, {tick: 8, removed: []uint32{5}}, {tick: 8, blow: mine("m:5")}, next}, 2},
+		{
+			"its blow, then a party member's killing blow, in one tick",
+			[]event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: mine("m:3")}, {tick: 7, blow: other("m:3")}, next},
+			0,
+		},
+		{
+			"a party member's blow, then its killing blow, in one tick",
+			[]event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: other("m:3")}, {tick: 7, blow: mine("m:3")}, next},
+			1,
+		},
+		{
+			"its miss after a party member's killing blow",
+			[]event{
+				{tick: 7, removed: []uint32{3}},
+				{tick: 7, blow: other("m:3")},
+				{tick: 7, blow: &clientv1.Damage{Source: "p:c-bot", Target: "m:3", Miss: true}},
+				next,
+			},
+			0,
+		},
+		{
+			"its blow a tick before another's killing blow",
+			[]event{{tick: 6, blow: mine("m:3")}, {tick: 7, removed: []uint32{3}}, {tick: 7, blow: other("m:3")}, next},
+			0,
+		},
+		{
+			"a mob hitting the bot as it dies",
+			[]event{
+				{tick: 7, removed: []uint32{3}},
+				{tick: 7, blow: &clientv1.Damage{Source: "m:3", Target: "p:c-bot", Amount: 4}},
+				next,
+			},
+			0,
+		},
+		{
+			"two mobs in one tick, one its own, and one the next",
+			[]event{
+				{tick: 7, removed: []uint32{3, 4}},
+				{tick: 7, blow: other("m:3")},
+				{tick: 7, blow: mine("m:4")},
+				{tick: 8, removed: []uint32{5}},
+				{tick: 8, blow: mine("m:5")},
+				next,
+			},
+			2,
+		},
 		{"a tick not yet over", []event{{tick: 7, removed: []uint32{3}}, {tick: 7, blow: mine("m:3")}}, 0},
 	}
 	for _, c := range cases {
@@ -83,7 +127,10 @@ func TestTheReportPrintsBucketBoundsAsTheyAre(t *testing.T) {
 func TestTheBotHandsInWhatIsReadyAndTakesWhatIsOpen(t *testing.T) {
 	data := gamedatatest.Full(t)
 	gels := func(n int32) map[string]*clientv1.ItemView {
-		return map[string]*clientv1.ItemView{"etc/0": {Template: "slime_gel", Quantity: n - 1}, "etc/3": {Template: "slime_gel", Quantity: 1}}
+		return map[string]*clientv1.ItemView{
+			"etc/0": {Template: "slime_gel", Quantity: n - 1},
+			"etc/3": {Template: "slime_gel", Quantity: 1},
+		}
 	}
 	dialog := &clientv1.NpcDialog{
 		NpcId: "town_guide",
@@ -113,7 +160,11 @@ func TestTheBotHandsInWhatIsReadyAndTakesWhatIsOpen(t *testing.T) {
 			}
 		})
 	}
-	if got := townNPCs(data, data.StartTown()); len(got) != 4 || got[0].ID != "town_guide" || got[1].ID != "warrior_trainer" || got[2].ID != "magician_trainer" || got[3].ID != "bowman_trainer" {
+	if got := townNPCs(
+		data,
+		data.StartTown(),
+	); len(got) != 4 || got[0].ID != "town_guide" || got[1].ID != "warrior_trainer" || got[2].ID != "magician_trainer" ||
+		got[3].ID != "bowman_trainer" {
 		t.Fatalf("a town visit talks to %v; want each next the nearest, from where players appear", got)
 	}
 }
@@ -129,19 +180,68 @@ func TestABotTakesItsPouchesInReachAndLeavesOnesRefused(t *testing.T) {
 		return p
 	}
 	b.observe(wsconn.Message{Data: &clientv1.Snapshot{Pouches: []*clientv1.PouchView{pouch(1, 10.5, 1, 2)}}})
-	b.observe(wsconn.Message{Data: &clientv1.Delta{Pouches: []*clientv1.PouchView{pouch(2, 10, 1), pouch(3, 14, 1), pouch(4, 9.5, 1)}, PouchesGone: []uint32{4}}})
-	want := &clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}, {Pouch: 1, Item: 2}, {Pouch: 2, Item: 1}}}
+	b.observe(
+		wsconn.Message{
+			Data: &clientv1.Delta{
+				Pouches:     []*clientv1.PouchView{pouch(2, 10, 1), pouch(3, 14, 1), pouch(4, 9.5, 1)},
+				PouchesGone: []uint32{4},
+			},
+		},
+	)
+	want := &clientv1.TakeLoot{
+		Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}, {Pouch: 1, Item: 2}, {Pouch: 2, Item: 1}},
+	}
 	if got := b.takeInReach(); !proto.Equal(got, want) {
 		t.Fatalf("took %v, want the two pouches in reach, not the far one or the gone one", got)
 	}
 	b.taking = true
-	b.observe(wsconn.Message{ReqID: takeReq, Data: &clientv1.Response{Ok: true, Picks: []*clientv1.PickAnswer{{Pick: &clientv1.LootPick{Pouch: 1, Item: 1}}, {Pick: &clientv1.LootPick{Pouch: 2, Item: 1}, Code: 220007}}}})
-	b.observe(wsconn.Message{Data: &clientv1.Loot{Kind: clientv1.LootKind_LOOT_KIND_TAKEN, OwnerId: "c-bot", Items: []*clientv1.LootItem{{Template: "slime_gel", Quantity: 1}, {Template: "red_potion", Quantity: 1}}}})
-	b.observe(wsconn.Message{Data: &clientv1.Loot{Kind: clientv1.LootKind_LOOT_KIND_TAKEN, OwnerId: "c-mate", Items: []*clientv1.LootItem{{Template: "slime_gel", Quantity: 1}}}})
-	if b.taking || !b.leftPouches[2] || b.leftPouches[1] || b.snapshot().items != 2 || b.snapshot().refused != 1 || b.snapshot().refusals["TakeLoot pick 220007"] != 1 {
-		t.Fatalf("taking %v, left %v, %d items, refused %v; want the answer heard, the pouch with no room left, its own two items counted, the refusal named by its code", b.taking, b.leftPouches, b.snapshot().items, b.snapshot().refusals)
+	b.observe(
+		wsconn.Message{
+			ReqID: takeReq,
+			Data: &clientv1.Response{
+				Ok: true,
+				Picks: []*clientv1.PickAnswer{
+					{Pick: &clientv1.LootPick{Pouch: 1, Item: 1}},
+					{Pick: &clientv1.LootPick{Pouch: 2, Item: 1}, Code: 220007},
+				},
+			},
+		},
+	)
+	b.observe(
+		wsconn.Message{
+			Data: &clientv1.Loot{
+				Kind:    clientv1.LootKind_LOOT_KIND_TAKEN,
+				OwnerId: "c-bot",
+				Items: []*clientv1.LootItem{
+					{Template: "slime_gel", Quantity: 1},
+					{Template: "red_potion", Quantity: 1},
+				},
+			},
+		},
+	)
+	b.observe(
+		wsconn.Message{
+			Data: &clientv1.Loot{
+				Kind:    clientv1.LootKind_LOOT_KIND_TAKEN,
+				OwnerId: "c-mate",
+				Items:   []*clientv1.LootItem{{Template: "slime_gel", Quantity: 1}},
+			},
+		},
+	)
+	if b.taking || !b.leftPouches[2] || b.leftPouches[1] || b.snapshot().items != 2 || b.snapshot().refused != 1 ||
+		b.snapshot().refusals["TakeLoot pick 220007"] != 1 {
+		t.Fatalf(
+			"taking %v, left %v, %d items, refused %v; want the answer heard, the pouch with no room left, its own two items counted, the refusal named by its code",
+			b.taking,
+			b.leftPouches,
+			b.snapshot().items,
+			b.snapshot().refusals,
+		)
 	}
-	if got := b.takeInReach(); !proto.Equal(got, &clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}, {Pouch: 1, Item: 2}}}) {
+	if got := b.takeInReach(); !proto.Equal(
+		got,
+		&clientv1.TakeLoot{Picks: []*clientv1.LootPick{{Pouch: 1, Item: 1}, {Pouch: 1, Item: 2}}},
+	) {
 		t.Fatalf("took %v, want only the pouch not left", got)
 	}
 }
@@ -170,14 +270,21 @@ func TestABotUsesOnlyAMainSkillItsClassCanKey(t *testing.T) {
 	}{{"spark", true}, {"lunge", false}} {
 		future := class(t, data, "magician")
 		future.Promotion.Skills = map[string]int{c.skill: 10}
-		b := &bot{data: data, class: data.StartClass().ID, future: future, energy: 10, invested: map[string]int32{c.skill: 10}}
+		b := &bot{
+			data:     data,
+			class:    data.StartClass().ID,
+			future:   future,
+			energy:   10,
+			invested: map[string]int32{c.skill: 10},
+		}
 		if got := b.useSkill(0); got != c.used {
 			t.Fatalf("%s: used %v, want %v", c.skill, got, c.used)
 		}
 		if !c.used {
 			continue
 		}
-		if use, ok := b.actions[0].Data.(*clientv1.UseSkill); len(b.actions) != 1 || !ok || use.GetSkill() != c.skill || use.GetChainRoot() != c.skill {
+		if use, ok := b.actions[0].Data.(*clientv1.UseSkill); len(b.actions) != 1 || !ok || use.GetSkill() != c.skill ||
+			use.GetChainRoot() != c.skill {
 			t.Fatalf("sent %+v, want one UseSkill of %s from its own key", b.actions, c.skill)
 		}
 	}

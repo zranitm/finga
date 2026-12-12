@@ -53,10 +53,32 @@ func TestAJoinItsCallerGaveUpOnLeavesNoGhost(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := runningWorld(t)
 		ayla := at(t, "Ayla", "willowmere")
-		w.chars.chars[ayla.ID] = model.Character{ID: ayla.ID, Account: ayla.Account, Name: ayla.Name, Class: ayla.Class, Level: 1, Points: ayla.Points, HP: ayla.HP, Energy: ayla.Energy, MapID: "willowmere", X: ayla.X, Y: ayla.Y, Z: ayla.Z}
+		w.chars.chars[ayla.ID] = model.Character{
+			ID:      ayla.ID,
+			Account: ayla.Account,
+			Name:    ayla.Name,
+			Class:   ayla.Class,
+			Level:   1,
+			Points:  ayla.Points,
+			HP:      ayla.HP,
+			Energy:  ayla.Energy,
+			MapID:   "willowmere",
+			X:       ayla.X,
+			Y:       ayla.Y,
+			Z:       ayla.Z,
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
 		defer cancel()
-		if _, err := w.Join(ctx, ayla.Account, ayla.ID, "c-1", &worldtest.Sink{}); !errors.Is(err, context.DeadlineExceeded) {
+		if _, err := w.Join(
+			ctx,
+			ayla.Account,
+			ayla.ID,
+			"c-1",
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			context.DeadlineExceeded,
+		) {
 			t.Fatalf("join: %v", err)
 		}
 		time.Sleep(3 * worldtest.TickInterval)
@@ -172,15 +194,29 @@ func (idleJobs) CallDone()   {}
 func TestATransferIntoAMapThatStoppedFirstIsNoFailure(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var logs bytes.Buffer
-		workers := itemcalls.NewPool(itemcalls.Deps{Observer: idleJobs{}, Panics: worldtest.DiscardPanics()}, itemcalls.Options{Workers: 1})
-		w := newWorld(t, &fakeSaver{}, worldtest.Options{CheckpointInterval: time.Hour, ItemCalls: workers, Logger: slog.New(slog.NewJSONHandler(&logs, nil))})
+		workers := itemcalls.NewPool(
+			itemcalls.Deps{Observer: idleJobs{}, Panics: worldtest.DiscardPanics()},
+			itemcalls.Options{Workers: 1},
+		)
+		w := newWorld(
+			t,
+			&fakeSaver{},
+			worldtest.Options{
+				CheckpointInterval: time.Hour,
+				ItemCalls:          workers,
+				Logger:             slog.New(slog.NewJSONHandler(&logs, nil)),
+			},
+		)
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})
 		go func() { defer close(done); _ = w.Run(ctx) }()
 		ayla, s := at(t, "Ayla", "willowmere"), &worldtest.Sink{}
 		w.enter(t, ayla, "willowmere", "c-1", s)
 		release := make(chan struct{})
-		workers.Submit(func(context.Context) { <-release }, func(context.Context, error) {}) // holds the World's Run open after its maps stop
+		workers.Submit(
+			func(context.Context) { <-release },
+			func(context.Context, error) {},
+		) // holds the World's Run open after its maps stop
 		synctest.Wait()
 		cancel()
 		synctest.Wait()
@@ -230,7 +266,20 @@ func TestTwoJoinsAtOnceLeaveTheRegistryAndTheMapAgreeing(t *testing.T) {
 		watcher := &worldtest.Sink{}
 		w.enter(t, at(t, "Bo", "willowmere"), "willowmere", "c-bo", watcher)
 		ayla := at(t, "Ayla", "willowmere")
-		w.chars.chars[ayla.ID] = model.Character{ID: ayla.ID, Account: ayla.Account, Name: ayla.Name, Class: ayla.Class, Level: 1, Points: ayla.Points, HP: ayla.HP, Energy: ayla.Energy, MapID: "willowmere", X: ayla.X, Y: ayla.Y, Z: ayla.Z}
+		w.chars.chars[ayla.ID] = model.Character{
+			ID:      ayla.ID,
+			Account: ayla.Account,
+			Name:    ayla.Name,
+			Class:   ayla.Class,
+			Level:   1,
+			Points:  ayla.Points,
+			HP:      ayla.HP,
+			Energy:  ayla.Energy,
+			MapID:   "willowmere",
+			X:       ayla.X,
+			Y:       ayla.Y,
+			Z:       ayla.Z,
+		}
 		w.chars.mu.Lock()
 		w.chars.slow, w.chars.most = time.Second, 0 // a load slow enough for the other join to start meanwhile
 		w.chars.mu.Unlock()
@@ -272,7 +321,11 @@ func TestTwoJoinsAtOnceLeaveTheRegistryAndTheMapAgreeing(t *testing.T) {
 		time.Sleep(2 * worldtest.TickInterval)
 		synctest.Wait()
 		if _, after := seenIn(watcher, ayla.ID); after != removed+1 {
-			t.Fatalf("the town removed Ayla %d more times after both Leaves, want once: the registry named %s's presence", after-removed, other)
+			t.Fatalf(
+				"the town removed Ayla %d more times after both Leaves, want once: the registry named %s's presence",
+				after-removed,
+				other,
+			)
 		}
 	})
 }
@@ -289,13 +342,16 @@ func TestATransferIntoAPlaceBelowOpensTheStoredMap(t *testing.T) {
 		far := [2]int{-1, -1}
 		for z := range stored.H() {
 			for x := range stored.W() {
-				if far[0] < 0 && cave.Explore.Reachable.Has(x, z) && math.Hypot(float64(x*2)-cave.PlayerSpawn.X, float64(z*2)-cave.PlayerSpawn.Z) > 60 {
+				if far[0] < 0 && cave.Explore.Reachable.Has(x, z) &&
+					math.Hypot(float64(x*2)-cave.PlayerSpawn.X, float64(z*2)-cave.PlayerSpawn.Z) > 60 {
 					far = [2]int{x, z}
 				}
 			}
 		}
 		stored.Set(far[0], far[1])
-		w.chars.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{ayla.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}}}
+		w.chars.explored = map[kernel.CharacterID]map[string]model.ExploredRecord{
+			ayla.ID: {"greyfang_cave": {Place: "greyfang_cave", Cells: explore.Encode(stored), Count: 1}},
+		}
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		moved := worldtest.NewPlayer("Ayla", cave.PlayerSpawn.X, cave.PlayerSpawn.Z)

@@ -135,13 +135,27 @@ const leaveWait = 15 * time.Second
 func (s seeder) progress(ctx context.Context, token, id string, sd seed) error {
 	town := s.data.StartTown()
 	p := adminapi.Progress{
-		Class: string(sd.class.ID), MapID: town.ID, X: town.PlayerSpawn.X, Z: town.PlayerSpawn.Z, Yaw: float32(town.SpawnYaw), HP: sd.hp, Energy: sd.energy,
-		Level: sd.level, UnspentPoints: sd.unspent, UnspentSkillPoints: sd.unspentSkills, Quests: sd.quests,
+		Class: string(
+			sd.class.ID,
+		),
+		MapID:              town.ID,
+		X:                  town.PlayerSpawn.X,
+		Z:                  town.PlayerSpawn.Z,
+		Yaw:                float32(town.SpawnYaw),
+		HP:                 sd.hp,
+		Energy:             sd.energy,
+		Level:              sd.level,
+		UnspentPoints:      sd.unspent,
+		UnspentSkillPoints: sd.unspentSkills,
+		Quests:             sd.quests,
 	}
 	deadline := time.Now().Add(leaveWait)
 	for {
 		err := s.admin.SetProgress(ctx, token, id, p)
-		if e, ok := errors.AsType[adminapi.StatusError](err); !ok || e.Status != http.StatusConflict || time.Now().After(deadline) {
+		if e, ok := errors.AsType[adminapi.StatusError](
+			err,
+		); !ok || e.Status != http.StatusConflict ||
+			time.Now().After(deadline) {
 			return err
 		}
 		select {
@@ -170,7 +184,10 @@ func (s seeder) findWaypoints(ctx context.Context, token, id string, sd seed) (i
 	deadline := time.Now().Add(leaveWait)
 	for {
 		err := s.admin.FindWaypoints(ctx, token, id, missing)
-		if e, ok := errors.AsType[adminapi.StatusError](err); !ok || e.Status != http.StatusConflict || time.Now().After(deadline) {
+		if e, ok := errors.AsType[adminapi.StatusError](
+			err,
+		); !ok || e.Status != http.StatusConflict ||
+			time.Now().After(deadline) {
 			return len(missing), err
 		}
 		select {
@@ -203,7 +220,12 @@ func (s seeder) give(ctx context.Context, token, id string, pieces []piece) (int
 			continue
 		}
 		key := uuidv7.Derived(owner, "testers:"+p.template+":"+strconv.Itoa(k)).String()
-		if err := s.admin.Grant(ctx, token, id, adminapi.Grant{Key: key, Template: p.template, Quantity: p.quantity, Roll: p.roll}); err != nil {
+		if err := s.admin.Grant(
+			ctx,
+			token,
+			id,
+			adminapi.Grant{Key: key, Template: p.template, Quantity: p.quantity, Roll: p.roll},
+		); err != nil {
 			return added, fmt.Errorf("%s: %w", p.template, err)
 		}
 		added++
@@ -213,7 +235,12 @@ func (s seeder) give(ctx context.Context, token, id string, pieces []piece) (int
 
 // play joins the world, as a client, for what only a player does: spending the level's points, unless spent already, and wearing each piece of gear its slot doesn't hold yet.
 // A join rotates the session's token, and the one it replaced ends the session if used again: current is the token to go on with.
-func (s seeder) play(ctx context.Context, token, id string, c adminapi.Character, sd seed) (did string, current string, err error) {
+func (s seeder) play(
+	ctx context.Context,
+	token, id string,
+	c adminapi.Character,
+	sd seed,
+) (did string, current string, err error) {
 	spendStats := sd.stats.Total() > 0 && c.UnspentPoints == sd.unspent
 	spendSkills := len(sd.skills) > 0 && len(c.Skills) == 0 && c.UnspentSkillPoints == sd.unspentSkills
 	inv, err := s.admin.Items(ctx, token, id)
@@ -232,21 +259,36 @@ func (s seeder) play(ctx context.Context, token, id string, c adminapi.Character
 	var done []string
 	if spendStats {
 		p := sd.stats
-		if err := sess.do(ctx, &clientv1.SpendPoints{ExpectedUnspent: int32(sd.unspent), Points: &clientv1.Stats{ //nolint:gosec // small
-			Str: int32(p.STR), Dex: int32(p.DEX), Int: int32(p.INT), Agi: int32(p.AGI), Vit: int32(p.VIT), //nolint:gosec // small
-		}}); err != nil {
+		if err := sess.do(
+			ctx,
+			&clientv1.SpendPoints{ExpectedUnspent: int32(sd.unspent), Points: &clientv1.Stats{ //nolint:gosec // small
+				Str: int32(
+					p.STR,
+				),
+				Dex: int32(p.DEX),
+				Int: int32(p.INT),
+				Agi: int32(p.AGI),
+				Vit: int32(p.VIT), //nolint:gosec // small
+			}},
+		); err != nil {
 			return "", "", fmt.Errorf("spend points: %w", err)
 		}
 		done = append(done, "points spent")
 	}
 	if spendSkills {
-		if err := sess.do(ctx, &clientv1.SpendSkillPoints{ExpectedUnspent: int32(sd.unspentSkills), Points: sd.skills}); err != nil { //nolint:gosec // small
+		if err := sess.do(
+			ctx,
+			&clientv1.SpendSkillPoints{ExpectedUnspent: int32(sd.unspentSkills), Points: sd.skills},
+		); err != nil { //nolint:gosec // small
 			return "", "", fmt.Errorf("spend skill points: %w", err)
 		}
 		done = append(done, "skill points spent")
 	}
 	for _, w := range wear {
-		if err := sess.do(ctx, &clientv1.Equip{IdempotencyKey: uuidv7.NewString(), ItemId: w.item, EquipSlot: w.slot}); err != nil {
+		if err := sess.do(
+			ctx,
+			&clientv1.Equip{IdempotencyKey: uuidv7.NewString(), ItemId: w.item, EquipSlot: w.slot},
+		); err != nil {
 			return "", "", fmt.Errorf("equip %s: %w", w.slot, err)
 		}
 	}
@@ -270,7 +312,12 @@ func (s seeder) play(ctx context.Context, token, id string, c adminapi.Character
 const maxDrinks = 20
 
 // topUp drinks the potions in the bag until the world says HP is full, as a player would once points and gear raised the max: how many it drank.
-func topUp(ctx context.Context, do func(context.Context, proto.Message) error, items []adminapi.Item, potions []piece) (int, error) {
+func topUp(
+	ctx context.Context,
+	do func(context.Context, proto.Message) error,
+	items []adminapi.Item,
+	potions []piece,
+) (int, error) {
 	if len(potions) == 0 {
 		return 0, nil
 	}
@@ -343,7 +390,12 @@ func (s seeder) stockForge(ctx context.Context, token, id string, sd seed) (stri
 	}
 	for _, r := range steps.stock {
 		key := uuidv7.Derived(owner, "testers:forge:"+r.item+":"+strconv.Itoa(r.held)).String()
-		if err := s.admin.Grant(ctx, token, id, adminapi.Grant{Key: key, Template: r.item, Quantity: r.count}); err != nil {
+		if err := s.admin.Grant(
+			ctx,
+			token,
+			id,
+			adminapi.Grant{Key: key, Template: r.item, Quantity: r.count},
+		); err != nil {
 			return "", fmt.Errorf("%s: %w", r.item, err)
 		}
 		did = append(did, fmt.Sprintf("%d %s", r.count, r.item))
@@ -352,7 +404,12 @@ func (s seeder) stockForge(ctx context.Context, token, id string, sd seed) (stri
 		tmpl, _ := s.data.Item(steps.spareOf)
 		roll := progression.Lowest(tmpl.Rolls)
 		key := uuidv7.Derived(owner, "testers:forge-spare").String()
-		if err := s.admin.Grant(ctx, token, id, adminapi.Grant{Key: key, Template: steps.spareOf, Quantity: 1, Roll: &roll}); err != nil {
+		if err := s.admin.Grant(
+			ctx,
+			token,
+			id,
+			adminapi.Grant{Key: key, Template: steps.spareOf, Quantity: 1, Roll: &roll},
+		); err != nil {
 			return "", fmt.Errorf("spare weapon: %w", err)
 		}
 		did = append(did, "a spare "+steps.spareOf)
@@ -370,8 +427,16 @@ func (s seeder) stockForge(ctx context.Context, token, id string, sd seed) (stri
 func (s seeder) raise(ctx context.Context, token, id, weapon string) error {
 	deadline := time.Now().Add(leaveWait)
 	for {
-		err := s.admin.RaiseEnhancement(ctx, token, id, adminapi.Enhancement{Item: weapon, Level: gamedata.MaxEnhancement})
-		if e, ok := errors.AsType[adminapi.StatusError](err); !ok || e.Status != http.StatusConflict || time.Now().After(deadline) {
+		err := s.admin.RaiseEnhancement(
+			ctx,
+			token,
+			id,
+			adminapi.Enhancement{Item: weapon, Level: gamedata.MaxEnhancement},
+		)
+		if e, ok := errors.AsType[adminapi.StatusError](
+			err,
+		); !ok || e.Status != http.StatusConflict ||
+			time.Now().After(deadline) {
 			return err
 		}
 		select {

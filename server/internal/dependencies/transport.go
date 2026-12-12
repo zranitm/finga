@@ -70,9 +70,33 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
-	guard, world, social, items := adapter.NewGuard(mods.Account), adapter.NewWorld(mods.World, log, rec), adapter.NewSocial(mods.Social, log, rec), adapter.NewItems(mods.Item)
+	guard, world, social, items := adapter.NewGuard(
+		mods.Account,
+	), adapter.NewWorld(
+		mods.World,
+		log,
+		rec,
+	), adapter.NewSocial(
+		mods.Social,
+		log,
+		rec,
+	), adapter.NewItems(
+		mods.Item,
+	)
 	matches := adapter.NewPvp(mods.Pvp, log, rec)
-	sessions := application.NewConnections(application.ConnectionsDeps{World: world, Social: social, Pvp: matches, Items: items, Logger: log, Panics: rec, Traces: h.Traces, Observer: online}, application.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout})
+	sessions := application.NewConnections(
+		application.ConnectionsDeps{
+			World:    world,
+			Social:   social,
+			Pvp:      matches,
+			Items:    items,
+			Logger:   log,
+			Panics:   rec,
+			Traces:   h.Traces,
+			Observer: online,
+		},
+		application.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout},
+	)
 	sendFlow := application.NewCommands(application.CommandsDeps{
 		Sessions: guard,
 		Registry: sessions,
@@ -94,7 +118,13 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 		Traces:   h.Traces,
 	}, application.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
 	encoders := transport.NewEncoders()
-	if err := errors.Join(handleraccount.Encoders(encoders), handleritem.Encoders(encoders), handlerpvp.Encoders(encoders), handlersocial.Encoders(encoders), handlerworld.Encoders(encoders)); err != nil {
+	if err := errors.Join(
+		handleraccount.Encoders(encoders),
+		handleritem.Encoders(encoders),
+		handlerpvp.Encoders(encoders),
+		handlersocial.Encoders(encoders),
+		handlerworld.Encoders(encoders),
+	); err != nil {
 		return fmt.Errorf("push encoders: %w", err)
 	}
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{

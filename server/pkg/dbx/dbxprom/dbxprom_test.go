@@ -34,7 +34,15 @@ func TestDBMetricsNameTheTransactionByItsModuleAndMethod(t *testing.T) {
 		t.Fatalf("Add retries %v, want the two re-runs", got)
 	}
 	for _, module := range []string{"item", "account"} {
-		if got := promtest.Sample(t, reg, "finga_db_tx_duration_seconds", "module", module, "operation", "other"); got != 1 {
+		if got := promtest.Sample(
+			t,
+			reg,
+			"finga_db_tx_duration_seconds",
+			"module",
+			module,
+			"operation",
+			"other",
+		); got != 1 {
 			t.Fatalf("%s's transactions outside a call %v, want 1", module, got)
 		}
 	}

@@ -64,7 +64,12 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 				o, parts := newOutbox(conn), facadeFrame(frame)
 				bytes = 0
 				for _, r := range to {
-					o.Deliver(gwmodel.Delivery{Tick: frame.Tick, Event: world.Framed{Frame: parts, Recipient: facadeRecipient(r)}})
+					o.Deliver(
+						gwmodel.Delivery{
+							Tick:  frame.Tick,
+							Event: world.Framed{Frame: parts, Recipient: facadeRecipient(r)},
+						},
+					)
 					wire, err := codec.Encode(conn.last)
 					if err != nil {
 						b.Fatal(err)
@@ -123,8 +128,19 @@ func newScene(b *testing.B, m *gamedata.Map, data *gamedata.Data, players int) *
 }
 
 // newSceneAt is a scene whose players start where place puts each.
-func newSceneAt(b *testing.B, m *gamedata.Map, data *gamedata.Data, players int, place func(*rand.Rand) (float64, float64)) *scene {
-	s := &scene{inst: worldtest.NewInstance(m, data, nil, worldtest.Options{}), out: &stream{}, r: rand.New(rand.NewPCG(2, 9)), at: map[kernel.CharacterID][2]float64{}}
+func newSceneAt(
+	b *testing.B,
+	m *gamedata.Map,
+	data *gamedata.Data,
+	players int,
+	place func(*rand.Rand) (float64, float64),
+) *scene {
+	s := &scene{
+		inst: worldtest.NewInstance(m, data, nil, worldtest.Options{}),
+		out:  &stream{},
+		r:    rand.New(rand.NewPCG(2, 9)),
+		at:   map[kernel.CharacterID][2]float64{},
+	}
 	var joined sync.WaitGroup
 	for k := range players {
 		x, z := place(s.r)
@@ -161,7 +177,12 @@ func (s *scene) step() {
 	s.seq++
 	for k, id := range s.ids {
 		if s.r.IntN(60) == 0 {
-			s.keys[k] = sim.Input{Left: s.r.IntN(3) == 0, Right: s.r.IntN(3) == 0, Up: s.r.IntN(2) == 0, Down: s.r.IntN(3) == 0}
+			s.keys[k] = sim.Input{
+				Left:  s.r.IntN(3) == 0,
+				Right: s.r.IntN(3) == 0,
+				Up:    s.r.IntN(2) == 0,
+				Down:  s.r.IntN(3) == 0,
+			}
 		}
 		key := s.keys[k]
 		if s.walk != nil {
@@ -235,7 +256,25 @@ func facadeFrame(f *model.Frame) *world.Frame {
 			g.Players = append(g.Players, playerView(v))
 		}
 		for _, v := range p.Steps {
-			g.Steps = append(g.Steps, world.PlayerStep{Slot: v.Slot, DX: v.DX, DY: v.DY, DZ: v.DZ, VX: v.VX, VY: v.VY, VZ: v.VZ, HX: v.HX, HZ: v.HZ, OnGround: v.OnGround, HP: v.HP, Sprint: v.Sprint, Held: v.Held, Aim: v.Aim})
+			g.Steps = append(
+				g.Steps,
+				world.PlayerStep{
+					Slot:     v.Slot,
+					DX:       v.DX,
+					DY:       v.DY,
+					DZ:       v.DZ,
+					VX:       v.VX,
+					VY:       v.VY,
+					VZ:       v.VZ,
+					HX:       v.HX,
+					HZ:       v.HZ,
+					OnGround: v.OnGround,
+					HP:       v.HP,
+					Sprint:   v.Sprint,
+					Held:     v.Held,
+					Aim:      v.Aim,
+				},
+			)
 		}
 		for _, v := range p.MobSteps {
 			st := world.MobStep{ID: v.ID, DX: v.DX, DY: v.DY, DZ: v.DZ, Yaw: v.Yaw, HP: v.HP}
@@ -255,7 +294,13 @@ func facadeFrame(f *model.Frame) *world.Frame {
 
 // facadeRecipient is r as the world's facade sends it.
 func facadeRecipient(r model.Recipient) world.Recipient {
-	out := world.Recipient{Character: r.Character, Connection: r.Connection, Parts: r.Parts, AckSeq: r.AckSeq, Energy: r.Energy}
+	out := world.Recipient{
+		Character:  r.Character,
+		Connection: r.Connection,
+		Parts:      r.Parts,
+		AckSeq:     r.AckSeq,
+		Energy:     r.Energy,
+	}
 	if r.Own != nil {
 		v := playerView(*r.Own)
 		out.Own = &v
@@ -268,13 +313,39 @@ func facadeRecipient(r model.Recipient) world.Recipient {
 
 func playerView(v model.PlayerView) world.PlayerView {
 	return world.PlayerView{
-		ID: v.ID, Slot: v.Slot, Name: v.Name, Class: v.Class, Level: v.Level, HP: v.HP, MaxHP: v.MaxHP, Dead: v.Dead, Invulnerable: v.Invulnerable,
-		Dodging: v.Dodging, Shield: v.Shield, State: v.State, Aim: v.Aim, Statuses: statuses(v.Statuses), Team: v.Team, Bot: v.Bot, Look: v.Look,
+		ID:           v.ID,
+		Slot:         v.Slot,
+		Name:         v.Name,
+		Class:        v.Class,
+		Level:        v.Level,
+		HP:           v.HP,
+		MaxHP:        v.MaxHP,
+		Dead:         v.Dead,
+		Invulnerable: v.Invulnerable,
+		Dodging:      v.Dodging,
+		Shield:       v.Shield,
+		State:        v.State,
+		Aim:          v.Aim,
+		Statuses:     statuses(v.Statuses),
+		Team:         v.Team,
+		Bot:          v.Bot,
+		Look:         v.Look,
 	}
 }
 
 func mobViewOf(v model.MobView) world.MobView {
-	return world.MobView{ID: v.ID, Type: v.Type, X: v.X, Y: v.Y, Z: v.Z, Yaw: v.Yaw, HP: v.HP, MaxHP: v.MaxHP, Pose: v.Pose, Statuses: statuses(v.Statuses)}
+	return world.MobView{
+		ID:       v.ID,
+		Type:     v.Type,
+		X:        v.X,
+		Y:        v.Y,
+		Z:        v.Z,
+		Yaw:      v.Yaw,
+		HP:       v.HP,
+		MaxHP:    v.MaxHP,
+		Pose:     v.Pose,
+		Statuses: statuses(v.Statuses),
+	}
 }
 
 func statuses(ss []model.StatusView) []world.StatusView { return slices.Clone(ss) }
@@ -303,8 +374,14 @@ func BenchmarkACrowdInACamp(b *testing.B) {
 			whole := facadeFrame(frame)
 			players, mobs := &world.Frame{}, &world.Frame{}
 			for _, p := range whole.Parts {
-				players.Parts = append(players.Parts, world.Part{Players: p.Players, Steps: p.Steps, Removed: p.Removed})
-				mobs.Parts = append(mobs.Parts, world.Part{Mobs: p.Mobs, MobSteps: p.MobSteps, RemovedMobs: p.RemovedMobs})
+				players.Parts = append(
+					players.Parts,
+					world.Part{Players: p.Players, Steps: p.Steps, Removed: p.Removed},
+				)
+				mobs.Parts = append(
+					mobs.Parts,
+					world.Part{Mobs: p.Mobs, MobSteps: p.MobSteps, RemovedMobs: p.RemovedMobs},
+				)
 			}
 			for b.Loop() {
 			}
@@ -384,7 +461,13 @@ func newClumpedScene(b *testing.B, data *gamedata.Data, players, perCamp int) *s
 // A clump of 150 players logs in a few a tick at the start of a map and all set off at once toward its camps, as the soak's bots did: the busiest whole second a client is sent once all are in, in kB/s, and what it holds a tick, in bytes, by kind. This is the case the 40 kB/s budget is judged on (large-regions.md section 5).
 func BenchmarkAClumpWalking(b *testing.B) {
 	data := interestData(b, 1, 3, 3)
-	s := &scene{inst: worldtest.NewInstance(clumpedMap(b, 15, gamedata.Point{X: 56, Z: 40}), data, nil, worldtest.Options{}), out: &stream{}, r: rand.New(rand.NewPCG(2, 9)), at: map[kernel.CharacterID][2]float64{}, walk: &sim.Input{Right: true, Up: true}}
+	s := &scene{
+		inst: worldtest.NewInstance(clumpedMap(b, 15, gamedata.Point{X: 56, Z: 40}), data, nil, worldtest.Options{}),
+		out:  &stream{},
+		r:    rand.New(rand.NewPCG(2, 9)),
+		at:   map[kernel.CharacterID][2]float64{},
+		walk: &sim.Input{Right: true, Up: true},
+	}
 	type tick struct{ total, steps, whole, mobSteps, mobs, other, wholeViews float64 }
 	var ticks []tick
 	measure := func() {

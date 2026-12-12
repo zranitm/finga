@@ -44,15 +44,29 @@ func New(d Deps) (*Module, error) {
 	pushes := hub.New[Push](pushQueue)
 	world, social := adapter.NewWorld(d.World), adapter.NewSocial(d.Social, d.Panics)
 	svc := newCases(casesDeps{
-		Data: d.Data, World: world, Social: social, Characters: adapter.NewCharacters(d.Character), Store: d.Store, Items: adapter.NewItems(d.Items), Notifier: notifier{pushes}, Logger: d.Logger, Panics: d.Panics,
-		Rand: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), //nolint:gosec // bots' classes and names, not a secret
+		Data:       d.Data,
+		World:      world,
+		Social:     social,
+		Characters: adapter.NewCharacters(d.Character),
+		Store:      d.Store,
+		Items:      adapter.NewItems(d.Items),
+		Notifier:   notifier{pushes},
+		Logger:     d.Logger,
+		Panics:     d.Panics,
+		Rand: rand.New(
+			rand.NewPCG(rand.Uint64(), rand.Uint64()),
+		), //nolint:gosec // bots' classes and names, not a secret
 	})
 	d.Tasks.Task("matcher", svc.Run, runner.Restartable)
 	d.Tasks.Task("parties", func(ctx context.Context) error {
 		social.FollowParties(ctx, svc.PartyChanged, svc.Resync)
 		return nil
 	}, runner.Restartable)
-	d.Tasks.Task("outcomes", func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) }, runner.Restartable)
+	d.Tasks.Task(
+		"outcomes",
+		func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) },
+		runner.Restartable,
+	)
 	return &Module{calls: d.Calls, svc: svc, pushes: pushes}, nil
 }
 
@@ -86,7 +100,13 @@ func (m *Module) Offline(ctx context.Context, who kernel.CharacterID) (err error
 }
 
 // SetBuild saves the arena build of one of the account's characters, which their match, if they're in one, fights with from its next round.
-func (m *Module) SetBuild(ctx context.Context, account kernel.AccountID, id kernel.CharacterID, bar []string, traits map[string]string) (err error) {
+func (m *Module) SetBuild(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+	bar []string,
+	traits map[string]string,
+) (err error) {
 	ctx, call := m.calls.Start(ctx, "SetBuild")
 	defer call.End(&err)
 	return m.svc.SetBuild(ctx, account, id, bar, traits)

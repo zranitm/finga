@@ -41,7 +41,13 @@ type Join struct {
 }
 
 // Join joins character to the world and claims it for s, holding deliveries until Finish; an error undoes both.
-func (r *Connections) Join(ctx context.Context, s *Connection, account kernel.AccountID, sessionID kernel.SessionID, character kernel.CharacterID) (*Join, error) {
+func (r *Connections) Join(
+	ctx context.Context,
+	s *Connection,
+	account kernel.AccountID,
+	sessionID kernel.SessionID,
+	character kernel.CharacterID,
+) (*Join, error) {
 	// The character's other joins wait, and deliveries are held so a Snapshot that beats the join follows Welcome.
 	unlock, err := r.joining.Lock(ctx, character)
 	if err != nil {
@@ -193,9 +199,22 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 		s.outbox.End(model.EndRejoinFailed)
 		return
 	}
-	if was := s.tickRate.Swap(int32(joined.TickRateHz)); was != int32(joined.TickRateHz) { //nolint:gosec // a tick rate is small
+	if was := s.tickRate.Swap(
+		int32(joined.TickRateHz),
+	); was != int32(
+		joined.TickRateHz,
+	) { //nolint:gosec // a tick rate is small
 		s.out.abort() // the client predicts at the rate its Welcome gave, so it reconnects for the new one
-		r.deps.Logger.InfoContext(ctx, "rejoined at another tick rate; the client reconnects", "character_id", s.Character(), "from_hz", was, "to_hz", joined.TickRateHz)
+		r.deps.Logger.InfoContext(
+			ctx,
+			"rejoined at another tick rate; the client reconnects",
+			"character_id",
+			s.Character(),
+			"from_hz",
+			was,
+			"to_hz",
+			joined.TickRateHz,
+		)
 		s.outbox.End(model.EndTickRateChanged)
 		return
 	}
@@ -220,21 +239,46 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 		return
 	}
 	r.Register(s) // the Welcome emptied the client's party; Online sends it again, as after a login
-	r.deps.Logger.InfoContext(ctx, "ws rejoined", "conn", s.connID, "character_id", s.Character(), "map_id", joined.MapID, "moved", joined.MapID != before)
+	r.deps.Logger.InfoContext(
+		ctx,
+		"ws rejoined",
+		"conn",
+		s.connID,
+		"character_id",
+		s.Character(),
+		"map_id",
+		joined.MapID,
+		"moved",
+		joined.MapID != before,
+	)
 }
 
 // join retries while the world cannot take the join yet, until ctx ends; a join is safe to repeat.
-func (r *Connections) join(ctx context.Context, conn string, account kernel.AccountID, character kernel.CharacterID) (model.Joined, error) {
+func (r *Connections) join(
+	ctx context.Context,
+	conn string,
+	account kernel.AccountID,
+	character kernel.CharacterID,
+) (model.Joined, error) {
 	var last error
-	joined, err := backoff.Retry(ctx, func() (model.Joined, error) {
-		joined, err := r.deps.World.Join(ctx, r.opts.Node, conn, account, character)
-		last = err
-		if err != nil && !waitable(err) {
-			return joined, backoff.Permanent(err)
-		}
-		return joined, err
-	},
-		backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: joinRetryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: joinRetryMax}),
+	joined, err := backoff.Retry(
+		ctx,
+		func() (model.Joined, error) {
+			joined, err := r.deps.World.Join(ctx, r.opts.Node, conn, account, character)
+			last = err
+			if err != nil && !waitable(err) {
+				return joined, backoff.Permanent(err)
+			}
+			return joined, err
+		},
+		backoff.WithBackOff(
+			&backoff.ExponentialBackOff{
+				InitialInterval:     joinRetryFirst,
+				RandomizationFactor: backoff.DefaultRandomizationFactor,
+				Multiplier:          2,
+				MaxInterval:         joinRetryMax,
+			},
+		),
 		backoff.WithMaxElapsedTime(0),
 	)
 	// The caller acts on why the world refused (ErrNotSubscribed), not on the deadline.
@@ -291,23 +335,41 @@ func (r *Connections) leaveAs(ctx context.Context, s *Connection) {
 func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaveTimeout)
 	defer cancel()
-	_, err := backoff.Retry(ctx, func() (struct{}, error) {
-		var err error
-		if drop {
-			err = r.deps.World.Drop(ctx, p)
-		} else {
-			err = r.deps.World.Leave(ctx, p)
-		}
-		if err != nil && !errors.Is(err, failure.ErrUnavailable) {
-			return struct{}{}, backoff.Permanent(err)
-		}
-		return struct{}{}, err
-	},
-		backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: joinRetryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: joinRetryMax}),
+	_, err := backoff.Retry(
+		ctx,
+		func() (struct{}, error) {
+			var err error
+			if drop {
+				err = r.deps.World.Drop(ctx, p)
+			} else {
+				err = r.deps.World.Leave(ctx, p)
+			}
+			if err != nil && !errors.Is(err, failure.ErrUnavailable) {
+				return struct{}{}, backoff.Permanent(err)
+			}
+			return struct{}{}, err
+		},
+		backoff.WithBackOff(
+			&backoff.ExponentialBackOff{
+				InitialInterval:     joinRetryFirst,
+				RandomizationFactor: backoff.DefaultRandomizationFactor,
+				Multiplier:          2,
+				MaxInterval:         joinRetryMax,
+			},
+		),
 		backoff.WithMaxElapsedTime(0),
 	)
 	if err != nil {
-		r.deps.Logger.WarnContext(ctx, "world leave failed", "character_id", p.Character, "conn", p.Connection, "err", err)
+		r.deps.Logger.WarnContext(
+			ctx,
+			"world leave failed",
+			"character_id",
+			p.Character,
+			"conn",
+			p.Connection,
+			"err",
+			err,
+		)
 	}
 }
 
@@ -317,17 +379,33 @@ func (r *Connections) Register(s *Connection) {
 	r.job(s.ctx, "account.register", func(ctx context.Context) {
 		defer r.deps.Observer.RegistrationsWaiting(-1)
 		failed := false
-		_, err := backoff.Retry(ctx, func() (struct{}, error) {
-			tryCtx, cancel := context.WithTimeout(ctx, registerTimeout)
-			defer cancel()
-			err := r.online(tryCtx, s)
-			if err != nil && !failed {
-				failed = true
-				r.deps.Logger.WarnContext(ctx, "social online failed; retrying", "character_id", s.Character(), "err", err)
-			}
-			return struct{}{}, err
-		},
-			backoff.WithBackOff(&backoff.ExponentialBackOff{InitialInterval: registerRetry, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: registerRetryMax}),
+		_, err := backoff.Retry(
+			ctx,
+			func() (struct{}, error) {
+				tryCtx, cancel := context.WithTimeout(ctx, registerTimeout)
+				defer cancel()
+				err := r.online(tryCtx, s)
+				if err != nil && !failed {
+					failed = true
+					r.deps.Logger.WarnContext(
+						ctx,
+						"social online failed; retrying",
+						"character_id",
+						s.Character(),
+						"err",
+						err,
+					)
+				}
+				return struct{}{}, err
+			},
+			backoff.WithBackOff(
+				&backoff.ExponentialBackOff{
+					InitialInterval:     registerRetry,
+					RandomizationFactor: backoff.DefaultRandomizationFactor,
+					Multiplier:          2,
+					MaxInterval:         registerRetryMax,
+				},
+			),
 			backoff.WithMaxElapsedTime(0),
 		)
 		if err == nil && failed {

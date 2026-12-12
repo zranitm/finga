@@ -36,7 +36,11 @@ func TestABotWalksToEveryPortalNPCAndHuntOnItsMaps(t *testing.T) {
 		b.mapID = id
 		walked := map[int]bool{}
 		for i, sp := range m.Spawns {
-			if k := m.AreaAt(sp.At.X, sp.At.Z); m.Kind == gamedata.Region && walked[k] { // a region's walks are long: one camp an area
+			if k := m.AreaAt(
+				sp.At.X,
+				sp.At.Z,
+			); m.Kind == gamedata.Region &&
+				walked[k] { // a region's walks are long: one camp an area
 				continue
 			} else {
 				walked[k] = true
@@ -101,7 +105,11 @@ func TestABotKeepsOffWillowmeresBossesAndComesOutAtItsGates(t *testing.T) {
 		t.Fatalf("Sunmeadow's boss is %+v, want the king slime", sun.Boss)
 	}
 	b := &bot{data: data, world: w, mapID: town.ID, rng: rand.New(rand.NewPCG(1, 2))}
-	ring := spot{mapID: town.ID, at: point(sun.Boss.At), radius: sun.Boss.Radius + 2*bossClear} // a circle that takes in the boss's reach
+	ring := spot{
+		mapID:  town.ID,
+		at:     point(sun.Boss.At),
+		radius: sun.Boss.Radius + 2*bossClear,
+	} // a circle that takes in the boss's reach
 	for range 200 {
 		if p := b.roll(ring); b.nearBoss(town.ID, p) {
 			t.Fatalf("rolled %+v, near the boss", p)
@@ -112,7 +120,12 @@ func TestABotKeepsOffWillowmeresBossesAndComesOutAtItsGates(t *testing.T) {
 	if i < 0 {
 		t.Fatal("no cave_mouth gate")
 	}
-	if at, ok := w.arrival(town.Portals[i]); !ok || at != point(cave.Portals[slices.IndexFunc(cave.Portals, func(p gamedata.Portal) bool { return p.Name == "mouth" })].At) {
+	if at, ok := w.arrival(
+		town.Portals[i],
+	); !ok ||
+		at != point(
+			cave.Portals[slices.IndexFunc(cave.Portals, func(p gamedata.Portal) bool { return p.Name == "mouth" })].At,
+		) {
 		t.Errorf("through the cave mouth a player comes out at %+v, want the cave's mouth", at)
 	}
 }
@@ -144,6 +157,14 @@ func TestABotsBlowsNeverReachAFieldBoss(t *testing.T) {
 		}
 	}
 	if need := body + max(around+reach, shot); bossClear <= need {
-		t.Errorf("bossClear %v m, want past %v: the boss's body %v, then the widest area %v and a bot's reach %v, or the longest shot past its first mob %v", bossClear, need, body, around, reach, shot)
+		t.Errorf(
+			"bossClear %v m, want past %v: the boss's body %v, then the widest area %v and a bot's reach %v, or the longest shot past its first mob %v",
+			bossClear,
+			need,
+			body,
+			around,
+			reach,
+			shot,
+		)
 	}
 }

@@ -38,7 +38,8 @@ func (i *Instance) enterPortal(p *player) error {
 		}
 		arrival := target.Portals[k].At
 		dest := Dest{ID: target.ID}
-		if target.Under == i.m.ID || i.m.Under == target.ID { // the channel with the same number, so a party and those seen going in are there (underground-and-underwater.md section 6)
+		if target.Under == i.m.ID ||
+			i.m.Under == target.ID { // the channel with the same number, so a party and those seen going in are there (underground-and-underwater.md section 6)
 			dest.Channel, dest.Paired = i.channel, true
 		}
 		i.handOffTo(p, target, arrival.X, arrival.Z, awayFrom(target, arrival.X, arrival.Z), dest)
@@ -69,7 +70,8 @@ func (i *Instance) pendingPortals() {
 // standsIn reports whether s has its feet centre in the portal's circle, edge included, within portalHeight of the ground at its centre.
 func (i *Instance) standsIn(portal gamedata.Portal, s sim.State) bool {
 	ground := groundUnder(i.m, i.params, portal.At.X, portal.At.Z, math.Inf(-1))
-	return nav.Distance(nav.Point{X: s.X, Z: s.Z}, nav.Point(portal.At)) <= portal.Radius && math.Abs(s.Y-ground) <= portalHeight
+	return nav.Distance(nav.Point{X: s.X, Z: s.Z}, nav.Point(portal.At)) <= portal.Radius &&
+		math.Abs(s.Y-ground) <= portalHeight
 }
 
 // handOff checkpoints the player on the target map before detaching, so a crash still lands them there, on the ground at (x, z).
@@ -85,7 +87,15 @@ func (i *Instance) handOffTo(p *player, target *gamedata.Map, x, z float64, yaw 
 }
 
 // leave sends moved off to dest, on target's ground at (x, z) for feet at y, then tells them first what they'd hear on arriving; it checkpoints them there, but one going into a match here, so a crash lands them where they'd be after it.
-func (i *Instance) leave(p *player, target *gamedata.Map, x, y, z float64, yaw float32, moved model.Player, dest Dest, first ...model.Event) {
+func (i *Instance) leave(
+	p *player,
+	target *gamedata.Map,
+	x, y, z float64,
+	yaw float32,
+	moved model.Player,
+	dest Dest,
+	first ...model.Event,
+) {
 	i.breakTrade(p, model.TradeLeft) // while p is still here to be told, ahead of the map change
 	i.flush(p)
 	at := standOn(target, i.params, x, y, z, yaw)

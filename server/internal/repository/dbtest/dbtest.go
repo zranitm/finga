@@ -22,7 +22,10 @@ var (
 // start brings the cluster up on the first call, so a package whose tests never touch the database needs no Postgres.
 func start() {
 	once.Do(func() {
-		cluster, failed = pgtest.Start(context.Background(), pgtest.Migrations(migration.FS, migration.Table)) // the whole sequence, as the server runs on it
+		cluster, failed = pgtest.Start(
+			context.Background(),
+			pgtest.Migrations(migration.FS, migration.Table),
+		) // the whole sequence, as the server runs on it
 	})
 	if failed != nil {
 		panic(failed)

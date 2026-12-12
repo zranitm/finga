@@ -24,7 +24,11 @@ type items struct {
 	featCalls      [][]model.FeatPiece
 }
 
-func (i *items) GrantRankPieces(_ context.Context, account kernel.AccountID, pieces []model.RankPiece) ([]model.RankPiece, error) {
+func (i *items) GrantRankPieces(
+	_ context.Context,
+	account kernel.AccountID,
+	pieces []model.RankPiece,
+) ([]model.RankPiece, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	i.asks++
@@ -45,7 +49,11 @@ func (i *items) GrantRankPieces(_ context.Context, account kernel.AccountID, pie
 	return added, nil
 }
 
-func (i *items) GrantFeatPieces(_ context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error) {
+func (i *items) GrantFeatPieces(
+	_ context.Context,
+	account kernel.AccountID,
+	pieces []model.FeatPiece,
+) ([]model.FeatPiece, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	i.featAsks++
@@ -93,7 +101,15 @@ func duel(f fixture, ayla kernel.CharacterID, rt model.Rating, won bool) {
 	if won {
 		winner = 1
 	}
-	f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: "duel", Winner: winner, Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}}})
+	f.svc.Record(
+		context.Background(),
+		model.Result{
+			Match:  kernel.NewMatchID(),
+			Mode:   "duel",
+			Winner: winner,
+			Sides:  [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
+		},
+	)
 }
 
 // added is every rank piece Ayla was told of, in order, and in how many pushes.
@@ -128,7 +144,13 @@ func TestARanksPieceComesOnceThroughAFallAndAClimb(t *testing.T) {
 			t.Fatalf("after a fall and a climb Ayla was told of %+v in %d pushes, want gold's piece once", got, pushes)
 		}
 		duel(f, ayla, placedAt(1660), true)
-		if got, _ := added(f, ayla); !slices.Equal(got, append(silverGold, model.RankPiece{Piece: "platinum_plate", Rank: "platinum"})) {
+		if got, _ := added(
+			f,
+			ayla,
+		); !slices.Equal(
+			got,
+			append(silverGold, model.RankPiece{Piece: "platinum_plate", Rank: "platinum"}),
+		) {
 			t.Fatalf("reaching platinum told of %+v", got)
 		}
 		if len(f.items.has[account]) != 3 {
@@ -148,7 +170,16 @@ func TestNoRankPieceWithoutARank(t *testing.T) {
 		f.store.mu.Lock()
 		f.store.ratings[ayla] = placedAt(1460)
 		f.store.mu.Unlock()
-		f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: "battle", Winner: 1, Score: [2]int{1000, 640}, Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}}})
+		f.svc.Record(
+			context.Background(),
+			model.Result{
+				Match:  kernel.NewMatchID(),
+				Mode:   "battle",
+				Winner: 1,
+				Score:  [2]int{1000, 640},
+				Sides:  [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
+			},
+		)
 		if got, pushes := added(f, ayla); f.items.asks != 0 || pushes != 0 {
 			t.Fatalf("the wardrobe was asked %d times; Ayla told of %+v", f.items.asks, got)
 		}
@@ -162,7 +193,11 @@ func TestALostGrantComesWithTheNextMatch(t *testing.T) {
 		f, ayla, _ := ranked(t, silver)
 		f.items.fail = 2
 		duel(f, ayla, silver, true)
-		if got, _ := added(f, ayla); !slices.Equal(got, []model.RankPiece{{Piece: "helm_silver", Rank: "silver"}}) || f.items.asks != 3 {
+		if got, _ := added(
+			f,
+			ayla,
+		); !slices.Equal(got, []model.RankPiece{{Piece: "helm_silver", Rank: "silver"}}) ||
+			f.items.asks != 3 {
 			t.Fatalf("after two failures, told of %+v in %d asks", got, f.items.asks)
 		}
 		f.items.fail = 1 << 20
@@ -173,7 +208,13 @@ func TestALostGrantComesWithTheNextMatch(t *testing.T) {
 		}
 		f.items.fail = 0
 		duel(f, ayla, gold, true)
-		if got, _ := added(f, ayla); !slices.Equal(got, []model.RankPiece{{Piece: "helm_silver", Rank: "silver"}, {Piece: "helm_gold", Rank: "gold"}}) {
+		if got, _ := added(
+			f,
+			ayla,
+		); !slices.Equal(
+			got,
+			[]model.RankPiece{{Piece: "helm_silver", Rank: "silver"}, {Piece: "helm_gold", Rank: "gold"}},
+		) {
 			t.Fatalf("the next match told of %+v, want gold's piece", got)
 		}
 	})
@@ -192,7 +233,15 @@ func TestAMatchsGrantsShareOneBudget(t *testing.T) {
 			side = append(side, model.Outcome{Character: id})
 		}
 		start := time.Now()
-		f.svc.Record(context.Background(), model.Result{Match: kernel.NewMatchID(), Mode: "team", Winner: 1, Sides: [2][]model.Outcome{side, {{Tier: "novice"}, {Tier: "novice"}, {Tier: "novice"}}}})
+		f.svc.Record(
+			context.Background(),
+			model.Result{
+				Match:  kernel.NewMatchID(),
+				Mode:   "team",
+				Winner: 1,
+				Sides:  [2][]model.Outcome{side, {{Tier: "novice"}, {Tier: "novice"}, {Tier: "novice"}}},
+			},
+		)
 		if took := time.Since(start); took > time.Minute {
 			t.Fatalf("the grants took %v with the wardrobe down, want one minute's budget for the match", took)
 		}

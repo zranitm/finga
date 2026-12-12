@@ -22,7 +22,13 @@ func botID(n int) kernel.CharacterID {
 
 // picks are a look's pieces by slot, "" for the class's own.
 func picks(l model.Look) map[gamedata.LookSlot]string {
-	return map[gamedata.LookSlot]string{gamedata.OutfitSlot: l.Outfit, gamedata.HeadwearSlot: l.Headwear, gamedata.FaceSlot: l.Face, gamedata.WeaponSlot: l.Weapon, gamedata.WingsSlot: l.Wings}
+	return map[gamedata.LookSlot]string{
+		gamedata.OutfitSlot:   l.Outfit,
+		gamedata.HeadwearSlot: l.Headwear,
+		gamedata.FaceSlot:     l.Face,
+		gamedata.WeaponSlot:   l.Weapon,
+		gamedata.WingsSlot:    l.Wings,
+	}
 }
 
 // Every class's bots, over ids the same each run: one id wears one look; each slot is the class's own or a boss or feat piece of that slot, a weapon look of the class's kind; and every such piece comes up.
@@ -31,7 +37,10 @@ func TestABotWearsBossAndFeatPiecesOfItsClass(t *testing.T) {
 	for _, c := range d.Classes() {
 		wearable, seen, own := map[string]bool{}, map[string]bool{}, map[gamedata.LookSlot]bool{}
 		for _, p := range d.Pieces() {
-			bossOrFeat := !slices.ContainsFunc(p.From, func(s gamedata.PieceSource) bool { return s.Boss == "" && s.Feat == "" })
+			bossOrFeat := !slices.ContainsFunc(
+				p.From,
+				func(s gamedata.PieceSource) bool { return s.Boss == "" && s.Feat == "" },
+			)
 			if bossOrFeat && (p.Slot != gamedata.WeaponSlot || p.Kind == c.Weapon) {
 				wearable[p.ID] = true
 			}
@@ -70,8 +79,17 @@ func TestABotWearsBossAndFeatPiecesOfItsClass(t *testing.T) {
 func TestABotWearsNoPieceFromElsewhere(t *testing.T) {
 	d := gamedatatest.Shipped(t)
 	pieces := slices.Concat(d.Pieces(), []gamedata.Piece{
-		{ID: "ranked_plate", Slot: gamedata.OutfitSlot, From: []gamedata.PieceSource{{Boss: "king_slime", Chance: 0.05}, {Rank: "gold"}}},
-		{ID: "quested_sword", Slot: gamedata.WeaponSlot, Kind: gamedata.OneHanded, From: []gamedata.PieceSource{{Boss: "king_slime", Chance: 0.05}, {Quest: "warriors_trial"}}},
+		{
+			ID:   "ranked_plate",
+			Slot: gamedata.OutfitSlot,
+			From: []gamedata.PieceSource{{Boss: "king_slime", Chance: 0.05}, {Rank: "gold"}},
+		},
+		{
+			ID:   "quested_sword",
+			Slot: gamedata.WeaponSlot,
+			Kind: gamedata.OneHanded,
+			From: []gamedata.PieceSource{{Boss: "king_slime", Chance: 0.05}, {Quest: "warriors_trial"}},
+		},
 		{ID: "sourceless_hat", Slot: gamedata.HeadwearSlot},
 	})
 	never := map[string]bool{"ranked_plate": true, "quested_sword": true, "sourceless_hat": true}

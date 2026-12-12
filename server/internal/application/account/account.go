@@ -59,7 +59,17 @@ func New(d Deps) (*Module, error) {
 	svc, err := newCases(casesDeps{
 		Store:    d.Store,
 		Notifier: notifier{sessions: sessions},
-		Hasher:   password.NewHasher(password.Params{Time: pw.Time, Memory: pw.MemoryKiB, Threads: pw.Threads, SaltLen: password.Default.SaltLen, KeyLen: password.Default.KeyLen}, pw.Concurrent, pw.Wait),
+		Hasher: password.NewHasher(
+			password.Params{
+				Time:    pw.Time,
+				Memory:  pw.MemoryKiB,
+				Threads: pw.Threads,
+				SaltLen: password.Default.SaltLen,
+				KeyLen:  password.Default.KeyLen,
+			},
+			pw.Concurrent,
+			pw.Wait,
+		),
 	})
 	if err != nil {
 		return nil, err

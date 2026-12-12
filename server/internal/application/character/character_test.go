@@ -23,9 +23,32 @@ import (
 var (
 	owner = kernel.NewAccountID()
 	ayla  = model.Character{
-		ID: kernel.NewCharacterID(), AccountID: owner, Name: "Ayla", Class: "warrior", Level: 3, Exp: 40, Points: gamedata.Stats{STR: 6, VIT: 3},
-		UnspentPoints: 1, FreeResetUsed: true, HP: 150, Energy: 6, MapID: "forest", X: 412.5, Y: 608,
-		UpdatedAt: time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC), UnspentSkillPoints: 4, SkillBar: []string{"strike", "", "", "", "", "", "", ""},
+		ID:            kernel.NewCharacterID(),
+		AccountID:     owner,
+		Name:          "Ayla",
+		Class:         "warrior",
+		Level:         3,
+		Exp:           40,
+		Points:        gamedata.Stats{STR: 6, VIT: 3},
+		UnspentPoints: 1,
+		FreeResetUsed: true,
+		HP:            150,
+		Energy:        6,
+		MapID:         "forest",
+		X:             412.5,
+		Y:             608,
+		UpdatedAt: time.Date(
+			2026,
+			11,
+			13,
+			9,
+			0,
+			0,
+			0,
+			time.UTC,
+		),
+		UnspentSkillPoints: 4,
+		SkillBar:           []string{"strike", "", "", "", "", "", "", ""},
 	}
 	own = gamedata.Stats{STR: 18, DEX: 5, INT: 4, AGI: 5, VIT: 13}
 	end = time.Date(2026, 11, 13, 10, 0, 30, 0, time.UTC)
@@ -61,7 +84,10 @@ func (f *fakeCases) Find(_ context.Context, ids []kernel.CharacterID) ([]model.C
 
 func (f *fakeCases) Quests(_ context.Context, _ kernel.CharacterID) ([]model.Quest, error) {
 	f.read = append(f.read, "quests")
-	return []model.Quest{{ID: "slime_cleanup", Status: model.QuestActive, Progress: []int{7}}, {ID: "sticky_samples", Status: model.QuestFinished, TimesFinished: 2}}, nil
+	return []model.Quest{
+		{ID: "slime_cleanup", Status: model.QuestActive, Progress: []int{7}},
+		{ID: "sticky_samples", Status: model.QuestFinished, TimesFinished: 2},
+	}, nil
 }
 
 func (f *fakeCases) Skills(_ context.Context, _ kernel.CharacterID) ([]model.SkillPoints, error) {
@@ -71,7 +97,9 @@ func (f *fakeCases) Skills(_ context.Context, _ kernel.CharacterID) ([]model.Ski
 
 func (f *fakeCases) Timers(_ context.Context, _ kernel.CharacterID) ([]model.SkillTimer, error) {
 	f.read = append(f.read, "timers")
-	return []model.SkillTimer{{Skill: "iron_body", Kind: model.BuffTimer, Until: end, Points: 3, Trait: "iron_wall"}}, nil
+	return []model.SkillTimer{
+		{Skill: "iron_body", Kind: model.BuffTimer, Until: end, Points: 3, Trait: "iron_wall"},
+	}, nil
 }
 
 func (f *fakeCases) Waypoints(_ context.Context, _ kernel.CharacterID) ([]model.Waypoint, error) {
@@ -108,14 +136,26 @@ func (f *fakeCases) FindWaypoints(_ context.Context, id kernel.CharacterID, foun
 	return f.err
 }
 
-func (f *fakeCases) SetSkillBar(_ context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
+func (f *fakeCases) SetSkillBar(
+	_ context.Context,
+	id kernel.CharacterID,
+	account kernel.AccountID,
+	bar []string,
+) error {
 	f.in = []any{id, account, bar}
 	return f.err
 }
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "character", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
+	calls, err := facade.New(
+		facade.Options{
+			Module:   "character",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,8 +164,25 @@ func newModule(t *testing.T, svc useCases) *Module {
 
 // wantAyla is ayla as callers see her, with her own stats and maximums.
 var wantAyla = Character{
-	ID: ayla.ID, AccountID: owner, Name: "Ayla", Class: "warrior", Level: 3, Exp: 40, Points: gamedata.Stats{STR: 6, VIT: 3}, UnspentPoints: 1, FreeResetUsed: true,
-	OwnStats: own, UnspentSkillPoints: 4, HP: 150, MaxHP: 250, Energy: 6, MapID: "forest", X: 412.5, Y: 608, UpdatedAt: ayla.UpdatedAt, SkillBar: ayla.SkillBar,
+	ID:                 ayla.ID,
+	AccountID:          owner,
+	Name:               "Ayla",
+	Class:              "warrior",
+	Level:              3,
+	Exp:                40,
+	Points:             gamedata.Stats{STR: 6, VIT: 3},
+	UnspentPoints:      1,
+	FreeResetUsed:      true,
+	OwnStats:           own,
+	UnspentSkillPoints: 4,
+	HP:                 150,
+	MaxHP:              250,
+	Energy:             6,
+	MapID:              "forest",
+	X:                  412.5,
+	Y:                  608,
+	UpdatedAt:          ayla.UpdatedAt,
+	SkillBar:           ayla.SkillBar,
 }
 
 func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
@@ -133,7 +190,8 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
 		f := &fakeCases{}
 		c, err := newModule(t, f).Create(ctx, owner, "Ayla")
-		if err != nil || !reflect.DeepEqual(c, wantAyla) || !reflect.DeepEqual(f.in, []any{owner, CreateInput{Name: "Ayla"}}) {
+		if err != nil || !reflect.DeepEqual(c, wantAyla) ||
+			!reflect.DeepEqual(f.in, []any{owner, CreateInput{Name: "Ayla"}}) {
 			t.Fatalf("got %+v from %+v, err %v", c, f.in, err)
 		}
 	})
@@ -149,31 +207,73 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		l, err := newModule(t, f).Load(ctx, ayla.ID, owner)
 		want := Loaded{
 			Character: wantAyla,
-			Quests:    []Quest{{ID: "slime_cleanup", Status: QuestActive, Progress: []int{7}}, {ID: "sticky_samples", Status: QuestFinished, TimesFinished: 2}},
+			Quests: []Quest{
+				{ID: "slime_cleanup", Status: QuestActive, Progress: []int{7}},
+				{ID: "sticky_samples", Status: QuestFinished, TimesFinished: 2},
+			},
 			Skills:    []SkillPoints{{ID: "strike", Points: 25, Trait: "concussion"}},
 			Timers:    []SkillTimer{{Skill: "iron_body", Kind: BuffTimer, Until: end, Points: 3, Trait: "iron_wall"}},
 			Waypoints: []Waypoint{{ID: "town", FoundAt: end}},
 		}
-		if err != nil || !reflect.DeepEqual(l, want) || !reflect.DeepEqual(f.in, []any{ayla.ID, owner}) || !slices.Equal(f.read, []string{"character", "quests", "skills", "timers", "waypoints"}) {
+		if err != nil || !reflect.DeepEqual(l, want) || !reflect.DeepEqual(f.in, []any{ayla.ID, owner}) ||
+			!slices.Equal(f.read, []string{"character", "quests", "skills", "timers", "waypoints"}) {
 			t.Fatalf("got %+v after reading %v, err %v", l, f.read, err)
 		}
 	})
 	t.Run("SaveCheckpoint passes an unknown status or kind on, for the module to refuse", func(t *testing.T) {
 		f := &fakeCases{}
 		cp := Checkpoint{
-			ID: ayla.ID, Class: "thief", MapID: "cave", X: 10, Y: 20, HP: 5, Energy: 6, Level: 5, Exp: 7, Points: gamedata.Stats{STR: 9}, UnspentPoints: 1, FreeResetUsed: true,
-			Quests:             []Quest{{ID: "slime_cleanup", Status: QuestActive, Progress: []int{3, 0}, TimesFinished: 1}, {ID: "odd"}},
-			UnspentSkillPoints: 3, Skills: []SkillPoints{{ID: "spark", Points: 25, Trait: "static"}},
-			Timers: []SkillTimer{{Skill: "haste", Kind: CooldownTimer, Until: end}, {Skill: "haste", Kind: BuffTimer, Until: end, Points: 2, Trait: "blur"}, {Skill: "odd", Until: end}},
+			ID:            ayla.ID,
+			Class:         "thief",
+			MapID:         "cave",
+			X:             10,
+			Y:             20,
+			HP:            5,
+			Energy:        6,
+			Level:         5,
+			Exp:           7,
+			Points:        gamedata.Stats{STR: 9},
+			UnspentPoints: 1,
+			FreeResetUsed: true,
+			Quests: []Quest{
+				{ID: "slime_cleanup", Status: QuestActive, Progress: []int{3, 0}, TimesFinished: 1},
+				{ID: "odd"},
+			},
+			UnspentSkillPoints: 3,
+			Skills:             []SkillPoints{{ID: "spark", Points: 25, Trait: "static"}},
+			Timers: []SkillTimer{
+				{Skill: "haste", Kind: CooldownTimer, Until: end},
+				{Skill: "haste", Kind: BuffTimer, Until: end, Points: 2, Trait: "blur"},
+				{Skill: "odd", Until: end},
+			},
 		}
 		if err := newModule(t, f).SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
 		want := model.Checkpoint{
-			ID: ayla.ID, Class: "thief", MapID: "cave", X: 10, Y: 20, HP: 5, Energy: 6, Level: 5, Exp: 7, Points: gamedata.Stats{STR: 9}, UnspentPoints: 1, FreeResetUsed: true,
-			Quests:             []model.Quest{{ID: "slime_cleanup", Status: model.QuestActive, Progress: []int{3, 0}, TimesFinished: 1}, {ID: "odd"}},
-			UnspentSkillPoints: 3, Skills: []model.SkillPoints{{ID: "spark", Points: 25, Trait: "static"}},
-			Timers: []model.SkillTimer{{Skill: "haste", Kind: model.CooldownTimer, Until: end}, {Skill: "haste", Kind: model.BuffTimer, Until: end, Points: 2, Trait: "blur"}, {Skill: "odd", Until: end}},
+			ID:            ayla.ID,
+			Class:         "thief",
+			MapID:         "cave",
+			X:             10,
+			Y:             20,
+			HP:            5,
+			Energy:        6,
+			Level:         5,
+			Exp:           7,
+			Points:        gamedata.Stats{STR: 9},
+			UnspentPoints: 1,
+			FreeResetUsed: true,
+			Quests: []model.Quest{
+				{ID: "slime_cleanup", Status: model.QuestActive, Progress: []int{3, 0}, TimesFinished: 1},
+				{ID: "odd"},
+			},
+			UnspentSkillPoints: 3,
+			Skills:             []model.SkillPoints{{ID: "spark", Points: 25, Trait: "static"}},
+			Timers: []model.SkillTimer{
+				{Skill: "haste", Kind: model.CooldownTimer, Until: end},
+				{Skill: "haste", Kind: model.BuffTimer, Until: end, Points: 2, Trait: "blur"},
+				{Skill: "odd", Until: end},
+			},
 		}
 		if !reflect.DeepEqual(f.in, want) {
 			t.Fatalf("got %+v", f.in)
@@ -181,7 +281,10 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	})
 	t.Run("SaveLevelUp", func(t *testing.T) {
 		f := &fakeCases{}
-		if err := newModule(t, f).SaveLevelUp(ctx, LevelUp{ID: ayla.ID, Level: 4, Exp: 3, Points: gamedata.Stats{STR: 9, VIT: 6}, HP: 280}); err != nil {
+		if err := newModule(
+			t,
+			f,
+		).SaveLevelUp(ctx, LevelUp{ID: ayla.ID, Level: 4, Exp: 3, Points: gamedata.Stats{STR: 9, VIT: 6}, HP: 280}); err != nil {
 			t.Fatal(err)
 		}
 		if f.in != (model.LevelUp{ID: ayla.ID, Level: 4, Exp: 3, Points: gamedata.Stats{STR: 9, VIT: 6}, HP: 280}) {
@@ -190,17 +293,30 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	})
 	t.Run("FindWaypoints", func(t *testing.T) {
 		f := &fakeCases{}
-		if err := newModule(t, f).FindWaypoints(ctx, ayla.ID, []Waypoint{{ID: "town", FoundAt: end}, {ID: "cave", FoundAt: end}}); err != nil {
+		if err := newModule(
+			t,
+			f,
+		).FindWaypoints(ctx, ayla.ID, []Waypoint{{ID: "town", FoundAt: end}, {ID: "cave", FoundAt: end}}); err != nil {
 			t.Fatal(err)
 		}
-		if want := []any{ayla.ID, []model.Waypoint{{ID: "town", FoundAt: end}, {ID: "cave", FoundAt: end}}}; !reflect.DeepEqual(f.in, want) {
+		if want := []any{
+			ayla.ID,
+			[]model.Waypoint{{ID: "town", FoundAt: end}, {ID: "cave", FoundAt: end}},
+		}; !reflect.DeepEqual(
+			f.in,
+			want,
+		) {
 			t.Fatalf("got %+v, want %+v", f.in, want)
 		}
 	})
 	t.Run("SetSkillBar", func(t *testing.T) {
 		f := &fakeCases{}
 		bar := []string{"", "throw", "", "", "", "strike", "", "spark"}
-		if err := newModule(t, f).SetSkillBar(ctx, ayla.ID, owner, bar); err != nil || !reflect.DeepEqual(f.in, []any{ayla.ID, owner, bar}) {
+		if err := newModule(
+			t,
+			f,
+		).SetSkillBar(ctx, ayla.ID, owner, bar); err != nil ||
+			!reflect.DeepEqual(f.in, []any{ayla.ID, owner, bar}) {
 			t.Fatalf("got %+v, err %v", f.in, err)
 		}
 	})
@@ -210,7 +326,12 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 func TestAClassTheGameDataLacks(t *testing.T) {
 	f := &fakeCases{derivedErr: kernel.ErrClassUnavailable}
 	m := newModule(t, f)
-	if _, err := m.Load(t.Context(), ayla.ID, owner); !errors.Is(err, kernel.ErrClassUnavailable) || !slices.Equal(f.read, []string{"character"}) {
+	if _, err := m.Load(
+		t.Context(),
+		ayla.ID,
+		owner,
+	); !errors.Is(err, kernel.ErrClassUnavailable) ||
+		!slices.Equal(f.read, []string{"character"}) {
 		t.Fatalf("got %v after reading %v", err, f.read)
 	}
 	cs, err := m.List(t.Context(), owner)

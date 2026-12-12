@@ -48,7 +48,16 @@ func NewServer(gw *application.Commands, opts ServerOptions, encoders *Encoders,
 	if err := encoders.Complete(); err != nil {
 		return nil, err
 	}
-	receive, err := NewReceiver(gw, ReceiveOptions{HelloTimeout: opts.HelloTimeout, CommandQueue: opts.CommandQueue, Logger: opts.Logger, Panics: opts.Panics, Traces: opts.Traces}, routes...)
+	receive, err := NewReceiver(
+		gw,
+		ReceiveOptions{
+			HelloTimeout: opts.HelloTimeout,
+			CommandQueue: opts.CommandQueue,
+			Logger:       opts.Logger,
+			Panics:       opts.Panics,
+			Traces:       opts.Traces,
+		},
+		routes...)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +70,12 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "server restarting", http.StatusServiceUnavailable)
 		return
 	}
-	wsconn.Serve(w, r, h, wsconn.Options{Subprotocols: h.subprotocols, AllowedOrigins: h.opts.Origins, Panics: h.opts.Panics})
+	wsconn.Serve(
+		w,
+		r,
+		h,
+		wsconn.Options{Subprotocols: h.subprotocols, AllowedOrigins: h.opts.Origins, Panics: h.opts.Panics},
+	)
 }
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.

@@ -34,9 +34,21 @@ type fight struct {
 func fightOf(t *testing.T, data *gamedata.Data, spec model.MatchSpec, ps ...model.Player) (fight, func()) {
 	t.Helper()
 	mode, _ := data.PvpMode(spec.Mode)
-	f := fight{results: &worldtest.Results{}, moves: &worldtest.Moves{}, cps: &worldtest.Checkpoints{}, parties: &fakeParties{}, grace: mode.Reconnect}
+	f := fight{
+		results: &worldtest.Results{},
+		moves:   &worldtest.Moves{},
+		cps:     &worldtest.Checkpoints{},
+		parties: &fakeParties{},
+		grace:   mode.Reconnect,
+	}
 	var stop func()
-	f.inst, stop = worldtest.RunMatch(t, data, spec, f.cps, worldtest.Options{Results: f.results, Transfer: f.moves, Parties: f.parties})
+	f.inst, stop = worldtest.RunMatch(
+		t,
+		data,
+		spec,
+		f.cps,
+		worldtest.Options{Results: f.results, Transfer: f.moves, Parties: f.parties},
+	)
 	f.sinks = joinAll(t, f.inst, ps...)
 	sleep(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
 	return f, stop
@@ -83,7 +95,13 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		as, rs := f.sinks[ayla.ID], f.sinks[robin.ID]
 		robinAt, _ := rs.Own(robin.ID)
@@ -129,7 +147,11 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 		}) {
 			t.Fatal("her party wasn't told her again on her return")
 		}
-		if len(worldtest.Of[model.Snapshot](back)) != 1 || !slices.ContainsFunc(worldtest.Of[model.StatsChanged](back), func(c model.StatsChanged) bool { return c.Timers != nil }) {
+		if len(worldtest.Of[model.Snapshot](back)) != 1 ||
+			!slices.ContainsFunc(
+				worldtest.Of[model.StatsChanged](back),
+				func(c model.StatsChanged) bool { return c.Timers != nil },
+			) {
 			t.Fatal("the new connection wasn't sent the map and her timers")
 		}
 		if d := back.Deltas(); len(d) == 0 || d[0].Energy == nil || *d[0].Energy != v.Energy {
@@ -144,7 +166,11 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 		}
 		worldtest.Walk(f.inst, ayla.ID, 0, sim.Input{Down: true}, 10)
 		if moved, _ := back.Own(ayla.ID); moved.State.Z >= own.State.Z-0.5 {
-			t.Fatalf("Ayla at z %.2f from %.2f, want her new connection's inputs walking her south", moved.State.Z, own.State.Z)
+			t.Fatalf(
+				"Ayla at z %.2f from %.2f, want her new connection's inputs walking her south",
+				moved.State.Z,
+				own.State.Z,
+			)
 		}
 		sleep(f.grace)
 		if f.gone(ayla.ID) || len(f.results.All()) != 0 {
@@ -158,7 +184,13 @@ func TestAReturnIsToldTheArenaBarWorn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		joinAll(t, inst, ayla, robin)
 		build := model.Build{Bar: arenaBar("strike", "war_cry"), Traits: map[string]string{}, Revision: 1}
@@ -186,17 +218,34 @@ func TestAReturnIsToldTheArenaBarWorn(t *testing.T) {
 func TestAHeldBodyStepsOnNoLateKeys(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadDataWith(t, map[string]func(string) string{"skills.yaml": func(s string) string {
-			return strings.Replace(s, "    power: {base: 1.4, per_point: 0.04}", "    hit: 0.4\n    power: {base: 1.4, per_point: 0.04}", 1) // Slash Blast lands 400 ms into its swing
+			return strings.Replace(
+				s,
+				"    power: {base: 1.4, per_point: 0.04}",
+				"    hit: 0.4\n    power: {base: 1.4, per_point: 0.04}",
+				1,
+			) // Slash Blast lands 400 ms into its swing
 		}})
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		ctx := context.Background()
 		as, rs := f.sinks[ayla.ID], f.sinks[robin.ID]
 		robinAt, _ := rs.Own(robin.ID)
 		lock := model.EntityRef{Player: robin.ID}
 		seq := walkTo(f.inst, as, ayla.ID, 0, robinAt.State.Z-1.2, 0.2)
-		if err := f.inst.UseSkill(ctx, ayla.ID, ayla.Connection, model.SkillUse{Skill: "slash_blast", Root: "slash_blast", Target: lock}, seq); err != nil {
+		if err := f.inst.UseSkill(
+			ctx,
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "slash_blast", Root: "slash_blast", Target: lock},
+			seq,
+		); err != nil {
 			t.Fatal(err)
 		}
 		_ = f.inst.Attack(ayla.ID, 0, lock) // queued till Slash Blast's cancel point
@@ -220,7 +269,16 @@ func TestAHeldBodyStepsOnNoLateKeys(t *testing.T) {
 			_ = f.inst.Attack(ayla.ID, 0, lock)
 			sleep(worldtest.TickInterval)
 		}
-		if err := f.inst.UseSkill(ctx, ayla.ID, ayla.Connection, model.SkillUse{Skill: "war_cry", Root: "war_cry"}, seq); !errors.Is(err, instance.ErrSinkClosed) {
+		if err := f.inst.UseSkill(
+			ctx,
+			ayla.ID,
+			ayla.Connection,
+			model.SkillUse{Skill: "war_cry", Root: "war_cry"},
+			seq,
+		); !errors.Is(
+			err,
+			instance.ErrSinkClosed,
+		) {
 			t.Fatalf("a skill pressed on the held body: %v, want ErrSinkClosed", err)
 		}
 		sleep(time.Second)
@@ -239,7 +297,13 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-			f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+			f, stop := fightOf(
+				t,
+				data,
+				duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+				ayla,
+				robin,
+			)
 			defer stop()
 			holdOf(t, f.inst, ayla)
 			sleep(f.grace - 2*worldtest.TickInterval)
@@ -247,13 +311,28 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 				t.Fatalf("drops %v, outcomes %+v before the grace ran out; want none", f.moves.Drops(), f.results.All())
 			}
 			sleep(4 * worldtest.TickInterval)
-			if got := f.results.All(); !f.gone(ayla.ID) || len(got) != 1 || got[0].Winner != 2 || !got[0].Sides[0][0].Left || !got[0].Sides[0][0].Away || got[0].Sides[1][0].Away {
-				t.Fatalf("drops %v, outcomes %+v; want Ayla dropped, away at the end, and Robin's win, there for it", f.moves.Drops(), got)
+			if got := f.results.All(); !f.gone(ayla.ID) || len(got) != 1 || got[0].Winner != 2 ||
+				!got[0].Sides[0][0].Left ||
+				!got[0].Sides[0][0].Away ||
+				got[0].Sides[1][0].Away {
+				t.Fatalf(
+					"drops %v, outcomes %+v; want Ayla dropped, away at the end, and Robin's win, there for it",
+					f.moves.Drops(),
+					got,
+				)
 			}
 			if cp := f.lastSaved(t, ayla.ID); cp.MapID != worldtest.Town(data).ID {
 				t.Fatalf("Ayla saved on %s, want where she came from", cp.MapID)
 			}
-			if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
+			if _, err := f.inst.Rejoin(
+				context.Background(),
+				ayla.ID,
+				"c-Ayla-again",
+				&worldtest.Sink{},
+			); !errors.Is(
+				err,
+				kernel.ErrPvpNotInMatch,
+			) {
 				t.Fatalf("Ayla back past the grace: %v, want ErrNotInMatch", err)
 			}
 		})
@@ -262,7 +341,17 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			ayla, bea, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Bea"), fighterFrom(t, data, "Robin")
-			f, stop := fightOf(t, data, team([2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}}, "novice"), ayla, bea, robin)
+			f, stop := fightOf(
+				t,
+				data,
+				team(
+					[2][]model.Fighter{{{Character: ayla.ID}, {Character: bea.ID}}, {{Character: robin.ID}}},
+					"novice",
+				),
+				ayla,
+				bea,
+				robin,
+			)
 			defer stop()
 			holdOf(t, f.inst, ayla)
 			sleep(f.grace - 2*worldtest.TickInterval)
@@ -271,7 +360,8 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 			}
 			sleep(4 * worldtest.TickInterval)
 			st := worldtest.Of[model.MatchState](f.sinks[robin.ID])
-			if last := st[len(st)-1]; last.Sides[0][0].ID == ayla.ID || !last.Sides[0][0].Bot || last.Sides[0][0].Name != "Ayla" {
+			if last := st[len(st)-1]; last.Sides[0][0].ID == ayla.ID || !last.Sides[0][0].Bot ||
+				last.Sides[0][0].Name != "Ayla" {
 				t.Fatalf("side 1 %+v past the grace; want a bot in Ayla's place", last.Sides[0])
 			}
 		})
@@ -283,7 +373,13 @@ func TestASecondDropHasAFreshGrace(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		holdOf(t, f.inst, ayla)
 		sleep(f.grace * 3 / 4)
@@ -308,13 +404,27 @@ func TestAFailedReturnKeepsTheGracesEnd(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		holdOf(t, f.inst, ayla)
 		sleep(f.grace * 3 / 4)
 		closed := &worldtest.Sink{}
 		closed.Refuse()
-		if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", closed); !errors.Is(err, instance.ErrSinkClosed) {
+		if _, err := f.inst.Rejoin(
+			context.Background(),
+			ayla.ID,
+			"c-Ayla-again",
+			closed,
+		); !errors.Is(
+			err,
+			instance.ErrSinkClosed,
+		) {
 			t.Fatalf("a return on a closed connection: %v, want ErrSinkClosed", err)
 		}
 		sleep(worldtest.TickInterval)
@@ -333,18 +443,30 @@ func TestAMatchEndingInTheGraceRatesTheHeldFighterByItsResult(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		holdOf(t, f.inst, ayla)
 		if err := f.inst.Forfeit(context.Background(), robin.ID, robin.Connection); err != nil {
 			t.Fatal(err)
 		}
 		sleep(data.Pvp().Result + 2*worldtest.TickInterval)
-		if got := f.results.All(); len(got) != 1 || got[0].Winner != 1 || got[0].Sides[0][0].Left || !got[0].Sides[0][0].Away {
+		if got := f.results.All(); len(got) != 1 || got[0].Winner != 1 || got[0].Sides[0][0].Left ||
+			!got[0].Sides[0][0].Away {
 			t.Fatalf("outcomes %+v, want Ayla's win, her not a leaver but away for it", got)
 		}
-		if !f.gone(ayla.ID) || slices.ContainsFunc(f.moves.All(), func(m worldtest.Move) bool { return m.Player.ID == ayla.ID }) {
-			t.Fatalf("drops %v, hand-offs %+v; want Ayla dropped as the match closed, handed nowhere", f.moves.Drops(), f.moves.All())
+		if !f.gone(ayla.ID) ||
+			slices.ContainsFunc(f.moves.All(), func(m worldtest.Move) bool { return m.Player.ID == ayla.ID }) {
+			t.Fatalf(
+				"drops %v, hand-offs %+v; want Ayla dropped as the match closed, handed nowhere",
+				f.moves.Drops(),
+				f.moves.All(),
+			)
 		}
 		if cp := f.lastSaved(t, ayla.ID); cp.MapID != worldtest.Town(data).ID {
 			t.Fatalf("Ayla saved on %s, want where she came from", cp.MapID)
@@ -403,7 +525,13 @@ func TestAPlaceIsHeldOnlyInAMatchUnderWay(t *testing.T) {
 				if held, err := inst.Hold(context.Background(), ayla.ID, ayla.Connection); err != nil || held {
 					t.Fatalf("holding Ayla: %v, %v; want no place held", held, err)
 				}
-				if _, err := inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); tc.noReturn && !errors.Is(err, kernel.ErrPvpNotInMatch) {
+				if _, err := inst.Rejoin(
+					context.Background(),
+					ayla.ID,
+					"c-Ayla-again",
+					&worldtest.Sink{},
+				); tc.noReturn &&
+					!errors.Is(err, kernel.ErrPvpNotInMatch) {
 					t.Fatalf("Ayla's return: %v, want ErrNotInMatch", err)
 				}
 			})
@@ -416,7 +544,13 @@ func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testi
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-		f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+		f, stop := fightOf(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+			ayla,
+			robin,
+		)
 		defer stop()
 		holdOf(t, f.inst, ayla)
 		sleep(11 * time.Second)
@@ -424,7 +558,15 @@ func TestAHeldFighterWhoLeftInTheResultDoesNotEndTheWorldAtTheGracesEnd(t *testi
 			t.Fatal(err)
 		}
 		sleep(time.Second)
-		if _, err := f.inst.Rejoin(context.Background(), ayla.ID, "c-Ayla-again", &worldtest.Sink{}); !errors.Is(err, kernel.ErrPvpNotInMatch) {
+		if _, err := f.inst.Rejoin(
+			context.Background(),
+			ayla.ID,
+			"c-Ayla-again",
+			&worldtest.Sink{},
+		); !errors.Is(
+			err,
+			kernel.ErrPvpNotInMatch,
+		) {
 			t.Fatalf("rejoin in the result: %v, want ErrNotInMatch", err)
 		}
 		done := make(chan struct{})
@@ -444,7 +586,13 @@ func TestAFighterWhoRejoinsAndLeavesIsRemovedFromTheOthers(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			data := worldtest.LoadData(t)
 			ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-			f, stop := fightOf(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), ayla, robin)
+			f, stop := fightOf(
+				t,
+				data,
+				duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+				ayla,
+				robin,
+			)
 			defer stop()
 			rs := f.sinks[robin.ID]
 			holdOf(t, f.inst, ayla)

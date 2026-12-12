@@ -31,7 +31,9 @@ var plainGround struct {
 
 func plain(t *testing.T, spawns []gamedata.Spawn, boss *gamedata.BossSpot) *gamedata.Map {
 	t.Helper()
-	plainGround.once.Do(func() { plainGround.m = worldtest.Gridded(t, &gamedata.Map{Geometry: worldtest.Flat(plainSize)}) })
+	plainGround.once.Do(
+		func() { plainGround.m = worldtest.Gridded(t, &gamedata.Map{Geometry: worldtest.Flat(plainSize)}) },
+	)
 	m := &gamedata.Map{
 		ID: "plain", Kind: gamedata.Region, Geometry: plainGround.m.Geometry, Grid: plainGround.m.Grid, Spawns: spawns,
 		PlayerSpawn: gamedata.Point{X: plainSize / 2, Z: plainSize / 2},
@@ -60,7 +62,11 @@ func sightOf(t *testing.T, s *worldtest.Sink) sight {
 	for _, e := range s.All() {
 		switch ev := e.(type) {
 		case model.Snapshot:
-			v = sight{players: map[kernel.CharacterID]model.PlayerView{}, mobs: map[uint64]model.MobView{}, boss: ev.Boss}
+			v = sight{
+				players: map[kernel.CharacterID]model.PlayerView{},
+				mobs:    map[uint64]model.MobView{},
+				boss:    ev.Boss,
+			}
 			for _, p := range ev.Players {
 				v.players[p.ID] = p
 			}
@@ -108,7 +114,10 @@ func TestAJoinIsSentTheCellsRoundItsOwn(t *testing.T) {
 		r := rand.New(rand.NewPCG(7, 11))
 		var spawns []gamedata.Spawn
 		for range 400 {
-			spawns = append(spawns, slimeAt(0.25+0.5*float64(r.IntN(int(plainSize*2))), 0.25+0.5*float64(r.IntN(int(plainSize*2))))) // never on a cell's edge
+			spawns = append(
+				spawns,
+				slimeAt(0.25+0.5*float64(r.IntN(int(plainSize*2))), 0.25+0.5*float64(r.IntN(int(plainSize*2)))),
+			) // never on a cell's edge
 		}
 		inst, stop := worldtest.RunMap(t, data, plain(t, spawns, nil), nil, worldtest.Options{})
 		defer stop()
@@ -132,7 +141,18 @@ func TestAJoinIsSentTheCellsRoundItsOwn(t *testing.T) {
 				dx, dz := sp.At.X-at[0], sp.At.Z-at[1]
 				near := math.Abs(dx) <= side && dz >= -behind && dz <= ahead
 				if sent[id] != inBlock || near && !sent[id] {
-					t.Fatalf("a player at (%v, %v): the mob at (%v, %v) sent %v, want %v as its cell is in the block or not, and sent within %v m to each side, %v m behind and %v m ahead", at[0], at[1], sp.At.X, sp.At.Z, sent[id], inBlock, side, behind, ahead)
+					t.Fatalf(
+						"a player at (%v, %v): the mob at (%v, %v) sent %v, want %v as its cell is in the block or not, and sent within %v m to each side, %v m behind and %v m ahead",
+						at[0],
+						at[1],
+						sp.At.X,
+						sp.At.Z,
+						sent[id],
+						inBlock,
+						side,
+						behind,
+						ahead,
+					)
 				}
 			}
 		}
@@ -198,7 +218,13 @@ func TestAShotsEventsGoToTheWatchersOfEitherEnd(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cell := data.Interest().Cell
 		slimeZ := 4*cell + 0.5 // just inside row 4
-		inst, stop := worldtest.RunMap(t, data, plain(t, []gamedata.Spawn{slimeAt(160, slimeZ)}, nil), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMap(
+			t,
+			data,
+			plain(t, []gamedata.Spawn{slimeAt(160, slimeZ)}, nil),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		shooter := bowmanAt(slimeZ - 11) // row 3, past the slime's sight and within the bow's range
 		shooter.X = 160
@@ -220,7 +246,11 @@ func TestAShotsEventsGoToTheWatchersOfEitherEnd(t *testing.T) {
 			return n
 		}
 		if hits(s) != 1 || len(mobsIn(s)) != 0 {
-			t.Fatalf("the shooter heard %d hits on the slime and holds mobs %v, want its one shot's, which kills", hits(s), mobsIn(s))
+			t.Fatalf(
+				"the shooter heard %d hits on the slime and holds mobs %v, want its one shot's, which kills",
+				hits(s),
+				mobsIn(s),
+			)
 		}
 		if _, held := sightOf(t, hitSide).mobs[1]; held {
 			t.Fatal("the target's side holds the slime the shot killed")
@@ -251,7 +281,8 @@ func TestAStillPlayerHearsNothingMoreOfStillMobs(t *testing.T) {
 					continue
 				}
 				spawns = append(spawns, slimeAt(mid(col), mid(row)))
-				inBlock[uint64(len(spawns))] = col >= 5-in.Side && col <= 5+in.Side && row >= 5-in.Behind && row <= 5+in.Ahead
+				inBlock[uint64(len(spawns))] = col >= 5-in.Side && col <= 5+in.Side && row >= 5-in.Behind &&
+					row <= 5+in.Ahead
 			}
 		}
 		inst, stop := worldtest.RunMap(t, data, plain(t, spawns, nil), nil, worldtest.Options{})
@@ -301,7 +332,11 @@ func TestALeaverOnTheTickTheBlockMovesOffGoesOutOfSight(t *testing.T) {
 			t.Fatalf("Ayla at z %v hasn't crossed %v on the leave's tick", z(), line)
 		}
 		if _, held := sightOf(t, s).players[robin.ID]; held || !slices.Contains(s.Last().Unseen.Players, robin.ID) {
-			t.Fatalf("Ayla holds Robin %v, out of sight %+v; want him out of her sight on that tick", held, s.Last().Unseen)
+			t.Fatalf(
+				"Ayla holds Robin %v, out of sight %+v; want him out of her sight on that tick",
+				held,
+				s.Last().Unseen,
+			)
 		}
 	})
 }
@@ -436,8 +471,14 @@ func TestAMobKilledAsItSpawnsIsSentWithItsRemoval(t *testing.T) {
 			tick(1)
 		}
 		d := s.Last()
-		if !slices.ContainsFunc(d.Mobs, func(m model.MobView) bool { return m.ID == 3 && m.HP <= 0 }) || !slices.Contains(d.RemovedMobs, 3) {
-			t.Fatalf("tick %d sent mobs %+v, removed %v; want mob 3 as it spawned, dead, and its removal", d.Tick, d.Mobs, d.RemovedMobs)
+		if !slices.ContainsFunc(d.Mobs, func(m model.MobView) bool { return m.ID == 3 && m.HP <= 0 }) ||
+			!slices.Contains(d.RemovedMobs, 3) {
+			t.Fatalf(
+				"tick %d sent mobs %+v, removed %v; want mob 3 as it spawned, dead, and its removal",
+				d.Tick,
+				d.Mobs,
+				d.RemovedMobs,
+			)
 		}
 		tick(1)
 		if _, held := sightOf(t, s).mobs[3]; held {
@@ -452,7 +493,15 @@ func TestAMapARowPastTheBlockIsCutByCells(t *testing.T) {
 		data := worldtest.LoadData(t)
 		cell := data.Interest().Cell
 		side := float64(data.Interest().Behind+2) * cell // rows 0 to 2
-		m := worldtest.Gridded(t, &gamedata.Map{ID: "tall", Kind: gamedata.Region, Geometry: worldtest.Flat(side), PlayerSpawn: gamedata.Point{X: 10, Z: 10}})
+		m := worldtest.Gridded(
+			t,
+			&gamedata.Map{
+				ID:          "tall",
+				Kind:        gamedata.Region,
+				Geometry:    worldtest.Flat(side),
+				PlayerSpawn: gamedata.Point{X: 10, Z: 10},
+			},
+		)
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
 		defer stop()
 		south, north := worldtest.NewPlayer("Ayla", 10, 10), worldtest.NewPlayer("Robin", 10, side-10)
@@ -499,9 +548,21 @@ func TestAFarPlayerIsSentTheFieldBossForItsBarOnly(t *testing.T) {
 		m := plain(t, nil, &gamedata.BossSpot{Mob: "king_slime", At: gamedata.Point{X: 300, Z: 300}, Radius: 6})
 		inst, stop := worldtest.RunMap(t, data, m, nil, worldtest.Options{})
 		defer stop()
-		far, near := join(t, inst, worldtest.NewPlayer("Ayla", 20, 20)), join(t, inst, worldtest.NewPlayer("Robin", 290, 290))
+		far, near := join(
+			t,
+			inst,
+			worldtest.NewPlayer("Ayla", 20, 20),
+		), join(
+			t,
+			inst,
+			worldtest.NewPlayer("Robin", 290, 290),
+		)
 		if snap := worldtest.TicksSnapshot(far)[0]; snap.Boss == nil || len(snap.Mobs) != 0 {
-			t.Fatalf("the far player's snapshot: boss %+v, mobs %+v; want the boss for its bar alone", snap.Boss, snap.Mobs)
+			t.Fatalf(
+				"the far player's snapshot: boss %+v, mobs %+v; want the boss for its bar alone",
+				snap.Boss,
+				snap.Mobs,
+			)
 		}
 		tick(200) // it wanders its circle
 		for _, c := range []struct {
@@ -518,7 +579,14 @@ func TestAFarPlayerIsSentTheFieldBossForItsBarOnly(t *testing.T) {
 				}
 			}
 			if v.boss == nil || drawn != c.drawn || moved == 0 {
-				t.Fatalf("the %s player: boss %+v, drawn %v, %d frames with it; want it, drawn %v, in frames as it wanders", c.name, v.boss, drawn, moved, c.drawn)
+				t.Fatalf(
+					"the %s player: boss %+v, drawn %v, %d frames with it; want it, drawn %v, in frames as it wanders",
+					c.name,
+					v.boss,
+					drawn,
+					moved,
+					c.drawn,
+				)
 			}
 		}
 	})
@@ -534,7 +602,16 @@ func TestEveryClientHoldsWhatAJoinOnItsSpotWouldSee(t *testing.T) {
 				var spawns []gamedata.Spawn
 				kinds := []string{"green_slime", "wild_boar", "cave_bat", "orange_mushroom"}
 				for range 60 {
-					spawns = append(spawns, gamedata.Spawn{Mob: kinds[r.IntN(len(kinds))], Max: 2, Respawn: 5 * time.Second, Radius: 8, At: gamedata.Point{X: 10 + r.Float64()*300, Z: 10 + r.Float64()*300}})
+					spawns = append(
+						spawns,
+						gamedata.Spawn{
+							Mob:     kinds[r.IntN(len(kinds))],
+							Max:     2,
+							Respawn: 5 * time.Second,
+							Radius:  8,
+							At:      gamedata.Point{X: 10 + r.Float64()*300, Z: 10 + r.Float64()*300},
+						},
+					)
 				}
 				inst, stop := worldtest.RunMap(t, data, plain(t, spawns, nil), nil, worldtest.Options{})
 				defer stop()
@@ -554,7 +631,14 @@ func TestEveryClientHoldsWhatAJoinOnItsSpotWouldSee(t *testing.T) {
 				for range 600 { // half a minute, a few cells' walk each
 					for _, w := range walkers {
 						if w.left == 0 {
-							w.in, w.left = sim.Input{Left: r.IntN(3) == 0, Right: r.IntN(3) == 0, Up: r.IntN(2) == 0, Down: r.IntN(3) == 0}, 20+r.IntN(80)
+							w.in, w.left = sim.Input{
+								Left:  r.IntN(3) == 0,
+								Right: r.IntN(3) == 0,
+								Up:    r.IntN(2) == 0,
+								Down:  r.IntN(3) == 0,
+							}, 20+r.IntN(
+								80,
+							)
 						}
 						w.left--
 						w.seq++
@@ -589,7 +673,14 @@ func compare(t *testing.T, name string, held, sent sight) {
 	t.Helper()
 	ids := func(m map[uint64]model.MobView) []uint64 { return slices.Sorted(maps.Keys(m)) }
 	if len(held.players) != len(sent.players) || len(held.mobs) != len(sent.mobs) {
-		t.Fatalf("%s holds %d players and mobs %v; a join there is sent %d and %v", name, len(held.players), ids(held.mobs), len(sent.players), ids(sent.mobs))
+		t.Fatalf(
+			"%s holds %d players and mobs %v; a join there is sent %d and %v",
+			name,
+			len(held.players),
+			ids(held.mobs),
+			len(sent.players),
+			ids(sent.mobs),
+		)
 	}
 	for id, p := range sent.players {
 		h, ok := held.players[id]
@@ -614,12 +705,16 @@ func samePlayerOnTheWire(a, b model.PlayerView) bool {
 		quant.Position(x.X) == quant.Position(y.X) && quant.Position(x.Y) == quant.Position(y.Y) && quant.Position(x.Z) == quant.Position(y.Z) &&
 		quant.Speed(x.VX) == quant.Speed(y.VX) && quant.Speed(x.VY) == quant.Speed(y.VY) && quant.Speed(x.VZ) == quant.Speed(y.VZ) &&
 		quant.Heading(x.HX) == quant.Heading(y.HX) && quant.Heading(x.HZ) == quant.Heading(y.HZ) &&
-		x.OnGround == y.OnGround && x.Sprint == y.Sprint && x.Held == y.Held && x.Walk == y.Walk && x.Move == y.Move && x.Slow == y.Slow
+		x.OnGround == y.OnGround && x.Sprint == y.Sprint && x.Held == y.Held && x.Walk == y.Walk &&
+		x.Move == y.Move &&
+		x.Slow == y.Slow
 }
 
 func sameMobOnTheWire(a, b model.MobView) bool {
 	return a.ID == b.ID && a.Type == b.Type && a.HP == b.HP && a.MaxHP == b.MaxHP && a.Pose == b.Pose && slices.Equal(a.Statuses, b.Statuses) &&
-		quant.Position(a.X) == quant.Position(b.X) && quant.Position(a.Y) == quant.Position(b.Y) && quant.Position(a.Z) == quant.Position(b.Z) && quant.Yaw(a.Yaw) == quant.Yaw(b.Yaw)
+		quant.Position(a.X) == quant.Position(b.X) && quant.Position(a.Y) == quant.Position(b.Y) &&
+		quant.Position(a.Z) == quant.Position(b.Z) &&
+		quant.Yaw(a.Yaw) == quant.Yaw(b.Yaw)
 }
 
 // Players walk and fight a crowded map while others join and leave beside them, and one leaves and another takes its place: at every checkpoint, what a client holds of every body it sees, from its snapshot and every frame since, is in every field the wire carries what a player joining on its spot is sent. A join or a cell's full part hands a body out whole to one player, which must not leave another's baseline wrong.
@@ -632,7 +727,16 @@ func TestEveryClientHoldsEveryFieldAJoinOnItsSpotWouldSee(t *testing.T) {
 				var spawns []gamedata.Spawn
 				kinds := []string{"green_slime", "wild_boar", "cave_bat", "orange_mushroom"}
 				for range 80 {
-					spawns = append(spawns, gamedata.Spawn{Mob: kinds[r.IntN(len(kinds))], Max: 2, Respawn: 5 * time.Second, Radius: 8, At: gamedata.Point{X: 10 + r.Float64()*300, Z: 10 + r.Float64()*300}})
+					spawns = append(
+						spawns,
+						gamedata.Spawn{
+							Mob:     kinds[r.IntN(len(kinds))],
+							Max:     2,
+							Respawn: 5 * time.Second,
+							Radius:  8,
+							At:      gamedata.Point{X: 10 + r.Float64()*300, Z: 10 + r.Float64()*300},
+						},
+					)
 				}
 				inst, stop := worldtest.RunMap(t, data, plain(t, spawns, nil), nil, worldtest.Options{})
 				defer stop()
@@ -656,7 +760,14 @@ func TestEveryClientHoldsEveryFieldAJoinOnItsSpotWouldSee(t *testing.T) {
 				for n := range 800 {
 					for _, w := range walkers {
 						if w.left == 0 {
-							w.in, w.left = sim.Input{Left: r.IntN(3) == 0, Right: r.IntN(3) == 0, Up: r.IntN(2) == 0, Down: r.IntN(3) == 0}, 5+r.IntN(40)
+							w.in, w.left = sim.Input{
+								Left:  r.IntN(3) == 0,
+								Right: r.IntN(3) == 0,
+								Up:    r.IntN(2) == 0,
+								Down:  r.IntN(3) == 0,
+							}, 5+r.IntN(
+								40,
+							)
 						}
 						w.left--
 						w.seq++

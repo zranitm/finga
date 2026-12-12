@@ -119,7 +119,11 @@ func (i *Instance) accept(p *player, npc gamedata.NPC, id string) error {
 	if quests.Active(p.Quests) >= i.data.MaxActiveQuests() {
 		return kernel.ErrTooManyQuests
 	}
-	p.Quests[id] = model.Quest{Status: model.QuestActive, Progress: make([]int, len(q.Objectives)), TimesFinished: p.Quests[id].TimesFinished}
+	p.Quests[id] = model.Quest{
+		Status:        model.QuestActive,
+		Progress:      make([]int, len(q.Objectives)),
+		TimesFinished: p.Quests[id].TimesFinished,
+	}
 	i.questChanged(p, id, model.QuestAccepted)
 	i.checkpoint(p)
 	return nil
@@ -158,9 +162,29 @@ func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 	}
 	completion := entry.TimesFinished + 1
 	take, give := quests.Items(i.data, q, i.between)
-	call := model.HandInCall{Account: p.Account, Character: p.ID, Quest: q.ID, Completion: completion, Take: take, Give: give, Pieces: q.Rewards.Pieces, Gold: quests.Gold(i.data, q)}
+	call := model.HandInCall{
+		Account:    p.Account,
+		Character:  p.ID,
+		Quest:      q.ID,
+		Completion: completion,
+		Take:       take,
+		Give:       give,
+		Pieces:     q.Rewards.Pieces,
+		Gold:       quests.Gold(i.data, q),
+	}
 	settle := func(ctx context.Context, result model.HandedIn, err error) {
-		i.answerTo(ctx, handedInMsg{id: call.Character, caller: p, quest: q.ID, completion: completion, result: result, err: err, done: m.done}) // p only as who called, never read here
+		i.answerTo(
+			ctx,
+			handedInMsg{
+				id:         call.Character,
+				caller:     p,
+				quest:      q.ID,
+				completion: completion,
+				result:     result,
+				err:        err,
+				done:       m.done,
+			},
+		) // p only as who called, never read here
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		result, err := i.callHandIn(ctx, call)
@@ -180,9 +204,18 @@ func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 // callHandIn tries the hand-in as retried does; the log hears a hand-in given up.
 func (i *Instance) callHandIn(ctx context.Context, call model.HandInCall) (model.HandedIn, error) {
 	who := []any{"character_id", call.Character, "quest_id", call.Quest, "completion", call.Completion}
-	result, tries, err := retried(ctx, i.log, "hand-in", who, func(ctx context.Context) (model.HandedIn, error) { return i.deps.HandIns.HandIn(ctx, call) })
+	result, tries, err := retried(
+		ctx,
+		i.log,
+		"hand-in",
+		who,
+		func(ctx context.Context) (model.HandedIn, error) { return i.deps.HandIns.HandIn(ctx, call) },
+	)
 	if errors.Is(err, transient.ErrUnavailable) {
-		i.log.ErrorContext(ctx, "hand-in given up; if the item module took it, the next join finishes the quest", append(who, "tries", tries, "err", err)...)
+		i.log.ErrorContext(
+			ctx,
+			"hand-in given up; if the item module took it, the next join finishes the quest",
+			append(who, "tries", tries, "err", err)...)
 	}
 	return result, err
 }
@@ -219,7 +252,10 @@ func (i *Instance) handedIn(p *player, h model.HandedIn) bool {
 		p.private = append(p.private, model.PiecesAdded{Pieces: h.Pieces, Cause: model.PieceFromQuest})
 	}
 	if w := h.Wallet; w != nil {
-		p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision})
+		p.private = append(
+			p.private,
+			model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision},
+		)
 	}
 	return true
 }

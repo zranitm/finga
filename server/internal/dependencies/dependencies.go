@@ -38,7 +38,21 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-	if err := buildTransport(ctx, h, cfg, transportModules{Account: accounts, Character: characters, Item: items, Wardrobes: items, World: maps, Social: parties, Pvp: matches, Arena: matches}); err != nil {
+	if err := buildTransport(
+		ctx,
+		h,
+		cfg,
+		transportModules{
+			Account:   accounts,
+			Character: characters,
+			Item:      items,
+			Wardrobes: items,
+			World:     maps,
+			Social:    parties,
+			Pvp:       matches,
+			Arena:     matches,
+		},
+	); err != nil {
 		return err
 	}
 	return buildAdmin(h, cfg, data, accounts, characters, items, maps)

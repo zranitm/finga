@@ -43,7 +43,9 @@ func (f *fight) decideBattle(team *bots.Team, battle *bots.Battle, at uint64, se
 	for k := at - min(at, 19); k <= at; k++ {
 		f.ring.Record(k, append([]bots.Seen{f.me}, seen...))
 	}
-	return f.brain.Decide(bots.View{Tick: at, Fighting: true, Self: f.self, Ring: f.ring, Team: team, Battle: battle, Holds: f.holds})
+	return f.brain.Decide(
+		bots.View{Tick: at, Fighting: true, Self: f.self, Ring: f.ring, Team: team, Battle: battle, Holds: f.holds},
+	)
 }
 
 // travel has the bot decide every other tick from at, moving it a quarter metre along its keys each time, until it holds still; it gives the tick it stopped at, or fails past 1,000 decisions.
@@ -122,7 +124,15 @@ func TestABattleBotGoesToTheNearestPointItsSideDoesntHold(t *testing.T) {
 			}
 			f.travel(&bots.Team{}, b, 20, f.it)
 			if got := f.standsIn(b); got != c.want {
-				t.Fatalf("held by %v, contested %d: the bot stopped at (%.1f, %.1f), in point %d; want %d", c.holders, c.contested, f.self.State.X, f.self.State.Z, got, c.want)
+				t.Fatalf(
+					"held by %v, contested %d: the bot stopped at (%.1f, %.1f), in point %d; want %d",
+					c.holders,
+					c.contested,
+					f.self.State.X,
+					f.self.State.Z,
+					got,
+					c.want,
+				)
 			}
 		})
 	}
@@ -148,7 +158,13 @@ func TestNoPointTakesMoreThanHalfTheSidesBots(t *testing.T) {
 			want = middle
 		}
 		if got := last.standsIn(b); got != want {
-			t.Fatalf("%d bots a side, %d gone to the west point: the last stopped in point %d; want %d", c.bots, c.first, got, want)
+			t.Fatalf(
+				"%d bots a side, %d gone to the west point: the last stopped in point %d; want %d",
+				c.bots,
+				c.first,
+				got,
+				want,
+			)
 		}
 	}
 }
@@ -168,7 +184,12 @@ func TestABotStillGoesToAPointWhenEveryOneIsFull(t *testing.T) {
 	}
 	f.travel(team, b, 30, f.it)
 	if got := f.standsIn(b); got != west {
-		t.Fatalf("the one point full: the third bot stopped at (%.1f, %.1f), in point %d; want it in the point all the same", f.self.State.X, f.self.State.Z, got)
+		t.Fatalf(
+			"the one point full: the third bot stopped at (%.1f, %.1f), in point %d; want it in the point all the same",
+			f.self.State.X,
+			f.self.State.Z,
+			got,
+		)
 	}
 }
 
@@ -217,26 +238,39 @@ func TestTwoStayAtAHeldPointAndTheRestGoOn(t *testing.T) {
 	goer, stayers := last(fs)
 	for k, f := range stayers {
 		if !f.staysIn(west, team, b, 40, append(ids(fs), f.it)...) {
-			t.Fatalf("stayer %d, its id before the last's, stopped in point %d or kept moving; want it holding still in the held west point", k, f.standsIn(b))
+			t.Fatalf(
+				"stayer %d, its id before the last's, stopped in point %d or kept moving; want it holding still in the held west point",
+				k,
+				f.standsIn(b),
+			)
 		}
 	}
 	goer.travel(team, b, 40, append(ids(stayers), goer.it)...)
 	if got := goer.standsIn(b); got != middle {
-		t.Fatalf("the third of the side's bots in the held west point stopped in point %d; want it gone on to the middle", got)
+		t.Fatalf(
+			"the third of the side's bots in the held west point stopped in point %d; want it gone on to the middle",
+			got,
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 0)
 	b.Points[west].Holder = 0 // still turning
 	goer, stayers = last(fs)
 	if !goer.staysIn(west, team, b, 40, append(ids(stayers), goer.it)...) {
-		t.Fatalf("the west point no one's yet: the third bot stopped in point %d or kept moving; want it holding still to turn it", goer.standsIn(b))
+		t.Fatalf(
+			"the west point no one's yet: the third bot stopped in point %d or kept moving; want it holding still to turn it",
+			goer.standsIn(b),
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 0)
 	goer, stayers = last(fs)
 	goer.moveTo(at.X+7, at.Z) // on its way in, between the west point and the middle
 	if d := goer.decideBattle(team, b, 40, append(ids(stayers), goer.it)...); !d.Keys.Left || d.Keys.Right {
-		t.Fatalf("the third bot not in the west point yet: keys %+v; want it walking west into it before going on", d.Keys)
+		t.Fatalf(
+			"the third bot not in the west point yet: keys %+v; want it walking west into it before going on",
+			d.Keys,
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 0)
@@ -245,7 +279,10 @@ func TestTwoStayAtAHeldPointAndTheRestGoOn(t *testing.T) {
 		f.moveTo(26, 45) // still on their way
 	}
 	if !goer.staysIn(west, team, b, 40, append(ids(stayers), goer.it)...) {
-		t.Fatalf("the two ahead of it not in the west point yet: the third bot stopped in point %d or kept moving; want it holding still till they're in", goer.standsIn(b))
+		t.Fatalf(
+			"the two ahead of it not in the west point yet: the third bot stopped in point %d or kept moving; want it holding still till they're in",
+			goer.standsIn(b),
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 0)
@@ -253,7 +290,10 @@ func TestTwoStayAtAHeldPointAndTheRestGoOn(t *testing.T) {
 	seen := ids(stayers)
 	seen[0].Up = false
 	if !goer.staysIn(west, team, b, 40, append(seen, goer.it)...) {
-		t.Fatalf("one of the two ahead of it down: the third bot stopped in point %d or kept moving; want it holding still", goer.standsIn(b))
+		t.Fatalf(
+			"one of the two ahead of it down: the third bot stopped in point %d or kept moving; want it holding still",
+			goer.standsIn(b),
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 1)
@@ -262,20 +302,29 @@ func TestTwoStayAtAHeldPointAndTheRestGoOn(t *testing.T) {
 	b.Bots = 3                       // a point each, so the middle is full
 	goer, stayers = last(fs)
 	if !goer.staysIn(west, team, b, 40, append(ids(stayers), goer.it, fourth.me)...) {
-		t.Fatalf("the one point that needs its side full: the third bot stopped in point %d or kept moving; want it holding still in the west", goer.standsIn(b))
+		t.Fatalf(
+			"the one point that needs its side full: the third bot stopped in point %d or kept moving; want it holding still in the west",
+			goer.standsIn(b),
+		)
 	}
 
 	team, b, fs = setUp(0, 1, 1)
 	goer, stayers = last(fs)
 	if !goer.staysIn(west, team, b, 40, append(ids(stayers), goer.it)...) {
-		t.Fatalf("every point its side's: the third bot stopped in point %d or kept moving; want it holding still in the west", goer.standsIn(b))
+		t.Fatalf(
+			"every point its side's: the third bot stopped in point %d or kept moving; want it holding still in the west",
+			goer.standsIn(b),
+		)
 	}
 
 	team, b, fs = setUp(0, 0, 0)
 	b.Points[west].Contested = true
 	goer, stayers = last(fs)
 	if !goer.staysIn(west, team, b, 40, append(ids(stayers), goer.it)...) {
-		t.Fatalf("the west point contested: the third bot stopped in point %d or kept moving; want it holding still", goer.standsIn(b))
+		t.Fatalf(
+			"the west point contested: the third bot stopped in point %d or kept moving; want it holding still",
+			goer.standsIn(b),
+		)
 	}
 }
 
@@ -306,12 +355,20 @@ func TestABattleBotFightsAnEnemyNearAndNotOneInTheirBase(t *testing.T) {
 	f = newBattleFight(t, "warrior", 50, 45)
 	f.it.Body.X, f.it.Body.Z = 50, 45+11
 	if f.travel(&bots.Team{}, b, 20, f.it); f.standsIn(b) != west {
-		t.Fatalf("an enemy 11 m north: the bot stopped at (%.1f, %.1f); want it gone to the west point", f.self.State.X, f.self.State.Z)
+		t.Fatalf(
+			"an enemy 11 m north: the bot stopped at (%.1f, %.1f); want it gone to the west point",
+			f.self.State.X,
+			f.self.State.Z,
+		)
 	}
 	f = newBattleFight(t, "warrior", 50, 45)
 	f.it.Body.X, f.it.Body.Z, f.it.Up = 50, 45+5, false
 	if f.travel(&bots.Team{}, b, 20, f.it); f.standsIn(b) != west {
-		t.Fatalf("an enemy down 5 m north: the bot stopped at (%.1f, %.1f); want it gone to the west point", f.self.State.X, f.self.State.Z)
+		t.Fatalf(
+			"an enemy down 5 m north: the bot stopped at (%.1f, %.1f); want it gone to the west point",
+			f.self.State.X,
+			f.self.State.Z,
+		)
 	}
 	m, _ := f.data.Map("battlefield")
 	base := m.Bases[1]
@@ -321,7 +378,11 @@ func TestABattleBotFightsAnEnemyNearAndNotOneInTheirBase(t *testing.T) {
 		t.Fatalf("an enemy 2.5 m off in their own base: %+v; want the bot walking west to its point, not fighting", d)
 	}
 	if f.travel(&bots.Team{}, b, 22, f.it); f.standsIn(b) != east {
-		t.Fatalf("an enemy in their own base: the bot stopped at (%.1f, %.1f); want it gone to the east point", f.self.State.X, f.self.State.Z)
+		t.Fatalf(
+			"an enemy in their own base: the bot stopped at (%.1f, %.1f); want it gone to the east point",
+			f.self.State.X,
+			f.self.State.Z,
+		)
 	}
 }
 
@@ -344,7 +405,14 @@ func TestABattleSideSharesNoFocusAndHealsNearOnly(t *testing.T) {
 	f = newBattleFight(t, "magician", 50, 45)
 	f.self.HP, f.self.MaxHP = 100, 100
 	f.it.Body.X, f.it.Body.Z = 50, 45+5.5
-	if d := f.decideBattle(&bots.Team{}, b, 20, f.it, f.other(1, 0, -13, 40)); d.Skill != nil && d.Skill.Skill == "heal" || south(d.Keys) {
+	if d := f.decideBattle(
+		&bots.Team{},
+		b,
+		20,
+		f.it,
+		f.other(1, 0, -13, 40),
+	); d.Skill != nil && d.Skill.Skill == "heal" ||
+		south(d.Keys) {
 		t.Fatalf("a teammate at 40%% 13 m south: %+v; want no heal and no walk to them", d)
 	}
 }
@@ -358,8 +426,14 @@ func TestBattleBotsSpreadInAPoint(t *testing.T) {
 		f.brain = bots.New(f.setup)
 		b := f.battle(15, 0, 0, 0)
 		f.travel(&bots.Team{}, b, 20, f.it)
-		if f.standsIn(b) != west || !f.setup.Grid.Fits(nav.Point{X: f.self.State.X, Z: f.self.State.Z}, f.setup.Radius) {
-			t.Fatalf("bot %d stopped at (%.1f, %.1f); want it in the west point, where it fits", k, f.self.State.X, f.self.State.Z)
+		if f.standsIn(b) != west ||
+			!f.setup.Grid.Fits(nav.Point{X: f.self.State.X, Z: f.self.State.Z}, f.setup.Radius) {
+			t.Fatalf(
+				"bot %d stopped at (%.1f, %.1f); want it in the west point, where it fits",
+				k,
+				f.self.State.X,
+				f.self.State.Z,
+			)
 		}
 		at = append(at, [2]float64{f.self.State.X, f.self.State.Z})
 	}
@@ -380,11 +454,18 @@ func TestABotStandsInAPointsMiddleWhenItsSpotWontTakeIt(t *testing.T) {
 		f.setup.Seed = [2]uint64{uint64(k), 11}
 		f.brain = bots.New(f.setup)
 		b := f.battle(15, 0, 0, 0)
-		b.Points = []bots.Point{{At: gamedata.Point{X: 45, Z: 41}, Radius: 6}} // the boulder at (45, 37), 2.52 m round, under its south side
+		b.Points = []bots.Point{
+			{At: gamedata.Point{X: 45, Z: 41}, Radius: 6},
+		} // the boulder at (45, 37), 2.52 m round, under its south side
 		f.travel(&bots.Team{}, b, 20, f.it)
 		at := nav.Point{X: f.self.State.X, Z: f.self.State.Z}
 		if !f.setup.Grid.Fits(at, f.setup.Radius) {
-			t.Fatalf("seed %d: the bot stopped at (%.1f, %.1f), where no body fits; want its spot moved to the middle", k, at.X, at.Z)
+			t.Fatalf(
+				"seed %d: the bot stopped at (%.1f, %.1f), where no body fits; want its spot moved to the middle",
+				k,
+				at.X,
+				at.Z,
+			)
 		}
 		if nav.Distance(at, nav.Point{X: 45, Z: 41}) <= 0.5 {
 			middles++
@@ -398,8 +479,22 @@ func TestABotStandsInAPointsMiddleWhenItsSpotWontTakeIt(t *testing.T) {
 // pvp.md section 19: a bot walking to the side's focus that meets another enemy standing in its way steps round, not keeps pressing at that enemy's body.
 func TestABotStepsRoundAnEnemyOnTheWayToItsFocus(t *testing.T) {
 	f := newBattleFight(t, "warrior", 26, 45)
-	focus := bots.Seen{ID: kernel.NewCharacterID(), Side: 2, Up: true, HP: 10, MaxHP: 100, Body: model.Body{X: f.self.State.X, Z: f.self.State.Z + 8, Radius: f.setup.Radius, Height: f.setup.Height}}
-	blocker := bots.Seen{ID: kernel.NewCharacterID(), Side: 2, Up: true, HP: 100, MaxHP: 100, Body: model.Body{X: f.self.State.X, Z: f.self.State.Z + 1.2, Radius: f.setup.Radius, Height: f.setup.Height}}
+	focus := bots.Seen{
+		ID:    kernel.NewCharacterID(),
+		Side:  2,
+		Up:    true,
+		HP:    10,
+		MaxHP: 100,
+		Body:  model.Body{X: f.self.State.X, Z: f.self.State.Z + 8, Radius: f.setup.Radius, Height: f.setup.Height},
+	}
+	blocker := bots.Seen{
+		ID:    kernel.NewCharacterID(),
+		Side:  2,
+		Up:    true,
+		HP:    100,
+		MaxHP: 100,
+		Body:  model.Body{X: f.self.State.X, Z: f.self.State.Z + 1.2, Radius: f.setup.Radius, Height: f.setup.Height},
+	}
 	open := f.decideBattle(&bots.Team{}, nil, 20, focus).Keys
 	if !open.Up || open.Left || open.Right {
 		t.Fatalf("walking to its focus 8 m north, the bot presses %+v; want north", open)

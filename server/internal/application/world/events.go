@@ -164,9 +164,15 @@ func frameOf(f *model.Frame, to []model.Recipient) Frame {
 	out := Frame{Parts: make([]Part, len(f.Parts)), Recipients: make([]Recipient, len(to))}
 	for i, p := range f.Parts {
 		out.Parts[i] = Part{
-			Players: playerViews(p.Players), Steps: playerSteps(p.Steps), Mobs: mobViews(p.Mobs), MobSteps: mobSteps(p.MobSteps),
-			Removed: slices.Clone(p.Removed), RemovedMobs: slices.Clone(p.RemovedMobs),
-			Boss: mobView(p.Boss),
+			Players: playerViews(
+				p.Players,
+			),
+			Steps:       playerSteps(p.Steps),
+			Mobs:        mobViews(p.Mobs),
+			MobSteps:    mobSteps(p.MobSteps),
+			Removed:     slices.Clone(p.Removed),
+			RemovedMobs: slices.Clone(p.RemovedMobs),
+			Boss:        mobView(p.Boss),
 		}
 	}
 	n := 0
@@ -178,8 +184,12 @@ func frameOf(f *model.Frame, to []model.Recipient) Frame {
 		start := len(parts)
 		parts = append(parts, r.Parts...)
 		out.Recipients[i] = Recipient{
-			Character: r.Character, Connection: r.Connection, Parts: parts[start:len(parts):len(parts)], AckSeq: r.AckSeq, Energy: r.Energy,
-			Pouches: Pouches{Changed: pouchViews(r.Pouches.Changed), Gone: slices.Clone(r.Pouches.Gone)},
+			Character:  r.Character,
+			Connection: r.Connection,
+			Parts:      parts[start:len(parts):len(parts)],
+			AckSeq:     r.AckSeq,
+			Energy:     r.Energy,
+			Pouches:    Pouches{Changed: pouchViews(r.Pouches.Changed), Gone: slices.Clone(r.Pouches.Gone)},
 		}
 		if r.Own != nil {
 			own := playerViews([]model.PlayerView{*r.Own})
@@ -198,7 +208,24 @@ func playerSteps(ss []model.PlayerStep) []PlayerStep {
 	}
 	out := make([]PlayerStep, len(ss))
 	for i, s := range ss {
-		out[i] = PlayerStep{Slot: s.Slot, DX: s.DX, DY: s.DY, DZ: s.DZ, VX: s.VX, VY: s.VY, VZ: s.VZ, HX: s.HX, HZ: s.HZ, OnGround: s.OnGround, HP: s.HP, Sprint: s.Sprint, Held: s.Held, Aim: s.Aim, Flying: s.Flying, Climbing: s.Climbing}
+		out[i] = PlayerStep{
+			Slot:     s.Slot,
+			DX:       s.DX,
+			DY:       s.DY,
+			DZ:       s.DZ,
+			VX:       s.VX,
+			VY:       s.VY,
+			VZ:       s.VZ,
+			HX:       s.HX,
+			HZ:       s.HZ,
+			OnGround: s.OnGround,
+			HP:       s.HP,
+			Sprint:   s.Sprint,
+			Held:     s.Held,
+			Aim:      s.Aim,
+			Flying:   s.Flying,
+			Climbing: s.Climbing,
+		}
 	}
 	return out
 }

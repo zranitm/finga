@@ -18,7 +18,7 @@ NPM       ?= npm --prefix web
 # The build's version, which logs and spans carry: the nearest tag and the commits since, or the commit alone.
 VERSION   ?= $(shell git describe --tags --always --dirty --abbrev=12 2>/dev/null || echo dev)
 
-.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover cover-go-race cover-go-race-bot cover-go-race-rest race-shards cover-web lint lint-go lint-web fma-check breaking gen region-preview smoke edge bots testers recipes-check
+.PHONY: race-skip-tests up config prod-check down run test test-go test-web rules-go cover cover-go cover-go-cover cover-go-race cover-go-race-bot cover-go-race-rest race-shards cover-web lint lint-go lint-web fmt-go fma-check breaking gen region-preview smoke edge bots testers recipes-check
 
 # OBS=1 also runs the observability stack and sends it the game's traces: Grafana at http://localhost:3000.
 OBSERVED = $(if $(OBS),FINGA_TRACING_OTLP_ENDPOINT=alloy:4317)
@@ -119,6 +119,9 @@ lint: lint-go lint-web   ## golangci-lint and buf lint, then the client: eslint,
 
 lint-go:
 	cd $(SERVER) && golangci-lint run ./... && $(GO) tool buf lint
+
+fmt-go:   ## rewrite the Go files as the formatters in server/.golangci.yml want them: gofmt, goimports, and lines of at most 120 characters
+	cd $(SERVER) && golangci-lint fmt ./...
 
 lint-web:
 	$(NPM) run lint

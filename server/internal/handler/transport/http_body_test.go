@@ -68,7 +68,12 @@ func TestABodyThatStallsTimesOut(t *testing.T) {
 		conn := serveREST(t, h.handler)()
 		start := time.Now()
 		go func() {
-			_, _ = fmt.Fprintf(conn, "POST /api/accounts HTTP/1.1\r\nHost: finga\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s", len(signUp), signUp[:10])
+			_, _ = fmt.Fprintf(
+				conn,
+				"POST /api/accounts HTTP/1.1\r\nHost: finga\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s",
+				len(signUp),
+				signUp[:10],
+			)
 		}()
 		res, err := http.ReadResponse(bufio.NewReader(conn), nil)
 		if err != nil {
@@ -105,7 +110,12 @@ func TestTheBodyDeadlineDoesNotEndTheRequest(t *testing.T) {
 		}
 		conn := serveREST(t, h.handler)()
 		go func() {
-			_, _ = fmt.Fprintf(conn, "POST /api/accounts HTTP/1.1\r\nHost: finga\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s", len(signUp), signUp)
+			_, _ = fmt.Fprintf(
+				conn,
+				"POST /api/accounts HTTP/1.1\r\nHost: finga\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s",
+				len(signUp),
+				signUp,
+			)
 		}()
 		res, err := http.ReadResponse(bufio.NewReader(conn), nil)
 		if err != nil {

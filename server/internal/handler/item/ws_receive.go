@@ -41,13 +41,21 @@ func WSRoutes(items Items, holds Holds) transport.Routes {
 	return func(r *transport.Receiver) {
 		transport.Handle(r, "InventoryMove", h.inventoryMove, r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "InventoryDiscard", h.inventoryDiscard, r.Command(transport.LimitInventory, r.Respond)...)
-		transport.Handle(r, "InventoryDiscardMany", h.inventoryDiscardMany, r.Command(transport.LimitInventory, r.Respond)...)
+		transport.Handle(
+			r,
+			"InventoryDiscardMany",
+			h.inventoryDiscardMany,
+			r.Command(transport.LimitInventory, r.Respond)...)
 		transport.Handle(r, "AddToWardrobe", h.addToWardrobe, r.Command(transport.LimitInventory, r.Respond)...)
 	}
 }
 
 // within bounds a call to the item module by itemCallFor.
-func within(ctx context.Context, what string, call func(ctx context.Context) (item.Result, error)) (item.Result, error) {
+func within(
+	ctx context.Context,
+	what string,
+	call func(ctx context.Context) (item.Result, error),
+) (item.Result, error) {
 	return transient.Within(ctx, itemCallFor, "the item module, asked for "+what, call)
 }
 
@@ -65,7 +73,16 @@ func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (an
 		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a move", func(ctx context.Context) (item.Result, error) {
-		return h.items.Move(ctx, actorOf(c), item.MoveRequest{Key: in.GetIdempotencyKey(), ItemID: id, Tab: gamedata.Tab(in.GetTab()), Slot: int(in.GetSlot())})
+		return h.items.Move(
+			ctx,
+			actorOf(c),
+			item.MoveRequest{
+				Key:    in.GetIdempotencyKey(),
+				ItemID: id,
+				Tab:    gamedata.Tab(in.GetTab()),
+				Slot:   int(in.GetSlot()),
+			},
+		)
 	})
 	return changed(res, err)
 }
@@ -79,7 +96,11 @@ func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscar
 		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
-		return h.items.Discard(ctx, actorOf(c), item.DiscardRequest{Key: in.GetIdempotencyKey(), ItemID: id, Quantity: int(in.GetQuantity())})
+		return h.items.Discard(
+			ctx,
+			actorOf(c),
+			item.DiscardRequest{Key: in.GetIdempotencyKey(), ItemID: id, Quantity: int(in.GetQuantity())},
+		)
 	})
 	return changed(res, err)
 }

@@ -34,7 +34,13 @@ func standing(t *testing.T) (*mobs.Arena, func(n int, id mobs.Body, bodies ...mo
 
 // wake is p's weak area blow on the boss.
 func wake(p mobs.Body) mobs.Strike {
-	return mobs.Strike{By: p.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Power: weak, Aim: model.Aim{X: p.X, Z: p.Z}}
+	return mobs.Strike{
+		By:    p.ID,
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+		Most:  1,
+		Power: weak,
+		Aim:   model.Aim{X: p.X, Z: p.Z},
+	}
 }
 
 // A standing boss sees nobody until someone hits it: a player beside it is let be; one blow and it fights them; provoked from past its leash it walks home and is calm again; and once nobody is left to fight it calms too.
@@ -137,7 +143,20 @@ func TestABossAwakeWhenItsMapEmptiesWalksHomeAndCalms(t *testing.T) {
 func TestABlowFromSomeoneHiddenWakesAStandingBoss(t *testing.T) {
 	a, run := standing(t)
 	hider, other := player(30, 27), player(27, 30)
-	a.Afflict(inflicting(t, mobs.Strike{By: hider.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Aim: model.Aim{X: 30, Z: 27}}, gamedata.LoseSight, 30*time.Second, 0))
+	a.Afflict(
+		inflicting(
+			t,
+			mobs.Strike{
+				By:    hider.ID,
+				Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+				Most:  1,
+				Aim:   model.Aim{X: 30, Z: 27},
+			},
+			gamedata.LoseSight,
+			30*time.Second,
+			0,
+		),
+	)
 	if run(200, other, hider, other) {
 		t.Fatal("a smoke on a calm boss woke it")
 	}
@@ -151,7 +170,12 @@ func TestABlowFromSomeoneHiddenWakesAStandingBoss(t *testing.T) {
 func TestAHidingSkillThatAlsoSlowsWakesAStandingBoss(t *testing.T) {
 	a, run := standing(t)
 	hider, other := player(30, 27), player(27, 30)
-	s := mobs.Strike{By: hider.ID, Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30}, Most: 1, Aim: model.Aim{X: 30, Z: 27}}
+	s := mobs.Strike{
+		By:    hider.ID,
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 30},
+		Most:  1,
+		Aim:   model.Aim{X: 30, Z: 27},
+	}
 	a.Afflict(inflicting(t, inflicting(t, s, gamedata.LoseSight, 30*time.Second, 0), "slow", 5*time.Second, 0))
 	if !run(200, other, hider, other) {
 		t.Fatal("a smoke that also slows left the boss calm")

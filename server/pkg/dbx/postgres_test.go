@@ -132,7 +132,10 @@ func TestInTxRerunsALockTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	if _, err := pool.Exec(ctx, `CREATE TABLE t (id int PRIMARY KEY, n int NOT NULL); INSERT INTO t VALUES (1, 0)`); err != nil {
+	if _, err := pool.Exec(
+		ctx,
+		`CREATE TABLE t (id int PRIMARY KEY, n int NOT NULL); INSERT INTO t VALUES (1, 0)`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	holder, err := pool.Begin(ctx)
@@ -273,7 +276,16 @@ func TestNewPool(t *testing.T) {
 	})
 	// A stuck lock or a forgotten transaction must not park a connection, and the workers on it, forever.
 	t.Run("every connection has the timeouts", func(t *testing.T) {
-		pool, err := dbx.NewPool(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 2, StatementTimeout: 300 * time.Millisecond, LockTimeout: 200 * time.Millisecond, IdleInTransactionTimeout: 2 * time.Second})
+		pool, err := dbx.NewPool(
+			ctx,
+			dbx.Config{
+				URL:                      cluster.URL(t),
+				MaxConns:                 2,
+				StatementTimeout:         300 * time.Millisecond,
+				LockTimeout:              200 * time.Millisecond,
+				IdleInTransactionTimeout: 2 * time.Second,
+			},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -301,7 +313,10 @@ func TestNewPool(t *testing.T) {
 		}
 	})
 	t.Run("a bad URL is rejected", func(t *testing.T) {
-		if _, err := dbx.NewPool(ctx, dbx.Config{URL: "postgres://finga:wrong@127.0.0.1:1/nope?sslmode=disable&connect_timeout=1", MaxConns: 1}); err == nil {
+		if _, err := dbx.NewPool(
+			ctx,
+			dbx.Config{URL: "postgres://finga:wrong@127.0.0.1:1/nope?sslmode=disable&connect_timeout=1", MaxConns: 1},
+		); err == nil {
 			t.Fatal("no error")
 		}
 	})
@@ -326,7 +341,10 @@ func TestASnapshotsReadsAgree(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := cluster.DB(t)
-	if _, err := pool.Exec(ctx, `CREATE TABLE t (id int PRIMARY KEY, n int NOT NULL); INSERT INTO t VALUES (1, 0)`); err != nil {
+	if _, err := pool.Exec(
+		ctx,
+		`CREATE TABLE t (id int PRIMARY KEY, n int NOT NULL); INSERT INTO t VALUES (1, 0)`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	var before, after int

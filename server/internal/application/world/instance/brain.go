@@ -42,9 +42,19 @@ func (i *Instance) botFor(p *player) *bot {
 	}
 	id, b := i.match.Spec.ID, f.bot.ID
 	setup := bots.Setup{
-		Seed: [2]uint64{binary.BigEndian.Uint64(id[:8]) ^ binary.BigEndian.Uint64(b[8:]), binary.BigEndian.Uint64(id[8:])},
-		Tier: i.tierOf(f.bot.Tier), Class: p.class, Bar: f.bot.Build.Bar, Skills: map[string]bots.Skill{},
-		Map: i.m, Grid: i.walkGrid(f.side), Radius: i.params.Radius, Height: i.params.Height, Tick: i.tuning.TickInterval,
+		Seed: [2]uint64{
+			binary.BigEndian.Uint64(id[:8]) ^ binary.BigEndian.Uint64(b[8:]),
+			binary.BigEndian.Uint64(id[8:]),
+		},
+		Tier:   i.tierOf(f.bot.Tier),
+		Class:  p.class,
+		Bar:    f.bot.Build.Bar,
+		Skills: map[string]bots.Skill{},
+		Map:    i.m,
+		Grid:   i.walkGrid(f.side),
+		Radius: i.params.Radius,
+		Height: i.params.Height,
+		Tick:   i.tuning.TickInterval,
 	}
 	for _, build := range i.data.Pvp().Bots.Builds[f.bot.Class] {
 		if slices.Equal(build.Bar, f.bot.Build.Bar) {
@@ -52,7 +62,10 @@ func (i *Instance) botFor(p *player) *bot {
 		}
 	}
 	for _, s := range i.data.Skills() {
-		if points := s.PointsIn(p.Skills.Points[s.ID]); s.Kind == gamedata.Active && points > 0 && p.class.Learnable(s) {
+		if points := s.PointsIn(
+			p.Skills.Points[s.ID],
+		); s.Kind == gamedata.Active && points > 0 &&
+			p.class.Learnable(s) {
 			trait := p.Skills.Traits[s.ID]
 			if k, ok := s.Trait(trait); !ok || k == 0 || !s.TraitOpen(points) {
 				trait = ""
@@ -83,7 +96,19 @@ func (i *Instance) thinkBots() {
 	mt.seen = mt.seen[:0]
 	for _, id := range i.order {
 		p := i.players[id]
-		mt.seen = append(mt.seen, bots.Seen{ID: id, Side: i.side(id), Body: i.bodyOf(p), HP: p.HP, MaxHP: p.derived.MaxHP, Up: !p.dead && p.HP > 0, Hard: p.statuses.Hard(), Attack: p.class.Attack.Shape})
+		mt.seen = append(
+			mt.seen,
+			bots.Seen{
+				ID:     id,
+				Side:   i.side(id),
+				Body:   i.bodyOf(p),
+				HP:     p.HP,
+				MaxHP:  p.derived.MaxHP,
+				Up:     !p.dead && p.HP > 0,
+				Hard:   p.statuses.Hard(),
+				Attack: p.class.Attack.Shape,
+			},
+		)
 	}
 	mt.ring.Record(i.tick, mt.seen)
 	every := i.ticksFor(thinkEvery)
@@ -97,7 +122,11 @@ func (i *Instance) thinkBots() {
 			i.act(p, b, b.brain.Decide(i.botView(p, b)))
 		}
 		b.seq++
-		p.pending = enqueueInput(p.pending, inputMsg{id: id, seq: b.seq, in: b.keys, view: uint32(i.tick)}, p.lastSeq) //nolint:gosec // a match lasts minutes
+		p.pending = enqueueInput(
+			p.pending,
+			inputMsg{id: id, seq: b.seq, in: b.keys, view: uint32(i.tick)},
+			p.lastSeq,
+		) //nolint:gosec // a match lasts minutes
 	}
 }
 
@@ -109,11 +138,29 @@ func (i *Instance) botView(p *player, b *bot) bots.View {
 	}
 	slices.Sort(buffs)
 	return bots.View{
-		Tick: i.tick, Fighting: i.fighting(), Ring: i.match.ring, Team: i.match.teams[i.match.fighters[p.ID].side], Battle: i.battleView(i.match.fighters[p.ID].side),
+		Tick:     i.tick,
+		Fighting: i.fighting(),
+		Ring:     i.match.ring,
+		Team:     i.match.teams[i.match.fighters[p.ID].side],
+		Battle:   i.battleView(i.match.fighters[p.ID].side),
 		Self: bots.Self{
-			ID: p.ID, Side: i.side(p.ID), State: p.state, HP: p.HP, MaxHP: p.derived.MaxHP, Energy: p.Energy, Down: p.dead || p.HP <= 0,
-			Hard: p.statuses.Hard(), CantAct: p.statuses.Blocks(gamedata.BlocksAct), Silenced: p.statuses.Blocks(gamedata.BlocksSkills),
-			SkillFrom: p.action.nextStart(skillAction), Waiting: p.waitingCast != nil, Attacking: p.attackQueued, Ready: p.skillReady, Buffs: buffs,
+			ID:       p.ID,
+			Side:     i.side(p.ID),
+			State:    p.state,
+			HP:       p.HP,
+			MaxHP:    p.derived.MaxHP,
+			Energy:   p.Energy,
+			Down:     p.dead || p.HP <= 0,
+			Hard:     p.statuses.Hard(),
+			CantAct:  p.statuses.Blocks(gamedata.BlocksAct),
+			Silenced: p.statuses.Blocks(gamedata.BlocksSkills),
+			SkillFrom: p.action.nextStart(
+				skillAction,
+			),
+			Waiting:   p.waitingCast != nil,
+			Attacking: p.attackQueued,
+			Ready:     p.skillReady,
+			Buffs:     buffs,
 		},
 		Holds: func(root, skill string, lock model.EntityRef) bool {
 			f, ok := p.class.FollowUp(root, skill)
@@ -152,7 +199,15 @@ func (i *Instance) act(p *player, b *bot, d bots.Decision) {
 }
 
 // seenStarting keeps an action p starts in the match's ring for its bots, its next blow expected at its cancel point when nextAtCancel and else at its end; nothing in a match without them.
-func (i *Instance) seenStarting(p *player, start, length uint64, t gamedata.Timing, nextAtCancel, blow bool, shape gamedata.Shape, lock model.EntityRef, mv gamedata.Move) {
+func (i *Instance) seenStarting(
+	p *player,
+	start, length uint64,
+	t gamedata.Timing,
+	nextAtCancel, blow bool,
+	shape gamedata.Shape,
+	lock model.EntityRef,
+	mv gamedata.Move,
+) {
 	if i.match == nil || i.match.ring == nil {
 		return
 	}

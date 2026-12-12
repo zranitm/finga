@@ -60,7 +60,12 @@ type useCases interface {
 	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
-	Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error)
+	Charged(
+		ctx context.Context,
+		character kernel.CharacterID,
+		cause model.GoldCause,
+		id uuid.UUID,
+	) (model.Wallet, bool, error)
 	List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error)
 	Unlist(ctx context.Context, actor model.Actor, in UnlistInput) (Changes, error)
 	MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error)
@@ -106,9 +111,19 @@ func New(d Deps) (*Module, error) {
 	}
 	pool := d.Pool
 	d.Tasks.Task("outbox gauge", func(ctx context.Context) error {
-		return outboxMetrics.Track(ctx, outboxCountEvery, func(ctx context.Context) (int64, error) { return outboxpg.Unpublished(ctx, pool) }, log)
+		return outboxMetrics.Track(
+			ctx,
+			outboxCountEvery,
+			func(ctx context.Context) (int64, error) { return outboxpg.Unpublished(ctx, pool) },
+			log,
+		)
 	}, runner.Restartable)
-	keys := retention.Policy{Keep: cfg.IdempotencyKeys.Keep, Every: cfg.IdempotencyKeys.PruneEvery, Batch: cfg.IdempotencyKeys.PruneBatch, Gap: cfg.IdempotencyKeys.PruneGap}
+	keys := retention.Policy{
+		Keep:  cfg.IdempotencyKeys.Keep,
+		Every: cfg.IdempotencyKeys.PruneEvery,
+		Batch: cfg.IdempotencyKeys.PruneBatch,
+		Gap:   cfg.IdempotencyKeys.PruneGap,
+	}
 	pruneKeys := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 		return idempotencypg.Prune(ctx, pool, before, limit)
 	}
@@ -116,20 +131,39 @@ func New(d Deps) (*Module, error) {
 		return retention.Run(ctx, "idempotency_keys", keys, pruneKeys, retentionMetrics, log)
 	}, runner.Restartable)
 	outboxRows := func(keep time.Duration) retention.Policy {
-		return retention.Policy{Keep: keep, Every: cfg.Outbox.PruneEvery, Batch: cfg.Outbox.PruneBatch, Gap: cfg.Outbox.PruneGap}
+		return retention.Policy{
+			Keep:  keep,
+			Every: cfg.Outbox.PruneEvery,
+			Batch: cfg.Outbox.PruneBatch,
+			Gap:   cfg.Outbox.PruneGap,
+		}
 	}
 	d.Tasks.Task("outbox published retention", func(ctx context.Context) error {
 		prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 			return outboxpg.PrunePublished(ctx, pool, before, limit)
 		}
-		return retention.Run(ctx, "outbox", outboxRows(cfg.Outbox.PublishedKeep), prune, retentionMetrics, log.With("rows", "published"))
+		return retention.Run(
+			ctx,
+			"outbox",
+			outboxRows(cfg.Outbox.PublishedKeep),
+			prune,
+			retentionMetrics,
+			log.With("rows", "published"),
+		)
 	}, runner.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
 		d.Tasks.Task("outbox unpublished retention", func(ctx context.Context) error {
 			prune := func(ctx context.Context, before time.Time, limit int) (int64, error) {
 				return outboxpg.PruneUnpublished(ctx, pool, before, limit)
 			}
-			return retention.Run(ctx, "outbox", outboxRows(cfg.Outbox.UnpublishedKeep), prune, retentionMetrics, log.With("rows", "unpublished"))
+			return retention.Run(
+				ctx,
+				"outbox",
+				outboxRows(cfg.Outbox.UnpublishedKeep),
+				prune,
+				retentionMetrics,
+				log.With("rows", "unpublished"),
+			)
 		}, runner.Restartable)
 	}
 	if d.Dice == nil {
@@ -160,7 +194,12 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 	ctx, call := m.calls.Start(ctx, "Inventory")
 	defer call.End(&err)
 	inv, err := m.svc.Inventory(ctx, owner)
-	return Inventory{Items: itemsOf(inv.Items), Revision: inv.Revision, Gold: inv.Gold, GoldRevision: inv.GoldRevision}, err
+	return Inventory{
+		Items:        itemsOf(inv.Items),
+		Revision:     inv.Revision,
+		Gold:         inv.Gold,
+		GoldRevision: inv.GoldRevision,
+	}, err
 }
 
 // Add puts a quantity of a template in the inventory.
@@ -320,7 +359,11 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, r WardrobeReque
 }
 
 // GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back those new to it; a second grant of a piece changes nothing.
-func (m *Module) GrantPieces(ctx context.Context, account kernel.AccountID, grants []PieceGrant) (_ []PieceGrant, err error) {
+func (m *Module) GrantPieces(
+	ctx context.Context,
+	account kernel.AccountID,
+	grants []PieceGrant,
+) (_ []PieceGrant, err error) {
 	ctx, call := m.calls.Start(ctx, "GrantPieces")
 	defer call.End(&err)
 	in := make([]model.PieceGrant, 0, len(grants))
@@ -385,7 +428,12 @@ func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (_ Resul
 }
 
 // Charged is what a cause moved in the character's wallet, the gold and the balance it left; false when it moved none: a charge whose answer the caller missed is found by its cause ID.
-func (m *Module) Charged(ctx context.Context, character kernel.CharacterID, cause GoldCause, id uuid.UUID) (_ Wallet, found bool, err error) {
+func (m *Module) Charged(
+	ctx context.Context,
+	character kernel.CharacterID,
+	cause GoldCause,
+	id uuid.UUID,
+) (_ Wallet, found bool, err error) {
 	ctx, call := m.calls.Start(ctx, "Charged")
 	defer call.End(&err)
 	w, found, err := m.svc.Charged(ctx, character, cause, id)
@@ -404,7 +452,12 @@ func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (_ 
 }
 
 // RaiseEnhancement raises a weapon of the character's to a level for the admin API: it only raises, and the rise is no try. The world must not hold the character.
-func (m *Module) RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (_ Result, err error) {
+func (m *Module) RaiseEnhancement(
+	ctx context.Context,
+	owner kernel.CharacterID,
+	id kernel.ItemID,
+	level int,
+) (_ Result, err error) {
 	ctx, call := m.calls.Start(ctx, "RaiseEnhancement")
 	defer call.End(&err)
 	res, err := m.svc.RaiseEnhancement(ctx, owner, id, level)

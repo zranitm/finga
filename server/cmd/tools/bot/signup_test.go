@@ -68,7 +68,10 @@ func signUpBot(url string, k int, hashing chan struct{}) *bot {
 
 // A busy refusal is tried again, each wait about twice the last up to 16 s, until it's let through; any other refusal ends the sign-up.
 func TestASignUpRetriesABusyRefusal(t *testing.T) {
-	g := &node{refuse: map[string]int{"/api/accounts": 9, "/api/sessions": 1, "/api/characters": 1}, calls: map[string]int{}}
+	g := &node{
+		refuse: map[string]int{"/api/accounts": 9, "/api/sessions": 1, "/api/characters": 1},
+		calls:  map[string]int{},
+	}
 	transport := http.DefaultClient.Transport
 	http.DefaultClient.Transport = g
 	t.Cleanup(func() { http.DefaultClient.Transport = transport })
@@ -94,7 +97,12 @@ func TestASignUpRetriesABusyRefusal(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 		defer cancel()
-		if _, err := signUpBot("http://server", 0, make(chan struct{}, 1)).signUp(ctx); err == nil || busy(err) || ctx.Err() != nil {
+		if _, err := signUpBot(
+			"http://server",
+			0,
+			make(chan struct{}, 1),
+		).signUp(ctx); err == nil || busy(err) ||
+			ctx.Err() != nil {
 			t.Errorf("a conflict: %v, retried till %v", err, ctx.Err())
 		}
 	})
@@ -107,7 +115,12 @@ func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f
 // A crowd of bots signs up never more than the server's hashes at once, and every one gets in.
 func TestBotsSignUpNoMoreHashesAtOnceThanTheServerRuns(t *testing.T) {
 	const n = 12
-	g := &node{refuse: map[string]int{}, calls: map[string]int{}, arrived: make(chan struct{}, 2*n), release: make(chan struct{}, 2*n)}
+	g := &node{
+		refuse:  map[string]int{},
+		calls:   map[string]int{},
+		arrived: make(chan struct{}, 2*n),
+		release: make(chan struct{}, 2*n),
+	}
 	srv := httptest.NewServer(g)
 	defer srv.Close()
 	hashing := make(chan struct{}, serverHashes)

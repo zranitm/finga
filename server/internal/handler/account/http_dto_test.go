@@ -8,7 +8,11 @@ import (
 
 // A registered account reaches the client with every field it shows.
 func TestARegisteredAccountKeepsWhatTheClientShows(t *testing.T) {
-	match := copytest.Match{Skip: map[string]string{"Settings": "a new account's settings are the defaults, which the client reads with Settings"}}
+	match := copytest.Match{
+		Skip: map[string]string{
+			"Settings": "a new account's settings are the defaults, which the client reads with Settings",
+		},
+	}
 	if got := copytest.Diff(match, toAccount); len(got) > 0 {
 		t.Error(got)
 	}

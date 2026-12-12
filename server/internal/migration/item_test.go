@@ -76,9 +76,15 @@ func TestOneItemPerEquipSlotHoldsAtCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner, worn, next := uuidv7.New(), uuidv7.New(), uuidv7.New()
-	if _, err := pool.Exec(ctx, `INSERT INTO items (id, template_id, owner_id, location, tab, slot, equip_slot, quantity, created_at, updated_at) VALUES
+	if _, err := pool.Exec(
+		ctx,
+		`INSERT INTO items (id, template_id, owner_id, location, tab, slot, equip_slot, quantity, created_at, updated_at) VALUES
 		($1, 'wooden_sword', $3, 'equipped', NULL, NULL, 'weapon', 1, now(), now()),
-		($2, 'iron_sword', $3, 'inventory', 'equip', 0, NULL, 1, now(), now())`, worn, next, owner); err != nil {
+		($2, 'iron_sword', $3, 'inventory', 'equip', 0, NULL, 1, now(), now())`,
+		worn,
+		next,
+		owner,
+	); err != nil {
 		t.Fatal(err)
 	}
 	type change struct {
@@ -131,7 +137,15 @@ func TestAWardrobeEntryNamesWhatGaveIt(t *testing.T) {
 	pool := migratedDB(t)
 	account, item := uuidv7.New(), uuidv7.New()
 	insert := func(piece, cause string, ref *string, item *uuid.UUID) error {
-		_, err := pool.Exec(ctx, `INSERT INTO account_pieces (account_id, piece_id, cause_type, cause_ref, item_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, now(), now())`, account, piece, cause, ref, item)
+		_, err := pool.Exec(
+			ctx,
+			`INSERT INTO account_pieces (account_id, piece_id, cause_type, cause_ref, item_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, now(), now())`,
+			account,
+			piece,
+			cause,
+			ref,
+			item,
+		)
 		return err
 	}
 	silver := "silver"

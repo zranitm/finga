@@ -66,7 +66,8 @@ func (m adminModules) UnlockPieces(context.Context, kernel.AccountID, []string) 
 func adminCall(t *testing.T, m adminModules, method, path, body string) (int, string, string) {
 	t.Helper()
 	var logs bytes.Buffer
-	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
+	h := transport.NewAdmin(
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
@@ -96,7 +97,16 @@ func TestAFailureAnswersItsStatus(t *testing.T) {
 	} {
 		status, reason, logs := adminCall(t, c.m, http.MethodGet, items, "")
 		if status != c.status || reason != c.reason || (logs != "") != c.logged {
-			t.Errorf("%s: %d %q, logged %q; want %d %q, logged %v", name, status, reason, logs, c.status, c.reason, c.logged)
+			t.Errorf(
+				"%s: %d %q, logged %q; want %d %q, logged %v",
+				name,
+				status,
+				reason,
+				logs,
+				c.status,
+				c.reason,
+				c.logged,
+			)
 		}
 	}
 }
@@ -105,7 +115,14 @@ func TestAFailureAnswersItsStatus(t *testing.T) {
 func TestABadBodyIsRefused(t *testing.T) {
 	progress := "/admin/characters/" + kernel.NewCharacterID().String() + "/progress"
 	for _, body := range []string{`{"level": 5, "gold": 1}`, `{"level": "five"}`, ``} {
-		if status, reason, _ := adminCall(t, adminModules{}, http.MethodPut, progress, body); status != http.StatusBadRequest || reason != "bad_body" {
+		if status, reason, _ := adminCall(
+			t,
+			adminModules{},
+			http.MethodPut,
+			progress,
+			body,
+		); status != http.StatusBadRequest ||
+			reason != "bad_body" {
 			t.Errorf("%q: %d %q; want 400 bad_body", body, status, reason)
 		}
 	}
@@ -115,12 +132,17 @@ func TestABadBodyIsRefused(t *testing.T) {
 func TestAnAdminRouteWithoutAValidTokenIsUnauthenticated(t *testing.T) {
 	var logs bytes.Buffer
 	m := adminModules{validate: kernel.ErrUnauthenticated}
-	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
+	h := transport.NewAdmin(
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
 	for name, auth := range map[string]string{"no header": "", "not a bearer": "Basic abc", "a refused token": "Bearer nope"} {
-		req := httptest.NewRequest(http.MethodGet, "/admin/characters/not-an-id", nil) // a path no route could parse: the check must come first
+		req := httptest.NewRequest(
+			http.MethodGet,
+			"/admin/characters/not-an-id",
+			nil,
+		) // a path no route could parse: the check must come first
 		if auth != "" {
 			req.Header.Set("Authorization", auth)
 		}
@@ -144,7 +166,14 @@ func TestUnlockingPiecesAnswersAStoresFailureAsOne(t *testing.T) {
 		"a store down":       {fmt.Errorf("%w: no database", transient.ErrUnavailable), http.StatusServiceUnavailable, "unavailable"},
 		"a store that broke": {errors.New("boom"), http.StatusInternalServerError, "internal"},
 	} {
-		if status, reason, _ := adminCall(t, adminModules{unlock: c.err}, http.MethodPost, pieces, `{"pieces": ["x"]}`); status != c.status || reason != c.reason {
+		if status, reason, _ := adminCall(
+			t,
+			adminModules{unlock: c.err},
+			http.MethodPost,
+			pieces,
+			`{"pieces": ["x"]}`,
+		); status != c.status ||
+			reason != c.reason {
 			t.Errorf("%s: %d %q; want %d %q", name, status, reason, c.status, c.reason)
 		}
 	}

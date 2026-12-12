@@ -11,7 +11,9 @@ import (
 func (i *Instance) broadcast(changed []kernel.CharacterID) {
 	if len(i.order) == 0 {
 		i.arena.Unwatched() // an empty map builds no frame, as nobody would get it; a player who joins gets a snapshot
-		clear(i.mobSent)    // nobody holds a view to step from, and a mob killed now is in no removed list a frame would carry
+		clear(
+			i.mobSent,
+		) // nobody holds a view to step from, and a mob killed now is in no removed list a frame would carry
 		i.interest.rest()
 		return
 	}
@@ -66,7 +68,10 @@ func (i *Instance) broadcast(changed []kernel.CharacterID) {
 }
 
 // sendFrame sends the frame once per stream the players are on, each player their block's parts; it returns the players whose stream refused it.
-func (i *Instance) sendFrame(frame *model.Frame, own map[kernel.CharacterID]model.PlayerView) map[kernel.CharacterID]bool {
+func (i *Instance) sendFrame(
+	frame *model.Frame,
+	own map[kernel.CharacterID]model.PlayerView,
+) map[kernel.CharacterID]bool {
 	type group struct {
 		stream Stream
 		to     []model.Recipient
@@ -76,7 +81,14 @@ func (i *Instance) sendFrame(frame *model.Frame, own map[kernel.CharacterID]mode
 	for _, id := range i.order {
 		p := i.players[id]
 		parts, unseen := i.follow(frame, id, &all)
-		r := model.Recipient{Character: id, Connection: p.Connection, Parts: parts, AckSeq: p.lastSeq, Unseen: unseen, Pouches: i.ground.Changes(id)}
+		r := model.Recipient{
+			Character:  id,
+			Connection: p.Connection,
+			Parts:      parts,
+			AckSeq:     p.lastSeq,
+			Unseen:     unseen,
+			Pouches:    i.ground.Changes(id),
+		}
 		if v, ok := own[id]; ok && !framedWhole(frame, parts, id) {
 			r.Own = &v
 		}

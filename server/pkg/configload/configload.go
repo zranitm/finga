@@ -264,7 +264,9 @@ func validateTags(cfg any) error {
 }
 
 // hostName is a DNS name whose labels may hold underscores, as container and service names do.
-var hostName = regexp.MustCompile(`^[A-Za-z0-9_]([A-Za-z0-9_-]*[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]*[A-Za-z0-9_])?)*\.?$`)
+var hostName = regexp.MustCompile(
+	`^[A-Za-z0-9_]([A-Za-z0-9_-]*[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]*[A-Za-z0-9_])?)*\.?$`,
+)
 
 // hostPort is the host_port tag: host:port with no scheme, the host an IP literal (IPv6 in brackets) or a name, the port 1 to 65535.
 func hostPort(fl validator.FieldLevel) bool {

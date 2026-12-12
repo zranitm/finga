@@ -12,7 +12,16 @@ import (
 
 // A map nobody is on keeps no mob baselines: a mob killed by a poison left ticking is in no frame's removed list, and nobody holds the views the rest were stepped from.
 func TestAnEmptyMapKeepsNoMobBaselines(t *testing.T) {
-	m := &gamedata.Map{ID: "empty", Geometry: sim.Geometry{SizeX: 64, SizeZ: 64, Terrain: sim.NewTerrain(64, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}}
+	m := &gamedata.Map{
+		ID: "empty",
+		Geometry: sim.Geometry{
+			SizeX:     64,
+			SizeZ:     64,
+			Terrain:   sim.NewTerrain(64, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+			Boxes:     []sim.Box{},
+			Cylinders: []sim.Cylinder{},
+		},
+	}
 	data := gamedatatest.Shipped(t)
 	i := &Instance{
 		m:        m,

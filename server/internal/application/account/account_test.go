@@ -33,7 +33,12 @@ var (
 
 func (f *fakeCases) Register(_ context.Context, in RegisterInput) (model.Account, error) {
 	f.in = in
-	return model.Account{ID: accountID, Username: in.Username, Settings: model.Settings{ChatPinned: true}, CreatedAt: created}, f.err
+	return model.Account{
+		ID:        accountID,
+		Username:  in.Username,
+		Settings:  model.Settings{ChatPinned: true},
+		CreatedAt: created,
+	}, f.err
 }
 
 func (f *fakeCases) Login(_ context.Context, in LoginInput) (string, error) {
@@ -71,7 +76,14 @@ func (f *fakeCases) UpdateSettings(_ context.Context, id kernel.AccountID, s mod
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "account", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
+	calls, err := facade.New(
+		facade.Options{
+			Module:   "account",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +97,8 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	t.Run("Register", func(t *testing.T) {
 		a, err := m.Register(ctx, Credentials{Username: "alice", Password: "correct horse"})
 		want := Account{ID: accountID, Username: "alice", Settings: Settings{ChatPinned: true}, CreatedAt: created}
-		if err != nil || !reflect.DeepEqual(a, want) || f.in != (RegisterInput{Username: "alice", Password: "correct horse"}) {
+		if err != nil || !reflect.DeepEqual(a, want) ||
+			f.in != (RegisterInput{Username: "alice", Password: "correct horse"}) {
 			t.Fatalf("got %+v from %+v, err %v", a, f.in, err)
 		}
 	})
@@ -120,13 +133,20 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	})
 	t.Run("Settings", func(t *testing.T) {
 		s, err := m.Settings(ctx, accountID)
-		if err != nil || !reflect.DeepEqual(s, Settings{AutoAssignPoints: true, Keys: map[string]string{"attack": "KeyV"}}) || f.id != accountID {
+		if err != nil ||
+			!reflect.DeepEqual(s, Settings{AutoAssignPoints: true, Keys: map[string]string{"attack": "KeyV"}}) ||
+			f.id != accountID {
 			t.Fatalf("got %+v, err %v", s, err)
 		}
 	})
 	t.Run("UpdateSettings", func(t *testing.T) {
 		err := m.UpdateSettings(ctx, accountID, Settings{ChatPinned: true, Keys: map[string]string{"skill1": "KeyV"}})
-		if err != nil || !reflect.DeepEqual(f.settings, model.Settings{ChatPinned: true, Keys: map[string]string{"skill1": "KeyV"}}) || f.id != accountID {
+		if err != nil ||
+			!reflect.DeepEqual(
+				f.settings,
+				model.Settings{ChatPinned: true, Keys: map[string]string{"skill1": "KeyV"}},
+			) ||
+			f.id != accountID {
 			t.Fatalf("got %+v, err %v", f.settings, err)
 		}
 	})

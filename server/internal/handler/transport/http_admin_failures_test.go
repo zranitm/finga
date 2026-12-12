@@ -63,8 +63,17 @@ func TestEveryAdminFailureAnswersItsStatusAndBody(t *testing.T) {
 		"a plain error":              {adminModules{load: errors.New("boom")}, character, 500, json("internal", "")},
 	} {
 		rec := adminAnswer(c.m, http.MethodGet, c.path, "")
-		if rec.Code != c.status || rec.Body.String() != c.body || rec.Header().Get("Content-Type") != "application/json" {
-			t.Errorf("%s: %d %q %q; want %d %q application/json", name, rec.Code, rec.Body.String(), rec.Header().Get("Content-Type"), c.status, c.body)
+		if rec.Code != c.status || rec.Body.String() != c.body ||
+			rec.Header().Get("Content-Type") != "application/json" {
+			t.Errorf(
+				"%s: %d %q %q; want %d %q application/json",
+				name,
+				rec.Code,
+				rec.Body.String(),
+				rec.Header().Get("Content-Type"),
+				c.status,
+				c.body,
+			)
 		}
 	}
 }
@@ -77,7 +86,8 @@ func TestAnUnknownAdminPathAndMethodAnswerPlainText(t *testing.T) {
 		t.Errorf("unknown path: %d %q", notFound.Code, notFound.Body.String())
 	}
 	wrong := adminAnswer(adminModules{}, http.MethodDelete, "/admin/characters/"+id, "")
-	if wrong.Code != 405 || wrong.Body.String() != "Method Not Allowed\n" || wrong.Header().Get("Allow") != "GET, HEAD" {
+	if wrong.Code != 405 || wrong.Body.String() != "Method Not Allowed\n" ||
+		wrong.Header().Get("Allow") != "GET, HEAD" {
 		t.Errorf("wrong method: %d %q Allow %q", wrong.Code, wrong.Body.String(), wrong.Header().Get("Allow"))
 	}
 }
@@ -109,11 +119,17 @@ func TestATrailingDocumentIsABadBody(t *testing.T) {
 	waypoints := "/admin/characters/" + kernel.NewCharacterID().String() + "/waypoints"
 	for _, body := range []string{`{"waypoints": []} {"waypoints": []}`, `{"waypoints": []} junk`} {
 		rec := adminAnswer(adminModules{}, http.MethodPost, waypoints, body)
-		if rec.Code != http.StatusBadRequest || rec.Body.String() != `{"reason":"bad_body","detail":"bad_body: api: malformed request body"}`+"\n" {
+		if rec.Code != http.StatusBadRequest ||
+			rec.Body.String() != `{"reason":"bad_body","detail":"bad_body: api: malformed request body"}`+"\n" {
 			t.Errorf("%q: %d %q; want 400 bad_body", body, rec.Code, rec.Body.String())
 		}
 	}
-	if rec := adminAnswer(adminModules{}, http.MethodPost, waypoints, `{"waypoints": []}`+"\n"); rec.Code != http.StatusNoContent {
+	if rec := adminAnswer(
+		adminModules{},
+		http.MethodPost,
+		waypoints,
+		`{"waypoints": []}`+"\n",
+	); rec.Code != http.StatusNoContent {
 		t.Errorf("a document and a newline: %d %q, want 204", rec.Code, rec.Body.String())
 	}
 }
@@ -127,7 +143,8 @@ func TestEveryAdminRouteIsRouted(t *testing.T) {
 		{http.MethodPost, adminapi.PathWaypoints}, {http.MethodPut, adminapi.PathEnhance},
 	} {
 		rec := adminAnswer(adminModules{}, r.method, strings.ReplaceAll(r.path, "{id}", id), "not json")
-		if rec.Code == http.StatusNotFound && strings.HasPrefix(rec.Body.String(), "404 page") || rec.Code == http.StatusMethodNotAllowed {
+		if rec.Code == http.StatusNotFound && strings.HasPrefix(rec.Body.String(), "404 page") ||
+			rec.Code == http.StatusMethodNotAllowed {
 			t.Errorf("%s %s is not routed: %d", r.method, r.path, rec.Code)
 		}
 	}

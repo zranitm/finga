@@ -185,7 +185,12 @@ func (s *cases) Issue(ctx context.Context, accountID kernel.AccountID) (string, 
 		return "", err
 	}
 	now := time.Now()
-	session := model.Session{ID: kernel.NewSessionID(), AccountID: accountID, TokenHash: hash, ExpiresAt: s.expiry(now, now)}
+	session := model.Session{
+		ID:        kernel.NewSessionID(),
+		AccountID: accountID,
+		TokenHash: hash,
+		ExpiresAt: s.expiry(now, now),
+	}
 	for attempt := 0; ; attempt++ {
 		err = s.store.InTx(ctx, func(uow UnitOfWork) error {
 			if err := uow.Accounts().Lock(ctx, session.AccountID); err != nil {

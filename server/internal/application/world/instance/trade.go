@@ -183,7 +183,17 @@ func (i *Instance) askOffer(run *tradeRun, p *player, m tradeMsg) {
 		return
 	}
 	settle := func(ctx context.Context, items []model.TradeItem, err error) {
-		i.answerTo(ctx, offeredMsg{id: p.ID, caller: p, run: run, offer: model.TradeOffer{Items: items, Gold: gold}, err: err, done: m.done})
+		i.answerTo(
+			ctx,
+			offeredMsg{
+				id:     p.ID,
+				caller: p,
+				run:    run,
+				offer:  model.TradeOffer{Items: items, Gold: gold},
+				err:    err,
+				done:   m.done,
+			},
+		)
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
 		items, err := itemCall(ctx, "the offer", func(ctx context.Context) ([]model.TradeItem, error) {
@@ -267,7 +277,11 @@ func (i *Instance) sendSwap(run *tradeRun) bool {
 		i.answerTo(ctx, swappedMsg{run: run, traded: traded, err: err})
 	}
 	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
-		traded, err := itemCall(ctx, "the trade", func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) })
+		traded, err := itemCall(
+			ctx,
+			"the trade",
+			func(ctx context.Context) (model.Traded, error) { return i.deps.Trading.Swap(ctx, call) },
+		)
 		settle(ctx, traded, err)
 	}, func(ctx context.Context, err error) { settle(ctx, model.Traded{}, err) })
 	if submitted {
@@ -282,7 +296,8 @@ func (i *Instance) sendSwap(run *tradeRun) bool {
 
 // unanswered is a swap whose outcome isn't known: the item module may have committed it before the answer was lost, or not yet.
 func unanswered(err error) bool {
-	return errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
+	return errors.Is(err, transient.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, context.Canceled)
 }
 
 // settleSwapped tells each side what the swap changed and ends the trade; a swap the item module refused leaves the trade open and unlocked, and its confirmer hears why.
@@ -292,7 +307,10 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 			p.itemCalls--
 		}
 	}
-	if m.err != nil && unanswered(m.err) { // the swap stays out, both sides locked and confirmed, and goes again: its answer is the real one
+	if m.err != nil &&
+		unanswered(
+			m.err,
+		) { // the swap stays out, both sides locked and confirmed, and goes again: its answer is the real one
 		m.run.resend = !i.sendSwap(m.run)
 		return
 	}
@@ -320,7 +338,10 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 			p.private = append(p.private, model.InventoryChanged{Revision: res.Items.Revision, Slots: res.Items.Slots})
 		}
 		if w := res.Wallet; w != nil {
-			p.private = append(p.private, model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision})
+			p.private = append(
+				p.private,
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision},
+			)
 		}
 	}
 	i.endTrade(m.run, model.TradeDone)
@@ -380,7 +401,13 @@ func (i *Instance) tellTrade(run *tradeRun) { i.sendTrade(run, nil) }
 func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
 	st := model.TradeState{Trade: run.ID, Open: run.Open, Refused: refused}
 	for k, s := range run.Sides {
-		st.Sides[k] = model.TradeSideView{Character: s.Character, Items: s.Offer.Items, Gold: s.Offer.Gold, Locked: s.Locked, Confirmed: s.Confirmed}
+		st.Sides[k] = model.TradeSideView{
+			Character: s.Character,
+			Items:     s.Offer.Items,
+			Gold:      s.Offer.Gold,
+			Locked:    s.Locked,
+			Confirmed: s.Confirmed,
+		}
 		if p, ok := i.players[s.Character]; ok {
 			st.Sides[k].Name = p.Name
 		}

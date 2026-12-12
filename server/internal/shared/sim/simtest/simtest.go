@@ -17,7 +17,12 @@ func Geometry(t *rapid.T, maxSlope, side float64) sim.Geometry {
 	cell := rapid.SampledFrom([]float64{0.5, 1, 2, 4}).Draw(t, "cell")
 	nx := rapid.IntRange(2, int(side/cell)).Draw(t, "nx")
 	nz := rapid.IntRange(2, int(side/cell)).Draw(t, "nz")
-	amp, fx, fz := rapid.Float64Range(0, 1.5).Draw(t, "amp"), rapid.Float64Range(0, 0.6).Draw(t, "fx"), rapid.Float64Range(0, 0.6).Draw(t, "fz")
+	amp, fx, fz := rapid.Float64Range(0, 1.5).
+		Draw(t, "amp"),
+		rapid.Float64Range(0, 0.6).
+			Draw(t, "fx"),
+		rapid.Float64Range(0, 0.6).
+			Draw(t, "fz")
 	heights := make([]float64, 0, (nx+1)*(nz+1))
 	for iz := range nz + 1 {
 		for ix := range nx + 1 {
@@ -31,7 +36,10 @@ func Geometry(t *rapid.T, maxSlope, side float64) sim.Geometry {
 		Cylinders: []sim.Cylinder{},
 	}
 	size := func(label string) float64 { // mostly small, some a bucket or several across
-		return rapid.Float64Range(0.05, 1.2).Draw(t, label) * rapid.SampledFrom([]float64{1, 1, 1, 4, 20}).Draw(t, label+" scale")
+		return rapid.Float64Range(0.05, 1.2).
+			Draw(t, label) *
+			rapid.SampledFrom([]float64{1, 1, 1, 4, 20}).
+				Draw(t, label+" scale")
 	}
 	// at is an x or z on a side of size: anywhere, or with a solid's edge, reach from its centre, just across a bucket's edge from a body.
 	at := func(side, reach float64, label string) float64 {
@@ -54,11 +62,28 @@ func Geometry(t *rapid.T, maxSlope, side float64) sim.Geometry {
 	}
 	for range rapid.IntRange(0, 40).Draw(t, "cylinders") {
 		r := size("radius")
-		g.Cylinders = append(g.Cylinders, sim.Cylinder{X: at(g.SizeX, r, "cylinder x"), Z: at(g.SizeZ, r, "cylinder z"), Radius: r, Top: top.Draw(t, "cylinder top")})
+		g.Cylinders = append(
+			g.Cylinders,
+			sim.Cylinder{
+				X:      at(g.SizeX, r, "cylinder x"),
+				Z:      at(g.SizeZ, r, "cylinder z"),
+				Radius: r,
+				Top:    top.Draw(t, "cylinder top"),
+			},
+		)
 	}
 	for range rapid.IntRange(0, 40).Draw(t, "blockers") {
 		r, bottom := size("blocker radius"), top.Draw(t, "blocker bottom")
-		g.Blockers = append(g.Blockers, sim.Blocker{X: at(g.SizeX, r, "blocker x"), Z: at(g.SizeZ, r, "blocker z"), Radius: r, Bottom: bottom, Top: bottom + 2})
+		g.Blockers = append(
+			g.Blockers,
+			sim.Blocker{
+				X:      at(g.SizeX, r, "blocker x"),
+				Z:      at(g.SizeZ, r, "blocker z"),
+				Radius: r,
+				Bottom: bottom,
+				Top:    bottom + 2,
+			},
+		)
 	}
 	return g
 }

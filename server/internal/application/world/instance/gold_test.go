@@ -28,7 +28,8 @@ func TestAKillPaysItsKillerGold(t *testing.T) {
 			t.Fatalf("the killer's wallet holds %d, want the kill's gold", paid)
 		}
 		told := eventsOf[model.WalletChanged](s)
-		if len(told) != 1 || told[0].Balance != paid || told[0].Delta != paid || told[0].Cause != "drop" || told[0].Mob == 0 {
+		if len(told) != 1 || told[0].Balance != paid || told[0].Delta != paid || told[0].Cause != "drop" ||
+			told[0].Mob == 0 {
 			t.Fatalf("told %+v; want the %d gold gained, for a drop", told, paid)
 		}
 	})

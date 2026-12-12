@@ -18,11 +18,22 @@ func glide(t *testing.T, g sim.Geometry, p sim.Params, x, y, z, wx, wz float64) 
 	in := sim.Input{Right: wx > 0.1, Left: wx < -0.1, Up: wz > 0.1, Down: wz < -0.1}
 	press := in
 	for i := range int(40 / p.Dt) {
-		jump := i%20 == 0 && i/20 <= p.Flight.Beats // a jump, then a press at each rise's top, a release between, as a player's fingers go
+		jump := i%20 == 0 &&
+			i/20 <= p.Flight.Beats // a jump, then a press at each rise's top, a release between, as a player's fingers go
 		press.Jump = jump
 		s = sim.Step(s, press, g, p)
 		if g.Terrain.Walled(s.X, s.Z) {
-			t.Fatalf("a flier from (%.1f, %.1f) at %.1f m, going (%.1f, %.1f), stands in a wall cell at (%.2f, %.2f), %.2f m up", x, z, y, wx, wz, s.X, s.Z, s.Y)
+			t.Fatalf(
+				"a flier from (%.1f, %.1f) at %.1f m, going (%.1f, %.1f), stands in a wall cell at (%.2f, %.2f), %.2f m up",
+				x,
+				z,
+				y,
+				wx,
+				wz,
+				s.X,
+				s.Z,
+				s.Y,
+			)
 		}
 		if s.OnGround && i > 3 {
 			return s, true
@@ -89,7 +100,10 @@ func homeFrom(g sim.Geometry, grid *nav.Grid, back nav.Reached, p sim.Params, x,
 	for _, r := range []float64{1, 2, 3, 4.5} { // rings round where it stands: the ground round a solid it stands on, or a cell the grid's clearances leave to itself beside a trunk
 		for k := range 16 {
 			a := float64(k) * math.Pi / 8
-			c := nav.Point{X: math.Floor((x+r*math.Sin(a))/0.5)*0.5 + 0.25, Z: math.Floor((z+r*math.Cos(a))/0.5)*0.5 + 0.25}
+			c := nav.Point{
+				X: math.Floor((x+r*math.Sin(a))/0.5)*0.5 + 0.25,
+				Z: math.Floor((z+r*math.Cos(a))/0.5)*0.5 + 0.25,
+			}
 			if grid.Fits(c, p.Radius) && back.Has(c) {
 				return true, !fits
 			}
@@ -122,7 +136,8 @@ func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 				}
 			}
 			for _, c := range g.Cylinders {
-				if c.Climb && c.Top >= 3 && !g.Terrain.Walled(c.X, c.Z) { // a solid standing in a wall cell has no top a player gets to
+				if c.Climb && c.Top >= 3 &&
+					!g.Terrain.Walled(c.X, c.Z) { // a solid standing in a wall cell has no top a player gets to
 					tops = append(tops, top{c.X, c.Top, c.Z})
 				}
 			}
@@ -146,12 +161,31 @@ func TestNoFlierReachesARegionsRingOrDeepWater(t *testing.T) {
 					default:
 						lost++
 						if len(first) < 8 {
-							first = append(first, fmt.Sprintf("(%.1f, %.1f), %.1f m up, after (%.1f, %.1f) %.1f m", s.X, s.Z, s.Y, at.x, at.z, at.y))
+							first = append(
+								first,
+								fmt.Sprintf(
+									"(%.1f, %.1f), %.1f m up, after (%.1f, %.1f) %.1f m",
+									s.X,
+									s.Z,
+									s.Y,
+									at.x,
+									at.z,
+									at.y,
+								),
+							)
 						}
 					}
 				}
 			}
-			t.Logf("%s: %d tops, %d flights: %d land on the ground and %d up on a solid, each with a way home, %d with none", id, len(tops), flights, ground, aloft, lost)
+			t.Logf(
+				"%s: %d tops, %d flights: %d land on the ground and %d up on a solid, each with a way home, %d with none",
+				id,
+				len(tops),
+				flights,
+				ground,
+				aloft,
+				lost,
+			)
 			if lost > 0 {
 				t.Errorf("%d landings with no way home, such as %v", lost, first)
 			}
@@ -194,7 +228,12 @@ func TestEveryFacePullUpEndsOutsideTheFacesCells(t *testing.T) {
 			for i := 0; i < len(links); i += 3 {
 				down, up := links[i][0], links[i][1]
 				wx, wz := up.X-down.X, up.Z-down.Z
-				in := sim.Input{Right: wx > 0.3*math.Hypot(wx, wz), Left: wx < -0.3*math.Hypot(wx, wz), Up: wz > 0.3*math.Hypot(wx, wz), Down: wz < -0.3*math.Hypot(wx, wz)}
+				in := sim.Input{
+					Right: wx > 0.3*math.Hypot(wx, wz),
+					Left:  wx < -0.3*math.Hypot(wx, wz),
+					Up:    wz > 0.3*math.Hypot(wx, wz),
+					Down:  wz < -0.3*math.Hypot(wx, wz),
+				}
 				y0 := g.Terrain.Height(down.X, down.Z)
 				s := sim.State{X: down.X, Y: y0, Z: down.Z, OnGround: true, HX: wx, HZ: wz}
 				climbed, mantled := false, false
@@ -211,7 +250,14 @@ func TestEveryFacePullUpEndsOutsideTheFacesCells(t *testing.T) {
 				}
 				ended++
 				if g.Terrain.Barred(s.X, s.Z) {
-					t.Errorf("a climb from the foot (%.2f, %.2f) is pulled up to (%.3f, %.3f), %.2f m up, in a barred cell", down.X, down.Z, s.X, s.Z, s.Y)
+					t.Errorf(
+						"a climb from the foot (%.2f, %.2f) is pulled up to (%.3f, %.3f), %.2f m up, in a barred cell",
+						down.X,
+						down.Z,
+						s.X,
+						s.Z,
+						s.Y,
+					)
 				}
 			}
 			if id == "sunreach" && ended < 5 {
@@ -232,7 +278,12 @@ func TestTheIcefallClimbEndsOnTheGroundAboveOutOfItsFace(t *testing.T) {
 		s = sim.Step(s, sim.Input{Up: true}, g, p)
 	}
 	if g.Terrain.Barred(s.X, s.Z) {
-		t.Fatalf("the climb ended at (%.3f, %.3f), %.2f m up, standing in a barred cell; want it on the ground above, out of the face", s.X, s.Z, s.Y)
+		t.Fatalf(
+			"the climb ended at (%.3f, %.3f), %.2f m up, standing in a barred cell; want it on the ground above, out of the face",
+			s.X,
+			s.Z,
+			s.Y,
+		)
 	}
 	if !s.OnGround || s.Climb.Kind != 0 || s.Y < g.Terrain.Height(610, 315)+8 {
 		t.Fatalf("the climb ended %+v; want it standing high above the foot", s)

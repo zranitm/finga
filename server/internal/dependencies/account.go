@@ -23,5 +23,14 @@ func buildAccount(ctx context.Context, h *host.Host, cfg config.Config) (*accoun
 	if err != nil {
 		return nil, err
 	}
-	return account.New(account.Deps{Calls: calls, Logger: m.Logger, Registry: m.Registry(), Tasks: m, Config: cfg.Account, Store: repository.NewPostgres(pool, dbMetrics)})
+	return account.New(
+		account.Deps{
+			Calls:    calls,
+			Logger:   m.Logger,
+			Registry: m.Registry(),
+			Tasks:    m,
+			Config:   cfg.Account,
+			Store:    repository.NewPostgres(pool, dbMetrics),
+		},
+	)
 }

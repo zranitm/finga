@@ -21,7 +21,8 @@ func TestEachPvpDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 		pvp.PiecesAdded{Feats: []pvp.FeatPiece{{Piece: "victors_horns"}}},
 	} {
 		got := pvpDelivery(pvp.Push{To: ann, Delivery: in})
-		if got.Character != ann || got.Untold != (kernel.MatchID{}) || got.Delivery.Tick != 0 || got.Delivery.Starts || got.Delivery.MapID != "" {
+		if got.Character != ann || got.Untold != (kernel.MatchID{}) || got.Delivery.Tick != 0 || got.Delivery.Starts ||
+			got.Delivery.MapID != "" {
 			t.Errorf("%T became %+v", in, got)
 			continue
 		}

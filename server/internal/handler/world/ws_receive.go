@@ -48,7 +48,14 @@ type World interface {
 	ShopBuyBack(ctx context.Context, p world.Presence, npc, key string, sale uuid.UUID) error
 	MarketSearch(ctx context.Context, p world.Presence, npc string, s world.MarketSearch) ([]world.Listing, error)
 	MarketMine(ctx context.Context, p world.Presence, npc string) (world.MarketMine, error)
-	MarketList(ctx context.Context, p world.Presence, npc, key string, item kernel.ItemID, quantity int, price int64) error
+	MarketList(
+		ctx context.Context,
+		p world.Presence,
+		npc, key string,
+		item kernel.ItemID,
+		quantity int,
+		price int64,
+	) error
 	MarketUnlist(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
 	MarketBuy(ctx context.Context, p world.Presence, npc, key string, listing uuid.UUID) error
 	MarketCollect(ctx context.Context, p world.Presence, npc, key string) error
@@ -111,7 +118,14 @@ func WSRoutes(w World) transport.Routes {
 }
 
 func (h *ws) input(c *transport.Context, in *clientv1.Input) (any, error) {
-	keys := sim.Input{Left: in.GetLeft(), Right: in.GetRight(), Up: in.GetUp(), Down: in.GetDown(), Jump: in.GetJump(), Walk: in.GetWalk()}
+	keys := sim.Input{
+		Left:  in.GetLeft(),
+		Right: in.GetRight(),
+		Up:    in.GetUp(),
+		Down:  in.GetDown(),
+		Jump:  in.GetJump(),
+		Walk:  in.GetWalk(),
+	}
 	return nil, worldErr(h.world.Input(c.Ctx, presence(c), c.Message.Seq, keys, in.GetView()))
 }
 
@@ -142,7 +156,9 @@ func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (any, error) 
 	}
 	out := &clientv1.Response{Ok: true, Picks: make([]*clientv1.PickAnswer, 0, len(answers))}
 	for _, a := range answers {
-		answer := &clientv1.PickAnswer{Pick: &clientv1.LootPick{Pouch: uint32(a.Pouch), Item: a.Item}} //nolint:gosec // pouch IDs count up within one map instance
+		answer := &clientv1.PickAnswer{
+			Pick: &clientv1.LootPick{Pouch: uint32(a.Pouch), Item: a.Item},
+		} //nolint:gosec // pouch IDs count up within one map instance
 		if a.Err != nil {
 			answer.Code = int32(failure.PublicOf(worldErr(a.Err)).Code) //nolint:gosec // six-digit codes
 		}
@@ -198,7 +214,9 @@ func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, worldErr(h.world.Enhance(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetAt())))
+	return nil, worldErr(
+		h.world.Enhance(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetAt())),
+	)
 }
 
 func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (any, error) {
@@ -222,14 +240,27 @@ func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (any, error) {
 // setLook answers once the world applied it; the look comes in the player's next view.
 func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (any, error) {
 	l := in.GetLook()
-	look := world.Look{Outfit: l.GetOutfit(), Headwear: l.GetHeadwear(), Face: l.GetFace(), Weapon: l.GetWeapon(), Wings: l.GetWings(), HideHeadwear: l.GetHideHeadwear()}
+	look := world.Look{
+		Outfit:       l.GetOutfit(),
+		Headwear:     l.GetHeadwear(),
+		Face:         l.GetFace(),
+		Weapon:       l.GetWeapon(),
+		Wings:        l.GetWings(),
+		HideHeadwear: l.GetHideHeadwear(),
+	}
 	return nil, worldErr(h.world.SetLook(c.Ctx, presence(c), in.GetIdempotencyKey(), look))
 }
 
 // spendPoints answers once the world applied the points; StatsChanged comes on the world's stream, before or after the answer.
 func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (any, error) {
 	p := in.GetPoints()
-	pts := gamedata.Stats{STR: int(p.GetStr()), DEX: int(p.GetDex()), INT: int(p.GetInt()), AGI: int(p.GetAgi()), VIT: int(p.GetVit())}
+	pts := gamedata.Stats{
+		STR: int(p.GetStr()),
+		DEX: int(p.GetDex()),
+		INT: int(p.GetInt()),
+		AGI: int(p.GetAgi()),
+		VIT: int(p.GetVit()),
+	}
 	return nil, worldErr(h.world.SpendPoints(c.Ctx, presence(c), int(in.GetExpectedUnspent()), pts))
 }
 
@@ -262,7 +293,13 @@ func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (any, error) 
 		return nil, err
 	}
 	w := in.GetWay()
-	use := world.SkillUse{Skill: in.GetSkill(), Root: in.GetChainRoot(), Aim: aim, Target: target, Way: sim.Way{X: w.GetX(), Z: w.GetZ(), Length: w.GetLength()}}
+	use := world.SkillUse{
+		Skill:  in.GetSkill(),
+		Root:   in.GetChainRoot(),
+		Aim:    aim,
+		Target: target,
+		Way:    sim.Way{X: w.GetX(), Z: w.GetZ(), Length: w.GetLength()},
+	}
 	return nil, worldErr(h.world.UseSkill(c.Ctx, presence(c), use, c.Message.Seq))
 }
 
@@ -347,7 +384,16 @@ func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (any, error) 
 
 // shopBuy, shopSell and shopBuyBack answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
 func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (any, error) {
-	return nil, worldErr(h.world.ShopBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), in.GetTemplate(), int(in.GetQuantity())))
+	return nil, worldErr(
+		h.world.ShopBuy(
+			c.Ctx,
+			presence(c),
+			in.GetNpcId(),
+			in.GetIdempotencyKey(),
+			in.GetTemplate(),
+			int(in.GetQuantity()),
+		),
+	)
 }
 
 func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (any, error) {
@@ -372,12 +418,24 @@ func (h *ws) shopBuyBack(c *transport.Context, in *clientv1.ShopBuyBack) (any, e
 
 // shopStock is a shop's stock and the character's buy-back list as the client reads them.
 func shopStock(o world.ShopOpened) *clientv1.ShopStock {
-	out := &clientv1.ShopStock{Items: make([]*clientv1.ShopItem, 0, len(o.Shop.Items)), BuyBack: make([]*clientv1.ShopSale, 0, len(o.Sales))}
+	out := &clientv1.ShopStock{
+		Items:   make([]*clientv1.ShopItem, 0, len(o.Shop.Items)),
+		BuyBack: make([]*clientv1.ShopSale, 0, len(o.Sales)),
+	}
 	for _, it := range o.Shop.Items {
 		out.Items = append(out.Items, &clientv1.ShopItem{Template: it.Template, Price: it.Price})
 	}
 	for _, s := range o.Sales {
-		out.BuyBack = append(out.BuyBack, &clientv1.ShopSale{SaleId: s.ID.String(), Template: s.Template, Quantity: uint32(s.Quantity), Price: s.Price, Stats: transport.ItemStats(s.Stats)}) //nolint:gosec // a stack is small
+		out.BuyBack = append(
+			out.BuyBack,
+			&clientv1.ShopSale{
+				SaleId:   s.ID.String(),
+				Template: s.Template,
+				Quantity: uint32(s.Quantity),
+				Price:    s.Price,
+				Stats:    transport.ItemStats(s.Stats),
+			},
+		) //nolint:gosec // a stack is small
 	}
 	return out
 }
@@ -385,8 +443,22 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 // marketSearch answers with a page of the marketplace's listings, asked of a broker within reach.
 func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (any, error) {
 	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
-		Kinds: in.GetKinds(), Name: in.GetName(), MinLevel: int(in.GetMinLevel()), MaxLevel: int(in.GetMaxLevel()), MinStars: int(in.GetMinStars()), MaxStars: int(in.GetMaxStars()),
-		Class: kernel.Class(in.GetClass()), MinPrice: in.GetMinPrice(), MaxPrice: in.GetMaxPrice(), Stat: in.GetStat(), MinStat: int(in.GetMinStat()), MinEnhancement: int(in.GetMinEnhancement()), Sort: in.GetSort(), Page: int(in.GetPage()),
+		Kinds:    in.GetKinds(),
+		Name:     in.GetName(),
+		MinLevel: int(in.GetMinLevel()),
+		MaxLevel: int(in.GetMaxLevel()),
+		MinStars: int(in.GetMinStars()),
+		MaxStars: int(in.GetMaxStars()),
+		Class: kernel.Class(
+			in.GetClass(),
+		),
+		MinPrice:       in.GetMinPrice(),
+		MaxPrice:       in.GetMaxPrice(),
+		Stat:           in.GetStat(),
+		MinStat:        int(in.GetMinStat()),
+		MinEnhancement: int(in.GetMinEnhancement()),
+		Sort:           in.GetSort(),
+		Page:           int(in.GetPage()),
 	})
 	if err != nil {
 		return nil, worldErr(err)
@@ -400,9 +472,21 @@ func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, err
 	if err != nil {
 		return nil, worldErr(err)
 	}
-	out := &clientv1.MarketMineAnswer{Listings: marketListings(mine.Listings), Waiting: make([]*clientv1.CollectItem, 0, len(mine.Waiting))}
+	out := &clientv1.MarketMineAnswer{
+		Listings: marketListings(mine.Listings),
+		Waiting:  make([]*clientv1.CollectItem, 0, len(mine.Waiting)),
+	}
 	for _, w := range mine.Waiting {
-		out.Waiting = append(out.Waiting, &clientv1.CollectItem{ItemId: w.Item.String(), Template: w.Template, Quantity: uint32(w.Quantity), Stats: transport.ItemStats(w.Stats), Enhancement: int32(w.Enhancement)}) //nolint:gosec // a stack and a level are small
+		out.Waiting = append(
+			out.Waiting,
+			&clientv1.CollectItem{
+				ItemId:      w.Item.String(),
+				Template:    w.Template,
+				Quantity:    uint32(w.Quantity),
+				Stats:       transport.ItemStats(w.Stats),
+				Enhancement: int32(w.Enhancement),
+			},
+		) //nolint:gosec // a stack and a level are small
 	}
 	return &clientv1.Response{Ok: true, Mine: out}, nil
 }
@@ -413,7 +497,17 @@ func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (any, err
 	if err != nil {
 		return nil, err
 	}
-	return nil, worldErr(h.world.MarketList(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), id, int(in.GetQuantity()), in.GetPrice()))
+	return nil, worldErr(
+		h.world.MarketList(
+			c.Ctx,
+			presence(c),
+			in.GetNpcId(),
+			in.GetIdempotencyKey(),
+			id,
+			int(in.GetQuantity()),
+			in.GetPrice(),
+		),
+	)
 }
 
 func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (any, error) {
@@ -441,8 +535,19 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 	out := make([]*clientv1.MarketListing, 0, len(found))
 	for _, l := range found {
 		m := &clientv1.MarketListing{
-			ListingId: l.ID.String(), SellerId: l.Seller.String(), Template: l.Template, Quantity: uint32(l.Quantity), Price: l.Price, //nolint:gosec // a stack is small
-			Stats: transport.ItemStats(l.Stats), Enhancement: int32(l.Enhancement), State: l.State, ListedAtMs: l.ListedAt.UnixMilli(), ExpiresAtMs: l.Expires.UnixMilli(), Fee: l.Fee,
+			ListingId: l.ID.String(),
+			SellerId:  l.Seller.String(),
+			Template:  l.Template,
+			Quantity:  uint32(l.Quantity),
+			Price:     l.Price, //nolint:gosec // a stack is small
+			Stats: transport.ItemStats(
+				l.Stats,
+			),
+			Enhancement: int32(l.Enhancement),
+			State:       l.State,
+			ListedAtMs:  l.ListedAt.UnixMilli(),
+			ExpiresAtMs: l.Expires.UnixMilli(),
+			Fee:         l.Fee,
 		}
 		if l.SoldAt != nil {
 			m.SoldAtMs = l.SoldAt.UnixMilli()

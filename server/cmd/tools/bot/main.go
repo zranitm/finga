@@ -43,10 +43,22 @@ func main() {
 	n := flag.Int("bots", 4, "how many bots")
 	duration := flag.Duration("duration", 30*time.Minute, "how long they play")
 	prefix := flag.String("prefix", "bot", "account name prefix (letters and digits)")
-	metrics := flag.String("metrics", "http://localhost:9100", "the game's ops address, where the tick, grant batch and transaction metrics are")
+	metrics := flag.String(
+		"metrics",
+		"http://localhost:9100",
+		"the game's ops address, where the tick, grant batch and transaction metrics are",
+	)
 	dataDir := flag.String("data", "data", "the game data, for the classes' auto-assign splits")
-	region := flag.String("region", "", "a region the bots start in and only hunt in, for a soak; empty for the whole game")
-	hashes := flag.Int("hashes", serverHashes, "sign-ups and logins at once: the server's account.password.concurrent, past which a hash waits a second, then is refused")
+	region := flag.String(
+		"region",
+		"",
+		"a region the bots start in and only hunt in, for a soak; empty for the whole game",
+	)
+	hashes := flag.Int(
+		"hashes",
+		serverHashes,
+		"sign-ups and logins at once: the server's account.password.concurrent, past which a hash waits a second, then is refused",
+	)
 	flag.Parse()
 	if err := run(*url, *metrics, *dataDir, *region, *n, *hashes, *duration, *prefix); err != nil {
 		fmt.Fprintln(os.Stderr, "bot:", err)
@@ -85,7 +97,12 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 		if len(short) > 3 {
 			short = short[:3]
 		}
-		b := newBot(url, fmt.Sprintf("%s%s%d", prefix, stamp, k), strings.ToUpper(short[:1])+short[1:]+stamp+strconv.Itoa(k), k)
+		b := newBot(
+			url,
+			fmt.Sprintf("%s%s%d", prefix, stamp, k),
+			strings.ToUpper(short[:1])+short[1:]+stamp+strconv.Itoa(k),
+			k,
+		)
 		b.future, b.data, b.world, b.start, b.hashing = future[k%len(future)], data, w, start, hashing
 		bots = append(bots, b)
 		wg.Go(func() { b.play(ctx, bots) })
@@ -109,16 +126,65 @@ func run(url, metrics, dataDir, region string, n, hashes int, duration time.Dura
 			continue
 		}
 		r := b.down.read()
-		average, busiest = append(average, float64(r.total)/1000/session.Seconds()), append(busiest, float64(r.peak)/1000)
+		average, busiest = append(
+			average,
+			float64(r.total)/1000/session.Seconds(),
+		), append(
+			busiest,
+			float64(r.peak)/1000,
+		)
 		joins = append(joins, float64(r.join)/1000)
-		fmt.Printf("%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d  down %.1f kB/s, busiest second after the join %.1f (at +%s), in the join's %.1f\n",
-			b.name, s.kills, s.items, s.deaths, s.hops, s.chats, s.spends, s.skills, s.accepted, s.handedIn, s.messages, s.refused, s.busy, s.reconnects, s.loginFailures, s.stalls, average[len(average)-1], busiest[len(busiest)-1], r.peakAt.Round(time.Second), joins[len(joins)-1])
+		fmt.Printf(
+			"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d  down %.1f kB/s, busiest second after the join %.1f (at +%s), in the join's %.1f\n",
+			b.name,
+			s.kills,
+			s.items,
+			s.deaths,
+			s.hops,
+			s.chats,
+			s.spends,
+			s.skills,
+			s.accepted,
+			s.handedIn,
+			s.messages,
+			s.refused,
+			s.busy,
+			s.reconnects,
+			s.loginFailures,
+			s.stalls,
+			average[len(average)-1],
+			busiest[len(busiest)-1],
+			r.peakAt.Round(time.Second),
+			joins[len(joins)-1],
+		)
 	}
-	fmt.Printf("%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d\n",
-		"total", total.kills, total.items, total.deaths, total.hops, total.chats, total.spends, total.skills, total.accepted, total.handedIn, total.messages, total.refused, total.busy, total.reconnects, total.loginFailures, total.stalls)
+	fmt.Printf(
+		"%-14s kills %3d  items taken %3d  deaths %2d  hops %3d  chat %3d  spends %2d  skills %4d  quests taken %2d  handed in %2d  messages %7d  refused %3d  busy %d  reconnects %d  login failures %d  stalls %d\n",
+		"total",
+		total.kills,
+		total.items,
+		total.deaths,
+		total.hops,
+		total.chats,
+		total.spends,
+		total.skills,
+		total.accepted,
+		total.handedIn,
+		total.messages,
+		total.refused,
+		total.busy,
+		total.reconnects,
+		total.loginFailures,
+		total.stalls,
+	)
 	if len(average) > 0 {
 		slices.Sort(average)
-		fmt.Printf("downstream per bot: %.1f kB/s at the median, its busiest second after the join %.1f kB/s at most (the join's own %.1f at most), against the budget's 40\n", average[len(average)/2], slices.Max(busiest), slices.Max(joins))
+		fmt.Printf(
+			"downstream per bot: %.1f kB/s at the median, its busiest second after the join %.1f kB/s at most (the join's own %.1f at most), against the budget's 40\n",
+			average[len(average)/2],
+			slices.Max(busiest),
+			slices.Max(joins),
+		)
 	}
 	if len(total.refusals) > 0 {
 		fmt.Printf("refused:")
@@ -350,9 +416,19 @@ func (k *kills) blow(tick uint64, d *clientv1.Damage, me string) int {
 
 func newBot(url, name, charName string, index int) *bot {
 	return &bot{
-		url: url, name: name, charName: charName, index: index, codec: protocol.ClientCodec(wsconn.Binary),
-		rng: rand.New(rand.NewPCG(uint64(index), uint64(time.Now().UnixNano()))), kills: newKills(),
-		born: time.Now(), quests: map[string]*clientv1.QuestState{}, lastTalk: map[string]time.Time{}, gaveUp: map[uint32]time.Time{}, attackEvery: 900 * time.Millisecond, tick: 50 * time.Millisecond,
+		url:         url,
+		name:        name,
+		charName:    charName,
+		index:       index,
+		codec:       protocol.ClientCodec(wsconn.Binary),
+		rng:         rand.New(rand.NewPCG(uint64(index), uint64(time.Now().UnixNano()))),
+		kills:       newKills(),
+		born:        time.Now(),
+		quests:      map[string]*clientv1.QuestState{},
+		lastTalk:    map[string]time.Time{},
+		gaveUp:      map[uint32]time.Time{},
+		attackEvery: 900 * time.Millisecond,
+		tick:        50 * time.Millisecond,
 	}
 }
 
@@ -405,7 +481,13 @@ func (b *bot) play(ctx context.Context, all []*bot) {
 func (b *bot) signUp(ctx context.Context) (string, error) {
 	err := b.retried(ctx, func() error {
 		return b.hashed(ctx, func() error {
-			_, err := b.rest(ctx, "POST", "/api/accounts", "", map[string]string{"username": b.name, "password": "correct horse"})
+			_, err := b.rest(
+				ctx,
+				"POST",
+				"/api/accounts",
+				"",
+				map[string]string{"username": b.name, "password": "correct horse"},
+			)
 			return err
 		})
 	})
@@ -433,7 +515,13 @@ func (b *bot) signUp(ctx context.Context) (string, error) {
 func (b *bot) login(ctx context.Context) (string, error) {
 	var res map[string]any
 	err := b.hashed(ctx, func() (err error) {
-		res, err = b.rest(ctx, "POST", "/api/sessions", "", map[string]string{"username": b.name, "password": "correct horse"})
+		res, err = b.rest(
+			ctx,
+			"POST",
+			"/api/sessions",
+			"",
+			map[string]string{"username": b.name, "password": "correct horse"},
+		)
 		return err
 	})
 	if err != nil {
@@ -527,7 +615,11 @@ func (b *bot) rest(ctx context.Context, method, path, token string, body any) (m
 func (b *bot) enter(ctx context.Context, token string) (err error) {
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(dialCtx, "ws"+strings.TrimPrefix(b.url, "http")+"/ws", &websocket.DialOptions{Subprotocols: []string{protocol.SubprotocolProto}})
+	conn, _, err := websocket.Dial(
+		dialCtx,
+		"ws"+strings.TrimPrefix(b.url, "http")+"/ws",
+		&websocket.DialOptions{Subprotocols: []string{protocol.SubprotocolProto}},
+	)
 	if err != nil {
 		return err
 	}
@@ -560,7 +652,9 @@ func (b *bot) enter(ctx context.Context, token string) (err error) {
 	b.dead = false
 	b.held, b.actions = &clientv1.Input{}, nil
 	b.stop, b.talked = 0, time.Time{}
-	if err := b.send(wsconn.Message{Data: &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: b.id}}); err != nil {
+	if err := b.send(
+		wsconn.Message{Data: &clientv1.Hello{Token: token, ProtocolVersion: protocol.Version, CharacterId: b.id}},
+	); err != nil {
 		return err
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -619,7 +713,8 @@ func (b *bot) sendInput() {
 // invitee is the first other bot signed in, in no party and on the bot's map, which a party invite can reach; nil for none.
 func (b *bot) invitee(all []*bot) *bot {
 	for _, other := range all {
-		if on := other.onMap.Load(); other != b && other.id != "" && !other.inParty.Load() && on != nil && *on == b.mapID {
+		if on := other.onMap.Load(); other != b && other.id != "" && !other.inParty.Load() && on != nil &&
+			*on == b.mapID {
 			return other
 		}
 	}
@@ -712,7 +807,8 @@ func (b *bot) useSkill(aim float32) bool {
 	points := int(b.invested[id])
 	sk, ok := b.data.Skill(id)
 	c, _ := b.data.Class(b.class)
-	if !ok || points == 0 || sk.Kind != gamedata.Active || sk.Effect != gamedata.DamageEffect || !c.Keyable(id) || time.Now().Before(b.skillReady) {
+	if !ok || points == 0 || sk.Kind != gamedata.Active || sk.Effect != gamedata.DamageEffect || !c.Keyable(id) ||
+		time.Now().Before(b.skillReady) {
 		return false
 	}
 	st := sk.Stages[sk.StageAt(points)]
@@ -727,7 +823,15 @@ func (b *bot) useSkill(aim float32) bool {
 
 // plan is what the bot knows of itself, for its next goal.
 func (b *bot) plan() plan {
-	return plan{pick: b.index, class: b.class, level: b.level, own: b.own, invested: b.invested, quests: b.quests, holding: b.holding}
+	return plan{
+		pick:     b.index,
+		class:    b.class,
+		level:    b.level,
+		own:      b.own,
+		invested: b.invested,
+		quests:   b.quests,
+		holding:  b.holding,
+	}
 }
 
 func (b *bot) killed(n int) {
@@ -892,7 +996,13 @@ func (b *bot) observe(m wsconn.Message) {
 			}
 			if m.ReqID == promoteReq && !b.makeRoom(d.GetCode()) {
 				b.heldAt = b.level
-				fmt.Fprintf(os.Stderr, "%s: Promote to %s refused with %d; trying again after the next level\n", b.name, b.future.ID, d.GetCode())
+				fmt.Fprintf(
+					os.Stderr,
+					"%s: Promote to %s refused with %d; trying again after the next level\n",
+					b.name,
+					b.future.ID,
+					d.GetCode(),
+				)
 			}
 		}
 	case *clientv1.LevelUp:
@@ -909,7 +1019,14 @@ func (b *bot) observe(m wsconn.Message) {
 			b.know(d.GetCharacter())
 			at := time.Since(b.start)
 			b.count(func(s *stats) { s.promotedAt = at })
-			fmt.Fprintf(os.Stderr, "%s: promoted to %s at level %d, %s into the session\n", b.name, b.class, b.level, at.Round(time.Second))
+			fmt.Fprintf(
+				os.Stderr,
+				"%s: promoted to %s at level %d, %s into the session\n",
+				b.name,
+				b.class,
+				b.level,
+				at.Round(time.Second),
+			)
 			b.spend(d.GetCharacter())
 		}
 	case *clientv1.PartyInvited:
@@ -927,9 +1044,17 @@ func (b *bot) observe(m wsconn.Message) {
 		}
 	case *clientv1.NpcDialog:
 		// The bot counted every condition met, but the trainer says otherwise.
-		if o := d.GetPromotion(); o.GetClass() == string(b.future.ID) && !promotable(o, b.future.ID) && meets(b.future.Promotion, b.plan()) && b.heldAt != b.level {
+		if o := d.GetPromotion(); o.GetClass() == string(b.future.ID) && !promotable(o, b.future.ID) &&
+			meets(b.future.Promotion, b.plan()) &&
+			b.heldAt != b.level {
 			b.heldAt = b.level
-			fmt.Fprintf(os.Stderr, "%s: %s's trainer shows a condition unmet: %v; trying again after the next level\n", b.name, b.future.ID, o.GetConditions())
+			fmt.Fprintf(
+				os.Stderr,
+				"%s: %s's trainer shows a condition unmet: %v; trying again after the next level\n",
+				b.name,
+				b.future.ID,
+				o.GetConditions(),
+			)
 		}
 		for _, c := range b.answer(d) {
 			if _, ok := c.(*clientv1.Promote); ok {
@@ -996,8 +1121,21 @@ func (b *bot) makeRoom(code int32) bool {
 	if it == nil {
 		return false
 	}
-	b.command(&clientv1.InventoryDiscard{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: it.GetItemId(), Quantity: it.GetQuantity()})
-	fmt.Fprintf(os.Stderr, "%s: Promote to %s refused, the %s tab full; discarded %s to make room\n", b.name, b.future.ID, tab, it.GetTemplate())
+	b.command(
+		&clientv1.InventoryDiscard{
+			IdempotencyKey: "k-" + uuidv7.NewString(),
+			ItemId:         it.GetItemId(),
+			Quantity:       it.GetQuantity(),
+		},
+	)
+	fmt.Fprintf(
+		os.Stderr,
+		"%s: Promote to %s refused, the %s tab full; discarded %s to make room\n",
+		b.name,
+		b.future.ID,
+		tab,
+		it.GetTemplate(),
+	)
 	return true
 }
 
@@ -1046,7 +1184,10 @@ const talkGap = 20 * time.Second
 func (b *bot) loop(ctx context.Context, all []*bot) {
 	ticker := time.NewTicker(cmp.Or(b.tick, 50*time.Millisecond))
 	defer ticker.Stop()
-	nextAttack, nextChat, nextInvite := time.Now(), time.Now().Add(time.Duration(10+b.index*7)*time.Second), time.Now().Add(20*time.Second)
+	nextAttack, nextChat, nextInvite := time.Now(), time.Now().
+		Add(time.Duration(10+b.index*7)*time.Second),
+		time.Now().
+			Add(20*time.Second)
 	b.townDue = time.Now().Add(b.townEvery())
 	b.stuck = steer.Stall{}
 	town := b.data.StartTown().ID
@@ -1070,7 +1211,12 @@ func (b *bot) loop(ctx context.Context, all []*bot) {
 			return
 		}
 		if time.Now().After(nextChat) {
-			b.command(&clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: fmt.Sprintf("%s at %.0f, %.0f, %d kills", b.name, b.x, b.z, b.snapshot().kills)})
+			b.command(
+				&clientv1.ChatSend{
+					Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP,
+					Text:    fmt.Sprintf("%s at %.0f, %.0f, %d kills", b.name, b.x, b.z, b.snapshot().kills),
+				},
+			)
 			b.count(func(s *stats) { s.chats++ })
 			nextChat = time.Now().Add(time.Duration(25+b.rng.IntN(20)) * time.Second)
 		}
@@ -1139,7 +1285,12 @@ func (b *bot) goal() goal {
 	g := b.world.next(b.future, b.plan())
 	if g.promote && b.heldAt == b.level {
 		s, _ := b.world.levelSpot(b.level, b.index)
-		return goal{kind: huntGoal, spot: s, prey: b.world.levelPrey(b.level), why: "for the next level, the trainer having said no"}
+		return goal{
+			kind: huntGoal,
+			spot: s,
+			prey: b.world.levelPrey(b.level),
+			why:  "for the next level, the trainer having said no",
+		}
 	}
 	return g
 }
@@ -1232,18 +1383,36 @@ func report(ops string) error {
 	}
 	sort.Strings(names)
 	line := func(name string, h *hist) {
-		fmt.Printf("%-8s ticks %8.0f  p50 %s  p99 %s  overruns %.0f\n", name, h.count, percentile(h, 0.50), percentile(h, 0.99), overruns[name])
+		fmt.Printf(
+			"%-8s ticks %8.0f  p50 %s  p99 %s  overruns %.0f\n",
+			name,
+			h.count,
+			percentile(h, 0.50),
+			percentile(h, 0.99),
+			overruns[name],
+		)
 	}
 	for _, name := range names {
 		line(name, byMap[name])
 	}
 	line("all", all)
 	if batches.count > 0 {
-		fmt.Printf("\ngrant calls %.0f  drops per call: mean %.2f  p50 %s  p95 %s  max %s\n", batches.count, batches.sum/batches.count,
-			drops(batches.quantile(0.50)), drops(batches.quantile(0.95)), drops(batches.quantile(1)))
+		fmt.Printf(
+			"\ngrant calls %.0f  drops per call: mean %.2f  p50 %s  p95 %s  max %s\n",
+			batches.count,
+			batches.sum/batches.count,
+			drops(batches.quantile(0.50)),
+			drops(batches.quantile(0.95)),
+			drops(batches.quantile(1)),
+		)
 	}
 	if grants.count > 0 {
-		fmt.Printf("item AddMany transactions %.0f  p50 %s  p99 %s\n", grants.count, percentile(grants, 0.50), percentile(grants, 0.99))
+		fmt.Printf(
+			"item AddMany transactions %.0f  p50 %s  p99 %s\n",
+			grants.count,
+			percentile(grants, 0.50),
+			percentile(grants, 0.99),
+		)
 	}
 	return nil
 }

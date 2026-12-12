@@ -54,14 +54,18 @@ func seedStores(ctx context.Context, url string) (seededStores, error) {
 func startedOver(t *testing.T, ttl time.Duration) (*e2etest.Stack, seededStores) {
 	t.Helper()
 	var seeded seededStores
-	s := e2etest.NewStackBuilt(t, e2etest.GameData(t), func(ctx context.Context, h *host.Host, cfg config.Config) error {
-		var err error
-		if seeded, err = seedStores(ctx, cfg.Database.URL); err != nil {
-			return err
-		}
-		cfg.Item.Outbox.UnpublishedKeep = ttl
-		return dependencies.Build(ctx, h, cfg)
-	})
+	s := e2etest.NewStackBuilt(
+		t,
+		e2etest.GameData(t),
+		func(ctx context.Context, h *host.Host, cfg config.Config) error {
+			var err error
+			if seeded, err = seedStores(ctx, cfg.Database.URL); err != nil {
+				return err
+			}
+			cfg.Item.Outbox.UnpublishedKeep = ttl
+			return dependencies.Build(ctx, h, cfg)
+		},
+	)
 	return s, seeded
 }
 
@@ -82,10 +86,22 @@ func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 	if got := s.Left(t, `SELECT key FROM idempotency_keys`); !slices.Equal(got, []string{"new"}) {
 		t.Errorf("keys left %v, want only the fresh one", got)
 	}
-	if got := s.Left(t, `SELECT key FROM outbox ORDER BY key`); !slices.Equal(got, []string{"published-new", "unpublished-new"}) {
+	if got := s.Left(
+		t,
+		`SELECT key FROM outbox ORDER BY key`,
+	); !slices.Equal(
+		got,
+		[]string{"published-new", "unpublished-new"},
+	) {
 		t.Errorf("outbox rows left %v, want the new ones", got)
 	}
-	if _, body := runnertest.Get(t, s.Ops+"/metrics"); !strings.Contains(body, `finga_outbox_unpublished{module="item"} `) {
+	if _, body := runnertest.Get(
+		t,
+		s.Ops+"/metrics",
+	); !strings.Contains(
+		body,
+		`finga_outbox_unpublished{module="item"} `,
+	) {
 		t.Errorf("the ops page has no unpublished outbox gauge")
 	}
 }
@@ -95,7 +111,13 @@ func TestAnUnsentOutboxRowStaysWithTheTTLOff(t *testing.T) {
 	t.Parallel()
 	s, _ := startedOver(t, 0)
 	runnertest.GetUntil(t, s.Ops+"/metrics", `finga_retention_deleted_total{module="item",store="outbox"} 1`+"\n")
-	if got := s.Left(t, `SELECT key FROM outbox ORDER BY key`); !slices.Equal(got, []string{"published-new", "unpublished-new", "unpublished-old"}) {
+	if got := s.Left(
+		t,
+		`SELECT key FROM outbox ORDER BY key`,
+	); !slices.Equal(
+		got,
+		[]string{"published-new", "unpublished-new", "unpublished-old"},
+	) {
 		t.Errorf("outbox rows left %v, want every unsent one", got)
 	}
 }

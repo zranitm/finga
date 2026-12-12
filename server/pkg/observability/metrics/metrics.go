@@ -73,7 +73,17 @@ type PanicCounter struct {
 
 // NewPanicCounter is module's count in finga_panics_total, which it registers on reg or shares with the modules already there; every flow starts at 0.
 func NewPanicCounter(reg prometheus.Registerer, module string) (*PanicCounter, error) {
-	vec, err := Shared(reg, prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: Namespace, Name: "panics_total", Help: "Panics recovered, by module and flow."}, []string{"module", "flow"}))
+	vec, err := Shared(
+		reg,
+		prometheus.NewCounterVec(
+			prometheus.CounterOpts{
+				Namespace: Namespace,
+				Name:      "panics_total",
+				Help:      "Panics recovered, by module and flow.",
+			},
+			[]string{"module", "flow"},
+		),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("panics_total: %w", err)
 	}
@@ -91,7 +101,17 @@ type TaskRestarts struct{ vec *prometheus.CounterVec }
 
 // NewTaskRestarts registers finga_task_restarts_total on reg, or shares the one already there.
 func NewTaskRestarts(reg prometheus.Registerer) (*TaskRestarts, error) {
-	vec, err := Shared(reg, prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: Namespace, Name: "task_restarts_total", Help: "Restarts of a restartable task after a panic, an error or an early end, by module and task."}, []string{"module", "task"}))
+	vec, err := Shared(
+		reg,
+		prometheus.NewCounterVec(
+			prometheus.CounterOpts{
+				Namespace: Namespace,
+				Name:      "task_restarts_total",
+				Help:      "Restarts of a restartable task after a panic, an error or an early end, by module and task.",
+			},
+			[]string{"module", "task"},
+		),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("task_restarts_total: %w", err)
 	}

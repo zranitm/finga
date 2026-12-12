@@ -54,13 +54,23 @@ func (f *fakeCases) Debit(_ context.Context, actor model.Actor, in GoldInput) (C
 	return f.result, f.err
 }
 
-func (f *fakeCases) Charged(_ context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
+func (f *fakeCases) Charged(
+	_ context.Context,
+	character kernel.CharacterID,
+	cause model.GoldCause,
+	id uuid.UUID,
+) (model.Wallet, bool, error) {
 	f.calls++
 	f.owner, f.in = character, [2]any{cause, id}
 	return f.wallet, f.found, f.err
 }
 
-func (f *fakeCases) RaiseEnhancement(_ context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error) {
+func (f *fakeCases) RaiseEnhancement(
+	_ context.Context,
+	owner kernel.CharacterID,
+	id kernel.ItemID,
+	level int,
+) (Changes, error) {
 	f.calls++
 	f.in = [3]any{owner, id, level}
 	return f.result, f.err
@@ -168,7 +178,11 @@ func (f *fakeCases) SetLook(_ context.Context, actor model.Actor, in LookInput) 
 	return f.result, f.err
 }
 
-func (f *fakeCases) GrantPieces(_ context.Context, account kernel.AccountID, grants []model.PieceGrant) ([]model.PieceGrant, error) {
+func (f *fakeCases) GrantPieces(
+	_ context.Context,
+	account kernel.AccountID,
+	grants []model.PieceGrant,
+) ([]model.PieceGrant, error) {
 	f.calls++
 	f.account, f.in = account, grants
 	return f.granted, f.err
@@ -266,7 +280,14 @@ func (f *fakeCases) HandedIn(_ context.Context, owner kernel.CharacterID, asked 
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(facade.Options{Module: "item", Traces: noop.NewTracerProvider(), Registry: prometheus.NewRegistry(), Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)})
+	calls, err := facade.New(
+		facade.Options{
+			Module:   "item",
+			Traces:   noop.NewTracerProvider(),
+			Registry: prometheus.NewRegistry(),
+			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,10 +295,24 @@ func newModule(t *testing.T, svc useCases) *Module {
 }
 
 var (
-	actor   = Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-	key     = "k-" + uuidv7.NewString()
-	sword   = model.Item{ID: kernel.NewItemID(), TemplateID: "iron_sword", Owner: actor.Character, Tab: gamedata.Equip, Slot: 2, Quantity: 1, Stats: &progression.ItemStats{PhysicalAttack: 7}}
-	worn    = model.Item{ID: kernel.NewItemID(), TemplateID: "leather_cap", Owner: actor.Character, Quantity: 1, EquipSlot: "hat"}
+	actor = Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
+	key   = "k-" + uuidv7.NewString()
+	sword = model.Item{
+		ID:         kernel.NewItemID(),
+		TemplateID: "iron_sword",
+		Owner:      actor.Character,
+		Tab:        gamedata.Equip,
+		Slot:       2,
+		Quantity:   1,
+		Stats:      &progression.ItemStats{PhysicalAttack: 7},
+	}
+	worn = model.Item{
+		ID:         kernel.NewItemID(),
+		TemplateID: "leather_cap",
+		Owner:      actor.Character,
+		Quantity:   1,
+		EquipSlot:  "hat",
+	}
 	changed = Changes{
 		Changed:   []model.Slot{{Tab: gamedata.Equip, Slot: 1}, {Tab: gamedata.Equip, Slot: 2, Item: &sword}},
 		Equipment: []model.WornSlot{{Slot: "hat", Item: &worn}, {Slot: "weapon"}},
@@ -297,8 +332,16 @@ func wantChanged(t *testing.T, res Result) {
 		Revision:  12,
 	}
 	same := res.Revision == want.Revision && slices.Equal(res.Worn, want.Worn) &&
-		slices.EqualFunc(res.Changed, want.Changed, func(a, b Slot) bool { return a.Tab == b.Tab && a.Slot == b.Slot && equalAt(a.Item, b.Item) }) &&
-		slices.EqualFunc(res.Equipment, want.Equipment, func(a, b EquipSlot) bool { return a.Slot == b.Slot && equalAt(a.Item, b.Item) })
+		slices.EqualFunc(
+			res.Changed,
+			want.Changed,
+			func(a, b Slot) bool { return a.Tab == b.Tab && a.Slot == b.Slot && equalAt(a.Item, b.Item) },
+		) &&
+		slices.EqualFunc(
+			res.Equipment,
+			want.Equipment,
+			func(a, b EquipSlot) bool { return a.Slot == b.Slot && equalAt(a.Item, b.Item) },
+		)
 	if !same {
 		t.Fatalf("got %+v, want %+v", res, want)
 	}
@@ -314,16 +357,34 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	t.Run("Inventory", func(t *testing.T) {
 		f.inventory = model.Inventory{Revision: 7, Items: []model.Item{sword, worn}}
 		inv, err := m.Inventory(ctx, actor.Character)
-		if err != nil || f.owner != actor.Character || inv.Revision != 7 || !slices.Equal(inv.Items, []Item{itemOf(sword), itemOf(worn)}) {
+		if err != nil || f.owner != actor.Character || inv.Revision != 7 ||
+			!slices.Equal(inv.Items, []Item{itemOf(sword), itemOf(worn)}) {
 			t.Fatalf("got %+v for %v, err %v", inv, f.owner, err)
 		}
-		if got := inv.Items[0]; got.ID != sword.ID || got.Stats != sword.Stats || got.Tab != gamedata.Equip || got.Slot != 2 {
+		if got := inv.Items[0]; got.ID != sword.ID || got.Stats != sword.Stats || got.Tab != gamedata.Equip ||
+			got.Slot != 2 {
 			t.Fatalf("the sword reads %+v", got)
 		}
 	})
 	t.Run("Add", func(t *testing.T) {
-		res, err := m.Add(ctx, actor, AddRequest{Key: key, TemplateID: "wooden_sword", Quantity: 1, Cause: Cause{Type: CausePromotion, ID: gift}, Stats: sword.Stats})
-		want := AddInput{Key: key, TemplateID: "wooden_sword", Quantity: 1, Cause: model.Cause{Type: model.CausePromotion, ID: gift}, Stats: sword.Stats}
+		res, err := m.Add(
+			ctx,
+			actor,
+			AddRequest{
+				Key:        key,
+				TemplateID: "wooden_sword",
+				Quantity:   1,
+				Cause:      Cause{Type: CausePromotion, ID: gift},
+				Stats:      sword.Stats,
+			},
+		)
+		want := AddInput{
+			Key:        key,
+			TemplateID: "wooden_sword",
+			Quantity:   1,
+			Cause:      model.Cause{Type: model.CausePromotion, ID: gift},
+			Stats:      sword.Stats,
+		}
 		if err != nil || f.in != want || f.actor != model.Actor(actor) {
 			t.Fatalf("sent %+v for %+v, err %v", f.in, f.actor, err)
 		}
@@ -356,7 +417,11 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		wantChanged(t, res)
 		f.sales = []model.ShopSale{{ID: sale, Template: "wooden_sword", Quantity: 1, Price: 56, Stats: sword.Stats}}
 		got, err := m.Sales(ctx, actor.Character)
-		if err != nil || f.owner != actor.Character || !slices.Equal(got, []Sale{{ID: sale, Template: "wooden_sword", Quantity: 1, Price: 56, Stats: sword.Stats}}) {
+		if err != nil || f.owner != actor.Character ||
+			!slices.Equal(
+				got,
+				[]Sale{{ID: sale, Template: "wooden_sword", Quantity: 1, Price: 56, Stats: sword.Stats}},
+			) {
 			t.Fatalf("sales %+v for %v, err %v", got, f.owner, err)
 		}
 		if err := m.ClearBuyBack(ctx, actor.Character); err != nil || f.owner != actor.Character {
@@ -396,7 +461,14 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		wantChanged(t, res)
 	})
 	t.Run("Equip and Unequip", func(t *testing.T) {
-		r := EquipRequest{Key: key, ItemID: sword.ID, EquipSlot: "weapon", Level: 9, Class: "warrior", Stats: gamedata.Stats{STR: 4}}
+		r := EquipRequest{
+			Key:       key,
+			ItemID:    sword.ID,
+			EquipSlot: "weapon",
+			Level:     9,
+			Class:     "warrior",
+			Stats:     gamedata.Stats{STR: 4},
+		}
 		res, err := m.Equip(ctx, actor, r)
 		if err != nil || f.in != EquipInput(r) {
 			t.Fatalf("sent %+v, err %v", f.in, err)
@@ -417,16 +489,30 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		wantChanged(t, res)
 	})
 	t.Run("HandIn and HandedIn", func(t *testing.T) {
-		r := HandInRequest{Quest: "sticky_samples", Completion: 2, Take: []gamedata.Grant{{Item: "slime_gel", Quantity: 5}}, Give: []Give{{TemplateID: "leather_cap", Quantity: 1, Stats: sword.Stats}}}
+		r := HandInRequest{
+			Quest:      "sticky_samples",
+			Completion: 2,
+			Take:       []gamedata.Grant{{Item: "slime_gel", Quantity: 5}},
+			Give:       []Give{{TemplateID: "leather_cap", Quantity: 1, Stats: sword.Stats}},
+		}
 		res, err := m.HandIn(ctx, actor, r)
 		in, ok := f.in.(HandInInput)
-		if err != nil || !ok || in.Quest != "sticky_samples" || in.Completion != 2 || !slices.Equal(in.Take, r.Take) || !slices.Equal(in.Give, []RewardLine{{TemplateID: "leather_cap", Quantity: 1, Stats: sword.Stats}}) {
+		if err != nil || !ok || in.Quest != "sticky_samples" || in.Completion != 2 || !slices.Equal(in.Take, r.Take) ||
+			!slices.Equal(in.Give, []RewardLine{{TemplateID: "leather_cap", Quantity: 1, Stats: sword.Stats}}) {
 			t.Fatalf("sent %+v, err %v", f.in, err)
 		}
 		wantChanged(t, res)
 		f.handedIn = []HandIn{{Quest: "sticky_samples", Completion: 2, ID: gift, Result: changed}}
-		found, err := m.HandedIn(ctx, actor.Character, []Completion{{Quest: "sticky_samples", Completion: 2}, {Quest: "slime_cleanup", Completion: 1}})
-		if err != nil || len(found) != 1 || found[0].Quest != "sticky_samples" || found[0].Completion != 2 || !slices.Equal(f.asked, []QuestCompletion{{Quest: "sticky_samples", Completion: 2}, {Quest: "slime_cleanup", Completion: 1}}) {
+		found, err := m.HandedIn(
+			ctx,
+			actor.Character,
+			[]Completion{{Quest: "sticky_samples", Completion: 2}, {Quest: "slime_cleanup", Completion: 1}},
+		)
+		if err != nil || len(found) != 1 || found[0].Quest != "sticky_samples" || found[0].Completion != 2 ||
+			!slices.Equal(
+				f.asked,
+				[]QuestCompletion{{Quest: "sticky_samples", Completion: 2}, {Quest: "slime_cleanup", Completion: 1}},
+			) {
 			t.Fatalf("found %+v asking %+v, err %v", found, f.asked, err)
 		}
 		wantChanged(t, found[0].Result)
@@ -435,15 +521,31 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		f.unlocked = []string{"mage_robe"}
 		added, err := m.UnlockPieces(ctx, actor.Account, []string{"knight_plate", "mage_robe"})
 		in, ok := f.in.([]string)
-		if err != nil || !ok || f.account != actor.Account || !slices.Equal(in, []string{"knight_plate", "mage_robe"}) || !slices.Equal(added, []string{"mage_robe"}) {
+		if err != nil || !ok || f.account != actor.Account ||
+			!slices.Equal(in, []string{"knight_plate", "mage_robe"}) ||
+			!slices.Equal(added, []string{"mage_robe"}) {
 			t.Fatalf("sent %+v for %v, added %v, err %v", f.in, f.account, added, err)
 		}
 	})
 	t.Run("GrantPieces", func(t *testing.T) {
 		f.granted = []model.PieceGrant{{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}}
-		added, err := m.GrantPieces(ctx, actor.Account, []PieceGrant{{Piece: "helm_silver", Cause: PieceFromRank, Ref: "silver"}, {Piece: "helm_gold", Cause: PieceFromRank, Ref: "gold"}})
+		added, err := m.GrantPieces(
+			ctx,
+			actor.Account,
+			[]PieceGrant{
+				{Piece: "helm_silver", Cause: PieceFromRank, Ref: "silver"},
+				{Piece: "helm_gold", Cause: PieceFromRank, Ref: "gold"},
+			},
+		)
 		in, ok := f.in.([]model.PieceGrant)
-		if err != nil || !ok || f.account != actor.Account || !slices.Equal(in, []model.PieceGrant{{Piece: "helm_silver", Cause: model.PieceFromRank, Ref: "silver"}, {Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}}) {
+		if err != nil || !ok || f.account != actor.Account ||
+			!slices.Equal(
+				in,
+				[]model.PieceGrant{
+					{Piece: "helm_silver", Cause: model.PieceFromRank, Ref: "silver"},
+					{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"},
+				},
+			) {
 			t.Fatalf("sent %+v for %v, err %v", f.in, f.account, err)
 		}
 		if !slices.Equal(added, []PieceGrant{{Piece: "helm_gold", Cause: "rank", Ref: "gold"}}) {
@@ -465,7 +567,10 @@ func TestCheckKey(t *testing.T) {
 		{"k-" + strings.Repeat("x", 36), false},
 		{key + strings.Repeat("x", 4096), false},
 	} {
-		if err := checkKey(tt.key); (err == nil) != tt.ok || err != nil && !errors.Is(err, kernel.ErrBadIdempotencyKey) {
+		if err := checkKey(
+			tt.key,
+		); (err == nil) != tt.ok ||
+			err != nil && !errors.Is(err, kernel.ErrBadIdempotencyKey) {
 			t.Errorf("key %.40q: got %v", tt.key, err)
 		}
 	}
@@ -522,16 +627,25 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	}
 	key2, key3 := "k-"+uuidv7.NewString(), "k-"+uuidv7.NewString()
 	f := &fakeCases{batch: DropBatch{
-		Outcomes: []DropOutcome{{}, {Replayed: true, Result: changed}, {Err: fmt.Errorf("add: %w", kernel.ErrEtcTabFull)}},
+		Outcomes: []DropOutcome{
+			{},
+			{Replayed: true, Result: changed},
+			{Err: fmt.Errorf("add: %w", kernel.ErrEtcTabFull)},
+		},
 		Changed:  changed.Changed,
 		Revision: 12,
 	}}
 	m := newModule(t, f)
-	b, err := m.AddMany(t.Context(), actor, []AddRequest{ok(key), ok("not-a-uuid"), ok(key2), {Key: key3, TemplateID: "slime_gel", Quantity: 1}, ok(key3)})
+	b, err := m.AddMany(
+		t.Context(),
+		actor,
+		[]AddRequest{ok(key), ok("not-a-uuid"), ok(key2), {Key: key3, TemplateID: "slime_gel", Quantity: 1}, ok(key3)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.drops) != 3 || f.drops[0].Key != key || f.drops[1].Key != key2 || f.drops[2].Key != key3 || f.drops[0].Cause.Type != model.CauseDrop {
+	if len(f.drops) != 3 || f.drops[0].Key != key || f.drops[1].Key != key2 || f.drops[2].Key != key3 ||
+		f.drops[0].Cause.Type != model.CauseDrop {
 		t.Fatalf("the module got %+v", f.drops)
 	}
 	refusals := []error{nil, kernel.ErrBadIdempotencyKey, nil, kernel.ErrBadCause, kernel.ErrEtcTabFull}
@@ -540,13 +654,24 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 			t.Fatalf("drop %d refused by %v, want %v", i, got, want)
 		}
 	}
-	if !errors.Is(b.Outcomes[4].Err, kernel.ErrEtcTabFull) || !b.Outcomes[2].Replayed || b.Revision != 12 || len(b.Changed) != 2 {
+	if !errors.Is(b.Outcomes[4].Err, kernel.ErrEtcTabFull) || !b.Outcomes[2].Replayed || b.Revision != 12 ||
+		len(b.Changed) != 2 {
 		t.Fatalf("batch %+v", b)
 	}
 	wantChanged(t, b.Outcomes[2].Result)
 
 	f.calls = 0
-	if b, err := m.AddMany(t.Context(), actor, []AddRequest{ok("bad"), {}}); err != nil || f.calls != 0 || !errors.Is(b.Outcomes[0].Err, kernel.ErrBadIdempotencyKey) || !errors.Is(b.Outcomes[1].Err, kernel.ErrBadIdempotencyKey) {
-		t.Fatalf("a batch with no drop left, the second without a key or a cause, as the handler names: %+v after %d calls, err %v", b, f.calls, err)
+	if b, err := m.AddMany(
+		t.Context(),
+		actor,
+		[]AddRequest{ok("bad"), {}},
+	); err != nil || f.calls != 0 || !errors.Is(b.Outcomes[0].Err, kernel.ErrBadIdempotencyKey) ||
+		!errors.Is(b.Outcomes[1].Err, kernel.ErrBadIdempotencyKey) {
+		t.Fatalf(
+			"a batch with no drop left, the second without a key or a cause, as the handler names: %+v after %d calls, err %v",
+			b,
+			f.calls,
+			err,
+		)
 	}
 }

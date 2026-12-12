@@ -25,7 +25,16 @@ func TestWalkingBreaksIntoASprintAndAPressEndsIt(t *testing.T) {
 		p := warriorAt(spawnZ) // 17 m from the slime, out of its sight
 		s := join(t, inst, p)
 		warrior, _ := data.Class(kernel.Class("warrior"))
-		derived := instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived
+		derived := instance.StatsOf(
+			data,
+			warrior,
+			1,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived
 		params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed))
 		east := sim.Input{Right: true}
 		walked := func(from sim.State, inputs int) sim.State {
@@ -37,7 +46,16 @@ func TestWalkingBreaksIntoASprintAndAPressEndsIt(t *testing.T) {
 		v, _ := s.Own(p.ID)
 		start := v.State
 		seq := worldtest.Walk(inst, p.ID, 0, east, 40)
-		if got, want := viewAfter(t, s, p.ID, seq), walked(start, 40); got != want || got.Sprint != 120 || got.VX != params.WalkSpeed {
+		if got, want := viewAfter(
+			t,
+			s,
+			p.ID,
+			seq,
+		), walked(
+			start,
+			40,
+		); got != want || got.Sprint != 120 ||
+			got.VX != params.WalkSpeed {
 			t.Fatalf("after 2 s walking east %+v; want %+v, its count at 120, still at the walk", got, want)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, east, 1)
@@ -55,7 +73,11 @@ func TestWalkingBreaksIntoASprintAndAPressEndsIt(t *testing.T) {
 		want := sim.EndSprint(walked(sprinting, 2))
 		want = walked(want, 2)
 		if got := viewAfter(t, s, p.ID, seq); got != want || got.Sprint != 6 || got.VX != params.WalkSpeed {
-			t.Fatalf("an attack pressed with two inputs queued, then two more: %+v; want %+v, at the walk from the third, counting again", got, want)
+			t.Fatalf(
+				"an attack pressed with two inputs queued, then two more: %+v; want %+v, at the walk from the third, counting again",
+				got,
+				want,
+			)
 		}
 	})
 }
@@ -70,7 +92,16 @@ func TestWalkModeNeverSprintsAndSwitchedBackSprintsAtOnce(t *testing.T) {
 		p := warriorAt(spawnZ)
 		s := join(t, inst, p)
 		warrior, _ := data.Class(kernel.Class("warrior"))
-		derived := instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived
+		derived := instance.StatsOf(
+			data,
+			warrior,
+			1,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived
 		params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed))
 		east, walkEast := sim.Input{Right: true}, sim.Input{Right: true, Walk: true}
 		v, _ := s.Own(p.ID)
@@ -79,12 +110,24 @@ func TestWalkModeNeverSprintsAndSwitchedBackSprintsAtOnce(t *testing.T) {
 			want = stepped(want, walkEast, m.Geometry, params)
 		}
 		seq := worldtest.Walk(inst, p.ID, 0, walkEast, 50)
-		if got := viewAfter(t, s, p.ID, seq); got != want || !got.Walk || got.Sprint != 0 || got.VX != params.WalkSpeed {
+		if got := viewAfter(
+			t,
+			s,
+			p.ID,
+			seq,
+		); got != want || !got.Walk || got.Sprint != 0 ||
+			got.VX != params.WalkSpeed {
 			t.Fatalf("after 2.5 s walking east in walk mode %+v; want %+v, in walk mode at the walk", got, want)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq, east, 1)
 		want = stepped(want, east, m.Geometry, params)
-		if got := viewAfter(t, s, p.ID, seq); got != want || got.Walk || got.Sprint != 120 || got.VX != float64(params.WalkSpeed*1.6) {
+		if got := viewAfter(
+			t,
+			s,
+			p.ID,
+			seq,
+		); got != want || got.Walk || got.Sprint != 120 ||
+			got.VX != float64(params.WalkSpeed*1.6) {
 			t.Fatalf("an input back in sprint mode %+v; want %+v, sprinting by its last sub-step", got, want)
 		}
 	})
@@ -100,7 +143,16 @@ func TestEachPressInABacklogEndsTheSprint(t *testing.T) {
 		p := warriorAt(spawnZ)
 		s := join(t, inst, p)
 		warrior, _ := data.Class(kernel.Class("warrior"))
-		derived := instance.StatsOf(data, warrior, 1, p.Points, p.Skills, p.Worn, progression.ItemStats{}, worldtest.TickInterval).Derived
+		derived := instance.StatsOf(
+			data,
+			warrior,
+			1,
+			p.Points,
+			p.Skills,
+			p.Worn,
+			progression.ItemStats{},
+			worldtest.TickInterval,
+		).Derived
 		params := data.Movement().Faster(sim.SpeedFactor(derived.MoveSpeed))
 		east := sim.Input{Right: true}
 		walked := func(from sim.State, inputs int) sim.State {
@@ -124,7 +176,11 @@ func TestEachPressInABacklogEndsTheSprint(t *testing.T) {
 		tick(4)
 		want := walked(sim.EndSprint(walked(sprinting, 2)), 2)
 		if got := viewAfter(t, s, p.ID, seq+4); got != want || got.Sprint != 6 {
-			t.Fatalf("after the second press's input: %+v; want %+v, walking from the first press's next input", got, want)
+			t.Fatalf(
+				"after the second press's input: %+v; want %+v, walking from the first press's next input",
+				got,
+				want,
+			)
 		}
 		seq = worldtest.Walk(inst, p.ID, seq+4, east, 1)
 		if got, want := viewAfter(t, s, p.ID, seq), walked(sim.EndSprint(want), 1); got != want || got.Sprint != 3 {

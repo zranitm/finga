@@ -152,7 +152,12 @@ func (i *Instance) add(j *joinMsg) {
 	i.order = append(i.order, p.ID)
 	i.count.Add(1)
 	p.area = i.m.AreaAt(p.state.X, p.state.Z)
-	snap := model.Snapshot{MapID: i.m.ID, Channel: i.channel, Area: i.areaID(p.area), Pouches: i.ground.Views(j.player.ID)}
+	snap := model.Snapshot{
+		MapID:   i.m.ID,
+		Channel: i.channel,
+		Area:    i.areaID(p.area),
+		Pouches: i.ground.Views(j.player.ID),
+	}
 	i.watchFrom(p, &snap)
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
 	if !j.sink.Send(i.tick, snap) {
@@ -168,7 +173,15 @@ func (i *Instance) add(j *joinMsg) {
 	i.startExploring(p)
 	for _, h := range p.HandedIn {
 		if i.handedIn(p, h) {
-			i.log.Info("a hand-in the world missed finished at the join", "character_id", p.ID, "quest_id", h.Quest, "completion", h.Completion)
+			i.log.Info(
+				"a hand-in the world missed finished at the join",
+				"character_id",
+				p.ID,
+				"quest_id",
+				h.Quest,
+				"completion",
+				h.Completion,
+			)
 		}
 	}
 	p.HandedIn = nil
@@ -290,7 +303,11 @@ func (p *player) pressedAttack(aim float32, target model.EntityRef) {
 		return
 	}
 	m := attackMark{after: p.after(), aim: aim, target: target}
-	at, _ := slices.BinarySearchFunc(p.attackMarks, m.after, func(k attackMark, after uint32) int { return cmp.Compare(k.after, after) })
+	at, _ := slices.BinarySearchFunc(
+		p.attackMarks,
+		m.after,
+		func(k attackMark, after uint32) int { return cmp.Compare(k.after, after) },
+	)
 	for at < len(p.attackMarks) && p.attackMarks[at].after == m.after {
 		at++ // presses on one input keep their order
 	}
@@ -397,7 +414,13 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 				if m.kind != "" && p.state.Held == 0 { // a held body starts no move
 					if m.lock != 0 {
 						if b, ok := i.arena.BodyAt(i.seen(p.view), m.lock); ok {
-							m.way = behind(p.state, b, moves.Radius, m.reach, m.way) // where the frame g holds has it, however the client's drawn one lagged
+							m.way = behind(
+								p.state,
+								b,
+								moves.Radius,
+								m.reach,
+								m.way,
+							) // where the frame g holds has it, however the client's drawn one lagged
 						}
 					}
 					p.state = m.start(p.state, g, moves)
@@ -414,7 +437,10 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 			}
 		}
 		if len(p.pending) == 0 && len(p.attackMarks) > 0 {
-			p.answerAttacks(i.movement(p), true) // no input is waiting to carry them, so the body as it stands is the one they come after
+			p.answerAttacks(
+				i.movement(p),
+				true,
+			) // no input is waiting to carry them, so the body as it stands is the one they come after
 		}
 		p.moved = before != p.state
 		if p.moved || p.joined {
@@ -471,9 +497,24 @@ func (i *Instance) nextNumber() uint32 {
 
 func (i *Instance) view(p *player) model.PlayerView {
 	return model.PlayerView{
-		ID: p.ID, Slot: p.number, Name: p.Name, Class: p.Class, Level: p.Level, HP: p.HP, MaxHP: p.derived.MaxHP, Dead: p.dead, Invulnerable: p.invulnUntil > i.tick,
-		Dodging: p.dodging(i.tick), Shield: p.shield(), State: p.state, Aim: p.aim,
-		Statuses: p.statuses.Shown(), Team: i.side(p.ID), Bot: p.bot != nil, Look: p.Look, WeaponEnhancement: i.weaponLevel(p),
+		ID:                p.ID,
+		Slot:              p.number,
+		Name:              p.Name,
+		Class:             p.Class,
+		Level:             p.Level,
+		HP:                p.HP,
+		MaxHP:             p.derived.MaxHP,
+		Dead:              p.dead,
+		Invulnerable:      p.invulnUntil > i.tick,
+		Dodging:           p.dodging(i.tick),
+		Shield:            p.shield(),
+		State:             p.state,
+		Aim:               p.aim,
+		Statuses:          p.statuses.Shown(),
+		Team:              i.side(p.ID),
+		Bot:               p.bot != nil,
+		Look:              p.Look,
+		WeaponEnhancement: i.weaponLevel(p),
 	}
 }
 
@@ -500,10 +541,47 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 	}
 	if b := p.Back; b != nil { // in a match, where they go back to
 		c := b.Player
-		i.saves.Put(model.Checkpoint{ID: c.ID, Class: c.Class, MapID: b.MapID, X: c.X, Y: c.Y, Z: c.Z, Yaw: c.Yaw, HP: c.HP, Energy: c.Energy, Level: c.Level, Exp: c.Exp, Points: c.Points, Skills: c.Skills.Clone(), Quests: c.Quests.Clone(), Timers: c.Timers.Clone(), Waypoints: c.Waypoints.Clone()})
+		i.saves.Put(
+			model.Checkpoint{
+				ID:        c.ID,
+				Class:     c.Class,
+				MapID:     b.MapID,
+				X:         c.X,
+				Y:         c.Y,
+				Z:         c.Z,
+				Yaw:       c.Yaw,
+				HP:        c.HP,
+				Energy:    c.Energy,
+				Level:     c.Level,
+				Exp:       c.Exp,
+				Points:    c.Points,
+				Skills:    c.Skills.Clone(),
+				Quests:    c.Quests.Clone(),
+				Timers:    c.Timers.Clone(),
+				Waypoints: c.Waypoints.Clone(),
+			},
+		)
 		return
 	}
-	cp := model.Checkpoint{Explored: i.exploredSave(p), ID: p.ID, Class: p.Class, MapID: mapID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, Yaw: facing(p.state), HP: p.HP, Energy: p.Energy, Level: p.Level, Exp: p.Exp, Points: p.Points, Skills: p.Skills.Clone(), Quests: p.Quests.Clone(), Timers: i.timersOf(p, time.Now()), Waypoints: p.Waypoints.Clone()}
+	cp := model.Checkpoint{
+		Explored:  i.exploredSave(p),
+		ID:        p.ID,
+		Class:     p.Class,
+		MapID:     mapID,
+		X:         p.state.X,
+		Y:         p.state.Y,
+		Z:         p.state.Z,
+		Yaw:       facing(p.state),
+		HP:        p.HP,
+		Energy:    p.Energy,
+		Level:     p.Level,
+		Exp:       p.Exp,
+		Points:    p.Points,
+		Skills:    p.Skills.Clone(),
+		Quests:    p.Quests.Clone(),
+		Timers:    i.timersOf(p, time.Now()),
+		Waypoints: p.Waypoints.Clone(),
+	}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken
 		town, up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		at := standOn(town, i.params, up.X, 0, up.Z, float32(yaw))

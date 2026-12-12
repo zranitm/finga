@@ -57,12 +57,22 @@ func TestCreate(t *testing.T) {
 			{"name kept as given", c.Name == "Ayla"},
 			{"a Beginner, the root of the class tree", c.Class == "beginner" && c.Class == data.StartClass().ID},
 			{"level 1 with no EXP", c.Level == 1 && c.Exp == 0},
-			{"no points, so its own stats are the starting stats", c.Points == (gamedata.Stats{}) && own(svc, c) == data.StartClass().BaseStats},
+			{
+				"no points, so its own stats are the starting stats",
+				c.Points == (gamedata.Stats{}) && own(svc, c) == data.StartClass().BaseStats,
+			},
 			{"no unspent points, and the free reset left", c.UnspentPoints == 0 && !c.FreeResetUsed},
 			{"HP full and no energy: 124 and 0 for a level 1 Beginner", c.HP == 124 && c.Energy == 0},
-			{"starts in the town at its player spawn, facing its way", c.MapID == town.ID && c.X == town.PlayerSpawn.X && c.Z == town.PlayerSpawn.Z && c.Yaw == float32(town.SpawnYaw)},
+			{
+				"starts in the town at its player spawn, facing its way",
+				c.MapID == town.ID && c.X == town.PlayerSpawn.X && c.Z == town.PlayerSpawn.Z &&
+					c.Yaw == float32(town.SpawnYaw),
+			},
 			{"stored", len(store.chars) == 1},
-			{"returned as stored, with the store's updated_at", reflect.DeepEqual(c, store.chars[c.ID]) && !c.UpdatedAt.IsZero()},
+			{
+				"returned as stored, with the store's updated_at",
+				reflect.DeepEqual(c, store.chars[c.ID]) && !c.UpdatedAt.IsZero(),
+			},
 		}
 		for _, ck := range checks {
 			if !ck.ok {
@@ -207,13 +217,28 @@ func TestSaves(t *testing.T) {
 	}
 
 	t.Run("a checkpoint updates the class, position, HP, energy and the whole progression", func(t *testing.T) {
-		cp := model.Checkpoint{ID: c.ID, Class: "warrior", MapID: "forest", X: 300, Y: 608, HP: 150, Energy: 6, Level: 2, Exp: 12, Points: gamedata.Stats{STR: 3}, UnspentPoints: 2, FreeResetUsed: true}
+		cp := model.Checkpoint{
+			ID:            c.ID,
+			Class:         "warrior",
+			MapID:         "forest",
+			X:             300,
+			Y:             608,
+			HP:            150,
+			Energy:        6,
+			Level:         2,
+			Exp:           12,
+			Points:        gamedata.Stats{STR: 3},
+			UnspentPoints: 2,
+			FreeResetUsed: true,
+		}
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
 		got := store.chars[c.ID]
 		if got.Class != "warrior" || got.MapID != "forest" || got.X != 300 || got.Y != 608 || got.HP != 150 || got.Energy != 6 || got.Exp != 12 || got.Level != 2 ||
-			got.Points != cp.Points || got.UnspentPoints != 2 || !got.FreeResetUsed {
+			got.Points != cp.Points ||
+			got.UnspentPoints != 2 ||
+			!got.FreeResetUsed {
 			t.Fatalf("after checkpoint: %+v", got)
 		}
 	})
@@ -237,7 +262,9 @@ func TestSaves(t *testing.T) {
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
-		cp.Quests = []model.Quest{{ID: "sticky_samples", Status: model.QuestActive, Progress: []int{0}, TimesFinished: 1}}
+		cp.Quests = []model.Quest{
+			{ID: "sticky_samples", Status: model.QuestActive, Progress: []int{0}, TimesFinished: 1},
+		}
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
@@ -268,7 +295,19 @@ func TestSaves(t *testing.T) {
 
 	// A skill or trait the data no longer has is kept as it was, and play goes on without it, so a data change can't stop a character's saves.
 	t.Run("a checkpoint saves the skill points and traits, those the data lacks too", func(t *testing.T) {
-		cp := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 2, UnspentSkillPoints: 2, Skills: []model.SkillPoints{{ID: "fireball", Points: 1, Trait: "ember"}, {ID: "spark", Points: 25, Trait: "sparkle"}, {ID: "strike", Points: 25, Trait: "concussion"}, {ID: "throw", Points: 3}}}
+		cp := model.Checkpoint{
+			ID:                 c.ID,
+			Class:              "beginner",
+			MapID:              "town",
+			Level:              2,
+			UnspentSkillPoints: 2,
+			Skills: []model.SkillPoints{
+				{ID: "fireball", Points: 1, Trait: "ember"},
+				{ID: "spark", Points: 25, Trait: "sparkle"},
+				{ID: "strike", Points: 25, Trait: "concussion"},
+				{ID: "throw", Points: 3},
+			},
+		}
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
 		}
@@ -299,7 +338,13 @@ func TestSaves(t *testing.T) {
 		cp := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 2, Timers: []model.SkillTimer{
 			{Skill: "iron_body", Kind: model.CooldownTimer, Until: end.Add(30 * time.Second)},
 			{Skill: "iron_body", Kind: model.BuffTimer, Until: end, Points: 3, Trait: "iron_wall"},
-			{Skill: "war_cry", Kind: model.BuffTimer, Until: end, Points: 10, Trait: "frenzy"}, // a trait the data lacks, kept as a skill it lacks would be
+			{
+				Skill:  "war_cry",
+				Kind:   model.BuffTimer,
+				Until:  end,
+				Points: 10,
+				Trait:  "frenzy",
+			}, // a trait the data lacks, kept as a skill it lacks would be
 		}}
 		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 			t.Fatal(err)
@@ -332,102 +377,152 @@ func TestSaves(t *testing.T) {
 		}
 	})
 
-	t.Run("a checkpoint's waypoints add to those found, and one with no id or listed twice saves nothing", func(t *testing.T) {
-		at := time.Now().UTC()
-		cp := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 1, Waypoints: []model.Waypoint{{ID: "town", FoundAt: at}}}
-		if err := svc.SaveCheckpoint(ctx, cp); err != nil {
-			t.Fatal(err)
-		}
-		for _, bad := range [][]model.Waypoint{{{FoundAt: at}}, {{ID: "west", FoundAt: at}, {ID: "west", FoundAt: at}}} {
-			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "cave", Level: 1, Waypoints: bad}); !errors.Is(err, kernel.ErrBadWaypoint) {
-				t.Fatalf("%+v: %v", bad, err)
+	t.Run(
+		"a checkpoint's waypoints add to those found, and one with no id or listed twice saves nothing",
+		func(t *testing.T) {
+			at := time.Now().UTC()
+			cp := model.Checkpoint{
+				ID:        c.ID,
+				Class:     "beginner",
+				MapID:     "town",
+				Level:     1,
+				Waypoints: []model.Waypoint{{ID: "town", FoundAt: at}},
 			}
-		}
-		if got, err := svc.Waypoints(ctx, c.ID); err != nil || !reflect.DeepEqual(got, cp.Waypoints) || store.chars[c.ID].MapID != "town" {
-			t.Fatalf("waypoints %+v (%v) on %s; want the town's alone, the refused ones moving nothing", got, err, store.chars[c.ID].MapID)
-		}
-	})
-
-	t.Run("a checkpoint's explored place replaces what the character uncovered of it, a checkpoint without one leaves it, and a bad one saves nothing", func(t *testing.T) {
-		base := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 1}
-		if _, found, err := svc.Explored(ctx, c.ID, "greyfang_cave"); err != nil || found {
-			t.Fatalf("before any: found %v (%v)", found, err)
-		}
-		first := base
-		first.Explored = &model.Explored{Place: "greyfang_cave", Cells: []byte{1, 0xff}, Count: 9}
-		if err := svc.SaveCheckpoint(ctx, first); err != nil {
-			t.Fatal(err)
-		}
-		if err := svc.SaveCheckpoint(ctx, base); err != nil {
-			t.Fatal(err)
-		}
-		got, found, err := svc.Explored(ctx, c.ID, "greyfang_cave")
-		if err != nil || !found || !reflect.DeepEqual(got, *first.Explored) {
-			t.Fatalf("explored %+v (found %v, %v); want the first checkpoint's, kept by one with none", got, found, err)
-		}
-		more := base
-		more.Explored = &model.Explored{Place: "greyfang_cave", Cells: []byte{1, 0xff, 0xff}, Count: 17}
-		other := base
-		other.Explored = &model.Explored{Place: "spore_caves", Cells: []byte{1, 1}, Count: 1}
-		for _, cp := range []model.Checkpoint{more, other} {
 			if err := svc.SaveCheckpoint(ctx, cp); err != nil {
 				t.Fatal(err)
 			}
-		}
-		if got, _, _ := svc.Explored(ctx, c.ID, "greyfang_cave"); !reflect.DeepEqual(got, *more.Explored) {
-			t.Fatalf("explored %+v; want the later one, which replaces", got)
-		}
-		if got, found, _ := svc.Explored(ctx, c.ID, "spore_caves"); !found || got.Count != 1 {
-			t.Fatalf("another place's %+v (%v); want its own", got, found)
-		}
-		for name, bad := range map[string]*model.Explored{
-			"no place":   {Cells: []byte{1}, Count: 1},
-			"no cells":   {Place: "x", Count: 1},
-			"too many":   {Place: "x", Cells: make([]byte, model.MaxExploredBytes+1), Count: 1},
-			"a negative": {Place: "x", Cells: []byte{1}, Count: -1},
-		} {
-			cp := base
-			cp.MapID, cp.Explored = "cave", bad
-			if err := svc.SaveCheckpoint(ctx, cp); !errors.Is(err, kernel.ErrBadExplored) {
-				t.Errorf("%s: %v; want ErrBadExplored", name, err)
+			for _, bad := range [][]model.Waypoint{{{FoundAt: at}}, {{ID: "west", FoundAt: at}, {ID: "west", FoundAt: at}}} {
+				if err := svc.SaveCheckpoint(
+					ctx,
+					model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "cave", Level: 1, Waypoints: bad},
+				); !errors.Is(
+					err,
+					kernel.ErrBadWaypoint,
+				) {
+					t.Fatalf("%+v: %v", bad, err)
+				}
 			}
-		}
-		if store.chars[c.ID].MapID != "town" {
-			t.Fatal("a refused checkpoint moved the character")
-		}
-	})
+			if got, err := svc.Waypoints(
+				ctx,
+				c.ID,
+			); err != nil || !reflect.DeepEqual(got, cp.Waypoints) ||
+				store.chars[c.ID].MapID != "town" {
+				t.Fatalf(
+					"waypoints %+v (%v) on %s; want the town's alone, the refused ones moving nothing",
+					got,
+					err,
+					store.chars[c.ID].MapID,
+				)
+			}
+		},
+	)
 
-	t.Run("found waypoints add to those found, each once, and one found keeps its time; one with no id or listed twice saves nothing", func(t *testing.T) {
-		first := time.Now().UTC().Add(-time.Hour)
-		if err := svc.FindWaypoints(ctx, c.ID, []model.Waypoint{{ID: "west", FoundAt: first}, {ID: "north", FoundAt: first}}); err != nil {
-			t.Fatal(err)
-		}
-		later := time.Now().UTC()
-		if err := svc.FindWaypoints(ctx, c.ID, []model.Waypoint{{ID: "west", FoundAt: later}, {ID: "south", FoundAt: later}}); err != nil {
-			t.Fatal(err)
-		}
-		for _, bad := range [][]model.Waypoint{{{FoundAt: later}}, {{ID: "east", FoundAt: later}, {ID: "east", FoundAt: later}}} {
-			if err := svc.FindWaypoints(ctx, c.ID, bad); !errors.Is(err, kernel.ErrBadWaypoint) {
-				t.Fatalf("%+v: %v", bad, err)
+	t.Run(
+		"a checkpoint's explored place replaces what the character uncovered of it, a checkpoint without one leaves it, and a bad one saves nothing",
+		func(t *testing.T) {
+			base := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 1}
+			if _, found, err := svc.Explored(ctx, c.ID, "greyfang_cave"); err != nil || found {
+				t.Fatalf("before any: found %v (%v)", found, err)
 			}
-		}
-		got, err := svc.Waypoints(ctx, c.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		times := map[string]time.Time{}
-		for _, w := range got {
-			times[w.ID] = w.FoundAt
-		}
-		if times["west"] != first || times["north"] != first || times["south"] != later || times["east"] != (time.Time{}) {
-			t.Fatalf("found %+v; want west and north as first found them, south added, east never", got)
-		}
-	})
+			first := base
+			first.Explored = &model.Explored{Place: "greyfang_cave", Cells: []byte{1, 0xff}, Count: 9}
+			if err := svc.SaveCheckpoint(ctx, first); err != nil {
+				t.Fatal(err)
+			}
+			if err := svc.SaveCheckpoint(ctx, base); err != nil {
+				t.Fatal(err)
+			}
+			got, found, err := svc.Explored(ctx, c.ID, "greyfang_cave")
+			if err != nil || !found || !reflect.DeepEqual(got, *first.Explored) {
+				t.Fatalf(
+					"explored %+v (found %v, %v); want the first checkpoint's, kept by one with none",
+					got,
+					found,
+					err,
+				)
+			}
+			more := base
+			more.Explored = &model.Explored{Place: "greyfang_cave", Cells: []byte{1, 0xff, 0xff}, Count: 17}
+			other := base
+			other.Explored = &model.Explored{Place: "spore_caves", Cells: []byte{1, 1}, Count: 1}
+			for _, cp := range []model.Checkpoint{more, other} {
+				if err := svc.SaveCheckpoint(ctx, cp); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got, _, _ := svc.Explored(ctx, c.ID, "greyfang_cave"); !reflect.DeepEqual(got, *more.Explored) {
+				t.Fatalf("explored %+v; want the later one, which replaces", got)
+			}
+			if got, found, _ := svc.Explored(ctx, c.ID, "spore_caves"); !found || got.Count != 1 {
+				t.Fatalf("another place's %+v (%v); want its own", got, found)
+			}
+			for name, bad := range map[string]*model.Explored{
+				"no place":   {Cells: []byte{1}, Count: 1},
+				"no cells":   {Place: "x", Count: 1},
+				"too many":   {Place: "x", Cells: make([]byte, model.MaxExploredBytes+1), Count: 1},
+				"a negative": {Place: "x", Cells: []byte{1}, Count: -1},
+			} {
+				cp := base
+				cp.MapID, cp.Explored = "cave", bad
+				if err := svc.SaveCheckpoint(ctx, cp); !errors.Is(err, kernel.ErrBadExplored) {
+					t.Errorf("%s: %v; want ErrBadExplored", name, err)
+				}
+			}
+			if store.chars[c.ID].MapID != "town" {
+				t.Fatal("a refused checkpoint moved the character")
+			}
+		},
+	)
+
+	t.Run(
+		"found waypoints add to those found, each once, and one found keeps its time; one with no id or listed twice saves nothing",
+		func(t *testing.T) {
+			first := time.Now().UTC().Add(-time.Hour)
+			if err := svc.FindWaypoints(
+				ctx,
+				c.ID,
+				[]model.Waypoint{{ID: "west", FoundAt: first}, {ID: "north", FoundAt: first}},
+			); err != nil {
+				t.Fatal(err)
+			}
+			later := time.Now().UTC()
+			if err := svc.FindWaypoints(
+				ctx,
+				c.ID,
+				[]model.Waypoint{{ID: "west", FoundAt: later}, {ID: "south", FoundAt: later}},
+			); err != nil {
+				t.Fatal(err)
+			}
+			for _, bad := range [][]model.Waypoint{{{FoundAt: later}}, {{ID: "east", FoundAt: later}, {ID: "east", FoundAt: later}}} {
+				if err := svc.FindWaypoints(ctx, c.ID, bad); !errors.Is(err, kernel.ErrBadWaypoint) {
+					t.Fatalf("%+v: %v", bad, err)
+				}
+			}
+			got, err := svc.Waypoints(ctx, c.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			times := map[string]time.Time{}
+			for _, w := range got {
+				times[w.ID] = w.FoundAt
+			}
+			if times["west"] != first || times["north"] != first || times["south"] != later ||
+				times["east"] != (time.Time{}) {
+				t.Fatalf("found %+v; want west and north as first found them, south added, east never", got)
+			}
+		},
+	)
 
 	t.Run("a checkpoint with a class the game data lacks saves nothing", func(t *testing.T) {
 		before := store.chars[c.ID]
 		for _, class := range []kernel.Class{"", "paladin"} {
-			if err := svc.SaveCheckpoint(ctx, model.Checkpoint{ID: c.ID, Class: class, MapID: "cave"}); !errors.Is(err, kernel.ErrClassUnavailable) {
+			if err := svc.SaveCheckpoint(
+				ctx,
+				model.Checkpoint{ID: c.ID, Class: class, MapID: "cave"},
+			); !errors.Is(
+				err,
+				kernel.ErrClassUnavailable,
+			) {
 				t.Fatalf("class %q: %v", class, err)
 			}
 		}

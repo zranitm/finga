@@ -92,19 +92,36 @@ func TestABattlesBotsTakePointsAndKeepOutOfTheOtherBase(t *testing.T) {
 				gap := math.Hypot(p.State.X-base.At.X, p.State.Z-base.At.Z) - base.Radius
 				switch {
 				case gap < 0:
-					t.Fatalf("at tick %d a bot of side %d stood at (%.1f, %.1f), in the other side's base", d.Tick, s+1, p.State.X, p.State.Z)
+					t.Fatalf(
+						"at tick %d a bot of side %d stood at (%.1f, %.1f), in the other side's base",
+						d.Tick,
+						s+1,
+						p.State.X,
+						p.State.Z,
+					)
 				case gap > 1.5:
 					delete(edge, p.ID)
 				case edge[p.ID] == 0:
 					edge[p.ID] = d.Tick
 				case d.Tick-edge[p.ID] > ticks(3*time.Second):
-					t.Fatalf("a bot of side %d stood at the other base's edge from tick %d to %d, at (%.1f, %.1f); want it gone within 3 s", s+1, edge[p.ID], d.Tick, p.State.X, p.State.Z)
+					t.Fatalf(
+						"a bot of side %d stood at the other base's edge from tick %d to %d, at (%.1f, %.1f); want it gone within 3 s",
+						s+1,
+						edge[p.ID],
+						d.Tick,
+						p.State.X,
+						p.State.Z,
+					)
 				}
 			}
 		}
 		for id, s := range bb.side {
 			if frames[id] < 20 {
-				t.Fatalf("Ayla saw a bot of side %d in %d frames; want it seen moving a second at least", s+1, frames[id])
+				t.Fatalf(
+					"Ayla saw a bot of side %d in %d frames; want it seen moving a second at least",
+					s+1,
+					frames[id],
+				)
 			}
 		}
 		var reach []float64
@@ -113,7 +130,10 @@ func TestABattlesBotsTakePointsAndKeepOutOfTheOtherBase(t *testing.T) {
 		}
 		slices.Sort(reach)
 		if len(reach) != 3 || reach[0] > 45 || reach[1] < 50 {
-			t.Fatalf("side 1's three bots got as far east as x = %v in the fight's first 8 s; want one stopping at the west point, by x = 38, and two going on past it, as half of three is one", reach)
+			t.Fatalf(
+				"side 1's three bots got as far east as x = %v in the fight's first 8 s; want one stopping at the west point, by x = 38, and two going on past it, as half of three is one",
+				reach,
+			)
 		}
 		var held [3]bool
 		for _, st := range worldtest.TicksMatchState(bb.sink) {
@@ -123,7 +143,12 @@ func TestABattlesBotsTakePointsAndKeepOutOfTheOtherBase(t *testing.T) {
 		}
 		got := bb.results.All()
 		if !held[1] || !held[2] || len(got) != 1 || got[0].Score[0] == 0 || got[0].Score[1] == 0 {
-			t.Fatalf("held by side 1 %v, side 2 %v, outcomes %+v; want each side's bots taking a point and scoring", held[1], held[2], got)
+			t.Fatalf(
+				"held by side 1 %v, side 2 %v, outcomes %+v; want each side's bots taking a point and scoring",
+				held[1],
+				held[2],
+				got,
+			)
 		}
 	})
 }
@@ -153,11 +178,20 @@ func TestABattlesBotsGoOnFromAPointTheirSideHolds(t *testing.T) {
 				case k == east:
 					was[p.ID] = true
 				case k >= 0 && was[p.ID]:
-					t.Logf("a bot went on from the east point, held from tick %d, to point %d at tick %d", heldSince, k, d.Tick)
+					t.Logf(
+						"a bot went on from the east point, held from tick %d, to point %d at tick %d",
+						heldSince,
+						k,
+						d.Tick,
+					)
 					return
 				}
 			}
 		}
-		t.Fatalf("%d of side 2's bots stood in the east point once it was theirs from tick %d, and none went on to another", len(was), heldSince)
+		t.Fatalf(
+			"%d of side 2's bots stood in the east point once it was theirs from tick %d, and none went on to another",
+			len(was),
+			heldSince,
+		)
 	})
 }

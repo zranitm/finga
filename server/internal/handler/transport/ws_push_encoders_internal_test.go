@@ -56,13 +56,19 @@ func (w *watched) Unencoded(pushType string) {
 func TestAPushWithoutAnEncoderIsCountedAndLogged(t *testing.T) {
 	w := &watched{}
 	logs := &bytes.Buffer{}
-	NewOutbox(w, w, slog.New(slog.NewJSONHandler(logs, nil)), NewEncoders()).Deliver(model.Delivery{Tick: 9, Event: unknownPush{}})
+	NewOutbox(
+		w,
+		w,
+		slog.New(slog.NewJSONHandler(logs, nil)),
+		NewEncoders(),
+	).Deliver(model.Delivery{Tick: 9, Event: unknownPush{}})
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.sent != 0 || len(w.unencoded) != 1 || w.unencoded[0] != "unknownPush" {
 		t.Fatalf("sent %d, counted %v; want nothing sent and pushA counted once", w.sent, w.unencoded)
 	}
-	if got := logs.String(); !strings.Contains(got, `"level":"ERROR"`) || !strings.Contains(got, `"push":"unknownPush"`) {
+	if got := logs.String(); !strings.Contains(got, `"level":"ERROR"`) ||
+		!strings.Contains(got, `"push":"unknownPush"`) {
 		t.Fatalf("logged %q, want an error naming the push's type", got)
 	}
 }

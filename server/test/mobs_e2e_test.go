@@ -17,7 +17,11 @@ import (
 func loneSlime(t testing.TB) e2etest.DataEdit {
 	camp := e2etest.Spots(t).Slimes
 	at := fmt.Sprintf("name: slimes, at: [%v, %v], radius: ", camp.At.X, camp.At.Z)
-	return e2etest.DataEdit{File: "regions/willowmere.yaml", Old: at + fmt.Sprintf("%v, mob: green_slime, max: %d,", camp.Radius, camp.Max), New: at + "0.5, mob: green_slime, max: 1,"}
+	return e2etest.DataEdit{
+		File: "regions/willowmere.yaml",
+		Old:  at + fmt.Sprintf("%v, mob: green_slime, max: %d,", camp.Radius, camp.Max),
+		New:  at + "0.5, mob: green_slime, max: 1,",
+	}
 }
 
 // biters have the green slimes outlast any fight in super armor and bite, 0.75 m out; still ones don't walk.
@@ -34,8 +38,16 @@ func slowBiters(still bool, windup string) []e2etest.DataEdit {
 		bite = "{use: bite, windup: " + windup + "}"
 	}
 	return []e2etest.DataEdit{
-		{File: "mobs.yaml", Old: "    name: Green Slime\n    level: 1\n    hp: 34\n", New: "    name: Green Slime\n    level: 1\n    hp: 1000000\n"},
-		{File: "mobs.yaml", Old: greenSlimeBody, New: "    exp: 8\n    speed: " + speed + "\n    radius: 0.5\n    height: 0.875\n    behavior: patrol\n    super_armor: true\n    attacks: [" + bite + "]\n"},
+		{
+			File: "mobs.yaml",
+			Old:  "    name: Green Slime\n    level: 1\n    hp: 34\n",
+			New:  "    name: Green Slime\n    level: 1\n    hp: 1000000\n",
+		},
+		{
+			File: "mobs.yaml",
+			Old:  greenSlimeBody,
+			New:  "    exp: 8\n    speed: " + speed + "\n    radius: 0.5\n    height: 0.875\n    behavior: patrol\n    super_armor: true\n    attacks: [" + bite + "]\n",
+		},
 	}
 }
 
@@ -89,13 +101,20 @@ func TestMobsFightBack(t *testing.T) {
 			}
 		}
 		if furthest > side+0.001 || furthest < side-0.03 {
-			t.Fatalf("the player got to x %v pressing into the slime; want them stopped at its side, %v", furthest, side)
+			t.Fatalf(
+				"the player got to x %v pressing into the slime; want them stopped at its side, %v",
+				furthest,
+				side,
+			)
 		}
 	})
 
 	t.Run("C12/a-bite-lands-after-its-windup-and-stepping-out-dodges-it", func(t *testing.T) {
 		t.Parallel()
-		s := newStackOver(t, e2etest.GameData(t, append(slowBiters(true, "1500ms"), loneSlime(t))...)) // a long windup, so a client running late in a starved CI still steps out within it
+		s := newStackOver(
+			t,
+			e2etest.GameData(t, append(slowBiters(true, "1500ms"), loneSlime(t))...),
+		) // a long windup, so a client running late in a starved CI still steps out within it
 		slime := groundSlime(t, s)
 		token, id := s.CreateCharacter(t, "biten", "Biten", "warrior")
 		s.Place(t, id, "willowmere", beside(slime, -1.25), 144, 0) // 0.375 m clear of it, inside the bite's 0.75
@@ -168,7 +187,9 @@ func TestMobsFightBack(t *testing.T) {
 			if dl, is := m.Data.(*clientv1.Delta); is {
 				for _, mv := range dl.GetMobs() {
 					// turned within 45° of the way the hitter went
-					turned = turned || mv.GetId() == slime.GetId() && d*(mv.GetX()-at.X) >= 1.25 && d*math.Sin(float64(mv.GetYaw())) > math.Sqrt(0.5)
+					turned = turned ||
+						mv.GetId() == slime.GetId() && d*(mv.GetX()-at.X) >= 1.25 &&
+							d*math.Sin(float64(mv.GetYaw())) > math.Sqrt(0.5)
 				}
 			}
 			return turned
@@ -176,7 +197,10 @@ func TestMobsFightBack(t *testing.T) {
 		if turned {
 			return
 		}
-		t.Fatalf("the slime stayed by the near player at %+v; want it gone 1.25 m after the player who hit it within its 5 s provoke", at)
+		t.Fatalf(
+			"the slime stayed by the near player at %+v; want it gone 1.25 m after the player who hit it within its 5 s provoke",
+			at,
+		)
 	})
 }
 

@@ -100,7 +100,9 @@ func (a *Arena) turn(mb *mob, players []Body) {
 		return
 	}
 	if !ok && (had != kernel.CharacterID{} || mb.spawn == noSpawn && !mb.calm) {
-		a.giveUp(mb) // one that lost its target from sight, or a standing boss with nobody left to fight, walks home, and a boss calms there
+		a.giveUp(
+			mb,
+		) // one that lost its target from sight, or a standing boss with nobody left to fight, walks home, and a boss calms there
 		return
 	}
 	if !ok {
@@ -177,7 +179,11 @@ func (a *Arena) targetOf(mb *mob, players []Body) (Body, bool) {
 	if held && a.sees(mb, players[k]) {
 		mb.seenAt = a.tick
 	}
-	if p, ok := a.provokerOf(mb, players); ok && (!held || p.ID == mb.target || a.tick >= mb.targetAt+a.ticks(targetHold)) {
+	if p, ok := a.provokerOf(
+		mb,
+		players,
+	); ok &&
+		(!held || p.ID == mb.target || a.tick >= mb.targetAt+a.ticks(targetHold)) {
 		a.take(mb, p.ID)
 		if a.sees(mb, p) {
 			mb.seenAt = a.tick
@@ -191,7 +197,8 @@ func (a *Arena) targetOf(mb *mob, players []Body) (Body, bool) {
 	found := false
 	near := a.playersNear(mb.x, mb.z, mb.x, mb.z, a.data.MobRules().Sight)
 	for i, ok := near.next(); ok; i, ok = near.next() {
-		if p := players[i]; a.sees(mb, p) && !mb.forgets(p.ID) && (!found || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
+		if p := players[i]; a.sees(mb, p) && !mb.forgets(p.ID) &&
+			(!found || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
 			best, found = p, true
 		}
 	}
@@ -209,7 +216,10 @@ func (a *Arena) take(mb *mob, id kernel.CharacterID) {
 
 // sees is whether p is within the mob's sight in x and z, which a calm standing boss has none of, their feet from sightBelow under its own to sightAbove over, out of towns, and they haven't made it lose sight of them; solids hide nobody.
 func (a *Arena) sees(mb *mob, p Body) bool {
-	return !mb.calm && nav.Distance(p.at(), mb.at()) <= a.data.MobRules().Sight && p.Y >= mb.y-sightBelow && p.Y <= mb.y+sightAbove && !mb.lost(p.ID) && !a.inTown(p.at())
+	return !mb.calm && nav.Distance(p.at(), mb.at()) <= a.data.MobRules().Sight && p.Y >= mb.y-sightBelow &&
+		p.Y <= mb.y+sightAbove &&
+		!mb.lost(p.ID) &&
+		!a.inTown(p.at())
 }
 
 // afterBlow is the tick a span d that a blow starts runs out: blows land after the tick's turns, so it counts from the next.
@@ -311,7 +321,11 @@ func (a *Arena) shortOfMobs(mb *mob, to nav.Point) nav.Point {
 // mobAhead is how far mb goes along (ux, uz) before a mob cuts it, if one does within dist, and before it would be crowdedBy deeper into any mob than now.
 func (a *Arena) mobAhead(mb *mob, ux, uz, dist float64) (cut, deep float64, found bool) {
 	cut, deep = dist, math.Inf(1)
-	tx, tz := mb.x+float64(dist*ux), mb.z+float64(dist*uz) // a mob further than both widths from the way neither cuts it nor comes nearer than dist
+	tx, tz := mb.x+float64(
+		dist*ux,
+	), mb.z+float64(
+		dist*uz,
+	) // a mob further than both widths from the way neither cuts it nor comes nearer than dist
 	near := a.mobsNear(min(mb.x, tx), min(mb.z, tz), max(mb.x, tx), max(mb.z, tz), mb.def.Radius+a.bodies.reach)
 	for o, ok := near.next(); ok; o, ok = near.next() {
 		if o == mb || o.y >= mb.y+mb.def.Height || mb.y >= o.y+o.def.Height {
@@ -328,7 +342,11 @@ func (a *Arena) mobAhead(mb *mob, ux, uz, dist float64) (cut, deep float64, foun
 		if t := max(0, along-math.Sqrt(float64(r*r)-across)); t < cut {
 			cut, found = t, true
 		}
-		if near := min(apart, r) - crowdedBy; near > 0 && float64(near*near) > across { // as near as it comes crowdedBy deeper than now
+		if near := min(
+			apart,
+			r,
+		) - crowdedBy; near > 0 &&
+			float64(near*near) > across { // as near as it comes crowdedBy deeper than now
 			deep = min(deep, along-math.Sqrt(float64(near*near)-across))
 		}
 	}
@@ -446,7 +464,10 @@ func (a *Arena) throw(mb *mob) {
 		return
 	}
 	at := mb.def.Attacks[mb.attack]
-	a.shots = append(a.shots, &shot{mob: mb, attack: mb.attack, x: mb.x, y: mb.y + mb.def.Height/2, z: mb.z, dx: ux, dz: uz, left: at.Range})
+	a.shots = append(
+		a.shots,
+		&shot{mob: mb, attack: mb.attack, x: mb.x, y: mb.y + mb.def.Height/2, z: mb.z, dx: ux, dz: uz, left: at.Range},
+	)
 }
 
 // fly moves each spit a tick: it lands on the first player its path meets, and ends there, at a solid or a rise, or at its range.
@@ -469,7 +490,10 @@ func (a *Arena) fly() {
 // ballStep moves at's ball, its centre at (x, y, z), move along (dx, dz): to its end, and how far it went, short of move where a solid or a rise stopped it; a barrier or a cliff's face stops bodies, not shots.
 func (a *Arena) ballStep(at gamedata.MobAttack, x, y, z, dx, dz, move float64) (nav.Point, float64) {
 	r := at.Size / 2
-	ball := sim.Params{Radius: r, Height: at.Size} // a body that steps onto nothing, so any solid or rise over its bottom stops it
+	ball := sim.Params{
+		Radius: r,
+		Height: at.Size,
+	} // a body that steps onto nothing, so any solid or rise over its bottom stops it
 	g := a.m.Geometry
 	g.Terrain.Barrier, g.Terrain.Face = nil, nil
 	s := sim.Push(sim.State{X: x, Y: y - r, Z: z}, float64(dx*move), float64(dz*move), g, ball)
@@ -523,7 +547,10 @@ func sweeps(p Body, from nav.Point, ux, uz, dist, r, lo, hi float64) (float64, b
 	px, pz := p.X-from.X, p.Z-from.Z
 	along := float64(px*ux) + float64(pz*uz)
 	t := max(0, min(along, dist))
-	return along, nav.Distance(nav.Point{X: px, Z: pz}, nav.Point{X: float64(t * ux), Z: float64(t * uz)}) <= r+p.Radius+touchSlack
+	return along, nav.Distance(
+		nav.Point{X: px, Z: pz},
+		nav.Point{X: float64(t * ux), Z: float64(t * uz)},
+	) <= r+p.Radius+touchSlack
 }
 
 // crowded reports whether mb has no place of its own: a mob standing still overlaps its body at all, or any mob, walking or not, by more than crowdedBy.
@@ -581,7 +608,11 @@ func (a *Arena) readyOn(mb *mob, players []Body) (Body, int) {
 	near := a.playersNear(mb.x, mb.z, mb.x, mb.z, mb.reach()+a.near.reach)
 	for i, ok := near.next(); ok; i, ok = near.next() {
 		p := players[i]
-		if j := a.readyFor(mb, p); j >= 0 && (k < 0 || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
+		if j := a.readyFor(
+			mb,
+			p,
+		); j >= 0 &&
+			(k < 0 || nav.Distance(p.at(), mb.at()) < nav.Distance(best.at(), mb.at())) {
 			best, k = p, j
 		}
 	}
@@ -628,7 +659,12 @@ func (mb *mob) lands(k int, p Body) bool {
 	switch at.Kind {
 	case gamedata.Front:
 		aim := model.Aim{X: mb.x, Y: mb.y, Z: mb.z, Yaw: float64(mb.yaw)}
-		arc := gamedata.Shape{Kind: gamedata.ArcShape, Radius: mb.def.Radius + at.Reach, Angle: frontAngle, Height: mb.def.Height}
+		arc := gamedata.Shape{
+			Kind:   gamedata.ArcShape,
+			Radius: mb.def.Radius + at.Reach,
+			Angle:  frontAngle,
+			Height: mb.def.Height,
+		}
 		return mb.touches(p, 0) || len(model.Reached(aim, arc, []model.Body{p.Body}, 1)) > 0
 	case gamedata.Leap, gamedata.Around:
 		return mb.touches(p, at.Spread)

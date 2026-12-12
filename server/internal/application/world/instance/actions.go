@@ -39,7 +39,14 @@ type windUp struct {
 }
 
 // begin starts p's action at start, landing its hit at once if it falls this tick, else when due: a skill up to castSlack early counts from start, its hit too.
-func (i *Instance) begin(p *player, kind actionKind, start, length uint64, t gamedata.Timing, cancelable bool, hit func()) {
+func (i *Instance) begin(
+	p *player,
+	kind actionKind,
+	start, length uint64,
+	t gamedata.Timing,
+	cancelable bool,
+	hit func(),
+) {
 	i.cancelTeleport(p, model.TeleportActed)
 	hitAt, cancelAt := model.ActionPoints(length, t.Hit, t.Cancel)
 	p.action = action{kind: kind, cancelable: cancelable, cancelAt: start + cancelAt, end: start + length}

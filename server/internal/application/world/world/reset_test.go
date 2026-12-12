@@ -27,7 +27,12 @@ type fakeCharges struct {
 	asked []uuid.UUID
 }
 
-func (f *fakeCharges) Charged(_ context.Context, _ kernel.CharacterID, cause string, key uuid.UUID) (model.Wallet, bool, error) {
+func (f *fakeCharges) Charged(
+	_ context.Context,
+	_ kernel.CharacterID,
+	cause string,
+	key uuid.UUID,
+) (model.Wallet, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if cause != "reset" {
@@ -52,8 +57,16 @@ func (f *fakeCharges) keys() []uuid.UUID {
 func TestAJoinAppliesAResetItsChargeWasMadeFor(t *testing.T) {
 	account := kernel.NewAccountID()
 	ayla := model.Character{
-		ID: kernel.NewCharacterID(), Account: account, Name: "Ayla", Class: kernel.Class("warrior"), Level: 3, HP: 100, MapID: "willowmere", X: 17, Z: 20,
-		Points: model.Points{Spent: gamedata.Stats{STR: 8}, FreeResetUsed: true, PaidResets: 1},
+		ID:      kernel.NewCharacterID(),
+		Account: account,
+		Name:    "Ayla",
+		Class:   kernel.Class("warrior"),
+		Level:   3,
+		HP:      100,
+		MapID:   "willowmere",
+		X:       17,
+		Z:       20,
+		Points:  model.Points{Spent: gamedata.Stats{STR: 8}, FreeResetUsed: true, PaidResets: 1},
 	}
 	join := func(t *testing.T, c model.Character, f *fakeCharges, saver *fakeSaver) (*worldtest.Sink, error) {
 		t.Helper()

@@ -58,8 +58,18 @@ var match = copytest.Match{
 func copied(bug func(*to)) func(from) to {
 	return func(f from) to {
 		t := to{
-			ID: f.ID.String(), Title: f.Name, Count: int64(f.Count), LastsMs: f.Lasts.Milliseconds(), Parts: slices.Clone(f.Parts), Best: f.Best,
-			Scores: f.Scores, At: f.At, Open: f.Open, Shut: f.Shut, Kind: f.Kind, Computed: 1,
+			ID:       f.ID.String(),
+			Title:    f.Name,
+			Count:    int64(f.Count),
+			LastsMs:  f.Lasts.Milliseconds(),
+			Parts:    slices.Clone(f.Parts),
+			Best:     f.Best,
+			Scores:   f.Scores,
+			At:       f.At,
+			Open:     f.Open,
+			Shut:     f.Shut,
+			Kind:     f.Kind,
+			Computed: 1,
 		}
 		if bug != nil {
 			bug(&t)
@@ -146,12 +156,21 @@ func flatten(swap bool) func(nested) flat {
 // A rename names where a value lands however the shape changes: a nested field flattened, or a whole struct's, a map's keys and values in a list.
 func TestRenamesFollowAChangeOfShape(t *testing.T) {
 	m := copytest.Match{Renames: map[string]string{
-		"Inner": "", "Points.Spent": "Spent", "Points.Unspent": "UnspentPoints", "Skills.key": "Skills.ID", "Skills.value": "Skills.Points",
+		"Inner":          "",
+		"Points.Spent":   "Spent",
+		"Points.Unspent": "UnspentPoints",
+		"Skills.key":     "Skills.ID",
+		"Skills.value":   "Skills.Points",
 	}}
 	if got := copytest.Diff(m, flatten(false)); len(got) != 0 {
 		t.Fatalf("a faithful copy: %v", got)
 	}
-	if got := copytest.Diff(copytest.Match{Renames: m.Renames, Skip: map[string]string{"Points": "a rename inside wins"}}, flatten(false)); len(got) != 0 {
+	if got := copytest.Diff(
+		copytest.Match{Renames: m.Renames, Skip: map[string]string{"Points": "a rename inside wins"}},
+		flatten(false),
+	); len(
+		got,
+	) != 0 {
 		t.Fatalf("renamed fields inside a skipped struct: %v", got)
 	}
 	if got := copytest.Diff(m, flatten(true)); len(got) != 2 {
@@ -173,7 +192,12 @@ type (
 
 // An embedded struct's fields count once, by their promoted names, through a pointer too; a nil one holds none.
 func TestAnEmbeddedStructsFieldsArePromoted(t *testing.T) {
-	if got := copytest.Diff(copytest.Match{}, func(w wrapped) flatPart { return flatPart{w.Low, w.High, w.Name} }); len(got) != 0 {
+	if got := copytest.Diff(
+		copytest.Match{},
+		func(w wrapped) flatPart { return flatPart{w.Low, w.High, w.Name} },
+	); len(
+		got,
+	) != 0 {
 		t.Fatalf("a faithful copy: %v", got)
 	}
 	if got := copytest.Diff(copytest.Match{}, func(w wrapped) wrapped { return wrapped{Name: w.Name} }); len(got) != 2 {
@@ -185,7 +209,12 @@ type flags struct{ A, B, C bool }
 
 // Any two booleans differ in some fill, so swapping the first and the third shows though they sit two apart.
 func TestEveryTwoBooleansDifferInSomeFill(t *testing.T) {
-	if got := copytest.Diff(copytest.Match{}, func(f flags) flags { return flags{A: f.C, B: f.B, C: f.A} }); len(got) == 0 {
+	if got := copytest.Diff(
+		copytest.Match{},
+		func(f flags) flags { return flags{A: f.C, B: f.B, C: f.A} },
+	); len(
+		got,
+	) == 0 {
 		t.Fatal("the first and third booleans swapped: no difference found")
 	}
 	for name, convert := range map[string]func(flags) flags{

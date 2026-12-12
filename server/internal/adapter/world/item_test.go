@@ -66,7 +66,12 @@ type itemFake struct {
 	err       error
 }
 
-func (f *itemFake) Charged(_ context.Context, owner kernel.CharacterID, cause item.GoldCause, id uuid.UUID) (item.Wallet, bool, error) {
+func (f *itemFake) Charged(
+	_ context.Context,
+	owner kernel.CharacterID,
+	cause item.GoldCause,
+	id uuid.UUID,
+) (item.Wallet, bool, error) {
 	f.owners = append(f.owners, owner)
 	f.charges = append(f.charges, [2]any{cause, id})
 	if f.result.Wallet == nil {
@@ -81,7 +86,11 @@ func (f *itemFake) Debit(_ context.Context, a item.Actor, r item.GoldRequest) (i
 	return f.result, f.err
 }
 
-func (f *itemFake) GrantPieces(_ context.Context, account kernel.AccountID, grants []item.PieceGrant) ([]item.PieceGrant, error) {
+func (f *itemFake) GrantPieces(
+	_ context.Context,
+	account kernel.AccountID,
+	grants []item.PieceGrant,
+) ([]item.PieceGrant, error) {
 	f.accounts = append(f.accounts, account)
 	f.grants = append(f.grants, grants)
 	return f.granted, f.err
@@ -217,7 +226,11 @@ func (f *itemFake) Look(_ context.Context, owner kernel.CharacterID) (item.Look,
 	return f.look, f.err
 }
 
-func (f *itemFake) HandedIn(_ context.Context, owner kernel.CharacterID, asked []item.Completion) ([]item.HandedIn, error) {
+func (f *itemFake) HandedIn(
+	_ context.Context,
+	owner kernel.CharacterID,
+	asked []item.Completion,
+) ([]item.HandedIn, error) {
 	f.owners = append(f.owners, owner)
 	f.lookups = append(f.lookups, asked)
 	if f.handedIn == nil {
@@ -230,11 +243,15 @@ func (f *itemFake) HandedIn(_ context.Context, owner kernel.CharacterID, asked [
 func TestGrantFeatPiecesGrantsEachUnderItsFeat(t *testing.T) {
 	f := &itemFake{granted: []item.PieceGrant{{Piece: "crimson_helm", Cause: item.PieceFromFeat, Ref: "first_boss"}}}
 	account := kernel.NewAccountID()
-	got, err := adapter.NewEquipment(f).GrantFeatPieces(t.Context(), account, []model.FeatPiece{{Piece: "crimson_helm", Feat: "first_boss"}, {Piece: "wanderer_hat", Feat: "level_10"}})
+	got, err := adapter.NewEquipment(f).
+		GrantFeatPieces(t.Context(), account, []model.FeatPiece{{Piece: "crimson_helm", Feat: "first_boss"}, {Piece: "wanderer_hat", Feat: "level_10"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []item.PieceGrant{{Piece: "crimson_helm", Cause: item.PieceFromFeat, Ref: "first_boss"}, {Piece: "wanderer_hat", Cause: item.PieceFromFeat, Ref: "level_10"}}
+	want := []item.PieceGrant{
+		{Piece: "crimson_helm", Cause: item.PieceFromFeat, Ref: "first_boss"},
+		{Piece: "wanderer_hat", Cause: item.PieceFromFeat, Ref: "level_10"},
+	}
 	if !reflect.DeepEqual(f.grants, [][]item.PieceGrant{want}) || f.accounts[0] != account {
 		t.Fatalf("sent %+v for %v", f.grants, f.accounts)
 	}
@@ -253,12 +270,19 @@ func TestLootAsksForAnOwnersDropsEachUnderItsOwnKey(t *testing.T) {
 	if _, err := adapter.NewLoot(f).AddMany(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
-	if f.actors[0] != (item.Actor{Account: in.Account, Character: in.Character}) || len(f.batches) != 1 || len(f.batches[0]) != 2 {
+	if f.actors[0] != (item.Actor{Account: in.Account, Character: in.Character}) || len(f.batches) != 1 ||
+		len(f.batches[0]) != 2 {
 		t.Fatalf("actors %+v, batches %+v", f.actors, f.batches)
 	}
 	for k, d := range f.batches[0] {
 		g := in.Drops[k]
-		want := item.AddRequest{Key: g.Key.String(), TemplateID: g.Template, Quantity: g.Quantity, Cause: item.Cause{Type: item.CauseDrop, ID: g.Key}, Stats: g.Stats}
+		want := item.AddRequest{
+			Key:        g.Key.String(),
+			TemplateID: g.Template,
+			Quantity:   g.Quantity,
+			Cause:      item.Cause{Type: item.CauseDrop, ID: g.Key},
+			Stats:      g.Stats,
+		}
 		if !reflect.DeepEqual(d, want) {
 			t.Fatalf("drop %d: %+v, want %+v", k, d, want)
 		}
@@ -268,8 +292,13 @@ func TestLootAsksForAnOwnersDropsEachUnderItsOwnKey(t *testing.T) {
 // A roll crosses to the item module and back as a copy, as it did through the wire, so neither module sees the other change it.
 func TestARollCrossesAsACopy(t *testing.T) {
 	roll := &progression.ItemStats{PhysicalAttack: 6}
-	f := &itemFake{result: item.Result{Changed: []item.Slot{{Item: &item.Item{Stats: &progression.ItemStats{PhysicalDefense: 3}}}}}}
-	if _, err := adapter.NewLoot(f).AddMany(t.Context(), model.GrantCall{Drops: []model.Grant{{Key: uuidv7.New(), Stats: roll}}}); err != nil {
+	f := &itemFake{
+		result: item.Result{
+			Changed: []item.Slot{{Item: &item.Item{Stats: &progression.ItemStats{PhysicalDefense: 3}}}},
+		},
+	}
+	if _, err := adapter.NewLoot(f).
+		AddMany(t.Context(), model.GrantCall{Drops: []model.Grant{{Key: uuidv7.New(), Stats: roll}}}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := adapter.NewEquipment(f).Give(t.Context(), model.GiftCall{Key: uuidv7.New(), Stats: roll})
@@ -277,8 +306,14 @@ func TestARollCrossesAsACopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	roll.PhysicalAttack, f.result.Changed[0].Item.Stats.PhysicalDefense = 99, 99
-	if f.batches[0][0].Stats.PhysicalAttack != 6 || f.adds[0].Stats.PhysicalAttack != 6 || got.Slots[0].Item.Stats.PhysicalDefense != 3 {
-		t.Fatalf("a roll is shared: sent %+v and %+v, got back %+v", f.batches[0][0].Stats, f.adds[0].Stats, got.Slots[0].Item.Stats)
+	if f.batches[0][0].Stats.PhysicalAttack != 6 || f.adds[0].Stats.PhysicalAttack != 6 ||
+		got.Slots[0].Item.Stats.PhysicalDefense != 3 {
+		t.Fatalf(
+			"a roll is shared: sent %+v and %+v, got back %+v",
+			f.batches[0][0].Stats,
+			f.adds[0].Stats,
+			got.Slots[0].Item.Stats,
+		)
 	}
 }
 
@@ -288,7 +323,19 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 	f := &itemFake{batch: item.Batch{
 		Outcomes: []item.Outcome{
 			{},
-			{Replayed: true, Result: item.Result{Revision: 8, Changed: []item.Slot{{Tab: gamedata.Use, Slot: 1, Item: &item.Item{ID: potion, TemplateID: "red_potion", Quantity: 1}}}}},
+			{
+				Replayed: true,
+				Result: item.Result{
+					Revision: 8,
+					Changed: []item.Slot{
+						{
+							Tab:  gamedata.Use,
+							Slot: 1,
+							Item: &item.Item{ID: potion, TemplateID: "red_potion", Quantity: 1},
+						},
+					},
+				},
+			},
 			{Err: fmt.Errorf("%w: %w", kernel.ErrEtcTabFull, rule)},
 			{Err: kernel.ErrIdempotencyKeyReused},
 			{Err: kernel.ErrUseTabFull},
@@ -296,7 +343,10 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 			{Err: kernel.ErrBadRoll},
 			{Err: errors.New("not a rule")},
 		},
-		Changed:  []item.Slot{{Tab: gamedata.Etc, Slot: 2, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 7}}, {Tab: gamedata.Etc, Slot: 4}},
+		Changed: []item.Slot{
+			{Tab: gamedata.Etc, Slot: 2, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 7}},
+			{Tab: gamedata.Etc, Slot: 4},
+		},
 		Revision: 31,
 	}}
 	got, err := adapter.NewLoot(f).AddMany(t.Context(), model.GrantCall{Drops: make([]model.Grant, 8)})
@@ -307,7 +357,19 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 	want := model.Granted{
 		Outcomes: []model.GrantOutcome{
 			{Kind: model.GrantAdded},
-			{Kind: model.GrantReplayed, Replayed: model.Inventory{Revision: 8, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 1, Item: &model.SlotItem{ID: potion, Template: "red_potion", Quantity: 1}}}}},
+			{
+				Kind: model.GrantReplayed,
+				Replayed: model.Inventory{
+					Revision: 8,
+					Slots: []model.Slot{
+						{
+							Tab:  gamedata.Use,
+							Slot: 1,
+							Item: &model.SlotItem{ID: potion, Template: "red_potion", Quantity: 1},
+						},
+					},
+				},
+			},
 			{Kind: model.GrantNoRoom},
 			{Kind: model.GrantReplayed},
 			{Kind: model.GrantNoRoom},
@@ -315,7 +377,13 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 			{Kind: model.GrantRefused, Reason: badRoll},
 			{Kind: model.GrantRefused},
 		},
-		Added: model.Inventory{Revision: 31, Slots: []model.Slot{{Tab: gamedata.Etc, Slot: 2, Item: &model.SlotItem{ID: gel, Template: "slime_gel", Quantity: 7}}, {Tab: gamedata.Etc, Slot: 4}}},
+		Added: model.Inventory{
+			Revision: 31,
+			Slots: []model.Slot{
+				{Tab: gamedata.Etc, Slot: 2, Item: &model.SlotItem{ID: gel, Template: "slime_gel", Quantity: 7}},
+				{Tab: gamedata.Etc, Slot: 4},
+			},
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
@@ -329,51 +397,96 @@ func TestLootCreditsAGoldLine(t *testing.T) {
 		{Wallet: &item.Wallet{Balance: 40, Delta: 12}},
 		{Replayed: true, Wallet: &item.Wallet{Balance: 28, Delta: 28}},
 	}}}
-	got, err := adapter.NewLoot(f).AddMany(t.Context(), model.GrantCall{Drops: []model.Grant{{Key: key, Gold: 12}, {Key: uuidv7.New(), Gold: 28, GoldCause: "boss"}}})
+	got, err := adapter.NewLoot(f).
+		AddMany(t.Context(), model.GrantCall{Drops: []model.Grant{{Key: key, Gold: 12}, {Key: uuidv7.New(), Gold: 28, GoldCause: "boss"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sent := last(f.batches)
-	if sent[0].Gold != 12 || sent[0].TemplateID != "" || sent[0].GoldCause != "" || sent[1].Gold != 28 || sent[1].GoldCause != item.GoldBoss {
+	if sent[0].Gold != 12 || sent[0].TemplateID != "" || sent[0].GoldCause != "" || sent[1].Gold != 28 ||
+		sent[1].GoldCause != item.GoldBoss {
 		t.Fatalf("the module was asked for %+v", sent)
 	}
-	if o := got.Outcomes; o[0].Kind != model.GrantAdded || *o[0].Wallet != (model.Wallet{Balance: 40, Delta: 12}) || o[1].Kind != model.GrantReplayed || *o[1].Wallet != (model.Wallet{Balance: 28, Delta: 28}) {
+	if o := got.Outcomes; o[0].Kind != model.GrantAdded || *o[0].Wallet != (model.Wallet{Balance: 40, Delta: 12}) ||
+		o[1].Kind != model.GrantReplayed ||
+		*o[1].Wallet != (model.Wallet{Balance: 28, Delta: 28}) {
 		t.Fatalf("outcomes %+v", o)
 	}
 }
 
 func TestLootReturnsAFailedCallsError(t *testing.T) {
 	cause := errors.New("down")
-	if _, err := adapter.NewLoot(&itemFake{err: cause}).AddMany(t.Context(), model.GrantCall{}); !errors.Is(err, cause) {
+	if _, err := adapter.NewLoot(&itemFake{err: cause}).
+		AddMany(t.Context(), model.GrantCall{}); !errors.Is(
+		err,
+		cause,
+	) {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestEquipmentWearsWithTheLiveLevelAndClass(t *testing.T) {
 	sword, hat := kernel.NewItemID(), kernel.NewItemID()
-	swordRoll, hatRoll := progression.ItemStats{PhysicalAttack: 17, MaxHP: 5}, progression.ItemStats{PhysicalDefense: 3, MaxHP: 10}
+	swordRoll, hatRoll := progression.ItemStats{
+		PhysicalAttack: 17,
+		MaxHP:          5,
+	}, progression.ItemStats{
+		PhysicalDefense: 3,
+		MaxHP:           10,
+	}
 	wornSword := item.Item{ID: sword, TemplateID: "iron_sword", Quantity: 1, EquipSlot: "weapon", Stats: &swordRoll}
 	wornHat := item.Item{ID: hat, TemplateID: "leather_cap", Quantity: 1, EquipSlot: "hat", Stats: &hatRoll}
 	f := &itemFake{result: item.Result{
 		Changed:   []item.Slot{{Tab: gamedata.Equip, Slot: 4}},
 		Equipment: []item.EquipSlot{{Slot: "weapon", Item: &wornSword}, {Slot: "hat"}},
-		Worn:      []item.Item{wornSword, wornHat, {ID: kernel.NewItemID(), TemplateID: "slime_gel"}, {TemplateID: "plain", EquipSlot: "ring"}},
-		Revision:  21,
+		Worn: []item.Item{
+			wornSword,
+			wornHat,
+			{ID: kernel.NewItemID(), TemplateID: "slime_gel"},
+			{TemplateID: "plain", EquipSlot: "ring"},
+		},
+		Revision: 21,
 	}}
 	e := adapter.NewEquipment(f)
-	call := model.EquipCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: "k-1", Item: sword, EquipSlot: "ring1", Level: 9, Class: kernel.Class("warrior"), Stats: gamedata.Stats{STR: 1, DEX: 2}}
+	call := model.EquipCall{
+		Account:   kernel.NewAccountID(),
+		Character: kernel.NewCharacterID(),
+		Key:       "k-1",
+		Item:      sword,
+		EquipSlot: "ring1",
+		Level:     9,
+		Class:     kernel.Class("warrior"),
+		Stats:     gamedata.Stats{STR: 1, DEX: 2},
+	}
 	got, err := e.Equip(t.Context(), call)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantReq := item.EquipRequest{Key: "k-1", ItemID: sword, EquipSlot: "ring1", Level: 9, Class: kernel.Class("warrior"), Stats: call.Stats}
-	if f.actors[0] != (item.Actor{Account: call.Account, Character: call.Character}) || !reflect.DeepEqual(f.equips[0], wantReq) {
+	wantReq := item.EquipRequest{
+		Key:       "k-1",
+		ItemID:    sword,
+		EquipSlot: "ring1",
+		Level:     9,
+		Class:     kernel.Class("warrior"),
+		Stats:     call.Stats,
+	}
+	if f.actors[0] != (item.Actor{Account: call.Account, Character: call.Character}) ||
+		!reflect.DeepEqual(f.equips[0], wantReq) {
 		t.Fatalf("sent %+v for %+v", f.equips[0], f.actors[0])
 	}
 	want := model.Equipped{
-		Slots:     []model.Slot{{Tab: gamedata.Equip, Slot: 4}},
-		Equipment: []model.EquipSlot{{Slot: "weapon", Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &swordRoll}}, {Slot: "hat"}},
-		Worn:      model.Worn{Revision: 21, Items: []model.WornItem{{Template: "iron_sword", Stats: swordRoll}, {Template: "leather_cap", Stats: hatRoll}}},
+		Slots: []model.Slot{{Tab: gamedata.Equip, Slot: 4}},
+		Equipment: []model.EquipSlot{
+			{Slot: "weapon", Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &swordRoll}},
+			{Slot: "hat"},
+		},
+		Worn: model.Worn{
+			Revision: 21,
+			Items: []model.WornItem{
+				{Template: "iron_sword", Stats: swordRoll},
+				{Template: "leather_cap", Stats: hatRoll},
+			},
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
@@ -386,27 +499,70 @@ func TestEquipmentEnhancesAndReadsTheTryBack(t *testing.T) {
 	roll := progression.ItemStats{PhysicalAttack: 10}
 	breakRoll := 3
 	f := &itemFake{result: item.Result{
-		Revision:  8,
-		Changed:   []item.Slot{{Tab: gamedata.Etc, Slot: 2}},
-		Equipment: []item.EquipSlot{{Slot: "weapon", Item: &item.Item{ID: sword, TemplateID: "iron_sword", Quantity: 1, Stats: &roll, EquipSlot: "weapon", Enhancement: 12}}},
-		Worn:      []item.Item{{ID: sword, TemplateID: "iron_sword", Stats: &roll, EquipSlot: "weapon", Enhancement: 12}},
-		Wallet:    &item.Wallet{Balance: 500, Delta: -400, Revision: 9},
-		Enhanced:  &item.Enhanced{Result: "succeeded", From: 11, To: 12, Chance: 25, Roll: 3, BreakChance: 10, BreakRoll: &breakRoll},
+		Revision: 8,
+		Changed:  []item.Slot{{Tab: gamedata.Etc, Slot: 2}},
+		Equipment: []item.EquipSlot{
+			{
+				Slot: "weapon",
+				Item: &item.Item{
+					ID:          sword,
+					TemplateID:  "iron_sword",
+					Quantity:    1,
+					Stats:       &roll,
+					EquipSlot:   "weapon",
+					Enhancement: 12,
+				},
+			},
+		},
+		Worn: []item.Item{
+			{ID: sword, TemplateID: "iron_sword", Stats: &roll, EquipSlot: "weapon", Enhancement: 12},
+		},
+		Wallet: &item.Wallet{Balance: 500, Delta: -400, Revision: 9},
+		Enhanced: &item.Enhanced{
+			Result:      "succeeded",
+			From:        11,
+			To:          12,
+			Chance:      25,
+			Roll:        3,
+			BreakChance: 10,
+			BreakRoll:   &breakRoll,
+		},
 	}}
 	account, id := kernel.NewAccountID(), kernel.NewCharacterID()
-	got, err := adapter.NewEquipment(f).Enhance(t.Context(), model.EnhanceCall{Account: account, Character: id, Key: "k-4", Item: sword, At: 11})
+	got, err := adapter.NewEquipment(f).
+		Enhance(t.Context(), model.EnhanceCall{Account: account, Character: id, Key: "k-4", Item: sword, At: 11})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []item.EnhanceRequest{{Key: "k-4", ItemID: sword, At: 11}}; !reflect.DeepEqual(f.enhances, want) || f.actors[0] != (item.Actor{Account: account, Character: id}) {
+	if want := []item.EnhanceRequest{
+		{Key: "k-4", ItemID: sword, At: 11},
+	}; !reflect.DeepEqual(f.enhances, want) ||
+		f.actors[0] != (item.Actor{Account: account, Character: id}) {
 		t.Fatalf("sent %+v for %+v", f.enhances, f.actors)
 	}
 	want := model.Enhancing{
-		Slots:     []model.Slot{{Tab: gamedata.Etc, Slot: 2}},
-		Equipment: []model.EquipSlot{{Slot: "weapon", Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &roll, Enhancement: 12}}},
-		Worn:      model.Worn{Revision: 8, Items: []model.WornItem{{Template: "iron_sword", Stats: roll, Enhancement: 12}}},
-		Wallet:    &model.Wallet{Balance: 500, Delta: -400, Revision: 9},
-		Outcome:   model.Enhanced{Item: sword, Result: "succeeded", From: 11, To: 12, Chance: 25, Roll: 3, BreakChance: 10, BreakRoll: &breakRoll},
+		Slots: []model.Slot{{Tab: gamedata.Etc, Slot: 2}},
+		Equipment: []model.EquipSlot{
+			{
+				Slot: "weapon",
+				Item: &model.SlotItem{ID: sword, Template: "iron_sword", Quantity: 1, Stats: &roll, Enhancement: 12},
+			},
+		},
+		Worn: model.Worn{
+			Revision: 8,
+			Items:    []model.WornItem{{Template: "iron_sword", Stats: roll, Enhancement: 12}},
+		},
+		Wallet: &model.Wallet{Balance: 500, Delta: -400, Revision: 9},
+		Outcome: model.Enhanced{
+			Item:        sword,
+			Result:      "succeeded",
+			From:        11,
+			To:          12,
+			Chance:      25,
+			Roll:        3,
+			BreakChance: 10,
+			BreakRoll:   &breakRoll,
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
@@ -435,26 +591,62 @@ func TestEquipmentUnequipsToASlotOrTheFirstFree(t *testing.T) {
 
 func TestEquipmentUsesAnItemAndSaysWhetherItReplayed(t *testing.T) {
 	potion := kernel.NewItemID()
-	f := &itemFake{replayed: true, result: item.Result{Revision: 5, Changed: []item.Slot{{Tab: gamedata.Use, Slot: 1, Item: &item.Item{ID: potion, TemplateID: "red_potion", Quantity: 2}}}}}
-	c := model.UseCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: "k-4", Item: potion, Template: "red_potion"}
+	f := &itemFake{
+		replayed: true,
+		result: item.Result{
+			Revision: 5,
+			Changed: []item.Slot{
+				{Tab: gamedata.Use, Slot: 1, Item: &item.Item{ID: potion, TemplateID: "red_potion", Quantity: 2}},
+			},
+		},
+	}
+	c := model.UseCall{
+		Account:   kernel.NewAccountID(),
+		Character: kernel.NewCharacterID(),
+		Key:       "k-4",
+		Item:      potion,
+		Template:  "red_potion",
+	}
 	got, replayed, err := adapter.NewEquipment(f).Use(t.Context(), c)
 	if err != nil || !replayed {
 		t.Fatalf("replayed %v, %v", replayed, err)
 	}
-	want := model.Inventory{Revision: 5, Slots: []model.Slot{{Tab: gamedata.Use, Slot: 1, Item: &model.SlotItem{ID: potion, Template: "red_potion", Quantity: 2}}}}
-	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(f.uses, []item.UseRequest{{Key: "k-4", ItemID: potion, Template: "red_potion"}}) || f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
+	want := model.Inventory{
+		Revision: 5,
+		Slots: []model.Slot{
+			{Tab: gamedata.Use, Slot: 1, Item: &model.SlotItem{ID: potion, Template: "red_potion", Quantity: 2}},
+		},
+	}
+	if !reflect.DeepEqual(got, want) ||
+		!reflect.DeepEqual(f.uses, []item.UseRequest{{Key: "k-4", ItemID: potion, Template: "red_potion"}}) ||
+		f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
 		t.Fatalf("got %+v, sent %+v", got, f.uses)
 	}
 }
 
 func TestHandInSendsTheQuestsLinesAndReadsWhatChanged(t *testing.T) {
 	gel := kernel.NewItemID()
-	f := &itemFake{result: item.Result{Revision: 9, Changed: []item.Slot{{Tab: gamedata.Etc, Slot: 0}, {Tab: gamedata.Etc, Slot: 1, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 3}}}, Pieces: []string{"bronze_sword"}}}
+	f := &itemFake{
+		result: item.Result{
+			Revision: 9,
+			Changed: []item.Slot{
+				{Tab: gamedata.Etc, Slot: 0},
+				{Tab: gamedata.Etc, Slot: 1, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 3}},
+			},
+			Pieces: []string{"bronze_sword"},
+		},
+	}
 	roll := &progression.ItemStats{PhysicalDefense: 3}
 	call := model.HandInCall{
-		Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Quest: "bounty", Completion: 2,
-		Take:   []gamedata.Grant{{Item: "slime_gel", Quantity: 2}},
-		Give:   []model.Reward{{Template: "leather_cap", Quantity: 1, Stats: roll}, {Template: "red_potion", Quantity: 3}},
+		Account:    kernel.NewAccountID(),
+		Character:  kernel.NewCharacterID(),
+		Quest:      "bounty",
+		Completion: 2,
+		Take:       []gamedata.Grant{{Item: "slime_gel", Quantity: 2}},
+		Give: []model.Reward{
+			{Template: "leather_cap", Quantity: 1, Stats: roll},
+			{Template: "red_potion", Quantity: 3},
+		},
 		Pieces: []string{"bronze_sword", "bronze_knife"},
 	}
 	got, err := adapter.NewEquipment(f).HandIn(t.Context(), call)
@@ -462,14 +654,23 @@ func TestHandInSendsTheQuestsLinesAndReadsWhatChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := item.HandInRequest{
-		Quest: "bounty", Completion: 2, Take: call.Take,
-		Give:   []item.Give{{TemplateID: "leather_cap", Quantity: 1, Stats: roll}, {TemplateID: "red_potion", Quantity: 3}},
+		Quest:      "bounty",
+		Completion: 2,
+		Take:       call.Take,
+		Give: []item.Give{
+			{TemplateID: "leather_cap", Quantity: 1, Stats: roll},
+			{TemplateID: "red_potion", Quantity: 3},
+		},
 		Pieces: call.Pieces,
 	}
-	if len(f.handIns) != 1 || !reflect.DeepEqual(f.handIns[0], want) || f.actors[0] != (item.Actor{Account: call.Account, Character: call.Character}) {
+	if len(f.handIns) != 1 || !reflect.DeepEqual(f.handIns[0], want) ||
+		f.actors[0] != (item.Actor{Account: call.Account, Character: call.Character}) {
 		t.Fatalf("sent %+v", f.handIns)
 	}
-	if inv := got.Items; got.Quest != "bounty" || got.Completion != 2 || inv.Revision != 9 || len(inv.Slots) != 2 || inv.Slots[0].Item != nil || inv.Slots[1].Item.ID != gel || inv.Slots[1].Item.Quantity != 3 {
+	if inv := got.Items; got.Quest != "bounty" || got.Completion != 2 || inv.Revision != 9 || len(inv.Slots) != 2 ||
+		inv.Slots[0].Item != nil ||
+		inv.Slots[1].Item.ID != gel ||
+		inv.Slots[1].Item.Quantity != 3 {
 		t.Fatalf("got %+v", got)
 	}
 	if !slices.Equal(got.Pieces, []string{"bronze_sword"}) {
@@ -480,13 +681,26 @@ func TestHandInSendsTheQuestsLinesAndReadsWhatChanged(t *testing.T) {
 func TestGiveAddsOneItemUnderTheGiftsKey(t *testing.T) {
 	f := &itemFake{result: item.Result{Revision: 4}}
 	roll := &progression.ItemStats{PhysicalAttack: 2}
-	c := model.GiftCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: uuidv7.New(), Template: "wooden_sword", Stats: roll}
+	c := model.GiftCall{
+		Account:   kernel.NewAccountID(),
+		Character: kernel.NewCharacterID(),
+		Key:       uuidv7.New(),
+		Template:  "wooden_sword",
+		Stats:     roll,
+	}
 	got, err := adapter.NewEquipment(f).Give(t.Context(), c)
 	if err != nil || got.Revision != 4 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	want := item.AddRequest{Key: c.Key.String(), TemplateID: "wooden_sword", Quantity: 1, Cause: item.Cause{Type: item.CausePromotion, ID: c.Key}, Stats: roll}
-	if !reflect.DeepEqual(f.adds, []item.AddRequest{want}) || f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
+	want := item.AddRequest{
+		Key:        c.Key.String(),
+		TemplateID: "wooden_sword",
+		Quantity:   1,
+		Cause:      item.Cause{Type: item.CausePromotion, ID: c.Key},
+		Stats:      roll,
+	}
+	if !reflect.DeepEqual(f.adds, []item.AddRequest{want}) ||
+		f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
 		t.Fatalf("sent %+v", f.adds)
 	}
 }
@@ -494,19 +708,33 @@ func TestGiveAddsOneItemUnderTheGiftsKey(t *testing.T) {
 // A charge goes to the item module under the call's key, for its cause and amount, and comes back as the gold taken and the balance left; the wallet's refusal arrives as itself, and a failure that is no rule as unavailable.
 func TestDebitChargesUnderTheCallsKey(t *testing.T) {
 	f := &itemFake{result: item.Result{Wallet: &item.Wallet{Balance: 700, Delta: -300}}}
-	c := model.DebitCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: uuidv7.New(), Amount: 300, Cause: "reset", CauseID: uuidv7.New()}
+	c := model.DebitCall{
+		Account:   kernel.NewAccountID(),
+		Character: kernel.NewCharacterID(),
+		Key:       uuidv7.New(),
+		Amount:    300,
+		Cause:     "reset",
+		CauseID:   uuidv7.New(),
+	}
 	got, err := adapter.NewEquipment(f).Debit(t.Context(), c)
 	if err != nil || got != (model.Wallet{Balance: 700, Delta: -300}) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	want := item.GoldRequest{Key: c.Key.String(), Amount: 300, Cause: item.GoldReset, CauseID: c.CauseID}
-	if !reflect.DeepEqual(f.debits, []item.GoldRequest{want}) || f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
+	if !reflect.DeepEqual(f.debits, []item.GoldRequest{want}) ||
+		f.actors[0] != (item.Actor{Account: c.Account, Character: c.Character}) {
 		t.Fatalf("sent %+v", f.debits)
 	}
-	if _, err := adapter.NewEquipment(&itemFake{err: kernel.ErrNotEnoughGold}).Debit(t.Context(), c); !errors.Is(err, kernel.ErrNotEnoughGold) || errors.Is(err, transient.ErrUnavailable) {
+	if _, err := adapter.NewEquipment(&itemFake{err: kernel.ErrNotEnoughGold}).
+		Debit(t.Context(), c); !errors.Is(err, kernel.ErrNotEnoughGold) ||
+		errors.Is(err, transient.ErrUnavailable) {
 		t.Fatalf("a short wallet arrived as %v", err)
 	}
-	if _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Debit(t.Context(), c); !errors.Is(err, transient.ErrUnavailable) {
+	if _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).
+		Debit(t.Context(), c); !errors.Is(
+		err,
+		transient.ErrUnavailable,
+	) {
 		t.Fatalf("a failure arrived as %v; want it transient", err)
 	}
 }
@@ -516,13 +744,19 @@ func TestChargedFindsACauseByItsKey(t *testing.T) {
 	key, id := uuidv7.New(), kernel.NewCharacterID()
 	f := &itemFake{result: item.Result{Wallet: &item.Wallet{Balance: 700, Delta: -300}}}
 	got, found, err := adapter.NewEquipment(f).Charged(t.Context(), id, "reset", key)
-	if err != nil || !found || got != (model.Wallet{Balance: 700, Delta: -300}) || !reflect.DeepEqual(f.charges, [][2]any{{item.GoldReset, key}}) || f.owners[0] != id {
+	if err != nil || !found || got != (model.Wallet{Balance: 700, Delta: -300}) ||
+		!reflect.DeepEqual(f.charges, [][2]any{{item.GoldReset, key}}) ||
+		f.owners[0] != id {
 		t.Fatalf("got %+v, %v, %v; asked %+v", got, found, err, f.charges)
 	}
 	if _, found, err := adapter.NewEquipment(&itemFake{}).Charged(t.Context(), id, "reset", key); err != nil || found {
 		t.Fatalf("a charge not held: %v, %v", found, err)
 	}
-	if _, _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).Charged(t.Context(), id, "reset", key); !errors.Is(err, transient.ErrUnavailable) {
+	if _, _, err := adapter.NewEquipment(&itemFake{err: errors.New("database restarting")}).
+		Charged(t.Context(), id, "reset", key); !errors.Is(
+		err,
+		transient.ErrUnavailable,
+	) {
 		t.Fatalf("a failure arrived as %v; want it transient", err)
 	}
 }
@@ -530,17 +764,46 @@ func TestChargedFindsACauseByItsKey(t *testing.T) {
 func TestHandedInAsksEachCompletionAndReadsWhatChanged(t *testing.T) {
 	gel := kernel.NewItemID()
 	f := &itemFake{handedIn: func(asked []item.Completion) []item.HandedIn {
-		return []item.HandedIn{{Quest: asked[0].Quest, Completion: asked[0].Completion, Result: item.Result{Revision: 9, Changed: []item.Slot{{Tab: gamedata.Etc, Slot: 1, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 3}}}, Pieces: []string{"bronze_sword"}}}}
+		return []item.HandedIn{
+			{
+				Quest:      asked[0].Quest,
+				Completion: asked[0].Completion,
+				Result: item.Result{
+					Revision: 9,
+					Changed: []item.Slot{
+						{Tab: gamedata.Etc, Slot: 1, Item: &item.Item{ID: gel, TemplateID: "slime_gel", Quantity: 3}},
+					},
+					Pieces: []string{"bronze_sword"},
+				},
+			},
+		}
 	}}
 	id := kernel.NewCharacterID()
-	got, err := adapter.NewEquipment(f).HandedIn(t.Context(), id, []model.Completion{{Quest: "bounty", Completion: 2}, {Quest: "errand", Completion: 1}})
+	got, err := adapter.NewEquipment(f).
+		HandedIn(t.Context(), id, []model.Completion{{Quest: "bounty", Completion: 2}, {Quest: "errand", Completion: 1}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(f.lookups, [][]item.Completion{{{Quest: "bounty", Completion: 2}, {Quest: "errand", Completion: 1}}}) || f.owners[0] != id {
+	if !reflect.DeepEqual(
+		f.lookups,
+		[][]item.Completion{{{Quest: "bounty", Completion: 2}, {Quest: "errand", Completion: 1}}},
+	) ||
+		f.owners[0] != id {
 		t.Fatalf("asked %+v of %v", f.lookups, f.owners)
 	}
-	want := []model.HandedIn{{Quest: "bounty", Completion: 2, Items: model.Inventory{Revision: 9, Slots: []model.Slot{{Tab: gamedata.Etc, Slot: 1, Item: &model.SlotItem{ID: gel, Template: "slime_gel", Quantity: 3}}}}, Pieces: []string{"bronze_sword"}}}
+	want := []model.HandedIn{
+		{
+			Quest:      "bounty",
+			Completion: 2,
+			Items: model.Inventory{
+				Revision: 9,
+				Slots: []model.Slot{
+					{Tab: gamedata.Etc, Slot: 1, Item: &model.SlotItem{ID: gel, Template: "slime_gel", Quantity: 3}},
+				},
+			},
+			Pieces: []string{"bronze_sword"},
+		},
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v", got)
 	}
@@ -586,7 +849,11 @@ func TestWornReadsOnlyWhatIsWornWithARoll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (model.Worn{Revision: 12, Items: []model.WornItem{{Template: "iron_sword", Stats: roll}}}); !reflect.DeepEqual(got, want) || f.owners[0] != id {
+	if want := (model.Worn{Revision: 12, Items: []model.WornItem{{Template: "iron_sword", Stats: roll}}}); !reflect.DeepEqual(
+		got,
+		want,
+	) ||
+		f.owners[0] != id {
 		t.Fatalf("got %+v", got)
 	}
 }
@@ -614,7 +881,10 @@ func TestEquipmentFailuresKeepARuleAndOtherwiseAreTransient(t *testing.T) {
 	}
 	for name, call := range calls {
 		t.Run(name, func(t *testing.T) {
-			if err := call(adapter.NewEquipment(&itemFake{err: rule})); !errors.Is(err, rule) || errors.Is(err, transient.ErrUnavailable) {
+			if err := call(
+				adapter.NewEquipment(&itemFake{err: rule}),
+			); !errors.Is(err, rule) ||
+				errors.Is(err, transient.ErrUnavailable) {
 				t.Fatalf("a rule arrived as %v", err)
 			}
 			cause := errors.New("database restarting")
@@ -920,27 +1190,74 @@ func TestTheMarketsCallsReachTheItemModuleAndBack(t *testing.T) {
 	seller := kernel.NewCharacterID()
 	soon := time.Now().Add(time.Hour)
 	f := &itemFake{
-		result:   item.Result{Revision: 5, Changed: []item.Slot{{Tab: "equip", Slot: 1}}, Wallet: &item.Wallet{Balance: 400, Delta: -100}, Sold: &item.Sold{Seller: seller, Listing: listing, Template: "iron_sword", Quantity: 1, Price: 100, Fee: 5, Balance: 95}},
-		listings: []item.Listing{{ID: listing, Seller: seller, Template: "iron_sword", Quantity: 1, Price: 100, Stats: roll, State: "open", ListedAt: soon, Expires: soon, Fee: 0}},
-		waiting:  []item.Item{{ID: kernel.NewItemID(), TemplateID: "slime_gel", Quantity: 3}},
+		result: item.Result{
+			Revision: 5,
+			Changed:  []item.Slot{{Tab: "equip", Slot: 1}},
+			Wallet:   &item.Wallet{Balance: 400, Delta: -100},
+			Sold: &item.Sold{
+				Seller:   seller,
+				Listing:  listing,
+				Template: "iron_sword",
+				Quantity: 1,
+				Price:    100,
+				Fee:      5,
+				Balance:  95,
+			},
+		},
+		listings: []item.Listing{
+			{
+				ID:       listing,
+				Seller:   seller,
+				Template: "iron_sword",
+				Quantity: 1,
+				Price:    100,
+				Stats:    roll,
+				State:    "open",
+				ListedAt: soon,
+				Expires:  soon,
+				Fee:      0,
+			},
+		},
+		waiting: []item.Item{{ID: kernel.NewItemID(), TemplateID: "slime_gel", Quantity: 3}},
 	}
 	e := adapter.NewEquipment(f)
-	c := model.ShopCall{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID(), Key: "k-1", Item: kernel.NewItemID(), Quantity: 2, Price: 90, Listing: listing}
+	c := model.ShopCall{
+		Account:   kernel.NewAccountID(),
+		Character: kernel.NewCharacterID(),
+		Key:       "k-1",
+		Item:      kernel.NewItemID(),
+		Quantity:  2,
+		Price:     90,
+		Listing:   listing,
+	}
 	for name, call := range map[string]func(context.Context, model.ShopCall) (model.ShopResult, error){"list": e.List, "unlist": e.Unlist, "buy": e.MarketBuy, "collect": e.Collect} {
 		got, err := call(t.Context(), c)
-		if err != nil || got.Items.Revision != 5 || got.Wallet == nil || *got.Wallet != (model.Wallet{Balance: 400, Delta: -100}) || got.Sold == nil || *got.Sold != (model.SoldNotice{Seller: seller, Template: "iron_sword", Quantity: 1, Price: 100, Fee: 5, Balance: 95}) {
+		if err != nil || got.Items.Revision != 5 || got.Wallet == nil ||
+			*got.Wallet != (model.Wallet{Balance: 400, Delta: -100}) ||
+			got.Sold == nil ||
+			*got.Sold != (model.SoldNotice{Seller: seller, Template: "iron_sword", Quantity: 1, Price: 100, Fee: 5, Balance: 95}) {
 			t.Fatalf("%s: %+v, %v", name, got, err)
 		}
 	}
-	if f.lists[0] != (item.ListRequest{Key: "k-1", ItemID: c.Item, Quantity: 2, Price: 90}) || f.unlists[0] != (item.UnlistRequest{Key: "k-1", Listing: listing}) || f.marketBuys[0] != (item.MarketBuyRequest{Key: "k-1", Listing: listing}) || f.collects[0] != (item.CollectRequest{Key: "k-1"}) {
+	if f.lists[0] != (item.ListRequest{Key: "k-1", ItemID: c.Item, Quantity: 2, Price: 90}) ||
+		f.unlists[0] != (item.UnlistRequest{Key: "k-1", Listing: listing}) ||
+		f.marketBuys[0] != (item.MarketBuyRequest{Key: "k-1", Listing: listing}) ||
+		f.collects[0] != (item.CollectRequest{Key: "k-1"}) {
 		t.Fatalf("sent %+v %+v %+v %+v", f.lists, f.unlists, f.marketBuys, f.collects)
 	}
-	found, err := e.Search(t.Context(), model.MarketSearch{Kinds: []string{"weapon"}, Name: "sword", MinLevel: 3, Sort: "price", Page: 2})
-	if err != nil || len(found) != 1 || found[0].Stats == roll || *found[0].Stats != *roll || found[0].Price != 100 || f.searches[0].Name != "sword" || f.searches[0].Page != 2 || f.searches[0].Kinds[0] != "weapon" {
+	found, err := e.Search(
+		t.Context(),
+		model.MarketSearch{Kinds: []string{"weapon"}, Name: "sword", MinLevel: 3, Sort: "price", Page: 2},
+	)
+	if err != nil || len(found) != 1 || found[0].Stats == roll || *found[0].Stats != *roll || found[0].Price != 100 ||
+		f.searches[0].Name != "sword" ||
+		f.searches[0].Page != 2 ||
+		f.searches[0].Kinds[0] != "weapon" {
 		t.Fatalf("search %+v (sent %+v), %v", found, f.searches, err)
 	}
 	mine, err := e.Mine(t.Context(), c.Character)
-	if err != nil || len(mine.Listings) != 1 || len(mine.Waiting) != 1 || mine.Waiting[0].Template != "slime_gel" || mine.Waiting[0].Quantity != 3 {
+	if err != nil || len(mine.Listings) != 1 || len(mine.Waiting) != 1 || mine.Waiting[0].Template != "slime_gel" ||
+		mine.Waiting[0].Quantity != 3 {
 		t.Fatalf("mine %+v, %v", mine, err)
 	}
 	f.err = kernel.ErrListingGone
@@ -953,7 +1270,9 @@ func TestTheMarketsCallsReachTheItemModuleAndBack(t *testing.T) {
 func TestASwapRefusedForASideKeepsItsSideAndStaysARule(t *testing.T) {
 	who := kernel.NewCharacterID()
 	for name, rule := range map[string]error{"a full tab": kernel.ErrEquipTabFull, "too little gold": kernel.ErrNotEnoughGold} {
-		f := &itemFake{err: &kernel.Lacks{Character: who, Err: fmt.Errorf("%w: %w", rule, errors.New("the model's cause"))}}
+		f := &itemFake{
+			err: &kernel.Lacks{Character: who, Err: fmt.Errorf("%w: %w", rule, errors.New("the model's cause"))},
+		}
 		_, err := adapter.NewEquipment(f).Swap(context.Background(), model.TradeCall{Key: "k"})
 		if errors.Is(err, transient.ErrUnavailable) {
 			t.Fatalf("%s: the refusal became unavailable, which the world sends again: %v", name, err)

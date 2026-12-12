@@ -563,3 +563,9 @@ formatters:
   enable:
     - gofmt
     - goimports
+    - golines
+  settings:
+    golines:
+      max-len: 120
+      shorten-comments: false # a long comment stays whole: it is prose, and wrapping it would cut it mid-sentence
+      reformat-tags: false # a struct tag keeps its spacing: aligning them is not the wrap the formatter is here for

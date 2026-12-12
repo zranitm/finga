@@ -37,7 +37,13 @@ func TestAPlayerStopsAtAMobsSide(t *testing.T) {
 	}{{"no view yet", 0}, {"a view long gone", 1}, {"a view not yet sent", 1 << 30}} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), still(arena(t, time.Hour)), nil, worldtest.Options{})
+				inst, stop := worldtest.RunMap(
+					t,
+					worldtest.LoadData(t),
+					still(arena(t, time.Hour)),
+					nil,
+					worldtest.Options{},
+				)
 				defer stop()
 				tick(1)
 				s := join(t, inst, warriorAt(slimeZ-3))
@@ -46,7 +52,11 @@ func TestAPlayerStopsAtAMobsSide(t *testing.T) {
 				tick(25) // held still, then the held input walks on: 6 m, past the slime
 				v, _ := s.Own(id)
 				if mb := slimeOf(t, s); math.Abs(v.State.Z-(wire(mb.Z)-touching)) > 1e-9 || v.State.VZ != 0 {
-					t.Fatalf("the player stood at %+v; want stopped at z %v, the slime's south side", v.State, wire(mb.Z)-touching)
+					t.Fatalf(
+						"the player stood at %+v; want stopped at z %v, the slime's south side",
+						v.State,
+						wire(mb.Z)-touching,
+					)
 				}
 			})
 		})
@@ -56,7 +66,13 @@ func TestAPlayerStopsAtAMobsSide(t *testing.T) {
 // still is m with a town of all of it, where mobs block and stop at players but never attack.
 func still(m *gamedata.Map) *gamedata.Map {
 	nx, nz := int(m.Geometry.SizeX/regiongen.AreaCell), int(m.Geometry.SizeZ/regiongen.AreaCell)
-	m.Kind, m.Areas, m.AreaGrid = gamedata.Region, []gamedata.Area{{ID: "town", Name: "Town", Kind: gamedata.Town}}, regiongen.AreaGrid{NX: nx, NZ: nz, Of: make([]int16, nx*nz)}
+	m.Kind, m.Areas, m.AreaGrid = gamedata.Region, []gamedata.Area{
+		{ID: "town", Name: "Town", Kind: gamedata.Town},
+	}, regiongen.AreaGrid{
+		NX: nx,
+		NZ: nz,
+		Of: make([]int16, nx*nz),
+	}
 	return m
 }
 
@@ -98,7 +114,13 @@ func TestAPlayerStopsWhereTheirViewDrewAMovingMob(t *testing.T) {
 			t.Fatalf("the slime stood at z %v in the view and now; want it walking", now.Z)
 		}
 		if v, _ := s.Own(id); math.Abs(v.State.Z-meetZ(viewed.X, viewed.Z, 1)) > 1e-9 {
-			t.Fatalf("the player stood at z %v; want %v, at the slime's north side as the view drew it at z %v (now %v)", v.State.Z, meetZ(viewed.X, viewed.Z, 1), viewed.Z, now.Z)
+			t.Fatalf(
+				"the player stood at z %v; want %v, at the slime's north side as the view drew it at z %v (now %v)",
+				v.State.Z,
+				meetZ(viewed.X, viewed.Z, 1),
+				viewed.Z,
+				now.Z,
+			)
 		}
 	})
 }
@@ -144,7 +166,14 @@ func TestAPlayerAndAMobMeetingUnderLagNeitherPassesThrough(t *testing.T) {
 			deep := reach - math.Hypot(meX-mob.X, meZ-mob.Z)
 			met = met || deep >= -1e-9
 			if deep > lag || meZ >= mob.Z {
-				t.Fatalf("the player at (%v, %v) is %v m into the boar at (%v, %v); want at most the 4 ticks' walk it made since their view", meX, meZ, deep, mob.X, mob.Z)
+				t.Fatalf(
+					"the player at (%v, %v) is %v m into the boar at (%v, %v); want at most the 4 ticks' walk it made since their view",
+					meX,
+					meZ,
+					deep,
+					mob.X,
+					mob.Z,
+				)
 			}
 		}
 		if !met {
@@ -157,8 +186,19 @@ func TestAPlayerAndAMobMeetingUnderLagNeitherPassesThrough(t *testing.T) {
 func TestAPlayerPinnedPastAPortalCanStillLeaveByIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := arena(t, time.Hour)
-		m.Geometry.Boxes = append(m.Geometry.Boxes, sim.Box{X: 20, Z: 32, HalfW: 20, HalfD: 1, UX: 1, Top: 4}) // a wall from z 31
-		m.Portals = []gamedata.Portal{{Name: "out", At: gamedata.Point{X: 20, Z: 28.5}, Radius: 1, TargetMap: "willowmere", TargetPortal: "north_pass"}}
+		m.Geometry.Boxes = append(
+			m.Geometry.Boxes,
+			sim.Box{X: 20, Z: 32, HalfW: 20, HalfD: 1, UX: 1, Top: 4},
+		) // a wall from z 31
+		m.Portals = []gamedata.Portal{
+			{
+				Name:         "out",
+				At:           gamedata.Point{X: 20, Z: 28.5},
+				Radius:       1,
+				TargetMap:    "willowmere",
+				TargetPortal: "north_pass",
+			},
+		}
 		m.Spawns[0].At = gamedata.Point{X: 20, Z: 24}
 		worldtest.Gridded(t, m)
 		tr := &transferRecorder{}
@@ -181,7 +221,12 @@ func TestAPlayerPinnedPastAPortalCanStillLeaveByIt(t *testing.T) {
 			if math.Hypot(v.State.X-20, v.State.Z-28.5) < 0.5 {
 				break
 			}
-			_ = inst.Input(p.ID, seq, sim.Input{Left: v.State.X > 20.2, Right: v.State.X < 19.8, Down: v.State.Z > 28.5}, 0)
+			_ = inst.Input(
+				p.ID,
+				seq,
+				sim.Input{Left: v.State.X > 20.2, Right: v.State.X < 19.8, Down: v.State.Z > 28.5},
+				0,
+			)
 			tick(1)
 		}
 		_ = inst.EnterPortal(context.Background(), p.ID, 0)
@@ -198,13 +243,19 @@ func TestAPlayerJoiningAnEmptyMapIsBlockedAtOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), still(arena(t, time.Hour)), nil, worldtest.Options{})
 		defer stop()
-		tick(2 * mobs.History)                                   // nobody on the map, so no view can name a tick with a player on it
+		tick(
+			2 * mobs.History,
+		) // nobody on the map, so no view can name a tick with a player on it
 		s := join(t, inst, warriorAt(slimeStands-touching-0.06)) // 6 cm short of the slime's south side
 		id := idOf(t, s)
 		_ = inst.Input(id, 1, sim.Input{Up: true}, 0)
 		tick(5)
 		if v, _ := s.Own(id); math.Abs(v.State.Z-(wire(slimeStands)-touching)) > 1e-9 {
-			t.Fatalf("the player stood at z %v; want stopped at once at the slime's south side, %v", v.State.Z, wire(slimeStands)-touching)
+			t.Fatalf(
+				"the player stood at z %v; want stopped at once at the slime's south side, %v",
+				v.State.Z,
+				wire(slimeStands)-touching,
+			)
 		}
 	})
 }
@@ -233,7 +284,15 @@ func TestNoMobEndsATickInsideAPlayer(t *testing.T) {
 		for _, id := range []string{"green_slime", "wild_boar", "orange_mushroom", "cave_bat"} {
 			defs[id], _ = data.Mob(id)
 		}
-		ways := []sim.Input{{Up: true}, {Right: true}, {Down: true}, {Left: true}, {}, {Up: true, Left: true}, {Down: true, Right: true}}
+		ways := []sim.Input{
+			{Up: true},
+			{Right: true},
+			{Down: true},
+			{Left: true},
+			{},
+			{Up: true, Left: true},
+			{Down: true, Right: true},
+		}
 		var seq uint32
 		for n := range 400 {
 			seq++

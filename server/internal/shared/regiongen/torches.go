@@ -48,8 +48,14 @@ func (b *builder) torches(placed *solidsNear) {
 		case f.Hall != nil:
 			o := float64(orientation(f.Hall.Area)) // anticlockwise corners hold the inside left of each edge
 			walkPath(f.Hall.Area, true, t.Spacing/2, t.Spacing, func(at, dir [2]float64) {
-				n := [2]float64{float64(o * dir[1]), float64(-o * dir[0])}                                             // outward
-				from := [2]float64{at[0] - float64(n[0]*(b.p.Rock.Rough+1)), at[1] - float64(n[1]*(b.p.Rock.Rough+1))} // inside, as halls are at least twice this wide
+				n := [2]float64{
+					float64(o * dir[1]),
+					float64(-o * dir[0]),
+				} // outward
+				from := [2]float64{
+					at[0] - float64(n[0]*(b.p.Rock.Rough+1)),
+					at[1] - float64(n[1]*(b.p.Rock.Rough+1)),
+				} // inside, as halls are at least twice this wide
 				b.hang(from, n, float64(2*(b.p.Rock.Rough+1))+b.p.wallReach(), t.Model, placed)
 			})
 		case f.Tunnel != nil:
@@ -162,6 +168,14 @@ func (b *builder) flames() {
 		if l == nil {
 			continue
 		}
-		b.r.Flames = append(b.r.Flames, Flame{At: [2]float64{pr.X, pr.Z}, Y: f32(t.Height(pr.X, pr.Z) + l.Height), Group: len(b.r.Flames) % 2, Reach: l.Reach})
+		b.r.Flames = append(
+			b.r.Flames,
+			Flame{
+				At:    [2]float64{pr.X, pr.Z},
+				Y:     f32(t.Height(pr.X, pr.Z) + l.Height),
+				Group: len(b.r.Flames) % 2,
+				Reach: l.Reach,
+			},
+		)
 	}
 }

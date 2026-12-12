@@ -147,7 +147,11 @@ func (f *Finder) nearest(n *Grid, w window, from Point, r float64, home Point, l
 			}
 			i := z*n.nx + x
 			c := n.centre(i)
-			if d := Distance(from, c); d < bestD && n.flags[i]&blocked == 0 && n.fits(i, r) && w.holds(n, i) && within(c, home, leash) && !slices.Contains(f.skip, i) {
+			if d := Distance(
+				from,
+				c,
+			); d < bestD && n.flags[i]&blocked == 0 && n.fits(i, r) && w.holds(n, i) && within(c, home, leash) &&
+				!slices.Contains(f.skip, i) {
 				best, bestD = i, d
 			}
 		}
@@ -158,7 +162,19 @@ func (f *Finder) nearest(n *Grid, w window, from Point, r float64, home Point, l
 // reset readies the buffers for a search over size window cells, growing them only when a window is bigger than any before.
 func (f *Finder) reset(size int) {
 	if len(f.gs) < size {
-		f.gs, f.parent, f.closed, f.stamp, f.gen = make([]float64, size), make([]int, size), make([]bool, size), make([]uint32, size), 0
+		f.gs, f.parent, f.closed, f.stamp, f.gen = make(
+			[]float64,
+			size,
+		), make(
+			[]int,
+			size,
+		), make(
+			[]bool,
+			size,
+		), make(
+			[]uint32,
+			size,
+		), 0
 	}
 	if f.gen++; f.gen == 0 {
 		clear(f.stamp)

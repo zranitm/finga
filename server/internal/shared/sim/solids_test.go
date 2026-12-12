@@ -41,7 +41,13 @@ func TestAnIndexedGeometryAnswersAsAFullScan(t *testing.T) {
 				dx, dz := rapid.Float64Range(-1, 1).Draw(t, "dx"), rapid.Float64Range(-1, 1).Draw(t, "dz")
 				a, b = sim.Push(s, dx, dz, g, p), sim.Push(s, dx, dz, ix, p)
 			case 2: // new keys, held until the next: a body walks straight a while
-				in = sim.Input{Left: rapid.Bool().Draw(t, "left"), Right: rapid.Bool().Draw(t, "right"), Up: rapid.Bool().Draw(t, "up"), Down: rapid.Bool().Draw(t, "down"), Jump: rapid.Bool().Draw(t, "jump")}
+				in = sim.Input{
+					Left:  rapid.Bool().Draw(t, "left"),
+					Right: rapid.Bool().Draw(t, "right"),
+					Up:    rapid.Bool().Draw(t, "up"),
+					Down:  rapid.Bool().Draw(t, "down"),
+					Jump:  rapid.Bool().Draw(t, "jump"),
+				}
 				fallthrough
 			default:
 				a, b = sim.Step(s, in, g, p), sim.Step(s, in, ix, p)
@@ -77,10 +83,21 @@ func TestBlockingMovesAsAFullScan(t *testing.T) {
 				a, b = sim.Push(s, dx, dz, g, p), sim.Push(s, dx, dz, ix, p)
 			case 2: // a skill's move, through mobs or not
 				turn := rapid.Float64Range(0, 2*math.Pi).Draw(t, "move way")
-				s.Move = sim.Move{VX: 9 * math.Cos(turn), VZ: 9 * math.Sin(turn), Left: rapid.IntRange(1, 30).Draw(t, "move left"), Through: rapid.Bool().Draw(t, "through")}
+				s.Move = sim.Move{
+					VX:      9 * math.Cos(turn),
+					VZ:      9 * math.Sin(turn),
+					Left:    rapid.IntRange(1, 30).Draw(t, "move left"),
+					Through: rapid.Bool().Draw(t, "through"),
+				}
 				a, b = sim.Step(s, in, g, p), sim.Step(s, in, ix, p)
 			case 3: // new keys, held until the next: a body walks straight a while
-				in = sim.Input{Left: rapid.Bool().Draw(t, "left"), Right: rapid.Bool().Draw(t, "right"), Up: rapid.Bool().Draw(t, "up"), Down: rapid.Bool().Draw(t, "down"), Jump: rapid.Bool().Draw(t, "jump")}
+				in = sim.Input{
+					Left:  rapid.Bool().Draw(t, "left"),
+					Right: rapid.Bool().Draw(t, "right"),
+					Up:    rapid.Bool().Draw(t, "up"),
+					Down:  rapid.Bool().Draw(t, "down"),
+					Jump:  rapid.Bool().Draw(t, "jump"),
+				}
 				fallthrough
 			default:
 				a, b = sim.Step(s, in, g, p), sim.Step(s, in, ix, p)
@@ -134,7 +151,17 @@ func TestABlockersIndexNeverSetBlocksNothing(t *testing.T) {
 	g.Terrain = sim.NewTerrain(g.Terrain.Cell, g.Terrain.NX, g.Terrain.NZ, g.Terrain.Heights, params.MaxSlope)
 	var never sim.Blockers
 	from := standing(4, 0, 5)
-	if a, b := sim.Step(from, sim.Input{Right: true}, g, params), sim.Step(from, sim.Input{Right: true}, g.Blocking(&never), params); a != b {
+	if a, b := sim.Step(
+		from,
+		sim.Input{Right: true},
+		g,
+		params,
+	), sim.Step(
+		from,
+		sim.Input{Right: true},
+		g.Blocking(&never),
+		params,
+	); a != b {
 		t.Fatalf("a step east: %+v with no blockers, %+v with an index never Set", a, b)
 	}
 }
@@ -192,9 +219,17 @@ func TestANaNGetsAFullScansAnswer(t *testing.T) {
 		same("ground", sim.Ground(x, z, 2, g), sim.Ground(x, z, 2, ix))
 		same("a solid over", g.SolidOver(x, z, 0), ix.SolidOver(x, z, 0))
 		s := sim.State{X: x, Z: z, OnGround: true, HZ: 1}
-		in := sim.Input{Left: rapid.Bool().Draw(t, "left"), Up: rapid.Bool().Draw(t, "up"), Jump: rapid.Bool().Draw(t, "jump")}
+		in := sim.Input{
+			Left: rapid.Bool().Draw(t, "left"),
+			Up:   rapid.Bool().Draw(t, "up"),
+			Jump: rapid.Bool().Draw(t, "jump"),
+		}
 		same("a step", sim.Step(s, in, g, p), sim.Step(s, in, ix, p))
-		same("a blink", sim.Blink(s, sim.Way{X: 0.6, Z: 0.8, Length: 5}, g, p), sim.Blink(s, sim.Way{X: 0.6, Z: 0.8, Length: 5}, ix, p))
+		same(
+			"a blink",
+			sim.Blink(s, sim.Way{X: 0.6, Z: 0.8, Length: 5}, g, p),
+			sim.Blink(s, sim.Way{X: 0.6, Z: 0.8, Length: 5}, ix, p),
+		)
 		same("a push", sim.Push(s, 0.5, -0.5, g, p), sim.Push(s, 0.5, -0.5, ix, p))
 	})
 }
@@ -217,7 +252,13 @@ func TestAMoveReadsTheBucketsItSweepsInto(t *testing.T) {
 		for _, kind := range []string{"cylinder", "box", "blocker"} {
 			t.Run(tt.name+" "+kind, func(t *testing.T) {
 				g := ground(64, 64, 32, func(_, _ float64) float64 { return 0 })
-				g.Terrain = sim.NewTerrain(g.Terrain.Cell, g.Terrain.NX, g.Terrain.NZ, g.Terrain.Heights, params.MaxSlope)
+				g.Terrain = sim.NewTerrain(
+					g.Terrain.Cell,
+					g.Terrain.NX,
+					g.Terrain.NZ,
+					g.Terrain.Heights,
+					params.MaxSlope,
+				)
 				var ix sim.Geometry
 				switch kind {
 				case "blocker":
@@ -236,7 +277,8 @@ func TestAMoveReadsTheBucketsItSweepsInto(t *testing.T) {
 				for range 6 {
 					s, t2 = sim.Step(s, tt.in, g, params), sim.Step(t2, tt.in, ix, params)
 				}
-				if s != t2 || math.Hypot(s.X-tt.cx, s.Z-tt.cz) < r+params.Radius-1e-9 || math.Hypot(s.X-tt.x, s.Z-tt.z) > short+gap+1e-9 {
+				if s != t2 || math.Hypot(s.X-tt.cx, s.Z-tt.cz) < r+params.Radius-1e-9 ||
+					math.Hypot(s.X-tt.x, s.Z-tt.z) > short+gap+1e-9 {
 					t.Fatalf("walked to %+v scanned, %+v indexed; want both stopped at it", s, t2)
 				}
 			})
@@ -247,7 +289,9 @@ func TestAMoveReadsTheBucketsItSweepsInto(t *testing.T) {
 // A box can hold a point a rounding step outside its bounds as Indexed works them out: this one's start on the bucket line at 16 m, yet it holds a corner at 15.999999999999998, in the bucket before, which the bounds' pad lists it in.
 func TestABoxHoldingAPointPastItsBoundsIsFoundThere(t *testing.T) {
 	g := ground(32, 32, 32, func(_, _ float64) float64 { return 0 })
-	g.Boxes = []sim.Box{{X: 19.43359508418376, Z: 12, HalfW: 3.375, HalfD: 4, UX: -0.9998913537933956, UZ: 0.01474044128276302, Top: 1}}
+	g.Boxes = []sim.Box{
+		{X: 19.43359508418376, Z: 12, HalfW: 3.375, HalfD: 4, UX: -0.9998913537933956, UZ: 0.01474044128276302, Top: 1},
+	}
 	x, z := 15.999999999999998, 8.050183574155742
 	if !g.Boxes[0].Holds(x, z) {
 		t.Fatal("the box no longer holds its corner past the line")

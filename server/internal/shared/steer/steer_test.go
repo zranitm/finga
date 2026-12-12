@@ -131,7 +131,13 @@ func TestAStalledWalkerJumpsThenStepsAsideEachSideInTurn(t *testing.T) {
 
 func TestAWalkerWithNoWayWalksStraightAndLooksAgainASecondOn(t *testing.T) {
 	m, r := ledgeMap(t)
-	from, onTop, now := nav.Point{X: 40, Z: 28}, nav.Point{X: 50, Z: 28}, 1000*time.Second // a ledge only a jump gets onto
+	from, onTop, now := nav.Point{
+		X: 40,
+		Z: 28,
+	}, nav.Point{
+		X: 50,
+		Z: 28,
+	}, 1000*time.Second // a ledge only a jump gets onto
 	var wk Walker
 	if got := wayOf(wk.Keys(m, m.Grid(), r, from, onTop, now, false)); !wk.Lost() || got != [2]int{1, 0} {
 		t.Fatalf("lost %v, pressing %v; want lost, straight east", wk.Lost(), got)
@@ -164,7 +170,14 @@ func TestAWalkerStridingPastItsWaypointsKeepsOn(t *testing.T) {
 			in := wk.Keys(m, m.Grid(), r, from, c.to, time.Duration(k)*100*time.Millisecond, false)
 			dx, dz := axis(in.Right, in.Left), axis(in.Up, in.Down)
 			if dx*(c.to.X-c.from.X)+dz*(c.to.Z-c.from.Z) < 0 {
-				t.Fatalf("from %v, decision %d at (%.2f, %.2f): keys %+v; want it never pressing back the way it came", c.from, k, from.X, from.Z, in)
+				t.Fatalf(
+					"from %v, decision %d at (%.2f, %.2f): keys %+v; want it never pressing back the way it came",
+					c.from,
+					k,
+					from.X,
+					from.Z,
+					in,
+				)
 			}
 			l := math.Hypot(dx, dz)
 			if l == 0 {
@@ -181,7 +194,16 @@ func TestAWalkerAfterAJumpStillWalksRound(t *testing.T) {
 	var wk Walker
 	wk.Keys(m, m.Grid(), r, nav.Point{X: 20, Z: 37}, nav.Point{X: 30, Z: 45}, 0, false)
 	to := nav.Point{X: 50, Z: 37} // east of the boulder at (45, 37), 2.52 m round
-	if in := wk.Keys(m, m.Grid(), r, nav.Point{X: 41.5, Z: 37}, to, 100*time.Millisecond, false); in.Right && !in.Up && !in.Down {
+	if in := wk.Keys(
+		m,
+		m.Grid(),
+		r,
+		nav.Point{X: 41.5, Z: 37},
+		to,
+		100*time.Millisecond,
+		false,
+	); in.Right && !in.Up &&
+		!in.Down {
 		t.Fatalf("21.5 m on, west of the boulder: keys %+v; want it turning round it, not straight east into it", in)
 	}
 }
@@ -248,7 +270,13 @@ func TestAKeepingWalkerLooksAgainOnlyWhenItsEndMovesItStallsOrItLeavesThePath(t 
 // With no way to its end a keeping walker looks again each second, as one that doesn't keep its path does, since where it stands may have changed what it can reach.
 func TestAKeepingWalkerWithNoWayLooksAgainASecondOn(t *testing.T) {
 	m, r := ledgeMap(t)
-	from, onTop, now := nav.Point{X: 40, Z: 28}, nav.Point{X: 50, Z: 28}, 1000*time.Second // a ledge only a jump gets onto
+	from, onTop, now := nav.Point{
+		X: 40,
+		Z: 28,
+	}, nav.Point{
+		X: 50,
+		Z: 28,
+	}, 1000*time.Second // a ledge only a jump gets onto
 	var wk Walker
 	if wk.KeepKeys(m, m.Grid(), r, from, onTop, now, false); !wk.Lost() {
 		t.Fatal("not lost")
@@ -315,7 +343,14 @@ func TestAKeepingWalkerRoundATrunkIsNoSlowerThanOneThatLooksEachSecond(t *testin
 				each := ticksToWalk(m, p, from, to, false, lag)
 				kept := ticksToWalk(m, p, from, to, true, lag)
 				if each == 0 || kept == 0 || kept > each+10 {
-					t.Errorf("lag %d ticks, trunk %.1f m off the line, from %.0f m off it: Keys %d ticks, KeepKeys %d (0 is a minute)", lag, dz, sz, each, kept)
+					t.Errorf(
+						"lag %d ticks, trunk %.1f m off the line, from %.0f m off it: Keys %d ticks, KeepKeys %d (0 is a minute)",
+						lag,
+						dz,
+						sz,
+						each,
+						kept,
+					)
 				}
 			}
 		}

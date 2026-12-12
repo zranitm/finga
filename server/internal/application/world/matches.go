@@ -58,7 +58,13 @@ func specOf(s MatchSpec) model.MatchSpec {
 		for _, f := range side {
 			mf := model.Fighter{Character: f.Character}
 			if b := f.Bot; b != nil {
-				mf.Bot = &model.Bot{ID: b.ID, Name: b.Name, Class: b.Class, Tier: b.Tier, Build: model.Build{Bar: b.Bar}}
+				mf.Bot = &model.Bot{
+					ID:    b.ID,
+					Name:  b.Name,
+					Class: b.Class,
+					Tier:  b.Tier,
+					Build: model.Build{Bar: b.Bar},
+				}
 			}
 			out.Sides[k] = append(out.Sides[k], mf)
 		}
@@ -67,7 +73,15 @@ func specOf(s MatchSpec) model.MatchSpec {
 }
 
 func resultOf(r model.MatchResult) MatchResult {
-	out := MatchResult{Match: r.Match, Mode: r.Mode, Started: r.Started, Ended: r.Ended, Winner: r.Winner, Wins: r.Wins, Score: r.Score}
+	out := MatchResult{
+		Match:   r.Match,
+		Mode:    r.Mode,
+		Started: r.Started,
+		Ended:   r.Ended,
+		Winner:  r.Winner,
+		Wins:    r.Wins,
+		Score:   r.Score,
+	}
 	for k, side := range r.Sides {
 		out.Sides[k] = append(out.Sides[k], side...)
 	}

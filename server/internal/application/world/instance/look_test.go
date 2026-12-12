@@ -74,8 +74,16 @@ func joinedIn(s *worldtest.Sink, id kernel.CharacterID) model.Look {
 // A player joins in their look, which everyone on the map sees; a look worn through the item module, with the live class, shows in the next view, and one no newer than theirs changes nothing.
 func TestALookIsWornAndEveryoneSeesIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		looks := &fakeLooks{answer: model.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true, Revision: 2}}
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), arena(t, time.Hour), nil, worldtest.Options{Looks: looks, ItemCalls: runningPool(t)})
+		looks := &fakeLooks{
+			answer: model.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true, Revision: 2},
+		}
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Looks: looks, ItemCalls: runningPool(t)},
+		)
 		defer stop()
 		tick(1)
 		ayla := caster(farFromSlime)
@@ -87,10 +95,18 @@ func TestALookIsWornAndEveryoneSeesIt(t *testing.T) {
 		if seen := joinedIn(sb, ayla.ID); seen != ayla.Look {
 			t.Fatalf("Bram's snapshot shows Ayla in %+v, want the look she joined in", seen)
 		}
-		if err := setLook(inst, ayla.ID, "k1", model.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true}); err != nil {
+		if err := setLook(
+			inst,
+			ayla.ID,
+			"k1",
+			model.Look{Outfit: "knight_plate", Weapon: "greatsword", HideHeadwear: true},
+		); err != nil {
 			t.Fatal(err)
 		}
-		if got := looks.called(); len(got) != 1 || got[0].Key != "k1" || got[0].Account != ayla.Account || got[0].Character != ayla.ID || got[0].Class != "warrior" || got[0].Look.Weapon != "greatsword" {
+		if got := looks.called(); len(got) != 1 || got[0].Key != "k1" || got[0].Account != ayla.Account ||
+			got[0].Character != ayla.ID ||
+			got[0].Class != "warrior" ||
+			got[0].Look.Weapon != "greatsword" {
 			t.Fatalf("looks asked %+v", got)
 		}
 		if v, _ := sb.Own(ayla.ID); v.Look != looks.answer {
@@ -110,7 +126,13 @@ func TestALookIsWornAndEveryoneSeesIt(t *testing.T) {
 func TestALookIsRefusedInCombatOrDead(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		looks := &fakeLooks{err: errors.New("the item module refused")}
-		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), arena(t, time.Hour), nil, worldtest.Options{Looks: looks, Transfer: &transferRecorder{}, ItemCalls: runningPool(t)})
+		inst, stop := worldtest.RunMap(
+			t,
+			worldtest.LoadData(t),
+			arena(t, time.Hour),
+			nil,
+			worldtest.Options{Looks: looks, Transfer: &transferRecorder{}, ItemCalls: runningPool(t)},
+		)
 		defer stop()
 		tick(1)
 		calm := caster(farFromSlime)
@@ -134,7 +156,10 @@ func TestALookIsRefusedInCombatOrDead(t *testing.T) {
 			t.Fatalf("in combat: %v, want ErrInCombat", err)
 		}
 		if got := looks.called(); len(got) != 1 {
-			t.Fatalf("the item module was asked %d times, want once: the dead and the fighting never reach it", len(got))
+			t.Fatalf(
+				"the item module was asked %d times, want once: the dead and the fighting never reach it",
+				len(got),
+			)
 		}
 	})
 }
@@ -174,7 +199,18 @@ func TestALookAndAPromotionWaitForEachOther(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				p := trainee(t)
 				gifts, looks := &fakeGifts{gate: make(chan struct{})}, &fakeLooks{gate: make(chan struct{})}
-				inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), worldtest.Town(worldtest.LoadData(t)), &worldtest.Checkpoints{}, worldtest.Options{Gifts: gifts, Looks: looks, CheckpointInterval: time.Hour, ItemCalls: runningPool(t)})
+				inst, stop := worldtest.RunMap(
+					t,
+					worldtest.LoadData(t),
+					worldtest.Town(worldtest.LoadData(t)),
+					&worldtest.Checkpoints{},
+					worldtest.Options{
+						Gifts:              gifts,
+						Looks:              looks,
+						CheckpointInterval: time.Hour,
+						ItemCalls:          runningPool(t),
+					},
+				)
 				defer stop()
 				join(t, inst, p)
 				look := func() <-chan error { return setLookAsync(inst, p.ID, "k1", model.Look{Weapon: "oak_wand"}) }
@@ -214,7 +250,13 @@ func botLookOf(t *testing.T, data *gamedata.Data, bot *model.Bot) model.Look {
 	var look model.Look
 	synctest.Test(t, func(t *testing.T) {
 		ayla := fighterFrom(t, data, "Ayla")
-		inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}), nil, worldtest.Options{})
+		inst, stop := worldtest.RunMatch(
+			t,
+			data,
+			duel(model.Fighter{Character: ayla.ID}, model.Fighter{Bot: bot}),
+			nil,
+			worldtest.Options{},
+		)
 		defer stop()
 		sink := &worldtest.Sink{}
 		if err := inst.Join(context.Background(), ayla, sink); err != nil {
@@ -249,9 +291,17 @@ func TestAPlayersViewCarriesTheLevelOfTheWeaponTheyWear(t *testing.T) {
 			sink := &worldtest.Sink{}
 			if inMatch {
 				ayla, robin := fighterFrom(t, data, "Ayla"), fighterFrom(t, data, "Robin")
-				ayla.Back = &model.Return{Player: model.Player{ID: ayla.ID, Worn: worn}} // as a player sent into a match carries where they came from
+				ayla.Back = &model.Return{
+					Player: model.Player{ID: ayla.ID, Worn: worn},
+				} // as a player sent into a match carries where they came from
 				ayla.Worn = worn
-				inst, stop := worldtest.RunMatch(t, data, duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}), nil, worldtest.Options{Results: &worldtest.Results{}})
+				inst, stop := worldtest.RunMatch(
+					t,
+					data,
+					duel(model.Fighter{Character: ayla.ID}, model.Fighter{Character: robin.ID}),
+					nil,
+					worldtest.Options{Results: &worldtest.Results{}},
+				)
 				defer stop()
 				if err := inst.Join(context.Background(), ayla, sink); err != nil {
 					t.Fatal(err)
@@ -272,7 +322,13 @@ func TestAPlayersViewCarriesTheLevelOfTheWeaponTheyWear(t *testing.T) {
 		return level
 	}
 	sword := func(level int) model.Worn {
-		return model.Worn{Revision: 1, Items: []model.WornItem{{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}, Enhancement: 3}, {Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}, Enhancement: level}}}
+		return model.Worn{
+			Revision: 1,
+			Items: []model.WornItem{
+				{Template: "leather_cap", Stats: progression.ItemStats{MaxHP: 30}, Enhancement: 3},
+				{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}, Enhancement: level},
+			},
+		}
 	}
 	for _, c := range []struct {
 		name    string

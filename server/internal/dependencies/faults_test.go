@@ -120,7 +120,21 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config)
 	if err != nil {
 		return err
 	}
-	return buildTransport(ctx, h, cfg, transportModules{Account: accounts, Character: characters, Item: f.Module, Wardrobes: f.Module, World: game, Social: parties, Pvp: matches, Arena: matches})
+	return buildTransport(
+		ctx,
+		h,
+		cfg,
+		transportModules{
+			Account:   accounts,
+			Character: characters,
+			Item:      f.Module,
+			Wardrobes: f.Module,
+			World:     game,
+			Social:    parties,
+			Pvp:       matches,
+			Arena:     matches,
+		},
+	)
 }
 
 // The world's grants meet an item module that fails some of them, before and after they commit: each take's items are asked again under their keys, and every item lands once.
@@ -129,7 +143,11 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 	flaky := &flakyItems{}
 	flaky.before.Store(3)
 	flaky.after.Store(3)
-	s := e2etest.NewStackBuilt(t, e2etest.GameData(t, append(e2etest.QuickSlimes(t), e2etest.LootRules(1, "60s"))...), flaky.build) // every kill a pouch, for the takes to meet the failures soon
+	s := e2etest.NewStackBuilt(
+		t,
+		e2etest.GameData(t, append(e2etest.QuickSlimes(t), e2etest.LootRules(1, "60s"))...),
+		flaky.build,
+	) // every kill a pouch, for the takes to meet the failures soon
 	token, id := s.CreateCharacter(t, "ola", "Ola", "warrior")
 	s.Place(t, id, "willowmere", e2etest.Spots(t).SlimeField, 144, 0)
 	ola := e2etest.NewLooter(s.Join(t, token, id))
@@ -162,8 +180,14 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 		return landed == len(keys) && events == drops && drops == len(keys) && collected == drops
 	})
 	if !converged || drops == 0 {
-		t.Fatalf("of %d drops offered, %d landed; %d grant events under %d drops, %d told collected; want each offered drop granted once and told once",
-			len(flaky.keys()), landed, events, drops, collected)
+		t.Fatalf(
+			"of %d drops offered, %d landed; %d grant events under %d drops, %d told collected; want each offered drop granted once and told once",
+			len(flaky.keys()),
+			landed,
+			events,
+			drops,
+			collected,
+		)
 	}
 	// The kills' gold goes through the same failures: each share the world offered is credited once, under its key, and the wallet is the sum of them.
 	var credited, goldEvents int
@@ -176,13 +200,21 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 			FROM wallet_events WHERE character_id = $1 AND cause_type = 'drop'`, id, golds).Scan(&credited, &goldEvents, &sum); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.DB.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, id).Scan(&balance); err != nil {
+		if err := s.DB.QueryRow(context.Background(), `SELECT coalesce((SELECT balance FROM wallets WHERE character_id = $1), 0)`, id).
+			Scan(&balance); err != nil {
 			t.Fatal(err)
 		}
 		return len(golds) > 0 && credited == len(golds) && goldEvents == len(golds) && balance == sum
 	})
 	if !converged {
-		t.Fatalf("of %d gold shares offered, %d credited in %d events, the wallet holding %d of the %d they add up to; want each credited once", len(golds), credited, goldEvents, balance, sum)
+		t.Fatalf(
+			"of %d gold shares offered, %d credited in %d events, the wallet holding %d of the %d they add up to; want each credited once",
+			len(golds),
+			credited,
+			goldEvents,
+			balance,
+			sum,
+		)
 	}
 	if len(ola.Failures) != 0 {
 		t.Fatalf("failures %+v", ola.Failures)
@@ -194,10 +226,17 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 		held[it.GetTemplate()] += int(it.GetQuantity())
 	}
 	var revision int64
-	if err := s.DB.QueryRow(context.Background(), `SELECT revision FROM inventory_revisions WHERE owner_id = $1`, id).Scan(&revision); err != nil {
+	if err := s.DB.QueryRow(context.Background(), `SELECT revision FROM inventory_revisions WHERE owner_id = $1`, id).
+		Scan(&revision); err != nil {
 		t.Fatal(err)
 	}
 	if want := s.InventoryTotals(t, id); !maps.Equal(held, want) || w.GetInventoryRevision() != uint64(revision) {
-		t.Fatalf("Ola is welcomed with %v at revision %d, the database holds %v at %d", held, w.GetInventoryRevision(), want, revision)
+		t.Fatalf(
+			"Ola is welcomed with %v at revision %d, the database holds %v at %d",
+			held,
+			w.GetInventoryRevision(),
+			want,
+			revision,
+		)
 	}
 }

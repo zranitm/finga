@@ -24,7 +24,11 @@ func answering(ctx context.Context, what string) (context.Context, context.Cance
 	if !ok {
 		return ctx, func() {}
 	}
-	return context.WithDeadlineCause(ctx, end.Add(-answerRoom), fmt.Errorf("%w: the item module, asked for %s, didn't answer in time", transient.ErrUnavailable, what))
+	return context.WithDeadlineCause(
+		ctx,
+		end.Add(-answerRoom),
+		fmt.Errorf("%w: the item module, asked for %s, didn't answer in time", transient.ErrUnavailable, what),
+	)
 }
 
 // A worker's call that's handed in, given or granted once however often it's tried (a hand-in, a trainer's gift, a feat's grant) is tried again after a timeout or an outage; a refusal is final. Every try fits in callFor, so the outcome reaches the request.
@@ -35,11 +39,26 @@ const (
 )
 
 // retried tries call until the item module answers or refuses, or callFor passes, each try within tryTimeout and backing off between; the log hears each try that failed, naming what and who. It gives the tries made.
-func retried[T any](ctx context.Context, log *slog.Logger, what string, who []any, call func(context.Context) (T, error)) (T, int, error) {
-	ctx, cancel := context.WithTimeoutCause(ctx, callFor, fmt.Errorf("%w: the item module didn't answer the %s in time", transient.ErrUnavailable, what))
+func retried[T any](
+	ctx context.Context,
+	log *slog.Logger,
+	what string,
+	who []any,
+	call func(context.Context) (T, error),
+) (T, int, error) {
+	ctx, cancel := context.WithTimeoutCause(
+		ctx,
+		callFor,
+		fmt.Errorf("%w: the item module didn't answer the %s in time", transient.ErrUnavailable, what),
+	)
 	defer cancel()
 	tries := 0
-	wait := &backoff.ExponentialBackOff{InitialInterval: retryFirst, RandomizationFactor: backoff.DefaultRandomizationFactor, Multiplier: 2, MaxInterval: retryMax}
+	wait := &backoff.ExponentialBackOff{
+		InitialInterval:     retryFirst,
+		RandomizationFactor: backoff.DefaultRandomizationFactor,
+		Multiplier:          2,
+		MaxInterval:         retryMax,
+	}
 	out, err := backoff.Retry(ctx, func() (T, error) {
 		tries++
 		tryCtx, cancelTry := context.WithTimeout(ctx, tryTimeout)
@@ -50,7 +69,10 @@ func retried[T any](ctx context.Context, log *slog.Logger, what string, who []an
 		}
 		return out, err
 	}, backoff.WithBackOff(wait), backoff.WithMaxElapsedTime(0), backoff.WithNotify(func(err error, next time.Duration) {
-		log.WarnContext(ctx, "item call try failed; trying again", append(who, "call", what, "try", tries, "next_in", next, "err", err)...)
+		log.WarnContext(
+			ctx,
+			"item call try failed; trying again",
+			append(who, "call", what, "try", tries, "next_in", next, "err", err)...)
 	}))
 	return out, tries, err
 }

@@ -18,15 +18,28 @@ import (
 // I1/I2: a player queues for 1v1, meets a bot, accepts, fights its one round to the end, hears the outcome with their rating, and goes back to where they queued with the cooldown they had; their rating row has moved. Rounds are short here; every wait is for a message, a minute its bound, and finds one that came early.
 func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t,
+	s := newStackOver(t, e2etest.GameData(
+		t,
 		e2etest.DataEdit{File: "pvp.yaml", Old: "queue: {bots_after: 15s", New: "queue: {bots_after: 1s"},
-		e2etest.DataEdit{File: "pvp.yaml", Old: "rounds: {prep: 10s, countdown: 3s, between: 5s}", New: "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}"},
+		e2etest.DataEdit{
+			File: "pvp.yaml",
+			Old:  "rounds: {prep: 10s, countdown: 3s, between: 5s}",
+			New:  "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}",
+		},
 		e2etest.DataEdit{File: "pvp.yaml", Old: "result: 10s", New: "result: 500ms"},
-		e2etest.DataEdit{File: "pvp.yaml", Old: "rounds: {best_of: 3, most: 5, length: 60s}", New: "rounds: {best_of: 1, most: 1, length: 2s}"},
+		e2etest.DataEdit{
+			File: "pvp.yaml",
+			Old:  "rounds: {best_of: 3, most: 5, length: 60s}",
+			New:  "rounds: {best_of: 1, most: 1, length: 2s}",
+		},
 	))
 	token, id := s.CreateCharacter(t, "duelist", "Duelist", "warrior")
 	ctx := context.Background()
-	if _, err := s.DB.Exec(ctx, `INSERT INTO character_skill_timers (character_id, skill_id, kind, until, points, created_at, updated_at) VALUES ($1, 'war_cry', 'cooldown', now() + interval '1 hour', 0, now(), now())`, id); err != nil {
+	if _, err := s.DB.Exec(
+		ctx,
+		`INSERT INTO character_skill_timers (character_id, skill_id, kind, until, points, created_at, updated_at) VALUES ($1, 'war_cry', 'cooldown', now() + interval '1 hour', 0, now(), now())`,
+		id,
+	); err != nil {
 		t.Fatal(err)
 	}
 	p, snap := s.Join(t, token, id)
@@ -49,7 +62,11 @@ func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 		return from
 	}
 	from := ask("queue", &clientv1.PvpQueue{Mode: "duel"})
-	k = h.since(from, time.Minute, func(m wsconn.Message) bool { return m.Type == "PvpOffer" || m.Type == "PvpUnqueued" })
+	k = h.since(
+		from,
+		time.Minute,
+		func(m wsconn.Message) bool { return m.Type == "PvpOffer" || m.Type == "PvpUnqueued" },
+	)
 	if k < 0 || h.got[k].Type != "PvpOffer" || h.got[k].Data.(*clientv1.PvpOffer).GetBots() != 1 {
 		t.Fatalf("after queueing: %+v, want an offer with a bot", h.message(k))
 	}
@@ -64,7 +81,12 @@ func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 	if into < 0 || h.got[into].Type != "MapChange" || h.got[into].Data.(*clientv1.MapChange).GetMapId() != "ring" {
 		t.Fatalf("after accepting: %+v, want a map change into the ring", h.message(into))
 	}
-	t.Logf("accepted: the Response after %v, the map change after %v, %s", answered, time.Since(sent), h.order(from, into, "accept"))
+	t.Logf(
+		"accepted: the Response after %v, the map change after %v, %s",
+		answered,
+		time.Since(sent),
+		h.order(from, into, "accept"),
+	)
 
 	ended := h.since(into, time.Minute, func(m wsconn.Message) bool { return m.Type == "MatchEnded" })
 	if ended < 0 {
@@ -95,10 +117,12 @@ func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 	if kit == nil || len(kit.GetTimers().GetTimers()) != 0 || kit.GetSheet() == nil {
 		t.Fatalf("the sheet in the match %+v, want the kit's with no timers", kit)
 	}
-	if len(phases) < 3 || phases[0] != clientv1.MatchPhase_MATCH_PHASE_PREP || phases[len(phases)-1] != clientv1.MatchPhase_MATCH_PHASE_RESULT {
+	if len(phases) < 3 || phases[0] != clientv1.MatchPhase_MATCH_PHASE_PREP ||
+		phases[len(phases)-1] != clientv1.MatchPhase_MATCH_PHASE_RESULT {
 		t.Fatalf("phases %v, want prep through to the result", phases)
 	}
-	if r := result.GetRating(); r == nil || r.GetBefore() != 1000 || r.GetAfter() == r.GetBefore() || r.GetPlacementLeft() != 4 {
+	if r := result.GetRating(); r == nil || r.GetBefore() != 1000 || r.GetAfter() == r.GetBefore() ||
+		r.GetPlacementLeft() != 4 {
 		t.Fatalf("rating change %+v", result.GetRating())
 	}
 
@@ -118,11 +142,14 @@ func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 	if k < 0 {
 		t.Fatal("no timers back home")
 	}
-	if ts := h.got[k].Data.(*clientv1.StatsChanged).GetTimers().GetTimers(); len(ts) != 1 || ts[0].GetSkill() != "war_cry" || ts[0].GetLeftMs() < 59*60*1000 {
+	if ts := h.got[k].Data.(*clientv1.StatsChanged).GetTimers().
+		GetTimers(); len(ts) != 1 || ts[0].GetSkill() != "war_cry" ||
+		ts[0].GetLeftMs() < 59*60*1000 {
 		t.Fatalf("timers back home %+v, want war_cry's cooldown running on", ts)
 	}
 	var matches, wins, losses, draws int
-	if err := s.DB.QueryRow(ctx, `SELECT matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = 'duel'`, id).Scan(&matches, &wins, &losses, &draws); err != nil {
+	if err := s.DB.QueryRow(ctx, `SELECT matches, wins, losses, draws FROM pvp_ratings WHERE character_id = $1 AND mode = 'duel'`, id).
+		Scan(&matches, &wins, &losses, &draws); err != nil {
 		t.Fatal(err)
 	}
 	if matches != 1 || wins+losses+draws != 1 {
@@ -133,11 +160,20 @@ func TestADuelAgainstABotRunsToItsEnd(t *testing.T) {
 // I2: a party of two queues for 3v3 through its leader and meets four bots: both hear the ticket and the offer, accept, fight on one side with a bot beside them against three, hear the outcome and go back, and both rating rows in 3v3 have moved. Every wait is for a message, a minute its bound.
 func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t,
+	s := newStackOver(t, e2etest.GameData(
+		t,
 		e2etest.DataEdit{File: "pvp.yaml", Old: "queue: {bots_after: 15s", New: "queue: {bots_after: 1s"},
-		e2etest.DataEdit{File: "pvp.yaml", Old: "rounds: {prep: 10s, countdown: 3s, between: 5s}", New: "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}"},
+		e2etest.DataEdit{
+			File: "pvp.yaml",
+			Old:  "rounds: {prep: 10s, countdown: 3s, between: 5s}",
+			New:  "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}",
+		},
 		e2etest.DataEdit{File: "pvp.yaml", Old: "result: 10s", New: "result: 500ms"},
-		e2etest.DataEdit{File: "pvp.yaml", Old: "rounds: {best_of: 3, most: 5, length: 90s}", New: "rounds: {best_of: 1, most: 1, length: 2s}"},
+		e2etest.DataEdit{
+			File: "pvp.yaml",
+			Old:  "rounds: {best_of: 3, most: 5, length: 90s}",
+			New:  "rounds: {best_of: 1, most: 1, length: 2s}",
+		},
 	))
 	ctx := context.Background()
 	var ls []*e2etest.Looter
@@ -158,11 +194,21 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 	lead.PartyState(t, 2)
 	mate.PartyState(t, 2)
 	hs := []*heard{{l: lead}, {l: mate}}
-	if r := mate.Command(t, "q-mate", &clientv1.PvpQueue{Mode: "team"}); r.GetOk() || r.GetCode() != code("NOT_PARTY_LEADER") {
+	if r := mate.Command(
+		t,
+		"q-mate",
+		&clientv1.PvpQueue{Mode: "team"},
+	); r.GetOk() ||
+		r.GetCode() != code("NOT_PARTY_LEADER") {
 		t.Fatalf("the member queueing the party: %+v, want NOT_PARTY_LEADER", r)
 	}
 	lead.Send(wsconn.Message{ReqID: "q", Seq: lead.Seq, Data: &clientv1.PvpQueue{Mode: "team"}})
-	if k := hs[0].since(0, time.Minute, func(m wsconn.Message) bool { return m.Type == "Response" && m.ReqID == "q" }); k < 0 || !hs[0].got[k].Data.(*clientv1.Response).GetOk() {
+	if k := hs[0].since(
+		0,
+		time.Minute,
+		func(m wsconn.Message) bool { return m.Type == "Response" && m.ReqID == "q" },
+	); k < 0 ||
+		!hs[0].got[k].Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("queue: %+v", hs[0].message(k))
 	}
 	var offers []*clientv1.PvpOffer
@@ -171,7 +217,11 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 		if q < 0 || len(h.got[q].Data.(*clientv1.PvpQueued).GetMembers()) != 2 {
 			t.Fatalf("%s heard %v, want queued with both", ids[k], h.types(0))
 		}
-		o := h.since(q, time.Minute, func(m wsconn.Message) bool { return m.Type == "PvpOffer" || m.Type == "PvpUnqueued" })
+		o := h.since(
+			q,
+			time.Minute,
+			func(m wsconn.Message) bool { return m.Type == "PvpOffer" || m.Type == "PvpUnqueued" },
+		)
 		if o < 0 || h.got[o].Type != "PvpOffer" || h.got[o].Data.(*clientv1.PvpOffer).GetBots() != 4 {
 			t.Fatalf("%s after queueing: %+v, want an offer with four bots", ids[k], h.message(o))
 		}
@@ -182,7 +232,13 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 	}
 	into := make([]int, 2)
 	for _, h := range hs {
-		h.l.Send(wsconn.Message{ReqID: "yes", Seq: h.l.Seq, Data: &clientv1.PvpAnswer{Offer: offers[0].GetOffer(), Accept: true}})
+		h.l.Send(
+			wsconn.Message{
+				ReqID: "yes",
+				Seq:   h.l.Seq,
+				Data:  &clientv1.PvpAnswer{Offer: offers[0].GetOffer(), Accept: true},
+			},
+		)
 	}
 	for k, h := range hs {
 		into[k] = h.since(0, time.Minute, func(m wsconn.Message) bool { return m.Type == "MapChange" })
@@ -213,7 +269,8 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 			bots++
 		}
 	}
-	if ours == nil || bots != 1 || !slices.ContainsFunc(ours.GetFighters(), func(f *clientv1.MatchFighter) bool { return f.GetId() == ids[1] }) {
+	if ours == nil || bots != 1 ||
+		!slices.ContainsFunc(ours.GetFighters(), func(f *clientv1.MatchFighter) bool { return f.GetId() == ids[1] }) {
 		t.Fatalf("sides %+v, want Lead and Mate on one side with a bot", sides)
 	}
 	for k, h := range hs {
@@ -221,11 +278,18 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 		if ended < 0 || h.got[ended].Data.(*clientv1.MatchEnded).GetRating() == nil {
 			t.Fatalf("%s: no rated outcome; heard %v", ids[k], h.types(into[k]))
 		}
-		if out := h.since(into[k]+1, time.Minute, func(m wsconn.Message) bool { return m.Type == "MapChange" }); out < 0 || h.got[out].Data.(*clientv1.MapChange).GetMapId() != "willowmere" {
+		if out := h.since(
+			into[k]+1,
+			time.Minute,
+			func(m wsconn.Message) bool { return m.Type == "MapChange" },
+		); out < 0 ||
+			h.got[out].Data.(*clientv1.MapChange).GetMapId() != "willowmere" {
 			t.Fatalf("%s: no way back to Willowmere; heard %v", ids[k], h.types(into[k]))
 		}
 		var matches int
-		if err := s.DB.QueryRow(ctx, `SELECT matches FROM pvp_ratings WHERE character_id = $1 AND mode = 'team'`, ids[k]).Scan(&matches); err != nil || matches != 1 {
+		if err := s.DB.QueryRow(ctx, `SELECT matches FROM pvp_ratings WHERE character_id = $1 AND mode = 'team'`, ids[k]).
+			Scan(&matches); err != nil ||
+			matches != 1 {
 			t.Fatalf("%s's 3v3 rating row: %d matches, %v", ids[k], matches, err)
 		}
 	}
@@ -234,9 +298,14 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 // pvp.md section 4: a duelist whose socket drops mid-round and who says Hello again within the grace is on their body in the match, which runs on; dropped again and back past the grace, they've left, the match is rated, and they land where they queued. Every wait is for a message or the rating row, a minute its bound.
 func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 	t.Parallel()
-	s := newStackOver(t, e2etest.GameData(t,
+	s := newStackOver(t, e2etest.GameData(
+		t,
 		e2etest.DataEdit{File: "pvp.yaml", Old: "queue: {bots_after: 15s", New: "queue: {bots_after: 1s"},
-		e2etest.DataEdit{File: "pvp.yaml", Old: "rounds: {prep: 10s, countdown: 3s, between: 5s}", New: "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}"},
+		e2etest.DataEdit{
+			File: "pvp.yaml",
+			Old:  "rounds: {prep: 10s, countdown: 3s, between: 5s}",
+			New:  "rounds: {prep: 500ms, countdown: 500ms, between: 500ms}",
+		},
 		e2etest.DataEdit{File: "pvp.yaml", Old: "result: 10s", New: "result: 500ms"},
 		e2etest.DataEdit{File: "pvp.yaml", Old: "length: 60s}, reconnect: 20s}", New: "length: 60s}, reconnect: 6s}"},
 	))
@@ -247,7 +316,12 @@ func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 		t.Helper()
 		from := len(h.got)
 		h.l.Send(wsconn.Message{ReqID: req, Seq: h.l.Seq, Data: msg})
-		if k := h.since(from, time.Minute, func(m wsconn.Message) bool { return m.Type == "Response" && m.ReqID == req }); k < 0 || !h.got[k].Data.(*clientv1.Response).GetOk() {
+		if k := h.since(
+			from,
+			time.Minute,
+			func(m wsconn.Message) bool { return m.Type == "Response" && m.ReqID == req },
+		); k < 0 ||
+			!h.got[k].Data.(*clientv1.Response).GetOk() {
 			t.Fatalf("%s: no ok Response", req)
 		}
 		return from
@@ -289,7 +363,11 @@ func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 	if k = back.since(0, time.Minute, listed); k < 0 {
 		t.Fatalf("no MatchState listing the duelist back; heard %v", back.types(0))
 	}
-	if k = back.since(k, time.Minute, func(m wsconn.Message) bool { return m.Type == "Delta" && ownView(m, id) != nil }); k < 0 {
+	if k = back.since(
+		k,
+		time.Minute,
+		func(m wsconn.Message) bool { return m.Type == "Delta" && ownView(m, id) != nil },
+	); k < 0 {
 		t.Fatalf("no frame of the duelist's body after the return; heard %v", back.types(0))
 	}
 	t.Logf("back on the ring at tick %d, the body in the frame at tick %d", w.GetTick(), back.got[k].Tick)
@@ -301,7 +379,9 @@ func TestADroppedDuelistIsHeldThroughTheGraceButNotPastIt(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("no rated outcome within a minute of the second drop")
 		}
-		if err := s.DB.QueryRow(ctx, `SELECT matches FROM pvp_ratings WHERE character_id = $1 AND mode = 'duel'`, id).Scan(&matches); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if err := s.DB.QueryRow(ctx, `SELECT matches FROM pvp_ratings WHERE character_id = $1 AND mode = 'duel'`, id).
+			Scan(&matches); err != nil &&
+			!errors.Is(err, pgx.ErrNoRows) {
 			t.Fatal(err)
 		}
 	}

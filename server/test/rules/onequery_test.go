@@ -21,7 +21,11 @@ var repositoryPkg = regexp.MustCompile(`^finga/internal/repository/[^/]+$`)
 var (
 	queriesPkg = "/internal/db"
 	poolCalls  = []string{"Exec", "Query", "QueryRow", "SendBatch", "CopyFrom"}
-	poolTypes  = map[string]string{"Pool": "github.com/jackc/pgx/v5/pgxpool", "Tx": "github.com/jackc/pgx/v5", "Conn": "github.com/jackc/pgx/v5"}
+	poolTypes  = map[string]string{
+		"Pool": "github.com/jackc/pgx/v5/pgxpool",
+		"Tx":   "github.com/jackc/pgx/v5",
+		"Conn": "github.com/jackc/pgx/v5",
+	}
 )
 
 // queryCount is the queries a body issues, counting those in the same package's functions it calls; looped is true when one runs in a loop.

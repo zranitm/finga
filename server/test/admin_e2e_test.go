@@ -31,19 +31,39 @@ func TestTheAdminAPI(t *testing.T) {
 	if err != nil || c.Level != 1 {
 		t.Fatalf("Ada at %+v (%v); want level 1", c, err)
 	}
-	progress := adminapi.Progress{Class: c.Class, MapID: "willowmere", X: 513, Y: 0, Z: 162.5, Yaw: -1.25, HP: 1, Energy: 5, Level: 5, UnspentPoints: 12, UnspentSkillPoints: 4,
-		Quests: []adminapi.Quest{{ID: "slime_cleanup", Status: "active", Progress: []int{3}}}}
+	progress := adminapi.Progress{
+		Class:              c.Class,
+		MapID:              "willowmere",
+		X:                  513,
+		Y:                  0,
+		Z:                  162.5,
+		Yaw:                -1.25,
+		HP:                 1,
+		Energy:             5,
+		Level:              5,
+		UnspentPoints:      12,
+		UnspentSkillPoints: 4,
+		Quests:             []adminapi.Quest{{ID: "slime_cleanup", Status: "active", Progress: []int{3}}},
+	}
 
 	t.Run("progress", func(t *testing.T) {
 		if err := admin.SetProgress(ctx, ada, id, progress); err != nil {
 			t.Fatal(err)
 		}
-		if c, err = admin.Character(ctx, ada, id); err != nil || c.Level != 5 || c.UnspentPoints != 12 || c.UnspentSkillPoints != 4 {
+		if c, err = admin.Character(
+			ctx,
+			ada,
+			id,
+		); err != nil || c.Level != 5 || c.UnspentPoints != 12 ||
+			c.UnspentSkillPoints != 4 {
 			t.Fatalf("Ada at %+v (%v); want level 5 with 12 points and 4 skill points unspent", c, err)
 		}
 		var level, count int
 		var z, yaw float32
-		if err := s.DB.QueryRow(context.Background(), `SELECT c.level, c.pos_z, c.yaw, q.progress[1] FROM characters c JOIN character_quests q ON q.character_id = c.id WHERE c.id = $1 AND q.quest_id = 'slime_cleanup'`, id).Scan(&level, &z, &yaw, &count); err != nil || level != 5 || z != 162.5 || yaw != -1.25 || count != 3 {
+		if err := s.DB.QueryRow(context.Background(), `SELECT c.level, c.pos_z, c.yaw, q.progress[1] FROM characters c JOIN character_quests q ON q.character_id = c.id WHERE c.id = $1 AND q.quest_id = 'slime_cleanup'`, id).
+			Scan(&level, &z, &yaw, &count); err != nil || level != 5 || z != 162.5 ||
+			yaw != -1.25 ||
+			count != 3 {
 			t.Fatalf("the database holds level %d, z %v, yaw %v, quest count %d (%v)", level, z, yaw, count, err)
 		}
 	})
@@ -69,7 +89,10 @@ func TestTheAdminAPI(t *testing.T) {
 		} {
 			bad := progress
 			edit(&bad)
-			if code, reason := e2etest.Status(admin.SetProgress(ctx, ada, id, bad)); code != http.StatusUnprocessableEntity || reason != "bad_progress" {
+			if code, reason := e2etest.Status(
+				admin.SetProgress(ctx, ada, id, bad),
+			); code != http.StatusUnprocessableEntity ||
+				reason != "bad_progress" {
 				t.Errorf("%s: %d %s; want 422 bad_progress", name, code, reason)
 			}
 		}
@@ -83,10 +106,16 @@ func TestTheAdminAPI(t *testing.T) {
 			t.Fatal(err)
 		}
 		var first time.Time
-		if err := s.DB.QueryRow(context.Background(), `SELECT found_at FROM character_waypoints WHERE character_id = $1 AND waypoint_id = 'oakshade'`, id).Scan(&first); err != nil {
+		if err := s.DB.QueryRow(context.Background(), `SELECT found_at FROM character_waypoints WHERE character_id = $1 AND waypoint_id = 'oakshade'`, id).
+			Scan(&first); err != nil {
 			t.Fatal(err)
 		}
-		if err := admin.FindWaypoints(ctx, ada, id, []string{"oakshade", "willowbrook"}); err != nil { // again, with one more
+		if err := admin.FindWaypoints(
+			ctx,
+			ada,
+			id,
+			[]string{"oakshade", "willowbrook"},
+		); err != nil { // again, with one more
 			t.Fatal(err)
 		}
 		c, err := admin.Character(ctx, ada, id)
@@ -95,7 +124,9 @@ func TestTheAdminAPI(t *testing.T) {
 			t.Fatalf("Ada found %v (%v); want the three, none twice and none lost", c.Waypoints, err)
 		}
 		var again time.Time
-		if err := s.DB.QueryRow(context.Background(), `SELECT found_at FROM character_waypoints WHERE character_id = $1 AND waypoint_id = 'oakshade'`, id).Scan(&again); err != nil || !again.Equal(first) {
+		if err := s.DB.QueryRow(context.Background(), `SELECT found_at FROM character_waypoints WHERE character_id = $1 AND waypoint_id = 'oakshade'`, id).
+			Scan(&again); err != nil ||
+			!again.Equal(first) {
 			t.Fatalf("Oakshade found at %v, then %v (%v); want the first time kept", first, again, err)
 		}
 		for name, ids := range map[string][]string{"an unknown waypoint": {"nowhere"}, "one listed twice": {"sunmeadow_east", "sunmeadow_east"}, "no id": {""}} {
@@ -119,13 +150,25 @@ func TestTheAdminAPI(t *testing.T) {
 		if n, err := admin.UnlockPieces(ctx, ada, id, []string{"knight_plate", "helm_silver"}); err != nil || n != 2 {
 			t.Fatalf("unlocked %d (%v); want both", n, err)
 		}
-		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1 AND p.cause_type = 'admin' AND p.item_id IS NULL`, id); n != 2 {
+		if n := count(
+			`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1 AND p.cause_type = 'admin' AND p.item_id IS NULL`,
+			id,
+		); n != 2 {
 			t.Fatalf("%d admin entries in Ada's wardrobe; want 2", n)
 		}
-		if n, err := admin.UnlockPieces(ctx, ada, id, []string{"helm_silver", "veteran_plate"}); err != nil || n != 1 { // again, with one more: only the new is added
+		if n, err := admin.UnlockPieces(
+			ctx,
+			ada,
+			id,
+			[]string{"helm_silver", "veteran_plate"},
+		); err != nil ||
+			n != 1 { // again, with one more: only the new is added
 			t.Fatalf("unlocked %d (%v); want only the one Ada lacked", n, err)
 		}
-		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`, id); n != 3 {
+		if n := count(
+			`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`,
+			id,
+		); n != 3 {
 			t.Fatalf("%d pieces after the second unlock; want three, none twice and none lost", n)
 		}
 		if n := count(`SELECT count(*) FROM item_events WHERE kind = 'collected'`); n != 0 {
@@ -136,7 +179,10 @@ func TestTheAdminAPI(t *testing.T) {
 				t.Errorf("%s: %d; want a refusal", name, code)
 			}
 		}
-		if n := count(`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`, id); n != 3 {
+		if n := count(
+			`SELECT count(*) FROM account_pieces p JOIN characters c ON c.account_id = p.account_id WHERE c.id = $1`,
+			id,
+		); n != 3 {
 			t.Fatalf("%d pieces after the refusals; want the three still, the whole call refused", n)
 		}
 	})
@@ -145,7 +191,12 @@ func TestTheAdminAPI(t *testing.T) {
 		before := s.InventoryTotals(t, id)["red_potion"]
 		key := uuidv7.NewString()
 		for range 2 { // granted once under its key
-			if err := admin.Grant(ctx, ada, id, adminapi.Grant{Key: key, Template: "red_potion", Quantity: 7}); err != nil {
+			if err := admin.Grant(
+				ctx,
+				ada,
+				id,
+				adminapi.Grant{Key: key, Template: "red_potion", Quantity: 7},
+			); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -162,7 +213,12 @@ func TestTheAdminAPI(t *testing.T) {
 		if got := s.InventoryTotals(t, id)["red_potion"]; got != before+7 || held != got {
 			t.Fatalf("%d red potions, then %d, listed as %d; want 7 more, granted once", before, got, held)
 		}
-		err = admin.Grant(ctx, ada, id, adminapi.Grant{Key: uuidv7.NewString(), Template: "knight_sword", Quantity: 1}) // equipment needs its roll
+		err = admin.Grant(
+			ctx,
+			ada,
+			id,
+			adminapi.Grant{Key: uuidv7.NewString(), Template: "knight_sword", Quantity: 1},
+		) // equipment needs its roll
 		if code, reason := e2etest.Status(err); code != http.StatusUnprocessableEntity || reason == "" {
 			t.Fatalf("a sword without its roll: %v; want 422 with the item rule's reason", err)
 		}
@@ -183,12 +239,25 @@ func TestTheAdminAPI(t *testing.T) {
 			t.Fatalf("gold %d, then %d (%v); want 500 more, credited once", before.Gold, after.Gold, err)
 		}
 		for name, g := range map[string]adminapi.GoldGrant{"no gold": {Key: uuidv7.NewString()}, "a bad key": {Key: "nope", Amount: 5}} {
-			if code, reason := e2etest.Status(admin.GrantGold(ctx, ada, id, g)); code != http.StatusBadRequest || reason != "bad_body" {
+			if code, reason := e2etest.Status(
+				admin.GrantGold(ctx, ada, id, g),
+			); code != http.StatusBadRequest ||
+				reason != "bad_body" {
 				t.Errorf("%s: %d %s; want 400 bad_body", name, code, reason)
 			}
 		}
 
-		if err := admin.Grant(ctx, ada, id, adminapi.Grant{Key: uuidv7.NewString(), Template: "wooden_sword", Quantity: 1, Roll: &progression.ItemStats{PhysicalAttack: 10}}); err != nil {
+		if err := admin.Grant(
+			ctx,
+			ada,
+			id,
+			adminapi.Grant{
+				Key:      uuidv7.NewString(),
+				Template: "wooden_sword",
+				Quantity: 1,
+				Roll:     &progression.ItemStats{PhysicalAttack: 10},
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 		var sword string
@@ -208,11 +277,17 @@ func TestTheAdminAPI(t *testing.T) {
 		if err := admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: sword, Level: 9}); err != nil {
 			t.Fatal(err)
 		}
-		if err := admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: sword, Level: 4}); err != nil { // only up
+		if err := admin.RaiseEnhancement(
+			ctx,
+			ada,
+			id,
+			adminapi.Enhancement{Item: sword, Level: 4},
+		); err != nil { // only up
 			t.Fatal(err)
 		}
 		level := func() (n int) {
-			if err := s.DB.QueryRow(context.Background(), `SELECT enhancement FROM items WHERE id = $1`, sword).Scan(&n); err != nil {
+			if err := s.DB.QueryRow(context.Background(), `SELECT enhancement FROM items WHERE id = $1`, sword).
+				Scan(&n); err != nil {
 				t.Fatal(err)
 			}
 			return n
@@ -242,13 +317,22 @@ func TestTheAdminAPI(t *testing.T) {
 	t.Run("a character on a map", func(t *testing.T) {
 		p, _ := s.Join(t, ada, id)
 		ada = p.Token // Hello rotated it
-		if code, reason := e2etest.Status(admin.SetProgress(ctx, ada, id, progress)); code != http.StatusConflict || reason != "character_online" {
+		if code, reason := e2etest.Status(
+			admin.SetProgress(ctx, ada, id, progress),
+		); code != http.StatusConflict ||
+			reason != "character_online" {
 			t.Fatalf("progress for Ada on a map: %d %s; want 409 character_online", code, reason)
 		}
-		if code, reason := e2etest.Status(admin.FindWaypoints(ctx, ada, id, []string{"sunmeadow_east"})); code != http.StatusConflict || reason != "character_online" {
+		if code, reason := e2etest.Status(
+			admin.FindWaypoints(ctx, ada, id, []string{"sunmeadow_east"}),
+		); code != http.StatusConflict ||
+			reason != "character_online" {
 			t.Fatalf("waypoints for Ada on a map: %d %s; want 409 character_online", code, reason)
 		}
-		if code, reason := e2etest.Status(admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: uuidv7.NewString(), Level: 3})); code != http.StatusConflict || reason != "character_online" {
+		if code, reason := e2etest.Status(
+			admin.RaiseEnhancement(ctx, ada, id, adminapi.Enhancement{Item: uuidv7.NewString(), Level: 3}),
+		); code != http.StatusConflict ||
+			reason != "character_online" {
 			t.Fatalf("an enhancement for Ada on a map: %d %s; want 409 character_online", code, reason)
 		}
 		_ = p.Conn.Close(websocket.StatusNormalClosure, "bye")
@@ -265,7 +349,10 @@ func TestTheAdminAPI(t *testing.T) {
 		gone := s.Session(t, "cyd")
 		s.MustStatus(s.Call("DELETE", "/api/sessions/current", gone, nil), http.StatusNoContent)
 		expired := s.Session(t, "dee")
-		if _, err := s.DB.Exec(context.Background(), `UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE account_id = (SELECT id FROM accounts WHERE username = 'dee')`); err != nil {
+		if _, err := s.DB.Exec(
+			context.Background(),
+			`UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE account_id = (SELECT id FROM accounts WHERE username = 'dee')`,
+		); err != nil {
 			t.Fatal(err)
 		}
 		calls := map[string]func(token, id string) error{
@@ -284,7 +371,12 @@ func TestTheAdminAPI(t *testing.T) {
 			},
 			"GET items": func(token, id string) error { _, err := admin.Items(ctx, token, id); return err },
 			"POST a grant": func(token, id string) error {
-				return admin.Grant(ctx, token, id, adminapi.Grant{Key: uuidv7.NewString(), Template: "red_potion", Quantity: 1})
+				return admin.Grant(
+					ctx,
+					token,
+					id,
+					adminapi.Grant{Key: uuidv7.NewString(), Template: "red_potion", Quantity: 1},
+				)
 			},
 		}
 		for call, do := range calls {
@@ -321,10 +413,14 @@ func unlock(ctx context.Context, admin adminapi.Client, token, id string, ids []
 // The admin API listens only when the config enables it.
 func TestTheAdminAPIIsOffUnlessEnabled(t *testing.T) {
 	t.Parallel()
-	s := e2etest.NewStackBuilt(t, e2etest.GameData(t), func(ctx context.Context, h *host.Host, cfg config.Config) error {
-		cfg.Admin.Enabled = false
-		return dependencies.Build(ctx, h, cfg)
-	})
+	s := e2etest.NewStackBuilt(
+		t,
+		e2etest.GameData(t),
+		func(ctx context.Context, h *host.Host, cfg config.Config) error {
+			cfg.Admin.Enabled = false
+			return dependencies.Build(ctx, h, cfg)
+		},
+	)
 	if conn, err := net.DialTimeout("tcp", s.Cfg.Admin.Addr, time.Second); err == nil {
 		conn.Close()
 		t.Fatalf("something listens on the admin address %s", s.Cfg.Admin.Addr)

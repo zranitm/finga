@@ -130,7 +130,10 @@ func (c *ProtoCodec) encodeSpliced(m Message, s Spliced) ([]byte, error) {
 }
 
 // envelope is a new out envelope holding m's seq, req and tick, and the body field data's type goes in.
-func (c *ProtoCodec) envelope(m Message, data proto.Message) (protoreflect.Message, protoreflect.FieldDescriptor, error) {
+func (c *ProtoCodec) envelope(
+	m Message,
+	data proto.Message,
+) (protoreflect.Message, protoreflect.FieldDescriptor, error) {
 	d := data.ProtoReflect().Descriptor()
 	name := string(d.Name())
 	field, ok := c.out.byName[name]

@@ -399,7 +399,13 @@ func TownSpawn(t *testing.T, data *gamedata.Data) (float64, float64) {
 
 // Flat is flat ground size metres square.
 func Flat(size float64) sim.Geometry {
-	return sim.Geometry{SizeX: size, SizeZ: size, Terrain: sim.NewTerrain(size, 2, 2, []float64{0, 0, 0, 0}, 0.7), Boxes: []sim.Box{}, Cylinders: []sim.Cylinder{}}
+	return sim.Geometry{
+		SizeX:     size,
+		SizeZ:     size,
+		Terrain:   sim.NewTerrain(size, 2, 2, []float64{0, 0, 0, 0}, 0.7),
+		Boxes:     []sim.Box{},
+		Cylinders: []sim.Cylinder{},
+	}
 }
 
 // Gridded is m with the walk grid of its geometry, as the loader gives every map, built now.
@@ -436,7 +442,11 @@ var Spans = tracetest.NewSpanRecorder()
 var Traces = worldTraces()
 
 func worldTraces() *tracing.Provider {
-	tp, err := tracing.New(context.Background(), tracing.Config{}, tracing.Options{Service: "world", Root: loot.EntryPoint})
+	tp, err := tracing.New(
+		context.Background(),
+		tracing.Config{},
+		tracing.Options{Service: "world", Root: loot.EntryPoint},
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -536,7 +546,10 @@ func (o Options) Fill() Options {
 		o.Holds = holds.New()
 	}
 	if o.ItemCalls == nil {
-		o.ItemCalls = itemcalls.NewPool(itemcalls.Deps{Observer: nobody{}, Panics: DiscardPanics()}, itemcalls.Options{Workers: 1})
+		o.ItemCalls = itemcalls.NewPool(
+			itemcalls.Deps{Observer: nobody{}, Panics: DiscardPanics()},
+			itemcalls.Options{Workers: 1},
+		)
 	}
 	if o.Parties == nil {
 		o.Parties = nobody{}
@@ -573,7 +586,26 @@ func (o Options) Fill() Options {
 
 // Services are the filled options every map takes.
 func (o Options) Services() instance.Services {
-	return instance.Services{NewRoll: o.NewRoll, Observer: o.Observer, Items: o.Items, Batches: o.Batches, Equipment: o.Equipment, HandIns: o.HandIns, Wallet: o.Wallet, Gifts: o.Gifts, Feats: o.Feats, Looks: o.Looks, Potions: o.Potions, Shopping: o.Shopping, Trading: o.Trading, Holds: o.Holds, Notify: o.Notify, ItemCalls: o.ItemCalls, Parties: o.Parties, Traces: o.Traces}
+	return instance.Services{
+		NewRoll:   o.NewRoll,
+		Observer:  o.Observer,
+		Items:     o.Items,
+		Batches:   o.Batches,
+		Equipment: o.Equipment,
+		HandIns:   o.HandIns,
+		Wallet:    o.Wallet,
+		Gifts:     o.Gifts,
+		Feats:     o.Feats,
+		Looks:     o.Looks,
+		Potions:   o.Potions,
+		Shopping:  o.Shopping,
+		Trading:   o.Trading,
+		Holds:     o.Holds,
+		Notify:    o.Notify,
+		ItemCalls: o.ItemCalls,
+		Parties:   o.Parties,
+		Traces:    o.Traces,
+	}
 }
 
 // Checkpoints records what a map puts for saving.
@@ -604,7 +636,18 @@ func NewInstance(m *gamedata.Map, data *gamedata.Data, cps *Checkpoints, o Optio
 	if cps == nil {
 		cps = &Checkpoints{}
 	}
-	return instance.New(instance.Deps{Services: o.Services(), Map: m, Data: data, Saves: cps, Mover: o.Transfer, Logger: o.Logger, Channel: o.Channel}, instance.Tuning{TickInterval: o.TickInterval, CheckpointInterval: o.CheckpointInterval, BatchMax: o.BatchMax})
+	return instance.New(
+		instance.Deps{
+			Services: o.Services(),
+			Map:      m,
+			Data:     data,
+			Saves:    cps,
+			Mover:    o.Transfer,
+			Logger:   o.Logger,
+			Channel:  o.Channel,
+		},
+		instance.Tuning{TickInterval: o.TickInterval, CheckpointInterval: o.CheckpointInterval, BatchMax: o.BatchMax},
+	)
 }
 
 // World is a World built for a test, with the item calls pool its maps submit to.
@@ -626,11 +669,25 @@ func (w *World) Run(ctx context.Context) error {
 func NewWorld(data *gamedata.Data, saver world.Saver, o Options) *World {
 	o = o.Fill()
 	return &World{World: world.New(world.Deps{
-		Services: o.Services(), Data: data, Saver: saver, Characters: o.Characters, Starter: o.Starter, Wardrobe: o.Wardrobe, HandedIns: o.HandedIns,
-		Panics: DiscardPanics(), Logger: o.Logger, SaveObserver: o.SaveObserver, Channels: o.Channels, Results: o.Results,
+		Services:     o.Services(),
+		Data:         data,
+		Saver:        saver,
+		Characters:   o.Characters,
+		Starter:      o.Starter,
+		Wardrobe:     o.Wardrobe,
+		HandedIns:    o.HandedIns,
+		Panics:       DiscardPanics(),
+		Logger:       o.Logger,
+		SaveObserver: o.SaveObserver,
+		Channels:     o.Channels,
+		Results:      o.Results,
 	}, world.Tuning{
-		TickInterval: o.TickInterval, CheckpointInterval: o.CheckpointInterval, FlushTimeout: o.FlushTimeout, BatchMax: o.BatchMax,
-		ChannelCap: o.ChannelCap, ChannelIdle: o.ChannelIdle,
+		TickInterval:       o.TickInterval,
+		CheckpointInterval: o.CheckpointInterval,
+		FlushTimeout:       o.FlushTimeout,
+		BatchMax:           o.BatchMax,
+		ChannelCap:         o.ChannelCap,
+		ChannelIdle:        o.ChannelIdle,
 	}), calls: o.ItemCalls}
 }
 
@@ -641,7 +698,13 @@ func Run(t *testing.T, data *gamedata.Data, cps *Checkpoints, o Options) (*insta
 }
 
 // RunMap starts m's map in the synctest bubble, as Run does the town's.
-func RunMap(t *testing.T, data *gamedata.Data, m *gamedata.Map, cps *Checkpoints, o Options) (*instance.Instance, func()) {
+func RunMap(
+	t *testing.T,
+	data *gamedata.Data,
+	m *gamedata.Map,
+	cps *Checkpoints,
+	o Options,
+) (*instance.Instance, func()) {
 	t.Helper()
 	inst := NewInstance(m, data, cps, o)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -652,7 +715,13 @@ func RunMap(t *testing.T, data *gamedata.Data, m *gamedata.Map, cps *Checkpoints
 }
 
 // RunMatch starts spec's match on its mode's map in the synctest bubble, as RunMap does a map's; its outcome goes to o.Results.
-func RunMatch(t *testing.T, data *gamedata.Data, spec model.MatchSpec, cps *Checkpoints, o Options) (*instance.Instance, func()) {
+func RunMatch(
+	t *testing.T,
+	data *gamedata.Data,
+	spec model.MatchSpec,
+	cps *Checkpoints,
+	o Options,
+) (*instance.Instance, func()) {
 	t.Helper()
 	o = o.Fill()
 	mode, ok := data.PvpMode(spec.Mode)
@@ -663,7 +732,18 @@ func RunMatch(t *testing.T, data *gamedata.Data, spec model.MatchSpec, cps *Chec
 	if cps == nil {
 		cps = &Checkpoints{}
 	}
-	inst := instance.New(instance.Deps{Services: o.Services(), Map: m, Data: data, Saves: cps, Mover: o.Transfer, Logger: o.Logger, Match: &instance.Match{Spec: spec, Mode: mode, Results: o.Results}}, instance.Tuning{TickInterval: o.TickInterval, CheckpointInterval: o.CheckpointInterval, BatchMax: o.BatchMax})
+	inst := instance.New(
+		instance.Deps{
+			Services: o.Services(),
+			Map:      m,
+			Data:     data,
+			Saves:    cps,
+			Mover:    o.Transfer,
+			Logger:   o.Logger,
+			Match:    &instance.Match{Spec: spec, Mode: mode, Results: o.Results},
+		},
+		instance.Tuning{TickInterval: o.TickInterval, CheckpointInterval: o.CheckpointInterval, BatchMax: o.BatchMax},
+	)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); _ = inst.Run(ctx) }()

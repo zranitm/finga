@@ -39,8 +39,25 @@ func Axis(yaw float64) (ux, uz float64) {
 
 // Taylor coefficients after the leading 1, by power of x²: sin x = x(1 − x²/3! + x⁴/5! …), cos x = 1 − x²/2! + x⁴/4! …
 var (
-	sinTerms = [...]float64{-1.0 / 6, 1.0 / 120, -1.0 / 5040, 1.0 / 362880, -1.0 / 39916800, 1.0 / 6227020800, -1.0 / 1307674368000}
-	cosTerms = [...]float64{-1.0 / 2, 1.0 / 24, -1.0 / 720, 1.0 / 40320, -1.0 / 3628800, 1.0 / 479001600, -1.0 / 87178291200, 1.0 / 20922789888000}
+	sinTerms = [...]float64{
+		-1.0 / 6,
+		1.0 / 120,
+		-1.0 / 5040,
+		1.0 / 362880,
+		-1.0 / 39916800,
+		1.0 / 6227020800,
+		-1.0 / 1307674368000,
+	}
+	cosTerms = [...]float64{
+		-1.0 / 2,
+		1.0 / 24,
+		-1.0 / 720,
+		1.0 / 40320,
+		-1.0 / 3628800,
+		1.0 / 479001600,
+		-1.0 / 87178291200,
+		1.0 / 20922789888000,
+	}
 )
 
 // quarter is the sine and cosine of r degrees, 0 to 45, by Horner's rule on the series: the first terms left out are below 1e-16 there.

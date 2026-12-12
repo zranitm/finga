@@ -14,7 +14,15 @@ import (
 )
 
 // buildWorld adds the world module to h, over the character, item and social modules.
-func buildWorld(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data, characters *character.Module, items *item.Module, parties *social.Module) (*world.Module, error) {
+func buildWorld(
+	ctx context.Context,
+	h *host.Host,
+	cfg config.Config,
+	data *gamedata.Data,
+	characters *character.Module,
+	items *item.Module,
+	parties *social.Module,
+) (*world.Module, error) {
 	m, err := h.Module("world")
 	if err != nil {
 		return nil, err
@@ -41,6 +49,15 @@ func buildWorld(ctx context.Context, h *host.Host, cfg config.Config, data *game
 	if err != nil {
 		return nil, err
 	}
-	m.Logger.InfoContext(ctx, "built", "maps", len(data.Maps()), "classes", len(data.Classes()), "mobs", len(data.Mobs()))
+	m.Logger.InfoContext(
+		ctx,
+		"built",
+		"maps",
+		len(data.Maps()),
+		"classes",
+		len(data.Classes()),
+		"mobs",
+		len(data.Mobs()),
+	)
 	return maps, nil
 }

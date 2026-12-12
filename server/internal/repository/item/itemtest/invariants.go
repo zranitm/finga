@@ -67,7 +67,15 @@ func templateTotals(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		if err := rows.Scan(&template, &quantity, &delta); err != nil {
 			return nil, err
 		}
-		out = append(out, fmt.Sprintf("template %s: holds %d, drops, starters, quest rewards, promotion gifts and shop buys less discards, hand-ins, uses, wardrobe adds and shop sales come to %d", template, quantity, delta))
+		out = append(
+			out,
+			fmt.Sprintf(
+				"template %s: holds %d, drops, starters, quest rewards, promotion gifts and shop buys less discards, hand-ins, uses, wardrobe adds and shop sales come to %d",
+				template,
+				quantity,
+				delta,
+			),
+		)
 	}
 	return out, rows.Err()
 }
@@ -176,7 +184,10 @@ func oneItemPerEquipSlot(ctx context.Context, pool *pgxpool.Pool) ([]string, err
 
 // wornFitsItsSlot is check 10: every worn item's template is of its equip slot's kind.
 func wornFitsItsSlot(ctx context.Context, pool *pgxpool.Pool, content Content) ([]string, error) {
-	rows, err := pool.Query(ctx, `SELECT id, template_id, equip_slot FROM items WHERE location = 'equipped' ORDER BY id`)
+	rows, err := pool.Query(
+		ctx,
+		`SELECT id, template_id, equip_slot FROM items WHERE location = 'equipped' ORDER BY id`,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +275,16 @@ func collectedMatchesWardrobe(ctx context.Context, pool *pgxpool.Pool, content C
 	var out []string
 	for e, c := range counts {
 		if c[0] != c[1] {
-			out = append(out, fmt.Sprintf("item %s, piece %s: %d collected events, %d wardrobe entries name them", e.item, e.piece, c[0], c[1]))
+			out = append(
+				out,
+				fmt.Sprintf(
+					"item %s, piece %s: %d collected events, %d wardrobe entries name them",
+					e.item,
+					e.piece,
+					c[0],
+					c[1],
+				),
+			)
 		}
 	}
 	slices.Sort(out)
@@ -402,7 +422,9 @@ func listingsMatchTheirGoldAndItems(ctx context.Context, pool *pgxpool.Pool, con
 }
 
 // dbOnly is a check that needs no game data.
-func dbOnly(run func(context.Context, *pgxpool.Pool) ([]string, error)) func(context.Context, *pgxpool.Pool, Content) ([]string, error) {
+func dbOnly(
+	run func(context.Context, *pgxpool.Pool) ([]string, error),
+) func(context.Context, *pgxpool.Pool, Content) ([]string, error) {
 	return func(ctx context.Context, pool *pgxpool.Pool, _ Content) ([]string, error) { return run(ctx, pool) }
 }
 
@@ -470,7 +492,10 @@ func enhancementsMatchTheirTries(ctx context.Context, pool *pgxpool.Pool, conten
 		case level > 0 && (!ok || tmpl.Slot != gamedata.Weapon):
 			out = append(out, fmt.Sprintf("item %s: level %d on %s, which is no weapon", id, level, template))
 		case level != won && (raised == 0 || level < won): // the admin API may raise a level no try gave, never lower one
-			out = append(out, fmt.Sprintf("item %s: level %d, but %d succeeded tries and %d admin raises", id, level, won, raised))
+			out = append(
+				out,
+				fmt.Sprintf("item %s: level %d, but %d succeeded tries and %d admin raises", id, level, won, raised),
+			)
 		case (broke > 0) != (last == "broken"):
 			out = append(out, fmt.Sprintf("item %s: %d broken tries, last event %q", id, broke, last))
 		case broke > 0 && location != "destroyed":
@@ -528,7 +553,14 @@ func tradesBalance(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		if err := rows.Scan(&id, &net); err != nil {
 			return nil, err
 		}
-		out = append(out, fmt.Sprintf("trade %s: its gold nets %d, or a traded event is not one from a character to another", id, net))
+		out = append(
+			out,
+			fmt.Sprintf(
+				"trade %s: its gold nets %d, or a traded event is not one from a character to another",
+				id,
+				net,
+			),
+		)
 	}
 	return out, rows.Err()
 }

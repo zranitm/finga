@@ -17,11 +17,20 @@ import (
 func forgeRun(t *testing.T, eq *fakeEquipment, npc string) (inst forgeInstance, p model.Player, s *worldtest.Sink) {
 	t.Helper()
 	data := worldtest.LoadData(t)
-	i, stop := worldtest.RunMap(t, data, worldtest.Town(data), nil, worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), CheckpointInterval: time.Hour})
+	i, stop := worldtest.RunMap(
+		t,
+		data,
+		worldtest.Town(data),
+		nil,
+		worldtest.Options{Equipment: eq, ItemCalls: runningPool(t), CheckpointInterval: time.Hour},
+	)
 	t.Cleanup(stop)
 	p = besideNPC(t, data, "Ayla", npc)
 	p.Level, p.Connection = 2, "c1"
-	p.Worn = model.Worn{Revision: 4, Items: []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}}}}
+	p.Worn = model.Worn{
+		Revision: 4,
+		Items:    []model.WornItem{{Template: "wooden_sword", Stats: progression.ItemStats{PhysicalAttack: 10}}},
+	}
 	return forgeInstance{i}, p, join(t, i, p)
 }
 
@@ -40,13 +49,22 @@ func (f forgeInstance) try(p model.Player, npc string, at int) <-chan error {
 // A try at a blacksmith within reach goes to the item module as sent, and once it answers the player has the stats of the weapon's new level, the gold it cost and the outcome.
 func TestAForgeTryAppliesTheNewStatsTheGoldAndTheOutcome(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		weapon := &model.SlotItem{ID: kernel.NewItemID(), Template: "wooden_sword", Quantity: 1, Stats: &progression.ItemStats{PhysicalAttack: 10}, Enhancement: 15}
+		weapon := &model.SlotItem{
+			ID:          kernel.NewItemID(),
+			Template:    "wooden_sword",
+			Quantity:    1,
+			Stats:       &progression.ItemStats{PhysicalAttack: 10},
+			Enhancement: 15,
+		}
 		eq := &fakeEquipment{forged: model.Enhancing{
 			Slots:     []model.Slot{{Tab: "etc", Slot: 3}},
 			Equipment: []model.EquipSlot{{Slot: "weapon", Item: weapon}},
-			Worn:      model.Worn{Revision: 5, Items: []model.WornItem{{Template: "wooden_sword", Stats: *weapon.Stats, Enhancement: 15}}},
-			Wallet:    &model.Wallet{Balance: 900, Delta: -20, Revision: 7},
-			Outcome:   model.Enhanced{Item: weapon.ID, Result: "succeeded", From: 14, To: 15, Chance: 10, Roll: 3},
+			Worn: model.Worn{
+				Revision: 5,
+				Items:    []model.WornItem{{Template: "wooden_sword", Stats: *weapon.Stats, Enhancement: 15}},
+			},
+			Wallet:  &model.Wallet{Balance: 900, Delta: -20, Revision: 7},
+			Outcome: model.Enhanced{Item: weapon.ID, Result: "succeeded", From: 14, To: 15, Chance: 10, Roll: 3},
 		}}
 		f, p, s := forgeRun(t, eq, "willowbrook_blacksmith")
 		before := eventsOf[model.StatsChanged](s)
@@ -59,19 +77,25 @@ func TestAForgeTryAppliesTheNewStatsTheGoldAndTheOutcome(t *testing.T) {
 			t.Fatalf("call %+v; want the try as sent, for this character", c)
 		}
 		stats := eventsOf[model.StatsChanged](s)
-		if len(stats) != len(before)+1 || stats[len(stats)-1].Sheet == nil || stats[len(stats)-1].Sheet.DerivedWorn.PhysicalAttack != 10+6 { // +15's 65% of a rolled 10, rounded down
+		if len(stats) != len(before)+1 || stats[len(stats)-1].Sheet == nil ||
+			stats[len(stats)-1].Sheet.DerivedWorn.PhysicalAttack != 10+6 { // +15's 65% of a rolled 10, rounded down
 			t.Fatalf("stats changes %+v; want the +15 sword's 16 attack as the equipment's share", stats)
 		}
 		wallet := eventsOf[model.WalletChanged](s)
-		if len(wallet) != 1 || wallet[0].Balance != 900 || wallet[0].Delta != -20 || wallet[0].Cause != "enhance" || wallet[0].Revision != 7 {
+		if len(wallet) != 1 || wallet[0].Balance != 900 || wallet[0].Delta != -20 || wallet[0].Cause != "enhance" ||
+			wallet[0].Revision != 7 {
 			t.Fatalf("wallet changes %+v", wallet)
 		}
 		out := eventsOf[model.Enhanced](s)
-		if len(out) != 1 || out[0].Item != weapon.ID || out[0].Result != "succeeded" || out[0].From != 14 || out[0].To != 15 || out[0].Chance != 10 || out[0].Roll != 3 {
+		if len(out) != 1 || out[0].Item != weapon.ID || out[0].Result != "succeeded" || out[0].From != 14 ||
+			out[0].To != 15 ||
+			out[0].Chance != 10 ||
+			out[0].Roll != 3 {
 			t.Fatalf("outcomes %+v", out)
 		}
 		inv := eventsOf[model.InventoryChanged](s)
-		if len(inv) != 1 || len(inv[0].Slots) != 1 || len(inv[0].Equipment) != 1 || inv[0].Equipment[0].Item.Enhancement != 15 {
+		if len(inv) != 1 || len(inv[0].Slots) != 1 || len(inv[0].Equipment) != 1 ||
+			inv[0].Equipment[0].Item.Enhancement != 15 {
 			t.Fatalf("inventory changes %+v; want the stones' slot and the weapon at +15", inv)
 		}
 	})
@@ -82,9 +106,19 @@ func TestABrokenWeaponLeavesThePlayerUnarmed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		id := kernel.NewItemID()
 		eq := &fakeEquipment{forged: model.Enhancing{
-			Equipment: []model.EquipSlot{{Slot: "weapon"}}, Worn: model.Worn{Revision: 5},
-			Wallet:  &model.Wallet{Balance: 100, Delta: -900, Revision: 8},
-			Outcome: model.Enhanced{Item: id, Result: "broken", From: 14, To: 14, Chance: 15, Roll: 60, BreakChance: 20, BreakRoll: new(int)},
+			Equipment: []model.EquipSlot{{Slot: "weapon"}},
+			Worn:      model.Worn{Revision: 5},
+			Wallet:    &model.Wallet{Balance: 100, Delta: -900, Revision: 8},
+			Outcome: model.Enhanced{
+				Item:        id,
+				Result:      "broken",
+				From:        14,
+				To:          14,
+				Chance:      15,
+				Roll:        60,
+				BreakChance: 20,
+				BreakRoll:   new(int),
+			},
 		}}
 		f, p, s := forgeRun(t, eq, "willowbrook_blacksmith")
 		done := f.try(p, "willowbrook_blacksmith", 14)
@@ -134,7 +168,13 @@ func TestARefusedForgeTryChangesNothing(t *testing.T) {
 		if err := <-done; !errors.Is(err, kernel.ErrNotEnoughGold) {
 			t.Fatalf("%v; want ErrNotEnoughGold", err)
 		}
-		if n := len(eventsOf[model.WalletChanged](s)) + len(eventsOf[model.Enhanced](s)) + len(eventsOf[model.InventoryChanged](s)); n != 0 {
+		if n := len(
+			eventsOf[model.WalletChanged](s),
+		) + len(
+			eventsOf[model.Enhanced](s),
+		) + len(
+			eventsOf[model.InventoryChanged](s),
+		); n != 0 {
 			t.Fatalf("%d changes told after a refusal", n)
 		}
 	})

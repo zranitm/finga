@@ -148,7 +148,8 @@ func (w *world) levelSpot(lvl, pick int) (spot, bool) {
 	var best *gamedata.Mob
 	var at spot
 	for _, m := range w.data.Mobs() {
-		if m.Elite || m.Level > top || (best != nil && (m.Level < best.Level || (m.Level == best.Level && m.Exp <= best.Exp))) {
+		if m.Elite || m.Level > top ||
+			(best != nil && (m.Level < best.Level || (m.Level == best.Level && m.Exp <= best.Exp))) {
 			continue
 		}
 		if s := w.spots(m.ID); len(s) > 0 {
@@ -218,12 +219,19 @@ func round(mapID string, spots []spot) spot {
 }
 
 // nearest is the closest living mob to from of a prey kind, or of any with no prey named, on a spot and not skipped; the lower ID on a tie, so the choice holds.
-func nearest(mobs map[uint32]*clientv1.MobView, s spot, prey []string, from nav.Point, skip func(*clientv1.MobView) bool) *clientv1.MobView {
+func nearest(
+	mobs map[uint32]*clientv1.MobView,
+	s spot,
+	prey []string,
+	from nav.Point,
+	skip func(*clientv1.MobView) bool,
+) *clientv1.MobView {
 	var best *clientv1.MobView
 	bd := math.Inf(1)
 	for _, m := range mobs {
 		at := nav.Point{X: m.GetX(), Z: m.GetZ()}
-		if (prey != nil && !slices.Contains(prey, m.GetType())) || m.GetHp() <= 0 || !s.holds(at) || (skip != nil && skip(m)) {
+		if (prey != nil && !slices.Contains(prey, m.GetType())) || m.GetHp() <= 0 || !s.holds(at) ||
+			(skip != nil && skip(m)) {
 			continue
 		}
 		if d := nav.Distance(at, from); d < bd || (d == bd && m.GetId() < best.GetId()) {

@@ -49,8 +49,14 @@ type fighter struct {
 }
 
 var fighters = map[kernel.Class]fighter{
-	"warrior":  {hitFloor: 0.75, hitBy: [2]float64{0.85, 0.95}}, // its accuracy barely grows, so a mob's evasion must stay near it
-	"thief":    {hitFloor: 0.80, hitBy: [2]float64{0.55, 0.70}}, // built on AGI, it dodges clearly more than the rest, never most attacks
+	"warrior": {
+		hitFloor: 0.75,
+		hitBy:    [2]float64{0.85, 0.95},
+	}, // its accuracy barely grows, so a mob's evasion must stay near it
+	"thief": {
+		hitFloor: 0.80,
+		hitBy:    [2]float64{0.55, 0.70},
+	}, // built on AGI, it dodges clearly more than the rest, never most attacks
 	"bowman":   {hitFloor: 0.80, hitBy: [2]float64{0.85, 0.95}},
 	"magician": {hitFloor: 0.75, hitBy: [2]float64{0.85, 0.95}},
 }
@@ -99,7 +105,13 @@ type fight struct {
 }
 
 // character is a class at level, every level's points spent by split and wearing, in every slot, the newest band gear it can use at its middle roll.
-func character(d *gamedata.Data, items []gamedata.Item, c gamedata.Class, split gamedata.Stats, level int) progression.Derived {
+func character(
+	d *gamedata.Data,
+	items []gamedata.Item,
+	c gamedata.Class,
+	split gamedata.Stats,
+	level int,
+) progression.Derived {
 	own := d.StartClass().BaseStats
 	for range level - 1 {
 		own = progression.AddStats(own, split)
@@ -109,7 +121,8 @@ func character(d *gamedata.Data, items []gamedata.Item, c gamedata.Class, split 
 		var best *gamedata.Item
 		for k := range items {
 			it := &items[k]
-			if it.Tab != gamedata.Equip || it.Slot != s.Kind || it.Stars > bandStars || progression.Meets(*it, level, c, own) != progression.NothingUnmet {
+			if it.Tab != gamedata.Equip || it.Slot != s.Kind || it.Stars > bandStars ||
+				progression.Meets(*it, level, c, own) != progression.NothingUnmet {
 				continue
 			}
 			if best == nil || it.MinLevel > best.MinLevel {
@@ -157,7 +170,12 @@ func fightOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, m gamed
 			case st.Blocks.Has(gamedata.BlocksAct):
 				f.held += landed * a.Status.Time.Seconds() // each landing's whole time: a mob's stuns end before its next attack comes
 			case st.Group == gamedata.Dot: // ticking while a landed hit's lasts, restarted by the next
-				dots += float64(model.Steady(model.MobAttacker(m, a.Status.Power), model.PlayerDefender(me))) / st.Every.Seconds() * min(1, landed*a.Status.Time.Seconds())
+				dots += float64(
+					model.Steady(model.MobAttacker(m, a.Status.Power), model.PlayerDefender(me)),
+				) / st.Every.Seconds() * min(
+					1,
+					landed*a.Status.Time.Seconds(),
+				)
 			}
 		}
 	}
@@ -166,7 +184,9 @@ func fightOf(d *gamedata.Data, me progression.Derived, c gamedata.Class, m gamed
 	f.hitsSurvived = int(math.Ceil(float64(me.MaxHP)/f.hitDamage)) - 1
 	pace := time.Duration(model.TicksIn(c.Attack.Length, tickInterval)) * tickInterval
 	f.secondsPerKill = f.hitsToKill / f.hitRate * pace.Seconds() / (1 - f.held)
-	f.killsPerLife = float64(f.hitsSurvived+1) / (f.secondsPerKill * f.hitsPerSecond) * hits / f.taken // the hits it lives through, less what damage over time takes of them
+	f.killsPerLife = float64(
+		f.hitsSurvived+1,
+	) / (f.secondsPerKill * f.hitsPerSecond) * hits / f.taken // the hits it lives through, less what damage over time takes of them
 	return f
 }
 
@@ -261,7 +281,10 @@ func players(d *gamedata.Data, level int) []player {
 			continue
 		}
 		if level < promotionLevel {
-			out = append(out, player{class: d.StartClass(), future: c, split: c.AutoAssign, name: "beg>" + string(c.ID)[:3]})
+			out = append(
+				out,
+				player{class: d.StartClass(), future: c, split: c.AutoAssign, name: "beg>" + string(c.ID)[:3]},
+			)
 		} else {
 			out = append(out, player{class: c, future: c, split: c.AutoAssign, name: string(c.ID)})
 		}
@@ -337,7 +360,14 @@ func TestTheHardiestHasTheMostHP(t *testing.T) {
 		}
 		for id, n := range hp {
 			if id != f.Hardiest && n >= most {
-				t.Errorf("level %d: %s has %d max HP, %s %d; want the hardiest's the most", level, id, n, f.Hardiest, most)
+				t.Errorf(
+					"level %d: %s has %d max HP, %s %d; want the hardiest's the most",
+					level,
+					id,
+					n,
+					f.Hardiest,
+					most,
+				)
 			}
 		}
 	}
@@ -370,8 +400,27 @@ func balanceOf(t *testing.T, d *gamedata.Data, items []gamedata.Item, m *hunted)
 			withSkills := float64(mob.HP) / r.skills / refPace
 			// What a player who never dodges takes against a touch every hit guard.
 			touches := f.taken / (f.landRate * f.hitDamage / d.MobRules().HitGuard.Seconds())
-			t.Logf("%-17s %-16s L%-2d %-8s hits %4.1f (%4.1f at the reference pace, %4.1f with skills, %3.0f%% of it by skills)  hit %3.0f%%  survives %3d  hit by %3.0f%%, %3.0f%% of touches' damage  kills/life %s  dps %5.1f, %5.1f with skills, chained %+3.0f%%, %5.1f on every extra  %s",
-				m.ID, mob.ID, mob.Level, p.name, f.hitsToKill, f.secondsPerKill/refPace, withSkills, 100*r.skillShare, 100*f.hitRate, f.hitsSurvived, 100*f.landRate, 100*touches, life, r.basic, r.skills, 100*r.gain(), r.extras, pace)
+			t.Logf(
+				"%-17s %-16s L%-2d %-8s hits %4.1f (%4.1f at the reference pace, %4.1f with skills, %3.0f%% of it by skills)  hit %3.0f%%  survives %3d  hit by %3.0f%%, %3.0f%% of touches' damage  kills/life %s  dps %5.1f, %5.1f with skills, chained %+3.0f%%, %5.1f on every extra  %s",
+				m.ID,
+				mob.ID,
+				mob.Level,
+				p.name,
+				f.hitsToKill,
+				f.secondsPerKill/refPace,
+				withSkills,
+				100*r.skillShare,
+				100*f.hitRate,
+				f.hitsSurvived,
+				100*f.landRate,
+				100*touches,
+				life,
+				r.basic,
+				r.skills,
+				100*r.gain(),
+				r.extras,
+				pace,
+			)
 			if !asserted {
 				continue
 			}
@@ -390,7 +439,15 @@ func check(t *testing.T, m *hunted, rg region, mob gamedata.Mob, c gamedata.Clas
 	where := m.ID + " " + mob.ID + " vs " + string(c.ID)
 	// Every class kills about as fast: the time a kill takes, misses and pace included, in hits at the reference pace.
 	if paced := f.secondsPerKill / refPace; !mob.Elite && (paced < rg.hits[0] || paced > rg.hits[1]) {
-		t.Errorf("%s: %.1f hits to kill at the reference pace (%.1f landed), want %.1f to %.1f in region %s", where, paced, f.hitsToKill, rg.hits[0], rg.hits[1], rg.name)
+		t.Errorf(
+			"%s: %.1f hits to kill at the reference pace (%.1f landed), want %.1f to %.1f in region %s",
+			where,
+			paced,
+			f.hitsToKill,
+			rg.hits[0],
+			rg.hits[1],
+			rg.name,
+		)
 	}
 	if !mob.Elite && !math.IsNaN(kills) && math.Abs(kills-killsPerLevel) > 5 {
 		t.Errorf("%s: %.0f kills a level, want about %d", where, kills, killsPerLevel)
@@ -407,7 +464,13 @@ func check(t *testing.T, m *hunted, rg region, mob gamedata.Mob, c gamedata.Clas
 		t.Errorf("%s: %.0f%% of attacks land, want at least %.0f%%", where, 100*f.hitRate, 100*floor)
 	}
 	if f.landRate < want.hitBy[0] || f.landRate > want.hitBy[1] {
-		t.Errorf("%s: %.0f%% of its attacks land, want %.0f%% to %.0f%%", where, 100*f.landRate, 100*want.hitBy[0], 100*want.hitBy[1])
+		t.Errorf(
+			"%s: %.0f%% of its attacks land, want %.0f%% to %.0f%%",
+			where,
+			100*f.landRate,
+			100*want.hitBy[0],
+			100*want.hitBy[1],
+		)
 	}
 	// A melee class stands in reach, so it may outlast the band's top; a ranged one keeps its distance. Against magic, classes differ by design, the Magician most of all.
 	top := rg.survives[1]
@@ -415,7 +478,14 @@ func check(t *testing.T, m *hunted, rg region, mob gamedata.Mob, c gamedata.Clas
 		top = 0
 	}
 	if f.hitsSurvived < rg.survives[0] || top > 0 && f.hitsSurvived > top {
-		t.Errorf("%s: survives %d hits, want %d to %d in region %s", where, f.hitsSurvived, rg.survives[0], top, rg.name)
+		t.Errorf(
+			"%s: survives %d hits, want %d to %d in region %s",
+			where,
+			f.hitsSurvived,
+			rg.survives[0],
+			top,
+			rg.name,
+		)
 	}
 	// A melee class takes hits for every kill, so what it lives through must last it a run of kills.
 	if c.Attack.Shape.Kind == gamedata.ArcShape && !mob.Elite && f.killsPerLife < rg.life {
@@ -447,8 +517,11 @@ func checkElite(t *testing.T, m *hunted, elite, normal gamedata.Mob, c gamedata.
 
 // A field boss against one on-level player of every class, at its map's top level: the bosses' targets, and its EXP against its map's top normal mob's.
 var (
-	bossMinutes = [2]float64{2.5, 3.5} // a kill alone at the class's pace, misses included; a Beginner's is only logged, as its splits' differ by half again
-	bossExp     = [2]float64{35, 45}   // times its map's top normal mob's
+	bossMinutes = [2]float64{
+		2.5,
+		3.5,
+	} // a kill alone at the class's pace, misses included; a Beginner's is only logged, as its splits' differ by half again
+	bossExp = [2]float64{35, 45} // times its map's top normal mob's
 )
 
 const bossPotions = 30 // the most of its band's potion a melee class standing in reach all along drinks
@@ -484,13 +557,42 @@ func bossOf(t *testing.T, d *gamedata.Data, items []gamedata.Item, m *hunted) {
 		minutes := f.secondsPerKill / 60
 		potions := max(0, f.secondsPerKill*f.taken-float64(me.MaxHP)) / float64(potion.HealHP)
 		r := rotationOf(d, me, c, planned(d, c, p.future, level), onMob(boss))
-		t.Logf("%-17s %-16s L%-2d %-8s %4.1f min (%3.1f with skills, %3.1f on every extra)  hit %3.0f%%  hit by %3.0f%%, %4.1f a second, for %4.0f of %4d HP  %3.0f %s standing in reach",
-			m.ID, boss.ID, boss.Level, p.name, minutes, float64(boss.HP)/r.skills/60, float64(boss.HP)/r.extras/60, 100*f.hitRate, 100*f.landRate, f.hitsPerSecond, f.hitDamage, me.MaxHP, potions, potion.ID)
+		t.Logf(
+			"%-17s %-16s L%-2d %-8s %4.1f min (%3.1f with skills, %3.1f on every extra)  hit %3.0f%%  hit by %3.0f%%, %4.1f a second, for %4.0f of %4d HP  %3.0f %s standing in reach",
+			m.ID,
+			boss.ID,
+			boss.Level,
+			p.name,
+			minutes,
+			float64(boss.HP)/r.skills/60,
+			float64(boss.HP)/r.extras/60,
+			100*f.hitRate,
+			100*f.landRate,
+			f.hitsPerSecond,
+			f.hitDamage,
+			me.MaxHP,
+			potions,
+			potion.ID,
+		)
 		if level >= promotionLevel && (minutes < bossMinutes[0] || minutes > bossMinutes[1]) {
-			t.Errorf("%s vs %s: %.1f minutes alone, want %.1f to %.1f", boss.ID, p.name, minutes, bossMinutes[0], bossMinutes[1])
+			t.Errorf(
+				"%s vs %s: %.1f minutes alone, want %.1f to %.1f",
+				boss.ID,
+				p.name,
+				minutes,
+				bossMinutes[0],
+				bossMinutes[1],
+			)
 		}
 		if c.Attack.Shape.Kind == gamedata.ArcShape && potions > bossPotions {
-			t.Errorf("%s vs %s: %.0f %s standing in reach, want at most %d", boss.ID, p.name, potions, potion.ID, bossPotions)
+			t.Errorf(
+				"%s vs %s: %.0f %s standing in reach, want at most %d",
+				boss.ID,
+				p.name,
+				potions,
+				potion.ID,
+				bossPotions,
+			)
 		}
 	}
 }

@@ -14,7 +14,11 @@ func painted(path [][2]float64) [][2]float64 {
 		out := [][2]float64{path[0]}
 		for i := 0; i+1 < len(path); i++ {
 			a, b := path[i], path[i+1]
-			out = append(out, [2]float64{a[0] + 0.25*(b[0]-a[0]), a[1] + 0.25*(b[1]-a[1])}, [2]float64{a[0] + 0.75*(b[0]-a[0]), a[1] + 0.75*(b[1]-a[1])})
+			out = append(
+				out,
+				[2]float64{a[0] + 0.25*(b[0]-a[0]), a[1] + 0.25*(b[1]-a[1])},
+				[2]float64{a[0] + 0.75*(b[0]-a[0]), a[1] + 0.75*(b[1]-a[1])},
+			)
 		}
 		out = append(out, path[len(path)-1])
 		path = out
@@ -64,7 +68,16 @@ func TestEveryRoadCanBeWalkedAlongItsMiddle(t *testing.T) {
 						steep = 0
 					}
 					if steep > body {
-						t.Errorf("the road from %v: its middle is steeper than %g for %.1f m by (%.1f, %.1f), %.2f m a metre at the last step, ground %.1f", f.Road.Path[0], p.MaxSlope, steep, b[0], b[1], rise/run, r.Geometry.Terrain.Height(b[0], b[1]))
+						t.Errorf(
+							"the road from %v: its middle is steeper than %g for %.1f m by (%.1f, %.1f), %.2f m a metre at the last step, ground %.1f",
+							f.Road.Path[0],
+							p.MaxSlope,
+							steep,
+							b[0],
+							b[1],
+							rise/run,
+							r.Geometry.Terrain.Height(b[0], b[1]),
+						)
 						break
 					}
 				}
@@ -78,7 +91,12 @@ func TestEveryRoadCanBeWalkedAlongItsMiddle(t *testing.T) {
 					i1--
 				}
 				first, last := at(i0), at(i1)
-				got := grid.ReachWithout([]nav.Point{first}, p.Radius, 0, func(c nav.Point) bool { return fromPath(line, c) > f.Road.Width/2 })
+				got := grid.ReachWithout(
+					[]nav.Point{first},
+					p.Radius,
+					0,
+					func(c nav.Point) bool { return fromPath(line, c) > f.Road.Width/2 },
+				)
 				if !got.Has(last) {
 					stuck := -1
 					for k := i0; k <= i1; k++ {
@@ -91,7 +109,14 @@ func TestEveryRoadCanBeWalkedAlongItsMiddle(t *testing.T) {
 					if housed(plan, stop) {
 						continue // the plan stands a house on its own road: wide.yaml's, which TestBakeHashes pins
 					}
-					t.Errorf("a player from the road's start at %v, kept to its width, never reaches its end at %v: stops at (%.1f, %.1f), ground %.2f", f.Road.Path[0], f.Road.Path[len(f.Road.Path)-1], stop.X, stop.Z, r.Geometry.Terrain.Height(stop.X, stop.Z))
+					t.Errorf(
+						"a player from the road's start at %v, kept to its width, never reaches its end at %v: stops at (%.1f, %.1f), ground %.2f",
+						f.Road.Path[0],
+						f.Road.Path[len(f.Road.Path)-1],
+						stop.X,
+						stop.Z,
+						r.Geometry.Terrain.Height(stop.X, stop.Z),
+					)
 				}
 			}
 		})
@@ -104,7 +129,8 @@ func TestEveryRoadCanBeWalkedAlongItsMiddle(t *testing.T) {
 // housed is whether the plan has a house standing at p, a metre and a half out.
 func housed(plan regiongen.Plan, p nav.Point) bool {
 	for _, pc := range plan.Pieces {
-		if h := pc.House; h != nil && math.Abs(p.X-h.Area[0]) <= h.Area[2]+1.5 && math.Abs(p.Z-h.Area[1]) <= h.Area[3]+1.5 {
+		if h := pc.House; h != nil && math.Abs(p.X-h.Area[0]) <= h.Area[2]+1.5 &&
+			math.Abs(p.Z-h.Area[1]) <= h.Area[3]+1.5 {
 			return true
 		}
 	}

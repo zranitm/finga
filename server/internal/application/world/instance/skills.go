@@ -29,7 +29,13 @@ func (m skillPointsMsg) apply(i *Instance) {
 }
 
 // SpendSkillPoints invests the player's unspent skill points in skills their class can learn, if expected is still that count, and returns once the new sheet applies.
-func (i *Instance) SpendSkillPoints(ctx context.Context, id kernel.CharacterID, conn string, expected int, points map[string]int) error {
+func (i *Instance) SpendSkillPoints(
+	ctx context.Context,
+	id kernel.CharacterID,
+	conn string,
+	expected int,
+	points map[string]int,
+) error {
 	m := skillPointsMsg{id: id, conn: conn, expected: expected, points: points, done: make(chan error, 1)}
 	return i.ask(ctx, m, m.done)
 }

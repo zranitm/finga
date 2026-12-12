@@ -99,14 +99,59 @@ func walled(w, h int, open func(x, z int) bool) rows {
 func revealScenarios() []revealVector {
 	diagonal := walled(9, 9, func(x, z int) bool { return x+z != 8 })
 	return []revealVector{
-		{Name: "open-hall", Notes: "A body in the middle of an open hall uncovers a circle of 8 cells (16 m) round its cell: every cell whose offset from it is within 8 cells in a straight line.", Rock: flat(41, 41), Visits: []visit{{Cell: [2]int{20, 20}}}},
-		{Name: "wall-hides-tunnel", Notes: "A hall and a tunnel behind a wall one cell thick: the wall's cells that touch the hall's uncovered ground are drawn, and the tunnel past it stays dark, even from the cell beside the wall.", Rock: walled(30, 9, func(x, z int) bool { return x < 10 || x > 10 && z >= 3 && z <= 5 }), Visits: []visit{{Cell: [2]int{6, 4}}, {Cell: [2]int{9, 4}}}},
-		{Name: "bend", Notes: "A one-wide corridor that bends: the flood turns the corner and follows the arm up while it stays within 8 cells in a straight line of the body, so the arm's last two cells stay dark until the body stands at the corner.", Rock: walled(18, 16, func(x, z int) bool { return z == 8 && x >= 2 && x <= 14 || x == 14 && z <= 8 }), Visits: []visit{{Cell: [2]int{9, 8}}, {Cell: [2]int{14, 8}}}},
-		{Name: "corridor-reach", Notes: "A straight one-wide corridor of 30 cells: standing at its end uncovers the 9 cells within 16 m, the corridor's walls beside them, and nothing further.", Rock: walled(30, 3, func(x, z int) bool { return z == 1 }), Visits: []visit{{Cell: [2]int{0, 1}}}},
-		{Name: "re-entering", Notes: "Entering a cell again adds nothing; stepping to the next adds only the sliver at the circle's new edge.", Rock: flat(21, 21), Visits: []visit{{Cell: [2]int{10, 10}}, {Cell: [2]int{10, 10}}, {Cell: [2]int{11, 10}}, {Cell: [2]int{10, 10}}}},
-		{Name: "diagonal-wall", Notes: "A wall of cells touching only at their corners: the flood moves by the four sides of a cell, so it doesn't squeeze between them, and the far side stays dark but for the wall itself.", Rock: diagonal, Visits: []visit{{Cell: [2]int{2, 2}}}},
-		{Name: "body-in-rock", Notes: "A body whose cell is a rock cell, as one standing on a wall's edge can be: its own cell counts as open, so the flood starts there.", Rock: flat(15, 15, [2]int{7, 7}), Visits: []visit{{Cell: [2]int{7, 7}}}},
-		{Name: "grid-edge", Notes: "A body at the grid's corner uncovers the quarter circle that is on the grid; one off the grid uncovers nothing.", Rock: flat(12, 12), Visits: []visit{{Cell: [2]int{0, 0}}, {Cell: [2]int{-1, 3}}}},
+		{
+			Name:   "open-hall",
+			Notes:  "A body in the middle of an open hall uncovers a circle of 8 cells (16 m) round its cell: every cell whose offset from it is within 8 cells in a straight line.",
+			Rock:   flat(41, 41),
+			Visits: []visit{{Cell: [2]int{20, 20}}},
+		},
+		{
+			Name:   "wall-hides-tunnel",
+			Notes:  "A hall and a tunnel behind a wall one cell thick: the wall's cells that touch the hall's uncovered ground are drawn, and the tunnel past it stays dark, even from the cell beside the wall.",
+			Rock:   walled(30, 9, func(x, z int) bool { return x < 10 || x > 10 && z >= 3 && z <= 5 }),
+			Visits: []visit{{Cell: [2]int{6, 4}}, {Cell: [2]int{9, 4}}},
+		},
+		{
+			Name:   "bend",
+			Notes:  "A one-wide corridor that bends: the flood turns the corner and follows the arm up while it stays within 8 cells in a straight line of the body, so the arm's last two cells stay dark until the body stands at the corner.",
+			Rock:   walled(18, 16, func(x, z int) bool { return z == 8 && x >= 2 && x <= 14 || x == 14 && z <= 8 }),
+			Visits: []visit{{Cell: [2]int{9, 8}}, {Cell: [2]int{14, 8}}},
+		},
+		{
+			Name:   "corridor-reach",
+			Notes:  "A straight one-wide corridor of 30 cells: standing at its end uncovers the 9 cells within 16 m, the corridor's walls beside them, and nothing further.",
+			Rock:   walled(30, 3, func(x, z int) bool { return z == 1 }),
+			Visits: []visit{{Cell: [2]int{0, 1}}},
+		},
+		{
+			Name:  "re-entering",
+			Notes: "Entering a cell again adds nothing; stepping to the next adds only the sliver at the circle's new edge.",
+			Rock:  flat(21, 21),
+			Visits: []visit{
+				{Cell: [2]int{10, 10}},
+				{Cell: [2]int{10, 10}},
+				{Cell: [2]int{11, 10}},
+				{Cell: [2]int{10, 10}},
+			},
+		},
+		{
+			Name:   "diagonal-wall",
+			Notes:  "A wall of cells touching only at their corners: the flood moves by the four sides of a cell, so it doesn't squeeze between them, and the far side stays dark but for the wall itself.",
+			Rock:   diagonal,
+			Visits: []visit{{Cell: [2]int{2, 2}}},
+		},
+		{
+			Name:   "body-in-rock",
+			Notes:  "A body whose cell is a rock cell, as one standing on a wall's edge can be: its own cell counts as open, so the flood starts there.",
+			Rock:   flat(15, 15, [2]int{7, 7}),
+			Visits: []visit{{Cell: [2]int{7, 7}}},
+		},
+		{
+			Name:   "grid-edge",
+			Notes:  "A body at the grid's corner uncovers the quarter circle that is on the grid; one off the grid uncovers nothing.",
+			Rock:   flat(12, 12),
+			Visits: []visit{{Cell: [2]int{0, 0}}, {Cell: [2]int{-1, 3}}},
+		},
 	}
 }
 
@@ -197,10 +242,26 @@ func cellsScenarios() []cellsVector {
 		{Name: "empty", Notes: "Nothing uncovered: one run of unset cells.", Rows: flat(24, 16)},
 		{Name: "full", Notes: "Everything uncovered: a run of none, then one of all.", Rows: top},
 		{Name: "one-cell", Notes: "A single cell in a 64 by 64 grid.", Rows: single},
-		{Name: "odd-size", Notes: "A grid whose cells don't fill the last byte, with the first and the last cell set.", Rows: odd},
-		{Name: "circle", Notes: "The open hall's circle: a blob, which the runs hold in far fewer bytes than the raw bits.", Rows: blob},
-		{Name: "tie", Notes: "Eight empty cells: the raw bits and the runs are two bytes each, and a tie goes to the raw bits.", Rows: flat(8, 1)},
-		{Name: "checkerboard", Notes: "Alternate cells: every run is one cell, so the raw bits are far the smaller.", Rows: checker},
+		{
+			Name:  "odd-size",
+			Notes: "A grid whose cells don't fill the last byte, with the first and the last cell set.",
+			Rows:  odd,
+		},
+		{
+			Name:  "circle",
+			Notes: "The open hall's circle: a blob, which the runs hold in far fewer bytes than the raw bits.",
+			Rows:  blob,
+		},
+		{
+			Name:  "tie",
+			Notes: "Eight empty cells: the raw bits and the runs are two bytes each, and a tie goes to the raw bits.",
+			Rows:  flat(8, 1),
+		},
+		{
+			Name:  "checkerboard",
+			Notes: "Alternate cells: every run is one cell, so the raw bits are far the smaller.",
+			Rows:  checker,
+		},
 	}
 }
 
@@ -212,16 +273,22 @@ func (v *cellsVector) run() {
 
 func invalidScenario() invalidVector {
 	b := func(b ...byte) string { return base64.StdEncoding.EncodeToString(b) }
-	return invalidVector{Name: "invalid", Notes: "Byte strings a 5 by 3 grid (15 cells) can't read: each must be refused.", W: 5, H: 3, Bad: []badEncoded{
-		{Why: "empty", Data: b()},
-		{Why: "an unknown format", Data: b(2, 0, 0)},
-		{Why: "raw bits of the wrong length", Data: b(0, 1)},
-		{Why: "raw bits with a cell set past the grid", Data: b(0, 0, 0x80)},
-		{Why: "runs that cover fewer cells than the grid", Data: b(1, 14)},
-		{Why: "runs that cover more cells than the grid", Data: b(1, 16)},
-		{Why: "a run that doesn't end", Data: b(1, 0x80)},
-		{Why: "a run past the grid", Data: b(1, 3, 20)},
-	}}
+	return invalidVector{
+		Name:  "invalid",
+		Notes: "Byte strings a 5 by 3 grid (15 cells) can't read: each must be refused.",
+		W:     5,
+		H:     3,
+		Bad: []badEncoded{
+			{Why: "empty", Data: b()},
+			{Why: "an unknown format", Data: b(2, 0, 0)},
+			{Why: "raw bits of the wrong length", Data: b(0, 1)},
+			{Why: "raw bits with a cell set past the grid", Data: b(0, 0, 0x80)},
+			{Why: "runs that cover fewer cells than the grid", Data: b(1, 14)},
+			{Why: "runs that cover more cells than the grid", Data: b(1, 16)},
+			{Why: "a run that doesn't end", Data: b(1, 0x80)},
+			{Why: "a run past the grid", Data: b(1, 3, 20)},
+		},
+	}
 }
 
 func writeOrCompare(t *testing.T, name string, v any) {

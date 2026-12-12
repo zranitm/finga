@@ -164,7 +164,8 @@ func (b *bot) talkTo(n gamedata.NPC) {
 // hunt goes after the nearest prey on a spot it has a way to, clear of a field boss, as a player does, or walks to a point rolled in the spot while none is there; it gives the mob once it is in reach to strike.
 func (b *bot) hunt(s spot, prey []string) *clientv1.MobView {
 	skip := func(m *clientv1.MobView) bool {
-		return m.GetId() == b.boss || time.Now().Before(b.gaveUp[m.GetId()]) || b.nearBoss(b.mapID, nav.Point{X: m.GetX(), Z: m.GetZ()})
+		return m.GetId() == b.boss || time.Now().Before(b.gaveUp[m.GetId()]) ||
+			b.nearBoss(b.mapID, nav.Point{X: m.GetX(), Z: m.GetZ()})
 	}
 	if m := nearest(b.mobs, s, prey, b.at(), skip); m != nil {
 		if b.approach(m) {
@@ -189,7 +190,8 @@ func (b *bot) loot() bool {
 	var near *clientv1.PouchView
 	for id, p := range b.pouches {
 		d := nav.Distance(b.at(), nav.Point{X: p.GetX(), Z: p.GetZ()})
-		if !b.leftPouches[id] && d <= lootFrom && (near == nil || d < nav.Distance(b.at(), nav.Point{X: near.GetX(), Z: near.GetZ()})) {
+		if !b.leftPouches[id] && d <= lootFrom &&
+			(near == nil || d < nav.Distance(b.at(), nav.Point{X: near.GetX(), Z: near.GetZ()})) {
 			near = p
 		}
 	}

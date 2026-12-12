@@ -65,7 +65,12 @@ func (h *rest) setSkillBar(c *gin.Context) {
 	if transport.Decode(c, &req) != nil {
 		return
 	}
-	if err := h.characters.SetSkillBar(c.Request.Context(), id, transport.PrincipalOf(c).AccountID, req.Slots); err != nil {
+	if err := h.characters.SetSkillBar(
+		c.Request.Context(),
+		id,
+		transport.PrincipalOf(c).AccountID,
+		req.Slots,
+	); err != nil {
 		transport.WriteError(c, err)
 		return
 	}

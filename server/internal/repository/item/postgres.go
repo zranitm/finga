@@ -88,7 +88,12 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 		if err != nil {
 			return err
 		}
-		inv = model.Inventory{Revision: uint64(revision), Items: items, Gold: gold, GoldRevision: goldRevision} //nolint:gosec // a revision is never negative
+		inv = model.Inventory{
+			Revision:     uint64(revision),
+			Items:        items,
+			Gold:         gold,
+			GoldRevision: goldRevision,
+		} //nolint:gosec // a revision is never negative
 		return nil
 	}, dbx.Observed(p.obs), dbx.Snapshot())
 	if err != nil {
@@ -98,7 +103,11 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 }
 
 // HandedIn lists the owner's hand-ins of the completions asked.
-func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []application.QuestCompletion) ([]application.HandIn, error) {
+func (p *Postgres) HandedIn(
+	ctx context.Context,
+	owner kernel.CharacterID,
+	asked []application.QuestCompletion,
+) ([]application.HandIn, error) {
 	params := db.ListHandInsParams{CharacterID: uuid.UUID(owner)}
 	for _, c := range asked {
 		params.QuestIds = append(params.QuestIds, c.Quest)
@@ -120,8 +129,16 @@ func (p *Postgres) HandedIn(ctx context.Context, owner kernel.CharacterID, asked
 }
 
 // Charged is what a cause moved in the character's wallet.
-func (p *Postgres) Charged(ctx context.Context, character kernel.CharacterID, cause model.GoldCause, id uuid.UUID) (model.Wallet, bool, error) {
-	row, err := p.q.WalletEventByCause(ctx, db.WalletEventByCauseParams{CharacterID: uuid.UUID(character), CauseType: string(cause), CauseID: &id})
+func (p *Postgres) Charged(
+	ctx context.Context,
+	character kernel.CharacterID,
+	cause model.GoldCause,
+	id uuid.UUID,
+) (model.Wallet, bool, error) {
+	row, err := p.q.WalletEventByCause(
+		ctx,
+		db.WalletEventByCauseParams{CharacterID: uuid.UUID(character), CauseType: string(cause), CauseID: &id},
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Wallet{}, false, nil
 	}
@@ -266,17 +283,38 @@ func (r repo) AddRoll(ctx context.Context, id kernel.ItemID, s progression.ItemS
 	//nolint:gosec // stats are small
 	return r.q.InsertRoll(ctx, db.InsertRollParams{
 		ItemID: uuid.UUID(id),
-		Str:    int32(s.STR), Dex: int32(s.DEX), Int: int32(s.INT), Agi: int32(s.AGI), Vit: int32(s.VIT),
-		PhysicalAttack: int32(s.PhysicalAttack), MagicAttack: int32(s.MagicAttack), PhysicalDefense: int32(s.PhysicalDefense), MagicDefense: int32(s.MagicDefense),
-		MaxHp: int32(s.MaxHP), Accuracy: int32(s.Accuracy), Evasion: int32(s.Evasion),
-		CritRate: int32(s.CritRate), CritDamage: int32(s.CritDamage), Penetration: int32(s.Penetration), HpRegen: int32(s.HPRegen),
-		CooldownSpeed: int32(s.CooldownSpeed), MoveSpeed: int32(s.MoveSpeed), Now: r.now,
+		Str:    int32(s.STR),
+		Dex:    int32(s.DEX),
+		Int:    int32(s.INT),
+		Agi:    int32(s.AGI),
+		Vit:    int32(s.VIT),
+		PhysicalAttack: int32(
+			s.PhysicalAttack,
+		),
+		MagicAttack:     int32(s.MagicAttack),
+		PhysicalDefense: int32(s.PhysicalDefense),
+		MagicDefense:    int32(s.MagicDefense),
+		MaxHp:           int32(s.MaxHP),
+		Accuracy:        int32(s.Accuracy),
+		Evasion:         int32(s.Evasion),
+		CritRate: int32(
+			s.CritRate,
+		),
+		CritDamage:    int32(s.CritDamage),
+		Penetration:   int32(s.Penetration),
+		HpRegen:       int32(s.HPRegen),
+		CooldownSpeed: int32(s.CooldownSpeed),
+		MoveSpeed:     int32(s.MoveSpeed),
+		Now:           r.now,
 	})
 }
 
 // SetQuantity changes a quantity.
 func (r repo) SetQuantity(ctx context.Context, id kernel.ItemID, quantity int) error {
-	n, err := r.q.SetQuantity(ctx, db.SetQuantityParams{ID: uuid.UUID(id), Quantity: int32(quantity), Now: r.now}) //nolint:gosec // quantities are small
+	n, err := r.q.SetQuantity(
+		ctx,
+		db.SetQuantityParams{ID: uuid.UUID(id), Quantity: int32(quantity), Now: r.now},
+	) //nolint:gosec // quantities are small
 	return dbx.RowsOrNotFound(n, err)
 }
 
@@ -289,8 +327,15 @@ func (r repo) SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, s
 
 // Restore puts a destroyed item back in an inventory slot, with its quantity.
 func (r repo) Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error {
-	t, s := string(tab), int32(slot)                                                                                                  //nolint:gosec // slots are small
-	n, err := r.q.RestoreItem(ctx, db.RestoreItemParams{ID: uuid.UUID(id), Tab: &t, Slot: &s, Quantity: int32(quantity), Now: r.now}) //nolint:gosec // quantities are small
+	t, s := string(
+		tab,
+	), int32(
+		slot,
+	) //nolint:gosec // slots are small
+	n, err := r.q.RestoreItem(
+		ctx,
+		db.RestoreItemParams{ID: uuid.UUID(id), Tab: &t, Slot: &s, Quantity: int32(quantity), Now: r.now},
+	) //nolint:gosec // quantities are small
 	return dbx.RowsOrNotFound(n, err)
 }
 
@@ -302,7 +347,10 @@ func (r repo) SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot strin
 
 // SetEnhancement sets a weapon's level.
 func (r repo) SetEnhancement(ctx context.Context, id kernel.ItemID, level int) error {
-	n, err := r.q.SetEnhancement(ctx, db.SetEnhancementParams{ID: uuid.UUID(id), Enhancement: int16(level), Now: r.now}) //nolint:gosec // a level is 0 to 15
+	n, err := r.q.SetEnhancement(
+		ctx,
+		db.SetEnhancementParams{ID: uuid.UUID(id), Enhancement: int16(level), Now: r.now},
+	) //nolint:gosec // a level is 0 to 15
 	return dbx.RowsOrNotFound(n, err)
 }
 
@@ -326,8 +374,14 @@ type eventRepo struct {
 // Append adds one line to the item history.
 func (r eventRepo) Append(ctx context.Context, e model.Event) error {
 	params := db.InsertItemEventParams{
-		ItemID: uuid.UUID(e.ItemID), Kind: string(e.Kind), QuantityDelta: int32(e.QuantityDelta), //nolint:gosec // quantities are small
-		CauseType: string(e.Cause.Type), OccurredAt: e.OccurredAt, Now: r.now,
+		ItemID: uuid.UUID(
+			e.ItemID,
+		),
+		Kind:          string(e.Kind),
+		QuantityDelta: int32(e.QuantityDelta), //nolint:gosec // quantities are small
+		CauseType:     string(e.Cause.Type),
+		OccurredAt:    e.OccurredAt,
+		Now:           r.now,
 	}
 	if e.FromOwner != nil {
 		u := uuid.UUID(*e.FromOwner)
@@ -353,12 +407,19 @@ type handIns struct {
 }
 
 // Claim takes the owner's inventory lock, then reads the completion's record.
-func (h handIns) Claim(ctx context.Context, owner kernel.CharacterID, c application.QuestCompletion) (application.HandIn, bool, error) {
+func (h handIns) Claim(
+	ctx context.Context,
+	owner kernel.CharacterID,
+	c application.QuestCompletion,
+) (application.HandIn, bool, error) {
 	if err := h.q.LockOwner(ctx, owner.String()); err != nil {
 		return application.HandIn{}, false, err
 	}
 	completion := int32(c.Completion) //nolint:gosec // completions are small
-	row, err := h.q.FindHandIn(ctx, db.FindHandInParams{CharacterID: uuid.UUID(owner), QuestID: c.Quest, Completion: completion})
+	row, err := h.q.FindHandIn(
+		ctx,
+		db.FindHandInParams{CharacterID: uuid.UUID(owner), QuestID: c.Quest, Completion: completion},
+	)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return application.HandIn{}, false, nil
@@ -376,8 +437,15 @@ func (h handIns) Record(ctx context.Context, owner kernel.CharacterID, in applic
 		return err
 	}
 	return h.q.InsertHandIn(ctx, db.InsertHandInParams{
-		CharacterID: uuid.UUID(owner), QuestID: in.Quest, Completion: int32(in.Completion), //nolint:gosec // completions are small
-		ID: in.ID, RequestHash: in.Fingerprint, Result: result, Now: h.now,
+		CharacterID: uuid.UUID(
+			owner,
+		),
+		QuestID:     in.Quest,
+		Completion:  int32(in.Completion), //nolint:gosec // completions are small
+		ID:          in.ID,
+		RequestHash: in.Fingerprint,
+		Result:      result,
+		Now:         h.now,
 	})
 }
 
@@ -386,7 +454,13 @@ func handInOf(quest string, completion int32, id uuid.UUID, fingerprint, result 
 	if err != nil {
 		return application.HandIn{}, err
 	}
-	return application.HandIn{Quest: quest, Completion: int(completion), ID: id, Fingerprint: fingerprint, Result: res}, nil
+	return application.HandIn{
+		Quest:       quest,
+		Completion:  int(completion),
+		ID:          id,
+		Fingerprint: fingerprint,
+		Result:      res,
+	}, nil
 }
 
 // idem adapts pkg/idempotency, storing the Result as a reply.
@@ -401,7 +475,13 @@ func (i idem) Lock(ctx context.Context, owner kernel.AccountID, scope, key strin
 }
 
 // Run runs fn once per key for the account.
-func (i idem) Run(ctx context.Context, owner kernel.AccountID, scope, key string, fingerprint []byte, fn func() (application.Changes, error)) (application.Changes, error) {
+func (i idem) Run(
+	ctx context.Context,
+	owner kernel.AccountID,
+	scope, key string,
+	fingerprint []byte,
+	fn func() (application.Changes, error),
+) (application.Changes, error) {
 	raw, err := i.store.Do(ctx, owner.String(), scope, key, fingerprint, func() ([]byte, error) {
 		res, err := fn()
 		if err != nil {
@@ -442,7 +522,13 @@ func withRolls(ctx context.Context, q *db.Queries, rows []db.Item) ([]model.Item
 }
 
 func toItem(r db.Item) model.Item {
-	it := model.Item{ID: kernel.ItemID(r.ID), TemplateID: r.TemplateID, Owner: kernel.CharacterID(r.OwnerID), Quantity: int(r.Quantity), Enhancement: int(r.Enhancement)}
+	it := model.Item{
+		ID:          kernel.ItemID(r.ID),
+		TemplateID:  r.TemplateID,
+		Owner:       kernel.CharacterID(r.OwnerID),
+		Quantity:    int(r.Quantity),
+		Enhancement: int(r.Enhancement),
+	}
 	if r.Tab != nil {
 		it.Tab = gamedata.Tab(*r.Tab)
 	}
@@ -474,11 +560,28 @@ var failures = dbx.Errors{
 // statsOf is a roll row as the stats it holds.
 func statsOf(r db.ItemRoll) *progression.ItemStats {
 	return &progression.ItemStats{
-		STR: int(r.Str), DEX: int(r.Dex), INT: int(r.Int), AGI: int(r.Agi), VIT: int(r.Vit),
-		PhysicalAttack: int(r.PhysicalAttack), MagicAttack: int(r.MagicAttack), PhysicalDefense: int(r.PhysicalDefense), MagicDefense: int(r.MagicDefense),
-		MaxHP: int(r.MaxHp), Accuracy: int(r.Accuracy), Evasion: int(r.Evasion),
-		CritRate: int(r.CritRate), CritDamage: int(r.CritDamage), Penetration: int(r.Penetration), HPRegen: int(r.HpRegen),
-		CooldownSpeed: int(r.CooldownSpeed), MoveSpeed: int(r.MoveSpeed),
+		STR: int(r.Str),
+		DEX: int(r.Dex),
+		INT: int(r.Int),
+		AGI: int(r.Agi),
+		VIT: int(r.Vit),
+		PhysicalAttack: int(
+			r.PhysicalAttack,
+		),
+		MagicAttack:     int(r.MagicAttack),
+		PhysicalDefense: int(r.PhysicalDefense),
+		MagicDefense:    int(r.MagicDefense),
+		MaxHP:           int(r.MaxHp),
+		Accuracy:        int(r.Accuracy),
+		Evasion:         int(r.Evasion),
+		CritRate: int(
+			r.CritRate,
+		),
+		CritDamage:    int(r.CritDamage),
+		Penetration:   int(r.Penetration),
+		HPRegen:       int(r.HpRegen),
+		CooldownSpeed: int(r.CooldownSpeed),
+		MoveSpeed:     int(r.MoveSpeed),
 	}
 }
 
@@ -505,7 +608,10 @@ func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemSt
 
 // OpenSales lists the owner's open sales, newest first, each with the roll of the item sold.
 func (p *Postgres) OpenSales(ctx context.Context, owner kernel.CharacterID, keep int) ([]model.ShopSale, error) {
-	rows, err := p.q.ListOpenShopSales(ctx, db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)}) //nolint:gosec // the buy-back's length is small
+	rows, err := p.q.ListOpenShopSales(
+		ctx,
+		db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)},
+	) //nolint:gosec // the buy-back's length is small
 	if err != nil {
 		return nil, failures.Classify(err)
 	}

@@ -74,8 +74,16 @@ func (l *loader) loadQuests(dir string) error {
 }
 
 func (l *loader) quest(y questYAML) (gamedata.Quest, error) {
-	q := gamedata.Quest{ID: y.ID, Name: y.Name, Giver: y.Giver, TurnIn: y.TurnIn, Level: y.Level, Requires: y.Quests, Repeatable: y.Repeatable,
-		Rewards: gamedata.Rewards{Exp: y.Rewards.Exp, Items: grants(y.Rewards.Items)}}
+	q := gamedata.Quest{
+		ID:         y.ID,
+		Name:       y.Name,
+		Giver:      y.Giver,
+		TurnIn:     y.TurnIn,
+		Level:      y.Level,
+		Requires:   y.Quests,
+		Repeatable: y.Repeatable,
+		Rewards:    gamedata.Rewards{Exp: y.Rewards.Exp, Items: grants(y.Rewards.Items)},
+	}
 	switch {
 	case q.ID == "" || q.Name == "":
 		return q, fmt.Errorf("id and name are required")
@@ -214,7 +222,12 @@ func (l *loader) checkQuestNPCs() error {
 			return fmt.Errorf("%s: quest %s: its giver %s doesn't list it under gives", questsFile, q.ID, q.Giver)
 		}
 		if t, _ := l.npcs.get(q.TurnIn); !slices.Contains(t.Takes, q.ID) {
-			return fmt.Errorf("%s: quest %s: its turn-in npc %s doesn't list it under takes", questsFile, q.ID, q.TurnIn)
+			return fmt.Errorf(
+				"%s: quest %s: its turn-in npc %s doesn't list it under takes",
+				questsFile,
+				q.ID,
+				q.TurnIn,
+			)
 		}
 	}
 	for _, n := range l.npcs.list {

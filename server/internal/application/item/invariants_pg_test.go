@@ -48,7 +48,11 @@ func TestInvariantsHoldAfterTheServiceTests(t *testing.T) {
 			stack = it
 		}
 	}
-	if _, err := h.svc.Discard(context.Background(), h.actor, application.DiscardInput{Key: "i4", ItemID: stack.ID, Quantity: 10}); err != nil {
+	if _, err := h.svc.Discard(
+		context.Background(),
+		h.actor,
+		application.DiscardInput{Key: "i4", ItemID: stack.ID, Quantity: 10},
+	); err != nil {
 		t.Fatal(err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -82,7 +86,10 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 	t.Run("a drop recorded as the player's own", func(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "c1", "red_potion", 10)
-		if _, err := h.pool.Exec(ctx, `UPDATE item_events SET cause_type = 'player' WHERE kind = 'created'`); err != nil {
+		if _, err := h.pool.Exec(
+			ctx,
+			`UPDATE item_events SET cause_type = 'player' WHERE kind = 'created'`,
+		); err != nil {
 			t.Fatal(err)
 		}
 		got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
@@ -96,11 +103,23 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 	t.Run("a quest reward recorded as the player's own", func(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "c1", "slime_gel", 10)
-		if _, err := h.svc.HandIn(ctx, h.actor, application.HandInInput{Quest: "q", Completion: 1, Take: []model.Grant{{Item: "slime_gel", Quantity: 4}}, Give: []application.RewardLine{{TemplateID: "red_potion", Quantity: 3}}}); err != nil {
+		if _, err := h.svc.HandIn(
+			ctx,
+			h.actor,
+			application.HandInInput{
+				Quest:      "q",
+				Completion: 1,
+				Take:       []model.Grant{{Item: "slime_gel", Quantity: 4}},
+				Give:       []application.RewardLine{{TemplateID: "red_potion", Quantity: 3}},
+			},
+		); err != nil {
 			t.Fatal(err)
 		}
 		checkInvariants(t, h.pool, h.data)
-		if _, err := h.pool.Exec(ctx, `UPDATE item_events SET cause_type = 'player', quest_id = NULL WHERE kind = 'created' AND cause_type = 'quest'`); err != nil {
+		if _, err := h.pool.Exec(
+			ctx,
+			`UPDATE item_events SET cause_type = 'player', quest_id = NULL WHERE kind = 'created' AND cause_type = 'quest'`,
+		); err != nil {
 			t.Fatal(err)
 		}
 		got, err := itemtest.CheckInvariants(ctx, h.pool, h.data)
@@ -115,7 +134,11 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "c2", "red_potion", 100) // a full stack in slot 0
 		h.add(t, "c3", "red_potion", 30)  // 30 more open slot 1
-		if _, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "c4", ItemID: h.inventory(t)[0].ID, Quantity: 20}); err != nil {
+		if _, err := h.svc.Discard(
+			ctx,
+			h.actor,
+			application.DiscardInput{Key: "c4", ItemID: h.inventory(t)[0].ID, Quantity: 20},
+		); err != nil {
 			t.Fatal(err)
 		}
 		var small model.Item
@@ -124,7 +147,11 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 				small = it
 			}
 		}
-		if _, err := h.svc.Move(ctx, h.actor, application.MoveInput{Key: "c5", ItemID: small.ID, Tab: gamedata.Use, Slot: 0}); err != nil {
+		if _, err := h.svc.Move(
+			ctx,
+			h.actor,
+			application.MoveInput{Key: "c5", ItemID: small.ID, Tab: gamedata.Use, Slot: 0},
+		); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := h.pool.Exec(ctx, `UPDATE item_events SET cause_type = 'drop' WHERE kind = 'split'`); err != nil {
@@ -149,8 +176,11 @@ func TestCheckElevenCatchesBadRolls(t *testing.T) {
 		corrupt string
 	}{
 		{"equipment without a roll", `DELETE FROM item_rolls`},
-		{"a potion with a roll", `INSERT INTO item_rolls (item_id, physical_attack, physical_defense, str, dex, "int", agi, vit, accuracy, evasion, crit_rate, crit_damage, max_hp, created_at, updated_at)
-			SELECT id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, now(), now() FROM items WHERE template_id = 'red_potion'`},
+		{
+			"a potion with a roll",
+			`INSERT INTO item_rolls (item_id, physical_attack, physical_defense, str, dex, "int", agi, vit, accuracy, evasion, crit_rate, crit_damage, max_hp, created_at, updated_at)
+			SELECT id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, now(), now() FROM items WHERE template_id = 'red_potion'`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -186,8 +216,12 @@ func TestTheWornChecksCatchCorruption(t *testing.T) {
 				SELECT id, 'equipped', 0, 'player', now(), now(), now() FROM items WHERE template_id = 'iron_sword'`, []string{"9 "}},
 		{"a sword worn as a hat", `UPDATE items SET equip_slot = 'hat' WHERE location = 'equipped'`, []string{"10 "}},
 		{"worn with no equipped event", `DELETE FROM item_events WHERE kind = 'equipped'`, []string{"12 "}},
-		{"in the inventory after an equipped event", `INSERT INTO item_events (item_id, kind, quantity_delta, cause_type, occurred_at, created_at, updated_at)
-			SELECT id, 'equipped', 0, 'player', now(), now(), now() FROM items WHERE template_id = 'iron_sword'`, []string{"12 "}},
+		{
+			"in the inventory after an equipped event",
+			`INSERT INTO item_events (item_id, kind, quantity_delta, cause_type, occurred_at, created_at, updated_at)
+			SELECT id, 'equipped', 0, 'player', now(), now(), now() FROM items WHERE template_id = 'iron_sword'`,
+			[]string{"12 "},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -222,7 +256,10 @@ func TestARollOutsideTodaysRangesStillHolds(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.added(t, "iron_sword")
-	if _, err := h.pool.Exec(context.Background(), `UPDATE item_rolls SET physical_attack = physical_attack + 100, str = 3`); err != nil {
+	if _, err := h.pool.Exec(
+		context.Background(),
+		`UPDATE item_rolls SET physical_attack = physical_attack + 100, str = 3`,
+	); err != nil {
 		t.Fatal(err)
 	}
 	checkInvariants(t, h.pool, h.data)
@@ -233,8 +270,20 @@ func TestInventoryProperties(t *testing.T) {
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
 	store := repository.NewPostgres(pool, nil)
-	svc := application.NewCases(application.CasesDeps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)})
-	templates := []string{"red_potion", "white_potion", "slime_gel", "wooden_sword", "short_bow", "leather_cap", "leather_vest", "piece.knight_plate", "piece.greatsword"}
+	svc := application.NewCases(
+		application.CasesDeps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)},
+	)
+	templates := []string{
+		"red_potion",
+		"white_potion",
+		"slime_gel",
+		"wooden_sword",
+		"short_bow",
+		"leather_cap",
+		"leather_vest",
+		"piece.knight_plate",
+		"piece.greatsword",
+	}
 	var equipSlots []string
 	for _, s := range data.EquipSlots() {
 		equipSlots = append(equipSlots, s.ID)
@@ -262,10 +311,19 @@ func TestInventoryProperties(t *testing.T) {
 				qty := rapid.IntRange(1, it.MaxStack).Draw(rt, "qty")
 				var stats *progression.ItemStats
 				if it.Tab == gamedata.Equip {
-					roll := progression.Rolled(it.Rolls, func(r gamedata.Range) int { return rapid.IntRange(r.Min, r.Max).Draw(rt, "stat") })
+					roll := progression.Rolled(
+						it.Rolls,
+						func(r gamedata.Range) int { return rapid.IntRange(r.Min, r.Max).Draw(rt, "stat") },
+					)
 					stats = &roll
 				}
-				return application.AddInput{Key: key, TemplateID: tmpl, Quantity: qty, Cause: model.Cause{Type: model.CauseDrop, ID: uuidv7.New()}, Stats: stats}
+				return application.AddInput{
+					Key:        key,
+					TemplateID: tmpl,
+					Quantity:   qty,
+					Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+					Stats:      stats,
+				}
 			}
 			switch rapid.IntRange(0, 10).Draw(rt, "op") {
 			case 0:
@@ -293,7 +351,8 @@ func TestInventoryProperties(t *testing.T) {
 					rt.Fatalf("add many: %v", err)
 				}
 				for _, out := range b.Outcomes {
-					if out.Err != nil && !isRule(out.Err) && !errors.Is(out.Err, kernel.ErrIdempotencyKeyReused) && !errors.Is(out.Err, kernel.ErrBadQuantity) {
+					if out.Err != nil && !isRule(out.Err) && !errors.Is(out.Err, kernel.ErrIdempotencyKeyReused) &&
+						!errors.Is(out.Err, kernel.ErrBadQuantity) {
 						rt.Fatalf("a drop refused by %v", out.Err)
 					}
 				}
@@ -331,7 +390,8 @@ func TestInventoryProperties(t *testing.T) {
 				if len(before.Items) == 0 {
 					continue
 				}
-				picked := rapid.SliceOfNDistinct(rapid.SampledFrom(before.Items), 1, -1, func(it model.Item) kernel.ItemID { return it.ID }).Draw(rt, "items")
+				picked := rapid.SliceOfNDistinct(rapid.SampledFrom(before.Items), 1, -1, func(it model.Item) kernel.ItemID { return it.ID }).
+					Draw(rt, "items")
 				var ids []kernel.ItemID
 				for _, it := range picked {
 					ids = append(ids, it.ID)
@@ -343,8 +403,17 @@ func TestInventoryProperties(t *testing.T) {
 				if err != nil && !isRule(err) && !errors.Is(err, kernel.ErrBadBatchSize) {
 					rt.Fatalf("discard many: %v", err)
 				}
-				if after, _ := svc.Inventory(ctx, actor.Character); err != nil && !reflect.DeepEqual(after.Items, before.Items) {
-					rt.Fatalf("a refused discard of %d changed the inventory from %+v to %+v", len(ids), before.Items, after.Items)
+				if after, _ := svc.Inventory(
+					ctx,
+					actor.Character,
+				); err != nil &&
+					!reflect.DeepEqual(after.Items, before.Items) {
+					rt.Fatalf(
+						"a refused discard of %d changed the inventory from %+v to %+v",
+						len(ids),
+						before.Items,
+						after.Items,
+					)
 				}
 			case 3:
 				read, _ := svc.Inventory(ctx, actor.Character)
@@ -353,8 +422,13 @@ func TestInventoryProperties(t *testing.T) {
 				}
 				src := rapid.SampledFrom(read.Items).Draw(rt, "item")
 				_, err := svc.Equip(ctx, actor, application.EquipInput{
-					Key: key, ItemID: src.ID, EquipSlot: rapid.SampledFrom(append([]string{""}, equipSlots...)).Draw(rt, "equip slot"),
-					Level: rapid.IntRange(1, 30).Draw(rt, "level"), Class: rapid.SampledFrom([]kernel.Class{kernel.Class("warrior"), kernel.Class("bowman")}).Draw(rt, "class"),
+					Key:       key,
+					ItemID:    src.ID,
+					EquipSlot: rapid.SampledFrom(append([]string{""}, equipSlots...)).Draw(rt, "equip slot"),
+					Level: rapid.IntRange(1, 30).
+						Draw(rt, "level"),
+					Class: rapid.SampledFrom([]kernel.Class{kernel.Class("warrior"), kernel.Class("bowman")}).
+						Draw(rt, "class"),
 				})
 				if err != nil && !isRule(err) {
 					rt.Fatalf("equip: %v", err)
@@ -366,11 +440,20 @@ func TestInventoryProperties(t *testing.T) {
 					in = rapid.SampledFrom(handedIn).Draw(rt, "earlier hand-in")
 				} else {
 					for range rapid.IntRange(0, 2).Draw(rt, "takes") {
-						in.Take = append(in.Take, model.Grant{Item: rapid.SampledFrom(templates).Draw(rt, "take"), Quantity: rapid.IntRange(1, 150).Draw(rt, "take qty")})
+						in.Take = append(
+							in.Take,
+							model.Grant{
+								Item:     rapid.SampledFrom(templates).Draw(rt, "take"),
+								Quantity: rapid.IntRange(1, 150).Draw(rt, "take qty"),
+							},
+						)
 					}
 					for range rapid.IntRange(0, 2).Draw(rt, "gives") {
 						d := drop("")
-						in.Give = append(in.Give, application.RewardLine{TemplateID: d.TemplateID, Quantity: d.Quantity, Stats: d.Stats})
+						in.Give = append(
+							in.Give,
+							application.RewardLine{TemplateID: d.TemplateID, Quantity: d.Quantity, Stats: d.Stats},
+						)
 					}
 					handedIn = append(handedIn, in)
 				}
@@ -383,7 +466,12 @@ func TestInventoryProperties(t *testing.T) {
 					continue
 				}
 				src := rapid.SampledFrom(read.Items).Draw(rt, "item")
-				if _, _, err := svc.Use(ctx, actor, application.UseInput{Key: key, ItemID: src.ID, Template: src.TemplateID}); err != nil && !isRule(err) {
+				if _, _, err := svc.Use(
+					ctx,
+					actor,
+					application.UseInput{Key: key, ItemID: src.ID, Template: src.TemplateID},
+				); err != nil &&
+					!isRule(err) {
 					rt.Fatalf("use: %v", err)
 				}
 			case 9:
@@ -393,7 +481,12 @@ func TestInventoryProperties(t *testing.T) {
 					continue
 				}
 				src := rapid.SampledFrom(read.Items).Draw(rt, "item")
-				if _, err := svc.AddToWardrobe(ctx, actor, application.WardrobeInput{Key: key, ItemID: src.ID}); err != nil && !isRule(err) {
+				if _, err := svc.AddToWardrobe(
+					ctx,
+					actor,
+					application.WardrobeInput{Key: key, ItemID: src.ID},
+				); err != nil &&
+					!isRule(err) {
 					rt.Fatalf("add to the wardrobe: %v", err)
 				}
 			case 10:
@@ -405,7 +498,10 @@ func TestInventoryProperties(t *testing.T) {
 				}
 				granted[g.Piece] = true
 			case 4:
-				in := application.UnequipInput{Key: key, EquipSlot: rapid.SampledFrom(equipSlots).Draw(rt, "equip slot")}
+				in := application.UnequipInput{
+					Key:       key,
+					EquipSlot: rapid.SampledFrom(equipSlots).Draw(rt, "equip slot"),
+				}
 				if rapid.Bool().Draw(rt, "chosen slot") {
 					to := rapid.IntRange(0, model.SlotsPerTab-1).Draw(rt, "to slot")
 					in.ToSlot = &to

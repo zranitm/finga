@@ -26,13 +26,27 @@ func inflicting(t *testing.T, s mobs.Strike, id string, d time.Duration, power f
 	if !ok {
 		t.Fatalf("no status %s", id)
 	}
-	s.Inflicts = append(s.Inflicts, model.InflictionOf(def, gamedata.Inflict{Status: id, Time: d, Power: power}, model.EntityRef{Player: s.By}, tenAttack, ticksOf))
+	s.Inflicts = append(
+		s.Inflicts,
+		model.InflictionOf(
+			def,
+			gamedata.Inflict{Status: id, Time: d, Power: power},
+			model.EntityRef{Player: s.By},
+			tenAttack,
+			ticksOf,
+		),
+	)
 	return s
 }
 
 // statusSkill is a status skill by a player at (x, z): every mob within 10 m.
 func statusSkill(x, z float64) mobs.Strike {
-	return mobs.Strike{By: kernel.NewCharacterID(), Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 10}, Most: math.MaxInt, Aim: model.Aim{X: x, Z: z}}
+	return mobs.Strike{
+		By:    kernel.NewCharacterID(),
+		Shape: gamedata.Shape{Kind: gamedata.AreaShape, Radius: 10},
+		Most:  math.MaxInt,
+		Aim:   model.Aim{X: x, Z: z},
+	}
 }
 
 // knocks is a status skill knocking down the mobs near (x, z), to see whether a hard status takes.
@@ -74,11 +88,19 @@ func TestAPinHoldsAMobButNotItsBite(t *testing.T) {
 	far := player(20, v.Z-4)
 	boar.Afflict(inflicting(t, statusSkill(20, v.Z-4), "pin", 2*time.Second, 0))
 	if got := stepThrough(boar, 1, 20, far); len(got.started) != 0 || theMob(t, boar).Z != v.Z {
-		t.Fatalf("pinned boar at z %v, started %v; want it still, out of its bite's reach", theMob(t, boar).Z, got.startTicks())
+		t.Fatalf(
+			"pinned boar at z %v, started %v; want it still, out of its bite's reach",
+			theMob(t, boar).Z,
+			got.startTicks(),
+		)
 	}
 	near := player(20, v.Z-0.875-playerRadius) // touching it
 	if got := stepThrough(boar, 21, 30, near); len(got.started) != 1 || theMob(t, boar).Z != v.Z {
-		t.Fatalf("pinned boar at z %v, started %v; want its bite on the player it touches, where it stands", theMob(t, boar).Z, got.startTicks())
+		t.Fatalf(
+			"pinned boar at z %v, started %v; want its bite on the player it touches, where it stands",
+			theMob(t, boar).Z,
+			got.startTicks(),
+		)
 	}
 	slime := alone(t, "green_slime")
 	sv := theMob(t, slime)
@@ -112,7 +134,9 @@ func TestSuperArmorShrugsOffHardStatusesAndHalvesTheRest(t *testing.T) {
 	v := theMob(t, a)
 	p := player(20, v.Z-4) // in its charge's reach
 	_, next := windup(t, a, []mobs.Body{p}, 1)
-	a.Afflict(inflicting(t, inflicting(t, statusSkill(20, v.Z-4), "stun", 5*time.Second, 0), "poison", 4*time.Second, 1))
+	a.Afflict(
+		inflicting(t, inflicting(t, statusSkill(20, v.Z-4), "stun", 5*time.Second, 0), "poison", 4*time.Second, 1),
+	)
 	hits, ticks := 0, 0
 	for n := next; n < next+120; n++ {
 		a.Step(n, []mobs.Body{p}, nil)
@@ -226,7 +250,15 @@ func TestASkillsPushMovesAMobOverAFifthOfASecond(t *testing.T) {
 		t.Fatalf("slime %+v; want the flinch over 300 ms after the push", got)
 	}
 
-	walled := newArena(t, meadow(t, open(sim.Box{X: 20, Z: 21.5, HalfW: 2, HalfD: 0.5, UX: 1, Top: 3}), spawn("green_slime", 1, 20, 20, 0.01)), worldtest.FixedRoll{V: 0.5})
+	walled := newArena(
+		t,
+		meadow(
+			t,
+			open(sim.Box{X: 20, Z: 21.5, HalfW: 2, HalfD: 0.5, UX: 1, Top: 3}),
+			spawn("green_slime", 1, 20, 20, 0.01),
+		),
+		worldtest.FixedRoll{V: 0.5},
+	)
 	w := theMob(t, walled)
 	s = nudge(w.X, w.Z-1)
 	s.Push = 2
@@ -266,7 +298,13 @@ func TestATauntTakesTheMobAndHoldsIt(t *testing.T) {
 	one(t, a.Strike(blow))
 	stepThrough(a, 6, 70, near, taunter) // past the second a hit takes to win a target over
 	if got := theMob(t, a); got.X <= before.X+1.5 || got.Z < before.Z-0.5 {
-		t.Fatalf("slime at (%v, %v) from (%v, %v); want it gone east after the taunter all along", got.X, got.Z, before.X, before.Z)
+		t.Fatalf(
+			"slime at (%v, %v) from (%v, %v); want it gone east after the taunter all along",
+			got.X,
+			got.Z,
+			before.X,
+			before.Z,
+		)
 	}
 }
 
@@ -338,7 +376,11 @@ func TestLosingSightLeavesAnothersHold(t *testing.T) {
 		a.Afflict(vanish(t, thief))
 		run(51, 100) // within the provoke's 5 s
 		if got := theMob(t, a); got.X <= before.X+1.5 {
-			t.Fatalf("slime at x %v from %v after the Thief vanished; want it still after the Warrior, east", got.X, before.X)
+			t.Fatalf(
+				"slime at x %v from %v after the Thief vanished; want it still after the Warrior, east",
+				got.X,
+				before.X,
+			)
 		}
 	})
 }
@@ -348,7 +390,9 @@ func TestLosingSightLeavesAnothersHold(t *testing.T) {
 func TestDamageOverTimeWakesASleeper(t *testing.T) {
 	a := alone(t, "green_slime")
 	v := theMob(t, a)
-	a.Afflict(inflicting(t, inflicting(t, statusSkill(v.X, v.Z), "sleep", 10*time.Second, 0), "poison", 4*time.Second, 0.2)) // its first tick at 21
+	a.Afflict(
+		inflicting(t, inflicting(t, statusSkill(v.X, v.Z), "sleep", 10*time.Second, 0), "poison", 4*time.Second, 0.2),
+	) // its first tick at 21
 	stepThrough(a, 1, 20)
 	if got := theMob(t, a).Statuses; len(got) != 2 {
 		t.Fatalf("statuses %+v before the poison's first tick; want the sleep and the poison", got)
@@ -362,17 +406,34 @@ func TestDamageOverTimeWakesASleeper(t *testing.T) {
 func TestDamageOverTimeIsItsInflicters(t *testing.T) {
 	a := alone(t, "green_slime")
 	v := theMob(t, a)
-	mine, theirs := inflicting(t, statusSkill(v.X, v.Z), "poison", 4*time.Second, 0.2), inflicting(t, statusSkill(v.X, v.Z), "poison", 4*time.Second, 0.1) // 2 and 1 a tick, short of the slime's 34 HP
+	mine, theirs := inflicting(
+		t,
+		statusSkill(v.X, v.Z),
+		"poison",
+		4*time.Second,
+		0.2,
+	), inflicting(
+		t,
+		statusSkill(v.X, v.Z),
+		"poison",
+		4*time.Second,
+		0.1,
+	) // 2 and 1 a tick, short of the slime's 34 HP
 	a.Afflict(mine)
 	stepThrough(a, 1, 5)
 	a.Afflict(theirs)
 	slime, _ := worldtest.LoadData(t).Mob("green_slime")
-	want := map[kernel.CharacterID]int{mine.By: model.Steady(tenAttack.Times(0.2), model.MobDefender(slime)), theirs.By: model.Steady(tenAttack.Times(0.1), model.MobDefender(slime))}
+	want := map[kernel.CharacterID]int{
+		mine.By:   model.Steady(tenAttack.Times(0.2), model.MobDefender(slime)),
+		theirs.By: model.Steady(tenAttack.Times(0.1), model.MobDefender(slime)),
+	}
 	got := map[kernel.CharacterID][]uint64{}
 	for n := uint64(6); n <= 120; n++ {
 		a.Step(n, nil, nil)
 		for _, b := range a.Dots() {
-			if b.Damage.Amount != want[b.Damage.Source.Player] || b.Damage.Crit || b.Damage.Miss || b.Damage.Target.Mob != v.ID || b.Damage.Status != "poison" {
+			if b.Damage.Amount != want[b.Damage.Source.Player] || b.Damage.Crit || b.Damage.Miss ||
+				b.Damage.Target.Mob != v.ID ||
+				b.Damage.Status != "poison" {
 				t.Fatalf("tick %d: %+v; want %d", n, b.Damage, want[b.Damage.Source.Player])
 			}
 			got[b.Damage.Source.Player] = append(got[b.Damage.Source.Player], n)
@@ -381,7 +442,9 @@ func TestDamageOverTimeIsItsInflicters(t *testing.T) {
 			a.DropBy(theirs.By)
 		}
 	}
-	if len(got[mine.By]) != 4 || got[mine.By][0] != 21 || got[mine.By][3] != 81 || len(got[theirs.By]) != 1 || got[theirs.By][0] != 26 || want[mine.By] == want[theirs.By] {
+	if len(got[mine.By]) != 4 || got[mine.By][0] != 21 || got[mine.By][3] != 81 || len(got[theirs.By]) != 1 ||
+		got[theirs.By][0] != 26 ||
+		want[mine.By] == want[theirs.By] {
 		t.Fatalf("ticked at %v; want mine 4 from tick 21, theirs once at 26 before they left", got)
 	}
 
@@ -446,11 +509,21 @@ func TestStatusesWeakenAMobsBlowsAndBreakItsArmour(t *testing.T) {
 		return model.Damage{}
 	}
 	plain, weak := rolled("", model.Defender{}), rolled("weaken", model.Defender{})
-	if want := int(math.Round(float64(plain.Amount) * 0.75)); weak.Amount != want && weak.Amount != want-1 && weak.Amount != want+1 {
+	if want := int(
+		math.Round(float64(plain.Amount) * 0.75),
+	); weak.Amount != want && weak.Amount != want-1 &&
+		weak.Amount != want+1 {
 		t.Fatalf("weakened %d against %d; want three quarters", weak.Amount, plain.Amount)
 	}
 	// At a roll of 0.5 against 40 evasion, the slime's 24 accuracy lands (63%) and blind's 12 misses (32%).
-	if seen, blind := rolled("", model.Defender{Evasion: 40}), rolled("blind", model.Defender{Evasion: 40}); seen.Miss || !blind.Miss {
+	if seen, blind := rolled(
+		"",
+		model.Defender{Evasion: 40},
+	), rolled(
+		"blind",
+		model.Defender{Evasion: 40},
+	); seen.Miss ||
+		!blind.Miss {
 		t.Fatalf("seeing %+v, blind %+v; want blind to miss what seeing lands", seen, blind)
 	}
 
@@ -473,7 +546,11 @@ func TestStatusesWeakenAMobsBlowsAndBreakItsArmour(t *testing.T) {
 
 // A status skill lands on every mob in its shape without a roll, and provokes them.
 func TestAStatusSkillAlwaysLands(t *testing.T) {
-	a := newArena(t, meadow(t, open(), spawn("green_slime", 2, 20, 20, 2)), worldtest.FixedRoll{V: 0.999}) // a roll every hit misses
+	a := newArena(
+		t,
+		meadow(t, open(), spawn("green_slime", 2, 20, 20, 2)),
+		worldtest.FixedRoll{V: 0.999},
+	) // a roll every hit misses
 	a.Afflict(knocks(t, 20, 20))
 	for _, v := range a.Views() {
 		if v.Pose != model.Down {

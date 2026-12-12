@@ -42,7 +42,11 @@ func run(args []string) int {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM) // a Ctrl-C reaches the command too; a signal sent here alone is passed on
+	signal.Notify(
+		signals,
+		os.Interrupt,
+		syscall.SIGTERM,
+	) // a Ctrl-C reaches the command too; a signal sent here alone is passed on
 	defer signal.Stop(signals)
 	if err := cmd.Start(); err != nil {
 		fmt.Fprintln(os.Stderr, "pgtest:", err)

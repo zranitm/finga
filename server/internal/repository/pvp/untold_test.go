@@ -17,13 +17,24 @@ func TestAnUntoldOutcomeIsReadTillTold(t *testing.T) {
 	store := NewPostgres(cluster.DB(t), nil)
 	ayla, kai := kernel.NewCharacterID(), kernel.NewCharacterID()
 	record := func(winner int, aylaLeft bool) kernel.MatchID {
-		m := model.Match{ID: kernel.NewMatchID(), Mode: "duel", Started: t0, Ended: t0.Add(time.Duration(winner) * time.Minute), Winner: winner}
-		_, err := store.Record(ctx, m, []kernel.CharacterID{ayla, kai}, func(map[kernel.CharacterID]model.Rating) model.Rated {
-			return model.Rated{Fighters: []model.Fighter{
-				{Side: 1, Character: ayla, Left: aylaLeft, Untold: true},
-				{Side: 2, Character: kai},
-			}}
-		})
+		m := model.Match{
+			ID:      kernel.NewMatchID(),
+			Mode:    "duel",
+			Started: t0,
+			Ended:   t0.Add(time.Duration(winner) * time.Minute),
+			Winner:  winner,
+		}
+		_, err := store.Record(
+			ctx,
+			m,
+			[]kernel.CharacterID{ayla, kai},
+			func(map[kernel.CharacterID]model.Rating) model.Rated {
+				return model.Rated{Fighters: []model.Fighter{
+					{Side: 1, Character: ayla, Left: aylaLeft, Untold: true},
+					{Side: 2, Character: kai},
+				}}
+			},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -43,7 +54,10 @@ func TestAnUntoldOutcomeIsReadTillTold(t *testing.T) {
 		t.Fatalf("Ayla's untold %+v; want %+v", got, want)
 	}
 	for k := range want {
-		if g := got[k]; g.Match != want[k].Match || g.Mode != want[k].Mode || !g.Ended.Equal(want[k].Ended) || g.Winner != want[k].Winner || g.Side != want[k].Side || g.Left != want[k].Left {
+		if g := got[k]; g.Match != want[k].Match || g.Mode != want[k].Mode || !g.Ended.Equal(want[k].Ended) ||
+			g.Winner != want[k].Winner ||
+			g.Side != want[k].Side ||
+			g.Left != want[k].Left {
 			t.Fatalf("Ayla's untold %d: %+v; want %+v", k, g, want[k])
 		}
 	}

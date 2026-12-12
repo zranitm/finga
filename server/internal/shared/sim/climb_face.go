@@ -18,7 +18,19 @@ func faceNormal(g Geometry, x, z, ux, uz float64) (nx, nz float64, ok bool) {
 	for i := range faceSteps {
 		d := float64(float64(i) * faceReach)
 		px, pz := x+float64(ux*d), z+float64(uz*d)
-		gx, gz := g.Terrain.Height(px+h, pz)-g.Terrain.Height(px-h, pz), g.Terrain.Height(px, pz+h)-g.Terrain.Height(px, pz-h)
+		gx, gz := g.Terrain.Height(
+			px+h,
+			pz,
+		)-g.Terrain.Height(
+			px-h,
+			pz,
+		), g.Terrain.Height(
+			px,
+			pz+h,
+		)-g.Terrain.Height(
+			px,
+			pz-h,
+		)
 		if m := math.Sqrt(float64(gx*gx) + float64(gz*gz)); m >= 1e-9 {
 			return -gx / m, -gz / m, true
 		}
@@ -116,18 +128,33 @@ func climbingFace(s State, x, z float64, press bool, g Geometry, p Params) State
 	step := float64(p.Climb.Speed * p.Dt)
 	into, along := -(float64(x*nx) + float64(z*nz)), float64(x*-nz)+float64(z*nx)
 	a := float64(along * step)
-	if px, pz := s.X+float64(a*-nz), s.Z+float64(a*nx); climbable(g, px-float64(nx*faceProbe), pz-float64(nz*faceProbe)) && fitsFace(s, px, pz, c, g, p) {
+	if px, pz := s.X+float64(
+		a*-nz,
+	), s.Z+float64(
+		a*nx,
+	); climbable(g, px-float64(nx*faceProbe), pz-float64(nz*faceProbe)) &&
+		fitsFace(s, px, pz, c, g, p) {
 		s.X, s.Z = px, pz // along only where the face goes on: its cells are the rock the climber hangs over, a wall's are not
 	}
 	y := s.Y + float64(into*step)
-	if px, pz := slopePoint(g, s.X, s.Z, nx, nz, y, float64(2*step)); (px != s.X || pz != s.Z) && fitsFace(s, px, pz, c, g, p) {
+	if px, pz := slopePoint(
+		g,
+		s.X,
+		s.Z,
+		nx,
+		nz,
+		y,
+		float64(2*step),
+	); (px != s.X || pz != s.Z) &&
+		fitsFace(s, px, pz, c, g, p) {
 		s.X, s.Z = px, pz // against the face, where the ground reaches its feet, if a body may stand there
 	}
 	dx, dz, top, found, room := faceTop(g, s.X, s.Z, nx, nz, p.Radius)
 	switch floor := Ground(s.X, s.Z, y, g); {
 	case found && y >= top:
 		s.Y = top
-		if room && fitsAt(s.X+dx, s.Z+dz, top, c, g, p) { // pulled up only onto ground with room, clear of the face's cells
+		if room &&
+			fitsAt(s.X+dx, s.Z+dz, top, c, g, p) { // pulled up only onto ground with room, clear of the face's cells
 			s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), dx, dz
 		}
 	case !found: // the face runs on past what a climb reaches
@@ -145,7 +172,15 @@ const arrived = 0.05
 
 // letGo ends a climb the body's cell no longer holds. A body whose feet have reached the ground the face comes out on, carried past the face's last cell by a long sub-step, is pulled up first, so a climb that reaches the top always ends in the pull up, on ground with room, whatever the pace; one that hasn't reached it lets go.
 func letGo(s State, c Cling, g Geometry, p Params) State {
-	if dx, dz, top, found, room := faceTop(g, s.X, s.Z, c.NX, c.NZ, p.Radius); found && room && math.Abs(top-s.Y) <= arrived && fitsAt(s.X+dx, s.Z+dz, top, c, g, p) {
+	if dx, dz, top, found, room := faceTop(
+		g,
+		s.X,
+		s.Z,
+		c.NX,
+		c.NZ,
+		p.Radius,
+	); found && room && math.Abs(top-s.Y) <= arrived &&
+		fitsAt(s.X+dx, s.Z+dz, top, c, g, p) {
 		s.Y = top
 		s.Climb.Mantle, s.Climb.NX, s.Climb.NZ = climbSteps(p.Climb.Mantle, p), dx, dz
 		return s

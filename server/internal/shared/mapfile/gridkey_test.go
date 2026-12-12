@@ -10,18 +10,43 @@ import (
 )
 
 // derived are the unexported fields of the geometry and the params, which come from the exported ones and so are not in the key: a new unexported field fails the test until it is named here or hashed.
-var derived = map[string]bool{"Geometry.solids": true, "Geometry.blockers": true, "Terrain.steepX": true, "Terrain.steepZ": true}
+var derived = map[string]bool{
+	"Geometry.solids":   true,
+	"Geometry.blockers": true,
+	"Terrain.steepX":    true,
+	"Terrain.steepZ":    true,
+}
 
 // fullGeometry is a geometry with something in every slice, so each field of an element can be changed.
 func fullGeometry() (sim.Geometry, sim.Params) {
 	g := sim.Geometry{
-		SizeX: 20, SizeZ: 30,
-		Terrain:   sim.Terrain{Cell: 2, NX: 3, NZ: 2, Heights: []float64{0, 1, 2, 0, 1, 2}, Barrier: []bool{false, true, false, false, false, true}},
+		SizeX: 20,
+		SizeZ: 30,
+		Terrain: sim.Terrain{
+			Cell:    2,
+			NX:      3,
+			NZ:      2,
+			Heights: []float64{0, 1, 2, 0, 1, 2},
+			Barrier: []bool{false, true, false, false, false, true},
+		},
 		Boxes:     []sim.Box{{X: 1, Z: 2, HalfW: 3, HalfD: 4, UX: 1, UZ: 0, Top: 5}},
 		Cylinders: []sim.Cylinder{{X: 1, Z: 2, Radius: 3, Top: 4}},
 		Blockers:  []sim.Blocker{{X: 1, Z: 2, Radius: 3, Bottom: 4, Top: 5}},
 	}
-	p := sim.Params{Dt: 1, WalkSpeed: 2, JumpVelocity: 3, Gravity: 4, MaxFallSpeed: 5, Radius: 6, Height: 7, EnemyHeight: 8, Step: 9, MaxSlope: 10, Snap: 11, Sprint: sim.Sprint{After: 12, Speed: 13}}
+	p := sim.Params{
+		Dt:           1,
+		WalkSpeed:    2,
+		JumpVelocity: 3,
+		Gravity:      4,
+		MaxFallSpeed: 5,
+		Radius:       6,
+		Height:       7,
+		EnemyHeight:  8,
+		Step:         9,
+		MaxSlope:     10,
+		Snap:         11,
+		Sprint:       sim.Sprint{After: 12, Speed: 13},
+	}
 	return g, p
 }
 
@@ -34,7 +59,11 @@ func fields(t *testing.T, v reflect.Value, path string, visit func(path string, 
 			f, name := v.Field(i), v.Type().Field(i).Name
 			if !v.Type().Field(i).IsExported() {
 				if !derived[v.Type().Name()+"."+name] {
-					t.Errorf("%s.%s is unexported and not named as derived: hash it in contentKey, or name it in derived", path, name)
+					t.Errorf(
+						"%s.%s is unexported and not named as derived: hash it in contentKey, or name it in derived",
+						path,
+						name,
+					)
 				}
 				continue
 			}

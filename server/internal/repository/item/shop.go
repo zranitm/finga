@@ -19,9 +19,15 @@ type sales struct {
 // Record keeps a sale, open.
 func (s sales) Record(ctx context.Context, sale model.ShopSale) error {
 	return s.q.InsertShopSale(ctx, db.InsertShopSaleParams{
-		ID: sale.ID, KeyID: sale.Key, CharacterID: uuid.UUID(sale.Owner), ItemID: uuid.UUID(sale.Item), TemplateID: sale.Template,
-		Quantity: int32(sale.Quantity), //nolint:gosec // quantities are small
-		Price:    sale.Price, SoldAt: sale.SoldAt, Now: s.now,
+		ID:          sale.ID,
+		KeyID:       sale.Key,
+		CharacterID: uuid.UUID(sale.Owner),
+		ItemID:      uuid.UUID(sale.Item),
+		TemplateID:  sale.Template,
+		Quantity:    int32(sale.Quantity), //nolint:gosec // quantities are small
+		Price:       sale.Price,
+		SoldAt:      sale.SoldAt,
+		Now:         s.now,
 	})
 }
 
@@ -42,7 +48,10 @@ func (s sales) Close(ctx context.Context, id uuid.UUID, state model.SaleState) e
 
 // Trim clears the open sales past the newest keep.
 func (s sales) Trim(ctx context.Context, owner kernel.CharacterID, keep int) error {
-	_, err := s.q.TrimOpenShopSales(ctx, db.TrimOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep), Now: s.now}) //nolint:gosec // the buy-back's length is small
+	_, err := s.q.TrimOpenShopSales(
+		ctx,
+		db.TrimOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep), Now: s.now},
+	) //nolint:gosec // the buy-back's length is small
 	return err
 }
 
@@ -53,5 +62,14 @@ func (s sales) ClearAll(ctx context.Context, owner kernel.CharacterID) error {
 }
 
 func saleOf(r db.ShopSale) model.ShopSale {
-	return model.ShopSale{ID: r.ID, Key: r.KeyID, Owner: kernel.CharacterID(r.CharacterID), Item: kernel.ItemID(r.ItemID), Template: r.TemplateID, Quantity: int(r.Quantity), Price: r.Price, SoldAt: r.SoldAt}
+	return model.ShopSale{
+		ID:       r.ID,
+		Key:      r.KeyID,
+		Owner:    kernel.CharacterID(r.CharacterID),
+		Item:     kernel.ItemID(r.ItemID),
+		Template: r.TemplateID,
+		Quantity: int(r.Quantity),
+		Price:    r.Price,
+		SoldAt:   r.SoldAt,
+	}
 }

@@ -100,7 +100,11 @@ func TestTheCheckFindsEveryGoroutineABinaryStarts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := goroutineSites(pkgs, []string{"finga/test/rules/testdata/goroutines"}, []string{"finga/test/rules/testdata/goroutines/allowed"})
+	got := goroutineSites(
+		pkgs,
+		[]string{"finga/test/rules/testdata/goroutines"},
+		[]string{"finga/test/rules/testdata/goroutines/allowed"},
+	)
 	want := map[string]int{
 		"finga/test/rules/testdata/goroutines/linked.Start":       2,
 		"finga/test/rules/testdata/goroutines/linked.(*pump).Run": 2,
@@ -145,7 +149,12 @@ func TestEveryGoroutineRecoversItsPanics(t *testing.T) {
 	got := goroutineSites(built(pkgs), binaries, []string{"finga/pkg/panics", "finga/pkg/runner"})
 	for _, name := range slices.Sorted(maps.Keys(got)) {
 		if want, ok := reviewedGoroutines[name]; !ok || got[name] != want {
-			t.Errorf("%s starts %d goroutines, %d reviewed: check each recovers its panic on its own goroutine, then update reviewedGoroutines", name, got[name], want)
+			t.Errorf(
+				"%s starts %d goroutines, %d reviewed: check each recovers its panic on its own goroutine, then update reviewedGoroutines",
+				name,
+				got[name],
+				want,
+			)
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(reviewedGoroutines)) {
@@ -156,7 +165,15 @@ func TestEveryGoroutineRecoversItsPanics(t *testing.T) {
 }
 
 // tools are the binaries that run beside the game, never in it, so the rule leaves them out.
-var tools = []string{"finga/cmd/tools/bot", "finga/cmd/tools/mapjson", "finga/cmd/migrate", "finga/cmd/tools/pgtest", "finga/cmd/tools/regionbake", "finga/cmd/tools/testers", "finga/cmd/tools/testtimes"}
+var tools = []string{
+	"finga/cmd/tools/bot",
+	"finga/cmd/tools/mapjson",
+	"finga/cmd/migrate",
+	"finga/cmd/tools/pgtest",
+	"finga/cmd/tools/regionbake",
+	"finga/cmd/tools/testers",
+	"finga/cmd/tools/testtimes",
+}
 
 // Every binary, wherever its main package is, is one the rule covers or a tool, so a new binary can't slip past it.
 func TestEveryBinaryIsCoveredOrATool(t *testing.T) {
