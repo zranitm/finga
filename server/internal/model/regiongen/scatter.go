@@ -6,7 +6,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	"finga/internal/shared/mapfile"
+	"finga/internal/model/mapfile"
 	"finga/internal/shared/sim"
 )
 

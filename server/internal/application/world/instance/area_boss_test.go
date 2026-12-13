@@ -6,10 +6,10 @@ import (
 	"testing/synctest"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/regiongen"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/regiongen"
 )
 
 // line is where fields' west area ends and its east starts, going east.

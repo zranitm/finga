@@ -14,11 +14,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"finga/internal/model/mapfile"
+	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/mapfile"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/regiongen"
 	"finga/internal/shared/sim"
 )
 
@@ -364,7 +364,7 @@ func TestShippedGridBits(t *testing.T) {
 	}
 	if got != string(want) {
 		t.Errorf(
-			"grid bits differ (go test ./internal/shared/nav -run TestShippedGridBits -update after a map edit)\ngot:\n%swant:\n%s",
+			"grid bits differ (go test ./internal/model/nav -run TestShippedGridBits -update after a map edit)\ngot:\n%swant:\n%s",
 			got,
 			want,
 		)

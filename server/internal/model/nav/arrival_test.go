@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
+	"finga/internal/model/nav"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

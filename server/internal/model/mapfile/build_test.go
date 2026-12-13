@@ -163,7 +163,7 @@ func TestShippedGeometryBits(t *testing.T) {
 	}
 	if got != string(want) {
 		t.Errorf(
-			"geometry differs (go test ./internal/shared/mapfile -update after a map edit)\ngot:\n%swant:\n%s",
+			"geometry differs (go test ./internal/model/mapfile -update after a map edit)\ngot:\n%swant:\n%s",
 			got,
 			want,
 		)

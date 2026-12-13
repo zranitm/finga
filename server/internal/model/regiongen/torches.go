@@ -3,7 +3,7 @@ package regiongen
 import (
 	"math"
 
-	"finga/internal/shared/mapfile"
+	"finga/internal/model/mapfile"
 )
 
 // torchAway is how far a torch keeps from gates, waypoints and other torches.

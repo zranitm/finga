@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/explore"
 	model "finga/internal/model/world"
-	"finga/internal/shared/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"

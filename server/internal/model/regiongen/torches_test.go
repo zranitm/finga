@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/mapfile"
+	"finga/internal/model/mapfile"
 	"finga/internal/shared/sim"
 )
 

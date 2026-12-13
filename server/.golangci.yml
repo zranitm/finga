@@ -53,11 +53,21 @@ linters:
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
         kernel:
-          files: ["**/internal/shared/kernel/**", "**/internal/shared/gamedata/**", "**/internal/shared/sim/**", "**/internal/shared/progression/**"]
+          files: ["**/internal/shared/kernel/**", "**/internal/shared/gamedata/**", "**/internal/shared/sim/**", "**/internal/shared/progression/**", "**/internal/model/{explore,mapfile,nav,regiongen}/**"]
           deny:
             - pkg: finga/internal/application
               desc: the shared kernel is below every module
-            - pkg: finga/internal/model
+            - pkg: finga/internal/model/account
+              desc: the shared kernel is below every module
+            - pkg: finga/internal/model/character
+              desc: the shared kernel is below every module
+            - pkg: finga/internal/model/item
+              desc: the shared kernel is below every module
+            - pkg: finga/internal/model/pvp
+              desc: the shared kernel is below every module
+            - pkg: finga/internal/model/social
+              desc: the shared kernel is below every module
+            - pkg: finga/internal/model/world
               desc: the shared kernel is below every module
             - pkg: finga/internal/repository
               desc: the shared kernel is below every module
@@ -596,7 +606,7 @@ linters:
         linters: [unparam]
       - path: pkg/uuidv7/
         linters: [forbidigo]
-      - path-except: internal/shared/regiongen/
+      - path-except: internal/model/regiongen/
         linters: [forbidigo]
         text: "regiongen: "
       - path-except: internal/application/world/instance/[^/]+\.go

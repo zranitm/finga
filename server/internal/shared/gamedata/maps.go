@@ -4,9 +4,9 @@ import (
 	"math"
 	"time"
 
-	"finga/internal/shared/explore"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/regiongen"
+	"finga/internal/model/explore"
+	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 	"finga/internal/shared/sim"
 )
 

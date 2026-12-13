@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/mapfile"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/mapfile"
 )
 
 const (

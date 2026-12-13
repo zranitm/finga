@@ -3,10 +3,10 @@ package bots
 import (
 	"time"
 
+	"finga/internal/model/nav"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
 )
 
 // A side's play in a team mode.

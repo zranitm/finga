@@ -3,7 +3,7 @@ package explore_test
 import (
 	"testing"
 
-	"finga/internal/shared/explore"
+	"finga/internal/model/explore"
 	"finga/internal/shared/sim"
 )
 

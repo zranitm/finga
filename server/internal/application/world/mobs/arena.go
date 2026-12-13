@@ -7,11 +7,11 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/nav"
 	"finga/internal/model/quant"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

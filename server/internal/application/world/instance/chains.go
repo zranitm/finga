@@ -3,10 +3,10 @@ package instance
 import (
 	"time"
 
+	"finga/internal/model/nav"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
 )
 
 // The slack a follow-up's condition gets: its client judges it from the frames it has, a little behind the world.

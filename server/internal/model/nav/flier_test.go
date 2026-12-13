@@ -5,9 +5,9 @@ import (
 	"math"
 	"testing"
 
+	"finga/internal/model/mapfile"
+	"finga/internal/model/nav"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/mapfile"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

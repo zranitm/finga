@@ -1,7 +1,7 @@
 import { walled } from './terrain';
 import type { Terrain } from './terrain';
 
-// The dungeon maps' reveal rule (dungeon-maps.md section 3), as server/internal/shared/explore runs it: a place's ground is cut into 2 m cells, and a body that moves into a cell uncovers every cell it can reach from there within 16 m, never through cave rock, with the rock cells that touch them to draw the walls. The client runs it on its own predicted moves to draw the map as the player walks; server/testdata/explore holds the vectors both replay.
+// The dungeon maps' reveal rule (dungeon-maps.md section 3), as server/internal/model/explore runs it: a place's ground is cut into 2 m cells, and a body that moves into a cell uncovers every cell it can reach from there within 16 m, never through cave rock, with the rock cells that touch them to draw the walls. The client runs it on its own predicted moves to draw the map as the player walks; server/testdata/explore holds the vectors both replay.
 
 /** Metres a cell is across. */
 export const CELL_M = 2;

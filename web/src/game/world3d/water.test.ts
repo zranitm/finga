@@ -13,7 +13,7 @@ import { linearOf, Palette } from './toon';
 import { drawWater, lakeArrays, riverArrays } from './water';
 import type { WaterArrays } from './water';
 
-/** The lakes server/internal/shared/regiongen grows to refuse one whose surface crosses itself, each with the ring it grew. */
+/** The lakes server/internal/model/regiongen grows to refuse one whose surface crosses itself, each with the ring it grew. */
 const GROWN_LAKES = JSON.parse(
   readFileSync(
     path.resolve(process.cwd(), '..', 'server', 'testdata', 'water', 'lakes.json'),

@@ -320,7 +320,7 @@ func TestBakeHashes(t *testing.T) {
 	}
 	if out.String() != string(want) {
 		t.Errorf(
-			"bakes differ (go test ./internal/shared/regiongen -update after a change to the generator or a plan)\ngot:\n%swant:\n%s",
+			"bakes differ (go test ./internal/model/regiongen -update after a change to the generator or a plan)\ngot:\n%swant:\n%s",
 			out.String(),
 			want,
 		)
