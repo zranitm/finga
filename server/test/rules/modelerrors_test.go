@@ -13,14 +13,14 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// modelErrors lists each exported package-level var of an error type in a package whose path matches models, as "pkg.Name".
+// modelErrors lists each exported package-level var of an error type in a package whose path models accepts, as "pkg.Name".
 // It errors when no package matches, so a changed layout can't pass with nothing checked.
-func modelErrors(pkgs []*packages.Package, models *regexp.Regexp) ([]string, error) {
+func modelErrors(pkgs []*packages.Package, models func(path string) bool) ([]string, error) {
 	errType := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
 	var out []string
 	seen := false
 	for _, p := range pkgs {
-		if !models.MatchString(p.PkgPath) {
+		if !models(p.PkgPath) {
 			continue
 		}
 		seen = true
@@ -33,7 +33,7 @@ func modelErrors(pkgs []*packages.Package, models *regexp.Regexp) ([]string, err
 		}
 	}
 	if !seen {
-		return nil, fmt.Errorf("no package matches %s: is the load broken?", models)
+		return nil, fmt.Errorf("no model package loaded: is the load broken?")
 	}
 	slices.Sort(out)
 	return out, nil
@@ -45,7 +45,7 @@ func TestTheCheckFindsEveryErrorAModelDeclares(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := modelErrors(pkgs, regexp.MustCompile(`/testdata/modelerrors/model/[^/]+$`))
+	got, err := modelErrors(pkgs, regexp.MustCompile(`/testdata/modelerrors/model/[^/]+$`).MatchString)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,19 +60,26 @@ func TestTheCheckFailsWhenNoModelLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := modelErrors(pkgs, regexp.MustCompile(`/testdata/modelerrors/model/[^/]+$`)); err == nil {
+	if _, err := modelErrors(pkgs, regexp.MustCompile(`/testdata/modelerrors/model/[^/]+$`).MatchString); err == nil {
 		t.Fatal("the check passed")
 	}
 }
 
-// A model's failure is a kernel rule, which carries the code, name and status a client reads, and which the facade passes on as it is.
+// A module's model failure is a kernel rule, which carries the code, name and status a client reads, and which the facade passes on as it is.
 func TestModelsDeclareNoErrors(t *testing.T) {
 	t.Parallel()
 	pkgs, err := wholeModule()
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := modelErrors(built(pkgs), regexp.MustCompile(`^finga/internal/model/[^/]+$`))
+	modules := map[string]pkg{}
+	for _, p := range built(pkgs) {
+		modules[p.PkgPath] = pkg{path: p.PkgPath}
+	}
+	direct := regexp.MustCompile(`^finga/internal/model/[^/]+$`)
+	got, err := modelErrors(built(pkgs), func(path string) bool {
+		return direct.MatchString(path) && moduleOf(modules, path) != ""
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

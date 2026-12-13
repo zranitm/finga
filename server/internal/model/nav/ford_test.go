@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
+	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/regiongen"
 	"finga/internal/shared/sim"
 )
 

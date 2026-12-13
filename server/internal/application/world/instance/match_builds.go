@@ -5,9 +5,9 @@ import (
 	"maps"
 	"slices"
 
+	"finga/internal/model/nav"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

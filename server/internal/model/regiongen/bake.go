@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"finga/internal/shared/explore"
+	"finga/internal/model/explore"
 	"finga/internal/shared/sim"
 )
 

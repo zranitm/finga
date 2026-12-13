@@ -11,8 +11,8 @@ import (
 
 	"finga/internal/application/world/world"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/explore"
 	model "finga/internal/model/world"
-	"finga/internal/shared/explore"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )

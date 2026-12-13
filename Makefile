@@ -58,7 +58,7 @@ space := $(subst ,, )
 GO_LIST = $(GO) list ./test/... ./... | grep -vx finga/test/rules
 GO_PKGS = $$($(GO_LIST))
 # The race run is every package but those that start no goroutine, where the detector finds nothing and the region checks take minutes: nav's. TestTheRaceRunSkipsOnlyPackagesThatStartNoGoroutine holds each to it.
-GO_RACE_SKIP := finga/internal/shared/nav
+GO_RACE_SKIP := finga/internal/model/nav
 # The bots' soak runs apart from the rest: beside the end-to-end tests it starved them of CPU, and TestWalkingOutOfCombatBreaksIntoASprint failed twice.
 GO_RACE_BOT := finga/cmd/tools/bot
 GO_RACE_REST = $$($(GO_LIST) | grep -vxF $(foreach p,$(GO_RACE_SKIP) $(GO_RACE_BOT),-e $(p)))
@@ -163,16 +163,17 @@ recipes-check: ## every .PHONY target does something under make -n (CI runs it)
 	done; echo "every .PHONY target has a recipe"
 
 # The packages whose numbers are the same bits on every CPU: each product rounded on its own (float64(a*b)), so arm64 can't fuse it into an add.
-FMA_PKGS := sim mapfile nav regiongen
+FMA_PKGS := shared/sim model/mapfile model/nav model/regiongen
 fma-check:     ## those packages compile to no fused multiply-add on arm64 (CI runs it)
 	@cd $(SERVER) && mkdir -p bin && for p in $(FMA_PKGS); do \
-	  GOARCH=arm64 $(GO) build -o bin/fma-$$p.a ./internal/shared/$$p/ || exit 1; \
-	  asm=$$($(GO) tool objdump bin/fma-$$p.a) || exit 1; \
-	  funcs=$$(printf '%s\n' "$$asm" | grep -c "^TEXT finga/internal/shared/$$p\."); \
+	  n=$$(basename $$p); \
+	  GOARCH=arm64 $(GO) build -o bin/fma-$$n.a ./internal/$$p/ || exit 1; \
+	  asm=$$($(GO) tool objdump bin/fma-$$n.a) || exit 1; \
+	  funcs=$$(printf '%s\n' "$$asm" | grep -c "^TEXT finga/internal/$$p\."); \
 	  fused=$$(printf '%s\n' "$$asm" | grep -cE '\sF(N)?M(ADD|SUB)D\s'); \
-	  if [ "$$funcs" = 0 ]; then echo "internal/shared/$$p: no function of it disassembled, so nothing was checked"; exit 1; fi; \
-	  if [ "$$fused" != 0 ]; then echo "internal/shared/$$p: $$fused fused multiply-adds on arm64; round each product with float64(a*b)"; exit 1; fi; \
-	  echo "internal/shared/$$p: $$funcs functions on arm64, none fused"; \
+	  if [ "$$funcs" = 0 ]; then echo "internal/$$p: no function of it disassembled, so nothing was checked"; exit 1; fi; \
+	  if [ "$$fused" != 0 ]; then echo "internal/$$p: $$fused fused multiply-adds on arm64; round each product with float64(a*b)"; exit 1; fi; \
+	  echo "internal/$$p: $$funcs functions on arm64, none fused"; \
 	done
 
 region-preview: ## a region from above to design it by, areas and camps marked: every plan in server/data/regions, or PLAN=path/to/plan.yaml; PNGs land in server/bake/preview
