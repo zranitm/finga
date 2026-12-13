@@ -33,6 +33,8 @@ type ReceiveOptions struct {
 	Panics *panics.Recorder
 	// Traces starts each queued command's trace.
 	Traces trace.TracerProvider
+	// Entries is filled with the commands whose traces are kept, as their routes name them; nil keeps none.
+	Entries *Entries
 }
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.

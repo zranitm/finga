@@ -39,9 +39,9 @@ const (
 type MigrateFunc func(ctx context.Context, pool *pgxpool.Pool) error
 
 // Migrations applies a goose sequence, as cmd/migrate applies the server's.
-func Migrations(fsys fs.FS, table string) MigrateFunc {
+func Migrations(fsys fs.FS) MigrateFunc {
 	return func(ctx context.Context, pool *pgxpool.Pool) error {
-		_, err := dbx.Migrate(ctx, pool, fsys, table)
+		_, err := dbx.Migrate(ctx, pool, fsys)
 		return err
 	}
 }

@@ -98,7 +98,7 @@ func TestAModulesFilesCreateOnlyItsTables(t *testing.T) {
 				own[f] = &fstest.MapFile{Data: body}
 			}
 			pool := cluster.DB(t)
-			if _, err := dbx.Migrate(ctx, pool, own, migration.Table); err != nil {
+			if _, err := dbx.Migrate(ctx, pool, own); err != nil {
 				t.Fatal(err)
 			}
 			for _, table := range tt.owns {

@@ -118,7 +118,7 @@ func TestSkillPointsAreNeverNegative(t *testing.T) {
 func TestASkillBarHasEightKeys(t *testing.T) {
 	ctx := context.Background()
 	pool := cluster.DB(t)
-	if err := pgtest.Migrations(migration.FS, migration.Table)(ctx, pool); err != nil {
+	if err := pgtest.Migrations(migration.FS)(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	id := uuidv7.New()
@@ -164,7 +164,7 @@ func TestASixKeyBarGainsTwoEmptyKeys(t *testing.T) {
 			before[f] = &fstest.MapFile{Data: data}
 		}
 	}
-	if _, err := dbx.Migrate(ctx, pool, before, migration.Table); err != nil {
+	if _, err := dbx.Migrate(ctx, pool, before); err != nil {
 		t.Fatal(err)
 	}
 	id := uuidv7.New()
@@ -176,7 +176,7 @@ func TestASixKeyBarGainsTwoEmptyKeys(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := dbx.Migrate(ctx, pool, migration.FS, migration.Table); err != nil {
+	if _, err := dbx.Migrate(ctx, pool, migration.FS); err != nil {
 		t.Fatal(err)
 	}
 	var bar []string

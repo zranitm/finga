@@ -18,7 +18,7 @@ import (
 func TestOneItemPerEquipSlotHoldsAtCommit(t *testing.T) {
 	ctx := context.Background()
 	pool := cluster.DB(t)
-	if err := pgtest.Migrations(migration.FS, migration.Table)(ctx, pool); err != nil {
+	if err := pgtest.Migrations(migration.FS)(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	owner, worn, next := uuidv7.New(), uuidv7.New(), uuidv7.New()

@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 func migratedDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := cluster.DB(t)
-	if err := pgtest.Migrations(migration.FS, migration.Table)(context.Background(), pool); err != nil {
+	if err := pgtest.Migrations(migration.FS)(context.Background(), pool); err != nil {
 		t.Fatal(err)
 	}
 	return pool

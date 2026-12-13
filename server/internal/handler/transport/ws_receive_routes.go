@@ -3,7 +3,6 @@ package transport
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"golang.org/x/time/rate"
 
@@ -74,80 +73,25 @@ func (r Rates) at(hz int) (rate.Limit, int) {
 	return rate.Limit(n), int(math.Ceil(n))
 }
 
-// spanPrefix starts the name of a command's span: ws.Hello.
-const spanPrefix = "ws."
-
-// sampled are the commands whose traces are kept: each answers after calls across modules; the rest only queue work.
-var sampled = map[string]bool{
-	"Hello":                true,
-	"InventoryMove":        true,
-	"InventoryDiscard":     true,
-	"InventoryDiscardMany": true,
-	"Equip":                true,
-	"Enhance":              true,
-	"Unequip":              true,
-	"AddToWardrobe":        true,
-	"SetLook":              true,
-	"TakeLoot":             true,
-	"UseItem":              true,
-	"SpendPoints":          true,
-	"ResetPoints":          true,
-	"SpendSkillPoints":     true,
-	"ChooseTrait":          true,
-	"UseSkill":             true,
-	"Teleport":             true,
-	"SwitchChannel":        true,
-	"Channels":             true,
-	"Bosses":               true,
-	"Promote":              true,
-	"ChatSend":             true,
-	"PartyInvite":          true,
-	"PartyRespond":         true,
-	"PartyLeave":           true,
-	"PartyKick":            true,
-	"PartyPromote":         true,
-	"TradeInvite":          true,
-	"TradeRespond":         true,
-	"TradeOffer":           true,
-	"TradeLock":            true,
-	"TradeConfirm":         true,
-	"TradeCancel":          true,
-	"ShopOpen":             true,
-	"ShopBuy":              true,
-	"ShopSell":             true,
-	"ShopBuyBack":          true,
-	"MarketSearch":         true,
-	"MarketMine":           true,
-	"MarketList":           true,
-	"MarketUnlist":         true,
-	"MarketBuy":            true,
-	"MarketCollect":        true,
-	"Talk":                 true,
-	"AcceptQuest":          true,
-	"AbandonQuest":         true,
-	"HandInQuest":          true,
-	"PvpQueue":             true,
-	"PvpLeaveQueue":        true,
-	"PvpAnswer":            true,
-	"PvpForfeit":           true,
-}
-
-// WSEntryPoint reports whether a root span of this name starts a trace that is kept.
-func WSEntryPoint(span string) bool {
-	command, ok := strings.CutPrefix(span, spanPrefix)
-	return ok && sampled[command]
-}
-
 // Routes registers a module's client messages on a Receiver, each by Handle; a module's handler returns its own.
 type Routes func(*Receiver)
 
-// Handle routes the message type msgType to fn through chain; a second route for a type is recorded as an error, which NewReceiver returns.
-func Handle[T any](h *Receiver, msgType string, fn func(*Context, T) (any, error), chain ...Step) {
+// Handle routes the message type msgType to fn through the chain p says; a second route for a type, and a route whose
+// policy is the zero value or is missing what its lane needs, are recorded as errors, which NewReceiver returns.
+func Handle[T any](h *Receiver, msgType string, fn func(*Context, T) (any, error), p Policy) {
 	if h.names[msgType] {
 		h.errs = append(h.errs, fmt.Errorf("transport: a second route for the message %s", msgType))
 		return
 	}
 	h.names[msgType] = true
+	chain, err := h.chain(p)
+	if err != nil {
+		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s: %w", msgType, err))
+		return
+	}
+	if p.sampling == Sampled {
+		h.opts.Entries.add(msgType)
+	}
 	wsrouter.Handle(h.router, msgType, fn, chain...)
 }
 
@@ -158,18 +102,8 @@ func (h *Receiver) build(routes []Routes) {
 	// Unrouted messages are refused in order, behind the commands queued before them.
 	r.NoRoute(h.Queued, h.Joined, h.notImplemented)
 	h.router = r
-	Handle(h, "Ping", h.ping, h.limited(LimitPing))
+	Handle(h, "Ping", h.ping, Direct(LimitPing))
 	for _, add := range routes {
 		add(h)
 	}
-}
-
-// Command is a rate-limited command's chain; the limit runs on the read loop so a flood never fills the queue.
-func (h *Receiver) Command(l Limit, rest ...Step) []Step {
-	return append([]Step{h.limited(l), h.Queued, h.Traced, h.Joined, h.Within}, rest...)
-}
-
-// Action is a rate-limited action's chain: a command's, on the action goroutine.
-func (h *Receiver) Action(l Limit, rest ...Step) []Step {
-	return append([]Step{h.limited(l), h.acted, h.Traced, h.Joined, h.Within}, rest...)
 }
