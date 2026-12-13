@@ -10,6 +10,13 @@ type Drop struct {
 	Max    int
 }
 
+// MobLook is the model the client draws a mob with: its tint when it has one, and its scale, 1 unless it names one.
+type MobLook struct {
+	Model string
+	Tint  *int
+	Scale float64
+}
+
 // Mob is a mob type.
 type Mob struct {
 	ID              string
@@ -29,6 +36,7 @@ type Mob struct {
 	Radius          float64 // its cylinder, in metres
 	Height          float64
 	Behavior        string
+	Look            MobLook
 	SuperArmor      bool        // never flinches, is pushed or knocked down, and its attacks go on whatever hits it
 	Attacks         []MobAttack // a boss alternates its two
 	Drops           []Drop

@@ -1,0 +1,31 @@
+{
+  "dt": 0.016666666666666666,
+  "walk_speed": 5,
+  "jump_velocity": 12.34,
+  "gravity": 38,
+  "max_fall_speed": 22.5,
+  "radius": 0.375,
+  "height": 1.75,
+  "enemy_height": 1.25,
+  "step": 0.3,
+  "max_slope": 0.7,
+  "snap": 0.5,
+  "sprint": {
+    "after": 2,
+    "speed": 1.6
+  },
+  "flight": {
+    "beats": 3,
+    "beat": 9.9,
+    "ceiling": 5.5,
+    "sink": 2,
+    "open": 4,
+    "plunge": 25
+  },
+  "climb": {
+    "grab": 0.3,
+    "speed": 2,
+    "above": 2.2,
+    "mantle": 0.4
+  }
+}

@@ -232,6 +232,7 @@ func (l *loader) loadMobs(dir string) error {
 			Height:          raw.Height,
 			Behavior:        raw.Behavior,
 			SuperArmor:      raw.SuperArmor,
+			Look:            mobLook(raw.Look),
 		}
 		if len(raw.Attacks) == 0 {
 			return fmt.Errorf("%s: mob %s: no attack", mobsFile, raw.ID)
@@ -434,4 +435,13 @@ func deref[T any](p *T) T {
 		return zero
 	}
 	return *p
+}
+
+// mobLook is a mob's look as the client draws it: a scale it doesn't name is 1.
+func mobLook(l lookYAML) gamedata.MobLook {
+	out := gamedata.MobLook{Model: l.Model, Tint: l.Tint, Scale: 1}
+	if l.Scale != nil {
+		out.Scale = *l.Scale
+	}
+	return out
 }

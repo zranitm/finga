@@ -13,6 +13,7 @@ type NPC struct {
 	Shop       *Shop        // what it sells; nil for an NPC that keeps no shop
 	Broker     bool         // opens the marketplace, which every region and channel shares
 	Blacksmith bool         // opens the forge, which raises weapons
+	Lines      []string     // what the client shows it saying
 	MapID      string
 	At         Point   // where it stands
 	Yaw        float64 // the way it faces, radians from north toward east

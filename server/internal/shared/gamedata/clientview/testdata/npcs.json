@@ -1,0 +1,450 @@
+{
+  "talk_reach": 1.875,
+  "npcs": [
+    {
+      "trainer": null,
+      "gives": [
+        "slime_cleanup",
+        "sticky_samples",
+        "meet_the_trainers",
+        "ready_for_the_wilds"
+      ],
+      "takes": [
+        "slime_cleanup",
+        "sticky_samples",
+        "meet_the_trainers",
+        "ready_for_the_wilds"
+      ],
+      "lines": [],
+      "id": "town_guide",
+      "name": "Town Guide",
+      "look": "guide",
+      "map": "willowmere",
+      "x": 490,
+      "z": 150,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "trainer": "warrior",
+      "gives": [
+        "warriors_trial"
+      ],
+      "takes": [
+        "warriors_trial"
+      ],
+      "lines": [],
+      "id": "warrior_trainer",
+      "name": "Warrior Trainer",
+      "look": "trainer_warrior",
+      "map": "willowmere",
+      "x": 550,
+      "z": 125,
+      "yaw": 0
+    },
+    {
+      "trainer": "magician",
+      "gives": [
+        "magicians_trial"
+      ],
+      "takes": [
+        "magicians_trial"
+      ],
+      "lines": [],
+      "id": "magician_trainer",
+      "name": "Magician Trainer",
+      "look": "trainer_magician",
+      "map": "willowmere",
+      "x": 560,
+      "z": 165,
+      "yaw": 4.71238898038469
+    },
+    {
+      "trainer": "bowman",
+      "gives": [
+        "bowmans_trial"
+      ],
+      "takes": [
+        "bowmans_trial"
+      ],
+      "lines": [],
+      "id": "bowman_trainer",
+      "name": "Bowman Trainer",
+      "look": "trainer_bowman",
+      "map": "willowmere",
+      "x": 530,
+      "z": 470,
+      "yaw": 0
+    },
+    {
+      "trainer": "thief",
+      "gives": [
+        "thiefs_trial"
+      ],
+      "takes": [
+        "thiefs_trial"
+      ],
+      "lines": [],
+      "id": "thief_trainer",
+      "name": "Thief Trainer",
+      "look": "trainer_thief",
+      "map": "greyfang_cave",
+      "x": 222,
+      "z": 60,
+      "yaw": 4.71238898038469
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Welcome to Palmwater. The spring here has never run dry.",
+        "South, the river cuts the Sporewood Gorge, and a hollow full of moths opens under it.",
+        "The dunes run east past the buttes, and the mesa stands north. Something old sleeps in the ruins beneath it.",
+        "If you fall out there, you'll wake at the nearest waypoint."
+      ],
+      "id": "oasis_guide",
+      "name": "Oasis Guide",
+      "look": "guide",
+      "map": "sunreach",
+      "x": 490,
+      "z": 490,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Welcome to Emberhold. Warm your hands; the climb is cold.",
+        "The Frost Trail circles the mountain's foot. The Icefall's cliffs are the way up.",
+        "Past the glacier, Last Hearth keeps a fire for climbers. Above it stands the Fallen Keep, and few come back.",
+        "If you fall out there, you'll wake at the nearest waypoint."
+      ],
+      "id": "mountain_guide",
+      "name": "Mountain Guide",
+      "look": "guide",
+      "map": "hoarfell",
+      "x": 130,
+      "z": 190,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Come in from the wind. This is the last fire on the mountain.",
+        "The keep's lord still walks his hall. Go up ready, or don't go up.",
+        "The rime rats chew anything left outside. Keep your packs close."
+      ],
+      "id": "hearth_keeper",
+      "name": "Hearth Keeper",
+      "look": "guide",
+      "map": "hoarfell",
+      "x": 604,
+      "z": 604,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Potions and plain gear, fair prices. I buy back too, for less.",
+        "Better gear drops out in the wilds; bring me what you can't use."
+      ],
+      "id": "willowbrook_shopkeeper",
+      "name": "Willowbrook Shopkeeper",
+      "look": "guide",
+      "shop": {
+        "potions": [
+          "red_potion"
+        ],
+        "gear": [
+          "wooden_sword",
+          "short_bow",
+          "rusty_dagger",
+          "oak_wand",
+          "wooden_club",
+          "leather_cap",
+          "leather_shoes",
+          "cloth_trousers",
+          "work_gloves",
+          "leather_vest",
+          "iron_sword",
+          "hunting_bow",
+          "iron_dagger",
+          "willow_wand",
+          "iron_helm",
+          "travelers_boots",
+          "chain_leggings",
+          "hunters_gloves",
+          "chain_mail"
+        ]
+      },
+      "map": "willowmere",
+      "x": 470,
+      "z": 114,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Fresh stock for the road north.",
+        "Stock up before the cave: red potions, 30 gold."
+      ],
+      "id": "fernbridge_shopkeeper",
+      "name": "Fernbridge Shopkeeper",
+      "look": "guide",
+      "shop": {
+        "potions": [
+          "red_potion"
+        ],
+        "gear": [
+          "wooden_sword",
+          "short_bow",
+          "rusty_dagger",
+          "oak_wand",
+          "wooden_club",
+          "leather_cap",
+          "leather_shoes",
+          "cloth_trousers",
+          "work_gloves",
+          "leather_vest",
+          "iron_sword",
+          "hunting_bow",
+          "iron_dagger",
+          "willow_wand",
+          "iron_helm",
+          "travelers_boots",
+          "chain_leggings",
+          "hunters_gloves",
+          "chain_mail"
+        ]
+      },
+      "map": "willowmere",
+      "x": 505,
+      "z": 539,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Orange potions here, and iron and steel for the dunes.",
+        "I pay a quarter of the price for anything you carry in."
+      ],
+      "id": "palmwater_shopkeeper",
+      "name": "Palmwater Shopkeeper",
+      "look": "guide",
+      "shop": {
+        "potions": [
+          "red_potion",
+          "orange_potion"
+        ],
+        "gear": [
+          "iron_sword",
+          "hunting_bow",
+          "iron_dagger",
+          "willow_wand",
+          "iron_helm",
+          "travelers_boots",
+          "chain_leggings",
+          "hunters_gloves",
+          "chain_mail",
+          "steel_sword",
+          "longbow",
+          "stiletto",
+          "crystal_wand",
+          "knight_helm",
+          "plate_greaves"
+        ]
+      },
+      "map": "sunreach",
+      "x": 470,
+      "z": 506,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "White potions, for the climb. Plate for the brave.",
+        "Warm yourself, then spend something."
+      ],
+      "id": "emberhold_shopkeeper",
+      "name": "Emberhold Shopkeeper",
+      "look": "guide",
+      "shop": {
+        "potions": [
+          "red_potion",
+          "orange_potion",
+          "white_potion"
+        ],
+        "gear": [
+          "steel_sword",
+          "longbow",
+          "stiletto",
+          "crystal_wand",
+          "knight_helm",
+          "plate_greaves",
+          "plate_armor",
+          "plate_boots",
+          "plate_gauntlets",
+          "composite_bow",
+          "knight_sword",
+          "runed_wand",
+          "shadow_kris"
+        ]
+      },
+      "map": "hoarfell",
+      "x": 150,
+      "z": 252,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "The last stall on the mountain. Buy before you go up.",
+        "Everything costs more than it should; nothing else is for sale."
+      ],
+      "id": "last_hearth_shopkeeper",
+      "name": "Last Hearth Shopkeeper",
+      "look": "guide",
+      "shop": {
+        "potions": [
+          "red_potion",
+          "orange_potion",
+          "white_potion"
+        ],
+        "gear": [
+          "steel_sword",
+          "longbow",
+          "stiletto",
+          "crystal_wand",
+          "knight_helm",
+          "plate_greaves",
+          "plate_armor",
+          "plate_boots",
+          "plate_gauntlets",
+          "composite_bow",
+          "knight_sword",
+          "runed_wand",
+          "shadow_kris"
+        ]
+      },
+      "map": "hoarfell",
+      "x": 596,
+      "z": 616,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Sell what you don't need to whoever wants it, and buy what others found.",
+        "I keep a fifth of a twentieth of every sale. Nobody gets to haggle with me."
+      ],
+      "id": "willowbrook_broker",
+      "name": "Willowbrook Broker",
+      "look": "guide",
+      "broker": true,
+      "map": "willowmere",
+      "x": 477,
+      "z": 114,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Every region's goods pass through the three of us.",
+        "List an item, set a price, and come back when it's sold."
+      ],
+      "id": "palmwater_broker",
+      "name": "Palmwater Broker",
+      "look": "guide",
+      "broker": true,
+      "map": "sunreach",
+      "x": 477,
+      "z": 506,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "The marketplace reaches every channel and every region.",
+        "Unsold goods wait at Collect after a week."
+      ],
+      "id": "emberhold_broker",
+      "name": "Emberhold Broker",
+      "look": "guide",
+      "broker": true,
+      "map": "hoarfell",
+      "x": 157,
+      "z": 252,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Bring me a weapon, whetstones and gold, and I'll try to make it better.",
+        "Past +10 a weapon can break. I warn everyone once."
+      ],
+      "id": "willowbrook_blacksmith",
+      "name": "Willowbrook Blacksmith",
+      "look": "guide",
+      "blacksmith": true,
+      "map": "willowmere",
+      "x": 484,
+      "z": 114,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "A fine edge takes a fine stone. Keep your whetstones dry.",
+        "The sun does half the work on this forge."
+      ],
+      "id": "palmwater_blacksmith",
+      "name": "Palmwater Blacksmith",
+      "look": "guide",
+      "blacksmith": true,
+      "map": "sunreach",
+      "x": 484,
+      "z": 506,
+      "yaw": 3.141592653589793
+    },
+    {
+      "trainer": null,
+      "gives": [],
+      "takes": [],
+      "lines": [
+        "Starsteel stones for starsteel weapons, and not a gram less.",
+        "I've watched strong blades snap at the last try. Don't be proud."
+      ],
+      "id": "emberhold_blacksmith",
+      "name": "Emberhold Blacksmith",
+      "look": "guide",
+      "blacksmith": true,
+      "map": "hoarfell",
+      "x": 164,
+      "z": 252,
+      "yaw": 3.141592653589793
+    }
+  ]
+}
