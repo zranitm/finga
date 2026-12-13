@@ -25,5 +25,5 @@ func (s Starter) GrantStarter(ctx context.Context, account kernel.AccountID, cha
 	return err
 }
 
-// Retryable is a failure that breaks no final rule, a module's own failure among them.
+// Retryable is a failure that breaks no final rule, a module's own failure among them: the starter grant is idempotent, so a try that may have landed is safe to repeat.
 func (Starter) Retryable(err error) bool { return !kernel.IsRule(err) }
