@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/steer"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
-	"finga/internal/shared/steer"
 )
 
 // The bots walk their maps by the game's own movement: from where players appear, and from each portal, to every portal, NPC and point a hunt roams to that it has a way to.
