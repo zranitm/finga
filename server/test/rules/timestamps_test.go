@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	migrate "finga/cmd/migrate/app"
-	"finga/internal/migration"
+	"finga/pkg/dbx"
 	"finga/pkg/pgtest"
 )
 
@@ -120,7 +120,7 @@ func TestEveryTableHasItsTimestamps(t *testing.T) {
 	if _, err := migrate.Apply(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	problems, tables, err := unstamped(ctx, pool, migration.Table)
+	problems, tables, err := unstamped(ctx, pool, dbx.Table)
 	if err != nil || tables == 0 {
 		t.Fatalf("read %d tables (%v): is the query broken?", tables, err)
 	}
