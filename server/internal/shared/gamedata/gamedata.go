@@ -22,6 +22,7 @@ const (
 type Parts struct {
 	Movement        sim.Params
 	Loot            Loot
+	Shares          Timing
 	Energy          Energy
 	Block           Block
 	Plunge          Plunge

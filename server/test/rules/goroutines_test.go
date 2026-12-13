@@ -167,6 +167,7 @@ func TestEveryGoroutineRecoversItsPanics(t *testing.T) {
 // tools are the binaries that run beside the game, never in it, so the rule leaves them out.
 var tools = []string{
 	"finga/cmd/tools/bot",
+	"finga/cmd/tools/gamedatajson",
 	"finga/cmd/tools/mapjson",
 	"finga/cmd/migrate",
 	"finga/cmd/tools/pgtest",
