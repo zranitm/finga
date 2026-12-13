@@ -11,8 +11,8 @@ type LeaderboardQuery struct {
 
 // ArenaBuildRequest is a character's arena build: eight keys, "" for an empty one, and the trait chosen for skills on it.
 type ArenaBuildRequest struct {
-	SkillBar []string          `json:"skill_bar"`
-	Traits   map[string]string `json:"traits"`
+	SkillBar []string          `json:"skill_bar" binding:"required"`
+	Traits   map[string]string `json:"traits" binding:"required"`
 }
 
 // ArenaBuildResponse is an arena build.
