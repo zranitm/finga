@@ -61,7 +61,8 @@ func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 var worldCalls, itemCalls = moduleCalls("world"), moduleCalls("item")
 
 func moduleCalls(module string) *facade.Calls {
-	calls, err := facade.New(facade.Options{Module: module, Traces: traces, Registry: prometheus.NewRegistry()})
+	calls, err := facade.New(facade.Options{
+		Rules: kernel.CallRules, Module: module, Traces: traces, Registry: prometheus.NewRegistry()})
 	if err != nil {
 		panic(err)
 	}

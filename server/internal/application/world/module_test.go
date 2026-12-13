@@ -220,6 +220,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 
 	facadeCalls, err := facade.New(
 		facade.Options{
+			Rules:    kernel.CallRules,
 			Module:   "world",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

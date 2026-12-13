@@ -5,7 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"log/slog"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -55,6 +58,7 @@ func newShop(t *testing.T, w rig, module string) shop {
 		t.Fatal(err)
 	}
 	calls, err := facade.New(facade.Options{
+		Rules:    kernel.CallRules,
 		Module:   module,
 		Traces:   sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(w.spans)),
 		Registry: w.reg,
@@ -275,5 +279,36 @@ func TestACallNamesTheOperationsItRuns(t *testing.T) {
 	}
 	if got := metrics.Operation(context.Background()); got != "other" {
 		t.Fatalf("outside a call %q, want other", got)
+	}
+}
+
+// The package knows no game: it imports nothing under internal, so it can live in pkg, and the game's rules come in through Options.
+func TestFacadeImportsNothingFromTheGame(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, imp := range parsed.Imports {
+			if strings.HasPrefix(strings.Trim(imp.Path.Value, `"`), "finga/internal/") {
+				t.Errorf("%s imports %s", f, imp.Path.Value)
+			}
+		}
+	}
+}
+
+func TestCallsNeedTheGamesRules(t *testing.T) {
+	w := newRig()
+	if _, err := facade.New(
+		facade.Options{Module: "shop", Traces: sdktrace.NewTracerProvider(), Registry: w.reg},
+	); err == nil {
+		t.Fatal("calls with no rules were built")
 	}
 }

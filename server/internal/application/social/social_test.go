@@ -110,6 +110,7 @@ func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorde
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    kernel.CallRules,
 			Module:   "social",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),
