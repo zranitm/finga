@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"finga/internal/shared/rating"
+	"finga/pkg/rating"
 )
 
 // The update matches vectors computed apart from this code, in Python, from the paper's formulas as openskill's BradleyTerryFull writes them, with tau and without.

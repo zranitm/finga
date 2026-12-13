@@ -19,8 +19,8 @@ import (
 	model "finga/internal/model/pvp"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/rating"
 	"finga/pkg/panics"
+	"finga/pkg/rating"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 )

@@ -8,10 +8,10 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/model/steer"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
-	"finga/internal/shared/steer"
 )
 
 const (
