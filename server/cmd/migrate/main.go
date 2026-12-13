@@ -11,7 +11,6 @@ import (
 
 	"finga/cmd/migrate/app"
 	"finga/cmd/migrate/config"
-	"finga/internal/migration"
 	"finga/internal/shared/host"
 	"finga/pkg/dbx"
 	"finga/pkg/observability/logger"
@@ -50,6 +49,6 @@ func run() int {
 		log.Error("migration failed", "err", err)
 		return 1
 	}
-	log.Info("migrations applied", "table", migration.Table, "count", applied)
+	log.Info("migrations applied", "table", dbx.Table, "count", applied)
 	return 0
 }

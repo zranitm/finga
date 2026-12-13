@@ -65,7 +65,7 @@ func New(opts Options) (*Host, error) {
 		return nil, err
 	}
 	h := &Host{opts: opts, tasks: &taskList{restarts: restarts}, roots: &traceRoots{}}
-	h.db = &database{settings: opts.Settings.Database, registry: opts.Registry, onClose: h.OnClose}
+	h.db = &database{settings: opts.Settings.Database, registry: opts.Registry}
 	traces, err := tracing.New(
 		context.Background(),
 		opts.Settings.Tracing,
@@ -80,6 +80,7 @@ func New(opts Options) (*Host, error) {
 		defer cancel()
 		_ = traces.Shutdown(ctx)
 	})
+	h.OnClose(h.db.close) // after the tracer, so the pool is let go first and the spans of its last queries are flushed
 	return h, nil
 }
 

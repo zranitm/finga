@@ -129,7 +129,6 @@ func (r *Runner) runTasks(ctx context.Context, fatal fatalFunc) {
 // keep runs t again after each failure before shutdown, waiting longer after each failure in a row; a run past restartMax starts the wait over.
 func (r *Runner) keep(ctx context.Context, t Task, fatal fatalFunc) {
 	wait := retry.Backoff(restartFirst, restartMax)
-	wait.Reset()
 	for {
 		began := time.Now()
 		err := r.run(ctx, t)
