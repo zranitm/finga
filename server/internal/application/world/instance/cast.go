@@ -11,9 +11,9 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // castSlack is how early a skill may come before its cooldown ends or its action may start and still be used, so a client timer a tick ahead isn't refused; its cooldown and action count from the end, not the early use.

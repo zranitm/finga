@@ -12,7 +12,7 @@ import (
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // vale is a 128 m region of the fixture's mobs, a hamlet south of a meadow, with a gate to the fixture's region and back.

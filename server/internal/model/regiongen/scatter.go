@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"finga/internal/model/mapfile"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // colours paints each sample: a road's dirt, a bed's sand, a cave's rock and its walls cave_rock, or else its biome's colour for ground too steep to walk (a cell touching it marked steep), above the plan's high mark, sloped past its slope, or flat. It returns the steep samples.

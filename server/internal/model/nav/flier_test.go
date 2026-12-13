@@ -8,7 +8,7 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // glide is a body flying from the top of a solid at (x, z), feet at y, in way (wx, wz): three beats pressed at each rise's top, then held on that way till it lands or 40 s pass. It returns where it came down, and fails the test if it ever stands in a wall cell, deep water or the ring.

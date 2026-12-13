@@ -15,7 +15,7 @@ import (
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Map is one map as the client reads it.

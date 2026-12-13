@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // A battle's roles (pvp.md section 8).

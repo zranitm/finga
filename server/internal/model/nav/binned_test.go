@@ -7,8 +7,8 @@ import (
 	"pgregory.net/rapid"
 
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
-	"finga/internal/shared/sim/simtest"
+	"finga/internal/model/sim"
+	"finga/internal/model/sim/simtest"
 )
 
 // large-regions.md section 5: a grid built over indexed solids, each cell reading only those within its clearance, is a full scan's to the bit, and so is FitsAt. Maps up to 40 m, five buckets, hold a clearance's 3 by 3 and pack the solids closer; a grid costs the square of its side.

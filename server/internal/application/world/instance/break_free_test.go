@@ -13,9 +13,9 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // heldBy joins the status caster, of class cls, to an arena whose slime's hop puts on hop, and waits out the hop's landing: the player is held, as of input seq.

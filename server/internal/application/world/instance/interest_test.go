@@ -15,9 +15,9 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/quant"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // plainSize is the interest tests' map: flat ground ten 32 m cells each way.

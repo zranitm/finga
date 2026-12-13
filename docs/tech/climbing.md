@@ -63,7 +63,7 @@ This changes [Mobs fight back](./mobs-fight-back.md) section 5, "it picks a targ
 
 ## 5. The sim
 
-The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pinned by the shared vectors.
+The same rules in `server/internal/model/sim` and `web/src/sim`, op for op, pinned by the shared vectors.
 
 - **`Params.Climb`,** from a new `climb` block in `movement.yaml`:
 

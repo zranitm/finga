@@ -6,9 +6,9 @@ import (
 	"slices"
 
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // setBuild answers a buildMsg.

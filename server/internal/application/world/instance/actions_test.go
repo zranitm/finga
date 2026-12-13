@@ -13,9 +13,9 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 const slack = 3 // castSlack's 150 ms in 50 ms ticks

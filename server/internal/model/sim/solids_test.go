@@ -7,8 +7,8 @@ import (
 
 	"pgregory.net/rapid"
 
-	"finga/internal/shared/sim"
-	"finga/internal/shared/sim/simtest"
+	"finga/internal/model/sim"
+	"finga/internal/model/sim/simtest"
 )
 
 // large-regions.md section 5: an Indexed geometry answers every query as a full scan does, to the bit, and bodies walking, jumping, blinking and pushed among its solids move the same.

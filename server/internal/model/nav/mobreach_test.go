@@ -7,7 +7,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // unreachedGround is ground a shipped map may keep from its mobs, each with why; nothing else may.

@@ -10,8 +10,8 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/explore"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 // delveRun is Greyfang Cave with the checkpoints its map puts, and a player at its gate.

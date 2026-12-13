@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // A basic attack gains 2 energy as it reaches a mob, a MISS too, and the player's next frame tells it.

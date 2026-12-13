@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // cell is the grid's spacing in metres.

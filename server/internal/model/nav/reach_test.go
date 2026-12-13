@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // The reach check's flood is test code: it runs over the shipped maps once per test run, not on every load.

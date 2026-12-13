@@ -13,7 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/maps/geometry.sha256 from the shipped maps")

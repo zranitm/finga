@@ -8,7 +8,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // meadow is an arena on a flat 40 m meadow with boxes and spawns.

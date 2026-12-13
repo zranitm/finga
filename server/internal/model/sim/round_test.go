@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // flatWith is flat ground with the given solids, its terrain built as a map's is.

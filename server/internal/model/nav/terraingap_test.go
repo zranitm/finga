@@ -12,7 +12,7 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // gapReach is how far from a solid the gap check looks for terrain, past the widest mob.

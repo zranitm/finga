@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Region is a plan built: the geometry the sim moves through, and the colours, props and water the client draws.

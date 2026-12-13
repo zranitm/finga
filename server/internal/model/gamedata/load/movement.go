@@ -5,7 +5,7 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 const movementFile = "movement.yaml"

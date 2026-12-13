@@ -163,7 +163,7 @@ recipes-check: ## every .PHONY target does something under make -n (CI runs it)
 	done; echo "every .PHONY target has a recipe"
 
 # The packages whose numbers are the same bits on every CPU: each product rounded on its own (float64(a*b)), so arm64 can't fuse it into an add.
-FMA_PKGS := shared/sim model/mapfile model/nav model/regiongen
+FMA_PKGS := model/sim model/mapfile model/nav model/regiongen
 fma-check:     ## those packages compile to no fused multiply-add on arm64 (CI runs it)
 	@cd $(SERVER) && mkdir -p bin && for p in $(FMA_PKGS); do \
 	  n=$$(basename $$p); \

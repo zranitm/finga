@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 // thinkEvery is how often a bot decides: every other tick.

@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/model/quant"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // partDepth is how far into each other two enemies' bodies may stand once a tick's steps are done: the overlap a walking mob may have before it counts as deep.

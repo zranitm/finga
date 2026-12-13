@@ -6,7 +6,7 @@ import (
 
 	"pgregory.net/rapid"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // bucketM is the sim's bucket side, whose lines the solids are drawn across.

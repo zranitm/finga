@@ -5,9 +5,9 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // teleportMsg asks to start a teleport channel to a waypoint; done hears whether it started.

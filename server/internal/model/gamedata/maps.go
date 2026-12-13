@@ -7,7 +7,7 @@ import (
 	"finga/internal/model/explore"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // MapKind separates the land and its places below, regions, from matches' maps.

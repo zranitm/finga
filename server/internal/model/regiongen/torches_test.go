@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"finga/internal/model/mapfile"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // torchesOf are r's props of model, in the order hung.

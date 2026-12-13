@@ -18,8 +18,8 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // wantMovement are the movement constants data/movement.yaml and the fixture both hold.

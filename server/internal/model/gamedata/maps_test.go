@@ -7,7 +7,7 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // A map holds feet on its ground and clear of any solid rising more than a step over them: inside a box a step's height or lower they stand on it; inside a taller one only from within a step of its top.

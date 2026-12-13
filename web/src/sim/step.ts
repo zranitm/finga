@@ -1,4 +1,4 @@
-// Mirrors server/internal/shared/sim/sim.go op for op, so testdata/movement replays on both: metres, x east, y up, z north, no trigonometry.
+// Mirrors server/internal/model/sim/sim.go op for op, so testdata/movement replays on both: metres, x east, y up, z north, no trigonometry.
 import type { Input } from './input';
 import { near } from './solids';
 import type { Solids } from './solids';

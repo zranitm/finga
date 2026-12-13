@@ -7,9 +7,9 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // partedIn is two enemies on a flat map 64 m across, a at (ax, az) and b at (bx, bz), both on the ground and mid-walk through nothing, after a tick's parting.

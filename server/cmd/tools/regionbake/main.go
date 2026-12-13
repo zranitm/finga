@@ -12,7 +12,7 @@ import (
 
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 func main() {

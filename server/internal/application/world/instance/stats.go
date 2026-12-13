@@ -5,8 +5,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 // Stats are a character's stats as the world counts them: their own stats, the derived ones, and the sheet.

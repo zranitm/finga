@@ -11,7 +11,7 @@ import (
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/protocol"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"
 )

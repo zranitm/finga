@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"finga/internal/model/gamedata/gamedatatest"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // gradient is the way the ground rises at (x, z), from the rise a half cell either side; zero on flat ground.

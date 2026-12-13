@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // The vectors in testdata/movement are made here from the scenarios below and replayed exactly by web/src/sim; -update rewrites them.

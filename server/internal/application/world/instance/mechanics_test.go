@@ -12,9 +12,9 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // mechanicsData is skillData with C17's other mechanics, the Beginner teaching them:

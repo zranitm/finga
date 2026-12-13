@@ -3,7 +3,7 @@ package explore
 import (
 	"math"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Place is a place's exploration grid: which cells are rock, which open cells a player reaches from the place's gates, and how many those are, the count a percentage is of.

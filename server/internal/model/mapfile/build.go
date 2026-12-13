@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Map is a map file built for the sim, its solids bucketed, with a walk grid shared by every map of the same geometry.

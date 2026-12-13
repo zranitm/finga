@@ -6,7 +6,7 @@ import (
 	"hash"
 	"math"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // contentKey is what a walk grid depends on, hashed: every exported field of the geometry and the params, in a fixed order, each slice with its length so two don't run together. Two geometries that differ in any of them have different keys, which TestEveryFieldOfTheGeometryAndParamsIsInTheKey holds by reflection; the unexported fields are derived from these.

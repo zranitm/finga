@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // A blink never ends inside a mob's body, whatever its length, past one mob, between two, or against a large one beside its way.

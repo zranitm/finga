@@ -9,9 +9,9 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // flight.md section 5: a flier out of combat who presses attack dives straight down in place of the class's attack, and on landing strikes the mobs within 3 m once, at twice the basic attack, as a basic attack's action.

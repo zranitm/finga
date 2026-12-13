@@ -3,9 +3,9 @@ package bots
 import (
 	"testing"
 
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // pvp.md section 19: a bot walking north that meets an enemy it isn't after steps round it, on the side the enemy isn't on; its target, a teammate, one behind, one far off or a downed one change nothing.

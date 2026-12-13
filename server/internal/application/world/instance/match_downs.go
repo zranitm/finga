@@ -4,9 +4,9 @@ import (
 	"math"
 	"slices"
 
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // fall marks p at 0 HP; they go down once every hit of the tick has landed, so two who down each other on one tick both go down, an even round.

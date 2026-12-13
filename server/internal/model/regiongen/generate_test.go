@@ -16,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // shippedKit is data/kit.yaml.
