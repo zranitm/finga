@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"finga/internal/shared/adminapi"
+	"finga/internal/handler/adminapi"
 	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
@@ -32,7 +32,7 @@ type AdminOptions struct {
 	Log      *slog.Logger
 }
 
-// Admin is the private admin API (internal/shared/adminapi): its own Gin engine, every route behind a bearer token, each module's handler adding its own.
+// Admin is the private admin API (internal/handler/adminapi): its own Gin engine, every route behind a bearer token, each module's handler adding its own.
 type Admin struct {
 	engine *gin.Engine
 	opts   AdminOptions

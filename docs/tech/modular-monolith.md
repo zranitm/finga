@@ -59,7 +59,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 ### Every facade call
 
-A small helper, `internal/shared/facade`, wraps each method (`ctx, call := m.calls.Start(ctx, "Name")`, then `defer call.End(&err)`); a rule test checks every facade method starts one:
+A small helper, `pkg/facade`, wraps each method (`ctx, call := m.calls.Start(ctx, "Name")`, then `defer call.End(&err)`); a rule test checks every facade method starts one:
 
 - **Span:** a trace span named `<module>.<Method>`, with a `module` attribute.
 - **Metrics:** `finga_module_calls_total{module,method,code}` and `finga_module_call_duration_seconds{module,method}`. The code is `ok`, the rule's reason, `unavailable`, `canceled` (the caller gave up) or `internal`.

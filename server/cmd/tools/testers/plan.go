@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"finga/cmd/tools/internal/spend"
-	"finga/internal/shared/adminapi"
+	"finga/internal/handler/adminapi"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"

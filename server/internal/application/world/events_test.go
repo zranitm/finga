@@ -12,9 +12,9 @@ import (
 
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -170,6 +170,7 @@ func (j *joins) Join(
 func TestAJoinNeedsItsNodesStream(t *testing.T) {
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
 			Module:   "world",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

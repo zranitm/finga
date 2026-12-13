@@ -9,10 +9,10 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/nav"
+	"finga/internal/model/quant"
 	model "finga/internal/model/world"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/quant"
 	"finga/internal/shared/sim"
 )
 

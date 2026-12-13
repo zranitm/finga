@@ -10,7 +10,7 @@ import (
 
 	"finga/config"
 	"finga/internal/dependencies"
-	"finga/internal/shared/adminapi"
+	"finga/internal/handler/adminapi"
 	"finga/internal/shared/host"
 	"finga/internal/shared/progression"
 	"finga/pkg/uuidv7"

@@ -10,10 +10,10 @@ import (
 	"time"
 
 	model "finga/internal/model/character"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
+	"finga/pkg/facade"
 	"finga/pkg/panics"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -150,6 +150,7 @@ func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
 			Module:   "character",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

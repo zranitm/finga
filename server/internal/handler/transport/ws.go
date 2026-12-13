@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"finga/internal/shared/protocol"
+	"finga/internal/handler/protocol"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 

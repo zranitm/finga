@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/quant"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/quant"
 	"finga/internal/shared/sim"
 )
 

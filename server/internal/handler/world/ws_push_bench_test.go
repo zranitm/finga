@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"finga/internal/application/world"
+	"finga/internal/handler/protocol"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	model "finga/internal/model/account"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/protocol"
 	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )
