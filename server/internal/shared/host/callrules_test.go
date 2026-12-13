@@ -24,7 +24,7 @@ func TestCallRulesReadTheKernelsRules(t *testing.T) {
 	if _, ok := callRules.ReasonOf(errors.New("disk on fire")); ok {
 		t.Error("an error that breaks no rule has a reason")
 	}
-	if callRules.Internal != kernel.ErrInternal {
+	if !errors.Is(callRules.Internal, kernel.ErrInternal) {
 		t.Error("a panic doesn't become the kernel's internal error")
 	}
 }
