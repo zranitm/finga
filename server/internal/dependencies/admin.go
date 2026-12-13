@@ -45,6 +45,6 @@ func buildAdmin(
 		handlercharacter.AdminRoutes(handlercharacter.AdminDeps{Characters: characters, Items: items}),
 		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps, Items: items}),
 	)
-	h.Serve("admin", cfg.Admin.Addr, admin)
+	h.AddListener("admin", cfg.Admin.Addr, admin)
 	return nil
 }

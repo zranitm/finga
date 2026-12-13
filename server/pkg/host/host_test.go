@@ -58,7 +58,7 @@ func newPublic(t *testing.T, log *runnertest.Log) *host.Host {
 			Registry: metrics.NewRegistry(),
 		},
 	)
-	h.Serve("http", "127.0.0.1:0", http.NotFoundHandler())
+	h.AddListener("http", "127.0.0.1:0", http.NotFoundHandler())
 	return h
 }
 

@@ -16,9 +16,6 @@ import (
 	"finga/pkg/runner"
 )
 
-// opsListener is the ops endpoints' listener, as the logs name it.
-const opsListener = "ops"
-
 // Options describe one process.
 type Options struct {
 	Name     string // the process, as its own logs and its traces name it
@@ -36,9 +33,8 @@ type Host struct {
 	tasks     *taskList
 	roots     *traceRoots
 	db        *database
-	listeners []runner.Listener
+	listeners []runner.Listener // the ones AddListener adds, handed to the runner at Run
 	drains    []func(ctx context.Context)
-	run       *runner.Runner
 	closers   []func()
 }
 
@@ -87,8 +83,8 @@ func (h *Host) Registry() prometheus.Registerer { return h.opts.Registry }
 // DataDir is the game data's folder, which the wiring loads and hands to each module.
 func (h *Host) DataDir() string { return h.opts.Settings.DataDir }
 
-// Serve adds a listener that serves handler over HTTP, as the server serves its players.
-func (h *Host) Serve(name, addr string, handler http.Handler) {
+// AddListener adds a listener that serves handler over HTTP, as the server serves its players; Run hands them to the runner.
+func (h *Host) AddListener(name, addr string, handler http.Handler) {
 	h.listeners = append(h.listeners, runner.Listener{Name: name, Addr: addr, Server: runner.HTTP(handler)})
 }
 
@@ -97,22 +93,18 @@ func (h *Host) OnDrain(drain func(ctx context.Context)) { h.drains = append(h.dr
 
 // Run serves until ctx ends, then shuts down gracefully.
 func (h *Host) Run(ctx context.Context) error {
-	ops := runner.Probes(func() bool { return h.run.Ready() }, metrics.Handler(h.opts.Registry))
-	listeners := append(
-		slices.Clone(h.listeners),
-		runner.Listener{Name: opsListener, Addr: h.opts.Settings.Ops, Server: runner.HTTP(ops)},
-	)
-	h.run = runner.New(
+	return runner.New(
 		runner.Options{
 			Logger:        h.opts.Logger,
 			ShutdownGrace: h.opts.Settings.ShutdownGrace,
 			Drain:         h.drain,
 			Restarts:      h.tasks.restarts,
+			OpsAddr:       h.opts.Settings.Ops,
+			Metrics:       metrics.Handler(h.opts.Registry),
 		},
-		listeners,
+		h.listeners,
 		h.tasks.tasks,
-	)
-	return h.run.Run(ctx)
+	).Run(ctx)
 }
 
 // drain runs the modules' steps, in the order they were added.
