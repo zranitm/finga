@@ -170,7 +170,7 @@ func (j *joins) Join(
 func TestAJoinNeedsItsNodesStream(t *testing.T) {
 	calls, err := facade.New(
 		facade.Options{
-			Rules:    kernel.CallRules,
+			Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
 			Module:   "world",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

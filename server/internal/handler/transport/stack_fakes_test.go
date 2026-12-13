@@ -62,7 +62,14 @@ var worldCalls, itemCalls = moduleCalls("world"), moduleCalls("item")
 
 func moduleCalls(module string) *facade.Calls {
 	calls, err := facade.New(facade.Options{
-		Rules: kernel.CallRules, Module: module, Traces: traces, Registry: prometheus.NewRegistry()})
+		Rules: facade.Rules{
+			ReasonOf: kernel.ReasonOf,
+			Internal: kernel.ErrInternal,
+		},
+		Module:   module,
+		Traces:   traces,
+		Registry: prometheus.NewRegistry(),
+	})
 	if err != nil {
 		panic(err)
 	}
