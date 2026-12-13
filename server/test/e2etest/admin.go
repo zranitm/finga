@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"finga/internal/shared/adminapi"
+	"finga/internal/handler/adminapi"
 )
 
 // Status is the admin API's answer to err: its status and reason, or 0 for none.

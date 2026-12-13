@@ -13,8 +13,8 @@ import (
 	"github.com/coder/websocket"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/playerclient"
-	"finga/internal/shared/protocol"
+	"finga/internal/handler/playerclient"
+	"finga/internal/handler/protocol"
 	"finga/pkg/retry"
 	"finga/pkg/wsconn"
 )

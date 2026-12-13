@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/playerclient"
+	"finga/internal/handler/playerclient"
 	"finga/pkg/retry"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"

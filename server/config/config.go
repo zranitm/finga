@@ -29,7 +29,7 @@ type Config struct {
 	Social        Social          `mapstructure:"social"`
 }
 
-// AdminSection is the private admin API's listener (internal/shared/adminapi), off unless Enabled: it writes as any session's account, so it never faces players.
+// AdminSection is the private admin API's listener (internal/handler/adminapi), off unless Enabled: it writes as any session's account, so it never faces players.
 type AdminSection struct {
 	Addr    string `mapstructure:"addr" validate:"required"`
 	Enabled bool   `mapstructure:"enabled"`

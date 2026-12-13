@@ -14,10 +14,10 @@ import (
 
 	"finga/internal/application/character"
 	"finga/internal/application/item"
+	"finga/internal/handler/adminapi"
 	hcharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
-	"finga/internal/shared/adminapi"
 	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )

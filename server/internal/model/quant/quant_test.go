@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"finga/internal/shared/quant"
+	"finga/internal/model/quant"
 )
 
 // The vectors are the client's too (web/src/protocol/expand.test.ts): both round a value to the same whole number, so the steps run from the same baseline.
