@@ -5,8 +5,8 @@ import (
 	"math"
 	"testing"
 
+	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
 	"finga/internal/model/world"
 )
 
@@ -32,15 +32,24 @@ func TestAnAimMustBeFinite(t *testing.T) {
 	}
 }
 
+// errorTable is the world's rows, which say what each failure reads as.
+func errorTable(t *testing.T) *transport.ErrorTable {
+	t.Helper()
+	errs, err := transport.NewErrorTable(ErrorRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return errs
+}
+
 // A class the game data lacks is the world's own fault, so a world command fails internal, though character's Create refuses with the same rule; every other world rule keeps its own failure.
 func TestAWorldCommandMissingAClassIsInternal(t *testing.T) {
-	if got := failure.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != kernel.Internal {
+	errs := errorTable(t)
+	if got := errs.PublicOf(worldErr(kernel.ErrClassUnavailable)); got != transport.Internal {
 		t.Fatalf("the world's class_unavailable is %s", got.Name)
 	}
-	if got := failure.PublicOf(kernel.ErrClassUnavailable); got != kernel.ErrClassUnavailable.Public() {
-		t.Fatalf("character's class_unavailable is %s", got.Name)
-	}
-	if got := failure.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != kernel.ErrNotEnoughEnergy.Public() {
+	if got := errs.PublicOf(worldErr(kernel.ErrNotEnoughEnergy)); got != errs.PublicOf(kernel.ErrNotEnoughEnergy) ||
+		got == transport.Internal {
 		t.Fatalf("another world rule is %s", got.Name)
 	}
 }
@@ -48,7 +57,7 @@ func TestAWorldCommandMissingAClassIsInternal(t *testing.T) {
 // A trade id that isn't a UUID is the caller's malformed id, not an internal failure that logs on every message.
 func TestABadTradeIDIsABadID(t *testing.T) {
 	_, err := (&ws{}).trade(nil, world.TradeAct{}, "not-a-trade")
-	if got := failure.PublicOf(err); got != kernel.BadID {
+	if got := errorTable(t).PublicOf(err); got != transport.BadID {
 		t.Fatalf("a bad trade id is %s", got.Name)
 	}
 }

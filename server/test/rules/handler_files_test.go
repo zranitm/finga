@@ -1,4 +1,4 @@
-// The handlers' file names, checked on disk: a file's prefix names its protocol, http_ or ws_, with push and receive only under ws_.
+// The handlers' file names, checked on disk: a file's prefix names its protocol, http_ or ws_, with push and receive only under ws_; errors.go holds the rows both protocols read.
 
 package rules_test
 
@@ -26,7 +26,8 @@ func TestEveryHandlerFileNamesItsProtocol(t *testing.T) {
 			return nil
 		}
 		scanned++
-		if !strings.HasPrefix(name, "http_") && !strings.HasPrefix(name, "ws_") && name != "ws.go" {
+		if !strings.HasPrefix(name, "http_") && !strings.HasPrefix(name, "ws_") && name != "ws.go" &&
+			name != "errors.go" {
 			t.Errorf("%s: a handler file starts with http_ or ws_ (push and receive only under ws_)", path)
 		}
 		return nil

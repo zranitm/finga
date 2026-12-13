@@ -5,14 +5,35 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	handleraccount "finga/internal/handler/account"
+	handlercharacter "finga/internal/handler/character"
+	handleritem "finga/internal/handler/item"
+	handlerpvp "finga/internal/handler/pvp"
+	handlersocial "finga/internal/handler/social"
+	"finga/internal/handler/transport"
+	handlerworld "finga/internal/handler/world"
 	"finga/internal/model/kernel"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 )
 
-// callRules are what the facades' calls need of the game, which the wiring knows and the facade package doesn't: the reason of the rule an error breaks, and the error a panic becomes.
-var callRules = facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal}
+// ErrorTable is every handler's rows: the one table that says what each of the modules' errors reads as, to the transport and to the facades' calls.
+func ErrorTable() (*transport.ErrorTable, error) {
+	return transport.NewErrorTable(
+		handleraccount.ErrorRows,
+		handlercharacter.ErrorRows,
+		handleritem.ErrorRows,
+		handlerpvp.ErrorRows,
+		handlersocial.ErrorRows,
+		handlerworld.ErrorRows,
+	)
+}
+
+// CallRules are what the facades' calls need of the game, which the wiring knows and the facade package doesn't: the reason of the rule an error breaks, from errs, and the error a panic becomes.
+func CallRules(errs *transport.ErrorTable) facade.Rules {
+	return facade.Rules{ReasonOf: errs.ReasonOf, Internal: kernel.ErrInternal}
+}
 
 // database says whether a module has a database of its own.
 type database int
@@ -36,6 +57,7 @@ type parts struct {
 func build[T any](
 	ctx context.Context,
 	h *host.Host,
+	rules facade.Rules,
 	name string,
 	db database,
 	fill func(p parts) (T, error),
@@ -51,7 +73,7 @@ func build[T any](
 			return zero, err
 		}
 	}
-	if p.Calls, err = m.Calls(callRules); err != nil {
+	if p.Calls, err = m.Calls(rules); err != nil {
 		return zero, err
 	}
 	return fill(p)

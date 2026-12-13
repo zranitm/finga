@@ -14,7 +14,7 @@ func wrap(err error) error {
 	if err == nil {
 		return nil
 	}
-	e := &failure.ServiceError{Public: failure.PublicOf(err), Err: err}
+	e := &failure.ServiceError{Err: err}
 	switch {
 	case errors.Is(err, kernel.ErrNotSubscribed):
 		e.Kind = failure.ErrNotSubscribed

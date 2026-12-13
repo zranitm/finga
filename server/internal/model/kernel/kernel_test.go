@@ -86,31 +86,6 @@ func TestIDJSON(t *testing.T) {
 	}
 }
 
-// A rule keeps its reason through any wrapping, a malformed ID is the rule bad_id, and nothing else is a rule.
-func TestReasonOf(t *testing.T) {
-	_, parseErr := kernel.ParseItemID("nope")
-	for _, tt := range []struct {
-		name   string
-		err    error
-		reason string
-	}{
-		{"a rule", kernel.ErrAccountNotFound, "account_not_found"},
-		{"a wrapped rule", fmt.Errorf("login: %w", fmt.Errorf("%w: %w", kernel.ErrUnauthenticated, errors.New("account: wrong password"))), "unauthenticated"},
-		{"an unknown class", kernel.ErrUnknownClass, "unknown_class"},
-		{"a malformed ID", parseErr, "bad_id"},
-		{"an internal error", kernel.ErrInternal, ""},
-		{"a plain error", errors.New("disk on fire"), ""},
-		{"no error", nil, ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			reason, ok := kernel.ReasonOf(tt.err)
-			if reason != tt.reason || ok != (tt.reason != "") {
-				t.Fatalf("got %q, %v; want %q", reason, ok, tt.reason)
-			}
-		})
-	}
-}
-
 // A module busy or stopping keeps its reason and is transient too, wrapped as a facade wraps it; every other rule is final.
 func TestOnlyABusyOrStoppingModuleIsRetryable(t *testing.T) {
 	rules := []struct {
@@ -127,15 +102,11 @@ func TestOnlyABusyOrStoppingModuleIsRetryable(t *testing.T) {
 	}
 	for i, tt := range rules {
 		err := fmt.Errorf("%w: %w", tt.rule, errors.New("the model's cause"))
-		if _, ok := kernel.ReasonOf(
-			err,
-		); !ok || errors.Is(err, transient.ErrUnavailable) != tt.retry ||
-			kernel.IsRule(err) == tt.retry {
+		if errors.Is(err, transient.ErrUnavailable) != tt.retry || kernel.IsRule(err) == tt.retry {
 			t.Errorf(
-				"%v: a rule %v, transient %v, final %v; want transient %v",
+				"%v: transient %v, final %v; want transient %v",
 				tt.rule,
-				ok,
-				!tt.retry,
+				errors.Is(err, transient.ErrUnavailable),
 				kernel.IsRule(err),
 				tt.retry,
 			)

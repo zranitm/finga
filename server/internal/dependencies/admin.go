@@ -20,6 +20,7 @@ import (
 func buildAdmin(
 	h *host.Host,
 	cfg config.Config,
+	errs *transport.ErrorTable,
 	data *gamedata.Data,
 	accounts *account.Module,
 	characters *character.Module,
@@ -38,7 +39,8 @@ func buildAdmin(
 			p, err := accounts.Validate(ctx, token)
 			return p.AccountID, err
 		},
-		Log: m.Logger,
+		Log:    m.Logger,
+		Errors: errs,
 	},
 		handlercharacter.AdminRoutes(handlercharacter.AdminDeps{Characters: characters, Items: items}),
 		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps, Items: items}),

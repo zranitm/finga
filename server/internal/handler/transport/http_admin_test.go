@@ -67,7 +67,7 @@ func adminCall(t *testing.T, m adminModules, method, path, body string) (int, st
 	t.Helper()
 	var logs bytes.Buffer
 	h := transport.NewAdmin(
-		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil)), Errors: shared()},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
@@ -133,7 +133,7 @@ func TestAnAdminRouteWithoutAValidTokenIsUnauthenticated(t *testing.T) {
 	var logs bytes.Buffer
 	m := adminModules{validate: kernel.ErrUnauthenticated}
 	h := transport.NewAdmin(
-		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil))},
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.NewTextHandler(&logs, nil)), Errors: shared()},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)

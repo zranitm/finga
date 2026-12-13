@@ -63,7 +63,7 @@ var worldCalls, itemCalls = moduleCalls("world"), moduleCalls("item")
 func moduleCalls(module string) *facade.Calls {
 	calls, err := facade.New(facade.Options{
 		Rules: facade.Rules{
-			ReasonOf: kernel.ReasonOf,
+			ReasonOf: shared().ReasonOf,
 			Internal: kernel.ErrInternal,
 		},
 		Module:   module,

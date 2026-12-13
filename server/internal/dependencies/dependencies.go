@@ -3,6 +3,7 @@ package dependencies
 
 import (
 	"context"
+	"fmt"
 
 	"finga/config"
 	"finga/internal/model/gamedata"
@@ -11,27 +12,32 @@ import (
 
 // Build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
 func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
-	accounts, err := buildAccount(ctx, h, cfg)
+	errs, err := ErrorTable()
+	if err != nil {
+		return fmt.Errorf("error table: %w", err)
+	}
+	rules := CallRules(errs)
+	accounts, err := buildAccount(ctx, h, rules, cfg)
 	if err != nil {
 		return err
 	}
-	items, err := buildItem(ctx, h, cfg, data)
+	items, err := buildItem(ctx, h, rules, cfg, data)
 	if err != nil {
 		return err
 	}
-	characters, err := buildCharacter(ctx, h, data, items)
+	characters, err := buildCharacter(ctx, h, rules, data, items)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, cfg, data)
+	parties, err := buildSocial(h, rules, cfg, data)
 	if err != nil {
 		return err
 	}
-	maps, err := buildWorld(ctx, h, cfg, data, characters, items, parties)
+	maps, err := buildWorld(ctx, h, rules, cfg, data, characters, items, parties)
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(ctx, h, data, maps, parties, characters, items)
+	matches, err := buildPvp(ctx, h, rules, data, maps, parties, characters, items)
 	if err != nil {
 		return err
 	}
@@ -39,6 +45,7 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 		ctx,
 		h,
 		cfg,
+		errs,
 		transportModules{
 			Account:   accounts,
 			Character: characters,
@@ -52,5 +59,5 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 	); err != nil {
 		return err
 	}
-	return buildAdmin(h, cfg, data, accounts, characters, items, maps)
+	return buildAdmin(h, cfg, errs, data, accounts, characters, items, maps)
 }

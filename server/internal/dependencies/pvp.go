@@ -10,20 +10,21 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/pvp"
+	"finga/pkg/facade"
 	"finga/pkg/host"
 )
 
 // buildPvp adds the pvp module to h, over the world, social, character and item modules.
 func buildPvp(
 	ctx context.Context,
-	h *host.Host,
+	h *host.Host, rules facade.Rules,
 	data *gamedata.Data,
 	maps *world.Module,
 	parties *social.Module,
 	characters *character.Module,
 	items *item.Module,
 ) (*pvp.Module, error) {
-	return build(ctx, h, "pvp", withDatabase, func(p parts) (*pvp.Module, error) {
+	return build(ctx, h, rules, "pvp", withDatabase, func(p parts) (*pvp.Module, error) {
 		return pvp.New(
 			pvp.Deps{
 				Calls:     p.Calls,

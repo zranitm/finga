@@ -8,8 +8,13 @@ import (
 	"finga/internal/model/kernel"
 )
 
-// The rules the wiring gives the facades' calls read the kernel's own: a rule's reason, and the kernel's internal error for a panic.
-func TestCallRulesReadTheKernelsRules(t *testing.T) {
+// The rules the wiring gives the facades' calls read the handlers' rows: a rule's reason, and the kernel's internal error for a panic.
+func TestCallRulesReadTheHandlersRows(t *testing.T) {
+	errs, err := ErrorTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	callRules := CallRules(errs)
 	for _, tt := range []struct {
 		err    error
 		reason string

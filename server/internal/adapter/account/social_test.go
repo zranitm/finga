@@ -66,7 +66,7 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
+	calls, err := m.Calls(facade.Rules{Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}
