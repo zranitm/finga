@@ -6,9 +6,9 @@ import (
 	application "finga/internal/application/account"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/handler/protocol"
 	"finga/internal/handler/transport"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/protocol"
 	"finga/pkg/wsconn"
 )
 

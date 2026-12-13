@@ -4,7 +4,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/quant"
+	"finga/internal/model/quant"
 )
 
 // Expander turns a connection's frames back into whole views, as a client reads them: each step is applied to the last view held of its body, so a reader of Delta.Players and Delta.Mobs sees every changed body whole, whether the server sent it whole or as a step.

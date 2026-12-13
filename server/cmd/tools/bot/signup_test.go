@@ -13,7 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"finga/internal/shared/playerclient"
+	"finga/internal/handler/playerclient"
 )
 
 // node is a fake node's sign-up calls: each path refused 429 its first refuse[path] times, and how many hashing calls ran at once at most.

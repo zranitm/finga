@@ -7,7 +7,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/protocol"
+	"finga/internal/handler/protocol"
 )
 
 // A step moves the view held by whole centimetres from where its place rounds to, and says only what changed; the player's own steps are left out.
