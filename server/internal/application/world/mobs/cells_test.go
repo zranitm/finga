@@ -14,9 +14,9 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	"finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // withCell is the shipped data with interest cells cell metres wide, and as many rows behind a player as cover 32 m, as the loader asks; 120 m is the widest cell that no 256 m region fits whole in.

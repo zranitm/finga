@@ -317,7 +317,7 @@ messages and push encoders, over `internal/handler/transport`); imports point in
 queries only its own files. depguard keeps each module's packages below its
 facade its own, and checks the rest of the import direction: composition
 roots → modules → the shared
-kernel (`internal/shared/kernel`, `internal/model/gamedata`, `internal/shared/sim`,
+kernel (`internal/shared/kernel`, `internal/model/gamedata`, `internal/model/sim`,
 `internal/model/progression`) → `pkg/`, the generic parts (config loading, the
 transaction helper with retries on `cenkalti/backoff`, idempotency keys, the outbox, keyed rate
 limits on `golang.org/x/time/rate`, the tick loop, the WebSocket connection and its message router, typed IDs, the

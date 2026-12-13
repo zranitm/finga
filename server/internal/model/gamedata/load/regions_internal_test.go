@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // A generation that panics is an error for that load and every later load of the same plan, never an empty region.

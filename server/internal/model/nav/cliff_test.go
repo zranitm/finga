@@ -11,7 +11,7 @@ import (
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // No player walks or jumps up a cliff plateau's face (large-regions.md section 3): it's a barrier, though a steep face is walked up slantwise. Only a road onto the plateau reaches its top, and it does.

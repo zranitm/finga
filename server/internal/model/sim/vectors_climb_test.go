@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // climbing is params with movement.yaml's sprint and climb (climbing.md section 5).

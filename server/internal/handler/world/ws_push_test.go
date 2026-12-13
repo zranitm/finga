@@ -13,8 +13,8 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 	"finga/pkg/copytest"
 
 	"google.golang.org/protobuf/proto"

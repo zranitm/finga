@@ -8,8 +8,8 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 const (

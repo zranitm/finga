@@ -8,9 +8,9 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // homing is King Slime awake and walking home from 12 m south of its spot, 3 m round (30, 30) on an open meadow, and a player.

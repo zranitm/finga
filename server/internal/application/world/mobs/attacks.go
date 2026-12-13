@@ -7,9 +7,9 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // phase is where a mob is in its attack.

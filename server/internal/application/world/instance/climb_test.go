@@ -8,9 +8,9 @@ import (
 
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // rock is the arena with a climbable box 4 m tall whose south face is at z 5, out of the slime's sight; under, if set, makes it a place below.

@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"finga/internal/model/explore"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Format is the bake's version, in every file; a reader refuses another. 2: a chunk's heights carry a border. 3: a chunk carries its deep water and each solid's index in the region's lists. 4: a chunk's terrain marks tell a wall from a cliff's face, and each solid ends with its climb flag, 1 or 0. 5: a box ends with its eaves. 6: a box ends with its roof flag, 1 or 0, after its eaves, which are a height over the sea and may be below 0.

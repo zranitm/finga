@@ -9,8 +9,8 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // A pile chasing a player who keeps moving attacks once it can: a mob with an attack ready that reaches them starts it within 12 s. Two walking deep in each other drift apart, so the crowding rule can't hold one off for good; before, a gloom slime by a Shade Lord waited 27.6 s, and a sun slime by vultures 23.2 s.

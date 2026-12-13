@@ -1,6 +1,6 @@
 package sim_test
 
-import "finga/internal/shared/sim"
+import "finga/internal/model/sim"
 
 // winged is params with movement.yaml's sprint and flight (flight.md section 4).
 var winged = func() sim.Params {

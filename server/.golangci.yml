@@ -53,7 +53,7 @@ linters:
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
         kernel:
-          files: ["**/internal/shared/kernel/**", "**/internal/shared/sim/**", "**/internal/model/{gamedata,progression,explore,mapfile,nav,regiongen}/**"]
+          files: ["**/internal/shared/kernel/**", "**/internal/model/{gamedata,progression,sim,explore,mapfile,nav,regiongen}/**"]
           deny:
             - pkg: finga/internal/application
               desc: the shared kernel is below every module

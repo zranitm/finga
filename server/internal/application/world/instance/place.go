@@ -5,8 +5,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 const (

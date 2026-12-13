@@ -19,7 +19,7 @@ import (
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/nav/grid.sha256 from the shipped maps")

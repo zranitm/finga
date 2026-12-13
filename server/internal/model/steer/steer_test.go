@@ -8,7 +8,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 func shippedMap(t *testing.T, id string) (*gamedata.Map, float64) {

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"finga/internal/model/gamedata/gamedatatest"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Every mob but a field boss can be jumped over from a run-up or pressed against it, at the slowest and fastest move speeds.

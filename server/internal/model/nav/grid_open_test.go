@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // The grid reads no solid for a cell none is within reach of, and gets what it reads for the rest: every cell of a grid over scattered solids, near the edge and far from them, holds what stand finds for it by the full search.

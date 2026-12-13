@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | Coordinates | Pixels; x across, y down; feet centre; `facing` ±1 | Metres; x east, y up, z north; feet centre; a heading (section 3) |
 | Maps | 14 Tiled `.tmj` files of rectangles; `pkg/tiled` | 14 YAML maps: a heightfield, solids, props, spawn circles, portal circles (section 4) |
-| Sim | `server/internal/shared/sim`, `web/src/sim`: walk, jump, ropes, one-way platforms, mob boxes | The same files in 3D: walk 8 ways, jump, slide along solids, slopes, mob circles; no ropes or platforms (section 5) |
+| Sim | `server/internal/model/sim`, `web/src/sim`: walk, jump, ropes, one-way platforms, mob boxes | The same files in 3D: walk 8 ways, jump, slide along solids, slopes, mob circles; no ropes or platforms (section 5) |
 | Input | `{left, right, up, down, jump}` + `view` | Unchanged; up and down walk north and south |
 | Player attacks | Boxes, a horizontal line, a radius, toward ±1 | Arcs, shots, a radius, toward an aim the client picks (section 6) |
 | Mobs | Glued to one ground segment, moving in x | Wander a spawn circle, chase on a walk grid with A*, leash home; 3D attack areas fixed at the wind-up (section 7) |
@@ -267,9 +267,9 @@ As built, the fallen keep is the twelfth, 84 by 36 m: the road's last climb ends
 
 ## 5. Movement sim
 
-`server/internal/shared/sim/sim.go` and `web/src/sim/step.ts` are rewritten together. The vectors in `server/testdata/movement` are made again from the Go side, and both sides replay them.
+`server/internal/model/sim/sim.go` and `web/src/sim/step.ts` are rewritten together. The vectors in `server/testdata/movement` are made again from the Go side, and both sides replay them.
 
-As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2D sim and gave the 3D one its place, `server/internal/shared/sim` and `web/src/sim`, with its vectors in `server/testdata/movement`.
+As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2D sim and gave the 3D one its place, `server/internal/model/sim` and `web/src/sim`, with its vectors in `server/testdata/movement`.
 - `sim.Push` moves a body by a given distance, x then z, stopped where a step would stop it. The server alone uses it: for knockback, a mob's flinch push, and every mob move. As built after the map tour, it doesn't slide round a cylinder as a step does, since it also carries charges and spat balls, which stop at a solid.
 
 ### Types

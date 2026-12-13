@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // derived are the unexported fields of the geometry and the params, which come from the exported ones and so are not in the key: a new unexported field fails the test until it is named here or hashed.

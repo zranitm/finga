@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"finga/internal/model/explore"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // hall is a 20 by 12 m ground at a 1 m sample, flat, with a wall of rock along x 10 to 12 that has a 2 m gap at z 4 to 6, and a sealed pocket x 16 to 20 behind a wall at x 14 to 16.

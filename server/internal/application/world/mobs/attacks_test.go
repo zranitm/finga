@@ -8,9 +8,9 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // windup steps a from tick from until a mob's windup starts, failing after 3 s, and returns it and the next tick.

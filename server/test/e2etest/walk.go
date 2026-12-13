@@ -8,8 +8,8 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	"finga/internal/model/steer"
-	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )
 

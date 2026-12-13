@@ -10,7 +10,7 @@ import (
 
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // params are movement.yaml's.

@@ -12,7 +12,7 @@ import (
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // ringDepth is how far (x, z) lies inside plan's ring of mountains: past 0, in it.

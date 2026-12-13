@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"finga/internal/model/nav"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // A flood covers the ground a body walks to within the leash, and no cell past deep water or the leash's circle.

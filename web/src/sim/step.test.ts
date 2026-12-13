@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mapGround, replay, vectors } from '@/testing/movement-vectors';
 
-// docs/tech/3d-world.md §5, as server/internal/shared/sim's requiredVectors lists them.
+// docs/tech/3d-world.md §5, as server/internal/model/sim's requiredVectors lists them.
 const required = [
   'walk-north',
   'walk-north-east',

@@ -21,9 +21,9 @@ import (
 	gwmodel "finga/internal/model/account"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/quant"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )
 

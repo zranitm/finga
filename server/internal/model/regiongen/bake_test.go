@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 var update = flag.Bool(

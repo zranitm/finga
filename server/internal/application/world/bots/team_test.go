@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"finga/internal/application/world/bots"
+	"finga/internal/model/sim"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // decideIn records seen on every tick up to at, then has the bot decide at it, team its side's.

@@ -10,9 +10,9 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // One tick of every shipped map with nobody on it, as most of the world is most of the time: their mobs patrol for no one.

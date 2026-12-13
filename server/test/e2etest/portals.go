@@ -7,7 +7,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 	"finga/pkg/wsconn"
 )
 

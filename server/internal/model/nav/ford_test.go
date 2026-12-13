@@ -10,7 +10,7 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Every ford is a way across its river both ways (large-regions.md decision 9), in every shipped region and every test plan: a body walks, as a mob does, with no jump, from the ground past one bank to the ground past the other, staying by the ford.
