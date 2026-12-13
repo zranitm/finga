@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"finga/internal/shared/nav"
-	"finga/internal/shared/regiongen"
+	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 )
 
 // painted is a road's drawn curve: its plan path cut at a quarter and three quarters of each segment, three times over (Chaikin's method), its ends kept, as the generator smooths it.

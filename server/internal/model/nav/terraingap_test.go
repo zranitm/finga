@@ -8,10 +8,10 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"finga/internal/model/mapfile"
+	"finga/internal/model/nav"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/mapfile"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

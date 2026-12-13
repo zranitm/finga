@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"finga/internal/shared/explore"
+	"finga/internal/model/explore"
 )
 
 // The vectors in testdata/explore are made here from the scenarios below and replayed exactly by web/src/sim/explore.test.ts; -update rewrites them.

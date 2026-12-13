@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/nav"
 	"finga/internal/model/steer"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/sim"
 )
 

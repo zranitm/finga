@@ -15,7 +15,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"finga/internal/shared/nav"
+	"finga/internal/model/nav"
 	"finga/internal/shared/sim"
 )
 

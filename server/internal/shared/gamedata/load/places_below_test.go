@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"finga/internal/shared/explore"
+	"finga/internal/model/explore"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
 )

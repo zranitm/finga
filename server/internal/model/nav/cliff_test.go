@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/mapfile"
+	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/mapfile"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/regiongen"
 	"finga/internal/shared/sim"
 )
 

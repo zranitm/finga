@@ -6,7 +6,7 @@ import (
 
 	"pgregory.net/rapid"
 
-	"finga/internal/shared/nav"
+	"finga/internal/model/nav"
 	"finga/internal/shared/sim"
 	"finga/internal/shared/sim/simtest"
 )

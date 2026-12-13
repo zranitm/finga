@@ -20,11 +20,11 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/cmd/tools/internal/spend"
+	"finga/internal/model/nav"
 	"finga/internal/model/steer"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
 	"finga/internal/shared/playerclient"
 	"finga/internal/shared/protocol"
 	"finga/pkg/retry"

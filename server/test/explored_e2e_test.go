@@ -6,7 +6,7 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/explore"
+	"finga/internal/model/explore"
 	"finga/internal/shared/gamedata"
 	"finga/test/e2etest"
 )

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"finga/internal/shared/regiongen"
+	"finga/internal/model/regiongen"
 	"finga/internal/shared/sim"
 )
 

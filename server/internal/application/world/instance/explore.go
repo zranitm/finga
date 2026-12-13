@@ -3,8 +3,8 @@ package instance
 import (
 	"time"
 
+	"finga/internal/model/explore"
 	model "finga/internal/model/world"
-	"finga/internal/shared/explore"
 )
 
 // exploreEvery is the longest a changed map waits to be saved while its player explores (dungeon-maps.md section 4); the regular checkpoint carries it too, and so does the one taken as they leave.

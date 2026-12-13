@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/model/nav"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/nav"
 	"finga/pkg/wsconn"
 )
 
