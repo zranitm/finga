@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	"finga/internal/model/sim"
 	"finga/internal/model/steer"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // The ranges a bot keeps.

@@ -11,9 +11,9 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // horizon is how long a rotation runs, in ticks: ten minutes.

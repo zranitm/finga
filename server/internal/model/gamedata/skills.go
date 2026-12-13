@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // SkillKind is whether a skill is used from the skill bar or always on.

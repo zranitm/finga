@@ -8,8 +8,8 @@ import (
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/item"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // wardrobe is the item module as pvp grants through it: what it was asked, and what it answers.

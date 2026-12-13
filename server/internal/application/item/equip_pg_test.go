@@ -13,7 +13,7 @@ import (
 	application "finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/uuidv7"
 )
 

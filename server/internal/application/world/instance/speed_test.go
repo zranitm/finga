@@ -9,10 +9,10 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A basic attack lasts its class's length: a second press inside the warrior's 900 ms attack swings once it ends, 18 ticks later.

@@ -7,8 +7,8 @@ import (
 	"finga/cmd/tools/internal/spend"
 	"finga/internal/handler/adminapi"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // stage is how far a test character is taken.

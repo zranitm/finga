@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"finga/internal/handler/adminapi"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

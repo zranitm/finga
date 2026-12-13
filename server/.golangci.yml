@@ -20,7 +20,7 @@ linters:
     depguard:
       rules:
         below-cmd:
-          files: ["**/internal/shared/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/cmd/internal/**", "**/pkg/**"]
+          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/cmd/internal/**", "**/pkg/**"]
           deny:
             - pkg: finga/cmd
               desc: only a binary and the tests import its composition root
@@ -53,7 +53,7 @@ linters:
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
         kernel:
-          files: ["**/internal/shared/kernel/**", "**/internal/model/{gamedata,progression,sim,explore,mapfile,nav,regiongen}/**"]
+          files: ["**/internal/model/{kernel,gamedata,progression,sim,explore,mapfile,nav,regiongen}/**"]
           deny:
             - pkg: finga/internal/application
               desc: the shared kernel is below every module

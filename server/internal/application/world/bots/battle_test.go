@@ -6,10 +6,10 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // newBattleFight is a bot of side 1 on the shipped battlefield at (x, z), walking its side's grid, its enemy in their own base.

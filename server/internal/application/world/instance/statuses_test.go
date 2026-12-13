@@ -12,10 +12,10 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // statusData is skillData with the slime's hop putting on hop, a status in mobs.yaml's form ("" for none), the slime past any kill unless mortal, and four Warrior skills: Venom, a buff whose hits poison, power 1, for 4 s; Glare, a status skill taunting the mobs within 6 m; Barrier, a shield of 20 × magic attack for 10 s; and Shadow Step, an 8 m blink.

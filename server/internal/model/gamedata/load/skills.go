@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 const skillsFile = "skills.yaml"

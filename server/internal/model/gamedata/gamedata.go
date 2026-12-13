@@ -5,8 +5,8 @@ import (
 	"math"
 	"time"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 )
 
 // DamageType is what an attack deals, and so which defense meets it.

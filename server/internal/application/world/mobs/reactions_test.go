@@ -8,9 +8,9 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // nudge is a blow from (x, z) on the mob within 3 m, too weak to kill a slime, that lands at a roll of 0.5.

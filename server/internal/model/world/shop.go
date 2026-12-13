@@ -3,8 +3,8 @@ package world
 import (
 	"github.com/google/uuid"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // Shop is what a shopkeeper within reach sells, in the order the shop lists it: potions, then gear.

@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Open starts the session of the connection named connID, which the handler passes to every use case.

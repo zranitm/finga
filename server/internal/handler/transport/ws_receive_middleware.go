@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"

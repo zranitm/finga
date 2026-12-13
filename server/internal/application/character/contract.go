@@ -5,7 +5,7 @@ import (
 
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Character is a character as its callers see it, with its own stats and maximums.

@@ -10,7 +10,7 @@ import (
 
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/uuidv7"
 )
 

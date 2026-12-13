@@ -8,10 +8,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // large-regions.md section 7: walking out of combat 2 s, 40 inputs of 3 sub-steps, breaks into a sprint from the 41st, stepped as the sim steps it, its count on the player's view.

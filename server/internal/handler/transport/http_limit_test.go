@@ -9,7 +9,7 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/application/character"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/ratelimit"
 )
 

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Player is the character a connection plays, as its party sees it.

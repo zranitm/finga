@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // deathPenaltyRate is the share of the current level's requirement lost on death.

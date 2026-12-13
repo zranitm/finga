@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"testing"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/errors/codes.json")
@@ -56,7 +56,7 @@ func TestCodesAreUniqueAndNamedAndMatchTheGoldenList(t *testing.T) {
 	got = append(got, '\n')
 	committed, err := os.ReadFile(codesFile)
 	if err != nil && !*update {
-		t.Fatalf("%v (run go test ./internal/shared/kernel -update)", err)
+		t.Fatalf("%v (run go test ./internal/model/kernel -update)", err)
 	}
 	var before []codeRow
 	if err := json.Unmarshal(committed, &before); err != nil && !*update {
@@ -85,7 +85,7 @@ func TestCodesAreUniqueAndNamedAndMatchTheGoldenList(t *testing.T) {
 		return
 	}
 	if !bytes.Equal(bytes.ReplaceAll(committed, []byte("\r\n"), []byte("\n")), got) {
-		t.Fatalf("%s is stale; run go test ./internal/shared/kernel -update", codesFile)
+		t.Fatalf("%s is stale; run go test ./internal/model/kernel -update", codesFile)
 	}
 }
 

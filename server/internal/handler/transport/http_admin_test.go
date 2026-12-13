@@ -18,7 +18,7 @@ import (
 	hcharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

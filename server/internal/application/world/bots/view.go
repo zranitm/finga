@@ -3,9 +3,9 @@ package bots
 
 import (
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // View is what a bot knows as it decides at Tick: itself now, and the match's ring, which it reads as of its reaction ago.

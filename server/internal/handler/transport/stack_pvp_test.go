@@ -12,7 +12,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/wsconn"
 )
 

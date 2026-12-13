@@ -11,9 +11,9 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // blockSkills are the warrior's test blocks: Bulwark for 10 s, so a test can wait for blows in it; Brief for 3 ticks, to hold its edges to the tick; Shell blocking and dodging at once; and Sidestep, a dodge in place alone.

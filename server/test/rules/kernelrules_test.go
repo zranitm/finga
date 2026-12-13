@@ -161,7 +161,7 @@ func TestEachRuleHasAReasonOfItsOwn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ruleProblems(built(pkgs), "finga/internal/shared/kernel")
+	got, err := ruleProblems(built(pkgs), "finga/internal/model/kernel")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestEachRuleHasAReasonOfItsOwn(t *testing.T) {
 func retryableRules(t *testing.T) map[string]string {
 	t.Helper()
 	fset := token.NewFileSet()
-	files, err := filepath.Glob("../../internal/shared/kernel/*.go")
+	files, err := filepath.Glob("../../internal/model/kernel/*.go")
 	if err != nil {
 		t.Fatal(err)
 	}

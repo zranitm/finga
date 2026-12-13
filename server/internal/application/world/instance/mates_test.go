@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // On a map cut by cells, a party's members hear once a second where the others on it stand that they don't see, and with none listed once all are in sight; a party of one hears nothing.

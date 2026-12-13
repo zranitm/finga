@@ -3,9 +3,9 @@ package instance
 import (
 	"context"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // rejoined is a rejoin's answer: the view its Welcome shows, or why the match didn't take it.

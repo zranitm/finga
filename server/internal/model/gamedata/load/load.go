@@ -12,9 +12,9 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 )
 
 // Dir reads and validates every file under dir.

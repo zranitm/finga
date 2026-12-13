@@ -10,8 +10,8 @@ import (
 
 	"finga/config"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/panics"
 	"finga/pkg/retention"

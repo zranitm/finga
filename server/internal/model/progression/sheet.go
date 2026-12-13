@@ -2,7 +2,7 @@ package progression
 
 import (
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Sheet is what the character window shows: the totals, and the equipment's and the skills' share of each, the totals less those without it, so a rate held to its limit shows what each really adds.

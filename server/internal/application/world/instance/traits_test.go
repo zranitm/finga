@@ -12,8 +12,8 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 func chooseAsync(inst *instance.Instance, id kernel.CharacterID, skill, trait string) <-chan error {

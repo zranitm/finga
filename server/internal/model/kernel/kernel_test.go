@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

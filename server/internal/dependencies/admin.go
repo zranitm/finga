@@ -12,7 +12,7 @@ import (
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/host"
 )
 

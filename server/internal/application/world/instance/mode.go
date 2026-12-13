@@ -5,10 +5,10 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // feature is something a map may let a player do.

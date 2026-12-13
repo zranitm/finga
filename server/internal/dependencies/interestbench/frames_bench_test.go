@@ -21,9 +21,9 @@ import (
 	handlerworld "finga/internal/handler/world"
 	gwmodel "finga/internal/model/account"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/wsconn"
 )
 

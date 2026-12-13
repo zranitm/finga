@@ -14,8 +14,8 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/coalesce"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"

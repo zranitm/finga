@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

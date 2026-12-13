@@ -5,11 +5,11 @@ import (
 	"errors"
 	"log/slog"
 
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
 	"finga/internal/application/world"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

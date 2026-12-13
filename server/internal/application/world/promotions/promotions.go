@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // Character is what the rules read of a character: its class, level, own stats without gear, skill points and quest log.

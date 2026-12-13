@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"finga/internal/application/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // itemModule records the last call and answers with inv.

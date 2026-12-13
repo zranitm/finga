@@ -16,11 +16,11 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/repository/dbtest"
 	repository "finga/internal/repository/item"
 	"finga/internal/repository/item/itemtest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 

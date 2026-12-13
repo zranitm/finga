@@ -12,9 +12,9 @@ import (
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // moveData is skillData with C17's moving skills, the Beginner teaching them: Lunge dashes 4 m in 200 ms, Hop Back leaps and dodges for 10 s, Shadow Step blinks up to 8 m, and Shadow Hop is Shadow Step with no blow, for a town.

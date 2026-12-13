@@ -7,8 +7,8 @@ import (
 	application "finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // A reply as the item module's first build stored it; a retry replays rows like it for as long as keys live.

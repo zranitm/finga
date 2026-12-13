@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Settings are the account's settings, stored as JSON.

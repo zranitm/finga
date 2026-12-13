@@ -8,7 +8,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Social is the social module as the client's party messages call it.

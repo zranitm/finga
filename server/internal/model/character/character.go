@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // SkillBarKeys is how many keys the skill bar has: Q W E R A S D F by default, which the client binds.

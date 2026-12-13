@@ -11,8 +11,8 @@ import (
 
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // above is a small town region on the land with the gates the place below and the region beside lead to, and no mob to step while players wait out a channel's idle.

@@ -13,8 +13,8 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
-	"finga/internal/shared/kernel"
 )
 
 func testWorld(t *testing.T) (*gamedata.Data, *world) {

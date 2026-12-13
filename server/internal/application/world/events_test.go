@@ -11,8 +11,8 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world/instance"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/facade"
 	"finga/pkg/hub"

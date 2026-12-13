@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

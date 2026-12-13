@@ -10,7 +10,7 @@ import (
 	"finga/config"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 
 	"github.com/google/uuid"

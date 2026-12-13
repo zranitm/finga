@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A side's play in a team mode.

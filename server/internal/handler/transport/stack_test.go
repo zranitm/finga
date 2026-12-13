@@ -19,7 +19,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
 	"github.com/coder/websocket"
 	"go.opentelemetry.io/otel/attribute"
@@ -42,10 +42,10 @@ import (
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	worldmodel "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"

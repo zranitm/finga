@@ -15,9 +15,9 @@ import (
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 	"finga/pkg/wsconn"
 )
 

@@ -27,7 +27,7 @@ import (
 	hitem "finga/internal/handler/item"
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"

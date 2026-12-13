@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 
 	"finga/internal/application/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

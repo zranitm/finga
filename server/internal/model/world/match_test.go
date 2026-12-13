@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // sweep is enough bot ids, the same each run, for every piece a bot may wear to come up.

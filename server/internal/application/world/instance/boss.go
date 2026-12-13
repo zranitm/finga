@@ -8,8 +8,8 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // bossSlot is one of a region's field bosses, each hunting area's (large-regions.md section 6), up or beaten.

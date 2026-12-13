@@ -9,11 +9,11 @@ import (
 	"finga/internal/application/world/bots"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	"finga/internal/model/sim"
 	"finga/internal/model/steer"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 const tick = 50 * time.Millisecond

@@ -8,7 +8,7 @@ import (
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"

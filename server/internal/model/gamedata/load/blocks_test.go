@@ -8,7 +8,7 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // guarded is chained's data with C21's block: the Beginner's Guard, granted, its counter Strike right after a block.

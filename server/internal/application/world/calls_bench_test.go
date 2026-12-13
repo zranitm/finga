@@ -8,8 +8,8 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"

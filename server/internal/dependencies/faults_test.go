@@ -16,7 +16,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 	"finga/pkg/transient"

@@ -13,9 +13,9 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 	"finga/internal/model/sim"
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
 )
 
 // World is the world module as the client's messages call it.

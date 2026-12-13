@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Stats spends unspent points on what the promotion asks of own stats first, then by the class's split in whole splits; the rest waits for the next level.

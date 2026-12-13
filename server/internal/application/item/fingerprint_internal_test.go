@@ -9,8 +9,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // A changed fingerprint refuses every retry stored before the deploy; a deliberate change bumps the version and value.

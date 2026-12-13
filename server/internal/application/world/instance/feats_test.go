@@ -13,8 +13,8 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // fakeFeats is the wardrobe as feats grant to it: each call's account and pieces, a piece the account has changing nothing; fail refuses that many calls.

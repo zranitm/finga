@@ -5,9 +5,9 @@ import (
 	"math"
 	"testing"
 
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 	"finga/internal/model/world"
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
 )
 
 // An attack's or a skill's aim passes when finite, and is a malformed body when NaN or infinite.

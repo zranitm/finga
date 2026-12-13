@@ -1,6 +1,6 @@
 package world
 
-import "finga/internal/shared/kernel"
+import "finga/internal/model/kernel"
 
 // PartyEvent is what the social module's party stream tells the world, in order.
 //

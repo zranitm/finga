@@ -13,8 +13,8 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 var firstWin = []model.FeatPiece{{Piece: "victors_horns", Feat: "first_pvp_win"}}

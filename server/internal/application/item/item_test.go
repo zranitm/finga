@@ -12,8 +12,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/panics"
 	"finga/pkg/uuidv7"

@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // heard keeps each update the party copy is handed.

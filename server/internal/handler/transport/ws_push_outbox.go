@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	application "finga/internal/application/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"google.golang.org/protobuf/proto"
 

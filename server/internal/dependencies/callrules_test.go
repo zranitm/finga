@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // The rules the wiring gives the facades' calls read the kernel's own: a rule's reason, and the kernel's internal error for a panic.

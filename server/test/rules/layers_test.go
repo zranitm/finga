@@ -23,7 +23,7 @@ var rules = []rule{
 	{
 		name: "the shared kernel is below every module and knows no transport or database",
 		from: regexp.MustCompile(
-			`^finga/internal/(shared/kernel|model/(explore|mapfile|nav|regiongen|gamedata|progression|sim))(/|$)`,
+			`^finga/internal/(model/(kernel|explore|mapfile|nav|regiongen|gamedata|progression|sim))(/|$)`,
 		),
 		deny: []string{
 			"finga/internal/application",
