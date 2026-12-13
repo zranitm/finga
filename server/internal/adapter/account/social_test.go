@@ -21,6 +21,7 @@ import (
 	"finga/pkg/facade"
 	"finga/pkg/host"
 	"finga/pkg/hub"
+	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 )
 
@@ -44,8 +45,11 @@ func newSocial(t *testing.T) *social.Module {
 	log := slog.New(slog.DiscardHandler)
 	h, err := host.New(
 		host.Options{
-			Name:     "finga",
-			Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)},
+			Name: "finga",
+			Settings: host.Settings{
+				DataDir: gamedatatest.ShippedDir(t),
+				Tracing: tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   log,
 			Registry: prometheus.NewRegistry(),
 		},

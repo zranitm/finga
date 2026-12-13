@@ -40,7 +40,7 @@ func TestComposeWaitsOutTheShutdown(t *testing.T) {
 			}
 		}
 	}
-	need := cfg.ShutdownGrace + cfg.World.FlushTimeout + host.TraceFlushTimeout
+	need := cfg.ShutdownGrace + cfg.World.FlushTimeout + cfg.Tracing.FlushTimeout
 	got, err := time.ParseDuration(grace["finga"])
 	if err != nil {
 		t.Fatalf("finga: stop_grace_period %q: %v", grace["finga"], err)

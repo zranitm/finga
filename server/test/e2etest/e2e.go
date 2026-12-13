@@ -30,6 +30,7 @@ import (
 	"finga/pkg/dbx"
 	"finga/pkg/facade"
 	"finga/pkg/host"
+	"finga/pkg/observability/tracing"
 	"finga/pkg/pgtest"
 	"finga/pkg/runner/runnertest"
 )
@@ -144,6 +145,7 @@ func NewStackBuilt(t *testing.T, data string, build Build, edits ...func(*config
 			Ops:           host.OpsSection{Addr: at[1]},
 			Admin:         config.AdminSection{Addr: at[2], Enabled: true},
 			ShutdownGrace: grace,
+			Tracing:       tracing.Config{FlushTimeout: time.Second},
 			DataDir:       data,
 			Database:      dbx.Config{URL: Cluster.URL(t), MaxConns: 12},
 			WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: raisedWSLimits(t)},
@@ -192,8 +194,12 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	t.Helper()
 	h, err := host.New(
 		host.Options{
-			Name:     "items",
-			Settings: host.Settings{DataDir: cfg.DataDir, Database: cfg.Database},
+			Name: "items",
+			Settings: host.Settings{
+				DataDir:  cfg.DataDir,
+				Database: cfg.Database,
+				Tracing:  tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   runnertest.NewLog().Logger(),
 			Registry: prometheus.NewRegistry(),
 		},

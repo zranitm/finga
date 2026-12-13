@@ -3,10 +3,10 @@ package host
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
@@ -15,9 +15,6 @@ import (
 	"finga/pkg/observability/tracing"
 	"finga/pkg/runner"
 )
-
-// TraceFlushTimeout bounds the export of the spans left at Close, inside the margin Compose leaves after shutdown_grace.
-const TraceFlushTimeout = 2 * time.Second
 
 // opsListener is the ops endpoints' listener, as the logs name it.
 const opsListener = "ops"
@@ -57,6 +54,9 @@ const (
 
 // New builds the process; add its modules, then Run.
 func New(opts Options) (*Host, error) {
+	if opts.Settings.Tracing.FlushTimeout <= 0 {
+		return nil, errors.New("host: Settings.Tracing.FlushTimeout must be positive")
+	}
 	restarts, err := metrics.NewTaskRestarts(opts.Registry)
 	if err != nil {
 		return nil, err
@@ -73,7 +73,7 @@ func New(opts Options) (*Host, error) {
 	}
 	h.Traces = traces
 	h.OnClose(func() { // first in, so it runs last: the spans the rest end are flushed too
-		ctx, cancel := context.WithTimeout(context.Background(), TraceFlushTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), opts.Settings.Tracing.FlushTimeout)
 		defer cancel()
 		_ = traces.Shutdown(ctx)
 	})
