@@ -75,7 +75,7 @@ linters:
               desc: the shared kernel takes plain values, never configuration
             - pkg: finga/api/gen
               desc: the shared kernel is code both sides run, never a contract type
-            - pkg: finga/internal/shared/protocol
+            - pkg: finga/internal/handler/protocol
               desc: the shared kernel is below protocol
             - pkg: github.com/prometheus/client_golang
               desc: the shared kernel records no metrics; the modules and the libraries' observers do
@@ -111,11 +111,11 @@ linters:
             - pkg: finga/api/gen
               desc: a module returns its own types; its handler turns them into the client protocol's
         modules-no-client-protocol:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport}/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport,protocol,playerclient}/**"]
           deny:
             - pkg: finga/api/gen/client
               desc: only the handlers speak the client protocol
-            - pkg: finga/internal/shared/protocol
+            - pkg: finga/internal/handler/protocol
               desc: only the handlers speak the client protocol
         # The account's model and use cases know no socket and no HTTP; the handlers adapt both.
         account-no-socket:
@@ -129,7 +129,7 @@ linters:
               desc: per-message rate limits are the WebSocket handler's
             - pkg: finga/internal/handler
               desc: the handler calls the application, never the reverse
-            - pkg: finga/internal/shared/protocol
+            - pkg: finga/internal/handler/protocol
               desc: the client protocol is the handlers' alone; the model has its own views
         # The world's domains (mobs, loot, party, itemcalls) know no map actor; the actor knows no World.
         world-domains:
@@ -436,27 +436,50 @@ linters:
           deny:
             - pkg: google.golang.org/grpc
               desc: the modules meet in process, through their facades
-        support:
-          files: ["**/internal/shared/protocol/**"]
+        # The wire protocol is a leaf of the handler layer: the codecs and the rounding the client reads back, no module.
+        protocol-leaf:
+          files: ["**/internal/handler/protocol/**"]
           deny:
             - pkg: finga/internal/application
-              desc: support packages never import a module
-            - pkg: finga/internal/model
-              desc: support packages never import a module
+              desc: the protocol imports no module
             - pkg: finga/internal/repository
-              desc: support packages never import a module
-            - pkg: finga/internal/handler
-              desc: support packages never import a module
-            - pkg: finga/internal/metrics
-              desc: support packages never import a module
+              desc: the protocol imports no module
             - pkg: finga/internal/adapter
-              desc: support packages never import a module
+              desc: the protocol imports no module
+            - pkg: finga/internal/metrics
+              desc: the protocol imports no module
             - pkg: finga/internal/dependencies
-              desc: support packages never import a module
+              desc: the protocol imports no module
             - pkg: finga/internal/migration
-              desc: support packages never import a module
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/account
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/character
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/item
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/pvp
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/social
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/world
+              desc: the protocol imports no module
+            - pkg: finga/internal/handler/transport
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/account
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/character
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/item
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/pvp
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/social
+              desc: the protocol imports no module
+            - pkg: finga/internal/model/world
+              desc: the protocol imports no module
         support-no-config:
-          files: ["**/internal/shared/protocol/**", "!$test"]
+          files: ["**/internal/handler/protocol/**", "!$test"]
           deny:
             - pkg: finga/config
               desc: support packages never import the game's configuration; the host's tests load it
