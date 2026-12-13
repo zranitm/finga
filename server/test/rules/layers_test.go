@@ -22,7 +22,9 @@ type rule struct {
 var rules = []rule{
 	{
 		name: "the shared kernel is below every module and knows no transport or database",
-		from: regexp.MustCompile(`^finga/internal/(shared/(kernel|gamedata|sim|progression)|model/(explore|mapfile|nav|regiongen))(/|$)`),
+		from: regexp.MustCompile(
+			`^finga/internal/(shared/(kernel|gamedata|sim|progression)|model/(explore|mapfile|nav|regiongen))(/|$)`,
+		),
 		deny: []string{
 			"finga/internal/application",
 			"finga/internal/model/account",
