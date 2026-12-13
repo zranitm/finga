@@ -48,7 +48,7 @@ export function joinHandlers(socket: GameSocket, ready: Ready): (() => void)[] {
       restoreSkillTimers(
         m.d.skillTimers,
         m.d.character?.sheet,
-        1000 / (m.d.tickRateHz || 20),
+        1000 / m.d.tickRateHz,
         performance.now(),
       ); // a Welcome is a fresh join, which counts on the world's from its last checkpoint
       if (m.d.token === '') {

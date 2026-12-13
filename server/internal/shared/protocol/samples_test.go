@@ -318,7 +318,6 @@ func samples() []wsconn.Message {
 		{Type: "Welcome", Data: &clientv1.Welcome{
 			Token:      "s3ss10n-t0k3n-r0t4t3d",
 			Character:  view(6),
-			Party:      party(),
 			MapId:      "town",
 			Tick:       81234,
 			ServerTime: 1761000000050,

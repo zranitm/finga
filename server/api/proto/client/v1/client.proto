@@ -752,13 +752,14 @@ message Welcome {
   string token = 1;
   CharacterView character = 2;
   repeated ItemView inventory = 3;
-  // Never set: the party follows Welcome in a PartyState, in order with every later party change.
-  PartyView party = 4 [deprecated = true];
+  // The party follows Welcome in a PartyState, in order with every later party change; field 4 held one here.
+  reserved 4;
+  reserved "party";
   string map_id = 5;
   uint32 tick = 6;
   // Unix milliseconds.
   int64 server_time = 7;
-  // The world's ticks per second: each tick holds a whole number of movement steps (data/movement.yaml dt). 0 from an older server means 20.
+  // The world's ticks per second: each tick holds a whole number of movement steps (data/movement.yaml dt).
   uint32 tick_rate_hz = 8;
   // The inventory's revision these items show, so an older InventoryChanged arriving later leaves them be.
   uint64 inventory_revision = 9;
@@ -1233,7 +1234,7 @@ message InventorySlot {
 // InventoryChanged is slots and equip slots as they stood at the inventory's revision: each keeps the newest view it got, so an older one arriving late is skipped.
 message InventoryChanged {
   repeated InventorySlot slots = 1;
-  // The count of the inventory's and equipment's changes; 0 is a change stored before revisions, applied as it comes.
+  // The count of the inventory's and equipment's changes.
   uint64 revision = 2;
   repeated EquipSlot equipment = 3;
 }
