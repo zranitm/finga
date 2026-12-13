@@ -12,8 +12,8 @@ import (
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
+	"finga/pkg/host"
 )
 
 // buildAdmin serves the admin API on h, over the modules, if cfg enables it: each module's handler adds its routes.

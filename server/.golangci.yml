@@ -89,7 +89,7 @@ linters:
               desc: the shared kernel is below protocol
             - pkg: github.com/prometheus/client_golang
               desc: the shared kernel records no metrics; the modules and the libraries' observers do
-            - pkg: finga/internal/shared/host
+            - pkg: finga/pkg/host
               desc: the shared kernel takes plain values, never configuration or the host
             - pkg: net/http
               desc: the shared kernel knows no transport
@@ -107,13 +107,13 @@ linters:
               desc: a module declares observer interfaces; its own metrics package implements them
             - pkg: finga/config
               desc: a module takes option structs; its facade is given its section, and the wiring fills it from configuration
-            - pkg: finga/internal/shared/host
+            - pkg: finga/pkg/host
               desc: a module knows nothing of how its process runs
         # A module's facade takes its config and plain values, never the host: what it uses of the process is a field of its Deps, which the wiring fills from the host's module.
         modules-facades-no-host:
           files: ["**/internal/application/*/*.go", "!$test"]
           deny:
-            - pkg: finga/internal/shared/host
+            - pkg: finga/pkg/host
               desc: a module's Deps names what it uses of the process (its calls, logger, registry, tasks), so it cannot reach the database or the rest of the host
         modules-no-contracts:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
@@ -446,25 +446,6 @@ linters:
           deny:
             - pkg: google.golang.org/grpc
               desc: the modules meet in process, through their facades
-        support:
-          files: ["**/internal/shared/host/**"]
-          deny:
-            - pkg: finga/internal/application
-              desc: support packages never import a module
-            - pkg: finga/internal/model
-              desc: support packages never import a module
-            - pkg: finga/internal/repository
-              desc: support packages never import a module
-            - pkg: finga/internal/handler
-              desc: support packages never import a module
-            - pkg: finga/internal/metrics
-              desc: support packages never import a module
-            - pkg: finga/internal/adapter
-              desc: support packages never import a module
-            - pkg: finga/internal/dependencies
-              desc: support packages never import a module
-            - pkg: finga/internal/migration
-              desc: support packages never import a module
         # The wire protocol is a leaf of the handler layer: the codecs and the rounding the client reads back, no module.
         protocol-leaf:
           files: ["**/internal/handler/protocol/**"]
@@ -508,7 +489,7 @@ linters:
             - pkg: finga/internal/model/world
               desc: the protocol imports no module
         support-no-config:
-          files: ["**/internal/handler/protocol/**", "**/internal/shared/host/**", "!$test"]
+          files: ["**/internal/handler/protocol/**", "!$test"]
           deny:
             - pkg: finga/config
               desc: support packages never import the game's configuration; the host's tests load it
@@ -560,7 +541,7 @@ linters:
           files: ["**/cmd/migrate/config/**", "**/server/config/**", "!$test"]
           allow:
             - $gostd
-            - finga/internal/shared/host
+            - finga/pkg/host
             - finga/pkg/dbx
             - finga/pkg/idempotency
             - finga/pkg/observability/logger

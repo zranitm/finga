@@ -14,9 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/host"
-	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
 	"finga/pkg/observability/tracing"
@@ -49,8 +48,12 @@ func newPublic(t *testing.T, log *runnertest.Log) *host.Host {
 	h := newHost(
 		t,
 		host.Options{
-			Name:     "edge",
-			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: 2 * time.Second},
+			Name: "edge",
+			Settings: host.Settings{
+				Ops:           "127.0.0.1:0",
+				ShutdownGrace: 2 * time.Second,
+				Tracing:       tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   log.Logger(),
 			Registry: metrics.NewRegistry(),
 		},
@@ -60,13 +63,26 @@ func newPublic(t *testing.T, log *runnertest.Log) *host.Host {
 }
 
 // A process runs its modules' tasks and serves its ops endpoints until it stops, then releases what it opened, last first.
+// errInternal is the test game's error for a panicking call, which rules gives the calls.
+var (
+	errInternal = errors.New("internal error")
+	rules       = facade.Rules{
+		ReasonOf: func(error) (string, bool) { return "", false },
+		Internal: errInternal,
+	}
+)
+
 func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	ran := make(chan struct{})
 	var closed []string
 	log := runnertest.NewLog()
 	h := newHost(t, host.Options{
-		Name:     "shop",
-		Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second},
+		Name: "shop",
+		Settings: host.Settings{
+			Ops:           "127.0.0.1:0",
+			ShutdownGrace: time.Second,
+			Tracing:       tracing.Config{FlushTimeout: time.Second},
+		},
 		Logger:   log.Logger(),
 		Registry: metrics.NewRegistry(), // with the Go collectors, as every binary builds it
 	})
@@ -170,8 +186,12 @@ func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
 	h := newHost(
 		t,
 		host.Options{
-			Name:     "mall",
-			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second},
+			Name: "mall",
+			Settings: host.Settings{
+				Ops:           "127.0.0.1:0",
+				ShutdownGrace: time.Second,
+				Tracing:       tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   runnertest.NewLog().Logger(),
 			Registry: metrics.NewRegistry(),
 		},
@@ -225,7 +245,7 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 			Settings: host.Settings{
 				Ops:           "127.0.0.1:0",
 				ShutdownGrace: time.Second,
-				Tracing:       tracing.Config{OTLPEndpoint: silent.Addr().String()},
+				Tracing:       tracing.Config{OTLPEndpoint: silent.Addr().String(), FlushTimeout: 2 * time.Second},
 			},
 			Logger:   runnertest.NewLog().Logger(),
 			Registry: metrics.NewRegistry(),
@@ -248,8 +268,12 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	h := newHost(
 		t,
 		host.Options{
-			Name:     "mall",
-			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second},
+			Name: "mall",
+			Settings: host.Settings{
+				Ops:           "127.0.0.1:0",
+				ShutdownGrace: time.Second,
+				Tracing:       tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   slog.New(slog.NewJSONHandler(&logs, nil)),
 			Registry: reg,
 		},
@@ -267,7 +291,7 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	}, host.Restartable)
 	edge.Task("door", func(ctx context.Context) error { <-ctx.Done(); return nil }, host.Restartable)
 	edge.Panics.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
-	calls, err := shop.Calls()
+	calls, err := shop.Calls(rules)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +300,7 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 		defer call.End(&err)
 		panic("till jammed")
 	}
-	if err := sell(context.Background()); !errors.Is(err, kernel.ErrInternal) {
+	if err := sell(context.Background()); !errors.Is(err, errInternal) {
 		t.Fatalf("a panicking call returned %v", err)
 	}
 	ctx, stop := context.WithCancel(context.Background())
@@ -325,40 +349,4 @@ func (b *lockedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
-}
-
-func TestGameDataLoadsOnce(t *testing.T) {
-	h := newHost(
-		t,
-		host.Options{
-			Name: "mall",
-			Settings: host.Settings{
-				Ops:           "127.0.0.1:0",
-				ShutdownGrace: time.Second,
-				DataDir:       gamedatatest.ShippedDir(t),
-			},
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: metrics.NewRegistry(),
-		},
-	)
-	first, err := h.GameData()
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := h.GameData()
-	if err != nil || second != first {
-		t.Fatalf("the second call got %p, %v; want the first copy %p", second, err, first)
-	}
-	missing := newHost(
-		t,
-		host.Options{
-			Name:     "mall",
-			Settings: host.Settings{Ops: "127.0.0.1:0", ShutdownGrace: time.Second, DataDir: t.TempDir()},
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: metrics.NewRegistry(),
-		},
-	)
-	if _, err := missing.GameData(); err == nil {
-		t.Fatal("game data loaded from an empty directory")
-	}
 }

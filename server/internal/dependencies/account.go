@@ -6,7 +6,7 @@ import (
 	"finga/config"
 	"finga/internal/application/account"
 	repository "finga/internal/repository/account"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // buildAccount adds the account module to h.

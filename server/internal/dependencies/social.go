@@ -7,7 +7,7 @@ import (
 	"finga/internal/application/social"
 	repository "finga/internal/repository/social"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // buildSocial adds the social module to h.

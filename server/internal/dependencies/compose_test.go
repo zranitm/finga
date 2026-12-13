@@ -1,4 +1,4 @@
-package host_test
+package dependencies_test
 
 import (
 	"os"
@@ -8,8 +8,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"finga/config"
-	"finga/internal/shared/host"
 	"finga/pkg/configload"
+	"finga/pkg/host"
 )
 
 // Compose waits out the game's shutdown before SIGKILL, in dev and in prod: the drain, world's last saves and the trace flush, with a margin left.
@@ -40,7 +40,7 @@ func TestComposeWaitsOutTheShutdown(t *testing.T) {
 			}
 		}
 	}
-	need := cfg.ShutdownGrace + cfg.World.FlushTimeout + host.TraceFlushTimeout
+	need := cfg.ShutdownGrace + cfg.World.FlushTimeout + cfg.Tracing.FlushTimeout
 	got, err := time.ParseDuration(grace["finga"])
 	if err != nil {
 		t.Fatalf("finga: stop_grace_period %q: %v", grace["finga"], err)

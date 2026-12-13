@@ -14,7 +14,7 @@ import (
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/playerclient"
 	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 func main() { os.Exit(run()) }
