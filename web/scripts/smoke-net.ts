@@ -1,5 +1,5 @@
-// Hand-run against a live server, standalone so it needs no bundler: node scripts/smoke-net.ts [http://localhost:8080]
-export {};
+// Hand-run against a live server, after npm run gen, with no bundler: node scripts/smoke-net.ts [http://localhost:8080]
+import { protocolVersion } from '../src/gamedata/protocol-version.ts';
 const serverOrigin = process.argv[2] ?? 'http://localhost:8080';
 const stamp = Date.now().toString(36).slice(-6);
 const username = `smoke${stamp}`;
@@ -45,7 +45,11 @@ console.log(`signed up ${username}, character ${character.name} (${character.id}
 // The JSON subprotocol's protojson text frames need no generated code.
 const ws = new WebSocket(serverOrigin.replace('http', 'ws') + '/ws', ['finga.v1.json']);
 ws.addEventListener('open', () => {
-  ws.send(JSON.stringify({ hello: { token, protocol_version: 3, character_id: character.id } }));
+  ws.send(
+    JSON.stringify({
+      hello: { token, protocol_version: protocolVersion, character_id: character.id },
+    }),
+  );
 });
 ws.addEventListener('message', (event) => {
   const msg = JSON.parse(String(event.data)) as Record<string, Record<string, unknown> | undefined>;
