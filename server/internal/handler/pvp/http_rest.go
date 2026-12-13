@@ -82,11 +82,10 @@ func (h *rest) leaderboard(c *gin.Context) {
 	if transport.DecodeQuery(c, &q) != nil {
 		return
 	}
-	mode := q.Mode
-	rows, err := h.arena.Leaderboard(c.Request.Context(), mode)
+	rows, err := h.arena.Leaderboard(c.Request.Context(), q.Mode)
 	if err != nil {
 		transport.WriteError(c, err)
 		return
 	}
-	transport.WriteJSON(c, http.StatusOK, toLeaderboard(mode, rows))
+	transport.WriteJSON(c, http.StatusOK, toLeaderboard(q.Mode, rows))
 }

@@ -51,8 +51,14 @@ func (r *traceRoots) isRoot(name string) bool {
 type database struct {
 	settings dbx.Config
 	registry prometheus.Registerer
-	onClose  func(func())
 	pool     *pgxpool.Pool
+}
+
+// close releases the pool, if a module opened it.
+func (d *database) close() {
+	if d.pool != nil {
+		d.pool.Close()
+	}
 }
 
 // open is the pool, and the transaction metrics of module.
@@ -67,7 +73,6 @@ func (d *database) open(ctx context.Context, module string) (*pgxpool.Pool, *dbx
 			return nil, nil, err
 		}
 		d.pool = pool
-		d.onClose(pool.Close)
 	}
 	return d.pool, observer, nil
 }
