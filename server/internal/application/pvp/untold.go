@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 const missedShown = 5 // the most missed matches a Welcome tells of; it counts the rest

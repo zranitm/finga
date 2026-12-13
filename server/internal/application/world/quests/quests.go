@@ -5,9 +5,9 @@ import (
 	"math"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // Character is what the rules read of a character: its level, class and quest log.

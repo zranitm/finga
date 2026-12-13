@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // pvp.md section 6: with no build saved, a character's is their world bar's copy, a block not the class's own swapped for the class's block as a promotion does, and keys the class can't use or repeats left empty; it keeps the traits of the class's active skills, on the bar or not, as a follow-up rides on its root's key.

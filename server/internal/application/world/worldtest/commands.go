@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"finga/internal/application/world/instance"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // The commands a test sends a character's map as the world module does: Wait for the ones that answer, Post for the ones that only queue.

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"finga/internal/application/world/instance"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // A map drops a player whose sink failed; the registry then forgets them, unless a newer join holds the entry or a transfer moved it elsewhere.

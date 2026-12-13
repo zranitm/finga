@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"finga/internal/application/pvp"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // pvp.md section 11: a character's profile, their arena build saved, and a mode's board, each for a signed-in caller, the module's refusals with their codes.

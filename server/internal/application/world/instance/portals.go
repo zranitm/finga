@@ -6,10 +6,10 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // errPortalHeld is a press that has to wait for the item calls in flight, which its answer waits for too.

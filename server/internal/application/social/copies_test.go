@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
 )

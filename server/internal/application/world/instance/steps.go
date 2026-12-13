@@ -3,9 +3,9 @@ package instance
 import (
 	"slices"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/quant"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A body's change goes out as a step when only where it is and how it moves changed; the client reads the step back against the last view of the body it took, which is the baseline kept here: the view last sent, and its place and way in whole units. A full view goes when anything else changed, when no baseline is kept yet, or when the body came to a cell: a player who sees that cell has never been sent it, and a step would have nothing to read against (large-regions.md section 5).

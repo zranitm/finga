@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // turnIdle is how long a map keeps a party's turn it no longer uses; then the party starts again from its first member.

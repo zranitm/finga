@@ -9,7 +9,7 @@ import (
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

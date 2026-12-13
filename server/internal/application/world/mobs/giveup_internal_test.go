@@ -7,9 +7,9 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 )
 
 // hurtSlime is a green slime at (20, 20) on an open meadow at half its HP, and a player 6 m north of it.

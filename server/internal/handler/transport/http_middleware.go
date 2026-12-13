@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"

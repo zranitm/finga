@@ -9,8 +9,8 @@ import (
 
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/repository/item/itemtest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 

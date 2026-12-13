@@ -8,9 +8,9 @@ import (
 
 	"finga/internal/application/world/promotions"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 )

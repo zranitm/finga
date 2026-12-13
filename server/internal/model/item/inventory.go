@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // SlotOf is the changed slot an item sits in, holding a copy of it.

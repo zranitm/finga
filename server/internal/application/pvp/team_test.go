@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // party puts players in one party led by the first, and gives them back.

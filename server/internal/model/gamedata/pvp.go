@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // BotMemory is how far back a match's bots see the fighters: a tier's reaction is under it.

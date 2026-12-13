@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/host"

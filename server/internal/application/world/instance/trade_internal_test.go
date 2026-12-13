@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/application/world/holds"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 

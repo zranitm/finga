@@ -8,8 +8,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 func TestASheetShowsTheTotalsAndWhatTheEquipmentAdds(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/wsconn"
 )
 

@@ -10,8 +10,8 @@ import (
 
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 	"finga/pkg/retry"
 )
 

@@ -11,8 +11,8 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 )
 
 // ahead sends the inputs of seqs 1 to n, each walking up, before any tick takes them: the client's, ahead of a press it makes during input n.

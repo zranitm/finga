@@ -3,8 +3,8 @@ package transport
 import (
 	"encoding/json"
 
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 
 	"github.com/gin-gonic/gin"
 )

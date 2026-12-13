@@ -15,7 +15,7 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // pipeListener hands the server one end of each net.Pipe, so a real http.Server runs in a synctest bubble.

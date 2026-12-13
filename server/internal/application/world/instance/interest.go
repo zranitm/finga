@@ -7,8 +7,8 @@ import (
 	"slices"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // interest is which of a map's cells each player is sent (large-regions.md section 5); a map one block holds from every cell is sent whole, with none of it kept.

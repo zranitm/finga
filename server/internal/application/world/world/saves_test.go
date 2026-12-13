@@ -12,9 +12,9 @@ import (
 	"finga/internal/application/world/world"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/explore"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // db is the character module: down, a save fails; stuck, it waits out its deadline; loadErr fails every Load.

@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // featsMsg brings a feat grant's answer to the tick: the pieces new to the account.

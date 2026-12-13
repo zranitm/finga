@@ -3,7 +3,7 @@ package gamedata
 import (
 	"math"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Stats are the five primary stats.

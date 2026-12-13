@@ -27,26 +27,25 @@
 
 The modules are account, character, item, pvp, social and world. Each is a package of the application layer, `internal/application/<module>`, whose root is its **facade**. The server's code gathers by layer, each layer split by module:
 
-- `internal/model/<module>`: the rules and state;
+- `internal/model/<module>`: the rules and state; beside them sit the packages every module builds on (`kernel`, `gamedata`, `progression`, `sim` and the map packages), which import no module;
 - `internal/repository/<module>`: the stores, with sqlc's output;
 - `internal/handler/<module>`, over `internal/handler/transport`: the module's part of the REST routes and the WebSocket;
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
-- `internal/shared`: what the modules share (the kernel's errors and IDs, the host, the facade helper, game data, the simulation and its maps), importing no module;
 - `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them over one host.
 
 Only a module's own layers and the wiring import below its facade; depguard holds that.
 
 ### The facade
 
-- **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `shared/host`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
-- **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/shared/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event, world stream event and push.
+- **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `pkg/host`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
+- **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event, world stream event and push.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `Deps` carries its `Store`, built by the wiring on the host's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
-  - A `kernel.Rule` is a failure named by its contract reason, in `internal/shared/kernel/errors_<module>.go`. `kernel.Declare(code, name, status, message)` declares one with everything a client reads: the six-digit code, the name, the HTTP status and the message, and its reason is the name in snake case. A rule the client never meets, or one that answers a code others share, is `kernel.NewRule(reason, public)`. The reason is unique across modules, and `kernel.ReasonOf` reads it.
+  - A `kernel.Rule` is a failure named by its contract reason, in `internal/model/kernel/errors_<module>.go`. `kernel.Declare(code, name, status, message)` declares one with everything a client reads: the six-digit code, the name, the HTTP status and the message, and its reason is the name in snake case. A rule the client never meets, or one that answers a code others share, is `kernel.NewRule(reason, public)`. The reason is unique across modules, and `kernel.ReasonOf` reads it.
   - A retryable rule, declared with `.Retryable()`, is also `transient.ErrUnavailable`, so a retry keyed on that retries it, and its reason still reaches the wire: account's `busy`, and world's `map_busy` and `world_stopped`. Item and character declare none; a rule test keeps it so.
   - `pkg/transient.ErrUnavailable` is the failure a later try may clear, and `kernel.ErrInternal` is a recovered panic.
-  - `failure.PublicOf` (`internal/shared/failure`) names every client-facing code from the rule's own public, and `testdata/errors/codes.json` is written from `kernel.Publics()`.
+  - `failure.PublicOf` (`internal/model/kernel/failure`) names every client-facing code from the rule's own public, and `testdata/errors/codes.json` is written from `kernel.Publics()`.
 - **Dependency order:**
   1. account and item are built first, and call nobody at build time;
   2. character, which calls item;

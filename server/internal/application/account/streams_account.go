@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 
 	"golang.org/x/sync/errgroup"
 

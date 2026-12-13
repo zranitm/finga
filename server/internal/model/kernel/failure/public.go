@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

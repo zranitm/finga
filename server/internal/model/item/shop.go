@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // ShopSale is one item a character sold to a shop, which it may buy back, at what the shop paid, until it logs out.

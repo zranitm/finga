@@ -1,6 +1,6 @@
 package gamedata
 
-import "finga/internal/shared/kernel"
+import "finga/internal/model/kernel"
 
 // ObjectiveKind is what an objective asks for.
 type ObjectiveKind string

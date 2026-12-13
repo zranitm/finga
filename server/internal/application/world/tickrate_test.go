@@ -11,7 +11,7 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 	"finga/pkg/observability/metrics"

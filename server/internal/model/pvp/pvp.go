@@ -4,7 +4,7 @@ package pvp
 import (
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Player is a character as they queue: the name is theirs in a match, which no bot there takes.

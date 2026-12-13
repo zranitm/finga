@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"

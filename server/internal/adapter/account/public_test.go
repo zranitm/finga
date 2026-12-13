@@ -2,10 +2,10 @@ package account
 
 import (
 	"errors"
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 	"testing"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // The kinds of module failure the use cases act on.

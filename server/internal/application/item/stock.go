@@ -6,8 +6,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // stock is what every aggregate that gives, takes or places items reaches into: the inventory read and locked, an add that stacks and places, and a take across stacks.

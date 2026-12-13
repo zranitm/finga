@@ -7,8 +7,8 @@ import (
 	"finga/internal/application/world/promotions"
 	"finga/internal/application/world/quests"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/nav"
-	"finga/internal/shared/kernel"
 )
 
 // talkMsg asks for an NPC's dialog; done hears whether it was sent.

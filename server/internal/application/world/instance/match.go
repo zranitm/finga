@@ -8,8 +8,8 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

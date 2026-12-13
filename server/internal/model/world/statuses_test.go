@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // The statuses as statuses.yaml gives them, a factor unnamed being 1.

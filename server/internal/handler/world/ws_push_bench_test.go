@@ -10,8 +10,8 @@ import (
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	model "finga/internal/model/account"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/internal/shared/kernel"
 	"finga/pkg/wsconn"
 )
 

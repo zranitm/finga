@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A hit wound up when a round or a match ended is dropped, and does not land after it, in Between or in the next round: outside a match's fight no blow lands. In the fight it does.

@@ -12,8 +12,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/shared/kernel"
 )
 
 // The vectors in testdata/stats must be reproduced here and by the client's preview; -update rewrites their expected sheets.

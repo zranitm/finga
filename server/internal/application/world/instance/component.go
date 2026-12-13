@@ -3,7 +3,7 @@ package instance
 import (
 	"fmt"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

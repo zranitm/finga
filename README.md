@@ -14,7 +14,7 @@ client, with the proof-session checklist in `docs/proof-session.md`.
 server/   the Go module: the game (cmd/finga), its modules in layers
           (internal/application/, model/, repository/, handler/, metrics/,
           adapter/), their wiring (internal/dependencies/), the migrations
-          (internal/migration/), the code they share (internal/shared/), the
+          (internal/migration/), the generic code (pkg/), the
           tools, configuration (config/), the game content (data/), and the
           contracts (api/, testdata/)
 web/      the browser client: Babylon.js, React, Vite, TypeScript
@@ -249,11 +249,11 @@ Compose and the deploy run that one binary:
   in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a
   full queue closes it), every socket stays open and each player is joined again.
-  `failure.PublicOf` (`internal/shared/failure`) turns the kernel rule a module's
+  `failure.PublicOf` (`internal/model/kernel/failure`) turns the kernel rule a module's
   failure carries into what a client sees: a six-digit code (440002, `PARTY_FULL`),
   to which the REST handler adds the rule's HTTP status and a message for developers; a
   failure it does not know answers `INTERNAL` and is logged. A rule is declared once,
-  in `internal/shared/kernel/errors_<module>.go`, with its code, name, status and
+  in `internal/model/kernel/errors_<module>.go`, with its code, name, status and
   message. A code's first two digits are its area (10 requests, 11 accounts, 12
   characters, 22 items, 33 the world and quests, 44 parties and chat, 55 PvP), and
   each area counts up; a code is never reused. The client words
@@ -317,7 +317,7 @@ messages and push encoders, over `internal/handler/transport`); imports point in
 queries only its own files. depguard keeps each module's packages below its
 facade its own, and checks the rest of the import direction: composition
 roots → modules → the shared
-kernel (`internal/shared/kernel`, `internal/model/gamedata`, `internal/model/sim`,
+kernel (`internal/model/kernel`, `internal/model/gamedata`, `internal/model/sim`,
 `internal/model/progression`) → `pkg/`, the generic parts (config loading, the
 transaction helper with retries on `cenkalti/backoff`, idempotency keys, the outbox, keyed rate
 limits on `golang.org/x/time/rate`, the tick loop, the WebSocket connection and its message router, typed IDs, the

@@ -7,7 +7,7 @@ import (
 
 	application "finga/internal/application/item"
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 func TestUse(t *testing.T) {

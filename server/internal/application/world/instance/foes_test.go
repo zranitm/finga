@@ -8,10 +8,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	"finga/internal/model/quant"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // apart is how far apart two players' bodies' centres stand, as the latest frames have them.

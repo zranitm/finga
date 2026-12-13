@@ -85,7 +85,7 @@ func TestModelsDeclareNoErrors(t *testing.T) {
 	}
 	for _, e := range got {
 		t.Errorf(
-			"%s: a model returns the kernel's rule (declared in shared/kernel with Declare) instead of declaring an error",
+			"%s: a model returns the kernel's rule (declared in model/kernel with Declare) instead of declaring an error",
 			e,
 		)
 	}

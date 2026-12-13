@@ -10,12 +10,12 @@ import (
 	"time"
 
 	flows "finga/internal/application/account"
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
 	"go.opentelemetry.io/otel/trace/noop"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/panics"
 )
 

@@ -8,7 +8,7 @@ import (
 
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 type noAccounts struct{ Store }

@@ -4,7 +4,7 @@ package social
 import (
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // The party rules.

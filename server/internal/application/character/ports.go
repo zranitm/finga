@@ -5,7 +5,7 @@ import (
 
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Store reads and writes single statements on the pool, and several that must land together through InTx.

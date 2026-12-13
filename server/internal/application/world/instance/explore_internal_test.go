@@ -6,9 +6,9 @@ import (
 
 	"finga/internal/model/explore"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // puts records the checkpoints an instance saves.

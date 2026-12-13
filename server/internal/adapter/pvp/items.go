@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"finga/internal/application/item"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // ItemModule is the item module as the pvp module grants through it.

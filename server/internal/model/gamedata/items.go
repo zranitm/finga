@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Tab is an inventory tab, which is also the item type.

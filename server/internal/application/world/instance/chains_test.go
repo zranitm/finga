@@ -10,9 +10,9 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // chainData is mechanicsData with Hop Back (a hop dodging for 2 s), Daze (a 1 s stun on the mobs within 6 m), Strike hitting at 0.4 of its 1 s, and these in place of the Warrior's chains:

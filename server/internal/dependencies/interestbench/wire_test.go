@@ -20,10 +20,10 @@ import (
 	"finga/internal/handler/transport"
 	gwmodel "finga/internal/model/account"
 	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/model/quant"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/wsconn"
 )
 

@@ -12,7 +12,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Characters reads a character, which its account owns.
