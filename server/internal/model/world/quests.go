@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // QuestStatus is where a character stands with a quest.

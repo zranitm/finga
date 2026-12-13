@@ -27,7 +27,7 @@ import (
 
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 	"finga/pkg/facade"

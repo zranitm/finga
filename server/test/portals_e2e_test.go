@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/load"
 	"finga/internal/model/nav"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"

@@ -5,10 +5,10 @@ import (
 	"fmt"
 
 	application "finga/internal/application/item"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // reply is a Result as idempotency_keys and quest_hand_ins store it; its JSON names are stored, so never rename or remove one, only add.

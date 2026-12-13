@@ -14,10 +14,10 @@ import (
 
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/copytest"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"

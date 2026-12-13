@@ -10,7 +10,7 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/protocol"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata/load"
 	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"

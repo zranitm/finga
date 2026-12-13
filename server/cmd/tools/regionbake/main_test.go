@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/gamedata/load"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/gamedata/load"
 )
 
 const tinyPlan = "testdata/tiny.yaml"

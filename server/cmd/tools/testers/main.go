@@ -13,7 +13,7 @@ import (
 	"finga/cmd/tools/testers/config"
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/playerclient"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata/load"
 	"finga/pkg/host"
 )
 

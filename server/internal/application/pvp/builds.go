@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 )

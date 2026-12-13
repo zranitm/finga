@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // battle is a battle's score and its points as they stand (pvp.md section 7).

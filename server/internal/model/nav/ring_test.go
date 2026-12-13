@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/sim"
 )
 

@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/shared/sim"
 )
 

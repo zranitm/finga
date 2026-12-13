@@ -12,9 +12,9 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/handler/adminapi"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/progression"
 )
 
 func testerNamed(t *testing.T, username string) tester {

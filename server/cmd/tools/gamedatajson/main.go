@@ -10,8 +10,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"finga/internal/shared/gamedata/clientview"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata/clientview"
+	"finga/internal/model/gamedata/load"
 )
 
 func main() {

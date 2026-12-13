@@ -9,7 +9,7 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )

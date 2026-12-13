@@ -9,8 +9,8 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"finga/config"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/social"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/panics"

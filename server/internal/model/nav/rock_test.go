@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/gamedata/gamedatatest"
 )
 
 // solidRock is whether (x, z) lies deep in plan's rock: inside its ring's face, and well past every hall's and tunnel's wall, however its line wanders.

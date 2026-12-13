@@ -5,8 +5,8 @@ import (
 	"maps"
 	"slices"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 )
 

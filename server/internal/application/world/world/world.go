@@ -13,8 +13,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"finga/internal/application/world/instance"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/coalesce"
 	"finga/pkg/keylock"

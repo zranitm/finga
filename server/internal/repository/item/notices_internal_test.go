@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/outbox"
 )

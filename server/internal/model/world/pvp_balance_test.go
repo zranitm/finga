@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // PvP balance (docs/tech/pvp.md section 14): in a match every class fights with its kit, and pvp.yaml's scale.hp and scale.damage set how long a fight lasts.

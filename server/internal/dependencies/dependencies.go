@@ -5,7 +5,7 @@ import (
 	"context"
 
 	"finga/config"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/pkg/host"
 )
 

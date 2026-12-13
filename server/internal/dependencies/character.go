@@ -5,8 +5,8 @@ import (
 
 	"finga/internal/application/character"
 	"finga/internal/application/item"
+	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/character"
-	"finga/internal/shared/gamedata"
 	"finga/pkg/host"
 )
 

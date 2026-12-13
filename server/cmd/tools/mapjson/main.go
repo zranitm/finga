@@ -11,10 +11,10 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/load"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/sim"
 )
 

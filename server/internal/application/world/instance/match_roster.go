@@ -8,10 +8,10 @@ import (
 	"slices"
 
 	"finga/internal/application/world/bots"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 )
 

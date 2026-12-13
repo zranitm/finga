@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 )
 
 // bodyPad widens a query past any rounding in the distances it stands in for.

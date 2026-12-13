@@ -15,7 +15,7 @@ import (
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/host"

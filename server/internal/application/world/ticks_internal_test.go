@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 )
 
 // An extra trait's stage is an action too: one shorter than a tick is refused, as a stage's is.

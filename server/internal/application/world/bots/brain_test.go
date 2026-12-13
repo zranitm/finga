@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"finga/internal/application/world/bots"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
 	"finga/internal/model/steer"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )

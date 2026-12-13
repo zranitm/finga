@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"
 )

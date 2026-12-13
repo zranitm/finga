@@ -3,9 +3,9 @@ package instance
 import (
 	"math"
 
+	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/sim"
 )
 
