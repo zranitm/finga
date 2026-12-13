@@ -29,6 +29,12 @@ type Promotion struct {
 	Weapon  string         // the class's first weapon, the trainer's gift
 }
 
+// ClassLook is the model the client draws a class with, and the RGB tint on it when it has one.
+type ClassLook struct {
+	Model string
+	Tint  *int
+}
+
 // Class is a class in the tree every character climbs from its root, the class they start as.
 type Class struct {
 	ID          kernel.Class
@@ -36,6 +42,7 @@ type Class struct {
 	Description string         // how it fights, as its trainer tells it
 	Parent      kernel.Class   // "" for the root
 	Line        []kernel.Class // the class, then each class above it up to the root
+	Look        ClassLook
 	Attack      Attack
 	Weapon      WeaponKind // what it holds: a weapon look must be of this kind
 	Promotion   Promotion  // none for the root

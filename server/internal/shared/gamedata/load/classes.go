@@ -159,6 +159,7 @@ func (l *loader) loadClasses(dir string) error {
 			Parent:       kernel.Class(c.Parent),
 			Line:         line,
 			Promotion:    promotion,
+			Look:         gamedata.ClassLook{Model: c.Look.Model, Tint: c.Look.Tint},
 			Attack:       gamedata.Attack{Shape: shape, Damage: damage, Timing: timing},
 			Weapon:       weapon,
 			BaseStats:    gamedata.Stats(c.BaseStats),
