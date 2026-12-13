@@ -16,10 +16,10 @@ import (
 	repository "finga/internal/repository/social"
 	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

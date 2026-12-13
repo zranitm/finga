@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // A second signal ends a shutdown that hangs, as an operator pressing Ctrl-C again expects.

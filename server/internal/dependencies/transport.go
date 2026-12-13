@@ -17,7 +17,7 @@ import (
 	handlerworld "finga/internal/handler/world"
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 	"finga/pkg/ratelimit"
 	"finga/pkg/uuidv7"
 )

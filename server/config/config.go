@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"finga/internal/shared/host"
 	"finga/pkg/dbx"
+	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 )

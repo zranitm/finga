@@ -12,8 +12,8 @@ import (
 	"finga/internal/dependencies"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
 	"finga/internal/shared/progression"
+	"finga/pkg/host"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )

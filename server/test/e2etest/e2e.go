@@ -25,11 +25,11 @@ import (
 	repository "finga/internal/repository/item"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
 	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/pgtest"
 	"finga/pkg/runner/runnertest"
 )

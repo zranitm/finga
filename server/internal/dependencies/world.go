@@ -9,7 +9,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 	"finga/pkg/uuidv7"
 )
 

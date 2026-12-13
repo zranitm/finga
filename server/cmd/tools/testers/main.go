@@ -13,8 +13,8 @@ import (
 	"finga/cmd/tools/testers/config"
 	"finga/internal/shared/adminapi"
 	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/host"
 	"finga/internal/shared/playerclient"
+	"finga/pkg/host"
 )
 
 func main() { os.Exit(run()) }

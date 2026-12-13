@@ -8,8 +8,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"finga/config"
-	"finga/internal/shared/host"
 	"finga/pkg/configload"
+	"finga/pkg/host"
 )
 
 // Compose waits out the game's shutdown before SIGKILL, in dev and in prod: the drain, world's last saves and the trace flush, with a margin left.

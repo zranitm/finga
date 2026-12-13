@@ -6,7 +6,7 @@ import (
 
 	"finga/config"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // Build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.

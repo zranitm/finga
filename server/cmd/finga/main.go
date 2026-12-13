@@ -8,7 +8,7 @@ import (
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 func main() {

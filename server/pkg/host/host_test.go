@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/shared/host"
 	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
 	"finga/pkg/observability/tracing"

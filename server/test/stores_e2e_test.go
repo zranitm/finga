@@ -12,7 +12,7 @@ import (
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 	"finga/pkg/runner/runnertest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"

@@ -7,7 +7,7 @@ import (
 	"finga/internal/application/item"
 	repository "finga/internal/repository/character"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // buildCharacter adds the character module to h, over the item module.

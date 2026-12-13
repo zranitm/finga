@@ -5,10 +5,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
+	"finga/pkg/host"
 )
 
 // callRules are what the facades' calls need of the game, which the wiring knows and the facade package doesn't: the reason of the rule an error breaks, and the error a panic becomes.
