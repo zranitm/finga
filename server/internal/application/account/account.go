@@ -74,8 +74,7 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := d.Config.Sessions
-	ended := retention.Policy{Keep: s.Keep, Every: s.PruneEvery, Batch: s.PruneBatch, Gap: s.PruneGap}
+	ended := d.Config.Sessions.Policy()
 	d.Tasks.Task("session retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, d.Logger)
 	}, runner.Restartable)

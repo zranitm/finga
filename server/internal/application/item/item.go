@@ -113,23 +113,11 @@ func New(d Deps) (*Module, error) {
 			log,
 		)
 	}, runner.Restartable)
-	keys := retention.Policy{
-		Keep:  cfg.IdempotencyKeys.Keep,
-		Every: cfg.IdempotencyKeys.PruneEvery,
-		Batch: cfg.IdempotencyKeys.PruneBatch,
-		Gap:   cfg.IdempotencyKeys.PruneGap,
-	}
+	keys := cfg.IdempotencyKeys.Policy()
 	d.Tasks.Task("idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, d.Store.PruneKeys, retentionMetrics, log)
 	}, runner.Restartable)
-	outboxRows := func(keep time.Duration) retention.Policy {
-		return retention.Policy{
-			Keep:  keep,
-			Every: cfg.Outbox.PruneEvery,
-			Batch: cfg.Outbox.PruneBatch,
-			Gap:   cfg.Outbox.PruneGap,
-		}
-	}
+	outboxRows := cfg.Outbox.Policy
 	d.Tasks.Task("outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,

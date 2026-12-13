@@ -81,8 +81,7 @@ func New(d Deps) (*Module, error) {
 	}
 	notes := newNotifier()
 	ps := newPartyCases(partyCasesDeps{Store: d.Store, Notifier: notes})
-	c := d.Config.Members
-	gone := retention.Policy{Keep: c.Keep, Every: c.PruneEvery, Batch: c.PruneBatch, Gap: c.PruneGap}
+	gone := d.Config.Members.Policy()
 	d.Tasks.Task("member retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, d.Logger)
 	}, runner.Restartable)

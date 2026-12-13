@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"finga/pkg/idempotency"
+	"finga/pkg/retention"
 )
 
 // Item is the item module's section of config/config.yaml; FINGA_ITEM_<PATH> overrides a key.
@@ -13,13 +14,8 @@ type Item struct {
 	Outbox          Outbox          `mapstructure:"outbox"`
 }
 
-// IdempotencyKeys is how long a command's key replays its first answer, and how older keys are deleted.
-type IdempotencyKeys struct {
-	Keep       time.Duration `mapstructure:"keep" validate:"gt=0"`         // never under idempotency.MinKeep, as a retry after it runs the command again
-	PruneEvery time.Duration `mapstructure:"prune_every" validate:"gt=0"`  // how often older keys are deleted
-	PruneBatch int           `mapstructure:"prune_batch" validate:"min=1"` // keys per DELETE
-	PruneGap   time.Duration `mapstructure:"prune_gap" validate:"gte=0"`   // the pause between DELETEs
-}
+// IdempotencyKeys is how long a command's key replays its first answer, and how older keys are deleted; its keep is never under idempotency.MinKeep, as a retry after it runs the command again.
+type IdempotencyKeys = Retention
 
 // Outbox is how long outbox rows are kept, and how older ones are deleted.
 type Outbox struct {
@@ -28,6 +24,11 @@ type Outbox struct {
 	PruneEvery      time.Duration `mapstructure:"prune_every" validate:"gt=0"`       // how often older rows are deleted
 	PruneBatch      int           `mapstructure:"prune_batch" validate:"min=1"`      // rows per DELETE
 	PruneGap        time.Duration `mapstructure:"prune_gap" validate:"gte=0"`        // the pause between DELETEs
+}
+
+// Policy is the outbox's retention for rows kept keep: a published row's, or an unpublished one's.
+func (o Outbox) Policy(keep time.Duration) retention.Policy {
+	return retention.Policy{Keep: keep, Every: o.PruneEvery, Batch: o.PruneBatch, Gap: o.PruneGap}
 }
 
 // Validate refuses a key kept less than the idempotency library's floor.
