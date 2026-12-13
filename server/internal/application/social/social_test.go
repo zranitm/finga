@@ -11,8 +11,8 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	model "finga/internal/model/social"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/panics"
 )
 
@@ -110,6 +110,7 @@ func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorde
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
 			Module:   "social",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),
