@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"finga/internal/application/world/mobs"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/shared/sim"
 )
 

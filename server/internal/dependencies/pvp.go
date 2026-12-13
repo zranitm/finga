@@ -8,8 +8,8 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
+	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/pvp"
-	"finga/internal/shared/gamedata"
 	"finga/pkg/host"
 )
 

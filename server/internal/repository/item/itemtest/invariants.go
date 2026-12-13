@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 )
 
 // Content is the game data the checks hold items to.

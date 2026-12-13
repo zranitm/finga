@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 )
 
 // Layout is where the rows stand on Willowmere and its places, in metres, read from the game data: the stand-in the stacks run on, or the real region for a smoke test.

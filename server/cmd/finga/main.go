@@ -7,7 +7,7 @@ import (
 
 	"finga/config"
 	"finga/internal/dependencies"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata/load"
 	"finga/pkg/host"
 )
 

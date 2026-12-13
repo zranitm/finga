@@ -8,9 +8,9 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/model/gamedata"
 	"finga/internal/model/nav"
 	"finga/internal/model/steer"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/sim"
 )
 

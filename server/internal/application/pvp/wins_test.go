@@ -10,10 +10,10 @@ import (
 	"testing/synctest"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/load"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/kernel"
 )
 

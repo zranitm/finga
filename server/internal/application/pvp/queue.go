@@ -16,8 +16,8 @@ import (
 	"github.com/cenkalti/backoff/v5"
 	"golang.org/x/sync/errgroup"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 	"finga/pkg/rating"

@@ -3,10 +3,10 @@ package nav_test
 import (
 	"testing"
 
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
 	"finga/internal/model/regiongen"
-	"finga/internal/shared/gamedata/gamedatatest"
 )
 
 // No region has a one-way pocket (from 4b-2b's playtest, whose riverbanks a player walks down but not up): every cell a player reaches from a shipped region's start leads back to it. A pit would fail it, as one here does.

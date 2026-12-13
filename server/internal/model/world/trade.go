@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // TradeEnd is why a trade ended.

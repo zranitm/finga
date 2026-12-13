@@ -5,9 +5,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // ListingState is where a listing stands.

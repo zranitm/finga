@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // stock is what every aggregate that gives, takes or places items reaches into: the inventory read and locked, an add that stacks and places, and a take across stacks.

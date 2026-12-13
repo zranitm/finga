@@ -11,7 +11,7 @@ import (
 	handlercharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/host"
 )

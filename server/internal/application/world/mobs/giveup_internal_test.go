@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/nav"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )

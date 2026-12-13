@@ -17,10 +17,10 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/quests"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 	"finga/pkg/transient"
 )

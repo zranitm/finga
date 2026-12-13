@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/load"
 )
 
 // Each shipped map is written with the geometry the server builds, number for number, its models in step, its portals' targets, and nothing of its areas' bosses; a region with no geometry or models, and its bake named as the server names it, whose chunks hold its ground.

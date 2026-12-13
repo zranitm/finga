@@ -11,7 +11,7 @@ import (
 
 	"finga/config"
 	"finga/internal/dependencies"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/pkg/host"
 	"finga/pkg/runner/runnertest"
 	"finga/pkg/uuidv7"

@@ -3,8 +3,8 @@ package instance
 import (
 	"slices"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // actionKind is what keeps a player busy: nothing, a basic attack or an active skill.

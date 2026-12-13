@@ -12,8 +12,8 @@ import (
 
 	"finga/internal/application/world/world"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 	"finga/pkg/transient"

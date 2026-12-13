@@ -11,11 +11,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 const (

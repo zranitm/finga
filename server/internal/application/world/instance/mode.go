@@ -5,9 +5,9 @@ import (
 
 	"finga/internal/application/world/bots"
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 )
 

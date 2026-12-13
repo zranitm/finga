@@ -13,9 +13,9 @@ import (
 
 	"finga/internal/application/social"
 	model "finga/internal/model/account"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/load"
 	repository "finga/internal/repository/social"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/facade"

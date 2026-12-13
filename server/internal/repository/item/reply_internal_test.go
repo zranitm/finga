@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	application "finga/internal/application/item"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // A reply as the item module's first build stored it; a retry replays rows like it for as long as keys live.

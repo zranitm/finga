@@ -12,9 +12,9 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // adminCharacters reads a character, which its account owns, and saves a checkpoint of it.

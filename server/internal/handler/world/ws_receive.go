@@ -12,8 +12,8 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/failure"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
 )

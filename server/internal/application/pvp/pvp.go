@@ -7,7 +7,7 @@ import (
 	"math/rand/v2"
 
 	adapter "finga/internal/adapter/pvp"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/hub"

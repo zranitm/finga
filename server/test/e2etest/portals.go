@@ -6,7 +6,7 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )

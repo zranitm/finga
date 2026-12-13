@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/loot"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/progression"
 )
 
 // present is the killer and their party's other members alive on this map, who share a kill.

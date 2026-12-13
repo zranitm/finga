@@ -14,9 +14,9 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )

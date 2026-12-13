@@ -10,9 +10,9 @@ import (
 	"time"
 
 	model "finga/internal/model/character"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/facade"
 	"finga/pkg/panics"
 

@@ -11,8 +11,8 @@ import (
 
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/character"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/transient"

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/progression"
+	"finga/internal/model/progression"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 )

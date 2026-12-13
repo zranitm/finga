@@ -5,8 +5,8 @@ import (
 
 	"finga/config"
 	"finga/internal/application/social"
+	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/social"
-	"finga/internal/shared/gamedata"
 	"finga/pkg/host"
 )
 

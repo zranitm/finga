@@ -6,8 +6,8 @@ import (
 
 	"finga/internal/application/world/quests"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 )
 

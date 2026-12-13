@@ -11,9 +11,9 @@ import (
 
 	application "finga/internal/application/character"
 	model "finga/internal/model/character"
+	"finga/internal/model/gamedata/gamedatatest"
 	repository "finga/internal/repository/character"
 	"finga/internal/repository/dbtest"
-	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
 )
 

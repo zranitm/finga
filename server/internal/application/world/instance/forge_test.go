@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
 	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // forgeRun is a town with a player at the Willowbrook blacksmith wearing a wooden sword rolled 10 attack, and the equipment fake that answers its tries.
