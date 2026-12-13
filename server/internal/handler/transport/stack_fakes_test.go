@@ -27,10 +27,10 @@ import (
 
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/sim"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/transient"

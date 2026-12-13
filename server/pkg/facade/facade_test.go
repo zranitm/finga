@@ -20,14 +20,30 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"finga/internal/shared/facade"
-	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 )
 
-var ruleSoldOut = kernel.NewRule("shop_sold_out", kernel.Internal)
+// reasoned is a test game's rule: an error with the reason a call ends under.
+type reasoned struct{ reason string }
+
+func (r reasoned) Error() string { return r.reason }
+
+var (
+	ruleSoldOut = reasoned{"shop_sold_out"}
+	errInternal = errors.New("internal error")
+	testRules   = facade.Rules{
+		ReasonOf: func(err error) (string, bool) {
+			if r, ok := errors.AsType[reasoned](err); ok {
+				return r.reason, true
+			}
+			return "", false
+		},
+		Internal: errInternal,
+	}
+)
 
 // shop is a made-up module whose one method runs what each test gives it.
 type shop struct{ calls *facade.Calls }
@@ -58,7 +74,7 @@ func newShop(t *testing.T, w rig, module string) shop {
 		t.Fatal(err)
 	}
 	calls, err := facade.New(facade.Options{
-		Rules:    kernel.CallRules,
+		Rules:    testRules,
 		Module:   module,
 		Traces:   sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(w.spans)),
 		Registry: w.reg,
@@ -122,7 +138,7 @@ func TestARuleEndsTheCallUnderItsReason(t *testing.T) {
 	if !errors.Is(err, ruleSoldOut) {
 		t.Fatalf("got %v, want the rule", err)
 	}
-	if reason, ok := kernel.ReasonOf(err); !ok || reason != "shop_sold_out" {
+	if reason, ok := testRules.ReasonOf(err); !ok || reason != "shop_sold_out" {
 		t.Fatalf("reason %q, %v", reason, ok)
 	}
 	span, code := lastSpan(t, w)
@@ -136,10 +152,10 @@ func TestAPanicFailsOnlyTheCall(t *testing.T) {
 	w := newRig()
 	s := newShop(t, w, "shop")
 	err := s.buy(t.Context(), func(context.Context) error { panic("till jammed") })
-	if !errors.Is(err, kernel.ErrInternal) {
+	if !errors.Is(err, errInternal) {
 		t.Fatalf("got %v, want ErrInternal", err)
 	}
-	if _, ok := kernel.ReasonOf(err); ok {
+	if _, ok := testRules.ReasonOf(err); ok {
 		t.Fatal("a panic is no rule")
 	}
 	if got := testutil.ToFloat64(panicsOf(t, w, "shop")); got != 1 {
@@ -162,10 +178,10 @@ func TestAPanickedErrorIsNoRule(t *testing.T) {
 		w := newRig()
 		s := newShop(t, w, "shop")
 		err := s.buy(t.Context(), func(context.Context) error { panic(value) })
-		if !errors.Is(err, kernel.ErrInternal) || errors.Is(err, ruleSoldOut) {
+		if !errors.Is(err, errInternal) || errors.Is(err, ruleSoldOut) {
 			t.Fatalf("panic(%v): got %v, want ErrInternal alone", value, err)
 		}
-		if reason, ok := kernel.ReasonOf(err); ok {
+		if reason, ok := testRules.ReasonOf(err); ok {
 			t.Fatalf("panic(%v) reads as rule %s", value, reason)
 		}
 		if _, code := lastSpan(t, w); code != "internal" {
@@ -203,14 +219,14 @@ func TestEachErrorEndsTheCallWithItsCode(t *testing.T) {
 		err  error
 		code string
 	}{
-		{"a rule from the kernel", fmt.Errorf("equipping: %w", kernel.ErrUnknownClass), "unknown_class"},
-		{"a malformed ID", fmt.Errorf("%w: %q", kernel.ErrBadID, "x"), "bad_id"},
+		{"a rule from the game", fmt.Errorf("equipping: %w", reasoned{"unknown_class"}), "unknown_class"},
+		{"a malformed ID", fmt.Errorf("%w: %q", reasoned{"bad_id"}, "x"), "bad_id"},
 		{"a store out of reach", fmt.Errorf("saving: %w", transient.ErrUnavailable), "unavailable"},
 		{"a timeout the store turned transient", fmt.Errorf("%w: %w", transient.ErrUnavailable, context.DeadlineExceeded), "unavailable"},
 		{"the caller giving up", fmt.Errorf("saving: %w", context.Canceled), "canceled"},
 		{"the caller's deadline", context.DeadlineExceeded, "canceled"},
 		{"anything else", errors.New("disk on fire"), "internal"},
-		{"an internal error", kernel.ErrInternal, "internal"},
+		{"an internal error", errInternal, "internal"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newRig()

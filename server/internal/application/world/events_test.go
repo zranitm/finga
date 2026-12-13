@@ -12,9 +12,9 @@ import (
 
 	"finga/internal/application/world/instance"
 	model "finga/internal/model/world"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

@@ -5,9 +5,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/shared/facade"
 	"finga/internal/shared/host"
 	"finga/pkg/dbx/dbxprom"
+	"finga/pkg/facade"
 )
 
 // database says whether a module has a database of its own.

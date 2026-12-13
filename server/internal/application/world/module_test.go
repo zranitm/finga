@@ -20,12 +20,12 @@ import (
 	"finga/internal/application/world/itemcalls"
 	game "finga/internal/application/world/world"
 	model "finga/internal/model/world"
-	"finga/internal/shared/facade"
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/gamedatatest"
 	"finga/internal/shared/kernel"
 	"finga/internal/shared/progression"
 	"finga/internal/shared/sim"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

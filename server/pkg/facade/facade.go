@@ -92,7 +92,7 @@ func New(opts Options) (*Calls, error) {
 	}
 	return &Calls{
 		opts:     opts,
-		tracer:   opts.Traces.Tracer("finga/internal/shared/facade"),
+		tracer:   opts.Traces.Tracer("finga/pkg/facade"),
 		total:    total,
 		duration: duration,
 	}, nil

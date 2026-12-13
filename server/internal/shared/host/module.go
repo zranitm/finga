@@ -8,9 +8,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
-	"finga/internal/shared/facade"
 	"finga/internal/shared/kernel"
 	"finga/pkg/dbx/dbxprom"
+	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 )
