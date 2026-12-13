@@ -61,6 +61,10 @@ function fromGo<T>(name: string): T {
   return JSON.parse(readFileSync(join(goDir, `${name}.json`), 'utf8')) as T;
 }
 const expCurve = fromGo<Domain.ExpCurve>('exp-curve');
+const items = fromGo<Domain.Item[]>('items');
+const equipSlots = fromGo<Domain.EquipSlot[]>('equip-slots');
+const outfits = fromGo<Domain.Outfits>('outfits');
+const pvp = fromGo<Domain.Pvp>('pvp');
 const economy = fromGo<Domain.Economy>('economy');
 const enhance = fromGo<Domain.Enhance>('enhance');
 const actions = fromGo<Domain.Actions>('actions');
@@ -69,18 +73,6 @@ const interest = fromGo<Domain.Interest>('interest');
 
 // movement.yaml: every key, as the sim reads it.
 const movement = must(load('movement.yaml'), isRecord, 'movement.yaml');
-
-// items.yaml: templates with the stack size the server applies (1 for equipment, 100 otherwise, unless max_stack says so), and the ten equip slots in order.
-const itemsFile = must(load('items.yaml'), isRecord, 'items.yaml');
-const equipSlots = must(itemsFile.equip_slots, isArray, 'items.yaml equip_slots');
-const items = must(itemsFile.items, isArray, 'items.yaml items').map((raw) => {
-  const it = must(raw, isRecord, 'an item');
-  const tab = it.tab;
-  return {
-    ...it,
-    max_stack: it.max_stack ?? (tab === 'equip' ? 1 : 100),
-  };
-});
 
 /** An action's hit, cancel and ready points as the server resolves them: what it names, else the start and actions.yaml's points. */
 function shares(raw: Record<string, unknown>, what: string) {
@@ -681,80 +673,6 @@ const grounds = Object.fromEntries(
 );
 
 mkdirSync(outDir, { recursive: true });
-// pvp.yaml: each mode the queue takes, with its name, side size, whether it's rated and the rounds a match is best of, none for a battle; the count into a round, which holds everyone still, as the client predicts; a battle's goal, length and respawn, as its card and the down overlay say them; the kit's level; and the placement matches a rating takes before it shows. The queue's, the rest of the rating's and the bots' constants stay with the server (pvp.md section 3).
-const pvpFile = must(load('pvp.yaml'), isRecord, 'pvp.yaml');
-const pvp = {
-  modes: Object.entries(must(pvpFile.modes, isRecord, 'pvp.yaml modes')).map(([id, raw]) => {
-    const m = must(raw, isRecord, `pvp.yaml mode ${id}`);
-    const rounds =
-      m.rounds === undefined ? null : must(m.rounds, isRecord, `pvp.yaml mode ${id} rounds`);
-    return {
-      id,
-      name: must(m.name, isString, `pvp.yaml mode ${id} name`),
-      team: must(m.team, isNumber, `pvp.yaml mode ${id} team`),
-      rated: must(m.rated, isBoolean, `pvp.yaml mode ${id} rated`),
-      map: must(m.map, isString, `pvp.yaml mode ${id} map`),
-      best_of: rounds ? must(rounds.best_of, isNumber, `pvp.yaml mode ${id} best_of`) : null,
-    };
-  }),
-  countdown_ms: durationMs(
-    must(pvpFile.rounds, isRecord, 'pvp.yaml rounds').countdown,
-    'pvp.yaml rounds countdown',
-  ),
-  battle: (() => {
-    const b = must(pvpFile.battle, isRecord, 'pvp.yaml battle');
-    return {
-      goal: must(b.goal, isNumber, 'pvp.yaml battle goal'),
-      length_ms: durationMs(b.length, 'pvp.yaml battle length'),
-      respawn_ms: durationMs(b.respawn, 'pvp.yaml battle respawn'),
-    };
-  })(),
-  kit_level: must(
-    must(pvpFile.kit, isRecord, 'pvp.yaml kit').level,
-    isNumber,
-    'pvp.yaml kit level',
-  ),
-  placement: must(
-    must(pvpFile.rating, isRecord, 'pvp.yaml rating').placement,
-    isNumber,
-    'pvp.yaml rating placement',
-  ),
-};
-
-// outfits.yaml: each wardrobe piece's id, slot, the client look it's drawn with, its name, stars, a weapon's kind and its sources without their chances; and each feat's name (outfits.md section 3), for the wardrobe's grid and "how to get".
-const SOURCES = ['boss', 'rank', 'quest', 'feat'] as const;
-const outfitsFile = must(load('outfits.yaml'), isRecord, 'outfits.yaml');
-const outfits = {
-  pieces: must(outfitsFile.pieces, isArray, 'outfits.yaml pieces').map((raw) => {
-    const p = must(raw, isRecord, 'an outfits.yaml piece');
-    const id = must(p.id, isString, 'a piece id');
-    return {
-      id,
-      slot: must(p.slot, isString, `piece ${id} slot`),
-      look: must(p.look, isString, `piece ${id} look`),
-      name: must(p.name, isString, `piece ${id} name`),
-      stars: must(p.stars, isNumber, `piece ${id} stars`),
-      kind: p.kind === undefined ? null : must(p.kind, isString, `piece ${id} kind`),
-      from: must(p.from, isArray, `piece ${id} from`).map((rawFrom, i) => {
-        const f = must(rawFrom, isRecord, `piece ${id} source ${i + 1}`);
-        const kind = SOURCES.find((k) => f[k] !== undefined);
-        if (!kind) {
-          throw new Error(`gamedata: piece ${id} source ${i + 1} names no ${SOURCES.join(', ')}`);
-        }
-        return { kind, id: must(f[kind], isString, `piece ${id} source ${i + 1} ${kind}`) };
-      }),
-    };
-  }),
-  feats: (outfitsFile.feats === undefined
-    ? []
-    : must(outfitsFile.feats, isArray, 'outfits.yaml feats')
-  ).map((raw) => {
-    const f = must(raw, isRecord, 'an outfits.yaml feat');
-    const id = must(f.id, isString, 'a feat id');
-    return { id, name: must(f.name, isString, `feat ${id} name`) };
-  }),
-};
-
 const header =
   '// Generated by scripts/gen-gamedata.ts from ../server/data and the error catalog; do not edit.\n';
 // The server's error catalog, each code by its name: ERR.EQUIP_TAB_FULL reads better than 220005.
@@ -765,23 +683,10 @@ const errorCodes = Object.fromEntries(
   }),
 );
 
-// The item of each piece a boss drops, as the server's loader makes it, which the inventory adds to the wardrobe; a piece granted outright has none.
-const pieceItems = outfits.pieces
-  .filter((p) => p.from.some((f) => f.kind === 'boss'))
-  .map((p) => ({
-    id: `piece.${p.id}`,
-    name: p.name,
-    tab: 'etc',
-    stars: p.stars,
-    price: economy.star_prices[p.stars - 1],
-    description: `Adds ${p.name} to your wardrobe.`,
-    max_stack: 100,
-  }));
-
 const files: Record<string, unknown> = {
   'movement.ts': movement,
   'exp-curve.ts': expCurve,
-  'items.ts': [...items, ...pieceItems],
+  'items.ts': items,
   'equip-slots.ts': equipSlots,
   'classes.ts': classes,
   'skills.ts': skills,
@@ -813,6 +718,10 @@ for (const [name, value] of Object.entries(files)) {
 // Each module that Go's JSON makes is checked against the interface tygo made of the Go type, so a view's change that the module doesn't follow fails the typecheck.
 const checked: [string, string, string][] = [
   ['exp-curve', 'expCurve', 'ExpCurve'],
+  ['items', 'items', 'Item[]'],
+  ['equip-slots', 'equipSlots', 'EquipSlot[]'],
+  ['outfits', 'outfits', 'Outfits'],
+  ['pvp', 'pvp', 'Pvp'],
   ['economy', 'economy', 'Economy'],
   ['enhance', 'enhance', 'Enhance'],
   ['actions', 'actions', 'Actions'],
