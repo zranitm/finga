@@ -15,7 +15,10 @@ import (
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/shared/host"
+	"finga/internal/shared/gamedata"
+	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
@@ -70,11 +73,7 @@ func (f *flakyItems) goldKeys() []string {
 }
 
 // build is Build, which it must keep matching, but for the admin API, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config) error {
-	data, err := h.GameData()
-	if err != nil {
-		return err
-	}
+func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
 	accounts, err := buildAccount(ctx, h, cfg)
 	if err != nil {
 		return err
@@ -94,7 +93,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config)
 	if err != nil {
 		return err
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
 	if err != nil {
 		return err
 	}

@@ -119,7 +119,7 @@ func TestTheCheckFindsEveryGoroutineABinaryStarts(t *testing.T) {
 
 // reviewedGoroutines are the places in the game's binaries, outside pkg/panics and pkg/runner, that start goroutines, by how many; each recovers its panics on that goroutine.
 var reviewedGoroutines = map[string]int{
-	"finga/internal/shared/host.Main":                             1, // AfterFunc: stop and cancel, which cannot panic, before any recorder exists
+	"finga/pkg/host.Main":                                         1, // AfterFunc: stop and cancel, which cannot panic, before any recorder exists
 	"finga/pkg/wsconn.run":                                        4, // the reader, the writer and the pinger under guard, and the goodbye timer under the recorder
 	"finga/internal/application/account.(*Streams).Run":           1, // errgroup: each pump captures its panic, and the task restarts
 	"finga/internal/application/account.(*Streams).registerRound": 1, // errgroup: each player's call under the recorder

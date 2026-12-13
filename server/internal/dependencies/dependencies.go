@@ -5,15 +5,12 @@ import (
 	"context"
 
 	"finga/config"
-	"finga/internal/shared/host"
+	"finga/internal/shared/gamedata"
+	"finga/pkg/host"
 )
 
-// Build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on bad game data or an unreachable database.
-func Build(ctx context.Context, h *host.Host, cfg config.Config) error {
-	data, err := h.GameData()
-	if err != nil {
-		return err
-	}
+// Build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
+func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
 	accounts, err := buildAccount(ctx, h, cfg)
 	if err != nil {
 		return err

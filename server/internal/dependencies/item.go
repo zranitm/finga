@@ -7,7 +7,7 @@ import (
 	"finga/internal/application/item"
 	repository "finga/internal/repository/item"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // buildItem adds the item module to h.

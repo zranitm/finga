@@ -10,7 +10,7 @@ import (
 	"finga/internal/application/world"
 	repository "finga/internal/repository/pvp"
 	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 )
 
 // buildPvp adds the pvp module to h, over the world, social, character and item modules.

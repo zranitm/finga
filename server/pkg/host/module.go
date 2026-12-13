@@ -8,7 +8,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
-	"finga/internal/shared/kernel"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
@@ -55,17 +54,14 @@ func (m *Module) Task(name string, run func(ctx context.Context) error, kind Kin
 	m.tasks.add(m.name, name, run, kind, m.Panics)
 }
 
-// callRules are what the facades' calls need of the game, which the wiring knows and the facade package doesn't: the reason of the rule an error breaks, and the error a panic becomes.
-var callRules = facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal}
-
-// Calls traces, counts and times the module's facade calls and recovers their panics; errors maps its model's errors to the kernel's.
-func (m *Module) Calls() (*facade.Calls, error) {
+// Calls traces, counts and times the module's facade calls and recovers their panics; rules are what an error means to the game.
+func (m *Module) Calls(rules facade.Rules) (*facade.Calls, error) {
 	return facade.New(facade.Options{
 		Module:   m.name,
 		Traces:   m.traces,
 		Registry: m.registry,
 		Panics:   m.Panics,
-		Rules:    callRules,
+		Rules:    rules,
 	})
 }
 

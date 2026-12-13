@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 )

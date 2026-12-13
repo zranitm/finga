@@ -1,4 +1,4 @@
-package host
+package dependencies
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	"finga/internal/shared/kernel"
 )
 
-// The rules the host gives the facades' calls read the kernel's own: a rule's reason, and the kernel's internal error for a panic.
+// The rules the wiring gives the facades' calls read the kernel's own: a rule's reason, and the kernel's internal error for a panic.
 func TestCallRulesReadTheKernelsRules(t *testing.T) {
 	for _, tt := range []struct {
 		err    error

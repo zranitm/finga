@@ -3,23 +3,18 @@ package host
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/load"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/runner"
 )
-
-// traceFlushTimeout bounds the export of the spans left at Close, inside the margin Compose leaves after shutdown_grace.
-const traceFlushTimeout = 2 * time.Second
 
 // opsListener is the ops endpoints' listener, as the logs name it.
 const opsListener = "ops"
@@ -43,7 +38,6 @@ type Host struct {
 	db        *database
 	listeners []runner.Listener
 	drains    []func(ctx context.Context)
-	data      *gamedata.Data
 	run       *runner.Runner
 	closers   []func()
 }
@@ -60,6 +54,9 @@ const (
 
 // New builds the process; add its modules, then Run.
 func New(opts Options) (*Host, error) {
+	if opts.Settings.Tracing.FlushTimeout <= 0 {
+		return nil, errors.New("host: Settings.Tracing.FlushTimeout must be positive")
+	}
 	restarts, err := metrics.NewTaskRestarts(opts.Registry)
 	if err != nil {
 		return nil, err
@@ -76,7 +73,7 @@ func New(opts Options) (*Host, error) {
 	}
 	h.Traces = traces
 	h.OnClose(func() { // first in, so it runs last: the spans the rest end are flushed too
-		ctx, cancel := context.WithTimeout(context.Background(), traceFlushTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), opts.Settings.Tracing.FlushTimeout)
 		defer cancel()
 		_ = traces.Shutdown(ctx)
 	})
@@ -87,17 +84,8 @@ func New(opts Options) (*Host, error) {
 // Registry is where modules register their own metrics; it is served on /metrics.
 func (h *Host) Registry() prometheus.Registerer { return h.opts.Registry }
 
-// GameData is the game data in Settings.DataDir, loaded at the first call and shared by every module after.
-func (h *Host) GameData() (*gamedata.Data, error) {
-	if h.data == nil {
-		data, err := load.Dir(h.opts.Settings.DataDir)
-		if err != nil {
-			return nil, err
-		}
-		h.data = data
-	}
-	return h.data, nil
-}
+// DataDir is the game data's folder, which the wiring loads and hands to each module.
+func (h *Host) DataDir() string { return h.opts.Settings.DataDir }
 
 // Serve adds a listener that serves handler over HTTP, as the server serves its players.
 func (h *Host) Serve(name, addr string, handler http.Handler) {

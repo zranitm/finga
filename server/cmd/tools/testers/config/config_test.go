@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"finga/cmd/tools/testers/config"
-	"finga/internal/shared/host"
 	"finga/pkg/configload"
+	"finga/pkg/host"
 )
 
 func load() (*config.Config, error) {

@@ -9,10 +9,11 @@ import (
 	"time"
 
 	"finga/config"
-	"finga/internal/shared/host"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
+	"finga/pkg/host"
 	"finga/pkg/observability/logger"
+	"finga/pkg/observability/tracing"
 )
 
 // load reads the committed file, as every binary does from server/.
@@ -64,6 +65,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 		Ops:           host.OpsSection{Addr: ":9100"},
 		Admin:         config.AdminSection{Addr: "127.0.0.1:9200"},
 		ShutdownGrace: 10 * time.Second,
+		Tracing:       tracing.Config{FlushTimeout: 2 * time.Second},
 		Log: logger.Config{
 			Level:    "info",
 			Format:   "json",
