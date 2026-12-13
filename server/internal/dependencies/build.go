@@ -6,9 +6,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/internal/shared/host"
+	"finga/internal/shared/kernel"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 )
+
+// callRules are what the facades' calls need of the game, which the wiring knows and the facade package doesn't: the reason of the rule an error breaks, and the error a panic becomes.
+var callRules = facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal}
 
 // database says whether a module has a database of its own.
 type database int
@@ -47,7 +51,7 @@ func build[T any](
 			return zero, err
 		}
 	}
-	if p.Calls, err = m.Calls(); err != nil {
+	if p.Calls, err = m.Calls(callRules); err != nil {
 		return zero, err
 	}
 	return fill(p)

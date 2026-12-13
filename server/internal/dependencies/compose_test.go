@@ -1,4 +1,4 @@
-package host_test
+package dependencies_test
 
 import (
 	"os"

@@ -10,7 +10,10 @@ import (
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/world"
 	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"
+	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 )
 
@@ -29,7 +32,7 @@ func built(t *testing.T, hz int) error {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.Close)
-	data, err := h.GameData()
+	data, err := load.Dir(h.DataDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +47,7 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}

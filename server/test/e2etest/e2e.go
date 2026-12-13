@@ -26,8 +26,10 @@ import (
 	"finga/internal/shared/gamedata"
 	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"
+	"finga/internal/shared/kernel"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
+	"finga/pkg/facade"
 	"finga/pkg/pgtest"
 	"finga/pkg/runner/runnertest"
 )
@@ -50,6 +52,9 @@ func Main(m *testing.M) int {
 	return m.Run()
 }
 
+// Build adds the game's modules to a host from cfg and the game data, as dependencies.Build does; a test may compose less.
+type Build func(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error
+
 // Stack is the game over a fresh database: cmd/finga's app, every module in one process, on loopback ports.
 type Stack struct {
 	T     *testing.T
@@ -60,20 +65,16 @@ type Stack struct {
 	Items *item.Module // the item module on a host of its own over the same database, for rows that call it directly
 	Data  string       // the game data every module loads
 	Cfg   config.Config
-	build host.Build[config.Config] // cmd/finga's app, or a test's composition
-	host  *host.Host                // the game's, as last started
+	build Build // cmd/finga's app, or a test's composition
 	Stop  func()
 
-	readOnce sync.Once // Data read for a walk, when the game runs as its own process
+	readOnce sync.Once // Data read, once
 	read     *gamedata.Data
 	readErr  error
 }
 
-// gameData is the data the game plays: its host's, or Data read once when the game runs as its own process.
+// gameData is the data the game plays, read once for the stack: every start of the game, a restart too, builds over it.
 func (s *Stack) gameData() (*gamedata.Data, error) {
-	if s.host != nil {
-		return s.host.GameData()
-	}
 	s.readOnce.Do(func() { s.read, s.readErr = load.Dir(s.Data) })
 	return s.read, s.readErr
 }
@@ -124,7 +125,7 @@ func raisedWSLimits(t *testing.T) map[string]config.WSLimit {
 }
 
 // NewStackBuilt runs the game composed by build over the game data in data, its config as edits change it.
-func NewStackBuilt(t *testing.T, data string, build host.Build[config.Config], edits ...func(*config.Config)) *Stack {
+func NewStackBuilt(t *testing.T, data string, build Build, edits ...func(*config.Config)) *Stack {
 	t.Helper()
 	at := FreeAddrs(t, 3)
 	s := &Stack{
@@ -172,7 +173,7 @@ func NewStackBuilt(t *testing.T, data string, build host.Build[config.Config], e
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	loaded, err := s.host.GameData() // loaded by the game's start: the item module shares it rather than reading it again
+	loaded, err := s.gameData() // the one the game was built over: the item module shares it rather than reading it again
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +203,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	}
 	t.Cleanup(h.Close)
 	if data == nil {
-		if data, err = h.GameData(); err != nil {
+		if data, err = load.Dir(cfg.DataDir); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -214,7 +215,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,11 +266,15 @@ func (s *Stack) start() {
 	if err != nil {
 		s.T.Fatal(err)
 	}
-	if err := s.build(ctx, h, s.Cfg); err != nil {
+	data, err := s.gameData()
+	if err != nil {
 		h.Close()
 		s.T.Fatal(err)
 	}
-	s.host = h
+	if err := s.build(ctx, h, s.Cfg, data); err != nil {
+		h.Close()
+		s.T.Fatal(err)
+	}
 	p := runnertest.Start(s.T, log, h.Run, "http", "ops")
 	s.Stop = func() {
 		if err := p.Stop(); err != nil {

@@ -15,9 +15,11 @@ import (
 	model "finga/internal/model/account"
 	repository "finga/internal/repository/social"
 	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/shared/gamedata/load"
 	"finga/internal/shared/host"
 	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -52,7 +54,7 @@ func newSocial(t *testing.T) *social.Module {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.Close)
-	data, err := h.GameData()
+	data, err := load.Dir(h.DataDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +62,7 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}
