@@ -7,12 +7,19 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/item"
+	"finga/pkg/facade"
 	"finga/pkg/host"
 )
 
 // buildItem adds the item module to h.
-func buildItem(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) (*item.Module, error) {
-	return build(ctx, h, "item", withDatabase, func(p parts) (*item.Module, error) {
+func buildItem(
+	ctx context.Context,
+	h *host.Host,
+	rules facade.Rules,
+	cfg config.Config,
+	data *gamedata.Data,
+) (*item.Module, error) {
+	return build(ctx, h, rules, "item", withDatabase, func(p parts) (*item.Module, error) {
 		return item.New(
 			item.Deps{
 				Calls:    p.Calls,

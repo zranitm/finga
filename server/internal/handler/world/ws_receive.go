@@ -3,6 +3,7 @@ package world
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -68,11 +69,12 @@ type World interface {
 // ws is the module's client messages: client to server.
 type ws struct {
 	world World
+	errs  *transport.ErrorTable
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(w World) transport.Routes {
-	h := &ws{world: w}
+func WSRoutes(w World, errs *transport.ErrorTable) transport.Routes {
+	h := &ws{world: w, errs: errs}
 	return func(r *transport.Receiver) {
 		command, action := transport.Command, transport.Action
 		transport.Handle(
@@ -361,7 +363,7 @@ func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (any, error) 
 			Pick: &clientv1.LootPick{Pouch: uint32(a.Pouch), Item: a.Item},
 		} //nolint:gosec // pouch IDs count up within one map instance
 		if a.Err != nil {
-			answer.Code = int32(failure.PublicOf(worldErr(a.Err)).Code) //nolint:gosec // six-digit codes
+			answer.Code = int32(h.errs.PublicOf(worldErr(a.Err)).Code) //nolint:gosec // six-digit codes
 		}
 		out.Picks = append(out.Picks, answer)
 	}
@@ -569,7 +571,7 @@ func presence(c *transport.Context) world.Presence {
 // worldErr is a world failure as the client sees it: a class the game data lacks is the world's own fault, so internal.
 func worldErr(err error) error {
 	if errors.Is(err, kernel.ErrClassUnavailable) {
-		return &failure.ServiceError{Public: kernel.Internal, Err: err}
+		return fmt.Errorf("%w: %w", kernel.ErrInternal, err)
 	}
 	return err
 }

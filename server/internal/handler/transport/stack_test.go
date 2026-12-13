@@ -607,7 +607,7 @@ func TestRateLimits(t *testing.T) {
 				r := m.Data.(*clientv1.Response)
 				codes[m.ReqID] = r.Code
 			}
-			if codes["r-5"] != int32(kernel.RateLimited.Code) || codes["r-0"] != 0 || len(codes) != 6 {
+			if codes["r-5"] != int32(transport.RateLimited.Code) || codes["r-0"] != 0 || len(codes) != 6 {
 				t.Fatalf("codes %v", codes)
 			}
 		})
@@ -781,7 +781,7 @@ func TestARefusedCommandAnswersWithAResponse(t *testing.T) {
 		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
 		m := c.expect("Response")
 		if m.ReqID != "r-1" || m.Data.(*clientv1.Response).GetOk() ||
-			m.Data.(*clientv1.Response).Code != int32(kernel.ErrNoParty.Public().Code) {
+			m.Data.(*clientv1.Response).Code != int32(pubOf(kernel.ErrNoParty).Code) {
 			t.Fatalf("response %+v", m)
 		}
 		c.send(wsconn.Message{Seq: 1, Data: &clientv1.Attack{}}) // no request ID: silently ignored
@@ -1059,7 +1059,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 					{
 						Pick: &clientv1.LootPick{Pouch: 3, Item: 1},
 					},
-					{Pick: &clientv1.LootPick{Pouch: 3, Item: 2}, Code: int32(kernel.ErrEtcTabFull.Public().Code)},
+					{Pick: &clientv1.LootPick{Pouch: 3, Item: 2}, Code: int32(pubOf(kernel.ErrEtcTabFull).Code)},
 				}}
 				if r.ReqID != "t-1" || !proto.Equal(r.Data.(*clientv1.Response), want) {
 					t.Fatalf("response %+v, want %v", r, want)
@@ -1074,7 +1074,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				}
 				c.send(wsconn.Message{ReqID: "t-2", Data: &clientv1.TakeLoot{Picks: picks}})
 				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-					r.Code != int32(kernel.MalformedBody.Code) ||
+					r.Code != int32(transport.MalformedBody.Code) ||
 					len(h.world.takeCalls()) != 1 {
 					t.Fatalf(
 						"a take of %d picks answered %+v; want it refused as malformed before the world",
@@ -1136,7 +1136,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				},
 			)
 			r := c.expect("Response").Data.(*clientv1.Response)
-			if r.GetOk() || r.Code != int32(kernel.ErrBadQuantity.Public().Code) {
+			if r.GetOk() || r.Code != int32(pubOf(kernel.ErrBadQuantity).Code) {
 				t.Fatalf("response %+v", r)
 			}
 			items.err = nil
@@ -1150,7 +1150,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				},
 			)
 			r := c.expect("Response").Data.(*clientv1.Response)
-			if r.GetOk() || r.Code != int32(kernel.BadID.Code) {
+			if r.GetOk() || r.Code != int32(transport.BadID.Code) {
 				t.Fatalf("response %+v", r)
 			}
 			if len(items.discards) != before {
@@ -1194,7 +1194,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				items.err = refusal(kernel.ErrBadBatchSize)
 				c.send(wsconn.Message{ReqID: "r-5", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: "k-5"}})
 				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-					r.Code != int32(kernel.ErrBadBatchSize.Public().Code) {
+					r.Code != int32(pubOf(kernel.ErrBadBatchSize).Code) {
 					t.Fatalf("response %+v", r)
 				}
 				items.err = nil
@@ -1434,13 +1434,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			for _, tt := range []struct {
 				err  error
 				msg  proto.Message
-				code kernel.Public
+				code transport.Public
 			}{
-				{refusal(kernel.ErrLevelTooLow), &clientv1.Equip{IdempotencyKey: "k-4", ItemId: leatherCap.ID.String()}, kernel.ErrLevelTooLow.Public()},
-				{refusal(kernel.ErrWrongEquipSlot), &clientv1.Equip{IdempotencyKey: "k-5", ItemId: leatherCap.ID.String(), EquipSlot: "ring_9"}, kernel.ErrWrongEquipSlot.Public()},
-				{refusal(kernel.ErrNothingWorn), &clientv1.Unequip{IdempotencyKey: "k-6", EquipSlot: "cape"}, kernel.ErrNothingWorn.Public()},
-				{refusal(kernel.ErrCharacterDead), &clientv1.Unequip{IdempotencyKey: "k-7", EquipSlot: "weapon"}, kernel.ErrCharacterDead.Public()},
-				{errDown, &clientv1.Equip{IdempotencyKey: "k-8", ItemId: leatherCap.ID.String()}, kernel.Unavailable},
+				{refusal(kernel.ErrLevelTooLow), &clientv1.Equip{IdempotencyKey: "k-4", ItemId: leatherCap.ID.String()}, pubOf(kernel.ErrLevelTooLow)},
+				{refusal(kernel.ErrWrongEquipSlot), &clientv1.Equip{IdempotencyKey: "k-5", ItemId: leatherCap.ID.String(), EquipSlot: "ring_9"}, pubOf(kernel.ErrWrongEquipSlot)},
+				{refusal(kernel.ErrNothingWorn), &clientv1.Unequip{IdempotencyKey: "k-6", EquipSlot: "cape"}, pubOf(kernel.ErrNothingWorn)},
+				{refusal(kernel.ErrCharacterDead), &clientv1.Unequip{IdempotencyKey: "k-7", EquipSlot: "weapon"}, pubOf(kernel.ErrCharacterDead)},
+				{errDown, &clientv1.Equip{IdempotencyKey: "k-8", ItemId: leatherCap.ID.String()}, transport.Unavailable},
 			} {
 				time.Sleep(time.Second) // under the inventory limit of 5 a second
 				h.world.failEquips(tt.err)
@@ -1457,7 +1457,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 		part(t, "a malformed item ID is BAD_ID without reaching the world", func() {
 			before, _ := h.world.equipCalls()
 			c.send(wsconn.Message{ReqID: "r-9", Data: &clientv1.Equip{IdempotencyKey: "k-9", ItemId: "nope"}})
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
+			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(transport.BadID.Code) {
 				t.Fatalf("response %+v", r)
 			}
 			if after, _ := h.world.equipCalls(); len(after) != len(before) {
@@ -1498,12 +1498,12 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			func() {
 				for _, tt := range []struct {
 					err  error
-					code kernel.Public
+					code transport.Public
 				}{
-					{refusal(kernel.ErrEnhanceStale), kernel.ErrEnhanceStale.Public()},
-					{refusal(kernel.ErrNotAWeapon), kernel.ErrNotAWeapon.Public()},
-					{refusal(kernel.ErrMaxEnhanced), kernel.ErrMaxEnhanced.Public()},
-					{refusal(kernel.ErrNotEnoughGold), kernel.ErrNotEnoughGold.Public()},
+					{refusal(kernel.ErrEnhanceStale), pubOf(kernel.ErrEnhanceStale)},
+					{refusal(kernel.ErrNotAWeapon), pubOf(kernel.ErrNotAWeapon)},
+					{refusal(kernel.ErrMaxEnhanced), pubOf(kernel.ErrMaxEnhanced)},
+					{refusal(kernel.ErrNotEnoughGold), pubOf(kernel.ErrNotEnoughGold)},
 				} {
 					time.Sleep(time.Second)
 					h.world.failEquips(tt.err)
@@ -1538,7 +1538,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 					},
 				)
 				if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-					r.Code != int32(kernel.BadID.Code) ||
+					r.Code != int32(transport.BadID.Code) ||
 					len(h.world.enhanceCalls()) != before {
 					t.Fatalf("response %+v, calls %d from %d", r, len(h.world.enhanceCalls()), before)
 				}
@@ -1638,7 +1638,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 					time.Sleep(time.Second)
 					c.send(wsconn.Message{ReqID: "h-" + strconv.Itoa(k), Data: m})
 					if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-						r.Code != int32(kernel.ErrItemHeld.Public().Code) {
+						r.Code != int32(pubOf(kernel.ErrItemHeld).Code) {
 						t.Fatalf("held item, message %d: %+v", k, r)
 					}
 				}
@@ -1713,12 +1713,12 @@ func TestUseItemAnswersOnceTheWorldApplies(t *testing.T) {
 		part(t, "a refusal answers the world's rule, or the item module's", func() {
 			for _, tt := range []struct {
 				err  error
-				code kernel.Public
+				code transport.Public
 			}{
-				{refusal(kernel.ErrHPFull), kernel.ErrHPFull.Public()},
-				{refusal(kernel.ErrNotUsable), kernel.ErrNotUsable.Public()}, // the world's and the item module's: one rule in the kernel
-				{refusal(kernel.ErrItemNotFound), kernel.ErrItemNotFound.Public()},
-				{refusal(kernel.ErrCharacterDead), kernel.ErrCharacterDead.Public()},
+				{refusal(kernel.ErrHPFull), pubOf(kernel.ErrHPFull)},
+				{refusal(kernel.ErrNotUsable), pubOf(kernel.ErrNotUsable)}, // the world's and the item module's: one rule in the kernel
+				{refusal(kernel.ErrItemNotFound), pubOf(kernel.ErrItemNotFound)},
+				{refusal(kernel.ErrCharacterDead), pubOf(kernel.ErrCharacterDead)},
 			} {
 				h.world.failUses(tt.err)
 				c.send(
@@ -1749,7 +1749,7 @@ func TestUseItemAnswersOnceTheWorldApplies(t *testing.T) {
 					Data:  &clientv1.UseItem{IdempotencyKey: "k-9", ItemId: "nope", Template: "red_potion"},
 				},
 			)
-			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
+			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(transport.BadID.Code) {
 				t.Fatalf("response %+v", r)
 			}
 			if len(h.world.useCalls()) != before {
@@ -1783,7 +1783,7 @@ func TestAnUnexpectedCommandErrorIsInternalAndLoggedWithItsCause(t *testing.T) {
 			},
 		)
 		r := c.expect("Response").Data.(*clientv1.Response)
-		if r.GetOk() || r.Code != int32(kernel.Internal.Code) || strings.Contains(r.String(), "connection reset") {
+		if r.GetOk() || r.Code != int32(transport.Internal.Code) || strings.Contains(r.String(), "connection reset") {
 			t.Fatalf("response %+v; the cause must stay out of it", r)
 		}
 		got := logs.String()
@@ -1816,7 +1816,7 @@ func TestAnUnansweredInventoryCommandIsUnavailable(t *testing.T) {
 				r := c.expect("Response").Data.(*clientv1.Response)
 				if took := time.Since(
 					began,
-				); r.Code != int32(kernel.Unavailable.Code) || took < 3500*time.Millisecond ||
+				); r.Code != int32(transport.Unavailable.Code) || took < 3500*time.Millisecond ||
 					took >= 4*time.Second {
 					t.Fatalf("response %+v after %v; want unavailable at 3.5 s", r, took)
 				}
@@ -1874,7 +1874,8 @@ func TestAPanicInACommandAnswersInternalAndTheConnectionLivesOn(t *testing.T) {
 		if attrs := attribute.NewSet(root.Attributes()...); !attrs.HasValue("character_id") {
 			t.Fatalf("the span names no character: %v", root.Attributes())
 		}
-		if r := m.Data.(*clientv1.Response); m.ReqID != "r-1" || r.GetOk() || r.Code != int32(kernel.Internal.Code) ||
+		if r := m.Data.(*clientv1.Response); m.ReqID != "r-1" || r.GetOk() ||
+			r.Code != int32(transport.Internal.Code) ||
 			strings.Contains(r.String(), "nil map") {
 			t.Fatalf("response %q %+v; the panic must stay out of it", m.ReqID, r)
 		}
@@ -2131,7 +2132,7 @@ func TestAMalformedItemIDNeverReachesTheItemService(t *testing.T) {
 				Data:  &clientv1.InventoryDiscard{IdempotencyKey: "k", ItemId: "x", Quantity: 1},
 			},
 		)
-		if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(kernel.BadID.Code) {
+		if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() || r.Code != int32(transport.BadID.Code) {
 			t.Fatalf("a malformed item ID: %+v", r)
 		}
 		items.mu.Lock()
@@ -2554,7 +2555,7 @@ func TestChatRouting(t *testing.T) {
 		part(t, "a line on no channel is refused", func() {
 			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Text: "where?"}})
 			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-				r.Code != int32(kernel.ErrBadChatChannel.Public().Code) {
+				r.Code != int32(pubOf(kernel.ErrBadChatChannel).Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
@@ -2567,7 +2568,7 @@ func TestChatRouting(t *testing.T) {
 			)
 			r := ayla.expect("Response")
 			if r.ReqID != "" || r.Data.(*clientv1.Response).GetOk() ||
-				r.Data.(*clientv1.Response).Code != int32(kernel.ErrChatTooLong.Public().Code) {
+				r.Data.(*clientv1.Response).Code != int32(pubOf(kernel.ErrChatTooLong).Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
@@ -2674,7 +2675,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 			} {
 				ayla.send(wsconn.Message{ReqID: "p-x" + string(rune('a'+k)), Data: msg})
 				if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-					r.Code != int32(kernel.BadID.Code) {
+					r.Code != int32(transport.BadID.Code) {
 					t.Fatalf("%T with a malformed id: %+v", msg, r)
 				}
 			}
@@ -2683,7 +2684,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 			fs.mu.Unlock()
 			ayla.send(wsconn.Message{ReqID: "p-y", Data: &clientv1.PartyKick{CharacterId: brunoID.String()}})
 			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-				r.Code != int32(kernel.ErrNotPartyLeader.Public().Code) {
+				r.Code != int32(pubOf(kernel.ErrNotPartyLeader).Code) {
 				t.Fatalf("not leader: %+v", r)
 			}
 			fs.mu.Lock()
@@ -3059,7 +3060,7 @@ func TestAFullQueueAnswersRateLimited(t *testing.T) {
 			if r := c.expect(
 				"Response",
 			); r.ReqID != "s-1" ||
-				r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
+				r.Data.(*clientv1.Response).Code != int32(transport.RateLimited.Code) {
 				t.Fatalf("response %+v, want the skill refused", r)
 			}
 			c.send(wsconn.Message{ReqID: "p-1", Data: &clientv1.PartyLeave{}})
@@ -3096,7 +3097,7 @@ func TestAFullQueueAnswersRateLimited(t *testing.T) {
 			if r := c.expect(
 				"Response",
 			); r.ReqID != "p-3" ||
-				r.Data.(*clientv1.Response).Code != int32(kernel.RateLimited.Code) {
+				r.Data.(*clientv1.Response).Code != int32(transport.RateLimited.Code) {
 				t.Fatalf("response %+v, want the third command refused", r)
 			}
 			c.send(wsconn.Message{Seq: 1, Data: &clientv1.Input{Right: true}})
@@ -3450,18 +3451,18 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			for _, tt := range []struct {
 				rule error
 				msg  proto.Message
-				want kernel.Public
+				want transport.Public
 			}{
-				{kernel.ErrPointsChanged, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 1}}, kernel.ErrPointsChanged.Public()},
-				{kernel.ErrNotEnoughPoints, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 9}}, kernel.ErrNotEnoughPoints.Public()},
-				{kernel.ErrBadPoints, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: -1}}, kernel.ErrBadPoints.Public()},
-				{kernel.ErrNoFreeReset, &clientv1.ResetPoints{ExpectedUnspent: 5}, kernel.ErrNoFreeReset.Public()},
-				{kernel.ErrSkillPointsChanged, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": 1}}, kernel.ErrSkillPointsChanged.Public()},
-				{kernel.ErrNotEnoughSkillPoints, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": 9}}, kernel.ErrNotEnoughSkillPoints.Public()},
-				{kernel.ErrSkillNotLearnable, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"fireball": 1}}, kernel.ErrSkillNotLearnable.Public()},
-				{kernel.ErrSkillLocked, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"charge": 1}}, kernel.ErrSkillLocked.Public()},
-				{kernel.ErrBadSkillPoints, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": -1}}, kernel.ErrBadSkillPoints.Public()},
-				{kernel.ErrInCombat, &clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"}, kernel.ErrInCombat.Public()},
+				{kernel.ErrPointsChanged, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 1}}, pubOf(kernel.ErrPointsChanged)},
+				{kernel.ErrNotEnoughPoints, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: 9}}, pubOf(kernel.ErrNotEnoughPoints)},
+				{kernel.ErrBadPoints, &clientv1.SpendPoints{ExpectedUnspent: 5, Points: &clientv1.Stats{Str: -1}}, pubOf(kernel.ErrBadPoints)},
+				{kernel.ErrNoFreeReset, &clientv1.ResetPoints{ExpectedUnspent: 5}, pubOf(kernel.ErrNoFreeReset)},
+				{kernel.ErrSkillPointsChanged, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": 1}}, pubOf(kernel.ErrSkillPointsChanged)},
+				{kernel.ErrNotEnoughSkillPoints, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": 9}}, pubOf(kernel.ErrNotEnoughSkillPoints)},
+				{kernel.ErrSkillNotLearnable, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"fireball": 1}}, pubOf(kernel.ErrSkillNotLearnable)},
+				{kernel.ErrSkillLocked, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"charge": 1}}, pubOf(kernel.ErrSkillLocked)},
+				{kernel.ErrBadSkillPoints, &clientv1.SpendSkillPoints{ExpectedUnspent: 4, Points: map[string]int32{"strike": -1}}, pubOf(kernel.ErrBadSkillPoints)},
+				{kernel.ErrInCombat, &clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"}, pubOf(kernel.ErrInCombat)},
 			} {
 				time.Sleep(time.Second) // under the points limit of 2 a second
 				h.world.failPoints(refusal(tt.rule))
@@ -3507,7 +3508,7 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				if r := c.expect(
 					"Response",
 				); r.ReqID != "u-nan" || r.Data.(*clientv1.Response).GetOk() ||
-					r.Data.(*clientv1.Response).Code != int32(kernel.MalformedBody.Code) {
+					r.Data.(*clientv1.Response).Code != int32(transport.MalformedBody.Code) {
 					t.Fatalf("response %+v, want MALFORMED_BODY to an aim that is not a number", r)
 				}
 				if casts := h.world.castCalls(); len(casts) != 1 {
@@ -3515,16 +3516,16 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				}
 				for _, tt := range []struct {
 					rule error
-					want kernel.Public
+					want transport.Public
 				}{
-					{kernel.ErrSkillNotLearned, kernel.ErrSkillNotLearned.Public()},
-					{kernel.ErrSkillPassive, kernel.ErrSkillPassive.Public()},
-					{kernel.ErrNotInTown, kernel.ErrNotInTown.Public()},
-					{kernel.ErrSkillCoolingDown, kernel.ErrSkillCoolingDown.Public()},
-					{kernel.ErrNotEnoughEnergy, kernel.ErrNotEnoughEnergy.Public()},
-					{kernel.ErrSkillWaiting, kernel.ErrSkillWaiting.Public()},
-					{kernel.ErrCantAct, kernel.ErrCantAct.Public()},
-					{kernel.ErrSilenced, kernel.ErrSilenced.Public()},
+					{kernel.ErrSkillNotLearned, pubOf(kernel.ErrSkillNotLearned)},
+					{kernel.ErrSkillPassive, pubOf(kernel.ErrSkillPassive)},
+					{kernel.ErrNotInTown, pubOf(kernel.ErrNotInTown)},
+					{kernel.ErrSkillCoolingDown, pubOf(kernel.ErrSkillCoolingDown)},
+					{kernel.ErrNotEnoughEnergy, pubOf(kernel.ErrNotEnoughEnergy)},
+					{kernel.ErrSkillWaiting, pubOf(kernel.ErrSkillWaiting)},
+					{kernel.ErrCantAct, pubOf(kernel.ErrCantAct)},
+					{kernel.ErrSilenced, pubOf(kernel.ErrSilenced)},
 				} {
 					time.Sleep(time.Second) // under the skill limit of 5 a second
 					h.world.failCasts(refusal(tt.rule))
@@ -3554,12 +3555,12 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				}
 				for _, tt := range []struct {
 					rule error
-					want kernel.Public
+					want transport.Public
 				}{
-					{kernel.ErrTeleportDead, kernel.ErrTeleportDead.Public()},
-					{kernel.ErrTeleportBusy, kernel.ErrTeleportBusy.Public()},
-					{kernel.ErrTeleportUnknownWaypoint, kernel.ErrTeleportUnknownWaypoint.Public()},
-					{kernel.ErrTeleportNotFound, kernel.ErrTeleportNotFound.Public()},
+					{kernel.ErrTeleportDead, pubOf(kernel.ErrTeleportDead)},
+					{kernel.ErrTeleportBusy, pubOf(kernel.ErrTeleportBusy)},
+					{kernel.ErrTeleportUnknownWaypoint, pubOf(kernel.ErrTeleportUnknownWaypoint)},
+					{kernel.ErrTeleportNotFound, pubOf(kernel.ErrTeleportNotFound)},
 				} {
 					time.Sleep(time.Second) // under the teleport limit of 2 a second
 					h.world.failTeleports(refusal(tt.rule))
@@ -3589,12 +3590,12 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				}
 				for _, tt := range []struct {
 					rule error
-					want kernel.Public
+					want transport.Public
 				}{
-					{kernel.ErrNotARegion, kernel.ErrNotARegion.Public()},
-					{kernel.ErrSameChannel, kernel.ErrSameChannel.Public()},
-					{kernel.ErrNoSuchChannel, kernel.ErrNoSuchChannel.Public()},
-					{kernel.ErrChannelFull, kernel.ErrChannelFull.Public()},
+					{kernel.ErrNotARegion, pubOf(kernel.ErrNotARegion)},
+					{kernel.ErrSameChannel, pubOf(kernel.ErrSameChannel)},
+					{kernel.ErrNoSuchChannel, pubOf(kernel.ErrNoSuchChannel)},
+					{kernel.ErrChannelFull, pubOf(kernel.ErrChannelFull)},
 				} {
 					time.Sleep(time.Second)
 					h.world.failTeleports(refusal(tt.rule))
@@ -3653,12 +3654,12 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 			}
 			for _, tt := range []struct {
 				rule error
-				want kernel.Public
+				want transport.Public
 			}{
-				{kernel.ErrPromotionConditionsUnmet, kernel.ErrPromotionConditionsUnmet.Public()},
-				{kernel.ErrNotYourNextClass, kernel.ErrNotYourNextClass.Public()},
-				{kernel.ErrNpcOutOfReach, kernel.ErrNpcOutOfReach.Public()},
-				{kernel.ErrNotAtAGate, kernel.ErrNotAtAGate.Public()},
+				{kernel.ErrPromotionConditionsUnmet, pubOf(kernel.ErrPromotionConditionsUnmet)},
+				{kernel.ErrNotYourNextClass, pubOf(kernel.ErrNotYourNextClass)},
+				{kernel.ErrNpcOutOfReach, pubOf(kernel.ErrNpcOutOfReach)},
+				{kernel.ErrNotAtAGate, pubOf(kernel.ErrNotAtAGate)},
 			} {
 				time.Sleep(time.Second) // under the dialog limit
 				h.world.failPromotes(refusal(tt.rule))
@@ -3840,17 +3841,17 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 			for _, tt := range []struct {
 				err  error
 				msg  proto.Message
-				want kernel.Public
+				want transport.Public
 			}{
-				{refusal(kernel.ErrNpcOutOfReach), &clientv1.Talk{NpcId: "town_guide"}, kernel.ErrNpcOutOfReach.Public()},
-				{refusal(kernel.ErrQuestUnavailable), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "nope"}, kernel.ErrQuestUnavailable.Public()},
-				{refusal(kernel.ErrQuestConditionsUnmet), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrQuestConditionsUnmet.Public()},
-				{refusal(kernel.ErrQuestAlreadyActive), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrQuestAlreadyActive.Public()},
-				{refusal(kernel.ErrQuestAlreadyFinished), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "slime_cleanup"}, kernel.ErrQuestAlreadyFinished.Public()},
-				{refusal(kernel.ErrTooManyQuests), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrTooManyQuests.Public()},
-				{refusal(kernel.ErrQuestNotReady), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrQuestNotReady.Public()},
-				{refusal(kernel.ErrNotEnoughItems), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrNotEnoughItems.Public()},
-				{refusal(kernel.ErrUseTabFull), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, kernel.ErrUseTabFull.Public()},
+				{refusal(kernel.ErrNpcOutOfReach), &clientv1.Talk{NpcId: "town_guide"}, pubOf(kernel.ErrNpcOutOfReach)},
+				{refusal(kernel.ErrQuestUnavailable), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "nope"}, pubOf(kernel.ErrQuestUnavailable)},
+				{refusal(kernel.ErrQuestConditionsUnmet), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrQuestConditionsUnmet)},
+				{refusal(kernel.ErrQuestAlreadyActive), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrQuestAlreadyActive)},
+				{refusal(kernel.ErrQuestAlreadyFinished), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "slime_cleanup"}, pubOf(kernel.ErrQuestAlreadyFinished)},
+				{refusal(kernel.ErrTooManyQuests), &clientv1.AcceptQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrTooManyQuests)},
+				{refusal(kernel.ErrQuestNotReady), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrQuestNotReady)},
+				{refusal(kernel.ErrNotEnoughItems), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrNotEnoughItems)},
+				{refusal(kernel.ErrUseTabFull), &clientv1.HandInQuest{NpcId: "town_guide", QuestId: "sticky_samples"}, pubOf(kernel.ErrUseTabFull)},
 			} {
 				time.Sleep(time.Second) // under the dialog limit of 5 a second
 				h.world.failQuests(tt.err)
@@ -3875,7 +3876,7 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				m := c.expect("Response")
 				answers[m.ReqID] = m.Data.(*clientv1.Response).GetCode()
 			}
-			if answers["t-5"] != int32(kernel.RateLimited.Code) || answers["t-0"] != 0 || answers["t-4"] != 0 ||
+			if answers["t-5"] != int32(transport.RateLimited.Code) || answers["t-0"] != 0 || answers["t-4"] != 0 ||
 				len(answers) != 6 {
 				t.Fatalf("answers %v", answers)
 			}
@@ -3998,7 +3999,7 @@ func TestTheWardrobesCommands(t *testing.T) {
 					answer = r
 				}
 			}
-			if answer == nil || answer.GetOk() || answer.Code != int32(kernel.ErrPieceCollected.Public().Code) {
+			if answer == nil || answer.GetOk() || answer.Code != int32(pubOf(kernel.ErrPieceCollected).Code) {
 				t.Fatalf("response %+v", answer)
 			}
 			items.err = nil
@@ -4035,7 +4036,7 @@ func TestTheWardrobesCommands(t *testing.T) {
 			h.world.failEquips(refusal(kernel.ErrInCombat))
 			c.send(wsconn.Message{ReqID: "l-2", Data: &clientv1.SetLook{IdempotencyKey: "k-4", Look: &clientv1.Look{}}})
 			if r := c.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-				r.Code != int32(kernel.ErrInCombat.Public().Code) {
+				r.Code != int32(pubOf(kernel.ErrInCombat).Code) {
 				t.Fatalf("response %+v", r)
 			}
 			h.world.failEquips(nil)
@@ -4113,7 +4114,7 @@ func TestTheShopsCommands(t *testing.T) {
 				time.Sleep(time.Second)
 				c.send(wsconn.Message{ReqID: "o-" + strconv.Itoa(i), Data: m})
 				r := c.expect("Response").Data.(*clientv1.Response)
-				if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrNpcOutOfReach).Code) {
+				if r.GetOk() || r.GetCode() != int32(pubOf(kernel.ErrNpcOutOfReach).Code) {
 					t.Fatalf("%T out of reach: %+v", m, r)
 				}
 			}
@@ -4235,7 +4236,7 @@ func TestTheMarketsCommands(t *testing.T) {
 				},
 			)
 			r := c.expect("Response").Data.(*clientv1.Response)
-			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
+			if r.GetOk() || r.GetCode() != int32(pubOf(kernel.ErrListingGone).Code) {
 				t.Fatalf("a refused buy: %+v", r)
 			}
 			time.Sleep(time.Second)
@@ -4250,7 +4251,7 @@ func TestTheMarketsCommands(t *testing.T) {
 				},
 			)
 			r = c.expect("Response").Data.(*clientv1.Response)
-			if r.GetOk() || r.GetCode() != int32(failure.PublicOf(kernel.ErrListingGone).Code) {
+			if r.GetOk() || r.GetCode() != int32(pubOf(kernel.ErrListingGone).Code) {
 				t.Fatalf("a bad listing ID: %+v", r)
 			}
 		})

@@ -1,16 +1,14 @@
-// Every kernel rule has a reason of its own: the call metrics and the client codes tell failures apart by it.
+// Every kernel rule has exactly one row, in a handler: what a client reads it as.
 
 package rules_test
 
 import (
 	"fmt"
 	"go/ast"
-	"go/constant"
 	"go/parser"
 	"go/token"
 	"go/types"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -18,79 +16,66 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// callCodes are the codes a facade call ends with besides a rule's reason (internal/facade), so no rule takes one.
-var callCodes = []string{"ok", "unavailable", "canceled", "internal"}
-
-var snakeCase = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
-
-// ruleProblems lists each call to home's NewRule or Declare, in the packages loaded, outside home or with a reason that is not a constant, not snake case, a call code or another rule's; home must declare one.
-// A rule's reason is NewRule's first argument, and Declare's name in lower case.
-func ruleProblems(pkgs []*packages.Package, home string) ([]string, error) {
+// rowProblems lists each exported rule of home (a *Rule) with no row, or with more than one, in the packages loaded, and each row that names no rule of home: a row is a call to rowsPkg's Declare or Reuse, whose first argument is the rule.
+// home must declare a rule and a row must be found, so a renamed package can't pass with nothing checked.
+func rowProblems(pkgs []*packages.Package, home, rowsPkg string) ([]string, error) {
 	var out []string
-	named := map[string]string{} // reason: where the first rule named it
-	loaded, rules := false, 0    // whether home loaded, and the rules it declares
+	rules := map[string]bool{} // the exported rules home declares
+	rowsAt := map[string]int{} // rule name: how many rows name it
+	found := 0
 	for _, p := range pkgs {
-		loaded = loaded || p.PkgPath == home
+		if p.PkgPath == home {
+			for _, name := range p.Types.Scope().Names() {
+				v, ok := p.Types.Scope().Lookup(name).(*types.Var)
+				if !ok || !token.IsExported(name) {
+					continue
+				}
+				if ptr, ok := v.Type().(*types.Pointer); ok {
+					if n, ok := ptr.Elem().(*types.Named); ok && n.Obj().Name() == "Rule" &&
+						n.Obj().Pkg().Path() == home {
+						rules[name] = true
+					}
+				}
+			}
+		}
 		for _, f := range p.Syntax {
 			ast.Inspect(f, func(n ast.Node) bool {
 				call, ok := n.(*ast.CallExpr)
-				if !ok {
+				if !ok ||
+					!calls(p.TypesInfo, call.Fun, rowsPkg+".Declare") &&
+						!calls(p.TypesInfo, call.Fun, rowsPkg+".Reuse") {
 					return true
 				}
-				reasonAt, lower := 0, false
-				switch {
-				case calls(p.TypesInfo, call.Fun, home+".NewRule"):
-				case calls(p.TypesInfo, call.Fun, home+".Declare"):
-					reasonAt, lower = 1, true
-				default:
-					return true
-				}
+				found++
 				at := p.Fset.Position(call.Pos())
 				where := fmt.Sprintf("%s:%d", at.Filename[strings.LastIndex(at.Filename, "/")+1:], at.Line)
-				if p.PkgPath != home {
-					out = append(
-						out,
-						fmt.Sprintf(
-							"%s (%s) declares a rule: rules live in %s, where their reasons are checked together",
-							p.PkgPath,
-							where,
-							home,
-						),
-					)
-				} else {
-					rules++
+				sel, ok := call.Args[0].(*ast.SelectorExpr)
+				var v *types.Var
+				if ok {
+					v, _ = p.TypesInfo.Uses[sel.Sel].(*types.Var)
 				}
-				tv := p.TypesInfo.Types[call.Args[reasonAt]]
-				if tv.Value == nil || tv.Value.Kind() != constant.String {
-					out = append(out, where+": a rule's reason is a constant string")
+				if v == nil || v.Pkg() == nil || v.Pkg().Path() != home {
+					out = append(out, where+": a row names no rule of "+home)
 					return true
 				}
-				reason := constant.StringVal(tv.Value)
-				if lower {
-					reason = strings.ToLower(reason)
-				}
-				switch first, taken := named[reason]; {
-				case taken:
-					out = append(
-						out,
-						fmt.Sprintf("%s: %s is already the reason of the rule at %s", where, reason, first),
-					)
-				case slices.Contains(callCodes, reason):
-					out = append(out, fmt.Sprintf("%s: %s is a code a call ends with", where, reason))
-				case !snakeCase.MatchString(reason):
-					out = append(out, fmt.Sprintf("%s: %q is not snake case", where, reason))
-				default:
-					named[reason] = where
-				}
+				rowsAt[v.Name()]++
 				return true
 			})
 		}
 	}
 	switch {
-	case !loaded:
-		return nil, fmt.Errorf("%s isn't among the packages loaded", home)
-	case rules == 0:
-		return nil, fmt.Errorf("%s declares no rule with NewRule or Declare: were they renamed?", home)
+	case len(rules) == 0:
+		return nil, fmt.Errorf("%s declares no rule: was it renamed?", home)
+	case found == 0:
+		return nil, fmt.Errorf("no row calls %s.Declare or Reuse: were they renamed?", rowsPkg)
+	}
+	for name := range rules {
+		switch n := rowsAt[name]; {
+		case n == 0:
+			out = append(out, name+" has no row: the transport would answer it as internal")
+		case n > 1:
+			out = append(out, fmt.Sprintf("%s has %d rows: a rule has exactly one", name, n))
+		}
 	}
 	slices.Sort(out)
 	return out, nil
@@ -111,57 +96,53 @@ func calls(info *types.Info, fun ast.Expr, fullName string) bool {
 	return ok && fn.FullName() == fullName
 }
 
-// The check reports a reason taken twice, a call code, a reason that isn't snake case or a constant, and a rule declared outside its package.
-func TestTheCheckFindsEveryBadRule(t *testing.T) {
-	const k = "finga/test/rules/testdata/kernelrules/k"
-	pkgs, err := load(".", false, "./testdata/kernelrules/...")
+// The check reports a rule with no row, a rule with two, and a row that names no rule.
+func TestTheCheckFindsEveryBadRow(t *testing.T) {
+	pkgs, err := load(".", false, "./testdata/errorrows/...")
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ruleProblems(pkgs, k)
+	got, err := rowProblems(pkgs, "finga/test/rules/testdata/errorrows/k", "finga/test/rules/testdata/errorrows/rows")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
-		`finga/test/rules/testdata/kernelrules/other (other.go:7) declares a rule: rules live in finga/test/rules/testdata/kernelrules/k, where their reasons are checked together`,
-		`k.go:20: sold_out is already the reason of the rule at k.go:19`,
-		`k.go:21: ok is a code a call ends with`,
-		`k.go:22: "Bad Name" is not snake case`,
-		`k.go:23: a rule's reason is a constant string`,
-		`k.go:24: fine is already the reason of the rule at k.go:18`,
+		"ErrMissing has no row: the transport would answer it as internal",
+		"ErrTwice has 2 rows: a rule has exactly one",
+		"handler.go:18: a row names no rule of finga/test/rules/testdata/errorrows/k",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
-// A load that misses the rules' package, or finds no rule in it, fails rather than passing with nothing checked.
+// A load that misses the rules' package or the rows, or finds none, fails rather than passing with nothing checked.
 func TestTheCheckFailsOnAnEmptyLoad(t *testing.T) {
-	const k = "finga/test/rules/testdata/kernelrules/k"
+	const k, rows = "finga/test/rules/testdata/errorrows/k", "finga/test/rules/testdata/errorrows/rows"
 	for name, tt := range map[string]struct {
-		patterns []string
-		home     string
+		patterns   []string
+		home, rows string
 	}{
-		"home not loaded": {[]string{"./testdata/kernelrules/other"}, k},
-		"home renamed":    {[]string{"./testdata/kernelrules/..."}, k + "x"},
+		"home not loaded": {[]string{"./testdata/errorrows/handler"}, k + "x", rows},
+		"rows renamed":    {[]string{"./testdata/errorrows/..."}, k, rows + "x"},
 	} {
 		pkgs, err := load(".", false, tt.patterns...)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := ruleProblems(pkgs, tt.home); err == nil {
+		if _, err := rowProblems(pkgs, tt.home, tt.rows); err == nil {
 			t.Errorf("%s: the check passed", name)
 		}
 	}
 }
 
-func TestEachRuleHasAReasonOfItsOwn(t *testing.T) {
+func TestEachRuleHasOneRow(t *testing.T) {
 	t.Parallel()
 	pkgs, err := wholeModule()
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := ruleProblems(built(pkgs), "finga/internal/model/kernel")
+	got, err := rowProblems(built(pkgs), "finga/internal/model/kernel", "finga/internal/handler/transport")
 	if err != nil {
 		t.Fatal(err)
 	}

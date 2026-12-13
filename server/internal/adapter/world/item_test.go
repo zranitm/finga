@@ -353,7 +353,7 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	badRoll, _ := kernel.ReasonOf(kernel.ErrBadRoll)
+	badRoll := kernel.ErrBadRoll.Error()
 	want := model.Granted{
 		Outcomes: []model.GrantOutcome{
 			{Kind: model.GrantAdded},

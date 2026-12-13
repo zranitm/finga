@@ -3,9 +3,6 @@ package transport
 import (
 	"encoding/json"
 
-	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,17 +11,29 @@ const (
 	causeKey   = "finga.internal_cause"
 )
 
-// WriteError answers err as failure.PublicOf maps it; the error's text never reaches the body, only the request log.
+// errorsKey is where the REST middleware keeps the table WriteError reads.
+const errorsKey = "finga.errors"
+
+// withErrors gives the request's handlers the table that says what an error reads as.
+func withErrors(t *ErrorTable) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Set(errorsKey, t)
+		c.Next()
+	}
+}
+
+// WriteError answers err as the error table maps it; the error's text never reaches the body, only the request log.
 func WriteError(c *gin.Context, err error) {
-	p := failure.PublicOf(err)
-	if failure.IsInternal(p) || p == kernel.Unavailable {
+	t, _ := c.MustGet(errorsKey).(*ErrorTable)
+	p := t.PublicOf(err)
+	if IsInternal(p) || p == Unavailable {
 		c.Set(causeKey, err)
 	}
 	WritePublic(c, p)
 }
 
 // WritePublic sends p and notes it for the request log.
-func WritePublic(c *gin.Context, p kernel.Public) {
+func WritePublic(c *gin.Context, p Public) {
 	c.Set(refusalKey, p)
 	WriteJSON(c, p.Status, ErrorResponse{Code: p.Code, Message: p.Message})
 }

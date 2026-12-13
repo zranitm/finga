@@ -22,6 +22,8 @@ import (
 	migrateapp "finga/cmd/migrate/app"
 	"finga/config"
 	"finga/internal/application/item"
+	handleritem "finga/internal/handler/item"
+	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
@@ -221,7 +223,11 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
+	errs, err := transport.NewErrorTable(handleritem.ErrorRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls, err := m.Calls(facade.Rules{ReasonOf: errs.ReasonOf, Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}

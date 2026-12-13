@@ -51,7 +51,7 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	calls, err := m.Calls(facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal})
+	calls, err := m.Calls(facade.Rules{Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}

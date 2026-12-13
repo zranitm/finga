@@ -132,7 +132,7 @@ func decode(t *testing.T, rec *httptest.ResponseRecorder, into any) {
 	}
 }
 
-func assertError(t *testing.T, rec *httptest.ResponseRecorder, status int, want kernel.Public) {
+func assertError(t *testing.T, rec *httptest.ResponseRecorder, status int, want transport.Public) {
 	t.Helper()
 	if rec.Code != status {
 		t.Fatalf("status %d, want %d: %s", rec.Code, status, rec.Body.String())
@@ -152,46 +152,46 @@ var errorRows = []struct {
 	name   string
 	err    error
 	status int
-	code   kernel.Public
+	code   transport.Public
 }{
 	{
 		"bad input is 400 with its own code",
 		fmt.Errorf("%w: too short", kernel.ErrBadPassword),
 		http.StatusBadRequest,
-		kernel.ErrBadPassword.Public(),
+		pubOf(kernel.ErrBadPassword),
 	},
-	{"unauthenticated is 401", errUnauthenticated, http.StatusUnauthorized, kernel.ErrUnauthenticated.Public()},
+	{"unauthenticated is 401", errUnauthenticated, http.StatusUnauthorized, pubOf(kernel.ErrUnauthenticated)},
 	{
 		"a missing character is 404 CHARACTER_NOT_FOUND",
 		fmt.Errorf("%w: no such row", kernel.ErrCharacterNotFound),
 		http.StatusNotFound,
-		kernel.ErrCharacterNotFound.Public(),
+		pubOf(kernel.ErrCharacterNotFound),
 	},
 	{
 		"a taken username is 409 USERNAME_TAKEN",
 		fmt.Errorf("%w: unique violation", kernel.ErrUsernameTaken),
 		http.StatusConflict,
-		kernel.ErrUsernameTaken.Public(),
+		pubOf(kernel.ErrUsernameTaken),
 	},
 	{
 		"too many logins is 429 LOGIN_RATE_LIMITED",
 		fmt.Errorf("%w: 5 in a minute", kernel.ErrLoginRateLimited),
 		http.StatusTooManyRequests,
-		kernel.ErrLoginRateLimited.Public(),
+		pubOf(kernel.ErrLoginRateLimited),
 	},
 	{
 		"a module out of reach is 503 unavailable",
 		fmt.Errorf("%w: connection refused", transient.ErrUnavailable),
 		http.StatusServiceUnavailable,
-		kernel.Unavailable,
+		transport.Unavailable,
 	},
 	{
 		"a wrapped error keeps its code and hides its cause",
 		fmt.Errorf("create: %w", fmt.Errorf("%w: %w", kernel.ErrNameTaken, errInternal)),
 		http.StatusConflict,
-		kernel.ErrNameTaken.Public(),
+		pubOf(kernel.ErrNameTaken),
 	},
-	{"a plain error is 500 internal without its text", errInternal, http.StatusInternalServerError, kernel.Internal},
+	{"a plain error is 500 internal without its text", errInternal, http.StatusInternalServerError, transport.Internal},
 }
 
 func TestRegister(t *testing.T) {
@@ -227,15 +227,15 @@ func TestRegister(t *testing.T) {
 		tests := []struct {
 			name string
 			body string
-			code kernel.Public
+			code transport.Public
 		}{
-			{"not JSON", `{username`, kernel.MalformedBody},
-			{"wrong type", `{"username":1,"password":"x"}`, kernel.MalformedBody},
-			{"missing username", `{"password":"correct horse"}`, kernel.MissingField},
-			{"missing password", `{"username":"alice"}`, kernel.MissingField},
-			{"empty body", ``, kernel.MalformedBody},
-			{"unknown field", `{"username":"alice","password":"correct horse","admin":true}`, kernel.MalformedBody},
-			{"two JSON documents", `{"username":"alice","password":"correct horse"}{}`, kernel.MalformedBody},
+			{"not JSON", `{username`, transport.MalformedBody},
+			{"wrong type", `{"username":1,"password":"x"}`, transport.MalformedBody},
+			{"missing username", `{"password":"correct horse"}`, transport.MissingField},
+			{"missing password", `{"username":"alice"}`, transport.MissingField},
+			{"empty body", ``, transport.MalformedBody},
+			{"unknown field", `{"username":"alice","password":"correct horse","admin":true}`, transport.MalformedBody},
+			{"two JSON documents", `{"username":"alice","password":"correct horse"}{}`, transport.MalformedBody},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -247,7 +247,12 @@ func TestRegister(t *testing.T) {
 	t.Run("an oversized body is 413", func(t *testing.T) {
 		h := newRestHarness()
 		big := `{"username":"alice","password":"` + strings.Repeat("p", 70*1024) + `"}`
-		assertError(t, h.do("POST", "/api/accounts", big, nil), http.StatusRequestEntityTooLarge, kernel.BodyTooLarge)
+		assertError(
+			t,
+			h.do("POST", "/api/accounts", big, nil),
+			http.StatusRequestEntityTooLarge,
+			transport.BodyTooLarge,
+		)
 	})
 	t.Run("module errors", func(t *testing.T) {
 		for _, tt := range errorRows {
@@ -302,7 +307,7 @@ func TestLogin(t *testing.T) {
 			t,
 			h.do("POST", "/api/sessions", `{"username":"alice"}`, nil),
 			http.StatusBadRequest,
-			kernel.MissingField,
+			transport.MissingField,
 		)
 	})
 	t.Run("module errors", func(t *testing.T) {
@@ -338,7 +343,7 @@ func TestLogout(t *testing.T) {
 			t,
 			h.do("DELETE", "/api/sessions/current", "", nil),
 			http.StatusUnauthorized,
-			kernel.ErrUnauthenticated.Public(),
+			pubOf(kernel.ErrUnauthenticated),
 		)
 	})
 }
@@ -362,7 +367,7 @@ func TestAuthentication(t *testing.T) {
 				headers["Authorization"] = tt.header
 			}
 			rec := h.do("GET", "/api/characters", "", headers)
-			assertError(t, rec, http.StatusUnauthorized, kernel.ErrUnauthenticated.Public())
+			assertError(t, rec, http.StatusUnauthorized, pubOf(kernel.ErrUnauthenticated))
 			if rec.Header().Get("WWW-Authenticate") != "Bearer" {
 				t.Fatalf("WWW-Authenticate %q", rec.Header().Get("WWW-Authenticate"))
 			}
@@ -371,7 +376,7 @@ func TestAuthentication(t *testing.T) {
 	t.Run("a session store failure is 500, not 401", func(t *testing.T) {
 		h := newRestHarness()
 		h.accounts.validate = func(string) (account.Principal, error) { return account.Principal{}, errInternal }
-		assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusInternalServerError, kernel.Internal)
+		assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusInternalServerError, transport.Internal)
 	})
 	t.Run("bearer is matched regardless of case", func(t *testing.T) {
 		h := newRestHarness()
@@ -441,15 +446,19 @@ func TestCharacters(t *testing.T) {
 		tests := []struct {
 			name string
 			body string
-			code kernel.Public
+			code transport.Public
 		}{
-			{"missing name", `{}`, kernel.MissingField},
-			{"a class, which a new character can't choose", `{"name":"Ayla","class":"warrior"}`, kernel.MalformedBody},
-			{"not JSON", `nope`, kernel.MalformedBody},
-			{"a second document", `{"name":"Ayla"}{}`, kernel.MalformedBody},
-			{"a stray bracket after it", `{"name":"Ayla"}]`, kernel.MalformedBody},
-			{"a number after it", `{"name":"Ayla"}5`, kernel.MalformedBody},
-			{"garbage after it", `{"name":"Ayla"} garbage`, kernel.MalformedBody},
+			{"missing name", `{}`, transport.MissingField},
+			{
+				"a class, which a new character can't choose",
+				`{"name":"Ayla","class":"warrior"}`,
+				transport.MalformedBody,
+			},
+			{"not JSON", `nope`, transport.MalformedBody},
+			{"a second document", `{"name":"Ayla"}{}`, transport.MalformedBody},
+			{"a stray bracket after it", `{"name":"Ayla"}]`, transport.MalformedBody},
+			{"a number after it", `{"name":"Ayla"}5`, transport.MalformedBody},
+			{"garbage after it", `{"name":"Ayla"} garbage`, transport.MalformedBody},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -483,9 +492,14 @@ func TestCharacters(t *testing.T) {
 			t,
 			h.do("PUT", "/api/characters/nope/skill-bar", `{"slots":[]}`, authed()),
 			http.StatusBadRequest,
-			kernel.BadID,
+			transport.BadID,
 		)
-		assertError(t, h.do("PUT", path, `{"slots":"strike"}`, authed()), http.StatusBadRequest, kernel.MalformedBody)
+		assertError(
+			t,
+			h.do("PUT", path, `{"slots":"strike"}`, authed()),
+			http.StatusBadRequest,
+			transport.MalformedBody,
+		)
 		h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error {
 			return fmt.Errorf("%w: unknown skill fireball", kernel.ErrBadSkillBar)
 		}
@@ -493,7 +507,7 @@ func TestCharacters(t *testing.T) {
 			t,
 			h.do("PUT", path, `{"slots":["fireball","","","","","","",""]}`, authed()),
 			http.StatusBadRequest,
-			kernel.ErrBadSkillBar.Public(),
+			pubOf(kernel.ErrBadSkillBar),
 		)
 	})
 	t.Run("module errors", func(t *testing.T) {
@@ -669,7 +683,7 @@ func TestSettings(t *testing.T) {
 			t,
 			h.do("PUT", "/api/settings", `{"keys":{"attack":"Enter"}}`, authed()),
 			http.StatusBadRequest,
-			kernel.ErrBadKeyBindings.Public(),
+			pubOf(kernel.ErrBadKeyBindings),
 		)
 	})
 	t.Run("a zoom past its ends is the module's rule", func(t *testing.T) {
@@ -681,7 +695,7 @@ func TestSettings(t *testing.T) {
 			t,
 			h.do("PUT", "/api/settings", `{"zoom":2}`, authed()),
 			http.StatusBadRequest,
-			kernel.ErrBadZoom.Public(),
+			pubOf(kernel.ErrBadZoom),
 		)
 	})
 	t.Run("write with a setting the server doesn't know, such as the presets' control_preset", func(t *testing.T) {
@@ -690,7 +704,7 @@ func TestSettings(t *testing.T) {
 			t,
 			h.do("PUT", "/api/settings", `{"control_preset":"wasd"}`, authed()),
 			http.StatusBadRequest,
-			kernel.MalformedBody,
+			transport.MalformedBody,
 		)
 	})
 	t.Run("module errors", func(t *testing.T) {
@@ -887,7 +901,7 @@ func TestPanicIsContained(t *testing.T) {
 		panic("kaboom: secret detail")
 	}
 	rec := h.do("GET", "/api/characters", "", authed())
-	assertError(t, rec, http.StatusInternalServerError, kernel.Internal)
+	assertError(t, rec, http.StatusInternalServerError, transport.Internal)
 	if strings.Contains(rec.Body.String(), "kaboom") {
 		t.Fatal("panic text reached the response")
 	}
@@ -930,8 +944,8 @@ func TestRequestLog(t *testing.T) {
 	if strings.Contains(h.logs.String(), goodToken) {
 		t.Fatal("the token reached a log line")
 	}
-	if lines[0]["code"] != nil || lines[1]["code"] != float64(kernel.ErrUnauthenticated.Public().Code) ||
-		lines[1]["refusal"] != kernel.ErrUnauthenticated.Public().Name ||
+	if lines[0]["code"] != nil || lines[1]["code"] != float64(pubOf(kernel.ErrUnauthenticated).Code) ||
+		lines[1]["refusal"] != pubOf(kernel.ErrUnauthenticated).Name ||
 		lines[1]["err"] != nil {
 		t.Fatalf("a success carries no code, a refusal its own and no cause: %v / %v", lines[0], lines[1])
 	}
@@ -942,12 +956,13 @@ func TestRequestLogCarriesTheCauseOfAnUnexpectedError(t *testing.T) {
 	h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
 		return nil, fmt.Errorf("list characters: %w", errInternal)
 	}
-	assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusInternalServerError, kernel.Internal)
+	assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusInternalServerError, transport.Internal)
 	var l map[string]any
 	if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
 		t.Fatalf("log %q: %v", h.logs.String(), err)
 	}
-	if l["level"] != "ERROR" || l["code"] != float64(kernel.Internal.Code) || l["refusal"] != kernel.Internal.Name ||
+	if l["level"] != "ERROR" || l["code"] != float64(transport.Internal.Code) ||
+		l["refusal"] != transport.Internal.Name ||
 		l["err"] != "list characters: pq: connection reset" {
 		t.Fatalf("log line %v, want level ERROR, code internal and the cause", l)
 	}
@@ -958,13 +973,13 @@ func TestAServiceDownAnswers503AndWarns(t *testing.T) {
 	h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
 		return nil, fmt.Errorf("%w: connection refused", transient.ErrUnavailable)
 	}
-	assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusServiceUnavailable, kernel.Unavailable)
+	assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusServiceUnavailable, transport.Unavailable)
 	var l map[string]any
 	if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
 		t.Fatalf("log %q: %v", h.logs.String(), err)
 	}
-	if l["level"] != "WARN" || l["code"] != float64(kernel.Unavailable.Code) ||
-		l["refusal"] != kernel.Unavailable.Name ||
+	if l["level"] != "WARN" || l["code"] != float64(transport.Unavailable.Code) ||
+		l["refusal"] != transport.Unavailable.Name ||
 		l["err"] == nil {
 		t.Fatalf("log line %v, want level WARN, code unavailable and the cause", l)
 	}
@@ -1002,7 +1017,7 @@ func TestLogoutEverywhere(t *testing.T) {
 			t,
 			h.do("DELETE", "/api/sessions", "", nil),
 			http.StatusUnauthorized,
-			kernel.ErrUnauthenticated.Public(),
+			pubOf(kernel.ErrUnauthenticated),
 		)
 	})
 }
@@ -1013,7 +1028,12 @@ func TestAnAbandonedCallAnswers503AndWarns(t *testing.T) {
 		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
 			return nil, fmt.Errorf("list characters: %w", cause)
 		}
-		assertError(t, h.do("GET", "/api/characters", "", authed()), http.StatusServiceUnavailable, kernel.Unavailable)
+		assertError(
+			t,
+			h.do("GET", "/api/characters", "", authed()),
+			http.StatusServiceUnavailable,
+			transport.Unavailable,
+		)
 		var l map[string]any
 		if err := json.Unmarshal([]byte(strings.TrimSpace(h.logs.String())), &l); err != nil {
 			t.Fatalf("%s: log %q: %v", name, h.logs.String(), err)

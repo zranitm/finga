@@ -25,7 +25,7 @@ const (
 	codeInternal    = "internal"
 )
 
-// Rules are what a call's error means to the game, which the wiring gives the calls so the package knows no game: the reason of the rule an error breaks, and the error a panic becomes.
+// Rules are what a call's error means to the game, which the wiring gives the calls so the package knows no game: the reason of the rule an error breaks (nil: none is told from the rest), and the error a panic becomes.
 type Rules struct {
 	ReasonOf func(err error) (reason string, ok bool)
 	Internal error
@@ -36,8 +36,10 @@ func (r Rules) codeOf(err error) string {
 	if err == nil {
 		return codeOK
 	}
-	if reason, ok := r.ReasonOf(err); ok {
-		return reason
+	if r.ReasonOf != nil {
+		if reason, ok := r.ReasonOf(err); ok {
+			return reason
+		}
 	}
 	switch {
 	case errors.Is(err, transient.ErrUnavailable):
@@ -70,8 +72,8 @@ var callBuckets = []float64{.0002, .0005, .001, .0025, .005, .01, .025, .05, .1,
 
 // New is opts.Module's calls; its metric families are shared with every other module's on the registry.
 func New(opts Options) (*Calls, error) {
-	if opts.Rules.ReasonOf == nil || opts.Rules.Internal == nil {
-		return nil, errors.New("facade: Options.Rules needs ReasonOf and Internal")
+	if opts.Rules.Internal == nil {
+		return nil, errors.New("facade: Options.Rules needs Internal")
 	}
 	total, err := metrics.Shared(opts.Registry, prometheus.NewCounterVec(prometheus.CounterOpts{
 		Namespace: metrics.Namespace,

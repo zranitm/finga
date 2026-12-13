@@ -104,8 +104,11 @@ func grantOutcome(o item.Outcome) model.GrantOutcome {
 	case errors.Is(o.Err, kernel.ErrIdempotencyKeyReused):
 		return model.GrantOutcome{Kind: model.GrantReplayed}
 	default:
-		reason, _ := kernel.ReasonOf(o.Err)
-		return model.GrantOutcome{Kind: model.GrantRefused, Reason: reason}
+		out := model.GrantOutcome{Kind: model.GrantRefused}
+		if rule, ok := errors.AsType[*kernel.Rule](o.Err); ok {
+			out.Reason = rule.Error()
+		}
+		return out
 	}
 }
 

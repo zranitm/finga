@@ -282,7 +282,7 @@ func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
-			Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
+			Rules:    facade.Rules{Internal: kernel.ErrInternal},
 			Module:   "item",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

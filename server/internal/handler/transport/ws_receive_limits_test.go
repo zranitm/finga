@@ -9,7 +9,6 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/handler/transport"
-	"finga/internal/model/kernel"
 	"finga/pkg/wsconn"
 )
 
@@ -115,7 +114,7 @@ func TestGroupedCommandsShareOneBudget(t *testing.T) {
 					if m.Type == "Pong" {
 						break
 					}
-					if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(kernel.RateLimited.Code) {
+					if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(transport.RateLimited.Code) {
 						refused++
 					}
 				}
@@ -143,7 +142,7 @@ func TestAPingFloodIsRefusedBeyondItsBurst(t *testing.T) {
 			if m.Type == "Pong" {
 				pongs++
 			}
-			if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(kernel.RateLimited.Code) {
+			if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(transport.RateLimited.Code) {
 				refused++
 			}
 		}
@@ -175,7 +174,7 @@ func TestAChatFloodIsRefusedBeforeTheModule(t *testing.T) {
 			if m.Type == "Pong" {
 				break
 			}
-			if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(kernel.RateLimited.Code) {
+			if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(transport.RateLimited.Code) {
 				refused++
 			}
 		}
@@ -217,7 +216,7 @@ func TestTheConfiguredRatesAreTheOnesApplied(t *testing.T) {
 					if m.Type == "Pong" {
 						break
 					}
-					if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(kernel.RateLimited.Code) {
+					if r, ok := m.Data.(*clientv1.Response); ok && r.Code == int32(transport.RateLimited.Code) {
 						refused++
 					}
 				}

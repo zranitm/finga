@@ -25,7 +25,7 @@ func BenchmarkAnInputThroughTheFacade(b *testing.B) {
 	for name, sampler := range map[string]sdktrace.Sampler{"unsampled": sdktrace.NeverSample(), "sampled": sdktrace.AlwaysSample()} {
 		b.Run(name, func(b *testing.B) {
 			calls, err := facade.New(facade.Options{
-				Rules:    facade.Rules{ReasonOf: kernel.ReasonOf, Internal: kernel.ErrInternal},
+				Rules:    facade.Rules{Internal: kernel.ErrInternal},
 				Module:   "world",
 				Registry: prometheus.NewRegistry(),
 				Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
