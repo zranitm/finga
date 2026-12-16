@@ -19,7 +19,7 @@ variable "subnet_id" {
 }
 
 variable "instance_type" {
-  description = "2 GB holds the game and Postgres for a few players; t4g.medium with the obs profile on."
+  description = "EC2 instance type; architecture must match it (t4g, m7g: arm64)."
   type        = string
   default     = "t4g.small"
 }
