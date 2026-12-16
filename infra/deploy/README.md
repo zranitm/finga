@@ -8,10 +8,10 @@ on one EC2 instance in Singapore behind Cloudflare. This directory holds what ru
 flowchart LR
   player([Browser]) -->|HTTPS, WSS| cf[Cloudflare<br/>proxy, TLS]
   cf -->|443, Origin CA cert<br/>Cloudflare IPs only| nginx
-  subgraph ec2 [EC2 t4g.medium, ap-southeast-1]
+  subgraph ec2 [EC2 t4g.small, ap-southeast-1]
     nginx[web: nginx] --> finga[finga: account, character,<br/>item, world, social]
     finga --> pg[(Postgres)]
-    obs[Alloy, Mimir, Loki,<br/>Tempo, Grafana]
+    obs[Alloy, Mimir, Loki,<br/>Tempo, Grafana: off by default]
   end
   gha[GitHub Actions] -->|OIDC| ecr[(ECR images)]
   gha -->|bundle| s3[(S3 releases<br/>and backups)]
@@ -25,7 +25,7 @@ flowchart LR
 | Compose files, nginx TLS include, deploy scripts | `infra/` as a tarball in S3, one per SHA | The deploy logic always matches the release it deploys |
 | Postgres and Grafana passwords, Origin CA key and cert, nginx real-IP list | SSM Parameter Store (SecureString) | Nothing secret in the repo or the images |
 | Postgres data | A Docker volume on the instance's encrypted EBS volume | Nightly `pg_dump` to S3 and daily EBS snapshots |
-| Grafana | `127.0.0.1:3000` on the instance | Logs in as `admin` with the password from SSM (`env/FINGA_GRAFANA_PASSWORD`), and stays on loopback: reach it through an SSM tunnel |
+| Grafana (obs profile on) | `127.0.0.1:3000` on the instance | Logs in as `admin` with the password from SSM (`env/FINGA_GRAFANA_PASSWORD`), and stays on loopback: reach it through an SSM tunnel |
 
 Nothing listens to the internet except nginx on 443, and the security group lets only Cloudflare's ranges reach it.
 There is no SSH: you and CI reach the instance through SSM.
@@ -36,12 +36,12 @@ Roughly, in `ap-southeast-1`, on demand:
 
 | Item | Per month |
 |---|---|
-| `t4g.medium` (2 vCPU, 4 GB) | ~$31 |
-| 40 GB gp3 root volume | ~$4 |
+| `t4g.small` (2 vCPU, 2 GB) | ~$15.5 |
+| 20 GB gp3 root volume | ~$2 |
 | Public IPv4 (the Elastic IP) | ~$3.60 |
 | Snapshots, ECR, S3, alarms | ~$2 |
 | Cloudflare (free plan) | $0 |
-| **Total** | **~$40** |
+| **Total** | **~$23** |
 
 Data to Cloudflare counts as internet egress, free for the first 100 GB a month. New accounts' Free Tier credits
 cover the first months. Choose the **Paid** plan at sign-up, though: a Free plan account closes when its credits or
@@ -149,7 +149,7 @@ bundle:
 1. Reads SSM parameters under `/finga/prod`: `env/*` become Compose variables, `files/*` become files under
    `/opt/finga/shared/files` for the containers to mount.
 2. Logs in to ECR and pulls **every** image. A missing image fails the deploy here, before anything stops.
-3. Stops the game. The observability stack keeps running and collects the last logs and spans.
+3. Stops the game. The observability stack, when its profile is on, keeps running and collects the last logs and spans.
 4. Starts the release. The migrations run first, then the game, then nginx.
 5. Waits for every health check, then for `/readyz` and nginx over HTTPS. Only then does it point
    `/opt/finga/current` at the release.
@@ -280,13 +280,13 @@ Until that dump, `pg.sh restore latest` would pick the old world's, which the ne
 | Rate limits hit every player at once | nginx sees Cloudflare's addresses instead of clients': check `/opt/finga/shared/files/nginx/finga.d/realip.conf` exists |
 | The deploy fails at `pull` | An image for that SHA is missing: did the `server` and `web` jobs succeed? |
 | The deploy fails waiting for health | The deploy log prints the failing container and its last lines; the full log is in `/opt/finga/logs` |
-| A container of the observability stack keeps restarting | It hit its `mem_limit` in `compose.prod.yml`: raise it, or move to `t4g.large` |
+| A container of the observability stack keeps restarting | It hit its `mem_limit` in `compose.prod.yml`: raise it, or move to `t4g.medium` or larger |
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `obs.prod.yml` | Includes `../obs/compose.yml`, so the observability stack runs in the game's project, as locally it doesn't |
+| `obs.prod.yml` | Includes `../obs/compose.yml`, so the observability stack (off until `prod.env` sets `COMPOSE_PROFILES=obs`) runs in the game's project, as locally it doesn't |
 | `compose.prod.yml` | Overlay on `../docker-compose.yml`: ECR images, the database password, nginx's 443 and mounts, the observability stack under the `obs` profile, memory ceilings |
 | `prod.env` | Compose's settings (files, profiles) and the deploy's (health timeout, check URLs, units) |
 | `deploy.sh` | The deploy itself, and `finga-compose`. Generic: it knows Compose, SSM and ECR, not Finga |

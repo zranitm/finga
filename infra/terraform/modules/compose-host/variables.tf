@@ -19,9 +19,9 @@ variable "subnet_id" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type; architecture must match it (t4g, m7g: arm64)."
+  description = "2 GB holds the game and Postgres for a few players; t4g.medium with the obs profile on."
   type        = string
-  default     = "t4g.medium"
+  default     = "t4g.small"
 }
 
 variable "architecture" {
@@ -44,7 +44,7 @@ variable "cpu_credits" {
 variable "root_volume_size_gb" {
   description = "Root volume size; Docker's images and volumes live on it."
   type        = number
-  default     = 40
+  default     = 20
 }
 
 variable "swap_mb" {
