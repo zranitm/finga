@@ -7,5 +7,5 @@ cloudflare_zone_id = "0123456789abcdef0123456789abcdef"
 # cloudflare_account_id = "0123456789abcdef0123456789abcdef"
 
 # alarm_email = "you@example.com"
-# instance_type = "t4g.large"
+# instance_type = "t4g.medium"   # with COMPOSE_PROFILES=obs in deploy/prod.env
 # create_github_oidc_provider = false   # if the account already has GitHub's OIDC provider

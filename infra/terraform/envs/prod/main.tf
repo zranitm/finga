@@ -47,7 +47,7 @@ module "registry" {
   source = "../../modules/ecr-repositories"
 
   names       = [for image in local.images : "${local.app}/${image}"]
-  keep_images = 30
+  keep_images = 10
 }
 
 module "artifacts" {

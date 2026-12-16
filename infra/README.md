@@ -22,8 +22,8 @@ How Finga runs, apart from the code that runs.
   after the game; plain `make up` stops it. Alloy joins the game's network
   (`finga_default`) and reads only the game project's logs, so the game must
   be up before the stack starts. In
-  production it stays in the game's project under the `obs` profile
-  (`deploy/obs.prod.yml`), so a deploy that stops the game leaves it
+  production it stays in the game's project under the `obs` profile, off by
+  default (`deploy/obs.prod.yml`), so a deploy that stops the game leaves it
   collecting the last logs. Grafana, at
   http://localhost:3000, shows the Finga dashboard over Mimir (metrics),
   Loki (logs) and Tempo (traces). Alloy feeds all three: it scrapes the

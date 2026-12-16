@@ -10,9 +10,9 @@ variable "availability_zone" {
 }
 
 variable "instance_type" {
-  description = "4 GB holds the game, Postgres and the observability stack with room to spare; t4g.large when Kafka arrives."
+  description = "2 GB holds the game and Postgres for a few players; t4g.medium with the obs profile on."
   type        = string
-  default     = "t4g.medium"
+  default     = "t4g.small"
 }
 
 variable "hostname" {
