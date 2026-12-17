@@ -3,18 +3,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { parse } from 'yaml';
-
 import type * as Domain from '../src/gamedata/types.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dataDir = join(here, '..', '..', 'server', 'data');
 const codesFile = join(here, '..', '..', 'server', 'testdata', 'errors', 'codes.json');
 const outDir = join(here, '..', 'src', 'gamedata');
-
-function load(name: string): unknown {
-  return parse(readFileSync(join(dataDir, name), 'utf8'));
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -67,17 +60,7 @@ const stats = fromGo<Domain.Stats>('stats');
 const maps = fromGo<Domain.MapInfo[]>('maps');
 const mapLinks = fromGo<Domain.MapLink[]>('map-links');
 
-// kit.yaml: each ground's colour as 0xrrggbb, which the 3D ground and the map image paint with; the region bakes carry the same palette.
-const kitFile = must(load('kit.yaml'), isRecord, 'kit.yaml');
-const grounds = Object.fromEntries(
-  Object.entries(must(kitFile.grounds, isRecord, 'kit.yaml grounds')).map(([name, rgb]) => {
-    const hex = must(rgb, isString, `kit.yaml ground ${name}`);
-    if (!/^#[0-9a-f]{6}$/.test(hex)) {
-      throw new Error(`gamedata: kit.yaml ground ${name} isn't #rrggbb`);
-    }
-    return [name, Number.parseInt(hex.slice(1), 16)];
-  }),
-);
+const grounds = fromGo<Record<string, number>>('grounds');
 
 mkdirSync(outDir, { recursive: true });
 const header =
