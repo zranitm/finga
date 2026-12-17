@@ -340,12 +340,12 @@ As built in slice PR 7:
 - **A reset is drawn as a shove.** The sim takes the world's state at once, but the drawn player eases from where they were drawn to it over 100 ms, fast at first. The first 3D playtest saw each knockback jump 0.5 m sideways and 0.27 m up in one frame, which read as a teleport.
 - **The keys outlive a map.** One `InputSender` serves every map, so a key held through a portal keeps walking on the other side.
 
-As built after slice PR 8's playtest:
+As built after slice PR 8's playtest, replaced by the catch-up rule below:
 - **A lasting input lead drains.** The queue was cut only past 200 ms, so a hitch that queued three or four inputs kept the world that many ticks behind the client for as long as input came steadily. A knock then landed on a player the world had some way behind, and drew with no hop.
-  - A queue that has held more than `inputKeep`, two ticks, on every tick for a second now drops its oldest input each tick until it holds two.
-  - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It now holds for 1 s, drops two inputs, and is down to 1 by 1.1 s.
+  - A queue that held more than `inputKeep`, two ticks, on every tick for a second dropped its oldest input each tick until it held two.
+  - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It then held for 1 s, dropped two inputs, and was down to 1 by 1.1 s.
   - Each input dropped while the player moves costs the client one reset, and none while they stand still.
-  - Input whose queue falls to two or fewer within each second, steady or jittery, drops nothing.
+  - Input whose queue fell to two or fewer within each second, steady or jittery, dropped nothing.
 
 As built after a stutter dropped inputs on the live server:
 - **A stutter's burst is caught up, never dropped.** A 150 to 180 ms stutter starved the queue, the late inputs landed as a burst, and the lead rule above then dropped the oldest one a tick for a second; the client had predicted those steps, so each drop was a reset: the player felt pulled back.
