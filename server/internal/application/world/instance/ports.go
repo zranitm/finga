@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // Sink is where a map sends a player's events. Send must not block; false drops the player.

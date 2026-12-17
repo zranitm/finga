@@ -6,7 +6,7 @@ import (
 
 	"finga/internal/application/account"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )

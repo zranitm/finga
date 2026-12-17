@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	application "finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 )
 
 // fakeStore is a PartyStore on plain maps: writes land at once, and fail makes every transaction fail.

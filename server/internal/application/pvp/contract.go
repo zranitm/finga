@@ -1,8 +1,8 @@
 package pvp
 
 import (
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // Push is something the module tells a player.

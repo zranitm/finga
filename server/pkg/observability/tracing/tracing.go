@@ -23,6 +23,8 @@ import (
 type Config struct {
 	// OTLPEndpoint is the host:port of an OTLP gRPC collector; empty exports nothing.
 	OTLPEndpoint string `mapstructure:"otlp_endpoint" validate:"omitempty,host_port"`
+	// FlushTimeout bounds the export of the spans left when the process closes, inside the margin a deploy's stop grace leaves after the shutdown.
+	FlushTimeout time.Duration `mapstructure:"flush_timeout" validate:"gt=0"`
 }
 
 // Options name the process and its entry points.

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -45,6 +44,8 @@ type RESTOptions struct {
 	Traces trace.TracerProvider
 	// Limit holds each account's REST calls to its bucket, keyed by account ID.
 	Limit ratelimit.Limiter
+	// Errors says what an error reads as to a client.
+	Errors *ErrorTable
 }
 
 // REST is the /api route groups a module handler adds its routes to: Public needs no login, Authed needs a session and counts against the account's bucket.
@@ -61,14 +62,14 @@ func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 			return []gin.HandlerFunc{trace, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
 		}
 
-		rest := e.Group("/api", trace, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
-		authed := rest.Group("", requireAuth(d.Sessions), limitAccount(d.Limit))
+		rest := e.Group("/api", trace, withErrors(d.Errors), requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
+		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 		for _, add := range modules {
 			add(REST{Public: rest, Authed: authed})
 		}
 
-		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, kernel.NoSuchEndpoint) })...)
-		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, kernel.MethodNotAllowed) })...)
+		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, NoSuchEndpoint) })...)
+		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, MethodNotAllowed) })...)
 	}
 }
 
@@ -100,13 +101,13 @@ func writeBindError(c *gin.Context, err error) {
 	_, tooLarge := errors.AsType[*http.MaxBytesError](err)
 	switch {
 	case tooLarge:
-		WritePublic(c, kernel.BodyTooLarge)
+		WritePublic(c, BodyTooLarge)
 	case errors.Is(err, os.ErrDeadlineExceeded):
-		WritePublic(c, kernel.BodyTimeout)
+		WritePublic(c, BodyTimeout)
 	case onlyRequired(err):
-		WritePublic(c, kernel.MissingField)
+		WritePublic(c, MissingField)
 	default:
-		WritePublic(c, kernel.MalformedBody)
+		WritePublic(c, MalformedBody)
 	}
 }
 

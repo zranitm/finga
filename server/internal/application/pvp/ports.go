@@ -3,8 +3,8 @@ package pvp
 import (
 	"context"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // World is the world module as the matcher calls it.

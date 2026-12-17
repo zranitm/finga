@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 )
 
 // A query over more cells than a walk merges goes through every body, in key order: 30 bodies 1 m apart, each in its own cell, asked for from the middle 12 m out.

@@ -5,8 +5,8 @@ import (
 	"context"
 
 	"finga/internal/application/world"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // WorldModule is the world module as the pvp module calls it.

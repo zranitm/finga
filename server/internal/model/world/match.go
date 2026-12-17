@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 )
 
 // MatchSpec is a match to open: its id and mode, and its two sides.

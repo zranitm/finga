@@ -10,10 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	application "finga/internal/application/item"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/repository/dbtest"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

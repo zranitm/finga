@@ -172,7 +172,7 @@ func TestEveryFacadeMethodStartsACall(t *testing.T) {
 	got, err := startsNoCall(
 		built(pkgs),
 		regexp.MustCompile(`^finga/internal/application/[^/]+$`),
-		"(*finga/internal/shared/facade.Calls).Start",
+		"(*finga/pkg/facade.Calls).Start",
 		facadeExemptions,
 	)
 	if err != nil {

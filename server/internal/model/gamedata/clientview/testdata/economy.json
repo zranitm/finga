@@ -1,0 +1,15 @@
+{
+  "shop_buy_divisor": 4,
+  "trade_slots": 8,
+  "trade_invite_ms": 30000,
+  "star_prices": [
+    150,
+    1200,
+    5000,
+    15000,
+    40000,
+    100000,
+    250000
+  ],
+  "reset_rate": 100
+}

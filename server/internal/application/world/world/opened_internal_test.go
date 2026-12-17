@@ -11,9 +11,9 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world/itemcalls"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 )
 

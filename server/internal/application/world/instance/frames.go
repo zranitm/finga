@@ -3,8 +3,8 @@ package instance
 import (
 	"slices"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // broadcast sends the tick's frame and events, dropping a player whose stream refuses them.

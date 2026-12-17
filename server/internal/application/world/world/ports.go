@@ -3,8 +3,8 @@ package world
 import (
 	"context"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // Characters loads an account's character for a join.

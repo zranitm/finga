@@ -12,6 +12,7 @@ import (
 
 	"finga/cmd/migrate/app"
 	"finga/internal/migration"
+	"finga/pkg/dbx"
 	"finga/pkg/pgtest"
 )
 
@@ -63,7 +64,7 @@ func TestApply(t *testing.T) {
 	})
 	t.Run("its versions are in goose's one table", func(t *testing.T) {
 		var latest int
-		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM `+migration.Table).
+		if err := pool.QueryRow(ctx, `SELECT max(version_id) FROM `+dbx.Table).
 			Scan(&latest); err != nil ||
 			latest != count(t) {
 			t.Fatalf("latest version %d, %v; want %d", latest, err, count(t))
@@ -120,7 +121,7 @@ func TestARunWaitsForTheMigrationLock(t *testing.T) {
 		t.Fatalf("Apply finished while another run held the lock: %v", err)
 	case <-time.After(2 * time.Second):
 	}
-	if exists(t, pool, migration.Table) {
+	if exists(t, pool, dbx.Table) {
 		t.Fatal("Apply migrated before it had the lock")
 	}
 	if _, err := conn.Exec(ctx, `SELECT pg_advisory_unlock($1)`, lock.DefaultLockID); err != nil {

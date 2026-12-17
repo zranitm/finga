@@ -10,9 +10,27 @@ variable "availability_zone" {
 }
 
 variable "instance_type" {
-  description = "4 GB holds the game, Postgres and the observability stack with room to spare; t4g.large when Kafka arrives."
+  description = "2 GB holds the game and Postgres for a few players; t4g.medium with the obs profile on."
   type        = string
-  default     = "t4g.medium"
+  default     = "t4g.small"
+}
+
+variable "allow_destroy" {
+  description = "true lets terraform destroy remove everything (the instance, the images, the bucket with its backups) and takes no daily disk snapshots, which destroy would leave behind."
+  type        = bool
+  default     = false
+}
+
+variable "testers_password" {
+  description = "The test accounts' password on production; leave unset for a random one, which a destroy and apply replaces."
+  type        = string
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition     = var.testers_password == null || length(var.testers_password) >= 12
+    error_message = "testers_password: at least 12 characters, or unset for a random one."
+  }
 }
 
 variable "hostname" {
@@ -64,9 +82,10 @@ variable "cloudflare_account_id" {
   }
 }
 
-variable "github_repository" {
-  type    = string
-  default = "zranitm/finga"
+variable "github_oidc_subject_prefix" {
+  description = "GitHub's sub_claim_prefix for the repository, from `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`. The IDs are immutable, so a renamed or re-created repo of the same name can't assume the roles."
+  type        = string
+  default     = "repo:zranitm@153793568/finga@1429210583"
 }
 
 variable "github_branch" {

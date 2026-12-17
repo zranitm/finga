@@ -11,15 +11,16 @@ import (
 	handlercharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/pkg/host"
 )
 
 // buildAdmin serves the admin API on h, over the modules, if cfg enables it: each module's handler adds its routes.
 func buildAdmin(
 	h *host.Host,
 	cfg config.Config,
+	errs *transport.ErrorTable,
 	data *gamedata.Data,
 	accounts *account.Module,
 	characters *character.Module,
@@ -38,11 +39,12 @@ func buildAdmin(
 			p, err := accounts.Validate(ctx, token)
 			return p.AccountID, err
 		},
-		Log: m.Logger,
+		Log:    m.Logger,
+		Errors: errs,
 	},
 		handlercharacter.AdminRoutes(handlercharacter.AdminDeps{Characters: characters, Items: items}),
 		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps, Items: items}),
 	)
-	h.Serve("admin", cfg.Admin.Addr, admin)
+	h.AddListener("admin", cfg.Admin.Addr, admin)
 	return nil
 }

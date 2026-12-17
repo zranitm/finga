@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	application "finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 	repository "finga/internal/repository/social"
-	"finga/internal/shared/kernel"
 )
 
 var errAbort = errors.New("abort")

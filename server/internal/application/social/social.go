@@ -9,10 +9,10 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"finga/config"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/panics"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"

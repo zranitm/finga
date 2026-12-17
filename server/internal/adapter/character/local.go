@@ -5,7 +5,7 @@ import (
 	"context"
 
 	"finga/internal/application/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Items is the item module as character creation calls it.

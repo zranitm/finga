@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 )
 
 // Listing is an item offered on the marketplace, as a browse or a seller's own list shows it.

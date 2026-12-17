@@ -196,12 +196,33 @@ func TestTheEndpointIsAHostAndPort(t *testing.T) {
 		"http://alloy:4317": false, "alloy": false, ":4317": false, "alloy:0": false, "alloy:65536": false, "::1:4317": false, "al loy:4317": false,
 	} {
 		path := filepath.Join(t.TempDir(), "config.yaml")
-		if err := os.WriteFile(path, []byte("tracing:\n  otlp_endpoint: \""+endpoint+"\"\n"), 0o600); err != nil {
+		if err := os.WriteFile(
+			path,
+			[]byte("tracing:\n  flush_timeout: 1s\n  otlp_endpoint: \""+endpoint+"\"\n"),
+			0o600,
+		); err != nil {
 			t.Fatal(err)
 		}
 		_, err := configload.Load[config](configload.Options{Path: path})
 		if (err == nil) != valid {
 			t.Errorf("%q: %v", endpoint, err)
+		}
+	}
+}
+
+// How long the spans left at close get to be exported is a positive time: a zero would end the export before it began.
+func TestTheFlushTimeoutIsPositive(t *testing.T) {
+	type config struct {
+		Tracing tracing.Config `mapstructure:"tracing"`
+	}
+	for flush, valid := range map[string]bool{"2s": true, "500ms": true, "0s": false, "-1s": false} {
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte("tracing:\n  flush_timeout: "+flush+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := configload.Load[config](configload.Options{Path: path})
+		if (err == nil) != valid {
+			t.Errorf("%s: %v", flush, err)
 		}
 	}
 }

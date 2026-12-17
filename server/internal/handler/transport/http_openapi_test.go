@@ -129,6 +129,8 @@ func TestRequestRequiredFieldsMatchBindings(t *testing.T) {
 		{"RegisterRequest", haccount.RegisterRequest{}},
 		{"LoginRequest", haccount.LoginRequest{}},
 		{"CreateCharacterRequest", hcharacter.CreateCharacterRequest{}},
+		{"SkillBar", hcharacter.SkillBarRequest{}},
+		{"ArenaBuild", hpvp.ArenaBuildRequest{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.schema, func(t *testing.T) {

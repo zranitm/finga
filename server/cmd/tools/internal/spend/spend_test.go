@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
 )
 
 func TestPointsGoWhereThePromotionAsksFirst(t *testing.T) {
