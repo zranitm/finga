@@ -44,7 +44,9 @@ resource "aws_iam_role_policy_attachment" "budget_action" {
 }
 
 locals {
-  budget_emails = flatten([for n in data.aws_budgets_budget.monthly.notification : tolist(n.subscriber_email_addresses)])
+  budget_emails = flatten([
+    for n in data.aws_budgets_budget.monthly.notification : tolist(n.subscriber_email_addresses)
+  ])
   # The action needs a subscriber: the alarm address, else the one the budget's own notifications mail.
   budget_subscriber = coalesce(var.alarm_email, one(distinct(local.budget_emails)))
 }
