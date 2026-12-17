@@ -6,6 +6,7 @@ cloudflare_zone_id = "0123456789abcdef0123456789abcdef"
 # access_allowed_emails = ["you@example.com", "friend@example.com"]
 # cloudflare_account_id = "0123456789abcdef0123456789abcdef"
 
+# testers_password = "at least 12 characters"   # the test accounts' password on production; unset, a random one that a destroy replaces
 # alarm_email = "you@example.com"
 # allow_destroy = true   # for a demo you tear down with terraform destroy
 # instance_type = "t4g.medium"   # with COMPOSE_PROFILES=obs in deploy/prod.env

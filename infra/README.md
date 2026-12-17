@@ -59,4 +59,5 @@ the same `COMPOSE_PROJECT_NAME` removes that stack alone.
 -raw testers_command` and run its line after a fresh `terraform apply` and a deploy. It runs `deploy/testers.sh` on
 the instance: the game restarts with the admin API on, reachable only from the stack's network, the accounts are kept,
 and the game restarts again with the admin API off, failing loudly if `:9200` still answers. It is safe to rerun. Their
-password is not the README's: `terraform output -raw testers_password` prints the command that reads it from SSM.
+password is not the README's: `terraform output -raw testers_password` prints the command that reads it from SSM. It is random
+and a destroy replaces it; set `testers_password` in `terraform.tfvars` (12 characters or more) to keep one.

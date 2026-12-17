@@ -21,6 +21,18 @@ variable "allow_destroy" {
   default     = false
 }
 
+variable "testers_password" {
+  description = "The test accounts' password on production; leave unset for a random one, which a destroy and apply replaces."
+  type        = string
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition     = var.testers_password == null || length(var.testers_password) >= 12
+    error_message = "testers_password: at least 12 characters, or unset for a random one."
+  }
+}
+
 variable "hostname" {
   description = "Where players open the game, e.g. play.example.com, in a zone on Cloudflare."
   type        = string
