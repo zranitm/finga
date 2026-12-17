@@ -695,44 +695,11 @@ The tests (`world3d/cut.test.ts`, `toon.test.ts`, `place.test.ts`, `see-through.
 
 ### Characters and mobs
 
-- **Models** are glTF from the packs (section 11), keyed in `classes.yaml` and `mobs.yaml` as `look: {model, scale, tint}`.
-- **Animation:**
-  - Each action plays its clip from `look.clips` (class) or `look.clip` (skill), posed each frame by its beats: the clip's strike lands on the action's hit and its end on the ready point. The strike is the frame where the weapon hand moves fastest, measured once per clip. An action whose hit lands as it starts, as every attack and Strike do today, starts at its clip's strike.
-  - **As built in the slime-bosses PR,** either side of its strike a clip plays at most 3 times slower than itself, and the body keeps its stance outside that span. The strike still lands on the hit.
-    - **Why:** a mob's hit lands at the end of its windup. A blob's Bite_Front is 0.375 s, with 0.16 s before its strike. A snail's charge stretched that 0.16 s over its 800 ms windup (5.1 times) and the rest over its 400 ms rush and 600 ms recovery (4.6 times), and the map tour saw the snails freeze about 1.3 s.
-    - **What changed:** the charge and every slam play their clip over a shorter span, and bites and hops start 128 ms later. Spits and the big rigs' bites stretch less than 3 times and are unchanged.
-    - **Players are untouched:** every attack and skill hits as it starts, and none stretches more than 2.04 times after its strike.
-    - An action that waits for its clip is dropped if anything else plays first, a flinch or a death.
-  - **As built after the live check,** the strike lands on the world's own hit, which isn't always the windup's end.
-    - **Hops:** they hit at their landing, after the 400 ms travel. The clip struck as the windup ended, about 0.43 s before the damage showed, so slimes and the King Slime snapped shut and hurt half a second later.
-    - **Charges:** they hit where the run meets the player, or at the run's end if they're off its lane. The recovery counts from there, as the world's does. The meeting is judged as the run starts, below.
-    - **Bites, slams and spits** strike as their windup ends, as before: a spit's ball leaves the mouth then.
-    - **Where it's done:** each swing carries its `blow`, which `MobAttacks` times, and `mobBeats` in `game/core/beats.ts` puts the strike on it. The ground marker still fills through the windup.
-  - **As built after the second live check,** a mob's clip plays no faster than 1.5 times itself either side of its strike, and a charge's blow follows what the world does.
-    - **Too fast:** the spitters' Headbutt (1.17 s, its strike at 0.18) played its last 82% in a 300 ms recovery, at 3.2 times its pace. The Blizzard Wing's 1.5 s clip played at 4.3 times.
-    - **Now:** a follow-through that won't fit at 1.5 times fades to the stance before its clip ends: the spits at 57% of the clip, the Blizzard Wing's at 44%, the bats' and reapers' slams at 95%, and the Punch bites at 92%. A lead-in too short would start part-way, but none is.
-    - **Charges:** the meeting is judged as the run starts, with the player where they stand then. Judged as the windup began, a sidestep in the 800 ms windup left the bite 0.16–0.32 s before the run's end.
-    - **The world's hit first:** a Damage from the charging mob before its planned strike brings the strike to it, as soon as 1.5 times the clip's pace allows. Before, a player stepping into the lane after the run began was hit 0.33 s before the bite.
-    - **Where it's done:** `Body.restrike` moves an action's strike from where its clip stands, within both caps; the scene's combat calls it when a swing's `blow` moves.
-    - **Accepted residue:** a player judged to meet the run who sidesteps after it starts sees the bite at the judged meeting while the mob runs on, and takes no hit. Re-judging every frame isn't worth it for a rare case.
-  - **As built after the third live check,** the client judges a charge or a spit against the player where the tick being run leaves them.
-    - **Why:** the world moves the players through a whole tick before its mobs, so each tick's stretch of a run meets the player as that tick leaves them.
-    - **The bug:** the client judged against the player part way through the tick. A player sidestepping out of a charge's lane was still in it there, so the drawn charge stopped on them while the world's ran on. It held mid-lane till the run's end, then caught up. The live test saw this in 1 of 10 sidesteps.
-    - **Where it's done:** the predictor's `tickEnd` runs the current tick's input through its remaining steps.
-    - **Players are untouched:** they keep no cap on speed. The Thief's attack plays its follow-through at 2.2 times, and the Magician's skills at 1.8 times.
-  - A cut fades the cut clip out over 80 ms, held at its pose, while the new one fades in, so a cancel reads as instant.
-  - Walk, run, jump, fall, hit, flinch, down, and death come from the same clip sets.
-  - Idle and walk blend by speed.
-  - **Moving through an action:** movement stays free during attacks and skills, so a body that moves plays the action's clip on its upper body only, through an `AnimationGroupMask` from the spine up. Its legs play walk, run, or jump by its motion. A body standing still plays the clip on the whole body. The mask's switch at the start or end of a move blends over the same 80 ms.
-- **The beats** (`game/core/beats.ts`) time strike, follow-through, and ready. The clip carries them.
-- **Hit-stop** freezes the attacker's and the target's clips for its 50 ms by holding their poses.
-- **As built in slice PR 7:**
-  - **Tints:** a class's tint colours its cape alone. A mob's tint replaces its model's main material.
-  - **Mobs without a model** drew a stand-in: primitives of their family's shape (flyer, shell, beast, or brute), filling their circle and height, in their tint. The mob-models PR gave every mob a model and removed the stand-ins.
-  - **NPCs:** a trainer looks like its class, and the guide is the Barbarian with hat and cape.
-  - **Heights:** a mob's height in the data already holds its look's scale, so the model stands at it. As built after the first 3D playtest, a mob's model is never drawn wider than its circle: it's scaled to its height, or smaller where that would draw it wider. The Green Blob stood 1.31 m across its 1.0 m circle, so slimes settled touching looked overlapped.
-  - **Stand-ins fit too,** as built in slice PR 8, until the mob-models PR removed them: each family's parts reach no farther than 0.98 of the radius, as a model's. The boar drew 1.88 m across its 1.75 m circle and the bat 1.87 m across 1.25 m. Brutes, which filled about 55% of their circle, are broadened to 85%.
-  - **Strikes,** each measured as the frame where the weapon hand moves fastest:
+- **Models** are glTF from the packs (section 11), keyed in `classes.yaml` and `mobs.yaml` as `look: {model, scale, tint}`. A class's tint colours its cape alone; a mob's replaces its model's main material. A trainer looks like its class, and the guide is the Barbarian with hat and cape.
+- **Sizes.** A mob's height in the data already holds its look's scale, so the model stands at it. A model is never drawn wider than its mob's circle: it is scaled to its height, or smaller where that would draw it wider, so mobs settled touching never look overlapped.
+- **Actions play their clips, posed by beats** (`game/core/beats.ts`). Each action plays its clip from `look.clips` (class) or `look.clip` (skill). The beats are the strike, the follow-through and the ready point; the clip carries them.
+  - **The strike** is the frame where the weapon hand moves fastest (a mob's: the head or the knuckles), measured once per clip. It lands on the hit the server sends, and the clip is played faster or slower to meet it, so a model's own timing never moves the server's. An action whose hit lands as it starts, as every attack and Strike do, starts at its clip's strike.
+  - **The strike's frame, by clip:**
 
     | Clip | Strike |
     | --- | --- |
@@ -743,100 +710,56 @@ The tests (`world3d/cut.test.ts`, `toon.test.ts`, `place.test.ts`, `see-through.
     | spell shot | 0.09 |
     | raise | 0.13 |
 
-    The mobs' clips are measured the same way, by the head or the knuckles: Bite_Front 0.42 on the Ultimate Monsters blobs, Punch 0.38 on the big ones, Headbutt 0.18 on the flyers and 0.14 on the evolved dragon, whose clip is longer. A strike lands on the hit the server sends, and the clip is played faster or slower to meet it, so a model's own timing never moves the server's.
+    The mobs' are Bite_Front 0.42 on the Ultimate Monsters blobs, Punch 0.38 on the big ones, and Headbutt 0.18 on the flyers and 0.14 on the evolved dragon.
+  - **Pace limits.** Either side of its strike a clip plays at most `SLOWEST` (3) times slower than itself (`world3d/body.ts`), and the body keeps its stance outside that span. A mob's clip plays at most `MOB_FASTEST` (1.5) times faster; a follow-through that won't fit at that fades to the stance before its clip ends. Players have no cap on speed.
+  - **A mob's strike lands on the world's own hit,** which isn't always its windup's end. Each swing carries its `blow`, which `MobAttacks` times, and `mobBeats` puts the strike on it. A hop hits at its landing, after its travel. A charge hits where its run meets the player, or at the run's end if they're off its lane, and its recovery counts from there. Bites, slams and spits strike as their windup ends; a spit's ball leaves the mouth then. The ground marker fills through the windup whatever the clip does.
+  - **The blow follows the world.** A charge's meeting is judged as the run starts, with the player where the tick being run leaves them (the predictor's `tickEnd` runs the tick's input through its remaining steps), since the world moves players through a whole tick before its mobs. A Damage from the charging mob before its planned strike brings the strike to it, as soon as `MOB_FASTEST` allows (`Body.restrike`).
+  - An action that waits for its clip is dropped if anything else plays first, a flinch or a death.
+- **Cuts and blends.** A cut fades the cut clip out over `BLEND_MS` (80 ms), held at its pose, while the new one fades in, so a cancel reads as instant. Walk, run, jump, fall, hit, flinch, down and death come from the same clip sets; idle and walk blend by speed.
+- **Moving through an action.** Movement stays free during attacks and skills, so a body that moves plays the action's clip on its upper body only, through an `AnimationGroupMask` from the spine up, and its legs play walk, run or jump by its motion. A body standing still plays the clip on the whole body. The mask's switch at the start or end of a move blends over the same 80 ms.
+- **Hit-stop** freezes the attacker's and the target's clips for 50 ms by holding their poses, at most once in 100 ms, so a skill hitting three foes holds once (`systems/hit-stop.ts`).
+- **A same-map respawn** places the player from the newest frame of them that says alive, since the world sends a tick's frame before its events.
+- **The afterimage** is a frozen copy of the cut pose, posed by node name and made ahead for each figure so the first cancel doesn't hitch. It is white with a dark rim, fades from 0.8 over 300 ms, and drifts back 0.44 m.
 
-  - **A same-map respawn** places the player from the newest frame of them that says alive, since the world sends a tick's frame before its events.
-- **The afterimage** is a frozen copy of the cut pose:
-  - white with a dark rim;
-  - fading from 0.8 over 300 ms;
-  - drifting back 0.44 m.
-- **Crowds,** as built in the crowd PR. 40 players in town took 12–17 ms a frame against the 8 ms target ([Large regions](./large-regions.md) section 13). The cost was about 0.26 ms a player: animation about 5 ms, the lock's outline 1.5–2 ms, shadows about 1.4 ms.
-  - **The lock's outline:**
-    - **The cost:** the `HighlightLayer` drew every mesh in view a second time, the locked figure bright and the rest dark so they hide it where they cover it.
-    - **Now:** it draws only a mesh whose bounding sphere comes within a cone from the eye to the locked figure, wide enough for the figure and 0.5 m past it (`Outline.cull` in `world3d/outline.ts`). That's 152 meshes of 724 in town, and a still matches the old pass.
-    - **The figure's size:** it's taken from its unit's cylinder, height and radius, since a skinned mesh's bounds don't follow its bones.
-    - **The hook:** the cull runs in the layer's own per-mesh test, which is private. A test drawing through the public `onBeforeRenderMeshToEffect` pins it.
-    - **Why not the list:** setting the layer's render list each frame cost more than the pass it saved.
-  - **One clip at full weight** is written unweighted (Babylon's weight -1), which skips its blend. A cross-fade still blends.
-  - **Locomotion on the body's own clock:**
-    - Walk, run and the rest are started and paused. `Figure.update` moves each clip's phase on and poses the bones only when told to, so a body skipped for a frame keeps its pose and its clips run on meanwhile.
-    - Actions are posed the same way.
-  - **Pacing** (`world3d/pacing.ts`) says which bodies are posed each frame:
-    - one whose bounds lie off the screen as last drawn is not;
-    - one farther than 30 m from the camera's target is posed every 2nd frame, and every 4th past 60 m (`POSE_EVERY`);
-    - each body takes its own beat as it's made, so the far ones spread across the frames;
-    - **the player's own body and the locked one are posed every frame,** wherever they stand: the locked figure wears the outline, so a stutter would show most there, and the camera eases after a teleport;
-    - **a new body is posed on its first update,** whatever its pacing, so it's never drawn in its rig's rest pose.
-  - **Shadows:** another player farther than 25 m from the camera's target casts none (`CAST_M` in `world3d/drawn.ts`). Mobs, solids, props and the player cast as before.
-    - **A metre either way** (`CAST_EDGE_M`): a shadow starts within 24 m and stops past 26 m, so a player on the line doesn't flicker.
-    - **A new figure** takes its player's state before any frame draws it, so a redraw past 25 m never casts for a frame.
-    - **Why 25 m:** at the closest zoom, everything past it is off the screen. At full zoom, it's where figures stand about 20 px tall in the fog, their shadows blobs of about 6 px.
-    - The sun fits its shadow map round all its casters, so far players no longer widen it.
-  - **Measured:** on a profile page, 40 players at 1280×800, every frame waited on the GPU. Before is main's body with the cull, pacing and cast range off, in alternating runs. Totals swing with the machine's load, while stage times hold.
-
-    | 40 players | Before | After |
-    | --- | --- | --- |
-    | in town, close together | 16.3 ms, animation 4.0 | 15.0 ms, animation 3.1 |
-    | the same, one locked | 19.0 ms, outline pass 1.4, 724 draws | 17.6 ms, outline pass 0.9, 154 draws |
-    | spread 0–90 m round the target | 14.1 ms, animation 4.1, shadows 1.5 | 8.8 ms, animation 0.6, shadows 0.2 |
-
-    - **Spread players** reach the target.
-    - **A town packed in view doesn't.** Every body there is near and on screen, so what's left is about 5.5 ms on the GPU (mostly the ink's 360 draws), 2.2 ms choosing the meshes in view, and 3 ms posing bones. Ink by distance and vertex-animation textures are the next steps.
+**Crowds.** A crowd's cost is mostly animation, the lock's outline and shadows, so each is bounded:
+- **The lock's outline** draws only a mesh whose bounding sphere comes within a cone from the eye to the locked figure, wide enough for the figure and 0.5 m past it (`Outline.cull` in `world3d/outline.ts`). The figure's size comes from its unit's cylinder, since a skinned mesh's bounds don't follow its bones. Setting the layer's render list each frame costs more than the pass it saves, so the cull runs in the layer's own per-mesh test; a test drawing through the public `onBeforeRenderMeshToEffect` pins it.
+- **One clip at full weight** is written unweighted (Babylon's weight -1), which skips its blend. A cross-fade still blends.
+- **Locomotion runs on the body's own clock.** Walk, run and the rest are started and paused; `Figure.update` moves each clip's phase on and poses the bones only when told to, so a body skipped for a frame keeps its pose and its clips run on meanwhile. Actions are posed the same way.
+- **Pacing** (`world3d/pacing.ts`) says which bodies are posed each frame:
+  - one whose bounds lie off the screen as last drawn is not;
+  - one beyond 30 m from the camera's target is posed every 2nd frame, and every 4th beyond 60 m (`POSE_EVERY`), each body on its own beat so the far ones spread across the frames;
+  - the player's own body and the locked one are posed every frame, wherever they stand;
+  - a new body is posed on its first update, so it's never drawn in its rig's rest pose.
+- **Shadows.** Another player beyond `CAST_M` (25 m, `world3d/drawn.ts`) from the camera's target casts none; mobs, solids, props and the player always do. The line has a `CAST_EDGE_M` (1 m) band either way, so a player on it doesn't flicker. A new figure takes its player's state before any frame draws it. The sun fits its shadow map round all its casters, so far players don't widen it.
+- **What's left** in a town packed in view is the GPU's ink draws, choosing the meshes in view and posing bones; ink by distance and vertex-animation textures are the next steps.
 
 ### Effects
 
-- **Swings:** a `TrailMesh` from the weapon bone through the strike beat.
-- **Sparks:** GPU particles at the hit point. They are white for physical hits, violet for magic, bigger for a crit, and a grey puff for a MISS (C13).
-- **Skill looks:** keep their ids and the manifest scheme. Each is rebuilt from meshes, particles, and `GlowLayer`.
-- **Telegraphs:** each attack's shape (section 7) laid on the ground, filling over the wind-up (below). Since [Blocking](./blocking.md), only a boss's attacks draw one: yellow if it can be blocked, red if not.
-- **Damage numbers, name tags, and NPC markers:** DOM elements over the canvas, placed by projecting their world points. Today's rules for popping, stacking, and keeping clear carry over in screen space. As built, slice PR 7 draws names, quest markers, and portal labels this way; damage numbers come with slice PR 8. Since [Key bindings](./key-bindings.md) PR 2, the talk key's prompt is one more label.
-
-As built in slice PR 8:
-- **No `GlowLayer`:** it would cost a full-screen pass every frame. The looks glow by blending instead. Each is made of meshes in shared unlit materials, added to what's behind, drawn over it, or laid on the ground, and faded by their visibility.
-- **Swings:** the weapon's `TrailMesh` from slice PR 7, and a band swept across the shape's arc at its radius. A basic attack's band is pale cream for physical and pale violet for magic, over a dark edge so it shows on pale ground. A skill's is in its colour.
-- **Sparks** are 2D's shapes in metres, not particles, which at this camera were a few pixels and never showed. Each is one flat mesh facing the camera, set in front of the target toward it, over a dark edge.
+- **No `GlowLayer`,** which would cost a full-screen pass every frame. The looks glow by blending: each is made of meshes in shared unlit materials, added to what's behind, drawn over it, or laid on the ground, and faded by their visibility.
+- **Swings** are the weapon bone's `TrailMesh` through the strike beat, and a band swept across the shape's arc at its radius. A basic attack's band is pale cream for physical and pale violet for magic, over a dark edge so it shows on pale ground; a skill's is in its colour.
+- **Sparks** are flat meshes in metres facing the camera, set in front of the target toward it, over a dark edge. At this camera, particles would be a few pixels and never show.
+  - A physical hit is 8 rays, a magic one a ring and dots, a crit adds 12 gold rays and a core, and a MISS is a grey puff rising.
   - A spark's size follows the target's: half its larger side, from 0.3 to 1.1 m, rounded to 5 cm.
-  - Each kind's shapes are made the first time a map shows that kind at that size. Every later spark like it shares them.
-  - At most 32 show at once. Past that, the oldest goes.
-- **Shapes are shared.** The effects keep each shape they make, hidden, till the map ends: sparks, balls, rings, stones, and an arrow's shaft and head. Each play gets its own mesh over the shared geometry. The sizes come from fixed specs, so a map keeps a few dozen at most.
-  - A physical hit is 8 rays and a magic one a ring and dots. A crit adds 12 gold rays and a core, and a MISS is a grey puff rising.
+  - At most `MAX_SPARKS` (32) show at once; past that, the oldest goes.
+- **Shapes are shared.** The effects keep each shape they make, hidden, till the map ends: sparks, balls, rings, stones, and an arrow's shaft and head. Each play gets its own mesh over the shared geometry. Sizes come from fixed specs, so a map keeps a few dozen at most.
 - **Particles** are CPU `ParticleSystem`s, for trails, dust, flames and sparkles: too few to need the GPU's, and `NullEngine` runs them under test. Each system keeps the one soft dot they share when it's disposed, since Babylon's dispose would take it too.
-- **Skill looks** are drawn in `effects/looks.ts`, each sized to its real shape and run on its beats. Each keeps its id. A manifest entry replaces one with a sprite sheet, drawn as a billboard at 128 px a metre, and a sound. The manifest is empty today.
-  - The tiers draw differently: Strike's third cracks the ground, Volley's throws three stones, and Arc's third leaps between its foes.
-- **Shots** fly at 0.04375 m/ms from the caster's chest along the aim. A shot's hits show as it reaches its target.
-- **Hit-stop** holds the player's pose and the mob's for 50 ms, and at most once in 100 ms, so a skill hitting three foes holds once.
-- **Telegraphs** aren't decals, which would land on every mesh, players too. Each is a grid laid on the ground under the attack's area, 4 cm over it at each corner, in a material that writes no depth.
-  - The area tints the ground under it red, multiplying it by its colour, and what has filled of it is laid over that at 60%. That reads red on grass, the cave's stone and sand. As first built, the area at 22% and the fill at 45% over the ground read orange-brown on grass.
-  - **The fill runs on the player's own clock:** the server tick the drawn player stands at, from their latest input, its ack and how far through the drawn step is. It is full as the world strikes the player, so a step out any time before then is in time. On the render clock, 2 ticks or more behind the newest frame, a bite struck at 84% of the fill in the first fight playtest.
-    - A windup shows once that clock reaches its tick, its area where the mob stood then, from the frames kept for blocking. Its hit and a hop's or a charge's end are in whole ticks, rounded up as the world counts them.
-    - The cost: a windup shows about a round trip plus the input lead late on screen, so it starts part filled. At a high round trip a short one pops in well filled or, past its length, not at all.
-    - The mob's clip plays on the same clock. Before an ack, and once the render clock passes a player held still by death or a stall, the render clock stands in.
-    - **A hop or a charge carries its mob on that clock** from its windup's place to its end, fixed at the windup, at its travel's pace, so it lands as the world lands it. It blends in over 150 ms of render time from where the mob is drawn, so a jump in the player's clock can't jolt it, and back once the drawn frames reach the act's end. A charge stops where its run meets the player, as the world's does. It looks only along the way it went since the last frame, so a player it ran past, or who steps into the lane after the run, can't pull it back.
-      - As built in the charge-snap PR, a charge's run also stops at a drawn mob that stepped into its lane after the windup, as the world's `mobAhead` stops it each tick: touching it, passing one it only grazes by less than 0.25 m, and meeting the player first if they come before it would sink 0.25 m deeper into the mob. The windup's end, which `MobAttacked` carries, is cut only against the mobs standing then. A last playtest saw 6 of 121 forest mushroom charges in a crowd drawn running 0.5 to 4 m through such a mob while the world stopped them short, 5 snapping back about 0.5 m in a frame.
-      - As built in the charge-windup PR, a charge looks for the player only once its run has begun, and only a player whose body overlaps the mob's, from its feet to its top, as the world's `first` does. Before, a player who stood touching the start on any windup frame, or jumped over it, fixed the stop there for good: about 1 in 75 charges in the charge-snap playtest, both before and after that PR.
-      - As built in the charge-sweep PR, the mobs a charge sweeps are where the world has them on the player's clock, not as drawn: the drawn mobs lag it by the interpolation's delay, so a mob stepping out of the lane at the hit still cut the run, which froze through it and lurched 3–4 m at its end (2 of 333 charges in the windup PR's playtest), and one stepping in was missed. A mob mid-hop or mid-charge itself is swept where its own act carries it that frame, cut at the stop it had by the frame before, so two charges never wait on each other; any other at its newest frame up to the player's clock, moved on by its velocity between its last two frames for at most 200 ms.
-        - Its playtest, 536 forest mushroom charges, saw no mob leaving the lane drawn wrong, in 26 cases. Its first build swept a charging mob at its place the frame before, 0.16 m back at a charge's 10 m/s, which cut a charge following another 1.26 m behind, wider than their 1.125 m touch.
-        - Accepted: the start-line case, a mob stepping in from just behind a charge's start at the graze line, which the world cuts at 0 m and the client passes, on the moved-on frames (2 charges). It then stops at the player and snaps back, or eases back.
-        - Accepted: a cascade, a charge drawn wrong cutting a charge whose lane it crosses, which the world's runs on past (1 charge). Sweeping a charging mob at its frames instead would bring back the lag at a charge's start.
-    - **A spit flies on that clock** from the mob's place at mid-height, so its ball reaches the player as the world's lands on them. It stops on the player there, and its Damage comes after, with the round trip.
-  - **The result waits for the world:** past the hit, the area stays full till the world says it acted. That is the mob's Damage, or the drawn frames reaching the act's end, whichever comes first. Then the impact shows.
-    - A flinch or knockdown the frames tell of in the windup breaks the look off, red and all, though the player's clock is past its hit. So does a knockdown in a hop's or a charge's act, or the mob's death by its end, as the world drops its landing. A thrown ball is taken back with it.
-    - The frames tell of those about a round trip after the player's clock passed them, so an attack broken late shows its full red for that long, and a carried mob goes back. Before, a late stagger looked like a hit: the red finished and the impact fired.
-  - A bite's area runs from the mob's edge to its reach. The server's arc counts from its centre, but the body hides that part.
-  - A player is hit when their body touches the red area, since the server grows each hit test by the player's radius. The area shows the mob's reach, not where a player's centre must be.
-  - A spit's lane is as wide as its ball. It runs to where the ball's front stops: its range plus half its size, or sooner at the first solid or rise, worked out as the windup starts.
-  - The area is laid on the ground once. What has filled of it is worked out from the area's corners each frame, with no ground read, so it lies on the area.
-  - The impact follows the result: a bite's flash, a ring where a hop lands or a slam strikes. Dust follows a charge.
-  - A spit's ball flies from the mob's mid-height at its speed. It stops at the first solid or rise, on the player, at its Damage, or where the mob died.
-  - A Damage doesn't say which attack it came from, so any Damage from the mob ends its ball. A vampire bat's slam landing while its spit flies ends the ball early. Five bosses have both.
-- **The afterimage** is a still copy of the cut pose, posed by node name. It's made ahead for each figure, so the first cancel doesn't hitch.
-- **Damage numbers** stack within 24 px across and 2 lines of 16 px of any number started in the last 300 ms, as today.
-- **A killed mob** lying its second still shows a late hit's spark and number, such as a shot landing after the drawn death.
-- **A mob hit before it's drawn** gets its spark and number where the frames put it at the hit's tick. A mob killed on the tick it spawned is never drawn, so the world sends its view with its removal in that tick's frame.
-- **Heal's sparkles** come off a cylinder 0.15 m wider than the healed body, from feet to head, and rise over it. From a ball at the feet, most rose inside the body.
-- **Names:** a player's name lifts clear of the portal labels, NPC names and markers, and the names before it. The player's own comes first, then others' in order of arrival. A name's size is measured once each time its text changes, not every frame.
-- **Mob HP bars:** 32 by 4 px over a mob's head, while it's locked or for 5 s after it last lost HP (large-regions.md step 5c-1). An elite's has a 2 px gold frame. A boss has none, since the bar at the top shows its HP, and a killed mob's goes.
-- **A model still loading as its map goes** is dropped quietly. Before, its failed load was an unhandled promise rejection.
+- **Skill looks** keep their ids and are drawn in `effects/looks.ts`, each sized to its real shape and run on its beats. A manifest entry replaces one with a sprite sheet, drawn as a billboard at 128 px a metre, and a sound; the manifest is empty today. The tiers draw differently: Strike's third cracks the ground, Volley's throws three stones, and Arc's third leaps between its foes. Heal's sparkles come off a cylinder `HEAL_CLEAR_M` (0.15 m) wider than the healed body, from feet to head, and rise over it.
+- **Shots** fly at `SHOT_M_PER_MS` (0.04375 m/ms) from the caster's chest along the aim. A shot's hits show as it reaches its target.
+- **Damage numbers, name tags and NPC markers** are DOM elements over the canvas, placed by projecting their world points. A number stacks within 24 px across and 2 lines of 16 px of any number started in the last 300 ms. A player's name lifts clear of the portal labels, NPC names and markers, and the names before it: the player's own comes first, then others' in order of arrival. A name's size is measured once each time its text changes. The talk key's prompt is one more label.
+- **Mob HP bars** are 32 by 4 px over a mob's head, while it's locked or for `HURT_BAR_MS` (5 s) after it last lost HP. An elite's has a 2 px gold frame. A boss has none, since the bar at the top shows its HP, and a killed mob's goes.
+- **A killed mob** lying its second still shows a late hit's spark and number, such as a shot landing after the drawn death. **A mob hit before it's drawn** gets its spark and number where the frames put it at the hit's tick; a mob killed on the tick it spawned is never drawn, so the world sends its view with its removal in that tick's frame.
+- **A model still loading as its map goes** is dropped quietly, not as an unhandled promise rejection.
+- **Telegraphs** lay each attack's shape (section 7) on the ground, filling over the windup. Since [Blocking](./blocking.md), only a boss's attacks draw one: yellow if it can be blocked, red if not.
+  - **They aren't decals,** which would land on every mesh, players too. Each is a grid laid on the ground under the attack's area, 4 cm over it at each corner, in a material that writes no depth. The area tints the ground under it red, multiplying it by its colour, and what has filled of it is laid over that at 60%; that reads red on grass, the cave's stone and sand. What has filled is worked out from the area's corners each frame, with no ground read, so it lies on the area.
+  - **The area:** a bite's runs from the mob's edge to its reach (the server's arc counts from its centre, but the body hides that part). A player is hit when their body touches the red, since the server grows each hit test by the player's radius, so the area shows the mob's reach, not where a player's centre must be. A spit's lane is as wide as its ball and runs to where the ball's front stops: its range plus half its size, or sooner at the first solid or rise, worked out as the windup starts.
+  - **The fill runs on the player's own clock:** the server tick the drawn player stands at, from their latest input, its ack and how far through the drawn step is. It is full as the world strikes the player, so a step out any time before then is in time. On the render clock, two or more ticks behind the newest frame, a bite would strike at 84% of the fill. A windup shows once that clock reaches its tick, its area where the mob stood then, from the frames kept for blocking; its hit and a hop's or a charge's end are in whole ticks, rounded up as the world counts them. The mob's clip plays on the same clock. Before an ack, and once the render clock passes a player held still by death or a stall, the render clock stands in. The cost is that a windup shows about a round trip plus the input lead late on screen, so it starts part filled, and at a high round trip a short one pops in well filled or, past its length, not at all.
+  - **A hop or a charge carries its mob on that clock** from its windup's place to its end, fixed at the windup, at its travel's pace, so it lands as the world lands it. It blends in over `CARRY_BLEND_MS` (150 ms) of render time from where the mob is drawn, so a jump in the player's clock can't jolt it, and back once the drawn frames reach the act's end.
+    - A charge stops where its run meets the player, as the world's does. It looks for the player only once its run has begun, and only a player whose body overlaps the mob's, from its feet to its top, as the world's `first` does. It looks only along the way it went since the last frame, so a player it ran past, or who steps into the lane after the run, can't pull it back.
+    - A charge's run also stops at a mob that stepped into its lane after the windup, as the world's `mobAhead` stops it each tick: touching it, passing one it only grazes by less than `CROWDED_BY_M` (0.25 m), and meeting the player first if they come before it would sink that much deeper into the mob. The windup's end, which `MobAttacked` carries, is cut only against the mobs standing then.
+    - The mobs a charge sweeps are where the world has them on the player's clock, not as drawn, since the drawn mobs lag it by the interpolation's delay. A mob mid-hop or mid-charge itself is swept where its own act carries it that frame, cut at the stop it had by the frame before, so two charges never wait on each other; any other is taken at its newest frame up to the player's clock, moved on by its velocity between its last two frames for at most `AHEAD_CAP_MS` (200 ms).
+    - Residue accepted: a player judged to meet the run who sidesteps after it starts sees the bite at the judged meeting while the mob runs on, and takes no hit; a mob stepping in from just behind a charge's start at the graze line, which the world cuts at 0 m and the client passes on the moved-on frames, then stops at the player and snaps back or eases back; and a charge drawn wrong cutting a charge whose lane it crosses, which the world's runs on past. Re-judging every frame, or sweeping a charging mob at its frames, costs more than these rare cases.
+  - **A spit flies on that clock** from the mob's place at mid-height, so its ball reaches the player as the world's lands on them. It stops at the first solid or rise, on the player, at its Damage, or where the mob died. A Damage doesn't say which attack it came from, so any Damage from the mob ends its ball; a vampire bat's slam landing while its spit flies ends the ball early, and five bosses have both.
+  - **The result waits for the world:** past the hit, the area stays full till the world says it acted: the mob's Damage, or the drawn frames reaching the act's end, whichever comes first. Then the impact shows: a bite's flash, a ring where a hop lands or a slam strikes, dust after a charge. A flinch or knockdown the frames tell of in the windup breaks the look off, red and all, though the player's clock is past its hit; so does a knockdown in a hop's or a charge's act, or the mob's death by its end, as the world drops its landing, and a thrown ball is taken back with it. The frames tell of those about a round trip after the player's clock passed them, so an attack broken late shows its full red for that long, and a carried mob goes back.
 
 ### Input
 
