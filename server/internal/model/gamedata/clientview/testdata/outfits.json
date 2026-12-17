@@ -1,0 +1,436 @@
+{
+  "pieces": [
+    {
+      "id": "knight_plate",
+      "slot": "outfit",
+      "look": "knight_body",
+      "name": "Knight's Plate",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "king_slime"
+        }
+      ]
+    },
+    {
+      "id": "barbarian_furs",
+      "slot": "outfit",
+      "look": "barbarian_body",
+      "name": "Barbarian Furs",
+      "stars": 2,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "vampire_bat"
+        }
+      ]
+    },
+    {
+      "id": "rogue_leathers",
+      "slot": "outfit",
+      "look": "rogue_body",
+      "name": "Rogue's Leathers",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "spore_mother"
+        }
+      ]
+    },
+    {
+      "id": "mage_robe",
+      "slot": "outfit",
+      "look": "mage_body",
+      "name": "Mage's Robe",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "moth_empress"
+        }
+      ]
+    },
+    {
+      "id": "crimson_plate",
+      "slot": "outfit",
+      "look": "knight_crimson",
+      "name": "Crimson Plate",
+      "stars": 4,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "crypt_warden"
+        }
+      ]
+    },
+    {
+      "id": "knight_helm",
+      "slot": "headwear",
+      "look": "knight_helmet",
+      "name": "Knight's Helm",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "dune_baron"
+        }
+      ]
+    },
+    {
+      "id": "horned_hat",
+      "slot": "headwear",
+      "look": "barbarian_hat",
+      "name": "Bear Hood",
+      "stars": 2,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "king_slime"
+        }
+      ]
+    },
+    {
+      "id": "pointed_hat",
+      "slot": "headwear",
+      "look": "mage_hat",
+      "name": "Pointed Hat",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "lantern_slime"
+        }
+      ]
+    },
+    {
+      "id": "greatsword",
+      "slot": "weapon",
+      "look": "two_handed_sword",
+      "name": "Greatsword",
+      "stars": 3,
+      "kind": "one_handed",
+      "from": [
+        {
+          "kind": "boss",
+          "id": "cliff_reaper"
+        }
+      ]
+    },
+    {
+      "id": "greataxe",
+      "slot": "weapon",
+      "look": "two_handed_axe",
+      "name": "Greataxe",
+      "stars": 3,
+      "kind": "one_handed",
+      "from": [
+        {
+          "kind": "boss",
+          "id": "avalanche_slime"
+        }
+      ]
+    },
+    {
+      "id": "oak_wand",
+      "slot": "weapon",
+      "look": "wand",
+      "name": "Oak Wand",
+      "stars": 2,
+      "kind": "staff",
+      "from": [
+        {
+          "kind": "boss",
+          "id": "lantern_slime"
+        }
+      ]
+    },
+    {
+      "id": "hand_crossbow",
+      "slot": "weapon",
+      "look": "crossbow_1h",
+      "name": "Hand Crossbow",
+      "stars": 3,
+      "kind": "crossbow",
+      "from": [
+        {
+          "kind": "boss",
+          "id": "blizzard_wing"
+        }
+      ]
+    },
+    {
+      "id": "helm_silver",
+      "slot": "headwear",
+      "look": "knight_helmet_silver",
+      "name": "Silver Visor",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "rank",
+          "id": "silver"
+        }
+      ]
+    },
+    {
+      "id": "helm_gold",
+      "slot": "headwear",
+      "look": "knight_helmet_gold",
+      "name": "Gold Visor",
+      "stars": 4,
+      "kind": null,
+      "from": [
+        {
+          "kind": "rank",
+          "id": "gold"
+        }
+      ]
+    },
+    {
+      "id": "platinum_plate",
+      "slot": "outfit",
+      "look": "knight_platinum",
+      "name": "Platinum Plate",
+      "stars": 5,
+      "kind": null,
+      "from": [
+        {
+          "kind": "rank",
+          "id": "platinum"
+        }
+      ]
+    },
+    {
+      "id": "bronze_sword",
+      "slot": "weapon",
+      "look": "sword_bronze",
+      "name": "Bronze Sword",
+      "stars": 2,
+      "kind": "one_handed",
+      "from": [
+        {
+          "kind": "quest",
+          "id": "warriors_trial"
+        }
+      ]
+    },
+    {
+      "id": "bronze_knife",
+      "slot": "weapon",
+      "look": "knife_bronze",
+      "name": "Bronze Knife",
+      "stars": 2,
+      "kind": "knife",
+      "from": [
+        {
+          "kind": "quest",
+          "id": "thiefs_trial"
+        }
+      ]
+    },
+    {
+      "id": "bronze_crossbow",
+      "slot": "weapon",
+      "look": "crossbow_bronze",
+      "name": "Bronze Crossbow",
+      "stars": 2,
+      "kind": "crossbow",
+      "from": [
+        {
+          "kind": "quest",
+          "id": "bowmans_trial"
+        }
+      ]
+    },
+    {
+      "id": "bronze_staff",
+      "slot": "weapon",
+      "look": "staff_bronze",
+      "name": "Bronze Staff",
+      "stars": 2,
+      "kind": "staff",
+      "from": [
+        {
+          "kind": "quest",
+          "id": "magicians_trial"
+        }
+      ]
+    },
+    {
+      "id": "wanderer_hat",
+      "slot": "headwear",
+      "look": "mage_hat_green",
+      "name": "Wanderer's Hat",
+      "stars": 2,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "level_10"
+        }
+      ]
+    },
+    {
+      "id": "crimson_helm",
+      "slot": "headwear",
+      "look": "knight_helmet_crimson",
+      "name": "Crimson Helm",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "first_boss"
+        }
+      ]
+    },
+    {
+      "id": "veteran_plate",
+      "slot": "outfit",
+      "look": "knight_veteran",
+      "name": "Veteran's Plate",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "promoted"
+        }
+      ]
+    },
+    {
+      "id": "victors_horns",
+      "slot": "headwear",
+      "look": "barbarian_hat_victor",
+      "name": "Victor's Horns",
+      "stars": 3,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "first_pvp_win"
+        }
+      ]
+    },
+    {
+      "id": "feather_wings",
+      "slot": "wings",
+      "look": "wings_feather",
+      "name": "Feathered Wings",
+      "stars": 4,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "level_30"
+        }
+      ]
+    },
+    {
+      "id": "butterfly_wings",
+      "slot": "wings",
+      "look": "wings_butterfly",
+      "name": "Butterfly Wings",
+      "stars": 4,
+      "kind": null,
+      "from": [
+        {
+          "kind": "feat",
+          "id": "pvp_wins_25"
+        }
+      ]
+    },
+    {
+      "id": "bat_wings",
+      "slot": "wings",
+      "look": "wings_bat",
+      "name": "Bat Wings",
+      "stars": 5,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "crypt_warden"
+        }
+      ]
+    },
+    {
+      "id": "raven_wings",
+      "slot": "wings",
+      "look": "wings_raven",
+      "name": "Raven Wings",
+      "stars": 5,
+      "kind": null,
+      "from": [
+        {
+          "kind": "boss",
+          "id": "shade_lord"
+        }
+      ]
+    },
+    {
+      "id": "dragon_wings",
+      "slot": "wings",
+      "look": "wings_dragon",
+      "name": "Dragon Wings",
+      "stars": 5,
+      "kind": null,
+      "from": [
+        {
+          "kind": "rank",
+          "id": "diamond"
+        }
+      ]
+    },
+    {
+      "id": "crystal_wings",
+      "slot": "wings",
+      "look": "wings_crystal",
+      "name": "Crystal Wings",
+      "stars": 6,
+      "kind": null,
+      "from": [
+        {
+          "kind": "rank",
+          "id": "master"
+        }
+      ]
+    }
+  ],
+  "feats": [
+    {
+      "id": "level_10",
+      "name": "Reach level 10"
+    },
+    {
+      "id": "first_boss",
+      "name": "Beat a field boss"
+    },
+    {
+      "id": "promoted",
+      "name": "Take a second class"
+    },
+    {
+      "id": "first_pvp_win",
+      "name": "Win a PvP match"
+    },
+    {
+      "id": "level_30",
+      "name": "Reach level 30"
+    },
+    {
+      "id": "pvp_wins_25",
+      "name": "Win 25 PvP matches"
+    }
+  ]
+}
