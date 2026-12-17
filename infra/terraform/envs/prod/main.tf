@@ -7,8 +7,8 @@ locals {
   env        = "prod"
   name       = "${local.app}-${local.env}"
   ssm_prefix = "/${local.app}/${local.env}"
-  # Everything the workflows build: the game, the migrations, and the client on nginx.
-  images = ["finga", "migrate", "web"]
+  # Everything the workflows build: the game, the migrations, the client on nginx, and the test accounts' tool.
+  images = ["finga", "migrate", "web", "testers"]
 
   partition = data.aws_partition.current.partition
   region    = data.aws_region.current.region
@@ -184,10 +184,17 @@ resource "random_password" "grafana" {
   special = false
 }
 
+# The test accounts' password on production (infra/deploy/testers.sh): never the README's.
+resource "random_password" "testers" {
+  length  = 24
+  special = false
+}
+
 locals {
   parameters = {
     "env/FINGA_POSTGRES_PASSWORD"     = random_password.postgres.result
     "env/FINGA_GRAFANA_PASSWORD"      = random_password.grafana.result
+    "env/FINGA_TESTERS_PASSWORD"      = random_password.testers.result
     "files/nginx/tls/origin.pem"      = module.edge.certificate_pem
     "files/nginx/tls/origin.key"      = module.edge.private_key_pem
     "files/nginx/finga.d/realip.conf" = module.edge.nginx_realip_conf
@@ -196,7 +203,7 @@ locals {
 
 resource "aws_ssm_parameter" "deploy" {
   # The names alone: for_each can't take the map, whose values are sensitive.
-  for_each = toset(["env/FINGA_POSTGRES_PASSWORD", "env/FINGA_GRAFANA_PASSWORD", "files/nginx/tls/origin.pem", "files/nginx/tls/origin.key", "files/nginx/finga.d/realip.conf"])
+  for_each = toset(["env/FINGA_POSTGRES_PASSWORD", "env/FINGA_GRAFANA_PASSWORD", "env/FINGA_TESTERS_PASSWORD", "files/nginx/tls/origin.pem", "files/nginx/tls/origin.key", "files/nginx/finga.d/realip.conf"])
 
   name  = "${local.ssm_prefix}/${each.key}"
   type  = "SecureString"

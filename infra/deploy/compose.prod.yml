@@ -38,7 +38,11 @@ services:
       - ${DEPLOY_SHARED_DIR:?}/files/nginx/tls:/etc/nginx/tls:ro
 
   # make testers is for local stacks only: here it points at a game it refuses, so test accounts never reach production.
+  # testers.sh is the one way to run it here: it opens the admin API for the run and closes it again, pointing the
+  # tool at the game on the stack's own network and giving it the password from SSM.
   testers:
+    build: !reset null
+    image: ${REGISTRY:?}/finga/testers:${IMAGE_TAG:?}
     environment:
       FINGA_SERVER: https://production.invalid
       FINGA_ADMIN: https://production.invalid

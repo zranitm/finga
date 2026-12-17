@@ -13,6 +13,6 @@ type Config struct {
 	Admin string `mapstructure:"admin" validate:"required,url"`
 	// Remote lets Server and Admin be any other host.
 	Remote bool `mapstructure:"remote"`
-	// Password is every test account's, for local stacks only.
+	// Password is every test account's: the committed one on local stacks, from FINGA_PASSWORD (a secret) elsewhere.
 	Password string `mapstructure:"password" validate:"required"`
 }

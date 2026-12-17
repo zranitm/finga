@@ -311,6 +311,9 @@ Until that dump, `pg.sh restore latest` would pick the old world's, which the ne
 | File | What it does |
 |---|---|
 | `obs.prod.yml` | Includes `../obs/compose.yml`, so the observability stack (off until `prod.env` sets `COMPOSE_PROFILES=obs`) runs in the game's project, as locally it doesn't |
+| `testers.sh` | Keeps the test accounts on production by hand: turns the admin API on for one run on the stack's network, runs the testers image, and always turns it off again, failing loudly if `:9200` still answers |
+| `testers-admin.yml` | The one override `testers.sh` adds: `FINGA_ADMIN_ENABLED` true. Never part of the deploy's `COMPOSE_FILE` |
+| `testers-check.sh` | CI: runs `testers.sh` against stand-ins and checks every ending restores the game |
 | `compose.prod.yml` | Overlay on `../docker-compose.yml`: ECR images, the database password, nginx's 443 and mounts, the observability stack under the `obs` profile, memory ceilings |
 | `prod.env` | Compose's settings (files, profiles) and the deploy's (health timeout, check URLs, units) |
 | `deploy.sh` | The deploy itself, and `finga-compose`. Generic: it knows Compose, SSM and ECR, not Finga |

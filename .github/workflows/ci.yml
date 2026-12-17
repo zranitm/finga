@@ -182,6 +182,8 @@ jobs:
           done
       - name: shellcheck
         run: shellcheck -x infra/deploy/*.sh infra/terraform/gh-variables.sh
+      - name: testers.sh restores the game and proves the admin port closed
+        run: infra/deploy/testers-check.sh
       # finga.conf as the web image has it, with the production listener and stand-ins for what the deploy supplies: a certificate, its key and the real-IP list.
       - name: nginx accepts the production configuration
         run: |
