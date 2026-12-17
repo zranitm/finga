@@ -221,6 +221,24 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			t.Fatalf("got %+v after reading %v, err %v", l, f.read, err)
 		}
 	})
+	t.Run("Owned reads the character alone, and what the use cases refuse it refuses", func(t *testing.T) {
+		f := &fakeCases{}
+		c, err := newModule(t, f).Owned(ctx, ayla.ID, owner)
+		if err != nil || !reflect.DeepEqual(c, wantAyla) || !reflect.DeepEqual(f.in, []any{ayla.ID, owner}) ||
+			!slices.Equal(f.read, []string{"character"}) {
+			t.Fatalf("got %+v after reading %v, err %v", c, f.read, err)
+		}
+		f = &fakeCases{err: kernel.ErrCharacterNotFound}
+		if _, err := newModule(
+			t,
+			f,
+		).Owned(ctx, ayla.ID, kernel.NewAccountID()); !errors.Is(
+			err,
+			kernel.ErrCharacterNotFound,
+		) {
+			t.Fatalf("another account's: %v, want ErrCharacterNotFound", err)
+		}
+	})
 	t.Run("SaveCheckpoint passes an unknown status or kind on, for the module to refuse", func(t *testing.T) {
 		f := &fakeCases{}
 		cp := Checkpoint{

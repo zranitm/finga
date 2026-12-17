@@ -40,9 +40,8 @@ func RESTRoutes(arena Arena) func(transport.REST) {
 }
 
 func (h *rest) pvpProfile(c *gin.Context) {
-	id, err := kernel.ParseCharacterID(c.Param("id"))
-	if err != nil {
-		transport.WriteError(c, err)
+	id, ok := transport.CharacterParam(c)
+	if !ok {
 		return
 	}
 	p, err := h.arena.Profile(c.Request.Context(), transport.PrincipalOf(c).AccountID, id)
@@ -54,9 +53,8 @@ func (h *rest) pvpProfile(c *gin.Context) {
 }
 
 func (h *rest) setArenaBuild(c *gin.Context) {
-	id, err := kernel.ParseCharacterID(c.Param("id"))
-	if err != nil {
-		transport.WriteError(c, err)
+	id, ok := transport.CharacterParam(c)
+	if !ok {
 		return
 	}
 	var req ArenaBuildRequest

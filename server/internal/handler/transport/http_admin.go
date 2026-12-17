@@ -105,7 +105,7 @@ func AdminOwned[L any](
 		none      L
 		noAccount kernel.AccountID
 	)
-	id, err := kernel.ParseCharacterID(c.Param("id"))
+	id, err := parseCharacterParam(c)
 	if err != nil {
 		return id, noAccount, none, err
 	}

@@ -11,6 +11,7 @@ import (
 // CharacterModule is the character module as the pvp module reads it.
 type CharacterModule interface {
 	Find(ctx context.Context, ids []kernel.CharacterID) ([]character.Character, error)
+	Owned(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (character.Character, error)
 	Skills(ctx context.Context, id kernel.CharacterID) ([]character.SkillPoints, error)
 }
 
@@ -20,7 +21,8 @@ type Characters struct{ c CharacterModule }
 // NewCharacters adapts c.
 func NewCharacters(c CharacterModule) Characters { return Characters{c: c} }
 
-// Character is a character as pvp reads them, of any account: whose, their class, and their world bar and the traits they chose; ErrNoCharacter for none.
+// Character is a character as pvp reads them, of any account: whose, their class, and their world bar and the
+// traits they chose; ErrCharacterNotFound for none.
 func (c Characters) Character(ctx context.Context, id kernel.CharacterID) (model.Character, error) {
 	found, err := c.c.Find(ctx, []kernel.CharacterID{id})
 	if err != nil {
@@ -29,14 +31,32 @@ func (c Characters) Character(ctx context.Context, id kernel.CharacterID) (model
 	if len(found) == 0 {
 		return model.Character{}, kernel.ErrCharacterNotFound
 	}
-	skills, err := c.c.Skills(ctx, id)
+	return c.read(ctx, found[0])
+}
+
+// Owned is one of the account's characters as Character reads them, by the character module's own check;
+// another account's is ErrCharacterNotFound.
+func (c Characters) Owned(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+) (model.Character, error) {
+	ch, err := c.c.Owned(ctx, id, account)
+	if err != nil {
+		return model.Character{}, err
+	}
+	return c.read(ctx, ch)
+}
+
+func (c Characters) read(ctx context.Context, ch character.Character) (model.Character, error) {
+	skills, err := c.c.Skills(ctx, ch.ID)
 	if err != nil {
 		return model.Character{}, err
 	}
 	out := model.Character{
-		Account: found[0].AccountID,
-		Class:   found[0].Class,
-		Bar:     found[0].SkillBar,
+		Account: ch.AccountID,
+		Class:   ch.Class,
+		Bar:     ch.SkillBar,
 		Traits:  map[string]string{},
 	}
 	for _, s := range skills {
