@@ -1,6 +1,7 @@
 // Knows nothing about stores or the game; app/wiring connects them.
 import { create } from '@bufbuild/protobuf';
 
+import { protocolVersion } from '@/gamedata/protocol-version';
 import { backoff } from '@/lib/backoff';
 import type { BackoffOptions } from '@/lib/backoff';
 import { requestId } from '@/lib/id';
@@ -19,7 +20,7 @@ import type { Input } from '@/sim/input';
 
 import { clearToken, getToken, setToken } from './token';
 
-export const PROTOCOL_VERSION = 3; // the server's protocol.Version, which scripts/smoke-net.ts sends too
+export const PROTOCOL_VERSION = protocolVersion; // the server's protocol.Version, read from its source by scripts/gen-gamedata.ts
 
 export const CLOSE_NO_SUBPROTOCOL = 1008; // the server speaks none of the codecs asked for
 export const CLOSE_SLOW_CONSUMER = 4001;
