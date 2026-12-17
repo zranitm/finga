@@ -2,7 +2,7 @@ package account
 
 import (
 	"context"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/hub"
 )
 

@@ -12,11 +12,11 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/sim"
 )
 
 // The arena is flat ground 40 m square with one slime at (arenaX, slimeZ); players stand south of it on x = arenaX, facing north.

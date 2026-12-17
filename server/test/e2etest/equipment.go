@@ -7,8 +7,8 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 )

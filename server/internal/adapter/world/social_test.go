@@ -11,8 +11,8 @@ import (
 
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
 	"finga/pkg/uuidv7"

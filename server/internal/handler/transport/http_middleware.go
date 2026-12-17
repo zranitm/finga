@@ -9,8 +9,7 @@ import (
 	"time"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -61,19 +60,19 @@ func HTTPEntryPoint(span string) bool {
 }
 
 // requireAuth resolves the bearer token; any bad token is 401 unauthenticated.
-func requireAuth(sessions Sessions) gin.HandlerFunc {
+func requireAuth(sessions Sessions, errs *ErrorTable) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		scheme, token, ok := strings.Cut(c.GetHeader("Authorization"), " ")
 		token = strings.TrimSpace(token)
 		if !ok || !strings.EqualFold(scheme, bearerScheme) || token == "" {
 			c.Header("WWW-Authenticate", "Bearer")
-			WritePublic(c, kernel.ErrUnauthenticated.Public())
+			WritePublic(c, errs.PublicOf(kernel.ErrUnauthenticated))
 			c.Abort()
 			return
 		}
 		p, err := sessions.Validate(c.Request.Context(), token)
 		if err != nil {
-			if failure.PublicOf(err) == kernel.ErrUnauthenticated.Public() {
+			if errs.PublicOf(err) == errs.PublicOf(kernel.ErrUnauthenticated) {
 				c.Header("WWW-Authenticate", "Bearer")
 			}
 			WriteError(c, err)
@@ -89,7 +88,7 @@ func requireAuth(sessions Sessions) gin.HandlerFunc {
 func limitAccount(limit ratelimit.Limiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limit.Allow(PrincipalOf(c).AccountID.String()) {
-			WritePublic(c, kernel.RateLimited)
+			WritePublic(c, RateLimited)
 			c.Abort()
 			return
 		}
@@ -133,7 +132,7 @@ func requestLog(log *slog.Logger, rec *panics.Recorder) gin.HandlerFunc {
 			aborted := p == http.ErrAbortHandler //nolint:errorlint // net/http compares the sentinel itself
 			if p != nil && !aborted {
 				if !c.Writer.Written() {
-					WritePublic(c, kernel.Internal)
+					WritePublic(c, Internal)
 				}
 				c.Abort()
 				rec.Record(r.Context(), panics.FlowHTTP, panics.Of(p), "method", r.Method, "path", r.URL.Path)
@@ -150,7 +149,7 @@ func requestLog(log *slog.Logger, rec *panics.Recorder) gin.HandlerFunc {
 			}
 			level := slog.LevelInfo
 			if v, ok := c.Get(refusalKey); ok {
-				if p, ok := v.(kernel.Public); ok {
+				if p, ok := v.(Public); ok {
 					args = append(args, "code", p.Code, "refusal", p.Name)
 				}
 			}

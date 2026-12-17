@@ -63,7 +63,7 @@ Flight was designed with [Climbing](./climbing.md), which lets a player reach th
 
 ## 4. The sim
 
-The same rules in `server/internal/shared/sim` and `web/src/sim`, op for op, pinned by the shared vectors.
+The same rules in `server/internal/model/sim` and `web/src/sim`, op for op, pinned by the shared vectors.
 
 - **`Params.Flight`,** from a new `flight` block in `movement.yaml`:
 

@@ -8,9 +8,9 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"finga/internal/shared/facade"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -25,6 +25,7 @@ func BenchmarkAnInputThroughTheFacade(b *testing.B) {
 	for name, sampler := range map[string]sdktrace.Sampler{"unsampled": sdktrace.NeverSample(), "sampled": sdktrace.AlwaysSample()} {
 		b.Run(name, func(b *testing.B) {
 			calls, err := facade.New(facade.Options{
+				Rules:    facade.Rules{Internal: kernel.ErrInternal},
 				Module:   "world",
 				Registry: prometheus.NewRegistry(),
 				Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),

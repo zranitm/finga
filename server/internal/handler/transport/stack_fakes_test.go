@@ -27,10 +27,10 @@ import (
 
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/transient"
@@ -61,7 +61,15 @@ func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 var worldCalls, itemCalls = moduleCalls("world"), moduleCalls("item")
 
 func moduleCalls(module string) *facade.Calls {
-	calls, err := facade.New(facade.Options{Module: module, Traces: traces, Registry: prometheus.NewRegistry()})
+	calls, err := facade.New(facade.Options{
+		Rules: facade.Rules{
+			ReasonOf: shared().ReasonOf,
+			Internal: kernel.ErrInternal,
+		},
+		Module:   module,
+		Traces:   traces,
+		Registry: prometheus.NewRegistry(),
+	})
 	if err != nil {
 		panic(err)
 	}

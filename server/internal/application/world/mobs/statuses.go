@@ -3,9 +3,9 @@ package mobs
 import (
 	"time"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
 )
 
 // pushTime is how long a skill's push takes to move a mob its distance.

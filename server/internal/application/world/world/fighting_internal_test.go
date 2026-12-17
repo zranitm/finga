@@ -3,7 +3,7 @@ package world
 import (
 	"testing"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // A player is in the match they last entered: the end of an earlier one, its stop landing late, doesn't take them out of a later one.

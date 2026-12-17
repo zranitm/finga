@@ -15,7 +15,6 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
 )
 
 // pipeListener hands the server one end of each net.Pipe, so a real http.Server runs in a synctest bubble.
@@ -84,8 +83,8 @@ func TestABodyThatStallsTimesOut(t *testing.T) {
 		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 			t.Fatal(err)
 		}
-		if res.StatusCode != http.StatusRequestTimeout || body.Code != kernel.BodyTimeout.Code {
-			t.Fatalf("status %d code %d, want 408 %s", res.StatusCode, body.Code, kernel.BodyTimeout.Name)
+		if res.StatusCode != http.StatusRequestTimeout || body.Code != transport.BodyTimeout.Code {
+			t.Fatalf("status %d code %d, want 408 %s", res.StatusCode, body.Code, transport.BodyTimeout.Name)
 		}
 		if waited := time.Since(start); waited != 10*time.Second {
 			t.Errorf("answered after %v, want 10s", waited)

@@ -9,10 +9,10 @@ import (
 
 	"pgregory.net/rapid"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // A cell's list holds every stone a scan finds within reach of any spot in it, on grids of any cell and size, an edge cell holding what's past it.

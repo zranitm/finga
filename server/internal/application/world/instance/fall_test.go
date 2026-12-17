@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/sim"
 )
 
 // cornered is the arena with a slime at the player's south side and, at their north side, the wall from z 22 or the map's edge.

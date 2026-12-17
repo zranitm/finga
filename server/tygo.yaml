@@ -1,0 +1,6 @@
+# The TypeScript interfaces of the client's game data, from the Go types the gamedatajson tool writes as JSON (npm run gamedata).
+packages:
+  - path: "finga/internal/model/gamedata/clientview"
+    output_path: "../web/src/gamedata/types.ts"
+    type_mappings:
+      time.Duration: "number"

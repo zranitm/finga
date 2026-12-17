@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 )
 
 // partyCases runs the party rules over a PartyStore.

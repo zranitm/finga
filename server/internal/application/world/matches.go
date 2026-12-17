@@ -3,8 +3,8 @@ package world
 import (
 	"context"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // resultsQueue bounds the outcomes waiting for the pvp module: far more than end at once.

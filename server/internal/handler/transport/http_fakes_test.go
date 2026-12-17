@@ -9,7 +9,7 @@ import (
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/hub"
 )
 

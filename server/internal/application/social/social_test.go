@@ -10,9 +10,9 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 	"golang.org/x/sync/semaphore"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/panics"
 )
 
@@ -110,6 +110,7 @@ func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorde
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{Internal: kernel.ErrInternal},
 			Module:   "social",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

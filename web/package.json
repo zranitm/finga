@@ -7,7 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "gen": "node scripts/gen-gamedata.ts && buf generate && openapi-ts",
+    "gen": "npm run gamedata && npm run gen:code",
+    "gamedata": "cd ../server && go run ./cmd/tools/gamedatajson -data data -out ../web/src/gamedata/json && go tool tygo generate",
+    "gen:code": "node scripts/gen-gamedata.ts && buf generate && openapi-ts",
     "maps": "cd ../server && go run ./cmd/tools/mapjson -data data -out ../web/public/maps && go run ./cmd/tools/regionbake -data data -out ../web/public/regions",
     "wings": "node scripts/wings.ts",
     "face": "node scripts/face.ts",

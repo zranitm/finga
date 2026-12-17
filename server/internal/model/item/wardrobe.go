@@ -3,7 +3,7 @@ package item
 import (
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // PieceCause says what gave an account a piece.

@@ -1,4 +1,4 @@
-// The movement vectors server/internal/shared/sim writes, read and replayed as the client steps: every state after every sub-step must match Go's to the bit, toEqual telling -0 from +0.
+// The movement vectors server/internal/model/sim writes, read and replayed as the client steps: every state after every sub-step must match Go's to the bit, toEqual telling -0 from +0.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 

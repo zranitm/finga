@@ -1,0 +1,8 @@
+# The build context is the server's source: no local build output, secrets or tests, so none of them busts COPY . . and rebuilds the image.
+bin/
+**/*.out
+**/*.test
+.env
+test/
+**/testdata/
+**/*_test.go

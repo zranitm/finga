@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // GoldCause says what moved gold (economy.md section 6).

@@ -1,0 +1,7 @@
+# Applied by testers.sh alone, on top of the deploy's files, for the length of one run: the game with its admin API
+# on, which testers writes through. :9200 is published nowhere (the base file), so only the stack's own network reaches it.
+# Never part of COMPOSE_FILE: the deployed game keeps FINGA_ADMIN_ENABLED "false", which prod-check.sh holds it to.
+services:
+  finga:
+    environment:
+      FINGA_ADMIN_ENABLED: "true"

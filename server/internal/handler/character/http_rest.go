@@ -6,7 +6,7 @@ import (
 
 	"finga/internal/application/character"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"github.com/gin-gonic/gin"
 )

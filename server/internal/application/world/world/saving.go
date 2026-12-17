@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/coalesce"
 	"finga/pkg/panics"
 	"finga/pkg/retry"

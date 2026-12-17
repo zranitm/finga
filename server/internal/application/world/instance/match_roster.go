@@ -8,11 +8,11 @@ import (
 	"slices"
 
 	"finga/internal/application/world/bots"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/sim"
 )
 
 // kitted is pl as the match fights: the class's kit at its level, every skill it learns at its last stage with its traits, full HP and energy, at its side's spot, with no timers.

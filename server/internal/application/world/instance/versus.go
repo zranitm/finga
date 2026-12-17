@@ -5,9 +5,9 @@ import (
 	"slices"
 
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/sim"
 )
 
 // enemiesIn are p's enemies on the map still up, with their bodies, in join order: a scan, not the arena's interest cells, since it runs only on a match's map, 30 fighters at most.

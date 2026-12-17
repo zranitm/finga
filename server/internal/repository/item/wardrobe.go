@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	model "finga/internal/model/item"
+	"finga/internal/model/kernel"
 	"finga/internal/repository/item/internal/db"
-	"finga/internal/shared/kernel"
 	"finga/pkg/dbx"
 )
 

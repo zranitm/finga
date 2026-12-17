@@ -12,7 +12,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/wsconn"
 )
 
@@ -64,7 +64,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 		fp.mu.Unlock()
 		ayla.send(wsconn.Message{ReqID: "q-x", Data: &clientv1.PvpQueue{Mode: "duel"}})
 		if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
-			r.Code != int32(kernel.ErrPvpAlreadyQueued.Public().Code) {
+			r.Code != int32(pubOf(kernel.ErrPvpAlreadyQueued).Code) {
 			t.Fatalf("queued twice: %+v", r)
 		}
 		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't on this node: dropped

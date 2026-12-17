@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"finga/internal/application/character"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

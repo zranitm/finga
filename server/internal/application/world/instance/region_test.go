@@ -10,10 +10,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/regiongen"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/regiongen"
-	"finga/internal/shared/sim"
 )
 
 // townLine is where vale's town ends and its field starts, going north.
