@@ -1,5 +1,5 @@
 // Node runs this file directly (type stripping), so it may use only erasable TypeScript.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -63,146 +63,9 @@ const actions = fromGo<Domain.Actions>('actions');
 const limits = fromGo<Domain.Limits>('limits');
 const interest = fromGo<Domain.Interest>('interest');
 
-// stats.yaml: what each point gives, the curves, the limits and each class's bases, for the character window's preview.
-const stats = must(load('stats.yaml'), isRecord, 'stats.yaml');
-
-// world.yaml: each map's place on the world chart, x across and y down, 0 to 100; and a teleport's channel.
-const worldFile = must(load('world.yaml'), isRecord, 'world.yaml');
-const places = must(worldFile.places, isRecord, 'world.yaml places');
-
-/** An [x, z] or [x, y] pair of numbers. */
-function pair(raw: unknown, what: string): [number, number] {
-  const p = must(raw, isArray, what);
-  return [must(p[0], isNumber, what), must(p[1], isNumber, what)];
-}
-
-// maps/*.yaml: each match's map, its banner, art keys and points, none on the chart; its geometry comes from Go (npm run maps).
-const maps = [];
-const links = new Map<string, readonly [string, string]>(); // each pair of maps a gate joins, once
-for (const file of readdirSync(join(dataDir, 'maps'))
-  .filter((f) => f.endsWith('.yaml'))
-  .sort()) {
-  const id = file.replace('.yaml', '');
-  const m = must(load(join('maps', file)), isRecord, file);
-  if (m.kind !== 'pvp') {
-    throw new Error(`gamedata: ${file} kind must be pvp`);
-  }
-  const look = must(m.look, isRecord, `${file} look`);
-  maps.push({
-    id,
-    name: must(m.name, isString, `${file} name`),
-    kind: m.kind,
-    start: m.start === true,
-    ground: must(look.ground, isString, `${file} look.ground`),
-    sky: must(look.sky, isString, `${file} look.sky`),
-    under: null,
-    waypoints: [],
-    spawns: [],
-    portals: [],
-    place: null,
-    areas: [],
-    points: (m.points === undefined ? [] : must(m.points, isArray, `${file} points`)).map((raw) => {
-      const p = must(raw, isRecord, `a ${file} point`);
-      const [x, z] = pair(p.at, `${file} point ${String(p.id)} at`);
-      return {
-        id: must(p.id, isString, `a ${file} point id`),
-        name: must(p.name, isString, `${file} point ${String(p.id)} name`),
-        x,
-        z,
-        radius: must(p.radius, isNumber, `${file} point ${String(p.id)} radius`),
-      };
-    }),
-    bases: (m.bases === undefined ? [] : must(m.bases, isArray, `${file} bases`)).map((raw, i) => {
-      const b = must(raw, isRecord, `${file} base ${i + 1}`);
-      const [x, z] = pair(b.at, `${file} base ${i + 1} at`);
-      return { x, z, radius: must(b.radius, isNumber, `${file} base ${i + 1} radius`) };
-    }),
-  });
-}
-// regions/*.yaml: each region on the map list as a map of kind region, on the chart only if world.yaml places it (a region on the land may be): its name and sky, the region above a place below, its camps as spawns, its gates as portals, and its areas with their corners, levels and bosses for the map views; its bake draws its ground (large-regions.md section 4).
-const regionsDir = join(dataDir, 'regions');
-for (const file of existsSync(regionsDir)
-  ? readdirSync(regionsDir)
-      .filter((f) => f.endsWith('.yaml'))
-      .sort()
-  : []) {
-  const id = file.replace('.yaml', '');
-  const r = must(load(join('regions', file)), isRecord, file);
-  maps.push({
-    id,
-    name: must(r.name, isString, `${file} name`),
-    kind: 'region',
-    start: r.beginning === true, // where new characters start
-    ground: null,
-    sky: must(must(r.look, isRecord, `${file} look`).sky, isString, `${file} look.sky`),
-    under: r.under === undefined ? null : must(r.under, isString, `${file} under`), // a place below's region above (underground-and-underwater.md section 3)
-    waypoints: (r.waypoints === undefined
-      ? []
-      : must(r.waypoints, isArray, `${file} waypoints`)
-    ).map((raw) => {
-      const w = must(raw, isRecord, `a ${file} waypoint`);
-      return {
-        id: must(w.id, isString, `a ${file} waypoint id`),
-        name: must(w.name, isString, `a ${file} waypoint name`), // what a WaypointFound toasts, whichever map is showing
-      };
-    }),
-    spawns: (r.camps === undefined ? [] : must(r.camps, isArray, `${file} camps`)).map((raw) => {
-      const c = must(raw, isRecord, `a ${file} camp`);
-      const [x, z] = pair(c.at, `${file} camp ${String(c.name)} at`);
-      return {
-        mob: must(c.mob, isString, `${file} camp ${String(c.name)} mob`),
-        x,
-        z,
-        radius: must(c.radius, isNumber, `${file} camp ${String(c.name)} radius`),
-      };
-    }),
-    portals: (r.gates === undefined ? [] : must(r.gates, isArray, `${file} gates`)).map((raw) => {
-      const g = must(raw, isRecord, `a ${file} gate`);
-      const name = must(g.name, isString, `a ${file} gate name`);
-      const [x, z] = pair(g.at, `${file} gate ${name} at`);
-      const to = must(
-        must(g.to, isRecord, `${file} gate ${name} to`).region,
-        isString,
-        `${file} gate ${name} to region`,
-      );
-      const link = [id, to].sort() as [string, string];
-      links.set(link.join(' '), link);
-      return {
-        name,
-        x,
-        z,
-        radius: must(g.radius, isNumber, `${file} gate ${name} radius`),
-        to,
-      };
-    }),
-    place: places[id] === undefined ? null : pair(places[id], `world.yaml place of ${id}`),
-    areas: (r.areas === undefined ? [] : must(r.areas, isArray, `${file} areas`)).map((raw) => {
-      const a = must(raw, isRecord, `a ${file} area`);
-      const name = must(a.id, isString, `a ${file} area id`);
-      const kind = must(a.kind, isString, `${file} area ${name} kind`);
-      const b = a.boss === undefined ? null : must(a.boss, isRecord, `${file} area ${name} boss`);
-      const at = b && pair(b.at, `${file} area ${name} boss at`);
-      return {
-        id: name,
-        name: must(a.name, isString, `${file} area ${name} name`),
-        kind,
-        levels: kind === 'town' ? null : pair(a.levels, `${file} area ${name} levels`),
-        area: must(a.area, isArray, `${file} area ${name} area`).map((c, i) =>
-          pair(c, `${file} area ${name} corner ${i + 1}`),
-        ),
-        boss: b &&
-          at && {
-            mob: must(b.mob, isString, `${file} area ${name} boss mob`),
-            x: at[0],
-            z: at[1],
-            radius: must(b.radius, isNumber, `${file} area ${name} boss radius`),
-          },
-      };
-    }),
-    points: [],
-    bases: [],
-  });
-}
+const stats = fromGo<Domain.Stats>('stats');
+const maps = fromGo<Domain.MapInfo[]>('maps');
+const mapLinks = fromGo<Domain.MapLink[]>('map-links');
 
 // kit.yaml: each ground's colour as 0xrrggbb, which the 3D ground and the map image paint with; the region bakes carry the same palette.
 const kitFile = must(load('kit.yaml'), isRecord, 'kit.yaml');
@@ -237,9 +100,7 @@ const files: Record<string, unknown> = {
   'statuses.ts': statuses,
   'mobs.ts': mobs,
   'maps.ts': maps,
-  'map-links.ts': [...links.values()] // a line joins two charted places; a place below has none
-    .filter(([a, b]) => places[a] !== undefined && places[b] !== undefined)
-    .sort((a, b) => a.join(' ').localeCompare(b.join(' '))),
+  'map-links.ts': mapLinks,
   'loot.ts': loot,
   'economy.ts': economy,
   'enhance.ts': enhance,
@@ -279,6 +140,9 @@ const checked: [string, string, string][] = [
   ['actions', 'actions', 'Actions'],
   ['limits', 'limits', 'Limits'],
   ['interest', 'interest', 'Interest'],
+  ['maps', 'maps', 'MapInfo[]'],
+  ['map-links', 'mapLinks', 'MapLink[]'],
+  ['stats', 'stats', 'Stats'],
 ];
 const check = [
   header,

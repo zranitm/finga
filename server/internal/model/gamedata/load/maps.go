@@ -327,6 +327,7 @@ func mapOf(m *mapfile.Map, r regionParts) *gamedata.Map {
 	point := func(at [2]float64) gamedata.Point { return gamedata.Point{X: at[0], Z: at[1]} }
 	out := &gamedata.Map{
 		ID: m.ID, Name: m.Name, Kind: gamedata.MapKind(m.Kind), Start: m.Start,
+		Look:     gamedata.Look{Ground: m.Look.Ground, Sky: m.Look.Sky},
 		Geometry: m.Geometry, PlayerSpawn: point(m.PlayerSpawn.At), SpawnYaw: radians(m.PlayerSpawn.Yaw), Grid: m.Grid,
 		Bake: r.bake, Areas: r.areas, AreaGrid: r.grid, Waypoints: r.waypoints, Under: r.under,
 	}

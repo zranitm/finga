@@ -99,7 +99,8 @@ type StatRules struct {
 	SkillPointsPerLevel int // given each level, beside the stat points
 	PerPoint            PerPrimary[Flats[float64]]
 	Curves              Rates[Curve]
-	Penetration         float64 // its limit; only gear gives it
+	Penetration         float64      // its limit; only gear gives it
+	Hardiest            kernel.Class // no class's max HP grows faster a level than this one's
 	Hit                 HitCurve
 	Classes             map[kernel.Class]Flats[Grows]
 }

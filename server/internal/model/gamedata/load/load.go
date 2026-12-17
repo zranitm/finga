@@ -54,6 +54,9 @@ func Dir(dir string) (*gamedata.Data, error) {
 	maps := make([]*gamedata.Map, len(l.maps.list))
 	for i, m := range l.maps.list {
 		maps[i] = mapOf(m, l.regions[m.ID])
+		if p, ok := l.places[m.ID]; ok {
+			maps[i].Place = &gamedata.Point{X: p[0], Z: p[1]}
+		}
 	}
 	return gamedata.New(gamedata.Parts{
 		Movement:        l.movement,
@@ -108,6 +111,7 @@ type loader struct {
 	statuses        byID[string, gamedata.Status]
 	statusRules     gamedata.StatusRules
 	stats           gamedata.StatRules
+	places          map[string][2]float64 // world.yaml's: each charted map's place
 	levelCap        int
 	expToNext       []int64 // index level-1, for levels 1..cap-1
 	items           byID[string, gamedata.Item]
