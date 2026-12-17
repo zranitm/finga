@@ -23,6 +23,8 @@ type World interface {
 type Characters interface {
 	// Character is a character of any account; model.ErrNoCharacter for none.
 	Character(ctx context.Context, id kernel.CharacterID) (model.Character, error)
+	// Owned is one of the account's characters; another's is kernel.ErrCharacterNotFound, as none is.
+	Owned(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (model.Character, error)
 	// Names are the characters by id.
 	Names(ctx context.Context, ids []kernel.CharacterID) (map[kernel.CharacterID]model.Named, error)
 }

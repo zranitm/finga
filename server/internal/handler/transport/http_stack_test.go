@@ -501,6 +501,15 @@ func TestCharacters(t *testing.T) {
 			transport.MalformedBody,
 		)
 		h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error {
+			return fmt.Errorf("%w: another account's", kernel.ErrCharacterNotFound)
+		}
+		assertError(
+			t,
+			h.do("PUT", path, `{"slots":["","","","","","","",""]}`, authed()),
+			http.StatusNotFound,
+			pubOf(kernel.ErrCharacterNotFound),
+		)
+		h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error {
 			return fmt.Errorf("%w: unknown skill fireball", kernel.ErrBadSkillBar)
 		}
 		assertError(
