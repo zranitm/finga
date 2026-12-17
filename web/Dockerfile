@@ -10,7 +10,7 @@ RUN go mod download
 COPY --from=server . .
 RUN --mount=type=cache,target=/root/.cache/go-build go run ./cmd/tools/mapjson -data data -out /out/maps && go run ./cmd/tools/regionbake -data data -out /out/regions && go run ./cmd/tools/gamedatajson -data data -out /out/gamedata/json && go tool tygo generate && cp ../web/src/gamedata/types.ts /out/gamedata/types.ts
 
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:25-alpine AS build
 WORKDIR /src/web
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
