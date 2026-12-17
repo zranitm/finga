@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	"errors"
 	application "finga/internal/application/account"
 	"fmt"
 
@@ -36,9 +35,9 @@ type transportModules struct {
 	Item      interface {
 		adapter.ItemModule
 		handleritem.Items
+		handleritem.Wardrobes
 	}
-	Wardrobes handleritem.Wardrobes
-	World     interface {
+	World interface {
 		adapter.WorldModule
 		handlerworld.World
 	}
@@ -49,8 +48,8 @@ type transportModules struct {
 	Pvp interface {
 		adapter.PvpModule
 		handlerpvp.Queue
+		handlerpvp.Arena
 	}
-	Arena handlerpvp.Arena
 }
 
 // buildTransport adds the players' side to h, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods.
@@ -124,14 +123,16 @@ func buildTransport(
 		Panics:   rec,
 		Traces:   h.Traces,
 	}, application.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
-	encoders := transport.NewEncoders()
-	if err := errors.Join(
-		handleraccount.Encoders(encoders),
-		handleritem.Encoders(encoders),
-		handlerpvp.Encoders(encoders),
-		handlersocial.Encoders(encoders),
-		handlerworld.Encoders(encoders),
-	); err != nil {
+	handlers := transport.Handlers{
+		handleraccount.Handler(mods.Account, sendFlow),
+		handlercharacter.Handler(mods.Character),
+		handleritem.Handler(mods.Item, mods.Item, mods.World),
+		handlerpvp.Handler(mods.Pvp, mods.Pvp),
+		handlersocial.Handler(mods.Social, sendFlow),
+		handlerworld.Handler(mods.World, errs),
+	}
+	encoders, err := handlers.NewEncoders()
+	if err != nil {
 		return fmt.Errorf("push encoders: %w", err)
 	}
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
@@ -145,7 +146,7 @@ func buildTransport(
 		Traces:       h.Traces,
 		Entries:      entries,
 		Errors:       errs,
-	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World, errs))
+	}, encoders, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}
@@ -153,7 +154,7 @@ func buildTransport(
 		API: transport.MountREST(transport.RESTOptions{
 			Sessions: mods.Account, Logger: log, CORSOrigins: public.CORSOrigins, Panics: rec, Traces: h.Traces,
 			Limit: ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst), Errors: errs,
-		}, handleraccount.RESTRoutes(mods.Account), handlercharacter.RESTRoutes(mods.Character), handleritem.RESTRoutes(mods.Wardrobes), handlerpvp.RESTRoutes(mods.Arena)),
+		}, handlers.REST()...),
 		WS: ws,
 	}))
 	m.Task("streams", pushFlow.Run, host.Restartable)
