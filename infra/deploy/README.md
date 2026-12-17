@@ -82,6 +82,7 @@ cd infra/terraform/envs/prod
 terraform init -backend-config="bucket=$(terraform -chdir=../../bootstrap output -raw state_bucket)"
 terraform plan -out=tfplan    # read it: about 70 resources, all new
 terraform apply tfplan
+rm tfplan    # the plan file can hold secrets in plain text
 ```
 
 This creates the ECR repositories, the artifact bucket, the instance with its Elastic IP, the Cloudflare DNS record

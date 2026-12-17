@@ -2,6 +2,9 @@
 .terraform/
 *.tfstate
 *.tfstate.*
+# Plan files: they can hold secrets in plain text.
+tfplan
+*.tfplan
 crash.log
 # Real values: terraform.tfvars.example shows the shape.
 terraform.tfvars
