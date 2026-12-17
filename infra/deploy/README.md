@@ -146,13 +146,13 @@ Run those against the host itself, or go public for the run.
 
 For a demo you create, show and tear down. Nothing is removable by default: the instance has termination
 protection, and the ECR repositories and the artifacts bucket refuse to delete what they hold.
+With `allow_destroy = true` the instance takes no daily disk snapshots, which destroy would leave behind.
 
 **Down:**
 
 1. Set `allow_destroy = true` in `terraform.tfvars` and `terraform apply` first: destroy reads those flags from the state.
 2. `terraform destroy`.
 3. `gh variable delete AWS_DEPLOY_ROLE_ARN`, so deploy skips itself rather than failing on every merge.
-4. Delete the leftover EBS snapshots: Data Lifecycle Manager keeps them when its policy goes.
 
 **Kept:** the state bucket, Cloudflare, `terraform.tfvars` and GitHub's `production` environment.
 

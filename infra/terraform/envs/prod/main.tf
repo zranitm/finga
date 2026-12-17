@@ -75,6 +75,7 @@ module "host" {
   alarm_email   = var.alarm_email
 
   termination_protection = !var.allow_destroy
+  snapshot_retain_count  = var.allow_destroy ? 0 : 7
 
   # HTTPS from Cloudflare only: nobody reaches the origin around it.
   ingress = [{

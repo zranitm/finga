@@ -16,7 +16,7 @@ variable "instance_type" {
 }
 
 variable "allow_destroy" {
-  description = "true lets terraform destroy remove everything: the instance, the images and the bucket with its backups."
+  description = "true lets terraform destroy remove everything (the instance, the images, the bucket with its backups) and takes no daily disk snapshots, which destroy would leave behind."
   type        = bool
   default     = false
 }
