@@ -40,6 +40,7 @@ Roughly, in `ap-southeast-1`, on demand:
 | 20 GB gp3 root volume | ~$2 |
 | Public IPv4 (the Elastic IP) | ~$3.60 |
 | Snapshots, ECR, S3, alarms | ~$2 |
+| Budget with one stop action (the first two are free) | $0 |
 | Cloudflare (free plan) | $0 |
 | **Total** | **~$23** |
 
@@ -50,7 +51,7 @@ its six months run out.
 ## Before you start
 
 - An AWS account, and the AWS CLI v2 signed in as an administrator: `aws configure sso` with IAM Identity Center,
-  not root keys. Set an AWS Budgets alert (say $20 and $50) while you are in the console.
+  not root keys.
 - The [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) for the AWS CLI.
 - Terraform 1.10 or newer, `jq`, and `gh` signed in to the repository.
 - A domain on Cloudflare, and an API token for its zone with **Zone · DNS · Edit**, **Zone · SSL and Certificates ·
@@ -65,8 +66,13 @@ its six months run out.
 
 ```bash
 terraform -chdir=infra/terraform/bootstrap init
-terraform -chdir=infra/terraform/bootstrap apply
+terraform -chdir=infra/terraform/bootstrap apply -var budget_email=you@example.com
 ```
+
+Bootstrap also creates the account's monthly cost budget, which `budget_email` hears about (`budget_limit_usd`
+defaults to 30). At 100% of the limit, prod's budget action stops the instance: the game goes down, and disk and data
+stay. Start it again from the console or with `aws ec2 start-instances` once you have looked at the bill. Billing data
+lags by hours, so this is a brake, not a hard cap.
 
 **2. Fill in the variables.** Copy `infra/terraform/envs/prod/terraform.tfvars.example` to `terraform.tfvars` and set
 `hostname` (e.g. `play.example.com`) and `cloudflare_zone_id`. Read `cloudflare_zone_settings` in `variables.tf`
