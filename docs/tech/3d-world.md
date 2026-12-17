@@ -50,15 +50,15 @@
 
 ### Format
 
-`server/data/maps/<id>.yaml` replaces `<id>.tmj`. Every rule `load/maps.go` checks today carries over: the portal graph, towns, the start town, level bands, spawns and their mobs, and boss areas and kills. The geometry rules change.
+A match's map is `server/data/maps/<id>.yaml` (the ring and the battlefield); the open world's places are regions (`server/data/regions/`), whose plan is read as a map of kind `region`, with terrain made from the plan ([Large regions](./large-regions.md)). The format and its build are `server/internal/model/mapfile`, and the sim's constants in metres are `server/data/movement.yaml`. `load.Dir` builds and checks them at startup, so a broken one stops the game.
+
+A map file, shown with a match map's keys:
 
 ```yaml
-name: Forest
-kind: hunting
-town: town
-levels: [1, 4]
-look: {ground: grass, sky: day}          # client art keys
-size: [72, 40]                           # metres, x by z; the edges are walls
+name: Ring
+kind: pvp
+look: {ground: sand, sky: day}           # client art keys
+size: [44, 44]                           # metres, x by z; the edges are walls
 terrain:
   cell: 0.5                              # metres between height samples
   hills:                                 # smooth bumps
@@ -68,27 +68,22 @@ terrain:
     - {area: [8, 30, 10, 6], height: 1.5, edge: 4}      # a ramp, walked up
 solids:                                  # nothing walks through them; a top low enough can be stood on
   - {box: [10, 6, 3, 1.5], height: 2.5, yaw: 15, model: rock_large}
-  - {cylinder: [16, 20], radius: 0.6, height: 7, model: tree_oak}
+  - {cylinder: [14, 15], radius: 1.6, height: 4.5, model: pillar}
 props:                                   # looks only
   - {at: [12, 8], model: grass_tuft}
-  - {scatter: {model: flowers, area: [0, 0, 72, 40], count: 120, seed: 7}}
-portals:
-  - {name: from_town, at: [2, 20], radius: 1.2, to: {map: town, portal: to_forest}}
-spawns:
-  - {name: slimes, at: [22, 20], radius: 8, mob: green_slime, max: 5, respawn: 24s}
-player_spawn: {at: [4, 20], yaw: 90}
-npcs:
-  - {id: bowman_trainer, at: [30, 24], yaw: 180}
-boss: {at: [58, 20], radius: 9, mob: king_slime}
+  - {scatter: {model: sand_pebbles, area: [6, 6, 32, 32], count: 30, seed: 7}}
+portals: []                              # a region's gates; a match's map has none
+sides:                                   # a match's two sides, each its starting spots
+  - [{at: [22, 15], yaw: 0}, {at: [18, 15], yaw: 0}, {at: [26, 15], yaw: 0}]
+  - [{at: [22, 29], yaw: 180}, {at: [18, 29], yaw: 180}, {at: [26, 29], yaw: 180}]
+prep_wall:                               # solids standing only before a round starts
+  - {box: [22, 22, 40, 0.6], height: 3, model: prep_wall}
 ```
 
-As built in spike 3, and renamed in slice PRs 4 and 5:
-- The maps live in `server/data/maps/`, and the sim's constants in metres in `server/data/movement.yaml`. The format and its build are `server/internal/model/mapfile`. Spike 3 kept them in `maps3d` and `movement3d.yaml` beside the 2D ones; the `.tmj` files and `pkg/tiled` went in slice PR 4.
-  - `load.Dir` builds and checks them at startup, so a broken one stops the game.
-  - A map's walk grid (`gamedata.Map.Grid`) is built at its first call, which the world makes for every map as it starts, so no tick waits on it. It's built once per process for every map of the same geometry and params, so the tests' hundreds of loads share it, and a test that only reads the data builds none.
+A region's plan adds `spawns` (its camps: `{name, at, radius, mob, max, respawn}`), `portals` (`{name, at, radius, to: {map, portal}}`), `player_spawn` and `npcs`; a battle map adds `bases` and `points`.
 - A box is `[x, z, width, depth]` about its centre. Its width runs across its yaw and its depth along it. An area is `[x, z, width, depth]` from its south-west corner.
 - A solid's `height` is above the terrain at its centre.
-- Each map starts with a `# Designed in 3D:` line saying what it is. As built, the converted placeholders started with `# Converted from` until their designs replaced them.
+- A map's walk grid (`gamedata.Map.Grid`) is built by the loader, once per process for every map of the same geometry and params, so no tick waits on it and the tests' hundreds of loads share it.
 
 ### The ground
 
@@ -110,160 +105,50 @@ As built in spike 3, and renamed in slice PRs 4 and 5:
 - **A solid's lip is `step` (0.3 m):** a top up to that far above the feet is stepped onto, and a higher one is a wall.
 - **Props are looks only.** A `scatter` is expanded by the client from its seed, since nothing collides with it.
 
-### Validation, beyond today's rules
+### Validation
 
-- Every spawn circle, the boss area, NPC, portal, and player spawn sits on walkable ground inside the map.
-- Spawns and the boss area don't overlap a portal.
-- The boss's circle is wide enough for its body.
-- Every map passes the reach check (below), a test over the shipped maps rather than a check at load.
-- Walkable ground is ground level: a spot on a solid more than `step` tall, such as up a tree, is refused. The loader checks each spot at the spot itself (`nav.FitsAt`), by the rule the walk grid applies at its cells' centres.
+`load/maps.go` and the map's own build refuse a map that breaks any of these:
+- Every circle (a camp, the boss's area, a portal) has a positive radius and lies inside the map, and its centre is ground a body that wide fits on (`nav.FitsAt`, the rule the walk grid applies at its cells' centres). The same holds for the player spawn, each NPC and each side's spots, the prep wall standing.
+- Walkable ground is ground level: a spot on a solid more than `step` tall, such as up a tree, is refused.
+- A camp or a boss's area doesn't overlap a portal, since mobs keep off portals.
+- A gate's target map and gate exist, and a gate doesn't lead to itself; an NPC is in `npcs.yaml` and stands on no other's place; a camp's mob exists and is no field boss; a boss is a boss, of at least the area's top level.
+- A match map has no portals, camps or NPCs, no player spawn, two sides with their spots, and a prep wall; a battle map has two bases, apart, and its points. `start` is on the one region new characters begin in, and every boss and NPC stands on some region.
 
 **Authoring:** a barrier meant to stop players is a solid whose top is more than 2.2 m above the ground beside it (`step` plus the jump's 1.9 m peak), or terrain rising more than 1.9 m within one cell. A 1 m crate stops nobody. A cliff spread over several steep cells can be climbed in jumps, one cell at a time, so hills and mesas are for ground that players can reach.
 
-### Reach check
+### Reach and placement tests
 
-It keeps the 2D `load/reach_test.go`'s goal: every portal, spawn, the boss area, and every NPC can be reached from the player spawn and from every arrival, at every move speed. For the 3D maps it's a test in `server/internal/model/nav`.
-- It floods the walk grid (section 7).
-- A step between neighbouring cells is allowed by walking unless it goes uphill into or out of a cell steep that way (above) or onto a solid more than `step` higher. It's allowed by jumping if the rise is within a jump's rise less a margin.
-- Any drop is allowed.
+Tests over the shipped maps and regions, in `server/internal/model/nav`, hold what the loader can't cheaply check at every start:
 
-As built in spike 3, it's nav's test `TestEveryShippedMapCanBeCrossed`. It floods each shipped map once from each start, once per test run. The maps come only from the repo, so CI guards them as well as a check at server start would.
-- As a load rule, its floods ran on every load of the data. CI's coverage run of the load package's tests took 101 s against main's 5.6 s, and each end-to-end stack took 14 s to start against 0.2 s.
-- A jump into a steep cell must clear the cell's highest sample, and a jump onto a solid its top less `step`, as the sim requires.
-- **Jumps and drops may cover two cells** along x or z.
-  - A body takes off from beside a solid, and lands there when it drops off. That cell's centre is nearer the solid than the body's radius, yet the body stands in it touching the solid, as it does in the sim.
-  - The cell jumped over needs room for the body among the solids too tall to clear, so a gap narrower than the body stays shut.
-- **A jump's rise is the sim's own peak, played by the test.** The sim is stepped, so it peaks a little lower as the speed rises: 1.90 m at 1×, 1.87 m at 1.3×.
-  - The fastest a player moves is the `move_speed` curve's limit in `stats.yaml`, 30%. That limit also caps gear, passives and buffs.
-  - So the limit is the peak at that speed, less a 0.1 m margin: 1.77 m. It holds at every speed.
+- **Crossing.** `TestEveryShippedMapCanBeCrossed` (match maps), `TestEveryShippedBattleMapKeepsItsSides` and `TestEveryShippedRegionCanBeCrossed` flood the walk grid (section 7) from each start: fighters and players reach every spot and point, at every move speed, and a side never gets into the other's base however high it jumps.
+  - A step between neighbouring cells is allowed by walking unless it goes uphill into or out of a cell steep that way (above) or onto a solid more than `step` higher. It's allowed by jumping if the rise is within a jump's rise less a margin. Any drop is allowed.
+  - A jump into a steep cell must clear the cell's highest sample, and a jump onto a solid its top less `step`, as the sim requires. Jumps and drops may cover two cells along x or z: a body takes off from beside a solid and lands there when it drops off, and the cell jumped over needs room for the body among the solids too tall to clear, so a gap narrower than the body stays shut.
+  - **A jump's rise is the sim's own peak, played by the test.** The sim is stepped, so it peaks a little lower as the speed rises: 1.90 m at 1×, 1.87 m at 1.3×. The fastest a player moves is the `move_speed` curve's limit in `stats.yaml`, 30%, which also caps gear, passives and buffs, so the limit is the peak at that speed less a 0.1 m margin: 1.77 m. It holds at every speed.
+  - Each map is flooded once per test run, not at load, which would cost every load of the data (the load package's coverage run, and every end-to-end stack's start).
+- **Mob reach.** `TestEveryMobReachesAPlayerAnywhereInItsLeash` keeps ledges and nooks from making safe spots. On every hunting ground, for each camp and boss, every spot a player reaches inside the mob's leash must be one where the mob can land a blow.
+  - The player's flood is the crossing check's, at the highest jump, 1×, from the player spawn and every portal. The mob's walks the grid as its A\* does, with its own radius, on cells inside its leash.
+  - A spot is reached if, from ground the mob walks, one of its blows meets the player's height within its distance, as the mobs' own reach test measures it: its body's touch, a bite's arc and a slam's circle as they are; a hop's landing circle and a charge's body, since a hop or a charge stops where the mob can't walk, as a ball stops at a rise; a shot's ball from beside the player, its lane short and clear. So a spit, which flies level at its mob's mid-height, never reaches a player standing far above it: a map keeps no top a player can stand on out of reach of the mobs that can reach it, and a mob that can only charge or hop has no standable solid inside its leash.
+  - Ground a map may keep from its mobs is named in `unreachedGround`, each with why; nothing else may.
+- **Calm arrivals.** `TestNoSpawnSeesAnArrivalOrAnNPC`: on every hunting map, each camp's circle and the boss's keep a mob's `sight` and 2 m more from the player spawn, every portal, and every NPC's place, so a fight is one a player walks into, and standing at an NPC to talk is no place to be chased. Sight is a circle across the ground, as the mobs' own `sees` measures it, so the test measures straight-line distance from each circle's edge.
+- **Terrain gaps.** `TestNoSolidLeavesAGapByTheTerrainOnlyAPlayerFits` keeps mobs from sinking into banks. The sim and nav keep a body clear of solids across its radius but test terrain only at its centre, so a mob chasing into a gap between a solid and a bank would overlap the bank, which the mob reach check can't see.
+  - For each solid that's a wall, it finds the narrowest gaps to terrain too steep to walk that rises more than a step over the solid's foot: the points of that terrain nearest the solid along it, reached over open floor, not along the face of a bank the solid is set into. A solid hugging a bank has one gap, the hug.
+  - A gap fails if a player fits in it, its middle is ground a player reaches, and it's narrower than the widest mob whose leash reaches its middle. Steep samples lie 0.5 m apart, so a gap reads to within a quarter metre.
+  - Gaps between two pieces of terrain aren't checked; a map's design measures them by hand: every steep mesa rising more than a step must leave a gap as wide as the widest mob that comes there, or too narrow for a player.
 
-### Mob reach check
+### Designing a map
 
-As built in the cave's PR, nav's test `TestEveryMobReachesAPlayerAnywhereInItsLeash` keeps ledges and nooks from making safe spots. On every hunting map, for each spawn and the boss, every spot a player reaches inside the mob's leash must be one where the mob can land a blow.
-- The player's flood is the reach check's, at the highest jump, 1×, from the player spawn and every portal. The mob's walks the grid as its A\* does, with its own radius, on cells inside its leash.
-- A spot is reached if, from ground the mob walks, one of its blows meets the player's height within its distance, as the mobs' own reach test measures it:
-  - its body's touch, a bite's arc and a slam's circle as they are;
-  - a hop's landing circle and a charge's body, from ground it walks: a hop or a charge stops where the mob can't walk, as a ball stops at a rise;
-  - a shot's ball from beside the player, its lane short and clear.
-- Ground a map may keep from its mobs is named in `unreachedGround`, each with why. The forest keeps its mesa, under the scoped ledge rule until mobs climb. The check also found the forest's boulder, which the forest-boulder PR raised past standing on.
-- The cave's first layout failed it: 109 spots on the shelf for the bats, whose steps lay outside their leash, and 2 for the vampire bat in a nook by the exit. It takes 0.02 s over the 12 hunting maps.
-
-As built in the calm-arrivals PR, nav's test `TestNoSpawnSeesAnArrivalOrAnNPC` keeps mobs from waiting at the door. On every hunting map, each spawn's circle and the boss's keep a mob's `sight` and 2 m more from the player spawn and every portal, where players come in, so a fight is one a player walks into.
-- As built in the calm-NPCs PR, every NPC's place counts too: standing at an NPC to talk is no place to be chased. The forest's slimes moved south-west, keeping their 6 m circle, out of the bowman trainer's sight. The cave's boars, shelf boars and Vampire Bat moved 1.5 m at most, as the thief trainer was out of their sight but inside the 2 m more.
-- Sight is a circle across the ground, as the mobs' own `sees` measures it, so the test measures straight-line distance from each circle's edge.
-- Until every map was designed, the test skipped the flat placeholders on a list, and each map's design PR placed its spawns by the rule and took its map off. With the fallen keep the list emptied, and the cleanup PR after it removed the list, from this test and the terrain-gap test.
-- Every designed map failed it, with 31 circles too near: spawns by the way in, and four bosses by the way out. The spawns moved inward, round the solids, by the mob reach check and the map's other rules. The bosses moved toward the middle, each with a smaller wander circle: the King Slime 9 m to 5.5 m, the Vampire Bat 7 to 5, the Spore Mother 7 to 4.5, and the Lantern Slime 6 to 5.
-
-As built in the terrain-gaps PR, nav's test `TestNoSolidLeavesAGapByTheTerrainOnlyAPlayerFits` keeps mobs from sinking into banks. The sim and nav keep a body clear of solids across its radius but test terrain only at its centre, so a mob chasing into a gap between a solid and a bank overlaps the bank, which the mob reach check can't see.
-- For each solid that's a wall, it finds the narrowest gaps to terrain too steep to walk that rises more than a step over the solid's foot: the points of that terrain nearest the solid along it, reached over open floor, not along the face of a bank the solid is set into. A solid hugging a bank has one gap, the hug.
-- A gap fails if a player fits in it, its middle is ground a player reaches, and it's narrower than the widest mob whose leash reaches its middle. Steep samples lie 0.5 m apart, so a gap reads to within a quarter metre.
-- Gaps between two pieces of terrain aren't checked; each map's PR measures them by hand. As built, measured again on all 12 hunting maps in the cleanup PR, every steep mesa rising more than a step counted, the narrowest is the fallen keep's north breach, 4 m, wider than the Shade Lord's 3.75 m, the widest mob whose leash reaches it. Three more are under 6 m: the keep's south breach, 4.5 m, also the Shade Lord's; its gate, 5 m, where gloom slimes, 1.5 m, are the widest; and a gap in the grove, 6 m, where spore slimes, 1 m, are. Every other is wider than the widest mob, 5.25 m.
-- A fixture holds it to three cases: a boulder 1.98 m from a bank under a snow weasel fails, while one 3.2 m away and a pine hugging the bank pass. On Frost Trail's first draft it flagged the three gaps found there by hand.
-- It found four gaps on the designed maps, two in the cave and two in the grove, each a solid moved (their notes below).
-
-`TestRopesStandApart` goes with the ropes.
+What the tests above ask of a place's design:
+- **A terrace or a ramp across the whole map** is one mesa wider than the map, so its edges fall outside it and the ramp spans it whole, with no edge to slip past. Where two cliffs' falls meet a wall or each other, they sum to one wall (mesas add their heights), so a spur is set where its cliff's fall ends, not inside its area.
+- **Every rise is a slope every mob walks** (under `max_slope`), with no ledge a player jumps onto, wherever mobs must reach the ground above or below them. A solid a player can stand on is low enough that every mob whose leash reaches it lands a blow on it; the rest are past a jump (taller than `step` plus the jump's peak). A solid on a slope could be jumped onto from the uphill side, so slopes near mobs stay open.
+- **A mob's boss area stays open round it:** the nearest solid is outside its circle by more than its hop needs, and every gap inside its leash, between solids, banks and walls, is at least the widest mob's body.
+- **A rock set into a bank is centred on the bank's foot,** so it meets the bank square and leaves no corner out of a mob's reach.
+- A town has no camps, so the mob reach and calm-arrivals checks find nothing to hold it to.
 
 ### The client's copy
 
-Today `copy-maps.mjs` copies the `.tmj` files to `web/public/maps/`, git-ignored, stripping the boss layer, and `gen-gamedata.ts` writes only map properties to `src/gamedata`. After, `copy-maps.mjs` writes each map's geometry as `web/public/maps/<id>.json`, still git-ignored and with the boss's kills stripped, and `pkg/tiled` goes.
+`server/cmd/tools/mapjson` (`npm run maps`) writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, git-ignored, and removes only the `.json` files it wrote before.
 
-As built in slice PR 4, `server/cmd/tools/mapjson` (`npm run maps`) replaces `copy-maps.mjs`. It writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, and removes only the `.json` files it wrote before.
-
-The game data follows the same path: `server/cmd/tools/gamedatajson` (`npm run gamedata`) writes the domains the Go loader resolves as JSON to `web/src/gamedata/json`, from the views in `internal/model/gamedata/clientview`, and tygo makes the client's interfaces of those Go types. `gen-gamedata.ts` turns each JSON into the `src/gamedata` module it always wrote and checks it against its interface. As built, `actions`, `economy`, `enhance`, `equip-slots`, `exp-curve`, `interest`, `items` (the pieces' items among them), `limits`, `outfits`, `pvp`, `classes`, `skills` (every stage and trait resolved by the loader), `statuses`, `mobs`, `loot`, `movement`, `npcs` (placement and lines included), `quests`, `maps` (the map list: art keys, places, areas with their corners), `map-links`, `stats` and `grounds` (the kit's palette as `0xrrggbb`) are made this way. The script parses no YAML: the error codes are read from the server's `codes.json`, which a test pins. The web image no longer takes `server/data` as a build context. Nothing generated is committed; the web image builds it in its Go stage beside the maps.
-
-### Placeholders
-
-A one-off converter turns each 2D map into a plain 3D one, so the slice keeps every quest, level band, and boss working.
-- The map becomes a corridor 12 m deep and as long as the 2D map.
-- Its ground, platforms, and ropes flatten to one floor.
-- Spawns become circles along the middle.
-- Portals stay at the ends.
-
-As built, `server/cmd/tmj2yaml` was the converter. It went with the `.tmj` files in slice PR 4; each placeholder's first line still names it.
-- A portal goes to the end nearer its 2D spot, beside any other already there.
-- A spawn's or boss's circle is half its 2D width, kept inside the corridor and off the portals.
-- NPCs stand beside the middle line.
-- The look keys are the 2D map's.
-- The terrain's `cell` is the widest whole metre that divides the corridor, as flat ground needs no finer height samples.
-
-Town and forest are designed by hand. The other 12 keep their placeholders until their own PRs (section 13).
-
-As built, all 12 are designed, the fallen keep last, and no placeholder is left.
-
-As built in the forest-boulder PR, the forest's boulder at (36, 8) stands 2.31 m, its model drawn 1.9 times its size and its circle 2.52 m. At 1.21 m a player jumped onto it, and the middle of its top lay out of every forest mob's reach: a safe spot to hit them from. Past a jump's 1.9 m peak and the 0.3 m step onto a top, nobody stands on it.
-
-As built, the cave is the first of the 12.
-- Its shelf, 1.2 m, has steps at both ends: the boars walk up from the west and the bats and the vampire bat from the east, as the mob reach check (above) requires. With steps at the west end only, the bats stood below the shelf's east half, too low to spit at a player on it.
-- A spit flies level at its mob's mid-height: a cave bat never hits a player standing more than 0.69 m above it. So the bats' hall is flat, and no other ground in the cave rises more than 0.6 m.
-- As built in the terrain-gaps PR, two solids moved out of gaps a player fits and the Vampire Bat, 3.75 m across, doesn't: the pillar at (40, 9), 2.41 m from the south wall, now stands against it at (40, 6.6), and the small rock at (26, 13), 2.81 m from the shelf's face, now stands 3.8 m from it at (26, 12).
-
-As built, the shroom grove is the second, 72 by 36 m: a grassy hollow under banks too steep to climb, from the cave's way in through the slimes' meadow, round a fairy ring of mushrooms where the lone snail lives, to the Spore Mother's mound before the way to the spore hollow.
-- Its mushrooms are one model at two sizes, 3.57 and 2.45 m tall. Their caps start below a player's head, so each one's circle is its caps' reach, and nothing overhangs it.
-- The ring's gaps are 3.8 m, wider than the Spore Mother. As built in the terrain-gaps PR, two mushrooms moved out of gaps narrower than her 3 m and wider than a player: the ring's north-east one, 2.74 m from the north bank, 0.37 m south to (40.7, 24.6), 3.11 m from it, leaving its ring gaps 3.83 and 3.47 m; and the one by the east mouth, 2.21 m from it, west to (62.5, 28.6), 3.21 m from it. Every gap between solids and banks is as wide as the widest mob that comes there, or too narrow for a player.
-- A snail's only blow is its charge, which lands touching, so no solid a player can stand on sits inside a snail's leash. The stumps and the rock stand in the meadow, where only the slimes hop.
-- The mound is a hill 1.5 m high. A mushroom on its slope could be jumped onto from the uphill side, so the mound stays open: the Spore Mother's 5 m hop has room.
-
-As built, the spore hollow is the third, 75 by 36 m: a dell, its floor 12 m wide between slopes 4 m long up to shelves 1.5 m high under banks too steep to climb, from the grove's way in west, past the Moth Empress's glade, to the way up to the toadstool heights.
-- The dust moths spit, and their leashes cover nearly the whole map, so no top a player can stand on rises more than 0.75 m: a moth's spit flies level at its mid-height, and a rock of 1.13 m would be out of its reach. Its stumps are 0.6 m.
-- The giant mushrooms stand on the shelves against the banks, too tall to jump onto from any ground beside them; the smaller ones stand on the flat floor, since one on a slope could be jumped onto from uphill.
-- The middle of the floor is kept open for the Moth Empress, 3.75 m across.
-
-As built, Toadstool Heights is the fourth, 76 by 36 m: the woods climb east in two terraces between steep banks, from the hollow's way in past the glow slimes' meadow to the Lantern Slime's summit and the way to the crossroads.
-- Each terrace is one mesa wider than the map, 2 m up a ramp 5 m long, so its edges fall outside the map and the ramp spans it whole. Every rise is a slope every mob walks, with no ledge a player jumps onto, so a terrace above or below a mob is ground it reaches.
-- Rock ridges 3 m high run along both ramps, each leaving one pass 9 m wide: north on the first, south on the second.
-- An elder snail's only blow is its charge, which lands touching. So the stump and the rock, the only solids a player can stand on, sit in the meadow, 29 m or more from the nearest snail and beyond every snail's leash. The toadstools are 2.45 and 3.57 m tall, and none stands on a ramp, where the uphill side would bring its top within a jump.
-- The summit stays open round the Lantern Slime: the nearest solid is 2.6 m outside its circle, so its 5 m hop has room.
-- Every gap between solids, ridges and banks is either as wide as the biggest mob that comes there or too narrow for a player. The first layout left a 1.4 m nook between the second ridge and a toadstool, which the Lantern Slime's 3 m body couldn't enter.
-
-As built, Dune Road is the fifth, 80 by 36 m: a sandy road east between banks too steep to climb, from the crossroads' way in past two rocks, over dunes, through the Dune Baron's open basin and past two lone pillars to the way to the sandstone cliffs.
-- The dunes are hills up to 2.2 m, their steepest slope 0.52, under the 0.7 every mob walks: the mice, scarabs and the Baron climb them as players do. No solid stands on a dune, where its uphill side would bring its top within a jump.
-- A shellback scarab's only blow is its charge, which lands touching. So the two small rocks, the only solids a player can stand on, sit in the west, 24 m or more outside every scarab's leash. The boulder (2.31 m), the pillars (4.5 m) and the bank rocks (3.52 m) are past a jump.
-- The rocks set into the banks are centred on the bank's foot, so each meets it square. The first layout set them 1 m in front, where the rock met the bank at 65°, and a player in that corner was out of a scarab's reach.
-- The Baron's basin is flat, with its nearest solid 3.84 m outside its circle, and the narrowest gap between solids or walls inside its leash is 10.8 m, so its 5.25 m body passes everywhere it chases.
-
-As built, the crossroads is the sixth, and the second town, 52 by 40 m: a waystation village where three roads meet at a raised square round its well. The woods road comes in from the toadstool heights west, past oaks and mushrooms; the dune road goes east, past rocks and dead shrubs; and the frost trail climbs north, up a gentle rise between pines.
-- The square is a mesa 0.4 m high, its edge a ramp everyone walks. The guide stands on its west edge, facing the arrivals from the heights.
-- The inn stands north of the woods road, a house by each of the other corners, and two market stands south of the square, all from the town's kit. The rocks are KayKit Forest's, the same size as the cave's.
-- A town has no spawns, so the mob reach and calm-arrivals checks find nothing to hold it to. A live walk talked to the guide and went through each portal to its map.
-
-As built, Sandstone Cliffs is the seventh, 80 by 36 m: a canyon east between sandstone cliffs 4 m high, past spurs jutting from each side in turn and over the Cliff Reaper's mesa, from the dune road's way in to the way to the sunken ruins.
-- Each spur starts where its cliff's fall ends, so the two falls sum to one 4 m wall. Mesas add their heights, so a spur set inside its cliff's area would rise to 8 m where they overlap.
-- The Reaper's mesa is 2 m high with slopes 4 m long on every side, 0.5 at their steepest, under the 0.7 every mob walks. The Reaper's circle covers its flat top.
-- Dust vultures spit over the whole canyon, and a spit flies level at a vulture's mid-height. So no top a player can stand on rises above it: the only solids are rocks set into the cliffs, 3.52 m high, and the mesa is ground every vulture walks up.
-- Terrain gaps count as well as solids: the narrowest between cliffs, spurs and mouths inside the Reaper's leash is 9.85 m, between the third and fourth spurs, against its 3.75 m body. Its nearest solid is 7 m outside its circle.
-
-As built, Frost Trail is the eighth, 80 by 36 m: a snow trail east between banks too steep to climb, from the crossroads' way in through the frost slimes' drifts and two stands of pines, up a ramp 2 m high and 5 m long across the whole map, past the weasels' boulders, to the Avalanche Slime's open snowfield and the way up to the icefall.
-- The drifts are hills up to 1.6 m, their slopes a walk for every mob. The ramp is one mesa wider than the map, as Toadstool Heights' terraces are, so it has no edge to slip past.
-- Frost slimes hop and snow weasels bite; neither charges or spits. Both reach 1.25 m above their feet, over the 1.13 m small rocks, so those rocks stand anywhere, and the 2.31 m boulders are past a player's jump.
-- Body width counts against solids only: nav and the sim test terrain at a mob's centre, so a mob's body overlaps a bank it walks beside. Each gap between a solid and a bank is either wider than the widest mob whose leash reaches it or narrower than a player: the boulders sit 2.98 m and more from the banks, and the rock by the east way out moved to leave 4.17 m.
-- The snowfield stays open round the Avalanche Slime: the nearest solids, two touching small rocks, are 3.2 m outside its circle, so its 5 m hop has room. The rocks were first 1.95 m apart, a gap no weasel could pass; the reach test found the spot behind them.
-
-As built, Icefall is the ninth, 75 by 36 m: a gorge that climbs east in two icy steps between banks too steep to climb, from the frost trail's way in through the icewings' basin, up to the Blizzard Wing's open shelf below the frozen falls, and up again past the glacier snails to the way to Glacier Peak.
-- Each step is one mesa wider than the map, 1.5 m up a ramp 4 m long, so it has no edge to slip past.
-- A glacier snail's only blow is its charge, which lands touching, and the snails' leashes cover nearly the whole gorge. Icewings spit level at 0.69 m. So nothing in the gorge is a solid a player can stand on: pines, boulders past a jump, columns and rocks set into the banks.
-- The frozen falls are three rock columns set into the north bank above the shelf, with four more climbing the bank behind them as props.
-- The Blizzard Wing is 3.75 m across. Every gap between solids inside its leash is wider, the nearest solid is 5.93 m outside its circle, and no gap between a solid and a bank is narrower than the widest mob that reaches it.
-
-As built, the sunken ruins are the tenth, 80 by 36 m: the desert road's end, down a ramp into a ruin sunk 2 m in the sand between banks too steep to climb, through two rows of old columns to the Crypt Warden's court against the end wall.
-- The ruin is one mesa wider than the map, 2 m deep, its ramp 4 m long across the whole width. The banks sink with it, so they rise 3 m over the ruin's floor as over the way in, and every mob walks the ramp.
-- The end wall starts where both banks' falls end, so the falls sum to one wall, as the cliffs' spurs do.
-- Ruin wisps spit, and a wisp's spit reaches about 1 m over its feet. So the one solid a player can stand on is the old well, 0.6 m; the columns (4.5 m) and the rocks set into the banks are past a jump.
-- The Warden's body is 5.25 m. Inside its leash every gap, between columns, banks and the end wall included, is at least that wide: 5.4 m from the eastern columns to the north bank, 5.9 m to the south. The court is flat, its nearest solid 6.5 m outside the Warden's circle.
-- The first layout set a rock into the north bank beside a column, leaving the north aisle 3.1 m there. It passed the gap rule, but rats and wisps pinned a player in it on the live walk, so the rock moved east, off the aisle.
-- With one portal, calm arrivals can leave no mob's leash reaching it, and `TestNoShippedMobStepsIntoAPortal` needs a mob at a portal's edge on every map. So the ramp rats' circle sits 15 m from the portal, inside their 16 m leash and 12.6 m from the player spawn.
-
-As built, Glacier Peak is the eleventh, 80 by 36 m: the trail climbs east to the peak in two snow terraces between banks too steep to climb, from the icefall's way in past the crystal slimes and the rime rats, to the Crystal Colossus's mound on the summit among crystal spires, and the way on to the Fallen Keep.
-- Each terrace is one mesa wider than the map, 1.5 m up a ramp 4 m long. The summit's mound is a hill 1.5 m high and 9 m across its radius, and no solid stands on it, so none can be jumped onto from uphill.
-- Crystal slimes hop and rime rats bite, both reaching 1.25 m over their feet, so the two small rocks stand on open ground; the boulder, the spires and the rocks set into the banks are past a jump.
-- The Colossus is 3 m across: its nearest solid is 5.7 m outside its circle, and every gap between solids, or between a solid and a bank, inside its leash is wider.
-- With two portals, the west slimes' circle sits 13 m from the way in: past the calm rule's 11.375 m and inside a 16 m leash, so `TestNoShippedMobStepsIntoAPortal` has a mob to bring to a portal's edge.
-
-As built, the fallen keep is the twelfth, 84 by 36 m: the road's last climb ends at a fallen keep at dusk, through the breached gate of its outer wall, across the rubble of its bailey and the inner wall's breaches to the Shade Lord's great hall. Like the ruins, it's a dead end.
-- The walls are mesas 4 m high and 2 m thick. The outer wall's two parts start where the banks' falls end, so the falls sum to one wall; its gate is 5 m. The inner wall stands free, leaving breaches of 4.5 m and 4 m at the banks.
-- Shade bats spit from 1 m tall, so a player standing more than about 0.7 m over a bat is out of its spit. No solid in the keep is one a player can stand on: the rubble is two broken columns of 4.5 m and a boulder of 2.31 m.
-- The Shade Lord is 3.75 m across. Inside its leash every gap, terrain included, is at least that: the breaches, and the hall's columns 3.9 m from the walls. Its circle is open, the nearest solid 4 m outside it.
-- The gate bats' circle sits 12.6 m from the player spawn and 15 m from the one portal, inside their leash, so the portal check has a mob at its edge.
-- A crag draws about 5 m across. One on a wall's end hid the gate and a breach from the camera, so the walls keep one each, mid-span.
+The game data follows the same path: `server/cmd/tools/gamedatajson` (`npm run gamedata`) writes the domains the Go loader resolves as JSON to `web/src/gamedata/json`, from the views in `internal/model/gamedata/clientview`, and tygo makes the client's interfaces of those Go types. `gen-gamedata.ts` turns each JSON into the `src/gamedata` module it always wrote and checks it against its interface. The script parses no YAML: the error codes are read from the server's `codes.json`, which a test pins, and the protocol version from `protocol.go`. The web image takes no `server/data` as a build context; nothing generated is committed, and the web image builds it in its Go stage beside the maps.
 
 ## 5. Movement sim
 
