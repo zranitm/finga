@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"finga/internal/application/world/holds"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 func TestHoldsAreOneCharactersAndClear(t *testing.T) {

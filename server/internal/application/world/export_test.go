@@ -1,7 +1,7 @@
 package world
 
 import (
-	"finga/internal/shared/facade"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 )
 

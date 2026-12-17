@@ -9,9 +9,13 @@ import (
 	"finga/config"
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/world"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/host"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/load"
+	"finga/internal/model/kernel"
+	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/tracing"
 )
 
 // built is what world.New answers for a tick of hz over the game's own data; the other modules are never called while it builds.
@@ -19,8 +23,11 @@ func built(t *testing.T, hz int) error {
 	t.Helper()
 	h, err := host.New(
 		host.Options{
-			Name:     "finga",
-			Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)},
+			Name: "finga",
+			Settings: host.Settings{
+				DataDir: gamedatatest.ShippedDir(t),
+				Tracing: tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   slog.New(slog.DiscardHandler),
 			Registry: metrics.NewRegistry(),
 		},
@@ -29,7 +36,7 @@ func built(t *testing.T, hz int) error {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.Close)
-	data, err := h.GameData()
+	data, err := load.Dir(h.DataDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +51,7 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}

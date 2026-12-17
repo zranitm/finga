@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // weak is a blow that only wakes what it reaches.

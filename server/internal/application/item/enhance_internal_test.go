@@ -4,8 +4,8 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	"finga/internal/model/gamedata/gamedatatest"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata/gamedatatest"
 )
 
 // scripted is a Dice that answers from a list, and panics when asked for more than it was given: a test that draws too often fails.

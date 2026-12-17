@@ -16,14 +16,14 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/handler/protocol"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	gwmodel "finga/internal/model/account"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/protocol"
-	"finga/internal/shared/sim"
 	"finga/pkg/wsconn"
 )
 

@@ -5,9 +5,9 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/sim"
 )
 
 // boulder is open ground with a round rock of radius r at (20, 16), top m high.

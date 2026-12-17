@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"finga/cmd/migrate/config"
-	"finga/internal/shared/host"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
+	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 )
 

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Store is the use cases' persistence: reads and single-statement writes go straight to the pool, InTx only where several statements must land together.

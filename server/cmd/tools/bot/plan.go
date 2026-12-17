@@ -8,9 +8,9 @@ import (
 	"slices"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/nav"
 )
 
 // spotMargin is how far outside its circle a mob still counts as on a spot, as one coming after the bot steps out of it.

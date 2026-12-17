@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Disposables } from './disposables';
 
@@ -40,5 +40,22 @@ describe('Disposables', () => {
       bag.dispose();
     }).toThrow('early');
     expect(gone).toEqual(['last made', 'first made']);
+  });
+
+  it('logs each error after the first, which would otherwise be lost', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const bag = new Disposables();
+    bag.add(() => {
+      throw new Error('second');
+    });
+    bag.add(() => {
+      throw new Error('first');
+    });
+    expect(() => {
+      bag.dispose();
+    }).toThrow('first');
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]?.[1]).toEqual(new Error('second'));
+    logged.mockRestore();
   });
 });

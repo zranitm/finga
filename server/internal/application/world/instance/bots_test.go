@@ -12,8 +12,8 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A match of bots alone runs to its end: the rule that closes a match its players never came to holds only for a match that expected players. From one seed, its match and its bots, it plays the same each time.

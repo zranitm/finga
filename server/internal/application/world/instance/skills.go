@@ -5,10 +5,10 @@ import (
 	"maps"
 	"slices"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 )
 
 // skillPointsMsg asks to invest skill points; done hears the outcome once it applies.

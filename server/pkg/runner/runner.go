@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -63,6 +64,9 @@ const (
 	restartMax   = 5 * time.Second
 )
 
+// opsListener is the ops endpoints' listener, as the logs name it.
+const opsListener = "ops"
+
 // Options tune the runner.
 type Options struct {
 	Logger *slog.Logger
@@ -74,6 +78,10 @@ type Options struct {
 	Panics *panics.Recorder
 	// Restarts counts each restart of a restartable task; nil counts none.
 	Restarts Restarts
+	// OpsAddr is where the ops endpoints (/healthz, /readyz, /metrics) listen, as a listener named "ops"; empty serves none.
+	OpsAddr string
+	// Metrics is what /metrics serves on the ops listener; nil serves 404.
+	Metrics http.Handler
 }
 
 // Runner is one process.
@@ -92,6 +100,17 @@ func New(opts Options, listeners []Listener, tasks []Task) *Runner {
 	if opts.Panics == nil {
 		opts.Panics = panics.NewRecorder(opts.Logger, nil)
 	}
+	listeners = slices.Clone(listeners)
+	r := &Runner{opts: opts, tasks: tasks}
+	if opts.OpsAddr != "" {
+		if opts.Metrics == nil {
+			opts.Metrics = http.NotFoundHandler()
+		}
+		listeners = append(
+			listeners,
+			Listener{Name: opsListener, Addr: opts.OpsAddr, Server: HTTP(Probes(r.Ready, opts.Metrics))},
+		)
+	}
 	for _, l := range listeners {
 		if s, ok := l.Server.(*httpServer); ok && s.srv.ErrorLog == nil {
 			s.srv.ErrorLog = slog.NewLogLogger(
@@ -100,7 +119,8 @@ func New(opts Options, listeners []Listener, tasks []Task) *Runner {
 			) // a panic no handler recovered, among others
 		}
 	}
-	return &Runner{opts: opts, listeners: listeners, tasks: tasks}
+	r.opts, r.listeners = opts, listeners
+	return r
 }
 
 // Ready reports whether the process can take traffic now.
@@ -129,7 +149,6 @@ func (r *Runner) runTasks(ctx context.Context, fatal fatalFunc) {
 // keep runs t again after each failure before shutdown, waiting longer after each failure in a row; a run past restartMax starts the wait over.
 func (r *Runner) keep(ctx context.Context, t Task, fatal fatalFunc) {
 	wait := retry.Backoff(restartFirst, restartMax)
-	wait.Reset()
 	for {
 		began := time.Now()
 		err := r.run(ctx, t)

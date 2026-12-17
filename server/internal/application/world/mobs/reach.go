@@ -5,9 +5,9 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/nav"
 )
 
 const (

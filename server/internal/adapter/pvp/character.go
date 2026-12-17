@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"finga/internal/application/character"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // CharacterModule is the character module as the pvp module reads it.

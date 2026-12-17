@@ -7,7 +7,7 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the matches that ended while the player was away.

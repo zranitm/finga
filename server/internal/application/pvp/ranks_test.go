@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

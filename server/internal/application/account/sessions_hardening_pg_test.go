@@ -12,9 +12,9 @@ import (
 
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
+	"finga/internal/model/kernel"
 	repository "finga/internal/repository/account"
 	"finga/internal/repository/dbtest"
-	"finga/internal/shared/kernel"
 )
 
 type notices struct {

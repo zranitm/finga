@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

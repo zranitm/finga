@@ -8,7 +8,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // pendingMax bounds deliveries held during a join; more means something is wrong.

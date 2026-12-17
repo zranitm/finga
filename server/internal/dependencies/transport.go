@@ -17,7 +17,7 @@ import (
 	handlerworld "finga/internal/handler/world"
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
-	"finga/internal/shared/host"
+	"finga/pkg/host"
 	"finga/pkg/ratelimit"
 	"finga/pkg/uuidv7"
 )
@@ -54,7 +54,13 @@ type transportModules struct {
 }
 
 // buildTransport adds the players' side to h, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods.
-func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods transportModules) error {
+func buildTransport(
+	ctx context.Context,
+	h *host.Host,
+	cfg config.Config,
+	errs *transport.ErrorTable,
+	mods transportModules,
+) error {
 	public := cfg.HTTP
 	m, err := h.Module("transport")
 	if err != nil {
@@ -138,14 +144,15 @@ func buildTransport(ctx context.Context, h *host.Host, cfg config.Config, mods t
 		Panics:       rec,
 		Traces:       h.Traces,
 		Entries:      entries,
-	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World))
+		Errors:       errs,
+	}, encoders, handleraccount.WSRoutes(sendFlow), handleritem.WSRoutes(mods.Item, mods.World), handlerpvp.WSRoutes(mods.Pvp), handlersocial.WSRoutes(mods.Social, sendFlow), handlerworld.WSRoutes(mods.World, errs))
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}
-	h.Serve(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
+	h.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
 		API: transport.MountREST(transport.RESTOptions{
 			Sessions: mods.Account, Logger: log, CORSOrigins: public.CORSOrigins, Panics: rec, Traces: h.Traces,
-			Limit: ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
+			Limit: ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst), Errors: errs,
 		}, handleraccount.RESTRoutes(mods.Account), handlercharacter.RESTRoutes(mods.Character), handleritem.RESTRoutes(mods.Wardrobes), handlerpvp.RESTRoutes(mods.Arena)),
 		WS: ws,
 	}))

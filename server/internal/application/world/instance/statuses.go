@@ -6,9 +6,9 @@ import (
 	"slices"
 
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/sim"
 )
 
 // at is where the lock ref stands, if it's on the map: a living mob, or a player up.

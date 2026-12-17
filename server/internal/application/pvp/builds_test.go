@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // warriorBar is a warrior's arena bar, Strike and War Cry with traits.

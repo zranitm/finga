@@ -3,9 +3,9 @@ package instance
 import (
 	"context"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
 )
 
 // traitMsg asks to choose one of a skill's traits; done hears the outcome once it applies.

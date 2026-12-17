@@ -6,9 +6,9 @@ import (
 	"slices"
 
 	"finga/internal/application/world/mobs"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/quant"
-	"finga/internal/shared/sim"
+	"finga/internal/model/kernel"
+	"finga/internal/model/quant"
+	"finga/internal/model/sim"
 )
 
 // partDepth is how far into each other two enemies' bodies may stand once a tick's steps are done: the overlap a walking mob may have before it counts as deep.

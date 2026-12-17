@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -44,9 +43,9 @@ func (h *Receiver) limited(l Limit) Step {
 	return func(c *Context) {
 		if !c.Session.allow(l, time.Now()) {
 			if l.answered {
-				c.Session.out.Reply(c.Message.ReqID, RefusalResponse(kernel.RateLimited))
+				c.Session.out.Reply(c.Message.ReqID, RefusalResponse(RateLimited))
 			} else {
-				replyError(c, kernel.RateLimited)
+				replyError(c, RateLimited)
 			}
 			return
 		}
@@ -80,7 +79,7 @@ func enqueue(c *Context, q chan<- func()) {
 	select {
 	case q <- func() { c.Ctx = c.Session.ctx; rest() }:
 	default:
-		replyError(c, kernel.RateLimited)
+		replyError(c, RateLimited)
 	}
 }
 
@@ -162,7 +161,7 @@ func (h *Receiver) RespondOnError(c *Context) {
 func (h *Receiver) Logged(c *Context) {
 	c.Next()
 	restarting := errors.Is(c.Err, transient.ErrUnavailable) || errors.Is(c.Err, kernel.ErrNotSubscribed)
-	if failure.IsInternal(failure.PublicOf(c.Err)) && !restarting && !closing(c) {
+	if IsInternal(h.opts.Errors.PublicOf(c.Err)) && !restarting && !closing(c) {
 		h.failures.Do(func() { h.logFailure(c) })
 	}
 }
@@ -187,17 +186,17 @@ func (h *Receiver) panicked(c *Context, e *panics.Error) {
 		c.Session.out.Close(wsconn.CloseInternal, "hello")
 		return
 	}
-	replyError(c, kernel.Internal)
+	replyError(c, Internal)
 }
 
 func (h *Receiver) notImplemented(c *Context) {
-	replyError(c, kernel.NotImplemented)
+	replyError(c, NotImplemented)
 }
 
 // publicError is what the client may see of the command's error; an unexpected one is logged with its cause.
-func (h *Receiver) publicError(c *Context) kernel.Public {
-	p := failure.PublicOf(c.Err)
-	if failure.IsInternal(p) && !closing(c) {
+func (h *Receiver) publicError(c *Context) Public {
+	p := h.opts.Errors.PublicOf(c.Err)
+	if IsInternal(p) && !closing(c) {
 		h.logFailure(c)
 	}
 	return p
@@ -219,7 +218,7 @@ func (h *Receiver) logFailure(c *Context) {
 }
 
 // replyError answers p to a message that has a request ID; without one nobody is waiting.
-func replyError(c *Context, p kernel.Public) {
+func replyError(c *Context, p Public) {
 	if c.Message.ReqID != "" {
 		c.Session.out.Reply(c.Message.ReqID, RefusalResponse(p))
 	}

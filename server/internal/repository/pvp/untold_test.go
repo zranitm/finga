@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // A fighter stored as untold is read, with their match's mode, end and winner and their own side and leave, till they're marked told of it; one never untold isn't.

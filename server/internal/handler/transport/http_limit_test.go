@@ -2,6 +2,7 @@ package transport_test
 
 import (
 	"context"
+	"finga/internal/handler/transport"
 	"net/http"
 	"testing"
 	"testing/synctest"
@@ -9,7 +10,7 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/application/character"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/ratelimit"
 )
 
@@ -32,7 +33,7 @@ func TestAnAccountPastItsBurstIsRateLimitedTillItsBucketRefills(t *testing.T) {
 			t,
 			h.do(http.MethodGet, "/api/characters", "", authed()),
 			http.StatusTooManyRequests,
-			kernel.RateLimited,
+			transport.RateLimited,
 		)
 		time.Sleep(500 * time.Millisecond) // a token at 2 a second
 		if rec := h.do(http.MethodGet, "/api/characters", "", authed()); rec.Code != http.StatusOK {
@@ -42,7 +43,7 @@ func TestAnAccountPastItsBurstIsRateLimitedTillItsBucketRefills(t *testing.T) {
 			t,
 			h.do(http.MethodPut, "/api/settings", `{}`, authed()),
 			http.StatusTooManyRequests,
-			kernel.RateLimited,
+			transport.RateLimited,
 		) // every route draws on the one bucket
 	})
 }
@@ -63,7 +64,7 @@ func TestTwoAccountsDoNotShareABucket(t *testing.T) {
 		t,
 		h.do(http.MethodGet, "/api/characters", "", authed()),
 		http.StatusTooManyRequests,
-		kernel.RateLimited,
+		transport.RateLimited,
 	)
 	if rec := h.do(
 		http.MethodGet,
@@ -82,7 +83,7 @@ func TestARequestWithoutAValidTokenIsRefusedBeforeTheLimit(t *testing.T) {
 			t,
 			h.do(http.MethodGet, "/api/characters", "", map[string]string{"Authorization": "Bearer tok-bad"}),
 			http.StatusUnauthorized,
-			kernel.ErrUnauthenticated.Public(),
+			pubOf(kernel.ErrUnauthenticated),
 		)
 	}
 	if rec := h.do(http.MethodGet, "/api/characters", "", authed()); rec.Code != http.StatusOK {

@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"finga/internal/application/world/bots"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // The ring gives the fighters as they were at a tick, as far back as it keeps, else its oldest, and the actions shown by then still to hit or follow.

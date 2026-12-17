@@ -10,17 +10,18 @@ import (
 	"strings"
 	"testing"
 
+	"finga/internal/handler/adminapi"
 	hcharacter "finga/internal/handler/character"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
-	"finga/internal/shared/adminapi"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 
 // adminAnswer is one admin request's whole answer, as it goes on the wire.
 func adminAnswer(m adminModules, method, path, body string) *httptest.ResponseRecorder {
-	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.DiscardHandler)},
+	h := transport.NewAdmin(
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.DiscardHandler), Errors: shared()},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)
@@ -95,7 +96,8 @@ func TestAnUnknownAdminPathAndMethodAnswerPlainText(t *testing.T) {
 // Without a valid token every path answers 401, the paths no route has and the methods a route lacks too, so the API doesn't show which paths exist.
 func TestWithoutATokenEveryPathAnswersUnauthenticated(t *testing.T) {
 	m := adminModules{}
-	h := transport.NewAdmin(transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.DiscardHandler)},
+	h := transport.NewAdmin(
+		transport.AdminOptions{Validate: m.Validate, Log: slog.New(slog.DiscardHandler), Errors: shared()},
 		hcharacter.AdminRoutes(hcharacter.AdminDeps{Characters: m, Items: m}),
 		hworld.AdminRoutes(hworld.AdminDeps{Characters: m, World: m, Items: m}),
 	)

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Each pvp push reaches its player as the module sent it, and a match that ended while the player was away is the one marked told once it is handed on.

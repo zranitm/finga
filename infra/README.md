@@ -22,8 +22,8 @@ How Finga runs, apart from the code that runs.
   after the game; plain `make up` stops it. Alloy joins the game's network
   (`finga_default`) and reads only the game project's logs, so the game must
   be up before the stack starts. In
-  production it stays in the game's project under the `obs` profile
-  (`deploy/obs.prod.yml`), so a deploy that stops the game leaves it
+  production it stays in the game's project under the `obs` profile, off by
+  default (`deploy/obs.prod.yml`), so a deploy that stops the game leaves it
   collecting the last logs. Grafana, at
   http://localhost:3000, shows the Finga dashboard over Mimir (metrics),
   Loki (logs) and Tempo (traces). Alloy feeds all three: it scrapes the
@@ -52,3 +52,14 @@ COMPOSE_PROJECT_NAME=trial FINGA_WEB_PORT=4174 FINGA_PORT=8081 \
 With `OBS=1` and `FINGA_GRAFANA_PORT=3001`, its observability stack is
 `trial-obs`, on `trial_default`, reading only `trial`'s logs. `make down` with
 the same `COMPOSE_PROJECT_NAME` removes that stack alone.
+
+## Test accounts on production
+
+`make testers` is for local stacks, and production keeps the game's admin API off. For a demo, run `terraform output
+-raw testers_command` and run its line after a fresh `terraform apply` and a deploy. It runs `deploy/testers.sh` on
+the instance: the game restarts with the admin API on, reachable only from the stack's network, the accounts are kept,
+and the game restarts again with the admin API off, failing loudly if `:9200` still answers. It is safe to rerun. Their
+password is not the README's: `terraform output -raw testers_password` prints the command that reads it from SSM. It
+is random and a destroy replaces it; set `testers_password` in `terraform.tfvars` (12 characters or more) to keep one. A
+new password applies on a fresh setup: accounts already on the server keep the one they were made with, and the run
+fails at their login, after restoring the game.

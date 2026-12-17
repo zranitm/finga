@@ -3,8 +3,8 @@ package world
 import (
 	"github.com/google/uuid"
 
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 )
 
 // PromotionOffer is a trainer's promotion as its dialog shows it: each condition, with what the character has.

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // matchState is the match as its fighters see it now.

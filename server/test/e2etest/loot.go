@@ -14,12 +14,12 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/load"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	"finga/internal/repository/item/itemtest"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 )

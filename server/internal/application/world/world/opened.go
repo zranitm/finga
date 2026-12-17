@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"finga/internal/application/world/instance"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/panics"
 )
 

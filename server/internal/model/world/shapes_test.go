@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // slime is a green slime's body with its feet at (x, y, z).
