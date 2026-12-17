@@ -37,7 +37,7 @@ type AdminSection struct {
 
 // Validate checks the rules of each section that no validate tag can express.
 func (c Config) Validate() error {
-	return errors.Join(c.Item.Validate())
+	return errors.Join(c.Item.Validate(), c.Social.Validate())
 }
 
 // Host is the settings of the process named process: cmd/finga, which runs every module, is the only one.

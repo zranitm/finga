@@ -2,8 +2,11 @@ package protocol_test
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -252,6 +255,52 @@ func TestTheDebugFormatReadsLikeTheSchema(t *testing.T) {
 	}
 	if canon(t, b) != `{"delta":{"ack_seq":117},"tick":81234}` {
 		t.Fatalf("encoded %s", b)
+	}
+}
+
+const pinFile = "../../../testdata/protocol.pin"
+
+// contractsHash is the SHA-256 of every golden file, by name and bytes in name order: it changes when any message does.
+func contractsHash(t *testing.T) string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(contractsDir, "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(files)
+	sum := sha256.New()
+	for _, f := range files {
+		body, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum.Write([]byte(filepath.Base(f) + "\x00"))
+		sum.Write(body)
+	}
+	return hex.EncodeToString(sum.Sum(nil))
+}
+
+// A message that changes meaning needs a new protocol.Version, which buf breaking can't see: the pin holds the version beside the hash of the golden files, so a change to a message fails here until the pin is rewritten, and its diff then shows whether the version moved with it.
+func TestTheGoldenFilesAreTheOnesTheVersionWasPinnedAt(t *testing.T) {
+	got := fmt.Sprintf("version %d\ncontracts %s\n", protocol.Version, contractsHash(t))
+	if *update {
+		if err := os.WriteFile(pinFile, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(pinFile)
+	if err != nil {
+		t.Fatalf("%v; run with -update to pin it", err)
+	}
+	if got != string(want) {
+		t.Fatalf(
+			"the golden files or protocol.Version changed since testdata/protocol.pin:\npinned\n%scurrent\n%s"+
+				"if a message changed meaning (a field read differently, removed or made required), bump protocol.Version, with -update after; "+
+				"if the change only adds, run with -update",
+			want,
+			got,
+		)
 	}
 }
 

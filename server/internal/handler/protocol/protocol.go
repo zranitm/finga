@@ -6,7 +6,9 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// Version is the protocol version Hello must carry; bump it when a message changes meaning, with web's PROTOCOL_VERSION and scripts/smoke-net.ts.
+// Version is the protocol version Hello must carry; bump it when a message changes meaning. The client's and the smoke
+// script's copies are generated from this line (web's scripts/gen-gamedata.ts), and testdata/protocol.pin fails when the
+// golden files change without the pin, and so this number, being looked at.
 const Version = 3
 
 // The subprotocols a client asks for when it connects.

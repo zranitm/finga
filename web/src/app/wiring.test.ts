@@ -78,6 +78,7 @@ const welcome: ServerInit<'welcome'> = {
   inventory: [potion],
   mapId: 'town',
   tick: 1,
+  tickRateHz: 20,
 };
 
 async function connectedSocket(): Promise<{ socket: GameSocket; ws: FakeWebSocket }> {

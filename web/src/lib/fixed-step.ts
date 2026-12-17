@@ -8,7 +8,7 @@ export interface TickTiming {
   readonly stepsPerSecond: number;
 }
 
-/** A rate that does not split into whole steps of dt, or 0 from an older server, counts as 20 Hz. */
+/** A rate that does not split into whole steps of dt counts as 20 Hz. */
 export function tickTiming(hz: number, dt: number): TickTiming {
   const stepsPerSecond = Math.round(1 / dt);
   const rate = Number.isInteger(hz) && hz > 0 && stepsPerSecond % hz === 0 ? hz : 20;

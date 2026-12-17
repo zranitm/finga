@@ -546,6 +546,7 @@ linters:
             - finga/pkg/idempotency
             - finga/pkg/observability/logger
             - finga/pkg/observability/tracing
+            - finga/pkg/retention$ # the root package only, a leaf of context, slog and time: a Retention section yields its Policy. Not retentionprom, which brings in Prometheus.
 
     forbidigo:
       analyze-types: true

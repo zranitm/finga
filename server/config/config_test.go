@@ -14,6 +14,7 @@ import (
 	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
+	"finga/pkg/retention"
 )
 
 // load reads the committed file, as every binary does from server/.
@@ -244,5 +245,22 @@ func TestMembersAreKeptAFewMinutesAtLeast(t *testing.T) {
 				t.Fatalf("keep %s: %v", keep, err)
 			}
 		})
+	}
+}
+
+// A retention section runs as the library's policy field for field, so a swapped pair would prune on the wrong clock.
+func TestARetentionSectionIsThePolicyItNames(t *testing.T) {
+	r := config.Retention{Keep: time.Hour, PruneEvery: 2 * time.Minute, PruneBatch: 7, PruneGap: 3 * time.Second}
+	want := retention.Policy{Keep: time.Hour, Every: 2 * time.Minute, Batch: 7, Gap: 3 * time.Second}
+	if got := r.Policy(); got != want {
+		t.Errorf("a section: %+v, want %+v", got, want)
+	}
+	o := config.Outbox{
+		PublishedKeep: time.Hour, UnpublishedKeep: time.Minute,
+		PruneEvery: 2 * time.Minute, PruneBatch: 7, PruneGap: 3 * time.Second,
+	}
+	want.Keep = 30 * time.Minute
+	if got := o.Policy(30 * time.Minute); got != want {
+		t.Errorf("the outbox: %+v, want %+v", got, want)
 	}
 }
