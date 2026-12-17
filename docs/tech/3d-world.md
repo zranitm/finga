@@ -267,21 +267,20 @@ As built, the fallen keep is the twelfth, 84 by 36 m: the road's last climb ends
 
 ## 5. Movement sim
 
-`server/internal/model/sim/sim.go` and `web/src/sim/step.ts` are rewritten together. The vectors in `server/testdata/movement` are made again from the Go side, and both sides replay them.
+`server/internal/model/sim/sim.go` and `web/src/sim/step.ts` are one rule written twice. The vectors in `server/testdata/movement` are made from the Go side, and both sides replay them.
 
-As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2D sim and gave the 3D one its place, `server/internal/model/sim` and `web/src/sim`, with its vectors in `server/testdata/movement`.
-- `sim.Push` moves a body by a given distance, x then z, stopped where a step would stop it. The server alone uses it: for knockback, a mob's flinch push, and every mob move. As built after the map tour, it doesn't slide round a cylinder as a step does, since it also carries charges and spat balls, which stop at a solid.
+- `sim.Push` moves a body by a given distance, x then z, stopped where a step would stop it. The server alone uses it: for knockback, a mob's flinch push, and every mob move. It doesn't slide round a cylinder as a step does, since it also carries charges and spat balls, which stop at a solid.
 
 ### Types
 
-- **`Params`:** `dt`, `walk_speed`, `jump_velocity`, `gravity`, `max_fall_speed`, `radius`, `height`, `enemy_height` (1.25 m, how tall an enemy fighter is to a jump in a match, [PvP](./pvp.md) section 19; zero in a sim run that has no enemies), `step` (0.3 m), `max_slope` (0.7, section 4), and `snap` (0.5 m), the most the ground may fall away under a walking body before it falls instead. `Faster` scales the speeds as today. [Flight](./flight.md) section 4 adds `flight`, and [Climbing](./climbing.md) section 5 adds `climb`, with the state and steps they need.
+- **`Params`:** `dt`, `walk_speed`, `jump_velocity`, `gravity`, `max_fall_speed`, `radius`, `height`, `enemy_height` (1.25 m, how tall an enemy fighter is to a jump in a match, [PvP](./pvp.md) section 19; zero in a sim run that has no enemies), `step` (0.3 m), `max_slope` (0.7, section 4), and `snap` (0.5 m), the most the ground may fall away under a walking body before it falls instead. `Faster` scales the speeds. [Flight](./flight.md) section 4 adds `flight`, and [Climbing](./climbing.md) section 5 adds `climb`, with the state and steps they need.
 - **`Geometry`:**
   - the height grid;
-  - the solids. A box carries a unit axis `(ux, uz)` instead of its yaw, and an axis-aligned box is `(1, 0)`. Go alone makes the axis: the map loader (spike 3) computes it once, and the client reads it from Go-generated JSON, never from its own `Math.cos`, which may differ from Go's in the last bit;
+  - the solids. A box carries a unit axis `(ux, uz)` instead of its yaw, and an axis-aligned box is `(1, 0)`. Go alone makes the axis: the map loader computes it once, and the client reads it from Go-generated JSON, never from its own `Math.cos`, which may differ from Go's in the last bit;
   - the map's size;
-  - `Blockers`: mob circles (centre, radius, top, bottom), lag-compensated through `view` as today.
-- **`Input`:** unchanged, `{left, right, up, down, jump}`.
-- **`State`:** `X, Y, Z`, `VX, VY, VZ`, `OnGround`, and `HX, HZ` (the heading). `Climbing`, `Ground`, `DropPlatform`, and `DropTimer` go. `Casting` is already gone ([Combat feel](./combat-feel.md) section 15).
+  - `Blockers`: mob circles (centre, radius, top, bottom), lag-compensated through `view`.
+- **`Input`:** `{left, right, up, down, jump}`.
+- **`State`:** `X, Y, Z`, `VX, VY, VZ`, `OnGround`, and `HX, HZ` (the heading).
 
 ### `Step`, one sub-step at 1/60 s
 
@@ -293,26 +292,20 @@ As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2
 4. **x, then z.** Each axis moves on its own, so a body slides along whatever stops the other axis:
    - **Solids** whose top is above the feet plus `step` stop the body at contact. A box is tested circle against rectangle; a cylinder circle against circle. Contact uses `sqrt`, which IEEE rounds the same everywhere.
    - **Terrain:** on the ground, an axis move uphill into a cell steep along that axis (section 4) is a wall on that axis. In the air, an axis move uphill into such a cell is a wall unless the feet are at or above that cell's highest sample, so a cliff low enough is jumped onto whole, and a higher one is never entered. Any other move in the air is a wall only if the terrain there would be above the feet, so a body leaving a cliff top falls clear of it.
-   - **Mobs** keep today's rule, made round: a move may not bring the centres closer while the body overlaps a mob circle. A body can still walk out of an overlap, and it can jump over a mob.
+   - **Mobs:** a move may not bring the centres closer while the body overlaps a mob circle. A body can still walk out of an overlap, and it can jump over a mob.
    - **The map's edges** are walls.
-   - **Round solids, as built after the map tour.** Moving x then z, a body pressing at a cylinder off its middle stopped at its rim whenever both its axis moves went into it, and stayed there until a key changed. The tour's runner stuck at the same oak, well and mushroom rings on every pass. Now, when every key's move is cut short and a cylinder cut one, the body moves round that cylinder:
-     - by the share of the move along its tangent, at its distance from the centre;
-     - its x and z each going as far as a step lets them, the one leaving the cylinder first.
-
-     Pressed straight at the middle, nothing runs along the tangent, so it stays. A body whose other axis moved on already slides as before, so the earlier vectors hold. Mobs' circles keep the old rule, so a crowd still holds a player.
+   - **Round solids.** Moving x then z, a body pressing at a cylinder off its middle would stop at its rim whenever both its axis moves went into it, and stay there until a key changed. So when every key's move is cut short and a cylinder cut one, the body moves round that cylinder: by the share of the move along its tangent, at its distance from the centre, its x and z each going as far as a step lets them, the one leaving the cylinder first. Pressed straight at the middle, nothing runs along the tangent, so it stays. A body whose other axis moved on already slides as usual. Mobs' circles keep the plain rule, so a crowd still holds a player.
 5. **y:** the body moves by `VY`.
    - It lands when its feet reach the ground under it.
    - A body walking on the ground follows the ground down by up to `snap`, so it walks down slopes instead of hopping. Moving into a cell steep along the way it moves, it doesn't: it falls off the cliff.
 
 ### Vectors
 
-They replace today's 30:
+They cover:
 - walking each of the 8 ways, and opposite keys;
 - walking at a move speed factor;
-- sliding along a box and along a cylinder at an angle;
-- as built after the map tour: going round a cylinder met near its middle, pressed north-east and pressed east, and stopping at one pressed straight at its middle;
-- a box corner;
-- a turned box slid along, and its corner;
+- sliding along a box and along a cylinder at an angle, going round a cylinder met near its middle (pressed north-east and pressed east), and stopping at one pressed straight at its middle;
+- a box corner, a turned box slid along, and its corner;
 - walking up a ramp under `max_slope` and stopping at a cliff over it, both on an axis and diagonally, and a cliff whose rise the samples spread over two cells;
 - jumping onto a low cliff from its foot, and short of a high one;
 - stepping off a cliff top, and landing on a steep cell;
@@ -325,245 +318,130 @@ They replace today's 30:
 
 ### The server and the client around it
 
-- **The server's input pipeline is unchanged:** the queue sorted by seq, the gap and catch-up rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
-- **The client's `Predictor` is unchanged in shape:** history, replay, and paces. Its casting marks are already gone ([Combat feel](./combat-feel.md) section 15).
-  - Its state type and `differs` gain z and the heading.
-  - It resets past 0.125 m, today's 4 px threshold of `RESET_DISTANCE_PX` in metres.
-  - `fromWire` loses `platformUnder`.
-- **Interpolation** lerps x, y, and z, and turns the drawn heading the short way round.
-
-As built in slice PR 7:
-- **Any difference resets.** A Delta's state that differs from the prediction in any field resets and replays: the sims run alike to the bit, so a difference is the world's own, a push or a blocker the client didn't see. The count shows in the `?fps` readout.
-- **Each input is predicted under its own seq,** read after `tickStart` sends it.
-- **A reset part way through a tick** takes the world's whole tick and steps it no further.
-- **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack; a catch-up tick runs two, so the client's guess can be a tick late for the second, which matters only for a view at the edge of the 8 frames. The mobs are listed in id order, as the world keeps them.
-- **A reset is drawn as a shove.** The sim takes the world's state at once, but the drawn player eases from where they were drawn to it over 100 ms, fast at first. The first 3D playtest saw each knockback jump 0.5 m sideways and 0.27 m up in one frame, which read as a teleport.
-- **The keys outlive a map.** One `InputSender` serves every map, so a key held through a portal keeps walking on the other side.
-
-As built after slice PR 8's playtest, replaced by the catch-up rule below:
-- **A lasting input lead drains.** The queue was cut only past 200 ms, so a hitch that queued three or four inputs kept the world that many ticks behind the client for as long as input came steadily. A knock then landed on a player the world had some way behind, and drew with no hop.
-  - A queue that held more than `inputKeep`, two ticks, on every tick for a second dropped its oldest input each tick until it held two.
-  - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It then held for 1 s, dropped two inputs, and was down to 1 by 1.1 s.
-  - Each input dropped while the player moves costs the client one reset, and none while they stand still.
-  - Input whose queue fell to two or fewer within each second, steady or jittery, dropped nothing.
-
-As built after a stutter dropped inputs on the live server:
-- **A stutter's burst is caught up, never dropped.** A 150 to 180 ms stutter starved the queue, the late inputs landed as a burst, and the lead rule above then dropped the oldest one a tick for a second; the client had predicted those steps, so each drop was a reset: the player felt pulled back.
-  - Each tick the world held a player still for want of input earns one credit, up to the hold's 5. A queue deeper than `inputKeep` runs its two oldest inputs in one tick, each with its own sub-steps, sprint, flight and climb ends and move marks, spending one credit. The state after every acked seq is the client's.
-  - The queue is cut to its newest two only past a second with no credit left: a client sending more than one input a tick walks no faster than one a tick plus the credit.
-  - The hold's step-on past 250 ms is unchanged: that is a real stall, and its own tests pin it.
+- **The server's input pipeline:** the queue sorted by seq, the gap and catch-up rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
+  - **A lasting input lead drains.** A queue that held more than `inputKeep` (100 ms, two ticks) on every tick for a second drops its oldest input each tick until it holds two, so a hitch that queued three or four inputs doesn't keep the world that many ticks behind the client for as long as input comes steadily. A queue whose depth falls to two or fewer within each second drops nothing. Each input dropped while the player moves costs the client one reset.
+  - **A stutter's burst is caught up, never dropped.** Each tick the world holds a player still for want of input earns one credit, up to the hold's 5. A queue deeper than `inputKeep` runs its two oldest inputs in one tick, each with its own sub-steps, sprint, flight and climb ends and move marks, spending one credit; the state after every acked seq is the client's. The queue is cut to its newest two only past a second with no credit left, so a client sending more than one input a tick walks no faster than one a tick plus the credit. The hold's step-on past `inputHold` (250 ms) is a real stall, and its tests pin it.
+- **The client's `Predictor`:** history, replay and paces.
+  - Its state type and `differs` carry z and the heading. **Any difference resets:** a Delta's state that differs from the prediction in any field resets and replays, since the sims run alike to the bit, so a difference is the world's own, a push or a blocker the client didn't see. The count shows in the `?fps` readout.
+  - **Each input is predicted under its own seq,** read after `tickStart` sends it. A reset part way through a tick takes the world's whole tick and steps it no further.
+  - **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack; a catch-up tick runs two, so the client's guess can be a tick late for the second, which matters only for a view at the edge of the 8 frames. The mobs are listed in id order, as the world keeps them.
+  - **A reset is drawn as a shove.** The sim takes the world's state at once, but the drawn player eases from where they were drawn to it over 100 ms, fast at first, so a knockback never jumps in one frame.
+  - **The keys outlive a map.** One `InputSender` serves every map, so a key held through a portal keeps walking on the other side.
+- **Interpolation** lerps x, y and z, and turns the drawn heading the short way round.
 
 ## 6. Combat in 3D
 
 ### Shapes
 
-`model.Reached` and `MeleeBox` are rewritten. `Resolve` and everything above it stay. A shape starts at the attacker's feet centre, toward its aim yaw.
+`model.Reached` and `MeleeBox` read the shapes below; `Resolve` and everything above it are the combat rules of [Combat feel](./combat-feel.md). A shape starts at the attacker's feet centre, toward its aim yaw.
 
 | Kind | Data | What it hits |
 | --- | --- | --- |
 | `arc` (melee) | `radius`, `angle`, `height` | Bodies whose circle reaches into the sector of `radius` and `angle` about the aim, and whose height span meets 0 to `height` above the attacker's feet |
 | `shot` (ranged) | `range`, `width` | Bodies whose circle meets the lane of `width` from the attacker's chest, along the aim, up to `range`. Nearest first, up to the action's `targets` |
-| `area` | `radius` | Bodies whose circle meets the circle of `radius` about the attacker, as today |
+| `area` | `radius` | Bodies whose circle meets the circle of `radius` about the attacker |
 
-- **Conversion from today's data:**
-  - A melee `width` becomes `radius` = 0.375 m + width ÷ 32. The Warrior's 64 px becomes 2.375 m.
-  - `height` converts to metres.
-  - `angle` is 120° for basic attacks; each skill names its own.
-  - A ranged `range` divides by 32, and `width` is 0.6 m.
-  - An area `radius` divides by 32.
-- **Targets** are ordered nearest first, as today, and `most` still caps them. As built after target lock's live pass, the mob the player locked comes first when the shape reaches it ([Target lock](./target-lock.md) section 4).
-- **Party heal** (`hurtInReach`, and `healReach` in `skill-keys.ts`) uses the 3D distance from the caster's middle to the nearest point of the member's body.
+- **Heights:** only an arc checks one. A shot and an area reach a body at any height.
+- **Arc angles:** 120° for every class's basic attack, Strike and Heavy Strike; 180° for Slash Blast; 90° for Double Stab. A melee arc's `radius` is 0.375 m + its width ÷ 32 (the Warrior's 64 px is 2.375 m); a ranged `width` is 0.6 m.
+- **Targets** are ordered nearest first, and `most` caps them. The mob the player locked comes first when the shape reaches it ([Target lock](./target-lock.md) section 4).
+- **An action's reach** is its shape's: an arc's radius, a shot's range, an area's radius. Distances are across the ground: a mob on a ledge or in the air counts by how far away it stands, not by how high it is.
+- **Party heal** (`hurtInReach`, and `healReach` in `skill-keys.ts`) uses the 3D distance from the caster's middle to the nearest point of the member's body. A heal must be an `area`: the loader refuses any other shape for one.
 
-### Auto-aim
+### Aim
 
-> Replaced on 2026-11-16 by [Target lock](./target-lock.md): attacks and skills aim at a mob the client keeps locked, and a basic attack turns the body for its strike only. This section describes the auto-aim as it was.
-
-On the client, as an action starts:
-- Its target is the nearest living mob whose body is within the action's reach plus its own radius, within ±`aim_cone` (70°, in `actions.yaml`) of the heading.
-  - Ties go to the smaller angle.
-  - A heal aims at no one.
-- The aim is the yaw from the player to that mob, or the heading's yaw with none. The player turns to it.
-- `Attack` and `UseSkill` carry `aim`.
-  - The server sets the player's drawn facing to it and uses it for the action's shape.
-  - It doesn't check the pick: walking already lets a player face any way.
-- **The outline** marks the mob a basic attack would pick now. It's recomputed each frame from the same rule, and drawn with Babylon's `HighlightLayer`.
-  - As built in the crowd PR, the layer's pass draws only what could cover the locked figure (Crowds, under Characters and mobs).
-
-As built in slice PR 8:
-- **An action's reach** is its shape's: an arc's radius, a shot's range, an area's radius.
-- **Distances are across the ground.** A mob on a ledge or in the air counts by how far away it stands, not by how high it is.
-- **Ties** are mobs within a micrometre of the same distance, so the smaller angle wins however the sums round.
-- **A heal** faces the heading, never a mob, even with one in reach.
-- **The turn:** the player, and each other player from their `AttackUsed` or `SkillUsed`, faces the aim until the action's ready point, then their heading again.
+Attacks and skills aim at the lock the client keeps, a mob or an enemy player, else along the heading ([Target lock](./target-lock.md) section 4); a heal faces the heading, never a mob.
+- `Attack` and `UseSkill` carry `aim`. The server uses it for the action's shape and sends it on `PlayerView`, `AttackUsed` and `SkillUsed`; it doesn't check the pick, since walking already lets a player face any way, and it doesn't turn the server's heading, which stays the keys'.
+- **The turn:** the client turns the drawn body to the aim, the player's own and each other player's from their `AttackUsed` or `SkillUsed`, for as long as [Target lock](./target-lock.md) section 4 says, then back to their heading.
+- **The outline** marks the locked mob, drawn with Babylon's `HighlightLayer`, and its pass draws only what could cover the locked figure (Crowds, under Characters and mobs). The auto-aim and outline live in `systems/aim.ts`, tested on their own.
 
 ### Knockback and flinch
 
-- A mob's hit pushes the player 0.5 m away from the mob in x and z (today 16 px), stopped by solids and, as built after the first 3D playtest, by the mobs where they stand. It also hops them with `VY` = 6.25 m/s.
-- A mob's flinch push of 8 px becomes 0.25 m, away from the attacker.
-
-As built in slice PR 5:
-- **Heights:** only an arc checks one. A shot and an area reach a body at any height.
-- **Arc angles:** 120° for every class's basic attack, Strike and Heavy Strike; 180° for Slash Blast; 90° for Double Stab.
-- **The aim** doesn't turn the server's heading, which stays the keys'. The server uses the aim for the action's shape and sends it on `PlayerView`, `AttackUsed`, and `SkillUsed`, and the client turns the drawn body to it.
-- **A heal** must be an `area`: the loader refuses any other shape for one.
+- A mob's hit pushes the player 0.5 m away from the mob in x and z, stopped by solids and by the mobs where they stand. It also hops them with `VY` = 6.25 m/s.
+- A mob's flinch push is 0.25 m, away from the attacker.
 
 ## 7. Mobs
 
-`application/mobs/arena.go` and `attacks.go` are rewritten. Timings, powers, poses, reactions, engage, provoke, and `hit_guard` don't change in this rework. `hit_guard` went from 1.5 s to 0.5 s later, on 2026-11-16, so a crowd is dangerous ([Mobs fight back](./mobs-fight-back.md) decision 4).
+`application/world/mobs` holds the arena and the attacks. A mob's timings, powers, poses, reactions, engage, provoke and `hit_guard` are in [Mobs fight back](./mobs-fight-back.md); `hit_guard` is 0.5 s, so a crowd is dangerous (decision 4 there).
 
 ### Bodies and ground
 
-- A mob is a cylinder with `radius` = width ÷ 64 and `height` = height ÷ 32 from today's `mobs.yaml`. Seven elites, the snails, the scarab, the elite rats and the weasel, were lowered from 1.875 m to 1.25 m (the scarab to 1.125 m) to be jumped over.
-- A player escapes a crowd by jumping; every non-boss mob is low enough to jump over. A mob stays solid to players: its circle stops a player whose feet are below its top. So a jump clears a mob only if the feet stay above its top from first touch until past its centre, which a jump made pressed against the mob counts. nav's `TestEveryShippedMobButABossCanBeJumpedOver` plays this through the sim at the slowest and the fastest move speed.
+- A mob is a cylinder with `radius` = width ÷ 64 and `height` = height ÷ 32 from `mobs.yaml`. Every non-boss mob is low enough to jump over: a player escapes a crowd by jumping.
+- A mob stays solid to players: its circle stops a player whose feet are below its top. So a jump clears a mob only if the feet stay above its top from first touch until past its centre, which a jump made pressed against the mob counts. nav's `TestEveryShippedMobButABossCanBeJumpedOver` plays this through the sim at the slowest and the fastest move speed.
 - It stands on the ground under its centre, and never jumps or falls. A hop is drawn as an arc.
-- As built in slice PR 4, a mob's `look` is an optional `model`, a `tint`, and a `scale`; the 2D `sprite` is gone. Only 3 of the 36 mobs have a model so far (green slime, orange mushroom, king slime), so slice PR 7 needs a stand-in model for the rest. As built in slice PR 7, 13 have one, every slime taking the Green Blob, and the other 23 draw stand-ins. As built in the mob-models PR, all 36 have one, and a mob's look needs a model.
+- A mob's `look` is a `model`, a `tint` and a `scale`; every mob has a model.
 
 ### The walk grid
 
-`server/internal/model/nav` (new) is shared by mobs, bots, and the reach check.
-- **Cells** are 0.5 m apart, built from the terrain and the solids.
-- **Each cell** keeps its ground height and its clearance: the distance to the nearest blocked cell. A cell is blocked under a solid taller than `step`.
-- **Fit:** a body fits where the clearance is at least its radius.
-- **A\*** runs 8-connected over cells that fit. A move between neighbours is refused if it goes uphill into a terrain cell steep along an axis it moves on: the sim's own rule, read from the same marks.
-  - As built in the steep-exit PR, a move uphill out of such a cell is refused too. The sim judges each small step by where it ends, so a body at a steep cell's centre can't climb out of it that way, while A\* judged only the cell moved into. Where steps meet a cliff, the cliff's face slopes gently along it: mobs walked along the face, A\* sent them straight up off it, and the sim stopped them, so they rocked there for good. The cave's shelf showed it, a bat stuck half way up its south face.
-- **Paths** are short, inside a leash, so the search is bounded.
-
-As built in spike 3:
-- A cell's ground is the terrain at its centre, or the top of a solid over it. Its clearance is the exact distance from its centre to the nearest wall: a solid more than `step` above that cell's ground, or the map's edge.
-- A diagonal move needs both of its two side routes walkable, as the sim moves x then z, so a body never cuts a wall's corner.
-- A search keeps state only for the cells in its leash's square, about 4,200 cells at 16 m, however big the map is. A* is the repo's own (section 17).
-- A path from inside the destination's cell is that cell alone, so `nil` always means there's no way.
-- Distances are the same bits on every CPU (`nav.Distance`, each product rounded), so the loader's spot checks give the same verdict on the amd64 CI and an arm64 server.
-- The reach check's flood, which also jumps, lives in nav's tests (section 4). A* and the mobs only walk.
-- **For the world step (slice PR 5):** the data doesn't change once loaded, so each map's grid is built once per process and shared, or when its instance first starts.
-  - `Map.Grid` built on first use then. Since large-regions step 2a the loader builds it, still shared per process.
-  - Clearance is checked at cell centres only. Beside a tree there's a band a few centimetres wide where nav allows a step the sim blocks, so mob AI must handle a blocked step, by sliding or a new path.
-  - A box standing on steep terrain skips the steep rule in `walk`, which returns early for a solid's top. Fixed in slice PR 5, below.
-  - `Path` with a leash that isn't finite isn't handled yet. Fixed in slice PR 5, below.
-  - What must not happen is each of dozens of end-to-end stacks rebuilding every map's grid at start: under the race detector and coverage, that multiplied the stacks' start time.
-
-As built in slice PR 5:
-- **One grid per process:** `mapfile` shares a map's grid among every load of the same geometry and params, keyed by their hash, and builds it at the first look.
+`server/internal/model/nav` is shared by mobs, bots and the reach checks.
+- **Cells** are 0.5 m apart, built from the terrain and the solids. A cell's ground is the terrain at its centre, or the top of a solid over it.
+- **Each cell** keeps its ground height and its clearance: the exact distance from its centre to the nearest wall, a solid more than `step` above that cell's ground, or the map's edge. A body fits where the clearance is at least its radius. Clearance is checked at cell centres only, so beside a tree there is a band a few centimetres wide where nav allows a step the sim blocks; mob AI handles a blocked step (below).
+- **A\*** runs 8-connected over cells that fit, and is the repo's own (section 17).
+  - A move between neighbours is refused if it goes uphill into a terrain cell steep along an axis it moves on, or out of one: the sim's own rule, read from the same marks. The sim judges each small step by where it ends, so a body at a steep cell's centre can't climb out of it, and A\* must not send a mob straight up a face the sim would stop it on.
+  - A diagonal move needs both of its two side routes walkable, as the sim moves x then z, so a body never cuts a wall's corner.
+  - `walk` reads the terrain under a solid's top as the sim does, so a top on a slope rising past the feet is no way on.
+  - A search keeps state only for the cells in its leash's square, about 4,200 cells at 16 m, however big the map is. A path from inside the destination's cell is that cell alone, so `nil` always means there's no way. A leash that isn't finite has no cells inside it: `Path` returns nil.
+  - Distances are the same bits on every CPU (`nav.Distance`, each product rounded), so the loader's spot checks give the same verdict on amd64 and arm64.
+- **One grid per process:** `mapfile` shares a map's grid among every load of the same geometry and params, keyed by their hash, and the loader builds it. A map's data doesn't change once loaded, and each of dozens of end-to-end stacks rebuilding every map's grid at start would multiply their start time under the race detector and coverage.
 - **A blocked step:**
-  - A mob walk that makes under a quarter of its step stalls: the mob drops its path and routes round the cell it couldn't enter for 2 s.
+  - A mob walk that makes under a quarter of its step stalls: the mob drops its path and routes round the cell it couldn't enter for `avoidFor` (2 s).
   - A body pressed against a solid can stand in a cell too tight for it at its centre. A path from there starts at the nearest cell within 1.5 m that the body fits, walked to first.
   - A chase that gets nowhere for 3 s gives up and walks home, and a walk home caught for 3 s stops and wanders.
-- **Steep ground under a solid's top:** `walk` reads the terrain under the top as the sim does, so a top on a slope rising past the feet is no way on.
-- **A leash that isn't finite** has no cells inside it: `Path` returns nil.
-- **Cost:** one `nav.Finder` per arena keeps its buffers between searches, so a search allocates only its path. An arena runs at most 4 searches a tick, and a mob searches at most every 0.1 s. The turns start one mob further on each tick, so no mob waits behind the others for its searches. Thirty mobs chasing a player who runs circles round a rock take about 55 µs a tick with 3 allocations (`BenchmarkThirtyMobsChaseARunningPlayer`, Apple M3).
-- **An empty map rests:** with nobody on it, respawns, spits in flight, acts under way, and walks home go on, but no mob looks for anyone or wanders. A windup under way plays out on nobody rather than landing on whoever comes next.
+- **Cost:** one `nav.Finder` per arena keeps its buffers between searches, so a search allocates only its path. An arena runs at most 4 searches a tick, and a mob searches at most every `repathSoon` (0.1 s). The turns start one mob further on each tick, so no mob waits behind the others for its searches (`BenchmarkThirtyMobsChaseARunningPlayer`).
+- **An empty map rests:** with nobody on it, respawns, spits in flight, acts under way and walks home go on, but no mob looks for anyone or wanders. A windup under way plays out on nobody rather than landing on whoever comes next.
 
 ### Behaviour
 
-- **Wander:** pick a point in the spawn circle that fits, walk there at the patrol pace, pause for `patrol.pause`, and repeat. `speed_jitter` stays.
-- **Sight:** a player within `sight` (9.4 m) in any direction across the ground, with feet from 1 m below the mob's to 3 m above. The 3 m is today's 96 px. The 1 m below is new: today's lower bound is the mob's level, but terrain now dips. Solids don't hide players, as today. The target rules stay as they are: the provoker first, then the kept target, then the nearest seen.
-- **Chase:** follow an A\* path to the target, repathing when the target has moved over 1 m or every 0.5 s.
-  - **Leash** (`leash: 16m` in `mobs.yaml`): a mob whose target is farther than this from its spawn circle's edge drops them and walks home. This replaces today's chase bounds.
+- **Wander:** pick a point in the spawn circle that fits, walk there at the patrol pace, pause for `patrol.pause`, and repeat. `speed_jitter` applies.
+- **Sight:** a player within `sight` (9.375 m) in any direction across the ground, with feet from 1 m below the mob's to 3 m above. Solids don't hide players. The target rules: the provoker first, then the kept target (kept `sightKeep`, 1 s, once out of sight), then the nearest seen.
+- **Chase:** follow an A\* path to the target, repathing when the target has moved over 1 m or every `repathEvery` (0.5 s).
+  - **Leash** (`leash: 16` in `mobs.yaml`): a mob whose target is farther than this from its spawn circle's edge drops them and walks home.
   - Mobs stop at players by the circle rule of section 5.
-  - **Mobs chasing one player spread around them** (decided 2026-11-15). Spike 3 measured the need: six slimes chasing a player on open ground ended on one spot, with their paths sharing their last cells.
-    - Each chasing mob aims at its own spot on the player's contact ring, at the player's radius plus its own.
-    - The mobs chasing the same player are ordered by their approach angle about the player, with ties broken by mob id.
-    - Each gets the slot nearest its angle that is at least its own width along the ring from its neighbours'.
-    - **A full ring overflows outward:** a mob that finds no free slot takes one on the next ring, a mob width further out, by the same rule, and so on. A slime's first ring, about 5.5 m round, holds about 5. A mob on an outer ring moves in when a nearer slot frees at a repath, so the crowd reads as a crowd and stays deterministic.
-    - A\* goes to that spot, and the spots are worked out again at each repath.
-    - A mob whose attack already reaches stops there, as today, so ranged mobs keep their distance.
-    - Only idle mobs that still overlap get a light push apart, server-only and in id order, so the result is deterministic.
+  - **Mobs chasing one player spread around them,** each claiming a slot rather than aiming at the player:
+    - A chasing mob claims a slot about its target: a ring and an angle, which move with the player. It keeps the claim while the slot stays clear of other claims and of mobs standing still, and moves to a nearer ring when one has room, at a repath. Claims are kept, not worked out again from the crowd's angles at each repath, which would keep the crowd shuffling.
+    - The rings are the contact ring (the player's radius plus its own), then a ring at the edge of the mob's reach when that falls short of the next one, then a mob width further out each. A full ring overflows outward: a slime's first ring, about 5.5 m round, holds about 5.
+    - A mob looks for a slot on the half of each ring facing it, nearest its angle first, before the next ring out, so it doesn't walk round the player and through the crowd. It tries steps of half a width from its own angle and the angles just clear of each mob held on that ring, so it finds a gap exactly one mob wide.
+    - A slot in a portal slides out along its ray to the portal's edge, so a player standing in a portal can still be reached.
+    - A mob whose attack already reaches stops there if it is ranged. **A melee mob closes in:** it walks on to its spot even when its attack already reaches, attacking as its cooldowns allow, and attacks only from a place no mob standing still overlaps. A mob waiting at its spot, its target out of its reach, counts as stuck, as one stalled or with no way does: it attacks whoever it can reach.
+    - With six boars, or ten slimes that bite, on one player, the crowd ends still: those whose attack reaches at the player's side, the rest waiting on an outer ring, no two overlapping. When one at the player's side dies, a waiting one moves in.
     - The client draws positions as sent and needs nothing new.
+- **A ranged mob holds** where its shot reaches, and a shot reaches a player only if its ball, flown from where the mob stands in the steps it flies, meets them before a solid or a rise stops it. Otherwise the mob keeps chasing, round the solid or up the rise. A charge and a hop still go when a solid is in the way and stop at it, but neither mob holds: it chases again while the attack cools.
 - **Attacks:** each starts when the target is within the attack's reach.
-  - At the wind-up's start, the mob turns to the target and fixes the attack's area.
-  - `MobAttacked` carries the yaw and, for a hop or a charge, its end point.
-  - A player who leaves the area before the landing isn't hit.
+  - At the wind-up's start, the mob turns to the target and fixes the attack's area. `MobAttacked` carries the yaw and, for a hop or a charge, its end point. A player who leaves the area before the landing isn't hit.
 
 | Kind | Name | Area, fixed at the wind-up |
 | --- | --- | --- |
 | `front` | bite | An arc: the mob's radius + `reach`, 90° |
-| `leap` | hop | The mob moves toward the target's spot then, up to `distance`, stopped by solids and the leash. Its landing circle is the mob's radius + `spread` |
-| `rush` | charge | A lane as wide as the mob, `distance` along the yaw, stopped by solids. It hits the first player its body meets |
+| `leap` | hop | The mob moves toward the target's spot then, up to `distance`, stopped by solids and the leash, and lands touching its target, where their bodies meet. Its landing circle is the mob's radius + `spread` |
+| `rush` | charge | A lane as wide as the mob, `distance` along the yaw, stopped by solids and by mobs (below). It hits the first player its body meets |
 | `shot` | spit | A ball of `size` flying `speed` along the yaw, up to `range`. It hits the first player it meets and stops at solids |
 | `around` | slam | A circle of the mob's radius + `spread` |
 
-- `react.push`, `sight`, and every px length in `mobs.yaml` convert at 32 px a metre.
-- The lag-compensated `BoxesAt` becomes `BodiesAt`, with the same 8-tick history.
-
-As built in slice PR 5:
-- **`BlockersAt`,** not `BodiesAt`: the mob circles a frame drew, kept for 8 ticks.
-- **A melee mob closes in:** it walks on to its spot even when its attack already reaches, attacking as its cooldowns allow, and attacks only from a place no mob standing still overlaps. **A ranged mob holds** where its shot reaches.
-  - As built in the line-of-fire PR, a shot reaches a player only if its ball, flown from where the mob stands in the steps it flies, meets them before a solid or a rise stops it. Otherwise the mob keeps chasing, round the solid or up the rise. Before, a bat in range stood spitting into a pillar or a cliff between them, and a player behind it was safe. A charge and a hop still go when a solid is in the way and stop at it, but neither mob holds: it chases again while the attack cools.
-- **A mob waiting** at its spot, its target out of its reach, counts as stuck, as one stalled or with no way does: it attacks whoever it can reach.
-- **Spots are claims,** not worked out again from the crowd's angles at each repath, which kept the crowd shuffling:
-  - A chasing mob claims a slot about its target: a ring and an angle, which move with the player. It keeps the claim while the slot stays clear of other claims and of mobs standing still, and moves to a nearer ring when one has room, at a repath.
-  - The rings are the contact ring, then a ring at the edge of the mob's reach when that falls short of the next one, then a mob width further out each. Without the reach's ring, a mob waiting a ring out could never step into room in reach that wasn't on the contact ring.
-  - A mob looks for a slot on the half of each ring facing it, nearest its angle first, before the next ring out, so it doesn't walk round the player and through the crowd. It tries steps of half a width from its own angle and the angles just clear of each mob held on that ring, so it finds a gap exactly one mob wide.
-  - A slot in a portal slides out along its ray to the portal's edge, so a player standing in a portal can still be reached.
-  - With six boars, or ten slimes that bite, on one player, the crowd ends still: those whose attack reaches at the player's side, the rest waiting on an outer ring, no two overlapping. When one at the player's side dies, a waiting one moves in.
-- **A hop lands touching its target,** where their bodies meet, not on the target's spot.
+- `react.push`, `sight` and every px length in `mobs.yaml` convert at 32 px a metre. The lag-compensated `BlockersAt` keeps the mob circles a frame drew for 8 ticks.
 - **Portals:** a mob never steps into one, walking or rushing, and a hop stops at its edge, so a player can always leave by one.
+- **A hop lands touching its target,** where their bodies meet, not on the target's spot.
 
-As built after slice PR 7's playtest:
-- **A mob never ends a tick inside a player.** A player steps against the mobs their view drew, up to 8 ticks back, so a mob closing in since, or a hop landing as they move, could end up inside them: the first 3D playtest saw a boar's centre 0.81 m from the player's, against the 1.25 m their circles allow. At the end of each mob step, a mob inside a living player moves out to touch their side, stopped by solids and portals as a walk is. The mob gives way, not the player, since the client predicts only the player. A crowd of every attack kind round a walking player tests it.
+### Mobs and each other
 
-As built in slice PR 8, after the playtest of PR 7's fixes:
-- **A mob steps out beside the player, clear of the others.**
-  - Straight out left a mob on a neighbour already touching the player: two slimes there came to 0.22 m apart.
-  - It now takes the nearest point touching the player that no other mob or player stands on, trying 5° further round each way. It takes that point only within a mob's width of where it stands; else it goes straight out.
-  - Mobs still inside the player don't count against a point, since they step out after.
-  - In the crowd test, 53 of 229 push-outs ended 0.1 m or more into another mob before; 7 of 75 do now.
-- **A mob deep in another starts no attack, walking or not.** Two mobs on one spot took turns attacking from it, each starting while the other had a path for a tick or two. Now a mob that another overlaps by more than 0.25 m starts no attack and walks to its slot first. Any overlap with a mob standing still still stops it, as before.
-- **An idle mob makes way for a busy one.** Only two idle mobs drifted apart, so a mob recovering from a hop on a waiting one, or walking into it, left the waiting one standing in it. Now an idle mob gives way to a busy one by the whole overlap, at the same 1 m/s, and two idle ones still each give half.
-  - In the hop case, the waiting slime starts moving off as the hopper recovers. Before, it stood 0.67 m deep until the hopper walked off. Both part about 1.4 s after the landing either way, since the hopper walking to its own slot is what parts them.
-- **A charge stops at mobs.** After the playtest, the user's call was that mobs are solid to each other while charging.
-  - A charge's end is fixed at its windup, against the mobs where they stand then. It's cut where the charger's body would first touch another mob in its lane, as it's cut at a wall. The windup's end, which the telegraph's lane runs to, shows the cut.
+Mobs walk through each other, with exceptions that keep a crowd from stacking and from standing in a player. **A deep overlap is more than `crowdedBy` (0.25 m).**
+- **A mob never ends a tick inside a player.** A player steps against the mobs their view drew, up to 8 ticks back, so a mob closing in since, or a hop landing as they move, could end up inside them. At the end of each mob step, a mob inside a living player moves out to touch their side, stopped by solids and portals as a walk is. The mob gives way, not the player, since the client predicts only the player.
+  - It takes the nearest point touching the player that no other mob or player stands on, trying 5° further round each way, and takes that point only within a mob's width of where it stands; else it goes straight out. Mobs still inside the player don't count against a point, since they step out after.
+- **A mob deep in another starts no attack, walking or not,** and walks to its slot first. Any overlap with a mob standing still still stops it.
+- **Mobs part.** A mob that another overlaps by more than 0.25 m drifts out of it, at most 1 m/s, each mob's drifts added up first so it never moves faster than that however many it overlaps. Two walking mobs each give half of what's deeper than 0.25 m, so neither is pushed off the end of its walk; an idle mob gives way to a busy one by the whole overlap; and the readier of two makes way alone, an idle one for a walking one, and either for one mid-attack or staggered, which never moves. Without this, two mobs deep in each other walk on together and neither attacks, which left spitters standing in range without spitting through boss fights.
+- **A mob standing still off its claim holds where it stands too.** Stepping out of a player can leave one far off its claim; claims are kept clear only of other claims and of mobs without one.
+- **A charge stops at mobs,** as it stops at a wall: mobs are solid to each other while charging.
+  - A charge's end is fixed at its windup, against the mobs where they stand then. It's cut where the charger's body would first touch another mob in its lane. The windup's end, which the telegraph's lane runs to, shows the cut.
   - A mob that steps into the lane after the windup stops it too, touching, as a player does, though the telegraph showed the whole lane.
-  - A lane that would go no more than 0.25 m into a mob only grazes it and passes, the overlap a walking mob may have before it's deep. Side by side at a player, chargers have each other's edges in their lanes: when edges stopped them, a ring of mushrooms touching a still player hit once in 62 s, against 21 in 45 s before.
-  - A player the charge meets before it would go 0.25 m deeper into any mob than it already is counts as met first, at the windup and on the way. A neighbour walking past and already overlapping a charger's side cut its lane to nothing, so a player a few cm ahead went unhit: 5 of 236 charges in the live re-check of a1c2ad2d, all while the player moved.
-  - A charge cut to nothing still meets a player touching it, within 1e-9 m for the sim's float error.
-  - Only charges change. Hops and leaps keep the two rules above, and walking mobs still pass through each other while the making way above parts them.
-  - This changes mobs-fight-back.md's "mobs pass through mobs" for charges. The switch PR updates that page.
-- The crowd test is a walking player among 8 mobs, six runs of 400 ticks. The last column counts tick-pairs of mobs beside the player more than 0.25 m into each other.
-
-| | Attacks begun | Begun over 0.25 m into another mob | Deep pairs beside the player |
-| --- | --- | --- | --- |
-| Before | 343 | 93 | 669 |
-| No attack while deep | 330 | 2 | 817 |
-| And idle mobs make way | 340 | 4 | 332 |
-| And charges stop at mobs | 359 | 4 | 88 |
-| And a player just ahead is met first | 360 | 4 | 95 |
-
-As built in the crowd PR, after a playtest tour of all 14 maps found spitters standing in range without spitting for 6–26 s in boss fights:
-- **The cause was the rule above, not the spit's line.** A spit's line checks solids and terrain only, so no mob's body blocks it. But a mob more than 0.25 m into another starts no attack, and while a player keeps moving every mob near them is walking. Only idle mobs made way, and walking mobs pass through each other, so two deep in each other walked on together and neither attacked. A crowded spitter walks to its slot by the player too, into the pile.
-- **Two walking mobs now part as well,** each giving half of what's deeper than 0.25 m, so neither is pushed off the end of its walk. The readier of two still makes way alone: an idle one for a walking one, and either for one mid-attack or staggered, which never moves.
-- **Each mob's drifts add up first,** and it moves at most the drift speed, 1 m/s, however many it overlaps. Before, a mob in four overlaps could jump 0.2 m in a tick.
-- **A mob standing still off its claim holds where it stands too.** Stepping out of a player can leave one far off its claim. A walking mob then claimed a spot inside its body, walked in, drifted out and walked back for good, neither attacking. Claims kept clear only of other claims and of mobs without one.
-- **In piles chasing a player who circles them 5 m out at 2 m/s,** 40 runs of 30 s each, the longest wait with an attack ready that reaches the player fell:
-  - a Shade Lord with shade bats and gloom slimes: gloom slime 27.6 to 5.9 s, Shade Lord 19.2 to 9.1, shade bat 6.1 to 5.9;
-  - dust vultures with sun slimes: sun slime 23.2 to 7.2 s, dust vulture 7.4 to 5.7;
-  - a Cliff Reaper with vultures: 11.3 to 5.6 s and 10.7 to 7.6;
-  - a Crypt Warden with tomb rats: 7.5 to 2.9 s and 7.9 to 4.2;
-  - six tomb rats: 10.7 to 5.1 s;
-  - one shade bat and one gloom slime, the one pile that waits longer: the gloom slime 4.0 to 5.1 s. Walking into the bat while it spits, the slime is now pushed off it, where it walked through before. Leaving walkers and mobs mid-attack alone cut this to 4.8 s but put the big piles back up, the Shade Lord to 10.9 s, so they stay.
-- While walking, the drift moves a mob sideways 1.3–3.4 cm a tick on average in those piles, at most 5, and turns it back on about 1% of ticks.
-- The crowd test above was a scratch test, not kept. A rebuild of it, 4 green slimes and 4 orange mushrooms round which a player walks a 4 m circle at 2.4 m/s, six runs of 400 ticks, gives these, both on that rebuild:
-
-| | Attacks begun | Begun over 0.25 m into another mob | Deep pairs beside the player |
-| --- | --- | --- | --- |
-| Before, on the rebuild | 111 | 11 | 121 |
-| And walking mobs part | 179 | 3 | 9 |
+  - A lane that would go no more than 0.25 m into a mob only grazes it and passes. Side by side at a player, chargers have each other's edges in their lanes, so a ring of mushrooms touching a still player must not be stopped by those edges.
+  - A player the charge meets before it would go 0.25 m deeper into any mob than it already is counts as met first, at the windup and on the way, so a neighbour walking past and already overlapping a charger's side can't cut its lane to nothing ahead of a player. A charge cut to nothing still meets a player touching it, within 1e-9 m for the sim's float error.
+  - Only charges change: hops and leaps keep the rules above.
 
 ## 8. Other rules that use positions
 
-- **Portals:**
-  - A player stands in a portal when their feet centre is inside its circle and within 1 m of its ground.
-  - `EnterPortal` is unchanged.
-  - The client sends it on a fresh press of the talk key in a portal, in place of up.
-  - Arrival is the target portal's centre, facing away from it.
-- **Talk:** reach (60 px, now 1.9 m) is a 3D distance from the NPC to the player's middle.
-- **Drops** scatter on the ground around the killer: within 0.75 m, each further drop 0.6 m round a ring. Collection, its delay, and its fly-to-owner look are unchanged.
-
-As built in slice PR 5:
-- **Talk** reach is 1.875 m, from the NPC's point on the ground under it to the player's middle.
-- **Drops** fall around where the mob died, not the killer: on a ring 0.75 m out, each 0.6 m along it from the last, on the ground there. A spot off the map or in a solid is skipped, and with none clear a drop falls where the mob died.
-- **The field boss** spawns at its circle's centre and wanders the circle. Its other rules are unchanged.
-- **Falling out** (`fellOut`): below the map's lowest ground by 10 m, or NaN. Rescue is unchanged.
+- **Portals:** a player stands in a portal when their feet centre is inside its circle and within 1 m of its ground. `EnterPortal` is sent on a fresh press of the talk key in a portal. Arrival is the target portal's centre, facing away from it.
+- **Talk:** reach is 1.875 m, from the NPC's point on the ground under it to the player's middle.
+- **Drops** fall around where the mob died, on a ring 0.75 m out, each 0.6 m along it from the last, on the ground there. A spot off the map or in a solid is skipped, and with none clear a drop falls where the mob died. Collection, its delay, and its fly-to-owner look are in [Loot pouches](./loot-pouches.md).
+- **The field boss** spawns at its circle's centre and wanders the circle.
+- **Falling out** (`fellOut`): below the map's lowest ground by `fallDepth` (10 m), or NaN, the player is taken back to their spawn.
 
 ## 9. Protocol and persistence
 
