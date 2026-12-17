@@ -3,8 +3,8 @@ package instance
 import (
 	"time"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // stonesNear lists, for each interest cell, the waypoints whose finding circle may reach into it, so a tick reads only the player's cell's (large-regions.md section 8). A stone goes in every cell interest.of files a spot of the square round it in, a metre past reach so rounding never leaves one out; the find itself is exact.

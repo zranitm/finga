@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	application "finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 )
 
 // Memory is a PartyStore in process memory: one process owns the state, and a restart loses it.

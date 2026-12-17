@@ -8,10 +8,10 @@ import (
 
 	adapter "finga/internal/adapter/character"
 	model "finga/internal/model/character"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/pkg/facade"
 )
 
 // Module is the character module; every call to it goes through these methods.

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"finga/internal/application/world/mobs"
-	"finga/internal/shared/sim"
+	"finga/internal/model/sim"
 )
 
 // Thirty mobs chasing one player running circles round a rock: one op is one tick.

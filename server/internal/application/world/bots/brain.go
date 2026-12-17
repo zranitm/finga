@@ -6,12 +6,12 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/nav"
+	"finga/internal/model/sim"
+	"finga/internal/model/steer"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/sim"
-	"finga/internal/shared/steer"
 )
 
 // The ranges a bot keeps.

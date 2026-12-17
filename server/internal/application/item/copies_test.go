@@ -2,7 +2,7 @@ package item
 
 import (
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/uuidv7"
 	"reflect"

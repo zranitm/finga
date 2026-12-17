@@ -5,14 +5,15 @@ import (
 
 	"finga/config"
 	"finga/internal/application/social"
+	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/social"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/host"
+	"finga/pkg/facade"
+	"finga/pkg/host"
 )
 
 // buildSocial adds the social module to h.
-func buildSocial(h *host.Host, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	return build(context.Background(), h, "social", noDatabase, func(p parts) (*social.Module, error) {
+func buildSocial(h *host.Host, rules facade.Rules, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
+	return build(context.Background(), h, rules, "social", noDatabase, func(p parts) (*social.Module, error) {
 		return social.New(
 			social.Deps{
 				Calls:    p.Calls,

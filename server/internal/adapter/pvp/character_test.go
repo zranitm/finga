@@ -9,8 +9,8 @@ import (
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // characters is the character module as pvp reads it: its characters by ID, and their skills.

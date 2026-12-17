@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
 )
 
 // botBattle is a battle of bots, n a side, but for Ayla on side 1, who stays in her base, where the other side's bots leave her be, and watches the whole battlefield. Its fight lasts 40 s.

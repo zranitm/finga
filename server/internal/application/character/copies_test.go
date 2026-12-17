@@ -3,7 +3,7 @@ package character
 import (
 	"context"
 	model "finga/internal/model/character"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
 	"testing"
 )

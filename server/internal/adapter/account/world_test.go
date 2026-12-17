@@ -8,7 +8,7 @@ import (
 
 	"finga/internal/application/world"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
 )

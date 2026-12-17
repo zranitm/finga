@@ -1,6 +1,6 @@
 package account
 
-import "finga/internal/shared/kernel"
+import "finga/internal/model/kernel"
 
 // WorldEvent is what the world's delivery stream brings.
 //

@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"
 )

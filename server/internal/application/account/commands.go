@@ -6,7 +6,7 @@ import (
 	"time"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Ports fail with a failure.ServiceError.

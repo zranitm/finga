@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"finga/config"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/pkg/facade"
 
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"

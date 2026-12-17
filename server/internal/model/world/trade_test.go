@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/uuidv7"
 )
 

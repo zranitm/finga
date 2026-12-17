@@ -10,9 +10,9 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 )
 
 // ahead sends the inputs of seqs 1 to n, each walking up, before any tick takes them: the client's, ahead of a press it makes during input n.
@@ -61,7 +61,7 @@ func TestAPortalPressIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		tick(25) // landed
 		ahead(inst, p.ID, 3)
 		done := answered(func() error { return inst.EnterPortal(context.Background(), p.ID, 3) })
-		tick(2)
+		tick(1) // inputs 1 and 2: a queue of three is caught up two a tick
 		if !pending(done) || moved(tr) != 0 {
 			t.Fatalf("answered, or moved %d, before input 3 was applied", moved(tr))
 		}
@@ -185,7 +185,7 @@ func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		}
 		ahead(inst, p.ID, 3)
 		done := answered(func() error { return inst.Talk(context.Background(), p.ID, "c1", "town_guide", 3) })
-		tick(2)
+		tick(1) // inputs 1 and 2: a queue of three is caught up two a tick
 		if !pending(done) {
 			t.Fatal("answered before input 3 was applied")
 		}

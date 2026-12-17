@@ -8,10 +8,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/quant"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/quant"
-	"finga/internal/shared/sim"
 )
 
 // A player walking inside a cell is a step to the others watching it, whole units from its last place, and a view the client reads back to within a centimetre of where it stands; the walker's own frame carries it whole, exact.

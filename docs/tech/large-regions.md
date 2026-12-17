@@ -159,7 +159,7 @@ biomes:
 
   The sizes are those today's maps give each model's solids.
 
-### The generator: `internal/shared/regiongen`
+### The generator: `internal/model/regiongen`
 
 - **Deterministic from the plan and its seed.** The steps:
   1. **Ground:** OpenSimplex noise, with octaves.

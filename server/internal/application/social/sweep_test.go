@@ -2,8 +2,8 @@ package social
 
 import (
 	"context"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 	"log/slog"

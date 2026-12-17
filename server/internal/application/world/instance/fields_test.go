@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/sim"
 )
 
 // fieldsOf are the names of a struct's fields, those of a nested struct named State prefixed with it.

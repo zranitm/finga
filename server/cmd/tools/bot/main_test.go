@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/gamedatatest"
 	"finga/pkg/wsconn"
 )
 

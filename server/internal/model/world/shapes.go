@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/nav"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/nav"
 )
 
 // Body is an upright cylinder a shape may reach: its feet centre, radius and height, in metres with y up.

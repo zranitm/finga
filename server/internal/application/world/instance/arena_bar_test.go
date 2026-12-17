@@ -10,8 +10,8 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // arenaBar is a warrior's arena bar holding the given skills, the rest of its eight keys empty.

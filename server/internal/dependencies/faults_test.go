@@ -15,7 +15,8 @@ import (
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/shared/host"
+	"finga/internal/model/gamedata"
+	"finga/pkg/host"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
@@ -70,23 +71,24 @@ func (f *flakyItems) goldKeys() []string {
 }
 
 // build is Build, which it must keep matching, but for the admin API, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config) error {
-	data, err := h.GameData()
+func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
+	errs, err := ErrorTable()
 	if err != nil {
 		return err
 	}
-	accounts, err := buildAccount(ctx, h, cfg)
+	rules := CallRules(errs)
+	accounts, err := buildAccount(ctx, h, rules, cfg)
 	if err != nil {
 		return err
 	}
-	if f.Module, err = buildItem(ctx, h, cfg, data); err != nil {
+	if f.Module, err = buildItem(ctx, h, rules, cfg, data); err != nil {
 		return err
 	}
-	characters, err := buildCharacter(ctx, h, data, f.Module)
+	characters, err := buildCharacter(ctx, h, rules, data, f.Module)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, cfg, data)
+	parties, err := buildSocial(h, rules, cfg, data)
 	if err != nil {
 		return err
 	}
@@ -94,7 +96,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config)
 	if err != nil {
 		return err
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(rules)
 	if err != nil {
 		return err
 	}
@@ -116,7 +118,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config)
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(ctx, h, data, game, parties, characters, f.Module)
+	matches, err := buildPvp(ctx, h, rules, data, game, parties, characters, f.Module)
 	if err != nil {
 		return err
 	}
@@ -124,6 +126,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config)
 		ctx,
 		h,
 		cfg,
+		errs,
 		transportModules{
 			Account:   accounts,
 			Character: characters,
