@@ -18,6 +18,7 @@ describe('the game data from Go', () => {
       'enhance',
       'equip-slots',
       'exp-curve',
+      'grounds',
       'interest',
       'items',
       'limits',

@@ -95,7 +95,7 @@ func (l *loader) loadRegions(dir string) error {
 			if err != nil {
 				return fmt.Errorf("%s: %w", kitFile, err)
 			}
-			kit, kitRaw = &k, raw
+			kit, kitRaw, l.grounds = &k, raw, k.Grounds
 		}
 		file := filepath.Join(regionsDir, e.Name())
 		raw, err := os.ReadFile(filepath.Join(dir, file))
