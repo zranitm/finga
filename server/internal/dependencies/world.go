@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"finga/config"
+	adapter "finga/internal/adapter/world"
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/application/social"
@@ -36,9 +37,14 @@ func buildWorld(
 			Config:     cfg.World,
 			Data:       data,
 			ID:         uuidv7.NewString(),
-			Character:  characters,
-			Item:       items,
-			Social:     parties,
+			Ports: world.Ports{
+				Social:     adapter.NewSocial(parties, p.Panics),
+				Equipment:  adapter.NewEquipment(items),
+				Loot:       adapter.NewLoot(items),
+				Saver:      adapter.NewSaver(characters),
+				Characters: adapter.NewCharacters(characters),
+				Starter:    adapter.NewStarter(items),
+			},
 		})
 		if err != nil {
 			return nil, err
