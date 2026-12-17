@@ -137,11 +137,9 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 			Account:   accounts,
 			Character: characters,
 			Item:      f.Module,
-			Wardrobes: f.Module,
 			World:     game,
 			Social:    parties,
 			Pvp:       matches,
-			Arena:     matches,
 		},
 	)
 }

@@ -50,11 +50,9 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 			Account:   accounts,
 			Character: characters,
 			Item:      items,
-			Wardrobes: items,
 			World:     maps,
 			Social:    parties,
 			Pvp:       matches,
-			Arena:     matches,
 		},
 	); err != nil {
 		return err
