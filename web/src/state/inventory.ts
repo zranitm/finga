@@ -39,7 +39,7 @@ export interface InventoryState {
   /** Equip slots share the inventory's revisions and its rule. */
   readonly equipmentRevisions: PerEquipSlot<bigint>;
   applyWelcome(d: Data<'welcome'>): void;
-  /** A slot takes a change at least as new as its own revision; revision 0, stored before revisions, applies as it comes. */
+  /** A slot takes a change at least as new as its own revision. */
   applyInventoryChanged(d: Data<'inventoryChanged'>): void;
 }
 
@@ -55,9 +55,9 @@ function each<T>(value: T): PerEquipSlot<T> {
   return Object.fromEntries(equipSlotIds.map((id) => [id, value])) as PerEquipSlot<T>;
 }
 
-/** Whether a change at revision lands on a slot last set at current: a newer one does, and 0, from before revisions, always. */
+/** Whether a change at revision lands on a slot last set at current: a newer one does. */
 function lands(revision: bigint, current: bigint): boolean {
-  return revision === 0n || revision >= current;
+  return revision >= current;
 }
 
 function inRange(tab: string, slot: number): tab is Tab {

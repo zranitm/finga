@@ -186,22 +186,6 @@ describe('inventory revisions', () => {
     expect(inventory.getState().slots.etc[2]).toEqual(gel);
   });
 
-  it('a change stored before revisions applies as it comes, and leaves the revision of its slots as it was', () => {
-    inventory.getState().applyWelcome(welcomeAt([potion], 5n));
-    inventory
-      .getState()
-      .applyInventoryChanged(
-        changedAt([{ tab: 'use', slot: 0, item: { ...potion, quantity: 6 } }], 0n),
-      );
-    expect(inventory.getState().slots.use[0]?.quantity).toBe(6);
-    inventory
-      .getState()
-      .applyInventoryChanged(
-        changedAt([{ tab: 'use', slot: 0, item: { ...potion, quantity: 2 } }], 4n),
-      );
-    expect(inventory.getState().slots.use[0]?.quantity).toBe(6);
-  });
-
   it('a new Welcome, and a clear, start every slot over', () => {
     inventory.getState().applyWelcome(welcomeAt([gel], 9n));
     inventory.getState().applyWelcome(welcomeAt([gel], 2n));
@@ -313,7 +297,7 @@ describe('equipment', () => {
       .getState()
       .applyInventoryChanged(changedAt([], [{ equipSlot: 'weapon', item: starter }], 2n));
     expect(inventory.getState().equipment.weapon?.itemId).toBe('i-better');
-    inventory.getState().applyInventoryChanged(changedAt([], [{ equipSlot: 'weapon' }], 0n));
+    inventory.getState().applyInventoryChanged(changedAt([], [{ equipSlot: 'weapon' }], 4n));
     expect(inventory.getState().equipment.weapon).toBeNull();
   });
 
