@@ -13,9 +13,9 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	"finga/pkg/runner/runnertest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"

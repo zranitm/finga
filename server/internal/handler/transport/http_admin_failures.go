@@ -3,7 +3,7 @@ package transport
 import (
 	"net/http"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // adminFailure is an error the admin API answers with a status of its own; own is a reason only the admin API has, the error's text, and detail adds what was wrong.

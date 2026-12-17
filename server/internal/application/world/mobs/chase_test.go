@@ -10,11 +10,11 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/sim"
 )
 
 // boarReach is how far apart a wild boar's centre and a player's may be for its bite: their radii and the bite's 0.75 m.

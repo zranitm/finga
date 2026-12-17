@@ -11,10 +11,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // longChannel is the shipped data with a 10 s teleport channel, long enough for a slime to reach a player in it.

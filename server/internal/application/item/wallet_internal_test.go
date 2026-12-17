@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee; trades and the market move it. A credit or a debit for the other direction's cause is refused before it reaches the database, a gold line of a batch included.

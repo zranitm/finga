@@ -8,10 +8,10 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 func ticksOf(d time.Duration) uint64 { return model.TicksIn(d, tick) }

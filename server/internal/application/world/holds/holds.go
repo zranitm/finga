@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Holds is every open trade's offered items by character; it is read from any goroutine, and written by the map a trade runs on.

@@ -3,8 +3,8 @@ package pvp
 import (
 	"time"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // Delivery is what the module tells a player.

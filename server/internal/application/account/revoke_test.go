@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Each reason the module ends sessions for reaches a subscribed node by name, and one it has no name for as RevokeUnspecified.

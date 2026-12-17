@@ -3,8 +3,8 @@ package social
 import (
 	"context"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/shared/kernel"
 )
 
 // PartyStore keeps who has been online, the parties and the pending invites.

@@ -11,11 +11,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/mapfile"
-	"finga/internal/shared/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/load"
+	"finga/internal/model/mapfile"
+	"finga/internal/model/regiongen"
+	"finga/internal/model/sim"
 )
 
 // Map is one map as the client reads it.

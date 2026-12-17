@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // A kill pays its killer gold with no take: the wallet changes under the kill's key, and the player is told the change and the balance.

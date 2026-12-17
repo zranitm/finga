@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	model "finga/internal/model/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/idempotency"
 )
 

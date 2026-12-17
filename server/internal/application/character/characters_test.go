@@ -13,9 +13,9 @@ import (
 
 	application "finga/internal/application/character"
 	model "finga/internal/model/character"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 )
 
 func newCases(t *testing.T) (*application.Cases, *fakeStore, *gamedata.Data) {

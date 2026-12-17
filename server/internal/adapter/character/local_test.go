@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	adapter "finga/internal/adapter/character"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 

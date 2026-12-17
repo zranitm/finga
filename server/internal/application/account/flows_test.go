@@ -3,6 +3,7 @@ package account_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"testing"
@@ -10,12 +11,12 @@ import (
 	"time"
 
 	flows "finga/internal/application/account"
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 
 	"go.opentelemetry.io/otel/trace/noop"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/panics"
 )
 
@@ -175,7 +176,7 @@ func TestHello(t *testing.T) {
 		join  error
 	}{
 		{"a token that is not valid", "nope", nil},
-		{"a character that is not the account's", token, &failure.ServiceError{Public: kernel.ErrCharacterNotFound.Public(), Err: errors.New("not found")}},
+		{"a character that is not the account's", token, &failure.ServiceError{Err: fmt.Errorf("%w: not found", kernel.ErrCharacterNotFound)}},
 	} {
 		t.Run(tt.name+" is rejected, and nobody is welcomed", func(t *testing.T) {
 			g := newServer(&flowWorld{joinErr: tt.join})
@@ -199,15 +200,8 @@ func TestHello(t *testing.T) {
 
 // The account module's answers as the guard's client gives them.
 var (
-	unauthenticated = &failure.ServiceError{
-		Public: kernel.ErrUnauthenticated.Public(),
-		Err:    errors.New("session ended"),
-	}
-	unavailable = &failure.ServiceError{
-		Public: kernel.Internal,
-		Kind:   failure.ErrUnavailable,
-		Err:    errors.New("connection refused"),
-	}
+	unauthenticated = &failure.ServiceError{Err: fmt.Errorf("%w: session ended", kernel.ErrUnauthenticated)}
+	unavailable     = &failure.ServiceError{Kind: failure.ErrUnavailable, Err: errors.New("connection refused")}
 )
 
 // Only the account module saying unauthenticated rejects a Hello; anything else is a failure the client retries.

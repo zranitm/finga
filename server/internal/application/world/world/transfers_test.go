@@ -15,10 +15,10 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/explore"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/explore"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // runningWorld runs a World in the bubble until the test ends.

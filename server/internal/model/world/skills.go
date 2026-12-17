@@ -4,8 +4,8 @@ import (
 	"maps"
 	"time"
 
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 )
 
 // SkillUse is a press of a skill: the skill, its key's root (the skill itself on its own key), the yaw it aims along, the lock (zero for none), and a moving skill's way.

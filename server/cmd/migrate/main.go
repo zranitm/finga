@@ -11,8 +11,8 @@ import (
 
 	"finga/cmd/migrate/app"
 	"finga/cmd/migrate/config"
-	"finga/internal/shared/host"
 	"finga/pkg/dbx"
+	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 )
 

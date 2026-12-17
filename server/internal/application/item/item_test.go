@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/pkg/facade"
 	"finga/pkg/panics"
 	"finga/pkg/uuidv7"
 
@@ -282,6 +282,7 @@ func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{Internal: kernel.ErrInternal},
 			Module:   "item",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

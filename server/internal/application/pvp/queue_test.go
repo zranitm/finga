@@ -15,10 +15,10 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 )

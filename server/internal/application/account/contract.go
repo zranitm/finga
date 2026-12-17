@@ -5,7 +5,7 @@ import (
 	"time"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Credentials are a username and a password, to register or to log in.

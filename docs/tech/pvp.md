@@ -422,7 +422,7 @@ bots:
      - It uses the next skill of its build's `order` that's ready and paid for, its shape reaching past any dash to the lock, else it attacks.
      - It aims off by up to `aim` degrees.
   6. **Move:** it walks the nav path toward where the rules want it.
-- **Walking:** `internal/shared/steer` is cmd/tools/bot's walker, and both cmd/tools/bot and the server's bots walk with it: `Walker`, `KeysToward`, `YawTo` and `Stall`. A path keeps `gamedata.BotPathMargin`, 0.25 m, beyond a player's radius where it can. The movement loader checks that sum against the walk grid's steps.
+- **Walking:** `internal/model/steer` is cmd/tools/bot's walker, and both cmd/tools/bot and the server's bots walk with it: `Walker`, `KeysToward`, `YawTo` and `Stall`. A path keeps `gamedata.BotPathMargin`, 0.25 m, beyond a player's radius where it can. The movement loader checks that sum against the walk grid's steps.
   - **As built (step 6c):**
     - A battle's bots path on their side's walk grid, built from the geometry that keeps them out of the other side's base, and built with the other grids as the world starts.
     - A waypoint counts as reached within 0.6 of the distance the body moved since the walker's last call, at least 0.3 m and at most 1 m. A bot sprinting out of combat moves 0.84 m between its decisions, past the 0.3 m reach of a path's half-metre cells. It swung round a waypoint it stepped past or beside, crawling, and in 3v3 too. Walkers called each frame move less than half a metre a call, so they keep 0.3 m.
@@ -535,7 +535,7 @@ bots:
 
 - **The model:** Weng-Lin's Bradley-Terry, with full pairing, for two sides.
   - It's from "A Bayesian Approximation Method for Online Ranking" (Weng and Lin, JMLR 2011), the method OpenSkill implements.
-  - It's written in `internal/shared/rating`, about 80 lines.
+  - It's written in `pkg/rating`, about 80 lines.
 - **For each side:**
   - μ is the sum of its members' μ, and σ² the sum of their σ².
   - Against the other side: `c = √(σ₁² + σ₂² + 2β²)` and `p = e^(μ₁/c) ÷ (e^(μ₁/c) + e^(μ₂/c))`.
@@ -862,7 +862,7 @@ As built for 15v15 (step 6d-2, the points and bases drawn):
    - the down overlay and the result screen.
 3. **Bots that fight:**
    - defending, breaking free, follow-ups, range and tiers;
-   - `shared/steer`;
+   - `model/steer`;
    - the PvP balance harness, with the kit and `scale` tuned.
 4. **Builds and ranks:**
    - the Arena tab and `PUT pvp-build`, applied between rounds;

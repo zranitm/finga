@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 	"finga/pkg/hub"
 )
 

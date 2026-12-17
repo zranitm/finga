@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | Coordinates | Pixels; x across, y down; feet centre; `facing` ±1 | Metres; x east, y up, z north; feet centre; a heading (section 3) |
 | Maps | 14 Tiled `.tmj` files of rectangles; `pkg/tiled` | 14 YAML maps: a heightfield, solids, props, spawn circles, portal circles (section 4) |
-| Sim | `server/internal/shared/sim`, `web/src/sim`: walk, jump, ropes, one-way platforms, mob boxes | The same files in 3D: walk 8 ways, jump, slide along solids, slopes, mob circles; no ropes or platforms (section 5) |
+| Sim | `server/internal/model/sim`, `web/src/sim`: walk, jump, ropes, one-way platforms, mob boxes | The same files in 3D: walk 8 ways, jump, slide along solids, slopes, mob circles; no ropes or platforms (section 5) |
 | Input | `{left, right, up, down, jump}` + `view` | Unchanged; up and down walk north and south |
 | Player attacks | Boxes, a horizontal line, a radius, toward ±1 | Arcs, shots, a radius, toward an aim the client picks (section 6) |
 | Mobs | Glued to one ground segment, moving in x | Wander a spawn circle, chase on a walk grid with A*, leash home; 3D attack areas fixed at the wind-up (section 7) |
@@ -83,7 +83,7 @@ boss: {at: [58, 20], radius: 9, mob: king_slime}
 ```
 
 As built in spike 3, and renamed in slice PRs 4 and 5:
-- The maps live in `server/data/maps/`, and the sim's constants in metres in `server/data/movement.yaml`. The format and its build are `server/internal/shared/mapfile`. Spike 3 kept them in `maps3d` and `movement3d.yaml` beside the 2D ones; the `.tmj` files and `pkg/tiled` went in slice PR 4.
+- The maps live in `server/data/maps/`, and the sim's constants in metres in `server/data/movement.yaml`. The format and its build are `server/internal/model/mapfile`. Spike 3 kept them in `maps3d` and `movement3d.yaml` beside the 2D ones; the `.tmj` files and `pkg/tiled` went in slice PR 4.
   - `load.Dir` builds and checks them at startup, so a broken one stops the game.
   - A map's walk grid (`gamedata.Map.Grid`) is built at its first call, which the world makes for every map as it starts, so no tick waits on it. It's built once per process for every map of the same geometry and params, so the tests' hundreds of loads share it, and a test that only reads the data builds none.
 - A box is `[x, z, width, depth]` about its centre. Its width runs across its yaw and its depth along it. An area is `[x, z, width, depth]` from its south-west corner.
@@ -122,7 +122,7 @@ As built in spike 3, and renamed in slice PRs 4 and 5:
 
 ### Reach check
 
-It keeps the 2D `load/reach_test.go`'s goal: every portal, spawn, the boss area, and every NPC can be reached from the player spawn and from every arrival, at every move speed. For the 3D maps it's a test in `server/internal/shared/nav`.
+It keeps the 2D `load/reach_test.go`'s goal: every portal, spawn, the boss area, and every NPC can be reached from the player spawn and from every arrival, at every move speed. For the 3D maps it's a test in `server/internal/model/nav`.
 - It floods the walk grid (section 7).
 - A step between neighbouring cells is allowed by walking unless it goes uphill into or out of a cell steep that way (above) or onto a solid more than `step` higher. It's allowed by jumping if the rise is within a jump's rise less a margin.
 - Any drop is allowed.
@@ -169,7 +169,7 @@ Today `copy-maps.mjs` copies the `.tmj` files to `web/public/maps/`, git-ignored
 
 As built in slice PR 4, `server/cmd/tools/mapjson` (`npm run maps`) replaces `copy-maps.mjs`. It writes each map's geometry as Go builds it, with its art and without its boss, to `web/public/maps/<id>.json`, and removes only the `.json` files it wrote before.
 
-The game data follows the same path: `server/cmd/tools/gamedatajson` (`npm run gamedata`) writes the domains the Go loader resolves as JSON to `web/src/gamedata/json`, from the views in `internal/shared/gamedata/clientview`, and tygo makes the client's interfaces of those Go types. `gen-gamedata.ts` turns each JSON into the `src/gamedata` module it always wrote and checks it against its interface. As built, `actions`, `economy`, `enhance`, `equip-slots`, `exp-curve`, `interest`, `items` (the pieces' items among them), `limits`, `outfits` and `pvp` are made this way and the rest are still read from the YAML by the script. Nothing generated is committed; the web image builds it in its Go stage beside the maps.
+The game data follows the same path: `server/cmd/tools/gamedatajson` (`npm run gamedata`) writes the domains the Go loader resolves as JSON to `web/src/gamedata/json`, from the views in `internal/model/gamedata/clientview`, and tygo makes the client's interfaces of those Go types. `gen-gamedata.ts` turns each JSON into the `src/gamedata` module it always wrote and checks it against its interface. As built, `actions`, `economy`, `enhance`, `equip-slots`, `exp-curve`, `interest`, `items` (the pieces' items among them), `limits`, `outfits` and `pvp` are made this way and the rest are still read from the YAML by the script. Nothing generated is committed; the web image builds it in its Go stage beside the maps.
 
 ### Placeholders
 
@@ -267,9 +267,9 @@ As built, the fallen keep is the twelfth, 84 by 36 m: the road's last climb ends
 
 ## 5. Movement sim
 
-`server/internal/shared/sim/sim.go` and `web/src/sim/step.ts` are rewritten together. The vectors in `server/testdata/movement` are made again from the Go side, and both sides replay them.
+`server/internal/model/sim/sim.go` and `web/src/sim/step.ts` are rewritten together. The vectors in `server/testdata/movement` are made again from the Go side, and both sides replay them.
 
-As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2D sim and gave the 3D one its place, `server/internal/shared/sim` and `web/src/sim`, with its vectors in `server/testdata/movement`.
+As built: spike 2 put the 3D sim beside the 2D one, and slice PR 4 deleted the 2D sim and gave the 3D one its place, `server/internal/model/sim` and `web/src/sim`, with its vectors in `server/testdata/movement`.
 - `sim.Push` moves a body by a given distance, x then z, stopped where a step would stop it. The server alone uses it: for knockback, a mob's flinch push, and every mob move. As built after the map tour, it doesn't slide round a cylinder as a step does, since it also carries charges and spat balls, which stop at a solid.
 
 ### Types
@@ -325,7 +325,7 @@ They replace today's 30:
 
 ### The server and the client around it
 
-- **The server's input pipeline is unchanged:** the queue sorted by seq, the gap and backlog rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
+- **The server's input pipeline is unchanged:** the queue sorted by seq, the gap and catch-up rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
 - **The client's `Predictor` is unchanged in shape:** history, replay, and paces. Its casting marks are already gone ([Combat feel](./combat-feel.md) section 15).
   - Its state type and `differs` gain z and the heading.
   - It resets past 0.125 m, today's 4 px threshold of `RESET_DISTANCE_PX` in metres.
@@ -336,16 +336,22 @@ As built in slice PR 7:
 - **Any difference resets.** A Delta's state that differs from the prediction in any field resets and replays: the sims run alike to the bit, so a difference is the world's own, a push or a blocker the client didn't see. The count shows in the `?fps` readout.
 - **Each input is predicted under its own seq,** read after `tickStart` sends it.
 - **A reset part way through a tick** takes the world's whole tick and steps it no further.
-- **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack. The mobs are listed in id order, as the world keeps them.
+- **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack; a catch-up tick runs two, so the client's guess can be a tick late for the second, which matters only for a view at the edge of the 8 frames. The mobs are listed in id order, as the world keeps them.
 - **A reset is drawn as a shove.** The sim takes the world's state at once, but the drawn player eases from where they were drawn to it over 100 ms, fast at first. The first 3D playtest saw each knockback jump 0.5 m sideways and 0.27 m up in one frame, which read as a teleport.
 - **The keys outlive a map.** One `InputSender` serves every map, so a key held through a portal keeps walking on the other side.
 
-As built after slice PR 8's playtest:
+As built after slice PR 8's playtest, replaced by the catch-up rule below:
 - **A lasting input lead drains.** The queue was cut only past 200 ms, so a hitch that queued three or four inputs kept the world that many ticks behind the client for as long as input came steadily. A knock then landed on a player the world had some way behind, and drew with no hop.
-  - A queue that has held more than `inputKeep`, two ticks, on every tick for a second now drops its oldest input each tick until it holds two.
-  - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It now holds for 1 s, drops two inputs, and is down to 1 by 1.1 s.
+  - A queue that held more than `inputKeep`, two ticks, on every tick for a second dropped its oldest input each tick until it held two.
+  - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It then held for 1 s, dropped two inputs, and was down to 1 by 1.1 s.
   - Each input dropped while the player moves costs the client one reset, and none while they stand still.
-  - Input whose queue falls to two or fewer within each second, steady or jittery, drops nothing.
+  - Input whose queue fell to two or fewer within each second, steady or jittery, dropped nothing.
+
+As built after a stutter dropped inputs on the live server:
+- **A stutter's burst is caught up, never dropped.** A 150 to 180 ms stutter starved the queue, the late inputs landed as a burst, and the lead rule above then dropped the oldest one a tick for a second; the client had predicted those steps, so each drop was a reset: the player felt pulled back.
+  - Each tick the world held a player still for want of input earns one credit, up to the hold's 5. A queue deeper than `inputKeep` runs its two oldest inputs in one tick, each with its own sub-steps, sprint, flight and climb ends and move marks, spending one credit. The state after every acked seq is the client's.
+  - The queue is cut to its newest two only past a second with no credit left: a client sending more than one input a tick walks no faster than one a tick plus the credit.
+  - The hold's step-on past 250 ms is unchanged: that is a real stall, and its own tests pin it.
 
 ## 6. Combat in 3D
 
@@ -414,7 +420,7 @@ As built in slice PR 5:
 
 ### The walk grid
 
-`server/internal/shared/nav` (new) is shared by mobs, bots, and the reach check.
+`server/internal/model/nav` (new) is shared by mobs, bots, and the reach check.
 - **Cells** are 0.5 m apart, built from the terrain and the solids.
 - **Each cell** keeps its ground height and its clearance: the distance to the nearest blocked cell. A cell is blocked under a solid taller than `step`.
 - **Fit:** a body fits where the clearance is at least its radius.

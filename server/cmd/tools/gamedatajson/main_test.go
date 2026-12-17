@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"finga/internal/shared/gamedata/clientview"
-	"finga/internal/shared/gamedata/load"
+	"finga/internal/model/gamedata/clientview"
+	"finga/internal/model/gamedata/load"
 )
 
 // The tool writes a file for each domain, removes only the JSON files it had written before, and writes nothing for data the loader refuses.

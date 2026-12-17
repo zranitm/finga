@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"finga/internal/application/item"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // ItemModule is the item module as the server calls it.

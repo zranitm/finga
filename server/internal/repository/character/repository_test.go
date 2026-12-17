@@ -13,9 +13,9 @@ import (
 
 	application "finga/internal/application/character"
 	model "finga/internal/model/character"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
 	"finga/internal/repository/dbtest"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

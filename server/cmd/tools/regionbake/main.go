@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"finga/internal/shared/gamedata/load"
-	"finga/internal/shared/regiongen"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata/load"
+	"finga/internal/model/regiongen"
+	"finga/internal/model/sim"
 )
 
 func main() {

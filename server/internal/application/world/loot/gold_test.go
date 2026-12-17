@@ -8,8 +8,8 @@ import (
 
 	"finga/internal/application/world/loot"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // A level 7 slime and an elite of level 3, which at a roll of 0.5 pay the rates' middle: 2 and 5 gold a level.

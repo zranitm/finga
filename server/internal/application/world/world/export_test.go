@@ -4,7 +4,7 @@ import (
 	"testing/synctest"
 
 	"finga/internal/application/world/instance"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // ChannelSweep is how often the World looks for idle channels, for the tests that wait one out.
