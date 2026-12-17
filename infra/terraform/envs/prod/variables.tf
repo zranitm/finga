@@ -15,6 +15,12 @@ variable "instance_type" {
   default     = "t4g.small"
 }
 
+variable "allow_destroy" {
+  description = "true lets terraform destroy remove everything: the instance, the images and the bucket with its backups."
+  type        = bool
+  default     = false
+}
+
 variable "hostname" {
   description = "Where players open the game, e.g. play.example.com, in a zone on Cloudflare."
   type        = string
