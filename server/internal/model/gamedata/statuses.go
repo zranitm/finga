@@ -77,5 +77,8 @@ func (s SkillInflict) At(points int) Inflict {
 // Status is the status with id.
 func (d *Data) Status(id string) (Status, bool) { return find(d.p.Statuses, d.statusIdx, id) }
 
+// Statuses are every status, in file order.
+func (d *Data) Statuses() []Status { return d.p.Statuses }
+
 // StatusRules are the rules every status shares.
 func (d *Data) StatusRules() StatusRules { return d.p.StatusRules }

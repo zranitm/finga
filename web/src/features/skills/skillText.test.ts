@@ -55,8 +55,8 @@ describe('effectText', () => {
     },
     {
       id: 'haste',
-      text: 'Move speed +8.5% and Evasion +11 on you for 20s · 3 energy · 40s cooldown',
-      each: 'Move speed +0.5% · Evasion +1',
+      text: 'Evasion +11 and Move speed +8.5% on you for 20s · 3 energy · 40s cooldown',
+      each: 'Evasion +1 · Move speed +0.5%',
     },
     {
       id: 'iron_body',

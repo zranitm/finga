@@ -13,6 +13,7 @@ describe('the game data from Go', () => {
   it('has the domains the server writes', () => {
     expect(domains).toEqual([
       'actions',
+      'classes',
       'economy',
       'enhance',
       'equip-slots',
@@ -22,6 +23,8 @@ describe('the game data from Go', () => {
       'limits',
       'outfits',
       'pvp',
+      'skills',
+      'statuses',
     ]);
   });
   for (const name of domains) {
