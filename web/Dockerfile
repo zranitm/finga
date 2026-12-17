@@ -3,12 +3,12 @@
 # The client build is the same on every platform, so it runs on the builder's own; only the nginx stage is per target.
 
 # The maps and region bakes as the client draws and walks them, and the game data it reads, built by the server's own code so their numbers match its (npm run maps, npm run gamedata).
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS maps
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS maps
 WORKDIR /src/server
 COPY --from=server go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
+RUN go mod download
 COPY --from=server . .
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build go run ./cmd/tools/mapjson -data data -out /out/maps && go run ./cmd/tools/regionbake -data data -out /out/regions && go run ./cmd/tools/gamedatajson -data data -out /out/gamedata/json && go tool tygo generate && cp ../web/src/gamedata/types.ts /out/gamedata/types.ts
+RUN --mount=type=cache,target=/root/.cache/go-build go run ./cmd/tools/mapjson -data data -out /out/maps && go run ./cmd/tools/regionbake -data data -out /out/regions && go run ./cmd/tools/gamedatajson -data data -out /out/gamedata/json && go tool tygo generate && cp ../web/src/gamedata/types.ts /out/gamedata/types.ts
 
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src/web
