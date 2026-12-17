@@ -82,7 +82,7 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	}
 	p.Connection, p.sink, p.joined = conn, sink, true
 	// The inputs, and what's told by the input it falls in, count again from the new client's first.
-	p.held, p.view, p.pending, p.lastSeq, p.starved, p.deep = sim.Input{}, 0, nil, 0, 0, 0
+	p.held, p.view, p.pending, p.lastSeq, p.starved, p.credit = sim.Input{}, 0, nil, 0, 0, 0
 	p.sprintEnds, p.flightEnds, p.climbEnds, p.attackMarks = nil, nil, nil, nil
 	p.spentAhead, p.hitSeqs, p.toldEnergy = nil, map[string]uint64{}, -1
 	p.dodged, p.dodgedSeq, p.blocked, p.blockedSeq = false, 0, false, 0
