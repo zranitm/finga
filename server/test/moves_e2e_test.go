@@ -223,7 +223,8 @@ func TestAMoveStartsFromTheInputAfterAPressMidSwing(t *testing.T) {
 	if !answered || after == nil {
 		t.Fatalf("answered %v, a frame past the press %v, within 10 s", answered, after != nil)
 	}
-	inputs := afterAck - press                                                        // a tick that catches a queue up runs two inputs, so the frame may ack more than one past the press
+	// a tick that catches a queue up runs two inputs, so the frame may ack more than one past the press
+	inputs := afterAck - press
 	if m := afterOwn.GetMove(); m.GetLeft() != int32(18-3*inputs) || m.GetVz() >= 0 { //nolint:gosec // a few inputs
 		t.Fatalf(
 			"the first frame acking past the press's input %d (it acks %d) has move %+v; want the leap 3 of its 18 sub-steps in for each input past it",
