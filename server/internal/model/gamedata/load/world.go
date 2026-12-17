@@ -72,6 +72,7 @@ func (l *loader) loadWorld(dir string) error {
 			)
 		}
 	}
+	l.places = y.Places
 	ids := make([]string, 0, len(y.Places))
 	for id, p := range y.Places {
 		m, ok := l.maps.get(id)

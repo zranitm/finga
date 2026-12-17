@@ -64,6 +64,7 @@ type Area struct {
 	Kind               AreaKind
 	MinLevel, MaxLevel int // a hunting area's mobs are of these levels; 0 in a town
 	Boss               *BossSpot
+	Corners            []Point // its edge's, in its plan's order, which the map views draw
 }
 
 // WaypointReach is how near a waypoint's stone a player comes to find it, in metres.
@@ -85,12 +86,19 @@ type Placement struct {
 	Yaw float64
 }
 
+// Look is the client's art keys for a map: the ground's, none on a region, whose bake draws it, and the sky's.
+type Look struct {
+	Ground, Sky string
+}
+
 // Map is one map, built for the sim (docs/tech/3d-world.md section 4).
 type Map struct {
 	ID          string
 	Name        string // what players see, as the banner on entering
 	Kind        MapKind
 	Start       bool // new characters start here; exactly one region has it
+	Look        Look
+	Place       *Point // its place on the world chart, 0 to 100 across and down; nil where no chart shows it
 	Geometry    sim.Geometry
 	Portals     []Portal
 	Spawns      []Spawn

@@ -148,6 +148,7 @@ func (l *loader) loadStats(dir string) error {
 	r := gamedata.StatRules{
 		PointsPerLevel:      file.PointsPerLevel,
 		SkillPointsPerLevel: file.SkillPointsPerLevel,
+		Hardiest:            kernel.Class(file.Hardiest),
 		Classes:             map[kernel.Class]gamedata.Flats[gamedata.Grows]{},
 	}
 	if r.PointsPerLevel < 1 || r.SkillPointsPerLevel < 1 {

@@ -15,11 +15,26 @@ type Domain struct {
 func Domains(d *gamedata.Data) []Domain {
 	return []Domain{
 		{"exp-curve", ExpCurveOf(d)},
+		{"items", ItemsOf(d)},
+		{"equip-slots", EquipSlotsOf(d)},
+		{"outfits", OutfitsOf(d)},
+		{"pvp", PvpOf(d)},
+		{"classes", ClassesOf(d)},
+		{"skills", SkillsOf(d)},
+		{"statuses", StatusesOf(d)},
+		{"mobs", MobsOf(d)},
+		{"loot", LootOf(d)},
+		{"movement", MovementOf(d)},
+		{"npcs", NpcsOf(d)},
+		{"quests", QuestsOf(d)},
 		{"economy", EconomyOf(d)},
 		{"enhance", EnhanceOf(d)},
 		{"actions", ActionsOf(d)},
 		{"limits", LimitsOf(d)},
 		{"interest", InterestOf(d)},
+		{"maps", MapsOf(d)},
+		{"map-links", MapLinksOf(d)},
+		{"stats", StatsOf(d)},
 	}
 }
 

@@ -1,0 +1,228 @@
+[
+  {
+    "id": "stun",
+    "group": "hard",
+    "blocks": [
+      "move",
+      "act"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "freeze",
+    "group": "hard",
+    "blocks": [
+      "move",
+      "act"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 1.5,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "sleep",
+    "group": "hard",
+    "blocks": [
+      "move",
+      "act"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": true,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "knockdown",
+    "group": "hard",
+    "blocks": [
+      "move",
+      "act"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "pin",
+    "group": "hard",
+    "blocks": [
+      "move"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "slow",
+    "group": "soft",
+    "blocks": [],
+    "move_speed": 0.6,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "silence",
+    "group": "soft",
+    "blocks": [
+      "skills"
+    ],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "blind",
+    "group": "soft",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 0.5,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "poison",
+    "group": "dot",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 1000,
+    "moving": 1
+  },
+  {
+    "id": "burn",
+    "group": "dot",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 500,
+    "moving": 1
+  },
+  {
+    "id": "bleed",
+    "group": "dot",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 1000,
+    "moving": 2
+  },
+  {
+    "id": "armor_break",
+    "group": "weaken",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 0.7,
+    "magic_defense": 0.7,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "weaken",
+    "group": "weaken",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 0.75,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "taunt",
+    "group": "aggro",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  },
+  {
+    "id": "lose_sight",
+    "group": "aggro",
+    "blocks": [],
+    "move_speed": 1,
+    "accuracy": 1,
+    "attack": 1,
+    "physical_defense": 1,
+    "magic_defense": 1,
+    "shatter": 0,
+    "wakes": false,
+    "every_ms": 0,
+    "moving": 1
+  }
+]

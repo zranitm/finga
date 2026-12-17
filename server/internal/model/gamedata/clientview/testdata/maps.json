@@ -1,0 +1,2136 @@
+[
+  {
+    "id": "battlefield",
+    "name": "Battlefield",
+    "kind": "pvp",
+    "start": false,
+    "ground": "sand",
+    "sky": "day",
+    "under": null,
+    "waypoints": [],
+    "spawns": [],
+    "portals": [],
+    "place": null,
+    "areas": [],
+    "points": [
+      {
+        "id": "west",
+        "name": "West Ruin",
+        "x": 38,
+        "z": 45,
+        "radius": 5
+      },
+      {
+        "id": "middle",
+        "name": "Middle Ruin",
+        "x": 70,
+        "z": 45,
+        "radius": 5
+      },
+      {
+        "id": "east",
+        "name": "East Ruin",
+        "x": 102,
+        "z": 45,
+        "radius": 5
+      }
+    ],
+    "bases": [
+      {
+        "x": 13,
+        "z": 45,
+        "radius": 9
+      },
+      {
+        "x": 127,
+        "z": 45,
+        "radius": 9
+      }
+    ]
+  },
+  {
+    "id": "ring",
+    "name": "Ring",
+    "kind": "pvp",
+    "start": false,
+    "ground": "sand",
+    "sky": "day",
+    "under": null,
+    "waypoints": [],
+    "spawns": [],
+    "portals": [],
+    "place": null,
+    "areas": [],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "greyfang_cave",
+    "name": "Greyfang Cave",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "cave",
+    "under": "willowmere",
+    "waypoints": [
+      {
+        "id": "greyfang_cave",
+        "name": "Greyfang Cave"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "wild_boar",
+        "x": 70,
+        "z": 108,
+        "radius": 6
+      },
+      {
+        "mob": "wild_boar",
+        "x": 100,
+        "z": 134,
+        "radius": 5
+      },
+      {
+        "mob": "wild_boar",
+        "x": 296,
+        "z": 106,
+        "radius": 5
+      },
+      {
+        "mob": "cave_bat",
+        "x": 162,
+        "z": 198,
+        "radius": 5
+      },
+      {
+        "mob": "cave_bat",
+        "x": 222,
+        "z": 198,
+        "radius": 5
+      }
+    ],
+    "portals": [
+      {
+        "name": "mouth",
+        "x": 192,
+        "z": 32,
+        "radius": 1.6,
+        "to": "willowmere"
+      }
+    ],
+    "place": null,
+    "areas": [
+      {
+        "id": "greyfang_cave",
+        "name": "Greyfang Cave",
+        "kind": "hunting",
+        "levels": [
+          10,
+          12
+        ],
+        "area": [
+          [
+            16,
+            16
+          ],
+          [
+            368,
+            16
+          ],
+          [
+            368,
+            240
+          ],
+          [
+            16,
+            240
+          ]
+        ],
+        "boss": {
+          "mob": "vampire_bat",
+          "x": 320,
+          "z": 180,
+          "radius": 5
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "hoarfell",
+    "name": "Hoarfell",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "day",
+    "under": null,
+    "waypoints": [
+      {
+        "id": "emberhold",
+        "name": "Emberhold"
+      },
+      {
+        "id": "south_trail",
+        "name": "South Trail"
+      },
+      {
+        "id": "frost_meadows",
+        "name": "Frost Meadows"
+      },
+      {
+        "id": "east_snowfield",
+        "name": "East Snowfield"
+      },
+      {
+        "id": "pinewood",
+        "name": "Pinewood"
+      },
+      {
+        "id": "north_pines",
+        "name": "North Pines"
+      },
+      {
+        "id": "icefall_steps",
+        "name": "Icefall Steps"
+      },
+      {
+        "id": "frozen_shelf",
+        "name": "Frozen Shelf"
+      },
+      {
+        "id": "north_ice",
+        "name": "North Ice"
+      },
+      {
+        "id": "last_hearth",
+        "name": "Last Hearth"
+      },
+      {
+        "id": "rime_ridge",
+        "name": "Rime Ridge"
+      },
+      {
+        "id": "glacier_field",
+        "name": "Glacier Field"
+      },
+      {
+        "id": "keep_gate",
+        "name": "Keep Gate"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "frost_slime",
+        "x": 300,
+        "z": 110,
+        "radius": 8
+      },
+      {
+        "mob": "frost_slime",
+        "x": 640,
+        "z": 120,
+        "radius": 8
+      },
+      {
+        "mob": "frost_slime",
+        "x": 820,
+        "z": 250,
+        "radius": 8
+      },
+      {
+        "mob": "frost_slime",
+        "x": 110,
+        "z": 440,
+        "radius": 8
+      },
+      {
+        "mob": "frost_slime",
+        "x": 160,
+        "z": 680,
+        "radius": 8
+      },
+      {
+        "mob": "snow_weasel",
+        "x": 760,
+        "z": 120,
+        "radius": 9
+      },
+      {
+        "mob": "snow_weasel",
+        "x": 250,
+        "z": 580,
+        "radius": 9
+      },
+      {
+        "mob": "snow_weasel",
+        "x": 240,
+        "z": 860,
+        "radius": 9
+      },
+      {
+        "mob": "icewing",
+        "x": 450,
+        "z": 420,
+        "radius": 8
+      },
+      {
+        "mob": "icewing",
+        "x": 760,
+        "z": 470,
+        "radius": 8
+      },
+      {
+        "mob": "icewing",
+        "x": 880,
+        "z": 500,
+        "radius": 8
+      },
+      {
+        "mob": "icewing",
+        "x": 420,
+        "z": 700,
+        "radius": 8
+      },
+      {
+        "mob": "icewing",
+        "x": 500,
+        "z": 880,
+        "radius": 8
+      },
+      {
+        "mob": "glacier_snail",
+        "x": 800,
+        "z": 380,
+        "radius": 9
+      },
+      {
+        "mob": "glacier_snail",
+        "x": 450,
+        "z": 820,
+        "radius": 9
+      },
+      {
+        "mob": "crystal_slime",
+        "x": 760,
+        "z": 640,
+        "radius": 8
+      },
+      {
+        "mob": "crystal_slime",
+        "x": 900,
+        "z": 680,
+        "radius": 8
+      },
+      {
+        "mob": "crystal_slime",
+        "x": 640,
+        "z": 800,
+        "radius": 8
+      },
+      {
+        "mob": "rime_rat",
+        "x": 860,
+        "z": 610,
+        "radius": 9
+      },
+      {
+        "mob": "rime_rat",
+        "x": 700,
+        "z": 900,
+        "radius": 9
+      },
+      {
+        "mob": "shade_bat",
+        "x": 790,
+        "z": 850,
+        "radius": 8
+      },
+      {
+        "mob": "shade_bat",
+        "x": 920,
+        "z": 800,
+        "radius": 8
+      },
+      {
+        "mob": "shade_bat",
+        "x": 920,
+        "z": 870,
+        "radius": 7
+      },
+      {
+        "mob": "gloom_slime",
+        "x": 850,
+        "z": 830,
+        "radius": 9
+      },
+      {
+        "mob": "gloom_slime",
+        "x": 800,
+        "z": 920,
+        "radius": 9
+      }
+    ],
+    "portals": [
+      {
+        "name": "west_pass",
+        "x": 84,
+        "z": 208,
+        "radius": 1.6,
+        "to": "sunreach"
+      }
+    ],
+    "place": [
+      60,
+      26
+    ],
+    "areas": [
+      {
+        "id": "emberhold",
+        "name": "Emberhold",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            72,
+            160
+          ],
+          [
+            200,
+            160
+          ],
+          [
+            200,
+            256
+          ],
+          [
+            72,
+            256
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "frost_trail",
+        "name": "Frost Trail",
+        "kind": "hunting",
+        "levels": [
+          22,
+          24
+        ],
+        "area": [
+          [
+            72,
+            72
+          ],
+          [
+            952,
+            72
+          ],
+          [
+            952,
+            320
+          ],
+          [
+            328,
+            320
+          ],
+          [
+            328,
+            952
+          ],
+          [
+            72,
+            952
+          ],
+          [
+            72,
+            256
+          ],
+          [
+            200,
+            256
+          ],
+          [
+            200,
+            160
+          ],
+          [
+            72,
+            160
+          ]
+        ],
+        "boss": {
+          "mob": "avalanche_slime",
+          "x": 180,
+          "z": 900,
+          "radius": 6
+        }
+      },
+      {
+        "id": "icefall",
+        "name": "Icefall",
+        "kind": "hunting",
+        "levels": [
+          25,
+          27
+        ],
+        "area": [
+          [
+            328,
+            320
+          ],
+          [
+            952,
+            320
+          ],
+          [
+            952,
+            576
+          ],
+          [
+            584,
+            576
+          ],
+          [
+            584,
+            952
+          ],
+          [
+            328,
+            952
+          ]
+        ],
+        "boss": {
+          "mob": "blizzard_wing",
+          "x": 420,
+          "z": 920,
+          "radius": 6
+        }
+      },
+      {
+        "id": "last_hearth",
+        "name": "Last Hearth",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            584,
+            576
+          ],
+          [
+            664,
+            576
+          ],
+          [
+            664,
+            640
+          ],
+          [
+            584,
+            640
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "glacier",
+        "name": "Glacier Peak",
+        "kind": "hunting",
+        "levels": [
+          28,
+          30
+        ],
+        "area": [
+          [
+            664,
+            576
+          ],
+          [
+            952,
+            576
+          ],
+          [
+            952,
+            760
+          ],
+          [
+            744,
+            760
+          ],
+          [
+            744,
+            952
+          ],
+          [
+            584,
+            952
+          ],
+          [
+            584,
+            640
+          ],
+          [
+            664,
+            640
+          ]
+        ],
+        "boss": {
+          "mob": "crystal_colossus",
+          "x": 620,
+          "z": 920,
+          "radius": 6
+        }
+      },
+      {
+        "id": "fallen_keep",
+        "name": "Fallen Keep",
+        "kind": "hunting",
+        "levels": [
+          31,
+          33
+        ],
+        "area": [
+          [
+            744,
+            760
+          ],
+          [
+            952,
+            760
+          ],
+          [
+            952,
+            952
+          ],
+          [
+            744,
+            952
+          ]
+        ],
+        "boss": {
+          "mob": "shade_lord",
+          "x": 890,
+          "z": 915,
+          "radius": 6
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "ruin_crypt",
+    "name": "Sunken Ruins",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "cave",
+    "under": "sunreach",
+    "waypoints": [
+      {
+        "id": "ruin_crypt",
+        "name": "Sunken Ruins"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "tomb_rat",
+        "x": 146,
+        "z": 118,
+        "radius": 6
+      },
+      {
+        "mob": "ruin_wisp",
+        "x": 196,
+        "z": 122,
+        "radius": 5
+      },
+      {
+        "mob": "tomb_rat",
+        "x": 48,
+        "z": 200,
+        "radius": 5
+      },
+      {
+        "mob": "ruin_wisp",
+        "x": 80,
+        "z": 204,
+        "radius": 5
+      }
+    ],
+    "portals": [
+      {
+        "name": "stair",
+        "x": 168,
+        "z": 30,
+        "radius": 1.6,
+        "to": "sunreach"
+      }
+    ],
+    "place": null,
+    "areas": [
+      {
+        "id": "ruin_crypt",
+        "name": "Sunken Ruins",
+        "kind": "hunting",
+        "levels": [
+          21,
+          22
+        ],
+        "area": [
+          [
+            16,
+            16
+          ],
+          [
+            368,
+            16
+          ],
+          [
+            368,
+            240
+          ],
+          [
+            16,
+            240
+          ]
+        ],
+        "boss": {
+          "mob": "crypt_warden",
+          "x": 270,
+          "z": 196,
+          "radius": 6
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "spore_caves",
+    "name": "Spore Hollow",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "cave",
+    "under": "sunreach",
+    "waypoints": [
+      {
+        "id": "spore_caves",
+        "name": "Spore Hollow"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "dust_moth",
+        "x": 60,
+        "z": 130,
+        "radius": 5
+      },
+      {
+        "mob": "dust_moth",
+        "x": 88,
+        "z": 148,
+        "radius": 5
+      },
+      {
+        "mob": "toadstool_rat",
+        "x": 150,
+        "z": 202,
+        "radius": 5
+      },
+      {
+        "mob": "toadstool_rat",
+        "x": 188,
+        "z": 204,
+        "radius": 5
+      }
+    ],
+    "portals": [
+      {
+        "name": "mouth",
+        "x": 160,
+        "z": 30,
+        "radius": 1.6,
+        "to": "sunreach"
+      }
+    ],
+    "place": null,
+    "areas": [
+      {
+        "id": "spore_caves",
+        "name": "Spore Hollow",
+        "kind": "hunting",
+        "levels": [
+          14,
+          15
+        ],
+        "area": [
+          [
+            16,
+            16
+          ],
+          [
+            368,
+            16
+          ],
+          [
+            368,
+            240
+          ],
+          [
+            16,
+            240
+          ]
+        ],
+        "boss": {
+          "mob": "moth_empress",
+          "x": 266,
+          "z": 150,
+          "radius": 5
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "sunken_shrine",
+    "name": "Sunken Shrine",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "sea",
+    "under": "willowmere",
+    "waypoints": [
+      {
+        "id": "sunken_shrine",
+        "name": "Sunken Shrine"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "piranha",
+        "x": 84,
+        "z": 152,
+        "radius": 6
+      },
+      {
+        "mob": "piranha",
+        "x": 80,
+        "z": 100,
+        "radius": 6
+      },
+      {
+        "mob": "lionfish",
+        "x": 120,
+        "z": 192,
+        "radius": 6
+      },
+      {
+        "mob": "lionfish",
+        "x": 126,
+        "z": 62,
+        "radius": 6
+      },
+      {
+        "mob": "swordfish",
+        "x": 131,
+        "z": 128,
+        "radius": 7
+      },
+      {
+        "mob": "swordfish",
+        "x": 210,
+        "z": 206,
+        "radius": 6
+      },
+      {
+        "mob": "goblin_shark",
+        "x": 212,
+        "z": 54,
+        "radius": 6
+      }
+    ],
+    "portals": [
+      {
+        "name": "shore",
+        "x": 36,
+        "z": 128,
+        "radius": 1.6,
+        "to": "willowmere"
+      }
+    ],
+    "place": null,
+    "areas": [
+      {
+        "id": "sunken_shrine",
+        "name": "Sunken Shrine",
+        "kind": "hunting",
+        "levels": [
+          9,
+          11
+        ],
+        "area": [
+          [
+            16,
+            16
+          ],
+          [
+            240,
+            16
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            16,
+            240
+          ]
+        ],
+        "boss": {
+          "mob": "anglerfish",
+          "x": 198,
+          "z": 128,
+          "radius": 6
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "sunreach",
+    "name": "Sunreach",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "day",
+    "under": null,
+    "waypoints": [
+      {
+        "id": "gorge_mouth",
+        "name": "Gorge Mouth"
+      },
+      {
+        "id": "sporewood",
+        "name": "Sporewood"
+      },
+      {
+        "id": "hollow_mouth",
+        "name": "Hollow Mouth"
+      },
+      {
+        "id": "palmwater",
+        "name": "Palmwater"
+      },
+      {
+        "id": "ledges",
+        "name": "Toadstool Ledges"
+      },
+      {
+        "id": "ledges_north",
+        "name": "Ledges North"
+      },
+      {
+        "id": "oasis_shore",
+        "name": "Oasis Shore"
+      },
+      {
+        "id": "south_dunes",
+        "name": "South Dunes"
+      },
+      {
+        "id": "east_dunes",
+        "name": "East Dunes"
+      },
+      {
+        "id": "cliff_road",
+        "name": "Cliff Road"
+      },
+      {
+        "id": "mesa_top",
+        "name": "Mesa Top"
+      },
+      {
+        "id": "west_mesa",
+        "name": "West Mesa"
+      },
+      {
+        "id": "ruins_stair",
+        "name": "Ruins Stair"
+      },
+      {
+        "id": "east_pass",
+        "name": "East Pass"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "spore_slime",
+        "x": 200,
+        "z": 130,
+        "radius": 8
+      },
+      {
+        "mob": "spore_slime",
+        "x": 234,
+        "z": 316,
+        "radius": 8
+      },
+      {
+        "mob": "spore_slime",
+        "x": 420,
+        "z": 160,
+        "radius": 8
+      },
+      {
+        "mob": "spore_slime",
+        "x": 330,
+        "z": 260,
+        "radius": 8
+      },
+      {
+        "mob": "mossback_snail",
+        "x": 180,
+        "z": 220,
+        "radius": 9
+      },
+      {
+        "mob": "mossback_snail",
+        "x": 440,
+        "z": 240,
+        "radius": 9
+      },
+      {
+        "mob": "glow_slime",
+        "x": 150,
+        "z": 450,
+        "radius": 8
+      },
+      {
+        "mob": "glow_slime",
+        "x": 340,
+        "z": 460,
+        "radius": 8
+      },
+      {
+        "mob": "glow_slime",
+        "x": 140,
+        "z": 620,
+        "radius": 8
+      },
+      {
+        "mob": "glow_slime",
+        "x": 330,
+        "z": 650,
+        "radius": 8
+      },
+      {
+        "mob": "elder_snail",
+        "x": 240,
+        "z": 680,
+        "radius": 9
+      },
+      {
+        "mob": "elder_snail",
+        "x": 372,
+        "z": 576,
+        "radius": 9
+      },
+      {
+        "mob": "sand_mouse",
+        "x": 620,
+        "z": 260,
+        "radius": 8
+      },
+      {
+        "mob": "sand_mouse",
+        "x": 760,
+        "z": 200,
+        "radius": 8
+      },
+      {
+        "mob": "sand_mouse",
+        "x": 880,
+        "z": 470,
+        "radius": 8
+      },
+      {
+        "mob": "sand_mouse",
+        "x": 760,
+        "z": 560,
+        "radius": 8
+      },
+      {
+        "mob": "sand_mouse",
+        "x": 580,
+        "z": 560,
+        "radius": 8
+      },
+      {
+        "mob": "shellback_scarab",
+        "x": 680,
+        "z": 330,
+        "radius": 9
+      },
+      {
+        "mob": "shellback_scarab",
+        "x": 860,
+        "z": 230,
+        "radius": 9
+      },
+      {
+        "mob": "dust_vulture",
+        "x": 160,
+        "z": 900,
+        "radius": 8
+      },
+      {
+        "mob": "dust_vulture",
+        "x": 380,
+        "z": 880,
+        "radius": 8
+      },
+      {
+        "mob": "dust_vulture",
+        "x": 600,
+        "z": 780,
+        "radius": 8
+      },
+      {
+        "mob": "dust_vulture",
+        "x": 820,
+        "z": 720,
+        "radius": 8
+      },
+      {
+        "mob": "sun_slime",
+        "x": 480,
+        "z": 900,
+        "radius": 9
+      },
+      {
+        "mob": "sun_slime",
+        "x": 800,
+        "z": 920,
+        "radius": 9
+      }
+    ],
+    "portals": [
+      {
+        "name": "south_gate",
+        "x": 380,
+        "z": 84,
+        "radius": 1.6,
+        "to": "willowmere"
+      },
+      {
+        "name": "hollow_mouth",
+        "x": 86,
+        "z": 250,
+        "radius": 1.6,
+        "to": "spore_caves"
+      },
+      {
+        "name": "ruins_stair",
+        "x": 640,
+        "z": 904,
+        "radius": 1.6,
+        "to": "ruin_crypt"
+      },
+      {
+        "name": "east_pass",
+        "x": 940,
+        "z": 900,
+        "radius": 1.6,
+        "to": "hoarfell"
+      }
+    ],
+    "place": [
+      38,
+      32
+    ],
+    "areas": [
+      {
+        "id": "sporewood",
+        "name": "Sporewood Gorge",
+        "kind": "hunting",
+        "levels": [
+          12,
+          13
+        ],
+        "area": [
+          [
+            72,
+            72
+          ],
+          [
+            480,
+            72
+          ],
+          [
+            480,
+            384
+          ],
+          [
+            72,
+            384
+          ]
+        ],
+        "boss": {
+          "mob": "spore_mother",
+          "x": 130,
+          "z": 140,
+          "radius": 6
+        }
+      },
+      {
+        "id": "ledges",
+        "name": "Toadstool Ledges",
+        "kind": "hunting",
+        "levels": [
+          16,
+          17
+        ],
+        "area": [
+          [
+            72,
+            384
+          ],
+          [
+            448,
+            384
+          ],
+          [
+            448,
+            768
+          ],
+          [
+            72,
+            768
+          ]
+        ],
+        "boss": {
+          "mob": "lantern_slime",
+          "x": 120,
+          "z": 720,
+          "radius": 6
+        }
+      },
+      {
+        "id": "palmwater",
+        "name": "Palmwater",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            448,
+            416
+          ],
+          [
+            560,
+            416
+          ],
+          [
+            560,
+            512
+          ],
+          [
+            448,
+            512
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "dunes",
+        "name": "Amber Dunes",
+        "kind": "hunting",
+        "levels": [
+          18,
+          19
+        ],
+        "area": [
+          [
+            480,
+            72
+          ],
+          [
+            952,
+            72
+          ],
+          [
+            952,
+            608
+          ],
+          [
+            448,
+            608
+          ],
+          [
+            448,
+            512
+          ],
+          [
+            560,
+            512
+          ],
+          [
+            560,
+            416
+          ],
+          [
+            448,
+            416
+          ],
+          [
+            448,
+            384
+          ],
+          [
+            480,
+            384
+          ]
+        ],
+        "boss": {
+          "mob": "dune_baron",
+          "x": 880,
+          "z": 120,
+          "radius": 6
+        }
+      },
+      {
+        "id": "sandstone",
+        "name": "Sandstone Cliffs",
+        "kind": "hunting",
+        "levels": [
+          20,
+          21
+        ],
+        "area": [
+          [
+            72,
+            768
+          ],
+          [
+            448,
+            768
+          ],
+          [
+            448,
+            608
+          ],
+          [
+            952,
+            608
+          ],
+          [
+            952,
+            952
+          ],
+          [
+            72,
+            952
+          ]
+        ],
+        "boss": {
+          "mob": "cliff_reaper",
+          "x": 900,
+          "z": 700,
+          "radius": 6
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "test_region",
+    "name": "Test Region",
+    "kind": "region",
+    "start": false,
+    "ground": null,
+    "sky": "day",
+    "under": null,
+    "waypoints": [
+      {
+        "id": "town",
+        "name": "Test Town"
+      },
+      {
+        "id": "west",
+        "name": "West Field"
+      },
+      {
+        "id": "north",
+        "name": "North Field"
+      },
+      {
+        "id": "woods",
+        "name": "East Woods"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "green_slime",
+        "x": 56,
+        "z": 50,
+        "radius": 6
+      },
+      {
+        "mob": "orange_mushroom",
+        "x": 75,
+        "z": 115,
+        "radius": 5
+      },
+      {
+        "mob": "wild_boar",
+        "x": 102,
+        "z": 45,
+        "radius": 5
+      },
+      {
+        "mob": "cave_bat",
+        "x": 140,
+        "z": 32,
+        "radius": 4
+      },
+      {
+        "mob": "spore_slime",
+        "x": 98,
+        "z": 172,
+        "radius": 5
+      },
+      {
+        "mob": "dust_moth",
+        "x": 145,
+        "z": 165,
+        "radius": 5
+      },
+      {
+        "mob": "glow_slime",
+        "x": 216,
+        "z": 114,
+        "radius": 6
+      },
+      {
+        "mob": "elder_snail",
+        "x": 168,
+        "z": 116,
+        "radius": 4
+      }
+    ],
+    "portals": [],
+    "place": null,
+    "areas": [
+      {
+        "id": "town",
+        "name": "Test Town",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            92,
+            60
+          ],
+          [
+            152,
+            60
+          ],
+          [
+            152,
+            112
+          ],
+          [
+            92,
+            112
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "west",
+        "name": "West Field",
+        "kind": "hunting",
+        "levels": [
+          1,
+          4
+        ],
+        "area": [
+          [
+            24,
+            24
+          ],
+          [
+            92,
+            24
+          ],
+          [
+            92,
+            232
+          ],
+          [
+            24,
+            232
+          ]
+        ],
+        "boss": {
+          "mob": "king_slime",
+          "x": 46,
+          "z": 110,
+          "radius": 5
+        }
+      },
+      {
+        "id": "south",
+        "name": "South Field",
+        "kind": "hunting",
+        "levels": [
+          10,
+          14
+        ],
+        "area": [
+          [
+            92,
+            24
+          ],
+          [
+            152,
+            24
+          ],
+          [
+            152,
+            60
+          ],
+          [
+            92,
+            60
+          ]
+        ],
+        "boss": {
+          "mob": "vampire_bat",
+          "x": 125,
+          "z": 48,
+          "radius": 5
+        }
+      },
+      {
+        "id": "north",
+        "name": "North Field",
+        "kind": "hunting",
+        "levels": [
+          12,
+          14
+        ],
+        "area": [
+          [
+            92,
+            112
+          ],
+          [
+            152,
+            112
+          ],
+          [
+            152,
+            232
+          ],
+          [
+            92,
+            232
+          ]
+        ],
+        "boss": {
+          "mob": "spore_mother",
+          "x": 120,
+          "z": 175,
+          "radius": 5
+        }
+      },
+      {
+        "id": "woods",
+        "name": "East Woods",
+        "kind": "hunting",
+        "levels": [
+          16,
+          17
+        ],
+        "area": [
+          [
+            152,
+            24
+          ],
+          [
+            232,
+            24
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            152,
+            232
+          ]
+        ],
+        "boss": {
+          "mob": "moth_empress",
+          "x": 200,
+          "z": 210,
+          "radius": 5
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  },
+  {
+    "id": "willowmere",
+    "name": "Willowmere",
+    "kind": "region",
+    "start": true,
+    "ground": null,
+    "sky": "day",
+    "under": null,
+    "waypoints": [
+      {
+        "id": "willowbrook",
+        "name": "Willowbrook"
+      },
+      {
+        "id": "sunmeadow",
+        "name": "Sunmeadow"
+      },
+      {
+        "id": "sunmeadow_east",
+        "name": "Sunmeadow East"
+      },
+      {
+        "id": "oakshade",
+        "name": "Oakshade Woods"
+      },
+      {
+        "id": "oakshade_north",
+        "name": "Oakshade North"
+      },
+      {
+        "id": "fernbridge",
+        "name": "Fernbridge"
+      },
+      {
+        "id": "toadcap",
+        "name": "Toadcap Glade"
+      },
+      {
+        "id": "toadcap_north",
+        "name": "Toadcap North"
+      },
+      {
+        "id": "mirror_landing",
+        "name": "Lake Landing"
+      },
+      {
+        "id": "mirror_north",
+        "name": "North Shore"
+      },
+      {
+        "id": "greyfang_foot",
+        "name": "Cliff Foot"
+      },
+      {
+        "id": "greyfang_top",
+        "name": "Greyfang Top"
+      },
+      {
+        "id": "north_pass",
+        "name": "North Pass"
+      }
+    ],
+    "spawns": [
+      {
+        "mob": "green_slime",
+        "x": 650,
+        "z": 250,
+        "radius": 8
+      },
+      {
+        "mob": "green_slime",
+        "x": 720,
+        "z": 310,
+        "radius": 8
+      },
+      {
+        "mob": "green_slime",
+        "x": 400,
+        "z": 270,
+        "radius": 8
+      },
+      {
+        "mob": "green_slime",
+        "x": 420,
+        "z": 325,
+        "radius": 8
+      },
+      {
+        "mob": "orange_mushroom",
+        "x": 860,
+        "z": 250,
+        "radius": 8
+      },
+      {
+        "mob": "orange_mushroom",
+        "x": 700,
+        "z": 110,
+        "radius": 8
+      },
+      {
+        "mob": "oak_birb",
+        "x": 120,
+        "z": 120,
+        "radius": 8
+      },
+      {
+        "mob": "oak_birb",
+        "x": 280,
+        "z": 110,
+        "radius": 8
+      },
+      {
+        "mob": "oak_birb",
+        "x": 120,
+        "z": 300,
+        "radius": 8
+      },
+      {
+        "mob": "great_birb",
+        "x": 290,
+        "z": 330,
+        "radius": 9
+      },
+      {
+        "mob": "oak_birb",
+        "x": 130,
+        "z": 430,
+        "radius": 8
+      },
+      {
+        "mob": "great_birb",
+        "x": 300,
+        "z": 420,
+        "radius": 9
+      },
+      {
+        "mob": "puffcap",
+        "x": 120,
+        "z": 520,
+        "radius": 8
+      },
+      {
+        "mob": "puffcap",
+        "x": 320,
+        "z": 470,
+        "radius": 8
+      },
+      {
+        "mob": "toadcap_toad",
+        "x": 330,
+        "z": 650,
+        "radius": 9
+      },
+      {
+        "mob": "puffcap",
+        "x": 120,
+        "z": 720,
+        "radius": 8
+      },
+      {
+        "mob": "puffcap",
+        "x": 185,
+        "z": 910,
+        "radius": 8
+      },
+      {
+        "mob": "toadcap_toad",
+        "x": 130,
+        "z": 880,
+        "radius": 9
+      },
+      {
+        "mob": "puffcap",
+        "x": 410,
+        "z": 400,
+        "radius": 8
+      },
+      {
+        "mob": "glub",
+        "x": 600,
+        "z": 420,
+        "radius": 8
+      },
+      {
+        "mob": "glub",
+        "x": 760,
+        "z": 415,
+        "radius": 8
+      },
+      {
+        "mob": "glub",
+        "x": 600,
+        "z": 600,
+        "radius": 8
+      },
+      {
+        "mob": "twin_glub",
+        "x": 600,
+        "z": 665,
+        "radius": 9
+      },
+      {
+        "mob": "glub",
+        "x": 930,
+        "z": 660,
+        "radius": 8
+      },
+      {
+        "mob": "twin_glub",
+        "x": 935,
+        "z": 420,
+        "radius": 9
+      },
+      {
+        "mob": "cliff_orc",
+        "x": 360,
+        "z": 743,
+        "radius": 8
+      },
+      {
+        "mob": "cliff_orc",
+        "x": 700,
+        "z": 743,
+        "radius": 8
+      },
+      {
+        "mob": "greyfang_raptor",
+        "x": 860,
+        "z": 740,
+        "radius": 9
+      },
+      {
+        "mob": "cliff_orc",
+        "x": 450,
+        "z": 880,
+        "radius": 8
+      },
+      {
+        "mob": "greyfang_raptor",
+        "x": 560,
+        "z": 920,
+        "radius": 9
+      },
+      {
+        "mob": "cliff_orc",
+        "x": 840,
+        "z": 920,
+        "radius": 8
+      }
+    ],
+    "portals": [
+      {
+        "name": "north_pass",
+        "x": 940,
+        "z": 880,
+        "radius": 1.6,
+        "to": "sunreach"
+      },
+      {
+        "name": "cave_mouth",
+        "x": 450,
+        "z": 780,
+        "radius": 1.6,
+        "to": "greyfang_cave"
+      },
+      {
+        "name": "dive_spot",
+        "x": 690,
+        "z": 540,
+        "radius": 1.6,
+        "to": "sunken_shrine"
+      }
+    ],
+    "place": [
+      26,
+      56
+    ],
+    "areas": [
+      {
+        "id": "willowbrook",
+        "name": "Willowbrook",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            432,
+            72
+          ],
+          [
+            592,
+            72
+          ],
+          [
+            592,
+            192
+          ],
+          [
+            432,
+            192
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "sunmeadow",
+        "name": "Sunmeadow",
+        "kind": "hunting",
+        "levels": [
+          1,
+          4
+        ],
+        "area": [
+          [
+            592,
+            72
+          ],
+          [
+            952,
+            72
+          ],
+          [
+            952,
+            352
+          ],
+          [
+            352,
+            352
+          ],
+          [
+            352,
+            192
+          ],
+          [
+            592,
+            192
+          ]
+        ],
+        "boss": {
+          "mob": "king_slime",
+          "x": 820,
+          "z": 130,
+          "radius": 6
+        }
+      },
+      {
+        "id": "oakshade",
+        "name": "Oakshade Woods",
+        "kind": "hunting",
+        "levels": [
+          4,
+          7
+        ],
+        "area": [
+          [
+            72,
+            72
+          ],
+          [
+            432,
+            72
+          ],
+          [
+            432,
+            192
+          ],
+          [
+            352,
+            192
+          ],
+          [
+            352,
+            448
+          ],
+          [
+            72,
+            448
+          ]
+        ],
+        "boss": {
+          "mob": "oakshade_chief",
+          "x": 154,
+          "z": 146,
+          "radius": 6
+        }
+      },
+      {
+        "id": "toadcap",
+        "name": "Toadcap Glade",
+        "kind": "hunting",
+        "levels": [
+          6,
+          9
+        ],
+        "area": [
+          [
+            72,
+            448
+          ],
+          [
+            352,
+            448
+          ],
+          [
+            352,
+            352
+          ],
+          [
+            448,
+            352
+          ],
+          [
+            448,
+            704
+          ],
+          [
+            304,
+            704
+          ],
+          [
+            304,
+            952
+          ],
+          [
+            72,
+            952
+          ]
+        ],
+        "boss": {
+          "mob": "mushroom_king",
+          "x": 140,
+          "z": 640,
+          "radius": 6
+        }
+      },
+      {
+        "id": "fernbridge",
+        "name": "Fernbridge",
+        "kind": "town",
+        "levels": null,
+        "area": [
+          [
+            448,
+            448
+          ],
+          [
+            560,
+            448
+          ],
+          [
+            560,
+            544
+          ],
+          [
+            448,
+            544
+          ]
+        ],
+        "boss": null
+      },
+      {
+        "id": "mirrorlake",
+        "name": "Mirrorlake Shore",
+        "kind": "hunting",
+        "levels": [
+          8,
+          11
+        ],
+        "area": [
+          [
+            448,
+            352
+          ],
+          [
+            952,
+            352
+          ],
+          [
+            952,
+            704
+          ],
+          [
+            448,
+            704
+          ],
+          [
+            448,
+            544
+          ],
+          [
+            560,
+            544
+          ],
+          [
+            560,
+            448
+          ],
+          [
+            448,
+            448
+          ]
+        ],
+        "boss": {
+          "mob": "lake_lurker",
+          "x": 932,
+          "z": 540,
+          "radius": 6
+        }
+      },
+      {
+        "id": "greyfang",
+        "name": "Greyfang Cliffs",
+        "kind": "hunting",
+        "levels": [
+          10,
+          12
+        ],
+        "area": [
+          [
+            304,
+            704
+          ],
+          [
+            952,
+            704
+          ],
+          [
+            952,
+            952
+          ],
+          [
+            304,
+            952
+          ]
+        ],
+        "boss": {
+          "mob": "crag_king",
+          "x": 780,
+          "z": 910,
+          "radius": 6
+        }
+      }
+    ],
+    "points": [],
+    "bases": []
+  }
+]
