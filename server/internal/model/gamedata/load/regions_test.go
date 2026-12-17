@@ -256,7 +256,12 @@ func TestARegionLoadsAsAMapOfItsPlan(t *testing.T) {
 		"its areas and waypoints are its plan's, and a spot's area and safety are read from them",
 		func(t *testing.T) {
 			want := []gamedata.Area{
-				{ID: "hamlet", Name: "Hamlet", Kind: gamedata.Town},
+				{
+					ID:      "hamlet",
+					Name:    "Hamlet",
+					Kind:    gamedata.Town,
+					Corners: []gamedata.Point{{X: 16, Z: 16}, {X: 112, Z: 16}, {X: 112, Z: 48}, {X: 16, Z: 48}},
+				},
 				{
 					ID:       "meadow",
 					Name:     "Meadow",
@@ -264,6 +269,7 @@ func TestARegionLoadsAsAMapOfItsPlan(t *testing.T) {
 					MinLevel: 1,
 					MaxLevel: 5,
 					Boss:     &gamedata.BossSpot{Mob: "slime_lord", At: gamedata.Point{X: 90, Z: 90}, Radius: 4},
+					Corners:  []gamedata.Point{{X: 16, Z: 48}, {X: 112, Z: 48}, {X: 112, Z: 112}, {X: 16, Z: 112}},
 				},
 			}
 			if !reflect.DeepEqual(m.Areas, want) {
