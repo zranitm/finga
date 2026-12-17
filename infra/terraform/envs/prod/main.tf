@@ -46,8 +46,9 @@ data "aws_subnet" "default" {
 module "registry" {
   source = "../../modules/ecr-repositories"
 
-  names       = [for image in local.images : "${local.app}/${image}"]
-  keep_images = 10
+  names        = [for image in local.images : "${local.app}/${image}"]
+  keep_images  = 10
+  force_delete = var.allow_destroy
 }
 
 module "artifacts" {
@@ -59,6 +60,7 @@ module "artifacts" {
     "releases/" = 90
     "backups/"  = 35
   }
+  force_destroy = var.allow_destroy
 }
 
 # The host
@@ -71,6 +73,8 @@ module "host" {
   subnet_id     = data.aws_subnet.default.id
   instance_type = var.instance_type
   alarm_email   = var.alarm_email
+
+  termination_protection = !var.allow_destroy
 
   # HTTPS from Cloudflare only: nobody reaches the origin around it.
   ingress = [{
