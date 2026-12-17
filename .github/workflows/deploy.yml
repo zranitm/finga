@@ -44,25 +44,79 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "version=$(git describe --tags --always --abbrev=12)" >> "$GITHUB_OUTPUT"
 
+  # The three server images in one job: they are stages of one Dockerfile whose build stage compiles all three binaries,
+  # so the first build compiles and the other two reuse its layers in this job's builder.
   server:
     needs: prepare
-    strategy:
-      matrix:
-        image: [finga, migrate, testers] # stages of server/Dockerfile
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/build-image.yml
-    with:
-      ref: ${{ needs.prepare.outputs.sha }}
-      repository: finga/${{ matrix.image }}
-      tag: ${{ needs.prepare.outputs.sha }}
-      context: server
-      target: ${{ matrix.image }}
-      build-args: |
-        VERSION=${{ needs.prepare.outputs.version }}
-      aws-region: ${{ vars.AWS_REGION }}
-      role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+    env:
+      SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      # ECR tags are immutable, so an image already there for this commit is not built again.
+      - id: todo
+        name: the images not yet in ECR
+        run: |
+          for image in finga migrate testers; do
+            if aws ecr describe-images --repository-name "finga/$image" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
+              echo "::notice::finga/$image:$SHA is already in ECR; not building it again"
+            else
+              echo "$image=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+      - if: steps.todo.outputs.finga == 'true' || steps.todo.outputs.migrate == 'true' || steps.todo.outputs.testers == 'true'
+        uses: docker/setup-buildx-action@v4
+      # A plain image manifest, no attestations: an index's untagged children would meet ECR's untagged-expiry rule.
+      - if: steps.todo.outputs.finga == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          target: finga
+          platforms: linux/arm64
+          build-args: VERSION=${{ needs.prepare.outputs.version }}
+          tags: ${{ steps.ecr.outputs.registry }}/finga/finga:${{ env.SHA }}
+          push: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=finga/server
+          cache-to: type=gha,mode=max,scope=finga/server
+      - if: steps.todo.outputs.migrate == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          target: migrate
+          platforms: linux/arm64
+          build-args: VERSION=${{ needs.prepare.outputs.version }}
+          tags: ${{ steps.ecr.outputs.registry }}/finga/migrate:${{ env.SHA }}
+          push: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=finga/server
+          cache-to: type=gha,mode=max,scope=finga/server
+      - if: steps.todo.outputs.testers == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: server
+          target: testers
+          platforms: linux/arm64
+          build-args: VERSION=${{ needs.prepare.outputs.version }}
+          tags: ${{ steps.ecr.outputs.registry }}/finga/testers:${{ env.SHA }}
+          push: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=finga/server
+          cache-to: type=gha,mode=max,scope=finga/server
 
   web:
     needs: prepare

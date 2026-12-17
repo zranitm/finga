@@ -1,5 +1,5 @@
 # Builds one image and pushes it to ECR under the given tag, unless that tag is already there: tags are immutable,
-# so a re-run or a redeploy of the same commit skips the build. deploy.yml calls it once per image.
+# so a re-run or a redeploy of the same commit skips the build. deploy.yml calls it for the web image; the three server images share one job of their own.
 name: build-image
 
 on:
