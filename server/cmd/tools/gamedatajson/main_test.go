@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"finga/internal/model/gamedata/clientview"
+	"finga/internal/model/gamedata/load"
 )
 
 // The tool writes a file for each domain, removes only the JSON files it had written before, and writes nothing for data the loader refuses.
@@ -26,15 +29,15 @@ func TestEachDomainIsWrittenAndOnlyItsOwnFilesAreReplaced(t *testing.T) {
 	for _, e := range entries {
 		got = append(got, e.Name())
 	}
-	want := []string{
-		"actions.json",
-		"economy.json",
-		"enhance.json",
-		"exp-curve.json",
-		"interest.json",
-		"keep.txt",
-		"limits.json",
+	d, err := load.Dir("../../../data")
+	if err != nil {
+		t.Fatal(err)
 	}
+	want := []string{"keep.txt"}
+	for _, dom := range clientview.Domains(d) {
+		want = append(want, dom.Name+".json")
+	}
+	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Fatalf("wrote %v, want %v", got, want)
 	}

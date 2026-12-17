@@ -1,0 +1,5144 @@
+[
+  {
+    "id": "strike",
+    "kind": "active",
+    "effect": "damage",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Strike",
+        "description": "A strong swing at whatever stands in front.",
+        "icon": "lorc/sword-wound",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 2.375,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 1.5,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Heavy Strike",
+        "description": "A wider, harder swing.",
+        "icon": "lorc/sword-slice",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 2.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.2,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 25,
+        "name": "Crushing Blow",
+        "description": "A blow that crushes up to three foes at once.",
+        "icon": "lorc/hammer-drop",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 2.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 3,
+          "per_point": 0.05
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "swift",
+        "name": "Swift",
+        "description": "Ready again in 4.5 s.",
+        "stage": null
+      },
+      {
+        "id": "concussion",
+        "name": "Concussion",
+        "description": "Stuns what it hits for 1 s; ready again in 7 s.",
+        "stage": {
+          "at": 25,
+          "name": "Crushing Blow",
+          "description": "A blow that crushes up to three foes at once.",
+          "icon": "lorc/hammer-drop",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 2.875,
+            "angle": 120,
+            "height": 1.75
+          },
+          "energy": 2,
+          "cooldown_ms": 7000,
+          "power": {
+            "base": 3,
+            "per_point": 0.05
+          },
+          "targets": 3,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "stun",
+            "time_ms": 1000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "throw",
+    "kind": "active",
+    "effect": "damage",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Throw",
+        "description": "Hurls a stone at the nearest foe ahead.",
+        "icon": "delapouite/throwing-ball",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 9.375,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 1.3,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Sling",
+        "description": "A slung stone that flies farther and lands harder.",
+        "icon": "delapouite/slingshot",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 11.875,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 1.9,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 25,
+        "name": "Volley",
+        "description": "A spray of stones that strikes up to three foes.",
+        "icon": "lorc/thrown-charcoal",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 11.875,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.5,
+          "per_point": 0.05
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "stone",
+        "name": "Stone",
+        "description": "Ready again in 4.5 s.",
+        "stage": null
+      },
+      {
+        "id": "bola",
+        "name": "Bola",
+        "description": "Slows what it hits for 3 s; ready again in 6 s.",
+        "stage": {
+          "at": 25,
+          "name": "Volley",
+          "description": "A spray of stones that strikes up to three foes.",
+          "icon": "lorc/thrown-charcoal",
+          "damage": "physical",
+          "shape": {
+            "kind": "shot",
+            "range": 11.875,
+            "width": 0.6
+          },
+          "energy": 2,
+          "cooldown_ms": 6000,
+          "power": {
+            "base": 2.5,
+            "per_point": 0.05
+          },
+          "targets": 3,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "slow",
+            "time_ms": 3000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "spark",
+    "kind": "active",
+    "effect": "damage",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Spark",
+        "description": "A crackle of magic at a foe close by.",
+        "icon": "lorc/circle-sparks",
+        "damage": "magic",
+        "shape": {
+          "kind": "shot",
+          "range": 6.875,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 5625,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Bolt",
+        "description": "A bolt that reaches farther and hits harder.",
+        "icon": "lorc/focused-lightning",
+        "damage": "magic",
+        "shape": {
+          "kind": "shot",
+          "range": 9.375,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 5625,
+        "power": {
+          "base": 2.3,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 25,
+        "name": "Arc",
+        "description": "Lightning that leaps across up to three foes.",
+        "icon": "lorc/lightning-branches",
+        "damage": "magic",
+        "shape": {
+          "kind": "shot",
+          "range": 9.375,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 5625,
+        "power": {
+          "base": 3,
+          "per_point": 0.06
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "crackle",
+        "name": "Crackle",
+        "description": "Ready again in 5.6 s.",
+        "stage": null
+      },
+      {
+        "id": "static",
+        "name": "Static",
+        "description": "Weakens what it hits for 4 s; ready again in 7 s.",
+        "stage": {
+          "at": 25,
+          "name": "Arc",
+          "description": "Lightning that leaps across up to three foes.",
+          "icon": "lorc/lightning-branches",
+          "damage": "magic",
+          "shape": {
+            "kind": "shot",
+            "range": 9.375,
+            "width": 0.6
+          },
+          "energy": 2,
+          "cooldown_ms": 7000,
+          "power": {
+            "base": 3,
+            "per_point": 0.06
+          },
+          "targets": 3,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "weaken",
+            "time_ms": 4000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "second_wind",
+    "kind": "passive",
+    "effect": "bonus",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Second Wind",
+        "description": "Catches breath faster: more HP back every second.",
+        "icon": "lorc/wind-hole",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "hp_regen": {
+            "base": 5,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Deep Breath",
+        "description": "Breathes deeper still.",
+        "icon": "delapouite/lungs",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "hp_regen": {
+            "base": 10,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "slash_blast",
+    "kind": "active",
+    "effect": "damage",
+    "class": "warrior",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Slash Blast",
+        "description": "A sweeping slash at up to three foes in front.",
+        "icon": "lorc/sword-spin",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 3.375,
+          "angle": 180,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 6750,
+        "power": {
+          "base": 1.4,
+          "per_point": 0.04
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Rending Blast",
+        "description": "A sweeping slash that breaks armour: less defense for 5 s.",
+        "icon": "lorc/sword-spin",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 3.375,
+          "angle": 180,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 6750,
+        "power": {
+          "base": 1.4,
+          "per_point": 0.04
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "armor_break",
+          "time_ms": 5000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "sweep",
+        "name": "Sweep",
+        "description": "180° in front, up to 3 foes.",
+        "stage": null
+      },
+      {
+        "id": "whirlwind",
+        "name": "Whirlwind",
+        "description": "A full circle of 3 m, up to 5 foes; ready again in 9 s.",
+        "stage": {
+          "at": 10,
+          "name": "Rending Blast",
+          "description": "A sweeping slash that breaks armour: less defense for 5 s.",
+          "icon": "lorc/sword-spin",
+          "damage": "physical",
+          "shape": {
+            "kind": "area",
+            "radius": 3
+          },
+          "energy": 3,
+          "cooldown_ms": 9000,
+          "power": {
+            "base": 1.4,
+            "per_point": 0.04
+          },
+          "targets": 5,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "armor_break",
+            "time_ms": 5000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "iron_body",
+    "kind": "active",
+    "effect": "buff",
+    "class": "warrior",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Iron Body",
+        "description": "Hardens the body: more physical defense for a while.",
+        "icon": "lorc/breastplate",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 30000,
+        "bonus": {
+          "physical_defense": {
+            "base": 20,
+            "per_point": 2
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "steadfast",
+        "name": "Steadfast",
+        "description": "The Warrior alone, for 30 s.",
+        "stage": null
+      },
+      {
+        "id": "iron_wall",
+        "name": "Iron Wall",
+        "description": "The party within 6 m too, for 15 s.",
+        "stage": {
+          "at": 0,
+          "name": "Iron Body",
+          "description": "Hardens the body: more physical defense for a while.",
+          "icon": "lorc/breastplate",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 6
+          },
+          "energy": 3,
+          "cooldown_ms": 60000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 15000,
+          "bonus": {
+            "physical_defense": {
+              "base": 20,
+              "per_point": 2
+            }
+          },
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": true,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "double_stab",
+    "kind": "active",
+    "effect": "damage",
+    "class": "thief",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Double Stab",
+        "description": "Two quick stabs at the foe in front.",
+        "icon": "lorc/knife-thrust",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 2.125,
+          "angle": 90,
+          "height": 1.5
+        },
+        "energy": 2,
+        "cooldown_ms": 3375,
+        "power": {
+          "base": 2,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Bleeding Stab",
+        "description": "Two stabs that leave it bleeding for 4 s, worse while it moves.",
+        "icon": "lorc/knife-thrust",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 2.125,
+          "angle": 90,
+          "height": 1.5
+        },
+        "energy": 2,
+        "cooldown_ms": 3375,
+        "power": {
+          "base": 2,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "bleed",
+          "time_ms": 4000,
+          "power": {
+            "base": 0.15,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "twin_stab",
+        "name": "Twin Stab",
+        "description": "Bleeds; ready again in 3.4 s.",
+        "stage": null
+      },
+      {
+        "id": "puncture",
+        "name": "Puncture",
+        "description": "Breaks armour for 5 s instead of bleeding; ready again in 5 s.",
+        "stage": {
+          "at": 10,
+          "name": "Bleeding Stab",
+          "description": "Two stabs that leave it bleeding for 4 s, worse while it moves.",
+          "icon": "lorc/knife-thrust",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 2.125,
+            "angle": 90,
+            "height": 1.5
+          },
+          "energy": 2,
+          "cooldown_ms": 5000,
+          "power": {
+            "base": 2,
+            "per_point": 0.06
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "armor_break",
+            "time_ms": 5000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "haste",
+    "kind": "active",
+    "effect": "buff",
+    "class": "thief",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Haste",
+        "description": "Moves quicker: faster on foot and more evasion for a while.",
+        "icon": "lorc/sprint",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 40000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 20000,
+        "bonus": {
+          "evasion": {
+            "base": 10,
+            "per_point": 1
+          },
+          "move_speed": {
+            "base": 80,
+            "per_point": 5
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "fleet",
+        "name": "Fleet",
+        "description": "Faster feet, and a little evasion.",
+        "stage": null
+      },
+      {
+        "id": "blur",
+        "name": "Blur",
+        "description": "No faster feet, but three times the evasion.",
+        "stage": {
+          "at": 0,
+          "name": "Haste",
+          "description": "Moves quicker: faster on foot and more evasion for a while.",
+          "icon": "lorc/sprint",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 1.5
+          },
+          "energy": 3,
+          "cooldown_ms": 40000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 20000,
+          "bonus": {
+            "evasion": {
+              "base": 30,
+              "per_point": 3
+            }
+          },
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "power_shot",
+    "kind": "active",
+    "effect": "damage",
+    "class": "bowman",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Power Shot",
+        "description": "A drawn-back shot that flies far and hits hard.",
+        "icon": "lorc/heavy-arrow",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 14.375,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.4,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Blinding Shot",
+        "description": "A shot at the eyes: it misses more for 3 s.",
+        "icon": "lorc/heavy-arrow",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 14.375,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.4,
+          "per_point": 0.06
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "blind",
+          "time_ms": 3000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "heavy_shot",
+        "name": "Heavy Shot",
+        "description": "Ready again in 4.5 s.",
+        "stage": null
+      },
+      {
+        "id": "piercing_shot",
+        "name": "Piercing Shot",
+        "description": "Through up to 3 foes in its lane; ready again in 6 s.",
+        "stage": {
+          "at": 10,
+          "name": "Blinding Shot",
+          "description": "A shot at the eyes: it misses more for 3 s.",
+          "icon": "lorc/heavy-arrow",
+          "damage": "physical",
+          "shape": {
+            "kind": "shot",
+            "range": 14.375,
+            "width": 0.6
+          },
+          "energy": 2,
+          "cooldown_ms": 6000,
+          "power": {
+            "base": 2.4,
+            "per_point": 0.06
+          },
+          "targets": 3,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "blind",
+            "time_ms": 3000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "focus",
+    "kind": "active",
+    "effect": "buff",
+    "class": "bowman",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Focus",
+        "description": "Steadies the aim: more accuracy and crit rate for a while.",
+        "icon": "delapouite/eye-target",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 30000,
+        "bonus": {
+          "accuracy": {
+            "base": 20,
+            "per_point": 2
+          },
+          "crit_rate": {
+            "base": 50,
+            "per_point": 5
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "precision",
+        "name": "Precision",
+        "description": "Accuracy and crit rate.",
+        "stage": null
+      },
+      {
+        "id": "expose",
+        "name": "Expose",
+        "description": "Accuracy, and every hit breaks armour for 4 s; no crit rate.",
+        "stage": {
+          "at": 0,
+          "name": "Focus",
+          "description": "Steadies the aim: more accuracy and crit rate for a while.",
+          "icon": "delapouite/eye-target",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 1.5
+          },
+          "energy": 3,
+          "cooldown_ms": 60000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 30000,
+          "bonus": {
+            "accuracy": {
+              "base": 20,
+              "per_point": 2
+            }
+          },
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": {
+            "status": "armor_break",
+            "time_ms": 4000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "fire_arrow",
+    "kind": "active",
+    "effect": "damage",
+    "class": "magician",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Fire Arrow",
+        "description": "A bolt of fire at the nearest foe ahead.",
+        "icon": "lorc/flaming-arrow",
+        "damage": "magic",
+        "shape": {
+          "kind": "shot",
+          "range": 11.875,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.8,
+          "per_point": 0.08
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Searing Arrow",
+        "description": "A bolt of fire that leaves it burning for 2 s.",
+        "icon": "lorc/flaming-arrow",
+        "damage": "magic",
+        "shape": {
+          "kind": "shot",
+          "range": 11.875,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 2.8,
+          "per_point": 0.08
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "burn",
+          "time_ms": 2000,
+          "power": {
+            "base": 0.3,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "flame",
+        "name": "Flame",
+        "description": "Burns.",
+        "stage": null
+      },
+      {
+        "id": "ice_arrow",
+        "name": "Ice Arrow",
+        "description": "Slows for 4 s instead of burning; ready again in 6 s.",
+        "stage": {
+          "at": 10,
+          "name": "Searing Arrow",
+          "description": "A bolt of fire that leaves it burning for 2 s.",
+          "icon": "lorc/flaming-arrow",
+          "damage": "magic",
+          "shape": {
+            "kind": "shot",
+            "range": 11.875,
+            "width": 0.6
+          },
+          "energy": 2,
+          "cooldown_ms": 6000,
+          "power": {
+            "base": 2.8,
+            "per_point": 0.08
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "slow",
+            "time_ms": 4000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "heal",
+    "kind": "active",
+    "effect": "heal",
+    "class": "magician",
+    "level": 1,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Heal",
+        "description": "Heals the caster and up to two hurt party members nearby.",
+        "icon": "zeromancer/heart-plus",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 4.6875
+        },
+        "energy": 3,
+        "cooldown_ms": 4500,
+        "power": {
+          "base": 1.5,
+          "per_point": 0.05
+        },
+        "targets": 3,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "mend",
+        "name": "Mend",
+        "description": "The caster and up to two others.",
+        "stage": null
+      },
+      {
+        "id": "greater_heal",
+        "name": "Greater Heal",
+        "description": "One, healed 70% more; ready again in 6 s.",
+        "stage": {
+          "at": 0,
+          "name": "Heal",
+          "description": "Heals the caster and up to two hurt party members nearby.",
+          "icon": "zeromancer/heart-plus",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 4.6875
+          },
+          "energy": 3,
+          "cooldown_ms": 6000,
+          "power": {
+            "base": 2.55,
+            "per_point": 0.085
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "lunge",
+    "kind": "active",
+    "effect": "damage",
+    "class": "beginner",
+    "level": 3,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Lunge",
+        "description": "Lunges up to 4 m at the locked foe, then swings.",
+        "icon": "lorc/spiral-thrust",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 6000,
+        "power": {
+          "base": 1.2,
+          "per_point": 0.04
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.2,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "dash",
+          "distance": 4,
+          "time_ms": 200,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Long Lunge",
+        "description": "Lunges up to 5.25 m.",
+        "icon": "lorc/spiral-thrust",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 6000,
+        "power": {
+          "base": 1.2,
+          "per_point": 0.04
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.2,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "dash",
+          "distance": 5.25,
+          "time_ms": 200,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "quick_lunge",
+        "name": "Quick Lunge",
+        "description": "Ready again in 6 s.",
+        "stage": null
+      },
+      {
+        "id": "slip_in",
+        "name": "Slip In",
+        "description": "Dodges mobs’ attacks through the dash and the swing; ready again in 8 s.",
+        "stage": {
+          "at": 10,
+          "name": "Long Lunge",
+          "description": "Lunges up to 5.25 m.",
+          "icon": "lorc/spiral-thrust",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 1.875,
+            "angle": 120,
+            "height": 1.75
+          },
+          "energy": 2,
+          "cooldown_ms": 8000,
+          "power": {
+            "base": 1.2,
+            "per_point": 0.04
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0.2,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": {
+            "kind": "dash",
+            "distance": 5.25,
+            "time_ms": 200,
+            "delay_ms": 0,
+            "toward": "lock",
+            "stop": true,
+            "through": false
+          },
+          "dodge_ms": 300,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "roll_back",
+    "kind": "active",
+    "effect": "move",
+    "class": "beginner",
+    "level": 5,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Roll Back",
+        "description": "Rolls 4 m back, dodging for 0.4 s.",
+        "icon": "lorc/dodging",
+        "damage": null,
+        "shape": null,
+        "energy": 2,
+        "cooldown_ms": 8000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 4,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 400,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Tumble",
+        "description": "Rolls back, dodging for 0.55 s.",
+        "icon": "lorc/dodging",
+        "damage": null,
+        "shape": null,
+        "energy": 2,
+        "cooldown_ms": 8000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 4,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 550,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "retreat",
+        "name": "Retreat",
+        "description": "Rolls away from the locked mob.",
+        "stage": null
+      },
+      {
+        "id": "dive",
+        "name": "Dive",
+        "description": "Rolls the way the player walks instead.",
+        "stage": {
+          "at": 10,
+          "name": "Tumble",
+          "description": "Rolls back, dodging for 0.55 s.",
+          "icon": "lorc/dodging",
+          "damage": null,
+          "shape": null,
+          "energy": 2,
+          "cooldown_ms": 8000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 600,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": {
+            "kind": "leap",
+            "distance": 4,
+            "time_ms": 300,
+            "delay_ms": 0,
+            "toward": "heading",
+            "stop": true,
+            "through": false
+          },
+          "dodge_ms": 550,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "break_free",
+    "kind": "active",
+    "effect": "move",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": true,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Break Free",
+        "description": "Only while held: ends every hard status, dodging for 0.5 s.",
+        "icon": "lorc/shatter",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 32000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "guard",
+    "kind": "active",
+    "effect": "block",
+    "class": "beginner",
+    "level": 1,
+    "breaks_control": false,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Guard",
+        "description": "Blocks blows from the front for 0.6 s; the first it stops gives energy. A boss’s red blow goes through.",
+        "icon": "lorc/checked-shield",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 6000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 600,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "charge",
+    "kind": "active",
+    "effect": "damage",
+    "class": "warrior",
+    "level": 12,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Charge",
+        "description": "Rushes up to 7 m at the locked foe, hitting the first it meets and stunning it for 1.5 s.",
+        "icon": "delapouite/charging-bull",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 1.8,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.3,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "dash",
+          "distance": 7,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "stun",
+          "time_ms": 1500,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Rampage",
+        "description": "Rushes in, stunning for 2 s.",
+        "icon": "delapouite/charging-bull",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 120,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 1.8,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.3,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "dash",
+          "distance": 7,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "stun",
+          "time_ms": 2000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "bull_rush",
+        "name": "Bull Rush",
+        "description": "Stuns the first mob it meets.",
+        "stage": null
+      },
+      {
+        "id": "trample",
+        "name": "Trample",
+        "description": "Knocks down up to 3 where it ends, and stuns none.",
+        "stage": {
+          "at": 10,
+          "name": "Rampage",
+          "description": "Rushes in, stunning for 2 s.",
+          "icon": "delapouite/charging-bull",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 1.875,
+            "angle": 120,
+            "height": 1.75
+          },
+          "energy": 3,
+          "cooldown_ms": 10000,
+          "power": {
+            "base": 1.8,
+            "per_point": 0.05
+          },
+          "targets": 3,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0.3,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": {
+            "kind": "dash",
+            "distance": 7,
+            "time_ms": 300,
+            "delay_ms": 0,
+            "toward": "lock",
+            "stop": true,
+            "through": false
+          },
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "knockdown",
+            "time_ms": 0,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "ground_slam",
+    "kind": "active",
+    "effect": "damage",
+    "class": "warrior",
+    "level": 15,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Ground Slam",
+        "description": "Slams the ground, hitting up to 6 foes around and knocking them down.",
+        "icon": "lorc/quake-stomp",
+        "damage": "physical",
+        "shape": {
+          "kind": "area",
+          "radius": 3.5
+        },
+        "energy": 3,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.05
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "knockdown",
+          "time_ms": 0,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Earthshaker",
+        "description": "Slams harder.",
+        "icon": "lorc/quake-stomp",
+        "damage": "physical",
+        "shape": {
+          "kind": "area",
+          "radius": 3.5
+        },
+        "energy": 3,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 2.1,
+          "per_point": 0.05
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "knockdown",
+          "time_ms": 0,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "shockwave",
+        "name": "Shockwave",
+        "description": "All round the Warrior.",
+        "stage": null
+      },
+      {
+        "id": "fissure",
+        "name": "Fissure",
+        "description": "Along a 7 m line ahead instead.",
+        "stage": {
+          "at": 10,
+          "name": "Earthshaker",
+          "description": "Slams harder.",
+          "icon": "lorc/quake-stomp",
+          "damage": "physical",
+          "shape": {
+            "kind": "shot",
+            "range": 7,
+            "width": 2
+          },
+          "energy": 3,
+          "cooldown_ms": 12000,
+          "power": {
+            "base": 2.1,
+            "per_point": 0.05
+          },
+          "targets": 6,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "knockdown",
+            "time_ms": 0,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "war_cry",
+    "kind": "active",
+    "effect": "buff",
+    "class": "warrior",
+    "level": 18,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "War Cry",
+        "description": "More physical and magic attack for 30 s, for the Warrior and their party within 8 m.",
+        "icon": "lorc/sonic-shout",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 8
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 30000,
+        "bonus": {
+          "physical_attack": {
+            "base": 8,
+            "per_point": 1
+          },
+          "magic_attack": {
+            "base": 8,
+            "per_point": 1
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": true,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Battle Roar",
+        "description": "Lasts 40 s.",
+        "icon": "lorc/sonic-shout",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 8
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 40000,
+        "bonus": {
+          "physical_attack": {
+            "base": 8,
+            "per_point": 1
+          },
+          "magic_attack": {
+            "base": 8,
+            "per_point": 1
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": true,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "rally",
+        "name": "Rally",
+        "description": "The party within 8 m, for 40 s.",
+        "stage": null
+      },
+      {
+        "id": "fury",
+        "name": "Fury",
+        "description": "The Warrior alone: twice the attack, for 20 s.",
+        "stage": {
+          "at": 10,
+          "name": "Battle Roar",
+          "description": "Lasts 40 s.",
+          "icon": "lorc/sonic-shout",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 8
+          },
+          "energy": 3,
+          "cooldown_ms": 60000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 20000,
+          "bonus": {
+            "physical_attack": {
+              "base": 16,
+              "per_point": 2
+            },
+            "magic_attack": {
+              "base": 16,
+              "per_point": 2
+            }
+          },
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "taunt",
+    "kind": "active",
+    "effect": "status",
+    "class": "warrior",
+    "level": 20,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Taunt",
+        "description": "Makes every foe within 6 m attack the Warrior for 5 s.",
+        "icon": "delapouite/enrage",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 6
+        },
+        "energy": 2,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "taunt",
+          "time_ms": 5000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Challenge",
+        "description": "Holds them for 6.5 s.",
+        "icon": "delapouite/enrage",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 6
+        },
+        "energy": 2,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "taunt",
+          "time_ms": 6500,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "roar",
+        "name": "Roar",
+        "description": "Every mob within 6 m.",
+        "stage": null
+      },
+      {
+        "id": "call_out",
+        "name": "Call Out",
+        "description": "The mobs in a 12 m line ahead, for 9.5 s.",
+        "stage": {
+          "at": 10,
+          "name": "Challenge",
+          "description": "Holds them for 6.5 s.",
+          "icon": "delapouite/enrage",
+          "damage": null,
+          "shape": {
+            "kind": "shot",
+            "range": 12,
+            "width": 1
+          },
+          "energy": 2,
+          "cooldown_ms": 15000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 600,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "taunt",
+            "time_ms": 9500,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "toughness",
+    "kind": "passive",
+    "effect": "bonus",
+    "class": "warrior",
+    "level": 10,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Toughness",
+        "description": "More max HP.",
+        "icon": "lorc/strong",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "max_hp": {
+            "base": 50,
+            "per_point": 10
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Iron Will",
+        "description": "More max HP still.",
+        "icon": "lorc/strong",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "max_hp": {
+            "base": 65,
+            "per_point": 10
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "unyielding",
+    "kind": "active",
+    "effect": "status",
+    "class": "warrior",
+    "level": 10,
+    "breaks_control": true,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Unyielding",
+        "description": "Only while held: ends every hard status, dodging for 0.5 s, and shoves foes within 2 m back 1.5 m.",
+        "icon": "lorc/muscle-up",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 2
+        },
+        "energy": 0,
+        "cooldown_ms": 32000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": null,
+        "push": 1.5,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "bastion",
+    "kind": "active",
+    "effect": "block",
+    "class": "warrior",
+    "level": 10,
+    "breaks_control": false,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Bastion",
+        "description": "Blocks blows from the front for 0.6 s, back in 2 s; the first it stops gives energy. A boss’s red blow goes through.",
+        "icon": "lorc/bordered-shield",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 2000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 600,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "shadow_step",
+    "kind": "active",
+    "effect": "damage",
+    "class": "thief",
+    "level": 12,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Shadow Step",
+        "description": "Steps behind the locked foe within 8 m, then strikes.",
+        "icon": "lorc/shadow-follower",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.15,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "blink",
+          "distance": 8,
+          "time_ms": 0,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": false,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Shadow Dance",
+        "description": "Steps behind a foe within 10.5 m.",
+        "icon": "lorc/shadow-follower",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.15,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": {
+          "kind": "blink",
+          "distance": 10.5,
+          "time_ms": 0,
+          "delay_ms": 0,
+          "toward": "lock",
+          "stop": false,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "ambush",
+        "name": "Ambush",
+        "description": "Ready again in 10 s.",
+        "stage": null
+      },
+      {
+        "id": "sap",
+        "name": "Sap",
+        "description": "Puts the mob to sleep for 4 s; ready again in 14 s.",
+        "stage": {
+          "at": 10,
+          "name": "Shadow Dance",
+          "description": "Steps behind a foe within 10.5 m.",
+          "icon": "lorc/shadow-follower",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 1.875,
+            "angle": 90,
+            "height": 1.75
+          },
+          "energy": 3,
+          "cooldown_ms": 14000,
+          "power": {
+            "base": 1.6,
+            "per_point": 0.05
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0.15,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": {
+            "kind": "blink",
+            "distance": 10.5,
+            "time_ms": 0,
+            "delay_ms": 0,
+            "toward": "lock",
+            "stop": false,
+            "through": false
+          },
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "sleep",
+            "time_ms": 4000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "smoke_bomb",
+    "kind": "active",
+    "effect": "status",
+    "class": "thief",
+    "level": 15,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Smoke Bomb",
+        "description": "Leaps 5 m back, dodging for 0.5 s; foes within 6 m lose sight of the Thief for 2 s.",
+        "icon": "darkzaitzev/smoke-bomb",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 6
+        },
+        "energy": 2,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 5,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": {
+          "status": "lose_sight",
+          "time_ms": 2000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Thick Smoke",
+        "description": "They lose sight for 2.75 s.",
+        "icon": "darkzaitzev/smoke-bomb",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 6
+        },
+        "energy": 2,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 5,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": {
+          "status": "lose_sight",
+          "time_ms": 2750,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "smoke",
+        "name": "Smoke",
+        "description": "Mobs lose sight of the Thief.",
+        "stage": null
+      },
+      {
+        "id": "flash_powder",
+        "name": "Flash Powder",
+        "description": "Blinds the mobs for 5 s instead.",
+        "stage": {
+          "at": 10,
+          "name": "Thick Smoke",
+          "description": "They lose sight for 2.75 s.",
+          "icon": "darkzaitzev/smoke-bomb",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 6
+          },
+          "energy": 2,
+          "cooldown_ms": 15000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 600,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": {
+            "kind": "leap",
+            "distance": 5,
+            "time_ms": 300,
+            "delay_ms": 0,
+            "toward": "back",
+            "stop": true,
+            "through": false
+          },
+          "dodge_ms": 500,
+          "block_ms": 0,
+          "status": {
+            "status": "blind",
+            "time_ms": 5000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "flurry",
+    "kind": "active",
+    "effect": "damage",
+    "class": "thief",
+    "level": 18,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Flurry",
+        "description": "Five quick stabs at what's in front.",
+        "icon": "lorc/sword-array",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 7000,
+        "power": {
+          "base": 0.7,
+          "per_point": 0.02
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": {
+          "count": 5,
+          "every_ms": 100
+        },
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Blade Storm",
+        "description": "Five harder stabs.",
+        "icon": "lorc/sword-array",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 1.875,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 3,
+        "cooldown_ms": 7000,
+        "power": {
+          "base": 0.95,
+          "per_point": 0.02
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": {
+          "count": 5,
+          "every_ms": 100
+        },
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "five_stabs",
+        "name": "Five Stabs",
+        "description": "Five stabs in front.",
+        "stage": null
+      },
+      {
+        "id": "fan_of_knives",
+        "name": "Fan of Knives",
+        "description": "Three waves all round, up to 4 foes; ready again in 10 s.",
+        "stage": {
+          "at": 10,
+          "name": "Blade Storm",
+          "description": "Five harder stabs.",
+          "icon": "lorc/sword-array",
+          "damage": "physical",
+          "shape": {
+            "kind": "area",
+            "radius": 3
+          },
+          "energy": 3,
+          "cooldown_ms": 10000,
+          "power": {
+            "base": 0.95,
+            "per_point": 0.02
+          },
+          "targets": 4,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": {
+            "count": 3,
+            "every_ms": 100
+          },
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "poison_blade",
+    "kind": "active",
+    "effect": "buff",
+    "class": "thief",
+    "level": 20,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Poison Blade",
+        "description": "For 20 s, every hit also poisons, hurting for 4 s.",
+        "icon": "lorc/dripping-blade",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 45000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 20000,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": {
+            "base": 0.2,
+            "per_point": 0.01
+          }
+        },
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Venom Edge",
+        "description": "A stronger poison.",
+        "icon": "lorc/dripping-blade",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 45000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 20000,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": {
+            "base": 0.27,
+            "per_point": 0.01
+          }
+        },
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "venom",
+        "name": "Venom",
+        "description": "Every hit poisons.",
+        "stage": null
+      },
+      {
+        "id": "numbing_edge",
+        "name": "Numbing Edge",
+        "description": "Every hit weakens for 3 s instead.",
+        "stage": {
+          "at": 10,
+          "name": "Venom Edge",
+          "description": "A stronger poison.",
+          "icon": "lorc/dripping-blade",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 1.5
+          },
+          "energy": 3,
+          "cooldown_ms": 45000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 20000,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": {
+            "status": "weaken",
+            "time_ms": 3000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "keen_edge",
+    "kind": "passive",
+    "effect": "bonus",
+    "class": "thief",
+    "level": 10,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Keen Edge",
+        "description": "A higher critical rate.",
+        "icon": "lorc/sparkling-sabre",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "crit_rate": {
+            "base": 30,
+            "per_point": 3
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Razor Edge",
+        "description": "Higher still.",
+        "icon": "lorc/sparkling-sabre",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "crit_rate": {
+            "base": 40,
+            "per_point": 3
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "vanish",
+    "kind": "active",
+    "effect": "status",
+    "class": "thief",
+    "level": 10,
+    "breaks_control": true,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Vanish",
+        "description": "Only while held: ends every hard status and leaps 4 m back, dodging for 0.5 s; foes within 6 m lose sight of the Thief for 2 s.",
+        "icon": "lorc/hidden",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 6
+        },
+        "energy": 0,
+        "cooldown_ms": 32000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 4,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": false,
+          "through": true
+        },
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": {
+          "status": "lose_sight",
+          "time_ms": 2000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "parry",
+    "kind": "active",
+    "effect": "block",
+    "class": "thief",
+    "level": 10,
+    "breaks_control": false,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Parry",
+        "description": "Blocks blows from the front for 0.4 s; the first it stops gives energy. A boss’s red blow goes through.",
+        "icon": "lorc/sword-clash",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 4000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 400,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "disengage",
+    "kind": "active",
+    "effect": "damage",
+    "class": "bowman",
+    "level": 12,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Disengage",
+        "description": "Knocks the nearest foe in front back 2 m and leaps 5 m back, dodging for 0.4 s.",
+        "icon": "lorc/run",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 3,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 1,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 5,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 400,
+        "block_ms": 0,
+        "status": null,
+        "push": 2,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Vault",
+        "description": "Leaps 6.5 m back.",
+        "icon": "lorc/run",
+        "damage": "physical",
+        "shape": {
+          "kind": "arc",
+          "radius": 3,
+          "angle": 90,
+          "height": 1.75
+        },
+        "energy": 2,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 1,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 600,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 6.5,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 400,
+        "block_ms": 0,
+        "status": null,
+        "push": 2,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "kick_off",
+        "name": "Kick Off",
+        "description": "Ready again in 12 s.",
+        "stage": null
+      },
+      {
+        "id": "net",
+        "name": "Net",
+        "description": "Also pins the mob it knocks back, for 2 s; ready again in 16 s.",
+        "stage": {
+          "at": 10,
+          "name": "Vault",
+          "description": "Leaps 6.5 m back.",
+          "icon": "lorc/run",
+          "damage": "physical",
+          "shape": {
+            "kind": "arc",
+            "radius": 3,
+            "angle": 90,
+            "height": 1.75
+          },
+          "energy": 2,
+          "cooldown_ms": 16000,
+          "power": {
+            "base": 1,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 600,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": {
+            "kind": "leap",
+            "distance": 6.5,
+            "time_ms": 300,
+            "delay_ms": 0,
+            "toward": "back",
+            "stop": true,
+            "through": false
+          },
+          "dodge_ms": 400,
+          "block_ms": 0,
+          "status": {
+            "status": "pin",
+            "time_ms": 2000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 2,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "pinning_shot",
+    "kind": "active",
+    "effect": "damage",
+    "class": "bowman",
+    "level": 15,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Pinning Shot",
+        "description": "A shot that pins its foe in place for 3 s.",
+        "icon": "lorc/pierced-body",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 13,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 9000,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "pin",
+          "time_ms": 3000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Nailing Shot",
+        "description": "Pins it for 4 s.",
+        "icon": "lorc/pierced-body",
+        "damage": "physical",
+        "shape": {
+          "kind": "shot",
+          "range": 13,
+          "width": 0.6
+        },
+        "energy": 2,
+        "cooldown_ms": 9000,
+        "power": {
+          "base": 1.6,
+          "per_point": 0.05
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.45,
+        "ready": 1,
+        "cancelable": true,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "pin",
+          "time_ms": 4000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "pin",
+        "name": "Pin",
+        "description": "Pins its mob in place.",
+        "stage": null
+      },
+      {
+        "id": "barbed_shot",
+        "name": "Barbed Shot",
+        "description": "Bleeds its mob for 5 s instead.",
+        "stage": {
+          "at": 10,
+          "name": "Nailing Shot",
+          "description": "Pins it for 4 s.",
+          "icon": "lorc/pierced-body",
+          "damage": "physical",
+          "shape": {
+            "kind": "shot",
+            "range": 13,
+            "width": 0.6
+          },
+          "energy": 2,
+          "cooldown_ms": 9000,
+          "power": {
+            "base": 1.6,
+            "per_point": 0.05
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.45,
+          "ready": 1,
+          "cancelable": true,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "bleed",
+            "time_ms": 5000,
+            "power": {
+              "base": 0.2,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "arrow_rain",
+    "kind": "active",
+    "effect": "damage",
+    "class": "bowman",
+    "level": 18,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Arrow Rain",
+        "description": "Three waves of arrows on a circle round the locked foe.",
+        "icon": "lorc/striking-arrows",
+        "damage": "physical",
+        "shape": {
+          "kind": "area",
+          "radius": 3,
+          "at": "lock",
+          "reach": 14
+        },
+        "energy": 3,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 0.9,
+          "per_point": 0.03
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": {
+          "count": 3,
+          "every_ms": 400
+        },
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Arrow Storm",
+        "description": "Four waves.",
+        "icon": "lorc/striking-arrows",
+        "damage": "physical",
+        "shape": {
+          "kind": "area",
+          "radius": 3,
+          "at": "lock",
+          "reach": 14
+        },
+        "energy": 3,
+        "cooldown_ms": 12000,
+        "power": {
+          "base": 0.9,
+          "per_point": 0.03
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": {
+          "count": 4,
+          "every_ms": 400
+        },
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "downpour",
+        "name": "Downpour",
+        "description": "Ready again in 12 s.",
+        "stage": null
+      },
+      {
+        "id": "thorn_rain",
+        "name": "Thorn Rain",
+        "description": "Each wave slows for 2 s; ready again in 15 s.",
+        "stage": {
+          "at": 10,
+          "name": "Arrow Storm",
+          "description": "Four waves.",
+          "icon": "lorc/striking-arrows",
+          "damage": "physical",
+          "shape": {
+            "kind": "area",
+            "radius": 3,
+            "at": "lock",
+            "reach": 14
+          },
+          "energy": 3,
+          "cooldown_ms": 15000,
+          "power": {
+            "base": 0.9,
+            "per_point": 0.03
+          },
+          "targets": 6,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "slow",
+            "time_ms": 2000,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": {
+            "count": 4,
+            "every_ms": 400
+          },
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "eagle_eye",
+    "kind": "active",
+    "effect": "buff",
+    "class": "bowman",
+    "level": 20,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Eagle Eye",
+        "description": "Higher accuracy and critical damage, for 30 s.",
+        "icon": "delapouite/eagle-head",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 30000,
+        "bonus": {
+          "accuracy": {
+            "base": 15,
+            "per_point": 2
+          },
+          "crit_damage": {
+            "base": 150,
+            "per_point": 15
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Hawk Eye",
+        "description": "Lasts 40 s.",
+        "icon": "delapouite/eagle-head",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 60000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 40000,
+        "bonus": {
+          "accuracy": {
+            "base": 15,
+            "per_point": 2
+          },
+          "crit_damage": {
+            "base": 150,
+            "per_point": 15
+          }
+        },
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "lone_hunter",
+        "name": "Lone Hunter",
+        "description": "The Bowman alone, for 40 s.",
+        "stage": null
+      },
+      {
+        "id": "spotter",
+        "name": "Spotter",
+        "description": "The party within 8 m too, for 25 s.",
+        "stage": {
+          "at": 10,
+          "name": "Hawk Eye",
+          "description": "Lasts 40 s.",
+          "icon": "delapouite/eagle-head",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 8
+          },
+          "energy": 3,
+          "cooldown_ms": 60000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 25000,
+          "bonus": {
+            "accuracy": {
+              "base": 15,
+              "per_point": 2
+            },
+            "crit_damage": {
+              "base": 150,
+              "per_point": 15
+            }
+          },
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": true,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "archery",
+    "kind": "passive",
+    "effect": "bonus",
+    "class": "bowman",
+    "level": 10,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Archery",
+        "description": "More physical attack.",
+        "icon": "lorc/bowman",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "physical_attack": {
+            "base": 4,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Marksmanship",
+        "description": "More still.",
+        "icon": "lorc/bowman",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "physical_attack": {
+            "base": 5,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "recoil",
+    "kind": "active",
+    "effect": "move",
+    "class": "bowman",
+    "level": 10,
+    "breaks_control": true,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Recoil",
+        "description": "Only while held: ends every hard status and leaps 4 m back, dodging for 0.5 s.",
+        "icon": "lorc/return-arrow",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 32000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 4,
+          "time_ms": 300,
+          "delay_ms": 0,
+          "toward": "back",
+          "stop": false,
+          "through": true
+        },
+        "dodge_ms": 500,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "deflect",
+    "kind": "active",
+    "effect": "block",
+    "class": "bowman",
+    "level": 10,
+    "breaks_control": false,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Deflect",
+        "description": "Blocks blows from the front for 0.6 s, then leaps 2 m back; the first it stops gives energy. A boss’s red blow goes through.",
+        "icon": "lorc/shield-reflect",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 6000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 900,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "leap",
+          "distance": 2,
+          "time_ms": 300,
+          "delay_ms": 600,
+          "toward": "back",
+          "stop": true,
+          "through": false
+        },
+        "dodge_ms": 0,
+        "block_ms": 600,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "blink",
+    "kind": "active",
+    "effect": "move",
+    "class": "magician",
+    "level": 12,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Blink",
+        "description": "Blinks 6 m the way the Magician walks, or back if standing, dodging as it goes.",
+        "icon": "lorc/teleport",
+        "damage": null,
+        "shape": null,
+        "energy": 2,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "blink",
+          "distance": 6,
+          "time_ms": 0,
+          "delay_ms": 0,
+          "toward": "heading",
+          "stop": false,
+          "through": false
+        },
+        "dodge_ms": 300,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Far Blink",
+        "description": "Blinks 8 m.",
+        "icon": "lorc/teleport",
+        "damage": null,
+        "shape": null,
+        "energy": 2,
+        "cooldown_ms": 10000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "blink",
+          "distance": 8,
+          "time_ms": 0,
+          "delay_ms": 0,
+          "toward": "heading",
+          "stop": false,
+          "through": false
+        },
+        "dodge_ms": 300,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "stride",
+        "name": "Stride",
+        "description": "The way the Magician walks.",
+        "stage": null
+      },
+      {
+        "id": "recede",
+        "name": "Recede",
+        "description": "Straight away from the locked mob, with a longer dodge.",
+        "stage": {
+          "at": 10,
+          "name": "Far Blink",
+          "description": "Blinks 8 m.",
+          "icon": "lorc/teleport",
+          "damage": null,
+          "shape": null,
+          "energy": 2,
+          "cooldown_ms": 10000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 400,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": {
+            "kind": "blink",
+            "distance": 8,
+            "time_ms": 0,
+            "delay_ms": 0,
+            "toward": "back",
+            "stop": false,
+            "through": false
+          },
+          "dodge_ms": 500,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "frost_nova",
+    "kind": "active",
+    "effect": "damage",
+    "class": "magician",
+    "level": 15,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Frost Nova",
+        "description": "Freezes up to 6 foes around for 2 s.",
+        "icon": "lorc/snowflake-2",
+        "damage": "magic",
+        "shape": {
+          "kind": "area",
+          "radius": 3.5
+        },
+        "energy": 3,
+        "cooldown_ms": 14000,
+        "power": {
+          "base": 1.2,
+          "per_point": 0.04
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "freeze",
+          "time_ms": 2000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Glacial Nova",
+        "description": "Freezes them for 2.75 s.",
+        "icon": "lorc/snowflake-2",
+        "damage": "magic",
+        "shape": {
+          "kind": "area",
+          "radius": 3.5
+        },
+        "energy": 3,
+        "cooldown_ms": 14000,
+        "power": {
+          "base": 1.2,
+          "per_point": 0.04
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "freeze",
+          "time_ms": 2750,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "nova",
+        "name": "Nova",
+        "description": "Round the Magician.",
+        "stage": null
+      },
+      {
+        "id": "ice_prison",
+        "name": "Ice Prison",
+        "description": "A 3 m circle round the locked mob, up to 10 m off.",
+        "stage": {
+          "at": 10,
+          "name": "Glacial Nova",
+          "description": "Freezes them for 2.75 s.",
+          "icon": "lorc/snowflake-2",
+          "damage": "magic",
+          "shape": {
+            "kind": "area",
+            "radius": 3,
+            "at": "lock",
+            "reach": 10
+          },
+          "energy": 3,
+          "cooldown_ms": 14000,
+          "power": {
+            "base": 1.2,
+            "per_point": 0.04
+          },
+          "targets": 6,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "freeze",
+            "time_ms": 2750,
+            "power": {
+              "base": 0,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "barrier",
+    "kind": "active",
+    "effect": "buff",
+    "class": "magician",
+    "level": 18,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Barrier",
+        "description": "A shield that soaks damage, for 10 s.",
+        "icon": "lorc/magic-shield",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 30000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 10000,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": {
+          "power": {
+            "base": 2,
+            "per_point": 0.1
+          }
+        }
+      },
+      {
+        "at": 10,
+        "name": "Aegis",
+        "description": "A stronger shield.",
+        "icon": "lorc/magic-shield",
+        "damage": null,
+        "shape": {
+          "kind": "area",
+          "radius": 1.5
+        },
+        "energy": 3,
+        "cooldown_ms": 30000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 10000,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": {
+          "power": {
+            "base": 2.7,
+            "per_point": 0.1
+          }
+        }
+      }
+    ],
+    "traits": [
+      {
+        "id": "bulwark",
+        "name": "Bulwark",
+        "description": "A full shield on the Magician.",
+        "stage": null
+      },
+      {
+        "id": "sanctuary",
+        "name": "Sanctuary",
+        "description": "The party within 6 m too, each at 60%.",
+        "stage": {
+          "at": 10,
+          "name": "Aegis",
+          "description": "A stronger shield.",
+          "icon": "lorc/magic-shield",
+          "damage": null,
+          "shape": {
+            "kind": "area",
+            "radius": 6
+          },
+          "energy": 3,
+          "cooldown_ms": 30000,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          },
+          "targets": 1,
+          "duration_ms": 10000,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0,
+          "cancel": 0.3,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": null,
+          "push": 0,
+          "hits": null,
+          "reach_party": true,
+          "on_hit": null,
+          "shield": {
+            "power": {
+              "base": 1.6,
+              "per_point": 0.06
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "meteor",
+    "kind": "active",
+    "effect": "damage",
+    "class": "magician",
+    "level": 20,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Meteor",
+        "description": "After a short wind-up, a meteor hits a circle round the locked foe and knocks it down.",
+        "icon": "lorc/burning-meteor",
+        "damage": "magic",
+        "shape": {
+          "kind": "area",
+          "radius": 3,
+          "at": "lock",
+          "reach": 12
+        },
+        "energy": 3,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 3.2,
+          "per_point": 0.08
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.6,
+        "cancel": 0.6,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "knockdown",
+          "time_ms": 0,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Comet",
+        "description": "Hits harder.",
+        "icon": "lorc/burning-meteor",
+        "damage": "magic",
+        "shape": {
+          "kind": "area",
+          "radius": 3,
+          "at": "lock",
+          "reach": 12
+        },
+        "energy": 3,
+        "cooldown_ms": 15000,
+        "power": {
+          "base": 4.25,
+          "per_point": 0.08
+        },
+        "targets": 6,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 1000,
+        "hit": 0.6,
+        "cancel": 0.6,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": {
+          "status": "knockdown",
+          "time_ms": 0,
+          "power": {
+            "base": 0,
+            "per_point": 0
+          }
+        },
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": [
+      {
+        "id": "impact",
+        "name": "Impact",
+        "description": "Knocks down.",
+        "stage": null
+      },
+      {
+        "id": "firestorm",
+        "name": "Firestorm",
+        "description": "Burns for 3 s instead, which elites and bosses take.",
+        "stage": {
+          "at": 10,
+          "name": "Comet",
+          "description": "Hits harder.",
+          "icon": "lorc/burning-meteor",
+          "damage": "magic",
+          "shape": {
+            "kind": "area",
+            "radius": 3,
+            "at": "lock",
+            "reach": 12
+          },
+          "energy": 3,
+          "cooldown_ms": 15000,
+          "power": {
+            "base": 4.25,
+            "per_point": 0.08
+          },
+          "targets": 6,
+          "duration_ms": 0,
+          "bonus": {},
+          "length_ms": 1000,
+          "hit": 0.6,
+          "cancel": 0.6,
+          "ready": 1,
+          "cancelable": false,
+          "move": null,
+          "dodge_ms": 0,
+          "block_ms": 0,
+          "status": {
+            "status": "burn",
+            "time_ms": 3000,
+            "power": {
+              "base": 0.3,
+              "per_point": 0
+            }
+          },
+          "push": 0,
+          "hits": null,
+          "reach_party": false,
+          "on_hit": null,
+          "shield": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "arcane_mind",
+    "kind": "passive",
+    "effect": "bonus",
+    "class": "magician",
+    "level": 10,
+    "breaks_control": false,
+    "granted": false,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Arcane Mind",
+        "description": "More magic attack.",
+        "icon": "lorc/brain",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "magic_attack": {
+            "base": 4,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      },
+      {
+        "at": 10,
+        "name": "Arcane Focus",
+        "description": "More still.",
+        "icon": "lorc/brain",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 0,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {
+          "magic_attack": {
+            "base": 5,
+            "per_point": 1
+          }
+        },
+        "length_ms": 0,
+        "hit": 0,
+        "cancel": 0,
+        "ready": 0,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "arcane_release",
+    "kind": "active",
+    "effect": "move",
+    "class": "magician",
+    "level": 10,
+    "breaks_control": true,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Arcane Release",
+        "description": "Only while held: ends every hard status and blinks 4 m the way the Magician walks, or back if standing, dodging for 0.3 s.",
+        "icon": "lorc/magic-swirl",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 32000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 400,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": {
+          "kind": "blink",
+          "distance": 4,
+          "time_ms": 0,
+          "delay_ms": 0,
+          "toward": "heading",
+          "stop": false,
+          "through": false
+        },
+        "dodge_ms": 300,
+        "block_ms": 0,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "ward",
+    "kind": "active",
+    "effect": "block",
+    "class": "magician",
+    "level": 10,
+    "breaks_control": false,
+    "granted": true,
+    "stages": [
+      {
+        "at": 0,
+        "name": "Ward",
+        "description": "Blocks blows from the front for 0.8 s; the first it stops gives energy. A boss’s red blow goes through.",
+        "icon": "lorc/magic-palm",
+        "damage": null,
+        "shape": null,
+        "energy": 0,
+        "cooldown_ms": 7000,
+        "power": {
+          "base": 0,
+          "per_point": 0
+        },
+        "targets": 1,
+        "duration_ms": 0,
+        "bonus": {},
+        "length_ms": 800,
+        "hit": 0,
+        "cancel": 0.3,
+        "ready": 1,
+        "cancelable": false,
+        "move": null,
+        "dodge_ms": 0,
+        "block_ms": 800,
+        "status": null,
+        "push": 0,
+        "hits": null,
+        "reach_party": false,
+        "on_hit": null,
+        "shield": null
+      }
+    ],
+    "traits": []
+  }
+]

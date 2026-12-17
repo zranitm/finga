@@ -11,7 +11,29 @@ const domains = readdirSync(join(dir, 'json'))
 /** The modules the Go loader's JSON makes are that JSON, whole: the client resolves none of it. */
 describe('the game data from Go', () => {
   it('has the domains the server writes', () => {
-    expect(domains).toEqual(['actions', 'economy', 'enhance', 'exp-curve', 'interest', 'limits']);
+    expect(domains).toEqual([
+      'actions',
+      'classes',
+      'economy',
+      'enhance',
+      'equip-slots',
+      'exp-curve',
+      'interest',
+      'items',
+      'limits',
+      'loot',
+      'map-links',
+      'maps',
+      'mobs',
+      'movement',
+      'npcs',
+      'outfits',
+      'pvp',
+      'quests',
+      'skills',
+      'stats',
+      'statuses',
+    ]);
   });
   for (const name of domains) {
     it(`${name} is the JSON the server wrote`, async () => {

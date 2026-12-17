@@ -1,0 +1,618 @@
+[
+  {
+    "id": "beginner",
+    "name": "Beginner",
+    "description": "Tries a bit of everything: a short swing, a thrown stone, a spark of magic.",
+    "parent": null,
+    "weapon": "one_handed",
+    "look": {
+      "model": "barbarian",
+      "tint": null
+    },
+    "attack": {
+      "kind": "arc",
+      "damage": "physical",
+      "radius": 1.875,
+      "angle": 120,
+      "height": 1.5,
+      "length_ms": 1050,
+      "hit": 0,
+      "cancel": 0.3,
+      "ready": 0.85
+    },
+    "base_stats": {
+      "str": 7,
+      "dex": 7,
+      "int": 7,
+      "agi": 7,
+      "vit": 7
+    },
+    "auto_assign": null,
+    "skills": [
+      "strike",
+      "throw",
+      "spark",
+      "second_wind",
+      "lunge",
+      "roll_back",
+      "break_free",
+      "guard"
+    ],
+    "chains": [
+      {
+        "root": "strike",
+        "follow": [
+          {
+            "skill": "lunge",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": 3,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "guard",
+        "follow": [
+          {
+            "skill": "strike",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": 1500,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "roll_back",
+        "follow": [
+          {
+            "skill": "break_free",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": true
+            }
+          },
+          {
+            "skill": "lunge",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": 1500,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warrior",
+    "name": "Warrior",
+    "description": "Fights up close with a sword: tough, hard-hitting and hard to put down.",
+    "parent": "beginner",
+    "weapon": "one_handed",
+    "look": {
+      "model": "knight",
+      "tint": null
+    },
+    "attack": {
+      "kind": "arc",
+      "damage": "physical",
+      "radius": 2.375,
+      "angle": 120,
+      "height": 1.75,
+      "length_ms": 900,
+      "hit": 0,
+      "cancel": 0.3,
+      "ready": 0.85
+    },
+    "base_stats": null,
+    "auto_assign": {
+      "str": 3,
+      "vit": 2
+    },
+    "skills": [
+      "slash_blast",
+      "iron_body",
+      "charge",
+      "ground_slam",
+      "war_cry",
+      "taunt",
+      "toughness",
+      "unyielding",
+      "bastion"
+    ],
+    "chains": [
+      {
+        "root": "strike",
+        "follow": [
+          {
+            "skill": "ground_slam",
+            "when": {
+              "after_ms": null,
+              "controlled": [
+                "stun",
+                "freeze"
+              ],
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          },
+          {
+            "skill": "charge",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": 3,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "roll_back",
+        "follow": [
+          {
+            "skill": "unyielding",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": true
+            }
+          },
+          {
+            "skill": "lunge",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": 1500,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "war_cry",
+        "follow": [
+          {
+            "skill": "iron_body",
+            "when": {
+              "after_ms": 3000,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "bastion",
+        "follow": [
+          {
+            "skill": "ground_slam",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": 1500,
+              "controlled_self": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "thief",
+    "name": "Thief",
+    "description": "Fights up close with daggers: quick strikes, and dodges what comes back.",
+    "parent": "beginner",
+    "weapon": "knife",
+    "look": {
+      "model": "rogue",
+      "tint": 10121432
+    },
+    "attack": {
+      "kind": "arc",
+      "damage": "physical",
+      "radius": 1.875,
+      "angle": 120,
+      "height": 1.5,
+      "length_ms": 650,
+      "hit": 0,
+      "cancel": 0.3,
+      "ready": 0.85
+    },
+    "base_stats": null,
+    "auto_assign": {
+      "str": 1,
+      "agi": 3,
+      "vit": 1
+    },
+    "skills": [
+      "double_stab",
+      "haste",
+      "shadow_step",
+      "smoke_bomb",
+      "flurry",
+      "poison_blade",
+      "keen_edge",
+      "vanish",
+      "parry"
+    ],
+    "chains": [
+      {
+        "root": "double_stab",
+        "follow": [
+          {
+            "skill": "flurry",
+            "when": {
+              "after_ms": 2000,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          },
+          {
+            "skill": "shadow_step",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": 3,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "smoke_bomb",
+        "follow": [
+          {
+            "skill": "vanish",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": true
+            }
+          },
+          {
+            "skill": "shadow_step",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": 1500,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "poison_blade",
+        "follow": [
+          {
+            "skill": "haste",
+            "when": {
+              "after_ms": 3000,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "parry",
+        "follow": [
+          {
+            "skill": "flurry",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": 1500,
+              "controlled_self": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bowman",
+    "name": "Bowman",
+    "description": "Fights from afar with a bow: long shots that land true.",
+    "parent": "beginner",
+    "weapon": "crossbow",
+    "look": {
+      "model": "rogue_hooded",
+      "tint": null
+    },
+    "attack": {
+      "kind": "shot",
+      "damage": "physical",
+      "range": 13.125,
+      "width": 0.6,
+      "length_ms": 1050,
+      "hit": 0,
+      "cancel": 0.3,
+      "ready": 0.85
+    },
+    "base_stats": null,
+    "auto_assign": {
+      "str": 2,
+      "dex": 2,
+      "agi": 1
+    },
+    "skills": [
+      "power_shot",
+      "focus",
+      "disengage",
+      "pinning_shot",
+      "arrow_rain",
+      "eagle_eye",
+      "archery",
+      "recoil",
+      "deflect"
+    ],
+    "chains": [
+      {
+        "root": "power_shot",
+        "follow": [
+          {
+            "skill": "arrow_rain",
+            "when": {
+              "after_ms": null,
+              "controlled": [
+                "stun",
+                "freeze",
+                "pin",
+                "knockdown"
+              ],
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "disengage",
+        "follow": [
+          {
+            "skill": "recoil",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": true
+            }
+          },
+          {
+            "skill": "power_shot",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": 1500,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "focus",
+        "follow": [
+          {
+            "skill": "eagle_eye",
+            "when": {
+              "after_ms": 3000,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "deflect",
+        "follow": [
+          {
+            "skill": "power_shot",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": 1500,
+              "controlled_self": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "magician",
+    "name": "Magician",
+    "description": "Fights from afar with magic: strong spells that hit hard.",
+    "parent": "beginner",
+    "weapon": "staff",
+    "look": {
+      "model": "mage",
+      "tint": 15777888
+    },
+    "attack": {
+      "kind": "shot",
+      "damage": "magic",
+      "range": 11.25,
+      "width": 0.6,
+      "length_ms": 1250,
+      "hit": 0,
+      "cancel": 0.3,
+      "ready": 0.85
+    },
+    "base_stats": null,
+    "auto_assign": {
+      "dex": 1,
+      "int": 3,
+      "vit": 1
+    },
+    "skills": [
+      "fire_arrow",
+      "heal",
+      "blink",
+      "frost_nova",
+      "barrier",
+      "meteor",
+      "arcane_mind",
+      "arcane_release",
+      "ward"
+    ],
+    "chains": [
+      {
+        "root": "fire_arrow",
+        "follow": [
+          {
+            "skill": "meteor",
+            "when": {
+              "after_ms": null,
+              "controlled": [
+                "stun",
+                "freeze",
+                "pin",
+                "knockdown"
+              ],
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "frost_nova",
+        "follow": [
+          {
+            "skill": "meteor",
+            "when": {
+              "after_ms": null,
+              "controlled": [
+                "stun",
+                "freeze"
+              ],
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "blink",
+        "follow": [
+          {
+            "skill": "arcane_release",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": true
+            }
+          },
+          {
+            "skill": "fire_arrow",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": 1500,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "heal",
+        "follow": [
+          {
+            "skill": "barrier",
+            "when": {
+              "after_ms": 3000,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": null,
+              "controlled_self": false
+            }
+          }
+        ]
+      },
+      {
+        "root": "ward",
+        "follow": [
+          {
+            "skill": "frost_nova",
+            "when": {
+              "after_ms": null,
+              "controlled": null,
+              "far": null,
+              "dodged_ms": null,
+              "blocked_ms": 1500,
+              "controlled_self": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "modes": [
+    {
+      "id": "duel",
+      "name": "1v1",
+      "team": 1,
+      "rated": true,
+      "map": "ring",
+      "best_of": 3
+    },
+    {
+      "id": "team",
+      "name": "3v3",
+      "team": 3,
+      "rated": true,
+      "map": "ring",
+      "best_of": 3
+    },
+    {
+      "id": "battle",
+      "name": "15v15",
+      "team": 15,
+      "rated": false,
+      "map": "battlefield",
+      "best_of": null
+    }
+  ],
+  "countdown_ms": 3000,
+  "battle": {
+    "goal": 1000,
+    "length_ms": 720000,
+    "respawn_ms": 10000
+  },
+  "kit_level": 30,
+  "placement": 5
+}

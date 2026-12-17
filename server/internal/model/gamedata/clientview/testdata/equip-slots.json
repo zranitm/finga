@@ -1,0 +1,52 @@
+[
+  {
+    "id": "weapon",
+    "name": "Weapon",
+    "kind": "weapon"
+  },
+  {
+    "id": "hat",
+    "name": "Hat",
+    "kind": "hat"
+  },
+  {
+    "id": "top",
+    "name": "Top",
+    "kind": "top"
+  },
+  {
+    "id": "bottom",
+    "name": "Bottom",
+    "kind": "bottom"
+  },
+  {
+    "id": "gloves",
+    "name": "Gloves",
+    "kind": "gloves"
+  },
+  {
+    "id": "shoes",
+    "name": "Shoes",
+    "kind": "shoes"
+  },
+  {
+    "id": "necklace",
+    "name": "Necklace",
+    "kind": "necklace"
+  },
+  {
+    "id": "earrings",
+    "name": "Earrings",
+    "kind": "earrings"
+  },
+  {
+    "id": "ring_1",
+    "name": "Ring",
+    "kind": "ring"
+  },
+  {
+    "id": "ring_2",
+    "name": "Ring",
+    "kind": "ring"
+  }
+]

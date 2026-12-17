@@ -292,6 +292,9 @@ func partsOf(p regiongen.Plan, grid regiongen.AreaGrid, bake string, waypoints [
 			MinLevel: a.Levels[0],
 			MaxLevel: a.Levels[1],
 		}
+		for _, c := range a.Area {
+			area.Corners = append(area.Corners, gamedata.Point{X: c[0], Z: c[1]})
+		}
 		if b := a.Boss; b != nil {
 			area.Boss = &gamedata.BossSpot{Mob: b.Mob, At: gamedata.Point{X: b.At[0], Z: b.At[1]}, Radius: b.Radius}
 		}
