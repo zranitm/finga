@@ -13,12 +13,15 @@ import (
 
 	"finga/internal/application/social"
 	model "finga/internal/model/account"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/gamedata/load"
+	"finga/internal/model/kernel"
 	repository "finga/internal/repository/social"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/host"
-	"finga/internal/shared/kernel"
 	"finga/pkg/copytest"
+	"finga/pkg/facade"
+	"finga/pkg/host"
 	"finga/pkg/hub"
+	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 )
 
@@ -42,8 +45,11 @@ func newSocial(t *testing.T) *social.Module {
 	log := slog.New(slog.DiscardHandler)
 	h, err := host.New(
 		host.Options{
-			Name:     "finga",
-			Settings: host.Settings{DataDir: gamedatatest.ShippedDir(t)},
+			Name: "finga",
+			Settings: host.Settings{
+				DataDir: gamedatatest.ShippedDir(t),
+				Tracing: tracing.Config{FlushTimeout: time.Second},
+			},
 			Logger:   log,
 			Registry: prometheus.NewRegistry(),
 		},
@@ -52,7 +58,7 @@ func newSocial(t *testing.T) *social.Module {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.Close)
-	data, err := h.GameData()
+	data, err := load.Dir(h.DataDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +66,7 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls, err := m.Calls()
+	calls, err := m.Calls(facade.Rules{Internal: kernel.ErrInternal})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 // The World counts the bots its matches' specs place from the open until the match stops, and an open that fails, as a second of the same match does, counts none; a match none of whose players came closes after its prep.

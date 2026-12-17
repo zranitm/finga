@@ -6,10 +6,10 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/kernel"
+	"finga/internal/model/nav"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/nav"
-	"finga/internal/shared/sim"
 )
 
 const (

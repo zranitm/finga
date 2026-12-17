@@ -6,8 +6,8 @@ import (
 
 	"finga/internal/application/world/promotions"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 func TestOffer(t *testing.T) {

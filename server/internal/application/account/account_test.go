@@ -8,8 +8,8 @@ import (
 	"time"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 
@@ -78,6 +78,7 @@ func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
 	calls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{Internal: kernel.ErrInternal},
 			Module:   "account",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

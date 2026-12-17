@@ -17,7 +17,7 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/wsconn"
 )
 

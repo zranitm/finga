@@ -12,12 +12,12 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/regiongen"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/regiongen"
-	"finga/internal/shared/sim"
 )
 
 // bossData is the shipped data with King Slime still, its HP set, a 3 cm bite, and a leather cap its only drop, back respawn after it falls.

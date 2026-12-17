@@ -24,6 +24,7 @@ func allEncoders() *transport.Encoders {
 // newServer is the WebSocket server over every module's routes and encoders, as the wiring builds it.
 func newServer(gw *application.Commands, m deps, opts transport.ServerOptions) *transport.Server {
 	opts.Entries = entries
+	opts.Errors = shared()
 	srv, err := transport.NewServer(
 		gw,
 		opts,
@@ -32,7 +33,7 @@ func newServer(gw *application.Commands, m deps, opts transport.ServerOptions) *
 		hitem.WSRoutes(m.Items, m.World),
 		hpvp.WSRoutes(m.Pvp),
 		hsocial.WSRoutes(m.Social, gw),
-		hworld.WSRoutes(m.World),
+		hworld.WSRoutes(m.World, shared()),
 	)
 	if err != nil {
 		panic(err)

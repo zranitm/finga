@@ -13,8 +13,8 @@ import (
 
 	application "finga/internal/application/account"
 	model "finga/internal/model/account"
+	"finga/internal/model/kernel"
 	"finga/internal/repository/dbtest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 

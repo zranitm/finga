@@ -1,7 +1,8 @@
 # An IAM role GitHub Actions assumes with its OIDC token: no long-lived keys in the repository. The trust policy
 # names the exact token subjects allowed, e.g. repo:owner/repo:ref:refs/heads/main or
-# repo:owner/repo:environment:production. An account has one GitHub OIDC provider: the first role creates it, the
-# others pass create_oidc_provider = false and its ARN.
+# repo:owner/repo:environment:production. A repository with immutable subjects puts the owner and repo IDs in them
+# (repo:owner@123/repo@456:ref:...): see sub_claim_prefix in its OIDC customization. An account has one GitHub OIDC
+# provider: the first role creates it, the others pass create_oidc_provider = false and its ARN.
 
 terraform {
   required_version = ">= 1.10"

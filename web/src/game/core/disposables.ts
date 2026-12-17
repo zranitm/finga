@@ -14,7 +14,7 @@ export class Disposables {
     this.fns.push(dispose);
   }
 
-  /** Lets go of everything taken, last first; one that throws doesn't keep the rest held, and the first error is thrown once all ran. The bag is empty and usable again. */
+  /** Lets go of everything taken, last first; one that throws doesn't keep the rest held, the first error is thrown once all ran and each later one is logged. The bag is empty and usable again. */
   dispose(): void {
     const fns = this.fns.reverse();
     this.fns = [];
@@ -25,6 +25,9 @@ export class Disposables {
       } catch (err) {
         errors.push(err);
       }
+    }
+    for (const later of errors.slice(1)) {
+      console.error('finga: a disposal failed after another', later);
     }
     if (errors.length > 0) {
       throw errors[0];

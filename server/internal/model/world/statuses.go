@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 )
 
 // Statuses are a body's abnormal statuses, a mob's or a player's, and the tick each status last ended on.

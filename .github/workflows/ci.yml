@@ -134,10 +134,10 @@ jobs:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: go test -count=1 ./internal/shared/sim/ ./internal/shared/mapfile/ ./internal/shared/nav/ ./internal/shared/regiongen/
+      - run: go test -count=1 ./internal/model/sim/ ./internal/model/mapfile/ ./internal/model/nav/ ./internal/model/regiongen/
         working-directory: server
       - name: how long a 1 km region takes to build, the boot's share of it
-        run: go test -count=1 -v -run '^TestBakeHashes$' ./internal/shared/regiongen/
+        run: go test -count=1 -v -run '^TestBakeHashes$' ./internal/model/regiongen/
         working-directory: server
       - run: make fma-check
       - run: npm ci && npm run gen && npx vitest run src/sim
@@ -182,6 +182,8 @@ jobs:
           done
       - name: shellcheck
         run: shellcheck -x infra/deploy/*.sh infra/terraform/gh-variables.sh
+      - name: testers.sh restores the game and proves the admin port closed
+        run: infra/deploy/testers-check.sh
       # finga.conf as the web image has it, with the production listener and stand-ins for what the deploy supplies: a certificate, its key and the real-IP list.
       - name: nginx accepts the production configuration
         run: |

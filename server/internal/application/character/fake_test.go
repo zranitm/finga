@@ -11,7 +11,7 @@ import (
 
 	application "finga/internal/application/character"
 	model "finga/internal/model/character"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // fakeStore is an in-memory Store whose names are unique ignoring case.

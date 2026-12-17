@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/mobs"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/sim"
 )
 
 // A map nobody is on keeps no mob baselines: a mob killed by a poison left ticking is in no frame's removed list, and nobody holds the views the rest were stepped from.

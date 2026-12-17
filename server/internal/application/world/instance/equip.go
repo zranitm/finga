@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/transient"
 )
 

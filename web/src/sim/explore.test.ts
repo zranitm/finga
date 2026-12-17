@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Cells, cellOf, decode, EncodingError, isRock, reveal } from './explore';
 import { terrain } from './terrain';
 
-// The vectors server/internal/shared/explore writes, read and replayed as the client runs the rule: every visit must add the same cells and leave the same map as Go's.
+// The vectors server/internal/model/explore writes, read and replayed as the client runs the rule: every visit must add the same cells and leave the same map as Go's.
 const dir = path.resolve(process.cwd(), '..', 'server', 'testdata', 'explore');
 const read = <T>(file: string): T => JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as T;
 const files = (prefix: string) =>

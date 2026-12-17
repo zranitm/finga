@@ -9,13 +9,13 @@ import (
 	"github.com/cenkalti/backoff/v5"
 )
 
-// Backoff is the wait between tries: first, doubling each time up to max, each jittered by up to half either way.
-func Backoff(first, max time.Duration) *backoff.ExponentialBackOff {
+// Backoff is the wait between tries: first, doubling each time up to most, each jittered by up to half either way.
+func Backoff(first, most time.Duration) *backoff.ExponentialBackOff {
 	b := &backoff.ExponentialBackOff{
 		InitialInterval:     first,
 		RandomizationFactor: backoff.DefaultRandomizationFactor,
 		Multiplier:          2,
-		MaxInterval:         max,
+		MaxInterval:         most,
 	}
 	b.Reset()
 	return b

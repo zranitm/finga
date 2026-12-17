@@ -17,7 +17,7 @@ import (
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 var cheapHash = password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 16, KeyLen: 32}
