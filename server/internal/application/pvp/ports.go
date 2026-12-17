@@ -19,6 +19,13 @@ type World interface {
 	SetBuild(ctx context.Context, id kernel.CharacterID, b model.Build) error
 }
 
+// WorldFeed is the world as the module is built over it: what the matcher calls, and the outcomes of its matches.
+type WorldFeed interface {
+	World
+	// FollowResults hands deliver each match's outcome until ctx ends.
+	FollowResults(ctx context.Context, deliver func(model.Result)) error
+}
+
 // Characters is the character module as pvp reads it.
 type Characters interface {
 	// Character is a character of any account; model.ErrNoCharacter for none.
@@ -27,6 +34,18 @@ type Characters interface {
 	Owned(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (model.Character, error)
 	// Names are the characters by id.
 	Names(ctx context.Context, ids []kernel.CharacterID) (map[kernel.CharacterID]model.Named, error)
+}
+
+// SocialFeed is the social module as the module is built over it: what the matcher calls, and the parties' changes.
+type SocialFeed interface {
+	Social
+	// FollowParties follows the memberships until ctx ends; each change tells whose party changed, and each subscription
+	// first resyncs, as changes in a break went unseen.
+	FollowParties(
+		ctx context.Context,
+		changed func(characters, members []kernel.CharacterID),
+		resync func(ctx context.Context),
+	)
 }
 
 // Social is the social module as the queue calls it.

@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"math/rand/v2"
 
-	adapter "finga/internal/adapter/pvp"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/pkg/facade"
@@ -27,29 +26,29 @@ type Module struct {
 
 // Deps are what the module is built from.
 type Deps struct {
-	Calls     *facade.Calls    // traces, counts and times its facade calls
-	Logger    *slog.Logger     // its lines, tagged with the module
-	Panics    *panics.Recorder // its recovered panics
-	Tasks     runner.Tasks     // where it adds its background jobs
-	Data      *gamedata.Data
-	World     adapter.WorldModule
-	Social    adapter.SocialModule
-	Character adapter.CharacterModule
-	Items     adapter.ItemModule // ranks' pieces go to the wardrobe
-	Store     Store              // its persistence, which the wiring builds on the process's database
+	Calls      *facade.Calls    // traces, counts and times its facade calls
+	Logger     *slog.Logger     // its lines, tagged with the module
+	Panics     *panics.Recorder // its recovered panics
+	Tasks      runner.Tasks     // where it adds its background jobs
+	Data       *gamedata.Data
+	World      WorldFeed
+	Social     SocialFeed
+	Characters Characters
+	Items      Items // ranks' pieces go to the wardrobe
+	Store      Store // its persistence, which the wiring builds on the process's database
 }
 
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
 func New(d Deps) (*Module, error) {
 	pushes := hub.New[Push](pushQueue)
-	world, social := adapter.NewWorld(d.World), adapter.NewSocial(d.Social, d.Panics)
+	world, social := d.World, d.Social
 	svc := newCases(casesDeps{
 		Data:       d.Data,
 		World:      world,
 		Social:     social,
-		Characters: adapter.NewCharacters(d.Character),
+		Characters: d.Characters,
 		Store:      d.Store,
-		Items:      adapter.NewItems(d.Items),
+		Items:      d.Items,
 		Notifier:   notifier{pushes},
 		Logger:     d.Logger,
 		Panics:     d.Panics,
