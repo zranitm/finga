@@ -186,15 +186,22 @@ resource "random_password" "grafana" {
 
 # The test accounts' password on production (infra/deploy/testers.sh): never the README's.
 resource "random_password" "testers" {
+  count = var.testers_password == null ? 1 : 0
+
   length  = 24
   special = false
+}
+
+moved {
+  from = random_password.testers
+  to   = random_password.testers[0]
 }
 
 locals {
   parameters = {
     "env/FINGA_POSTGRES_PASSWORD"     = random_password.postgres.result
     "env/FINGA_GRAFANA_PASSWORD"      = random_password.grafana.result
-    "env/FINGA_TESTERS_PASSWORD"      = random_password.testers.result
+    "env/FINGA_TESTERS_PASSWORD"      = coalesce(var.testers_password, one(random_password.testers[*].result))
     "files/nginx/tls/origin.pem"      = module.edge.certificate_pem
     "files/nginx/tls/origin.key"      = module.edge.private_key_pem
     "files/nginx/finga.d/realip.conf" = module.edge.nginx_realip_conf
