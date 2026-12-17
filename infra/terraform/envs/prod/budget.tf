@@ -18,6 +18,17 @@ data "aws_iam_policy_document" "budgets_assume" {
       type        = "Service"
       identifiers = ["budgets.amazonaws.com"]
     }
+    # AWS's confused-deputy guard for Budgets: only this account's budgets can have the role assumed.
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:${local.partition}:budgets::${local.account}:budget/*"]
+    }
   }
 }
 
@@ -33,11 +44,9 @@ resource "aws_iam_role_policy_attachment" "budget_action" {
 }
 
 locals {
+  budget_emails = flatten([for n in data.aws_budgets_budget.monthly.notification : tolist(n.subscriber_email_addresses)])
   # The action needs a subscriber: the alarm address, else the one the budget's own notifications mail.
-  budget_subscriber = coalesce(
-    var.alarm_email,
-    one(distinct(flatten([for n in data.aws_budgets_budget.monthly.notification : tolist(n.subscriber_email_addresses)]))),
-  )
+  budget_subscriber = coalesce(var.alarm_email, one(distinct(local.budget_emails)))
 }
 
 resource "aws_budgets_budget_action" "stop_instance" {
