@@ -276,7 +276,9 @@ describe('generated gamedata', () => {
       attacks: unknown[];
       look: { model: string; tint?: number; scale?: number };
     }[];
-    expect(mobs.map((m) => ({ ...m, attacks: m.attacks.length }))).toEqual(
+    // The loader adds each boss's wardrobe pieces to its drops (their items, at the pieces' chances); the rest are the file's.
+    const own = (m: (typeof mobs)[number]) => m.drops.filter((d) => !d.item.startsWith('piece.'));
+    expect(mobs.map((m) => ({ ...m, drops: own(m), attacks: m.attacks.length }))).toEqual(
       raw.map((m) => ({
         ...m,
         attacks: m.attacks.length,

@@ -1,0 +1,6755 @@
+[
+  {
+    "id": "green_slime",
+    "name": "Green Slime",
+    "level": 1,
+    "hp": 34,
+    "attack": 6,
+    "damage": "physical",
+    "physical_defense": 2,
+    "magic_defense": 1,
+    "accuracy": 24,
+    "evasion": 2,
+    "exp": 8,
+    "speed": 1,
+    "radius": 0.5,
+    "height": 0.875,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "slime_gel",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "orange_mushroom",
+    "name": "Orange Mushroom",
+    "level": 4,
+    "hp": 72,
+    "attack": 12,
+    "damage": "physical",
+    "physical_defense": 5,
+    "magic_defense": 3,
+    "accuracy": 32,
+    "evasion": 4,
+    "exp": 21,
+    "speed": 1.25,
+    "radius": 0.5625,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 4,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": {
+          "status": "poison",
+          "time_ms": 1000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "mushnub",
+      "tint": 14715452,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "mushroom_cap",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "leather_cap",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "cloth_trousers",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "leather_shoes",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "work_gloves",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wooden_pendant",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "wild_boar",
+    "name": "Wild Boar",
+    "level": 10,
+    "hp": 178,
+    "attack": 25,
+    "damage": "physical",
+    "physical_defense": 12,
+    "magic_defense": 6,
+    "accuracy": 37,
+    "evasion": 8,
+    "exp": 68,
+    "speed": 2.25,
+    "radius": 0.875,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 0.75,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "dog_blob",
+      "tint": 9067068,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "boar_tusk",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "cave_bat",
+    "name": "Cave Bat",
+    "level": 12,
+    "hp": 152,
+    "attack": 21,
+    "damage": "magic",
+    "physical_defense": 8,
+    "magic_defense": 8,
+    "accuracy": 41,
+    "evasion": 15,
+    "exp": 78,
+    "speed": 2.75,
+    "radius": 0.625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "bat",
+      "tint": 10132144,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "bat_wing",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "moonstone_ring",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "piranha",
+    "name": "Piranha",
+    "level": 9,
+    "hp": 125,
+    "attack": 20,
+    "damage": "physical",
+    "physical_defense": 5,
+    "magic_defense": 5,
+    "accuracy": 36,
+    "evasion": 8,
+    "exp": 52,
+    "speed": 2.5,
+    "radius": 0.5,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 0.75,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "piranha",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "piranha_tooth",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "lionfish",
+    "name": "Lionfish",
+    "level": 10,
+    "hp": 165,
+    "attack": 21,
+    "damage": "magic",
+    "physical_defense": 8,
+    "magic_defense": 8,
+    "accuracy": 37,
+    "evasion": 12,
+    "exp": 63,
+    "speed": 1.75,
+    "radius": 0.59375,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "lionfish",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "lionfish_spine",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "swordfish",
+    "name": "Swordfish",
+    "level": 10,
+    "hp": 170,
+    "attack": 25,
+    "damage": "physical",
+    "physical_defense": 12,
+    "magic_defense": 6,
+    "accuracy": 37,
+    "evasion": 8,
+    "exp": 63,
+    "speed": 2.25,
+    "radius": 0.8125,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 4,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "swordfish",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "swordfish_bill",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "goblin_shark",
+    "name": "Goblin Shark",
+    "level": 11,
+    "hp": 330,
+    "attack": 30,
+    "damage": "physical",
+    "physical_defense": 14,
+    "magic_defense": 7,
+    "accuracy": 39,
+    "evasion": 9,
+    "exp": 130,
+    "speed": 1.75,
+    "radius": 0.90625,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "goblin_shark",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "shark_jaw",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "oak_birb",
+    "name": "Oak Birb",
+    "level": 5,
+    "hp": 88,
+    "attack": 14,
+    "damage": "physical",
+    "physical_defense": 6,
+    "magic_defense": 3,
+    "accuracy": 33,
+    "evasion": 5,
+    "exp": 28,
+    "speed": 1.5,
+    "radius": 0.5625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "birb_blob",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "birb_feather",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wooden_pendant",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_ring",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "great_birb",
+    "name": "Great Birb",
+    "level": 6,
+    "hp": 250,
+    "attack": 16,
+    "damage": "physical",
+    "physical_defense": 7,
+    "magic_defense": 4,
+    "accuracy": 34,
+    "evasion": 6,
+    "exp": 70,
+    "speed": 1.75,
+    "radius": 1,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "birb_big",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "great_plume",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wooden_pendant",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_ring",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "puffcap",
+    "name": "Puffcap",
+    "level": 7,
+    "hp": 112,
+    "attack": 17,
+    "damage": "magic",
+    "physical_defense": 6,
+    "magic_defense": 6,
+    "accuracy": 35,
+    "evasion": 8,
+    "exp": 40,
+    "speed": 1.25,
+    "radius": 0.5,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "alien_blob",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "puff_spore",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "toadcap_toad",
+    "name": "Toadcap Toad",
+    "level": 8,
+    "hp": 310,
+    "attack": 22,
+    "damage": "physical",
+    "physical_defense": 10,
+    "magic_defense": 5,
+    "accuracy": 36,
+    "evasion": 7,
+    "exp": 100,
+    "speed": 1.75,
+    "radius": 1,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "frog",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "toad_skin",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "glub",
+    "name": "Glub",
+    "level": 9,
+    "hp": 140,
+    "attack": 21,
+    "damage": "magic",
+    "physical_defense": 7,
+    "magic_defense": 7,
+    "accuracy": 36,
+    "evasion": 11,
+    "exp": 52,
+    "speed": 2.25,
+    "radius": 0.5625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "glub",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "glub_jelly",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "twin_glub",
+    "name": "Twin Glub",
+    "level": 10,
+    "hp": 440,
+    "attack": 24,
+    "damage": "magic",
+    "physical_defense": 9,
+    "magic_defense": 9,
+    "accuracy": 37,
+    "evasion": 12,
+    "exp": 130,
+    "speed": 2.25,
+    "radius": 0.75,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "slow",
+          "time_ms": 2000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "glub_evolved",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "glub_eye",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "cliff_orc",
+    "name": "Cliff Orc",
+    "level": 11,
+    "hp": 196,
+    "attack": 27,
+    "damage": "physical",
+    "physical_defense": 14,
+    "magic_defense": 7,
+    "accuracy": 39,
+    "evasion": 9,
+    "exp": 71,
+    "speed": 2,
+    "radius": 0.9375,
+    "height": 1.5,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 4,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "orc",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "orc_tooth",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.375,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "greyfang_raptor",
+    "name": "Greyfang Raptor",
+    "level": 12,
+    "hp": 560,
+    "attack": 30,
+    "damage": "physical",
+    "physical_defense": 16,
+    "magic_defense": 8,
+    "accuracy": 41,
+    "evasion": 10,
+    "exp": 180,
+    "speed": 2.5,
+    "radius": 1,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": {
+          "status": "bleed",
+          "time_ms": 3000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "dino",
+      "tint": null,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "grey_fang",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "red_potion",
+        "chance": 0.75,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.12,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "spore_slime",
+    "name": "Spore Slime",
+    "level": 12,
+    "hp": 211,
+    "attack": 37,
+    "damage": "physical",
+    "physical_defense": 14,
+    "magic_defense": 9,
+    "accuracy": 41,
+    "evasion": 16,
+    "exp": 80,
+    "speed": 1.5,
+    "radius": 0.5,
+    "height": 0.875,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 11565776,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "spore_jelly",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "mossback_snail",
+    "name": "Mossback Snail",
+    "level": 13,
+    "hp": 547,
+    "attack": 36,
+    "damage": "magic",
+    "physical_defense": 16,
+    "magic_defense": 10,
+    "accuracy": 43,
+    "evasion": 18,
+    "exp": 200,
+    "speed": 0.875,
+    "radius": 0.84375,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 6,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "spiky_blob",
+      "tint": 6989903,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "moss_shell",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "dust_moth",
+    "name": "Dust Moth",
+    "level": 14,
+    "hp": 267,
+    "attack": 39,
+    "damage": "magic",
+    "physical_defense": 17,
+    "magic_defense": 11,
+    "accuracy": 44,
+    "evasion": 20,
+    "exp": 89,
+    "speed": 2.5,
+    "radius": 0.625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "bee",
+      "tint": 14207136,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "moth_dust",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "toadstool_rat",
+    "name": "Toadstool Rat",
+    "level": 15,
+    "hp": 691,
+    "attack": 51,
+    "damage": "physical",
+    "physical_defense": 18,
+    "magic_defense": 11,
+    "accuracy": 46,
+    "evasion": 23,
+    "exp": 222,
+    "speed": 1.5,
+    "radius": 1.3125,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "monkroose",
+      "tint": 12599360,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "spotted_tail",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "glow_slime",
+    "name": "Glow Slime",
+    "level": 16,
+    "hp": 285,
+    "attack": 48,
+    "damage": "magic",
+    "physical_defense": 19,
+    "magic_defense": 11,
+    "accuracy": 47,
+    "evasion": 23,
+    "exp": 111,
+    "speed": 1.75,
+    "radius": 0.5,
+    "height": 0.875,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 15793968,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "glow_gel",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "elder_snail",
+    "name": "Elder Snail",
+    "level": 17,
+    "hp": 734,
+    "attack": 55,
+    "damage": "physical",
+    "physical_defense": 20,
+    "magic_defense": 12,
+    "accuracy": 48,
+    "evasion": 23,
+    "exp": 277,
+    "speed": 0.875,
+    "radius": 0.84375,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 6,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "spiky_blob",
+      "tint": 9071312,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "elder_shell",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "sand_mouse",
+    "name": "Sand Mouse",
+    "level": 18,
+    "hp": 312,
+    "attack": 58,
+    "damage": "physical",
+    "physical_defense": 22,
+    "magic_defense": 13,
+    "accuracy": 50,
+    "evasion": 24,
+    "exp": 136,
+    "speed": 2.5,
+    "radius": 0.875,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 0.75,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "cat_blob",
+      "tint": 14729344,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "sand_whisker",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "shellback_scarab",
+    "name": "Shellback Scarab",
+    "level": 19,
+    "hp": 802,
+    "attack": 55,
+    "damage": "magic",
+    "physical_defense": 23,
+    "magic_defense": 13,
+    "accuracy": 52,
+    "evasion": 25,
+    "exp": 340,
+    "speed": 1.125,
+    "radius": 0.84375,
+    "height": 1.125,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 6,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": {
+          "status": "bleed",
+          "time_ms": 3000,
+          "power": 0.15
+        }
+      }
+    ],
+    "look": {
+      "model": "fish_blob",
+      "tint": 4885168,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "scarab_shell",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "dust_vulture",
+    "name": "Dust Vulture",
+    "level": 20,
+    "hp": 329,
+    "attack": 65,
+    "damage": "physical",
+    "physical_defense": 24,
+    "magic_defense": 14,
+    "accuracy": 54,
+    "evasion": 25,
+    "exp": 163,
+    "speed": 2.75,
+    "radius": 0.625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "pigeon",
+      "tint": 10514512,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "vulture_feather",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "sun_slime",
+    "name": "Sun Slime",
+    "level": 21,
+    "hp": 843,
+    "attack": 61,
+    "damage": "magic",
+    "physical_defense": 25,
+    "magic_defense": 15,
+    "accuracy": 55,
+    "evasion": 24,
+    "exp": 407,
+    "speed": 1.25,
+    "radius": 0.75,
+    "height": 1.3125,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 3.375,
+        "spread": 0.5625,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 15769648,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "sun_gel",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "tomb_rat",
+    "name": "Tomb Rat",
+    "level": 21,
+    "hp": 449,
+    "attack": 83,
+    "damage": "physical",
+    "physical_defense": 26,
+    "magic_defense": 16,
+    "accuracy": 56,
+    "evasion": 24,
+    "exp": 177,
+    "speed": 2.5,
+    "radius": 0.875,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 0.75,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "cat_blob",
+      "tint": 8026730,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "tomb_fang",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "ruin_wisp",
+    "name": "Ruin Wisp",
+    "level": 22,
+    "hp": 1296,
+    "attack": 77,
+    "damage": "magic",
+    "physical_defense": 28,
+    "magic_defense": 16,
+    "accuracy": 61,
+    "evasion": 26,
+    "exp": 442,
+    "speed": 1.75,
+    "radius": 0.9375,
+    "height": 1.5,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.5625,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "ghost",
+      "tint": 6349008,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "wisp_essence",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "frost_slime",
+    "name": "Frost Slime",
+    "level": 23,
+    "hp": 560,
+    "attack": 66,
+    "damage": "magic",
+    "physical_defense": 28,
+    "magic_defense": 16,
+    "accuracy": 59,
+    "evasion": 25,
+    "exp": 207,
+    "speed": 1.75,
+    "radius": 0.5,
+    "height": 0.875,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 10541296,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "frost_gel",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "snow_weasel",
+    "name": "Snow Weasel",
+    "level": 24,
+    "hp": 1400,
+    "attack": 96,
+    "damage": "physical",
+    "physical_defense": 29,
+    "magic_defense": 17,
+    "accuracy": 61,
+    "evasion": 23,
+    "exp": 518,
+    "speed": 1.75,
+    "radius": 1.3125,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "yeti",
+      "tint": 15790320,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "snow_pelt",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "orange_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "icewing",
+    "name": "Icewing",
+    "level": 26,
+    "hp": 728,
+    "attack": 125,
+    "damage": "physical",
+    "physical_defense": 31,
+    "magic_defense": 18,
+    "accuracy": 64,
+    "evasion": 25,
+    "exp": 255,
+    "speed": 3,
+    "radius": 0.625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "slow",
+          "time_ms": 2000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "dragon",
+      "tint": 8433904,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "ice_scale",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "glacier_snail",
+    "name": "Glacier Snail",
+    "level": 27,
+    "hp": 1856,
+    "attack": 100,
+    "damage": "magic",
+    "physical_defense": 32,
+    "magic_defense": 19,
+    "accuracy": 66,
+    "evasion": 25,
+    "exp": 638,
+    "speed": 1,
+    "radius": 0.84375,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 3000,
+        "power": 1,
+        "reach": 0,
+        "distance": 6,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "spiky_blob",
+      "tint": 10146016,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "glacier_shell",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.09,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "crystal_slime",
+    "name": "Crystal Slime",
+    "level": 29,
+    "hp": 805,
+    "attack": 106,
+    "damage": "magic",
+    "physical_defense": 35,
+    "magic_defense": 20,
+    "accuracy": 71,
+    "evasion": 29,
+    "exp": 306,
+    "speed": 2,
+    "radius": 0.5,
+    "height": 0.875,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 2.25,
+        "spread": 0.375,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 5210088,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "ice_crystal",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_ring",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.0375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "rime_rat",
+    "name": "Rime Rat",
+    "level": 30,
+    "hp": 2328,
+    "attack": 172,
+    "damage": "physical",
+    "physical_defense": 36,
+    "magic_defense": 21,
+    "accuracy": 78,
+    "evasion": 33,
+    "exp": 765,
+    "speed": 1.75,
+    "radius": 1.3125,
+    "height": 1.25,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2000,
+        "power": 1,
+        "reach": 1.125,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "bunny",
+      "tint": 12114168,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "rime_fang",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_ring",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.075,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "shade_bat",
+    "name": "Shade Bat",
+    "level": 31,
+    "hp": 1293,
+    "attack": 160,
+    "damage": "magic",
+    "physical_defense": 37,
+    "magic_defense": 22,
+    "accuracy": 78,
+    "evasion": 36,
+    "exp": 344,
+    "speed": 3,
+    "radius": 0.625,
+    "height": 1,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.375,
+        "unblockable": false,
+        "status": {
+          "status": "silence",
+          "time_ms": 2000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "bat",
+      "tint": 6965898,
+      "scale": 1
+    },
+    "drops": [
+      {
+        "item": "shade_wing",
+        "chance": 0.825,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_greaves",
+        "chance": 0.0225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "ranger_gloves",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_pendant",
+        "chance": 0.018,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "dragonfang",
+        "chance": 0.0015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starfall_bow",
+        "chance": 0.0015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "whisper_edge",
+        "chance": 0.0015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "void_scepter",
+        "chance": 0.0015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "eclipse_ring",
+        "chance": 0.0015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": false,
+    "super_armor": false
+  },
+  {
+    "id": "gloom_slime",
+    "name": "Gloom Slime",
+    "level": 33,
+    "hp": 3167,
+    "attack": 229,
+    "damage": "physical",
+    "physical_defense": 40,
+    "magic_defense": 23,
+    "accuracy": 78,
+    "evasion": 36,
+    "exp": 860,
+    "speed": 1.25,
+    "radius": 0.75,
+    "height": 1.3125,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 2500,
+        "power": 1,
+        "reach": 0,
+        "distance": 3.375,
+        "spread": 0.5625,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      }
+    ],
+    "look": {
+      "model": "green_blob",
+      "tint": 3816010,
+      "scale": 1.5
+    },
+    "drops": [
+      {
+        "item": "gloom_core",
+        "chance": 0.9,
+        "min": 1,
+        "max": 2
+      },
+      {
+        "item": "white_potion",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_greaves",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "ranger_gloves",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_pendant",
+        "chance": 0.036,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "dragonfang",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starfall_bow",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "whisper_edge",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "void_scepter",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "eclipse_ring",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": true,
+    "boss": false,
+    "super_armor": true
+  },
+  {
+    "id": "king_slime",
+    "name": "King Slime",
+    "level": 6,
+    "hp": 4530,
+    "attack": 24,
+    "damage": "physical",
+    "physical_defense": 8,
+    "magic_defense": 5,
+    "accuracy": 32,
+    "evasion": 4,
+    "exp": 840,
+    "speed": 0.75,
+    "radius": 1.5,
+    "height": 2.625,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 4750,
+        "power": 1,
+        "reach": 0,
+        "distance": 5,
+        "spread": 1,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 9250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "crowned_blob",
+      "tint": 4877116,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "leather_cap",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "cloth_trousers",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "leather_shoes",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "work_gloves",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wooden_pendant",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_ring",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.knight_plate",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.horned_hat",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "vampire_bat",
+    "name": "Vampire Bat",
+    "level": 14,
+    "hp": 12500,
+    "attack": 42,
+    "damage": "magic",
+    "physical_defense": 11,
+    "magic_defense": 11,
+    "accuracy": 41,
+    "evasion": 15,
+    "exp": 3120,
+    "speed": 2.0625,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 500,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "bat_king",
+      "tint": 9054778,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "hunters_gloves",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.045,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "moonstone_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.barbarian_furs",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "oakshade_chief",
+    "name": "Oakshade Chief",
+    "level": 9,
+    "hp": 7200,
+    "attack": 28,
+    "damage": "physical",
+    "physical_defense": 9,
+    "magic_defense": 5,
+    "accuracy": 33,
+    "evasion": 5,
+    "exp": 1120,
+    "speed": 1.75,
+    "radius": 1.6875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "charge",
+        "kind": "rush",
+        "windup_ms": 800,
+        "travel_ms": 400,
+        "recover_ms": 600,
+        "cooldown_ms": 4750,
+        "power": 1,
+        "reach": 0,
+        "distance": 6,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 9250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "tribal",
+      "tint": null,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.75,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wooden_pendant",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_ring",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "mushroom_king",
+    "name": "Mushroom King",
+    "level": 11,
+    "hp": 9000,
+    "attack": 34,
+    "damage": "magic",
+    "physical_defense": 9,
+    "magic_defense": 9,
+    "accuracy": 35,
+    "evasion": 8,
+    "exp": 1600,
+    "speed": 1,
+    "radius": 1.5,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": {
+          "status": "poison",
+          "time_ms": 4000,
+          "power": 0.15
+        }
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "mushroom_king",
+      "tint": null,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "lake_lurker",
+    "name": "Lake Lurker",
+    "level": 13,
+    "hp": 10500,
+    "attack": 42,
+    "damage": "physical",
+    "physical_defense": 10,
+    "magic_defense": 10,
+    "accuracy": 36,
+    "evasion": 11,
+    "exp": 2080,
+    "speed": 1.5,
+    "radius": 1.6875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 3500,
+        "power": 1,
+        "reach": 1.5,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "fish_big",
+      "tint": null,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "crag_king",
+    "name": "Crag King",
+    "level": 14,
+    "hp": 12000,
+    "attack": 54,
+    "damage": "magic",
+    "physical_defense": 14,
+    "magic_defense": 10,
+    "accuracy": 39,
+    "evasion": 9,
+    "exp": 2840,
+    "speed": 2,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "alpaking_evolved",
+      "tint": null,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.6,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "anglerfish",
+    "name": "Anglerfish",
+    "level": 13,
+    "hp": 10500,
+    "attack": 42,
+    "damage": "magic",
+    "physical_defense": 11,
+    "magic_defense": 11,
+    "accuracy": 41,
+    "evasion": 10,
+    "exp": 2520,
+    "speed": 1.5,
+    "radius": 1.75,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "anglerfish",
+      "tint": null,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "red_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "leather_vest",
+        "chance": 0.9,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "copper_earrings",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_sword",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunting_bow",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "iron_dagger",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "willow_wand",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "rough_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "spore_mother",
+    "name": "Spore Mother",
+    "level": 15,
+    "hp": 10025,
+    "attack": 74,
+    "damage": "physical",
+    "physical_defense": 22,
+    "magic_defense": 14,
+    "accuracy": 42,
+    "evasion": 20,
+    "exp": 3200,
+    "speed": 1.125,
+    "radius": 1.5,
+    "height": 2.625,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 3750,
+        "power": 1,
+        "reach": 0,
+        "distance": 5,
+        "spread": 1,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 7250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "mushnub_evolved",
+      "tint": 9064368,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "iron_helm",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "travelers_boots",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_leggings",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.rogue_leathers",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "moth_empress",
+    "name": "Moth Empress",
+    "level": 17,
+    "hp": 12449,
+    "attack": 78,
+    "damage": "magic",
+    "physical_defense": 25,
+    "magic_defense": 15,
+    "accuracy": 43,
+    "evasion": 21,
+    "exp": 3560,
+    "speed": 1.875,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4000,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 7750,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "bee_queen",
+      "tint": 12623968,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "hunters_gloves",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "chain_mail",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.mage_robe",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "lantern_slime",
+    "name": "Lantern Slime",
+    "level": 19,
+    "hp": 12909,
+    "attack": 96,
+    "damage": "magic",
+    "physical_defense": 31,
+    "magic_defense": 17,
+    "accuracy": 47,
+    "evasion": 25,
+    "exp": 4440,
+    "speed": 1.3125,
+    "radius": 1.5,
+    "height": 2.625,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 5,
+        "spread": 1,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "pink_blob",
+      "tint": 16760896,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "crystal_wand",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "longbow",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "steel_sword",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "stiletto",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_pendant",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.pointed_hat",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.oak_wand",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "dune_baron",
+    "name": "Dune Baron",
+    "level": 21,
+    "hp": 14400,
+    "attack": 116,
+    "damage": "physical",
+    "physical_defense": 33,
+    "magic_defense": 20,
+    "accuracy": 50,
+    "evasion": 26,
+    "exp": 5440,
+    "speed": 1.875,
+    "radius": 2.625,
+    "height": 3.75,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4000,
+        "power": 1,
+        "reach": 1.5,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 9500,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "cactoro",
+      "tint": 13146192,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "silver_earrings",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.knight_helm",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "cliff_reaper",
+    "name": "Cliff Reaper",
+    "level": 23,
+    "hp": 14756,
+    "attack": 130,
+    "damage": "physical",
+    "physical_defense": 41,
+    "magic_defense": 23,
+    "accuracy": 57,
+    "evasion": 26,
+    "exp": 6520,
+    "speed": 2.0625,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 5000,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 9750,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "squidle",
+      "tint": 8405024,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "silver_ring",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.greatsword",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "crypt_warden",
+    "name": "Crypt Warden",
+    "level": 24,
+    "hp": 17161,
+    "attack": 166,
+    "damage": "physical",
+    "physical_defense": 45,
+    "magic_defense": 27,
+    "accuracy": 62,
+    "evasion": 23,
+    "exp": 7080,
+    "speed": 1.875,
+    "radius": 2.625,
+    "height": 3.75,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "bite",
+        "kind": "front",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 4500,
+        "power": 1,
+        "reach": 1.5,
+        "distance": 0,
+        "spread": 0,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 10750,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "orc_skull",
+      "tint": 5918832,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_greaves",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "composite_bow",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_sword",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runed_wand",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "shadow_kris",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "fine_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.crimson_plate",
+        "chance": 0.02,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.bat_wings",
+        "chance": 0.02,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "avalanche_slime",
+    "name": "Avalanche Slime",
+    "level": 26,
+    "hp": 20060,
+    "attack": 132,
+    "damage": "magic",
+    "physical_defense": 42,
+    "magic_defense": 24,
+    "accuracy": 59,
+    "evasion": 25,
+    "exp": 8280,
+    "speed": 1.3125,
+    "radius": 1.5,
+    "height": 2.625,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 5250,
+        "power": 1,
+        "reach": 0,
+        "distance": 5,
+        "spread": 1,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 10250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "yeti_blob",
+      "tint": 4878245,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "orange_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "plate_armor",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_boots",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "plate_gauntlets",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "knight_helm",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.greataxe",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "blizzard_wing",
+    "name": "Blizzard Wing",
+    "level": 29,
+    "hp": 21620,
+    "attack": 250,
+    "damage": "physical",
+    "physical_defense": 47,
+    "magic_defense": 27,
+    "accuracy": 64,
+    "evasion": 25,
+    "exp": 10200,
+    "speed": 2.25,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 3750,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 7250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "dragon_king",
+      "tint": 6332656,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "white_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.hand_crossbow",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "crystal_colossus",
+    "name": "Crystal Colossus",
+    "level": 32,
+    "hp": 27460,
+    "attack": 212,
+    "damage": "magic",
+    "physical_defense": 53,
+    "magic_defense": 30,
+    "accuracy": 71,
+    "evasion": 29,
+    "exp": 12240,
+    "speed": 1.5,
+    "radius": 1.5,
+    "height": 2.625,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "hop",
+        "kind": "leap",
+        "windup_ms": 600,
+        "travel_ms": 400,
+        "recover_ms": 300,
+        "cooldown_ms": 4250,
+        "power": 1,
+        "reach": 0,
+        "distance": 5,
+        "spread": 1,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 8250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "crystal_blob",
+      "tint": 4243680,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "white_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "gold_ring",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_pendant",
+        "chance": 0.375,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "gold_earrings",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  },
+  {
+    "id": "shade_lord",
+    "name": "Shade Lord",
+    "level": 35,
+    "hp": 26150,
+    "attack": 320,
+    "damage": "magic",
+    "physical_defense": 56,
+    "magic_defense": 33,
+    "accuracy": 78,
+    "evasion": 36,
+    "exp": 13760,
+    "speed": 2.25,
+    "radius": 1.875,
+    "height": 3,
+    "behavior": "patrol",
+    "attacks": [
+      {
+        "name": "spit",
+        "kind": "shot",
+        "windup_ms": 600,
+        "travel_ms": 0,
+        "recover_ms": 300,
+        "cooldown_ms": 6250,
+        "power": 1,
+        "reach": 0,
+        "distance": 0,
+        "spread": 0,
+        "range": 7.5,
+        "speed": 9.375,
+        "size": 0.75,
+        "unblockable": false,
+        "status": null
+      },
+      {
+        "name": "slam",
+        "kind": "around",
+        "windup_ms": 1000,
+        "travel_ms": 0,
+        "recover_ms": 600,
+        "cooldown_ms": 12250,
+        "power": 1.5,
+        "reach": 0,
+        "distance": 0,
+        "spread": 1.5,
+        "range": 0,
+        "speed": 0,
+        "size": 0,
+        "unblockable": true,
+        "status": {
+          "status": "stun",
+          "time_ms": 1000,
+          "power": 0
+        }
+      }
+    ],
+    "look": {
+      "model": "ghost_skull",
+      "tint": 4204624,
+      "scale": 3
+    },
+    "drops": [
+      {
+        "item": "white_potion",
+        "chance": 1,
+        "min": 2,
+        "max": 4
+      },
+      {
+        "item": "runeblade",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "windpiercer",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "nightfang",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "arcane_wand",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_helm",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_plate",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "mythril_greaves",
+        "chance": 0.225,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "ranger_gloves",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "wind_boots",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_pendant",
+        "chance": 0.18,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_earrings",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starlight_ring",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "dragonfang",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starfall_bow",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "whisper_edge",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "void_scepter",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "eclipse_ring",
+        "chance": 0.015,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "starsteel_whetstone",
+        "chance": 1,
+        "min": 5,
+        "max": 5
+      },
+      {
+        "item": "spirit_essence",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "item": "piece.raven_wings",
+        "chance": 0.02,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "elite": false,
+    "boss": true,
+    "super_armor": true
+  }
+]

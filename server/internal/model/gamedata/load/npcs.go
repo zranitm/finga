@@ -68,6 +68,7 @@ func (l *loader) loadNPCs(dir string) error {
 			Takes:      n.Takes,
 			Broker:     n.Broker,
 			Blacksmith: n.Blacksmith,
+			Lines:      n.Lines,
 		}
 		// A trainer teaches a class a character is promoted to, so never the root.
 		if n.Trainer != "" {

@@ -21,8 +21,13 @@ describe('the game data from Go', () => {
       'interest',
       'items',
       'limits',
+      'loot',
+      'mobs',
+      'movement',
+      'npcs',
       'outfits',
       'pvp',
+      'quests',
       'skills',
       'statuses',
     ]);

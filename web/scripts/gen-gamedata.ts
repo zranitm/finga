@@ -39,22 +39,6 @@ function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isBoolean(value: unknown): value is boolean {
-  return typeof value === 'boolean';
-}
-
-/** "600ms", "1.5s" or "2m" to whole milliseconds, as Go's time.Duration parses them. */
-function durationMs(value: unknown, what: string): number {
-  if (typeof value !== 'string') {
-    throw new Error(`gamedata: ${what} must be a duration string like 600ms`);
-  }
-  const m = /^(\d+(?:\.\d+)?)(ms|s|m)$/.exec(value);
-  if (!m) {
-    throw new Error(`gamedata: ${what}: cannot parse duration ${value}`);
-  }
-  return Math.round(Number(m[1]) * { ms: 1, s: 1000, m: 60_000 }[m[2] as 'ms' | 's' | 'm']);
-}
-
 // The domains the Go loader resolves are read from the JSON the gamedatajson tool wrote (npm run gamedata), typed by the interfaces tygo made of its views.
 const goDir = join(outDir, 'json');
 function fromGo<T>(name: string): T {
@@ -68,91 +52,20 @@ const pvp = fromGo<Domain.Pvp>('pvp');
 const classes = fromGo<Domain.Class[]>('classes');
 const skills = fromGo<Domain.Skill[]>('skills');
 const statuses = fromGo<Domain.Status[]>('statuses');
+const mobs = fromGo<Domain.Mob[]>('mobs');
+const loot = fromGo<Domain.Loot>('loot');
+const movement = fromGo<Domain.Movement>('movement');
+const npcs = fromGo<Domain.Npcs>('npcs');
+const quests = fromGo<Domain.Quest[]>('quests');
 const economy = fromGo<Domain.Economy>('economy');
 const enhance = fromGo<Domain.Enhance>('enhance');
 const actions = fromGo<Domain.Actions>('actions');
 const limits = fromGo<Domain.Limits>('limits');
 const interest = fromGo<Domain.Interest>('interest');
 
-// movement.yaml: every key, as the sim reads it.
-const movement = must(load('movement.yaml'), isRecord, 'movement.yaml');
-
-// mobs.yaml: each mob's resolved attacks, times in ms, distances in metres and unused values 0, and what each inflicts or null; an attack's index is MobAttacked's.
-const mobsFile = must(load('mobs.yaml'), isRecord, 'mobs.yaml');
-const attackTable = must(mobsFile.attacks, isRecord, 'mobs.yaml attacks');
-const attackOf = (raw: unknown, what: string) => {
-  const use = must(raw, isRecord, `a ${what} attack`);
-  const name = must(use.use, isString, `${what} use`);
-  const v = { ...must(attackTable[name], isRecord, `attack ${name}`), ...use };
-  const time = (key: string) =>
-    v[key] === undefined ? 0 : durationMs(v[key], `${what} ${name} ${key}`);
-  const value = (key: string) =>
-    v[key] === undefined ? 0 : must(v[key], isNumber, `${what} ${name} ${key}`);
-  const status = v.status === undefined ? null : must(v.status, isRecord, `${what} ${name} status`);
-  return {
-    name,
-    kind: must(v.kind, isString, `attack ${name} kind`),
-    windup_ms: time('windup'),
-    travel_ms: time('travel'),
-    recover_ms: time('recover'),
-    cooldown_ms: time('cooldown'),
-    power: value('power'),
-    reach: value('reach'),
-    distance: value('distance'),
-    spread: value('spread'),
-    range: value('range'),
-    speed: value('speed'),
-    size: value('size'),
-    // a boss's attack a block doesn't stop: its area shows red, a blockable one's yellow
-    unblockable:
-      v.unblockable === undefined
-        ? false
-        : must(v.unblockable, isBoolean, `${what} ${name} unblockable`),
-    status: status && {
-      status: must(status.id, isString, `${what} ${name} status id`),
-      time_ms:
-        status.time === undefined ? 0 : durationMs(status.time, `${what} ${name} status time`),
-      power:
-        status.power === undefined
-          ? 0
-          : must(status.power, isNumber, `${what} ${name} status power`),
-    },
-  };
-};
-const mobs = must(mobsFile.mobs, isArray, 'mobs.yaml mobs').map((raw) => {
-  const m = must(raw, isRecord, 'a mob');
-  const look = must(m.look, isRecord, `${String(m.id)} look`);
-  return {
-    ...m,
-    attacks: must(m.attacks, isArray, `${String(m.id)} attacks`).map((a) =>
-      attackOf(a, String(m.id)),
-    ),
-    elite: m.elite === true,
-    boss: m.boss === true,
-    super_armor: m.super_armor === true,
-    look: {
-      model: must(look.model, isString, `${String(m.id)} look.model`),
-      tint: look.tint === undefined ? null : must(look.tint, isNumber, `${String(m.id)} look.tint`),
-      scale:
-        look.scale === undefined ? 1 : must(look.scale, isNumber, `${String(m.id)} look.scale`),
-    },
-  };
-});
-
 // stats.yaml: what each point gives, the curves, the limits and each class's bases, for the character window's preview.
 const stats = must(load('stats.yaml'), isRecord, 'stats.yaml');
 
-// loot.yaml: how near a pouch opens, and each life in milliseconds.
-const lootFile = must(load('loot.yaml'), isRecord, 'loot.yaml');
-const loot = {
-  reach: must(lootFile.reach, isNumber, 'loot.yaml reach'),
-  pouch_life_ms: durationMs(lootFile.pouch_life, 'loot.yaml pouch_life'),
-  box_life_ms: durationMs(lootFile.box_life, 'loot.yaml box_life'),
-};
-
-// npcs.yaml, each NPC with the map that places it: at x east and z north in metres, facing its yaw, radians from north toward east.
-const npcsFile = must(load('npcs.yaml'), isRecord, 'npcs.yaml');
-const placed = new Map<string, { map: string; x: number; z: number; yaw: number }>();
 // world.yaml: each map's place on the world chart, x across and y down, 0 to 100; and a teleport's channel.
 const worldFile = must(load('world.yaml'), isRecord, 'world.yaml');
 const places = must(worldFile.places, isRecord, 'world.yaml places');
@@ -205,7 +118,6 @@ for (const file of readdirSync(join(dataDir, 'maps'))
       return { x, z, radius: must(b.radius, isNumber, `${file} base ${i + 1} radius`) };
     }),
   });
-  placeNpcs(file, id, m.npcs);
 }
 // regions/*.yaml: each region on the map list as a map of kind region, on the chart only if world.yaml places it (a region on the land may be): its name and sky, the region above a place below, its camps as spawns, its gates as portals, and its areas with their corners, levels and bosses for the map views; its bake draws its ground (large-regions.md section 4).
 const regionsDir = join(dataDir, 'regions');
@@ -290,62 +202,7 @@ for (const file of existsSync(regionsDir)
     points: [],
     bases: [],
   });
-  placeNpcs(file, id, r.npcs);
 }
-
-/** Places each NPC that file, of map or region id, stands: at x east and z north, facing its yaw in radians. */
-function placeNpcs(file: string, id: string, raw: unknown) {
-  for (const entry of raw === undefined ? [] : must(raw, isArray, `${file} npcs`)) {
-    const n = must(entry, isRecord, `a ${file} npc`);
-    const at = must(n.at, isArray, `${file} npc ${String(n.id)} at`);
-    placed.set(must(n.id, isString, `a ${file} npc id`), {
-      map: id,
-      x: must(at[0], isNumber, `${file} npc ${String(n.id)} x`),
-      z: must(at[1], isNumber, `${file} npc ${String(n.id)} z`),
-      yaw:
-        ((n.yaw === undefined ? 0 : must(n.yaw, isNumber, `${file} npc ${String(n.id)} yaw`)) *
-          Math.PI) /
-        180,
-    });
-  }
-}
-const npcs = {
-  talk_reach: npcsFile.talk_reach,
-  npcs: must(npcsFile.npcs, isArray, 'npcs.yaml npcs').map((raw) => {
-    const n = must(raw, isRecord, 'an npc');
-    const at = placed.get(String(n.id));
-    if (!at) {
-      throw new Error(`gamedata: npc ${String(n.id)} stands on no map`);
-    }
-    return { trainer: null, gives: [], takes: [], lines: [], ...n, ...at };
-  }),
-};
-
-// quests.yaml: every field present, and each objective as {kind, target, count}, as the server reads them.
-const questsFile = must(load('quests.yaml'), isRecord, 'quests.yaml');
-const quests = must(questsFile.quests, isArray, 'quests.yaml quests').map((raw) => {
-  const q = must(raw, isRecord, 'a quest');
-  const rewards = isRecord(q.rewards) ? q.rewards : {};
-  return {
-    ...q,
-    level: q.level ?? 0,
-    class: q.class ?? null,
-    quests: q.quests ?? [],
-    objectives: must(q.objectives, isArray, `${String(q.id)} objectives`).map((o) => {
-      const { kill, collect, talk, level, count } = must(
-        o,
-        isRecord,
-        `a ${String(q.id)} objective`,
-      );
-      if (kill !== undefined) return { kind: 'kill', target: kill, count };
-      if (collect !== undefined) return { kind: 'collect', target: collect, count };
-      if (talk !== undefined) return { kind: 'talk', target: talk, count: 1 };
-      return { kind: 'level', target: null, count: level };
-    }),
-    rewards: { exp: rewards.exp ?? 0, items: rewards.items ?? [] },
-    repeatable: q.repeatable ?? false,
-  };
-});
 
 // kit.yaml: each ground's colour as 0xrrggbb, which the 3D ground and the map image paint with; the region bakes carry the same palette.
 const kitFile = must(load('kit.yaml'), isRecord, 'kit.yaml');
@@ -412,6 +269,11 @@ const checked: [string, string, string][] = [
   ['classes', 'classes', 'Class[]'],
   ['skills', 'skills', 'Skill[]'],
   ['statuses', 'statuses', 'Status[]'],
+  ['mobs', 'mobs', 'Mob[]'],
+  ['loot', 'loot', 'Loot'],
+  ['movement', 'movement', 'Movement'],
+  ['npcs', 'npcs', 'Npcs'],
+  ['quests', 'quests', 'Quest[]'],
   ['economy', 'economy', 'Economy'],
   ['enhance', 'enhance', 'Enhance'],
   ['actions', 'actions', 'Actions'],
