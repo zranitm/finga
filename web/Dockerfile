@@ -14,11 +14,12 @@ FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src/web
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-# The build scripts read ../server/data, the error catalog, ../server/api/proto and the REST contract, ../server/api/openapi.yaml, as they do in the repository.
+# The build scripts read ../server/data, the error catalog, ../server/api/proto, the REST contract, ../server/api/openapi.yaml, and the protocol version in ../server/internal/handler/protocol/protocol.go, as they do in the repository.
 COPY --from=gamedata . /src/server/data
 COPY --from=errors . /src/server/testdata/errors
 COPY --from=proto . /src/server/api/proto
 COPY --from=api openapi.yaml /src/server/api/openapi.yaml
+COPY --from=protocol protocol.go /src/server/internal/handler/protocol/protocol.go
 COPY . .
 COPY --from=maps /out/maps public/maps
 COPY --from=maps /out/regions public/regions
