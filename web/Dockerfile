@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Needs the server, gamedata, errors, proto, api, protocol and edge build contexts, which Compose supplies: docker build --build-context server=../server --build-context gamedata=../server/data --build-context errors=../server/testdata/errors --build-context proto=../server/api/proto --build-context api=../server/api --build-context protocol=../server/internal/handler/protocol --build-context edge=../infra/nginx .
+# Needs the server, errors, proto, api, protocol and edge build contexts, which Compose supplies: docker build --build-context server=../server --build-context errors=../server/testdata/errors --build-context proto=../server/api/proto --build-context api=../server/api --build-context protocol=../server/internal/handler/protocol --build-context edge=../infra/nginx .
 # The client build is the same on every platform, so it runs on the builder's own; only the nginx stage is per target.
 
 # The maps and region bakes as the client draws and walks them, and the game data it reads, built by the server's own code so their numbers match its (npm run maps, npm run gamedata).
@@ -14,8 +14,7 @@ FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src/web
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-# The build scripts read ../server/data, the error catalog, ../server/api/proto, the REST contract, ../server/api/openapi.yaml, and the protocol version in ../server/internal/handler/protocol/protocol.go, as they do in the repository.
-COPY --from=gamedata . /src/server/data
+# The build scripts read the error catalog, ../server/api/proto, the REST contract, ../server/api/openapi.yaml, and the protocol version in ../server/internal/handler/protocol/protocol.go, as they do in the repository.
 COPY --from=errors . /src/server/testdata/errors
 COPY --from=proto . /src/server/api/proto
 COPY --from=api openapi.yaml /src/server/api/openapi.yaml

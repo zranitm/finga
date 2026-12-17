@@ -213,6 +213,18 @@ func (c *characters) Character(_ context.Context, id kernel.CharacterID) (model.
 	return ch, nil
 }
 
+func (c *characters) Owned(
+	ctx context.Context,
+	account kernel.AccountID,
+	id kernel.CharacterID,
+) (model.Character, error) {
+	ch, err := c.Character(ctx, id)
+	if err == nil && ch.Account != account {
+		return model.Character{}, kernel.ErrCharacterNotFound
+	}
+	return ch, err
+}
+
 func (c *characters) Names(_ context.Context, ids []kernel.CharacterID) (map[kernel.CharacterID]model.Named, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

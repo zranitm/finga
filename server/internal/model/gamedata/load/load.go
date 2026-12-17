@@ -59,6 +59,7 @@ func Dir(dir string) (*gamedata.Data, error) {
 		}
 	}
 	return gamedata.New(gamedata.Parts{
+		Grounds:         l.grounds,
 		Movement:        l.movement,
 		Loot:            l.loot,
 		Shares:          l.shares,
@@ -112,6 +113,7 @@ type loader struct {
 	statusRules     gamedata.StatusRules
 	stats           gamedata.StatRules
 	places          map[string][2]float64 // world.yaml's: each charted map's place
+	grounds         map[string]string     // kit.yaml's ground colours
 	levelCap        int
 	expToNext       []int64 // index level-1, for levels 1..cap-1
 	items           byID[string, gamedata.Item]

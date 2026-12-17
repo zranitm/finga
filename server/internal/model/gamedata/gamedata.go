@@ -20,6 +20,7 @@ const (
 
 // Parts are the checked content New builds Data from, each list in file order.
 type Parts struct {
+	Grounds         map[string]string // kit.yaml's ground colours by name, "#rrggbb", which the client paints with
 	Movement        sim.Params
 	Loot            Loot
 	Shares          Timing
@@ -165,6 +166,9 @@ func find[K comparable, T any](all []T, idx map[K]int, id K) (T, bool) {
 
 // Movement is the simulation's constants.
 func (d *Data) Movement() sim.Params { return d.p.Movement }
+
+// Grounds are the kit's ground colours by name, each "#rrggbb".
+func (d *Data) Grounds() map[string]string { return d.p.Grounds }
 
 // BotPathMargin is how much farther than a player's radius a bot's path keeps from walls where it can, as eight-way keys stray off its line; the loader checks the sum on the walk grid's steps.
 const BotPathMargin = 0.25
