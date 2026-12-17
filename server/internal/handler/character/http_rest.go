@@ -6,7 +6,7 @@ import (
 
 	"finga/internal/application/character"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"github.com/gin-gonic/gin"
 )
@@ -56,9 +56,8 @@ func (h *rest) createCharacter(c *gin.Context) {
 }
 
 func (h *rest) setSkillBar(c *gin.Context) {
-	id, err := kernel.ParseCharacterID(c.Param("id"))
-	if err != nil {
-		transport.WriteError(c, err)
+	id, ok := transport.CharacterParam(c)
+	if !ok {
 		return
 	}
 	var req SkillBarRequest

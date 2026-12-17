@@ -1,0 +1,13 @@
+{
+  "cancel": 0.3,
+  "ready": 1,
+  "energy": {
+    "max": 10,
+    "per_attack": 2,
+    "per_block": 2
+  },
+  "block": {
+    "arc": 180
+  },
+  "combat_ms": 5000
+}

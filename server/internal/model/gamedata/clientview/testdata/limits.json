@@ -1,0 +1,5 @@
+{
+  "max_active_quests": 20,
+  "chat_line_max": 120,
+  "teleport_channel_ms": 3000
+}

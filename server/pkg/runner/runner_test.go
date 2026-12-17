@@ -85,26 +85,27 @@ func TestProbes(t *testing.T) {
 }
 
 func TestReadinessFollowsTheProcess(t *testing.T) {
-	var r *runner.Runner
-	ops := runner.Probes(func() bool { return r.Ready() }, http.NotFoundHandler())
 	log := runnertest.NewLog()
-	r = newRunner(
-		t,
-		runner.Options{Logger: log.Logger()},
-		[]runner.Listener{{Name: "ops", Addr: "127.0.0.1:0", Server: runner.HTTP(ops)}},
-	)
+	metrics := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("metrics")) })
+	r := newRunner(t, runner.Options{Logger: log.Logger(), OpsAddr: "127.0.0.1:0", Metrics: metrics}, nil)
 
 	if r.Ready() {
 		t.Fatal("ready before Run")
 	}
 	addr, stop := serve(t, log, r, "ops")
-	res, err := http.Get("http://" + addr + "/readyz")
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("readyz %d while listening", res.StatusCode)
+	client := &http.Client{
+		Transport: &http.Transport{DisableKeepAlives: true},
+	} // an idle connection would hold the shutdown
+	for path, want := range map[string]string{"/readyz": `{"status":"ready"}` + "\n", "/metrics": "metrics"} {
+		res, err := client.Get("http://" + addr + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusOK || string(body) != want {
+			t.Fatalf("%s answered %d %q on the runner's own ops listener, want %q", path, res.StatusCode, body, want)
+		}
 	}
 	if err := stop(); err != nil {
 		t.Fatalf("Run returned %v", err)

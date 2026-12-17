@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/panics"
 	"finga/pkg/retry"
 )

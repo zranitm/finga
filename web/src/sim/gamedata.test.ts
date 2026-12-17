@@ -2,122 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
 
-import { actions } from '@/gamedata/actions';
 import { classes } from '@/gamedata/classes';
-import { economy } from '@/gamedata/economy';
-import { equipSlots } from '@/gamedata/equip-slots';
-import { expCurve } from '@/gamedata/exp-curve';
-import { items } from '@/gamedata/items';
 import { mapLinks } from '@/gamedata/map-links';
 import { maps } from '@/gamedata/maps';
 import { mobs } from '@/gamedata/mobs';
-import { movement } from '@/gamedata/movement';
-import { npcs } from '@/gamedata/npcs';
-import { outfits } from '@/gamedata/outfits';
-import { quests } from '@/gamedata/quests';
 import { skills } from '@/gamedata/skills';
-import { stats } from '@/gamedata/stats';
-
-const dataDir = path.resolve(process.cwd(), '..', 'server', 'data');
-
-function yaml(name: string): Record<string, unknown> {
-  return parse(readFileSync(path.join(dataDir, name), 'utf8')) as Record<string, unknown>;
-}
 
 describe('generated gamedata', () => {
-  it('feats are outfits.yaml’s, each its id and name alone, the server keeping its condition', () => {
-    const raw = yaml('outfits.yaml').feats as { id: string; name: string }[];
-    expect(raw.length).toBeGreaterThan(0);
-    expect(outfits.feats).toEqual(raw.map((f) => ({ id: f.id, name: f.name })));
-  });
-
-  it('movement equals movement.yaml', () => {
-    expect(movement).toEqual(yaml('movement.yaml'));
-  });
-
-  it('the EXP curve equals exp_curve.yaml, one entry per level below the cap', () => {
-    const raw = yaml('exp_curve.yaml');
-    expect(expCurve).toEqual(raw);
-    expect(expCurve.exp_to_next).toHaveLength(expCurve.level_cap - 1);
-  });
-
-  it('items equal items.yaml with the stack size the server applies, then an item for each wardrobe piece a boss drops as the server makes it, none for one a rank, a quest or a feat gives', () => {
-    const raw = yaml('items.yaml').items as Record<string, unknown>[];
-    const all = yaml('outfits.yaml').pieces as {
-      id: string;
-      name: string;
-      stars: number;
-      from: Record<string, unknown>[];
-    }[];
-    const pieces = all.filter((p) => p.from.some((f) => 'boss' in f));
-    const starPrices = yaml('economy.yaml').star_prices as number[]; // a piece's item costs its stars' price, as the server makes it
-    expect(all.filter((p) => !pieces.includes(p)).map((p) => p.id)).toEqual([
-      'helm_silver',
-      'helm_gold',
-      'platinum_plate',
-      'bronze_sword',
-      'bronze_knife',
-      'bronze_crossbow',
-      'bronze_staff',
-      'wanderer_hat',
-      'crimson_helm',
-      'veteran_plate',
-      'victors_horns',
-      'feather_wings',
-      'butterfly_wings',
-      'dragon_wings',
-      'crystal_wings',
-    ]); // the feats' and ranks' wings; the two bosses' are items
-    expect(items).toHaveLength(raw.length + pieces.length);
-    raw.forEach((source, k) => {
-      const item = items[k]!;
-      expect(item).toMatchObject(source);
-      expect(item.max_stack).toBe(source.max_stack ?? (item.tab === 'equip' ? 1 : 100));
-    });
-    expect(items.slice(raw.length)).toEqual(
-      pieces.map((p) => ({
-        id: `piece.${p.id}`,
-        name: p.name,
-        tab: 'etc',
-        stars: p.stars,
-        price: starPrices[p.stars - 1],
-        description: `Adds ${p.name} to your wardrobe.`,
-        max_stack: 100,
-      })),
-    );
-  });
-
-  it('the economy equals economy.yaml: what a reset costs, what a shop pays, a trade’s slots and invite, and a piece costs by its stars', () => {
-    const raw = yaml('economy.yaml') as {
-      gold: { reset: number };
-      shop: { buy_divisor: number };
-      trade: { slots: number };
-      star_prices: number[];
-    };
-    expect(economy).toEqual({
-      shop_buy_divisor: raw.shop.buy_divisor,
-      trade_slots: raw.trade.slots,
-      trade_invite_ms: 30_000, // economy.yaml's 30s
-      star_prices: raw.star_prices,
-      reset_rate: raw.gold.reset,
-    });
-  });
-
-  it('the equip slots equal items.yaml’s, in order, each naming its slot kind', () => {
-    expect(equipSlots).toEqual(yaml('items.yaml').equip_slots);
-    expect(equipSlots.map((s) => s.id)).toContain('ring_2');
-  });
-
-  it('actions equal actions.yaml: the cancel point, energy, a block’s arc and time in combat', () => {
-    const { combat, plunge, ...rest } = yaml('actions.yaml'); // the plunge's strike is the world's alone
-    expect(combat).toBe('5s');
-    expect(plunge).toEqual({ radius: 3, damage: 2, after: '500ms' });
-    expect(actions).toEqual({ ...rest, combat_ms: 5000 });
-    expect([actions.energy.per_block, actions.block.arc]).toEqual([2, 180]);
-  });
-
   it('a block skill carries its guard’s time, and its counter its window after a block (C21)', () => {
     const guard = skills.find((s) => s.id === 'guard')!;
     expect([
@@ -141,94 +33,6 @@ describe('generated gamedata', () => {
         },
       },
     ]);
-  });
-
-  it('classes equal classes.yaml, root first, with durations in milliseconds, distances in metres and what a class leaves out as null', () => {
-    const raw = yaml('classes.yaml').classes as Record<string, unknown>[];
-    expect(classes.map((c) => c.id)).toEqual(raw.map((c) => c.id));
-    expect(classes.map((c) => c.parent)).toEqual(raw.map((c) => c.parent ?? null));
-    const beginner = classes[0];
-    expect(beginner.id).toBe('beginner');
-    expect(beginner.base_stats).toEqual(raw[0]!.base_stats);
-    expect(beginner.auto_assign).toBeNull();
-    expect(beginner.look).toEqual({ model: 'barbarian', tint: null }); // untinted, its cape hidden
-    const warrior = classes.find((c) => c.id === 'warrior');
-    expect(warrior?.attack).toEqual({
-      kind: 'arc',
-      damage: 'physical',
-      radius: 2.375,
-      angle: 120,
-      height: 1.75,
-      length_ms: 900,
-      hit: 0,
-      cancel: actions.cancel,
-      ready: 0.85, // its own, ahead of actions.yaml's 1
-    });
-    const bowman = classes.find((c) => c.id === 'bowman');
-    expect(bowman?.attack).toEqual({
-      kind: 'shot',
-      damage: 'physical',
-      range: 13.125,
-      width: 0.6,
-      length_ms: 1050,
-      hit: 0,
-      cancel: actions.cancel,
-      ready: 0.85,
-    });
-    expect(warrior?.base_stats).toBeNull();
-    expect(warrior?.auto_assign).toEqual(raw[1]!.auto_assign);
-    expect(warrior?.look).toEqual({ model: 'knight', tint: null });
-    expect(classes.map((c) => c.skills)).toEqual(raw.map((c) => c.skills ?? []));
-  });
-
-  it('skills equal skills.yaml, each with the class that teaches it and every stage resolved', () => {
-    const raw = yaml('skills.yaml').skills as Record<string, unknown>[];
-    expect(skills.map((s) => s.id)).toEqual(raw.map((s) => s.id));
-    for (const s of skills) {
-      expect(classes.find((c) => c.id === s.class)?.skills, s.id).toContain(s.id);
-    }
-    const strike = skills.find((s) => s.id === 'strike')!;
-    expect(strike.stages[0]).toMatchObject({
-      at: 0,
-      name: 'Strike',
-      damage: 'physical',
-      shape: { kind: 'arc', radius: 2.375, angle: 120, height: 1.75 },
-      energy: 2,
-      cooldown_ms: 4500,
-      power: { base: 1.5, per_point: 0.05 },
-      targets: 1,
-      length_ms: 1000,
-      hit: 0,
-      cancel: 0.45, // its own, so an attack cuts its second at 450 ms
-      ready: actions.ready,
-      cancelable: true,
-    });
-    // A stage changes only what it names: Heavy Strike's base power and shape, the rest carried on.
-    expect(strike.stages[1]).toMatchObject({
-      name: 'Heavy Strike',
-      shape: { kind: 'arc', radius: 2.875, angle: 120, height: 1.75 },
-      energy: 2,
-      power: { base: 2.2, per_point: 0.05 },
-    });
-    expect(strike.stages[2]).toMatchObject({ shape: { radius: 2.875 }, targets: 3 });
-    const wind = skills.find((s) => s.id === 'second_wind')!;
-    expect(wind.stages[0]).toMatchObject({
-      damage: null,
-      shape: null,
-      cooldown_ms: 0,
-      length_ms: 0,
-      hit: 0,
-      cancel: 0,
-      ready: 0,
-      cancelable: false,
-    });
-    expect(wind.stages[1].bonus).toEqual({ hp_regen: { base: 10, per_point: 1 } });
-    const heal = skills.find((s) => s.id === 'heal')!;
-    expect(heal.stages[0]).toMatchObject({
-      cancel: actions.cancel,
-      ready: actions.ready,
-      cancelable: false,
-    });
   });
 
   it('each active skill that takes points has a default that changes nothing and an extra resolved as the server resolves it', () => {
@@ -261,35 +65,6 @@ describe('generated gamedata', () => {
       };
     }
     expect(extras).toEqual(golden);
-  });
-
-  it('the stat rules equal stats.yaml', () => {
-    expect(stats).toEqual(yaml('stats.yaml'));
-    expect(stats.per_point.str.physical_attack).toBe(1.5);
-  });
-
-  it('mobs equal mobs.yaml, a mob not marked elite, boss or super armor as none, an untinted one as null and an unscaled one as 1', () => {
-    const raw = yaml('mobs.yaml').mobs as {
-      elite?: boolean;
-      boss?: boolean;
-      super_armor?: boolean;
-      attacks: unknown[];
-      look: { model: string; tint?: number; scale?: number };
-    }[];
-    expect(mobs.map((m) => ({ ...m, attacks: m.attacks.length }))).toEqual(
-      raw.map((m) => ({
-        ...m,
-        attacks: m.attacks.length,
-        elite: m.elite ?? false,
-        boss: m.boss ?? false,
-        super_armor: m.super_armor ?? false,
-        look: {
-          ...m.look,
-          tint: m.look.tint ?? null,
-          scale: m.look.scale ?? 1,
-        },
-      })),
-    );
   });
 
   it("a mob's attacks are the table's with its changes, times in milliseconds, values its kind doesn't use 0, a status in milliseconds or none, and whether a block can't stop it", () => {
@@ -350,74 +125,6 @@ describe('generated gamedata', () => {
     }
   });
 
-  it('a region is a map of its plan: the region above a place below, its camps as spawns and gates as portals, its areas with their corners, levels and bosses, a place only if world.yaml gives one', () => {
-    const regions = maps.filter((m) => m.kind === 'region');
-    const worldPlaces = yaml('world.yaml').places as Record<string, [number, number]>;
-    expect(regions.map((m) => m.id)).toContain('test_region');
-    for (const m of regions) {
-      const raw = yaml(`regions/${m.id}.yaml`) as {
-        name: string;
-        look: { sky: string };
-        beginning?: boolean;
-        under?: string;
-        waypoints?: { id: string; name: string }[];
-        camps?: { mob: string; at: [number, number]; radius: number }[];
-        gates?: { name: string; at: [number, number]; radius: number; to: { region: string } }[];
-        areas: {
-          id: string;
-          name: string;
-          kind: string;
-          levels?: [number, number];
-          area: [number, number][];
-          boss?: { mob: string; at: [number, number]; radius: number };
-        }[];
-      };
-      expect(m).toEqual({
-        id: m.id,
-        name: raw.name,
-        kind: 'region',
-        start: raw.beginning === true,
-        ground: null,
-        sky: raw.look.sky,
-        under: raw.under ?? null,
-        waypoints: (raw.waypoints ?? []).map((w) => ({ id: w.id, name: w.name })),
-        spawns: (raw.camps ?? []).map((c) => ({
-          mob: c.mob,
-          x: c.at[0],
-          z: c.at[1],
-          radius: c.radius,
-        })),
-        portals: (raw.gates ?? []).map((g) => ({
-          name: g.name,
-          x: g.at[0],
-          z: g.at[1],
-          radius: g.radius,
-          to: g.to.region,
-        })),
-        place: worldPlaces[m.id] ?? null,
-        areas: raw.areas.map((a) => ({
-          id: a.id,
-          name: a.name,
-          kind: a.kind,
-          levels: a.levels ?? null,
-          area: a.area,
-          boss: a.boss
-            ? { mob: a.boss.mob, x: a.boss.at[0], z: a.boss.at[1], radius: a.boss.radius }
-            : null,
-        })),
-        points: [],
-        bases: [],
-      });
-    }
-    expect(maps.find((m) => m.id === 'test_region')!.areas.map((a) => [a.id, a.levels])).toEqual([
-      ['town', null],
-      ['west', [1, 4]],
-      ['south', [10, 14]],
-      ['north', [12, 14]],
-      ['woods', [16, 17]],
-    ]);
-  });
-
   it('links each pair of maps a portal joins once, both ways', () => {
     const joined = new Set(
       maps.flatMap((m) => m.portals.map((p) => [m.id, p.to].sort().join(' '))),
@@ -428,34 +135,5 @@ describe('generated gamedata', () => {
     expect(mapLinks.every(([a, b]) => a < b)).toBe(true);
     expect(mapLinks.every(([a, b]) => charted.has(a) && charted.has(b))).toBe(true); // no line runs to a place the chart lacks
     expect([...joined].filter((l) => !lines.includes(l))).toContain('greyfang_cave willowmere');
-  });
-
-  it('NPCs equal npcs.yaml, each at the point its map places it', () => {
-    const raw = yaml('npcs.yaml');
-    expect(npcs.talk_reach).toBe(raw.talk_reach);
-    expect(npcs.npcs.map((n) => n.id)).toEqual(
-      (raw.npcs as Record<string, unknown>[]).map((n) => n.id),
-    );
-    const placed = (
-      yaml('regions/willowmere.yaml').npcs as { id: string; at: number[]; yaw: number }[]
-    )[0]!;
-    const npc = npcs.npcs.find((n) => n.id === placed.id);
-    expect(npc).toMatchObject({
-      map: 'willowmere',
-      x: placed.at[0],
-      z: placed.at[1],
-      yaw: (placed.yaw * Math.PI) / 180,
-      trainer: null,
-    });
-  });
-
-  it('quests equal quests.yaml, each objective as kind, target and count', () => {
-    const raw = yaml('quests.yaml').quests as Record<string, unknown>[];
-    expect(quests.map((q) => q.id)).toEqual(raw.map((q) => q.id));
-    const first = quests[0];
-    expect(first.objectives[0]).toEqual({ kind: 'kill', target: 'green_slime', count: 10 });
-    expect(first).toMatchObject({ quests: [], class: null, repeatable: false });
-    expect(quests[1].objectives[0]).toEqual({ kind: 'collect', target: 'slime_gel', count: 5 });
-    expect(quests[1].quests).toEqual(['slime_cleanup']);
   });
 });

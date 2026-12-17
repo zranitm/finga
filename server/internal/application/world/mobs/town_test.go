@@ -7,9 +7,9 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/regiongen"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/regiongen"
 )
 
 // withTown is m made a region of a town, on the 4 m squares whose south-west corner town holds, and a hunting area on the rest.

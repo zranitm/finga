@@ -28,7 +28,7 @@ From the code as it is (the rules this design keeps):
 | Part | Today | After |
 | --- | --- | --- |
 | Game data (`server/data/items.yaml`) | Slots `weapon` and `armor`; flat `attack` and `defense` | Nine slot kinds, stars, a description, and a range per stat for equipment |
-| Stats (`internal/shared/progression`) | `Equipment{WeaponAttack, ArmorDefense, Penetration}`, always passed empty | `ItemStats` (eighteen stats) summed over worn items; a stat sheet with the equipment's share |
+| Stats (`internal/model/progression`) | `Equipment{WeaponAttack, ArmorDefense, Penetration}`, always passed empty | `ItemStats` (eighteen stats) summed over worn items; a stat sheet with the equipment's share |
 | Item module | Locations `inventory` and `destroyed`; no per-item attributes | An `equipped` location with an equip slot, an insert-only `item_rolls` table, and `Equip` and `Unequip` |
 | World module | Knows items only through pickups and the starter safety net | Rolls equipment stats at drop time, loads worn items at join, runs equip and unequip through its workers, re-derives stats |
 | Server | Routes inventory moves straight to the item module | Routes `Equip` and `Unequip` to the world, with a Response; seven new error codes |
@@ -50,13 +50,13 @@ From the code as it is (the rules this design keeps):
 
 - **Eighteen stats can roll:** the five primary and the thirteen derived of [Stat system](stat-system.md), section 3. Every value is a whole number. The two rates are in tenths of a percent (`crit_rate: [5, 15]` is 0.5% to 1.5%), so nothing stored is a float.
 - **Equip slots versus slot kinds:** a character has ten equip slots, `weapon`, `hat`, `top`, `bottom`, `gloves`, `shoes`, `necklace`, `earrings`, `ring_1`, and `ring_2`. `items.yaml` lists them under `equip_slots`, in the character window's order, each with a name and its kind. A `ring` fits either ring slot; every other kind fits the slot of the same name.
-- **Validation** (`internal/shared/gamedata/load`) refuses: stars outside 1–7, a missing or multi-line description, a range whose minimum is above its maximum or below zero, a range that can only roll 0, `stats` on a Use or Etc item, a slot kind no equip slot has, an unknown stat, equipment with no stats, and an equip slot without an id, a name, or a kind, or listed twice.
+- **Validation** (`internal/model/gamedata/load`) refuses: stars outside 1–7, a missing or multi-line description, a range whose minimum is above its maximum or below zero, a range that can only roll 0, `stats` on a Use or Etc item, a slot kind no equip slot has, an unknown stat, equipment with no stats, and an equip slot without an id, a name, or a kind, or listed twice.
 - **Types:** `gamedata.Item` gains `Stars`, `Description`, and `Rolls`, a struct with one `Range{Min, Max}` per stat; the zero `Range` is a stat the item doesn't give. These are fields, not a map, so sums and validation run in one fixed order, as the stat formulas already do. `Slot` becomes a `SlotKind`.
 - **The client** gets all of it through `web/scripts/gen-gamedata.ts`, plus the ten equip slots with their names and kinds (`equip-slots.ts`). Stars, descriptions, requirements, and ranges are static data the client already holds; only a copy's rolled values travel on the wire.
 
 ## 4. Stats: one model for the world, the item module, and the client
 
-New types in `internal/shared/progression`, the shared kernel both modules already import:
+New types in `internal/model/progression`, the shared kernel both modules already import:
 
 - **`ItemStats`**: eighteen whole numbers, one per stat in section 3. A roll is an `ItemStats`, and so is the sum of everything a character wears.
 - **`DeriveStats(formulas, base, level, worn)`** takes the worn sum instead of today's `Equipment`, in this order:
@@ -200,7 +200,7 @@ sequenceDiagram
 | `StatsChanged` (server) | New: the sheet, HP, max HP |
 
 - Golden files for every new or changed message go in `server/testdata/contracts/`, which the client's protocol tests read too.
-- **New error codes**, each declared once as a kernel rule with its code, name and status (`codes.json` is written from them), and the client's words:
+- **New error codes**, each declared once as a row in the module handler's `errors.go`, for a kernel rule, with its code, name and status (`codes.json` is written from them), and the client's words:
   - `LEVEL_TOO_LOW` (220014): "Your level is too low for that item.";
   - `WRONG_CLASS` (220020): "Your class can't use that item.";
   - `WRONG_EQUIP_SLOT` (220021): "That item doesn't go there.";
@@ -300,7 +300,7 @@ Each step is one reviewed commit, green on `make test`, `make lint`, and `make c
    - The metric `finga_economy_jobs_inflight` becomes `finga_item_calls_inflight`, with the Grafana dashboard in `infra/obs` updated in the same commit.
    - No behaviour changes.
 1. **Game data:** stars, descriptions, slot kinds, ranges, validation, and the client generator. No behaviour changes.
-2. **Stats model:** `ItemStats` and `DeriveStats` over the worn sum, in `internal/shared/progression`. `Sheet` comes with its first caller, the world, in step 5.
+2. **Stats model:** `ItemStats` and `DeriveStats` over the worn sum, in `internal/model/progression`. `Sheet` comes with its first caller, the world, in step 5.
 3. **Item module, rolls:** the `item_rolls` table, `Add` with a roll, starter items at the lowest roll, check 11, and the backfill. The world rolls at drop time in the same step, since `Add` refuses equipment without a roll.
 4. **Item module, equipping:** the `equipped` location, `Equip` and `Unequip`, worn items refusing move and discard, checks 9, 10, and 12, and the property and crash tests (the crash test swaps through the item module, as no client route exists yet). The item module's six new error codes reach the client in this step, since `ITEM_WORN` can already answer a move. The server and the world leave worn items out of their inventory views until they show and use them.
 5. **World:** worn items at join, `Equip` and `Unequip` through the workers, the `Sheet`, re-derive and `StatsChanged`, with `CHARACTER_DEAD` reaching the client as its reason arrives.

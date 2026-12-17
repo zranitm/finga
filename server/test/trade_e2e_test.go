@@ -6,7 +6,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	"finga/internal/shared/gamedata"
+	"finga/internal/model/gamedata"
 	"finga/pkg/uuidv7"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"

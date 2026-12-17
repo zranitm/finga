@@ -9,11 +9,11 @@ import (
 
 	"finga/internal/application/world/mobs"
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/quant"
+	"finga/internal/model/regiongen"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/quant"
-	"finga/internal/shared/regiongen"
-	"finga/internal/shared/sim"
 )
 
 // touching is a player's and a slime's radii together: their centres' distance when their bodies meet.

@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 )
 
 // LootKind is what became of a pouch's items.
@@ -114,7 +114,7 @@ type GrantOutcome struct {
 	Kind GrantKind
 	// Replayed is a replayed drop's stored reply: the slots its grant changed, at the revision it took; empty when the item module kept none.
 	Replayed Inventory
-	Reason   string  // why a refused drop was refused
+	Reason   string  // why a refused drop was refused, as the rule reads
 	Wallet   *Wallet // a gold line's: the gold it moved and the balance it left
 }
 

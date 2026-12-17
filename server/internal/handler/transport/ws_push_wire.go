@@ -2,7 +2,7 @@ package transport
 
 import (
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/shared/progression"
+	"finga/internal/model/progression"
 )
 
 // ItemStats is an item's roll as the client reads it; an inventory's items and a pouch's both show one.

@@ -9,7 +9,7 @@ import (
 
 	application "finga/internal/application/account"
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // fakeStore is an in-memory Store; the one-active-session index is only tested on real Postgres.

@@ -14,10 +14,10 @@ import (
 
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/kernel"
 	"finga/pkg/panics"
 )
 

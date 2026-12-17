@@ -3,7 +3,7 @@ package account
 import (
 	"context"
 	"errors"
-	"finga/internal/shared/failure"
+	"finga/internal/model/kernel/failure"
 	"fmt"
 	"math/rand/v2"
 	"time"
@@ -11,7 +11,7 @@ import (
 	"github.com/cenkalti/backoff/v5"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/retry"
 )
 

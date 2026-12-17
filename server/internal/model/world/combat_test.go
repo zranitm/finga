@@ -4,8 +4,8 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
 )
 
 // rolls hands out a fixed sequence, then repeats the last value.

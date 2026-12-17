@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"finga/internal/application/character"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/transient"
 )
 
@@ -56,7 +56,7 @@ func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	})
 }
 
-// Retryable is a failure the character module may yet get past, such as its database restarting.
+// Retryable is a failure the character module may yet get past, such as its database restarting. Only a transient one: any other failure is not known to clear, so the world retries it for a limited time (unexplainedFor) and then drops the save.
 func (Saver) Retryable(err error) bool { return transientErr(err) }
 
 // Refused is a failure by a rule of the character module, which no retry passes.

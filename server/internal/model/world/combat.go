@@ -5,8 +5,8 @@ package world
 import (
 	"math"
 
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/progression"
 )
 
 // Roll is a source of uniform numbers in [0, 1).

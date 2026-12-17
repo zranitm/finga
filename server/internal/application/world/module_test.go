@@ -19,13 +19,13 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	game "finga/internal/application/world/world"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/gamedata/gamedatatest"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/gamedata/gamedatatest"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/sim"
+	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -220,6 +220,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 
 	facadeCalls, err := facade.New(
 		facade.Options{
+			Rules:    facade.Rules{Internal: kernel.ErrInternal},
 			Module:   "world",
 			Traces:   noop.NewTracerProvider(),
 			Registry: prometheus.NewRegistry(),

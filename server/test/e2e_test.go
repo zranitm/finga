@@ -13,7 +13,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/dependencies"
-	"finga/internal/shared/protocol"
+	"finga/internal/handler/protocol"
 	"finga/pkg/runner/runnertest"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"

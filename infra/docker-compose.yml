@@ -95,10 +95,10 @@ services:
       context: ../web
       additional_contexts:
         server: ../server
-        gamedata: ../server/data
         errors: ../server/testdata/errors
         proto: ../server/api/proto
         api: ../server/api
+        protocol: ../server/internal/handler/protocol
         edge: ./nginx
     ports:
       - "${FINGA_WEB_PORT:-4173}:80"

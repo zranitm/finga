@@ -10,8 +10,8 @@ import (
 
 	"finga/internal/application/world/worldtest"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 )
 
 type fakeParties struct {

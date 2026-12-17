@@ -11,10 +11,10 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/sim"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	"finga/pkg/wsconn"
 )
 

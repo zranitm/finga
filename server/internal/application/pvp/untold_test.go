@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"finga/internal/application/pvp"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // An outcome a player was away for is pushed saying so, and every Welcome till they're told lists it: the newest five, newest first, and the older ones to count, each as it went for them, a leaver's a loss. Told, they're gone, as is one handed on live; a player in the match at its end is owed none.

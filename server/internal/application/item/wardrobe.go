@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
+	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/idempotency"
 )
 

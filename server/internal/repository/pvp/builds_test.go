@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 )
 
 // An arena build is saved and read back whole, each save a revision past the last; a character who saved none has none.

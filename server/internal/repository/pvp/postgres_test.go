@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	"finga/internal/migration"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/internal/shared/kernel"
 	"finga/pkg/pgtest"
 )
 

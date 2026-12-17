@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"finga/internal/application/world/worldtest"
+	"finga/internal/model/kernel"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/sim"
 )
 
 // tick runs the World's ticks for d.

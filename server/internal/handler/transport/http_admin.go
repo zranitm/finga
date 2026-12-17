@@ -11,8 +11,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"finga/internal/shared/adminapi"
-	"finga/internal/shared/kernel"
+	"finga/internal/handler/adminapi"
+	"finga/internal/model/kernel"
 	"finga/pkg/transient"
 )
 
@@ -30,9 +30,11 @@ var (
 type AdminOptions struct {
 	Validate func(ctx context.Context, token string) (kernel.AccountID, error)
 	Log      *slog.Logger
+	// Errors says what an error reads as: the reason of a rule the caller broke.
+	Errors *ErrorTable
 }
 
-// Admin is the private admin API (internal/shared/adminapi): its own Gin engine, every route behind a bearer token, each module's handler adding its own.
+// Admin is the private admin API (internal/handler/adminapi): its own Gin engine, every route behind a bearer token, each module's handler adding its own.
 type Admin struct {
 	engine *gin.Engine
 	opts   AdminOptions
@@ -103,7 +105,7 @@ func AdminOwned[L any](
 		none      L
 		noAccount kernel.AccountID
 	)
-	id, err := kernel.ParseCharacterID(c.Param("id"))
+	id, err := parseCharacterParam(c)
 	if err != nil {
 		return id, noAccount, none, err
 	}
@@ -115,7 +117,7 @@ func AdminOwned[L any](
 // Fail answers err with its status and reason: a rule the caller broke, or internal, logged. It ends the request.
 func (a *Admin) Fail(c *gin.Context, err error) {
 	defer c.Abort()
-	status, reason, detail := adminStatus(err)
+	status, reason, detail := adminStatus(a.opts.Errors, err)
 	if status == http.StatusInternalServerError {
 		a.opts.Log.ErrorContext(
 			c.Request.Context(),
@@ -132,8 +134,8 @@ func (a *Admin) Fail(c *gin.Context, err error) {
 }
 
 // adminStatus is the status, reason and detail an admin failure answers: the first adminFailures row err matches, then a rule the caller broke, a module down, and anything else is internal.
-func adminStatus(err error) (status int, reason, detail string) {
-	kernelReason, ok := kernel.ReasonOf(err)
+func adminStatus(errs *ErrorTable, err error) (status int, reason, detail string) {
+	kernelReason, ok := errs.ReasonOf(err)
 	for _, f := range adminFailures {
 		if errors.Is(err, f.err) {
 			reason = kernelReason

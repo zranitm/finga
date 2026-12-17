@@ -6,7 +6,7 @@ import (
 	"time"
 
 	model "finga/internal/model/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // ConnectionsItems reads a character's inventory for its Welcome.

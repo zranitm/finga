@@ -8,30 +8,29 @@ import (
 	"time"
 
 	"finga/internal/application/world/mobs"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
-	"finga/internal/shared/sim"
 	"finga/pkg/transient"
 )
 
-// A backlog of inputs past inputBacklog is cut to its newest inputKeep, so the player catches up; one that stays deeper than inputKeep for inputDrain loses its oldest input a tick till it's back, so a lead a hitch built doesn't last; a gap up to inputHold holds them still.
+// A gap up to inputHold holds the player still, and each tick of it earns a credit, up to inputHold's worth. A queue deeper than inputKeep runs its two oldest inputs in one tick, each spending a credit, so the burst a stutter leaves is caught up in order and none the client predicted is dropped. With no credit, a queue past inputCap is a broken or cheating client's, and is cut to its newest inputKeep.
 const (
-	inputBacklog = 200 * time.Millisecond
-	inputKeep    = 100 * time.Millisecond
-	inputDrain   = time.Second
-	inputHold    = 250 * time.Millisecond
+	inputKeep = 100 * time.Millisecond
+	inputCap  = time.Second
+	inputHold = 250 * time.Millisecond
 )
 
 // inputTicks are the input limits in the map's ticks.
 type inputTicks struct {
-	backlog, keep, drain, hold int
+	keep, cap, hold int
 }
 
 func inputTicksAt(interval time.Duration) inputTicks {
 	n := func(d time.Duration) int { return int(model.TicksIn(d, interval)) }
-	return inputTicks{backlog: n(inputBacklog), keep: n(inputKeep), drain: n(inputDrain), hold: n(inputHold)}
+	return inputTicks{keep: n(inputKeep), cap: n(inputCap), hold: n(inputHold)}
 }
 
 type player struct {
@@ -47,7 +46,7 @@ type player struct {
 	pending  []inputMsg // unapplied inputs, by sequence number
 	lastSeq  uint32
 	starved  int // ticks in a row with no queued input
-	deep     int // ticks in a row its queue held more than inputKeep
+	credit   int // ticks the world held it still for want of input, up to the hold: each lets a deep queue run an extra input
 	moved    bool
 	waiting  bool   // a step of motion alone is held back to its tick, so the player is stepped again whether or not it moved
 	joined   bool   // new to the next frame: joined, or rejoined, since the last
@@ -347,93 +346,30 @@ func enqueueInput(q []inputMsg, in inputMsg, lastSeq uint32) []inputMsg {
 	return slices.Insert(q, at, in)
 }
 
-func (t inputTicks) cut(q []inputMsg) []inputMsg {
-	if len(q) > t.backlog {
+// cut drops all but the newest keep of a queue past cap, which no credit is catching up.
+func (t inputTicks) cut(q []inputMsg, credit int) []inputMsg {
+	if len(q) > t.cap && credit == 0 {
 		return slices.Delete(q, 0, len(q)-t.keep)
 	}
 	return q
 }
 
-// deepFor is how many ticks running q has stayed deeper than keep, from deep before this one.
-func (t inputTicks) deepFor(q []inputMsg, deep int) int {
-	if len(q) <= t.keep {
-		return 0
-	}
-	return deep + 1
-}
-
-// simulate applies one queued input per player per tick; a short gap holds still to match the client's prediction.
+// simulate applies one queued input per player per tick, two while a deep queue has credit; a short gap holds still to match the client's prediction.
 func (i *Instance) simulate() (changed []kernel.CharacterID) {
 	for _, id := range i.order {
 		p := i.players[id]
 		if p.invulnUntil == i.tick || p.dodgeUntil > 0 && (p.dodgeFrom == i.tick || p.dodgeUntil == i.tick) {
 			p.changed = true // the Delta carries the invulnerability's end and the dodge's edges
 		}
-		p.pending = i.inputs.cut(p.pending)
-		if p.deep = i.inputs.deepFor(p.pending, p.deep); p.deep > i.inputs.drain {
-			p.pending = slices.Delete(p.pending, 0, 1) // deep a second: the oldest goes
-		}
-		hold := false
+		p.pending = i.inputs.cut(p.pending, p.credit)
 		i.restrain(p, i.tick)
-		if len(p.pending) > 0 {
-			next := p.pending[0]
-			p.held, p.view = next.in, next.view
-			p.lastSeq = next.seq
-			p.pending = slices.Delete(p.pending, 0, 1)
-			p.starved = 0
-			i.movedDuring(p, next.seq, next.in)
-		} else {
-			p.starved++
-			if hold = p.starved <= i.inputs.hold; !hold {
-				i.movedOn(p) // the held keys step on, the player moving in the channel
-			}
-		}
 		before := p.state
-		if !p.dead && !hold {
-			moves := i.movement(p)
-			g := i.geometry(p).Blocking(i.blockersFor(p))
-			var ended, ends bool
-			if p.sprintEnds, ended = passed(p.sprintEnds, p.lastSeq); ended {
-				p.state = sim.EndSprint(p.state)
-			}
-			if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
-				p.state = sim.EndFlight(p.state)
-			}
-			if p.climbEnds, ends = passed(p.climbEnds, p.lastSeq); ends {
-				p.state = sim.EndClimb(p.state)
-			}
-			p.answerAttacks(moves, false)
-			plunging := p.state.Plunging
-			if m := p.moveMark; m != nil && m.after < p.lastSeq {
-				p.moveMark = nil
-				if m.breaks { // from the press's next input, as its client predicts it; the hold's end sends the frame
-					p.statuses.EndHard(i.tick)
-					p.state.Held = 0
-				}
-				if m.kind != "" && p.state.Held == 0 { // a held body starts no move
-					if m.lock != 0 {
-						if b, ok := i.arena.BodyAt(i.seen(p.view), m.lock); ok {
-							m.way = behind(
-								p.state,
-								b,
-								moves.Radius,
-								m.reach,
-								m.way,
-							) // where the frame g holds has it, however the client's drawn one lagged
-						}
-					}
-					p.state = m.start(p.state, g, moves)
-				}
-			}
-			for range i.subSteps {
-				p.state = sim.Step(p.state, p.held, g, moves)
-			}
-			if plunging && !p.state.Plunging && p.state.OnGround {
-				i.plunged(p)
-			}
-			if i.fellOut(p.state) {
-				i.rescue(p)
-			}
+		runs := 1
+		if len(p.pending) > i.inputs.keep && p.credit > 0 {
+			runs, p.credit = 2, p.credit-1
+		}
+		for range runs {
+			i.stepInput(p)
 		}
 		if len(p.pending) == 0 && len(p.attackMarks) > 0 {
 			p.answerAttacks(
@@ -448,6 +384,73 @@ func (i *Instance) simulate() (changed []kernel.CharacterID) {
 	}
 	i.part()
 	return changed
+}
+
+// stepInput steps p by its next queued input, or holds it still for want of one.
+func (i *Instance) stepInput(p *player) {
+	hold := false
+	if len(p.pending) > 0 {
+		next := p.pending[0]
+		p.held, p.view = next.in, next.view
+		p.lastSeq = next.seq
+		p.pending = slices.Delete(p.pending, 0, 1)
+		p.starved = 0
+		i.movedDuring(p, next.seq, next.in)
+	} else {
+		p.starved++
+		if hold = p.starved <= i.inputs.hold; hold {
+			p.credit = min(p.credit+1, i.inputs.hold)
+		} else {
+			i.movedOn(p) // the held keys step on, the player moving in the channel
+		}
+	}
+	if p.dead || hold {
+		return
+	}
+	moves := i.movement(p)
+	g := i.geometry(p).Blocking(i.blockersFor(p))
+	var ended, ends bool
+	if p.sprintEnds, ended = passed(p.sprintEnds, p.lastSeq); ended {
+		p.state = sim.EndSprint(p.state)
+	}
+	if p.flightEnds, ends = passed(p.flightEnds, p.lastSeq); ends {
+		p.state = sim.EndFlight(p.state)
+	}
+	if p.climbEnds, ends = passed(p.climbEnds, p.lastSeq); ends {
+		p.state = sim.EndClimb(p.state)
+	}
+	p.answerAttacks(moves, false)
+	plunging := p.state.Plunging
+	if m := p.moveMark; m != nil && m.after < p.lastSeq {
+		p.moveMark = nil
+		if m.breaks { // from the press's next input, as its client predicts it; the hold's end sends the frame
+			p.statuses.EndHard(i.tick)
+			p.state.Held = 0
+		}
+		if m.kind != "" && p.state.Held == 0 { // a held body starts no move
+			if m.lock != 0 {
+				if b, ok := i.arena.BodyAt(i.seen(p.view), m.lock); ok {
+					m.way = behind(
+						p.state,
+						b,
+						moves.Radius,
+						m.reach,
+						m.way,
+					) // where the frame g holds has it, however the client's drawn one lagged
+				}
+			}
+			p.state = m.start(p.state, g, moves)
+		}
+	}
+	for range i.subSteps {
+		p.state = sim.Step(p.state, p.held, g, moves)
+	}
+	if plunging && !p.state.Plunging && p.state.OnGround {
+		i.plunged(p)
+	}
+	if i.fellOut(p.state) {
+		i.rescue(p)
+	}
 }
 
 // seen bounds an input's view to the frames kept, so a made-up one can't slip past a mob.

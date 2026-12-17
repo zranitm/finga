@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"finga/internal/application/account"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -45,6 +45,8 @@ type RESTOptions struct {
 	Traces trace.TracerProvider
 	// Limit holds each account's REST calls to its bucket, keyed by account ID.
 	Limit ratelimit.Limiter
+	// Errors says what an error reads as to a client.
+	Errors *ErrorTable
 }
 
 // REST is the /api route groups a module handler adds its routes to: Public needs no login, Authed needs a session and counts against the account's bucket.
@@ -61,14 +63,14 @@ func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 			return []gin.HandlerFunc{trace, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
 		}
 
-		rest := e.Group("/api", trace, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
-		authed := rest.Group("", requireAuth(d.Sessions), limitAccount(d.Limit))
+		rest := e.Group("/api", trace, withErrors(d.Errors), requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
+		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 		for _, add := range modules {
 			add(REST{Public: rest, Authed: authed})
 		}
 
-		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, kernel.NoSuchEndpoint) })...)
-		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, kernel.MethodNotAllowed) })...)
+		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, NoSuchEndpoint) })...)
+		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, MethodNotAllowed) })...)
 	}
 }
 
@@ -86,6 +88,21 @@ func Decode(c *gin.Context, v any) error {
 	return err
 }
 
+// CharacterParam is the character the path's :id names. Whose it is the module decides with the caller's account,
+// answering another's CHARACTER_NOT_FOUND as it answers none. A malformed id is answered here and ok is false.
+func CharacterParam(c *gin.Context) (id kernel.CharacterID, ok bool) {
+	id, err := parseCharacterParam(c)
+	if err != nil {
+		WriteError(c, err)
+		return id, false
+	}
+	return id, true
+}
+
+func parseCharacterParam(c *gin.Context) (kernel.CharacterID, error) {
+	return kernel.ParseCharacterID(c.Param("id"))
+}
+
 // DecodeQuery reads the query string into v, which names what a request must carry with a `binding:"required"` tag; a field left out is MissingField.
 func DecodeQuery(c *gin.Context, v any) error {
 	err := c.ShouldBindQuery(v)
@@ -100,13 +117,13 @@ func writeBindError(c *gin.Context, err error) {
 	_, tooLarge := errors.AsType[*http.MaxBytesError](err)
 	switch {
 	case tooLarge:
-		WritePublic(c, kernel.BodyTooLarge)
+		WritePublic(c, BodyTooLarge)
 	case errors.Is(err, os.ErrDeadlineExceeded):
-		WritePublic(c, kernel.BodyTimeout)
+		WritePublic(c, BodyTimeout)
 	case onlyRequired(err):
-		WritePublic(c, kernel.MissingField)
+		WritePublic(c, MissingField)
 	default:
-		WritePublic(c, kernel.MalformedBody)
+		WritePublic(c, MalformedBody)
 	}
 }
 

@@ -8,10 +8,10 @@ import (
 
 	adapter "finga/internal/adapter/character"
 	model "finga/internal/model/character"
-	"finga/internal/shared/facade"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/pkg/facade"
 )
 
 // Module is the character module; every call to it goes through these methods.
@@ -84,6 +84,18 @@ func (m *Module) List(ctx context.Context, account kernel.AccountID) (_ []Charac
 		out = append(out, m.characterOf(c))
 	}
 	return out, nil
+}
+
+// Owned is one of the account's characters alone; another account's is ErrCharacterNotFound, as none is.
+// It is the one ownership check: Load, the skill bar and the arena's builds all read the character by account.
+func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (_ Character, err error) {
+	ctx, call := m.calls.Start(ctx, "Owned")
+	defer call.End(&err)
+	c, err := m.svc.Load(ctx, id, account)
+	if err != nil {
+		return Character{}, err
+	}
+	return m.characterOf(c), nil
 }
 
 // Load is one of the account's characters, with its quests, skills and skill timers; a class the game data doesn't have is refused.

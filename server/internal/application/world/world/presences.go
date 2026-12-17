@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"finga/internal/application/world/instance"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // presence is where a joined character is and the sink of its connection; gen tells one placement from the next.

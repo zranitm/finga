@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"finga/internal/application/social"
+	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/internal/shared/kernel"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -75,5 +75,5 @@ func (s Social) UpdateMember(ctx context.Context, u model.MemberUpdate) error {
 	)
 }
 
-// Retryable is a failure the social module may yet get past; any other would be retried forever.
+// Retryable is a failure the social module may yet get past; any other would be retried forever, so only a transient one is.
 func (Social) Retryable(err error) bool { return transientErr(err) }

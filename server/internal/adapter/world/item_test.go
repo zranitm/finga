@@ -14,10 +14,10 @@ import (
 
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
+	"finga/internal/model/gamedata"
+	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
 	model "finga/internal/model/world"
-	"finga/internal/shared/gamedata"
-	"finga/internal/shared/kernel"
-	"finga/internal/shared/progression"
 	"finga/pkg/copytest"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -353,7 +353,7 @@ func TestLootReadsEachDropsAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	badRoll, _ := kernel.ReasonOf(kernel.ErrBadRoll)
+	badRoll := kernel.ErrBadRoll.Error()
 	want := model.Granted{
 		Outcomes: []model.GrantOutcome{
 			{Kind: model.GrantAdded},

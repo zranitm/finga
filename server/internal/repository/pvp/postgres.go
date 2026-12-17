@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
 	"finga/internal/repository/pvp/internal/db"
-	"finga/internal/shared/kernel"
 	"finga/pkg/dbx"
 )
 

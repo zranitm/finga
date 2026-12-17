@@ -8,10 +8,10 @@ on one EC2 instance in Singapore behind Cloudflare. This directory holds what ru
 flowchart LR
   player([Browser]) -->|HTTPS, WSS| cf[Cloudflare<br/>proxy, TLS]
   cf -->|443, Origin CA cert<br/>Cloudflare IPs only| nginx
-  subgraph ec2 [EC2 t4g.medium, ap-southeast-1]
+  subgraph ec2 [EC2 t4g.small, ap-southeast-1]
     nginx[web: nginx] --> finga[finga: account, character,<br/>item, world, social]
     finga --> pg[(Postgres)]
-    obs[Alloy, Mimir, Loki,<br/>Tempo, Grafana]
+    obs[Alloy, Mimir, Loki,<br/>Tempo, Grafana: off by default]
   end
   gha[GitHub Actions] -->|OIDC| ecr[(ECR images)]
   gha -->|bundle| s3[(S3 releases<br/>and backups)]
@@ -25,7 +25,7 @@ flowchart LR
 | Compose files, nginx TLS include, deploy scripts | `infra/` as a tarball in S3, one per SHA | The deploy logic always matches the release it deploys |
 | Postgres and Grafana passwords, Origin CA key and cert, nginx real-IP list | SSM Parameter Store (SecureString) | Nothing secret in the repo or the images |
 | Postgres data | A Docker volume on the instance's encrypted EBS volume | Nightly `pg_dump` to S3 and daily EBS snapshots |
-| Grafana | `127.0.0.1:3000` on the instance | Logs in as `admin` with the password from SSM (`env/FINGA_GRAFANA_PASSWORD`), and stays on loopback: reach it through an SSM tunnel |
+| Grafana (obs profile on) | `127.0.0.1:3000` on the instance | Logs in as `admin` with the password from SSM (`env/FINGA_GRAFANA_PASSWORD`), and stays on loopback: reach it through an SSM tunnel |
 
 Nothing listens to the internet except nginx on 443, and the security group lets only Cloudflare's ranges reach it.
 There is no SSH: you and CI reach the instance through SSM.
@@ -36,12 +36,13 @@ Roughly, in `ap-southeast-1`, on demand:
 
 | Item | Per month |
 |---|---|
-| `t4g.medium` (2 vCPU, 4 GB) | ~$31 |
-| 40 GB gp3 root volume | ~$4 |
+| `t4g.small` (2 vCPU, 2 GB) | ~$15.5 |
+| 20 GB gp3 root volume | ~$2 |
 | Public IPv4 (the Elastic IP) | ~$3.60 |
 | Snapshots, ECR, S3, alarms | ~$2 |
+| Budget with one stop action (the first two are free) | $0 |
 | Cloudflare (free plan) | $0 |
-| **Total** | **~$40** |
+| **Total** | **~$23** |
 
 Data to Cloudflare counts as internet egress, free for the first 100 GB a month. New accounts' Free Tier credits
 cover the first months. Choose the **Paid** plan at sign-up, though: a Free plan account closes when its credits or
@@ -50,7 +51,7 @@ its six months run out.
 ## Before you start
 
 - An AWS account, and the AWS CLI v2 signed in as an administrator: `aws configure sso` with IAM Identity Center,
-  not root keys. Set an AWS Budgets alert (say $20 and $50) while you are in the console.
+  not root keys.
 - The [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) for the AWS CLI.
 - Terraform 1.10 or newer, `jq`, and `gh` signed in to the repository.
 - A domain on Cloudflare, and an API token for its zone with **Zone · DNS · Edit**, **Zone · SSL and Certificates ·
@@ -65,8 +66,13 @@ its six months run out.
 
 ```bash
 terraform -chdir=infra/terraform/bootstrap init
-terraform -chdir=infra/terraform/bootstrap apply
+terraform -chdir=infra/terraform/bootstrap apply -var budget_email=you@example.com
 ```
+
+Bootstrap also creates the account's monthly cost budget, which `budget_email` hears about (`budget_limit_usd`
+defaults to 30). At 100% of the limit, prod's budget action stops the instance: the game goes down, and disk and data
+stay. Start it again from the console or with `aws ec2 start-instances` once you have looked at the bill. Billing data
+lags by hours, so this is a brake, not a hard cap.
 
 **2. Fill in the variables.** Copy `infra/terraform/envs/prod/terraform.tfvars.example` to `terraform.tfvars` and set
 `hostname` (e.g. `play.example.com`) and `cloudflare_zone_id`. Read `cloudflare_zone_settings` in `variables.tf`
@@ -82,6 +88,7 @@ cd infra/terraform/envs/prod
 terraform init -backend-config="bucket=$(terraform -chdir=../../bootstrap output -raw state_bucket)"
 terraform plan -out=tfplan    # read it: about 70 resources, all new
 terraform apply tfplan
+rm tfplan    # the plan file can hold secrets in plain text
 ```
 
 This creates the ECR repositories, the artifact bucket, the instance with its Elastic IP, the Cloudflare DNS record
@@ -141,6 +148,23 @@ one-time PIN login. If the account already had the one-time PIN login before, se
 Anything without a browser session is turned away while Access is on: the smoke test, load-test bots, `curl`.
 Run those against the host itself, or go public for the run.
 
+## Taking it down and bringing it back
+
+For a demo you create, show and tear down. Nothing is removable by default: the instance has termination
+protection, and the ECR repositories and the artifacts bucket refuse to delete what they hold.
+With `allow_destroy = true` the instance takes no daily disk snapshots, which destroy would leave behind.
+
+**Down:**
+
+1. Set `allow_destroy = true` in `terraform.tfvars` and `terraform apply` first: destroy reads those flags from the state.
+2. `terraform destroy`.
+3. `gh variable delete AWS_DEPLOY_ROLE_ARN`, so deploy skips itself rather than failing on every merge.
+
+**Kept:** the state bucket, Cloudflare, `terraform.tfvars` and GitHub's `production` environment.
+
+**Back:** `terraform apply`, then `../../gh-variables.sh .` (the instance ID is new), then Actions → deploy → Run
+workflow and approve it: that rebuilds the images. The database starts empty.
+
 ## How a deploy runs
 
 `deploy.yml` → `compose-release <sha>` (installed by user data) → `infra/deploy/deploy.sh deploy <sha>` from the
@@ -149,7 +173,7 @@ bundle:
 1. Reads SSM parameters under `/finga/prod`: `env/*` become Compose variables, `files/*` become files under
    `/opt/finga/shared/files` for the containers to mount.
 2. Logs in to ECR and pulls **every** image. A missing image fails the deploy here, before anything stops.
-3. Stops the game. The observability stack keeps running and collects the last logs and spans.
+3. Stops the game. The observability stack, when its profile is on, keeps running and collects the last logs and spans.
 4. Starts the release. The migrations run first, then the game, then nginx.
 5. Waits for every health check, then for `/readyz` and nginx over HTTPS. Only then does it point
    `/opt/finga/current` at the release.
@@ -280,13 +304,16 @@ Until that dump, `pg.sh restore latest` would pick the old world's, which the ne
 | Rate limits hit every player at once | nginx sees Cloudflare's addresses instead of clients': check `/opt/finga/shared/files/nginx/finga.d/realip.conf` exists |
 | The deploy fails at `pull` | An image for that SHA is missing: did the `server` and `web` jobs succeed? |
 | The deploy fails waiting for health | The deploy log prints the failing container and its last lines; the full log is in `/opt/finga/logs` |
-| A container of the observability stack keeps restarting | It hit its `mem_limit` in `compose.prod.yml`: raise it, or move to `t4g.large` |
+| A container of the observability stack keeps restarting | It hit its `mem_limit` in `compose.prod.yml`: raise it, or move to `t4g.medium` or larger |
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `obs.prod.yml` | Includes `../obs/compose.yml`, so the observability stack runs in the game's project, as locally it doesn't |
+| `obs.prod.yml` | Includes `../obs/compose.yml`, so the observability stack (off until `prod.env` sets `COMPOSE_PROFILES=obs`) runs in the game's project, as locally it doesn't |
+| `testers.sh` | Keeps the test accounts on production by hand: turns the admin API on for one run on the stack's network, runs the testers image, and always turns it off again, failing loudly if `:9200` still answers |
+| `testers-admin.yml` | The one override `testers.sh` adds: `FINGA_ADMIN_ENABLED` true. Never part of the deploy's `COMPOSE_FILE` |
+| `testers-check.sh` | CI: runs `testers.sh` against stand-ins and checks every ending restores the game |
 | `compose.prod.yml` | Overlay on `../docker-compose.yml`: ECR images, the database password, nginx's 443 and mounts, the observability stack under the `obs` profile, memory ceilings |
 | `prod.env` | Compose's settings (files, profiles) and the deploy's (health timeout, check URLs, units) |
 | `deploy.sh` | The deploy itself, and `finga-compose`. Generic: it knows Compose, SSM and ECR, not Finga |

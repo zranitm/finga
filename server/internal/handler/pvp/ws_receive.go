@@ -6,7 +6,7 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
 	"finga/internal/handler/transport"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 )
 
 // Queue is the pvp module as the client's messages call it.

@@ -2,13 +2,13 @@ package account
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 
 	"finga/internal/application/account"
 	model "finga/internal/model/account"
-	"finga/internal/shared/failure"
-	"finga/internal/shared/kernel"
+	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
 )
@@ -57,8 +57,8 @@ func TestEachGuardCallKeepsItsFields(t *testing.T) {
 func TestAGuardNamesAFailedValidate(t *testing.T) {
 	m := &accountFailing{err: kernel.ErrUnauthenticated}
 	_, err := NewGuard(m).Validate(t.Context(), "tok")
-	if p := failure.PublicOf(err); p != kernel.ErrUnauthenticated.Public() {
-		t.Fatalf("validate failed as %v, want %v", p, kernel.ErrUnauthenticated.Public())
+	if !errors.Is(err, kernel.ErrUnauthenticated) {
+		t.Fatalf("validate failed as %v, want %v", err, kernel.ErrUnauthenticated)
 	}
 }
 
