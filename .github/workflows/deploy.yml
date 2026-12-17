@@ -1,4 +1,4 @@
-# Ships main to production once ci passes on it: builds every image for that commit (the game, migrate and web
+# Ships main to production once ci passes on it: builds every image for that commit (the game, migrate, testers and web
 # ship together, all at one tag), uploads infra/ as the release bundle, and has the host deploy it through SSM Run Command.
 # Run it by hand to redeploy or roll back to a commit whose images ECR still keeps. It needs the repository
 # variables Terraform outputs (infra/terraform/gh-variables.sh) and does nothing until they exist.
@@ -48,7 +48,7 @@ jobs:
     needs: prepare
     strategy:
       matrix:
-        image: [finga, migrate] # stages of server/Dockerfile
+        image: [finga, migrate, testers] # stages of server/Dockerfile
     permissions:
       contents: read
       id-token: write

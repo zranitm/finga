@@ -42,3 +42,14 @@ func TestTheComposeNetworkOverridesTheAddresses(t *testing.T) {
 		t.Fatalf("got %+v", *cfg)
 	}
 }
+
+func TestAPasswordFromTheEnvironmentReplacesTheCommittedOne(t *testing.T) {
+	t.Setenv("FINGA_PASSWORD", "from-ssm-0123456789")
+	cfg, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Password != "from-ssm-0123456789" {
+		t.Fatalf("password %q, want the environment's", cfg.Password)
+	}
+}

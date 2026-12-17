@@ -19,6 +19,14 @@ import (
 
 func main() { os.Exit(run()) }
 
+// shown names the password for the report: the committed one is public, and one from FINGA_PASSWORD stays out of the output.
+func shown(password string) string {
+	if os.Getenv(host.EnvPrefix+"_PASSWORD") != "" {
+		return "the password in FINGA_PASSWORD"
+	}
+	return fmt.Sprintf("the password %q", password)
+}
+
 func run() int {
 	cfg, err := host.LoadConfig[config.Config](config.Dir)
 	if err != nil {
@@ -52,7 +60,7 @@ func run() int {
 	}
 
 	failed := 0
-	fmt.Printf("Test accounts on %s, each with the password %q:\n", cfg.Server, cfg.Password)
+	fmt.Printf("Test accounts on %s, each with %s:\n", cfg.Server, shown(cfg.Password))
 	for _, t := range testers {
 		did, err := s.keep(ctx, t)
 		if err != nil {

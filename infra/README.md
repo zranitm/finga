@@ -52,3 +52,11 @@ COMPOSE_PROJECT_NAME=trial FINGA_WEB_PORT=4174 FINGA_PORT=8081 \
 With `OBS=1` and `FINGA_GRAFANA_PORT=3001`, its observability stack is
 `trial-obs`, on `trial_default`, reading only `trial`'s logs. `make down` with
 the same `COMPOSE_PROJECT_NAME` removes that stack alone.
+
+## Test accounts on production
+
+`make testers` is for local stacks, and production keeps the game's admin API off. For a demo, run `terraform output
+-raw testers_command` and run its line after a fresh `terraform apply` and a deploy. It runs `deploy/testers.sh` on
+the instance: the game restarts with the admin API on, reachable only from the stack's network, the accounts are kept,
+and the game restarts again with the admin API off, failing loudly if `:9200` still answers. It is safe to rerun. Their
+password is not the README's: `terraform output -raw testers_password` prints the command that reads it from SSM.
