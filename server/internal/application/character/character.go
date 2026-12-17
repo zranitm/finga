@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log/slog"
 
-	adapter "finga/internal/adapter/character"
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -39,24 +38,21 @@ type useCases interface {
 	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 }
 
-// Items is the item module in the same process, as character creation calls it.
-type Items = adapter.Items
-
-// Deps are what the module is built from; Item grants a new character its starter items.
+// Deps are what the module is built from; Starter grants a new character its starter items.
 type Deps struct {
-	Calls  *facade.Calls  // traces, counts and times its facade calls
-	Logger *slog.Logger   // its lines, tagged with the module
-	Data   *gamedata.Data // classes, stat rules, the start town and skills
-	Item   Items
-	Store  Store // its persistence, which the wiring builds on the process's database
+	Calls   *facade.Calls  // traces, counts and times its facade calls
+	Logger  *slog.Logger   // its lines, tagged with the module
+	Data    *gamedata.Data // classes, stat rules, the start town and skills
+	Starter StarterItems
+	Store   Store // its persistence, which the wiring builds on the process's database
 }
 
 // New builds the module.
 func New(d Deps) (*Module, error) {
-	if d.Item == nil {
-		return nil, errors.New("character: give Item")
+	if d.Starter == nil {
+		return nil, errors.New("character: give Starter")
 	}
-	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Starter: adapter.NewStarter(d.Item), Logger: d.Logger})
+	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Starter: d.Starter, Logger: d.Logger})
 	return &Module{calls: d.Calls, svc: svc}, nil
 }
 

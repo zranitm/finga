@@ -67,7 +67,7 @@ A small helper, `pkg/facade`, wraps each method (`ctx, call := m.calls.Start(ctx
 
 ### Adapters
 
-A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (account, character, pvp and world have them; item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. A module imports another only at its facade, through its adapters.
+A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (account, character, pvp and world have them; item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. The wiring builds each adapter and hands it to the module as the interface the module defines (`character.Deps.Starter`, `world.Ports`, pvp's `WorldFeed` and `SocialFeed`), so no application imports an adapter, and `dependencies` shows who adapts what to whom.
 
 ### The transport
 

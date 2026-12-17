@@ -3,6 +3,7 @@ package dependencies
 import (
 	"context"
 
+	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
@@ -27,16 +28,16 @@ func buildPvp(
 	return build(ctx, h, rules, "pvp", withDatabase, func(p parts) (*pvp.Module, error) {
 		return pvp.New(
 			pvp.Deps{
-				Calls:     p.Calls,
-				Logger:    p.Logger,
-				Panics:    p.Panics,
-				Tasks:     p.Module,
-				Data:      data,
-				World:     maps,
-				Social:    parties,
-				Character: characters,
-				Items:     items,
-				Store:     repository.NewPostgres(p.Pool, p.DBMetrics),
+				Calls:      p.Calls,
+				Logger:     p.Logger,
+				Panics:     p.Panics,
+				Tasks:      p.Module,
+				Data:       data,
+				World:      adapter.NewWorld(maps),
+				Social:     adapter.NewSocial(parties, p.Panics),
+				Characters: adapter.NewCharacters(characters),
+				Items:      adapter.NewItems(items),
+				Store:      repository.NewPostgres(p.Pool, p.DBMetrics),
 			},
 		)
 	})

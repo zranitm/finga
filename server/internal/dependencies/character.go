@@ -3,6 +3,7 @@ package dependencies
 import (
 	"context"
 
+	adapter "finga/internal/adapter/character"
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
@@ -21,11 +22,11 @@ func buildCharacter(
 	return build(ctx, h, rules, "character", withDatabase, func(p parts) (*character.Module, error) {
 		return character.New(
 			character.Deps{
-				Calls:  p.Calls,
-				Logger: p.Logger,
-				Data:   data,
-				Item:   items,
-				Store:  repository.NewPostgres(p.Pool, p.DBMetrics),
+				Calls:   p.Calls,
+				Logger:  p.Logger,
+				Data:    data,
+				Starter: adapter.NewStarter(items),
+				Store:   repository.NewPostgres(p.Pool, p.DBMetrics),
 			},
 		)
 	})

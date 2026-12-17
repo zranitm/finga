@@ -3,7 +3,6 @@ package world
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -16,7 +15,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
-	adapter "finga/internal/adapter/world"
 	"finga/internal/application/world/holds"
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
@@ -81,15 +79,13 @@ type Deps struct {
 	Config     config.World
 	Data       *gamedata.Data
 	ID         string // random per process start: the party copy watches under it
-	Character  adapter.CharacterModule
-	Item       adapter.ItemModule
-	Social     adapter.SocialModule
+	Ports      Ports
 }
 
-// ports are the other modules as the world's application calls them.
-type ports struct {
-	social    party.Social
-	equipment interface {
+// Ports are the other modules as the world's application calls them, each behind the interface of the one who calls it.
+type Ports struct {
+	Social    party.Social
+	Equipment interface {
 		instance.Equipment
 		instance.HandIns
 		instance.Wallet
@@ -102,30 +98,10 @@ type ports struct {
 		game.HandedIns
 		game.Wardrobe
 	}
-	loot       loot.Items
-	saver      game.Saver
-	characters game.Characters
-	starter    game.Starter
-}
-
-// portsOf adapts the other modules d gives.
-func (d Deps) portsOf(rec *panics.Recorder) (ports, error) {
-	if d.Character == nil || d.Item == nil || d.Social == nil {
-		return ports{}, errors.New("world: give Character, Item and Social")
-	}
-	return ports{
-		social: adapter.NewSocial(
-			d.Social,
-			rec,
-		),
-		equipment: adapter.NewEquipment(d.Item),
-		loot:      adapter.NewLoot(d.Item),
-		saver: adapter.NewSaver(
-			d.Character,
-		),
-		characters: adapter.NewCharacters(d.Character),
-		starter:    adapter.NewStarter(d.Item),
-	}, nil
+	Loot       loot.Items
+	Saver      game.Saver
+	Characters game.Characters
+	Starter    game.Starter
 }
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
@@ -143,12 +119,9 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
-	others, err := d.portsOf(rec)
-	if err != nil {
-		return nil, err
-	}
-	parties := party.NewCopy(party.Deps{Social: others.social, Logger: log}, party.Options{World: d.ID})
-	equipment := others.equipment
+	others := d.Ports
+	parties := party.NewCopy(party.Deps{Social: others.Social, Logger: log}, party.Options{World: d.ID})
+	equipment := others.Equipment
 	held := holds.New()
 	outcomes := newResults(func(r model.MatchResult) {
 		log.ErrorContext(
@@ -167,7 +140,7 @@ func New(d Deps) (*Module, error) {
 		NewRoll:      newRoll,
 		Now:          time.Now,
 		Observer:     meters,
-		Items:        others.loot,
+		Items:        others.Loot,
 		Batches:      meters,
 		Equipment:    equipment,
 		HandIns:      equipment,
@@ -184,9 +157,9 @@ func New(d Deps) (*Module, error) {
 		ItemCalls:    itemCalls,
 		Parties:      parties,
 		Traces:       d.Traces,
-		Saver:        others.saver,
-		Characters:   others.characters,
-		Starter:      others.starter,
+		Saver:        others.Saver,
+		Characters:   others.Characters,
+		Starter:      others.Starter,
 		Panics:       rec,
 		Logger:       log,
 		SaveObserver: meters,

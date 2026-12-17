@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"finga/config"
-	adapter "finga/internal/adapter/world"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
@@ -18,7 +17,7 @@ import (
 	"finga/pkg/observability/tracing"
 )
 
-// built is what world.New answers for a tick of hz over the game's own data; the other modules are never called while it builds.
+// built is what world.New answers for a tick of hz over the game's own data; no other module is called while it builds.
 func built(t *testing.T, hz int) error {
 	t.Helper()
 	h, err := host.New(
@@ -66,9 +65,7 @@ func built(t *testing.T, hz int) error {
 		Config:     cfg,
 		Data:       data,
 		ID:         "w",
-		Character:  struct{ adapter.CharacterModule }{},
-		Item:       struct{ adapter.ItemModule }{},
-		Social:     struct{ adapter.SocialModule }{},
+		Ports:      world.Ports{},
 	})
 	return err
 }

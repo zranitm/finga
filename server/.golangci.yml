@@ -181,6 +181,12 @@ linters:
               desc: application declares its Store; the repository implements it, and the wiring connects them
             - pkg: finga/internal/handler
               desc: the handler calls application, never the reverse
+        # An application, its facade and tests too, never imports an adapter: the wiring builds each adapter and hands it to the module as the interface the module itself defines.
+        layer-application-adapters:
+          files: ["**/internal/application/**"]
+          deny:
+            - pkg: finga/internal/adapter
+              desc: the wiring builds the adapters and hands them to the module
         layer-repository:
           files: ["**/internal/repository/**"]
           deny:

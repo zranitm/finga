@@ -13,6 +13,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
+	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
@@ -111,9 +112,14 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 		Config:     cfg.World,
 		Data:       data,
 		ID:         uuidv7.NewString(),
-		Character:  characters,
-		Item:       f,
-		Social:     parties,
+		Ports: world.Ports{
+			Social:     adapter.NewSocial(parties, m.Panics),
+			Equipment:  adapter.NewEquipment(f),
+			Loot:       adapter.NewLoot(f),
+			Saver:      adapter.NewSaver(characters),
+			Characters: adapter.NewCharacters(characters),
+			Starter:    adapter.NewStarter(f),
+		},
 	})
 	if err != nil {
 		return err
