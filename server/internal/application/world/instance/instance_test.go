@@ -341,7 +341,8 @@ func TestAFloodedInboxCarriesOverToTheNextTick(t *testing.T) {
 	})
 }
 
-func TestInputQueueAppliesOnePerTick(t *testing.T) {
+// A queue deeper than inputKeep runs two inputs a tick while the hold has left credit, in order and none dropped; a shorter one runs one.
+func TestInputQueueAppliesInOrder(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		x, z := worldtest.TownSpawn(t, data)
@@ -355,7 +356,7 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 		time.Sleep(25 * worldtest.TickInterval) // land and settle
 		synctest.Wait()
 
-		{ // three inputs arriving in one tick are applied over the next three ticks
+		{ // three inputs arriving in one tick: the first two run in the next, the third in the one after
 			start, _ := s.Own(p.ID)
 			_ = inst.Input(p.ID, 1, sim.Input{Right: true}, 0)
 			_ = inst.Input(p.ID, 2, sim.Input{Right: true}, 0)
@@ -370,16 +371,16 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 				xs = append(xs, v.State.X)
 			}
 			perTick := 3 * newPace(data).WalkSpeed * data.Movement().Dt
-			if acks[0] != 1 || acks[1] != 2 || acks[2] != 3 {
-				t.Fatalf("acks %v, want 1 2 3", acks)
+			if acks[0] != 2 || acks[1] != 3 || acks[2] != 3 {
+				t.Fatalf("acks %v, want 2 3 3", acks)
 			}
-			if !near(xs[0], start.State.X+perTick) || !near(xs[1], start.State.X+2*perTick) ||
+			if !near(xs[0], start.State.X+2*perTick) || !near(xs[1], start.State.X+perTick) ||
 				!near(xs[2], start.State.X+perTick) {
-				t.Fatalf("xs %v from %v: want right, right, left one tick each", xs, start.State.X)
+				t.Fatalf("xs %v from %v: want right and right, then left", xs, start.State.X)
 			}
 		}
 
-		{ // six queued inputs are cut to the newest two
+		{ // six queued inputs: two a tick while the queue is deeper than two, then one
 			for seq := uint32(10); seq <= 15; seq++ {
 				_ = inst.Input(p.ID, seq, sim.Input{}, 0)
 			}
@@ -389,8 +390,8 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 				synctest.Wait()
 				acks = append(acks, s.Last().AckSeq)
 			}
-			if acks[0] != 14 || acks[1] != 15 || acks[2] != 15 {
-				t.Fatalf("acks %v, want 14 15 15: the oldest four were dropped", acks)
+			if acks[0] != 11 || acks[1] != 13 || acks[2] != 14 {
+				t.Fatalf("acks %v, want 11 13 14: none dropped, two a tick down to a queue of two", acks)
 			}
 		}
 
@@ -398,7 +399,7 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 			_ = inst.Input(p.ID, 20, sim.Input{Right: true}, 0)
 			_ = inst.Input(p.ID, 20, sim.Input{Left: true}, 0)
 			_ = inst.Input(p.ID, 21, sim.Input{}, 0)
-			time.Sleep(2 * worldtest.TickInterval)
+			time.Sleep(3 * worldtest.TickInterval)
 			synctest.Wait()
 			if s.Last().AckSeq != 21 {
 				t.Fatalf("ack %d, want 21: the duplicate did not take a tick of its own", s.Last().AckSeq)
@@ -407,8 +408,8 @@ func TestInputQueueAppliesOnePerTick(t *testing.T) {
 	})
 }
 
-// fedInputs joins a player and, before each of ticks ticks, sends arrive(n) inputs, numbered on from the last: after each tick, how many sent the world hasn't stepped yet, and the numbers its acks skipped.
-func fedInputs(t *testing.T, ticks int, arrive func(n int) int) (leads []int, skipped []uint32) {
+// walkedInputs joins a player and, before each of ticks ticks, sends arrive(n) Right inputs, numbered on from the last. It returns the ack and the state the world told after each tick, and want[k], the state after the first k inputs, each stepped in order as the client predicts it.
+func walkedInputs(t *testing.T, ticks int, arrive func(n int) int) (acks []uint32, got []sim.State, want []sim.State) {
 	synctest.Test(t, func(t *testing.T) {
 		data := worldtest.LoadData(t)
 		x, z := worldtest.TownSpawn(t, data)
@@ -421,41 +422,67 @@ func fedInputs(t *testing.T, ticks int, arrive func(n int) int) (leads []int, sk
 		}
 		time.Sleep(25 * worldtest.TickInterval) // land and settle
 		synctest.Wait()
-		var sent, acked uint32
+		start, _ := s.Own(p.ID)
+		right := sim.Input{Right: true}
+		var sent uint32
 		for n := range ticks {
 			for range arrive(n) {
 				sent++
-				_ = inst.Input(p.ID, sent, sim.Input{}, 0)
+				_ = inst.Input(p.ID, sent, right, 0)
 			}
 			time.Sleep(worldtest.TickInterval)
 			synctest.Wait()
-			ack := s.Last().AckSeq
-			for seq := acked + 1; seq < ack; seq++ {
-				skipped = append(skipped, seq)
+			v, _ := s.Own(p.ID)
+			acks, got = append(acks, s.Last().AckSeq), append(got, v.State)
+		}
+		geom, params, state := worldtest.Town(data).Geometry, newPace(data), start.State
+		want = []sim.State{state}
+		for range sent {
+			for range 3 {
+				state = sim.Step(state, right, geom, params)
 			}
-			acked = max(acked, ack)
-			leads = append(leads, int(sent-acked))
+			want = append(want, state)
 		}
 	})
-	return leads, skipped
+	return acks, got, want
 }
 
-// A lead a hitch built drains: four inputs at once, then one a tick, keep their lead of three for a second, then lose their oldest a tick till the queue holds two.
-func TestALastingInputLeadDrains(t *testing.T) {
-	leads, skipped := fedInputs(t, 60, func(n int) int { return map[bool]int{true: 4, false: 1}[n == 0] })
-	if slices.Max(leads[:20]) != 3 || slices.Min(leads[:20]) != 3 {
-		t.Fatalf("leads %v over the first second; want 3 throughout, nothing dropped yet", leads[:20])
-	}
-	if leads[21] != 1 || len(skipped) != 2 {
-		t.Fatalf("leads %v, skipped %v; want a lead of 1 by 1.1 s, two inputs dropped", leads[:24], skipped)
-	}
-	if slices.Max(leads[21:]) != 1 {
-		t.Fatalf("leads %v after draining; want 1 from then on", leads[21:])
+// everyAckedInputIsStepped checks that after each tick the world's state is the one stepping the inputs up to its ack, in order, gives: none of the inputs the client predicted was dropped.
+func everyAckedInputIsStepped(t *testing.T, acks []uint32, got, want []sim.State) {
+	t.Helper()
+	for n, ack := range acks {
+		if got[n] != want[ack] {
+			t.Fatalf("tick %d, ack %d (acks %v): state %+v, want %+v", n, ack, acks, got[n], want[ack])
+		}
 	}
 }
 
-// Input that comes steadily, or in a jitter whose lead drops to inputKeep or under within each second, never loses an input.
-func TestSteadyOrJitteryInputIsNeverDrained(t *testing.T) {
+// A stutter's gap, then the burst of inputs it held back, then steady input: the world holds the player still through the gap, then runs two inputs a tick till it has caught up. Each ack's state is the client's, and nothing is dropped, though the queue stays deeper than inputKeep for over a second.
+func TestABurstAfterAGapIsCaughtUpInOrder(t *testing.T) {
+	acks, got, want := walkedInputs(t, 60, func(n int) int {
+		switch {
+		case n >= 6 && n < 10:
+			return 0
+		case n == 10:
+			return 4
+		}
+		return 1
+	})
+	everyAckedInputIsStepped(t, acks, got, want)
+	if last, ack := len(want)-1, int(acks[len(acks)-1]); last-ack > 2 { // inputKeep: 100 ms
+		t.Fatalf("ack %d at the end of %d inputs: the world did not catch up", ack, last)
+	}
+	caught := false
+	for n := 11; n < len(acks); n++ {
+		caught = caught || acks[n] == acks[n-1]+2
+	}
+	if !caught {
+		t.Fatalf("acks %v: the burst was stepped one a tick, not caught up", acks)
+	}
+}
+
+// Input that comes steadily, or in a jitter, never loses an input: every ack's state is the client's.
+func TestSteadyOrJitteryInputIsNeverDropped(t *testing.T) {
 	for _, c := range []struct {
 		name   string
 		arrive func(n int) int
@@ -464,18 +491,26 @@ func TestSteadyOrJitteryInputIsNeverDrained(t *testing.T) {
 		{"one a tick, two ahead", func(n int) int { return map[bool]int{true: 2, false: 1}[n == 0] }},
 		{"none, then two", func(n int) int { return 2 * (n % 2) }},
 		{"three, then none twice", func(n int) int { return map[bool]int{true: 3, false: 0}[n%3 == 0] }},
-		{"three ahead, then none and two in turn", func(n int) int {
-			if n == 0 {
-				return 3
-			}
-			return 2 * ((n + 1) % 2) // the queue at three, then two, in turn
-		}},
+		{"four ahead, then steady", func(n int) int { return map[bool]int{true: 5, false: 1}[n == 0] }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if leads, skipped := fedInputs(t, 100, c.arrive); len(skipped) != 0 {
-				t.Fatalf("skipped %v over leads %v; want every input stepped", skipped, leads)
-			}
+			acks, got, want := walkedInputs(t, 100, c.arrive)
+			everyAckedInputIsStepped(t, acks, got, want)
 		})
+	}
+}
+
+// A client that sends two inputs a tick for two seconds walks no farther than one a tick plus the credit its hold earned: the extra ones queue, and the queue past a second is cut.
+func TestTwoInputsATickGainNoSpeed(t *testing.T) {
+	const ticks = 40
+	_, got, want := walkedInputs(t, ticks, func(int) int { return 2 })
+	reach := func(s sim.State) float64 { return math.Hypot(s.X-want[0].X, s.Z-want[0].Z) }
+	earned := ticks + int(250*time.Millisecond/worldtest.TickInterval) // the hold: five ticks of credit
+	if over, allowed := reach(got[ticks-1]), reach(want[earned]); over > allowed+1e-9 {
+		t.Fatalf("walked %.3f m in %d ticks, more than the %.3f m of %d inputs", over, ticks, allowed, earned)
+	}
+	if moved := reach(got[ticks-1]); moved < reach(want[ticks/2]) {
+		t.Fatalf("walked %.3f m, less than half the %d ticks' worth: the player did not move on", moved, ticks)
 	}
 }
 

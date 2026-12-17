@@ -325,7 +325,7 @@ They replace today's 30:
 
 ### The server and the client around it
 
-- **The server's input pipeline is unchanged:** the queue sorted by seq, the gap and backlog rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
+- **The server's input pipeline is unchanged:** the queue sorted by seq, the gap and catch-up rules, 3 sub-steps a tick, `ack_seq`, and `view` lag compensation.
 - **The client's `Predictor` is unchanged in shape:** history, replay, and paces. Its casting marks are already gone ([Combat feel](./combat-feel.md) section 15).
   - Its state type and `differs` gain z and the heading.
   - It resets past 0.125 m, today's 4 px threshold of `RESET_DISTANCE_PX` in metres.
@@ -336,7 +336,7 @@ As built in slice PR 7:
 - **Any difference resets.** A Delta's state that differs from the prediction in any field resets and replays: the sims run alike to the bit, so a difference is the world's own, a push or a blocker the client didn't see. The count shows in the `?fps` readout.
 - **Each input is predicted under its own seq,** read after `tickStart` sends it.
 - **A reset part way through a tick** takes the world's whole tick and steps it no further.
-- **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack. The mobs are listed in id order, as the world keeps them.
+- **The view the world blocks against:** an input blocks against the mobs at its view, held within the 8 frames the world keeps at the tick it runs it, as the world's `seen` does. That tick is one input a tick on from the last ack; a catch-up tick runs two, so the client's guess can be a tick late for the second, which matters only for a view at the edge of the 8 frames. The mobs are listed in id order, as the world keeps them.
 - **A reset is drawn as a shove.** The sim takes the world's state at once, but the drawn player eases from where they were drawn to it over 100 ms, fast at first. The first 3D playtest saw each knockback jump 0.5 m sideways and 0.27 m up in one frame, which read as a teleport.
 - **The keys outlive a map.** One `InputSender` serves every map, so a key held through a portal keeps walking on the other side.
 
@@ -346,6 +346,12 @@ As built after slice PR 8's playtest:
   - Four inputs at once, then one a tick, made a lead of 3 that lasted for as long as the input did. It now holds for 1 s, drops two inputs, and is down to 1 by 1.1 s.
   - Each input dropped while the player moves costs the client one reset, and none while they stand still.
   - Input whose queue falls to two or fewer within each second, steady or jittery, drops nothing.
+
+As built after a stutter dropped inputs on the live server:
+- **A stutter's burst is caught up, never dropped.** A 150 to 180 ms stutter starved the queue, the late inputs landed as a burst, and the lead rule above then dropped the oldest one a tick for a second; the client had predicted those steps, so each drop was a reset: the player felt pulled back.
+  - Each tick the world held a player still for want of input earns one credit, up to the hold's 5. A queue deeper than `inputKeep` runs its two oldest inputs in one tick, each with its own sub-steps, sprint, flight and climb ends and move marks, spending one credit. The state after every acked seq is the client's.
+  - The queue is cut to its newest two only past a second with no credit left: a client sending more than one input a tick walks no faster than one a tick plus the credit.
+  - The hold's step-on past 250 ms is unchanged: that is a real stall, and its own tests pin it.
 
 ## 6. Combat in 3D
 
