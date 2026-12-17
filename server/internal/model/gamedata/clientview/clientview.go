@@ -35,6 +35,7 @@ func Domains(d *gamedata.Data) []Domain {
 		{"maps", MapsOf(d)},
 		{"map-links", MapLinksOf(d)},
 		{"stats", StatsOf(d)},
+		{"grounds", GroundsOf(d)},
 	}
 }
 

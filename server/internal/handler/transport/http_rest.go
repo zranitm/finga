@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"finga/internal/application/account"
+	"finga/internal/model/kernel"
 
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -85,6 +86,21 @@ func Decode(c *gin.Context, v any) error {
 	}
 	writeBindError(c, err)
 	return err
+}
+
+// CharacterParam is the character the path's :id names. Whose it is the module decides with the caller's account,
+// answering another's CHARACTER_NOT_FOUND as it answers none. A malformed id is answered here and ok is false.
+func CharacterParam(c *gin.Context) (id kernel.CharacterID, ok bool) {
+	id, err := parseCharacterParam(c)
+	if err != nil {
+		WriteError(c, err)
+		return id, false
+	}
+	return id, true
+}
+
+func parseCharacterParam(c *gin.Context) (kernel.CharacterID, error) {
+	return kernel.ParseCharacterID(c.Param("id"))
 }
 
 // DecodeQuery reads the query string into v, which names what a request must carry with a `binding:"required"` tag; a field left out is MissingField.

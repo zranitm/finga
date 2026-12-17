@@ -131,7 +131,6 @@ jobs:
       context: web
       build-contexts: |
         server=server
-        gamedata=server/data
         errors=server/testdata/errors
         proto=server/api/proto
         api=server/api

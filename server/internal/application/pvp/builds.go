@@ -69,7 +69,7 @@ func (s *cases) SetBuild(
 	bar []string,
 	traits map[string]string,
 ) error {
-	ch, err := s.owned(ctx, account, id)
+	ch, err := s.d.Characters.Owned(ctx, account, id)
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ func (s *cases) SetBuild(
 
 // Profile is one of the account's characters' standing in each rated mode, and their arena build: the one they saved, or their world bar's copy.
 func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (Profile, error) {
-	ch, err := s.owned(ctx, account, id)
+	ch, err := s.d.Characters.Owned(ctx, account, id)
 	if err != nil {
 		return Profile{}, err
 	}
@@ -141,15 +141,6 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 	}
 	out.Build = b
 	return out, nil
-}
-
-// owned is one of the account's characters; another's is ErrNoCharacter, as none is.
-func (s *cases) owned(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (model.Character, error) {
-	ch, err := s.d.Characters.Character(ctx, id)
-	if err == nil && ch.Account != account {
-		return model.Character{}, kernel.ErrCharacterNotFound
-	}
-	return ch, err
 }
 
 // copied is the build of a character who saved none: their world bar's copy, as their class can use it; an unknown class has no skill, so its copy is empty.
