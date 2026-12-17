@@ -209,7 +209,7 @@ module "ci_build" {
   source = "../../modules/github-oidc-role"
 
   name                 = "${local.name}-ci-build"
-  subjects             = ["repo:${var.github_repository}:ref:refs/heads/${var.github_branch}"]
+  subjects             = ["${var.github_oidc_subject_prefix}:ref:refs/heads/${var.github_branch}"]
   create_oidc_provider = var.create_github_oidc_provider
   policy_json          = data.aws_iam_policy_document.ci_build.json
 }
@@ -218,7 +218,7 @@ module "ci_deploy" {
   source = "../../modules/github-oidc-role"
 
   name                 = "${local.name}-ci-deploy"
-  subjects             = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+  subjects             = ["${var.github_oidc_subject_prefix}:environment:${var.github_environment}"]
   create_oidc_provider = false
   oidc_provider_arn    = module.ci_build.oidc_provider_arn
   policy_json          = data.aws_iam_policy_document.ci_deploy.json

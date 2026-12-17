@@ -70,9 +70,10 @@ variable "cloudflare_account_id" {
   }
 }
 
-variable "github_repository" {
-  type    = string
-  default = "zranitm/finga"
+variable "github_oidc_subject_prefix" {
+  description = "GitHub's sub_claim_prefix for the repository, from `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`. The IDs are immutable, so a renamed or re-created repo of the same name can't assume the roles."
+  type        = string
+  default     = "repo:zranitm@153793568/finga@1429210583"
 }
 
 variable "github_branch" {
