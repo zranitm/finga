@@ -942,28 +942,28 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 	for name, diff := range map[string]func() []string{
 		"Equip": func() []string {
 			m := copytest.Match{Renames: callRenames(map[string]string{"Key": "Key", "Item": "ItemID", "EquipSlot": "EquipSlot", "Level": "Level", "Class": "Class", "Stats": "Stats"})}
-			return copytest.Diff(m, func(c model.EquipCall) sent[item.EquipRequest] {
+			return m.Diff(func(c model.EquipCall) sent[item.EquipRequest] {
 				_, _ = e.Equip(t.Context(), c)
 				return sent[item.EquipRequest]{last(f.actors), last(f.equips)}
 			})
 		},
 		"Unequip": func() []string {
 			m := copytest.Match{Renames: callRenames(map[string]string{"Key": "Key", "EquipSlot": "EquipSlot", "ToSlot": "ToSlot"})}
-			return copytest.Diff(m, func(c model.UnequipCall) sent[item.UnequipRequest] {
+			return m.Diff(func(c model.UnequipCall) sent[item.UnequipRequest] {
 				_, _ = e.Unequip(t.Context(), c)
 				return sent[item.UnequipRequest]{last(f.actors), last(f.unequips)}
 			})
 		},
 		"Use": func() []string {
 			m := copytest.Match{Renames: callRenames(map[string]string{"Key": "Key", "Item": "ItemID", "Template": "Template"})}
-			return copytest.Diff(m, func(c model.UseCall) sent[item.UseRequest] {
+			return m.Diff(func(c model.UseCall) sent[item.UseRequest] {
 				_, _, _ = e.Use(t.Context(), c)
 				return sent[item.UseRequest]{last(f.actors), last(f.uses)}
 			})
 		},
 		"HandIn": func() []string {
 			m := copytest.Match{Renames: callRenames(map[string]string{"Quest": "Quest", "Completion": "Completion", "Take": "Take", "Give": "Give", "Give.Template": "Give.TemplateID", "Pieces": "Pieces", "Gold": "Gold"})}
-			return copytest.Diff(m, func(c model.HandInCall) sent[item.HandInRequest] {
+			return m.Diff(func(c model.HandInCall) sent[item.HandInRequest] {
 				_, _ = e.HandIn(t.Context(), c)
 				return sent[item.HandInRequest]{last(f.actors), last(f.handIns)}
 			})
@@ -979,7 +979,7 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 					"Req.GoldCause":  "a gift moves no gold",
 				},
 			}
-			return copytest.Diff(m, func(c model.GiftCall) sent[item.AddRequest] {
+			return m.Diff(func(c model.GiftCall) sent[item.AddRequest] {
 				_, _ = e.Give(t.Context(), c)
 				return sent[item.AddRequest]{last(f.actors), last(f.adds)}
 			})
@@ -995,7 +995,7 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 					"Req.GoldCause":  "a gold line's, which TestLootCreditsAGoldLine checks",
 				},
 			}
-			return copytest.Diff(m, func(c model.GrantCall) sent[[]item.AddRequest] {
+			return m.Diff(func(c model.GrantCall) sent[[]item.AddRequest] {
 				_, _ = adapter.NewLoot(f).AddMany(t.Context(), c)
 				return sent[[]item.AddRequest]{last(f.actors), last(f.batches)}
 			})
@@ -1005,7 +1005,7 @@ func TestEachItemCallKeepsItsFields(t *testing.T) {
 				Owner kernel.CharacterID
 				Asked []model.Completion
 			}
-			return copytest.Diff(copytest.Match{}, func(a asked) any {
+			return (copytest.Match{}).Diff(func(a asked) any {
 				_, _ = e.HandedIn(t.Context(), a.Owner, a.Asked)
 				return struct {
 					Owner kernel.CharacterID
@@ -1077,21 +1077,21 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 	}
 	for name, diff := range map[string]func() []string{
 		"Equip": func() []string {
-			return copytest.Diff(equipped, func(r result) model.Equipped {
+			return equipped.Diff(func(r result) model.Equipped {
 				f.result = r.R
 				out, _ := e.Equip(t.Context(), model.EquipCall{})
 				return out
 			})
 		},
 		"Unequip": func() []string {
-			return copytest.Diff(equipped, func(r result) model.Equipped {
+			return equipped.Diff(func(r result) model.Equipped {
 				f.result = r.R
 				out, _ := e.Unequip(t.Context(), model.UnequipCall{})
 				return out
 			})
 		},
 		"Use": func() []string {
-			return copytest.Diff(inventory, func(r result) model.Inventory {
+			return inventory.Diff(func(r result) model.Inventory {
 				f.result = r.R
 				out, _, _ := e.Use(t.Context(), model.UseCall{})
 				return out
@@ -1104,7 +1104,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			handed.Renames["R.Pieces"] = "Pieces"
 			handed.Renames["R.Wallet"], handed.Renames["R.Wallet.Balance"], handed.Renames["R.Wallet.Delta"] = "Wallet", "Wallet.Balance", "Wallet.Delta"
 			handed.Computed = map[string]string{"Quest": "the call's", "Completion": "the call's"}
-			return copytest.Diff(handed, func(r result) model.HandedIn {
+			return handed.Diff(func(r result) model.HandedIn {
 				f.result = r.R
 				out, _ := e.HandIn(t.Context(), model.HandInCall{})
 				return out
@@ -1114,21 +1114,21 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			gift := unworn(slotsMatch(copytest.Match{}, "R", ""), "R")
 			delete(gift.Skip, "R.Look")
 			gift.Renames["R.Look"] = "Look"
-			return copytest.Diff(gift, func(r result) model.Gift {
+			return gift.Diff(func(r result) model.Gift {
 				f.result = r.R
 				out, _ := e.Give(t.Context(), model.GiftCall{})
 				return out
 			})
 		},
 		"SetLook": func() []string {
-			return copytest.Diff(copytest.Match{}, func(look item.Look) model.Look {
+			return (copytest.Match{}).Diff(func(look item.Look) model.Look {
 				f.result = item.Result{Look: &look}
 				out, _ := e.SetLook(t.Context(), model.LookCall{})
 				return out
 			})
 		},
 		"Look": func() []string {
-			return copytest.Diff(copytest.Match{}, func(look item.Look) model.Look {
+			return (copytest.Match{}).Diff(func(look item.Look) model.Look {
 				f.look = look
 				out, _ := e.Look(t.Context(), kernel.CharacterID{})
 				return out
@@ -1140,7 +1140,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			delete(m.Skip, "Result.Wallet")
 			m.Renames["Result.Pieces"] = "Pieces"
 			m.Renames["Result.Wallet"], m.Renames["Result.Wallet.Balance"], m.Renames["Result.Wallet.Delta"] = "Wallet", "Wallet.Balance", "Wallet.Delta"
-			return copytest.Diff(m, func(handed []item.HandedIn) []model.HandedIn {
+			return m.Diff(func(handed []item.HandedIn) []model.HandedIn {
 				f.handedIn = func([]item.Completion) []item.HandedIn { return handed }
 				out, _ := e.HandedIn(t.Context(), kernel.CharacterID{}, []model.Completion{{}})
 				return out
@@ -1152,7 +1152,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			for _, field := range []string{"ID", "Tab", "Slot", "Quantity", "EquipSlot"} {
 				m.Skip["Items."+field] = "the stats count what is worn by its template and roll"
 			}
-			return copytest.Diff(m, func(inv item.Inventory) model.Worn {
+			return m.Diff(func(inv item.Inventory) model.Worn {
 				f.inventory = inv
 				out, _ := e.Worn(t.Context(), kernel.CharacterID{})
 				return out
@@ -1175,7 +1175,7 @@ func TestEachItemAnswerKeepsItsFields(t *testing.T) {
 			m.Skip["Changed.Item.Owner"] = "the owner is the character the world asked for"
 			m.Computed = map[string]string{"Outcomes.Reason": "a refused drop's rule, which TestLootReadsEachDropsAnswer reads", "Outcomes.Wallet": "a gold line's, which TestLootCreditsAGoldLine checks"}
 			m.Enums = map[reflect.Type]any{reflect.TypeFor[model.GrantKind](): model.GrantReplayed}
-			return copytest.Diff(m, func(b batch) model.Granted {
+			return m.Diff(func(b batch) model.Granted {
 				f.batch = item.Batch{Outcomes: []item.Outcome{{Replayed: true, Result: b.Replayed.R}}, Changed: b.Changed, Revision: b.Revision}
 				out, _ := adapter.NewLoot(f).AddMany(t.Context(), model.GrantCall{})
 				return out

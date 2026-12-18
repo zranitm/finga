@@ -709,6 +709,6 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 
 // inventoryOf is the inventory part a Welcome carries, which the test's item module reads as a string.
 func inventoryOf(w *model.Welcome) string {
-	inv, _ := model.Part[string](w.Parts)
+	inv, _ := w.Parts.Of[string]()
 	return inv
 }

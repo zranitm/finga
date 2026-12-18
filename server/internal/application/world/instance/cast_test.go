@@ -103,7 +103,7 @@ func caster(x float64) model.Player {
 // energiesTold is each energy the player's frames told, in order.
 func energiesTold(s *worldtest.Sink) []int {
 	var out []int
-	for _, d := range eventsOf[worldtest.Delta](s) {
+	for _, d := range s.Of[worldtest.Delta]() {
 		if d.Energy != nil {
 			out = append(out, *d.Energy)
 		}
@@ -178,11 +178,11 @@ func TestASkillIsRefused(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				used, told := len(eventsOf[model.SkillUsed](s)), energiesTold(s)
+				used, told := len(s.Of[model.SkillUsed]()), energiesTold(s)
 				if err := cast(inst, p.ID, tc.skill); !errors.Is(err, tc.want) {
 					t.Fatalf("err = %v, want %v", err, tc.want)
 				}
-				if len(eventsOf[model.SkillUsed](s)) != used {
+				if len(s.Of[model.SkillUsed]()) != used {
 					t.Fatal("a refused skill was used")
 				}
 				if got := energiesTold(s); !slices.Equal(got, told) {
@@ -276,7 +276,7 @@ func TestStrikeHitsWithItsPowerUpToItsTargets(t *testing.T) {
 					t.Fatalf("hit %v; want %d mobs once each", hit, tc.hits)
 				}
 				stage := map[int]int{1: 0, 25: 2}[tc.points]
-				for _, sk := range [][]model.SkillUsed{eventsOf[model.SkillUsed](s), eventsOf[model.SkillUsed](watcher)} {
+				for _, sk := range [][]model.SkillUsed{s.Of[model.SkillUsed](), watcher.Of[model.SkillUsed]()} {
 					if len(sk) != 1 || sk[0].Caster != p.ID || sk[0].Skill != "strike" || sk[0].Stage != stage ||
 						sk[0].Aim != 0 {
 						t.Fatalf("skills used %+v", sk)
@@ -286,7 +286,7 @@ func TestStrikeHitsWithItsPowerUpToItsTargets(t *testing.T) {
 				if got := energiesTold(s); !slices.Equal(got, []int{10, 8}) {
 					t.Fatalf("energy told %v, want 10 at the join and 8 once Strike's 2 are spent", got)
 				}
-				if changed := eventsOf[model.StatsChanged](s); len(changed) != 0 {
+				if changed := s.Of[model.StatsChanged](); len(changed) != 0 {
 					t.Fatalf("stats changed %+v, want none: the energy rides the frame", changed)
 				}
 			})

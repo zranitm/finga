@@ -11,9 +11,9 @@ import (
 // Encoders registers the encoders of the pushes the module owns.
 func Encoders(e *transport.Encoders) error {
 	return errors.Join(
-		transport.Encode(e, func(p social.ChatLine) any { return chatLine(p) }),
-		transport.Encode(e, func(p social.Invited) any { return invited(p) }),
-		transport.Encode(e, func(p social.PartyState) any { return partyState(p) }),
+		e.Encode(func(p social.ChatLine) any { return chatLine(p) }),
+		e.Encode(func(p social.Invited) any { return invited(p) }),
+		e.Encode(func(p social.PartyState) any { return partyState(p) }),
 	)
 }
 

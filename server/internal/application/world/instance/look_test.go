@@ -61,7 +61,7 @@ func setLook(inst *instance.Instance, id kernel.CharacterID, key string, look mo
 
 // joinedIn is the look s's snapshot showed id in.
 func joinedIn(s *worldtest.Sink, id kernel.CharacterID) model.Look {
-	for _, snap := range eventsOf[model.Snapshot](s) {
+	for _, snap := range s.Of[model.Snapshot]() {
 		for _, v := range snap.Players {
 			if v.ID == id {
 				return v.Look
@@ -179,7 +179,7 @@ func TestAPromotionWearsTheLookItsGiftLeft(t *testing.T) {
 		if got := gifts.called(); len(got) != 1 || got[0].Promotes != "warrior" {
 			t.Fatalf("gifts %+v, want one naming the Warrior", got)
 		}
-		for _, d := range eventsOf[worldtest.Delta](s) {
+		for _, d := range s.Of[worldtest.Delta]() {
 			for _, v := range d.Players {
 				if v.ID == p.ID && v.Class == "warrior" && v.Look != gifts.answer.Look {
 					t.Fatalf("the first view as a Warrior shows %+v, want the gift's %+v", v.Look, gifts.answer.Look)

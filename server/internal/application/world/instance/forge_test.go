@@ -67,7 +67,7 @@ func TestAForgeTryAppliesTheNewStatsTheGoldAndTheOutcome(t *testing.T) {
 			Outcome: model.Enhanced{Item: weapon.ID, Result: "succeeded", From: 14, To: 15, Chance: 10, Roll: 3},
 		}}
 		f, p, s := forgeRun(t, eq, "willowbrook_blacksmith")
-		before := eventsOf[model.StatsChanged](s)
+		before := s.Of[model.StatsChanged]()
 		done := f.try(p, "willowbrook_blacksmith", 14)
 		tick(4)
 		if err := <-done; err != nil {
@@ -76,24 +76,24 @@ func TestAForgeTryAppliesTheNewStatsTheGoldAndTheOutcome(t *testing.T) {
 		if c := eq.enhances[0]; c.Character != p.ID || c.Account != p.Account || c.Key != "k-1" || c.At != 14 {
 			t.Fatalf("call %+v; want the try as sent, for this character", c)
 		}
-		stats := eventsOf[model.StatsChanged](s)
+		stats := s.Of[model.StatsChanged]()
 		if len(stats) != len(before)+1 || stats[len(stats)-1].Sheet == nil ||
 			stats[len(stats)-1].Sheet.DerivedWorn.PhysicalAttack != 10+6 { // +15's 65% of a rolled 10, rounded down
 			t.Fatalf("stats changes %+v; want the +15 sword's 16 attack as the equipment's share", stats)
 		}
-		wallet := eventsOf[model.WalletChanged](s)
+		wallet := s.Of[model.WalletChanged]()
 		if len(wallet) != 1 || wallet[0].Balance != 900 || wallet[0].Delta != -20 || wallet[0].Cause != "enhance" ||
 			wallet[0].Revision != 7 {
 			t.Fatalf("wallet changes %+v", wallet)
 		}
-		out := eventsOf[model.Enhanced](s)
+		out := s.Of[model.Enhanced]()
 		if len(out) != 1 || out[0].Item != weapon.ID || out[0].Result != "succeeded" || out[0].From != 14 ||
 			out[0].To != 15 ||
 			out[0].Chance != 10 ||
 			out[0].Roll != 3 {
 			t.Fatalf("outcomes %+v", out)
 		}
-		inv := eventsOf[model.InventoryChanged](s)
+		inv := s.Of[model.InventoryChanged]()
 		if len(inv) != 1 || len(inv[0].Slots) != 1 || len(inv[0].Equipment) != 1 ||
 			inv[0].Equipment[0].Item.Enhancement != 15 {
 			t.Fatalf("inventory changes %+v; want the stones' slot and the weapon at +15", inv)
@@ -126,15 +126,15 @@ func TestABrokenWeaponLeavesThePlayerUnarmed(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		stats := eventsOf[model.StatsChanged](s)
+		stats := s.Of[model.StatsChanged]()
 		if got := stats[len(stats)-1]; got.Sheet == nil || got.Sheet.DerivedWorn.PhysicalAttack != 0 {
 			t.Fatalf("stats %+v; want nothing worn", got)
 		}
-		inv := eventsOf[model.InventoryChanged](s)
+		inv := s.Of[model.InventoryChanged]()
 		if len(inv) != 1 || len(inv[0].Equipment) != 1 || inv[0].Equipment[0].Item != nil {
 			t.Fatalf("inventory changes %+v; want the weapon slot emptied", inv)
 		}
-		if out := eventsOf[model.Enhanced](s); len(out) != 1 || out[0].Result != "broken" || out[0].BreakRoll == nil {
+		if out := s.Of[model.Enhanced](); len(out) != 1 || out[0].Result != "broken" || out[0].BreakRoll == nil {
 			t.Fatalf("outcomes %+v", out)
 		}
 	})
@@ -152,7 +152,7 @@ func TestOnlyABlacksmithWithinReachForges(t *testing.T) {
 				t.Errorf("%s: %v; want ErrNpcOutOfReach", name, err)
 			}
 		}
-		if n := len(eq.enhances); n != 0 || len(eventsOf[model.Enhanced](s)) != 0 {
+		if n := len(eq.enhances); n != 0 || len(s.Of[model.Enhanced]()) != 0 {
 			t.Fatalf("%d calls reached the item module; want none", n)
 		}
 	})
@@ -169,11 +169,11 @@ func TestARefusedForgeTryChangesNothing(t *testing.T) {
 			t.Fatalf("%v; want ErrNotEnoughGold", err)
 		}
 		if n := len(
-			eventsOf[model.WalletChanged](s),
+			s.Of[model.WalletChanged](),
 		) + len(
-			eventsOf[model.Enhanced](s),
+			s.Of[model.Enhanced](),
 		) + len(
-			eventsOf[model.InventoryChanged](s),
+			s.Of[model.InventoryChanged](),
 		); n != 0 {
 			t.Fatalf("%d changes told after a refusal", n)
 		}

@@ -20,7 +20,7 @@ func NewEncoders() *Encoders {
 }
 
 // Encode registers f as the encoder of every push of type T; a second encoder for T is an error, so no push is encoded by whichever handler registered last.
-func Encode[T any](e *Encoders, f func(T) any) error {
+func (e *Encoders) Encode[T any](f func(T) any) error {
 	t := reflect.TypeFor[T]()
 	if _, dup := e.byType[t]; dup {
 		return fmt.Errorf("transport: a second encoder for the push %s", t)
@@ -38,9 +38,9 @@ func (e *Encoders) WelcomeFields(fill func(w model.Welcome, out *clientv1.Welcom
 }
 
 // WelcomeSection registers a module's part of the Welcome: fill sets the fields of out that the module owns, from its part, the T the connection flows put in the Welcome. A Welcome without one is an error, and is not sent. The sections run in the order they were registered.
-func WelcomeSection[T any](e *Encoders, fill func(w model.Welcome, part T, out *clientv1.Welcome)) {
+func (e *Encoders) WelcomeSection[T any](fill func(w model.Welcome, part T, out *clientv1.Welcome)) {
 	e.welcome = append(e.welcome, func(w model.Welcome, out *clientv1.Welcome) error {
-		part, ok := model.Part[T](w.Parts)
+		part, ok := w.Parts.Of[T]()
 		if !ok {
 			return fmt.Errorf("transport: the Welcome has no %s part", reflect.TypeFor[T]())
 		}
@@ -50,9 +50,9 @@ func WelcomeSection[T any](e *Encoders, fill func(w model.Welcome, part T, out *
 }
 
 // OptionalWelcomeSection is a WelcomeSection for a part the Welcome may lack, which leaves its fields empty.
-func OptionalWelcomeSection[T any](e *Encoders, fill func(w model.Welcome, part T, out *clientv1.Welcome)) {
+func (e *Encoders) OptionalWelcomeSection[T any](fill func(w model.Welcome, part T, out *clientv1.Welcome)) {
 	e.welcome = append(e.welcome, func(w model.Welcome, out *clientv1.Welcome) error {
-		if part, ok := model.Part[T](w.Parts); ok {
+		if part, ok := w.Parts.Of[T](); ok {
 			fill(w, part, out)
 		}
 		return nil

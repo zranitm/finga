@@ -11,15 +11,15 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	f := &fakeCases{}
 	m := newModule(t, f)
 	for name, got := range map[string][]string{
-		"accountOf":      copytest.Diff(copytest.Match{}, accountOf),
-		"settingsOf":     copytest.Diff(copytest.Match{}, settingsOf),
-		"Settings.model": copytest.Diff(copytest.Match{}, Settings.model),
-		"Principal":      copytest.Diff(copytest.Match{}, func(p model.Principal) Principal { return Principal(p) }),
-		"Register": copytest.Diff(copytest.Match{}, func(c Credentials) RegisterInput {
+		"accountOf":      (copytest.Match{}).Diff(accountOf),
+		"settingsOf":     (copytest.Match{}).Diff(settingsOf),
+		"Settings.model": (copytest.Match{}).Diff(Settings.model),
+		"Principal":      (copytest.Match{}).Diff(func(p model.Principal) Principal { return Principal(p) }),
+		"Register": (copytest.Match{}).Diff(func(c Credentials) RegisterInput {
 			_, _ = m.Register(t.Context(), c)
 			return f.in.(RegisterInput)
 		}),
-		"Login": copytest.Diff(copytest.Match{}, func(c Credentials) LoginInput {
+		"Login": (copytest.Match{}).Diff(func(c Credentials) LoginInput {
 			_, _ = m.Login(t.Context(), c)
 			return f.in.(LoginInput)
 		}),

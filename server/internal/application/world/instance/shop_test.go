@@ -169,7 +169,7 @@ func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 			return inst.ShopBuy(context.Background(), p.ID, "c1", "willowbrook_shopkeeper", "k-1", "red_potion", 3)
 		})
 		tick(3)
-		if n := len(eventsOf[model.WalletChanged](s)); n != 0 {
+		if n := len(s.Of[model.WalletChanged]()); n != 0 {
 			t.Fatalf("%d wallet changes before the item module answered", n)
 		}
 		close(shops.gate)
@@ -182,7 +182,7 @@ func TestABuyIsMadeOnceTheShopCheckedAndTheItemModuleAnswers(t *testing.T) {
 			c.Quantity != 3 {
 			t.Fatalf("call %+v", c)
 		}
-		inv, wallet := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s)
+		inv, wallet := s.Of[model.InventoryChanged](), s.Of[model.WalletChanged]()
 		if len(inv) != 1 || inv[0].Revision != 9 || inv[0].Slots[0].Item.Quantity != 3 {
 			t.Fatalf("inventory changes %+v", inv)
 		}
@@ -220,7 +220,7 @@ func TestASaleAndABuyBackGoToTheItemModuleAsSent(t *testing.T) {
 			shops.calls[1].Key != "k-2" {
 			t.Fatalf("calls %v %+v", shops.kinds, shops.calls)
 		}
-		if n := len(eventsOf[model.WalletChanged](s)); n != 2 {
+		if n := len(s.Of[model.WalletChanged]()); n != 2 {
 			t.Fatalf("%d wallet changes, want 2", n)
 		}
 	})
@@ -302,7 +302,7 @@ func TestAShopCallTheItemModuleRefusesTellsThePlayerNothingMore(t *testing.T) {
 		if err := <-done; !errors.Is(err, kernel.ErrNotEnoughGold) {
 			t.Fatalf("err = %v, want ErrNotEnoughGold", err)
 		}
-		if n := len(eventsOf[model.WalletChanged](s)) + len(eventsOf[model.InventoryChanged](s)); n != 0 {
+		if n := len(s.Of[model.WalletChanged]()) + len(s.Of[model.InventoryChanged]()); n != 0 {
 			t.Fatalf("%d changes told after a refusal", n)
 		}
 	})
@@ -398,12 +398,12 @@ func TestAMarketBuyIsAppliedAndItsSellerIsTold(t *testing.T) {
 			c.Character != p.ID {
 			t.Fatalf("the item module got %v %+v", shops.kinds, c)
 		}
-		wallet := eventsOf[model.WalletChanged](s)
-		if inv := eventsOf[model.InventoryChanged](
-			s,
-		); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 || wallet[0].Cause != "market" || wallet[0].Delta != -400 ||
+		wallet := s.Of[model.WalletChanged]()
+		if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 9 || len(wallet) != 1 ||
+			wallet[0].Cause != "market" ||
+			wallet[0].Delta != -400 ||
 			wallet[0].Revision != 52 {
-			t.Fatalf("the buyer heard %+v and %+v", eventsOf[model.InventoryChanged](s), wallet)
+			t.Fatalf("the buyer heard %+v and %+v", s.Of[model.InventoryChanged](), wallet)
 		}
 		if len(told.sold) != 1 || told.sold[0] != sold {
 			t.Fatalf("the world was told of %+v", told.sold)
@@ -430,7 +430,7 @@ func TestASellerOnTheMapHearsOfTheSale(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(2)
-		sold, wallet := eventsOf[model.MarketSold](s), eventsOf[model.WalletChanged](s)
+		sold, wallet := s.Of[model.MarketSold](), s.Of[model.WalletChanged]()
 		if len(sold) != 1 || sold[0].Price != 400 || sold[0].Fee != 20 || sold[0].Balance != 1380 || len(wallet) != 1 ||
 			wallet[0].Delta != 380 ||
 			wallet[0].Balance != 1380 ||
@@ -442,7 +442,7 @@ func TestASellerOnTheMapHearsOfTheSale(t *testing.T) {
 			t.Fatal(err) // a seller not on this map: nothing to tell
 		}
 		tick(2)
-		if n := len(eventsOf[model.MarketSold](s)); n != 1 {
+		if n := len(s.Of[model.MarketSold]()); n != 1 {
 			t.Fatalf("%d sale notices, want 1", n)
 		}
 	})

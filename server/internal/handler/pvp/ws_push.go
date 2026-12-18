@@ -12,7 +12,7 @@ import (
 
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the matches that ended while the player was away.
 func Encoders(e *transport.Encoders) error {
-	transport.OptionalWelcomeSection(e, func(_ model.Welcome, m pvp.Missed, out *clientv1.Welcome) {
+	e.OptionalWelcomeSection(func(_ model.Welcome, m pvp.Missed, out *clientv1.Welcome) {
 		out.MissedMatches, out.MissedMore = missedMatches(
 			m.Matches,
 		), int32(
@@ -20,12 +20,12 @@ func Encoders(e *transport.Encoders) error {
 		) //nolint:gosec // a count of matches
 	})
 	return errors.Join(
-		transport.Encode(e, func(p pvp.Ended) any { return matchEnded(p) }),
-		transport.Encode(e, func(p pvp.Offered) any { return offered(p) }),
-		transport.Encode(e, func(p pvp.OfferGone) any { return offerGone(p) }),
-		transport.Encode(e, func(p pvp.PiecesAdded) any { return piecesAdded(p) }),
-		transport.Encode(e, func(p pvp.Queued) any { return queued(p) }),
-		transport.Encode(e, func(p pvp.Unqueued) any { return unqueued(p) }),
+		e.Encode(func(p pvp.Ended) any { return matchEnded(p) }),
+		e.Encode(func(p pvp.Offered) any { return offered(p) }),
+		e.Encode(func(p pvp.OfferGone) any { return offerGone(p) }),
+		e.Encode(func(p pvp.PiecesAdded) any { return piecesAdded(p) }),
+		e.Encode(func(p pvp.Queued) any { return queued(p) }),
+		e.Encode(func(p pvp.Unqueued) any { return unqueued(p) }),
 	)
 }
 

@@ -33,7 +33,7 @@ func TestAFrameKeepsItsFields(t *testing.T) {
 		"Frame.Parts.MobSteps.X": "the map's own, as ID",
 		"Frame.Parts.MobSteps.Z": "the map's own, as ID",
 	}}
-	for _, problem := range copytest.Diff(m, func(s sent) Frame { return frameOf(&s.Frame, s.To) }) {
+	for _, problem := range m.Diff(func(s sent) Frame { return frameOf(&s.Frame, s.To) }) {
 		t.Error(problem)
 	}
 }
@@ -45,7 +45,7 @@ func TestAJoinsViewKeepsItsFields(t *testing.T) {
 		Renames:  map[string]string{"Waypoints.key": "Waypoints"},
 		Skip:     map[string]string{"Waypoints.value": "the client needs which waypoints were found, not when"},
 	}
-	for _, problem := range copytest.Diff(m, viewOf) {
+	for _, problem := range m.Diff(viewOf) {
 		t.Error(problem)
 	}
 }

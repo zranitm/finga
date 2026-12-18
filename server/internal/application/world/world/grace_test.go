@@ -62,7 +62,7 @@ func inDuel(t *testing.T) (w *testWorld, ayla model.Player, as *worldtest.Sink, 
 		t.Fatal(err)
 	}
 	tick(data.Pvp().Rounds.Prep + data.Pvp().Rounds.Countdown + worldtest.TickInterval)
-	if snaps := worldtest.Of[model.Snapshot](as); snaps[len(snaps)-1].MapID != "ring" {
+	if snaps := as.Of[model.Snapshot](); snaps[len(snaps)-1].MapID != "ring" {
 		t.Fatalf("Ayla's last snapshot %+v, want her on the ring", snaps[len(snaps)-1])
 	}
 	return w, ayla, as, stop
@@ -83,7 +83,7 @@ func TestADropInAMatchHoldsThePlaceForTheNextJoin(t *testing.T) {
 			t.Fatalf("the join after the drop: %+v, %v; want her on the ring, with a sequence", v, err)
 		}
 		tick(worldtest.TickInterval)
-		if snaps := worldtest.Of[model.Snapshot](back); len(snaps) != 1 || snaps[0].MapID != "ring" {
+		if snaps := back.Of[model.Snapshot](); len(snaps) != 1 || snaps[0].MapID != "ring" {
 			t.Fatalf("the new connection's snapshots %+v, want the ring's", snaps)
 		}
 		from, _ := back.Own(ayla.ID)

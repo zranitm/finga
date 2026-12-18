@@ -313,7 +313,7 @@ func TestNoMobEndsATickInsideAPlayer(t *testing.T) {
 		}
 		attacked := map[string]bool{}
 		types := mobsIn(s)
-		for _, a := range worldtest.Of[model.MobAttacked](s) {
+		for _, a := range s.Of[model.MobAttacked]() {
 			attacked[types[a.Mob].Type] = true
 		}
 		knocked := 0

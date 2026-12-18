@@ -65,7 +65,7 @@ func holdOf(t *testing.T, inst *instance.Instance, p model.Player) {
 // listed is id as the last MatchState s heard lists them.
 func listed(t *testing.T, s *worldtest.Sink, id kernel.CharacterID) model.MatchFighter {
 	t.Helper()
-	st := worldtest.Of[model.MatchState](s)
+	st := s.Of[model.MatchState]()
 	for _, side := range st[len(st)-1].Sides {
 		for _, f := range side {
 			if f.ID == id {
@@ -147,9 +147,9 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 		}) {
 			t.Fatal("her party wasn't told her again on her return")
 		}
-		if len(worldtest.Of[model.Snapshot](back)) != 1 ||
+		if len(back.Of[model.Snapshot]()) != 1 ||
 			!slices.ContainsFunc(
-				worldtest.Of[model.StatsChanged](back),
+				back.Of[model.StatsChanged](),
 				func(c model.StatsChanged) bool { return c.Timers != nil },
 			) {
 			t.Fatal("the new connection wasn't sent the map and her timers")
@@ -157,7 +157,7 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 		if d := back.Deltas(); len(d) == 0 || d[0].Energy == nil || *d[0].Energy != v.Energy {
 			t.Fatal("the new connection's first frame didn't tell her energy")
 		}
-		if bars := worldtest.Of[model.ArenaBar](back); len(bars) != 0 {
+		if bars := back.Of[model.ArenaBar](); len(bars) != 0 {
 			t.Fatalf("the new connection was sent bars %+v, want none for a fighter wearing no build", bars)
 		}
 		own, ok := back.Own(ayla.ID)
@@ -204,7 +204,7 @@ func TestAReturnIsToldTheArenaBarWorn(t *testing.T) {
 			t.Fatal(err)
 		}
 		sleep(worldtest.TickInterval)
-		if bars := worldtest.Of[model.ArenaBar](back); len(bars) != 1 || !slices.Equal(bars[0].Bar, build.Bar) {
+		if bars := back.Of[model.ArenaBar](); len(bars) != 1 || !slices.Equal(bars[0].Bar, build.Bar) {
 			t.Fatalf("the new connection was sent bars %+v, want her build's", bars)
 		}
 		ayla.Connection = "c-Ayla-again"
@@ -359,7 +359,7 @@ func TestAFighterHeldPastTheGraceHasLeft(t *testing.T) {
 				t.Fatalf("Robin's match lists Ayla %+v near the grace's end, want her held", l)
 			}
 			sleep(4 * worldtest.TickInterval)
-			st := worldtest.Of[model.MatchState](f.sinks[robin.ID])
+			st := f.sinks[robin.ID].Of[model.MatchState]()
 			if last := st[len(st)-1]; last.Sides[0][0].ID == ayla.ID || !last.Sides[0][0].Bot ||
 				last.Sides[0][0].Name != "Ayla" {
 				t.Fatalf("side 1 %+v past the grace; want a bot in Ayla's place", last.Sides[0])

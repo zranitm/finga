@@ -241,7 +241,7 @@ func (s *Sink) All() []any {
 
 // Deltas are the frames recorded.
 func (s *Sink) Deltas() []Delta {
-	return Of[Delta](s)
+	return s.Of[Delta]()
 }
 
 // Last is the latest Delta, or an empty one.
@@ -266,7 +266,7 @@ func (s *Sink) Own(id kernel.CharacterID) (model.PlayerView, bool) {
 }
 
 // Of is what s recorded of type T.
-func Of[T any](s *Sink) []T {
+func (s *Sink) Of[T any]() []T {
 	var out []T
 	for _, e := range s.All() {
 		if v, ok := e.(T); ok {
@@ -277,7 +277,7 @@ func Of[T any](s *Sink) []T {
 }
 
 // each calls f with every T recorded and the tick it was sent at.
-func each[T any](s *Sink, f func(T, uint64)) {
+func (s *Sink) each[T any](f func(T, uint64)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i, e := range s.events {

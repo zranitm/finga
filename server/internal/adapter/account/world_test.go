@@ -65,7 +65,7 @@ func TestLeaveDropAndSayKeepTheirFields(t *testing.T) {
 		"Leave": func(p model.Presence) error { return a.Leave(t.Context(), p) },
 		"Drop":  func(p model.Presence) error { return a.Drop(t.Context(), p) },
 	} {
-		got := copytest.Diff(match, func(p model.Presence) world.Presence {
+		got := match.Diff(func(p model.Presence) world.Presence {
 			_ = call(p)
 			return w.p
 		})
@@ -81,11 +81,10 @@ func TestLeaveDropAndSayKeepTheirFields(t *testing.T) {
 		P    world.Presence
 		Args sayArgs
 	}
-	got := copytest.Diff(
-		copytest.Match{
-			Renames:  map[string]string{"P.Connection": "P.Conn", "Name": "Args.Name", "Text": "Args.Text"},
-			Computed: map[string]string{"P.Seq": seqWhy},
-		},
+	got := (copytest.Match{
+		Renames:  map[string]string{"P.Connection": "P.Conn", "Name": "Args.Name", "Text": "Args.Text"},
+		Computed: map[string]string{"P.Seq": seqWhy},
+	}).Diff(
 		func(in say) said {
 			_ = a.Say(t.Context(), in.P, in.Name, in.Text)
 			return said{w.p, w.args.(sayArgs)}
@@ -111,16 +110,15 @@ func TestAJoinKeepsItsFields(t *testing.T) {
 		Account    kernel.AccountID
 		Character  kernel.CharacterID
 	}
-	asked := copytest.Diff(
-		copytest.Match{
-			Renames: map[string]string{
-				"Node":      "Args.Node",
-				"Account":   "Args.Account",
-				"Conn":      "P.Conn",
-				"Character": "P.Character",
-			},
-			Computed: map[string]string{"P.Seq": seqWhy},
+	asked := (copytest.Match{
+		Renames: map[string]string{
+			"Node":      "Args.Node",
+			"Account":   "Args.Account",
+			"Conn":      "P.Conn",
+			"Character": "P.Character",
 		},
+		Computed: map[string]string{"P.Seq": seqWhy},
+	}).Diff(
 		func(j join) atWorld[joinArgs] {
 			_, _ = a.Join(t.Context(), j.Node, j.Conn, j.Account, j.Character)
 			return atWorld[joinArgs]{P: w.p, Args: w.args.(joinArgs)}
@@ -149,7 +147,7 @@ func TestAJoinKeepsItsFields(t *testing.T) {
 		},
 	}
 	var handedOn any
-	answered := copytest.Diff(match, func(v world.View) model.Joined {
+	answered := match.Diff(func(v world.View) model.Joined {
 		w.view = v
 		out, err := a.Join(t.Context(), "", "", kernel.AccountID{}, kernel.CharacterID{})
 		if err != nil {

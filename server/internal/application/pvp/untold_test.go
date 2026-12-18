@@ -35,10 +35,10 @@ func TestMatchesEndedWhileAwayAreToldOnce(t *testing.T) {
 				},
 			)
 		}
-		if e, ok := last[pvp.Ended](f.notes, ayla); !ok || !e.Away || e.Match != matches[6] {
+		if e, ok := f.notes.last[pvp.Ended](ayla); !ok || !e.Away || e.Match != matches[6] {
 			t.Fatalf("Ayla was pushed %+v; want the last match, saying she was away", e)
 		}
-		if e, ok := last[pvp.Ended](f.notes, kai); !ok || e.Away || e.Match != matches[6] {
+		if e, ok := f.notes.last[pvp.Ended](kai); !ok || e.Away || e.Match != matches[6] {
 			t.Fatalf("Kai was pushed %+v; want the last match, not away", e)
 		}
 		got, err := f.svc.Missed(ctx, ayla)

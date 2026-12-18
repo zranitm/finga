@@ -23,7 +23,7 @@ type Match struct {
 
 // Diff converts fills of S, each field with its own value, and lists what a conversion lost or holds under another path than its own or its rename, each path of the target no source value reached, and each declared path neither side has.
 // The booleans, which have two values only, take a pattern per fill: all false, all true, then bit r of each one's number from 1 and its negation, so any two differ in some fill.
-func Diff[S, T any](m Match, convert func(S) T) []string {
+func (m Match) Diff[S, T any](convert func(S) T) []string {
 	var out []string
 	run := func(pattern func(i int) bool) int {
 		f := &filler{enums: m.Enums, pattern: pattern}

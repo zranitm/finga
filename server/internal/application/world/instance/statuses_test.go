@@ -769,7 +769,7 @@ func TestAPlayersPoisonIsTheirs(t *testing.T) {
 		if want := model.Steady(attack, model.MobDefender(slime)); mine[1].Amount != want {
 			t.Fatalf("the poison's tick %d, want %d: the attack at the swing, steady", mine[1].Amount, want)
 		}
-		if exp := eventsOf[model.ExpGained](s); len(exp) != 1 || exp[0].Amount != slime.Exp {
+		if exp := s.Of[model.ExpGained](); len(exp) != 1 || exp[0].Amount != slime.Exp {
 			t.Fatalf("exp %+v; want the slime's %d for the poison's kill", exp, slime.Exp)
 		}
 	})

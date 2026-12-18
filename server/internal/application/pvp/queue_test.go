@@ -353,7 +353,7 @@ func (n *notes) of(id kernel.CharacterID) []pvp.Delivery {
 }
 
 // last is the latest delivery of type T to id.
-func last[T pvp.Delivery](n *notes, id kernel.CharacterID) (T, bool) {
+func (n *notes) last[T pvp.Delivery](id kernel.CharacterID) (T, bool) {
 	var zero T
 	for _, d := range slices.Backward(n.of(id)) {
 		if d, ok := d.(T); ok {
@@ -471,13 +471,12 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if q, ok := last[pvp.Queued](f.notes, ayla); !ok || q.Mode != "duel" {
+		if q, ok := f.notes.last[pvp.Queued](ayla); !ok || q.Mode != "duel" {
 			t.Fatalf("Ayla heard %+v, want queued for duel", f.notes.of(ayla))
 		}
 		wait(time.Second)
-		offer, ok := last[pvp.Offered](f.notes, ayla)
-		if other, _ := last[pvp.Offered](
-			f.notes,
+		offer, ok := f.notes.last[pvp.Offered](ayla)
+		if other, _ := f.notes.last[pvp.Offered](
 			robin,
 		); !ok || offer.Bots != 0 || offer.Offer != other.Offer ||
 			offer.Until != f.data.Pvp().Queue.Offer {
@@ -516,11 +515,11 @@ func TestAWindowWidensUntilTheyMeet(t *testing.T) {
 			}
 		}
 		wait(2 * time.Second)
-		if _, ok := last[pvp.Offered](f.notes, ayla); ok {
+		if _, ok := f.notes.last[pvp.Offered](ayla); ok {
 			t.Fatal("paired before their windows reached each other")
 		}
 		wait(time.Second)
-		if o, ok := last[pvp.Offered](f.notes, ayla); !ok || o.Bots != 0 {
+		if o, ok := f.notes.last[pvp.Offered](ayla); !ok || o.Bots != 0 {
 			t.Fatalf("after 3 s: %+v, want an offer against Robin", f.notes.of(ayla))
 		}
 	})
@@ -537,11 +536,11 @@ func TestAPlayerAloneMeetsABot(t *testing.T) {
 		}
 		bots := f.data.Pvp().Queue.BotsAfter
 		wait(bots - time.Second)
-		if _, ok := last[pvp.Offered](f.notes, ayla); ok {
+		if _, ok := f.notes.last[pvp.Offered](ayla); ok {
 			t.Fatal("offered bots before bots_after")
 		}
 		wait(time.Second)
-		offer, ok := last[pvp.Offered](f.notes, ayla)
+		offer, ok := f.notes.last[pvp.Offered](ayla)
 		if !ok || offer.Bots != 1 {
 			t.Fatalf("Ayla heard %+v, want an offer with a bot", f.notes.of(ayla))
 		}
@@ -569,17 +568,17 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 			}
 		}
 		wait(time.Second)
-		offer, _ := last[pvp.Offered](f.notes, ayla)
+		offer, _ := f.notes.last[pvp.Offered](ayla)
 		if err := f.svc.Answer(ctx, robin, offer.Offer, false); err != nil {
 			t.Fatal(err)
 		}
-		if g, _ := last[pvp.OfferGone](f.notes, robin); g.Requeued {
+		if g, _ := f.notes.last[pvp.OfferGone](robin); g.Requeued {
 			t.Fatal("the decliner is back in the queue")
 		}
-		if u, ok := last[pvp.Unqueued](f.notes, robin); !ok || u.Reason != pvp.UnqueueDeclined {
+		if u, ok := f.notes.last[pvp.Unqueued](robin); !ok || u.Reason != pvp.UnqueueDeclined {
 			t.Fatalf("Robin heard %+v, want unqueued for declining", f.notes.of(robin))
 		}
-		if g, ok := last[pvp.OfferGone](f.notes, ayla); !ok || !g.Requeued || g.Reason != pvp.GoneDeclined {
+		if g, ok := f.notes.last[pvp.OfferGone](ayla); !ok || !g.Requeued || g.Reason != pvp.GoneDeclined {
 			t.Fatalf("Ayla heard %+v, want back in the queue", f.notes.of(ayla))
 		}
 		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); !errors.Is(err, kernel.ErrPvpOfferGone) {
@@ -588,7 +587,7 @@ func TestADeclineSendsOneOutAndTheOtherBack(t *testing.T) {
 		wait(
 			f.data.Pvp().Queue.BotsAfter - time.Second,
 		) // bots_after since she joined, a second less since she went back
-		if o, _ := last[pvp.Offered](f.notes, ayla); o.Bots != 1 {
+		if o, _ := f.notes.last[pvp.Offered](ayla); o.Bots != 1 {
 			t.Fatal("the wait didn't count from when Ayla first joined")
 		}
 	})
@@ -607,15 +606,15 @@ func TestAnOfferLapses(t *testing.T) {
 			}
 		}
 		wait(time.Second)
-		offer, _ := last[pvp.Offered](f.notes, ayla)
+		offer, _ := f.notes.last[pvp.Offered](ayla)
 		if err := f.svc.Answer(ctx, ayla, offer.Offer, true); err != nil {
 			t.Fatal(err)
 		}
 		wait(f.data.Pvp().Queue.Offer)
-		if u, ok := last[pvp.Unqueued](f.notes, robin); !ok || u.Reason != pvp.UnqueueLapsed {
+		if u, ok := f.notes.last[pvp.Unqueued](robin); !ok || u.Reason != pvp.UnqueueLapsed {
 			t.Fatalf("Robin heard %+v, want out for letting it lapse", f.notes.of(robin))
 		}
-		if g, ok := last[pvp.OfferGone](f.notes, ayla); !ok || !g.Requeued || g.Reason != pvp.GoneLapsed {
+		if g, ok := f.notes.last[pvp.OfferGone](ayla); !ok || !g.Requeued || g.Reason != pvp.GoneLapsed {
 			t.Fatalf("Ayla heard %+v, want back in the queue", f.notes.of(ayla))
 		}
 		if len(f.world.opened) != 0 {
@@ -650,7 +649,7 @@ func TestQueueRefusals(t *testing.T) {
 		if err := f.svc.Leave(ctx, ayla); err != nil {
 			t.Fatal(err)
 		}
-		if u, ok := last[pvp.Unqueued](f.notes, ayla); !ok || u.Reason != pvp.UnqueueLeft {
+		if u, ok := f.notes.last[pvp.Unqueued](ayla); !ok || u.Reason != pvp.UnqueueLeft {
 			t.Fatalf("Ayla heard %+v, want unqueued for leaving", f.notes.of(ayla))
 		}
 	})
@@ -666,7 +665,7 @@ func TestAnOutcomeRatesItsPlayersOnce(t *testing.T) {
 			Sides: [2][]model.Outcome{{{Character: ayla}}, {{Tier: "novice"}}},
 		}
 		f.svc.Record(context.Background(), r)
-		e, ok := last[pvp.Ended](f.notes, ayla)
+		e, ok := f.notes.last[pvp.Ended](ayla)
 		if !ok || e.Outcome != pvp.Win || e.Wins != [2]int{2, 1} || e.Rating == nil {
 			t.Fatalf("Ayla heard %+v, want her win with its rating", f.notes.of(ayla))
 		}
@@ -684,7 +683,7 @@ func TestAnOutcomeRatesItsPlayersOnce(t *testing.T) {
 			t.Fatalf("fighters %+v, want the bot at its tier, unchanged", rows)
 		}
 		f.svc.Record(context.Background(), r)
-		again, _ := last[pvp.Ended](f.notes, ayla)
+		again, _ := f.notes.last[pvp.Ended](ayla)
 		if f.store.ratings[ayla] != rt || again.Rating == nil || *again.Rating != *e.Rating {
 			t.Fatalf(
 				"a repeat moved the rating to %+v, or told %+v; want it kept and told as before, %+v",
@@ -725,7 +724,7 @@ func TestABattleCountsTheRecordAndMovesNoRating(t *testing.T) {
 			if a.Matches != k+1 || a.Wins != k+1 || b.Losses != k+1 || a.Placed || b.Placed {
 				t.Fatalf("after %d battles Ayla %+v, Bram %+v; want the record counted, never placed", k+1, a, b)
 			}
-			e, ok := last[pvp.Ended](f.notes, ayla)
+			e, ok := f.notes.last[pvp.Ended](ayla)
 			if !ok || e.Outcome != pvp.Win || !e.Battle || e.Score != r.Score || e.Rating != nil {
 				t.Fatalf("Ayla heard %+v; want her win with the score and no rating", e)
 			}
@@ -787,10 +786,10 @@ func TestASlowStoreHoldsUpNoOtherOutcome(t *testing.T) {
 			})
 		}()
 		synctest.Wait()
-		if _, ok := last[pvp.Ended](f.notes, robin); !ok {
+		if _, ok := f.notes.last[pvp.Ended](robin); !ok {
 			t.Fatal("Robin's outcome waited for Ayla's store")
 		}
-		if _, ok := last[pvp.Ended](f.notes, ayla); ok {
+		if _, ok := f.notes.last[pvp.Ended](ayla); ok {
 			t.Fatal("Ayla heard before her match was stored")
 		}
 		cancel()
@@ -804,7 +803,7 @@ func TestASlowStoreHoldsUpNoOtherOutcome(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if e, ok := last[pvp.Ended](f.notes, ayla); !ok || e.Rating == nil {
+		if e, ok := f.notes.last[pvp.Ended](ayla); !ok || e.Rating == nil {
 			t.Fatalf("Ayla heard %+v, want her rated win", f.notes.of(ayla))
 		}
 	})
@@ -822,7 +821,7 @@ func TestABotIsNamedUnlikeItsOpponent(t *testing.T) {
 				t.Fatal(err)
 			}
 			wait(f.data.Pvp().Queue.BotsAfter)
-			offer, ok := last[pvp.Offered](f.notes, id)
+			offer, ok := f.notes.last[pvp.Offered](id)
 			if !ok {
 				t.Fatalf("%s got no offer", name)
 			}
@@ -847,7 +846,7 @@ func TestNoQueueingWhileAMatchOpens(t *testing.T) {
 			t.Fatal(err)
 		}
 		wait(f.data.Pvp().Queue.BotsAfter)
-		offer, _ := last[pvp.Offered](f.notes, ayla)
+		offer, _ := f.notes.last[pvp.Offered](ayla)
 		f.world.mu.Lock()
 		f.world.hold = make(chan struct{})
 		f.world.mu.Unlock()
@@ -882,7 +881,7 @@ func TestTheMatcherNeverOpensAMatchOfBotsAlone(t *testing.T) {
 			return id
 		}
 		answer := func(id kernel.CharacterID, accept bool) {
-			offer, ok := last[pvp.Offered](f.notes, id)
+			offer, ok := f.notes.last[pvp.Offered](id)
 			if !ok {
 				t.Fatalf("no offer for %v: %+v", id, f.notes.of(id))
 			}
@@ -900,7 +899,7 @@ func TestTheMatcherNeverOpensAMatchOfBotsAlone(t *testing.T) {
 		answer(robin, false)
 		cleo := queue("Cleo")
 		wait(q.BotsAfter + q.Offer + time.Second)
-		if _, ok := last[pvp.Offered](f.notes, cleo); !ok {
+		if _, ok := f.notes.last[pvp.Offered](cleo); !ok {
 			t.Fatal("Cleo had no bot to let lapse")
 		}
 		dan := queue("Dan")

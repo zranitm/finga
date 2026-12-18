@@ -13,7 +13,7 @@ import (
 func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	route := func(r *Receiver) {
-		Handle(r, "Input", func(*Context, *clientv1.Input) (any, error) { return nil, nil }, Direct(LimitPing))
+		r.Handle("Input", func(*Context, *clientv1.Input) (any, error) { return nil, nil }, Direct(LimitPing))
 	}
 	opts := ReceiveOptions{
 		Logger: log,
@@ -27,7 +27,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 		t.Fatal("two routes for Input were accepted")
 	}
 	if _, err := NewReceiver(nil, opts, func(r *Receiver) {
-		Handle(r, "Ping", func(*Context, *clientv1.Ping) (any, error) { return nil, nil }, Direct(LimitPing))
+		r.Handle("Ping", func(*Context, *clientv1.Ping) (any, error) { return nil, nil }, Direct(LimitPing))
 	}); err == nil {
 		t.Fatal("a module's route for Ping, which the transport answers itself, was accepted")
 	}
@@ -38,8 +38,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	route := func(r *Receiver) {
-		Handle(
-			r,
+		r.Handle(
 			"Attack",
 			func(*Context, *clientv1.Attack) (any, error) { return nil, nil },
 			Command(LimitAttack, Logs, Unsampled))
@@ -78,7 +77,7 @@ func TestARouteWithoutAUsablePolicyIsRefused(t *testing.T) {
 	}
 	route := func(p Policy) Routes {
 		return func(r *Receiver) {
-			Handle(r, "Attack", func(*Context, *clientv1.Attack) (any, error) { return nil, nil }, p)
+			r.Handle("Attack", func(*Context, *clientv1.Attack) (any, error) { return nil, nil }, p)
 		}
 	}
 	for name, p := range map[string]Policy{
@@ -117,8 +116,8 @@ func TestTheSampledRoutesAreTheEntryPoints(t *testing.T) {
 	noop1 := func(*Context, *clientv1.Attack) (any, error) { return nil, nil }
 	noop2 := func(*Context, *clientv1.Input) (any, error) { return nil, nil }
 	_, err := NewReceiver(nil, opts, func(r *Receiver) {
-		Handle(r, "Attack", noop1, Command(LimitAttack, Responds, Sampled))
-		Handle(r, "Input", noop2, Command(LimitAttack, Logs, Unsampled))
+		r.Handle("Attack", noop1, Command(LimitAttack, Responds, Sampled))
+		r.Handle("Input", noop2, Command(LimitAttack, Logs, Unsampled))
 	})
 	if err != nil {
 		t.Fatal(err)

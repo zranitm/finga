@@ -37,7 +37,7 @@ func delveRun(
 // told is the Explored a player heard, decoded.
 func told(t *testing.T, m *gamedata.Map, s *worldtest.Sink) (*explore.Cells, model.Explored) {
 	t.Helper()
-	all := eventsOf[model.Explored](s)
+	all := s.Of[model.Explored]()
 	if len(all) != 1 {
 		t.Fatalf("%d Explored events; want the one at the join", len(all))
 	}
@@ -66,7 +66,7 @@ func TestEnteringAPlaceBelowTellsWhatIsUncovered(t *testing.T) {
 			t.Fatalf("explored %d, the cells hold %d of %d; want a part", e.Explored, got, e.Reachable)
 		}
 		tick(20)
-		if n := len(eventsOf[model.Explored](s)); n != 1 {
+		if n := len(s.Of[model.Explored]()); n != 1 {
 			t.Fatalf("%d Explored events after standing 20 ticks", n)
 		}
 	})
@@ -218,7 +218,7 @@ func TestEachCharacterKeepsAMapOfTheirOwnAndARegionNeverDoes(t *testing.T) {
 				t.Fatal("the second player's map was written though they didn't move")
 			}
 		}
-		if got := len(eventsOf[model.Explored](sb)); got != 1 || told2.Explored == 0 {
+		if got := len(sb.Of[model.Explored]()); got != 1 || told2.Explored == 0 {
 			t.Fatalf("second player's events %d, explored %d", got, told2.Explored)
 		}
 	})
@@ -237,7 +237,7 @@ func TestEachCharacterKeepsAMapOfTheirOwnAndARegionNeverDoes(t *testing.T) {
 		p.Connection = "c1"
 		s := join(t, inst, p)
 		tick(60)
-		if len(eventsOf[model.Explored](s)) != 0 {
+		if len(s.Of[model.Explored]()) != 0 {
 			t.Fatal("a region told a player what they uncovered")
 		}
 		for _, cp := range cps.Drain() {

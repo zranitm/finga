@@ -90,7 +90,7 @@ func TestAPlayerWhoDiesInARegionGetsUpAtItsNearestWaypoint(t *testing.T) {
 				untilDead(t, s, p.ID)
 				time.Sleep(3 * time.Second)
 				synctest.Wait()
-				got := eventsOf[model.Respawned](s)
+				got := s.Of[model.Respawned]()
 				if len(got) != 1 || got[0].MapID != "vale" || got[0].X != c.want.X || got[0].Z != c.want.Z ||
 					got[0].Yaw != math.Pi/2 {
 					t.Fatalf("respawned %+v; want once in vale at %v", got, c.want)
@@ -98,12 +98,12 @@ func TestAPlayerWhoDiesInARegionGetsUpAtItsNearestWaypoint(t *testing.T) {
 				if v, ok := s.Own(p.ID); !ok || v.Dead || v.State.X != c.want.X || v.State.Z != c.want.Z {
 					t.Fatalf("after getting up: %+v", v)
 				}
-				if lost := eventsOf[model.ExpGained](s); len(lost) != 1 || lost[0].Amount != -1 {
+				if lost := s.Of[model.ExpGained](); len(lost) != 1 || lost[0].Amount != -1 {
 					t.Errorf("EXP %+v; want the death's 1 lost", lost)
 				}
 				tr.mu.Lock()
 				defer tr.mu.Unlock()
-				if tel := eventsOf[model.Teleport](s); len(tel) != 0 || len(tr.moved) != 0 {
+				if tel := s.Of[model.Teleport](); len(tel) != 0 || len(tr.moved) != 0 {
 					t.Errorf("handed off: teleports %+v, moved to %v", tel, tr.to)
 				}
 			})
@@ -178,11 +178,11 @@ func TestAPlayerIsToldTheAreaTheyStandIn(t *testing.T) {
 		seq := walkTo(inst, s, p.ID, 0, townLine+2, 0.2)
 		seq = walkTo(inst, s, p.ID, seq, townLine+0.5, 0.2) // on in the field
 		seq = walkTo(inst, s, p.ID, seq, townLine+3, 0.2)
-		if got := eventsOf[model.AreaEntered](s); len(got) != 1 || got[0].Area != "field" {
+		if got := s.Of[model.AreaEntered](); len(got) != 1 || got[0].Area != "field" {
 			t.Fatalf("areas entered %+v; want the field, once", got)
 		}
 		walkTo(inst, s, p.ID, seq, townLine-2, 0.2)
-		if got := eventsOf[model.AreaEntered](s); len(got) != 2 || got[1].Area != "town" {
+		if got := s.Of[model.AreaEntered](); len(got) != 2 || got[1].Area != "town" {
 			t.Fatalf("areas entered %+v; want the field, then the town", got)
 		}
 
@@ -191,8 +191,8 @@ func TestAPlayerIsToldTheAreaTheyStandIn(t *testing.T) {
 		q := warriorAt(spawnZ)
 		h := join(t, hunting, q)
 		walkTo(hunting, h, q.ID, 0, townLine+2, 0.2)
-		if got := joinedTo(h).Area; got != "" || len(eventsOf[model.AreaEntered](h)) != 0 {
-			t.Fatalf("on a map: joined in area %q, entered %+v; want none", got, eventsOf[model.AreaEntered](h))
+		if got := joinedTo(h).Area; got != "" || len(h.Of[model.AreaEntered]()) != 0 {
+			t.Fatalf("on a map: joined in area %q, entered %+v; want none", got, h.Of[model.AreaEntered]())
 		}
 	})
 }
@@ -217,7 +217,7 @@ func TestNobodyIsHurtByAPlayerInARegionsTown(t *testing.T) {
 			tick(40) // past the strike, so an attack starts on its own
 			_ = inst.Attack(p.ID, 0, model.EntityRef{})
 			tick(30)
-			swung := len(eventsOf[model.AttackUsed](s)) > 0
+			swung := len(s.Of[model.AttackUsed]()) > 0
 			if err != nil || !swung {
 				t.Fatalf("strike %v, attack swung %v; want both accepted (in the town: %v)", err, swung, town)
 			}
@@ -552,7 +552,7 @@ func TestAWaypointFoundIsToldOnceKeptAndCarried(t *testing.T) {
 		p.Connection = "c1"
 		s := join(t, inst, p)
 		tick(5)
-		if got := eventsOf[model.WaypointFound](s); len(got) != 1 || got[0].Waypoint != "town" {
+		if got := s.Of[model.WaypointFound](); len(got) != 1 || got[0].Waypoint != "town" {
 			t.Fatalf("found %+v; want the town's once", got)
 		}
 		teleport(t, inst, s, p.ID, "palmwater", 0)

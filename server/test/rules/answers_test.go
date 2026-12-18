@@ -14,22 +14,20 @@ import (
 	"testing"
 )
 
-// answersOf reads each route's answer style from its policy in the handlers' source: Handle(r, "Name", fn, command(limit, transport.Responds, …)).
+// answersOf reads each route's answer style from its policy in the handlers' source: r.Handle("Name", fn, command(limit, transport.Responds, …)).
 func answersOf(files []*ast.File) map[string]string {
 	out := map[string]string{}
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) != 4 {
+			if !ok || len(call.Args) != 3 {
 				return true
 			}
 			if sel, ok := call.Fun.(*ast.SelectorExpr); !ok || sel.Sel.Name != "Handle" {
-				if id, ok := call.Fun.(*ast.Ident); !ok || id.Name != "Handle" {
-					return true
-				}
+				return true
 			}
-			lit, ok := call.Args[1].(*ast.BasicLit)
-			policy, isCall := call.Args[3].(*ast.CallExpr)
+			lit, ok := call.Args[0].(*ast.BasicLit)
+			policy, isCall := call.Args[2].(*ast.CallExpr)
 			if !ok || lit.Kind != token.STRING || !isCall {
 				return true
 			}

@@ -54,7 +54,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		return m.Subscribe("gw-a")
 	}
 	for name, got := range map[string][]string{
-		"Online": copytest.Diff(copytest.Match{
+		"Online": (copytest.Match{
 			Renames: map[string]string{"Member": ""},
 			Computed: map[string]string{
 				"Online":     "the party module marks a member online",
@@ -62,28 +62,28 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				"OfflineAt":  "zero while online",
 				"ReportedAt": "set when a world reports the member",
 			},
-		}, func(in Presence) model.Member {
+		}).Diff(func(in Presence) model.Member {
 			_ = m.Online(ctx, in)
 			return p.got[0].(model.Member)
 		}),
-		"UpdateMember": copytest.Diff(copytest.Match{}, func(u MemberUpdate) update {
+		"UpdateMember": (copytest.Match{}).Diff(func(u MemberUpdate) update {
 			_ = m.UpdateMember(ctx, u)
 			return update{p.got[0].(kernel.CharacterID), p.got[1].(string), p.got[2].(int), p.got[3].(kernel.Class), p.got[4].(int), p.got[5].(int), p.got[6].(int)}
 		}),
-		"Chat's line": copytest.Diff(copytest.Match{Renames: map[string]string{"From": "From.ID", "FromName": "From.Name"}}, func(l Line) chatSent {
+		"Chat's line": (copytest.Match{Renames: map[string]string{"From": "From.ID", "FromName": "From.Name"}}).Diff(func(l Line) chatSent {
 			_, _ = m.Chat(ctx, l)
 			return c.sent
 		}),
-		"Chat's message": copytest.Diff(copytest.Match{}, func(msg model.Message) Message {
+		"Chat's message": (copytest.Match{}).Diff(func(msg model.Message) Message {
 			c.msg = msg
 			out, _ := m.Chat(ctx, Line{})
 			return out
 		}),
-		"a party line": copytest.Diff(copytest.Match{
+		"a party line": (copytest.Match{
 			Renames:  map[string]string{"Message.Sender": "Sender", "Message.SenderName": "SenderName", "Message.Text": "Text"},
 			Skip:     map[string]string{"Message.Channel": "only a party line reaches the members"},
 			Computed: map[string]string{"To": "the member it goes to"},
-		}, func(in struct{ Message model.Message }) ChatLine {
+		}).Diff(func(in struct{ Message model.Message }) ChatLine {
 			to := kernel.NewCharacterID()
 			sub := routed(to)
 			c.msg, c.to = in.Message, []kernel.CharacterID{to}
@@ -91,7 +91,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			c.to = nil
 			return drain(sub)[0].(ChatLine)
 		}),
-		"partyOf": copytest.Diff(copytest.Match{Skip: map[string]string{
+		"partyOf": (copytest.Match{Skip: map[string]string{
 			"ID":                 "a member sees the party, not its ID",
 			"Members.Connection": "routing, which the notifier keeps",
 			"Members.Node":       "routing, which the notifier keeps",
@@ -99,22 +99,22 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			"Members.JoinOrder":  "the party module's choice of the next leader",
 			"Members.OfflineAt":  "the party module's grace for a member gone",
 			"Members.ReportedAt": "the party module's record of the world's last report",
-		}}, partyOf),
-		"Invited": copytest.Diff(copytest.Match{
+		}}).Diff(partyOf),
+		"Invited": (copytest.Match{
 			Renames: map[string]string{"Invite.ID": "Invite", "Invite.From": "From", "Invite.FromName": "FromName", "Invite.To": "To"},
 			Skip:    map[string]string{"Invite.Expires": "the party module expires invites itself"},
-		}, func(in struct{ Invite model.Invite }) Invited {
+		}).Diff(func(in struct{ Invite model.Invite }) Invited {
 			sub := routed(in.Invite.To)
 			m.notes.Invited(in.Invite.To, in.Invite)
 			return drain(sub)[0].(Invited)
 		}),
-		"Membership": copytest.Diff(copytest.Match{
+		"Membership": (copytest.Match{
 			Renames: map[string]string{"Party.ID": "Party", "Party.Members.ID": "Members", "Told": "Characters"},
 			Skip: map[string]string{
 				"Party.Leader":  "the worlds keep who is in which party, not who leads",
 				"Party.Members": "the worlds keep who is in which party, not what each member shows",
 			},
-		}, func(in struct {
+		}).Diff(func(in struct {
 			Told  []kernel.CharacterID
 			Party model.Party
 		}) Membership {

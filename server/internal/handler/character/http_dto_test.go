@@ -29,10 +29,10 @@ func TestACharacterKeepsWhatTheClientShows(t *testing.T) {
 			"UpdatedAt":          "the client shows no save times",
 		},
 	}
-	if got := copytest.Diff(match, toCharacter); len(got) > 0 {
+	if got := match.Diff(toCharacter); len(got) > 0 {
 		t.Error(got)
 	}
-	if got := copytest.Diff(match, func(c character.Character) CharacterResponse {
+	if got := match.Diff(func(c character.Character) CharacterResponse {
 		return toCharacters([]character.Character{c}).Characters[0]
 	}); len(got) > 0 {
 		t.Errorf("a list: %v", got)

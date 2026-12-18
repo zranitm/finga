@@ -13,7 +13,7 @@ type TickedDamage struct {
 // TicksDamage is every Damage s recorded, with its tick.
 func TicksDamage(s *Sink) []TickedDamage {
 	var out []TickedDamage
-	each(s, func(e model.Damage, tick uint64) { out = append(out, TickedDamage{e, tick}) })
+	s.each(func(e model.Damage, tick uint64) { out = append(out, TickedDamage{e, tick}) })
 	return out
 }
 
@@ -26,7 +26,7 @@ type TickedDied struct {
 // TicksDied is every Died s recorded, with its tick.
 func TicksDied(s *Sink) []TickedDied {
 	var out []TickedDied
-	each(s, func(e model.Died, tick uint64) { out = append(out, TickedDied{e, tick}) })
+	s.each(func(e model.Died, tick uint64) { out = append(out, TickedDied{e, tick}) })
 	return out
 }
 
@@ -39,7 +39,7 @@ type TickedSkillUsed struct {
 // TicksSkillUsed is every SkillUsed s recorded, with its tick.
 func TicksSkillUsed(s *Sink) []TickedSkillUsed {
 	var out []TickedSkillUsed
-	each(s, func(e model.SkillUsed, tick uint64) { out = append(out, TickedSkillUsed{e, tick}) })
+	s.each(func(e model.SkillUsed, tick uint64) { out = append(out, TickedSkillUsed{e, tick}) })
 	return out
 }
 
@@ -52,7 +52,7 @@ type TickedAttackUsed struct {
 // TicksAttackUsed is every AttackUsed s recorded, with its tick.
 func TicksAttackUsed(s *Sink) []TickedAttackUsed {
 	var out []TickedAttackUsed
-	each(s, func(e model.AttackUsed, tick uint64) { out = append(out, TickedAttackUsed{e, tick}) })
+	s.each(func(e model.AttackUsed, tick uint64) { out = append(out, TickedAttackUsed{e, tick}) })
 	return out
 }
 
@@ -65,7 +65,7 @@ type TickedMatchState struct {
 // TicksMatchState is every MatchState s recorded, with its tick.
 func TicksMatchState(s *Sink) []TickedMatchState {
 	var out []TickedMatchState
-	each(s, func(e model.MatchState, tick uint64) { out = append(out, TickedMatchState{e, tick}) })
+	s.each(func(e model.MatchState, tick uint64) { out = append(out, TickedMatchState{e, tick}) })
 	return out
 }
 
@@ -78,7 +78,7 @@ type TickedFieldBossGone struct {
 // TicksFieldBossGone is every FieldBossGone s recorded, with its tick.
 func TicksFieldBossGone(s *Sink) []TickedFieldBossGone {
 	var out []TickedFieldBossGone
-	each(s, func(e model.FieldBossGone, tick uint64) { out = append(out, TickedFieldBossGone{e, tick}) })
+	s.each(func(e model.FieldBossGone, tick uint64) { out = append(out, TickedFieldBossGone{e, tick}) })
 	return out
 }
 
@@ -91,7 +91,7 @@ type TickedFieldBoss struct {
 // TicksFieldBoss is every FieldBoss s recorded, with its tick.
 func TicksFieldBoss(s *Sink) []TickedFieldBoss {
 	var out []TickedFieldBoss
-	each(s, func(e model.FieldBoss, tick uint64) { out = append(out, TickedFieldBoss{e, tick}) })
+	s.each(func(e model.FieldBoss, tick uint64) { out = append(out, TickedFieldBoss{e, tick}) })
 	return out
 }
 
@@ -104,7 +104,7 @@ type TickedTeleport struct {
 // TicksTeleport is every Teleport s recorded, with its tick.
 func TicksTeleport(s *Sink) []TickedTeleport {
 	var out []TickedTeleport
-	each(s, func(e model.Teleport, tick uint64) { out = append(out, TickedTeleport{e, tick}) })
+	s.each(func(e model.Teleport, tick uint64) { out = append(out, TickedTeleport{e, tick}) })
 	return out
 }
 
@@ -117,7 +117,7 @@ type TickedTeleportCancelled struct {
 // TicksTeleportCancelled is every TeleportCancelled s recorded, with its tick.
 func TicksTeleportCancelled(s *Sink) []TickedTeleportCancelled {
 	var out []TickedTeleportCancelled
-	each(s, func(e model.TeleportCancelled, tick uint64) { out = append(out, TickedTeleportCancelled{e, tick}) })
+	s.each(func(e model.TeleportCancelled, tick uint64) { out = append(out, TickedTeleportCancelled{e, tick}) })
 	return out
 }
 
@@ -130,7 +130,7 @@ type TickedRespawned struct {
 // TicksRespawned is every Respawned s recorded, with its tick.
 func TicksRespawned(s *Sink) []TickedRespawned {
 	var out []TickedRespawned
-	each(s, func(e model.Respawned, tick uint64) { out = append(out, TickedRespawned{e, tick}) })
+	s.each(func(e model.Respawned, tick uint64) { out = append(out, TickedRespawned{e, tick}) })
 	return out
 }
 
@@ -143,7 +143,7 @@ type TickedArenaBar struct {
 // TicksArenaBar is every ArenaBar s recorded, with its tick.
 func TicksArenaBar(s *Sink) []TickedArenaBar {
 	var out []TickedArenaBar
-	each(s, func(e model.ArenaBar, tick uint64) { out = append(out, TickedArenaBar{e, tick}) })
+	s.each(func(e model.ArenaBar, tick uint64) { out = append(out, TickedArenaBar{e, tick}) })
 	return out
 }
 
@@ -156,7 +156,7 @@ type TickedAreaEntered struct {
 // TicksAreaEntered is every AreaEntered s recorded, with its tick.
 func TicksAreaEntered(s *Sink) []TickedAreaEntered {
 	var out []TickedAreaEntered
-	each(s, func(e model.AreaEntered, tick uint64) { out = append(out, TickedAreaEntered{e, tick}) })
+	s.each(func(e model.AreaEntered, tick uint64) { out = append(out, TickedAreaEntered{e, tick}) })
 	return out
 }
 
@@ -169,7 +169,7 @@ type TickedTradeEnded struct {
 // TicksTradeEnded is every TradeEnded s recorded, with its tick.
 func TicksTradeEnded(s *Sink) []TickedTradeEnded {
 	var out []TickedTradeEnded
-	each(s, func(e model.TradeEnded, tick uint64) { out = append(out, TickedTradeEnded{e, tick}) })
+	s.each(func(e model.TradeEnded, tick uint64) { out = append(out, TickedTradeEnded{e, tick}) })
 	return out
 }
 
@@ -182,7 +182,7 @@ type TickedMobAttacked struct {
 // TicksMobAttacked is every MobAttacked s recorded, with its tick.
 func TicksMobAttacked(s *Sink) []TickedMobAttacked {
 	var out []TickedMobAttacked
-	each(s, func(e model.MobAttacked, tick uint64) { out = append(out, TickedMobAttacked{e, tick}) })
+	s.each(func(e model.MobAttacked, tick uint64) { out = append(out, TickedMobAttacked{e, tick}) })
 	return out
 }
 
@@ -195,7 +195,7 @@ type TickedSnapshot struct {
 // TicksSnapshot is every Snapshot s recorded, with its tick.
 func TicksSnapshot(s *Sink) []TickedSnapshot {
 	var out []TickedSnapshot
-	each(s, func(e model.Snapshot, tick uint64) { out = append(out, TickedSnapshot{e, tick}) })
+	s.each(func(e model.Snapshot, tick uint64) { out = append(out, TickedSnapshot{e, tick}) })
 	return out
 }
 
@@ -208,7 +208,7 @@ type TickedNpcDialog struct {
 // TicksNpcDialog is every NpcDialog s recorded, with its tick.
 func TicksNpcDialog(s *Sink) []TickedNpcDialog {
 	var out []TickedNpcDialog
-	each(s, func(e model.NpcDialog, tick uint64) { out = append(out, TickedNpcDialog{e, tick}) })
+	s.each(func(e model.NpcDialog, tick uint64) { out = append(out, TickedNpcDialog{e, tick}) })
 	return out
 }
 
@@ -221,7 +221,7 @@ type TickedStatsChanged struct {
 // TicksStatsChanged is every StatsChanged s recorded, with its tick.
 func TicksStatsChanged(s *Sink) []TickedStatsChanged {
 	var out []TickedStatsChanged
-	each(s, func(e model.StatsChanged, tick uint64) { out = append(out, TickedStatsChanged{e, tick}) })
+	s.each(func(e model.StatsChanged, tick uint64) { out = append(out, TickedStatsChanged{e, tick}) })
 	return out
 }
 
@@ -234,6 +234,6 @@ type TickedQuestChanged struct {
 // TicksQuestChanged is every QuestChanged s recorded, with its tick.
 func TicksQuestChanged(s *Sink) []TickedQuestChanged {
 	var out []TickedQuestChanged
-	each(s, func(e model.QuestChanged, tick uint64) { out = append(out, TickedQuestChanged{e, tick}) })
+	s.each(func(e model.QuestChanged, tick uint64) { out = append(out, TickedQuestChanged{e, tick}) })
 	return out
 }

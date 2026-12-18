@@ -243,7 +243,7 @@ func TestARegionsBossPaysThoseInItsAreaOrWithinItsLeash(t *testing.T) {
 		}
 		sinks := map[kernel.CharacterID]*worldtest.Sink{slayer.ID: ss, over.ID: so, off.ID: sf}
 		gained := func(s *worldtest.Sink) (n int64) { // the king's EXP, the only EXP here; Bram, in the east, doesn't hear it fall
-			for _, e := range eventsOf[model.ExpGained](s) {
+			for _, e := range s.Of[model.ExpGained]() {
 				n += e.Amount
 			}
 			return n

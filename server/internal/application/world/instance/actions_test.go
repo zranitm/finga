@@ -423,7 +423,7 @@ func TestASkillsWindUpSpendsAtTheStartAndLandsLate(t *testing.T) {
 		used := worldtest.TicksSkillUsed(s)[0].Tick
 		stepInput(inst, p.ID, 1)
 		var spentAt uint64
-		for _, d := range eventsOf[worldtest.Delta](s) {
+		for _, d := range s.Of[worldtest.Delta]() {
 			if d.Energy != nil && *d.Energy == p.Energy-st.Energy {
 				spentAt = d.Tick
 			}

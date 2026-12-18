@@ -59,19 +59,15 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			t.Fatalf("a build for no fighter of the match: %v", err)
 		}
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
-		if bars := worldtest.Of[model.ArenaBar](
-			as,
-		); len(bars) != 1 || !slices.Equal(bars[0].Bar, first.Bar) ||
-			len(worldtest.Of[model.ArenaBar](rs)) != 0 {
+		if bars := as.Of[model.ArenaBar](); len(bars) != 1 || !slices.Equal(bars[0].Bar, first.Bar) ||
+			len(rs.Of[model.ArenaBar]()) != 0 {
 			t.Fatalf(
 				"at round 1's countdown Ayla heard bars %+v and Robin %+v; want hers alone",
 				bars,
-				worldtest.Of[model.ArenaBar](rs),
+				rs.Of[model.ArenaBar](),
 			)
 		}
-		if c := worldtest.Of[model.StatsChanged](
-			as,
-		); len(c) == 0 || c[len(c)-1].Sheet == nil ||
+		if c := as.Of[model.StatsChanged](); len(c) == 0 || c[len(c)-1].Sheet == nil ||
 			c[len(c)-1].Sheet.Skills.Traits["strike"] != "concussion" {
 			t.Fatalf("Ayla's last sheet %+v; want her build's traits", c)
 		}
@@ -92,9 +88,7 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 			}
 			sleep(1500 * time.Millisecond)
 		}
-		if used := worldtest.Of[model.SkillUsed](
-			as,
-		); len(used) == 0 || used[0].Skill != "strike" ||
+		if used := as.Of[model.SkillUsed](); len(used) == 0 || used[0].Skill != "strike" ||
 			used[0].Trait != "concussion" {
 			t.Fatalf("Ayla's uses %+v; want her strike with the build's trait", used)
 		}
@@ -119,7 +113,7 @@ func TestAMatchTakesSkillsFromTheArenaBarAlone(t *testing.T) {
 		if err := fromKey(inst, ayla, "taunt"); err != nil {
 			t.Fatalf("Taunt in round 2: %v", err)
 		}
-		if bars := worldtest.Of[model.ArenaBar](as); len(bars) != 2 || !slices.Equal(bars[1].Bar, next.Bar) {
+		if bars := as.Of[model.ArenaBar](); len(bars) != 2 || !slices.Equal(bars[1].Bar, next.Bar) {
 			t.Fatalf("Ayla's bars by round 2 %+v; want round 2's the newer build's", bars)
 		}
 		sleep(1500 * time.Millisecond)

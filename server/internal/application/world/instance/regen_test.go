@@ -61,7 +61,7 @@ func TestRegenAddsUpExactly(t *testing.T) {
 		synctest.Wait()
 
 		everyApart(t, "HP", hpRises(t, s, p.ID), 40, 10)
-		if got := worldtest.Of[model.StatsChanged](s); len(got) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 {
 			t.Fatalf("stats changed %+v; want none from regen", got)
 		}
 		if v, _ := s.Own(p.ID); v.HP != 110 {
@@ -109,7 +109,7 @@ func TestTheDeadDoNotRegen(t *testing.T) {
 		untilDead(t, s, p.ID)
 		time.Sleep(2500 * time.Millisecond)
 		synctest.Wait()
-		if len(worldtest.Of[model.Died](s)) != 1 || len(worldtest.Of[model.Respawned](s)) != 0 {
+		if len(s.Of[model.Died]()) != 1 || len(s.Of[model.Respawned]()) != 0 {
 			t.Fatal("want the player dead and not yet respawned")
 		}
 		for _, d := range s.Deltas() {

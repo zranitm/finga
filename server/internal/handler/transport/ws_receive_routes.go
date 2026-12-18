@@ -78,7 +78,7 @@ type Routes func(*Receiver)
 
 // Handle routes the message type msgType to fn through the chain p says; a second route for a type, and a route whose
 // policy is the zero value or is missing what its lane needs, are recorded as errors, which NewReceiver returns.
-func Handle[T any](h *Receiver, msgType string, fn func(*Context, T) (any, error), p Policy) {
+func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (any, error), p Policy) {
 	if h.names[msgType] {
 		h.errs = append(h.errs, fmt.Errorf("transport: a second route for the message %s", msgType))
 		return
@@ -92,7 +92,7 @@ func Handle[T any](h *Receiver, msgType string, fn func(*Context, T) (any, error
 	if p.sampling == Sampled {
 		h.opts.Entries.add(msgType)
 	}
-	wsrouter.Handle(h.router, msgType, fn, chain...)
+	h.router.Handle(msgType, fn, chain...)
 }
 
 // build makes the router: Hello first, then Ping, which the transport answers itself, then each module's routes.
@@ -102,7 +102,7 @@ func (h *Receiver) build(routes []Routes) {
 	// Unrouted messages are refused in order, behind the commands queued before them.
 	r.NoRoute(h.Queued, h.Joined, h.notImplemented)
 	h.router = r
-	Handle(h, "Ping", h.ping, Direct(LimitPing))
+	h.Handle("Ping", h.ping, Direct(LimitPing))
 	for _, add := range routes {
 		add(h)
 	}

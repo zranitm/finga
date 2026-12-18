@@ -98,7 +98,7 @@ func TestATrainersDialogOffersItsPromotion(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(1)
-		dialogs := eventsOf[model.NpcDialog](s)
+		dialogs := s.Of[model.NpcDialog]()
 		if len(dialogs) != 1 || dialogs[0].Promotion == nil {
 			t.Fatalf("dialogs %+v, want one with the promotion", dialogs)
 		}
@@ -142,13 +142,11 @@ func TestAPromotion(t *testing.T) {
 			got[0].Character != p.ID {
 			t.Fatalf("gifts %+v, want %+v", got, want)
 		}
-		if inv := eventsOf[model.InventoryChanged](
-			s,
-		); len(inv) != 1 || inv[0].Revision != 9 ||
+		if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 9 ||
 			inv[0].Slots[0] != sword {
 			t.Fatalf("inventory changed %+v, want the sword at revision 9", inv)
 		}
-		promoted := eventsOf[model.Promoted](s)
+		promoted := s.Of[model.Promoted]()
 		warrior, _ := data.Class("warrior")
 		sheet := instance.StatsOf(
 			data,
@@ -213,7 +211,7 @@ func TestAPromotionIsRefused(t *testing.T) {
 				if err := <-done; !errors.Is(err, c.want) {
 					t.Fatalf("promote: %v, want %v", err, c.want)
 				}
-				if len(gifts.called()) != 0 || len(eventsOf[model.Promoted](s)) != 0 || len(cps.Drain()) != 0 {
+				if len(gifts.called()) != 0 || len(s.Of[model.Promoted]()) != 0 || len(cps.Drain()) != 0 {
 					t.Fatal("a refused promotion gave, changed or saved something")
 				}
 			})

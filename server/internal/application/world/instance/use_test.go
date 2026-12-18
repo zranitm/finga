@@ -82,7 +82,7 @@ func TestAPotionRestoresHPOnceTheItemServiceTakesIt(t *testing.T) {
 
 		done := useAsync(inst, p.ID, "red_potion")
 		tick(3)
-		if v, _ := s.Own(p.ID); v.HP != 10 || len(eventsOf[model.StatsChanged](s)) != 0 {
+		if v, _ := s.Own(p.ID); v.HP != 10 || len(s.Of[model.StatsChanged]()) != 0 {
 			t.Fatalf("HP %d before the item module answered", v.HP)
 		}
 		close(potions.gate)
@@ -94,7 +94,7 @@ func TestAPotionRestoresHPOnceTheItemServiceTakesIt(t *testing.T) {
 			c.Template != "red_potion" {
 			t.Fatalf("call %+v", c)
 		}
-		inv, stats := eventsOf[model.InventoryChanged](s), eventsOf[model.StatsChanged](s)
+		inv, stats := s.Of[model.InventoryChanged](), s.Of[model.StatsChanged]()
 		if len(inv) != 1 || inv[0].Revision != 7 || inv[0].Slots[0].Item.Quantity != 4 {
 			t.Fatalf("inventory changes %+v", inv)
 		}
@@ -124,7 +124,7 @@ func TestAPotionRestoresNoMoreThanTheMaximum(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if stats := eventsOf[model.StatsChanged](s); len(stats) != 1 || stats[0].HP != full.MaxHP {
+		if stats := s.Of[model.StatsChanged](); len(stats) != 1 || stats[0].HP != full.MaxHP {
 			t.Fatalf("stats changes %+v, want HP held to %d", stats, full.MaxHP)
 		}
 	})
@@ -161,7 +161,7 @@ func TestAPotionIsRefusedBeforeTheCall(t *testing.T) {
 				if err := <-done; !errors.Is(err, tc.want) || potions.calls() != 0 {
 					t.Fatalf("err = %v after %d calls, want %v and none", err, potions.calls(), tc.want)
 				}
-				if n := len(eventsOf[model.StatsChanged](s)) + len(eventsOf[model.InventoryChanged](s)); n != 0 {
+				if n := len(s.Of[model.StatsChanged]()) + len(s.Of[model.InventoryChanged]()); n != 0 {
 					t.Fatalf("%d events after a refusal", n)
 				}
 			})
@@ -209,7 +209,7 @@ func TestARefusedUseRestoresNothing(t *testing.T) {
 		if v, _ := s.Own(
 			p.ID,
 		); v.HP != 10 ||
-			len(eventsOf[model.StatsChanged](s))+len(eventsOf[model.InventoryChanged](s)) != 0 {
+			len(s.Of[model.StatsChanged]())+len(s.Of[model.InventoryChanged]()) != 0 {
 			t.Fatalf("HP %d and events after a refusal", v.HP)
 		}
 	})
@@ -230,10 +230,10 @@ func TestAReplayedUseRestoresNothingAgain(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatalf("err = %v, want the replay answered", err)
 		}
-		if v, _ := s.Own(p.ID); v.HP != 10 || len(eventsOf[model.StatsChanged](s)) != 0 {
+		if v, _ := s.Own(p.ID); v.HP != 10 || len(s.Of[model.StatsChanged]()) != 0 {
 			t.Fatalf("HP %d after a replay, want 10", v.HP)
 		}
-		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+		if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 7 {
 			t.Fatalf("inventory changes %+v, want the stored reply told", inv)
 		}
 	})
@@ -265,7 +265,7 @@ func TestAPotionTakenButUnansweredIsLost(t *testing.T) {
 		if c := potions.uses; len(c) != 2 || c[0].Key != c[1].Key {
 			t.Fatalf("calls %+v, want two under one key", c)
 		}
-		if v, _ := s.Own(p.ID); v.HP != 10 || len(eventsOf[model.StatsChanged](s)) != 0 {
+		if v, _ := s.Own(p.ID); v.HP != 10 || len(s.Of[model.StatsChanged]()) != 0 {
 			t.Fatalf("HP %d after the retry, want 10", v.HP)
 		}
 	})
@@ -298,10 +298,10 @@ func TestAPotionSpentAsThePlayerDiesRestoresNothing(t *testing.T) {
 		if err := <-done; !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("err = %v, want ErrCharacterDead", err)
 		}
-		if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+		if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 7 {
 			t.Fatalf("inventory changes %+v, want the spent potion told", inv)
 		}
-		if v, _ := s.Own(p.ID); v.HP != 0 || len(eventsOf[model.StatsChanged](s)) != 0 {
+		if v, _ := s.Own(p.ID); v.HP != 0 || len(s.Of[model.StatsChanged]()) != 0 {
 			t.Fatalf("HP %d after the answer, want the dead left dead", v.HP)
 		}
 	})

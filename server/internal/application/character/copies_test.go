@@ -76,7 +76,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				Account kernel.AccountID
 				In      CreateInput
 			}
-			return copytest.Diff(copytest.Match{Renames: map[string]string{"Name": "In.Name"}}, func(a asked) sent {
+			return (copytest.Match{Renames: map[string]string{"Name": "In.Name"}}).Diff(func(a asked) sent {
 				if _, err := m.Create(ctx, a.Account, a.Name); err != nil {
 					t.Fatal(err)
 				}
@@ -85,7 +85,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Create's character": func() []string {
-			return copytest.Diff(copytest.Match{Computed: workedOut("")}, func(c model.Character) Character {
+			return (copytest.Match{Computed: workedOut("")}).Diff(func(c model.Character) Character {
 				f.rows.Character = c
 				out, err := m.Create(ctx, c.AccountID, c.Name)
 				if err != nil {
@@ -95,7 +95,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"List": func() []string {
-			return copytest.Diff(copytest.Match{Computed: workedOut("")}, func(c model.Character) []Character {
+			return (copytest.Match{Computed: workedOut("")}).Diff(func(c model.Character) []Character {
 				f.rows.Character = c
 				out, err := m.List(ctx, c.AccountID)
 				if err != nil {
@@ -105,7 +105,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Load": func() []string {
-			return copytest.Diff(copytest.Match{Computed: workedOut("Character.")}, func(rows stored) Loaded {
+			return (copytest.Match{Computed: workedOut("Character.")}).Diff(func(rows stored) Loaded {
 				f.rows = rows
 				out, err := m.Load(ctx, rows.Character.ID, rows.Character.AccountID)
 				if err != nil {
@@ -115,7 +115,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"SaveCheckpoint": func() []string {
-			return copytest.Diff(copytest.Match{}, func(cp Checkpoint) model.Checkpoint {
+			return (copytest.Match{}).Diff(func(cp Checkpoint) model.Checkpoint {
 				if err := m.SaveCheckpoint(ctx, cp); err != nil {
 					t.Fatal(err)
 				}
@@ -131,7 +131,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				ID    kernel.CharacterID
 				Found []model.Waypoint
 			}
-			return copytest.Diff(copytest.Match{}, func(a asked) sent {
+			return (copytest.Match{}).Diff(func(a asked) sent {
 				if err := m.FindWaypoints(ctx, a.ID, a.Found); err != nil {
 					t.Fatal(err)
 				}

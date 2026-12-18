@@ -74,8 +74,7 @@ func New[S any](middleware ...HandlerFunc[S]) *Router[S] {
 }
 
 // Handle routes msgType to h; a payload that isn't a T sets c.Err, and routing twice panics.
-func Handle[S, T any](
-	r *Router[S],
+func (r *Router[S]) Handle[T any](
 	msgType string,
 	h func(c *Context[S], in T) (any, error),
 	middleware ...HandlerFunc[S],

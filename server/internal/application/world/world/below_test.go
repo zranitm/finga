@@ -119,7 +119,7 @@ func (w *testWorld) through(t *testing.T, p model.Player, s *worldtest.Sink) mod
 	}
 	time.Sleep(2 * worldtest.TickInterval)
 	synctest.Wait()
-	snaps := worldtest.Of[model.Snapshot](s)
+	snaps := s.Of[model.Snapshot]()
 	return snaps[len(snaps)-1]
 }
 
@@ -250,7 +250,7 @@ func TestAPlaceBelowKeepsItsOwn(t *testing.T) {
 		if channelOf(t, sb) != 1 || w.Opened("test_hollow/1") == nil {
 			t.Fatalf("Bo joined the hollow's %d; want its channel 1, opened", channelOf(t, sb))
 		}
-		if got := worldtest.Of[model.Snapshot](sb)[0]; got.Boss == nil || got.Boss.Type != "vampire_bat" {
+		if got := sb.Of[model.Snapshot]()[0]; got.Boss == nil || got.Boss.Type != "vampire_bat" {
 			t.Fatalf("Bo's snapshot told the boss %+v; want the hollow's vampire bat up", got.Boss)
 		}
 		if err := w.Say(bo.ID, "c-Bo", bo.Name, "down here"); err != nil {
@@ -266,7 +266,7 @@ func TestAPlaceBelowKeepsItsOwn(t *testing.T) {
 		sk := &worldtest.Sink{}
 		w.enter(t, kai, "test_hollow", "c-Kai", sk)
 		for range 120 {
-			if len(worldtest.Of[model.Respawned](sk)) > 0 {
+			if len(sk.Of[model.Respawned]()) > 0 {
 				break
 			}
 			_ = w.Attack(kai.ID, "c-Kai", 0, model.EntityRef{})
@@ -274,13 +274,13 @@ func TestAPlaceBelowKeepsItsOwn(t *testing.T) {
 			synctest.Wait()
 		}
 		_, at, _ := data.GetUp(place, kai.X, kai.Z)
-		got := worldtest.Of[model.Respawned](sk)
+		got := sk.Of[model.Respawned]()
 		if wp := place.Waypoints[0]; len(got) != 1 || got[0].MapID != "test_hollow" || got[0].X != at.X ||
 			got[0].Z != at.Z ||
 			math.Hypot(at.X-wp.At.X, at.Z-wp.At.Z) > 3 {
 			t.Fatalf("Kai got up %+v; want once in the hollow, beside its waypoint at %v", got, place.Waypoints[0].At)
 		}
-		if heard := worldtest.Of[model.Chat](sb); len(heard) != 1 || heard[0].Text != "down here" {
+		if heard := sb.Of[model.Chat](); len(heard) != 1 || heard[0].Text != "down here" {
 			t.Fatalf("Bo heard %+v; want their own line", heard)
 		}
 		for _, e := range so.All() {

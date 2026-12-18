@@ -116,7 +116,7 @@ func channelWorldOn(t *testing.T, data *gamedata.Data, o worldtest.Options) *tes
 // channelOf is the channel of the newest snapshot s heard.
 func channelOf(t *testing.T, s *worldtest.Sink) int {
 	t.Helper()
-	snaps := worldtest.Of[model.Snapshot](s)
+	snaps := s.Of[model.Snapshot]()
 	if len(snaps) == 0 {
 		t.Fatal("no snapshot")
 	}
@@ -241,9 +241,7 @@ func TestATeleportIntoARegionIsPicked(t *testing.T) {
 		}
 		time.Sleep(data.TeleportChannel() + 3*worldtest.TickInterval)
 		synctest.Wait()
-		if snaps := worldtest.Of[model.Snapshot](
-			s,
-		); len(snaps) != 2 || snaps[1].MapID != "test_region" ||
+		if snaps := s.Of[model.Snapshot](); len(snaps) != 2 || snaps[1].MapID != "test_region" ||
 			snaps[1].Channel != 2 {
 			t.Fatalf("snapshots %+v; want the test region's channel 2 after the town", snaps)
 		}
@@ -314,21 +312,19 @@ func TestADeathInAChannelGetsUpInIt(t *testing.T) {
 		sk := &worldtest.Sink{}
 		w.enter(t, camp, "test_region", "c-Kai", sk)
 		for range 120 {
-			if len(worldtest.Of[model.Respawned](sk)) > 0 {
+			if len(sk.Of[model.Respawned]()) > 0 {
 				break
 			}
 			_ = w.Attack(camp.ID, "c-Kai", 0, model.EntityRef{})
 			time.Sleep(time.Second)
 			synctest.Wait()
 		}
-		got := worldtest.Of[model.Respawned](sk)
+		got := sk.Of[model.Respawned]()
 		if len(got) != 1 || got[0].MapID != "test_region" {
 			t.Fatalf("respawned %+v; want once in the test region", got)
 		}
-		if snaps := worldtest.Of[model.Snapshot](
-			sk,
-		); len(snaps) != 1 || snaps[0].Channel != 2 ||
-			len(worldtest.Of[model.Teleport](sk)) != 0 {
+		if snaps := sk.Of[model.Snapshot](); len(snaps) != 1 || snaps[0].Channel != 2 ||
+			len(sk.Of[model.Teleport]()) != 0 {
 			t.Fatalf("snapshots %+v; want the join's alone, in channel 2", snaps)
 		}
 		if got := w.open(
@@ -393,7 +389,7 @@ func TestASwitchMovesToTheSameSpotInAnotherChannel(t *testing.T) {
 		}
 		time.Sleep(data.TeleportChannel() + 3*worldtest.TickInterval)
 		synctest.Wait()
-		tel, snaps := worldtest.Of[model.Teleport](sa), worldtest.Of[model.Snapshot](sa)
+		tel, snaps := sa.Of[model.Teleport](), sa.Of[model.Snapshot]()
 		if len(tel) != 1 || tel[0].MapID != "test_region" || tel[0].X != here.X || tel[0].Z != here.Z {
 			t.Fatalf("teleports %+v; want one to where Ayla stood, %v", tel, here)
 		}
@@ -407,9 +403,8 @@ func TestASwitchMovesToTheSameSpotInAnotherChannel(t *testing.T) {
 			snaps[1].Players[i].State.Z != here.Z {
 			t.Fatalf("Ayla in channel 2's snapshot: %+v; want at %v", snaps[1].Players, here)
 		}
-		if cancelled := worldtest.Of[model.TeleportCancelled](
-			sb,
-		); len(cancelled) != 1 || cancelled[0].Reason != model.TeleportMoved ||
+		if cancelled := sb.Of[model.TeleportCancelled](); len(cancelled) != 1 ||
+			cancelled[0].Reason != model.TeleportMoved ||
 			channelOf(t, sb) != 1 {
 			t.Fatalf(
 				"Bo's switch: cancelled %+v, in channel %d; want it cancelled by the move, in 1",

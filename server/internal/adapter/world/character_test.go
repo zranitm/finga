@@ -143,7 +143,7 @@ func TestSaverKeepsEveryFieldOfTheCheckpoint(t *testing.T) {
 		Computed: map[string]string{"Skills.Trait": traitByPoints},
 		Enums:    characterEnums,
 	}
-	got := copytest.Diff(match, func(cp model.Checkpoint) character.Checkpoint {
+	got := match.Diff(func(cp model.Checkpoint) character.Checkpoint {
 		f.saved = nil
 		if err := adapter.NewSaver(f).SaveCheckpoint(t.Context(), cp); err != nil {
 			t.Fatal(err)
@@ -312,7 +312,7 @@ func TestCharactersLoadEveryFieldTheWorldKeeps(t *testing.T) {
 			match.Skip["Loaded.Timers.Points"] = "a cooldown has no points"
 			match.Skip["Loaded.Timers.Trait"] = "a cooldown has no trait"
 		}
-		got := copytest.Diff(match, func(c loadCall) model.Character {
+		got := match.Diff(func(c loadCall) model.Character {
 			f.loaded = c.Loaded
 			out, err := adapter.NewCharacters(f).Load(t.Context(), c.ID, c.Account)
 			if err != nil {

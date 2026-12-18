@@ -21,7 +21,7 @@ type ws struct {
 func WSRoutes(gw *application.Commands) transport.Routes {
 	h := &ws{gw: gw}
 	return func(r *transport.Receiver) {
-		transport.Handle(r, "Hello", h.hello, transport.Opening(transport.Sampled))
+		r.Handle("Hello", h.hello, transport.Opening(transport.Sampled))
 	}
 }
 

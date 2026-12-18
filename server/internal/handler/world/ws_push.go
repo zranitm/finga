@@ -20,7 +20,7 @@ import (
 
 // Encoders registers the encoders of the world's events, which the world's stream brings, and the Welcome's quests.
 func Encoders(e *transport.Encoders) error {
-	transport.WelcomeSection(e, func(w model.Welcome, v world.View, out *clientv1.Welcome) {
+	e.WelcomeSection(func(w model.Welcome, v world.View, out *clientv1.Welcome) {
 		out.Character, out.SkillTimers, out.Quests = characterView(
 			v,
 		), timersLeft(
@@ -32,42 +32,42 @@ func Encoders(e *transport.Encoders) error {
 	})
 	frames := newFrames()
 	return errors.Join(
-		transport.Encode(e, func(p world.AreaEntered) any { return areaEntered(p) }),
-		transport.Encode(e, func(p world.ArenaBar) any { return arenaBar(p) }),
-		transport.Encode(e, func(p world.AttackUsed) any { return attackUsed(p) }),
-		transport.Encode(e, func(p world.Chat) any { return chat(p) }),
-		transport.Encode(e, func(p world.Damage) any { return damage(p) }),
-		transport.Encode(e, func(p world.Died) any { return died(p) }),
-		transport.Encode(e, func(p world.ExpGained) any { return expGained(p) }),
-		transport.Encode(e, func(p world.WalletChanged) any { return walletChanged(p) }),
-		transport.Encode(e, func(p world.Enhanced) any { return enhanced(p) }),
-		transport.Encode(e, func(p world.MarketSold) any { return marketSold(p) }),
-		transport.Encode(e, func(p world.Explored) any { return explored(p) }),
-		transport.Encode(e, func(p world.TradeInvited) any { return tradeInvited(p) }),
-		transport.Encode(e, func(p world.TradeState) any { return tradeState(p) }),
-		transport.Encode(e, func(p world.TradeEnded) any { return tradeEnded(p) }),
-		transport.Encode(e, func(p world.FieldBoss) any { return fieldBoss(p) }),
-		transport.Encode(e, func(p world.FieldBossGone) any { return bossGone(p) }),
-		transport.Encode(e, func(p world.Framed) any {
+		e.Encode(func(p world.AreaEntered) any { return areaEntered(p) }),
+		e.Encode(func(p world.ArenaBar) any { return arenaBar(p) }),
+		e.Encode(func(p world.AttackUsed) any { return attackUsed(p) }),
+		e.Encode(func(p world.Chat) any { return chat(p) }),
+		e.Encode(func(p world.Damage) any { return damage(p) }),
+		e.Encode(func(p world.Died) any { return died(p) }),
+		e.Encode(func(p world.ExpGained) any { return expGained(p) }),
+		e.Encode(func(p world.WalletChanged) any { return walletChanged(p) }),
+		e.Encode(func(p world.Enhanced) any { return enhanced(p) }),
+		e.Encode(func(p world.MarketSold) any { return marketSold(p) }),
+		e.Encode(func(p world.Explored) any { return explored(p) }),
+		e.Encode(func(p world.TradeInvited) any { return tradeInvited(p) }),
+		e.Encode(func(p world.TradeState) any { return tradeState(p) }),
+		e.Encode(func(p world.TradeEnded) any { return tradeEnded(p) }),
+		e.Encode(func(p world.FieldBoss) any { return fieldBoss(p) }),
+		e.Encode(func(p world.FieldBossGone) any { return bossGone(p) }),
+		e.Encode(func(p world.Framed) any {
 			return wsconn.Spliced{Shared: frames.shared(p.Frame, p.Recipient.Parts), Own: recipientDelta(p.Recipient)}
 		}),
-		transport.Encode(e, func(p world.InventoryChanged) any { return inventoryChanged(p) }),
-		transport.Encode(e, func(p world.LevelUp) any { return levelUp(p) }),
-		transport.Encode(e, func(p world.Loot) any { return loot(p) }),
-		transport.Encode(e, func(p world.MatchState) any { return matchState(p) }),
-		transport.Encode(e, func(p world.MobAttacked) any { return mobAttacked(p) }),
-		transport.Encode(e, func(p world.NpcDialog) any { return npcDialog(p) }),
-		transport.Encode(e, func(p world.PartySpots) any { return partySpots(p) }),
-		transport.Encode(e, func(p world.PiecesAdded) any { return piecesAdded(p) }),
-		transport.Encode(e, func(p world.Promoted) any { return promoted(p) }),
-		transport.Encode(e, func(p world.QuestChanged) any { return questChanged(p) }),
-		transport.Encode(e, func(p world.Respawned) any { return respawned(p) }),
-		transport.Encode(e, func(p world.SkillUsed) any { return skillUsed(p) }),
-		transport.Encode(e, func(p world.Snapshot) any { return snapshot(p) }),
-		transport.Encode(e, func(p world.StatsChanged) any { return statsChanged(p) }),
-		transport.Encode(e, func(p world.Teleport) any { return teleport(p) }),
-		transport.Encode(e, func(p world.TeleportCancelled) any { return teleportCancelled(p) }),
-		transport.Encode(e, func(p world.WaypointFound) any { return waypointFound(p) }),
+		e.Encode(func(p world.InventoryChanged) any { return inventoryChanged(p) }),
+		e.Encode(func(p world.LevelUp) any { return levelUp(p) }),
+		e.Encode(func(p world.Loot) any { return loot(p) }),
+		e.Encode(func(p world.MatchState) any { return matchState(p) }),
+		e.Encode(func(p world.MobAttacked) any { return mobAttacked(p) }),
+		e.Encode(func(p world.NpcDialog) any { return npcDialog(p) }),
+		e.Encode(func(p world.PartySpots) any { return partySpots(p) }),
+		e.Encode(func(p world.PiecesAdded) any { return piecesAdded(p) }),
+		e.Encode(func(p world.Promoted) any { return promoted(p) }),
+		e.Encode(func(p world.QuestChanged) any { return questChanged(p) }),
+		e.Encode(func(p world.Respawned) any { return respawned(p) }),
+		e.Encode(func(p world.SkillUsed) any { return skillUsed(p) }),
+		e.Encode(func(p world.Snapshot) any { return snapshot(p) }),
+		e.Encode(func(p world.StatsChanged) any { return statsChanged(p) }),
+		e.Encode(func(p world.Teleport) any { return teleport(p) }),
+		e.Encode(func(p world.TeleportCancelled) any { return teleportCancelled(p) }),
+		e.Encode(func(p world.WaypointFound) any { return waypointFound(p) }),
 	)
 }
 

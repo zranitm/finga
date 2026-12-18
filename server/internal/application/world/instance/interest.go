@@ -284,29 +284,25 @@ func (i *Instance) cut(
 			came = append(came, id)
 		}
 	}
-	file(
-		n,
+	n.file(
 		f,
 		players,
 		func(v model.PlayerView) (body, float64, float64) { return playerOf(v.ID), v.State.X, v.State.Z },
 		func(p *model.Part) *[]model.PlayerView { return &p.Players },
 	)
-	file(
-		n,
+	n.file(
 		f,
 		steps,
 		func(s model.PlayerStep) (body, float64, float64) { return playerOf(s.ID), s.X, s.Z },
 		func(p *model.Part) *[]model.PlayerStep { return &p.Steps },
 	)
-	file(
-		n,
+	n.file(
 		f,
 		mobs,
 		func(v model.MobView) (body, float64, float64) { return mobOf(v.ID), v.X, v.Z },
 		func(p *model.Part) *[]model.MobView { return &p.Mobs },
 	)
-	file(
-		n,
+	n.file(
 		f,
 		mobSteps,
 		func(s model.MobStep) (body, float64, float64) { return mobOf(s.ID), s.X, s.Z },
@@ -365,8 +361,7 @@ func (n *interest) arrivalPart(f *model.Frame, from, to int) *model.Part {
 }
 
 // file places each body of views in its cell and gives each cell's part its run of them: views, which the cut owns, grouped by part in place, each part's in their order.
-func file[V any](
-	n *interest,
+func (n *interest) file[V any](
 	f *model.Frame,
 	views []V,
 	at func(V) (body, float64, float64),

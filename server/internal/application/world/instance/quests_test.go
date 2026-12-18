@@ -160,7 +160,7 @@ func (q *questTown) saved(t *testing.T) model.Quests {
 	return cps[0].Quests
 }
 
-func changes(s *worldtest.Sink) []model.QuestChanged { return worldtest.Of[model.QuestChanged](s) }
+func changes(s *worldtest.Sink) []model.QuestChanged { return s.Of[model.QuestChanged]() }
 
 func TestAcceptingAQuest(t *testing.T) {
 	finished := model.Quest{Status: model.QuestFinished, TimesFinished: 1}
@@ -411,16 +411,15 @@ func TestHandingInAQuest(t *testing.T) {
 				) {
 					t.Fatalf("told %+v", got)
 				}
-				inv := eventsOf[model.InventoryChanged](q.sink)
+				inv := q.sink.Of[model.InventoryChanged]()
 				if len(inv) != 1 || inv[0].Revision != 7 || !reflect.DeepEqual(inv[0].Slots, answer.Slots) {
 					t.Fatalf("inventory changes %+v", inv)
 				}
-				if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 4 {
+				if exp := q.sink.Of[model.ExpGained](); len(exp) != 1 || exp[0].Amount != 4 {
 					t.Fatalf("EXP %+v", exp)
 				}
-				if added := eventsOf[model.PiecesAdded](
-					q.sink,
-				); len(added) != 1 || !slices.Equal(added[0].Pieces, []string{"bounty_badge"}) ||
+				if added := q.sink.Of[model.PiecesAdded](); len(added) != 1 ||
+					!slices.Equal(added[0].Pieces, []string{"bounty_badge"}) ||
 					added[0].Cause != model.PieceFromQuest {
 					t.Fatalf("pieces added %+v", added)
 				}
@@ -436,8 +435,8 @@ func TestHandingInAQuest(t *testing.T) {
 			if err := q.handIn("bounty"); err != nil {
 				t.Fatal(err)
 			}
-			if len(changes(q.sink)) != 1 || len(eventsOf[model.PiecesAdded](q.sink)) != 0 {
-				t.Fatalf("told %+v", eventsOf[model.PiecesAdded](q.sink))
+			if len(changes(q.sink)) != 1 || len(q.sink.Of[model.PiecesAdded]()) != 0 {
+				t.Fatalf("told %+v", q.sink.Of[model.PiecesAdded]())
 			}
 		})
 	})
@@ -448,7 +447,7 @@ func TestHandingInAQuest(t *testing.T) {
 			if err := q.handIn("bounty"); err == nil || err.Error() != "not enough items" || len(f.called()) != 1 {
 				t.Fatalf("err = %v after %d calls, want the item module's after one", err, len(f.called()))
 			}
-			if len(changes(q.sink)) != 0 || len(eventsOf[model.ExpGained](q.sink)) != 0 || len(q.cps.Drain()) != 0 {
+			if len(changes(q.sink)) != 0 || len(q.sink.Of[model.ExpGained]()) != 0 || len(q.cps.Drain()) != 0 {
 				t.Fatal("a refused hand-in changed something")
 			}
 			f.mu.Lock()
@@ -550,7 +549,7 @@ func TestHandingInAQuest(t *testing.T) {
 				if got := changes(s); len(got) != 1 || got[0].Change != model.QuestHandedIn {
 					t.Fatalf("told %+v", got)
 				}
-				if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+				if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 7 {
 					t.Fatalf("inventory changes %+v", inv)
 				}
 				if cps := q.cps.Drain(); len(cps) == 0 || cps[len(cps)-1].Quests["bounty"].TimesFinished != 1 {
@@ -621,13 +620,13 @@ func TestHandingInAQuest(t *testing.T) {
 							t.Fatalf("logged %s", logs.String())
 						}
 						if c.finished == 0 {
-							if len(got) != 0 || len(eventsOf[model.InventoryChanged](s)) != 0 ||
-								len(eventsOf[model.PiecesAdded](s)) != 0 {
+							if len(got) != 0 || len(s.Of[model.InventoryChanged]()) != 0 ||
+								len(s.Of[model.PiecesAdded]()) != 0 {
 								t.Fatalf("told %+v", got)
 							}
 							return
 						}
-						added := eventsOf[model.PiecesAdded](s)
+						added := s.Of[model.PiecesAdded]()
 						if pieces := c.handedIn[0].Pieces; (len(pieces) == 0) != (len(added) == 0) ||
 							len(added) > 0 && !slices.Equal(added[0].Pieces, pieces) {
 							t.Fatalf("pieces added %+v", added)
@@ -639,7 +638,7 @@ func TestHandingInAQuest(t *testing.T) {
 						) {
 							t.Fatalf("told %+v", got)
 						}
-						if inv := eventsOf[model.InventoryChanged](s); len(inv) != 1 || inv[0].Revision != 7 {
+						if inv := s.Of[model.InventoryChanged](); len(inv) != 1 || inv[0].Revision != 7 {
 							t.Fatalf("inventory changes %+v", inv)
 						}
 						if saved := cps.Drain(); len(saved) != 1 ||
@@ -682,12 +681,10 @@ func TestHandingInAQuest(t *testing.T) {
 			if q.saved(t)["errand"].Status != model.QuestFinished {
 				t.Fatal("the errand didn't finish on the item module's answer")
 			}
-			if exp := eventsOf[model.ExpGained](q.sink); len(exp) != 1 || exp[0].Amount != 7 {
+			if exp := q.sink.Of[model.ExpGained](); len(exp) != 1 || exp[0].Amount != 7 {
 				t.Fatalf("EXP %+v", exp)
 			}
-			if got := eventsOf[model.WalletChanged](
-				q.sink,
-			); len(got) != 1 || got[0].Balance != 90 || got[0].Delta != 40 ||
+			if got := q.sink.Of[model.WalletChanged](); len(got) != 1 || got[0].Balance != 90 || got[0].Delta != 40 ||
 				got[0].Cause != "quest" {
 				t.Fatalf("wallet %+v; want 40 gold gained, 90 in all, for a quest", got)
 			}

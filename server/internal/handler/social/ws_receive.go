@@ -36,39 +36,33 @@ func WSRoutes(s Social, chat Chat) transport.Routes {
 	h := &ws{social: s, chat: chat}
 	return func(r *transport.Receiver) {
 		command := transport.Command
-		transport.Handle(
-			r,
+		r.Handle(
 			"PartyInvite",
 			h.partyInvite,
 			command(transport.LimitParty, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PartyRespond",
 			h.partyRespond,
 			command(transport.LimitParty, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PartyLeave",
 			h.partyLeave,
 			command(transport.LimitParty, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PartyKick",
 			h.partyKick,
 			command(transport.LimitParty, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PartyPromote",
 			h.partyPromote,
 			command(transport.LimitParty, transport.Responds, transport.Sampled),
 		)
 		// The social module answers chat_rate_limited itself; the transport's limit, above its bucket, only bounds a flood before it fills the queue and the trace store.
-		transport.Handle(
-			r,
+		r.Handle(
 			"ChatSend",
 			h.chatSend,
 			command(transport.LimitChat, transport.RespondsOnError, transport.Sampled),

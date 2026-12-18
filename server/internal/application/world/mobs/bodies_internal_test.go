@@ -17,7 +17,7 @@ func TestAWalkOverManyCellsGoesThroughEveryBody(t *testing.T) {
 		in[c.of(x, 20)] = append(in[c.of(x, 20)], i)
 		all = append(all, i)
 	}
-	w := near(c, in, all, playerIndex, 20, 20, 20, 20, 12)
+	w := c.near(in, all, playerIndex, 20, 20, 20, 20, 12)
 	var got []int32
 	for i, ok := w.next(); ok; i, ok = w.next() {
 		got = append(got, i)
@@ -35,7 +35,7 @@ func TestAWalkMergesCellsInKeyOrder(t *testing.T) {
 		k := int(i) % 4
 		in[k] = append(in[k], i)
 	}
-	w := near(c, in, nil, playerIndex, 4, 4, 12, 12, 0)
+	w := c.near(in, nil, playerIndex, 4, 4, 12, 12, 0)
 	var got []int32
 	for i, ok := w.next(); ok; i, ok = w.next() {
 		got = append(got, i)

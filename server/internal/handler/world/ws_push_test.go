@@ -169,71 +169,71 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Skip["Own"] = "the joiner's own view is in Players whole: the state only it reads is in OwnState"
 			ownStateTo(m, "Own.", "OwnState.")
 			ownStateOf(m, "Players.")
-			return copytest.Diff(named[world.Snapshot, clientv1.Snapshot](m), snapshot)
+			return named[world.Snapshot, clientv1.Snapshot](m).Diff(snapshot)
 		},
-		"Teleport": func() []string { return copytest.Diff(named[world.Teleport, clientv1.MapChange](match()), teleport) },
+		"Teleport": func() []string { return named[world.Teleport, clientv1.MapChange](match()).Diff(teleport) },
 		"TeleportCancelled": func() []string {
-			return copytest.Diff(named[world.TeleportCancelled, clientv1.TeleportCancelled](match()), teleportCancelled)
+			return named[world.TeleportCancelled, clientv1.TeleportCancelled](match()).Diff(teleportCancelled)
 		},
 		"PartySpots": func() []string {
 			m := match()
 			m.Renames["Spots.ID"] = "Spots.CharacterId"
-			return copytest.Diff(named[world.PartySpots, clientv1.PartySpots](m), partySpots)
+			return named[world.PartySpots, clientv1.PartySpots](m).Diff(partySpots)
 		},
 		"WaypointFound": func() []string {
-			return copytest.Diff(named[world.WaypointFound, clientv1.WaypointFound](match()), waypointFound)
+			return named[world.WaypointFound, clientv1.WaypointFound](match()).Diff(waypointFound)
 		},
 		"PiecesAdded": func() []string {
 			m := match()
 			m.Renames["Pieces"] = "Pieces.Id"
 			m.Skip["Cause"] = "each piece names it: TestPiecesAddedNamesEachPieceAndItsCause"
 			m.Computed["Pieces.Cause"] = "the cause's name: TestPiecesAddedNamesEachPieceAndItsCause"
-			return copytest.Diff(named[world.PiecesAdded, clientv1.PiecesAdded](m), piecesAdded)
+			return named[world.PiecesAdded, clientv1.PiecesAdded](m).Diff(piecesAdded)
 		},
 		"AreaEntered": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs"})
-			return copytest.Diff(named[world.AreaEntered, clientv1.AreaEntered](m), areaEntered)
+			return named[world.AreaEntered, clientv1.AreaEntered](m).Diff(areaEntered)
 		},
 		"ArenaBar": func() []string {
 			m := match()
 			m.Renames["Bar"] = "SkillBar"
-			return copytest.Diff(named[world.ArenaBar, clientv1.ArenaBar](m), arenaBar)
+			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
 		},
 		"Damage": func() []string {
 			m := match()
 			with(m.Skip, map[string]string{"Source.Player": ref, "Source.Mob": ref, "Target.Player": ref, "Target.Mob": ref})
 			with(m.Computed, map[string]string{"Source": ref, "Target": ref})
 			m.Renames["Status"], m.Renames["Shielded"] = "StatusId", "Shielded"
-			return copytest.Diff(named[world.Damage, clientv1.Damage](m), damage)
+			return named[world.Damage, clientv1.Damage](m).Diff(damage)
 		},
 		"Died": func() []string {
 			m := match()
 			m.Renames["ID"] = "CharacterId"
-			return copytest.Diff(named[world.Died, clientv1.Died](m), died)
+			return named[world.Died, clientv1.Died](m).Diff(died)
 		},
 		"Respawned": func() []string {
 			m := match()
 			m.Renames["ID"] = "CharacterId"
-			return copytest.Diff(named[world.Respawned, clientv1.Respawned](m), respawned)
+			return named[world.Respawned, clientv1.Respawned](m).Diff(respawned)
 		},
-		"ExpGained": func() []string { return copytest.Diff(named[world.ExpGained, clientv1.ExpGained](match()), expGained) },
+		"ExpGained": func() []string { return named[world.ExpGained, clientv1.ExpGained](match()).Diff(expGained) },
 		"WalletChanged": func() []string {
 			m := match()
 			m.Renames["Balance"] = "Gold"
-			return copytest.Diff(named[world.WalletChanged, clientv1.WalletChanged](m), walletChanged)
+			return named[world.WalletChanged, clientv1.WalletChanged](m).Diff(walletChanged)
 		},
 		"Enhanced": func() []string {
 			m := match()
 			m.Renames["Item"] = "ItemId"
 			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
-			return copytest.Diff(named[world.Enhanced, clientv1.Enhanced](m), enhanced)
+			return named[world.Enhanced, clientv1.Enhanced](m).Diff(enhanced)
 		},
-		"Explored": func() []string { return copytest.Diff(named[world.Explored, clientv1.Explored](match()), explored) },
+		"Explored": func() []string { return named[world.Explored, clientv1.Explored](match()).Diff(explored) },
 		"TradeInvited": func() []string {
 			m := match()
 			m.Renames["Trade"], m.Renames["From"], m.Renames["Name"], m.Renames["Expires"] = "TradeId", "FromId", "FromName", "ExpiresTick"
-			return copytest.Diff(named[world.TradeInvited, clientv1.TradeInvited](m), tradeInvited)
+			return named[world.TradeInvited, clientv1.TradeInvited](m).Diff(tradeInvited)
 		},
 		"TradeState": func() []string {
 			m := match()
@@ -245,30 +245,30 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			for _, f := range []string{"Sides.Items.Tab", "Sides.Items.Slot"} {
 				m.Computed[f] = "an offered item sits in no slot"
 			}
-			return copytest.Diff(named[world.TradeState, clientv1.TradeState](m), tradeState)
+			return named[world.TradeState, clientv1.TradeState](m).Diff(tradeState)
 		},
 		"TradeEnded": func() []string {
 			m := match()
 			m.Renames["Trade"] = "TradeId"
 			m.Skip["Reason"], m.Computed["Reason"] = enumMapped, enumMapped // by name: TestTradeEndsReachTheClientByName
-			return copytest.Diff(named[world.TradeEnded, clientv1.TradeEnded](m), tradeEnded)
+			return named[world.TradeEnded, clientv1.TradeEnded](m).Diff(tradeEnded)
 		},
 		"MarketSold": func() []string {
 			m := match()
 			m.Renames["Balance"] = "Gold"
-			return copytest.Diff(named[world.MarketSold, clientv1.MarketSold](m), marketSold)
+			return named[world.MarketSold, clientv1.MarketSold](m).Diff(marketSold)
 		},
 		"LevelUp": func() []string {
-			return copytest.Diff(named[world.LevelUp, clientv1.CharacterView](levelUpRows("")), func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
+			return named[world.LevelUp, clientv1.CharacterView](levelUpRows("")).Diff(func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
 		},
 		"Promoted": func() []string {
-			return copytest.Diff(named[world.LevelUp, clientv1.CharacterView](levelUpRows("")), func(p world.LevelUp) *clientv1.CharacterView { return promoted(world.Promoted(p)).Character })
+			return named[world.LevelUp, clientv1.CharacterView](levelUpRows("")).Diff(func(p world.LevelUp) *clientv1.CharacterView { return promoted(world.Promoted(p)).Character })
 		},
 		"StatsChanged": func() []string {
 			m := sheetMatch(match(), "Sheet", "Sheet")
 			m.Skip["Timers"] = "time left at now, as the Welcome's: TestARetimeCarriesEachTimersTimeLeft"
 			m.Computed["Timers"] = "time left at now: TestARetimeCarriesEachTimersTimeLeft"
-			return copytest.Diff(named[world.StatsChanged, clientv1.StatsChanged](m), statsChanged)
+			return named[world.StatsChanged, clientv1.StatsChanged](m).Diff(statsChanged)
 		},
 		"MatchState": func() []string {
 			m := match()
@@ -276,40 +276,40 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			const battle = "a battle's or a round match's own: TestAMatchStateNamesAScoreOrWinsByItsKind"
 			with(m.Skip, map[string]string{"Battle": battle, "Score": battle, "Points": battle, "Wins": battle})
 			with(m.Computed, map[string]string{"Score": battle, "Points.Id": battle, "Points.Holder": battle, "Points.Progress": battle, "Points.Contested": battle, "Wins": battle})
-			return copytest.Diff(named[world.MatchState, clientv1.MatchState](m), matchState)
+			return named[world.MatchState, clientv1.MatchState](m).Diff(matchState)
 		},
 		"SkillUsed": func() []string {
 			m := match()
 			m.Skip["Target.Player"], m.Skip["Target.Mob"], m.Computed["Target"] = lock, lock, lock
-			return copytest.Diff(named[world.SkillUsed, clientv1.SkillUsed](m), skillUsed)
+			return named[world.SkillUsed, clientv1.SkillUsed](m).Diff(skillUsed)
 		},
 		"AttackUsed": func() []string {
 			m := match()
 			m.Renames["Length"] = "LengthTicks"
-			return copytest.Diff(named[world.AttackUsed, clientv1.AttackUsed](m), attackUsed)
+			return named[world.AttackUsed, clientv1.AttackUsed](m).Diff(attackUsed)
 		},
 		"MobAttacked": func() []string {
-			return copytest.Diff(named[world.MobAttacked, clientv1.MobAttacked](match()), mobAttacked)
+			return named[world.MobAttacked, clientv1.MobAttacked](match()).Diff(mobAttacked)
 		},
 		"FieldBoss": func() []string {
 			m := match()
 			m.Renames["Mob"] = "MobId"
-			return copytest.Diff(named[world.FieldBoss, clientv1.FieldBoss](m), fieldBoss)
+			return named[world.FieldBoss, clientv1.FieldBoss](m).Diff(fieldBoss)
 		},
 		"FieldBossGone": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"Mob": "MobId", "BackIn": "BackInMs"})
-			return copytest.Diff(named[world.FieldBossGone, clientv1.FieldBossGone](m), bossGone)
+			return named[world.FieldBossGone, clientv1.FieldBossGone](m).Diff(bossGone)
 		},
 		"Chat": func() []string {
 			m := match()
 			m.Computed["Channel"] = "the world's lines are map lines: TestAWorldChatLineIsAMapLine"
-			return copytest.Diff(named[world.Chat, clientv1.ChatMessage](m), chat)
+			return named[world.Chat, clientv1.ChatMessage](m).Diff(chat)
 		},
 		"Loot": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"Pouch": "PouchId", "Owner": "OwnerId", "Items": "Items"})
-			return copytest.Diff(named[world.Loot, clientv1.Loot](m), loot)
+			return named[world.Loot, clientv1.Loot](m).Diff(loot)
 		},
 		"InventoryChanged": func() []string {
 			m := match()
@@ -318,18 +318,18 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 				"Slots.Item.Tab": "the slot's own tab: TestAnItemNamesTheSlotItSitsIn", "Slots.Item.Slot": "the slot's own index: TestAnItemNamesTheSlotItSitsIn",
 				"Equipment.Item.Tab": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn", "Equipment.Item.Slot": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn",
 			})
-			return copytest.Diff(named[world.InventoryChanged, clientv1.InventoryChanged](m), inventoryChanged)
+			return named[world.InventoryChanged, clientv1.InventoryChanged](m).Diff(inventoryChanged)
 		},
 		"NpcDialog": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"NPC": "NpcId", "Gives.Quest": "Gives.QuestId", "Takes.Quest": "Takes.QuestId", "Promotion.Conditions.ID": "Promotion.Conditions.Id"})
-			return copytest.Diff(named[world.NpcDialog, clientv1.NpcDialog](m), npcDialog)
+			return named[world.NpcDialog, clientv1.NpcDialog](m).Diff(npcDialog)
 		},
 		"QuestChanged": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"ID": "Quest.QuestId", "Quest.Progress": "Quest.Progress", "Quest.TimesFinished": "Quest.TimesFinished"})
 			m.Skip["Quest.Status"], m.Computed["Quest.Status"] = enumMapped, enumMapped
-			return copytest.Diff(named[world.QuestChanged, clientv1.QuestChanged](m), questChanged)
+			return named[world.QuestChanged, clientv1.QuestChanged](m).Diff(questChanged)
 		},
 	} {
 		if got := diff(); len(got) > 0 {
@@ -371,7 +371,7 @@ func TestAFramesPartKeepsItsValues(t *testing.T) {
 	m.Computed["AckSeq"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
 	ownStateOf(m, "Players.")
 	m.Computed["OwnState"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
-	if got := copytest.Diff(named[world.Part, clientv1.Delta](m), partDelta); len(got) > 0 {
+	if got := named[world.Part, clientv1.Delta](m).Diff(partDelta); len(got) > 0 {
 		t.Error(got)
 	}
 }
@@ -401,7 +401,7 @@ func TestAFramesRecipientKeepsItsValues(t *testing.T) {
 		},
 	)
 	ownStateTo(m, "Own.", "OwnState.")
-	got := copytest.Diff(named[world.Recipient, clientv1.Delta](m), func(r world.Recipient) *clientv1.Delta {
+	got := named[world.Recipient, clientv1.Delta](m).Diff(func(r world.Recipient) *clientv1.Delta {
 		d := recipientDelta(r)
 		d.Players, d.Pouches = nil, nil
 		return d
@@ -417,8 +417,7 @@ func TestAPlayersOwnViewKeepsItsValues(t *testing.T) {
 	m.Skip["Look.Revision"] = "the revision stays on the server"
 	m.Renames["WeaponEnhancement"] = "Look.WeaponEnhancement"
 	ownStateOf(m, "")
-	if got := copytest.Diff(
-		named[world.PlayerView, clientv1.PlayerView](m),
+	if got := named[world.PlayerView, clientv1.PlayerView](m).Diff(
 		func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] },
 	); len(
 		got,
@@ -444,7 +443,7 @@ func TestAnOwnStateKeepsItsValues(t *testing.T) {
 		m.Renames["State."+f] = f
 	}
 	m.Renames["State.Move.VX"], m.Renames["State.Move.VZ"] = "Move.Vx", "Move.Vz"
-	if got := copytest.Diff(named[world.PlayerView, clientv1.OwnState](m), ownState); len(got) > 0 {
+	if got := named[world.PlayerView, clientv1.OwnState](m).Diff(ownState); len(got) > 0 {
 		t.Error(got)
 	}
 }
@@ -717,13 +716,13 @@ func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
 	if err := Encoders(e); err != nil {
 		t.Fatal(err)
 	}
-	if err := transport.Encode(e, func(world.Frame) any { return nil }); err != nil {
+	if err := e.Encode(func(world.Frame) any { return nil }); err != nil {
 		t.Errorf("a frame already has an encoder: %v", err)
 	}
-	if err := transport.Encode(e, func(world.Detached) any { return nil }); err != nil {
+	if err := e.Encode(func(world.Detached) any { return nil }); err != nil {
 		t.Errorf("a detach already has an encoder: %v", err)
 	}
-	if err := transport.Encode(e, func(world.Framed) any { return nil }); err == nil {
+	if err := e.Encode(func(world.Framed) any { return nil }); err == nil {
 		t.Error("a Framed has no encoder")
 	}
 }

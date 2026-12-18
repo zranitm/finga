@@ -129,7 +129,7 @@ func handInErrand(t *testing.T, inst *instance.Instance, id kernel.CharacterID) 
 func piecesTold(t *testing.T, s *worldtest.Sink) ([]string, int) {
 	t.Helper()
 	var out []string
-	added := eventsOf[model.PiecesAdded](s)
+	added := s.Of[model.PiecesAdded]()
 	for _, a := range added {
 		if a.Cause != model.PieceFromFeat {
 			t.Fatalf("a notice of cause %d", a.Cause)
@@ -151,7 +151,7 @@ func TestAFeatAsksForItsPiecesWhenMet(t *testing.T) {
 			feats := &fakeFeats{}
 			inst, s := featTown(t, data, p, feats)
 			handInErrand(t, inst, p.ID)
-			if lus := eventsOf[model.LevelUp](s); len(lus) != 1 || lus[0].Level != 10 {
+			if lus := s.Of[model.LevelUp](); len(lus) != 1 || lus[0].Level != 10 {
 				t.Fatalf("level-ups %+v, want one to 10", lus)
 			}
 			asked, calls := feats.asked()
@@ -181,7 +181,7 @@ func TestAFeatAsksForItsPiecesWhenMet(t *testing.T) {
 			feats := &fakeFeats{has: map[string]bool{"errand_badge": true}}
 			inst, s := featTown(t, data, p, feats)
 			handInErrand(t, inst, p.ID)
-			if lus := eventsOf[model.LevelUp](s); len(lus) != 1 || lus[0].Level != 9 {
+			if lus := s.Of[model.LevelUp](); len(lus) != 1 || lus[0].Level != 9 {
 				t.Fatalf("level-ups %+v, want one to 9", lus)
 			}
 			if asked, _ := feats.asked(); !slices.Equal(

@@ -826,7 +826,7 @@ func TestAPortalArrivalFacesIntoTheMap(t *testing.T) {
 		k := slices.IndexFunc(target.Portals, func(q gamedata.Portal) bool { return q.Name == portal.TargetPortal })
 		at := target.Portals[k].At
 		into := model.YawOf(target.Geometry.SizeX/2-at.X, target.Geometry.SizeZ/2-at.Z)
-		tel := worldtest.Of[model.Teleport](s)
+		tel := s.Of[model.Teleport]()
 		if len(tel) != 1 || tel[0].MapID != target.ID || tel[0].X != at.X || tel[0].Z != at.Z || tel[0].Yaw != into {
 			t.Fatalf("teleports %+v, want one to %s's portal at (%v, %v) facing %v", tel, target.ID, at.X, at.Z, into)
 		}

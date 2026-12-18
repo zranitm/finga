@@ -17,13 +17,13 @@ type rejoined struct {
 // Hold keeps a match fighter's place and body through conn's drop for the mode's reconnect, with no bot standing in (pvp.md section 4); false off a match, or for a fighter the match can't hold, whom the caller takes off as any leave.
 func (i *Instance) Hold(ctx context.Context, id kernel.CharacterID, conn string) (bool, error) {
 	m := holdMsg{id: id, conn: conn, done: make(chan bool, 1)}
-	return answer(ctx, i, m, m.done)
+	return i.answer(ctx, m, m.done)
 }
 
 // Rejoin puts conn and its sink on the character's body in this match, its place held or still connected, and answers the view its Welcome shows; ErrNotInMatch when the match doesn't have them, for a plain join.
 func (i *Instance) Rejoin(ctx context.Context, id kernel.CharacterID, conn string, sink Sink) (model.View, error) {
 	m := rejoinMsg{id: id, conn: conn, sink: sink, done: make(chan rejoined, 1)}
-	r, err := answer(ctx, i, m, m.done)
+	r, err := i.answer(ctx, m, m.done)
 	if err != nil {
 		return model.View{}, err
 	}
@@ -31,7 +31,7 @@ func (i *Instance) Rejoin(ctx context.Context, id kernel.CharacterID, conn strin
 }
 
 // answer posts m and waits for what the tick sends on done, ctx's end, or the map stopping.
-func answer[T any](ctx context.Context, i *Instance, m message, done <-chan T) (T, error) {
+func (i *Instance) answer[T any](ctx context.Context, m message, done <-chan T) (T, error) {
 	var zero T
 	if err := i.post(m); err != nil {
 		return zero, err

@@ -67,7 +67,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"MarketCollect": func() (Result, error) { return m.MarketCollect(ctx, actor, CollectRequest{Key: key}) },
 	}
 	for name, call := range results {
-		got := copytest.Diff(copytest.Match{}, func(res Changes) Result {
+		got := (copytest.Match{}).Diff(func(res Changes) Result {
 			f.result = res
 			out, err := call()
 			if err != nil {
@@ -84,7 +84,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	keys := map[string]string{"Req.Key": keyCheck}
 	for name, diff := range map[string]func() []string{
 		"Inventory": func() []string {
-			return copytest.Diff(copytest.Match{}, func(inv model.Inventory) Inventory {
+			return (copytest.Match{}).Diff(func(inv model.Inventory) Inventory {
 				f.inventory = inv
 				out, err := m.Inventory(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -100,7 +100,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				Computed: map[string]string{"In.Key": keyCheck, "In.Cause.Quest": "only a hand-in's cause names a quest, which no Add sends"},
 				Enums:    causes,
 			}
-			return copytest.Diff(match, func(a asked[AddRequest]) sent[AddInput] {
+			return match.Diff(func(a asked[AddRequest]) sent[AddInput] {
 				a.Req.Key = key
 				if _, err := m.Add(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -119,7 +119,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				Computed: map[string]string{"In.Key": keyCheck, "In.Cause.Quest": "only a hand-in's cause names a quest, which no drop sends"},
 				Enums:    causes,
 			}
-			return copytest.Diff(match, func(a asked[[]AddRequest]) sent[[]AddInput] {
+			return match.Diff(func(a asked[[]AddRequest]) sent[[]AddInput] {
 				want := make([]string, len(a.Req))
 				for i := range a.Req {
 					want[i] = "k-" + uuidv7.NewString()
@@ -137,7 +137,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"AddMany's batch": func() []string {
-			return copytest.Diff(copytest.Match{}, func(b DropBatch) Batch { // each outcome's error left nil; TestAddManyAnswersEachDrop maps the errors
+			return (copytest.Match{}).Diff(func(b DropBatch) Batch { // each outcome's error left nil; TestAddManyAnswersEachDrop maps the errors
 				f.batch = b
 				drops := make([]AddRequest, len(b.Outcomes))
 				for i := range drops {
@@ -151,7 +151,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Charged's answer": func() []string {
-			return copytest.Diff(copytest.Match{}, func(w model.Wallet) Wallet {
+			return (copytest.Match{}).Diff(func(w model.Wallet) Wallet {
 				f.wallet, f.found = w, true
 				out, found, err := m.Charged(ctx, actor.Character, GoldReset, uuidv7.New())
 				if err != nil || !found || f.owner != actor.Character {
@@ -162,7 +162,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"Debit's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[GoldRequest]) sent[GoldInput] {
+			return match.Diff(func(a asked[GoldRequest]) sent[GoldInput] {
 				a.Req.Key = key
 				if _, err := m.Debit(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -172,7 +172,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"Enhance's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[EnhanceRequest]) sent[EnhanceInput] {
+			return match.Diff(func(a asked[EnhanceRequest]) sent[EnhanceInput] {
 				a.Req.Key = key
 				if _, err := m.Enhance(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -182,7 +182,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"ShopBuy's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[ShopBuyRequest]) sent[ShopBuyInput] {
+			return match.Diff(func(a asked[ShopBuyRequest]) sent[ShopBuyInput] {
 				a.Req.Key = key
 				if _, err := m.ShopBuy(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -192,7 +192,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"ShopSell's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[ShopSellRequest]) sent[ShopSellInput] {
+			return match.Diff(func(a asked[ShopSellRequest]) sent[ShopSellInput] {
 				a.Req.Key = key
 				if _, err := m.ShopSell(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -202,7 +202,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"BuyBack's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[BuyBackRequest]) sent[BuyBackInput] {
+			return match.Diff(func(a asked[BuyBackRequest]) sent[BuyBackInput] {
 				a.Req.Key = key
 				if _, err := m.BuyBack(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -211,7 +211,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Sales' sales": func() []string {
-			return copytest.Diff(copytest.Match{Skip: map[string]string{"Key": "the sell call's key stays in the module", "Owner": "the owner is the character asked for", "Item": "the item sold is destroyed, and stays in the module", "SoldAt": "the module orders by it"}}, func(found []model.ShopSale) []Sale {
+			return (copytest.Match{Skip: map[string]string{"Key": "the sell call's key stays in the module", "Owner": "the owner is the character asked for", "Item": "the item sold is destroyed, and stays in the module", "SoldAt": "the module orders by it"}}).Diff(func(found []model.ShopSale) []Sale {
 				f.sales = found
 				out, err := m.Sales(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -222,7 +222,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"MarketList's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[ListRequest]) sent[ListInput] {
+			return match.Diff(func(a asked[ListRequest]) sent[ListInput] {
 				a.Req.Key = key
 				if _, err := m.MarketList(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -232,7 +232,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"MarketUnlist's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[UnlistRequest]) sent[UnlistInput] {
+			return match.Diff(func(a asked[UnlistRequest]) sent[UnlistInput] {
 				a.Req.Key = key
 				if _, err := m.MarketUnlist(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -242,7 +242,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"MarketBuy's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[MarketBuyRequest]) sent[MarketBuyInput] {
+			return match.Diff(func(a asked[MarketBuyRequest]) sent[MarketBuyInput] {
 				a.Req.Key = key
 				if _, err := m.MarketBuy(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -252,7 +252,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"MarketCollect's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[CollectRequest]) sent[CollectInput] {
+			return match.Diff(func(a asked[CollectRequest]) sent[CollectInput] {
 				a.Req.Key = key
 				if _, err := m.MarketCollect(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -261,7 +261,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"MarketWaiting's items": func() []string {
-			return copytest.Diff(copytest.Match{}, func(found []model.Item) []Item {
+			return (copytest.Match{}).Diff(func(found []model.Item) []Item {
 				f.inventory = model.Inventory{Items: found}
 				out, err := m.MarketWaiting(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -275,7 +275,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				"In.Kinds": "a kind is a string on the facade and a Kind in the module", "In.Sort": "a sort is a string on the facade and a SortBy in the module",
 				"In.PageSize": "the module sets the page's size from the market's rules",
 			}}
-			return copytest.Diff(match, func(a searchAsked) searchSent {
+			return match.Diff(func(a searchAsked) searchSent {
 				if _, err := m.MarketSearch(ctx, a.Req); err != nil {
 					t.Fatal(err)
 				}
@@ -284,7 +284,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"MarketSearch's listings": func() []string {
 			skip := map[string]string{"Item": "the item is destroyed or moved with the listing, and stays in the module", "Kind": "what a browse filters on stays in the module", "Level": "as Kind", "Stars": "as Kind", "Class": "as Kind", "Name": "as Kind", "Buyer": "a seller hears of a sale by its notice"}
-			return copytest.Diff(copytest.Match{Skip: skip}, func(found []model.Listing) []Listing {
+			return (copytest.Match{Skip: skip}).Diff(func(found []model.Listing) []Listing {
 				f.listings = found
 				out, err := m.MarketSearch(ctx, SearchRequest{})
 				if err != nil {
@@ -295,7 +295,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"AddToWardrobe's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[WardrobeRequest]) sent[WardrobeInput] {
+			return match.Diff(func(a asked[WardrobeRequest]) sent[WardrobeInput] {
 				a.Req.Key = key
 				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -305,7 +305,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"SetLook's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return copytest.Diff(match, func(a asked[LookRequest]) sent[LookInput] {
+			return match.Diff(func(a asked[LookRequest]) sent[LookInput] {
 				a.Req.Key = key
 				if _, err := m.SetLook(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
@@ -314,7 +314,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Wardrobe's pieces": func() []string {
-			return copytest.Diff(copytest.Match{}, func(found []model.Piece) []Piece {
+			return (copytest.Match{}).Diff(func(found []model.Piece) []Piece {
 				f.pieces = found
 				out, err := m.Wardrobe(ctx, actor.Account)
 				if err != nil || f.account != actor.Account {
@@ -324,7 +324,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"Look's look": func() []string {
-			return copytest.Diff(copytest.Match{}, func(look model.Look) Look {
+			return (copytest.Match{}).Diff(func(look model.Look) Look {
 				f.look = look
 				out, err := m.Look(ctx, actor.Character)
 				if err != nil || f.owner != actor.Character {
@@ -334,7 +334,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"HandIn's request": func() []string {
-			return copytest.Diff(copytest.Match{Renames: map[string]string{"Req": "In"}}, func(a asked[HandInRequest]) sent[HandInInput] {
+			return (copytest.Match{Renames: map[string]string{"Req": "In"}}).Diff(func(a asked[HandInRequest]) sent[HandInInput] {
 				if _, err := m.HandIn(ctx, a.Actor, a.Req); err != nil {
 					t.Fatal(err)
 				}
@@ -342,7 +342,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			})
 		},
 		"HandedIn's completions": func() []string {
-			return copytest.Diff(copytest.Match{}, func(a handedInAsked) handedInSent {
+			return (copytest.Match{}).Diff(func(a handedInAsked) handedInSent {
 				if _, err := m.HandedIn(ctx, a.Owner, a.Asked); err != nil {
 					t.Fatal(err)
 				}
@@ -354,7 +354,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				"ID":          "the hand-in's cause ID stays in the module",
 				"Fingerprint": "the lines a hand-in was made with, which only the module compares",
 			}
-			return copytest.Diff(copytest.Match{Skip: skip}, func(found []HandIn) []HandedIn {
+			return (copytest.Match{Skip: skip}).Diff(func(found []HandIn) []HandedIn {
 				f.handedIn = found
 				out, err := m.HandedIn(ctx, actor.Character, nil)
 				if err != nil {
