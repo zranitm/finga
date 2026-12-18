@@ -2,7 +2,6 @@ package transport_test
 
 import (
 	"context"
-	"finga/internal/handler/transport"
 	"net/http"
 	"testing"
 	"testing/synctest"
@@ -10,6 +9,7 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/application/character"
+	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
 	"finga/pkg/ratelimit"
 )

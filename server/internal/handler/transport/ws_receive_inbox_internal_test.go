@@ -1,17 +1,17 @@
 package transport
 
 import (
-	application "finga/internal/application/account"
 	"log/slog"
 	"sync"
 	"testing"
 	"time"
 
+	"go.opentelemetry.io/otel/trace/noop"
+
+	application "finga/internal/application/account"
 	"finga/internal/wire"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
-
-	"go.opentelemetry.io/otel/trace/noop"
 )
 
 // closedConn is a connection that keeps the code it was closed with.

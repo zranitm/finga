@@ -3,9 +3,9 @@ package account
 
 import (
 	"errors"
-	"finga/internal/model/kernel/failure"
 
 	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 	"finga/pkg/transient"
 )
 

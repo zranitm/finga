@@ -629,6 +629,8 @@ formatters:
     - goimports
     - golines
   settings:
+    goimports:
+      local-prefixes: [finga] # the standard library, then the third parties, then finga's own, each in a group of its own
     golines:
       max-len: 120
       shorten-comments: false # a long comment stays whole: it is prose, and wrapping it would cut it mid-sentence

@@ -1,10 +1,11 @@
 package social
 
 import (
+	"sync"
+
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 	"finga/pkg/hub"
-	"sync"
 )
 
 // Queue sizes for a slow node or world before its subscription is closed.

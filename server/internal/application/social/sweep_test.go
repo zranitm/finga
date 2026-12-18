@@ -2,15 +2,16 @@ package social
 
 import (
 	"context"
-	"finga/internal/model/kernel"
-	model "finga/internal/model/social"
-	"finga/pkg/hub"
-	"finga/pkg/panics"
 	"log/slog"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"finga/internal/model/kernel"
+	model "finga/internal/model/social"
+	"finga/pkg/hub"
+	"finga/pkg/panics"
 )
 
 // faulty runs fault inside the module before each Online and Offline the party use cases takes, to hold or panic there.

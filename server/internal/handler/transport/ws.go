@@ -2,17 +2,17 @@ package transport
 
 import (
 	"errors"
-	application "finga/internal/application/account"
-	"finga/internal/wire"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
+
+	application "finga/internal/application/account"
 	"finga/internal/handler/protocol"
+	"finga/internal/wire"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
-
-	"go.opentelemetry.io/otel/trace"
 )
 
 // ServerOptions tune the WebSocket server.

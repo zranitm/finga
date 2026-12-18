@@ -1,7 +1,6 @@
 package transport_test
 
 import (
-	"finga/internal/handler/transport"
 	"fmt"
 	"maps"
 	"net/http"
@@ -10,6 +9,7 @@ import (
 	"testing"
 
 	"finga/internal/application/pvp"
+	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
 )
 
