@@ -189,11 +189,10 @@ type Piece struct {
 	AddedAt time.Time
 }
 
-// WardrobeRequest adds an item's piece to the account's wardrobe; Tell is where the add's own message goes, the caller's connection.
+// WardrobeRequest adds an item's piece to the account's wardrobe.
 type WardrobeRequest struct {
 	Key    string
 	ItemID kernel.ItemID
-	Tell   func(msg any)
 }
 
 // PiecesAdded is the wardrobe piece an item gave the account, which the add-to-wardrobe command tells the connection of, as a grant's would be.

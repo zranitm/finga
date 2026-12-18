@@ -1115,12 +1115,15 @@ func (f *fakeItems) Discard(ctx context.Context, a item.Actor, r item.DiscardReq
 	return f.result(ctx)
 }
 
-func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.WardrobeRequest) (item.Result, error) {
+func (f *fakeItems) AddToWardrobe(
+	ctx context.Context,
+	a item.Actor,
+	r item.WardrobeRequest,
+	tell func(any),
+) (item.Result, error) {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	tell := r.Tell
-	r.Tell = nil // a call is recorded by what it asked, not where its answer goes
 	f.wardrobe = append(f.wardrobe, itemCall[item.WardrobeRequest]{a, r})
 	res, err := f.result(ctx)
 	res.Piece = f.piece

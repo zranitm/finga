@@ -686,21 +686,23 @@ func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
 	if _, err := m.AddToWardrobe(
 		t.Context(),
 		actor,
-		WardrobeRequest{Key: key, Tell: func(msg any) { told = append(told, msg) }},
+		WardrobeRequest{Key: key},
+		func(msg any) { told = append(told, msg) },
 	); err != nil {
 		t.Fatal(err)
 	}
 	if len(told) != 1 || told[0] != (PiecesAdded{Piece: "knight_plate"}) {
 		t.Fatalf("told %v, want the piece once", told)
 	}
-	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}); err != nil {
+	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}, nil); err != nil {
 		t.Fatalf("an add with nobody to tell: %v", err)
 	}
 	f.err = kernel.ErrItemHeld
 	if _, err := m.AddToWardrobe(
 		t.Context(),
 		actor,
-		WardrobeRequest{Key: key, Tell: func(msg any) { told = append(told, msg) }},
+		WardrobeRequest{Key: key},
+		func(msg any) { told = append(told, msg) },
 	); err == nil ||
 		len(told) != 1 {
 		t.Fatalf("a failed add told %v", told)
