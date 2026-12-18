@@ -180,11 +180,12 @@ jobs:
   deploy:
     needs: [prepare, server, web, bundle]
     if: needs.prepare.outputs.deploy == 'true'
-    # One deploy at a time, and a queued one never cancels a deploy halfway. Only here, not on the workflow: a run that
-    # skips (a stale commit, or no repository variables) joins no group, so it can't take the waiting slot from a real deploy.
+    # Only the newest deploy matters: it cancels an older one waiting for approval or polling SSM. A command already sent
+    # still finishes on the host, and the newer one waits on its lock (deploy.sh's flock, 10 min; a deploy takes about 40 s).
+    # Only here, not on the workflow, so a run that skips joins no group and can't cancel a real deploy.
     concurrency:
       group: deploy-production
-      cancel-in-progress: false
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: production
