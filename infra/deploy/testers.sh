@@ -39,12 +39,24 @@ FINGA_PASSWORD=$(aws ssm get-parameter --region "$AWS_REGION" --name "$SSM_PREFI
 [[ -n $FINGA_PASSWORD && $FINGA_PASSWORD != None ]] || die "no $SSM_PREFIX/env/FINGA_TESTERS_PASSWORD: apply Terraform first"
 export FINGA_PASSWORD
 
+# Waits for the game's /readyz on its published ops port: its container has no health check for compose to wait on.
+wait_ready() {
+	local url=http://127.0.0.1:${FINGA_OPS_PORT:-9100}/readyz deadline=$((SECONDS + ${DEPLOY_HEALTH_TIMEOUT:-300}))
+	until curl -fsS --max-time 5 -o /dev/null "$url"; do
+		if ((SECONDS >= deadline)); then
+			log "no 2xx from $url after ${DEPLOY_HEALTH_TIMEOUT:-300}s" >&2
+			return 1
+		fi
+		sleep 2
+	done
+}
+
 # The game as the deploy has it, then proof that nothing answers on the admin port from inside the network.
 restore() {
 	local status=$?
 	trap - EXIT ERR
 	log "restoring the game with its admin API off"
-	if ! compose up -d --no-build --pull never --no-deps --wait finga; then
+	if ! { compose up -d --no-build --pull never --no-deps finga && wait_ready; }; then
 		log "FAILED to restore finga: its admin API may still be on; run compose-release on the current release" >&2
 		exit 1
 	fi
@@ -72,6 +84,7 @@ fi
 compose pull --quiet testers
 
 log "starting finga with its admin API on, reachable from the stack's network only"
-admin_on up -d --no-build --pull never --no-deps --wait finga
+admin_on up -d --no-build --pull never --no-deps finga
+wait_ready
 log "keeping the test accounts"
 admin_on run --rm --no-deps -e FINGA_PASSWORD -e FINGA_SERVER=http://finga:8080 -e FINGA_ADMIN=http://finga:9200 testers
