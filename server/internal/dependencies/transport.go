@@ -17,6 +17,7 @@ import (
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
 	pushaccount "finga/internal/push/account"
+	pushpvp "finga/internal/push/pvp"
 	pushworld "finga/internal/push/world"
 	"finga/internal/wire"
 	"finga/pkg/host"
@@ -140,6 +141,7 @@ func buildTransport(
 	if err != nil {
 		return fmt.Errorf("push encoders: %w", err)
 	}
+	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins:      public.CORSOrigins,

@@ -153,3 +153,8 @@ type notifier struct{ pushes *hub.Hub[Told] }
 func (n notifier) Tell(to kernel.CharacterID, msg any) {
 	n.pushes.Broadcast(Told{To: to, Delivery: msg})
 }
+
+// TellAway sends msg for to, of a match that ended while they were away.
+func (n notifier) TellAway(to kernel.CharacterID, msg any, match kernel.MatchID) {
+	n.pushes.Broadcast(Told{To: to, Delivery: msg, Untold: match})
+}

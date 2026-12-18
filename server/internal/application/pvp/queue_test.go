@@ -337,18 +337,31 @@ func (s *store) MarkTold(_ context.Context, id kernel.CharacterID, matches []ker
 // echo is the Push of a test: each event goes out as itself, so the notes hold the module's deliveries.
 type echo struct{}
 
-func (echo) Queued(q pvp.Queued) any { return q }
+func (echo) Queued(q pvp.Queued) any           { return q }
+func (echo) Unqueued(e pvp.Unqueued) any       { return e }
+func (echo) Offered(e pvp.Offered) any         { return e }
+func (echo) OfferGone(e pvp.OfferGone) any     { return e }
+func (echo) Ended(e pvp.Ended) any             { return e }
+func (echo) PiecesAdded(e pvp.PiecesAdded) any { return e }
 
 // notes records what each player is told.
 type notes struct {
-	mu  sync.Mutex
-	got map[kernel.CharacterID][]any
+	mu   sync.Mutex
+	got  map[kernel.CharacterID][]any
+	away map[kernel.CharacterID][]kernel.MatchID // the matches each was told of as ended while away
 }
 
 func (n *notes) Tell(to kernel.CharacterID, d any) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.got[to] = append(n.got[to], d)
+}
+
+func (n *notes) TellAway(to kernel.CharacterID, d any, match kernel.MatchID) {
+	n.Tell(to, d)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.away[to] = append(n.away[to], match)
 }
 
 func (n *notes) of(id kernel.CharacterID) []any {
@@ -429,7 +442,7 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 		store:  newStore(),
 		chars:  &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
 		items:  &items{has: map[kernel.AccountID]map[string]bool{}},
-		notes:  &notes{got: map[kernel.CharacterID][]any{}},
+		notes:  &notes{got: map[kernel.CharacterID][]any{}, away: map[kernel.CharacterID][]kernel.MatchID{}},
 		social: &social{},
 		data:   data,
 	}
