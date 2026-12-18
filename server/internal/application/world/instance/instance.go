@@ -246,7 +246,7 @@ func (m equippedMsg) apply(i *Instance) {
 }
 func (m chatMsg) apply(i *Instance) {
 	if _, ok := i.players[m.from]; ok {
-		i.events = append(i.events, model.Chat{Sender: m.from, SenderName: m.name, Text: m.text})
+		i.everyone(i.deps.Push.Chat(model.Chat{Sender: m.from, SenderName: m.name, Text: m.text}))
 	}
 }
 func (m useMsg) apply(i *Instance) {

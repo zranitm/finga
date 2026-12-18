@@ -98,7 +98,13 @@ func (i *Instance) leave(
 	i.breakTrade(p, model.TradeLeft) // while p is still here to be told, ahead of the map change
 	i.flush(p)
 	at := standOn(target, i.params, x, y, z, yaw)
-	p.sink.Send(i.tick, model.Teleport{MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw})
+	p.sink.Send(
+		i.tick,
+		Entering{
+			MapID: target.ID,
+			Msg:   i.deps.Push.Teleport(model.Teleport{MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw}),
+		},
+	)
 	for _, e := range first {
 		p.sink.Send(i.tick, e)
 	}

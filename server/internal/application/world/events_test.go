@@ -138,6 +138,19 @@ func TestAPlayersEventNamesItsConnection(t *testing.T) {
 	}
 }
 
+// A message that takes the player to a map goes out as itself, with the map the delivery names.
+func TestAMapChangeNamesItsMap(t *testing.T) {
+	sub := hub.New[Delivery](1).Subscribe("gw")
+	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
+	if !s.Send(4, instance.Entering{MapID: "forest", Msg: "the message"}) {
+		t.Fatal("the stream refused the change")
+	}
+	want := Delivery{Character: s.character, Conn: "c-a", Tick: 4, MapID: "forest", Event: "the message"}
+	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
 // A node whose stream is full refuses the frame, which drops its players.
 func TestAFullStreamRefusesTheFrame(t *testing.T) {
 	s := sink{sub: hub.New[Delivery](1).Subscribe("gw")}

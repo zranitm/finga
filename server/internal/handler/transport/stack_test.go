@@ -671,7 +671,7 @@ func TestWorldEventsReachTheClient(t *testing.T) {
 			d.RemovedPlayers[0] != brunoID.String() {
 			t.Fatalf("delta %+v (tick %d)", d, m.Tick)
 		}
-		h.world.push(aylaID, 10, world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5})
+		h.world.enter(aylaID, 10, "forest", &clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5})
 		mc := c.expect("MapChange")
 		if mc.Data.(*clientv1.MapChange).GetMapId() != "forest" {
 			t.Fatalf("map change %+v", mc.Data)
@@ -942,18 +942,22 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 			a.GetToZ() != 3.25 {
 			t.Fatalf("mob attacked %+v", a)
 		}
-		h.world.push(aylaID, 8, world.TeleportCancelled{Reason: world.TeleportHit})
+		h.world.push(
+			aylaID,
+			8,
+			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT},
+		)
 		if m := c.expect(
 			"TeleportCancelled",
 		); m.Data.(*clientv1.TeleportCancelled).GetReason() != clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT ||
 			m.Tick != 8 {
 			t.Fatalf("teleport cancelled %+v, want HIT on tick 8", m)
 		}
-		h.world.push(aylaID, 7, world.FieldBoss{Mob: 9, Type: "king_slime"})
+		h.world.push(aylaID, 7, &clientv1.FieldBoss{MobId: 9, Type: "king_slime"})
 		if b := c.expect("FieldBoss").Data.(*clientv1.FieldBoss); b.GetMobId() != 9 || b.GetType() != "king_slime" {
 			t.Fatalf("field boss %+v", b)
 		}
-		h.world.push(aylaID, 7, world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 5 * time.Minute})
+		h.world.push(aylaID, 7, &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 300000})
 		if g := c.expect("FieldBossGone").Data.(*clientv1.FieldBossGone); g.GetMobId() != 9 ||
 			g.GetType() != "king_slime" ||
 			g.GetBackInMs() != 300000 {
@@ -1016,7 +1020,7 @@ func TestCommandsAfterATeleportStillCarryTheConnection(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		h.world.push(aylaID, 3, world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5})
+		h.world.enter(aylaID, 3, "forest", &clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5})
 		c.expect("MapChange")
 		c.send(wsconn.Message{Seq: 9, Data: &clientv1.Input{Left: true}})
 		in := waitFor(t, "the input", h.world.inputList, 1)
@@ -2558,7 +2562,16 @@ func TestChatRouting(t *testing.T) {
 			}
 		})
 		part(t, "a map line from the world reaches the client as ChatMessage", func() {
-			h.world.push(brunoID, 3, world.Chat{Sender: aylaID, SenderName: "Ayla", Text: "hello map"})
+			h.world.push(
+				brunoID,
+				3,
+				&clientv1.ChatMessage{
+					Channel:    clientv1.ChatChannel_CHAT_CHANNEL_MAP,
+					Sender:     aylaID.String(),
+					SenderName: "Ayla",
+					Text:       "hello map",
+				},
+			)
 			cm := bruno.expect("ChatMessage").Data.(*clientv1.ChatMessage)
 			if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP || cm.Sender != aylaID.String() ||
 				cm.SenderName != "Ayla" ||

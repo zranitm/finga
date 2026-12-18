@@ -16,6 +16,16 @@ type Push interface {
 	StatsChanged(model.StatsChanged) any
 	Promoted(model.Promoted) any
 	QuestChanged(model.QuestChanged) any
+	Chat(model.Chat) any
+	Explored(model.Explored) any
+	WaypointFound(model.WaypointFound) any
+	TeleportCancelled(model.TeleportCancelled) any
+	Teleport(model.Teleport) any
+	FieldBoss(model.FieldBoss) any
+	FieldBossGone(model.FieldBossGone) any
+	MatchState(model.MatchState) any
+	ArenaBar(model.ArenaBar) any
+	PartySpots(model.PartySpots) any
 	InventoryChanged(model.InventoryChanged) any
 	WalletChanged(model.WalletChanged) any
 	Enhanced(model.Enhanced) any
@@ -84,3 +94,9 @@ func (i *Instance) everyone(msg any) { i.events = append(i.events, raised{msg: m
 
 // only raises msg for p alone, with the tick's broadcast.
 func (i *Instance) only(p *player, msg any) { p.private = append(p.private, msg) }
+
+// Entering is a message that puts its player on a map: the connection holds them there from it, as a map change.
+type Entering struct {
+	MapID string
+	Msg   any
+}

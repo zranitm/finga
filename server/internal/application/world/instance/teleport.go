@@ -122,7 +122,7 @@ func (i *Instance) cancelTeleport(p *player, why model.TeleportCancel) {
 		return
 	}
 	p.channel = nil
-	p.private = append(p.private, model.TeleportCancelled{Reason: why})
+	i.only(p, i.deps.Push.TeleportCancelled(model.TeleportCancelled{Reason: why}))
 }
 
 // movedDuring cancels the player's channel for an input pressed after it with a movement or jump key held.

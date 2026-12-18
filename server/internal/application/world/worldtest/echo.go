@@ -75,3 +75,33 @@ func (Echo) Promoted(e model.Promoted) any { return e }
 
 // QuestChanged is the event itself.
 func (Echo) QuestChanged(e model.QuestChanged) any { return e }
+
+// Chat is the event itself.
+func (Echo) Chat(e model.Chat) any { return e }
+
+// Explored is the event itself.
+func (Echo) Explored(e model.Explored) any { return e }
+
+// WaypointFound is the event itself.
+func (Echo) WaypointFound(e model.WaypointFound) any { return e }
+
+// TeleportCancelled is the event itself.
+func (Echo) TeleportCancelled(e model.TeleportCancelled) any { return e }
+
+// Teleport is the event itself.
+func (Echo) Teleport(e model.Teleport) any { return e }
+
+// FieldBoss is the event itself.
+func (Echo) FieldBoss(e model.FieldBoss) any { return e }
+
+// FieldBossGone is the event itself.
+func (Echo) FieldBossGone(e model.FieldBossGone) any { return e }
+
+// MatchState is the event itself.
+func (Echo) MatchState(e model.MatchState) any { return e }
+
+// ArenaBar is the event itself.
+func (Echo) ArenaBar(e model.ArenaBar) any { return e }
+
+// PartySpots is the event itself.
+func (Echo) PartySpots(e model.PartySpots) any { return e }

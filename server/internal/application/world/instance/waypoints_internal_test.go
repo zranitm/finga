@@ -88,6 +88,7 @@ func TestALivingPlayerFindsAStoneInReachOnce(t *testing.T) {
 			maps.Copy(found, tt.found)
 			p := &player{ID: id, Waypoints: found, state: sim.State{X: tt.x, Z: tt.z}, dead: tt.dead}
 			i := &Instance{
+				deps:     Services{Push: echo{}},
 				m:        m,
 				interest: n,
 				stones:   stonesNear(m.Waypoints, n),

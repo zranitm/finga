@@ -55,7 +55,7 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 	}
 }
 
-// A Snapshot starts a join's ticks and a teleport names the map the player is on from then; no other event does either.
+// A Snapshot starts a join's ticks and a delivery that names a map says the player is on it from then; no other event does either.
 func TestASnapshotStartsTheTicksAndATeleportNamesItsMap(t *testing.T) {
 	for _, c := range []struct {
 		event  any
@@ -63,11 +63,13 @@ func TestASnapshotStartsTheTicksAndATeleportNamesItsMap(t *testing.T) {
 		mapID  string
 	}{
 		{world.Snapshot{MapID: "town"}, true, ""},
-		{world.Teleport{MapID: "forest"}, false, "forest"},
+		{"a map change's message", false, "forest"},
 		{world.Damage{Amount: 3}, false, ""},
 		{world.WaypointFound{Waypoint: "w"}, false, ""},
 	} {
-		got := deliveryOf(world.Delivery{Character: kernel.NewCharacterID(), Conn: "c", Tick: 4, Event: c.event})
+		got := deliveryOf(
+			world.Delivery{Character: kernel.NewCharacterID(), Conn: "c", Tick: 4, MapID: c.mapID, Event: c.event},
+		)
 		d, ok := got[0].(model.WorldDelivery)
 		if len(got) != 1 || !ok || d.Delivery.Starts != c.starts || d.Delivery.MapID != c.mapID ||
 			d.Delivery.Tick != 4 {

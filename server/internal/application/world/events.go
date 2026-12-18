@@ -17,6 +17,7 @@ type Delivery struct {
 	Character kernel.CharacterID // zero for a Frame
 	Conn      string
 	Tick      uint64 // the map's tick when it happened; 0 for Detached
+	MapID     string // set by a map change: the map the player is on from now
 	Event     any    // one of the model's events, which this package names as its own, or a Framed
 }
 
@@ -148,7 +149,11 @@ func (s sink) Stream() instance.Stream { return stream{sub: s.sub} }
 
 // Send queues one event for the player; false drops the player.
 func (s sink) Send(tick uint64, e any) bool {
-	return s.sub.Send(Delivery{Character: s.character, Conn: s.conn, Tick: tick, Event: e})
+	d := Delivery{Character: s.character, Conn: s.conn, Tick: tick, Event: e}
+	if m, ok := e.(instance.Entering); ok {
+		d.MapID, d.Event = m.MapID, m.Msg
+	}
+	return s.sub.Send(d)
 }
 
 // stream is one node's stream.

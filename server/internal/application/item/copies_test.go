@@ -54,7 +54,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"Equip":         func() (Result, error) { return m.Equip(ctx, actor, EquipRequest{Key: key}) },
 		"Unequip":       func() (Result, error) { return m.Unequip(ctx, actor, UnequipRequest{Key: key}) },
 		"HandIn":        func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
-		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}, nil) },
+		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}, func(any) {}) },
 		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
 		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
 		"Enhance":       func() (Result, error) { return m.Enhance(ctx, actor, EnhanceRequest{Key: key}) },
@@ -297,7 +297,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
 			return match.Diff(func(a asked[WardrobeRequest]) sent[WardrobeInput] {
 				a.Req.Key = key
-				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req, nil); err != nil {
+				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req, func(any) {}); err != nil {
 					t.Fatal(err)
 				}
 				return sent[WardrobeInput]{f.actor, f.in.(WardrobeInput)}

@@ -98,7 +98,7 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	f.away = 0
 	i.welcome(p)
 	if p.arenaBar != nil {
-		p.private = append(p.private, model.ArenaBar{Bar: p.arenaBar})
+		i.only(p, i.deps.Push.ArenaBar(model.ArenaBar{Bar: p.arenaBar}))
 	}
 	i.tellParty(p, i.m.ID, i.channel)
 	s := i.stats(p)

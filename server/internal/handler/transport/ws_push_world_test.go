@@ -245,9 +245,12 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				Boss:      &clientv1.MobView{Id: 9, Type: "king_slime", X: 400, Hp: 900, MaxHp: 1000},
 			},
 		},
-		{world.FieldBoss{Mob: 9, Type: "king_slime"}, &clientv1.FieldBoss{MobId: 9, Type: "king_slime"}},
 		{
-			world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 300 * time.Second},
+			push.FieldBoss(world.FieldBoss{Mob: 9, Type: "king_slime"}),
+			&clientv1.FieldBoss{MobId: 9, Type: "king_slime"},
+		},
+		{
+			push.FieldBossGone(world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 300 * time.Second}),
 			&clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 300000},
 		},
 		{
@@ -390,37 +393,37 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5},
+			push.Teleport(world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5}),
 			&clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5},
 		},
 		{
-			world.TeleportCancelled{Reason: world.TeleportMoved},
+			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportMoved}),
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_MOVED},
 		},
 		{
-			world.TeleportCancelled{Reason: world.TeleportActed},
+			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportActed}),
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_ACTED},
 		},
 		{
-			world.TeleportCancelled{Reason: world.TeleportHit},
+			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportHit}),
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT},
 		},
 		{
-			world.TeleportCancelled{Reason: world.TeleportDied},
+			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportDied}),
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_DIED},
 		},
 		{
-			world.PartySpots{Spots: []world.PartySpot{{ID: p2, X: 140.5, Z: 812.25}}},
+			push.PartySpots(world.PartySpots{Spots: []world.PartySpot{{ID: p2, X: 140.5, Z: 812.25}}}),
 			&clientv1.PartySpots{Spots: []*clientv1.PartySpot{{CharacterId: p2.String(), X: 140.5, Z: 812.25}}},
 		},
-		{world.PartySpots{}, &clientv1.PartySpots{}},
-		{world.WaypointFound{Waypoint: "north"}, &clientv1.WaypointFound{Waypoint: "north"}},
+		{push.PartySpots(world.PartySpots{}), &clientv1.PartySpots{}},
+		{push.WaypointFound(world.WaypointFound{Waypoint: "north"}), &clientv1.WaypointFound{Waypoint: "north"}},
 		{
-			world.ArenaBar{Bar: []string{"slash", "", "guard"}},
+			push.ArenaBar(world.ArenaBar{Bar: []string{"slash", "", "guard"}}),
 			&clientv1.ArenaBar{SkillBar: []string{"slash", "", "guard"}},
 		},
 		{
-			world.MatchState{
+			push.MatchState(world.MatchState{
 				Match:  kernel.MatchID{},
 				Mode:   "team",
 				Phase:  world.PhaseFight,
@@ -431,7 +434,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{{ID: p1, Name: "Robin", Class: "bowman"}},
 					{{ID: id(5), Name: "Bot", Class: "warrior", Bot: true}},
 				},
-			},
+			}),
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "team",
@@ -450,7 +453,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.MatchState{
+			push.MatchState(world.MatchState{
 				Mode:   "duel",
 				Phase:  world.PhaseCountdown,
 				Round:  2,
@@ -461,7 +464,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{{ID: p1, Name: "Ayla", Class: "warrior"}},
 					{{ID: id(5), Name: "Cedar", Class: "magician", Bot: true}},
 				},
-			},
+			}),
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "duel",
@@ -480,7 +483,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{ // a battle's score and points, and no rounds
-			world.MatchState{
+			push.MatchState(world.MatchState{
 				Mode:   "battle",
 				Phase:  world.PhaseFight,
 				Wins:   [2]int{1, 0},
@@ -491,7 +494,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{ID: "west", Holder: 1, Progress: -1},
 					{ID: "middle", Progress: 0.25, Contested: true},
 				},
-			},
+			}),
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "battle",
@@ -507,7 +510,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		{push.LevelUp(levelUp), &clientv1.LevelUp{Character: wireCharacter}},
 		{push.Promoted(world.Promoted(levelUp)), &clientv1.Promoted{Character: wireCharacter}},
 		{
-			world.Chat{Sender: p1, SenderName: "Robin", Text: "hi"},
+			push.Chat(world.Chat{Sender: p1, SenderName: "Robin", Text: "hi"}),
 			&clientv1.ChatMessage{
 				Channel:    clientv1.ChatChannel_CHAT_CHANNEL_MAP,
 				Sender:     p1.String(),

@@ -995,6 +995,14 @@ func (f *fakeWorld) push(to kernel.CharacterID, tick uint64, e any) {
 	f.deliveries.send(world.Delivery{Character: to, Conn: conn, Tick: tick, Event: e})
 }
 
+// enter sends the character the message that takes it to mapID, through its connection.
+func (f *fakeWorld) enter(to kernel.CharacterID, tick uint64, mapID string, e any) {
+	f.mu.Lock()
+	conn := f.conns[to]
+	f.mu.Unlock()
+	f.deliveries.send(world.Delivery{Character: to, Conn: conn, Tick: tick, MapID: mapID, Event: e})
+}
+
 type fakeObserver struct {
 	mu        sync.Mutex
 	in        map[string]int

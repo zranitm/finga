@@ -62,6 +62,9 @@ type wireSink struct {
 }
 
 func (k wireSink) Send(_ uint64, e any) bool {
+	if m, ok := e.(instance.Entering); ok {
+		e = m.Msg
+	}
 	if snap, ok := e.(model.Snapshot); ok {
 		k.w.snaps[k.id] = snap
 	}

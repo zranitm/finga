@@ -82,6 +82,36 @@ func (Push) Promoted(p world.Promoted) any { return promoted(p) }
 // QuestChanged is a quest of the player's log that changed, as it stands.
 func (Push) QuestChanged(p world.QuestChanged) any { return questChanged(p) }
 
+// Chat is a line of the map's chat.
+func (Push) Chat(p world.Chat) any { return chat(p) }
+
+// Explored is what the player has uncovered of the map.
+func (Push) Explored(p world.Explored) any { return explored(p) }
+
+// WaypointFound is a waypoint the player found.
+func (Push) WaypointFound(p world.WaypointFound) any { return waypointFound(p) }
+
+// TeleportCancelled is a teleport that was cancelled, and why.
+func (Push) TeleportCancelled(p world.TeleportCancelled) any { return teleportCancelled(p) }
+
+// Teleport is the player's map change.
+func (Push) Teleport(p world.Teleport) any { return teleport(p) }
+
+// FieldBoss is a field boss that stands up.
+func (Push) FieldBoss(p world.FieldBoss) any { return fieldBoss(p) }
+
+// FieldBossGone is a field boss that fell, and when it is back.
+func (Push) FieldBossGone(p world.FieldBossGone) any { return bossGone(p) }
+
+// MatchState is the match as its fighters see it.
+func (Push) MatchState(p world.MatchState) any { return matchState(p) }
+
+// ArenaBar is the skills a fighter's build put on the bar.
+func (Push) ArenaBar(p world.ArenaBar) any { return arenaBar(p) }
+
+// PartySpots is where the party's members stand.
+func (Push) PartySpots(p world.PartySpots) any { return partySpots(p) }
+
 func areaEntered(p world.AreaEntered) *clientv1.AreaEntered {
 	up, down := bossState(p.FieldBoss, p.FieldBossGone)
 	return &clientv1.AreaEntered{Area: p.Area, FieldBoss: up, FieldBossGone: down}
@@ -114,14 +144,10 @@ func bossState(up *world.FieldBoss, down *world.FieldBossGone) (*clientv1.FieldB
 	var u *clientv1.FieldBoss
 	var d *clientv1.FieldBossGone
 	if up != nil {
-		u = &clientv1.FieldBoss{MobId: uint32(up.Mob), Type: up.Type} //nolint:gosec // mob IDs are small
+		u = fieldBoss(*up)
 	}
 	if down != nil {
-		d = &clientv1.FieldBossGone{
-			MobId:    uint32(down.Mob),
-			Type:     down.Type,
-			BackInMs: down.BackIn.Milliseconds(),
-		} //nolint:gosec // mob IDs are small
+		d = bossGone(*down)
 	}
 	return u, d
 }

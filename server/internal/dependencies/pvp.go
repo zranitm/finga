@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	pushpvp "finga/internal/push/pvp"
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
@@ -11,6 +10,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
 	"finga/pkg/facade"
 	"finga/pkg/host"
