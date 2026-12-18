@@ -13,12 +13,19 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// copyTable is where a sum type's members get their rows: the package declaring them, the method marking each, and the test functions, in file, whose bodies name each.
+// copyTable is where a sum type's members get their rows: the package declaring them, the method marking each, and the test functions, in file, whose bodies name each; also holds the files of the events a module's Push makes, whose rows are in the push package's own test.
 type copyTable struct {
 	members string
 	marker  string
 	file    string
 	tests   []string
+	also    []rowSource
+}
+
+// rowSource is a file and the test functions in it whose bodies name members.
+type rowSource struct {
+	file  string
+	tests []string
 }
 
 // unrowed lists each member of a table's sum type that none of its test functions names.
@@ -29,30 +36,32 @@ func unrowed(dir string, pkgs []*packages.Package, tables ...copyTable) ([]strin
 		if len(members) == 0 {
 			return nil, fmt.Errorf("%s has no type with %s(): is the load broken?", tt.members, tt.marker)
 		}
-		file, info, err := tableFile(dir, pkgs, tt.file)
-		if err != nil {
-			return nil, err
-		}
 		named := map[*types.TypeName]bool{}
-		found := 0
-		for _, d := range file.Decls {
-			if fn, ok := d.(*ast.FuncDecl); ok && slices.Contains(tt.tests, fn.Name.Name) {
-				found++
-				ast.Inspect(fn.Body, func(n ast.Node) bool {
-					if id, ok := n.(*ast.Ident); ok {
-						if tn, ok := info.Uses[id].(*types.TypeName); ok {
-							named[tn] = true
-							if n, ok := types.Unalias(tn.Type()).(*types.Named); ok { // a facade's alias names the model's type
-								named[n.Obj()] = true
+		for _, src := range append([]rowSource{{tt.file, tt.tests}}, tt.also...) {
+			file, info, err := tableFile(dir, pkgs, src.file)
+			if err != nil {
+				return nil, err
+			}
+			found := 0
+			for _, d := range file.Decls {
+				if fn, ok := d.(*ast.FuncDecl); ok && slices.Contains(src.tests, fn.Name.Name) {
+					found++
+					ast.Inspect(fn.Body, func(n ast.Node) bool {
+						if id, ok := n.(*ast.Ident); ok {
+							if tn, ok := info.Uses[id].(*types.TypeName); ok {
+								named[tn] = true
+								if n, ok := types.Unalias(tn.Type()).(*types.Named); ok { // a facade's alias names the model's type
+									named[n.Obj()] = true
+								}
 							}
 						}
-					}
-					return true
-				})
+						return true
+					})
+				}
 			}
-		}
-		if found != len(tt.tests) {
-			return nil, fmt.Errorf("%s holds %d of the functions %v", tt.file, found, tt.tests)
+			if found != len(src.tests) {
+				return nil, fmt.Errorf("%s holds %d of the functions %v", src.file, found, src.tests)
+			}
 		}
 		for _, m := range members {
 			if !named[m] {
@@ -131,6 +140,9 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 			marker:  "event",
 			file:    "internal/handler/world/ws_push_test.go",
 			tests:   []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"},
+			also: []rowSource{
+				{"internal/push/world/push_test.go", []string{"TestEveryPushedEventKeepsItsValues"}},
+			},
 		},
 		copyTable{
 			members: "finga/internal/application/social",
@@ -146,6 +158,9 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 				"TestEachQueuePushKeepsItsFields",
 				"TestAMatchEndKeepsItsFields",
 				"TestThePieceCausesAreTheItemModulesNames",
+			},
+			also: []rowSource{
+				{"internal/push/pvp/push_test.go", []string{"TestQueuedKeepsItsFields"}},
 			},
 		},
 	)

@@ -16,7 +16,7 @@ type PvpModule interface {
 	Offline(ctx context.Context, who kernel.CharacterID) error
 	Missed(ctx context.Context, id kernel.CharacterID) (pvp.Missed, error)
 	Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error
-	Subscribe(node string) *hub.Sub[pvp.Push]
+	Subscribe(node string) *hub.Sub[pvp.Told]
 }
 
 // Pvp is the application's pvp module.
@@ -58,9 +58,9 @@ func (p Pvp) Told(ctx context.Context, who kernel.CharacterID, matches []kernel.
 func (p Pvp) FollowDeliveries(ctx context.Context, node string, deliver func(model.PvpDelivery)) {
 	hub.Follow(
 		ctx,
-		func() *hub.Sub[pvp.Push] { return p.p.Subscribe(node) },
+		func() *hub.Sub[pvp.Told] { return p.p.Subscribe(node) },
 		func(context.Context) error { return nil },
-		func(d pvp.Push) {
+		func(d pvp.Told) {
 			deliver(pvpDelivery(d))
 		},
 		hub.FollowOptions{Panics: p.panics, OnBreak: func(err error) {
@@ -70,7 +70,7 @@ func (p Pvp) FollowDeliveries(ctx context.Context, node string, deliver func(mod
 }
 
 // pvpDelivery is a pvp push as the connection flows route it: to the player it names, as the module sent it, with the match an away player was told of marked.
-func pvpDelivery(d pvp.Push) model.PvpDelivery {
+func pvpDelivery(d pvp.Told) model.PvpDelivery {
 	out := model.PvpDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}}
 	if e, ok := d.Delivery.(pvp.Ended); ok && e.Away {
 		out.Untold = e.Match

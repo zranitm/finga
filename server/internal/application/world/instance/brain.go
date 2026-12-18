@@ -230,7 +230,7 @@ func (i *Instance) seenStarting(
 type botSink struct{}
 
 // Send drops e.
-func (botSink) Send(uint64, model.Event) bool { return true }
+func (botSink) Send(uint64, any) bool { return true }
 
 // Stream is one that drops every frame.
 func (botSink) Stream() Stream { return botStream{} }

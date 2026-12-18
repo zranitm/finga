@@ -182,7 +182,7 @@ func (i *Instance) runStatuses() {
 			dealt, dead := model.Wear(model.Damage{
 				Source: d.By, Target: model.EntityRef{Player: p.ID}, Amount: amount, Status: d.Status.ID,
 			}, struck{i, p})
-			i.events = append(i.events, dealt)
+			i.blow(dealt)
 			p.changed = true
 			if dead {
 				i.kill(p)

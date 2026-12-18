@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	pushworld "finga/internal/push/world"
 	"fmt"
 	"maps"
 	"os"
@@ -112,6 +113,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 		Config:     cfg.World,
 		Data:       data,
 		ID:         uuidv7.NewString(),
+		Push:       pushworld.New(),
 		Ports: world.Ports{
 			Social:     adapter.NewSocial(parties, m.Panics),
 			Equipment:  adapter.NewEquipment(f),

@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	pushpvp "finga/internal/push/pvp"
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
@@ -38,6 +39,7 @@ func buildPvp(
 				Characters: adapter.NewCharacters(characters),
 				Items:      adapter.NewItems(items),
 				Store:      repository.NewPostgres(p.Pool, p.DBMetrics),
+				Push:       pushpvp.New(),
 			},
 		)
 	})

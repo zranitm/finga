@@ -80,11 +80,11 @@ func (i *Instance) inCombat(p *player) bool { return i.tick < p.combatUntil }
 func (i *Instance) stampFights() {
 	until := i.tick + i.ticksFor(i.data.Combat())
 	for _, e := range i.events {
-		d, ok := e.(model.Damage)
-		if !ok {
+		c, ok := e.(raised)
+		if !ok || !c.fight {
 			continue
 		}
-		for _, side := range []model.EntityRef{d.Source, d.Target} {
+		for _, side := range []model.EntityRef{c.src, c.tgt} {
 			if p := i.players[side.Player]; !side.IsMob() && p != nil {
 				p.combatUntil = until
 				i.breakTrade(p, model.TradeCombat)

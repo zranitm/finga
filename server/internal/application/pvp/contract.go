@@ -5,10 +5,10 @@ import (
 	model "finga/internal/model/pvp"
 )
 
-// Push is something the module tells a player.
-type Push struct {
+// Told is something the module tells a player.
+type Told struct {
 	To       kernel.CharacterID
-	Delivery Delivery
+	Delivery any // the Push's message, or a Delivery not yet moved to it
 }
 
 // Player is a character as they queue.

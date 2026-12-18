@@ -44,7 +44,7 @@ func (i *Instance) broadcast(changed []kernel.CharacterID) {
 		at := i.interest.watches[id].cell
 		for k, e := range i.events {
 			if heard[k].by(i.interest, at) {
-				ok = ok && p.sink.Send(i.tick, e)
+				ok = ok && p.sink.Send(i.tick, payload(e))
 			}
 		}
 		for _, e := range p.private {

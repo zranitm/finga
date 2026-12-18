@@ -255,14 +255,6 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			pvp.Queued{Mode: "team", Since: 2 * time.Second, Members: []kernel.CharacterID{p1, p2}},
-			&clientv1.PvpQueued{Mode: "team", SinceMs: 2000, Members: []string{p1.String(), p2.String()}},
-		},
-		{
-			pvp.Queued{Mode: "duel", Since: 20 * time.Second, Members: []kernel.CharacterID{p1}, WaitingRoom: true},
-			&clientv1.PvpQueued{Mode: "duel", SinceMs: 20000, Members: []string{p1.String()}, WaitingRoom: true},
-		},
-		{
 			pvp.Unqueued{Reason: pvp.UnqueueLapsed, By: []kernel.CharacterID{p2}},
 			&clientv1.PvpUnqueued{
 				Reason: clientv1.PvpUnqueueReason_PVP_UNQUEUE_REASON_LAPSED,
@@ -340,6 +332,22 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 				t.Fatalf("sent %s at tick %d: %v, want %s: %v", m.Type, m.Tick, m.Data, name, tt.want)
 			}
 		})
+	}
+}
+
+// A message a module made goes out as it is, with its tick, and no encoder is asked for it.
+func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
+	s := &socket{}
+	msg := &clientv1.Damage{Source: "m:7", Target: "p:" + id(1).String(), Amount: 4}
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), transport.NewEncoders()).
+		Deliver(model.Delivery{Tick: 9, Event: msg})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.sent) != 1 || s.sent[0].Data != msg || s.sent[0].Tick != 9 || s.sent[0].Type != "Damage" {
+		t.Fatalf("sent %+v, want the Damage as it was made, at tick 9", s.sent)
+	}
+	if s.counted[0] != "Damage" {
+		t.Fatalf("counted %v, want the Damage", s.counted)
 	}
 }
 

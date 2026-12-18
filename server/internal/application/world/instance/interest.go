@@ -643,8 +643,12 @@ func (i *Instance) heard() []place {
 			continue
 		}
 		switch e := e.(type) {
-		case model.Damage:
-			out[k] = place{source: n.cellOf(e.Source), target: n.cellOf(e.Target)}
+		case raised:
+			if e.near {
+				out[k] = place{source: n.cellOf(e.src), target: n.cellOf(e.tgt)}
+			} else {
+				out[k] = place{anywhere: true}
+			}
 		case model.SkillUsed:
 			out[k] = place{source: n.cellOf(model.EntityRef{Player: e.Caster}), target: n.cellOf(e.Target)}
 		case model.AttackUsed:

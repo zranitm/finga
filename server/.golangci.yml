@@ -20,7 +20,7 @@ linters:
     depguard:
       rules:
         below-cmd:
-          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/cmd/internal/**", "**/pkg/**"]
+          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/cmd/internal/**", "**/pkg/**"]
           deny:
             - pkg: finga/cmd
               desc: only a binary and the tests import its composition root
@@ -97,6 +97,19 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
+        # What a module raises is a call on its Push, an interface the application declares and the wiring fills; the packages that make the messages are above every layer that raises them and know no handler.
+        push-is-wired:
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/handler/**", "**/internal/model/**"]
+          deny:
+            - pkg: finga/internal/push
+              desc: the application raises through its Push interface, which only the wiring fills with the push package's
+        push-below-handlers:
+          files: ["**/internal/push/**"]
+          deny:
+            - pkg: finga/internal/handler
+              desc: the push packages make what goes out; the handlers take what comes in
+            - pkg: finga/internal/adapter
+              desc: the push packages are called by the application, never the adapters beside it
         # A module's inner layers, below its facade, are business logic; an adapter's test builds the module it adapts on a host.
         modules:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]

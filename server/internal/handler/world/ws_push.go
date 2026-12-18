@@ -32,11 +32,9 @@ func Encoders(e *transport.Encoders) error {
 	})
 	frames := newFrames()
 	return errors.Join(
-		e.Encode(func(p world.AreaEntered) any { return areaEntered(p) }),
 		e.Encode(func(p world.ArenaBar) any { return arenaBar(p) }),
 		e.Encode(func(p world.AttackUsed) any { return attackUsed(p) }),
 		e.Encode(func(p world.Chat) any { return chat(p) }),
-		e.Encode(func(p world.Damage) any { return damage(p) }),
 		e.Encode(func(p world.Died) any { return died(p) }),
 		e.Encode(func(p world.ExpGained) any { return expGained(p) }),
 		e.Encode(func(p world.WalletChanged) any { return walletChanged(p) }),
@@ -732,11 +730,6 @@ func matchState(st world.MatchState) *clientv1.MatchState {
 	return out
 }
 
-func areaEntered(p world.AreaEntered) *clientv1.AreaEntered {
-	up, down := bossState(p.FieldBoss, p.FieldBossGone)
-	return &clientv1.AreaEntered{Area: p.Area, FieldBoss: up, FieldBossGone: down}
-}
-
 func arenaBar(p world.ArenaBar) *clientv1.ArenaBar { return &clientv1.ArenaBar{SkillBar: p.Bar} }
 
 func attackUsed(p world.AttackUsed) *clientv1.AttackUsed {
@@ -754,21 +747,6 @@ func chat(p world.Chat) *clientv1.ChatMessage {
 		SenderName: p.SenderName,
 		Text:       p.Text,
 	}
-}
-
-func damage(p world.Damage) *clientv1.Damage {
-	return &clientv1.Damage{
-		Source:   entityRef(p.Source),
-		Target:   entityRef(p.Target),
-		Amount:   int32(p.Amount),
-		Crit:     p.Crit,
-		Miss:     p.Miss,
-		Dodge:    p.Dodge,
-		Block:    p.Block,
-		Evade:    p.Evade,
-		StatusId: p.Status,
-		Shielded: int32(p.Shielded),
-	} //nolint:gosec // damage fits
 }
 
 func died(p world.Died) *clientv1.Died {

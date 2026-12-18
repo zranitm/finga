@@ -334,19 +334,24 @@ func (s *store) MarkTold(_ context.Context, id kernel.CharacterID, matches []ker
 	return nil
 }
 
+// echo is the Push of a test: each event goes out as itself, so the notes hold the module's deliveries.
+type echo struct{}
+
+func (echo) Queued(q pvp.Queued) any { return q }
+
 // notes records what each player is told.
 type notes struct {
 	mu  sync.Mutex
-	got map[kernel.CharacterID][]pvp.Delivery
+	got map[kernel.CharacterID][]any
 }
 
-func (n *notes) Push(to kernel.CharacterID, d pvp.Delivery) {
+func (n *notes) Tell(to kernel.CharacterID, d any) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.got[to] = append(n.got[to], d)
 }
 
-func (n *notes) of(id kernel.CharacterID) []pvp.Delivery {
+func (n *notes) of(id kernel.CharacterID) []any {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return slices.Clone(n.got[id])
@@ -424,7 +429,7 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 		store:  newStore(),
 		chars:  &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
 		items:  &items{has: map[kernel.AccountID]map[string]bool{}},
-		notes:  &notes{got: map[kernel.CharacterID][]pvp.Delivery{}},
+		notes:  &notes{got: map[kernel.CharacterID][]any{}},
 		social: &social{},
 		data:   data,
 	}
@@ -438,6 +443,7 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 			Store:      f.store,
 			Items:      f.items,
 			Notifier:   f.notes,
+			Push:       echo{},
 			Logger:     log,
 			Panics:     panics.NewRecorder(log, nil),
 			Rand:       rand.New(rand.NewPCG(seed, 2)),

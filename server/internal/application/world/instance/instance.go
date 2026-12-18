@@ -55,6 +55,7 @@ type Services struct {
 	Holds     *holds.Holds // the items open trades hold; nil holds none
 	Notify    Notifier     // tells a player on another map of a sale of their listing; nil tells no one
 	ItemCalls *itemcalls.Pool
+	Push      Push                 // what a raised event is sent as
 	Traces    trace.TracerProvider // starts each grant call's trace
 }
 
@@ -113,9 +114,9 @@ type Instance struct {
 	// stones is, by interest cell, the waypoints whose finding circle reaches into it; nil on a map without any.
 	stones [][]int
 
-	events []model.Event // map-wide events of the current tick
-	later  []model.Event // events raised after a tick's were sent, which open the next tick's
-	casts  []skillMsg    // this tick's skill uses, resolved after movement
+	events []any      // map-wide events of the current tick: casts, and the events not yet pushed
+	later  []any      // events raised after a tick's were sent, which open the next tick's
+	casts  []skillMsg // this tick's skill uses, resolved after movement
 }
 
 // message is what the tick drains from the inbox, and applies to the map itself, behind its own guards: refused in a match, held until the press's input, or away from the map.

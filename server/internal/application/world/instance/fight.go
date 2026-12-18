@@ -132,7 +132,7 @@ func (i *Instance) plunged(p *player) {
 // credit tells the map the damage p's blows did, tallies what the boss took, and drops, shares EXP and counts each kill; a beaten boss pays out by damage.
 func (i *Instance) credit(p *player, blows []mobs.Blow) {
 	for _, b := range blows {
-		i.events = append(i.events, b.Damage)
+		i.blow(b.Damage)
 		boss := i.bossUpAs(b.Damage.Target.Mob)
 		if boss != nil {
 			boss.up.dealt[p.ID] += b.Dealt
@@ -176,12 +176,12 @@ func (i *Instance) mobHits() {
 				!i.m.TownAt(p.state.X, p.state.Z) { // a town's safe, even from a blow already flying
 				dealt := i.arena.Roll(l, p.ID, p.statuses.Defending(model.PlayerDefender(p.derived)))
 				if p.dodging(i.tick) { // it passes through: no damage, knockback or guard
-					i.events = append(i.events, model.Damage{Source: dealt.Source, Target: dealt.Target, Dodge: true})
+					i.blow(model.Damage{Source: dealt.Source, Target: dealt.Target, Dodge: true})
 					p.dodged, p.dodgedSeq = true, p.lastSeq
 					continue
 				}
 				if !l.Unblockable && p.guards(i.tick, h.DX, h.DZ, front) { // no damage, knockback, status or guard
-					i.events = append(i.events, model.Damage{Source: dealt.Source, Target: dealt.Target, Block: true})
+					i.blow(model.Damage{Source: dealt.Source, Target: dealt.Target, Block: true})
 					i.blockEnergy(p)
 					p.blocked, p.blockedSeq = true, p.lastSeq
 					continue
@@ -198,7 +198,7 @@ func (i *Instance) mobHit(p *player, dealt model.Damage, h mobs.Hit, guard uint6
 	if !dealt.Miss {
 		dealt, dead = model.Land(dealt, struck{i, p}, 1)
 	}
-	i.events = append(i.events, dealt)
+	i.blow(dealt)
 	p.nextHit = i.tick + guard // a hit shows it as invulnerability
 	if dealt.Miss {
 		return // a dodge keeps the player where they are, without the hurt blink

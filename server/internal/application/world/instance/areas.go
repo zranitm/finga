@@ -32,7 +32,7 @@ func (i *Instance) trackAreas() {
 			if k := i.bossOf(p); k >= 0 {
 				i.bosses.slots[k].due = true
 			}
-			p.private = append(p.private, model.AreaEntered{Area: i.areaID(a), FieldBoss: up, FieldBossGone: down})
+			i.only(p, i.deps.Push.AreaEntered(model.AreaEntered{Area: i.areaID(a), FieldBoss: up, FieldBossGone: down}))
 		}
 	}
 }

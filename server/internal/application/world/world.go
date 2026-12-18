@@ -79,6 +79,7 @@ type Deps struct {
 	Config     config.World
 	Data       *gamedata.Data
 	ID         string // random per process start: the party copy watches under it
+	Push       Push
 	Ports      Ports
 }
 
@@ -157,6 +158,7 @@ func New(d Deps) (*Module, error) {
 		ItemCalls:    itemCalls,
 		Parties:      parties,
 		Traces:       d.Traces,
+		Push:         d.Push,
 		Saver:        others.Saver,
 		Characters:   others.Characters,
 		Starter:      others.Starter,

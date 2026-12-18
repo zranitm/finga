@@ -42,6 +42,7 @@ type casesDeps struct {
 	Store      Store
 	Items      Items
 	Notifier   Notifier
+	Push       Push
 	Logger     *slog.Logger
 	Panics     *panics.Recorder
 	Rand       *rand.Rand // picks bots: their class, name and build
@@ -186,7 +187,7 @@ func (s *cases) Queue(ctx context.Context, p model.Player, modeID string) error 
 	for _, m := range members {
 		s.tickets[m.ID] = t
 	}
-	s.tell(t, Queued{Mode: mode.ID, Members: t.ids()})
+	s.tell(t, s.d.Push.Queued(Queued{Mode: mode.ID, Members: t.ids()}))
 	return nil
 }
 
@@ -225,9 +226,9 @@ func asMember(k int, err error) error {
 }
 
 // tell pushes d to each of t's members. The caller holds mu.
-func (s *cases) tell(t *ticket, d Delivery) {
+func (s *cases) tell(t *ticket, d any) {
 	for _, m := range t.members {
-		s.d.Notifier.Push(m.ID, d)
+		s.d.Notifier.Tell(m.ID, d)
 	}
 }
 
@@ -691,7 +692,12 @@ func (s *cases) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) 
 	for _, t := range o.tickets() {
 		if t.waiting != !room {
 			t.waiting = !room
-			s.tell(t, Queued{Mode: mode.ID, Since: now.Sub(t.joined), Members: t.ids(), WaitingRoom: t.waiting})
+			s.tell(
+				t,
+				s.d.Push.Queued(
+					Queued{Mode: mode.ID, Since: now.Sub(t.joined), Members: t.ids(), WaitingRoom: t.waiting},
+				),
+			)
 		}
 	}
 	if !room {
@@ -855,7 +861,7 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 	for side, fs := range r.Sides {
 		for _, f := range fs {
 			if !f.Character.IsZero() {
-				s.d.Notifier.Push(
+				s.d.Notifier.Tell(
 					f.Character,
 					Ended{
 						Mode:    r.Mode,
@@ -932,7 +938,7 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Push(f.Character, PiecesAdded{Feats: added})
+		s.d.Notifier.Tell(f.Character, PiecesAdded{Feats: added})
 	}
 }
 
@@ -1001,7 +1007,7 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Push(f.Character, PiecesAdded{Pieces: added})
+		s.d.Notifier.Tell(f.Character, PiecesAdded{Pieces: added})
 	}
 }
 
