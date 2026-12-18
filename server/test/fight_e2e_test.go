@@ -156,7 +156,7 @@ func TestFightAndGrow(t *testing.T) {
 			t.Fatal(err)
 		}
 		willow, _ := data.Map("willowmere")
-		_, up, _ := data.GetUp(
+		up, _ := data.GetUp(
 			willow,
 			e2etest.Spots(t).AmongSlimes.X,
 			e2etest.Spots(t).AmongSlimes.Z,

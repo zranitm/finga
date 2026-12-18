@@ -284,7 +284,7 @@ func (i *Instance) die(p *player) {
 	i.everyone(i.deps.Push.Died(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z}))
 }
 
-// deathsAndRespawns revives the dead at the town spawn, handing off those on another map; a battle's downed get up in their base.
+// deathsAndRespawns revives the dead beside the nearest waypoint, or at the spawn; a battle's downed get up in their base.
 func (i *Instance) deathsAndRespawns() {
 	for _, id := range slices.Clone(i.order) {
 		p := i.players[id]
@@ -297,34 +297,23 @@ func (i *Instance) deathsAndRespawns() {
 		p.dead = false
 		p.HP = RespawnHP(p.derived.MaxHP)
 		p.changed = true
-		town, up, upYaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
+		up, upYaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		yaw := float32(upYaw)
-		if town == i.m { // a region revives its own dead
-			p.state = i.standing(up.X, 0, up.Z, yaw)
-			i.everyone(
-				i.deps.Push.Respawned(
-					model.Respawned{
-						ID:    p.ID,
-						MapID: i.m.ID,
-						X:     p.state.X,
-						Y:     p.state.Y,
-						Z:     p.state.Z,
-						HP:    p.HP,
-						Yaw:   yaw,
-					},
-				),
-			)
-			i.tellParty(p, i.m.ID, i.channel)
-			p.moved = true
-			continue
-		}
-		// The player leaves before the broadcast, so tell them directly.
-		at := standOn(town, i.params, up.X, 0, up.Z, yaw)
-		respawned := i.deps.Push.Respawned(
-			model.Respawned{ID: p.ID, MapID: town.ID, X: at.X, Y: at.Y, Z: at.Z, HP: p.HP, Yaw: yaw},
+		p.state = i.standing(up.X, 0, up.Z, yaw)
+		i.everyone(
+			i.deps.Push.Respawned(
+				model.Respawned{
+					ID:    p.ID,
+					MapID: i.m.ID,
+					X:     p.state.X,
+					Y:     p.state.Y,
+					Z:     p.state.Z,
+					HP:    p.HP,
+					Yaw:   yaw,
+				},
+			),
 		)
-		i.everyone(respawned)
-		p.sink.Send(i.tick, respawned)
-		i.handOff(p, town, at.X, at.Z, yaw)
+		i.tellParty(p, i.m.ID, i.channel)
+		p.moved = true
 	}
 }
