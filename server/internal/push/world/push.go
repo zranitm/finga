@@ -40,6 +40,36 @@ func (Push) Respawned(p world.Respawned) any { return respawned(p) }
 // ExpGained is the experience a player gained or lost, and the total.
 func (Push) ExpGained(p world.ExpGained) any { return expGained(p) }
 
+// InventoryChanged is the slots that changed, and what is worn.
+func (Push) InventoryChanged(p world.InventoryChanged) any { return inventoryChanged(p) }
+
+// WalletChanged is the gold a player holds after a change.
+func (Push) WalletChanged(p world.WalletChanged) any { return walletChanged(p) }
+
+// Enhanced is how a forge try ended.
+func (Push) Enhanced(p world.Enhanced) any { return enhanced(p) }
+
+// MarketSold is a sale of the player's listing.
+func (Push) MarketSold(p world.MarketSold) any { return marketSold(p) }
+
+// Loot is a pouch's items taken or left.
+func (Push) Loot(p world.Loot) any { return loot(p) }
+
+// PiecesAdded is the wardrobe pieces a quest or a feat gave.
+func (Push) PiecesAdded(p world.PiecesAdded) any { return piecesAdded(p) }
+
+// NpcDialog is what an NPC offers.
+func (Push) NpcDialog(p world.NpcDialog) any { return npcDialog(p) }
+
+// TradeInvited is an invite to trade.
+func (Push) TradeInvited(p world.TradeInvited) any { return tradeInvited(p) }
+
+// TradeState is the trade as it stands.
+func (Push) TradeState(p world.TradeState) any { return tradeState(p) }
+
+// TradeEnded is a trade over, and why.
+func (Push) TradeEnded(p world.TradeEnded) any { return tradeEnded(p) }
+
 func areaEntered(p world.AreaEntered) *clientv1.AreaEntered {
 	up, down := bossState(p.FieldBoss, p.FieldBossGone)
 	return &clientv1.AreaEntered{Area: p.Area, FieldBoss: up, FieldBossGone: down}

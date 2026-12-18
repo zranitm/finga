@@ -12,6 +12,16 @@ type Push interface {
 	Died(model.Died) any
 	Respawned(model.Respawned) any
 	ExpGained(model.ExpGained) any
+	InventoryChanged(model.InventoryChanged) any
+	WalletChanged(model.WalletChanged) any
+	Enhanced(model.Enhanced) any
+	MarketSold(model.MarketSold) any
+	Loot(model.Loot) any
+	PiecesAdded(model.PiecesAdded) any
+	NpcDialog(model.NpcDialog) any
+	TradeInvited(model.TradeInvited) any
+	TradeState(model.TradeState) any
+	TradeEnded(model.TradeEnded) any
 }
 
 // raised is a message raised for the tick's players, and whom it is for: those near where its source and its target stand, or anyone on the map.

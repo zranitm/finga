@@ -33,3 +33,33 @@ func (Echo) Respawned(e model.Respawned) any { return e }
 
 // ExpGained is the event itself.
 func (Echo) ExpGained(e model.ExpGained) any { return e }
+
+// InventoryChanged is the event itself.
+func (Echo) InventoryChanged(e model.InventoryChanged) any { return e }
+
+// WalletChanged is the event itself.
+func (Echo) WalletChanged(e model.WalletChanged) any { return e }
+
+// Enhanced is the event itself.
+func (Echo) Enhanced(e model.Enhanced) any { return e }
+
+// MarketSold is the event itself.
+func (Echo) MarketSold(e model.MarketSold) any { return e }
+
+// Loot is the event itself.
+func (Echo) Loot(e model.Loot) any { return e }
+
+// PiecesAdded is the event itself.
+func (Echo) PiecesAdded(e model.PiecesAdded) any { return e }
+
+// NpcDialog is the event itself.
+func (Echo) NpcDialog(e model.NpcDialog) any { return e }
+
+// TradeInvited is the event itself.
+func (Echo) TradeInvited(e model.TradeInvited) any { return e }
+
+// TradeState is the event itself.
+func (Echo) TradeState(e model.TradeState) any { return e }
+
+// TradeEnded is the event itself.
+func (Echo) TradeEnded(e model.TradeEnded) any { return e }

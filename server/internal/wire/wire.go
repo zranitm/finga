@@ -1,4 +1,5 @@
-package transport
+// Package wire builds the client protocol's messages that the handlers and the push packages both make, so neither imports the other.
+package wire
 
 import (
 	clientv1 "finga/api/gen/client/v1"

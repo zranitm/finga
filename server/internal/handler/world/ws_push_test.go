@@ -10,7 +10,6 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
@@ -181,58 +180,12 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 		"WaypointFound": func() []string {
 			return named[world.WaypointFound, clientv1.WaypointFound](match()).Diff(waypointFound)
 		},
-		"PiecesAdded": func() []string {
-			m := match()
-			m.Renames["Pieces"] = "Pieces.Id"
-			m.Skip["Cause"] = "each piece names it: TestPiecesAddedNamesEachPieceAndItsCause"
-			m.Computed["Pieces.Cause"] = "the cause's name: TestPiecesAddedNamesEachPieceAndItsCause"
-			return named[world.PiecesAdded, clientv1.PiecesAdded](m).Diff(piecesAdded)
-		},
 		"ArenaBar": func() []string {
 			m := match()
 			m.Renames["Bar"] = "SkillBar"
 			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
 		},
-		"WalletChanged": func() []string {
-			m := match()
-			m.Renames["Balance"] = "Gold"
-			return named[world.WalletChanged, clientv1.WalletChanged](m).Diff(walletChanged)
-		},
-		"Enhanced": func() []string {
-			m := match()
-			m.Renames["Item"] = "ItemId"
-			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
-			return named[world.Enhanced, clientv1.Enhanced](m).Diff(enhanced)
-		},
 		"Explored": func() []string { return named[world.Explored, clientv1.Explored](match()).Diff(explored) },
-		"TradeInvited": func() []string {
-			m := match()
-			m.Renames["Trade"], m.Renames["From"], m.Renames["Name"], m.Renames["Expires"] = "TradeId", "FromId", "FromName", "ExpiresTick"
-			return named[world.TradeInvited, clientv1.TradeInvited](m).Diff(tradeInvited)
-		},
-		"TradeState": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"Trade": "TradeId", "Sides.Character": "Sides.CharacterId", "Sides.Items.ID": "Sides.Items.ItemId", "Refused.Character": "Refused.CharacterId"})
-			m.Skip["Refused.Reason"], m.Computed["Refused.Reason"] = enumMapped, enumMapped // by name: TestTradeRefusalsReachTheClientByName
-			for f, w := range map[string]string{"STR": "Str", "DEX": "Dex", "INT": "Int", "AGI": "Agi", "VIT": "Vit", "MaxHP": "MaxHp", "HPRegen": "HpRegen"} {
-				m.Renames["Sides.Items.Stats."+f] = "Sides.Items.Stats." + w
-			}
-			for _, f := range []string{"Sides.Items.Tab", "Sides.Items.Slot"} {
-				m.Computed[f] = "an offered item sits in no slot"
-			}
-			return named[world.TradeState, clientv1.TradeState](m).Diff(tradeState)
-		},
-		"TradeEnded": func() []string {
-			m := match()
-			m.Renames["Trade"] = "TradeId"
-			m.Skip["Reason"], m.Computed["Reason"] = enumMapped, enumMapped // by name: TestTradeEndsReachTheClientByName
-			return named[world.TradeEnded, clientv1.TradeEnded](m).Diff(tradeEnded)
-		},
-		"MarketSold": func() []string {
-			m := match()
-			m.Renames["Balance"] = "Gold"
-			return named[world.MarketSold, clientv1.MarketSold](m).Diff(marketSold)
-		},
 		"LevelUp": func() []string {
 			return named[world.LevelUp, clientv1.CharacterView](levelUpRows("")).Diff(func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
 		},
@@ -267,25 +220,6 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m := match()
 			m.Computed["Channel"] = "the world's lines are map lines: TestAWorldChatLineIsAMapLine"
 			return named[world.Chat, clientv1.ChatMessage](m).Diff(chat)
-		},
-		"Loot": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"Pouch": "PouchId", "Owner": "OwnerId", "Items": "Items"})
-			return named[world.Loot, clientv1.Loot](m).Diff(loot)
-		},
-		"InventoryChanged": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"Slots.Item.ID": "Slots.Item.ItemId", "Equipment.Slot": "Equipment.EquipSlot", "Equipment.Item.ID": "Equipment.Item.ItemId", "Slots.Item.Template": "Slots.Item.Template"})
-			with(m.Computed, map[string]string{
-				"Slots.Item.Tab": "the slot's own tab: TestAnItemNamesTheSlotItSitsIn", "Slots.Item.Slot": "the slot's own index: TestAnItemNamesTheSlotItSitsIn",
-				"Equipment.Item.Tab": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn", "Equipment.Item.Slot": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn",
-			})
-			return named[world.InventoryChanged, clientv1.InventoryChanged](m).Diff(inventoryChanged)
-		},
-		"NpcDialog": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"NPC": "NpcId", "Gives.Quest": "Gives.QuestId", "Takes.Quest": "Takes.QuestId", "Promotion.Conditions.ID": "Promotion.Conditions.Id"})
-			return named[world.NpcDialog, clientv1.NpcDialog](m).Diff(npcDialog)
 		},
 		"QuestChanged": func() []string {
 			m := match()
@@ -410,43 +344,10 @@ func TestAnOwnStateKeepsItsValues(t *testing.T) {
 	}
 }
 
-// An item in a changed slot names that slot's tab and index; a worn one names none.
-func TestAnItemNamesTheSlotItSitsIn(t *testing.T) {
-	changed := inventoryChanged(world.InventoryChanged{
-		Slots: []world.Slot{
-			{Tab: "use", Slot: 4, Item: &world.SlotItem{Template: "red_potion", Quantity: 3}},
-			{Tab: "equip", Slot: 7, Item: &world.SlotItem{Template: "knight_sword", Quantity: 1}},
-		},
-		Equipment: []world.EquipSlot{{Slot: "weapon", Item: &world.SlotItem{Template: "wooden_sword", Quantity: 1}}},
-	})
-	if len(changed.Slots) != 2 || len(changed.Equipment) != 1 {
-		t.Fatalf("became %+v", changed)
-	}
-	for _, s := range changed.Slots {
-		if s.Item.Tab != s.Tab || s.Item.Slot != s.Slot {
-			t.Errorf("the item in %s %d names %s %d", s.Tab, s.Slot, s.Item.Tab, s.Item.Slot)
-		}
-	}
-	if w := changed.Equipment[0].Item; w.Tab != "" || w.Slot != 0 {
-		t.Errorf("a worn item names %s %d", w.Tab, w.Slot)
-	}
-}
-
 // A world's chat line is a map line.
 func TestAWorldChatLineIsAMapLine(t *testing.T) {
 	if got := chat(world.Chat{Text: "hi"}); got.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP {
 		t.Fatalf("became %+v", got)
-	}
-}
-
-// An offer the player may take carries no conditions, as world.v1 left them unset.
-func TestOnlyAnUnmetOfferNamesItsConditions(t *testing.T) {
-	d := npcDialog(world.NpcDialog{NPC: "elder", Gives: []world.QuestOffer{
-		{Quest: "rats", State: world.OfferAvailable, Unmet: world.Unmet{Level: 9}},
-		{Quest: "wolves", State: world.OfferUnmet, Unmet: world.Unmet{Level: 9, Class: "warrior"}},
-	}})
-	if u := d.Gives[1].Unmet; d.Gives[0].Unmet != nil || u.Level != 9 || u.Class != "warrior" {
-		t.Fatalf("offers %+v", d.Gives)
 	}
 }
 
@@ -526,36 +427,8 @@ func TestASnapshotCarriesTheFieldBossUpOrDown(t *testing.T) {
 	}
 }
 
-// A trainer's promotion names each condition by its kind, as the client words it.
-func TestEachPromotionConditionKeepsItsKind(t *testing.T) {
-	d := npcDialog(
-		world.NpcDialog{NPC: "trainer", Promotion: &world.PromotionOffer{Class: "knight", Conditions: []world.Condition{
-			{Kind: world.ConditionLevel, Need: 10, Have: 3},
-			{Kind: world.ConditionStat, ID: "str", Need: 20, Have: 12},
-			{Kind: world.ConditionSkill, ID: "strike", Need: 5, Have: 5},
-			{Kind: world.ConditionQuest, ID: "slime_cleanup", Need: 1, Have: 0},
-		}}},
-	)
-	if d.Promotion == nil || d.Promotion.Class != "knight" || len(d.Promotion.Conditions) != 4 {
-		t.Fatalf("got %+v, want knight with four conditions", d.Promotion)
-	}
-	for i, want := range []clientv1.PromotionConditionKind{
-		clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_LEVEL, clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_STAT,
-		clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_SKILL, clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_QUEST,
-	} {
-		if got := d.Promotion.Conditions[i]; got.Kind != want {
-			t.Errorf("condition %d is %v, want %v", i, got.Kind, want)
-		}
-	}
-}
-
 // Each loot kind, pouch kind, quest change, quest status and offer state reaches the client as its own; one the wire doesn't know reads as unspecified.
 func TestEachWorldEnumKeepsItsName(t *testing.T) {
-	for kind, want := range map[world.LootKind]clientv1.LootKind{world.LootTaken: clientv1.LootKind_LOOT_KIND_TAKEN, world.LootLeft: clientv1.LootKind_LOOT_KIND_LEFT, world.LootKind(9): 0} {
-		if got := loot(world.Loot{Kind: kind}).Kind; got != want {
-			t.Errorf("loot kind %d: %v, want %v", kind, got, want)
-		}
-	}
 	for kind, want := range map[world.PouchKind]clientv1.PouchKind{world.PouchSmall: clientv1.PouchKind_POUCH_KIND_POUCH, world.PouchBox: clientv1.PouchKind_POUCH_KIND_BOX, world.PouchKind(9): 0} {
 		if got := snapshot(world.Snapshot{Pouches: []world.PouchView{{Kind: kind}}}).Pouches[0].Kind; got != want {
 			t.Errorf("pouch kind %d: %v, want %v", kind, got, want)
@@ -576,33 +449,12 @@ func TestEachWorldEnumKeepsItsName(t *testing.T) {
 			t.Errorf("quest status %d: %v, want %v", status, got, want)
 		}
 	}
-	for state, want := range map[world.OfferState]clientv1.QuestOfferState{
-		world.OfferAvailable: clientv1.QuestOfferState_QUEST_OFFER_STATE_AVAILABLE, world.OfferActive: clientv1.QuestOfferState_QUEST_OFFER_STATE_ACTIVE,
-		world.OfferFinished: clientv1.QuestOfferState_QUEST_OFFER_STATE_FINISHED, world.OfferUnmet: clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET, world.OfferState(9): 0,
-	} {
-		d := npcDialog(world.NpcDialog{Gives: []world.QuestOffer{{Quest: "q", State: state}}})
-		if len(d.Gives) != 1 || d.Gives[0].State != want {
-			t.Errorf("offer state %d: %+v, want %v", state, d.Gives, want)
-		}
-	}
 	for phase, want := range map[world.MatchPhase]clientv1.MatchPhase{
 		world.PhasePrep: clientv1.MatchPhase_MATCH_PHASE_PREP, world.PhaseCountdown: clientv1.MatchPhase_MATCH_PHASE_COUNTDOWN, world.PhaseFight: clientv1.MatchPhase_MATCH_PHASE_FIGHT,
 		world.PhaseBetween: clientv1.MatchPhase_MATCH_PHASE_BETWEEN, world.PhaseResult: clientv1.MatchPhase_MATCH_PHASE_RESULT,
 	} {
 		if got := matchState(world.MatchState{Phase: phase}).Phase; got != want {
 			t.Errorf("match phase %d: %v, want %v", phase, got, want)
-		}
-	}
-}
-
-// A PiecesAdded tells of each piece with what gave it, by the item module's name for the cause; an unknown cause names none.
-func TestPiecesAddedNamesEachPieceAndItsCause(t *testing.T) {
-	for cause, want := range map[world.PieceCause]string{world.PieceFromQuest: "quest", world.PieceFromFeat: "feat", world.PieceCause(9): ""} {
-		got := piecesAdded(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: cause})
-		if len(got.Pieces) != 2 || got.Pieces[0].Id != "bronze_sword" || got.Pieces[1].Id != "bronze_knife" ||
-			got.Pieces[0].Cause != want ||
-			got.Pieces[1].Cause != want {
-			t.Errorf("cause %d: %+v", cause, got)
 		}
 	}
 }
@@ -652,62 +504,6 @@ func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
 	}
 	if err := e.Encode(func(world.Framed) any { return nil }); err == nil {
 		t.Error("a Framed has no encoder")
-	}
-}
-
-// The causes a world event names a piece by are the item module's names for them: the handler may not import the item module, so the test holds them to it.
-func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
-	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest ||
-		pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
-		t.Fatalf("the causes are %v, the item module's %q and %q", pieceCauses, item.PieceFromQuest, item.PieceFromFeat)
-	}
-}
-
-// A forge try's result reaches the client as its enum, each of the three, and an unknown one as unspecified.
-func TestEnhancedResultsReachTheClientByName(t *testing.T) {
-	for result, want := range map[string]clientv1.EnhanceResult{
-		"succeeded": clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
-		"failed":    clientv1.EnhanceResult_ENHANCE_RESULT_FAILED,
-		"broken":    clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
-		"":          clientv1.EnhanceResult_ENHANCE_RESULT_UNSPECIFIED,
-	} {
-		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
-			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
-		}
-	}
-}
-
-func TestTradeRefusalsReachTheClientByName(t *testing.T) {
-	who := kernel.NewCharacterID()
-	for why, want := range map[world.TradeRefusalReason]clientv1.TradeRefusalReason{
-		world.RefusedEquipTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_EQUIP_TAB_FULL, world.RefusedUseTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_USE_TAB_FULL,
-		world.RefusedEtcTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_ETC_TAB_FULL, world.RefusedNotEnoughGold: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD,
-	} {
-		got := tradeState(world.TradeState{Refused: &world.TradeRefusal{Character: who, Reason: why}}).GetRefused()
-		if got.GetReason() != want || got.GetCharacterId() != who.String() {
-			t.Errorf(
-				"%s reached the client as %v for %v; want %v for %v",
-				why,
-				got.GetReason(),
-				got.GetCharacterId(),
-				want,
-				who,
-			)
-		}
-	}
-	if tradeState(world.TradeState{}).GetRefused() != nil {
-		t.Error("a state with no refusal carries one")
-	}
-}
-
-func TestTradeEndsReachTheClientByName(t *testing.T) {
-	for why, want := range map[world.TradeEnd]clientv1.TradeEnd{
-		"done": clientv1.TradeEnd_TRADE_END_DONE, "cancelled": clientv1.TradeEnd_TRADE_END_CANCELLED, "expired": clientv1.TradeEnd_TRADE_END_EXPIRED,
-		"combat": clientv1.TradeEnd_TRADE_END_COMBAT, "died": clientv1.TradeEnd_TRADE_END_DIED, "left": clientv1.TradeEnd_TRADE_END_LEFT, "apart": clientv1.TradeEnd_TRADE_END_APART,
-	} {
-		if got := tradeEnded(world.TradeEnded{Reason: why}).GetReason(); got != want {
-			t.Errorf("%s reached the client as %v; want %v", why, got, want)
-		}
 	}
 }
 

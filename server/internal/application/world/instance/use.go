@@ -94,7 +94,10 @@ func (i *Instance) settleUse(m usedMsg) {
 	case !ok:
 		m.done <- fmt.Errorf("%w: the character left the map before the potion applied", transient.ErrUnavailable)
 	default:
-		p.private = append(p.private, model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots})
+		i.only(
+			p,
+			i.deps.Push.InventoryChanged(model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots}),
+		)
 		if m.replayed { // a retry of a use already applied; healing again would heal for free
 			m.done <- nil
 			return

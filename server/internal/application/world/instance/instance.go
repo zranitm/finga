@@ -572,29 +572,30 @@ func (i *Instance) settled(ctx context.Context, r loot.Result) {
 // settle tells a pouch's owner what came of its items, and the party members on the map what they took.
 func (i *Instance) settle(s loot.Settled) {
 	for _, e := range s.Inventory {
-		i.tell(s.Owner, e)
+		i.tell(s.Owner, i.deps.Push.InventoryChanged(e))
 	}
 	for _, e := range s.Wallet {
-		i.tell(s.Owner, e)
+		i.tell(s.Owner, i.deps.Push.WalletChanged(e))
 	}
 	for _, l := range s.Loot {
-		i.tell(s.Owner, l)
+		msg := i.deps.Push.Loot(l)
+		i.tell(s.Owner, msg)
 		if l.Kind != model.LootTaken {
 			continue
 		}
 		for _, id := range i.deps.Parties.Party(s.Owner.ID).Members {
 			if p, ok := i.players[id]; ok && id != s.Owner.ID {
-				p.private = append(p.private, l)
+				i.only(p, msg)
 			}
 		}
 	}
 }
 
 // tell sends a pouch's owner an event of their own, with the tick's broadcast, or now through their sink if they left the map.
-func (i *Instance) tell(o loot.Owner, e model.Event) {
+func (i *Instance) tell(o loot.Owner, msg any) {
 	if p, ok := i.players[o.ID]; ok {
-		p.private = append(p.private, e)
+		i.only(p, msg)
 		return
 	}
-	o.Sink.Send(i.tick, e) // they left through a portal or a death since, or logged out
+	o.Sink.Send(i.tick, msg) // they left through a portal or a death since, or logged out
 }
