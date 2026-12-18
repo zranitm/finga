@@ -142,7 +142,10 @@ func TestLoadRefusesWhatNoFieldTakes(t *testing.T) {
 	t.Run("a value the rules refuse", func(t *testing.T) {
 		t.Chdir("..")
 		t.Setenv("FINGA_SHUTDOWN_GRACE", "0s")
-		if _, err := config.Load[config.Config](config.Dir); err == nil || !strings.Contains(err.Error(), "shutdown_grace") {
+		if _, err := config.Load[config.Config](
+			config.Dir,
+		); err == nil ||
+			!strings.Contains(err.Error(), "shutdown_grace") {
 			t.Fatalf("a zero grace was taken: %v", err)
 		}
 	})
@@ -151,7 +154,11 @@ func TestLoadRefusesWhatNoFieldTakes(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(dir, "config"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "config", "config.yaml"), append(file, "colour: red\n"...), 0o600); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(dir, "config", "config.yaml"),
+			append(file, "colour: red\n"...),
+			0o600,
+		); err != nil {
 			t.Fatal(err)
 		}
 		t.Chdir(dir)

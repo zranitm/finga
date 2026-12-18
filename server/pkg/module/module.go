@@ -47,7 +47,9 @@ func New(name string, p Process, rules facade.Rules) (*Handle, error) {
 	}
 	log := p.Logger.With("module", name)
 	rec := panics.NewRecorder(log, count)
-	calls, err := facade.New(facade.Options{Module: name, Traces: p.Traces, Registry: p.Registry, Panics: rec, Rules: rules})
+	calls, err := facade.New(
+		facade.Options{Module: name, Traces: p.Traces, Registry: p.Registry, Panics: rec, Rules: rules},
+	)
 	if err != nil {
 		return nil, err
 	}

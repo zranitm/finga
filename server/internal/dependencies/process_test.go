@@ -72,7 +72,11 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	var closed []string
 	log := runnertest.NewLog()
 	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
-	shopModule(t, h, "shop").Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, runner.Vital)
+	shopModule(
+		t,
+		h,
+		"shop",
+	).Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, runner.Vital)
 	h.onClose(func() { closed = append(closed, "pool") })
 	h.onClose(func() { closed = append(closed, "cache") })
 

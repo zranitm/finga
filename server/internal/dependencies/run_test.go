@@ -67,7 +67,10 @@ func shipped(t *testing.T) (config.Config, *gamedata.Data) {
 }
 
 // composes is a game of one module, shop, as f makes it.
-func composes(closed *bool, f func(m *process) error) func(context.Context, *process, config.Config, *gamedata.Data) error {
+func composes(
+	closed *bool,
+	f func(m *process) error,
+) func(context.Context, *process, config.Config, *gamedata.Data) error {
 	return func(_ context.Context, p *process, _ config.Config, _ *gamedata.Data) error {
 		p.onClose(func() { *closed = true })
 		return f(p)
@@ -158,7 +161,8 @@ func TestRun(t *testing.T) {
 				cancel()
 			}
 			err := run(ctx, &out, cfg, data, tt.compose(&closed))
-			if tt.wantErr == "" && err != nil || tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+			if tt.wantErr == "" && err != nil ||
+				tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Fatalf("error %v, want %q; output %s", err, tt.wantErr, out.String())
 			}
 			if !strings.Contains(out.String(), tt.wantLog) || closed != tt.closed {
@@ -242,7 +246,13 @@ func TestAFailedRunLeavesNoExporterRunning(t *testing.T) {
 func exporters() int {
 	buf := make([]byte, 1<<20)
 	stacks := string(buf[:runtime.Stack(buf, true)])
-	return strings.Count(stacks, "(*batchSpanProcessor).processQueue") + strings.Count(stacks, "NewBatchSpanProcessor.func")
+	return strings.Count(
+		stacks,
+		"(*batchSpanProcessor).processQueue",
+	) + strings.Count(
+		stacks,
+		"NewBatchSpanProcessor.func",
+	)
 }
 
 // A second signal ends a shutdown that hangs, as an operator pressing Ctrl-C again expects.

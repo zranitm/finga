@@ -83,7 +83,10 @@ func run(
 	if err != nil {
 		return fmt.Errorf("%w: %w", errNoLogger, err)
 	}
-	log := base.With("service", serviceName)                                         // every line of the process, its modules' too, says whose it is
+	log := base.With(
+		"service",
+		serviceName,
+	) // every line of the process, its modules' too, says whose it is
 	for _, unknown := range configload.UnknownEnv[config.Config](config.EnvPrefix) { // warned, not refused, so a shell's own FINGA_ variables don't stop a service
 		log.WarnContext(ctx, "an environment variable names no configuration key; ignored", "var", unknown)
 	}
