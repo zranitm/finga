@@ -83,10 +83,11 @@ func TestEachModulesQueriesCountUnderItsName(t *testing.T) {
 		m.Queries().TxDone(context.Background(), time.Millisecond, 1)
 	}
 	for _, name := range []string{"a", "b"} {
-		if got := promtest.Sample(t, reg, "finga_db_tx_duration_seconds", "module", name, "operation", "other"); got != 2 {
+		labels := []string{"module", name, "operation", "other"}
+		if got := promtest.Sample(t, reg, "finga_db_tx_duration_seconds", labels...); got != 2 {
 			t.Errorf("%s: %v transactions counted, want 2", name, got)
 		}
-		if got := promtest.Sample(t, reg, "finga_db_tx_retries_total", "module", name, "operation", "other"); got != 1 {
+		if got := promtest.Sample(t, reg, "finga_db_tx_retries_total", labels...); got != 1 {
 			t.Errorf("%s: %v retries counted, want 1", name, got)
 		}
 	}

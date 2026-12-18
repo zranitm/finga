@@ -88,7 +88,14 @@ type Ports struct {
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
-func New(mod *module.Handle, cfg config.Item, data *gamedata.Data, store Store, push Push, ports Ports) (*Module, error) {
+func New(
+	mod *module.Handle,
+	cfg config.Item,
+	data *gamedata.Data,
+	store Store,
+	push Push,
+	ports Ports,
+) (*Module, error) {
 	log := mod.Logger
 	outboxMetrics, err := outboxprom.New(mod.Registry(), "item")
 	if err != nil {

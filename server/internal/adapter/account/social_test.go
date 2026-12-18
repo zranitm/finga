@@ -66,7 +66,8 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := social.New(m, config.Social{}, data, repository.New(), echoPush{}) // its retention never runs on a host never run
+	// Its retention never runs on a host never run.
+	s, err := social.New(m, config.Social{}, data, repository.New(), echoPush{})
 	if err != nil {
 		t.Fatal(err)
 	}
