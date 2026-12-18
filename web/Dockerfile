@@ -10,7 +10,7 @@ RUN go mod download
 COPY --from=server . .
 RUN --mount=type=cache,target=/root/.cache/go-build go run ./cmd/tools/mapjson -data data -out /out/maps && go run ./cmd/tools/regionbake -data data -out /out/regions && go run ./cmd/tools/gamedatajson -data data -out /out/gamedata/json && go tool tygo generate && cp ../web/src/gamedata/types.ts /out/gamedata/types.ts
 
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /src/web
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -27,7 +27,7 @@ RUN npm run gen:code && npm run build --ignore-scripts
 # Each file the browser downloads gets a copy gzipped at the highest level beside it, which nginx's gzip_static sends: the models too.
 RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.glb' -o -name '*.gltf' -o -name '*.bin' \) -exec gzip -9 -k {} +
 
-FROM nginx:1.30-alpine
+FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 COPY --from=edge finga.conf /etc/nginx/conf.d/default.conf
 COPY --from=edge security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /src/web/dist /usr/share/nginx/html
