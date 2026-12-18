@@ -170,7 +170,7 @@ func listedOf(l db.Listing, roll []byte) (model.Listing, error) {
 }
 
 // Listings is a browse of the open listings.
-func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listing, error) {
+func (p *Store) Listings(ctx context.Context, s model.Search) ([]model.Listing, error) {
 	kinds := make([]string, 0, len(s.Kinds))
 	for _, k := range s.Kinds {
 		kinds = append(kinds, string(k))
@@ -216,7 +216,7 @@ func (p *Postgres) Listings(ctx context.Context, s model.Search) ([]model.Listin
 }
 
 // MyListings is the seller's open and sold listings, newest first.
-func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error) {
+func (p *Store) MyListings(ctx context.Context, seller kernel.CharacterID, max int) ([]model.Listing, error) {
 	rows, err := p.q.ListSellerListings(
 		ctx,
 		db.ListSellerListingsParams{SellerID: uuid.UUID(seller), Max: int32(max)},
@@ -236,7 +236,7 @@ func (p *Postgres) MyListings(ctx context.Context, seller kernel.CharacterID, ma
 }
 
 // ExpiredListings are the open listings past their expiry.
-func (p *Postgres) ExpiredListings(
+func (p *Store) ExpiredListings(
 	ctx context.Context,
 	now time.Time,
 	limit int,
@@ -256,7 +256,7 @@ func (p *Postgres) ExpiredListings(
 }
 
 // Waiting is what waits at Collect for the owner.
-func (p *Postgres) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
+func (p *Store) Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
 	rows, err := p.q.ListCollect(ctx, uuid.UUID(owner))
 	if err != nil {
 		return nil, failures.Classify(err)

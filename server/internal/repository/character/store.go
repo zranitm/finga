@@ -20,20 +20,20 @@ import (
 	"finga/pkg/dbx"
 )
 
-// Postgres is the module's store.
-type Postgres struct {
+// Store is the module's store.
+type Store struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
-// NewPostgres builds the store over a pool, telling obs about each transaction.
-func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
+// New builds the store over a pool, telling obs about each transaction.
+func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
+	return &Store{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // InTx runs fn in one transaction; fn may run more than once, so it must have no outside effects.
-func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
+func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
 		return fn(unitOfWork{q: db.New(tx), now: dbx.Now()})
 	}, dbx.Observed(p.obs))
@@ -41,7 +41,7 @@ func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork)
 }
 
 // List is the account's characters, oldest first.
-func (p *Postgres) List(ctx context.Context, account kernel.AccountID) ([]model.Character, error) {
+func (p *Store) List(ctx context.Context, account kernel.AccountID) ([]model.Character, error) {
 	rows, err := p.q.ListCharactersByAccount(ctx, uuid.UUID(account))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -54,7 +54,7 @@ func (p *Postgres) List(ctx context.Context, account kernel.AccountID) ([]model.
 }
 
 // Load is one character, only if the account owns it; otherwise ErrNotFound.
-func (p *Postgres) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error) {
+func (p *Store) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (model.Character, error) {
 	row, err := p.q.GetOwnedCharacter(ctx, db.GetOwnedCharacterParams{ID: uuid.UUID(id), AccountID: uuid.UUID(account)})
 	if err != nil {
 		return model.Character{}, failures.Classify(err)
@@ -63,7 +63,7 @@ func (p *Postgres) Load(ctx context.Context, id kernel.CharacterID, account kern
 }
 
 // Find is the characters with ids, of any account; one that doesn't exist isn't there.
-func (p *Postgres) Find(ctx context.Context, ids []kernel.CharacterID) ([]model.Character, error) {
+func (p *Store) Find(ctx context.Context, ids []kernel.CharacterID) ([]model.Character, error) {
 	keys := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
 		keys = append(keys, uuid.UUID(id))
@@ -80,7 +80,7 @@ func (p *Postgres) Find(ctx context.Context, ids []kernel.CharacterID) ([]model.
 }
 
 // Quests is the character's quests, by ID.
-func (p *Postgres) Quests(ctx context.Context, id kernel.CharacterID) ([]model.Quest, error) {
+func (p *Store) Quests(ctx context.Context, id kernel.CharacterID) ([]model.Quest, error) {
 	rows, err := p.q.ListQuests(ctx, uuid.UUID(id))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -105,7 +105,7 @@ func (p *Postgres) Quests(ctx context.Context, id kernel.CharacterID) ([]model.Q
 }
 
 // Skills is the character's skills with points, by ID.
-func (p *Postgres) Skills(ctx context.Context, id kernel.CharacterID) ([]model.SkillPoints, error) {
+func (p *Store) Skills(ctx context.Context, id kernel.CharacterID) ([]model.SkillPoints, error) {
 	rows, err := p.q.ListSkills(ctx, uuid.UUID(id))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -118,7 +118,7 @@ func (p *Postgres) Skills(ctx context.Context, id kernel.CharacterID) ([]model.S
 }
 
 // Timers is the character's skill timers, by skill and kind.
-func (p *Postgres) Timers(ctx context.Context, id kernel.CharacterID) ([]model.SkillTimer, error) {
+func (p *Store) Timers(ctx context.Context, id kernel.CharacterID) ([]model.SkillTimer, error) {
 	rows, err := p.q.ListSkillTimers(ctx, uuid.UUID(id))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -140,7 +140,7 @@ func (p *Postgres) Timers(ctx context.Context, id kernel.CharacterID) ([]model.S
 }
 
 // Waypoints is the waypoints the character has found, by id.
-func (p *Postgres) Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.Waypoint, error) {
+func (p *Store) Waypoints(ctx context.Context, id kernel.CharacterID) ([]model.Waypoint, error) {
 	rows, err := p.q.ListWaypoints(ctx, uuid.UUID(id))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -153,7 +153,7 @@ func (p *Postgres) Waypoints(ctx context.Context, id kernel.CharacterID) ([]mode
 }
 
 // Explored is what the character has uncovered of a place below.
-func (p *Postgres) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error) {
+func (p *Store) Explored(ctx context.Context, id kernel.CharacterID, place string) (model.Explored, bool, error) {
 	row, err := p.q.GetExplored(ctx, db.GetExploredParams{CharacterID: uuid.UUID(id), PlaceID: place})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Explored{}, false, nil
@@ -200,7 +200,7 @@ func toCharacter(r db.Character) model.Character {
 }
 
 // Saves is the single-statement writes bound to the pool, stamped at this call.
-func (p *Postgres) Saves() application.Saves { return repo{q: p.q, now: dbx.Now()} }
+func (p *Store) Saves() application.Saves { return repo{q: p.q, now: dbx.Now()} }
 
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
 type unitOfWork struct {

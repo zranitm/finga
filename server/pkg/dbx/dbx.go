@@ -44,8 +44,8 @@ const (
 	retryMax    = 200 * time.Millisecond
 )
 
-// NewPool connects with c's limits on every connection and pings the database.
-func NewPool(ctx context.Context, c Config) (*pgxpool.Pool, error) {
+// Open connects with c's limits on every connection and pings the database.
+func Open(ctx context.Context, c Config) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(c.URL)
 	if err != nil {
 		return nil, fmt.Errorf("dbx: parse database url: %w", err)

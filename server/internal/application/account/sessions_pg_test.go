@@ -22,7 +22,7 @@ import (
 func newPGCases(t *testing.T) (*application.Cases, *pgxpool.Pool) {
 	t.Helper()
 	pool := dbtest.DB(t)
-	store := repository.NewPostgres(pool, nil)
+	store := repository.New(pool, nil)
 	svc, err := application.NewCases(
 		application.CasesDeps{
 			Store:    store,

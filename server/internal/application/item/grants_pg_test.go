@@ -31,7 +31,7 @@ import (
 
 type harness struct {
 	pool  *pgxpool.Pool
-	store *repository.Postgres
+	store *repository.Store
 	svc   *application.Cases
 	data  *gamedata.Data
 	actor model.Actor
@@ -41,7 +41,7 @@ func newHarness(t *testing.T) *harness {
 	t.Helper()
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
-	store := repository.NewPostgres(pool, nil)
+	store := repository.New(pool, nil)
 	return &harness{
 		pool:  pool,
 		store: store,
@@ -991,12 +991,12 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	pool, err := dbx.NewPool(ctx, dbx.Config{URL: dbtest.URL(t), MaxConns: 2, LockTimeout: 50 * time.Millisecond})
+	pool, err := dbx.Open(ctx, dbx.Config{URL: dbtest.URL(t), MaxConns: 2, LockTimeout: 50 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	store := repository.NewPostgres(pool, nil)
+	store := repository.New(pool, nil)
 	locked, release, done := make(chan struct{}), make(chan struct{}), make(chan error)
 	go func() {
 		done <- store.InTx(ctx, func(uow application.UnitOfWork) error {
@@ -1021,10 +1021,10 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 }
 
 // rollingBack is the real store with transactions that fail after their work succeeds.
-type rollingBack struct{ *repository.Postgres }
+type rollingBack struct{ *repository.Store }
 
 func (r rollingBack) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
-	return r.Postgres.InTx(ctx, func(uow application.UnitOfWork) error {
+	return r.Store.InTx(ctx, func(uow application.UnitOfWork) error {
 		if err := fn(uow); err != nil {
 			return err
 		}

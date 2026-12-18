@@ -8,6 +8,7 @@ import (
 	"finga/config"
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
+	"finga/pkg/dbx"
 	"finga/pkg/host"
 )
 
@@ -18,15 +19,22 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 		return fmt.Errorf("error table: %w", err)
 	}
 	rules := CallRules(errs)
-	accounts, err := buildAccount(ctx, h, rules, cfg)
+	db, err := dbx.Open(ctx, cfg.Database) // fails fast on an unreachable database
+	if err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	h.OnClose(
+		db.Close,
+	) // after the tracer's is added, so the pool is let go first and the spans of its last queries are flushed
+	accounts, err := buildAccount(h, rules, cfg, db)
 	if err != nil {
 		return err
 	}
-	items, err := buildItem(ctx, h, rules, cfg, data)
+	items, err := buildItem(h, rules, cfg, data, db)
 	if err != nil {
 		return err
 	}
-	characters, err := buildCharacter(ctx, h, rules, data, items)
+	characters, err := buildCharacter(h, rules, data, items, db)
 	if err != nil {
 		return err
 	}
@@ -39,7 +47,7 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(ctx, h, rules, data, maps, parties, characters, items)
+	matches, err := buildPvp(h, rules, data, maps, parties, characters, items, db)
 	if err != nil {
 		return err
 	}

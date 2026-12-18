@@ -30,7 +30,7 @@ func sample(account kernel.AccountID, name string) model.Character {
 }
 
 // insert returns the character as stored, with its updated_at.
-func insert(t *testing.T, store *Postgres, c model.Character) model.Character {
+func insert(t *testing.T, store *Store, c model.Character) model.Character {
 	t.Helper()
 	var stored model.Character
 	err := store.InTx(context.Background(), func(uow application.UnitOfWork) error {
@@ -47,7 +47,7 @@ func insert(t *testing.T, store *Postgres, c model.Character) model.Character {
 func TestRepository(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.DB(t)
-	store := NewPostgres(pool, nil)
+	store := New(pool, nil)
 	alice, bob := kernel.NewAccountID(), kernel.NewAccountID()
 	ayla := sample(alice, "Ayla")
 	stored := insert(t, store, ayla)

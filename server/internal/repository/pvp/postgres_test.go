@@ -39,7 +39,7 @@ func TestAnOutcomeIsStoredOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := cluster.DB(t)
-	store := NewPostgres(pool, nil)
+	store := New(pool, nil)
 	ayla := kernel.NewCharacterID()
 	if _, ok, err := store.Rating(ctx, ayla, "duel"); err != nil || ok {
 		t.Fatalf("a new character's rating: found %v, %v", ok, err)
@@ -117,7 +117,7 @@ func TestAnOutcomeIsStoredOnce(t *testing.T) {
 func TestTheNextMatchReadsTheRowsOfTheLast(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(cluster.DB(t), nil)
+	store := New(cluster.DB(t), nil)
 	ayla := kernel.NewCharacterID()
 	first := model.Rating{Mu: 27, Sigma: 7.9, Shown: 1132, Matches: 1, Wins: 1}
 	record := func(r model.Rating) map[kernel.CharacterID]model.Rating {
@@ -150,7 +150,7 @@ func TestTheNextMatchReadsTheRowsOfTheLast(t *testing.T) {
 func TestTwoFirstMatchesRecordedAtOnceBothCount(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(cluster.DB(t), nil)
+	store := New(cluster.DB(t), nil)
 	ayla := kernel.NewCharacterID()
 	var started sync.WaitGroup
 	started.Add(2)

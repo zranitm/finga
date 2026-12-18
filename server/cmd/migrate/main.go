@@ -37,7 +37,7 @@ func run() int {
 	defer stop()
 	connectCtx, cancel := context.WithTimeout(ctx, connTimeout)
 	defer cancel()
-	pool, err := dbx.NewPool(connectCtx, cfg.Database)
+	pool, err := dbx.Open(connectCtx, cfg.Database)
 	if err != nil {
 		log.Error("database connection failed", "err", err)
 		return 1

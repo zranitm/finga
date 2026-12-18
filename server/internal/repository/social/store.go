@@ -11,8 +11,8 @@ import (
 	model "finga/internal/model/social"
 )
 
-// Memory is a PartyStore in process memory: one process owns the state, and a restart loses it.
-type Memory struct {
+// Store is a PartyStore in process memory: one process owns the state, and a restart loses it.
+type Store struct {
 	mu       sync.Mutex
 	members  map[kernel.CharacterID]model.Member
 	parties  map[model.PartyID]model.Party
@@ -21,11 +21,11 @@ type Memory struct {
 	seq      uint64
 }
 
-var _ application.PartyStore = (*Memory)(nil)
+var _ application.PartyStore = (*Store)(nil)
 
-// NewMemory makes an empty store.
-func NewMemory() *Memory {
-	return &Memory{
+// New makes an empty store.
+func New() *Store {
+	return &Store{
 		members:  map[kernel.CharacterID]model.Member{},
 		parties:  map[model.PartyID]model.Party{},
 		byMember: map[kernel.CharacterID]model.PartyID{},
@@ -34,7 +34,7 @@ func NewMemory() *Memory {
 }
 
 // InTx runs fn on staged writes and applies them only if fn returns nil.
-func (s *Memory) InTx(_ context.Context, fn func(application.PartyTx) error) error {
+func (s *Store) InTx(_ context.Context, fn func(application.PartyTx) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	tx := &memoryTx{
@@ -53,7 +53,7 @@ func (s *Memory) InTx(_ context.Context, fn func(application.PartyTx) error) err
 
 // memoryTx stages writes over the store; a nil member, party or invite is a deletion.
 type memoryTx struct {
-	s       *Memory
+	s       *Store
 	members map[kernel.CharacterID]*model.Member
 	parties map[model.PartyID]*model.Party
 	invites map[model.InviteID]*model.Invite

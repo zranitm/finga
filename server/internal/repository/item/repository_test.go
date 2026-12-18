@@ -21,7 +21,7 @@ func TestMain(m *testing.M) { dbtest.Main(m) }
 
 var t0 = time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 
-func insertItem(t *testing.T, store *Postgres, it model.Item) {
+func insertItem(t *testing.T, store *Store, it model.Item) {
 	t.Helper()
 	err := store.InTx(
 		context.Background(),
@@ -35,7 +35,7 @@ func insertItem(t *testing.T, store *Postgres, it model.Item) {
 func TestRepository(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(dbtest.DB(t), nil)
+	store := New(dbtest.DB(t), nil)
 	alice, bob := kernel.NewCharacterID(), kernel.NewCharacterID()
 	sword := model.Item{
 		ID:         kernel.NewItemID(),

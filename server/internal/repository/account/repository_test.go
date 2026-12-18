@@ -34,7 +34,7 @@ func newAccount(name string) model.NewAccount {
 }
 
 // insertAccount returns the account's ID and its created_at.
-func insertAccount(t *testing.T, store *Postgres, name string) (kernel.AccountID, time.Time) {
+func insertAccount(t *testing.T, store *Store, name string) (kernel.AccountID, time.Time) {
 	t.Helper()
 	acc := newAccount(name)
 	var created time.Time
@@ -55,7 +55,7 @@ func TestAccounts(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := dbtest.DB(t)
-	store := NewPostgres(pool, nil)
+	store := New(pool, nil)
 
 	t.Run("insert and find by username, ignoring letter case", func(t *testing.T) {
 		id, created := insertAccount(t, store, "Alice")
@@ -177,7 +177,7 @@ func TestAccounts(t *testing.T) {
 func TestSessions(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(dbtest.DB(t), nil)
+	store := New(dbtest.DB(t), nil)
 	acc, _ := insertAccount(t, store, "dave")
 	session := func(token string) model.Session {
 		return model.Session{
@@ -268,7 +268,7 @@ func TestSessions(t *testing.T) {
 func TestDeleteEndedSessions(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(dbtest.DB(t), nil)
+	store := New(dbtest.DB(t), nil)
 	cutoff := t0
 	tests := []struct {
 		name             string
@@ -329,7 +329,7 @@ func TestDeleteEndedSessionsSkipsOneAnotherTransactionHolds(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := dbtest.DB(t)
-	store := NewPostgres(pool, nil)
+	store := New(pool, nil)
 	ids := []kernel.SessionID{kernel.NewSessionID(), kernel.NewSessionID()}
 	for i, id := range ids {
 		acc, _ := insertAccount(t, store, fmt.Sprintf("held%d", i))

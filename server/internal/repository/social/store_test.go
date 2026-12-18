@@ -20,7 +20,7 @@ var (
 
 func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 	ctx := t.Context()
-	s := repository.NewMemory()
+	s := repository.New()
 	ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 	party := model.Party{
 		ID:      partyID,
@@ -129,7 +129,7 @@ func TestMemoryCommitsOnlyWhatSucceeds(t *testing.T) {
 	})
 }
 
-func update(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
+func update(t *testing.T, s *repository.Store, fn func(application.PartyTx)) {
 	t.Helper()
 	if err := s.InTx(context.Background(), func(tx application.PartyTx) error { fn(tx); return nil }); err != nil {
 		t.Fatal(err)
@@ -137,7 +137,7 @@ func update(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
 }
 
 // view reads in a transaction it then aborts, so it never changes the store.
-func view(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
+func view(t *testing.T, s *repository.Store, fn func(application.PartyTx)) {
 	t.Helper()
 	if err := s.InTx(
 		context.Background(),
@@ -152,7 +152,7 @@ func view(t *testing.T, s *repository.Memory, fn func(application.PartyTx)) {
 
 func TestMemoryDeletesAMemberOnlyOnCommit(t *testing.T) {
 	ctx := t.Context()
-	s := repository.NewMemory()
+	s := repository.New()
 	ayla, robin := kernel.NewCharacterID(), kernel.NewCharacterID()
 	update(t, s, func(tx application.PartyTx) {
 		tx.PutMember(model.Member{ID: ayla, Name: "Ayla"})

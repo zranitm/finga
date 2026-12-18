@@ -18,6 +18,7 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
+	"finga/pkg/dbx"
 	"finga/pkg/host"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -79,14 +80,19 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 		return err
 	}
 	rules := CallRules(errs)
-	accounts, err := buildAccount(ctx, h, rules, cfg)
+	db, err := dbx.Open(ctx, cfg.Database)
 	if err != nil {
 		return err
 	}
-	if f.Module, err = buildItem(ctx, h, rules, cfg, data); err != nil {
+	h.OnClose(db.Close)
+	accounts, err := buildAccount(h, rules, cfg, db)
+	if err != nil {
 		return err
 	}
-	characters, err := buildCharacter(ctx, h, rules, data, f.Module)
+	if f.Module, err = buildItem(h, rules, cfg, data, db); err != nil {
+		return err
+	}
+	characters, err := buildCharacter(h, rules, data, f.Module, db)
 	if err != nil {
 		return err
 	}
@@ -127,7 +133,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(ctx, h, rules, data, game, parties, characters, f.Module)
+	matches, err := buildPvp(h, rules, data, game, parties, characters, f.Module, db)
 	if err != nil {
 		return err
 	}

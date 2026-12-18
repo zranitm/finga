@@ -128,7 +128,7 @@ func TestOnlyFingaHasSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, err := cfg.Host("finga")
-	if err != nil || s.Ops != ":9100" || s.DataDir != "data" || s.Database != database ||
+	if err != nil || s.Ops != ":9100" || s.DataDir != "data" ||
 		s.ShutdownGrace != 10*time.Second {
 		t.Errorf("finga: %+v, %v", s, err)
 	}

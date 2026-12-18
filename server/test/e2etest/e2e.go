@@ -30,6 +30,7 @@ import (
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
+	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 	"finga/pkg/observability/tracing"
@@ -198,9 +199,8 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 		host.Options{
 			Name: "items",
 			Settings: host.Settings{
-				DataDir:  cfg.DataDir,
-				Database: cfg.Database,
-				Tracing:  tracing.Config{FlushTimeout: time.Second},
+				DataDir: cfg.DataDir,
+				Tracing: tracing.Config{FlushTimeout: time.Second},
 			},
 			Logger:   runnertest.NewLog().Logger(),
 			Registry: prometheus.NewRegistry(),
@@ -219,7 +219,12 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool, dbMetrics, err := m.Database(t.Context())
+	pool, err := dbx.Open(t.Context(), cfg.Database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.OnClose(pool.Close)
+	dbMetrics, err := dbxprom.New(h.Registry(), "item")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +244,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			Tasks:    m,
 			Config:   cfg.Item,
 			Data:     data,
-			Store:    repository.NewPostgres(pool, dbMetrics),
+			Store:    repository.New(pool, dbMetrics),
 			Dice:     item.SystemDice(),
 		},
 	)

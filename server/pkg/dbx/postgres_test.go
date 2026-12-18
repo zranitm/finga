@@ -127,7 +127,7 @@ func TestInTxAgainstPostgres(t *testing.T) {
 func TestInTxRerunsALockTimeout(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	pool, err := dbx.NewPool(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 2, LockTimeout: 100 * time.Millisecond})
+	pool, err := dbx.Open(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 2, LockTimeout: 100 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestNewPool(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	t.Run("connects and pings", func(t *testing.T) {
-		pool, err := dbx.NewPool(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 3})
+		pool, err := dbx.Open(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 3})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +276,7 @@ func TestNewPool(t *testing.T) {
 	})
 	// A stuck lock or a forgotten transaction must not park a connection, and the workers on it, forever.
 	t.Run("every connection has the timeouts", func(t *testing.T) {
-		pool, err := dbx.NewPool(
+		pool, err := dbx.Open(
 			ctx,
 			dbx.Config{
 				URL:                      cluster.URL(t),
@@ -302,7 +302,7 @@ func TestNewPool(t *testing.T) {
 		}
 	})
 	t.Run("zero leaves the server's default", func(t *testing.T) {
-		pool, err := dbx.NewPool(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 1})
+		pool, err := dbx.Open(ctx, dbx.Config{URL: cluster.URL(t), MaxConns: 1})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -313,7 +313,7 @@ func TestNewPool(t *testing.T) {
 		}
 	})
 	t.Run("a bad URL is rejected", func(t *testing.T) {
-		if _, err := dbx.NewPool(
+		if _, err := dbx.Open(
 			ctx,
 			dbx.Config{URL: "postgres://finga:wrong@127.0.0.1:1/nope?sslmode=disable&connect_timeout=1", MaxConns: 1},
 		); err == nil {
@@ -321,7 +321,7 @@ func TestNewPool(t *testing.T) {
 		}
 	})
 	t.Run("malformed URL is rejected", func(t *testing.T) {
-		if _, err := dbx.NewPool(ctx, dbx.Config{URL: "::not a url", MaxConns: 1}); err == nil {
+		if _, err := dbx.Open(ctx, dbx.Config{URL: "::not a url", MaxConns: 1}); err == nil {
 			t.Fatal("no error")
 		}
 	})

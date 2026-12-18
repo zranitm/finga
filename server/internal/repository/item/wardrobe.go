@@ -14,7 +14,7 @@ import (
 )
 
 // Pieces lists the account's wardrobe, oldest first.
-func (p *Postgres) Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error) {
+func (p *Store) Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error) {
 	rows, err := db.New(p.pool).ListPieces(ctx, uuid.UUID(account))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -32,7 +32,7 @@ func (p *Postgres) Pieces(ctx context.Context, account kernel.AccountID) ([]mode
 }
 
 // Look is the character's look, the zero Look when it never set one.
-func (p *Postgres) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
+func (p *Store) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
 	r, err := db.New(p.pool).FindLook(ctx, uuid.UUID(character))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Look{}, nil
