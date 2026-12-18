@@ -12,6 +12,7 @@ import (
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
+	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -41,7 +42,7 @@ func (silent) Unencoded(string)        {}
 
 // outbox is a player's outbox on the world's encoders.
 func outbox(b *testing.B) *transport.Outbox {
-	enc := transport.NewEncoders()
+	enc := transport.NewEncoders(wire.NewWelcomes())
 	if err := handlerworld.Encoders(enc); err != nil {
 		b.Fatal(err)
 	}

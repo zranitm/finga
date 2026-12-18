@@ -24,6 +24,7 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
+	wirepkg "finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -240,7 +241,7 @@ func newOutbox(conn *discard) *transport.Outbox {
 
 // newEncoders are the world's push encoders, with a frame cache of their own.
 func newEncoders() *transport.Encoders {
-	enc := transport.NewEncoders()
+	enc := transport.NewEncoders(wirepkg.NewWelcomes())
 	if err := handlerworld.Encoders(enc); err != nil {
 		panic(err)
 	}

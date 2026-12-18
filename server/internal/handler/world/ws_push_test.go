@@ -14,6 +14,7 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
+	"finga/internal/wire"
 	"finga/pkg/copytest"
 
 	"google.golang.org/protobuf/proto"
@@ -141,23 +142,8 @@ func with(m map[string]string, add map[string]string) map[string]string {
 	return m
 }
 
-// sheetMatch is how a world sheet reaches the client: the invested skill points renamed, the free reset turned to whether it is left.
-func sheetMatch(m copytest.Match, from, to string) copytest.Match {
-	m.Renames[from+".Skills.Points"] = to + ".Skills.Invested"
-	m.Renames[from+".Buffs.Left"] = to + ".Buffs.LeftMs"
-	m.Skip[from+".Points.FreeResetUsed"] = "the sheet says whether the reset is left: TestTheSheetSaysWhetherTheFreeResetIsLeft"
-	m.Skip[from+".Points.PaidResets"] = "the count keys the next paid reset's charge, which the client never needs"
-	m.Computed[to+".Points.FreeResetLeft"] = "FreeResetUsed negated: TestTheSheetSaysWhetherTheFreeResetIsLeft"
-	return m
-}
-
 // Each world event reaches the client as its message, with every value the world sent where the wire's own name for it says, but those the wire leaves out.
 func TestEveryWorldEventKeepsItsValues(t *testing.T) {
-	levelUpRows := func(from string) copytest.Match {
-		m := sheetMatch(match(), "Sheet", "Sheet")
-		m.Computed["Energy"] = "a level-up's energy comes with the frames"
-		return m
-	}
 	for name, diff := range map[string]func() []string{
 		"Snapshot": func() []string {
 			m := match()
@@ -186,18 +172,6 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
 		},
 		"Explored": func() []string { return named[world.Explored, clientv1.Explored](match()).Diff(explored) },
-		"LevelUp": func() []string {
-			return named[world.LevelUp, clientv1.CharacterView](levelUpRows("")).Diff(func(p world.LevelUp) *clientv1.CharacterView { return levelUp(p).Character })
-		},
-		"Promoted": func() []string {
-			return named[world.LevelUp, clientv1.CharacterView](levelUpRows("")).Diff(func(p world.LevelUp) *clientv1.CharacterView { return promoted(world.Promoted(p)).Character })
-		},
-		"StatsChanged": func() []string {
-			m := sheetMatch(match(), "Sheet", "Sheet")
-			m.Skip["Timers"] = "time left at now, as the Welcome's: TestARetimeCarriesEachTimersTimeLeft"
-			m.Computed["Timers"] = "time left at now: TestARetimeCarriesEachTimersTimeLeft"
-			return named[world.StatsChanged, clientv1.StatsChanged](m).Diff(statsChanged)
-		},
 		"MatchState": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"EndsIn": "EndsInMs", "Sides.ID": "Sides.Fighters.Id", "Sides.Name": "Sides.Fighters.Name", "Sides.Class": "Sides.Fighters.Class", "Sides.Bot": "Sides.Fighters.Bot", "Sides.Away": "Sides.Fighters.Away"})
@@ -220,12 +194,6 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m := match()
 			m.Computed["Channel"] = "the world's lines are map lines: TestAWorldChatLineIsAMapLine"
 			return named[world.Chat, clientv1.ChatMessage](m).Diff(chat)
-		},
-		"QuestChanged": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"ID": "Quest.QuestId", "Quest.Progress": "Quest.Progress", "Quest.TimesFinished": "Quest.TimesFinished"})
-			m.Skip["Quest.Status"], m.Computed["Quest.Status"] = enumMapped, enumMapped
-			return named[world.QuestChanged, clientv1.QuestChanged](m).Diff(questChanged)
 		},
 	} {
 		if got := diff(); len(got) > 0 {
@@ -351,30 +319,6 @@ func TestAWorldChatLineIsAMapLine(t *testing.T) {
 	}
 }
 
-// An HP-only change leaves the sheet unset, so the client keeps its stats; a changed sheet comes through.
-func TestAStatsChangedKeepsAnUnsetSheetUnset(t *testing.T) {
-	if sc := statsChanged(world.StatsChanged{HP: 50, MaxHP: 135}); sc.Sheet != nil || sc.Hp != 50 || sc.MaxHp != 135 {
-		t.Fatalf("got %+v, want HP with no sheet", sc)
-	}
-	sh := world.Sheet{Points: world.Points{Unspent: 4}}
-	sh.Primary.STR = 11
-	if sc := statsChanged(
-		world.StatsChanged{Sheet: &sh, HP: 50, MaxHP: 208},
-	); sc.Sheet == nil || sc.Sheet.Primary.Str != 11 ||
-		sc.Sheet.Points.Unspent != 4 {
-		t.Fatalf("got %+v, want the sheet carried", sc)
-	}
-}
-
-// The sheet says whether the free reset is left, not whether it is used.
-func TestTheSheetSaysWhetherTheFreeResetIsLeft(t *testing.T) {
-	for _, used := range []bool{false, true} {
-		if got := sheet(world.Sheet{Points: world.Points{FreeResetUsed: used}}).Points.FreeResetLeft; got == used {
-			t.Errorf("the reset used = %v went out as left = %v", used, got)
-		}
-	}
-}
-
 // A mob's pose comes through, so a player who joins sees a downed mob; a pose the wire doesn't know is standing.
 func TestAMobCarriesItsPose(t *testing.T) {
 	for pose, want := range map[world.MobPose]clientv1.MobPose{
@@ -434,21 +378,6 @@ func TestEachWorldEnumKeepsItsName(t *testing.T) {
 			t.Errorf("pouch kind %d: %v, want %v", kind, got, want)
 		}
 	}
-	for change, want := range map[world.QuestChange]clientv1.QuestChange{
-		world.QuestProgressed: clientv1.QuestChange_QUEST_CHANGE_PROGRESSED, world.QuestAccepted: clientv1.QuestChange_QUEST_CHANGE_ACCEPTED,
-		world.QuestHandedIn: clientv1.QuestChange_QUEST_CHANGE_HANDED_IN, world.QuestAbandoned: clientv1.QuestChange_QUEST_CHANGE_ABANDONED, world.QuestChange(9): 0,
-	} {
-		if got := questChanged(world.QuestChanged{Change: change}).Change; got != want {
-			t.Errorf("quest change %d: %v, want %v", change, got, want)
-		}
-	}
-	for status, want := range map[world.QuestStatus]clientv1.QuestStatus{
-		world.QuestActive: clientv1.QuestStatus_QUEST_STATUS_ACTIVE, world.QuestFinished: clientv1.QuestStatus_QUEST_STATUS_FINISHED, world.QuestStatus(9): 0,
-	} {
-		if got := questChanged(world.QuestChanged{Quest: world.Quest{Status: status}}).Quest.Status; got != want {
-			t.Errorf("quest status %d: %v, want %v", status, got, want)
-		}
-	}
 	for phase, want := range map[world.MatchPhase]clientv1.MatchPhase{
 		world.PhasePrep: clientv1.MatchPhase_MATCH_PHASE_PREP, world.PhaseCountdown: clientv1.MatchPhase_MATCH_PHASE_COUNTDOWN, world.PhaseFight: clientv1.MatchPhase_MATCH_PHASE_FIGHT,
 		world.PhaseBetween: clientv1.MatchPhase_MATCH_PHASE_BETWEEN, world.PhaseResult: clientv1.MatchPhase_MATCH_PHASE_RESULT,
@@ -459,40 +388,9 @@ func TestEachWorldEnumKeepsItsName(t *testing.T) {
 	}
 }
 
-// A retime carries each running cooldown and buff with its time left as it goes out, and an empty one says none run.
-func TestARetimeCarriesEachTimersTimeLeft(t *testing.T) {
-	soon := time.Now().Add(time.Hour)
-	sc := statsChanged(world.StatsChanged{HP: 5, MaxHP: 9, Timers: &world.SkillTimers{
-		Cooldowns: map[string]time.Time{"strike": soon, "gone": time.Now().Add(-time.Second)},
-		Buffs:     map[string]world.BuffTimer{"war_cry": {Until: soon, Points: 3, Trait: "rally"}},
-	}})
-	ts := sc.GetTimers().GetTimers()
-	if len(ts) != 2 || ts[0].Skill != "strike" || ts[0].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_COOLDOWN ||
-		ts[1].Skill != "war_cry" ||
-		ts[1].Kind != clientv1.SkillTimerKind_SKILL_TIMER_KIND_BUFF ||
-		ts[1].Points != 3 ||
-		ts[1].Trait != "rally" {
-		t.Fatalf("pushed %+v", sc)
-	}
-	for _, tm := range ts {
-		if left := time.Duration(tm.LeftMs) * time.Millisecond; left <= 59*time.Minute || left > time.Hour {
-			t.Errorf("%s has %v left, want about an hour", tm.Skill, left)
-		}
-	}
-	if none := statsChanged(
-		world.StatsChanged{Timers: &world.SkillTimers{}},
-	); none.Timers == nil ||
-		len(none.Timers.Timers) != 0 {
-		t.Fatalf("an empty retime pushed %+v", none)
-	}
-	if plain := statsChanged(world.StatsChanged{HP: 5}); plain.Timers != nil {
-		t.Fatal("a change of HP alone replaced the timers")
-	}
-}
-
 // A frame and a detach never reach an outbox as themselves: the adapter turns the first into one Framed per recipient and the second into a join again, so neither has an encoder, and the Framed has the one.
 func TestAFrameAndADetachHaveNoEncoderOfTheirOwn(t *testing.T) {
-	e := transport.NewEncoders()
+	e := transport.NewEncoders(wire.NewWelcomes())
 	if err := Encoders(e); err != nil {
 		t.Fatal(err)
 	}

@@ -70,6 +70,18 @@ func (Push) TradeState(p world.TradeState) any { return tradeState(p) }
 // TradeEnded is a trade over, and why.
 func (Push) TradeEnded(p world.TradeEnded) any { return tradeEnded(p) }
 
+// LevelUp is the player's new level with their character as it stands.
+func (Push) LevelUp(p world.LevelUp) any { return levelUp(p) }
+
+// StatsChanged is the player's HP, and the sheet or the timers when they changed.
+func (Push) StatsChanged(p world.StatsChanged) any { return statsChanged(p) }
+
+// Promoted is the player's new class with their character as it stands.
+func (Push) Promoted(p world.Promoted) any { return promoted(p) }
+
+// QuestChanged is a quest of the player's log that changed, as it stands.
+func (Push) QuestChanged(p world.QuestChanged) any { return questChanged(p) }
+
 func areaEntered(p world.AreaEntered) *clientv1.AreaEntered {
 	up, down := bossState(p.FieldBoss, p.FieldBossGone)
 	return &clientv1.AreaEntered{Area: p.Area, FieldBoss: up, FieldBossGone: down}

@@ -117,5 +117,5 @@ func (i *Instance) restore(p *player, template string) {
 	t, _ := i.data.Item(template)
 	p.HP = min(p.HP+t.HealHP, p.derived.MaxHP)
 	p.changed = true
-	p.private = append(p.private, model.StatsChanged{HP: p.HP, MaxHP: p.derived.MaxHP})
+	i.only(p, i.deps.Push.StatsChanged(model.StatsChanged{HP: p.HP, MaxHP: p.derived.MaxHP}))
 }

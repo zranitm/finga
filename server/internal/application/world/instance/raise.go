@@ -12,6 +12,10 @@ type Push interface {
 	Died(model.Died) any
 	Respawned(model.Respawned) any
 	ExpGained(model.ExpGained) any
+	LevelUp(model.LevelUp) any
+	StatsChanged(model.StatsChanged) any
+	Promoted(model.Promoted) any
+	QuestChanged(model.QuestChanged) any
 	InventoryChanged(model.InventoryChanged) any
 	WalletChanged(model.WalletChanged) any
 	Enhanced(model.Enhanced) any

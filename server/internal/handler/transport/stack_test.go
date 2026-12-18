@@ -977,16 +977,16 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		h.world.push(
 			aylaID,
 			10,
-			world.LevelUp{
-				ID:    aylaID,
+			&clientv1.LevelUp{Character: &clientv1.CharacterView{
+				Id:    aylaID.String(),
 				Name:  "Ayla",
 				Class: "warrior",
 				Level: 2,
 				Exp:   3,
-				Stats: gamedata.Stats{STR: 15, VIT: 12},
-				HP:    252,
-				MaxHP: 252,
-			},
+				Stats: &clientv1.Stats{Str: 15, Vit: 12},
+				Hp:    252,
+				MaxHp: 252,
+			}},
 		)
 		lu := c.expect("LevelUp").Data.(*clientv1.LevelUp)
 		if lu.GetCharacter().GetLevel() != 2 || lu.GetCharacter().GetMaxHp() != 252 ||
@@ -1360,13 +1360,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				ic.Revision != 5 {
 				t.Fatalf("inventory changed %+v", ic)
 			}
-			h.world.push(aylaID, 20, world.StatsChanged{
-				Sheet: &world.Sheet{
-					Derived:     progression.Derived{PhysicalDefense: 8, MaxHP: 234},
-					DerivedWorn: progression.Derived{PhysicalDefense: 3, MaxHP: 30},
+			h.world.push(aylaID, 20, &clientv1.StatsChanged{
+				Sheet: &clientv1.StatSheet{
+					Derived:     &clientv1.DerivedStats{PhysicalDefense: 8, MaxHp: 234},
+					DerivedWorn: &clientv1.DerivedStats{PhysicalDefense: 3, MaxHp: 30},
 				},
-				HP:    204,
-				MaxHP: 234,
+				Hp:    204,
+				MaxHp: 234,
 			})
 			m := c.expect("StatsChanged")
 			sc := m.Data.(*clientv1.StatsChanged)
@@ -3822,11 +3822,7 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				h.world.push(
 					aylaID,
 					21,
-					world.QuestChanged{
-						ID:     "q",
-						Change: tt.change,
-						Quest:  world.Quest{Status: tt.status, Progress: []int{3, 1}},
-					},
+					tt.want,
 				)
 				if m := c.expect(
 					"QuestChanged",

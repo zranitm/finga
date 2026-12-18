@@ -23,3 +23,7 @@ func (echo) NpcDialog(e model.NpcDialog) any               { return e }
 func (echo) TradeInvited(e model.TradeInvited) any         { return e }
 func (echo) TradeState(e model.TradeState) any             { return e }
 func (echo) TradeEnded(e model.TradeEnded) any             { return e }
+func (echo) LevelUp(e model.LevelUp) any                   { return e }
+func (echo) StatsChanged(e model.StatsChanged) any         { return e }
+func (echo) Promoted(e model.Promoted) any                 { return e }
+func (echo) QuestChanged(e model.QuestChanged) any         { return e }

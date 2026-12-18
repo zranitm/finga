@@ -1,6 +1,7 @@
 package transport_test
 
 import (
+	"finga/internal/wire"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -339,7 +340,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 	s := &socket{}
 	msg := &clientv1.Damage{Source: "m:7", Target: "p:" + id(1).String(), Amount: 4}
-	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), transport.NewEncoders()).
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), transport.NewEncoders(wire.NewWelcomes())).
 		Deliver(model.Delivery{Tick: 9, Event: msg})
 	s.mu.Lock()
 	defer s.mu.Unlock()

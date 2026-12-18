@@ -2,6 +2,7 @@ package transport
 
 import (
 	application "finga/internal/application/account"
+	"finga/internal/wire"
 	"log/slog"
 	"sync"
 	"testing"
@@ -72,7 +73,7 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn := &closedConn{}
-	in := h.Open(NewOutbox(conn, nil, log, NewEncoders()), reg.Open("c-1", nil))
+	in := h.Open(NewOutbox(conn, nil, log, NewEncoders(wire.NewWelcomes())), reg.Open("c-1", nil))
 	in.queue <- func() { panic("bad state") }
 	select {
 	case <-in.drained:

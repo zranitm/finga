@@ -49,7 +49,7 @@ func (o *Outbox) ID() string { return o.ws.ID() }
 
 // Welcome answers a Hello that joined, or follows a rejoin, which has no token.
 func (o *Outbox) Welcome(w model.Welcome) {
-	msg, err := o.encoders.welcomeOf(w)
+	msg, err := o.encoders.welcomes.Of(w)
 	if err != nil {
 		o.log.Error("a Welcome could not be built", "conn", o.ws.ID(), "err", err)
 		o.End(model.EndWelcomeFailed)
