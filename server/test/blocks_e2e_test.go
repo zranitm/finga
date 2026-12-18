@@ -22,11 +22,17 @@ var longGuard = []e2etest.DataEdit{
 	},
 }
 
+// touching is how far a slime's centre stands from the player's when their bodies touch: the slime's radius 0.5 and the character's 0.375. The server aims a hop from where the slime landed, and the arena then moves a slime that landed inside the player out to the touching circle, to anywhere on it within a mob's width (mobs/arena.go yield), so a slime standing there may have been moved: its side isn't known.
+const touching = 0.875
+
+// drift is the most spread (mobs/walk.go) moves a mob in a tick, 1 m/s at the game's 20 ticks a second; a slime farther than touching by it wasn't yielded, and only moved so far.
+const drift = 0.05
+
 // guardTicks is longGuard's 4 s at the game's 20 ticks a second.
 const guardTicks = 80
 
 // C21: a Beginner's Guard aimed east, at the slimes' circle, blocks their blows: BLOCK crosses the wire with no damage, and the use gives 2 energy once. Aimed west, the same blows come from behind and land.
-// Each blow is judged by where its slime stands in the frame of its tick, so one that came round the player's side counts as it came; the guard's window is its SkillUsed's tick on.
+// Each blow is judged by where its slime stands in the frame of its tick, so one that came round the player's side counts as it came, unless the arena may have moved it since the blow was aimed; the blows that land in the west use count by the server's answer; the guard's window is its SkillUsed's tick on.
 func TestAGuardBlocksSlimesInFrontAndNotBehind(t *testing.T) {
 	t.Parallel()
 	s := newStackOver(t, e2etest.GameData(t, longGuard...))
@@ -42,7 +48,7 @@ func TestAGuardBlocksSlimesInFrontAndNotBehind(t *testing.T) {
 		aim      float32
 		from     uint64 // its SkillUsed's tick, 0 until then
 		blocked  int    // BLOCKs in its window, wherever their slime stood
-		landed   int    // blows from behind that landed
+		landed   int    // blows that landed, unblocked
 		answered bool
 	}
 	var uses []*use
@@ -59,11 +65,12 @@ func TestAGuardBlocksSlimesInFrontAndNotBehind(t *testing.T) {
 			},
 		)
 	}
-	// front is how squarely the blow's slime stands in front of the aim: 1 ahead, -1 behind, near 0 at the edge.
-	front := func(aim float32, mob *clientv1.MobView) float64 {
+	// front is how squarely the blow's slime stands in front of the aim: 1 ahead, -1 behind, near 0 at the edge; known is false for a slime at the touching distance, which the arena may have moved round the player after the blow was aimed.
+	front := func(aim float32, mob *clientv1.MobView) (f float64, known bool) {
 		dx, dz := float64(mob.GetX())-l.X, float64(mob.GetZ())-l.Z
+		d := math.Hypot(dx, dz)
 		hx, hz := math.Sincos(float64(aim))
-		return (hx*dx + hz*dz) / math.Hypot(dx, dz)
+		return (hx*dx + hz*dz) / d, d > touching+drift
 	}
 	const east, west = float32(math.Pi / 2), float32(-math.Pi / 2)
 	guard(east)
@@ -117,15 +124,21 @@ guarding:
 					}
 					if d.GetBlock() {
 						u.blocked++
+					} else {
+						u.landed++ // a blow the guard let through: in the west use, the server's own answer that it came from behind
 					}
 					if mob == nil {
 						continue
 					}
-					switch f := front(u.aim, mob); { // near the edge, where the slime stood and where its blow came from may part, it isn't judged
+					switch f, known := front(u.aim, mob); { // near the edge, where the slime stood and where its blow came from may part, it isn't judged
+					case !known:
 					case f > 0.2 && !d.GetBlock(), f < -0.2 && d.GetBlock():
-						t.Fatalf("a blow at tick %d from a slime %.2f in front of the guard's aim: %+v; want blocked only in front", m.Tick, f, d)
-					case f < -0.2:
-						u.landed++
+						t.Fatalf(
+							"a blow at tick %d from a slime %.2f in front of the guard's aim: %+v; want blocked only in front",
+							m.Tick,
+							f,
+							d,
+						)
 					}
 				}
 			}
