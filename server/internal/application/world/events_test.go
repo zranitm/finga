@@ -151,6 +151,19 @@ func TestAMapChangeNamesItsMap(t *testing.T) {
 	}
 }
 
+// A message that opens a join goes out as itself, marked as the one that starts the ticks.
+func TestAJoinsFirstMessageStartsTheTicks(t *testing.T) {
+	sub := hub.New[Delivery](1).Subscribe("gw")
+	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
+	if !s.Send(4, instance.Starting{Msg: "the message"}) {
+		t.Fatal("the stream refused the snapshot")
+	}
+	want := Delivery{Character: s.character, Conn: "c-a", Tick: 4, Starts: true, Event: "the message"}
+	if got := <-sub.C(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
 // A node whose stream is full refuses the frame, which drops its players.
 func TestAFullStreamRefusesTheFrame(t *testing.T) {
 	s := sink{sub: hub.New[Delivery](1).Subscribe("gw")}

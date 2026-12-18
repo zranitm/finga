@@ -5,6 +5,7 @@ import (
 	"context"
 	pushitem "finga/internal/push/item"
 	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 	"fmt"
 	"maps"
 	"slices"
@@ -494,7 +495,7 @@ func (f *fakeWorld) land(node string, acc kernel.AccountID, p world.Presence) (w
 	}
 	f.tick++
 	v := *c.view
-	f.deliveries.send(world.Delivery{Character: p.Character, Conn: p.Conn, Tick: f.tick, Event: world.Snapshot{
+	snapshot := world.Snapshot{
 		MapID: v.MapID,
 		Players: []world.PlayerView{
 			{
@@ -507,7 +508,16 @@ func (f *fakeWorld) land(node string, acc kernel.AccountID, p world.Presence) (w
 				State: sim.State{X: c.x, Z: c.z, HZ: 1},
 			},
 		},
-	}})
+	}
+	f.deliveries.send(
+		world.Delivery{
+			Character: p.Character,
+			Conn:      p.Conn,
+			Tick:      f.tick,
+			Starts:    true,
+			Event:     pushworld.New().Snapshot(snapshot),
+		},
+	)
 	v.TickRateHz = cmp.Or(f.tickRate, 30)
 	v.JoinSeq = uint64(len(f.joined))
 	v.Quests = maps.Clone(f.quests)

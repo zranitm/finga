@@ -18,12 +18,12 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/handler/protocol"
 	"finga/internal/handler/transport"
-	handlerworld "finga/internal/handler/world"
 	gwmodel "finga/internal/model/account"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
+	pushworld "finga/internal/push/world"
 	wirepkg "finga/internal/wire"
 	"finga/pkg/wsconn"
 )
@@ -62,13 +62,13 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 			bytes := 0
 			b.ReportAllocs()
 			for b.Loop() {
-				o, parts := newOutbox(conn), facadeFrame(frame)
+				o, parts, push := newOutbox(conn), facadeFrame(frame), pushworld.New()
 				bytes = 0
 				for _, r := range to {
 					o.Deliver(
 						gwmodel.Delivery{
 							Tick:  frame.Tick,
-							Event: world.Framed{Frame: parts, Recipient: facadeRecipient(r)},
+							Event: push.Frame(parts, facadeRecipient(r)),
 						},
 					)
 					wire, err := codec.Encode(conn.last)
@@ -234,18 +234,9 @@ func (d *discard) WelcomeSent(string, int)     {}
 func (d *discard) SlowConsumer()               {}
 func (d *discard) Unencoded(string)            {}
 
-// newOutbox is a player's outbox with the world's encoders, and so a frame cache of its own, as each tick starts one.
+// newOutbox is a player's outbox, which sends what the world's Push made.
 func newOutbox(conn *discard) *transport.Outbox {
-	return transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), newEncoders())
-}
-
-// newEncoders are the world's push encoders, with a frame cache of their own.
-func newEncoders() *transport.Encoders {
-	enc := transport.NewEncoders(wirepkg.NewWelcomes())
-	if err := handlerworld.Encoders(enc); err != nil {
-		panic(err)
-	}
-	return enc
+	return transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), transport.NewEncoders(wirepkg.NewWelcomes()))
 }
 
 // facadeFrame is f as the world's facade sends it, the views the scene sets copied as the facade copies them.
@@ -418,12 +409,12 @@ func wireSizer(b testing.TB, tick uint64) func(f *world.Frame, r model.Recipient
 	codec := protocol.ServerCodec(wsconn.Binary)
 	conn := &discard{}
 	return func(f *world.Frame, r model.Recipient, withOwn bool) int {
-		o := newOutbox(conn)
+		o, push := newOutbox(conn), pushworld.New()
 		fr := facadeRecipient(r)
 		if !withOwn {
 			fr.Own = nil
 		}
-		o.Deliver(gwmodel.Delivery{Tick: tick, Event: world.Framed{Frame: f, Recipient: fr}})
+		o.Deliver(gwmodel.Delivery{Tick: tick, Event: push.Frame(f, fr)})
 		wire, err := codec.Encode(conn.last)
 		if err != nil {
 			b.Fatal(err)

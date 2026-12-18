@@ -91,7 +91,7 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	own := i.view(p)
 	snap.Own = &own
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
-	if !sink.Send(i.tick, snap) {
+	if !sink.Send(i.tick, Starting{Msg: i.deps.Push.Snapshot(snap)}) {
 		i.hold(id, conn) // its stream went too: held again
 		return model.View{}, ErrSinkClosed
 	}

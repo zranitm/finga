@@ -283,6 +283,15 @@ func TestEveryPushedEventKeepsItsValues(t *testing.T) {
 			with(m.Renames, map[string]string{"Mob": "MobId", "BackIn": "BackInMs"})
 			return named[world.FieldBossGone, clientv1.FieldBossGone](m).Diff(bossGone)
 		},
+		"Snapshot": func() []string {
+			m := match()
+			with(m.Skip, map[string]string{"MapID": "the join or the teleport names the map", "Players.Look.Revision": "the revision stays on the server"})
+			with(m.Renames, map[string]string{"Players.WeaponEnhancement": "Players.Look.WeaponEnhancement", "FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs", "Pouches.GoneIn": "Pouches.GoneInMs", "Pouches.Items.ID": "Pouches.Items.Item"})
+			m.Skip["Own"] = "the joiner's own view is in Players whole: the state only it reads is in OwnState"
+			ownStateTo(m, "Own.", "OwnState.")
+			ownStateOf(m, "Players.")
+			return named[world.Snapshot, clientv1.Snapshot](m).Diff(snapshot)
+		},
 		"Damage": func() []string {
 			m := match()
 			with(m.Skip, map[string]string{"Source.Player": ref, "Source.Mob": ref, "Target.Player": ref, "Target.Mob": ref})
@@ -940,5 +949,188 @@ func TestEachRemainingEnumKeepsItsName(t *testing.T) {
 		if got := matchState(world.MatchState{Phase: phase}).Phase; got != want {
 			t.Errorf("match phase %d: %v, want %v", phase, got, want)
 		}
+	}
+}
+
+// ownStateFields are the fields of a view's state that only the player's own reconcile reads, which go in OwnState.
+var ownStateFields = []string{"Move", "Held", "Slow", "Walk", "Beats", "Ceiling", "Jumped", "Pressed"}
+
+const ownStateReason = "the player's own state, in OwnState alone: TestAnOwnStateKeepsItsValues"
+
+// ownStateOf skips the fields of the views at from that only OwnState carries.
+func ownStateOf(m copytest.Match, from string) copytest.Match {
+	for _, f := range ownStateFields {
+		m.Skip[from+"State."+f] = ownStateReason
+	}
+	return m
+}
+
+// ownStateTo renames the state fields of the view at from into the OwnState at to.
+func ownStateTo(m copytest.Match, from, to string) copytest.Match {
+	for _, f := range ownStateFields {
+		m.Renames[from+"State."+f] = to + f
+	}
+	m.Renames[from+"State.Move.VX"], m.Renames[from+"State.Move.VZ"] = to+"Move.Vx", to+"Move.Vz"
+	return m
+}
+
+// A frame's part reaches every player sent it with every value the world sent, the removed players by their IDs.
+func TestAFramesPartKeepsItsValues(t *testing.T) {
+	m := match()
+	with(m.Renames, map[string]string{"Removed": "RemovedPlayers", "Boss.ID": "Boss.Id", "Mobs.ID": "Mobs.Id"})
+	m.Renames["Players.Look.Revision"] = ""
+	m.Renames["Players.WeaponEnhancement"] = "Players.Look.WeaponEnhancement"
+	m.Skip["Players.Look.Revision"] = "the revision stays on the server"
+	m.Computed["AckSeq"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
+	ownStateOf(m, "Players.")
+	m.Computed["OwnState"] = "a part is no player's: TestAFramesRecipientKeepsItsValues"
+	if got := named[world.Part, clientv1.Delta](m).Diff(partDelta); len(got) > 0 {
+		t.Error(got)
+	}
+}
+
+// A frame's share for one player alone carries their input acknowledged, their energy, what they stopped seeing, their own view and pouches.
+func TestAFramesRecipientKeepsItsValues(t *testing.T) {
+	const shared = "the frame's parts they're sent are the shared ones: TestAFramesPartKeepsItsValues"
+	const elsewhere = "the delivery names who gets it, not the message"
+	m := match()
+	with(
+		m.Skip,
+		map[string]string{
+			"Character":       elsewhere,
+			"Connection":      elsewhere,
+			"Parts":           shared,
+			"Own":             "a player's own view: TestAPlayersOwnViewKeepsItsValues",
+			"OwnInParts":      "whether the own view is left out of their share: TestAFrameLeavesOutAnOwnViewASharedPartCarries",
+			"Pouches.Changed": "a pouch: the Snapshot row of TestEveryWorldEventKeepsItsValues",
+		},
+	)
+	with(
+		m.Renames,
+		map[string]string{
+			"Pouches.Gone":   "PouchesGone",
+			"Unseen.Players": "Unseen.Players",
+			"Unseen.Mobs":    "Unseen.Mobs",
+		},
+	)
+	ownStateTo(m, "Own.", "OwnState.")
+	got := named[world.Recipient, clientv1.Delta](m).Diff(func(r world.Recipient) *clientv1.Delta {
+		d := recipientDelta(r)
+		d.Players, d.Pouches = nil, nil
+		return d
+	})
+	if len(got) > 0 {
+		t.Error(got)
+	}
+}
+
+// A player's own view reaches them whole with every value the world sent, and as nothing when it didn't change.
+func TestAPlayersOwnViewKeepsItsValues(t *testing.T) {
+	m := match()
+	m.Skip["Look.Revision"] = "the revision stays on the server"
+	m.Renames["WeaponEnhancement"] = "Look.WeaponEnhancement"
+	ownStateOf(m, "")
+	if got := named[world.PlayerView, clientv1.PlayerView](m).Diff(
+		func(v world.PlayerView) *clientv1.PlayerView { return ownView(&v)[0] },
+	); len(
+		got,
+	) > 0 {
+		t.Error(got)
+	}
+	if ownView(nil) != nil {
+		t.Error("an unchanged view went out")
+	}
+}
+
+// A player's own state reaches them with every value the world sent.
+func TestAnOwnStateKeepsItsValues(t *testing.T) {
+	m := match()
+	for _, f := range []string{
+		"ID", "Slot", "Name", "Class", "Level", "HP", "MaxHP", "Dead", "Invulnerable", "Dodging", "Shield", "Aim",
+		"Statuses", "Team", "Bot", "Look", "WeaponEnhancement", "State.X", "State.Y", "State.Z", "State.VX", "State.VY",
+		"State.VZ", "State.HX", "State.HZ", "State.OnGround", "State.Sprint", "State.Flying", "State.Plunging", "State.Climb",
+	} {
+		m.Skip[f] = "a field of the view: TestAPlayersOwnViewKeepsItsValues"
+	}
+	for _, f := range ownStateFields {
+		m.Renames["State."+f] = f
+	}
+	m.Renames["State.Move.VX"], m.Renames["State.Move.VZ"] = "Move.Vx", "Move.Vz"
+	if got := named[world.PlayerView, clientv1.OwnState](m).Diff(ownState); len(got) > 0 {
+		t.Error(got)
+	}
+}
+
+// A mob's pose comes through, so a player who joins sees a downed mob; a pose the wire doesn't know is standing.
+func TestAMobCarriesItsPose(t *testing.T) {
+	for pose, want := range map[world.MobPose]clientv1.MobPose{
+		world.Standing:   clientv1.MobPose_MOB_POSE_UNSPECIFIED,
+		world.Flinching:  clientv1.MobPose_MOB_POSE_FLINCH,
+		world.Down:       clientv1.MobPose_MOB_POSE_DOWN,
+		world.Rising:     clientv1.MobPose_MOB_POSE_RISING,
+		world.MobPose(9): clientv1.MobPose_MOB_POSE_UNSPECIFIED,
+	} {
+		if s := snapshot(
+			world.Snapshot{Mobs: []world.MobView{{ID: 4, Pose: pose}}},
+		); len(s.Mobs) != 1 ||
+			s.Mobs[0].Pose != want {
+			t.Errorf("pose %d: got %+v, want a mob in pose %v", pose, s.Mobs, want)
+		}
+	}
+}
+
+// A Snapshot carries the map's field boss while one is up, the beaten one with its time back while it's down, and neither on a map without one.
+func TestASnapshotCarriesTheFieldBossUpOrDown(t *testing.T) {
+	up := snapshot(world.Snapshot{FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}})
+	if up.FieldBoss == nil || up.FieldBoss.MobId != 9 || up.FieldBoss.Type != "king_slime" || up.FieldBossGone != nil {
+		t.Fatalf("got %+v, want the king up", up)
+	}
+	down := snapshot(
+		world.Snapshot{FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 3 * time.Minute}},
+	)
+	if down.FieldBoss != nil || down.FieldBossGone == nil || down.FieldBossGone.MobId != 9 ||
+		down.FieldBossGone.BackInMs != 180000 {
+		t.Fatalf("got %+v, want the king back in 3 minutes", down)
+	}
+	none := snapshot(world.Snapshot{MapID: "town"})
+	if none.FieldBoss != nil || none.FieldBossGone != nil {
+		t.Fatalf("got %+v, want no boss", none)
+	}
+}
+
+// Each loot kind, pouch kind, quest change, quest status and offer state reaches the client as its own; one the wire doesn't know reads as unspecified.
+func TestEachViewEnumKeepsItsName(t *testing.T) {
+	for kind, want := range map[world.PouchKind]clientv1.PouchKind{world.PouchSmall: clientv1.PouchKind_POUCH_KIND_POUCH, world.PouchBox: clientv1.PouchKind_POUCH_KIND_BOX, world.PouchKind(9): 0} {
+		if got := snapshot(world.Snapshot{Pouches: []world.PouchView{{Kind: kind}}}).Pouches[0].Kind; got != want {
+			t.Errorf("pouch kind %d: %v, want %v", kind, got, want)
+		}
+	}
+}
+
+// A part that carries the player's own view whole leaves it out of their share, whose OwnState stays.
+func TestAFrameLeavesOutAnOwnViewASharedPartCarries(t *testing.T) {
+	own := &world.PlayerView{State: sim.State{Held: 30}}
+	inPart := recipientDelta(world.Recipient{Own: own, OwnInParts: true})
+	if len(inPart.Players) != 0 || inPart.OwnState.GetHeld() != 30 {
+		t.Errorf("a view in a part went out as %+v", inPart)
+	}
+	alone := recipientDelta(world.Recipient{Own: own})
+	if len(alone.Players) != 1 || alone.OwnState.GetHeld() != 30 {
+		t.Errorf("a view alone went out as %+v", alone)
+	}
+}
+
+// A frame and a detach never go through the Push as themselves: the adapter turns the first into one cut per recipient (Frame) and the second into a join again, so no method of the Push takes either.
+func TestAFrameAndADetachHaveNoMessageOfTheirOwn(t *testing.T) {
+	push := reflect.TypeFor[world.Push]()
+	for m := range push.Methods() {
+		for in := range m.Type.Ins() {
+			if in == reflect.TypeFor[world.Frame]() || in == reflect.TypeFor[world.Detached]() {
+				t.Errorf("%s takes %s, which the adapter splits instead", m.Name, in)
+			}
+		}
+	}
+	if _, cut := reflect.TypeFor[Push]().MethodByName("Frame"); !cut {
+		t.Error("the Push cuts no frame")
 	}
 }

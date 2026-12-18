@@ -24,6 +24,8 @@ import (
 	"finga/internal/model/quant"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
+	pushworld "finga/internal/push/world"
+	wirepkg "finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -62,7 +64,10 @@ type wireSink struct {
 }
 
 func (k wireSink) Send(_ uint64, e any) bool {
-	if m, ok := e.(instance.Entering); ok {
+	switch m := e.(type) {
+	case instance.Entering:
+		e = m.Msg
+	case instance.Starting:
 		e = m.Msg
 	}
 	if snap, ok := e.(model.Snapshot); ok {
@@ -78,10 +83,11 @@ func (k wireSink) Send(_ uint64, e any) bool {
 func (k wireSink) Stream() instance.Stream { return k.w }
 
 // push is a message as the outbox sends it and the client decodes it.
-func (w *wire) push(t testing.TB, enc *transport.Encoders, d any, tick uint64) any {
+func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
-	transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), enc).Deliver(gwmodel.Delivery{Tick: tick, Event: d})
+	transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), transport.NewEncoders(wirepkg.NewWelcomes())).
+		Deliver(gwmodel.Delivery{Tick: tick, Event: d})
 	b, err := protocol.ServerCodec(wsconn.Binary).Encode(conn.last)
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +126,7 @@ func (w *wire) step(t testing.TB) {
 		}
 	}
 	w.away = w.away[:0]
-	enc := newEncoders() // a tick's frame cache, shared by every client's outbox
+	push := pushworld.New() // a tick's frame cache, shared by every client
 	for id, s := range w.snaps {
 		snap := world.Snapshot{}
 		for _, v := range s.Players {
@@ -129,7 +135,7 @@ func (w *wire) step(t testing.TB) {
 		for _, v := range s.Mobs {
 			snap.Mobs = append(snap.Mobs, mobViewOf(v))
 		}
-		got := w.push(t, enc, snap, w.tick).(*clientv1.Snapshot)
+		got := w.push(t, push.Snapshot(snap), w.tick).(*clientv1.Snapshot)
 		c := &client{
 			id:      id,
 			ex:      protocol.NewExpander(id.String()),
@@ -156,7 +162,7 @@ func (w *wire) step(t testing.TB) {
 		if c == nil {
 			continue
 		}
-		d := w.push(t, enc, world.Framed{Frame: parts, Recipient: facadeRecipient(r)}, w.frame.Tick).(*clientv1.Delta)
+		d := w.push(t, push.Frame(parts, facadeRecipient(r)), w.frame.Tick).(*clientv1.Delta)
 		c.ex.Delta(d)
 		for _, v := range d.Players {
 			c.players[v.Id] = v

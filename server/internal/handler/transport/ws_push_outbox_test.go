@@ -3,6 +3,7 @@ package transport_test
 import (
 	pushpvp "finga/internal/push/pvp"
 	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 	"finga/internal/wire"
 	"fmt"
 	"log/slog"
@@ -116,7 +117,7 @@ func TestNothingFollowsTheEnd(t *testing.T) {
 					return
 				default:
 				}
-				o.Deliver(model.Delivery{Event: world.Framed{Frame: &world.Frame{}}})
+				o.Deliver(model.Delivery{Event: &clientv1.Pong{}})
 				o.Reply("", &clientv1.Pong{})
 			}
 		})
@@ -124,7 +125,7 @@ func TestNothingFollowsTheEnd(t *testing.T) {
 	o.End(model.EndServerRestart)
 	close(stop)
 	wg.Wait()
-	o.Deliver(model.Delivery{Event: world.Framed{Frame: &world.Frame{}}})
+	o.Deliver(model.Delivery{Event: &clientv1.Pong{}})
 	o.Reply("r-1", &clientv1.Response{Ok: true})
 	o.Welcome(joinedWelcome(model.Welcome{}))
 	s.mu.Lock()
@@ -357,7 +358,7 @@ func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 
 // The players sent a frame's part share one encoding of it; each message adds only its player's own fields.
 func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
-	enc := allEncoders()
+	enc, push := allEncoders(), pushworld.New()
 	frame := &world.Frame{
 		Parts: []world.Part{{Players: []world.PlayerView{{ID: id(1)}}}, {Mobs: []world.MobView{{ID: 2}}}},
 	}
@@ -366,7 +367,7 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 		t.Helper()
 		s := &socket{}
 		transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), enc).
-			Deliver(model.Delivery{Tick: 9, Event: world.Framed{Frame: f, Recipient: world.Recipient{Parts: parts, AckSeq: ack}}})
+			Deliver(model.Delivery{Tick: 9, Event: push.Frame(f, world.Recipient{Parts: parts, AckSeq: ack})})
 		sp, ok := s.sent[0].Data.(wsconn.Spliced)
 		if !ok || !proto.Equal(sp.Own, &clientv1.Delta{AckSeq: ack}) || len(sp.Shared) != len(parts) {
 			t.Fatalf("sent %+v", s.sent[0].Data)

@@ -105,3 +105,6 @@ func (Echo) ArenaBar(e model.ArenaBar) any { return e }
 
 // PartySpots is the event itself.
 func (Echo) PartySpots(e model.PartySpots) any { return e }
+
+// Snapshot is the event itself.
+func (Echo) Snapshot(e model.Snapshot) any { return e }

@@ -20,11 +20,6 @@ func allEncoders() *transport.Encoders {
 	welcomes := wire.NewWelcomes()
 	pushaccount.Welcome(welcomes)
 	enc := transport.NewEncoders(welcomes)
-	for _, register := range []func(*transport.Encoders) error{hworld.Encoders} {
-		if err := register(enc); err != nil {
-			panic(err) // a test's wiring, which no case of a test can recover
-		}
-	}
 	pushitem.Welcome(welcomes)
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)

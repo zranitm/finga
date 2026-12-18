@@ -25,7 +25,7 @@ type encoding struct {
 	out   []*wsconn.Shared
 }
 
-// newFrames makes the cache a node's outboxes share.
+// newFrames makes the cache a node's players share.
 func newFrames() *Frames { return &Frames{frames: map[weak.Pointer[world.Frame]]*encoding{}} }
 
 func (f *Frames) shared(frame *world.Frame, parts []int) []*wsconn.Shared {
