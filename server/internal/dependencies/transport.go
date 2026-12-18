@@ -2,11 +2,11 @@ package dependencies
 
 import (
 	"context"
-	application "finga/internal/application/account"
 	"fmt"
 
 	"finga/config"
 	adapter "finga/internal/adapter/account"
+	application "finga/internal/application/account"
 	handleraccount "finga/internal/handler/account"
 	handlercharacter "finga/internal/handler/character"
 	handleritem "finga/internal/handler/item"

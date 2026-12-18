@@ -1,12 +1,13 @@
 package item
 
 import (
+	"reflect"
+	"testing"
+
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
 	"finga/pkg/uuidv7"
-	"reflect"
-	"testing"
 )
 
 // causes fill each request's cause with a valid one; causeTypes' own test maps the rest.

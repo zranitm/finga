@@ -1,7 +1,6 @@
 package world
 
 import (
-	"finga/pkg/wsconn"
 	"go/token"
 	"maps"
 	"reflect"
@@ -10,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
@@ -17,8 +18,7 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	"finga/pkg/copytest"
-
-	"google.golang.org/protobuf/proto"
+	"finga/pkg/wsconn"
 )
 
 // worldEnums take a valid value of their own, as an unknown one reads as the zero one; the maps between them have their own tests.

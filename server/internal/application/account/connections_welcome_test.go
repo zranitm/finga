@@ -3,7 +3,6 @@ package account_test
 import (
 	"context"
 	"errors"
-	"finga/internal/application/account"
 	"log/slog"
 	"slices"
 	"sync"
@@ -13,6 +12,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/application/account"
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
 	"finga/pkg/panics"

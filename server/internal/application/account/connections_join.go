@@ -3,7 +3,6 @@ package account
 import (
 	"context"
 	"errors"
-	"finga/internal/model/kernel/failure"
 	"fmt"
 	"math/rand/v2"
 	"time"
@@ -12,6 +11,7 @@ import (
 
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 	"finga/pkg/retry"
 )
 

@@ -2,10 +2,11 @@ package character
 
 import (
 	"context"
+	"testing"
+
 	model "finga/internal/model/character"
 	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
-	"testing"
 )
 
 // stored is a character and its rows as the module holds them.

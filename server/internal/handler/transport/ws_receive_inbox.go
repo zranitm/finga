@@ -3,16 +3,16 @@ package transport
 import (
 	"context"
 	"errors"
-	application "finga/internal/application/account"
 	"log/slog"
 	"time"
 
+	"go.opentelemetry.io/otel/trace"
+	"golang.org/x/time/rate"
+
+	application "finga/internal/application/account"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 	"finga/pkg/wsrouter"
-
-	"go.opentelemetry.io/otel/trace"
-	"golang.org/x/time/rate"
 )
 
 const tracerName = "finga/internal/handler/transport"

@@ -1,9 +1,10 @@
 package account
 
 import (
+	"testing"
+
 	model "finga/internal/model/account"
 	"finga/pkg/copytest"
-	"testing"
 )
 
 // Each conversion between the facade's types and the model's keeps every field.
