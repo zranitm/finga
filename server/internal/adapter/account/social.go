@@ -16,7 +16,7 @@ type SocialModule interface {
 	Online(ctx context.Context, p social.Presence) error
 	Offline(ctx context.Context, id kernel.CharacterID, conn string) error
 	Chat(ctx context.Context, l social.Line) (social.Message, error)
-	Subscribe(node string) *hub.Sub[social.Delivery]
+	Subscribe(node string) *hub.Sub[social.Told]
 	NodeLeft(node string)
 }
 
@@ -80,13 +80,11 @@ func (s Social) Chat(
 
 // FollowDeliveries follows this node's party and chat stream until ctx ends; after a break the module sweeps the server's players unless it subscribes again within its grace, which re-registers them.
 func (s Social) FollowDeliveries(ctx context.Context, node string, deliver func(model.SocialEvent)) {
-	hub.Follow(ctx, func() *hub.Sub[social.Delivery] { return s.s.Subscribe(node) }, func(context.Context) error {
+	hub.Follow(ctx, func() *hub.Sub[social.Told] { return s.s.Subscribe(node) }, func(context.Context) error {
 		deliver(model.SocialSubscribed{})
 		return nil
-	}, func(d social.Delivery) {
-		if e, ok := socialEvent(d); ok {
-			deliver(e)
-		}
+	}, func(d social.Told) {
+		deliver(socialEvent(d))
 	}, hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) {
 		s.s.NodeLeft(node)
 		s.log.WarnContext(ctx, "social stream broke; subscribing again", "err", err)
@@ -94,17 +92,6 @@ func (s Social) FollowDeliveries(ctx context.Context, node string, deliver func(
 }
 
 // socialEvent is one delivery as the connection flows route it: to the player it names, as the module sent it.
-func socialEvent(d social.Delivery) (model.SocialEvent, bool) {
-	var to kernel.CharacterID
-	switch d := d.(type) {
-	case social.PartyState:
-		to = d.To
-	case social.Invited:
-		to = d.To
-	case social.ChatLine:
-		to = d.To
-	default:
-		return nil, false
-	}
-	return model.SocialDelivery{Character: to, Delivery: model.Delivery{Event: d}}, true
+func socialEvent(d social.Told) model.SocialEvent {
+	return model.SocialDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}}
 }

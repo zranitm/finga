@@ -18,7 +18,12 @@ type Items interface {
 	Move(ctx context.Context, actor item.Actor, r item.MoveRequest) (item.Result, error)
 	Discard(ctx context.Context, actor item.Actor, r item.DiscardRequest) (item.Result, error)
 	DiscardMany(ctx context.Context, actor item.Actor, r item.DiscardManyRequest) (item.Result, error)
-	AddToWardrobe(ctx context.Context, actor item.Actor, r item.WardrobeRequest) (item.Result, error)
+	AddToWardrobe(
+		ctx context.Context,
+		actor item.Actor,
+		r item.WardrobeRequest,
+		tell func(msg any),
+	) (item.Result, error)
 }
 
 // Holds is which items a character offered in an open trade, which no inventory command may touch.
@@ -146,12 +151,16 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (an
 		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a wardrobe add", func(ctx context.Context) (item.Result, error) {
-		return h.items.AddToWardrobe(ctx, actorOf(c), item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id})
+		return h.items.AddToWardrobe(
+			ctx,
+			actorOf(c),
+			item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id},
+			func(msg any) { c.Session.Session().Deliver(model.Delivery{Event: msg}) },
+		)
 	})
 	if err != nil {
 		return nil, err
 	}
-	c.Session.Session().Deliver(model.Delivery{Event: piecesAdded{Piece: res.Piece}})
 	return changed(res, nil)
 }
 

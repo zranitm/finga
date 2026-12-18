@@ -61,9 +61,9 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 	}}
 	if got, want := drain(
 		gwA,
-	), []Delivery{
-		PartyState{To: ann, Party: state},
-		Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"},
+	), []Told{
+		{To: ann, Delivery: PartyState{To: ann, Party: state}},
+		{To: ann, Delivery: Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"}},
 	}; !reflect.DeepEqual(
 		got,
 		want,
@@ -72,9 +72,9 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 	}
 	if got, want := drain(
 		gwB,
-	), []Delivery{
-		PartyState{To: bo, Party: state},
-		PartyState{To: bo},
+	), []Told{
+		{To: bo, Delivery: PartyState{To: bo, Party: state}},
+		{To: bo, Delivery: PartyState{To: bo}},
 	}; !reflect.DeepEqual(
 		got,
 		want,
@@ -118,11 +118,11 @@ func TestAPartyLineReachesEachMember(t *testing.T) {
 	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err == nil {
 		t.Fatal("a line past the rate was taken")
 	}
-	for to, sub := range map[kernel.CharacterID]*hub.Sub[Delivery]{ann: gwA, bo: gwB} {
+	for to, sub := range map[kernel.CharacterID]*hub.Sub[Told]{ann: gwA, bo: gwB} {
 		if got, want := drain(
 			sub,
-		), []Delivery{
-			ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"},
+		), []Told{
+			{To: to, Delivery: ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"}},
 		}; !reflect.DeepEqual(
 			got,
 			want,

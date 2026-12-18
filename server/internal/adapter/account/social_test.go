@@ -79,6 +79,7 @@ func newSocial(t *testing.T) *social.Module {
 			Tasks:    m,
 			Data:     data,
 			Store:    repository.NewMemory(),
+			Push:     echoPush{},
 		},
 	) // its retention never runs on a host never run
 	if err != nil {
@@ -187,7 +188,7 @@ func (m *socialModule) Chat(_ context.Context, l social.Line) (social.Message, e
 	return m.msg, nil
 }
 
-func (m *socialModule) Subscribe(string) *hub.Sub[social.Delivery] { return nil }
+func (m *socialModule) Subscribe(string) *hub.Sub[social.Told] { return nil }
 
 func (m *socialModule) NodeLeft(string) {}
 
@@ -274,20 +275,22 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 	}
 }
 
-// Each social delivery reaches the player it names as the module sent it; one the flows have no name for is no event.
+// Each social delivery reaches the player it names as the module sent it.
 func TestEachSocialDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 	to := kernel.NewCharacterID()
-	for _, in := range []social.Delivery{
-		social.PartyState{To: to, Party: &social.Party{Leader: to}},
-		social.PartyState{To: to},
-		social.Invited{To: to, From: kernel.NewCharacterID(), FromName: "Robin"},
-		social.ChatLine{To: to, Sender: kernel.NewCharacterID(), SenderName: "Robin", Text: "psst"},
-	} {
-		ev, ok := socialEvent(in)
+	for _, in := range []any{"a party", 7, struct{ Text string }{"psst"}} {
+		ev := socialEvent(social.Told{To: to, Delivery: in})
 		d, is := ev.(model.SocialDelivery)
-		if !ok || !is || d.Character != to || d.Delivery.Tick != 0 || d.Delivery.Starts || d.Delivery.MapID != "" ||
+		if !is || d.Character != to || d.Delivery.Tick != 0 || d.Delivery.Starts || d.Delivery.MapID != "" ||
 			!reflect.DeepEqual(d.Delivery.Event, in) {
-			t.Errorf("%T became %+v", in, ev)
+			t.Errorf("%v became %+v", in, ev)
 		}
 	}
 }
+
+// echoPush is the social Push of a test: each delivery goes out as itself.
+type echoPush struct{}
+
+func (echoPush) PartyState(p social.PartyState) any { return p }
+func (echoPush) Invited(i social.Invited) any       { return i }
+func (echoPush) ChatLine(c social.ChatLine) any     { return c }

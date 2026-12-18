@@ -32,7 +32,7 @@ func (f faulty) Offline(ctx context.Context, id kernel.CharacterID, conn string)
 // newLive is the module over the real party and chat use casess, with fault run inside them and rec recording its panics.
 func newLive(t *testing.T, fault func(call string, id kernel.CharacterID), rec *panics.Recorder) *Module {
 	t.Helper()
-	notes := newNotifier()
+	notes := newNotifier(echo{})
 	ps := newPartyCases(partyCasesDeps{Store: memory(), Notifier: notes})
 	return build(
 		t,
@@ -74,10 +74,10 @@ func formParty(t *testing.T, m *Module, leader, member kernel.CharacterID) {
 }
 
 // online is whether each member was online in the last party state sub heard them in.
-func online(sub *hub.Sub[Delivery]) map[kernel.CharacterID]bool {
+func online(sub *hub.Sub[Told]) map[kernel.CharacterID]bool {
 	out := map[kernel.CharacterID]bool{}
 	for _, d := range drain(sub) {
-		if s, ok := d.(PartyState); ok && s.Party != nil {
+		if s, ok := d.Delivery.(PartyState); ok && s.Party != nil {
 			for _, m := range s.Party.Members {
 				out[m.ID] = m.Online
 			}

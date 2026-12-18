@@ -49,7 +49,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	ctx := t.Context()
 	p, c := &fakeParties{}, &echoChat{}
 	m := newModule(t, p, c)
-	routed := func(id kernel.CharacterID) *hub.Sub[Delivery] { // a fresh subscription, through which id's deliveries go
+	routed := func(id kernel.CharacterID) *hub.Sub[Told] { // a fresh subscription, through which id's deliveries go
 		m.notes.Reachable(id, "gw-a", "conn")
 		return m.Subscribe("gw-a")
 	}
@@ -89,7 +89,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			c.msg, c.to = in.Message, []kernel.CharacterID{to}
 			_, _ = m.Chat(ctx, Line{})
 			c.to = nil
-			return drain(sub)[0].(ChatLine)
+			return drain(sub)[0].Delivery.(ChatLine)
 		}),
 		"partyOf": (copytest.Match{Skip: map[string]string{
 			"ID":                 "a member sees the party, not its ID",
@@ -106,7 +106,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		}).Diff(func(in struct{ Invite model.Invite }) Invited {
 			sub := routed(in.Invite.To)
 			m.notes.Invited(in.Invite.To, in.Invite)
-			return drain(sub)[0].(Invited)
+			return drain(sub)[0].Delivery.(Invited)
 		}),
 		"Membership": (copytest.Match{
 			Renames: map[string]string{"Party.ID": "Party", "Party.Members.ID": "Members", "Told": "Characters"},

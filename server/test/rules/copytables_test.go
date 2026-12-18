@@ -147,7 +147,7 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 		copyTable{
 			members: "finga/internal/application/social",
 			marker:  "delivery",
-			file:    "internal/handler/social/ws_push_test.go",
+			file:    "internal/push/social/push_test.go",
 			tests:   []string{"TestAPartyKeepsEveryField", "TestAnInviteAndAPartyLineKeepEveryField"},
 		},
 		copyTable{
