@@ -1,11 +1,19 @@
 version: 2
 updates:
-  # The base images the Dockerfiles pin by digest: a bump arrives as a pull request, and ci builds it.
+  # The base images the Dockerfiles pin: a new digest for the same tag arrives as a pull request, and ci builds it.
   - package-ecosystem: docker
     directory: /server
     schedule:
       interval: weekly
+    ignore:
+      # We move to a new line (a major or minor tag) ourselves, deliberately; digests of the pinned tags still come.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      # We move to a new line (a major or minor tag) ourselves, deliberately; digests of the pinned tags still come.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
