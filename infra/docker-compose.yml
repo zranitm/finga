@@ -8,15 +8,6 @@ x-database: &database
 x-tracing: &tracing
   FINGA_TRACING_OTLP_ENDPOINT: ${FINGA_TRACING_OTLP_ENDPOINT:-}
 
-# The game probes itself (/readyz on its ops listener): the distroless image has no probe tool.
-x-healthcheck: &healthcheck
-  test: ["CMD", "/app/app", "-healthcheck"]
-  start_period: 60s    # probed every start_interval until up, then every interval
-  start_interval: 2s
-  interval: 30s
-  timeout: 4s
-  retries: 3
-
 services:
   postgres:
     restart: unless-stopped
@@ -59,7 +50,6 @@ services:
       target: finga
       args:
         VERSION: ${VERSION:-dev}
-    healthcheck: *healthcheck
     ports:
       - "127.0.0.1:${FINGA_PORT:-8080}:8080"   # this machine only; players come through web
       - "127.0.0.1:${FINGA_OPS_PORT:-9100}:9100"
@@ -104,7 +94,7 @@ services:
       - "${FINGA_WEB_PORT:-4173}:80"
     depends_on:
       finga:
-        condition: service_healthy
+        condition: service_started
 
 volumes:
   pgdata:

@@ -110,7 +110,7 @@ What the server tells a player is a call in the application, where the flow is: 
   - public HTTP (REST and `/ws`) on 8080;
   - ops (health, readiness and `/metrics`) on 9100;
   - and, in dev and CI only, the admin API (section 7).
-- **The container's healthcheck** probes readiness on the ops port.
+- **The deploy** probes `/readyz` on the ops port; the game's container has no health check of its own.
 - **Database:**
   - One pgx pool for the modules that have tables (account, character, item and pvp), from `dbx.Open` once, as the process is built.
   - Transaction metrics carry the module whose store ran the transaction, and the facade call it served as `operation` (`other` outside a call): `finga_db_tx_duration_seconds{module,operation}` and `finga_db_tx_retries_total{module,operation}`. The call's method travels in its context, so a call made inside another module's call is named by its own method.

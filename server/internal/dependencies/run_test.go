@@ -5,18 +5,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"net"
 	"os"
 	"os/exec"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
-
-	"github.com/hashicorp/consul/sdk/freeport"
 
 	"finga/config"
 	"finga/internal/model/gamedata"
@@ -24,9 +20,7 @@ import (
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
 	"finga/pkg/facade"
-	"finga/pkg/observability/metrics"
 	"finga/pkg/runner"
-	"finga/pkg/runner/runnertest"
 )
 
 // hungEnv makes the test binary run as the game whose drain never finishes, for the signal test to signal.
@@ -313,49 +307,5 @@ func TestASecondSignalStopsAHungShutdown(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the second SIGTERM did not stop the process")
-	}
-}
-
-// The probe a container runs: the readiness of the process the configuration names, on loopback.
-func TestHealthcheck(t *testing.T) {
-	cfg, _ := shipped(t)
-	log := runnertest.NewLog()
-	p, err := newProcess(cfg, log.Logger(), metrics.NewRegistry())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(p.close)
-	opsAddr := runnertest.Start(t, log, p.run, "ops").Addr("ops")
-	_, port, err := net.SplitHostPort(opsAddr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Held for the test and never bound; a port the kernel picked and freed could be bound again by another test meanwhile.
-	closed := net.JoinHostPort("127.0.0.1", strconv.Itoa(freeport.GetOne(t)))
-
-	tests := []struct {
-		name string
-		env  map[string]string
-		want int
-		out  string
-	}{
-		{"a ready process is healthy", map[string]string{"FINGA_OPS_ADDR": opsAddr}, 0, ""},
-		{"a wildcard listen address is probed on loopback", map[string]string{"FINGA_OPS_ADDR": ":" + port}, 0, ""},
-		{"a process that is not listening is not", map[string]string{"FINGA_OPS_ADDR": closed}, 1, "finga: unhealthy"},
-		{"a configuration error is not", map[string]string{"FINGA_SHUTDOWN_GRACE": "0s"}, 1, "invalid configuration"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			for k, v := range tt.env {
-				t.Setenv(k, v)
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			var out lockedBuffer
-			code := healthcheck(ctx, &out)
-			if code != tt.want || !strings.Contains(out.String(), tt.out) {
-				t.Fatalf("code %d, output %q; want %d and %q", code, out.String(), tt.want, tt.out)
-			}
-		})
 	}
 }

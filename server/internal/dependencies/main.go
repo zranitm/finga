@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"slices"
 	"syscall"
 	"time"
 
@@ -21,13 +20,8 @@ import (
 
 const buildTimeout = 30 * time.Second
 
-// Main runs the game until SIGINT or SIGTERM (a second one kills the process), or with healthcheckArg probes the running game; it returns the process's exit code.
+// Main runs the game until SIGINT or SIGTERM (a second one kills the process); it returns the process's exit code.
 func Main() int {
-	if slices.Equal(os.Args[1:], []string{healthcheckArg}) {
-		ctx, cancel := context.WithTimeout(context.Background(), healthcheckTimeout)
-		defer cancel()
-		return healthcheck(ctx, os.Stderr)
-	}
 	return untilSignalled(func(ctx context.Context) int { return start(ctx, os.Stderr) })
 }
 

@@ -14,8 +14,10 @@
 #   <prefix>/files/some/path   DEPLOY_ROOT/shared/files/some/path (mode 0600), for Compose to mount
 #
 # DEPLOY_STOP_FIRST=1         stop the services outside any profile before starting the new release
-# DEPLOY_HEALTH_TIMEOUT=300   seconds for every container with a health check to become healthy
-# DEPLOY_CHECK_URLS="..."     URLs that must then answer 2xx (TLS not verified: they are this host's own)
+# DEPLOY_HEALTH_TIMEOUT=300   seconds for every container with a health check (Postgres) to become healthy, and then for
+#                             each of the check URLs to answer
+# DEPLOY_CHECK_URLS="..."     URLs that must then answer 2xx (TLS not verified: they are this host's own); the game's
+#                             /readyz is the proof it is up, as its container has no health check
 # DEPLOY_SYSTEMD_DIR=dir      units installed as <APP_NAME>-<file>, @DEPLOY_ROOT@ and @APP_NAME@ replaced; timers enabled
 # DEPLOY_KEEP_RELEASES=5      release directories kept; the current and the previous one always stay
 # DEPLOY_IMAGE_PRUNE_AFTER    unused images older than this (a docker filter duration, 168h) are removed
@@ -164,18 +166,19 @@ wait_healthy() {
 	done
 }
 
+# Waits for each URL to answer 2xx, until the same deadline as wait_healthy's, counted from its start.
 check_urls() {
-	local url attempt
+	local url deadline
 	for url in ${DEPLOY_CHECK_URLS:-}; do
-		for attempt in 1 2 3 4 5 6 7 8 9 10; do
-			if curl -fsSk --max-time 10 -o /dev/null "$url"; then
-				log "ok: $url"
-				continue 2
+		deadline=$((SECONDS + ${DEPLOY_HEALTH_TIMEOUT:-300}))
+		until curl -fsSk --max-time 10 -o /dev/null "$url"; do
+			if ((SECONDS >= deadline)); then
+				log "no 2xx from $url after ${DEPLOY_HEALTH_TIMEOUT:-300}s"
+				return 1
 			fi
 			sleep 2
 		done
-		log "no 2xx from $url after $attempt attempts"
-		return 1
+		log "ok: $url"
 	done
 }
 
