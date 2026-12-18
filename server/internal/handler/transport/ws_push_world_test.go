@@ -201,20 +201,18 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		MaxHp: 105,
 		Sheet: wireWorldSheet(),
 	}
-	framed := func(frame *world.Frame, r world.Recipient) world.Framed {
-		return world.Framed{Frame: frame, Recipient: r}
-	}
 	push := pushworld.New()
+	framed := push.Frame
 	tests := []struct {
 		event any
 		want  proto.Message
 	}{
 		{
-			world.Snapshot{Players: players, Mobs: mobs, Pouches: pouches},
+			push.Snapshot(world.Snapshot{Players: players, Mobs: mobs, Pouches: pouches}),
 			&clientv1.Snapshot{Players: wirePlayers, Mobs: wireMobs, Pouches: wirePouches},
 		},
 		{
-			world.Snapshot{Pouches: []world.PouchView{{ID: 4, Kind: world.PouchSmall}}},
+			push.Snapshot(world.Snapshot{Pouches: []world.PouchView{{ID: 4, Kind: world.PouchSmall}}}),
 			&clientv1.Snapshot{
 				Pouches: []*clientv1.PouchView{
 					{Id: 4, Kind: clientv1.PouchKind_POUCH_KIND_POUCH, Items: []*clientv1.PouchItem{}},
@@ -222,24 +220,24 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.Snapshot{Mobs: mobs, FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}},
+			push.Snapshot(world.Snapshot{Mobs: mobs, FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}}),
 			&clientv1.Snapshot{Mobs: wireMobs, FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"}},
 		},
 		{
-			world.Snapshot{
+			push.Snapshot(world.Snapshot{
 				Mobs:          mobs,
 				FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 180 * time.Second},
-			},
+			}),
 			&clientv1.Snapshot{
 				Mobs:          wireMobs,
 				FieldBossGone: &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 180000},
 			},
 		},
 		{ // the boss anywhere on the map, for its bar
-			world.Snapshot{
+			push.Snapshot(world.Snapshot{
 				FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"},
 				Boss:      &world.MobView{ID: 9, Type: "king_slime", X: 400, HP: 900, MaxHP: 1000},
-			},
+			}),
 			&clientv1.Snapshot{
 				FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"},
 				Boss:      &clientv1.MobView{Id: 9, Type: "king_slime", X: 400, Hp: 900, MaxHp: 1000},

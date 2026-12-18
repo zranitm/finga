@@ -138,11 +138,8 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 		copyTable{
 			members: "finga/internal/model/world",
 			marker:  "event",
-			file:    "internal/handler/world/ws_push_test.go",
-			tests:   []string{"TestEveryWorldEventKeepsItsValues", "TestAFrameAndADetachHaveNoEncoderOfTheirOwn"},
-			also: []rowSource{
-				{"internal/push/world/push_test.go", []string{"TestEveryPushedEventKeepsItsValues"}},
-			},
+			file:    "internal/push/world/push_test.go",
+			tests:   []string{"TestEveryPushedEventKeepsItsValues", "TestAFrameAndADetachHaveNoMessageOfTheirOwn"},
 		},
 		copyTable{
 			members: "finga/internal/application/social",

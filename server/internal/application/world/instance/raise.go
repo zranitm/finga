@@ -26,6 +26,7 @@ type Push interface {
 	MatchState(model.MatchState) any
 	ArenaBar(model.ArenaBar) any
 	PartySpots(model.PartySpots) any
+	Snapshot(model.Snapshot) any
 	InventoryChanged(model.InventoryChanged) any
 	WalletChanged(model.WalletChanged) any
 	Enhanced(model.Enhanced) any
@@ -100,3 +101,6 @@ type Entering struct {
 	MapID string
 	Msg   any
 }
+
+// Starting is a message that opens a join's world deliveries: the connection may start its ticks again from it.
+type Starting struct{ Msg any }

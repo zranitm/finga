@@ -18,19 +18,14 @@ type Delivery struct {
 	Conn      string
 	Tick      uint64 // the map's tick when it happened; 0 for Detached
 	MapID     string // set by a map change: the map the player is on from now
-	Event     any    // one of the model's events, which this package names as its own, or a Framed
+	Starts    bool   // the player's Snapshot: the first of a join's world deliveries, which may start the ticks again
+	Event     any    // one of the model's events, which this package names as its own
 }
 
 // Frame is what changed on a map in one tick, in parts its players share through the server; read-only.
 type Frame struct {
 	Parts      []Part
 	Recipients []Recipient
-}
-
-// Framed is a frame as one of its recipients is sent it: the frame, one value for every recipient so a node shares its encoding, and the recipient's own part of it.
-type Framed struct {
-	Frame     *Frame
-	Recipient Recipient
 }
 
 // Part is what changed in one of a map's cells in a tick, or, for the map's own part, its field boss as it changed.
@@ -150,8 +145,11 @@ func (s sink) Stream() instance.Stream { return stream{sub: s.sub} }
 // Send queues one event for the player; false drops the player.
 func (s sink) Send(tick uint64, e any) bool {
 	d := Delivery{Character: s.character, Conn: s.conn, Tick: tick, Event: e}
-	if m, ok := e.(instance.Entering); ok {
+	switch m := e.(type) {
+	case instance.Entering:
 		d.MapID, d.Event = m.MapID, m.Msg
+	case instance.Starting:
+		d.Starts, d.Event = true, m.Msg
 	}
 	return s.sub.Send(d)
 }

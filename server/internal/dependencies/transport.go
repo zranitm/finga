@@ -87,6 +87,7 @@ func buildTransport(
 		mods.World,
 		log,
 		rec,
+		pushworld.New(),
 	), adapter.NewSocial(
 		mods.Social,
 		log,

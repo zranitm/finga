@@ -9,14 +9,25 @@ import (
 	"finga/pkg/copytest"
 )
 
+// cut is what a test's Framer made of a frame for a recipient.
+type cut struct {
+	Frame     *world.Frame
+	Recipient world.Recipient
+}
+
+// framer is the Framer of a test: the cut is the frame and the recipient it was made for.
+type framer struct{}
+
+func (framer) Frame(f *world.Frame, r world.Recipient) any { return cut{Frame: f, Recipient: r} }
+
 // deliveryOf is the events a stream's delivery becomes.
 func deliveryOf(d world.Delivery) []model.WorldEvent {
 	var got []model.WorldEvent
-	delivered(d, func(ev model.WorldEvent) { got = append(got, ev) })
+	delivered(d, framer{}, func(ev model.WorldEvent) { got = append(got, ev) })
 	return got
 }
 
-// A frame becomes one delivery per recipient, all sharing one copy of it and its tick, each with its recipient.
+// A frame becomes one delivery per recipient, all cut from one copy of it, with its tick, each for its recipient.
 func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 	a, b := kernel.NewCharacterID(), kernel.NewCharacterID()
 	got := deliveryOf(world.Delivery{Tick: 9, Event: world.Frame{
@@ -41,7 +52,7 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 			d.Delivery.MapID != "" {
 			t.Fatalf("event %d is %+v", i, got[i])
 		}
-		framed, ok := d.Delivery.Event.(world.Framed)
+		framed, ok := d.Delivery.Event.(cut)
 		if !ok || framed.Recipient.AckSeq != want.ack || framed.Recipient.Character != want.character {
 			t.Fatalf("event %d carries %+v", i, d.Delivery.Event)
 		}
@@ -55,20 +66,27 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 	}
 }
 
-// A Snapshot starts a join's ticks and a delivery that names a map says the player is on it from then; no other event does either.
-func TestASnapshotStartsTheTicksAndATeleportNamesItsMap(t *testing.T) {
+// A delivery that starts a join's ticks, or names a map the player is on from then, says so as the world sent it; no other does, whatever its message.
+func TestAStartingDeliveryAndAMapChangeSayWhatTheyAre(t *testing.T) {
 	for _, c := range []struct {
 		event  any
 		starts bool
 		mapID  string
 	}{
-		{world.Snapshot{MapID: "town"}, true, ""},
+		{world.Snapshot{MapID: "town"}, false, ""}, // a Snapshot's own type says nothing: the world marks the delivery
+		{"a snapshot's message", true, ""},
 		{"a map change's message", false, "forest"},
 		{world.Damage{Amount: 3}, false, ""},
-		{world.WaypointFound{Waypoint: "w"}, false, ""},
 	} {
 		got := deliveryOf(
-			world.Delivery{Character: kernel.NewCharacterID(), Conn: "c", Tick: 4, MapID: c.mapID, Event: c.event},
+			world.Delivery{
+				Character: kernel.NewCharacterID(),
+				Conn:      "c",
+				Tick:      4,
+				MapID:     c.mapID,
+				Starts:    c.starts,
+				Event:     c.event,
+			},
 		)
 		d, ok := got[0].(model.WorldDelivery)
 		if len(got) != 1 || !ok || d.Delivery.Starts != c.starts || d.Delivery.MapID != c.mapID ||

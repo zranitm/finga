@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 	"fmt"
 	"log/slog"
 	"math"
@@ -127,7 +128,7 @@ type deps struct {
 
 // build wires d as the composition root does, over the in-process adapters: one registry under both flows.
 func (d deps) build() (*account.Streams, http.Handler) {
-	worldPort := adapter.NewWorld(d.World, d.Logger, nil)
+	worldPort := adapter.NewWorld(d.World, d.Logger, nil, pushworld.New())
 	socialPort := adapter.NewSocial(d.Social, d.Logger, nil)
 	pvpPort := adapter.NewPvp(d.Pvp, d.Logger, nil)
 	recorder := panics.NewRecorder(d.Logger, nil)

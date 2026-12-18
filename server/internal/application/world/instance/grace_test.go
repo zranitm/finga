@@ -147,6 +147,9 @@ func TestADroppedFightersBodyIsHeldTillTheyReturn(t *testing.T) {
 		}) {
 			t.Fatal("her party wasn't told her again on her return")
 		}
+		if back.Starts() != 1 || as.Starts() != 1 {
+			t.Fatalf("the join and the return opened %d and %d deliveries, want one each", as.Starts(), back.Starts())
+		}
 		if len(back.Of[model.Snapshot]()) != 1 ||
 			!slices.ContainsFunc(
 				back.Of[model.StatsChanged](),

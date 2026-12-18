@@ -56,7 +56,7 @@ func (w *worldModule) Say(_ context.Context, p world.Presence, name, text string
 // Leave, Drop and Say reach the module with the player's presence, the connection included, and Say with its line.
 func TestLeaveDropAndSayKeepTheirFields(t *testing.T) {
 	w := &worldModule{}
-	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
+	a := NewWorld(w, slog.New(slog.DiscardHandler), nil, framer{})
 	match := copytest.Match{
 		Renames:  map[string]string{"Connection": "Conn"},
 		Computed: map[string]string{"Seq": seqWhy},
@@ -104,7 +104,7 @@ type atWorld[Args any] struct {
 // A join reaches the module with every argument, and the view it answers reaches the use cases with every field.
 func TestAJoinKeepsItsFields(t *testing.T) {
 	w := &worldModule{}
-	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
+	a := NewWorld(w, slog.New(slog.DiscardHandler), nil, framer{})
 	type join struct {
 		Node, Conn string
 		Account    kernel.AccountID

@@ -402,3 +402,8 @@ type QuestStatus = model.QuestStatus
 
 // Push turns what a map raises into the messages its players are sent, which the stream carries as they are.
 type Push = instance.Push
+
+// Framer cuts a frame for one of its recipients: the message they are sent, which shares what the frame holds for them with the other recipients.
+type Framer interface {
+	Frame(*Frame, Recipient) any
+}

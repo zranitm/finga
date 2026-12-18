@@ -37,3 +37,4 @@ func (echo) FieldBossGone(e model.FieldBossGone) any         { return e }
 func (echo) MatchState(e model.MatchState) any               { return e }
 func (echo) ArenaBar(e model.ArenaBar) any                   { return e }
 func (echo) PartySpots(e model.PartySpots) any               { return e }
+func (echo) Snapshot(e model.Snapshot) any                   { return e }

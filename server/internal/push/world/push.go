@@ -2,19 +2,31 @@
 package world
 
 import (
+	"finga/pkg/wsconn"
 	"strconv"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 )
 
-// Push is the world's Push.
-type Push struct{}
+// Push is the world's Push, and the cut of a frame for each of its recipients.
+type Push struct{ frames *Frames }
 
-var _ world.Push = Push{}
+var (
+	_ world.Push   = Push{}
+	_ world.Framer = Push{}
+)
 
-// New is the world's Push.
-func New() Push { return Push{} }
+// New is the world's Push, with the cache the frames it cuts share.
+func New() Push { return Push{frames: newFrames()} }
+
+// Frame is the frame as one of its recipients is sent it: the frame's parts they are sent, encoded once for all the recipients that share them, and their own part of it.
+func (p Push) Frame(frame *world.Frame, r world.Recipient) any {
+	return wsconn.Spliced{Shared: p.frames.shared(frame, r.Parts), Own: recipientDelta(r)}
+}
+
+// Snapshot is what a player sees of the map on joining it: the cells round them, their own view and what is theirs.
+func (Push) Snapshot(p world.Snapshot) any { return snapshot(p) }
 
 // Damage is a blow, a miss, a dodge or a block, as the client reads it.
 func (Push) Damage(p world.Damage) any { return damage(p) }

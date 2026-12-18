@@ -63,6 +63,7 @@ type Sink struct {
 	events []any    // model.Event, or Delta
 	ticks  []uint64 // the tick each was sent at, as events
 	full   bool     // sends are refused: a slow consumer
+	starts int      // the messages that opened a join's deliveries
 	// What the client holds, to read each step against: every player's last view by slot and every mob's by id, taken as the frames and snapshot come.
 	players map[uint32]model.PlayerView
 	mobs    map[uint64]model.MobView
@@ -70,6 +71,13 @@ type Sink struct {
 
 // Send records e.
 func (s *Sink) Send(tick uint64, e any) bool { return s.record(tick, e) }
+
+// Starts is how many messages opened a join's deliveries, the ones the connection may start its ticks again from.
+func (s *Sink) Starts() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.starts
+}
 
 // Stream is the sink itself.
 func (s *Sink) Stream() instance.Stream { return s }
@@ -209,8 +217,14 @@ func Joined(f *model.Frame, parts []int) *model.Part {
 }
 
 func (s *Sink) record(tick uint64, e any) bool {
-	if m, ok := e.(instance.Entering); ok {
+	switch m := e.(type) {
+	case instance.Entering:
 		e = m.Msg
+	case instance.Starting:
+		e = m.Msg
+		s.mu.Lock()
+		s.starts++
+		s.mu.Unlock()
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
