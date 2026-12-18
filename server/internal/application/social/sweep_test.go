@@ -275,7 +275,8 @@ func TestANodeBackAfterTheSweepKeepsTheWorldsValues(t *testing.T) {
 				}
 			}
 		}
-		if !shown.Online || shown.MapID != "forest" || shown.Channel != 2 || shown.Class != "mage" || shown.Level != 9 ||
+		if !shown.Online || shown.MapID != "forest" || shown.Channel != 2 || shown.Class != "mage" ||
+			shown.Level != 9 ||
 			shown.HP != 40 ||
 			shown.MaxHP != 300 {
 			t.Fatalf(
