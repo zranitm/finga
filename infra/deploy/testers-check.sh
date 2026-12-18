@@ -12,7 +12,7 @@ cp "$here/testers.sh" "$here/testers-admin.yml" "$work/infra/deploy/"
 printf 'COMPOSE_FILE=infra/docker-compose.yml:infra/deploy/compose.prod.yml\n' >"$work/infra/deploy/prod.env"
 printf "AWS_REGION='ap-southeast-1'\nSSM_PREFIX='/finga/prod'\nREGISTRY='registry.invalid'\n" >"$work/host.env"
 
-# The stand-ins log what they are asked; the STUB_* variables set how each step ends.
+# The stand-ins log what they are asked (the game's /readyz only when it answers); the STUB_* variables set how each step ends.
 cat >"$work/bin/aws" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "${STUB_PASSWORD-s3cret}"
@@ -29,6 +29,16 @@ case " $* " in
 esac
 echo "$step" >>"$STUB_LOG"
 exit "$rc"
+STUB
+cat >"$work/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+*" http://127.0.0.1:9100/readyz "*)
+	[[ ${STUB_READY_RC:-0} == 0 ]] && echo ready >>"$STUB_LOG"
+	exit "${STUB_READY_RC:-0}"
+	;;
+*) exit 7 ;;
+esac
 STUB
 printf '#!/usr/bin/env bash\ncat >/dev/null\n' >"$work/bin/docker"
 chmod +x "$work/bin/"*
@@ -50,11 +60,12 @@ expect() {
 	fi
 }
 
-export COMPOSE=finga-compose
-expect "a run brings the game back and proves the port closed" 0 "other up-on run up-off probe"
-STUB_RUN_RC=3 expect "a failed run still restores, and keeps its exit code" 3 "other up-on run up-off probe"
-STUB_PROBE_RC=0 expect "an admin port that still answers fails" 1 "other up-on run up-off probe"
-STUB_PROBE_RC=127 expect "a probe that can't tell fails" 1 "other up-on run up-off probe"
-STUB_RESTORE_RC=1 expect "a restore that fails, fails" 1 "other up-on run up-off"
+export COMPOSE=finga-compose DEPLOY_HEALTH_TIMEOUT=1
+expect "a run brings the game back and proves the port closed" 0 "other up-on ready run up-off ready probe"
+STUB_RUN_RC=3 expect "a failed run still restores, and keeps its exit code" 3 "other up-on ready run up-off ready probe"
+STUB_PROBE_RC=0 expect "an admin port that still answers fails" 1 "other up-on ready run up-off ready probe"
+STUB_PROBE_RC=127 expect "a probe that can't tell fails" 1 "other up-on ready run up-off ready probe"
+STUB_RESTORE_RC=1 expect "a restore that fails, fails" 1 "other up-on ready run up-off"
+STUB_READY_RC=1 expect "a game that never answers /readyz fails, and is restored" 1 "other up-on up-off"
 STUB_PASSWORD=None expect "no password in SSM stops before the game is touched" 1 ""
 exit "$failed"
