@@ -55,12 +55,16 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	}
 	for name, got := range map[string][]string{
 		"Online": (copytest.Match{
-			Renames: map[string]string{"Member": ""},
 			Computed: map[string]string{
-				"Online":     "the party module marks a member online",
-				"JoinOrder":  "the party module numbers its members' joins",
-				"OfflineAt":  "zero while online",
-				"ReportedAt": "set when a world reports the member",
+				"Online":    "the party module marks a member online",
+				"JoinOrder": "the party module numbers its members' joins",
+				"OfflineAt": "zero while online",
+				"Class":     "the world reports it, never the login",
+				"Level":     "the world reports it, never the login",
+				"HP":        "the world reports it, never the login",
+				"MaxHP":     "the world reports it, never the login",
+				"MapID":     "the world reports it, never the login",
+				"Channel":   "the world reports it, never the login",
 			},
 		}).Diff(func(in Presence) model.Member {
 			_ = m.Online(ctx, in)
@@ -98,7 +102,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			"Members.JoinSeq":    "the party module's check for a stale Online",
 			"Members.JoinOrder":  "the party module's choice of the next leader",
 			"Members.OfflineAt":  "the party module's grace for a member gone",
-			"Members.ReportedAt": "the party module's record of the world's last report",
 		}}).Diff(partyOf),
 		"Invited": (copytest.Match{
 			Renames: map[string]string{"Invite.ID": "Invite", "Invite.From": "From", "Invite.FromName": "FromName", "Invite.To": "To"},

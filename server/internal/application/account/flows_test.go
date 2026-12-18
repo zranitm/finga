@@ -136,7 +136,9 @@ func (idle) Kick(context.Context, kernel.CharacterID, kernel.CharacterID) error 
 
 func (idle) Promote(context.Context, kernel.CharacterID, kernel.CharacterID) error { return nil }
 
-func (idle) Online(context.Context, string, string, uint64, model.Player, string) error { return nil }
+func (idle) Online(context.Context, string, string, uint64, kernel.CharacterID, string) error {
+	return nil
+}
 
 func (idle) Offline(context.Context, kernel.CharacterID, string) error { return nil }
 

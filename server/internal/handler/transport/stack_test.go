@@ -2448,7 +2448,7 @@ func TestAHungRegistrationHoldsUpNobody(t *testing.T) {
 		}
 		registered := false
 		for _, p := range fs.onlineCalls() {
-			registered = registered || p.Member.ID == brunoID && p.Connection != ""
+			registered = registered || p.ID == brunoID && p.Connection != ""
 		}
 		if !registered {
 			t.Fatal("Bruno was not registered again")
@@ -2674,12 +2674,11 @@ func TestPartyCommandsAndState(t *testing.T) {
 		}
 		var mine social.Presence
 		for _, p := range fs.onlineCalls() {
-			if p.Member.ID == aylaID {
+			if p.ID == aylaID {
 				mine = p
 			}
 		}
-		if m := mine.Member; m.Name != "Ayla" || m.Class != "warrior" || m.MapID != "town" || m.MaxHP != 204 ||
-			m.Level != 1 ||
+		if mine.Name != "Ayla" ||
 			mine.Node == "" ||
 			mine.Connection != connectionOf(h.world, aylaID) ||
 			mine.JoinSeq != joinSeqOf(h.world, aylaID) {
