@@ -643,7 +643,7 @@ func (i *Instance) heard() []place {
 			continue
 		}
 		switch e := e.(type) {
-		case cast:
+		case raised:
 			if e.near {
 				out[k] = place{source: n.cellOf(e.src), target: n.cellOf(e.tgt)}
 			} else {

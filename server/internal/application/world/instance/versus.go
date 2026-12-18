@@ -69,12 +69,12 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 	src, dst := model.EntityRef{Player: by.ID}, model.EntityRef{Player: t.ID}
 	dx, dz := i.blowWay(by, t)
 	if t.dodging(tick) {
-		i.struck(model.Damage{Source: src, Target: dst, Dodge: true})
+		i.blow(model.Damage{Source: src, Target: dst, Dodge: true})
 		t.dodged, t.dodgedSeq = true, t.lastSeq
 		return
 	}
 	if t.guards(tick, dx, dz, i.data.Block().Front) {
-		i.struck(model.Damage{Source: src, Target: dst, Block: true})
+		i.blow(model.Damage{Source: src, Target: dst, Block: true})
 		i.blockEnergy(t)
 		t.blocked, t.blockedSeq = true, t.lastSeq
 		return
@@ -87,12 +87,12 @@ func (i *Instance) hitPlayer(t, by *player, s mobs.Strike, damages bool) {
 		) // no evasion between players: dodges and blocks are their defence
 		dealt := model.Damage{Source: src, Target: dst, Crit: h.Crit, Miss: h.Miss}
 		if h.Miss {
-			i.struck(dealt)
+			i.blow(dealt)
 			return
 		}
 		dealt.Amount = h.Damage
 		dealt, _ = model.Land(dealt, struck{i, t}, i.damageFactor(by.ID))
-		i.struck(dealt)
+		i.blow(dealt)
 	}
 	t.invulnUntil = tick + i.ticksFor(i.data.MobRules().HitGuard) // the blink only: nextHit stays
 	t.changed = true

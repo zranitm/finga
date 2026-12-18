@@ -8,25 +8,28 @@ type Push interface {
 	AreaEntered(model.AreaEntered) any
 }
 
-// cast is a message raised for the tick's players, and whom it is for: a message heard where its source or its target stands, or anywhere.
-type cast struct {
+// raised is a message raised for the tick's players, and whom it is for: a message heard where its source or its target stands, or anywhere.
+type raised struct {
 	msg      any
 	src, tgt model.EntityRef
 	near     bool
 	fight    bool // the blow puts both its sides in combat
 }
 
-// payload is what a raised event sends: a cast's message, and any other event as it is.
+// payload is what a raised event sends: a raised one's message, and any other event as it is.
 func payload(e any) any {
-	if c, ok := e.(cast); ok {
+	if c, ok := e.(raised); ok {
 		return c.msg
 	}
 	return e
 }
 
-// struck raises a Damage as those near its source and its target see it, and puts both sides in combat as it goes out.
-func (i *Instance) struck(d model.Damage) {
-	i.events = append(i.events, cast{msg: i.deps.Push.Damage(d), src: d.Source, tgt: d.Target, near: true, fight: true})
+// blow raises a Damage as those near its source and its target see it, and puts both sides in combat as it goes out.
+func (i *Instance) blow(d model.Damage) {
+	i.events = append(
+		i.events,
+		raised{msg: i.deps.Push.Damage(d), src: d.Source, tgt: d.Target, near: true, fight: true},
+	)
 }
 
 // only raises msg for p alone, with the tick's broadcast.

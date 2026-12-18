@@ -80,7 +80,7 @@ func (i *Instance) inCombat(p *player) bool { return i.tick < p.combatUntil }
 func (i *Instance) stampFights() {
 	until := i.tick + i.ticksFor(i.data.Combat())
 	for _, e := range i.events {
-		c, ok := e.(cast)
+		c, ok := e.(raised)
 		if !ok || !c.fight {
 			continue
 		}
