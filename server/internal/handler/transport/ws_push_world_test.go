@@ -200,34 +200,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		MaxHp: 105,
 		Sheet: wireWorldSheet(),
 	}
-	itemID1, _ := kernel.ParseItemID("00000000-0000-7000-8000-0000000000a1")
-	itemID2, _ := kernel.ParseItemID("00000000-0000-7000-8000-0000000000a2")
-	bowRoll := &progression.ItemStats{
-		STR:             1,
-		DEX:             2,
-		INT:             3,
-		AGI:             4,
-		VIT:             5,
-		PhysicalAttack:  6,
-		MagicAttack:     7,
-		PhysicalDefense: 8,
-		MagicDefense:    9,
-		MaxHP:           10,
-		Accuracy:        11,
-		Evasion:         12,
-		CritRate:        13,
-		CritDamage:      14,
-		Penetration:     15,
-		HPRegen:         16,
-		CooldownSpeed:   17,
-		MoveSpeed:       18,
-	}
-	wireBowRoll := &clientv1.ItemView{
-		ItemId:   itemID2.String(),
-		Template: "short_bow",
-		Quantity: 1,
-		Stats:    wireBow.Stats,
-	}
 	framed := func(frame *world.Frame, r world.Recipient) world.Framed {
 		return world.Framed{Frame: frame, Recipient: r}
 	}
@@ -442,15 +414,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		{world.PartySpots{}, &clientv1.PartySpots{}},
 		{world.WaypointFound{Waypoint: "north"}, &clientv1.WaypointFound{Waypoint: "north"}},
 		{
-			world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: world.PieceFromQuest},
-			&clientv1.PiecesAdded{
-				Pieces: []*clientv1.AddedPiece{
-					{Id: "bronze_sword", Cause: "quest"},
-					{Id: "bronze_knife", Cause: "quest"},
-				},
-			},
-		},
-		{
 			world.ArenaBar{Bar: []string{"slash", "", "guard"}},
 			&clientv1.ArenaBar{SkillBar: []string{"slash", "", "guard"}},
 		},
@@ -551,50 +514,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.InventoryChanged{
-				Revision: 5,
-				Slots: []world.Slot{
-					{Tab: "etc", Slot: 1},
-					{Tab: "etc", Slot: 2, Item: &world.SlotItem{ID: itemID1, Template: "slime_gel", Quantity: 3}},
-				},
-			},
-			&clientv1.InventoryChanged{
-				Revision: 5,
-				Slots: []*clientv1.InventorySlot{
-					{Tab: "etc", Slot: 1},
-					{
-						Tab:  "etc",
-						Slot: 2,
-						Item: &clientv1.ItemView{
-							ItemId:   itemID1.String(),
-							Template: "slime_gel",
-							Tab:      "etc",
-							Slot:     2,
-							Quantity: 3,
-						},
-					},
-				},
-			},
-		},
-		{
-			world.InventoryChanged{
-				Revision: 6,
-				Slots:    []world.Slot{{Tab: "equip", Slot: 0}},
-				Equipment: []world.EquipSlot{
-					{
-						Slot: "weapon",
-						Item: &world.SlotItem{ID: itemID2, Template: "short_bow", Quantity: 1, Stats: bowRoll},
-					},
-					{Slot: "hat"},
-				},
-			},
-			&clientv1.InventoryChanged{
-				Revision:  6,
-				Slots:     []*clientv1.InventorySlot{{Tab: "equip", Slot: 0}},
-				Equipment: []*clientv1.EquipSlot{{EquipSlot: "weapon", Item: wireBowRoll}, {EquipSlot: "hat"}},
-			},
-		},
-		{
 			world.StatsChanged{Sheet: &worldSheet, HP: 50, MaxHP: 135},
 			&clientv1.StatsChanged{Sheet: wireWorldSheet(), Hp: 50, MaxHp: 135},
 		},
@@ -602,110 +521,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			world.StatsChanged{HP: 50, MaxHP: 135},
 			&clientv1.StatsChanged{Hp: 50, MaxHp: 135},
 		}, // regen: the sheet stays unset, not zeroed
-		{
-			world.Loot{
-				Kind:      world.LootTaken,
-				MapID:     "forest",
-				Pouch:     7,
-				Owner:     p2,
-				OwnerName: "Robin",
-				Items: []world.LootItem{
-					{Template: "slime_gel", Quantity: 2},
-					{Template: "red_potion", Quantity: 1},
-				},
-			},
-			&clientv1.Loot{
-				Kind:      clientv1.LootKind_LOOT_KIND_TAKEN,
-				MapId:     "forest",
-				PouchId:   7,
-				OwnerId:   p2.String(),
-				OwnerName: "Robin",
-				Items: []*clientv1.LootItem{
-					{Template: "slime_gel", Quantity: 2},
-					{Template: "red_potion", Quantity: 1},
-				},
-			},
-		},
-		{
-			world.Loot{Kind: world.LootLeft, Pouch: 9, Owner: p2},
-			&clientv1.Loot{
-				Kind:    clientv1.LootKind_LOOT_KIND_LEFT,
-				PouchId: 9,
-				OwnerId: p2.String(),
-				Items:   []*clientv1.LootItem{},
-			},
-		},
-		{
-			world.NpcDialog{NPC: "town_guide", Gives: []world.QuestOffer{
-				{
-					Quest: "a",
-					State: world.OfferAvailable,
-				},
-				{Quest: "b", State: world.OfferActive},
-				{Quest: "c", State: world.OfferFinished},
-				{
-					Quest: "d",
-					State: world.OfferUnmet,
-					Unmet: world.Unmet{Level: 5, Class: "thief", Quests: []string{"a"}},
-				},
-			}, Takes: []world.QuestTurnIn{{Quest: "b", Ready: true}, {Quest: "e"}}},
-			&clientv1.NpcDialog{NpcId: "town_guide", Gives: []*clientv1.QuestOffer{
-				{
-					QuestId: "a",
-					State:   clientv1.QuestOfferState_QUEST_OFFER_STATE_AVAILABLE,
-				},
-				{QuestId: "b", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_ACTIVE},
-				{QuestId: "c", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_FINISHED},
-				{
-					QuestId: "d",
-					State:   clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET,
-					Unmet:   &clientv1.QuestConditions{Level: 5, Class: "thief", Quests: []string{"a"}},
-				},
-			}, Takes: []*clientv1.QuestTurnIn{{QuestId: "b", Ready: true}, {QuestId: "e"}}},
-		},
-		{
-			world.NpcDialog{
-				NPC: "warrior_trainer",
-				Promotion: &world.PromotionOffer{Class: "warrior", Conditions: []world.Condition{
-					{
-						Kind: world.ConditionLevel,
-						Need: 10,
-						Have: 9,
-					},
-					{Kind: world.ConditionStat, ID: "str", Need: 30, Have: 30},
-					{
-						Kind: world.ConditionSkill,
-						ID:   "strike",
-						Need: 10,
-						Have: 4,
-					},
-					{Kind: world.ConditionQuest, ID: "warriors_trial", Need: 1},
-				}},
-			},
-			&clientv1.NpcDialog{
-				NpcId: "warrior_trainer",
-				Promotion: &clientv1.PromotionOffer{Class: "warrior", Conditions: []*clientv1.PromotionCondition{
-					{Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_LEVEL, Need: 10, Have: 9},
-					{
-						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_STAT,
-						Id:   "str",
-						Need: 30,
-						Have: 30,
-					},
-					{
-						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_SKILL,
-						Id:   "strike",
-						Need: 10,
-						Have: 4,
-					},
-					{
-						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_QUEST,
-						Id:   "warriors_trial",
-						Need: 1,
-					},
-				}},
-			},
-		},
 		{
 			world.QuestChanged{
 				ID:     "a",

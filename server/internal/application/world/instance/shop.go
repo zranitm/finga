@@ -311,9 +311,11 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 		m.done <- shopAnswer{err: fmt.Errorf("%w: the character left the map before the shop call applied", transient.ErrUnavailable)}
 	default:
 		if len(m.result.Items.Slots) > 0 {
-			p.private = append(
-				p.private,
-				model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots},
+			i.only(
+				p,
+				i.deps.Push.InventoryChanged(
+					model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots},
+				),
 			)
 		}
 		if w := m.result.Wallet; w != nil {
@@ -321,9 +323,11 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 			if m.kind.market() {
 				cause = "market"
 			}
-			p.private = append(
-				p.private,
-				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
+			i.only(
+				p,
+				i.deps.Push.WalletChanged(
+					model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
+				),
 			)
 		}
 		if n := m.result.Sold; n != nil && i.deps.Notify != nil {
@@ -348,7 +352,22 @@ func (i *Instance) settleSold(m soldMsg) {
 		return
 	}
 	n := m.notice
-	p.private = append(p.private,
-		model.WalletChanged{Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
-		model.MarketSold{Template: n.Template, Quantity: n.Quantity, Price: n.Price, Fee: n.Fee, Balance: n.Balance})
+	i.only(
+		p,
+		i.deps.Push.WalletChanged(
+			model.WalletChanged{Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
+		),
+	)
+	i.only(
+		p,
+		i.deps.Push.MarketSold(
+			model.MarketSold{
+				Template: n.Template,
+				Quantity: n.Quantity,
+				Price:    n.Price,
+				Fee:      n.Fee,
+				Balance:  n.Balance,
+			},
+		),
+	)
 }

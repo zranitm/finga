@@ -17,6 +17,7 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
 	"finga/internal/model/sim"
+	"finga/internal/wire"
 )
 
 // World is the world module as the client's messages call it.
@@ -596,7 +597,7 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 				Template: s.Template,
 				Quantity: uint32(s.Quantity),
 				Price:    s.Price,
-				Stats:    transport.ItemStats(s.Stats),
+				Stats:    wire.ItemStats(s.Stats),
 			},
 		) //nolint:gosec // a stack is small
 	}
@@ -646,7 +647,7 @@ func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, err
 				ItemId:      w.Item.String(),
 				Template:    w.Template,
 				Quantity:    uint32(w.Quantity),
-				Stats:       transport.ItemStats(w.Stats),
+				Stats:       wire.ItemStats(w.Stats),
 				Enhancement: int32(w.Enhancement),
 			},
 		) //nolint:gosec // a stack and a level are small
@@ -703,7 +704,7 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 			Template:  l.Template,
 			Quantity:  uint32(l.Quantity),
 			Price:     l.Price, //nolint:gosec // a stack is small
-			Stats: transport.ItemStats(
+			Stats: wire.ItemStats(
 				l.Stats,
 			),
 			Enhancement: int32(l.Enhancement),

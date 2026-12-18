@@ -195,7 +195,10 @@ func (i *Instance) settlePromotion(m giftedMsg) {
 		return
 	}
 	if len(m.result.Slots) > 0 {
-		p.private = append(p.private, model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots})
+		i.only(
+			p,
+			i.deps.Push.InventoryChanged(model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots}),
+		)
 	}
 	i.wear(p, m.result.Look) // a weapon look the new class can't hold went with the gift
 	i.promoteTo(p, class)

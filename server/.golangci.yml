@@ -20,7 +20,7 @@ linters:
     depguard:
       rules:
         below-cmd:
-          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/cmd/internal/**", "**/pkg/**"]
+          files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/internal/wire/**", "**/cmd/internal/**", "**/pkg/**"]
           deny:
             - pkg: finga/cmd
               desc: only a binary and the tests import its composition root
@@ -103,8 +103,14 @@ linters:
           deny:
             - pkg: finga/internal/push
               desc: the application raises through its Push interface, which only the wiring fills with the push package's
+        # wire holds the client protocol's messages that the handlers and the push packages both build; nothing below them speaks the protocol.
+        wire-is-the-clients:
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
+          deny:
+            - pkg: finga/internal/wire
+              desc: only the handlers and the push packages build the client protocol's messages
         push-below-handlers:
-          files: ["**/internal/push/**"]
+          files: ["**/internal/push/**", "**/internal/wire/**"]
           deny:
             - pkg: finga/internal/handler
               desc: the push packages make what goes out; the handlers take what comes in

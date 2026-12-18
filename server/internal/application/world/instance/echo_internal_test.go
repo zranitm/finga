@@ -5,11 +5,21 @@ import model "finga/internal/model/world"
 // echo is the Push of a test map built by hand: each event goes out as itself.
 type echo struct{}
 
-func (echo) Damage(d model.Damage) any           { return d }
-func (echo) AreaEntered(e model.AreaEntered) any { return e }
-func (echo) AttackUsed(e model.AttackUsed) any   { return e }
-func (echo) SkillUsed(e model.SkillUsed) any     { return e }
-func (echo) MobAttacked(e model.MobAttacked) any { return e }
-func (echo) Died(e model.Died) any               { return e }
-func (echo) Respawned(e model.Respawned) any     { return e }
-func (echo) ExpGained(e model.ExpGained) any     { return e }
+func (echo) Damage(d model.Damage) any                     { return d }
+func (echo) AreaEntered(e model.AreaEntered) any           { return e }
+func (echo) AttackUsed(e model.AttackUsed) any             { return e }
+func (echo) SkillUsed(e model.SkillUsed) any               { return e }
+func (echo) MobAttacked(e model.MobAttacked) any           { return e }
+func (echo) Died(e model.Died) any                         { return e }
+func (echo) Respawned(e model.Respawned) any               { return e }
+func (echo) ExpGained(e model.ExpGained) any               { return e }
+func (echo) InventoryChanged(e model.InventoryChanged) any { return e }
+func (echo) WalletChanged(e model.WalletChanged) any       { return e }
+func (echo) Enhanced(e model.Enhanced) any                 { return e }
+func (echo) MarketSold(e model.MarketSold) any             { return e }
+func (echo) Loot(e model.Loot) any                         { return e }
+func (echo) PiecesAdded(e model.PiecesAdded) any           { return e }
+func (echo) NpcDialog(e model.NpcDialog) any               { return e }
+func (echo) TradeInvited(e model.TradeInvited) any         { return e }
+func (echo) TradeState(e model.TradeState) any             { return e }
+func (echo) TradeEnded(e model.TradeEnded) any             { return e }

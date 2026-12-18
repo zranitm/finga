@@ -179,9 +179,16 @@ func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
 		FreeResetUsed: true,
 		PaidResets:    p.Points.PaidResets + 1,
 	}
-	p.private = append(
-		p.private,
-		model.WalletChanged{Balance: charge.Balance, Delta: charge.Delta, Cause: "reset", Revision: charge.Revision},
+	i.only(
+		p,
+		i.deps.Push.WalletChanged(
+			model.WalletChanged{
+				Balance:  charge.Balance,
+				Delta:    charge.Delta,
+				Cause:    "reset",
+				Revision: charge.Revision,
+			},
+		),
 	)
 	i.restat(p)
 	i.checkpoint(p)

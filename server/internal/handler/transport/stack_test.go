@@ -45,7 +45,6 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
-	worldmodel "finga/internal/model/world"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
@@ -1238,18 +1237,6 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 			if len(d.Pouches) != 1 || !proto.Equal(d.Pouches[0], want) || !slices.Equal(d.PouchesGone, []uint32{2}) {
 				t.Fatalf("delta %+v, want the box %v and pouch 2 gone", d, want)
 			}
-			h.world.push(
-				aylaID,
-				13,
-				world.Loot{
-					Kind:      world.LootTaken,
-					MapID:     "forest",
-					Pouch:     1,
-					Owner:     aylaID,
-					OwnerName: "Ayla",
-					Items:     []world.LootItem{{Template: "slime_gel", Quantity: 2}},
-				},
-			)
 			loot := &clientv1.Loot{
 				Kind:      clientv1.LootKind_LOOT_KIND_TAKEN,
 				MapId:     "forest",
@@ -1258,14 +1245,15 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				OwnerName: "Ayla",
 				Items:     []*clientv1.LootItem{{Template: "slime_gel", Quantity: 2}},
 			}
+			h.world.push(aylaID, 13, loot)
 			if l := c.expect("Loot"); l.Tick == 0 || !proto.Equal(l.Data.(*clientv1.Loot), loot) {
 				t.Fatalf("loot %+v, want %v", l, loot)
 			}
-			h.world.push(aylaID, 14, world.InventoryChanged{Revision: 6, Slots: []world.Slot{
+			h.world.push(aylaID, 14, &clientv1.InventoryChanged{Revision: 6, Slots: []*clientv1.InventorySlot{
 				{
 					Tab:  "etc",
 					Slot: 1,
-					Item: &world.SlotItem{ID: kernel.NewItemID(), Template: "slime_gel", Quantity: 2},
+					Item: &clientv1.ItemView{ItemId: kernel.NewItemID().String(), Template: "slime_gel", Quantity: 2},
 				},
 			}})
 			ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
@@ -1349,17 +1337,17 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			}
 		})
 		part(t, "the world's InventoryChanged carries the equip slots and rolls, and StatsChanged the sheet", func() {
-			h.world.push(aylaID, 20, world.InventoryChanged{
+			h.world.push(aylaID, 20, &clientv1.InventoryChanged{
 				Revision: 5,
-				Slots:    []world.Slot{{Tab: "equip", Slot: 2}},
-				Equipment: []world.EquipSlot{
+				Slots:    []*clientv1.InventorySlot{{Tab: "equip", Slot: 2}},
+				Equipment: []*clientv1.EquipSlot{
 					{
-						Slot: "hat",
-						Item: &world.SlotItem{
-							ID:       leatherCap.ID,
+						EquipSlot: "hat",
+						Item: &clientv1.ItemView{
+							ItemId:   leatherCap.ID.String(),
 							Template: "leather_cap",
 							Quantity: 1,
-							Stats:    &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30},
+							Stats:    &clientv1.ItemStats{PhysicalDefense: 3, MaxHp: 30},
 						},
 					},
 				},
@@ -1387,21 +1375,21 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				t.Fatalf("stats changed %+v at tick %d", sc, m.Tick)
 			}
 			// Then the cap comes off into the slot asked for: the item goes back in a tab, the equip slot empties.
-			h.world.push(aylaID, 21, world.InventoryChanged{
+			h.world.push(aylaID, 21, &clientv1.InventoryChanged{
 				Revision: 6,
-				Slots: []world.Slot{
+				Slots: []*clientv1.InventorySlot{
 					{
 						Tab:  "equip",
 						Slot: 7,
-						Item: &world.SlotItem{
-							ID:       leatherCap.ID,
+						Item: &clientv1.ItemView{
+							ItemId:   leatherCap.ID.String(),
 							Template: "leather_cap",
 							Quantity: 1,
-							Stats:    &progression.ItemStats{PhysicalDefense: 3},
+							Stats:    &clientv1.ItemStats{PhysicalDefense: 3},
 						},
 					},
 				},
-				Equipment: []world.EquipSlot{{Slot: "hat"}},
+				Equipment: []*clientv1.EquipSlot{{EquipSlot: "hat"}},
 			})
 			ic = c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
 			if len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "hat" || ic.Equipment[0].Item != nil ||
@@ -1584,25 +1572,38 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 		)
 		part(t, "a trade's events reach the client with both sides, their items and gold", func() {
 			trade := uuidv7.New()
-			h.world.push(aylaID, 40, world.TradeInvited{Trade: trade, From: brunoID, Name: "Bob", Expires: 900})
+			h.world.push(
+				aylaID,
+				40,
+				&clientv1.TradeInvited{
+					TradeId:     trade.String(),
+					FromId:      brunoID.String(),
+					FromName:    "Bob",
+					ExpiresTick: 900,
+				},
+			)
 			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() ||
 				e.GetFromId() != brunoID.String() ||
 				e.GetFromName() != "Bob" ||
 				e.GetExpiresTick() != 900 {
 				t.Fatalf("invited %+v", e)
 			}
-			h.world.push(aylaID, 41, world.TradeState{Trade: trade, Open: true, Sides: [2]world.TradeSide{
-				{
-					Character: brunoID,
-					Name:      "Bob",
-					Items: []worldmodel.TradeItem{
-						{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3},
+			h.world.push(
+				aylaID,
+				41,
+				&clientv1.TradeState{TradeId: trade.String(), Open: true, Sides: []*clientv1.TradeSide{
+					{
+						CharacterId: brunoID.String(),
+						Name:        "Bob",
+						Items: []*clientv1.ItemView{
+							{ItemId: sword.ID.String(), Template: "iron_sword", Quantity: 1, Enhancement: 3},
+						},
+						Gold:   20,
+						Locked: true,
 					},
-					Gold:   20,
-					Locked: true,
-				},
-				{Character: aylaID, Name: "Ayla", Confirmed: true},
-			}})
+					{CharacterId: aylaID.String(), Name: "Ayla", Confirmed: true},
+				}},
+			)
 			st := c.expect("TradeState").Data.(*clientv1.TradeState)
 			if st.GetTradeId() != trade.String() || !st.GetOpen() || len(st.GetSides()) != 2 ||
 				st.Sides[0].GetName() != "Bob" ||
@@ -1619,7 +1620,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				why  world.TradeEnd
 				want clientv1.TradeEnd
 			}{{"done", clientv1.TradeEnd_TRADE_END_DONE}, {"cancelled", clientv1.TradeEnd_TRADE_END_CANCELLED}, {"expired", clientv1.TradeEnd_TRADE_END_EXPIRED}, {"combat", clientv1.TradeEnd_TRADE_END_COMBAT}, {"died", clientv1.TradeEnd_TRADE_END_DIED}, {"left", clientv1.TradeEnd_TRADE_END_LEFT}, {"apart", clientv1.TradeEnd_TRADE_END_APART}} {
-				h.world.push(aylaID, 42, world.TradeEnded{Trade: trade, Reason: r.why})
+				h.world.push(aylaID, 42, &clientv1.TradeEnded{TradeId: trade.String(), Reason: r.want})
 				if e := c.expect("TradeEnded").Data.(*clientv1.TradeEnded); e.GetReason() != r.want ||
 					e.GetTradeId() != trade.String() {
 					t.Fatalf("ended %+v; want %v", e, r.want)
@@ -1648,13 +1649,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			},
 		)
 		part(t, "the world's Enhanced reaches the client with its chances and rolls", func() {
-			roll := 2
+			roll := int32(2)
 			h.world.push(
 				aylaID,
 				30,
-				world.Enhanced{
-					Item:        sword.ID,
-					Result:      "broken",
+				&clientv1.Enhanced{
+					ItemId:      sword.ID.String(),
+					Result:      clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
 					From:        11,
 					To:          11,
 					Chance:      30,
@@ -1677,7 +1678,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			h.world.push(
 				aylaID,
 				31,
-				world.Enhanced{Item: sword.ID, Result: "succeeded", From: 0, To: 1, Chance: 100, Roll: 7},
+				&clientv1.Enhanced{
+					ItemId: sword.ID.String(),
+					Result: clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
+					To:     1,
+					Chance: 100,
+					Roll:   7,
+				},
 			)
 			if e := c.expect("Enhanced").Data.(*clientv1.Enhanced); e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED ||
 				e.BreakRoll != nil ||
@@ -3782,18 +3789,6 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 			}
 		})
 		part(t, "the dialog and a changed quest reach the client", func() {
-			h.world.push(aylaID, 20, world.NpcDialog{
-				NPC: "town_guide",
-				Gives: []world.QuestOffer{
-					{Quest: "slime_cleanup", State: world.OfferFinished},
-					{
-						Quest: "sticky_samples",
-						State: world.OfferUnmet,
-						Unmet: world.Unmet{Level: 2, Class: "warrior", Quests: []string{"slime_cleanup"}},
-					},
-				},
-				Takes: []world.QuestTurnIn{{Quest: "sticky_samples", Ready: true}},
-			})
 			wantDialog := &clientv1.NpcDialog{
 				NpcId: "town_guide",
 				Gives: []*clientv1.QuestOffer{
@@ -3810,6 +3805,7 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				},
 				Takes: []*clientv1.QuestTurnIn{{QuestId: "sticky_samples", Ready: true}},
 			}
+			h.world.push(aylaID, 20, wantDialog)
 			if d := c.expect("NpcDialog"); !proto.Equal(d.Data.(*clientv1.NpcDialog), wantDialog) {
 				t.Fatalf("dialog %v, want %v", d.Data, wantDialog)
 			}

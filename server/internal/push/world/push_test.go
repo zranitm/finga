@@ -9,15 +9,33 @@ import (
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/kernel"
+	"finga/internal/model/progression"
+	"finga/internal/model/sim"
 	"finga/pkg/copytest"
 
 	"google.golang.org/protobuf/proto"
 )
 
-// enums take a valid value of their own, as an unknown one reads as the zero one; no event here holds one.
-var enums = map[reflect.Type]any{}
+// worldEnums take a valid value of their own, as an unknown one reads as the zero one; the maps between them have their own tests.
+var worldEnums = map[reflect.Type]any{
+	reflect.TypeFor[world.LootKind]():           world.LootLeft,
+	reflect.TypeFor[world.PouchKind]():          world.PouchBox,
+	reflect.TypeFor[world.QuestChange]():        world.QuestHandedIn,
+	reflect.TypeFor[world.QuestStatus]():        world.QuestFinished,
+	reflect.TypeFor[world.OfferState]():         world.OfferUnmet, // so the conditions it lacks go too
+	reflect.TypeFor[world.ConditionKind]():      world.ConditionSkill,
+	reflect.TypeFor[world.MobPose]():            world.Down,
+	reflect.TypeFor[world.TeleportCancel]():     world.TeleportHit,
+	reflect.TypeFor[world.MatchPhase]():         world.PhaseResult,
+	reflect.TypeFor[world.PieceCause]():         world.PieceFromFeat,
+	reflect.TypeFor[world.TradeRefusalReason](): world.RefusedNotEnoughGold,
+}
+
+// enumMapped is why an enum's value is no copy: the wire's enum is numbered by its own.
+const enumMapped = "the enum's own map: TestEachWorldEnumKeepsItsName"
 
 // named adds to m the renames of every field of in the wire message out names by another case (HP, Hp), at any depth, so a row names only the real differences.
 func named[In, Out any](m copytest.Match) copytest.Match {
@@ -44,6 +62,12 @@ func named[In, Out any](m copytest.Match) copytest.Match {
 				walk(f.Type, out, inPath, outPath)
 				continue
 			}
+			if f.Name == "State" &&
+				f.Type == reflect.TypeFor[sim.State]() { // the movement state lies flat in the wire's view
+				m.Renames[ip] = outPath
+				walk(f.Type, out, ip, outPath)
+				continue
+			}
 			g, ok := out.FieldByNameFunc(
 				func(n string) bool { return token.IsExported(n) && strings.EqualFold(n, f.Name) },
 			)
@@ -53,6 +77,14 @@ func named[In, Out any](m copytest.Match) copytest.Match {
 			op := join(outPath, g.Name)
 			if r, set := m.Renames[ip]; set {
 				op = r
+			}
+			ft := f.Type
+			if ft.Kind() == reflect.Pointer {
+				ft = ft.Elem()
+			}
+			if _, isEnum := worldEnums[ft]; isEnum {
+				m.Skip[ip], m.Computed[op] = enumMapped, enumMapped
+				continue
 			}
 			if _, set := m.Renames[ip]; !set && ip != op {
 				m.Renames[ip] = op
@@ -77,7 +109,7 @@ func match() copytest.Match {
 		Renames:  map[string]string{},
 		Skip:     map[string]string{},
 		Computed: map[string]string{},
-		Enums:    enums,
+		Enums:    worldEnums,
 	}
 }
 
@@ -120,6 +152,71 @@ func TestEveryPushedEventKeepsItsValues(t *testing.T) {
 		},
 		"MobAttacked": func() []string {
 			return named[world.MobAttacked, clientv1.MobAttacked](match()).Diff(mobAttacked)
+		},
+		"PiecesAdded": func() []string {
+			m := match()
+			m.Renames["Pieces"] = "Pieces.Id"
+			m.Skip["Cause"] = "each piece names it: TestPiecesAddedNamesEachPieceAndItsCause"
+			m.Computed["Pieces.Cause"] = "the cause's name: TestPiecesAddedNamesEachPieceAndItsCause"
+			return named[world.PiecesAdded, clientv1.PiecesAdded](m).Diff(piecesAdded)
+		},
+		"WalletChanged": func() []string {
+			m := match()
+			m.Renames["Balance"] = "Gold"
+			return named[world.WalletChanged, clientv1.WalletChanged](m).Diff(walletChanged)
+		},
+		"Enhanced": func() []string {
+			m := match()
+			m.Renames["Item"] = "ItemId"
+			m.Skip["Result"], m.Computed["Result"] = enumMapped, enumMapped // by name: TestEnhancedResultsReachTheClientByName
+			return named[world.Enhanced, clientv1.Enhanced](m).Diff(enhanced)
+		},
+		"TradeInvited": func() []string {
+			m := match()
+			m.Renames["Trade"], m.Renames["From"], m.Renames["Name"], m.Renames["Expires"] = "TradeId", "FromId", "FromName", "ExpiresTick"
+			return named[world.TradeInvited, clientv1.TradeInvited](m).Diff(tradeInvited)
+		},
+		"TradeState": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"Trade": "TradeId", "Sides.Character": "Sides.CharacterId", "Sides.Items.ID": "Sides.Items.ItemId", "Refused.Character": "Refused.CharacterId"})
+			m.Skip["Refused.Reason"], m.Computed["Refused.Reason"] = enumMapped, enumMapped // by name: TestTradeRefusalsReachTheClientByName
+			for f, w := range map[string]string{"STR": "Str", "DEX": "Dex", "INT": "Int", "AGI": "Agi", "VIT": "Vit", "MaxHP": "MaxHp", "HPRegen": "HpRegen"} {
+				m.Renames["Sides.Items.Stats."+f] = "Sides.Items.Stats." + w
+			}
+			for _, f := range []string{"Sides.Items.Tab", "Sides.Items.Slot"} {
+				m.Computed[f] = "an offered item sits in no slot"
+			}
+			return named[world.TradeState, clientv1.TradeState](m).Diff(tradeState)
+		},
+		"TradeEnded": func() []string {
+			m := match()
+			m.Renames["Trade"] = "TradeId"
+			m.Skip["Reason"], m.Computed["Reason"] = enumMapped, enumMapped // by name: TestTradeEndsReachTheClientByName
+			return named[world.TradeEnded, clientv1.TradeEnded](m).Diff(tradeEnded)
+		},
+		"MarketSold": func() []string {
+			m := match()
+			m.Renames["Balance"] = "Gold"
+			return named[world.MarketSold, clientv1.MarketSold](m).Diff(marketSold)
+		},
+		"Loot": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"Pouch": "PouchId", "Owner": "OwnerId", "Items": "Items"})
+			return named[world.Loot, clientv1.Loot](m).Diff(loot)
+		},
+		"InventoryChanged": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"Slots.Item.ID": "Slots.Item.ItemId", "Equipment.Slot": "Equipment.EquipSlot", "Equipment.Item.ID": "Equipment.Item.ItemId", "Slots.Item.Template": "Slots.Item.Template"})
+			with(m.Computed, map[string]string{
+				"Slots.Item.Tab": "the slot's own tab: TestAnItemNamesTheSlotItSitsIn", "Slots.Item.Slot": "the slot's own index: TestAnItemNamesTheSlotItSitsIn",
+				"Equipment.Item.Tab": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn", "Equipment.Item.Slot": "a worn item is in no tab: TestAnItemNamesTheSlotItSitsIn",
+			})
+			return named[world.InventoryChanged, clientv1.InventoryChanged](m).Diff(inventoryChanged)
+		},
+		"NpcDialog": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"NPC": "NpcId", "Gives.Quest": "Gives.QuestId", "Takes.Quest": "Takes.QuestId", "Promotion.Conditions.ID": "Promotion.Conditions.Id"})
+			return named[world.NpcDialog, clientv1.NpcDialog](m).Diff(npcDialog)
 		},
 		"Damage": func() []string {
 			m := match()
@@ -292,6 +389,351 @@ func TestASkillsLockNamesItsMobOrNothing(t *testing.T) {
 	} {
 		if got := skillUsed(world.SkillUsed{Caster: player, Skill: "strike", Target: c.lock}).Target; got != c.want {
 			t.Errorf("lock %+v went out as %q, want %q", c.lock, got, c.want)
+		}
+	}
+}
+
+// An item in a changed slot names that slot's tab and index; a worn one names none.
+func TestAnItemNamesTheSlotItSitsIn(t *testing.T) {
+	changed := inventoryChanged(world.InventoryChanged{
+		Slots: []world.Slot{
+			{Tab: "use", Slot: 4, Item: &world.SlotItem{Template: "red_potion", Quantity: 3}},
+			{Tab: "equip", Slot: 7, Item: &world.SlotItem{Template: "knight_sword", Quantity: 1}},
+		},
+		Equipment: []world.EquipSlot{{Slot: "weapon", Item: &world.SlotItem{Template: "wooden_sword", Quantity: 1}}},
+	})
+	if len(changed.Slots) != 2 || len(changed.Equipment) != 1 {
+		t.Fatalf("became %+v", changed)
+	}
+	for _, s := range changed.Slots {
+		if s.Item.Tab != s.Tab || s.Item.Slot != s.Slot {
+			t.Errorf("the item in %s %d names %s %d", s.Tab, s.Slot, s.Item.Tab, s.Item.Slot)
+		}
+	}
+	if w := changed.Equipment[0].Item; w.Tab != "" || w.Slot != 0 {
+		t.Errorf("a worn item names %s %d", w.Tab, w.Slot)
+	}
+}
+
+// An offer the player may take carries no conditions, as world.v1 left them unset.
+func TestOnlyAnUnmetOfferNamesItsConditions(t *testing.T) {
+	d := npcDialog(world.NpcDialog{NPC: "elder", Gives: []world.QuestOffer{
+		{Quest: "rats", State: world.OfferAvailable, Unmet: world.Unmet{Level: 9}},
+		{Quest: "wolves", State: world.OfferUnmet, Unmet: world.Unmet{Level: 9, Class: "warrior"}},
+	}})
+	if u := d.Gives[1].Unmet; d.Gives[0].Unmet != nil || u.Level != 9 || u.Class != "warrior" {
+		t.Fatalf("offers %+v", d.Gives)
+	}
+}
+
+// A trainer's promotion names each condition by its kind, as the client words it.
+func TestEachPromotionConditionKeepsItsKind(t *testing.T) {
+	d := npcDialog(
+		world.NpcDialog{NPC: "trainer", Promotion: &world.PromotionOffer{Class: "knight", Conditions: []world.Condition{
+			{Kind: world.ConditionLevel, Need: 10, Have: 3},
+			{Kind: world.ConditionStat, ID: "str", Need: 20, Have: 12},
+			{Kind: world.ConditionSkill, ID: "strike", Need: 5, Have: 5},
+			{Kind: world.ConditionQuest, ID: "slime_cleanup", Need: 1, Have: 0},
+		}}},
+	)
+	if d.Promotion == nil || d.Promotion.Class != "knight" || len(d.Promotion.Conditions) != 4 {
+		t.Fatalf("got %+v, want knight with four conditions", d.Promotion)
+	}
+	for i, want := range []clientv1.PromotionConditionKind{
+		clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_LEVEL, clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_STAT,
+		clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_SKILL, clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_QUEST,
+	} {
+		if got := d.Promotion.Conditions[i]; got.Kind != want {
+			t.Errorf("condition %d is %v, want %v", i, got.Kind, want)
+		}
+	}
+}
+
+// A PiecesAdded tells of each piece with what gave it, by the item module's name for the cause; an unknown cause names none.
+func TestPiecesAddedNamesEachPieceAndItsCause(t *testing.T) {
+	for cause, want := range map[world.PieceCause]string{world.PieceFromQuest: "quest", world.PieceFromFeat: "feat", world.PieceCause(9): ""} {
+		got := piecesAdded(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: cause})
+		if len(got.Pieces) != 2 || got.Pieces[0].Id != "bronze_sword" || got.Pieces[1].Id != "bronze_knife" ||
+			got.Pieces[0].Cause != want ||
+			got.Pieces[1].Cause != want {
+			t.Errorf("cause %d: %+v", cause, got)
+		}
+	}
+}
+
+// The causes a world event names a piece by are the item module's names for them: the handler may not import the item module, so the test holds them to it.
+func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
+	if pieceCauses[world.PieceFromQuest] != item.PieceFromQuest ||
+		pieceCauses[world.PieceFromFeat] != item.PieceFromFeat {
+		t.Fatalf("the causes are %v, the item module's %q and %q", pieceCauses, item.PieceFromQuest, item.PieceFromFeat)
+	}
+}
+
+// A forge try's result reaches the client as its enum, each of the three, and an unknown one as unspecified.
+func TestEnhancedResultsReachTheClientByName(t *testing.T) {
+	for result, want := range map[string]clientv1.EnhanceResult{
+		"succeeded": clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
+		"failed":    clientv1.EnhanceResult_ENHANCE_RESULT_FAILED,
+		"broken":    clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
+		"":          clientv1.EnhanceResult_ENHANCE_RESULT_UNSPECIFIED,
+	} {
+		if got := enhanced(world.Enhanced{Result: result}).GetResult(); got != want {
+			t.Errorf("%q reaches the client as %v; want %v", result, got, want)
+		}
+	}
+}
+
+func TestTradeRefusalsReachTheClientByName(t *testing.T) {
+	who := kernel.NewCharacterID()
+	for why, want := range map[world.TradeRefusalReason]clientv1.TradeRefusalReason{
+		world.RefusedEquipTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_EQUIP_TAB_FULL, world.RefusedUseTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_USE_TAB_FULL,
+		world.RefusedEtcTabFull: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_ETC_TAB_FULL, world.RefusedNotEnoughGold: clientv1.TradeRefusalReason_TRADE_REFUSAL_REASON_NOT_ENOUGH_GOLD,
+	} {
+		got := tradeState(world.TradeState{Refused: &world.TradeRefusal{Character: who, Reason: why}}).GetRefused()
+		if got.GetReason() != want || got.GetCharacterId() != who.String() {
+			t.Errorf(
+				"%s reached the client as %v for %v; want %v for %v",
+				why,
+				got.GetReason(),
+				got.GetCharacterId(),
+				want,
+				who,
+			)
+		}
+	}
+	if tradeState(world.TradeState{}).GetRefused() != nil {
+		t.Error("a state with no refusal carries one")
+	}
+}
+
+func TestTradeEndsReachTheClientByName(t *testing.T) {
+	for why, want := range map[world.TradeEnd]clientv1.TradeEnd{
+		"done": clientv1.TradeEnd_TRADE_END_DONE, "cancelled": clientv1.TradeEnd_TRADE_END_CANCELLED, "expired": clientv1.TradeEnd_TRADE_END_EXPIRED,
+		"combat": clientv1.TradeEnd_TRADE_END_COMBAT, "died": clientv1.TradeEnd_TRADE_END_DIED, "left": clientv1.TradeEnd_TRADE_END_LEFT, "apart": clientv1.TradeEnd_TRADE_END_APART,
+	} {
+		if got := tradeEnded(world.TradeEnded{Reason: why}).GetReason(); got != want {
+			t.Errorf("%s reached the client as %v; want %v", why, got, want)
+		}
+	}
+}
+
+// Each loot kind and offer state reaches the client as its own; one the wire doesn't know reads as unspecified.
+func TestEachMovedEnumKeepsItsName(t *testing.T) {
+	for kind, want := range map[world.LootKind]clientv1.LootKind{world.LootTaken: clientv1.LootKind_LOOT_KIND_TAKEN, world.LootLeft: clientv1.LootKind_LOOT_KIND_LEFT, world.LootKind(9): 0} {
+		if got := loot(world.Loot{Kind: kind}).Kind; got != want {
+			t.Errorf("loot kind %d: %v, want %v", kind, got, want)
+		}
+	}
+	for state, want := range map[world.OfferState]clientv1.QuestOfferState{
+		world.OfferAvailable: clientv1.QuestOfferState_QUEST_OFFER_STATE_AVAILABLE, world.OfferActive: clientv1.QuestOfferState_QUEST_OFFER_STATE_ACTIVE,
+		world.OfferFinished: clientv1.QuestOfferState_QUEST_OFFER_STATE_FINISHED, world.OfferUnmet: clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET, world.OfferState(9): 0,
+	} {
+		d := npcDialog(world.NpcDialog{Gives: []world.QuestOffer{{Quest: "q", State: state}}})
+		if len(d.Gives) != 1 || d.Gives[0].State != want {
+			t.Errorf("offer state %d: %+v, want %v", state, d.Gives, want)
+		}
+	}
+}
+
+// Each item, loot, quest and trade event is the client's message, with the values the wire names by their own.
+func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
+	p2 := kernel.NewCharacterID()
+	itemID1, _ := kernel.ParseItemID("00000000-0000-7000-8000-0000000000a1")
+	itemID2, _ := kernel.ParseItemID("00000000-0000-7000-8000-0000000000a2")
+	bowRoll := &progression.ItemStats{
+		STR: 1, DEX: 2, INT: 3, AGI: 4, VIT: 5, PhysicalAttack: 6, MagicAttack: 7, PhysicalDefense: 8, MagicDefense: 9,
+		MaxHP: 10, Accuracy: 11, Evasion: 12, CritRate: 13, CritDamage: 14, Penetration: 15, HPRegen: 16,
+		CooldownSpeed: 17, MoveSpeed: 18,
+	}
+	wireBowRoll := &clientv1.ItemView{
+		ItemId:   itemID2.String(),
+		Template: "short_bow",
+		Quantity: 1,
+		Stats: &clientv1.ItemStats{
+			Str:             1,
+			Dex:             2,
+			Int:             3,
+			Agi:             4,
+			Vit:             5,
+			PhysicalAttack:  6,
+			MagicAttack:     7,
+			PhysicalDefense: 8,
+			MagicDefense:    9,
+			MaxHp:           10,
+			Accuracy:        11,
+			Evasion:         12,
+			CritRate:        13,
+			CritDamage:      14,
+			Penetration:     15,
+			HpRegen:         16,
+			CooldownSpeed:   17,
+			MoveSpeed:       18,
+		},
+	}
+	for _, c := range []struct {
+		got  any
+		want proto.Message
+	}{
+		{
+			New().PiecesAdded(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: world.PieceFromQuest}),
+			&clientv1.PiecesAdded{
+				Pieces: []*clientv1.AddedPiece{
+					{Id: "bronze_sword", Cause: "quest"},
+					{Id: "bronze_knife", Cause: "quest"},
+				},
+			},
+		},
+		{
+			New().InventoryChanged(world.InventoryChanged{
+				Revision: 5,
+				Slots: []world.Slot{
+					{Tab: "etc", Slot: 1},
+					{Tab: "etc", Slot: 2, Item: &world.SlotItem{ID: itemID1, Template: "slime_gel", Quantity: 3}},
+				},
+			}),
+			&clientv1.InventoryChanged{
+				Revision: 5,
+				Slots: []*clientv1.InventorySlot{
+					{Tab: "etc", Slot: 1},
+					{
+						Tab:  "etc",
+						Slot: 2,
+						Item: &clientv1.ItemView{
+							ItemId:   itemID1.String(),
+							Template: "slime_gel",
+							Tab:      "etc",
+							Slot:     2,
+							Quantity: 3,
+						},
+					},
+				},
+			},
+		},
+		{
+			New().InventoryChanged(world.InventoryChanged{
+				Revision: 6,
+				Slots:    []world.Slot{{Tab: "equip", Slot: 0}},
+				Equipment: []world.EquipSlot{
+					{
+						Slot: "weapon",
+						Item: &world.SlotItem{ID: itemID2, Template: "short_bow", Quantity: 1, Stats: bowRoll},
+					},
+					{Slot: "hat"},
+				},
+			}),
+			&clientv1.InventoryChanged{
+				Revision:  6,
+				Slots:     []*clientv1.InventorySlot{{Tab: "equip", Slot: 0}},
+				Equipment: []*clientv1.EquipSlot{{EquipSlot: "weapon", Item: wireBowRoll}, {EquipSlot: "hat"}},
+			},
+		},
+		{
+			New().Loot(world.Loot{
+				Kind:      world.LootTaken,
+				MapID:     "forest",
+				Pouch:     7,
+				Owner:     p2,
+				OwnerName: "Robin",
+				Items: []world.LootItem{
+					{Template: "slime_gel", Quantity: 2},
+					{Template: "red_potion", Quantity: 1},
+				},
+			}),
+			&clientv1.Loot{
+				Kind:      clientv1.LootKind_LOOT_KIND_TAKEN,
+				MapId:     "forest",
+				PouchId:   7,
+				OwnerId:   p2.String(),
+				OwnerName: "Robin",
+				Items: []*clientv1.LootItem{
+					{Template: "slime_gel", Quantity: 2},
+					{Template: "red_potion", Quantity: 1},
+				},
+			},
+		},
+		{
+			New().Loot(world.Loot{Kind: world.LootLeft, Pouch: 9, Owner: p2}),
+			&clientv1.Loot{
+				Kind:    clientv1.LootKind_LOOT_KIND_LEFT,
+				PouchId: 9,
+				OwnerId: p2.String(),
+				Items:   []*clientv1.LootItem{},
+			},
+		},
+		{
+			New().NpcDialog(world.NpcDialog{NPC: "town_guide", Gives: []world.QuestOffer{
+				{
+					Quest: "a",
+					State: world.OfferAvailable,
+				},
+				{Quest: "b", State: world.OfferActive},
+				{Quest: "c", State: world.OfferFinished},
+				{
+					Quest: "d",
+					State: world.OfferUnmet,
+					Unmet: world.Unmet{Level: 5, Class: "thief", Quests: []string{"a"}},
+				},
+			}, Takes: []world.QuestTurnIn{{Quest: "b", Ready: true}, {Quest: "e"}}}),
+			&clientv1.NpcDialog{NpcId: "town_guide", Gives: []*clientv1.QuestOffer{
+				{
+					QuestId: "a",
+					State:   clientv1.QuestOfferState_QUEST_OFFER_STATE_AVAILABLE,
+				},
+				{QuestId: "b", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_ACTIVE},
+				{QuestId: "c", State: clientv1.QuestOfferState_QUEST_OFFER_STATE_FINISHED},
+				{
+					QuestId: "d",
+					State:   clientv1.QuestOfferState_QUEST_OFFER_STATE_CONDITIONS_UNMET,
+					Unmet:   &clientv1.QuestConditions{Level: 5, Class: "thief", Quests: []string{"a"}},
+				},
+			}, Takes: []*clientv1.QuestTurnIn{{QuestId: "b", Ready: true}, {QuestId: "e"}}},
+		},
+		{
+			New().NpcDialog(world.NpcDialog{
+				NPC: "warrior_trainer",
+				Promotion: &world.PromotionOffer{Class: "warrior", Conditions: []world.Condition{
+					{
+						Kind: world.ConditionLevel,
+						Need: 10,
+						Have: 9,
+					},
+					{Kind: world.ConditionStat, ID: "str", Need: 30, Have: 30},
+					{
+						Kind: world.ConditionSkill,
+						ID:   "strike",
+						Need: 10,
+						Have: 4,
+					},
+					{Kind: world.ConditionQuest, ID: "warriors_trial", Need: 1},
+				}},
+			}),
+			&clientv1.NpcDialog{
+				NpcId: "warrior_trainer",
+				Promotion: &clientv1.PromotionOffer{Class: "warrior", Conditions: []*clientv1.PromotionCondition{
+					{Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_LEVEL, Need: 10, Have: 9},
+					{
+						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_STAT,
+						Id:   "str",
+						Need: 30,
+						Have: 30,
+					},
+					{
+						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_SKILL,
+						Id:   "strike",
+						Need: 10,
+						Have: 4,
+					},
+					{
+						Kind: clientv1.PromotionConditionKind_PROMOTION_CONDITION_KIND_QUEST,
+						Id:   "warriors_trial",
+						Need: 1,
+					},
+				}},
+			},
+		},
+	} {
+		if m, ok := c.got.(proto.Message); !ok || !proto.Equal(m, c.want) {
+			t.Errorf("sent %v, want %v", c.got, c.want)
 		}
 	}
 }

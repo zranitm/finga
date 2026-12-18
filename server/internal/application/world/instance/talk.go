@@ -46,7 +46,7 @@ func (i *Instance) talk(m talkMsg) {
 	if offer, ok := promotions.Offer(i.data, npc, i.promotionOf(p)); ok {
 		d.Promotion = &offer
 	}
-	p.private = append(p.private, d)
+	i.only(p, i.deps.Push.NpcDialog(d))
 	m.done <- nil
 }
 

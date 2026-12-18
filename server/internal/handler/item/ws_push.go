@@ -7,6 +7,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
+	"finga/internal/wire"
 )
 
 // piecesAdded is the wardrobe piece an item gave the account, which the add-to-wardrobe command tells the connection of, as a grant's would be.
@@ -72,7 +73,7 @@ func itemView(it item.Item) *clientv1.ItemView {
 		Tab:         string(it.Tab),
 		Slot:        int32(it.Slot),
 		Quantity:    int32(it.Quantity),
-		Stats:       transport.ItemStats(it.Stats),
+		Stats:       wire.ItemStats(it.Stats),
 		Enhancement: int32(it.Enhancement),
 	} //nolint:gosec // a slot and a stack are small
 }
