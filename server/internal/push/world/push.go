@@ -2,11 +2,11 @@
 package world
 
 import (
-	"finga/pkg/wsconn"
 	"strconv"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
+	"finga/pkg/wsconn"
 )
 
 // Push is the world's Push, and the cut of a frame for each of its recipients.

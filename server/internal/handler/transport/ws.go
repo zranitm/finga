@@ -3,6 +3,7 @@ package transport
 import (
 	"errors"
 	application "finga/internal/application/account"
+	"finga/internal/wire"
 	"log/slog"
 	"net/http"
 	"time"
@@ -40,7 +41,7 @@ type Server struct {
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	receive      *Receiver
-	encoders     *Encoders
+	welcomes     *wire.Welcomes
 }
 
 // Connection is one socket's receiving side and its session: the state wsconn hands back to each callback.
@@ -49,9 +50,14 @@ type Connection struct {
 	session *application.Connection
 }
 
-// NewServer serves gw's connections: each message is routed as routes say, and each push is written as encoders say; it fails if two routes take a message, or the Welcome has no encoder.
-func NewServer(gw *application.Commands, opts ServerOptions, encoders *Encoders, routes ...Routes) (*Server, error) {
-	if err := encoders.Complete(); err != nil {
+// NewServer serves gw's connections: each message is routed as routes say, and each Welcome is built from welcomes; it fails if two routes take a message, or the Welcome has no section.
+func NewServer(
+	gw *application.Commands,
+	opts ServerOptions,
+	welcomes *wire.Welcomes,
+	routes ...Routes,
+) (*Server, error) {
+	if err := welcomes.Complete(); err != nil {
 		return nil, err
 	}
 	receive, err := NewReceiver(
@@ -70,7 +76,7 @@ func NewServer(gw *application.Commands, opts ServerOptions, encoders *Encoders,
 	if err != nil {
 		return nil, err
 	}
-	return &Server{gw: gw, subprotocols: protocol.Subprotocols(), opts: opts, encoders: encoders, receive: receive}, nil
+	return &Server{gw: gw, subprotocols: protocol.Subprotocols(), opts: opts, welcomes: welcomes, receive: receive}, nil
 }
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
@@ -89,7 +95,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := NewOutbox(c, h.opts.Observer, h.opts.Logger, h.encoders)
+	out := NewOutbox(c, h.opts.Observer, h.opts.Logger, h.welcomes)
 	s := h.gw.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }

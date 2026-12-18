@@ -57,13 +57,14 @@ type transportModules struct {
 	}
 }
 
-// buildTransport adds the players' side to h, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods.
+// buildTransport adds the players' side to h, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; push cuts each frame for its players.
 func buildTransport(
 	ctx context.Context,
 	h *host.Host,
 	cfg config.Config,
 	errs *transport.ErrorTable,
 	mods transportModules,
+	push pushworld.Push,
 ) error {
 	public := cfg.HTTP
 	m, err := h.Module("transport")
@@ -87,7 +88,7 @@ func buildTransport(
 		mods.World,
 		log,
 		rec,
-		pushworld.New(),
+		push,
 	), adapter.NewSocial(
 		mods.Social,
 		log,
@@ -139,10 +140,6 @@ func buildTransport(
 	}
 	welcomes := wire.NewWelcomes()
 	pushaccount.Welcome(welcomes)
-	encoders, err := handlers.NewEncoders(welcomes)
-	if err != nil {
-		return fmt.Errorf("push encoders: %w", err)
-	}
 	pushitem.Welcome(welcomes)
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
@@ -157,7 +154,7 @@ func buildTransport(
 		Traces:       h.Traces,
 		Entries:      entries,
 		Errors:       errs,
-	}, encoders, handlers.Routes()...)
+	}, welcomes, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}

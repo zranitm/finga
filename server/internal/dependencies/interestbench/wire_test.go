@@ -86,7 +86,7 @@ func (k wireSink) Stream() instance.Stream { return k.w }
 func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
-	transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), transport.NewEncoders(wirepkg.NewWelcomes())).
+	transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), wirepkg.NewWelcomes()).
 		Deliver(gwmodel.Delivery{Tick: tick, Event: d})
 	b, err := protocol.ServerCodec(wsconn.Binary).Encode(conn.last)
 	if err != nil {

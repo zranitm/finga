@@ -25,6 +25,7 @@ func buildWorld(
 	characters *character.Module,
 	items *item.Module,
 	parties *social.Module,
+	push pushworld.Push,
 ) (*world.Module, error) {
 	return build(ctx, h, rules, "world", noDatabase, func(p parts) (*world.Module, error) {
 		maps, err := world.New(world.Deps{
@@ -38,7 +39,7 @@ func buildWorld(
 			Config:     cfg.World,
 			Data:       data,
 			ID:         uuidv7.NewString(),
-			Push:       pushworld.New(),
+			Push:       push,
 			Ports: world.Ports{
 				Social:     adapter.NewSocial(parties, p.Panics),
 				Equipment:  adapter.NewEquipment(items),

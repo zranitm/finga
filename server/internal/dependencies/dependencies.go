@@ -7,6 +7,7 @@ import (
 
 	"finga/config"
 	"finga/internal/model/gamedata"
+	pushworld "finga/internal/push/world"
 	"finga/pkg/host"
 )
 
@@ -33,7 +34,8 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 	if err != nil {
 		return err
 	}
-	maps, err := buildWorld(ctx, h, rules, cfg, data, characters, items, parties)
+	push := pushworld.New()
+	maps, err := buildWorld(ctx, h, rules, cfg, data, characters, items, parties, push)
 	if err != nil {
 		return err
 	}
@@ -54,6 +56,7 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 			Social:    parties,
 			Pvp:       matches,
 		},
+		push,
 	); err != nil {
 		return err
 	}

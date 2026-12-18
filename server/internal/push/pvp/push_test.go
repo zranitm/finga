@@ -1,11 +1,12 @@
 package pvp
 
 import (
-	"finga/internal/application/item"
+	"reflect"
 	"testing"
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
@@ -162,5 +163,35 @@ func TestAMissedMatchKeepsItsFields(t *testing.T) {
 	}
 	if got := m.Diff(missedMatches); len(got) > 0 {
 		t.Error(got)
+	}
+}
+
+// Every method of the Push makes a message a connection can send: the client's own, which a push the outbox could not send would never be. A zero input is enough to find one that returns anything else.
+func TestEveryMethodOfThePushMakesAMessage(t *testing.T) {
+	push := New()
+	value := reflect.ValueOf(push)
+	seen := 0
+	for m := range reflect.TypeOf(push).Methods() {
+		seen++
+		args := make([]reflect.Value, 0, m.Type.NumIn()-1)
+		for k := 1; k < m.Type.NumIn(); k++ {
+			args = append(args, reflect.New(m.Type.In(k)).Elem())
+		}
+
+		got := func() (out any) {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("%s panicked on a zero input: %v", m.Name, r)
+				}
+			}()
+			return value.MethodByName(m.Name).Call(args)[0].Interface()
+		}()
+		if _, ok := got.(proto.Message); !ok {
+
+			t.Errorf("%s made a %T, which no connection can send", m.Name, got)
+		}
+	}
+	if seen == 0 {
+		t.Fatal("found no method of the Push: is the walk broken?")
 	}
 }

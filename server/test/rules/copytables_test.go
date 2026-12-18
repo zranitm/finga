@@ -1,4 +1,4 @@
-// Every event a map sends and every push the account module sends has a row in the test that checks its conversion keeps each field: one without a row could lose a field unseen.
+// Every event a map raises and every delivery the pvp and social modules make has a row in the test that checks its message keeps each field: one without a row could lose a field unseen.
 
 package rules_test
 

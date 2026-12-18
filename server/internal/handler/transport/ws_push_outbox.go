@@ -1,8 +1,8 @@
 package transport
 
 import (
+	"fmt"
 	"log/slog"
-	"reflect"
 	"strings"
 	"sync"
 
@@ -12,6 +12,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/account"
+	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -22,8 +23,6 @@ type Observer interface {
 	// WelcomeSent hears each Welcome's encoded size, kind login or rejoin.
 	WelcomeSent(kind string, bytes int)
 	SlowConsumer()
-	// Unencoded hears a push no handler registered an encoder for, which is a bug; the push is dropped.
-	Unencoded(pushType string)
 }
 
 // Outbox is one connection's writing side: the application.Outbox the server reaches the player through.
@@ -31,7 +30,7 @@ type Outbox struct {
 	ws       wsconn.Conn
 	obs      Observer
 	log      *slog.Logger
-	encoders *Encoders
+	welcomes *wire.Welcomes
 
 	mu     sync.Mutex // each send and the end, one at a time, so nothing is queued after the end's Kicked
 	ending bool       // the first End, Kick or Close wins; nothing is sent after it
@@ -39,9 +38,9 @@ type Outbox struct {
 
 var _ application.Outbox = (*Outbox)(nil)
 
-// NewOutbox writes to ws and counts every message on obs; encoders turn what the application pushes into messages.
-func NewOutbox(ws wsconn.Conn, obs Observer, log *slog.Logger, encoders *Encoders) *Outbox {
-	return &Outbox{ws: ws, obs: obs, log: log, encoders: encoders}
+// NewOutbox writes to ws and counts every message on obs; welcomes build the Welcome a join answers with, and every other push is a message its module already made.
+func NewOutbox(ws wsconn.Conn, obs Observer, log *slog.Logger, welcomes *wire.Welcomes) *Outbox {
+	return &Outbox{ws: ws, obs: obs, log: log, welcomes: welcomes}
 }
 
 // ID names the connection.
@@ -49,7 +48,7 @@ func (o *Outbox) ID() string { return o.ws.ID() }
 
 // Welcome answers a Hello that joined, or follows a rejoin, which has no token.
 func (o *Outbox) Welcome(w model.Welcome) {
-	msg, err := o.encoders.welcomes.Of(w)
+	msg, err := o.welcomes.Of(w)
 	if err != nil {
 		o.log.Error("a Welcome could not be built", "conn", o.ws.ID(), "err", err)
 		o.End(model.EndWelcomeFailed)
@@ -63,24 +62,14 @@ func (o *Outbox) Welcome(w model.Welcome) {
 	o.send(wsconn.Message{Data: msg, Written: w.Written})
 }
 
-// Deliver sends a push as its message: one the module already made as it is, any other by its encoder.
+// Deliver sends a push as its message: the module made it, so it goes out as it is. Anything else is no message, which is a bug in the module's Push: nothing is sent, and the push's type is logged.
 func (o *Outbox) Deliver(d model.Delivery) {
 	switch m := d.Event.(type) {
 	case proto.Message, wsconn.Spliced:
 		o.send(wsconn.Message{Tick: d.Tick, Data: m})
-		return
+	default:
+		o.log.Error("a push is no message", "conn", o.ws.ID(), "push", fmt.Sprintf("%T", d.Event))
 	}
-	body, ok := o.encoders.body(d.Event)
-	if !ok {
-		name := "nil"
-		if d.Event != nil {
-			name = reflect.TypeOf(d.Event).Name()
-		}
-		o.obs.Unencoded(name)
-		o.log.Error("a push has no encoder", "conn", o.ws.ID(), "push", name)
-		return
-	}
-	o.send(wsconn.Message{Tick: d.Tick, Data: body})
 }
 
 // End kicks with the protocol's reason where it has one; any other end closes as internal, and the client reconnects.

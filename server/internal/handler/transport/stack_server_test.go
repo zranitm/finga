@@ -15,25 +15,24 @@ import (
 	"finga/internal/wire"
 )
 
-// allEncoders are the push encoders of every module's handler, as the wiring registers them.
-func allEncoders() *transport.Encoders {
+// allWelcomes are the sections of the Welcome of every module, as the wiring registers them.
+func allWelcomes() *wire.Welcomes {
 	welcomes := wire.NewWelcomes()
 	pushaccount.Welcome(welcomes)
-	enc := transport.NewEncoders(welcomes)
 	pushitem.Welcome(welcomes)
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
-	return enc
+	return welcomes
 }
 
-// newServer is the WebSocket server over every module's routes and encoders, as the wiring builds it.
+// newServer is the WebSocket server over every module's routes and Welcome sections, as the wiring builds it.
 func newServer(gw *application.Commands, m deps, opts transport.ServerOptions) *transport.Server {
 	opts.Entries = entries
 	opts.Errors = shared()
 	srv, err := transport.NewServer(
 		gw,
 		opts,
-		allEncoders(),
+		allWelcomes(),
 		haccount.WSRoutes(gw),
 		hitem.WSRoutes(m.Items, m.World),
 		hpvp.WSRoutes(m.Pvp),

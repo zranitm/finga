@@ -1,26 +1,23 @@
 package transport_test
 
 import (
-	"errors"
 	"testing"
 
 	"finga/internal/handler/transport"
 	"finga/internal/wire"
 )
 
-// A handler with only some of its three parts mounts only those, and the order handlers are listed in is the order of
-// their routes; every encoder's failure is reported, not just the first.
+// A handler with only some of its two parts mounts only those, and the order handlers are listed in is the order of
+// their routes.
 func TestHandlersMountWhatEachHasInOrder(t *testing.T) {
 	t.Parallel()
 	var order []string
 	ws := func(name string) transport.Routes { return func(*transport.Receiver) { order = append(order, name) } }
 	rest := func(name string) func(transport.REST) { return func(transport.REST) { order = append(order, name) } }
-	failA, failB := errors.New("a"), errors.New("b")
 	hs := transport.Handlers{
 		{WS: ws("a-ws"), REST: rest("a-rest")},
 		{},
-		{Encoders: func(*transport.Encoders) error { return failA }},
-		{REST: rest("b-rest"), Encoders: func(*transport.Encoders) error { return failB }},
+		{REST: rest("b-rest")},
 		{WS: ws("b-ws")},
 	}
 	routes, restRoutes := hs.Routes(), hs.REST()
@@ -36,9 +33,6 @@ func TestHandlersMountWhatEachHasInOrder(t *testing.T) {
 	if want := []string{"a-ws", "b-ws", "a-rest", "b-rest"}; !equal(order, want) {
 		t.Errorf("mounted %v, want %v", order, want)
 	}
-	if _, err := hs.NewEncoders(wire.NewWelcomes()); !errors.Is(err, failA) || !errors.Is(err, failB) {
-		t.Errorf("encoder error = %v, want both failures", err)
-	}
 }
 
 func equal(a, b []string) bool {
@@ -51,4 +45,12 @@ func equal(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+// A server whose Hello could not be answered, for want of a section of the Welcome, does not start.
+func TestAServerWithNoWelcomeSectionDoesNotStart(t *testing.T) {
+	t.Parallel()
+	if _, err := transport.NewServer(nil, transport.ServerOptions{}, wire.NewWelcomes()); err == nil {
+		t.Fatal("a server with no section of the Welcome was built")
+	}
 }
