@@ -17,7 +17,7 @@ import (
 func TestABuildIsSavedWithARisingRevision(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(cluster.DB(t), nil)
+	store := New(cluster.DB(t), nil)
 	ayla := kernel.NewCharacterID()
 	if _, ok, err := store.Build(ctx, ayla); err != nil || ok {
 		t.Fatalf("a build never saved: found %v, %v", ok, err)
@@ -41,7 +41,7 @@ func TestABuildIsSavedWithARisingRevision(t *testing.T) {
 }
 
 // rate stores ratings as an outcome does, one match each, so a test sets the board.
-func rate(t *testing.T, store *Postgres, mode string, after map[kernel.CharacterID]model.Rating) {
+func rate(t *testing.T, store *Store, mode string, after map[kernel.CharacterID]model.Rating) {
 	t.Helper()
 	match := model.Match{ID: kernel.NewMatchID(), Mode: mode, Started: t0, Ended: t0, Winner: 1}
 	ids := slices.Collect(maps.Keys(after))
@@ -59,7 +59,7 @@ func rate(t *testing.T, store *Postgres, mode string, after map[kernel.Character
 func TestTheBoardIsTheModesPlacedHighestFirst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(cluster.DB(t), nil)
+	store := New(cluster.DB(t), nil)
 	ids := []kernel.CharacterID{
 		kernel.NewCharacterID(),
 		kernel.NewCharacterID(),

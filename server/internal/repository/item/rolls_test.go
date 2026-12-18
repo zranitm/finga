@@ -21,7 +21,7 @@ func TestTheJoinedReadsGiveTheRollTheTypedMappingDoes(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := dbtest.DB(t)
-	store := NewPostgres(pool, nil)
+	store := New(pool, nil)
 	seller := kernel.NewCharacterID()
 	rolled := progression.ItemStats{
 		STR:             1,

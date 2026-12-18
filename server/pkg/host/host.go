@@ -32,7 +32,6 @@ type Host struct {
 	opts      Options
 	tasks     *taskList
 	roots     *traceRoots
-	db        *database
 	listeners []runner.Listener // the ones AddListener adds, handed to the runner at Run
 	drains    []func(ctx context.Context)
 	closers   []func()
@@ -58,7 +57,6 @@ func New(opts Options) (*Host, error) {
 		return nil, err
 	}
 	h := &Host{opts: opts, tasks: &taskList{restarts: restarts}, roots: &traceRoots{}}
-	h.db = &database{settings: opts.Settings.Database, registry: opts.Registry}
 	traces, err := tracing.New(
 		context.Background(),
 		opts.Settings.Tracing,
@@ -73,7 +71,6 @@ func New(opts Options) (*Host, error) {
 		defer cancel()
 		_ = traces.Shutdown(ctx)
 	})
-	h.OnClose(h.db.close) // after the tracer, so the pool is let go first and the spans of its last queries are flushed
 	return h, nil
 }
 

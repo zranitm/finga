@@ -42,7 +42,7 @@ func (h *notices) AccountRevoked(_ context.Context, id kernel.AccountID, reason 
 // underSynctest runs f on fake time against a fresh database, opening the pool inside the bubble as synctest requires.
 func underSynctest(
 	t *testing.T,
-	f func(t *testing.T, svc *application.Cases, store *repository.Postgres, hooks *notices),
+	f func(t *testing.T, svc *application.Cases, store *repository.Store, hooks *notices),
 ) {
 	t.Helper()
 	url := dbtest.URL(t)
@@ -52,7 +52,7 @@ func underSynctest(
 			t.Fatal(err)
 		}
 		t.Cleanup(pool.Close)
-		store := repository.NewPostgres(pool, nil)
+		store := repository.New(pool, nil)
 		hooks := &notices{}
 		svc, err := application.NewCases(
 			application.CasesDeps{Store: store, Notifier: hooks, Hasher: password.NewHasher(cheapHash, 4, time.Second)},
@@ -85,7 +85,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	t.Run(
 		"the retired token works any number of times inside the grace; a use after it is reuse and ends the session",
 		func(t *testing.T) {
-			underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
+			underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
 				token, _ := loginAs(t, svc, "alice")
 				p, err := svc.Validate(ctx, token)
 				if err != nil {
@@ -125,7 +125,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	)
 
 	t.Run("the retired token used after the grace is reuse too", func(t *testing.T) {
-		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
+		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
 			token, _ := loginAs(t, svc, "bob")
 			p, err := svc.Validate(ctx, token)
 			if err != nil {
@@ -149,7 +149,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 	})
 
 	t.Run("a second rotation retires the current token, not the one before", func(t *testing.T) {
-		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, _ *notices) {
+		underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, _ *notices) {
 			token, _ := loginAs(t, svc, "carol")
 			p, _ := svc.Validate(ctx, token)
 			second, _ := svc.Rotate(ctx, p.SessionID)
@@ -169,7 +169,7 @@ func TestRotationGraceAndReuse(t *testing.T) {
 
 func TestSlidingExpiry(t *testing.T) {
 	t.Parallel()
-	underSynctest(t, func(t *testing.T, svc *application.Cases, store *repository.Postgres, _ *notices) {
+	underSynctest(t, func(t *testing.T, svc *application.Cases, store *repository.Store, _ *notices) {
 		ctx := context.Background()
 		start := time.Now()
 		at := func(d time.Duration) { time.Sleep(time.Until(start.Add(d))) }
@@ -236,7 +236,7 @@ func TestSlidingExpiry(t *testing.T) {
 
 func TestLogOutEverywhere(t *testing.T) {
 	t.Parallel()
-	underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Postgres, hooks *notices) {
+	underSynctest(t, func(t *testing.T, svc *application.Cases, _ *repository.Store, hooks *notices) {
 		ctx := context.Background()
 		token, accountID := loginAs(t, svc, "alice")
 		p, err := svc.Validate(ctx, token)

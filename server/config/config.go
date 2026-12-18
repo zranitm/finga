@@ -51,6 +51,5 @@ func (c Config) Host(process string) (host.Settings, error) {
 		Log:           c.Log,
 		Tracing:       c.Tracing,
 		DataDir:       c.DataDir,
-		Database:      c.Database,
 	}, nil
 }

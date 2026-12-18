@@ -19,7 +19,8 @@ import (
 // buildWorld adds the world module to h, over the character, item and social modules.
 func buildWorld(
 	ctx context.Context,
-	h *host.Host, rules facade.Rules,
+	h *host.Host,
+	rules facade.Rules,
 	cfg config.Config,
 	data *gamedata.Data,
 	characters *character.Module,
@@ -27,41 +28,47 @@ func buildWorld(
 	parties *social.Module,
 	push pushworld.Push,
 ) (*world.Module, error) {
-	return build(ctx, h, rules, "world", noDatabase, func(p parts) (*world.Module, error) {
-		maps, err := world.New(world.Deps{
-			Calls:      p.Calls,
-			Logger:     p.Logger,
-			Panics:     p.Panics,
-			Registry:   p.Registry(),
-			Tasks:      p.Module,
-			Traces:     p.Traces(),
-			TraceRoots: p.TraceRoots,
-			Config:     cfg.World,
-			Data:       data,
-			ID:         uuidv7.NewString(),
-			Push:       push,
-			Ports: world.Ports{
-				Social:     adapter.NewSocial(parties, p.Panics),
-				Equipment:  adapter.NewEquipment(items),
-				Loot:       adapter.NewLoot(items),
-				Saver:      adapter.NewSaver(characters),
-				Characters: adapter.NewCharacters(characters),
-				Starter:    adapter.NewStarter(items),
-			},
-		})
-		if err != nil {
-			return nil, err
-		}
-		p.Logger.InfoContext(
-			ctx,
-			"built",
-			"maps",
-			len(data.Maps()),
-			"classes",
-			len(data.Classes()),
-			"mobs",
-			len(data.Mobs()),
-		)
-		return maps, nil
+	m, err := h.Module("world")
+	if err != nil {
+		return nil, err
+	}
+	calls, err := m.Calls(rules)
+	if err != nil {
+		return nil, err
+	}
+	maps, err := world.New(world.Deps{
+		Calls:      calls,
+		Logger:     m.Logger,
+		Panics:     m.Panics,
+		Registry:   m.Registry(),
+		Tasks:      m,
+		Traces:     m.Traces(),
+		TraceRoots: m.TraceRoots,
+		Config:     cfg.World,
+		Data:       data,
+		ID:         uuidv7.NewString(),
+		Push:       push,
+		Ports: world.Ports{
+			Social:     adapter.NewSocial(parties, m.Panics),
+			Equipment:  adapter.NewEquipment(items),
+			Loot:       adapter.NewLoot(items),
+			Saver:      adapter.NewSaver(characters),
+			Characters: adapter.NewCharacters(characters),
+			Starter:    adapter.NewStarter(items),
+		},
 	})
+	if err != nil {
+		return nil, err
+	}
+	m.Logger.InfoContext(
+		ctx,
+		"built",
+		"maps",
+		len(data.Maps()),
+		"classes",
+		len(data.Classes()),
+		"mobs",
+		len(data.Mobs()),
+	)
+	return maps, nil
 }

@@ -21,7 +21,7 @@ import (
 func TestConcurrentCreatesKeepTheCharacterCap(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
-	store := repository.NewPostgres(dbtest.DB(t), nil)
+	store := repository.New(dbtest.DB(t), nil)
 	svc := application.NewCases(
 		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
 	)
@@ -67,7 +67,7 @@ func (granted) Retryable(error) bool { return false }
 func TestACheckpointStoresWhatACharacterUncoveredOfAPlace(t *testing.T) {
 	ctx := context.Background()
 	data := gamedatatest.Shipped(t)
-	store := repository.NewPostgres(dbtest.DB(t), nil)
+	store := repository.New(dbtest.DB(t), nil)
 	svc := application.NewCases(
 		application.CasesDeps{Store: store, Content: data, Starter: granted{}, Logger: slog.New(slog.DiscardHandler)},
 	)

@@ -1,8 +1,6 @@
 package dependencies
 
 import (
-	"context"
-
 	"finga/config"
 	"finga/internal/application/social"
 	"finga/internal/model/gamedata"
@@ -12,21 +10,27 @@ import (
 	"finga/pkg/host"
 )
 
-// buildSocial adds the social module to h.
+// buildSocial adds the social module to h; its parties live in memory.
 func buildSocial(h *host.Host, rules facade.Rules, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	return build(context.Background(), h, rules, "social", noDatabase, func(p parts) (*social.Module, error) {
-		return social.New(
-			social.Deps{
-				Calls:    p.Calls,
-				Logger:   p.Logger,
-				Panics:   p.Panics,
-				Registry: p.Registry(),
-				Tasks:    p.Module,
-				Config:   cfg.Social,
-				Data:     data,
-				Store:    repository.NewMemory(),
-				Push:     pushsocial.New(),
-			},
-		)
-	})
+	m, err := h.Module("social")
+	if err != nil {
+		return nil, err
+	}
+	calls, err := m.Calls(rules)
+	if err != nil {
+		return nil, err
+	}
+	return social.New(
+		social.Deps{
+			Calls:    calls,
+			Logger:   m.Logger,
+			Panics:   m.Panics,
+			Registry: m.Registry(),
+			Tasks:    m,
+			Config:   cfg.Social,
+			Data:     data,
+			Store:    repository.New(),
+			Push:     pushsocial.New(),
+		},
+	)
 }

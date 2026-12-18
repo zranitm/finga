@@ -1,7 +1,7 @@
 package dependencies
 
 import (
-	"context"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
@@ -12,35 +12,47 @@ import (
 	"finga/internal/model/gamedata"
 	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
+	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 )
 
-// buildPvp adds the pvp module to h, over the world, social, character and item modules.
+// buildPvp adds the pvp module to h, over the world, social, character and item modules and the database db.
 func buildPvp(
-	ctx context.Context,
-	h *host.Host, rules facade.Rules,
+	h *host.Host,
+	rules facade.Rules,
 	data *gamedata.Data,
 	maps *world.Module,
 	parties *social.Module,
 	characters *character.Module,
 	items *item.Module,
+	db *pgxpool.Pool,
 ) (*pvp.Module, error) {
-	return build(ctx, h, rules, "pvp", withDatabase, func(p parts) (*pvp.Module, error) {
-		return pvp.New(
-			pvp.Deps{
-				Calls:      p.Calls,
-				Logger:     p.Logger,
-				Panics:     p.Panics,
-				Tasks:      p.Module,
-				Data:       data,
-				World:      adapter.NewWorld(maps),
-				Social:     adapter.NewSocial(parties, p.Panics),
-				Characters: adapter.NewCharacters(characters),
-				Items:      adapter.NewItems(items),
-				Store:      repository.NewPostgres(p.Pool, p.DBMetrics),
-				Push:       pushpvp.New(),
-			},
-		)
-	})
+	m, err := h.Module("pvp")
+	if err != nil {
+		return nil, err
+	}
+	calls, err := m.Calls(rules)
+	if err != nil {
+		return nil, err
+	}
+	queries, err := dbxprom.New(h.Registry(), "pvp")
+	if err != nil {
+		return nil, err
+	}
+	return pvp.New(
+		pvp.Deps{
+			Calls:      calls,
+			Logger:     m.Logger,
+			Panics:     m.Panics,
+			Tasks:      m,
+			Data:       data,
+			World:      adapter.NewWorld(maps),
+			Social:     adapter.NewSocial(parties, m.Panics),
+			Characters: adapter.NewCharacters(characters),
+			Items:      adapter.NewItems(items),
+			Store:      repository.New(db, queries),
+			Push:       pushpvp.New(),
+		},
+	)
 }

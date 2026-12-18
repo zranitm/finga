@@ -16,23 +16,23 @@ import (
 	"finga/pkg/dbx"
 )
 
-// Postgres is the module's store; every error it returns is classified.
-type Postgres struct {
+// Store is the module's store; every error it returns is classified.
+type Store struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
-// NewPostgres builds the store over a pool, telling obs about each transaction.
-func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
+// New builds the store over a pool, telling obs about each transaction.
+func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
+	return &Store{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // failures has no row or constraint a caller can break: timeouts and outages are transient.ErrUnavailable.
 var failures = dbx.Errors{}
 
 // Rating is the character's rating in mode, false when they have none yet.
-func (p *Postgres) Rating(ctx context.Context, id kernel.CharacterID, mode string) (model.Rating, bool, error) {
+func (p *Store) Rating(ctx context.Context, id kernel.CharacterID, mode string) (model.Rating, bool, error) {
 	r, err := p.q.Rating(ctx, db.RatingParams{CharacterID: uuid.UUID(id), Mode: mode})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Rating{}, false, nil
@@ -51,7 +51,7 @@ func (p *Postgres) Rating(ctx context.Context, id kernel.CharacterID, mode strin
 }
 
 // Record stores match once, in one transaction: the match row, whose id makes a repeat do nothing, the characters' ratings locked and rated, and each fighter's row. It gives back each fighter's rating before and after; a repeat gives the characters' as the first stored them.
-func (p *Postgres) Record(
+func (p *Store) Record(
 	ctx context.Context,
 	match model.Match,
 	characters []kernel.CharacterID,
@@ -162,7 +162,7 @@ func (p *Postgres) Record(
 }
 
 // Untold is each stored match the character was away from at its end and hasn't been told of.
-func (p *Postgres) Untold(ctx context.Context, id kernel.CharacterID) ([]model.Untold, error) {
+func (p *Store) Untold(ctx context.Context, id kernel.CharacterID) ([]model.Untold, error) {
 	c := uuid.UUID(id)
 	rows, err := p.q.Untold(ctx, &c)
 	if err != nil {
@@ -186,7 +186,7 @@ func (p *Postgres) Untold(ctx context.Context, id kernel.CharacterID) ([]model.U
 }
 
 // MarkTold marks the character told of matches, as a node handed them their outcomes.
-func (p *Postgres) MarkTold(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
+func (p *Store) MarkTold(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
 	ids := make([]uuid.UUID, 0, len(matches))
 	for _, m := range matches {
 		ids = append(ids, uuid.UUID(m))
@@ -222,7 +222,7 @@ func stored(ctx context.Context, q *db.Queries, match model.Match) ([]model.Figh
 }
 
 // Ratings are the character's ratings by mode, those they have.
-func (p *Postgres) Ratings(ctx context.Context, id kernel.CharacterID) (map[string]model.Rating, error) {
+func (p *Store) Ratings(ctx context.Context, id kernel.CharacterID) (map[string]model.Rating, error) {
 	rows, err := p.q.Ratings(ctx, uuid.UUID(id))
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -242,7 +242,7 @@ func (p *Postgres) Ratings(ctx context.Context, id kernel.CharacterID) (map[stri
 }
 
 // Board is the most placed ratings of mode, highest first, a tie in character order.
-func (p *Postgres) Board(ctx context.Context, mode string, most int) ([]model.Ranked, error) {
+func (p *Store) Board(ctx context.Context, mode string, most int) ([]model.Ranked, error) {
 	rows, err := p.q.Board(ctx, db.BoardParams{Mode: mode, Most: int32(most)}) //nolint:gosec // a board's length
 	if err != nil {
 		return nil, failures.Classify(err)
@@ -264,13 +264,13 @@ func (p *Postgres) Board(ctx context.Context, mode string, most int) ([]model.Ra
 }
 
 // Above counts the placed ratings of mode higher than shown.
-func (p *Postgres) Above(ctx context.Context, mode string, shown int) (int, error) {
+func (p *Store) Above(ctx context.Context, mode string, shown int) (int, error) {
 	n, err := p.q.Above(ctx, db.AboveParams{Mode: mode, Shown: int32(shown)}) //nolint:gosec // a rating fits
 	return int(n), failures.Classify(err)
 }
 
 // Build is the character's saved arena build, false when they've saved none.
-func (p *Postgres) Build(ctx context.Context, id kernel.CharacterID) (model.Build, bool, error) {
+func (p *Store) Build(ctx context.Context, id kernel.CharacterID) (model.Build, bool, error) {
 	r, err := p.q.Build(ctx, uuid.UUID(id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Build{}, false, nil
@@ -283,7 +283,7 @@ func (p *Postgres) Build(ctx context.Context, id kernel.CharacterID) (model.Buil
 }
 
 // PutBuild saves the character's arena build, giving back its revision: one more than the last save's.
-func (p *Postgres) PutBuild(ctx context.Context, id kernel.CharacterID, b model.Build) (int, error) {
+func (p *Store) PutBuild(ctx context.Context, id kernel.CharacterID, b model.Build) (int, error) {
 	traits, _ := json.Marshal(b.Traits) // a map of strings always marshals
 	revision, err := p.q.PutBuild(
 		ctx,

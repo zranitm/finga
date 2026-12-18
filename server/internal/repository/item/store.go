@@ -24,20 +24,20 @@ import (
 	"finga/pkg/outbox/outboxpg"
 )
 
-// Postgres is the module's store; every error it returns is classified into the model's.
-type Postgres struct {
+// Store is the module's store; every error it returns is classified into the model's.
+type Store struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
-// NewPostgres builds the store over a pool, telling obs about each transaction.
-func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
+// New builds the store over a pool, telling obs about each transaction.
+func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
+	return &Store{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // InTx runs fn in one transaction; fn may be retried, so it must have no outside side effects.
-func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
+func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
 		return fn(p.unitOfWork(tx))
 	}, dbx.Observed(p.obs))
@@ -45,9 +45,9 @@ func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork)
 }
 
 // Sales is the sales repository bound to the pool, stamped at this call.
-func (p *Postgres) Sales() application.SaleClearer { return sales{q: p.q, now: dbx.Now()} }
+func (p *Store) Sales() application.SaleClearer { return sales{q: p.q, now: dbx.Now()} }
 
-func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
+func (p *Store) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 	q, now := db.New(tx), dbx.Now()
 	return unitOfWork{
 		tx:      tx,
@@ -65,27 +65,27 @@ func (p *Postgres) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 }
 
 // PruneKeys deletes at most limit idempotency keys made before the time.
-func (p *Postgres) PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error) {
+func (p *Store) PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error) {
 	return idempotencypg.Prune(ctx, p.pool, before, limit)
 }
 
 // PrunePublished deletes at most limit outbox events published before the time.
-func (p *Postgres) PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+func (p *Store) PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error) {
 	return outboxpg.PrunePublished(ctx, p.pool, before, limit)
 }
 
 // PruneUnpublished deletes at most limit outbox events made before the time that no relay sent.
-func (p *Postgres) PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+func (p *Store) PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error) {
 	return outboxpg.PruneUnpublished(ctx, p.pool, before, limit)
 }
 
 // Unpublished is how many outbox events wait for a relay.
-func (p *Postgres) Unpublished(ctx context.Context) (int64, error) {
+func (p *Store) Unpublished(ctx context.Context) (int64, error) {
 	return outboxpg.Unpublished(ctx, p.pool)
 }
 
 // Inventory lists the owner's inventory, by tab and slot, read with its revision from one snapshot.
-func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error) {
+func (p *Store) Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error) {
 	var inv model.Inventory
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -124,7 +124,7 @@ func (p *Postgres) Inventory(ctx context.Context, owner kernel.CharacterID) (mod
 }
 
 // HandedIn lists the owner's hand-ins of the completions asked.
-func (p *Postgres) HandedIn(
+func (p *Store) HandedIn(
 	ctx context.Context,
 	owner kernel.CharacterID,
 	asked []application.QuestCompletion,
@@ -150,7 +150,7 @@ func (p *Postgres) HandedIn(
 }
 
 // Charged is what a cause moved in the character's wallet.
-func (p *Postgres) Charged(
+func (p *Store) Charged(
 	ctx context.Context,
 	character kernel.CharacterID,
 	cause model.GoldCause,
@@ -628,7 +628,7 @@ func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemSt
 }
 
 // OpenSales lists the owner's open sales, newest first, each with the roll of the item sold.
-func (p *Postgres) OpenSales(ctx context.Context, owner kernel.CharacterID, keep int) ([]model.ShopSale, error) {
+func (p *Store) OpenSales(ctx context.Context, owner kernel.CharacterID, keep int) ([]model.ShopSale, error) {
 	rows, err := p.q.ListOpenShopSales(
 		ctx,
 		db.ListOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep)},

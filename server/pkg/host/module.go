@@ -4,11 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
@@ -27,7 +25,6 @@ type Module struct {
 	traces   trace.TracerProvider
 	tasks    *taskList
 	roots    *traceRoots
-	db       *database
 }
 
 // Module is the part of the process named name; a module asks for it once.
@@ -45,7 +42,6 @@ func (h *Host) Module(name string) (*Module, error) {
 		traces:   h.Traces,
 		tasks:    h.tasks,
 		roots:    h.roots,
-		db:       h.db,
 	}, nil
 }
 
@@ -73,8 +69,3 @@ func (m *Module) Traces() trace.TracerProvider { return m.traces }
 
 // TraceRoots adds the module's entry points: a root span whose name roots reports starts a sampled trace.
 func (m *Module) TraceRoots(roots func(name string) bool) { m.roots.add(roots) }
-
-// Database is the process's pool, opened from Settings.Database at the first call and closed by Close, and the module's transaction metrics.
-func (m *Module) Database(ctx context.Context) (*pgxpool.Pool, *dbxprom.Metrics, error) {
-	return m.db.open(ctx, m.name)
-}

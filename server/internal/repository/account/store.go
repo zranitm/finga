@@ -18,20 +18,20 @@ import (
 	"finga/pkg/dbx"
 )
 
-// Postgres is the module's store; every error it returns is classified into the model's.
-type Postgres struct {
+// Store is the module's store; every error it returns is classified into the model's.
+type Store struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
 	obs  dbx.Observer // hears each transaction; nil hears none
 }
 
-// NewPostgres builds the store over a pool, telling obs about each transaction.
-func NewPostgres(pool *pgxpool.Pool, obs dbx.Observer) *Postgres {
-	return &Postgres{pool: pool, q: db.New(pool), obs: obs}
+// New builds the store over a pool, telling obs about each transaction.
+func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
+	return &Store{pool: pool, q: db.New(pool), obs: obs}
 }
 
 // InTx runs fn in one transaction; fn may be retried, so it must have no outside side effects.
-func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
+func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
 		return fn(unitOfWork{q: db.New(tx), now: dbx.Now()})
 	}, dbx.Observed(p.obs))
@@ -39,7 +39,7 @@ func (p *Postgres) InTx(ctx context.Context, fn func(uow application.UnitOfWork)
 }
 
 // FindByUsername loads an account and its password hash, matching the username case-insensitively.
-func (p *Postgres) FindByUsername(ctx context.Context, username string) (model.Credentials, error) {
+func (p *Store) FindByUsername(ctx context.Context, username string) (model.Credentials, error) {
 	row, err := p.q.FindAccountByUsername(ctx, username)
 	if err != nil {
 		return model.Credentials{}, failures.Classify(err)
@@ -60,7 +60,7 @@ func (p *Postgres) FindByUsername(ctx context.Context, username string) (model.C
 }
 
 // FindActiveSession loads the unrevoked session with this token hash.
-func (p *Postgres) FindActiveSession(ctx context.Context, tokenHash []byte) (model.Session, error) {
+func (p *Store) FindActiveSession(ctx context.Context, tokenHash []byte) (model.Session, error) {
 	row, err := p.q.FindActiveSessionByTokenHash(ctx, tokenHash)
 	if err != nil {
 		return model.Session{}, failures.Classify(err)
@@ -73,7 +73,7 @@ func (p *Postgres) FindActiveSession(ctx context.Context, tokenHash []byte) (mod
 }
 
 // Settings reads an account's settings.
-func (p *Postgres) Settings(ctx context.Context, id kernel.AccountID) (model.Settings, error) {
+func (p *Store) Settings(ctx context.Context, id kernel.AccountID) (model.Settings, error) {
 	raw, err := p.q.GetSettings(ctx, uuid.UUID(id))
 	if err != nil {
 		return model.Settings{}, failures.Classify(err)
@@ -86,10 +86,10 @@ func (p *Postgres) Settings(ctx context.Context, id kernel.AccountID) (model.Set
 }
 
 // Accounts is the single-statement account writes bound to the pool, stamped at this call.
-func (p *Postgres) Accounts() application.Writes { return accountRepo{q: p.q, now: dbx.Now()} }
+func (p *Store) Accounts() application.Writes { return accountRepo{q: p.q, now: dbx.Now()} }
 
 // Sessions is the single-statement session writes bound to the pool, stamped at this call.
-func (p *Postgres) Sessions() application.SessionWrites { return sessionRepo{q: p.q, now: dbx.Now()} }
+func (p *Store) Sessions() application.SessionWrites { return sessionRepo{q: p.q, now: dbx.Now()} }
 
 // unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
 type unitOfWork struct {
@@ -195,7 +195,7 @@ var failures = dbx.Errors{
 }
 
 // FindSession loads a session by ID, revoked or not.
-func (p *Postgres) FindSession(ctx context.Context, id kernel.SessionID) (model.Session, error) {
+func (p *Store) FindSession(ctx context.Context, id kernel.SessionID) (model.Session, error) {
 	row, err := p.q.FindSessionByID(ctx, uuid.UUID(id))
 	if err != nil {
 		return model.Session{}, failures.Classify(err)

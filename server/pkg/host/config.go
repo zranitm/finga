@@ -3,7 +3,6 @@ package host
 import (
 	"time"
 
-	"finga/pkg/dbx"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 )
@@ -25,8 +24,7 @@ type Settings struct {
 	ShutdownGrace time.Duration
 	Log           logger.Config
 	Tracing       tracing.Config
-	DataDir       string     // the game data, which GameData loads
-	Database      dbx.Config // the pool Module.Database opens
+	DataDir       string // the game data, which GameData loads
 }
 
 // Config is the server's configuration type, loaded by Start.

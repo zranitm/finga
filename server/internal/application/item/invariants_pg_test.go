@@ -269,7 +269,7 @@ func TestInventoryProperties(t *testing.T) {
 	t.Parallel()
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
-	store := repository.NewPostgres(pool, nil)
+	store := repository.New(pool, nil)
 	svc := application.NewCases(
 		application.CasesDeps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)},
 	)

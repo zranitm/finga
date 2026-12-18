@@ -14,7 +14,7 @@ import (
 func TestAnUntoldOutcomeIsReadTillTold(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	store := NewPostgres(cluster.DB(t), nil)
+	store := New(cluster.DB(t), nil)
 	ayla, kai := kernel.NewCharacterID(), kernel.NewCharacterID()
 	record := func(winner int, aylaLeft bool) kernel.MatchID {
 		m := model.Match{

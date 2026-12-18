@@ -78,7 +78,7 @@ func newSocial(t *testing.T) *social.Module {
 			Registry: m.Registry(),
 			Tasks:    m,
 			Data:     data,
-			Store:    repository.NewMemory(),
+			Store:    repository.New(),
 			Push:     echoPush{},
 		},
 	) // its retention never runs on a host never run
