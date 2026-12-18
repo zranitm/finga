@@ -31,20 +31,18 @@ func newPartyCases(deps partyCasesDeps) *partyCases {
 	return &partyCases{store: deps.Store, notifier: deps.Notifier}
 }
 
-// Online records a character as connected, routes their deliveries there and tells them their party; one from an older join than theirs is an ended tab's late registration and changes nothing, deliveries included. The world owns the map, channel, class, level and HP: the login's own values stand only where the world hasn't reported since the member last went offline, through another connection.
-func (s *partyCases) Online(ctx context.Context, m model.Member) error {
-	m.Online = true
+// Online records a character as connected through a node and connection, routes their deliveries there and tells them their party; one from an older join than theirs is an ended tab's late registration and changes nothing, deliveries included. It reads only the presence of in (ID, name, node, connection, join sequence): the world is the one writer of the member's map, channel, class, level and HP, which it reports (Update) as the member joins and changes.
+func (s *partyCases) Online(ctx context.Context, in model.Member) error {
 	return s.update(ctx, func(tx PartyTx, n *notes) error {
-		if old, ok := tx.Member(m.ID); ok {
-			if m.JoinSeq < old.JoinSeq {
+		m := model.Member{ID: in.ID}
+		if old, ok := tx.Member(in.ID); ok {
+			if in.JoinSeq < old.JoinSeq {
 				return nil
 			}
-			m.JoinOrder = old.JoinOrder
-			if old.Connection == m.Connection || old.ReportedAt.After(old.OfflineAt) ||
-				old.Connection == "" && time.Since(old.ReportedAt) < reportKept {
-				m.Class, m.Level, m.HP, m.MaxHP, m.MapID, m.Channel, m.ReportedAt = old.Class, old.Level, old.HP, old.MaxHP, old.MapID, old.Channel, old.ReportedAt
-			}
+			m = old
+			m.OfflineAt = time.Time{}
 		}
+		m.Name, m.Online, m.Connection, m.Node, m.JoinSeq = in.Name, true, in.Connection, in.Node, in.JoinSeq
 		tx.PutMember(m)
 		n.reachable(m) // first, so the party state below reaches the new connection
 		if !refresh(tx, n, m, true) {
@@ -92,9 +90,6 @@ func (s *partyCases) PruneMembers(ctx context.Context, before time.Time, limit i
 	return n, err
 }
 
-// reportKept is how long a world's report of a member social had not registered yet stands over their login's own, older, values.
-const reportKept = time.Minute
-
 // Update records a change the world saw: the map, level or HP of a member, kept for their login when social does not know them yet.
 func (s *partyCases) Update(
 	ctx context.Context,
@@ -111,20 +106,19 @@ func (s *partyCases) Update(
 			// Unknown yet, as after a restart: kept offline, with no connection, for the login to come.
 			tx.PutMember(
 				model.Member{
-					ID:         id,
-					MapID:      mapID,
-					Channel:    channel,
-					Class:      class,
-					Level:      level,
-					HP:         hp,
-					MaxHP:      maxHP,
-					OfflineAt:  now,
-					ReportedAt: now,
+					ID:        id,
+					MapID:     mapID,
+					Channel:   channel,
+					Class:     class,
+					Level:     level,
+					HP:        hp,
+					MaxHP:     maxHP,
+					OfflineAt: now,
 				},
 			)
 			return nil
 		}
-		m.MapID, m.Channel, m.Class, m.Level, m.HP, m.MaxHP, m.ReportedAt = mapID, channel, class, level, hp, maxHP, now
+		m.MapID, m.Channel, m.Class, m.Level, m.HP, m.MaxHP = mapID, channel, class, level, hp, maxHP
 		tx.PutMember(m)
 		refresh(
 			tx,
@@ -157,7 +151,8 @@ func (s *partyCases) Invite(ctx context.Context, from, to kernel.CharacterID) (m
 			}
 		}
 		target, ok := tx.Member(to)
-		if !ok || !target.Online || target.MapID != inviter.MapID {
+		// A map the world has not reported yet is no map two players share.
+		if !ok || !target.Online || inviter.MapID == "" || target.MapID != inviter.MapID {
 			return kernel.ErrTargetNotOnMap
 		}
 		if _, ok := tx.PartyOf(to); ok {

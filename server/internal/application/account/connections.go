@@ -43,7 +43,7 @@ type ConnectionsWorld interface {
 
 // ConnectionsSocial is the social module as joins use it: who is online, and on which map.
 type ConnectionsSocial interface {
-	Online(ctx context.Context, node, conn string, joinSeq uint64, p model.Player, mapID string) error
+	Online(ctx context.Context, node, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
 	// Offline is ignored when the character is online through another connection than conn.
 	Offline(ctx context.Context, character kernel.CharacterID, conn string) error
 }

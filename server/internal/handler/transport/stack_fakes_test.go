@@ -1293,7 +1293,7 @@ func (f *fakeSocial) lastCall() string {
 func (f *fakeSocial) onlineTraceIDs() []string { return copied(&f.mu, &f.onlineIDs) }
 
 func (f *fakeSocial) Online(ctx context.Context, p social.Presence) error {
-	id := p.Member.ID
+	id := p.ID
 	f.mu.Lock()
 	f.online = append(f.online, p)
 	f.onlineIDs = append(f.onlineIDs, traceID(ctx))

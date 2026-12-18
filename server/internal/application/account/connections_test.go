@@ -184,7 +184,7 @@ type social struct {
 	calls []string
 }
 
-func (s *social) Online(_ context.Context, _, conn string, seq uint64, _ model.Player, _ string) error {
+func (s *social) Online(_ context.Context, _, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls = append(s.calls, fmt.Sprintf("online %s #%d", conn, seq))

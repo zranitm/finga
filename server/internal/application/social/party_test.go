@@ -98,13 +98,8 @@ func newFixture(t *testing.T, names ...string) *fixture {
 		id := kernel.NewCharacterID()
 		f.ids[n] = id
 		f.name[id] = n
-		must(
-			t,
-			f.svc.Online(
-				f.ctx,
-				model.Member{ID: id, Name: n, Level: 1 + k, HP: 100, MaxHP: 100, MapID: "forest", Connection: "c-" + n},
-			),
-		)
+		must(t, f.svc.Online(f.ctx, model.Member{ID: id, Name: n, Connection: "c-" + n}))
+		must(t, f.svc.Update(f.ctx, id, "forest", 0, "", 1+k, 100, 100)) // the world's report, as its join makes it
 	}
 	return f
 }
@@ -392,22 +387,9 @@ func TestMembersStayThroughDisconnectsAndStateFollowsThem(t *testing.T) {
 	if !f.sameParty(t, f.id("Ayla"), f.id("Robin")) || len(f.membersOf(t, f.id("Robin"))) != 2 {
 		t.Fatal("Robin left the party by disconnecting")
 	}
-	// Reconnecting on another map at a new level: the row follows.
-	must(
-		t,
-		f.svc.Online(
-			f.ctx,
-			model.Member{
-				ID:         f.id("Robin"),
-				Name:       "Robin",
-				Level:      5,
-				HP:         10,
-				MaxHP:      300,
-				MapID:      "cave",
-				Connection: "c-Robin-2",
-			},
-		),
-	)
+	// Reconnecting, then the world's report of another map and a new level: the row follows.
+	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Robin"), Name: "Robin", Connection: "c-Robin-2"}))
+	must(t, f.svc.Update(f.ctx, f.id("Robin"), "cave", 0, "", 5, 10, 300))
 	last = f.rec.last()
 	if m := last.party.Members[1]; !m.Online || m.Level != 5 || m.MapID != "cave" || m.HP != 10 || m.MaxHP != 300 {
 		t.Fatalf("after Robin came back: %+v", m)
@@ -424,21 +406,12 @@ func TestMembersStayThroughDisconnectsAndStateFollowsThem(t *testing.T) {
 	must(t, f.svc.Offline(f.ctx, cass, "c-cass"))
 }
 
-// A node registering a connection again sends its Hello's values; the party keeps what the world reported since.
+// A node registering a connection again says who is online through it; the party keeps what the world reported.
 func TestRegisteringAgainKeepsWhatTheWorldReported(t *testing.T) {
 	f := newFixture(t, "Ayla", "Robin")
 	f.invite(t, "Ayla", "Robin")
 	must(t, f.svc.Update(f.ctx, f.id("Robin"), "cave", 0, "magician", 9, 40, 300))
-	atHello := model.Member{
-		ID:         f.id("Robin"),
-		Name:       "Robin",
-		Class:      "beginner",
-		Level:      2,
-		HP:         100,
-		MaxHP:      100,
-		MapID:      "forest",
-		Connection: "c-Robin",
-	}
+	atHello := model.Member{ID: f.id("Robin"), Name: "Robin", Connection: "c-Robin"}
 	for _, step := range []struct {
 		name    string
 		offline bool // the server's stream stayed gone long enough for its players to be taken offline
@@ -460,55 +433,84 @@ func TestRegisteringAgainKeepsWhatTheWorldReported(t *testing.T) {
 	}
 }
 
-// A login through a new connection keeps what the world reported of the member since they went offline, their channel too, as that came with this login's join; a report from before, their last session's, gives way to the login's own values.
-func TestALoginKeepsWhatTheWorldReportedSinceTheMemberWentOffline(t *testing.T) {
-	for _, since := range []bool{true, false} {
-		synctest.Test(t, func(t *testing.T) {
-			f := newFixture(t, "Ayla", "Robin")
-			f.invite(t, "Ayla", "Robin")
-			robin := f.id("Robin")
-			if !since {
-				must(t, f.svc.Update(f.ctx, robin, "test_region", 2, "magician", 9, 40, 300))
+// A login writes presence and nothing the world reports: every way in ends with the world's values on the row, never the login's.
+func TestALoginLeavesWhatOnlyTheWorldReports(t *testing.T) {
+	world := func(f *fixture, id kernel.CharacterID) { // the world's report, its join's
+		must(t, f.svc.Update(f.ctx, id, "test_region", 2, "magician", 9, 40, 300))
+	}
+	login := func(f *fixture, id kernel.CharacterID, conn string, seq uint64) {
+		must(t, f.svc.Online(f.ctx, model.Member{ID: id, Name: "Robin", Connection: conn, JoinSeq: seq}))
+	}
+	for name, enter := range map[string]func(f *fixture, id kernel.CharacterID){
+		"a first login, the world's report first": func(f *fixture, id kernel.CharacterID) {
+			world(f, id)
+			login(f, id, "c-Robin-1", 1)
+		},
+		"a first login, the login first": func(f *fixture, id kernel.CharacterID) {
+			login(f, id, "c-Robin-1", 1)
+			world(f, id)
+		},
+		"a rejoin through a new connection": func(f *fixture, id kernel.CharacterID) {
+			login(f, id, "c-Robin-1", 1)
+			world(f, id)
+			must(t, f.svc.Offline(f.ctx, id, "c-Robin-1"))
+			login(f, id, "c-Robin-2", 2)
+		},
+		"a login after the world reported a channel (the channel is not reset)": func(f *fixture, id kernel.CharacterID) {
+			login(f, id, "c-Robin-1", 1)
+			must(t, f.svc.Offline(f.ctx, id, "c-Robin-1"))
+			world(f, id) // the new login's join, ahead of its Online
+			login(f, id, "c-Robin-2", 2)
+		},
+		"the same connection registered again": func(f *fixture, id kernel.CharacterID) {
+			login(f, id, "c-Robin-1", 1)
+			world(f, id)
+			login(f, id, "c-Robin-1", 1)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			id := kernel.NewCharacterID()
+			f.ids["Robin"], f.name[id] = id, "Robin"
+			enter(f, id)
+			m, ok := f.store.Member(id)
+			if !ok {
+				t.Fatal("Robin has no row")
 			}
-			time.Sleep(time.Second)
-			must(t, f.svc.Offline(f.ctx, robin, "c-Robin"))
-			time.Sleep(time.Second)
-			if since {
-				must(
-					t,
-					f.svc.Update(f.ctx, robin, "test_region", 2, "magician", 9, 40, 300),
-				) // the new login's join, ahead of its Online
-			}
-			f.rec.reset()
-			must(
-				t,
-				f.svc.Online(
-					f.ctx,
-					model.Member{
-						ID:         robin,
-						Name:       "Robin",
-						Class:      "magician",
-						Level:      9,
-						HP:         300,
-						MaxHP:      300,
-						MapID:      "test_region",
-						Connection: "c-Robin-2",
-						JoinSeq:    2,
-					},
-				),
-			)
-			m := f.rec.last().party.Members[1]
-			if want := map[bool]int{true: 2, false: 0}[since]; !m.Online || m.Channel != want ||
-				m.MapID != "test_region" ||
-				m.HP != map[bool]int{true: 40, false: 300}[since] {
-				t.Fatalf(
-					"reported since going offline %v: Robin logged in as %+v; want online, channel %d",
-					since,
-					m,
-					want,
-				)
+			if !m.Online || m.Class != "magician" || m.Level != 9 || m.HP != 40 || m.MaxHP != 300 ||
+				m.MapID != "test_region" || m.Channel != 2 {
+				t.Fatalf("Robin's row %+v; want online with the world's values", m)
 			}
 		})
+	}
+}
+
+// After a match logout the world's report of the next login's join, on the return map, is what the row shows: the login never names a map, and the arena the member left from stands only until the join's report.
+func TestTheNextLoginAfterAMatchShowsTheReturnMap(t *testing.T) {
+	f := newFixture(t, "Ayla", "Robin")
+	robin := f.id("Robin")
+	must(t, f.svc.Update(f.ctx, robin, "arena_1", 0, "magician", 9, 40, 300)) // in the match
+	must(t, f.svc.Offline(f.ctx, robin, "c-Robin"))
+	must(t, f.svc.Online(f.ctx, model.Member{ID: robin, Name: "Robin", Connection: "c-Robin-2", JoinSeq: 2}))
+	if m, _ := f.store.Member(robin); m.MapID != "arena_1" {
+		t.Fatalf("the login set the map to %q; only the world does", m.MapID)
+	}
+	must(t, f.svc.Update(f.ctx, robin, "forest", 0, "magician", 9, 300, 300)) // the join, on the return map
+	if m, _ := f.store.Member(robin); m.MapID != "forest" || !m.Online {
+		t.Fatalf("after the join's report Robin's row is %+v; want online on the return map", m)
+	}
+}
+
+// A report carries the member's map: an invite needs the inviter's to be known, so two members the world has not reported yet, both on no map, cannot party.
+func TestTwoMembersTheWorldHasNotReportedCannotParty(t *testing.T) {
+	f := newFixture(t)
+	for _, n := range []string{"Ayla", "Robin"} {
+		id := kernel.NewCharacterID()
+		f.ids[n], f.name[id] = id, n
+		must(t, f.svc.Online(f.ctx, model.Member{ID: id, Name: n, Connection: "c-" + n}))
+	}
+	if _, err := f.svc.Invite(f.ctx, f.id("Ayla"), f.id("Robin")); !errors.Is(err, kernel.ErrTargetNotOnMap) {
+		t.Fatalf("an invite between two unreported members: %v", err)
 	}
 }
 
@@ -748,21 +750,8 @@ func TestMembersOfflineWithoutAPartyAreForgotten(t *testing.T) {
 		t.Fatal("Robin left his party by being forgotten")
 	}
 	// Forgotten, Cass registering through the same connection starts afresh, not from what the world reported.
-	must(
-		t,
-		f.svc.Online(
-			f.ctx,
-			model.Member{
-				ID:         f.id("Cass"),
-				Name:       "Cass",
-				Level:      2,
-				HP:         100,
-				MaxHP:      100,
-				MapID:      "forest",
-				Connection: "c-Cass",
-			},
-		),
-	)
+	must(t, f.svc.Online(f.ctx, model.Member{ID: f.id("Cass"), Name: "Cass", Connection: "c-Cass"}))
+	must(t, f.svc.Update(f.ctx, f.id("Cass"), "forest", 0, "", 2, 100, 100))
 	f.invite(t, "Ayla", "Cass")
 	if m := f.rec.last().party.Members[2]; m.ID != f.id("Cass") || m.Level != 2 {
 		t.Fatalf("Cass joined as %+v, want level 2", m)

@@ -46,19 +46,27 @@ func newLive(t *testing.T, fault func(call string, id kernel.CharacterID), rec *
 
 func discarding() *panics.Recorder { return panics.NewRecorder(slog.New(slog.DiscardHandler), nil) }
 
-// at is id online through node, on the forest map, behind the world's join of sequence seq.
+// at is id online through node, behind the world's join of sequence seq.
 func at(node string, id kernel.CharacterID, seq uint64) Presence {
 	return Presence{
-		Member:     Member{ID: id, Name: "X", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"},
+		ID:         id,
+		Name:       "X",
 		Node:       node,
 		Connection: "conn-" + id.String(),
 		JoinSeq:    seq,
 	}
 }
 
+// register is p online, then the world's report of its member on the forest map, as its join makes it.
 func register(t *testing.T, m *Module, p Presence) {
 	t.Helper()
 	if err := m.Online(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.UpdateMember(
+		t.Context(),
+		MemberUpdate{ID: p.ID, MapID: "forest", Level: 3, HP: 90, MaxHP: 100},
+	); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -230,6 +238,46 @@ func TestANodeGoneForGoodTakesItsPlayersOffline(t *testing.T) {
 		}
 		if !got[cy] || !got[ann] {
 			t.Fatalf("Ann's party %v: a player of a node that came back, or of one that never left, went offline", got)
+		}
+	})
+}
+
+// A node back after the sweep took its players offline registers them again, and each row shows what the world reported, not the registration's.
+func TestANodeBackAfterTheSweepKeepsTheWorldsValues(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m := newLive(t, func(string, kernel.CharacterID) {}, discarding())
+		gone, stays := m.Subscribe("gw-a"), m.Subscribe("gw-b")
+		ann, bo := kernel.NewCharacterID(), kernel.NewCharacterID()
+		register(t, m, at("gw-a", ann, 1))
+		register(t, m, at("gw-b", bo, 2))
+		if err := m.UpdateMember(t.Context(), MemberUpdate{
+			ID: ann, MapID: "forest", Channel: 2, Class: "mage", Level: 9, HP: 40, MaxHP: 300,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		formParty(t, m, ann, bo)
+		gone.Close()
+		m.NodeLeft("gw-a")
+		time.Sleep(time.Minute) // past the grace: the sweep takes Ann offline
+		synctest.Wait()
+		drain(stays)
+		if err := m.Online(t.Context(), at("gw-a", ann, 3)); err != nil { // the node's players, registered again
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		var shown PartyMember
+		for _, d := range drain(stays) {
+			if s, ok := d.Delivery.(PartyState); ok && s.Party != nil {
+				for _, p := range s.Party.Members {
+					if p.ID == ann {
+						shown = p
+					}
+				}
+			}
+		}
+		if !shown.Online || shown.MapID != "forest" || shown.Channel != 2 || shown.Class != "mage" || shown.Level != 9 ||
+			shown.HP != 40 || shown.MaxHP != 300 {
+			t.Fatalf("Ann as the party sees her after her node came back: %+v; want online with the world's values", shown)
 		}
 	})
 }

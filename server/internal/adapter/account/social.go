@@ -32,18 +32,15 @@ func NewSocial(s SocialModule, log *slog.Logger, rec *panics.Recorder) Social {
 	return Social{s: s, log: log, panics: rec}
 }
 
-// Online registers a player connected to this node through conn, behind the world's join of sequence joinSeq.
-func (s Social) Online(ctx context.Context, node, conn string, joinSeq uint64, p model.Player, mapID string) error {
-	member := social.Member{
-		ID:    p.ID,
-		Name:  p.Name,
-		Class: kernel.Class(p.Class),
-		Level: p.Level,
-		HP:    p.HP,
-		MaxHP: p.MaxHP,
-		MapID: mapID,
-	}
-	return wrap(s.s.Online(ctx, social.Presence{Member: member, Node: node, Connection: conn, JoinSeq: joinSeq}))
+// Online registers a player connected to this node through conn, behind the world's join of sequence joinSeq; where they are and how they fare is the world's to report.
+func (s Social) Online(
+	ctx context.Context,
+	node, conn string,
+	joinSeq uint64,
+	id kernel.CharacterID,
+	name string,
+) error {
+	return wrap(s.s.Online(ctx, social.Presence{ID: id, Name: name, Node: node, Connection: conn, JoinSeq: joinSeq}))
 }
 
 // Offline tells the module the player's connection conn closed.

@@ -34,8 +34,6 @@ type Member struct {
 	JoinOrder uint64
 	// OfflineAt is when the member last went offline; zero while online.
 	OfflineAt time.Time
-	// ReportedAt is when a world last reported the member's map, class, level and HP.
-	ReportedAt time.Time
 }
 
 // Shown is what a party frame shows of a member.

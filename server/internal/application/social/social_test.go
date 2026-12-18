@@ -137,7 +137,8 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		err := m.Online(
 			ctx,
 			Presence{
-				Member:     Member{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest"},
+				ID:         ann,
+				Name:       "Ann",
 				Node:       "gw",
 				Connection: "conn-1",
 				JoinSeq:    7,
@@ -146,11 +147,6 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		want := model.Member{
 			ID:         ann,
 			Name:       "Ann",
-			Class:      "mage",
-			Level:      3,
-			HP:         90,
-			MaxHP:      100,
-			MapID:      "forest",
 			Node:       "gw",
 			Connection: "conn-1",
 			JoinSeq:    7,

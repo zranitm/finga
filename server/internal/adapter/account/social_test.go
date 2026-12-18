@@ -83,7 +83,7 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 		bo := model.Player{ID: kernel.NewCharacterID(), Name: "Bo", Class: "warrior", Level: 3, HP: 90, MaxHP: 100}
 		register := func() {
 			for k, p := range []model.Player{ann, bo} {
-				if err := s.Online(context.Background(), "gw", "conn-"+p.Name, uint64(k+1), p, "forest"); err != nil {
+				if err := s.Online(context.Background(), "gw", "conn-"+p.Name, uint64(k+1), p.ID, p.Name); err != nil {
 					t.Error(err)
 				}
 			}
@@ -108,6 +108,13 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 			}
 		})
 		synctest.Wait()
+		for _, p := range []model.Player{ann, bo} { // the world's own report of each, as its join makes it
+			if err := mod.UpdateMember(ctx, social.MemberUpdate{
+				ID: p.ID, MapID: "forest", Channel: 2, Class: "warrior", Level: p.Level, HP: p.HP, MaxHP: p.MaxHP,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if _, err := mod.Invite(ctx, ann.ID, bo.ID); err != nil {
 			t.Fatal(err)
 		}
@@ -141,6 +148,12 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 			p := parties[id]
 			if p == nil || len(p.Members) != 2 || !p.Members[0].Online || !p.Members[1].Online {
 				t.Fatalf("%s's party %+v; want both members, online", id, p)
+			}
+			for _, m := range p.Members { // the world's values, as it reported them, not the login's
+				if m.MapID != "forest" || m.Channel != 2 || m.Class != "warrior" || m.Level != 3 || m.HP != 90 ||
+					m.MaxHP != 100 {
+					t.Fatalf("%s's party shows %+v; want the world's report", id, m)
+				}
 			}
 		}
 		var members int
@@ -178,24 +191,19 @@ func (m *socialModule) Subscribe(string) *hub.Sub[social.Told] { return nil }
 
 func (m *socialModule) NodeLeft(string) {}
 
-// A player online reaches the social module with every field it registers.
+// A player online reaches the social module with its presence: who, through which connection of which node, behind which join.
 func TestOnlineKeepsItsFields(t *testing.T) {
 	m := &socialModule{}
 	s := NewSocial(m, slog.New(slog.DiscardHandler), nil)
 	type online struct {
 		Node, Conn string
 		JoinSeq    uint64
-		Player     model.Player
-		MapID      string
+		ID         kernel.CharacterID
+		Name       string
 	}
-	match := copytest.Match{
-		Renames: map[string]string{"Conn": "Connection", "Player": "Member", "MapID": "Member.MapID"},
-		Computed: map[string]string{
-			"Member.Channel": "the world's report of the member names it, and social keeps a report over an older login's values",
-		},
-	}
+	match := copytest.Match{Renames: map[string]string{"Conn": "Connection"}}
 	got := match.Diff(func(o online) social.Presence {
-		if err := s.Online(t.Context(), o.Node, o.Conn, o.JoinSeq, o.Player, o.MapID); err != nil {
+		if err := s.Online(t.Context(), o.Node, o.Conn, o.JoinSeq, o.ID, o.Name); err != nil {
 			t.Fatal(err)
 		}
 		return m.presence
