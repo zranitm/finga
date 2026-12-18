@@ -38,7 +38,7 @@ type Outbox struct {
 
 var _ application.Outbox = (*Outbox)(nil)
 
-// NewOutbox writes to ws and counts every message on obs; encoders turn what the application pushes into messages.
+// NewOutbox writes to ws and counts every message on obs; welcomes build the Welcome a join answers with, and every other push is a message its module already made.
 func NewOutbox(ws wsconn.Conn, obs Observer, log *slog.Logger, welcomes *wire.Welcomes) *Outbox {
 	return &Outbox{ws: ws, obs: obs, log: log, welcomes: welcomes}
 }

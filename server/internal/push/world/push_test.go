@@ -1,6 +1,7 @@
 package world
 
 import (
+	"finga/pkg/wsconn"
 	"go/token"
 	"maps"
 	"reflect"
@@ -1132,5 +1133,39 @@ func TestAFrameAndADetachHaveNoMessageOfTheirOwn(t *testing.T) {
 	}
 	if _, cut := reflect.TypeFor[Push]().MethodByName("Frame"); !cut {
 		t.Error("the Push cuts no frame")
+	}
+}
+
+// Every method of the Push makes a message a connection can send: the client's own, which a push the outbox could not send would never be. A zero input is enough to find one that returns anything else, and a frame needs its own to be cut.
+func TestEveryMethodOfThePushMakesAMessage(t *testing.T) {
+	push := New()
+	value := reflect.ValueOf(push)
+	seen := 0
+	for m := range reflect.TypeOf(push).Methods() {
+		seen++
+		args := make([]reflect.Value, 0, m.Type.NumIn()-1)
+		for k := 1; k < m.Type.NumIn(); k++ {
+			args = append(args, reflect.New(m.Type.In(k)).Elem())
+		}
+		if m.Name == "Frame" {
+			args[0] = reflect.ValueOf(&world.Frame{})
+		}
+		got := func() (out any) {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("%s panicked on a zero input: %v", m.Name, r)
+				}
+			}()
+			return value.MethodByName(m.Name).Call(args)[0].Interface()
+		}()
+		if _, ok := got.(proto.Message); !ok {
+			if _, ok := got.(wsconn.Spliced); ok && m.Name == "Frame" {
+				continue
+			}
+			t.Errorf("%s made a %T, which no connection can send", m.Name, got)
+		}
+	}
+	if seen == 0 {
+		t.Fatal("found no method of the Push: is the walk broken?")
 	}
 }

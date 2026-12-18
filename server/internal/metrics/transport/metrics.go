@@ -10,7 +10,7 @@ import (
 // welcomeBuckets are a Welcome's encoded bytes, 512 B to 512 KiB.
 var welcomeBuckets = prometheus.ExponentialBuckets(512, 2, 11)
 
-// Metrics are the WebSocket's: its messages, its slow consumers, the size of each Welcome and the pushes with no encoder.
+// Metrics are the WebSocket's: its messages, its slow consumers, and the size of each Welcome.
 type Metrics struct {
 	messages      *prometheus.CounterVec // by direction (in, out) and type
 	slowConsumers prometheus.Counter

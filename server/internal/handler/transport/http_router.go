@@ -1,4 +1,4 @@
-// Package transport is what the module handlers share: the HTTP engine and its edge middleware, and the WebSocket's connection, read loop, outbox and encoders, and the routes and encoders each module's handler registers on them.
+// Package transport is what the module handlers share: the HTTP engine and its edge middleware, and the WebSocket's connection, read loop and outbox, and the routes each module's handler registers on them.
 package transport
 
 import (

@@ -341,7 +341,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 	}
 }
 
-// A message a module made goes out as it is, with its tick, and no encoder is asked for it.
+// A message a module made goes out as it is, with its tick, and nothing else is built for it.
 func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 	s := &socket{}
 	msg := &clientv1.Damage{Source: "m:7", Target: "p:" + id(1).String(), Amount: 4}
