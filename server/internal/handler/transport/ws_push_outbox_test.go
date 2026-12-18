@@ -2,6 +2,7 @@ package transport_test
 
 import (
 	pushpvp "finga/internal/push/pvp"
+	pushsocial "finga/internal/push/social"
 	"finga/internal/wire"
 	"fmt"
 	"log/slog"
@@ -229,7 +230,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 		want proto.Message
 	}{
 		{
-			social.ChatLine{To: to, Sender: p1, SenderName: "Robin", Text: "psst"},
+			pushsocial.New().ChatLine(social.ChatLine{To: to, Sender: p1, SenderName: "Robin", Text: "psst"}),
 			&clientv1.ChatMessage{
 				Channel:    clientv1.ChatChannel_CHAT_CHANNEL_PARTY,
 				Sender:     p1.String(),
@@ -237,10 +238,10 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 				Text:       "psst",
 			},
 		},
-		{social.PartyState{To: to, Party: party}, &clientv1.PartyState{Party: wireParty}},
-		{social.PartyState{To: to}, &clientv1.PartyState{}},
+		{pushsocial.New().PartyState(social.PartyState{To: to, Party: party}), &clientv1.PartyState{Party: wireParty}},
+		{pushsocial.New().PartyState(social.PartyState{To: to}), &clientv1.PartyState{}},
 		{
-			social.Invited{To: to, Invite: invite, From: p1, FromName: "Robin"},
+			pushsocial.New().Invited(social.Invited{To: to, Invite: invite, From: p1, FromName: "Robin"}),
 			&clientv1.PartyInvited{InviteId: invite.String(), From: p1.String(), FromName: "Robin"},
 		},
 		{

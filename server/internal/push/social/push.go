@@ -1,21 +1,27 @@
+// Package social turns what the social module tells a player into the client's messages.
 package social
 
 import (
-	"errors"
-
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/social"
-	"finga/internal/handler/transport"
 )
 
-// Encoders registers the encoders of the pushes the module owns.
-func Encoders(e *transport.Encoders) error {
-	return errors.Join(
-		e.Encode(func(p social.ChatLine) any { return chatLine(p) }),
-		e.Encode(func(p social.Invited) any { return invited(p) }),
-		e.Encode(func(p social.PartyState) any { return partyState(p) }),
-	)
-}
+// Push is the social module's Push.
+type Push struct{}
+
+var _ social.Push = Push{}
+
+// New is the social module's Push.
+func New() Push { return Push{} }
+
+// ChatLine is a party's line.
+func (Push) ChatLine(p social.ChatLine) any { return chatLine(p) }
+
+// Invited is an invite to a party.
+func (Push) Invited(p social.Invited) any { return invited(p) }
+
+// PartyState is the player's party, none when they have none.
+func (Push) PartyState(p social.PartyState) any { return partyState(p) }
 
 // chatLine is a party's line: the social module delivers those, and the world a map's.
 func chatLine(p social.ChatLine) *clientv1.ChatMessage {

@@ -9,6 +9,7 @@ import (
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
 	pushaccount "finga/internal/push/account"
+	pushitem "finga/internal/push/item"
 	pushpvp "finga/internal/push/pvp"
 	pushworld "finga/internal/push/world"
 	"finga/internal/wire"
@@ -19,11 +20,12 @@ func allEncoders() *transport.Encoders {
 	welcomes := wire.NewWelcomes()
 	pushaccount.Welcome(welcomes)
 	enc := transport.NewEncoders(welcomes)
-	for _, register := range []func(*transport.Encoders) error{hitem.Encoders, hsocial.Encoders, hworld.Encoders} {
+	for _, register := range []func(*transport.Encoders) error{hworld.Encoders} {
 		if err := register(enc); err != nil {
 			panic(err) // a test's wiring, which no case of a test can recover
 		}
 	}
+	pushitem.Welcome(welcomes)
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
 	return enc

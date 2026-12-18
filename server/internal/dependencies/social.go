@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	pushsocial "finga/internal/push/social"
 
 	"finga/config"
 	"finga/internal/application/social"
@@ -24,6 +25,7 @@ func buildSocial(h *host.Host, rules facade.Rules, cfg config.Config, data *game
 				Config:   cfg.Social,
 				Data:     data,
 				Store:    repository.NewMemory(),
+				Push:     pushsocial.New(),
 			},
 		)
 	})

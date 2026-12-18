@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	pushitem "finga/internal/push/item"
 
 	"finga/config"
 	"finga/internal/application/item"
@@ -30,6 +31,7 @@ func buildItem(
 				Data:     data,
 				Store:    repository.NewPostgres(p.Pool, p.DBMetrics),
 				Dice:     item.SystemDice(),
+				Push:     pushitem.New(),
 			},
 		)
 	})

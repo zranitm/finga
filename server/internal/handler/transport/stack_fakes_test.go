@@ -3,6 +3,8 @@ package transport_test
 import (
 	"cmp"
 	"context"
+	pushitem "finga/internal/push/item"
+	pushsocial "finga/internal/push/social"
 	"fmt"
 	"maps"
 	"slices"
@@ -1117,9 +1119,14 @@ func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.Ward
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	tell := r.Tell
+	r.Tell = nil // a call is recorded by what it asked, not where its answer goes
 	f.wardrobe = append(f.wardrobe, itemCall[item.WardrobeRequest]{a, r})
 	res, err := f.result(ctx)
 	res.Piece = f.piece
+	if err == nil && tell != nil { // as the module tells the caller's connection of the piece it added
+		tell(pushitem.New().PiecesAdded(item.PiecesAdded{Piece: res.Piece}))
+	}
 	return res, err
 }
 
@@ -1166,7 +1173,7 @@ func newInviteID() social.InviteID {
 
 // fakeSocial is the social module, delivering party lines to recipients.
 type fakeSocial struct {
-	deliveries *stream[social.Delivery]
+	deliveries *stream[social.Told]
 	mu         sync.Mutex
 	online     []social.Presence
 	onlineIDs  []string // each Online's trace ID
@@ -1245,10 +1252,10 @@ func (f *fakePvp) recorded() []string {
 }
 
 func newFakeSocial() *fakeSocial {
-	return &fakeSocial{deliveries: newStream[social.Delivery](), of: map[kernel.CharacterID]*social.Party{}}
+	return &fakeSocial{deliveries: newStream[social.Told](), of: map[kernel.CharacterID]*social.Party{}}
 }
 
-func (f *fakeSocial) Subscribe(node string) *hub.Sub[social.Delivery] {
+func (f *fakeSocial) Subscribe(node string) *hub.Sub[social.Told] {
 	return f.deliveries.subscribe(node)
 }
 
@@ -1300,7 +1307,9 @@ func (f *fakeSocial) Online(ctx context.Context, p social.Presence) error {
 	f.landed = append(f.landed, "online "+id.String())
 	// As the module does, for the characters a test gave an entry: the member hears their party, an empty one for nil.
 	if party, ok := f.of[id]; ok {
-		f.deliveries.send(social.PartyState{To: id, Party: party})
+		f.deliveries.send(
+			social.Told{To: id, Delivery: pushsocial.New().PartyState(social.PartyState{To: id, Party: party})},
+		)
 	}
 	return nil
 }
@@ -1367,7 +1376,13 @@ func (f *fakeSocial) Chat(_ context.Context, l social.Line) (social.Message, err
 	case social.ChannelMap:
 	case social.ChannelParty:
 		for _, id := range recipients {
-			f.deliveries.send(social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text})
+			f.deliveries.send(
+				social.Told{
+					To: id,
+					Delivery: pushsocial.New().
+						ChatLine(social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text}),
+				},
+			)
 		}
 	default:
 		return social.Message{}, refusal(kernel.ErrBadChatChannel)

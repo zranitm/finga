@@ -189,10 +189,19 @@ type Piece struct {
 	AddedAt time.Time
 }
 
-// WardrobeRequest adds an item's piece to the account's wardrobe.
+// WardrobeRequest adds an item's piece to the account's wardrobe; Tell is where the add's own message goes, the caller's connection.
 type WardrobeRequest struct {
 	Key    string
 	ItemID kernel.ItemID
+	Tell   func(msg any)
+}
+
+// PiecesAdded is the wardrobe piece an item gave the account, which the add-to-wardrobe command tells the connection of, as a grant's would be.
+type PiecesAdded struct{ Piece string }
+
+// Push turns what the module tells a player into the message the player's connection sends, which the module carries as it is.
+type Push interface {
+	PiecesAdded(PiecesAdded) any
 }
 
 // LookRequest wears five picks, each a piece the account has collected or "" for the class's own.

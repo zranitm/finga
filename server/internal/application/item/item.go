@@ -26,6 +26,7 @@ import (
 type Module struct {
 	calls *facade.Calls
 	svc   useCases
+	push  Push
 }
 
 // useCases is the module's use cases, as the facade calls them.
@@ -92,6 +93,7 @@ type Deps struct {
 	Data     *gamedata.Data
 	Store    Store // its persistence
 	Dice     Dice  // the forge's random source, which the wiring chooses
+	Push     Push  // what it tells a player, as the message the connection sends
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
@@ -160,7 +162,7 @@ func New(d Deps) (*Module, error) {
 			}
 		}
 	}, runner.Restartable)
-	return &Module{calls: d.Calls, svc: svc}, nil
+	return &Module{calls: d.Calls, svc: svc, push: d.Push}, nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.
@@ -328,7 +330,10 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, r WardrobeReque
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput(r))
+	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput{Key: r.Key, ItemID: r.ItemID})
+	if err == nil && r.Tell != nil {
+		r.Tell(m.push.PiecesAdded(PiecesAdded{Piece: resultOf(res).Piece}))
+	}
 	return resultOf(res), err
 }
 

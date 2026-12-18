@@ -295,6 +295,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		},
 		"AddToWardrobe's request": func() []string {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
+			match.Skip["Req.Tell"] = "where the add's own message goes, not what it asks: TestAnAddToTheWardrobeTellsTheCaller"
 			return match.Diff(func(a asked[WardrobeRequest]) sent[WardrobeInput] {
 				a.Req.Key = key
 				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req); err != nil {

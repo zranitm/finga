@@ -71,6 +71,7 @@ type Deps struct {
 	Config   config.Social
 	Data     *gamedata.Data // how long a chat line may be
 	Store    PartyStore     // the parties' storage, which the wiring builds
+	Push     Push           // what it tells a player, as the message the connection sends
 }
 
 // New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
@@ -79,7 +80,7 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	notes := newNotifier()
+	notes := newNotifier(d.Push)
 	ps := newPartyCases(partyCasesDeps{Store: d.Store, Notifier: notes})
 	gone := d.Config.Members.Policy()
 	d.Tasks.Task("member retention", func(ctx context.Context) error {
@@ -158,7 +159,10 @@ func (m *Module) Chat(ctx context.Context, l Line) (_ Message, err error) {
 		return Message{}, err
 	}
 	for _, id := range to {
-		m.notes.send(id, ChatLine{To: id, Sender: msg.Sender, SenderName: msg.SenderName, Text: msg.Text})
+		m.notes.send(
+			id,
+			m.notes.push.ChatLine(ChatLine{To: id, Sender: msg.Sender, SenderName: msg.SenderName, Text: msg.Text}),
+		)
 	}
 	return messageOf(msg), nil
 }

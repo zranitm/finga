@@ -146,12 +146,15 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (an
 		return nil, kernel.ErrItemHeld
 	}
 	res, err := within(c.Ctx, "a wardrobe add", func(ctx context.Context) (item.Result, error) {
-		return h.items.AddToWardrobe(ctx, actorOf(c), item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id})
+		return h.items.AddToWardrobe(ctx, actorOf(c), item.WardrobeRequest{
+			Key:    in.GetIdempotencyKey(),
+			ItemID: id,
+			Tell:   func(msg any) { c.Session.Session().Deliver(model.Delivery{Event: msg}) },
+		})
 	})
 	if err != nil {
 		return nil, err
 	}
-	c.Session.Session().Deliver(model.Delivery{Event: piecesAdded{Piece: res.Piece}})
 	return changed(res, nil)
 }
 
