@@ -69,7 +69,7 @@ type Sink struct {
 }
 
 // Send records e.
-func (s *Sink) Send(tick uint64, e model.Event) bool { return s.record(tick, e) }
+func (s *Sink) Send(tick uint64, e any) bool { return s.record(tick, e) }
 
 // Stream is the sink itself.
 func (s *Sink) Stream() instance.Stream { return s }
@@ -488,6 +488,7 @@ type Options struct {
 	SaveObserver       world.SaveObserver
 	Channels           world.ChannelObserver
 	Results            instance.Results // matches' outcomes
+	Push               instance.Push    // what a raised event is sent as: Echo, which sends the event itself
 }
 
 // Fill gives every option left unset its default.
@@ -579,6 +580,9 @@ func (o Options) Fill() Options {
 	if o.Results == nil {
 		o.Results = &Results{}
 	}
+	if o.Push == nil {
+		o.Push = Echo{}
+	}
 	return o
 }
 
@@ -604,6 +608,7 @@ func (o Options) Services() instance.Services {
 		ItemCalls: o.ItemCalls,
 		Parties:   o.Parties,
 		Traces:    o.Traces,
+		Push:      o.Push,
 	}
 }
 

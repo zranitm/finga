@@ -83,7 +83,7 @@ type player struct {
 	dead          bool
 	deadUntil     uint64
 	changed       bool                         // HP, level, death or aim changed this tick
-	private       []model.Event                // events for this player only
+	private       []any                        // events for this player only
 	itemCalls     int                          // equips, unequips, hand-ins and potions in flight, which keep the player on this map
 	handingIn     map[string]bool              // quests whose hand-in is in flight
 	promoting     bool                         // a promotion's gift is in flight

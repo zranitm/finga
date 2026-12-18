@@ -24,7 +24,6 @@ func Encoders(e *transport.Encoders) error {
 		e.Encode(func(p pvp.Offered) any { return offered(p) }),
 		e.Encode(func(p pvp.OfferGone) any { return offerGone(p) }),
 		e.Encode(func(p pvp.PiecesAdded) any { return piecesAdded(p) }),
-		e.Encode(func(p pvp.Queued) any { return queued(p) }),
 		e.Encode(func(p pvp.Unqueued) any { return unqueued(p) }),
 	)
 }
@@ -40,15 +39,6 @@ func offered(p pvp.Offered) *clientv1.PvpOffer {
 
 func offerGone(p pvp.OfferGone) *clientv1.PvpOfferGone {
 	return &clientv1.PvpOfferGone{Offer: p.Offer, Reason: goneReasons[p.Reason], Requeued: p.Requeued}
-}
-
-func queued(p pvp.Queued) *clientv1.PvpQueued {
-	return &clientv1.PvpQueued{
-		Mode:        p.Mode,
-		SinceMs:     uint32(p.Since.Milliseconds()),
-		Members:     ids(p.Members),
-		WaitingRoom: p.WaitingRoom,
-	} //nolint:gosec // a wait of minutes
 }
 
 func unqueued(p pvp.Unqueued) *clientv1.PvpUnqueued {

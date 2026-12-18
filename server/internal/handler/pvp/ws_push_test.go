@@ -14,13 +14,6 @@ import (
 func TestEachQueuePushKeepsItsFields(t *testing.T) {
 	const reason = "the enum's own map: TestEachPvpEnumKeepsItsName"
 	reasoned := copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}}
-	if got := (copytest.Match{Renames: map[string]string{"Since": "SinceMs"}}).Diff[pvp.Queued, *clientv1.PvpQueued](
-		queued,
-	); len(
-		got,
-	) > 0 {
-		t.Errorf("Queued: %v", got)
-	}
 	if got := reasoned.Diff[pvp.Unqueued, *clientv1.PvpUnqueued](
 		unqueued,
 	); len(

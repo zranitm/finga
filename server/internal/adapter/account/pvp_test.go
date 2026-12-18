@@ -20,7 +20,7 @@ func TestEachPvpDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 		pvp.Ended{Mode: "team", Outcome: pvp.Loss, Wins: [2]int{2, 1}, Left: true},
 		pvp.PiecesAdded{Feats: []pvp.FeatPiece{{Piece: "victors_horns"}}},
 	} {
-		got := pvpDelivery(pvp.Push{To: ann, Delivery: in})
+		got := pvpDelivery(pvp.Told{To: ann, Delivery: in})
 		if got.Character != ann || got.Untold != (kernel.MatchID{}) || got.Delivery.Tick != 0 || got.Delivery.Starts ||
 			got.Delivery.MapID != "" {
 			t.Errorf("%T became %+v", in, got)
@@ -30,10 +30,10 @@ func TestEachPvpDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 			t.Errorf("%T became %+v", in, got.Delivery.Event)
 		}
 	}
-	if got := pvpDelivery(pvp.Push{To: ann, Delivery: pvp.Ended{Match: match, Away: true}}); got.Untold != match {
+	if got := pvpDelivery(pvp.Told{To: ann, Delivery: pvp.Ended{Match: match, Away: true}}); got.Untold != match {
 		t.Errorf("an away player's match %v went out untold as %v", match, got.Untold)
 	}
-	if got := pvpDelivery(pvp.Push{To: ann, Delivery: pvp.Ended{Match: match}}); got.Untold != (kernel.MatchID{}) {
+	if got := pvpDelivery(pvp.Told{To: ann, Delivery: pvp.Ended{Match: match}}); got.Untold != (kernel.MatchID{}) {
 		t.Errorf("a match the player was in is marked told too: %v", got.Untold)
 	}
 }

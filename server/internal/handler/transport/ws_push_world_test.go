@@ -451,20 +451,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.AreaEntered{Area: "oasis", FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}},
-			&clientv1.AreaEntered{Area: "oasis", FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"}},
-		},
-		{
-			world.AreaEntered{
-				Area:          "oasis",
-				FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 120 * time.Second},
-			},
-			&clientv1.AreaEntered{
-				Area:          "oasis",
-				FieldBossGone: &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 120000},
-			},
-		},
-		{
 			world.ArenaBar{Bar: []string{"slash", "", "guard"}},
 			&clientv1.ArenaBar{SkillBar: []string{"slash", "", "guard"}},
 		},
@@ -552,26 +538,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				},
 				Sides: []*clientv1.MatchSide{{}, {}},
 			},
-		},
-		{
-			world.Damage{
-				Source: world.EntityRef{Player: p1},
-				Target: world.EntityRef{Mob: 7},
-				Amount: 21,
-				Crit:   true,
-				Miss:   true,
-			},
-			&clientv1.Damage{Source: "p:" + p1.String(), Target: "m:7", Amount: 21, Crit: true, Miss: true},
-		},
-		{
-			world.Damage{
-				Source:   world.EntityRef{Mob: 7},
-				Target:   world.EntityRef{Player: p1},
-				Amount:   4,
-				Status:   "poison",
-				Shielded: 3,
-			},
-			&clientv1.Damage{Source: "m:7", Target: "p:" + p1.String(), Amount: 4, StatusId: "poison", Shielded: 3},
 		},
 		{world.Died{ID: p1, X: 1, Y: 2, Z: 3}, &clientv1.Died{CharacterId: p1.String(), X: 1, Y: 2, Z: 3}},
 		{

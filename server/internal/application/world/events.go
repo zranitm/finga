@@ -147,7 +147,7 @@ var _ instance.Sink = sink{}
 func (s sink) Stream() instance.Stream { return stream{sub: s.sub} }
 
 // Send queues one event for the player; false drops the player.
-func (s sink) Send(tick uint64, e model.Event) bool {
+func (s sink) Send(tick uint64, e any) bool {
 	return s.sub.Send(Delivery{Character: s.character, Conn: s.conn, Tick: tick, Event: e})
 }
 

@@ -95,7 +95,12 @@ type Items interface {
 	GrantFeatPieces(ctx context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error)
 }
 
-// Notifier pushes to a player; it never blocks.
+// Notifier tells a player; it never blocks. What it tells is a message the Push made, or a Delivery not yet moved to it.
 type Notifier interface {
-	Push(to kernel.CharacterID, d Delivery)
+	Tell(to kernel.CharacterID, msg any)
+}
+
+// Push turns what the module tells a player into the message the player's connection sends, which the module carries as it is.
+type Push interface {
+	Queued(Queued) any
 }

@@ -911,14 +911,13 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		me, mob := world.EntityRef{Player: aylaID}, world.EntityRef{Mob: 7}
-		h.world.push(aylaID, 5, world.Damage{Source: me, Target: mob, Amount: 21, Crit: true})
+		h.world.push(aylaID, 5, &clientv1.Damage{Source: "p:" + aylaID.String(), Target: "m:7", Amount: 21, Crit: true})
 		m := c.expect("Damage")
 		d := m.Data.(*clientv1.Damage)
 		if d.Source != "p:"+aylaID.String() || d.Target != "m:7" || d.Amount != 21 || !d.Crit || m.Tick != 5 {
 			t.Fatalf("damage %+v", d)
 		}
-		h.world.push(aylaID, 6, world.Damage{Source: mob, Target: me, Miss: true})
+		h.world.push(aylaID, 6, &clientv1.Damage{Source: "m:7", Target: "p:" + aylaID.String(), Miss: true})
 		if d := c.expect("Damage").Data.(*clientv1.Damage); d.Source != "m:7" || !d.Miss {
 			t.Fatalf("damage %+v", d)
 		}

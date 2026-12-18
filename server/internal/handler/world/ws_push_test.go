@@ -154,7 +154,6 @@ func sheetMatch(m copytest.Match, from, to string) copytest.Match {
 
 // Each world event reaches the client as its message, with every value the world sent where the wire's own name for it says, but those the wire leaves out.
 func TestEveryWorldEventKeepsItsValues(t *testing.T) {
-	const ref = "a ref names a player or a mob, and the wire one string for either: TestADamageRefNamesItsMob"
 	const lock = "a lock names a player or a mob, or none: TestASkillsLockNamesItsMobOrNothing"
 	levelUpRows := func(from string) copytest.Match {
 		m := sheetMatch(match(), "Sheet", "Sheet")
@@ -190,22 +189,10 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Computed["Pieces.Cause"] = "the cause's name: TestPiecesAddedNamesEachPieceAndItsCause"
 			return named[world.PiecesAdded, clientv1.PiecesAdded](m).Diff(piecesAdded)
 		},
-		"AreaEntered": func() []string {
-			m := match()
-			with(m.Renames, map[string]string{"FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs"})
-			return named[world.AreaEntered, clientv1.AreaEntered](m).Diff(areaEntered)
-		},
 		"ArenaBar": func() []string {
 			m := match()
 			m.Renames["Bar"] = "SkillBar"
 			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
-		},
-		"Damage": func() []string {
-			m := match()
-			with(m.Skip, map[string]string{"Source.Player": ref, "Source.Mob": ref, "Target.Player": ref, "Target.Mob": ref})
-			with(m.Computed, map[string]string{"Source": ref, "Target": ref})
-			m.Renames["Status"], m.Renames["Shielded"] = "StatusId", "Shielded"
-			return named[world.Damage, clientv1.Damage](m).Diff(damage)
 		},
 		"Died": func() []string {
 			m := match()
@@ -491,23 +478,6 @@ func TestASkillsLockNamesItsMobOrNothing(t *testing.T) {
 		if got := skillUsed(world.SkillUsed{Caster: player, Skill: "strike", Target: c.lock}).Target; got != c.want {
 			t.Errorf("lock %+v went out as %q, want %q", c.lock, got, c.want)
 		}
-	}
-}
-
-// A ref names a mob when it names no player.
-func TestADamageRefNamesItsMob(t *testing.T) {
-	player := kernel.NewCharacterID()
-	if d := damage(
-		world.Damage{Source: world.EntityRef{Player: player}, Target: world.EntityRef{Mob: 7}, Amount: 3},
-	); d.Source != "p:"+player.String() ||
-		d.Target != "m:7" {
-		t.Fatalf("damage %+v", d)
-	}
-	if d := damage(
-		world.Damage{Source: world.EntityRef{Mob: 9}, Target: world.EntityRef{Player: player}, Amount: 5},
-	); d.Source != "m:9" ||
-		d.Target != "p:"+player.String() {
-		t.Fatalf("a mob's hit %+v", d)
 	}
 }
 

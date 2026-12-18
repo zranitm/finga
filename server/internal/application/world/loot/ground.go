@@ -34,7 +34,7 @@ type Observer interface {
 
 // Sink is where an owner who left the map hears of their pouches; Send must not block.
 type Sink interface {
-	Send(tick uint64, e model.Event) bool
+	Send(tick uint64, e any) bool
 }
 
 // Owner is who a pouch is for: the character, the account that scopes its grants' keys, the name their party sees, and where they hear of it once they left the map.

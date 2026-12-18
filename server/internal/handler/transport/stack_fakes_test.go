@@ -1190,14 +1190,14 @@ type offlineCall struct {
 
 // fakePvp records the queue's commands, answering err, and streams what a test pushes.
 type fakePvp struct {
-	pushes *stream[pvp.Push]
+	pushes *stream[pvp.Told]
 	mu     sync.Mutex
 	calls  []string
 	err    error
 	missed map[kernel.CharacterID]pvp.Missed // each Welcome's
 }
 
-func newFakePvp() *fakePvp { return &fakePvp{pushes: newStream[pvp.Push]()} }
+func newFakePvp() *fakePvp { return &fakePvp{pushes: newStream[pvp.Told]()} }
 
 func (f *fakePvp) record(call string) error {
 	f.mu.Lock()
@@ -1236,7 +1236,7 @@ func (f *fakePvp) Told(_ context.Context, id kernel.CharacterID, matches []kerne
 	return f.record(said)
 }
 
-func (f *fakePvp) Subscribe(node string) *hub.Sub[pvp.Push] { return f.pushes.subscribe(node) }
+func (f *fakePvp) Subscribe(node string) *hub.Sub[pvp.Told] { return f.pushes.subscribe(node) }
 
 func (f *fakePvp) recorded() []string {
 	f.mu.Lock()

@@ -63,8 +63,13 @@ func (o *Outbox) Welcome(w model.Welcome) {
 	o.send(wsconn.Message{Data: msg, Written: w.Written})
 }
 
-// Deliver sends a push as its message.
+// Deliver sends a push as its message: one the module already made as it is, any other by its encoder.
 func (o *Outbox) Deliver(d model.Delivery) {
+	switch m := d.Event.(type) {
+	case proto.Message, wsconn.Spliced:
+		o.send(wsconn.Message{Tick: d.Tick, Data: m})
+		return
+	}
 	body, ok := o.encoders.body(d.Event)
 	if !ok {
 		name := "nil"

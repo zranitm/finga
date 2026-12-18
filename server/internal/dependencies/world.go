@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	pushworld "finga/internal/push/world"
 
 	"finga/config"
 	adapter "finga/internal/adapter/world"
@@ -37,6 +38,7 @@ func buildWorld(
 			Config:     cfg.World,
 			Data:       data,
 			ID:         uuidv7.NewString(),
+			Push:       pushworld.New(),
 			Ports: world.Ports{
 				Social:     adapter.NewSocial(parties, p.Panics),
 				Equipment:  adapter.NewEquipment(items),

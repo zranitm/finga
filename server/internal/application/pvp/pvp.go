@@ -21,7 +21,7 @@ const pushQueue = 4096
 type Module struct {
 	calls  *facade.Calls
 	svc    *cases
-	pushes *hub.Hub[Push]
+	pushes *hub.Hub[Told]
 }
 
 // Deps are what the module is built from.
@@ -36,11 +36,12 @@ type Deps struct {
 	Characters Characters
 	Items      Items // ranks' pieces go to the wardrobe
 	Store      Store // its persistence, which the wiring builds on the process's database
+	Push       Push  // what it tells a player, as the message the connection sends
 }
 
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
 func New(d Deps) (*Module, error) {
-	pushes := hub.New[Push](pushQueue)
+	pushes := hub.New[Told](pushQueue)
 	world, social := d.World, d.Social
 	svc := newCases(casesDeps{
 		Data:       d.Data,
@@ -50,6 +51,7 @@ func New(d Deps) (*Module, error) {
 		Store:      d.Store,
 		Items:      d.Items,
 		Notifier:   notifier{pushes},
+		Push:       d.Push,
 		Logger:     d.Logger,
 		Panics:     d.Panics,
 		Rand: rand.New(
@@ -140,14 +142,14 @@ func (m *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kern
 }
 
 // Subscribe opens a node's pushes from now on: every player's, which the server hands to those it has.
-func (m *Module) Subscribe(node string) *hub.Sub[Push] {
+func (m *Module) Subscribe(node string) *hub.Sub[Told] {
 	return m.pushes.Subscribe(node)
 }
 
 // notifier sends each push to every node; it never blocks.
-type notifier struct{ pushes *hub.Hub[Push] }
+type notifier struct{ pushes *hub.Hub[Told] }
 
-// Push sends d for to.
-func (n notifier) Push(to kernel.CharacterID, d Delivery) {
-	n.pushes.Broadcast(Push{To: to, Delivery: d})
+// Tell sends msg for to.
+func (n notifier) Tell(to kernel.CharacterID, msg any) {
+	n.pushes.Broadcast(Told{To: to, Delivery: msg})
 }
