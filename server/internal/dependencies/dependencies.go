@@ -9,11 +9,10 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
-	"finga/pkg/host"
 )
 
-// Build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
-func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
+// build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
+func build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Data) error {
 	errs, err := ErrorTable()
 	if err != nil {
 		return fmt.Errorf("error table: %w", err)
@@ -23,9 +22,8 @@ func Build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	h.OnClose(
-		db.Close,
-	) // after the tracer's is added, so the pool is let go first and the spans of its last queries are flushed
+	// Added after the tracer's closer, so the pool is let go first and the spans of its last queries are flushed.
+	h.onClose(db.Close)
 	accounts, err := buildAccount(h, rules, cfg, db)
 	if err != nil {
 		return err

@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"finga/cmd/tools/testers/config"
+	fingaconfig "finga/config"
 	"finga/pkg/configload"
-	"finga/pkg/host"
 )
 
 func load() (*config.Config, error) {
 	return configload.Load[config.Config](
-		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+		configload.Options{Path: "config.yaml", EnvPrefix: fingaconfig.EnvPrefix, Strict: true},
 	)
 }
 

@@ -14,12 +14,11 @@ import (
 	repository "finga/internal/repository/pvp"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
-	"finga/pkg/host"
 )
 
 // buildPvp adds the pvp module to h, over the world, social, character and item modules and the database db.
 func buildPvp(
-	h *host.Host,
+	h *process,
 	rules facade.Rules,
 	data *gamedata.Data,
 	maps *world.Module,
@@ -28,21 +27,17 @@ func buildPvp(
 	items *item.Module,
 	db *pgxpool.Pool,
 ) (*pvp.Module, error) {
-	m, err := h.Module("pvp")
+	m, err := h.module("pvp", rules)
 	if err != nil {
 		return nil, err
 	}
-	calls, err := m.Calls(rules)
-	if err != nil {
-		return nil, err
-	}
-	queries, err := dbxprom.New(h.Registry(), "pvp")
+	queries, err := dbxprom.New(h.registry, "pvp")
 	if err != nil {
 		return nil, err
 	}
 	return pvp.New(
 		pvp.Deps{
-			Calls:      calls,
+			Calls:      m.Calls,
 			Logger:     m.Logger,
 			Panics:     m.Panics,
 			Tasks:      m,

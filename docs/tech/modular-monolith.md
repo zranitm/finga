@@ -1,6 +1,6 @@
 # One binary: a modular monolith
 
-> **Status: as built.** The design of the one-process server: six modules, each behind a facade, on one host. The earlier six-service, gRPC form is gone and is not described here.
+> **Status: as built.** The design of the one-process server: six modules, each behind a facade, in one process. The earlier six-service, gRPC form is gone and is not described here.
 
 ## 1. Why
 
@@ -33,15 +33,15 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
-- `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them over one host.
+- `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `main.go` runs it.
 
 Only a module's own layers and the wiring import below its facade; depguard holds that.
 
 ### The facade
 
-- **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `pkg/host`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
+- **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `pkg/module`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
-- **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `Deps` carries its `Store`, built by the wiring on the host's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
+- **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `Deps` carries its `Store`, built by the wiring on the process's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
   - A `kernel.Rule` is a plain error in `internal/model/kernel/errors_<module>.go`: its text and nothing a transport knows. What a client reads of it is one row in its module's handler (`internal/handler/<module>/errors.go`): `transport.Declare(rule, code, name, status, message)` gives the six-digit code, the name, the HTTP status and the message, and a reason, the name in snake case; `transport.Reuse(rule, reason, public)` is a rule the client never meets, or one that answers a code others share. The reason is unique across modules.
   - A retryable rule, declared with `.Retryable()`, is also `transient.ErrUnavailable`, so a retry keyed on that retries it, and its reason still reaches the wire: account's `busy`, and world's `map_busy` and `world_stopped`. Item and character declare none; a rule test keeps it so.
@@ -98,9 +98,9 @@ What the server tells a player is a call in the application, where the flow is: 
 - **`hub.Follow` follows a subscription** for a consumer: `subscribe` opens one, then `sync` hands over what comes first (the party table, or a registration); after a break it calls `OnBreak` so the consumer resyncs, and resubscribes after a wait doubling from 10 ms to 1 s (`minBackoff` and `maxBackoff` in `pkg/hub/follow.go`) with each wait jittered ±50%, reset once a subscription held past 1 s. A panic in `sync` or in handling an event breaks the subscription and is counted.
 - **Kept and tested:** the publisher never blocks, a full subscriber is closed, and the consumer resubscribes and resyncs. One process has one boot, so a break always means a resync.
 
-## 4. One host
+## 4. One process
 
-- **One process, one host:**
+- **One process, shared by the modules through a handle each** (`pkg/module`):
   - one Prometheus registry;
   - one panic counter, labelled by module;
   - the Go and process collectors once;
@@ -112,7 +112,7 @@ What the server tells a player is a call in the application, where the flow is: 
   - and, in dev and CI only, the admin API (section 7).
 - **The container's healthcheck** probes readiness on the ops port.
 - **Database:**
-  - One pgx pool for the modules that have tables (account, character, item and pvp), from `host.Database` once.
+  - One pgx pool for the modules that have tables (account, character, item and pvp), from `dbx.Open` once, as the process is built.
   - Transaction metrics carry the module whose store ran the transaction, and the facade call it served as `operation` (`other` outside a call): `finga_db_tx_duration_seconds{module,operation}` and `finga_db_tx_retries_total{module,operation}`. The call's method travels in its context, so a call made inside another module's call is named by its own method.
 - **Game data loads once,** and the modules that need it share the read-only copy.
 
@@ -128,7 +128,7 @@ A second signal kills at once. The whole drain runs within `shutdown_grace`.
 
 ### When a goroutine fails
 
-The host decides what a failure does, by what the goroutine owns:
+The runner decides what a failure does, by what the goroutine owns:
 
 - **A call** (a facade method): recovered and returned as `kernel.ErrInternal` (section 3).
 - **A connection or a request:**
@@ -142,14 +142,14 @@ The host decides what a failure does, by what the goroutine owns:
     - social's sweeps and retention;
     - the account's stream pumps;
     - world's party copy.
-  - The host restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `pkg/runner/runner.go`).
+  - The runner restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `pkg/runner/runner.go`).
   - It counts `finga_task_restarts_total{module,task}` and logs the panic with its stack.
   - Streams resync through `OnBreak`, as after any break.
 - **A vital task,** one that owns live game state: world's map tick loops, its persistence loop, and its `itemcalls` workers, which hold players' pending items.
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`Tasks.Task(name, run, runner.Restartable)` or `runner.Vital`, through the module's `Deps.Tasks`; `host.Restartable` and `host.Vital` are the host's aliases of them). There's no default, so every new task chooses.
+- **Each task says which it is** when it's registered (`Tasks.Task(name, run, runner.Restartable)` or `runner.Vital`, through the module's `Deps.Tasks`). There's no default, so every new task chooses.
 
 ## 5. Config
 
@@ -231,7 +231,7 @@ social: {...}
 | The process crashes | Every player is disconnected and reconnects; world restarts from its last checkpoints | The client already reconnects after a restart; checkpoints are frequent |
 | A deploy | Every player gets `Kicked{server_restart}`, then reconnects | The drain kicks players before world flushes |
 | Postgres is down | Logins and item writes fail; the world keeps ticking and retries its saves | The tick never waits on the database |
-| A restartable task panics | It restarts within 5 s; a stream it fed resyncs | The host restarts it with backoff and counts it |
+| A restartable task panics | It restarts within 5 s; a stream it fed resyncs | The runner restarts it with backoff and counts it |
 | A vital task panics: a map's tick, world's persistence, or an `itemcalls` worker | Every player is kicked with `server_restart` and reconnects to a fresh process | The process drains, flushing what it can, and exits; Compose restarts it from checkpoints |
 | A connection's goroutine panics | That player's socket closes and they reconnect | It's recovered per connection; nobody else notices |
 

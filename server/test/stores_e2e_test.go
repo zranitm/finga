@@ -12,7 +12,6 @@ import (
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/model/gamedata"
-	"finga/pkg/host"
 	"finga/pkg/runner/runnertest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
@@ -58,13 +57,13 @@ func startedOver(t *testing.T, ttl time.Duration) (*e2etest.Stack, seededStores)
 	s := e2etest.NewStackBuilt(
 		t,
 		e2etest.GameData(t),
-		func(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
+		func(ctx context.Context, cfg config.Config, data *gamedata.Data) error {
 			var err error
 			if seeded, err = seedStores(ctx, cfg.Database.URL); err != nil {
 				return err
 			}
 			cfg.Item.Outbox.UnpublishedKeep = ttl
-			return dependencies.Build(ctx, h, cfg, data)
+			return dependencies.Run(ctx, cfg, data)
 		},
 	)
 	return s, seeded

@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/consul/sdk/freeport"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/trace/noop"
 
 	migrateapp "finga/cmd/migrate/app"
 	"finga/config"
@@ -32,32 +33,58 @@ import (
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
-	"finga/pkg/host"
+	"finga/pkg/module"
+	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/pgtest"
 	"finga/pkg/runner/runnertest"
 )
 
-// Cluster is the test binary's Postgres, its template migrated as cmd/migrate migrates; Main starts it.
+// Cluster is the test binary's Postgres, its template migrated as cmd/migrate migrates; Main starts it, and a binary run by LazyMain gets it on first use.
 var Cluster *pgtest.Cluster
 
-// Main runs a test binary's tests over Cluster, for its TestMain to exit with.
-func Main(m *testing.M) int {
-	ctx := context.Background()
-	var err error
-	Cluster, err = pgtest.Start(ctx, func(ctx context.Context, pool *pgxpool.Pool) error {
+// startCluster starts the Postgres a test binary runs its tests over.
+func startCluster() *pgtest.Cluster {
+	cluster, err := pgtest.Start(context.Background(), func(ctx context.Context, pool *pgxpool.Pool) error {
 		_, err := migrateapp.Apply(ctx, pool) // the sequence, as cmd/migrate applies it
 		return err
 	})
 	if err != nil {
 		panic(err)
 	}
-	defer func() { _ = Cluster.Close(ctx) }()
+	return cluster
+}
+
+// Main runs a test binary's tests over Cluster, for its TestMain to exit with.
+func Main(m *testing.M) int {
+	Cluster = startCluster()
+	defer func() { _ = Cluster.Close(context.Background()) }()
 	return m.Run()
 }
 
-// Build adds the game's modules to a host from cfg and the game data, as dependencies.Build does; a test may compose less.
-type Build func(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error
+var clusterOnce sync.Once
+
+// LazyMain runs a test binary's tests, and brings Cluster up on the first test that needs it: a package whose other tests never touch the database needs no Postgres.
+func LazyMain(m *testing.M) int {
+	code := m.Run()
+	if Cluster != nil {
+		_ = Cluster.Close(context.Background())
+	}
+	return code
+}
+
+// postgres is Cluster, started on the first call when Main did not start it.
+func postgres() *pgtest.Cluster {
+	clusterOnce.Do(func() {
+		if Cluster == nil {
+			Cluster = startCluster()
+		}
+	})
+	return Cluster
+}
+
+// Run runs the game over cfg and the game data until ctx ends, as dependencies.Run does; a test may compose less.
+type Run func(ctx context.Context, cfg config.Config, data *gamedata.Data) error
 
 // Stack is the game over a fresh database: cmd/finga's app, every module in one process, on loopback ports.
 type Stack struct {
@@ -69,7 +96,7 @@ type Stack struct {
 	Items *item.Module // the item module on a host of its own over the same database, for rows that call it directly
 	Data  string       // the game data every module loads
 	Cfg   config.Config
-	build Build // cmd/finga's app, or a test's composition
+	run   Run // cmd/finga's app, or a test's composition
 	Stop  func()
 
 	readOnce sync.Once // Data read, once
@@ -128,8 +155,8 @@ func raisedWSLimits(t *testing.T) map[string]config.WSLimit {
 	return limits
 }
 
-// NewStackBuilt runs the game composed by build over the game data in data, its config as edits change it.
-func NewStackBuilt(t *testing.T, data string, build Build, edits ...func(*config.Config)) *Stack {
+// NewStackBuilt runs the game composed by run over the game data in data, its config as edits change it.
+func NewStackBuilt(t *testing.T, data string, run Run, edits ...func(*config.Config)) *Stack {
 	t.Helper()
 	at := FreeAddrs(t, 3)
 	s := &Stack{
@@ -138,19 +165,20 @@ func NewStackBuilt(t *testing.T, data string, build Build, edits ...func(*config
 		Ops:   "http://" + at[1],
 		Admin: "http://" + at[2],
 		Data:  data,
-		build: build,
+		run:   run,
 		Cfg: config.Config{
 			HTTP: config.HTTP{
 				Addr:         at[0],
 				CORSOrigins:  []string{"http://localhost:5173"},
 				AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
 			}, // the limit is config.yaml's, which TestTheDefaultsLoad pins
-			Ops:           host.OpsSection{Addr: at[1]},
+			Ops:           config.OpsSection{Addr: at[1]},
 			Admin:         config.AdminSection{Addr: at[2], Enabled: true},
 			ShutdownGrace: grace,
+			Log:           logger.Config{Level: "warn", Format: "json", Sampling: logger.Sampling{Initial: 100, Thereafter: 100}},
 			Tracing:       tracing.Config{FlushTimeout: time.Second},
 			DataDir:       data,
-			Database:      dbx.Config{URL: Cluster.URL(t), MaxConns: 12},
+			Database:      dbx.Config{URL: postgres().URL(t), MaxConns: 12},
 			WS:            config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: raisedWSLimits(t)},
 			Account: config.Account{
 				Password:    cheapPasswords,
@@ -195,27 +223,32 @@ func ItemsOver(t *testing.T, cfg config.Config) *item.Module {
 // itemsOn is ItemsOver over game data already loaded from cfg's data directory, or loading it when data is nil.
 func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module {
 	t.Helper()
-	h, err := host.New(
-		host.Options{
-			Name: "items",
-			Settings: host.Settings{
-				DataDir: cfg.DataDir,
-				Tracing: tracing.Config{FlushTimeout: time.Second},
-			},
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: prometheus.NewRegistry(),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(h.Close)
+	var err error
 	if data == nil {
 		if data, err = load.Dir(cfg.DataDir); err != nil {
 			t.Fatal(err)
 		}
 	}
-	m, err := h.Module("item")
+	errs, err := transport.NewErrorTable(handleritem.ErrorRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := prometheus.NewRegistry()
+	tasks, err := module.NewTasks(registry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := module.New(
+		"item",
+		module.Process{
+			Logger:   runnertest.NewLog().Logger(),
+			Registry: registry,
+			Traces:   noop.NewTracerProvider(),
+			Tasks:    tasks,
+			Roots:    &module.Roots{},
+		},
+		facade.Rules{ReasonOf: errs.ReasonOf, Internal: kernel.ErrInternal},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,22 +256,14 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.OnClose(pool.Close)
-	dbMetrics, err := dbxprom.New(h.Registry(), "item")
-	if err != nil {
-		t.Fatal(err)
-	}
-	errs, err := transport.NewErrorTable(handleritem.ErrorRows)
-	if err != nil {
-		t.Fatal(err)
-	}
-	calls, err := m.Calls(facade.Rules{ReasonOf: errs.ReasonOf, Internal: kernel.ErrInternal})
+	t.Cleanup(pool.Close)
+	dbMetrics, err := dbxprom.New(registry, "item")
 	if err != nil {
 		t.Fatal(err)
 	}
 	items, err := item.New(
 		item.Deps{
-			Calls:    calls,
+			Calls:    m.Calls,
 			Logger:   m.Logger,
 			Registry: m.Registry(),
 			Tasks:    m,
@@ -264,42 +289,27 @@ func FreeAddrs(t *testing.T, n int) []string {
 	return addrs
 }
 
+// buildWithin is how long the game may take to come up before it listens: the shipped Willowmere's generation and walk grid take minutes under coverage; stacks run on the stand-ins, bar a smoke test.
+const buildWithin = 5 * time.Minute
+
 // start runs the game until the test ends, on the stack's addresses each time.
 func (s *Stack) start() {
 	s.T.Helper()
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		5*time.Minute,
-	) // the shipped Willowmere's generation and walk grid take minutes under coverage; stacks run on the stand-ins, bar a smoke test
-	defer cancel()
-	settings, err := s.Cfg.Host("finga")
-	if err != nil {
-		s.T.Fatal(err)
-	}
-	log := runnertest.NewLog()
-	h, err := host.New(
-		host.Options{Name: "finga", Settings: settings, Logger: log.Logger(), Registry: prometheus.NewRegistry()},
-	)
-	if err != nil {
-		s.T.Fatal(err)
-	}
 	data, err := s.gameData()
 	if err != nil {
-		h.Close()
 		s.T.Fatal(err)
 	}
-	if err := s.build(ctx, h, s.Cfg, data); err != nil {
-		h.Close()
-		s.T.Fatal(err)
-	}
-	p := runnertest.Start(s.T, log, h.Run, "http", "ops")
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- s.run(ctx, s.Cfg, data) }()
 	s.Stop = func() {
-		if err := p.Stop(); err != nil {
+		cancel()
+		if err := <-done; err != nil {
 			s.T.Errorf("the game stopped with %v", err)
 		}
-		h.Close()
 		s.Stop = func() {}
 	}
+	runnertest.Ready(s.T, s.Ops+"/readyz", buildWithin+runnertest.ReadyWithin, done)
 }
 
 // Restart stops the game as a deploy does, then starts a fresh process on the same addresses: what it held in memory is gone, what it saved stays.

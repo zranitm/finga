@@ -10,32 +10,27 @@ import (
 	repository "finga/internal/repository/item"
 	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
-	"finga/pkg/host"
 )
 
 // buildItem adds the item module to h, over the database db.
 func buildItem(
-	h *host.Host,
+	h *process,
 	rules facade.Rules,
 	cfg config.Config,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
 ) (*item.Module, error) {
-	m, err := h.Module("item")
+	m, err := h.module("item", rules)
 	if err != nil {
 		return nil, err
 	}
-	calls, err := m.Calls(rules)
-	if err != nil {
-		return nil, err
-	}
-	queries, err := dbxprom.New(h.Registry(), "item")
+	queries, err := dbxprom.New(h.registry, "item")
 	if err != nil {
 		return nil, err
 	}
 	return item.New(
 		item.Deps{
-			Calls:    calls,
+			Calls:    m.Calls,
 			Logger:   m.Logger,
 			Registry: m.Registry(),
 			Tasks:    m,
