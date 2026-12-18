@@ -323,7 +323,7 @@ func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked [
 	return out, err
 }
 
-// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a successful add tells the piece to tell, the caller's connection, when there is one.
+// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a successful add tells the piece to tell, the caller's connection.
 func (m *Module) AddToWardrobe(
 	ctx context.Context,
 	actor Actor,
@@ -336,7 +336,7 @@ func (m *Module) AddToWardrobe(
 		return Result{}, err
 	}
 	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput(r))
-	if err == nil && tell != nil {
+	if err == nil {
 		tell(m.push.PiecesAdded(PiecesAdded{Piece: resultOf(res).Piece}))
 	}
 	return resultOf(res), err

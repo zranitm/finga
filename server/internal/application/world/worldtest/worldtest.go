@@ -209,6 +209,9 @@ func Joined(f *model.Frame, parts []int) *model.Part {
 }
 
 func (s *Sink) record(tick uint64, e any) bool {
+	if m, ok := e.(instance.Entering); ok {
+		e = m.Msg
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.full {

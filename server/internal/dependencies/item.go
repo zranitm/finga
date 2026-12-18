@@ -2,11 +2,11 @@ package dependencies
 
 import (
 	"context"
-	pushitem "finga/internal/push/item"
 
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
+	pushitem "finga/internal/push/item"
 	repository "finga/internal/repository/item"
 	"finga/pkg/facade"
 	"finga/pkg/host"

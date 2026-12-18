@@ -2,11 +2,11 @@ package dependencies
 
 import (
 	"context"
-	pushsocial "finga/internal/push/social"
 
 	"finga/config"
 	"finga/internal/application/social"
 	"finga/internal/model/gamedata"
+	pushsocial "finga/internal/push/social"
 	repository "finga/internal/repository/social"
 	"finga/pkg/facade"
 	"finga/pkg/host"

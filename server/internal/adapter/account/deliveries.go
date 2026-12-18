@@ -22,12 +22,9 @@ func delivered(d world.Delivery, deliver func(model.WorldEvent)) {
 	case world.Detached:
 		deliver(model.Detached{Connection: d.Conn, Character: d.Character})
 	default:
-		out := model.Delivery{Tick: d.Tick, Event: d.Event}
+		out := model.Delivery{Tick: d.Tick, Event: d.Event, MapID: d.MapID}
 		if _, ok := d.Event.(world.Snapshot); ok {
 			out.Starts = true
-		}
-		if tp, ok := d.Event.(world.Teleport); ok {
-			out.MapID = tp.MapID
 		}
 		deliver(model.WorldDelivery{Connection: d.Conn, Character: d.Character, Delivery: out})
 	}

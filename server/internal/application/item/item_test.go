@@ -292,7 +292,7 @@ func newModule(t *testing.T, svc useCases) *Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Module{calls: calls, svc: svc}
+	return &Module{calls: calls, svc: svc, push: echoPush{}}
 }
 
 var (
@@ -677,11 +677,10 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	}
 }
 
-// An add to the wardrobe that worked tells the caller of the piece through the Push; one that failed, or came with nobody to tell, tells no one.
+// An add to the wardrobe that worked tells the caller of the piece through the Push; one that failed tells no one.
 func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
 	f := &fakeCases{result: Changes{Piece: "knight_plate"}}
 	m := newModule(t, f)
-	m.push = echoPush{}
 	var told []any
 	if _, err := m.AddToWardrobe(
 		t.Context(),
@@ -693,9 +692,6 @@ func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
 	}
 	if len(told) != 1 || told[0] != (PiecesAdded{Piece: "knight_plate"}) {
 		t.Fatalf("told %v, want the piece once", told)
-	}
-	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}, nil); err != nil {
-		t.Fatalf("an add with nobody to tell: %v", err)
 	}
 	f.err = kernel.ErrItemHeld
 	if _, err := m.AddToWardrobe(

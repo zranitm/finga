@@ -4,6 +4,7 @@ import (
 	"go/token"
 	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -240,6 +241,47 @@ func TestEveryPushedEventKeepsItsValues(t *testing.T) {
 			with(m.Renames, map[string]string{"ID": "Quest.QuestId", "Quest.Progress": "Quest.Progress", "Quest.TimesFinished": "Quest.TimesFinished"})
 			m.Skip["Quest.Status"], m.Computed["Quest.Status"] = enumMapped, enumMapped
 			return named[world.QuestChanged, clientv1.QuestChanged](m).Diff(questChanged)
+		},
+		"Teleport": func() []string { return named[world.Teleport, clientv1.MapChange](match()).Diff(teleport) },
+		"TeleportCancelled": func() []string {
+			return named[world.TeleportCancelled, clientv1.TeleportCancelled](match()).Diff(teleportCancelled)
+		},
+		"PartySpots": func() []string {
+			m := match()
+			m.Renames["Spots.ID"] = "Spots.CharacterId"
+			return named[world.PartySpots, clientv1.PartySpots](m).Diff(partySpots)
+		},
+		"WaypointFound": func() []string {
+			return named[world.WaypointFound, clientv1.WaypointFound](match()).Diff(waypointFound)
+		},
+		"ArenaBar": func() []string {
+			m := match()
+			m.Renames["Bar"] = "SkillBar"
+			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
+		},
+		"Explored": func() []string { return named[world.Explored, clientv1.Explored](match()).Diff(explored) },
+		"MatchState": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"EndsIn": "EndsInMs", "Sides.ID": "Sides.Fighters.Id", "Sides.Name": "Sides.Fighters.Name", "Sides.Class": "Sides.Fighters.Class", "Sides.Bot": "Sides.Fighters.Bot", "Sides.Away": "Sides.Fighters.Away"})
+			const battle = "a battle's or a round match's own: TestAMatchStateNamesAScoreOrWinsByItsKind"
+			with(m.Skip, map[string]string{"Battle": battle, "Score": battle, "Points": battle, "Wins": battle})
+			with(m.Computed, map[string]string{"Score": battle, "Points.Id": battle, "Points.Holder": battle, "Points.Progress": battle, "Points.Contested": battle, "Wins": battle})
+			return named[world.MatchState, clientv1.MatchState](m).Diff(matchState)
+		},
+		"Chat": func() []string {
+			m := match()
+			m.Computed["Channel"] = "the world's lines are map lines: TestAWorldChatLineIsAMapLine"
+			return named[world.Chat, clientv1.ChatMessage](m).Diff(chat)
+		},
+		"FieldBoss": func() []string {
+			m := match()
+			m.Renames["Mob"] = "MobId"
+			return named[world.FieldBoss, clientv1.FieldBoss](m).Diff(fieldBoss)
+		},
+		"FieldBossGone": func() []string {
+			m := match()
+			with(m.Renames, map[string]string{"Mob": "MobId", "BackIn": "BackInMs"})
+			return named[world.FieldBossGone, clientv1.FieldBossGone](m).Diff(bossGone)
 		},
 		"Damage": func() []string {
 			m := match()
@@ -841,6 +883,62 @@ func TestEachQuestEnumKeepsItsName(t *testing.T) {
 	} {
 		if got := questChanged(world.QuestChanged{Quest: world.Quest{Status: status}}).Quest.Status; got != want {
 			t.Errorf("quest status %d: %v, want %v", status, got, want)
+		}
+	}
+}
+
+// A battle counts its score and its capture points, and every other match its rounds' wins.
+func TestAMatchStateNamesAScoreOrWinsByItsKind(t *testing.T) {
+	st := world.MatchState{
+		Wins:   [2]int{2, 1},
+		Score:  [2]int{30, 28},
+		Points: []world.CapturePoint{{ID: "a", Holder: 1, Progress: 0.5, Contested: true}},
+	}
+	rounds := matchState(st)
+	if !slices.Equal(rounds.Wins, []int32{2, 1}) || rounds.Score != nil || rounds.Points != nil {
+		t.Fatalf("a round match went out as %+v", rounds)
+	}
+	st.Battle = true
+	battle := matchState(st)
+	if !slices.Equal(battle.Score, []int32{30, 28}) || battle.Wins != nil || len(battle.Points) != 1 ||
+		battle.Points[0].Id != "a" ||
+		battle.Points[0].Holder != 1 ||
+		battle.Points[0].Progress != 0.5 ||
+		!battle.Points[0].Contested {
+		t.Fatalf("a battle went out as %+v", battle)
+	}
+}
+
+// A world's chat line is a map line.
+func TestAWorldChatLineIsAMapLine(t *testing.T) {
+	if got := chat(world.Chat{Text: "hi"}); got.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP {
+		t.Fatalf("became %+v", got)
+	}
+}
+
+// Each cause of a teleport's cancel comes through as the wire's own; one it doesn't know is unspecified.
+func TestATeleportCancelCarriesItsReason(t *testing.T) {
+	for reason, want := range map[world.TeleportCancel]clientv1.TeleportCancelReason{
+		world.TeleportMoved:     clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_MOVED,
+		world.TeleportActed:     clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_ACTED,
+		world.TeleportHit:       clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT,
+		world.TeleportDied:      clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_DIED,
+		world.TeleportCancel(9): clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_UNSPECIFIED,
+	} {
+		if got := teleportCancelled(world.TeleportCancelled{Reason: reason}); got.Reason != want {
+			t.Errorf("reason %d: got %v, want %v", reason, got.Reason, want)
+		}
+	}
+}
+
+// Each teleport cancel and match phase reaches the client as its own; one the wire doesn't know reads as unspecified.
+func TestEachRemainingEnumKeepsItsName(t *testing.T) {
+	for phase, want := range map[world.MatchPhase]clientv1.MatchPhase{
+		world.PhasePrep: clientv1.MatchPhase_MATCH_PHASE_PREP, world.PhaseCountdown: clientv1.MatchPhase_MATCH_PHASE_COUNTDOWN, world.PhaseFight: clientv1.MatchPhase_MATCH_PHASE_FIGHT,
+		world.PhaseBetween: clientv1.MatchPhase_MATCH_PHASE_BETWEEN, world.PhaseResult: clientv1.MatchPhase_MATCH_PHASE_RESULT,
+	} {
+		if got := matchState(world.MatchState{Phase: phase}).Phase; got != want {
+			t.Errorf("match phase %d: %v, want %v", phase, got, want)
 		}
 	}
 }

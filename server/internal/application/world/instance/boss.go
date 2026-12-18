@@ -56,16 +56,16 @@ func (b *bosses) step(i *Instance) {
 	for _, s := range b.slots {
 		if s.up == nil && i.tick >= s.back {
 			i.raise(s)
-			i.announce(s, i.bossUp(s))
+			i.announce(s, i.deps.Push.FieldBoss(i.bossUp(s)))
 		}
 	}
 }
 
 // announce sends s's news to those who hear it: those in its area.
-func (i *Instance) announce(s *bossSlot, e model.Event) {
+func (i *Instance) announce(s *bossSlot, msg any) {
 	for _, id := range i.order {
 		if p := i.players[id]; p.area == s.area {
-			p.private = append(p.private, e)
+			i.only(p, msg)
 		}
 	}
 }
@@ -182,7 +182,7 @@ func (i *Instance) bossGroups(s *bossSlot) []bossGroup {
 func (i *Instance) bossFell(s *bossSlot, killer *player, k *mobs.Kill) {
 	b := s.up
 	s.up, s.fallen, s.back = nil, b.id, i.tick+i.ticksFor(i.data.FieldBoss().Respawn)
-	i.announce(s, i.bossDown(s)) // its fall, then what it pays
+	i.announce(s, i.deps.Push.FieldBossGone(i.bossDown(s))) // its fall, then what it pays
 	for _, g := range i.bossGroups(s) {
 		dealt := 0
 		for _, id := range g.tallied {

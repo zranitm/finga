@@ -43,7 +43,7 @@ func (i *Instance) enterPhase(phase model.MatchPhase, d time.Duration) {
 func (i *Instance) tellMatch() {
 	if mt := i.match; mt.tell {
 		mt.tell = false
-		i.events = append(i.events, i.matchState())
+		i.everyone(i.deps.Push.MatchState(i.matchState()))
 	}
 }
 

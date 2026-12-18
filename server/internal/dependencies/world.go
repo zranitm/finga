@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	pushworld "finga/internal/push/world"
 
 	"finga/config"
 	adapter "finga/internal/adapter/world"
@@ -11,6 +10,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	pushworld "finga/internal/push/world"
 	"finga/pkg/facade"
 	"finga/pkg/host"
 	"finga/pkg/uuidv7"
