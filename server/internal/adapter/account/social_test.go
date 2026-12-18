@@ -12,6 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/config"
 	"finga/internal/application/social"
 	model "finga/internal/model/account"
 	"finga/internal/model/gamedata/gamedatatest"
@@ -65,18 +66,8 @@ func newSocial(t *testing.T) *social.Module {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := social.New(
-		social.Deps{
-			Calls:    m.Calls,
-			Logger:   m.Logger,
-			Panics:   m.Panics,
-			Registry: m.Registry(),
-			Tasks:    m,
-			Data:     data,
-			Store:    repository.New(),
-			Push:     echoPush{},
-		},
-	) // its retention never runs on a host never run
+	// Its retention never runs on a host never run.
+	s, err := social.New(m, config.Social{}, data, repository.New(), echoPush{})
 	if err != nil {
 		t.Fatal(err)
 	}

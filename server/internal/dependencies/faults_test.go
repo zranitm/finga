@@ -20,7 +20,6 @@ import (
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/transient"
-	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
 
@@ -109,26 +108,13 @@ func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, d
 		return err
 	}
 	push := pushworld.New()
-	game, err := world.New(world.Deps{
-		Calls:      m.Calls,
-		Logger:     m.Logger,
-		Panics:     m.Panics,
-		Registry:   m.Registry(),
-		Tasks:      m,
-		Traces:     m.Traces(),
-		TraceRoots: m.TraceRoots,
-		Config:     cfg.World,
-		Data:       data,
-		ID:         uuidv7.NewString(),
-		Push:       push,
-		Ports: world.Ports{
-			Social:     adapter.NewSocial(parties, m.Panics),
-			Equipment:  adapter.NewEquipment(f),
-			Loot:       adapter.NewLoot(f),
-			Saver:      adapter.NewSaver(characters),
-			Characters: adapter.NewCharacters(characters),
-			Starter:    adapter.NewStarter(f),
-		},
+	game, err := world.New(m, cfg.World, data, push, world.Ports{
+		Social:     adapter.NewSocial(parties, m.Panics),
+		Equipment:  adapter.NewEquipment(f),
+		Loot:       adapter.NewLoot(f),
+		Saver:      adapter.NewSaver(characters),
+		Characters: adapter.NewCharacters(characters),
+		Starter:    adapter.NewStarter(f),
 	})
 	if err != nil {
 		return err

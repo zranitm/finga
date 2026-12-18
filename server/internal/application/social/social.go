@@ -3,9 +3,7 @@ package social
 
 import (
 	"context"
-	"log/slog"
 
-	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/semaphore"
 
 	"finga/config"
@@ -13,6 +11,7 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 	"finga/pkg/facade"
+	"finga/pkg/module"
 	"finga/pkg/panics"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -61,37 +60,24 @@ type chat interface {
 	) (model.Message, []kernel.CharacterID, error)
 }
 
-// Deps are what the module is built from.
-type Deps struct {
-	Calls    *facade.Calls         // traces, counts and times its facade calls
-	Logger   *slog.Logger          // its lines, tagged with the module
-	Panics   *panics.Recorder      // its recovered panics
-	Registry prometheus.Registerer // where it registers its own metrics
-	Tasks    runner.Tasks          // where it adds its background jobs
-	Config   config.Social
-	Data     *gamedata.Data // how long a chat line may be
-	Store    PartyStore     // the parties' storage, which the wiring builds
-	Push     Push           // what it tells a player, as the message the connection sends
-}
-
 // New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
-func New(d Deps) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(d.Registry, "social")
+func New(mod *module.Handle, cfg config.Social, data *gamedata.Data, store PartyStore, push Push) (*Module, error) {
+	retentionMetrics, err := retentionprom.New(mod.Registry(), "social")
 	if err != nil {
 		return nil, err
 	}
-	notes := newNotifier(d.Push)
-	ps := newPartyCases(partyCasesDeps{Store: d.Store, Notifier: notes})
-	gone := d.Config.Members.Policy()
-	d.Tasks.Task("member retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, d.Logger)
+	notes := newNotifier(push)
+	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
+	gone := cfg.Members.Policy()
+	mod.Task("member retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, mod.Logger)
 	}, runner.Restartable)
 	return &Module{
-		calls:       d.Calls,
+		calls:       mod.Calls,
 		parties:     ps,
-		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: d.Data.ChatLineMax()}),
+		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
 		notes:       notes,
-		panics:      d.Panics,
+		panics:      mod.Panics,
 		registering: semaphore.NewWeighted(1),
 	}, nil
 }

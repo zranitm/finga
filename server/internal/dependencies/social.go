@@ -15,17 +15,5 @@ func buildSocial(h *process, rules facade.Rules, cfg config.Config, data *gameda
 	if err != nil {
 		return nil, err
 	}
-	return social.New(
-		social.Deps{
-			Calls:    m.Calls,
-			Logger:   m.Logger,
-			Panics:   m.Panics,
-			Registry: m.Registry(),
-			Tasks:    m,
-			Config:   cfg.Social,
-			Data:     data,
-			Store:    repository.New(),
-			Push:     pushsocial.New(),
-		},
-	)
+	return social.New(m, cfg.Social, data, repository.New(), pushsocial.New())
 }

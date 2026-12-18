@@ -8,6 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
+	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
@@ -33,6 +34,7 @@ type Handle struct {
 	Calls *facade.Calls
 
 	name     string
+	queries  *dbxprom.Metrics
 	registry prometheus.Registerer
 	traces   trace.TracerProvider
 	tasks    *Tasks
@@ -53,11 +55,16 @@ func New(name string, p Process, rules facade.Rules) (*Handle, error) {
 	if err != nil {
 		return nil, err
 	}
+	queries, err := dbxprom.New(p.Registry, name)
+	if err != nil {
+		return nil, err
+	}
 	return &Handle{
 		Logger:   log,
 		Panics:   rec,
 		Calls:    calls,
 		name:     name,
+		queries:  queries,
 		registry: p.Registry,
 		traces:   p.Traces,
 		tasks:    p.Tasks,
@@ -69,6 +76,9 @@ func New(name string, p Process, rules facade.Rules) (*Handle, error) {
 func (h *Handle) Task(name string, run func(ctx context.Context) error, kind runner.Kind) {
 	h.tasks.add(h.name, name, run, kind, h.Panics)
 }
+
+// Queries observes the module's database transactions, under its name.
+func (h *Handle) Queries() *dbxprom.Metrics { return h.queries }
 
 // Registry is where the module registers its own metrics, served on /metrics with every other module's.
 func (h *Handle) Registry() prometheus.Registerer { return h.registry }

@@ -4,7 +4,6 @@ package item
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"time"
 
 	"finga/config"
@@ -14,8 +13,8 @@ import (
 	"finga/pkg/facade"
 
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
 
+	"finga/pkg/module"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -83,70 +82,69 @@ const sweepEvery = time.Minute
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
 const outboxCountEvery = 15 * time.Second
 
-// Deps are what the module is built from.
-type Deps struct {
-	Calls    *facade.Calls         // traces, counts and times its facade calls
-	Logger   *slog.Logger          // its lines, tagged with the module
-	Registry prometheus.Registerer // where it registers its own metrics
-	Tasks    runner.Tasks          // where it adds its background jobs
-	Config   config.Item
-	Data     *gamedata.Data
-	Store    Store // its persistence
-	Dice     Dice  // the forge's random source, which the wiring chooses
-	Push     Push  // what it tells a player, as the message the connection sends
+// Ports are what the module is given from outside.
+type Ports struct {
+	Dice Dice // the forge's random source, which the wiring chooses
 }
 
 // New builds the module and adds its outbox gauge and retention tasks.
-func New(d Deps) (*Module, error) {
-	cfg, log := d.Config, d.Logger
-	outboxMetrics, err := outboxprom.New(d.Registry, "item")
+func New(
+	mod *module.Handle,
+	cfg config.Item,
+	data *gamedata.Data,
+	store Store,
+	push Push,
+	ports Ports,
+) (*Module, error) {
+	log := mod.Logger
+	outboxMetrics, err := outboxprom.New(mod.Registry(), "item")
 	if err != nil {
 		return nil, err
 	}
-	retentionMetrics, err := retentionprom.New(d.Registry, "item")
+	retentionMetrics, err := retentionprom.New(mod.Registry(), "item")
 	if err != nil {
 		return nil, err
 	}
-	d.Tasks.Task("outbox gauge", func(ctx context.Context) error {
+	mod.Task("outbox gauge", func(ctx context.Context) error {
 		return outboxMetrics.Track(
 			ctx,
 			outboxCountEvery,
-			d.Store.Unpublished,
+			store.Unpublished,
 			log,
 		)
 	}, runner.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
-	d.Tasks.Task("idempotency key retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "idempotency_keys", keys, d.Store.PruneKeys, retentionMetrics, log)
+	mod.Task("idempotency key retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, retentionMetrics, log)
 	}, runner.Restartable)
 	outboxRows := cfg.Outbox.Policy
-	d.Tasks.Task("outbox published retention", func(ctx context.Context) error {
+	mod.Task("outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,
 			"outbox",
 			outboxRows(cfg.Outbox.PublishedKeep),
-			d.Store.PrunePublished,
+			store.PrunePublished,
 			retentionMetrics,
 			log.With("rows", "published"),
 		)
 	}, runner.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		d.Tasks.Task("outbox unpublished retention", func(ctx context.Context) error {
+		mod.Task("outbox unpublished retention", func(ctx context.Context) error {
 			return retention.Run(
 				ctx,
 				"outbox",
 				outboxRows(cfg.Outbox.UnpublishedKeep),
-				d.Store.PruneUnpublished,
+				store.PruneUnpublished,
 				retentionMetrics,
 				log.With("rows", "unpublished"),
 			)
 		}, runner.Restartable)
 	}
-	if d.Dice == nil {
+	if ports.Dice == nil {
 		return nil, errors.New("item: the module needs a random source for the forge")
 	}
-	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Logger: log, Dice: d.Dice})
-	d.Tasks.Task("market expiry", func(ctx context.Context) error {
+	svc := newCases(casesDeps{Store: store, Content: data, Logger: log, Dice: ports.Dice})
+	mod.Task("market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()
 		for {
@@ -162,7 +160,7 @@ func New(d Deps) (*Module, error) {
 			}
 		}
 	}, runner.Restartable)
-	return &Module{calls: d.Calls, svc: svc, push: d.Push}, nil
+	return &Module{calls: mod.Calls, svc: svc, push: push}, nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.

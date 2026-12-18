@@ -31,7 +31,6 @@ import (
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/logger"
@@ -261,21 +260,13 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	dbMetrics, err := dbxprom.New(registry, "item")
-	if err != nil {
-		t.Fatal(err)
-	}
 	items, err := item.New(
-		item.Deps{
-			Calls:    m.Calls,
-			Logger:   m.Logger,
-			Registry: m.Registry(),
-			Tasks:    m,
-			Config:   cfg.Item,
-			Data:     data,
-			Store:    repository.New(pool, dbMetrics),
-			Dice:     item.SystemDice(),
-		},
+		m,
+		cfg.Item,
+		data,
+		repository.New(pool, m.Queries()),
+		nil,
+		item.Ports{Dice: item.SystemDice()},
 	)
 	if err != nil {
 		t.Fatal(err)

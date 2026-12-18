@@ -4,13 +4,13 @@ package character
 import (
 	"context"
 	"errors"
-	"log/slog"
 
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/pkg/facade"
+	"finga/pkg/module"
 )
 
 // Module is the character module; every call to it goes through these methods.
@@ -38,22 +38,18 @@ type useCases interface {
 	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 }
 
-// Deps are what the module is built from; Starter grants a new character its starter items.
-type Deps struct {
-	Calls   *facade.Calls  // traces, counts and times its facade calls
-	Logger  *slog.Logger   // its lines, tagged with the module
-	Data    *gamedata.Data // classes, stat rules, the start town and skills
-	Starter StarterItems
-	Store   Store // its persistence, which the wiring builds on the process's database
+// Ports are the other modules as the character module calls them.
+type Ports struct {
+	Starter StarterItems // grants a new character its starter items
 }
 
-// New builds the module.
-func New(d Deps) (*Module, error) {
-	if d.Starter == nil {
+// New builds the module from the game data (classes, stat rules, the start town and skills).
+func New(mod *module.Handle, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
+	if ports.Starter == nil {
 		return nil, errors.New("character: give Starter")
 	}
-	svc := newCases(casesDeps{Store: d.Store, Content: d.Data, Starter: d.Starter, Logger: d.Logger})
-	return &Module{calls: d.Calls, svc: svc}, nil
+	svc := newCases(casesDeps{Store: store, Content: data, Starter: ports.Starter, Logger: mod.Logger})
+	return &Module{calls: mod.Calls, svc: svc}, nil
 }
 
 // Create makes a level 1 character of the account and grants its starter items.

@@ -8,7 +8,6 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/character"
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 )
 
@@ -24,17 +23,10 @@ func buildCharacter(
 	if err != nil {
 		return nil, err
 	}
-	queries, err := dbxprom.New(h.registry, "character")
-	if err != nil {
-		return nil, err
-	}
 	return character.New(
-		character.Deps{
-			Calls:   m.Calls,
-			Logger:  m.Logger,
-			Data:    data,
-			Starter: adapter.NewStarter(items),
-			Store:   repository.New(db, queries),
-		},
+		m,
+		data,
+		repository.New(db, m.Queries()),
+		character.Ports{Starter: adapter.NewStarter(items)},
 	)
 }

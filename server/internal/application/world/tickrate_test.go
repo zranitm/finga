@@ -51,19 +51,7 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	_, err = world.New(world.Deps{
-		Calls:      m.Calls,
-		Logger:     m.Logger,
-		Panics:     m.Panics,
-		Registry:   m.Registry(),
-		Tasks:      m,
-		Traces:     m.Traces(),
-		TraceRoots: m.TraceRoots,
-		Config:     cfg,
-		Data:       data,
-		ID:         "w",
-		Ports:      world.Ports{},
-	})
+	_, err = world.New(m, cfg, data, nil, world.Ports{})
 	return err
 }
 

@@ -3,14 +3,13 @@ package pvp
 
 import (
 	"context"
-	"log/slog"
 	"math/rand/v2"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
-	"finga/pkg/panics"
+	"finga/pkg/module"
 	"finga/pkg/runner"
 )
 
@@ -24,51 +23,44 @@ type Module struct {
 	pushes *hub.Hub[Told]
 }
 
-// Deps are what the module is built from.
-type Deps struct {
-	Calls      *facade.Calls    // traces, counts and times its facade calls
-	Logger     *slog.Logger     // its lines, tagged with the module
-	Panics     *panics.Recorder // its recovered panics
-	Tasks      runner.Tasks     // where it adds its background jobs
-	Data       *gamedata.Data
+// Ports are the other modules as the pvp module calls them.
+type Ports struct {
 	World      WorldFeed
 	Social     SocialFeed
 	Characters Characters
 	Items      Items // ranks' pieces go to the wardrobe
-	Store      Store // its persistence, which the wiring builds on the process's database
-	Push       Push  // what it tells a player, as the message the connection sends
 }
 
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
-func New(d Deps) (*Module, error) {
+func New(mod *module.Handle, data *gamedata.Data, store Store, push Push, ports Ports) (*Module, error) {
 	pushes := hub.New[Told](pushQueue)
-	world, social := d.World, d.Social
+	world, social := ports.World, ports.Social
 	svc := newCases(casesDeps{
-		Data:       d.Data,
+		Data:       data,
 		World:      world,
 		Social:     social,
-		Characters: d.Characters,
-		Store:      d.Store,
-		Items:      d.Items,
+		Characters: ports.Characters,
+		Store:      store,
+		Items:      ports.Items,
 		Notifier:   notifier{pushes},
-		Push:       d.Push,
-		Logger:     d.Logger,
-		Panics:     d.Panics,
+		Push:       push,
+		Logger:     mod.Logger,
+		Panics:     mod.Panics,
 		Rand: rand.New(
 			rand.NewPCG(rand.Uint64(), rand.Uint64()),
 		), //nolint:gosec // bots' classes and names, not a secret
 	})
-	d.Tasks.Task("matcher", svc.Run, runner.Restartable)
-	d.Tasks.Task("parties", func(ctx context.Context) error {
+	mod.Task("matcher", svc.Run, runner.Restartable)
+	mod.Task("parties", func(ctx context.Context) error {
 		social.FollowParties(ctx, svc.PartyChanged, svc.Resync)
 		return nil
 	}, runner.Restartable)
-	d.Tasks.Task(
+	mod.Task(
 		"outcomes",
 		func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) },
 		runner.Restartable,
 	)
-	return &Module{calls: d.Calls, svc: svc, pushes: pushes}, nil
+	return &Module{calls: mod.Calls, svc: svc, pushes: pushes}, nil
 }
 
 // Queue puts the character in a mode's queue.
