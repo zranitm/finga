@@ -29,7 +29,8 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 
 - `internal/model/<module>`: the rules and state; beside them sit the packages every module builds on (`kernel`, `gamedata`, `progression`, `sim` and the map packages), which import no module;
 - `internal/repository/<module>`: the stores, with sqlc's output;
-- `internal/handler/<module>`, over `internal/handler/transport`: the module's part of the REST routes and the WebSocket;
+- `internal/handler/<module>`, over `internal/handler/transport`: the module's part of the REST routes and the WebSocket, what comes in and its responses;
+- `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
 - `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them over one host.
@@ -39,7 +40,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 ### The facade
 
 - **It exports** `New(Deps) (*Module, error)`, which registers the module's tasks through `Deps.Tasks` (a `runner.Tasks`; an application package doesn't import `pkg/host`), methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
-- **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event, world stream event and push.
+- **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `Deps` carries its `Store`, built by the wiring on the host's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
   - A `kernel.Rule` is a plain error in `internal/model/kernel/errors_<module>.go`: its text and nothing a transport knows. What a client reads of it is one row in its module's handler (`internal/handler/<module>/errors.go`): `transport.Declare(rule, code, name, status, message)` gives the six-digit code, the name, the HTTP status and the message, and a reason, the name in snake case; `transport.Reuse(rule, reason, public)` is a rule the client never meets, or one that answers a code others share. The reason is unique across modules.
@@ -71,17 +72,29 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 
 ### The transport
 
-`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server, its inbox (the read loop, the rate limits, the command and action queues) and its outbox. Each `handler/<module>` holds its own routes and encoders:
+`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server, its inbox (the read loop, the rate limits, the command and action queues) and its outbox. Each `handler/<module>` holds its own routes and responses:
 
-- a file's prefix names its protocol: `ws_receive*.go` is client to server, `ws_push*.go` server to client, `http_*.go` the REST routes, their bodies and the admin routes;
-- **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`), its REST routes (`RESTRoutes`) and the encoder of each push it owns with its section of the Welcome (`Encoders`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message or a second encoder for a push is an error at startup, and rule tests read the source: every `model.Push` has exactly one encoder and every client message exactly one route;
-- a handler calls its own module's facade through a narrow port, and turns the facade's types into the response or the push.
+- a file's prefix names its protocol: `ws_receive*.go` is client to server, `ws_push_outbox.go` the connection's writing side, `http_*.go` the REST routes, their bodies and the admin routes;
+- **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
+- a handler calls its own module's facade through a narrow port, and turns the facade's types into the response; the push is not its work (Pushes, below).
 
-Hello is account's: it joins the player and answers with the Welcome, which each module's handler fills in its own section of. Ping stays in the transport.
+Hello is account's: it joins the player and answers with the Welcome, which each module's push package fills in its own section of (`wire.Welcomes`, which the transport is given). Ping stays in the transport.
+
+### Pushes
+
+What the server tells a player is a call in the application, where the flow is: it names the message and who hears it. The flow is easy to trace from the raise to the audience, and no handler or registry stands between.
+
+- **Each module's application declares a `Push` interface:** a method for each message the module sends, taking the module's own event and returning an opaque `any`, so the application never imports the client protocol (`instance.Push` for the world's maps, `world.Push` its alias in the facade, and `pvp.Push`, `social.Push` and `item.Push`). The module is given its `Push` in `Deps`.
+- **The raise site names the audience.** In a map, `i.only(p, ...)` is one player, `i.everyone(...)` the whole map, and `i.blow`, `i.atSource`, `i.atEnds` and `i.atSourceAndPoint` those who watch where a blow, an attack, a skill or a mob's attack happens (`raised` keeps the audience, and cells are resolved as the tick ends). pvp tells a player through its `Notifier.Tell` (and `TellAway` for a match that ended while they were away), social's notifier through `social.Told`, and item's add-to-wardrobe is given the caller's `tell`.
+- **A message that opens a join is `instance.Starting`, and one that changes the player's map is `instance.Entering`.** The world's sink turns them into the delivery's `Starts` and `MapID`, so the account's adapter reads no event's type.
+- **`internal/push/<module>` implements each `Push`,** making the client's message for each method, and registers the module's section of the Welcome (`Welcome(*wire.Welcomes)`). The world's also cuts each tick's frame for each of its players (`Frame`, the facade's `world.Framer`, which the adapter calls once per recipient with the frame cache shared by the players). The wiring builds each `Push` and gives it to its module and, for the frame, to the adapter.
+- **`internal/wire` holds what the handlers' responses and the push packages both build** (an item's view and its roll) and the Welcome's registry, so neither imports the other.
+- **Three layer rules hold it** (`.golangci.yml`): no handler, adapter, application or model package imports `internal/push`, but the transport's tests, which drive every module's handler together (`push-is-wired`); the application, adapters, model and repositories do not import `internal/wire` (`wire-is-the-clients`); and the push and wire packages import no handler and no adapter (`push-below-handlers`).
+- **What is tested:** every method of each `Push` is called with a zero input and must make the client's own message (`TestEveryMethodOfThePushMakesAMessage`); a field-by-field row for each event is in the push package's test, and the application's tests use an echo `Push` that returns the event itself (`worldtest.Echo`), so they read the model's events.
 
 ### Streams
 
-- **A producer's facade has `Subscribe(id) *hub.Sub[Event]`** over a hub it owns, with bounded queues: world's deliveries 8192 (`deliverQueue`), social's deliveries and memberships 4096 each (`deliveriesQueue`, `membershipsQueue`), pvp's pushes 4096 (`pushQueue`), account's sessions 1024 (`sessionsQueue`). The events are the facade's own types, and a full subscriber is closed.
+- **A producer's facade has `Subscribe(id) *hub.Sub[Event]`** over a hub it owns, with bounded queues: world's deliveries 8192 (`deliverQueue`), social's deliveries and memberships 4096 each (`deliveriesQueue`, `membershipsQueue`), pvp's pushes 4096 (`pushQueue`), account's sessions 1024 (`sessionsQueue`). The events are the facade's own types, but for the deliveries to a player (world's `Delivery`, pvp's and social's `Told`), which carry the message the module's `Push` made, and a full subscriber is closed.
 - **`hub.Follow` follows a subscription** for a consumer: `subscribe` opens one, then `sync` hands over what comes first (the party table, or a registration); after a break it calls `OnBreak` so the consumer resyncs, and resubscribes after a wait doubling from 10 ms to 1 s (`minBackoff` and `maxBackoff` in `pkg/hub/follow.go`) with each wait jittered ±50%, reset once a subscription held past 1 s. A panic in `sync` or in handling an event breaks the subscription and is counted.
 - **Kept and tested:** the publisher never blocks, a full subscriber is closed, and the consumer resubscribes and resyncs. One process has one boot, so a break always means a resync.
 
@@ -204,8 +217,8 @@ social: {...}
   - **model errors:** a model package declares no exported error, as its failures are the kernel's rules;
   - **facade calls:** every facade method starts a call; **kernel rules:** each rule has exactly one row, in a handler, with a reason of its own, and item and character declare no retryable rule;
   - **no unrecovered goroutine** (section 2);
-  - **handlers:** every push has exactly one encoder and every client message one route;
-  - **copy rows:** every map event, world stream event and push has a row in its conversion's copy test;
+  - **handlers:** every client message has exactly one route;
+  - **copy rows:** every map event and every pvp and social delivery has a row in the copy test of its push package;
   - **ctx names, stamping, timestamps, one query, docs, the edge's nginx config and the race shards:** each its own test.
 - **Unit tests** sit with their code. Each facade has table-driven tests of its conversions, and each module an `errortable_test.go` pinning every model error to its kernel error, reason and retry behaviour.
 
@@ -231,7 +244,7 @@ social: {...}
 5. **A failed goroutine fails what it owns:** a call, a connection, or a task. Restartable tasks restart with backoff. Vital ones (world's map loops, persistence and `itemcalls` workers) drain and exit the process. No bare `go`.
 6. **The admin API is pinned off in prod,** and CI checks the rendered prod config.
 7. **The gateway is account's:** a player's connection is the player's login, and account is the one module the others never call, so the code that calls every other facade on a Hello sits there without a cycle.
-8. **Handlers are by module over a shared transport,** registered and never imported.
+8. **Handlers are by module over a shared transport,** registered and never imported; they take what comes in and build the responses, and the push packages build what the server pushes.
 
 ## 12. Alternatives considered
 
