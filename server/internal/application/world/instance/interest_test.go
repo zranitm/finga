@@ -652,6 +652,9 @@ func TestEveryClientHoldsWhatAJoinOnItsSpotWouldSee(t *testing.T) {
 				tick(2)
 				for _, w := range walkers {
 					me, _ := w.s.Own(w.p.ID)
+					if !judgeable(me.State.X, me.State.Z, data.Interest().Cell) {
+						continue
+					}
 					observer := worldtest.NewPlayer("Observer", me.State.X, me.State.Z)
 					seen := join(t, inst, observer)
 					held, sent := sightOf(t, w.s), sightOf(t, seen) // both as of the same frame
@@ -662,6 +665,59 @@ func TestEveryClientHoldsWhatAJoinOnItsSpotWouldSee(t *testing.T) {
 						t.Fatal(err)
 					}
 					tick(1)
+				}
+			})
+		})
+	}
+}
+
+// judgeable is whether a join at the spot the wire gives for a walker stands in the walker's own cell. The wire rounds
+// a place to the centimetre, so a walker within a centimetre of a cell's line may be on either side of it, and a join
+// at the rounded spot is sent the other side's block: not a fault of the walker's client.
+func judgeable(x, z, cell float64) bool {
+	onALine := func(v float64) bool {
+		r := math.Mod(v, cell)
+		return r < 0.01 || cell-r < 0.01
+	}
+	return !onALine(x) && !onALine(z)
+}
+
+// A walker 4 mm short of a cell's line is in the cell before it, but the wire says it is on the line: a join there is
+// sent the block of the cell past it, a column of mobs the walker's client never held. That spot is not judged; one a
+// centimetre and a half short is the walker's cell by the wire as well.
+func TestAHairShortOfACellLineTheWireSpotIsNotTheWalkersCell(t *testing.T) {
+	data := worldtest.LoadData(t)
+	cell, side := data.Interest().Cell, float64(data.Interest().Side)
+	line, mobX := side*cell, 2*side*cell+cell/2 // the line 3 cells in, a mob 3 cells past it
+	wire := func(x float64) float64 { return quant.Metres(quant.Position(x)) }
+	for _, c := range []struct {
+		name  string
+		x     float64
+		judge bool // a join at the wire spot is the walker's to judge
+	}{
+		{"4 mm short of the line", line - 0.004, false},
+		{"1.5 cm short of it", line - 0.015, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				inst, stop := worldtest.RunMap(
+					t,
+					data,
+					plain(t, []gamedata.Spawn{slimeAt(mobX, 50)}, nil),
+					nil,
+					worldtest.Options{},
+				)
+				defer stop()
+				walker := worldtest.NewPlayer("Walker", c.x, 50)
+				held := sightOf(t, join(t, inst, walker))
+				tick(2)
+				sent := sightOf(t, join(t, inst, worldtest.NewPlayer("Observer", wire(c.x), 50)))
+				if got := judgeable(wire(c.x), 50, cell); got != c.judge {
+					t.Fatalf("judgeable at the wire spot %.2f: %v, want %v", wire(c.x), got, c.judge)
+				}
+				if same := len(held.mobs) == len(sent.mobs); same != c.judge {
+					t.Fatalf("the walker holds %d mobs, a join at the wire spot is sent %d: equal %v, want %v",
+						len(held.mobs), len(sent.mobs), same, c.judge)
 				}
 			})
 		})
@@ -809,6 +865,9 @@ func TestEveryClientHoldsEveryFieldAJoinOnItsSpotWouldSee(t *testing.T) {
 					}
 					w := walkers[r.IntN(len(walkers))]
 					me, _ := w.s.Own(w.p.ID)
+					if !judgeable(me.State.X, me.State.Z, data.Interest().Cell) {
+						continue
+					}
 					observer := worldtest.NewPlayer("Observer", me.State.X, me.State.Z)
 					seen := join(t, inst, observer)
 					held, sent := sightOf(t, w.s), sightOf(t, seen) // both as of the same frame
