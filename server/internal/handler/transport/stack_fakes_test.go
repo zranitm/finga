@@ -3,9 +3,6 @@ package transport_test
 import (
 	"cmp"
 	"context"
-	pushitem "finga/internal/push/item"
-	pushsocial "finga/internal/push/social"
-	pushworld "finga/internal/push/world"
 	"fmt"
 	"maps"
 	"slices"
@@ -25,6 +22,9 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
+	pushitem "finga/internal/push/item"
+	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 
 	"github.com/google/uuid"
 
@@ -1014,15 +1014,14 @@ func (f *fakeWorld) enter(to kernel.CharacterID, tick uint64, mapID string, e an
 }
 
 type fakeObserver struct {
-	mu        sync.Mutex
-	in        map[string]int
-	out       map[string]int
-	online    int
-	changes   int // OnlineChanged calls
-	slow      int
-	waiting   int      // logins waiting to register with social
-	welcomes  []string // each Welcome's kind
-	unencoded []string // each push no encoder was registered for
+	mu       sync.Mutex
+	in       map[string]int
+	out      map[string]int
+	online   int
+	changes  int // OnlineChanged calls
+	slow     int
+	waiting  int      // logins waiting to register with social
+	welcomes []string // each Welcome's kind
 }
 
 func newFakeObserver() *fakeObserver {
@@ -1032,11 +1031,6 @@ func newFakeObserver() *fakeObserver {
 func (o *fakeObserver) MessageIn(t string)  { o.mu.Lock(); o.in[t]++; o.mu.Unlock() }
 func (o *fakeObserver) MessageOut(t string) { o.mu.Lock(); o.out[t]++; o.mu.Unlock() }
 func (o *fakeObserver) SlowConsumer()       { o.mu.Lock(); o.slow++; o.mu.Unlock() }
-func (o *fakeObserver) Unencoded(t string) {
-	o.mu.Lock()
-	o.unencoded = append(o.unencoded, t)
-	o.mu.Unlock()
-}
 func (o *fakeObserver) WelcomeSent(kind string, bytes int) {
 	o.mu.Lock()
 	defer o.mu.Unlock()

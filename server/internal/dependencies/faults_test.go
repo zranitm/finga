@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	pushworld "finga/internal/push/world"
 	"fmt"
 	"maps"
 	"os"
@@ -18,6 +17,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	pushworld "finga/internal/push/world"
 	"finga/pkg/host"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -102,6 +102,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 	if err != nil {
 		return err
 	}
+	push := pushworld.New()
 	game, err := world.New(world.Deps{
 		Calls:      calls,
 		Logger:     m.Logger,
@@ -113,7 +114,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 		Config:     cfg.World,
 		Data:       data,
 		ID:         uuidv7.NewString(),
-		Push:       pushworld.New(),
+		Push:       push,
 		Ports: world.Ports{
 			Social:     adapter.NewSocial(parties, m.Panics),
 			Equipment:  adapter.NewEquipment(f),
@@ -143,6 +144,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 			Social:    parties,
 			Pvp:       matches,
 		},
+		push,
 	)
 }
 

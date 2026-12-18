@@ -232,11 +232,10 @@ func (d *discard) MessageIn(string)            {}
 func (d *discard) MessageOut(string)           {}
 func (d *discard) WelcomeSent(string, int)     {}
 func (d *discard) SlowConsumer()               {}
-func (d *discard) Unencoded(string)            {}
 
 // newOutbox is a player's outbox, which sends what the world's Push made.
 func newOutbox(conn *discard) *transport.Outbox {
-	return transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), transport.NewEncoders(wirepkg.NewWelcomes()))
+	return transport.NewOutbox(conn, conn, slog.New(slog.DiscardHandler), wirepkg.NewWelcomes())
 }
 
 // facadeFrame is f as the world's facade sends it, the views the scene sets copied as the facade copies them.

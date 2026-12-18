@@ -1,10 +1,7 @@
 package transport_test
 
 import (
-	pushpvp "finga/internal/push/pvp"
-	pushsocial "finga/internal/push/social"
-	pushworld "finga/internal/push/world"
-	"finga/internal/wire"
+	"bytes"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -22,6 +19,10 @@ import (
 	"finga/internal/handler/transport"
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
+	pushpvp "finga/internal/push/pvp"
+	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
+	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -62,7 +63,7 @@ func TestEndTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(string(tt.reason), func(t *testing.T) {
 			s := &socket{}
-			transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).End(tt.reason)
+			transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes()).End(tt.reason)
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			switch {
@@ -81,7 +82,7 @@ func TestEndTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 // The first end wins: racing ends (a session end and a newer Hello) send one Kicked, whose reason the close repeats.
 func TestOnlyTheFirstEndIsSent(t *testing.T) {
 	s := &socket{}
-	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders())
+	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes())
 	var wg sync.WaitGroup
 	for _, r := range []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere, model.EndServerRestart, model.EndRejoinFailed} {
 		wg.Go(func() { o.End(r) })
@@ -106,7 +107,7 @@ func TestOnlyTheFirstEndIsSent(t *testing.T) {
 // Once a connection ends nothing more is sent: its Kicked is the last message, whatever sends race it.
 func TestNothingFollowsTheEnd(t *testing.T) {
 	s := &socket{}
-	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders())
+	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes())
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
 	for range 4 {
@@ -318,7 +319,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%T", tt.push), func(t *testing.T) {
 			s := &socket{}
-			transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).
+			transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes()).
 				Deliver(model.Delivery{Tick: 9, Event: tt.push})
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -344,7 +345,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 	s := &socket{}
 	msg := &clientv1.Damage{Source: "m:7", Target: "p:" + id(1).String(), Amount: 4}
-	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), transport.NewEncoders(wire.NewWelcomes())).
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), wire.NewWelcomes()).
 		Deliver(model.Delivery{Tick: 9, Event: msg})
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -358,7 +359,7 @@ func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 
 // The players sent a frame's part share one encoding of it; each message adds only its player's own fields.
 func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
-	enc, push := allEncoders(), pushworld.New()
+	enc, push := allWelcomes(), pushworld.New()
 	frame := &world.Frame{
 		Parts: []world.Part{{Players: []world.PlayerView{{ID: id(1)}}}, {Mobs: []world.MobView{{ID: 2}}}},
 	}
@@ -388,7 +389,7 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 
 func TestAWelcomeWithNoTokenIsMeasuredAsARejoins(t *testing.T) {
 	s := &socket{}
-	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders())
+	o := transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes())
 	o.Welcome(joinedWelcome(model.Welcome{Token: "t-1", MapID: "town"}))
 	o.Welcome(joinedWelcome(model.Welcome{MapID: "town"}))
 	s.mu.Lock()
@@ -412,7 +413,7 @@ func TestAWelcomeMissingAModulesPartIsNotSentAndEndsTheConnection(t *testing.T) 
 	s := &socket{}
 	var w model.Welcome
 	model.Put(&w.Parts, world.View{}) // no inventory
-	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allEncoders()).Welcome(w)
+	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes()).Welcome(w)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.welcomes) != 0 || s.code != wsconn.CloseInternal || s.why != "welcome_failed" {
@@ -448,7 +449,6 @@ func (s *socket) WelcomeSent(kind string, bytes int) {
 
 func (s *socket) MessageIn(string) {}
 func (s *socket) SlowConsumer()    {}
-func (s *socket) Unencoded(string) {}
 func (s *socket) ID() string       { return "c-1" }
 
 func (s *socket) Send(m wsconn.Message) error {
@@ -463,5 +463,27 @@ func (s *socket) Close(code int, why string) {
 	defer s.mu.Unlock()
 	if s.code == 0 {
 		s.code, s.why = code, why
+	}
+}
+
+// A push that is no message is a bug in its module's Push: nothing is sent for it, and it is logged with its type, never dropped silently.
+func TestAPushThatIsNoMessageIsLoggedWithItsType(t *testing.T) {
+	type notAMessage struct{}
+	for name, event := range map[string]any{"a value of no message type": notAMessage{}, "nothing": nil} {
+		s, logs := &socket{}, &bytes.Buffer{}
+		transport.NewOutbox(s, s, slog.New(slog.NewJSONHandler(logs, nil)), wire.NewWelcomes()).
+			Deliver(model.Delivery{Tick: 9, Event: event})
+		s.mu.Lock()
+		sent := len(s.sent)
+		s.mu.Unlock()
+		if sent != 0 || !strings.Contains(logs.String(), `"level":"ERROR"`) ||
+			!strings.Contains(logs.String(), `"push":`) {
+			t.Errorf(
+				"%s: sent %d and logged %q; want nothing sent and an error naming the push's type",
+				name,
+				sent,
+				logs,
+			)
+		}
 	}
 }
