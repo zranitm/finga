@@ -16,11 +16,6 @@ on:
         type: string
         required: false
 
-# One deploy at a time, and a queued one never cancels a deploy halfway.
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -185,6 +180,11 @@ jobs:
   deploy:
     needs: [prepare, server, web, bundle]
     if: needs.prepare.outputs.deploy == 'true'
+    # One deploy at a time, and a queued one never cancels a deploy halfway. Only here, not on the workflow: a run that
+    # skips (a stale commit, or no repository variables) joins no group, so it can't take the waiting slot from a real deploy.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: production
