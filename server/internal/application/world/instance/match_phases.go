@@ -216,18 +216,15 @@ func (i *Instance) resetRound() {
 		p.derived = i.derive(p)
 		p.HP = p.derived.MaxHP
 		p.changed, p.moved = true, true
-		i.events = append(
-			i.events,
-			model.Respawned{
-				ID:    p.ID,
-				MapID: i.m.ID,
-				X:     p.state.X,
-				Y:     p.state.Y,
-				Z:     p.state.Z,
-				HP:    p.HP,
-				Yaw:   float32(spot.Yaw),
-			},
-		)
+		i.everyone(i.deps.Push.Respawned(model.Respawned{
+			ID:    p.ID,
+			MapID: i.m.ID,
+			X:     p.state.X,
+			Y:     p.state.Y,
+			Z:     p.state.Z,
+			HP:    p.HP,
+			Yaw:   float32(spot.Yaw),
+		}))
 		i.retime(p)
 	}
 }

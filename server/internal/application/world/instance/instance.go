@@ -496,7 +496,7 @@ func (i *Instance) advanceMobs(n uint64) {
 	}
 	i.creditDots()
 	for _, e := range i.arena.Started() {
-		i.events = append(i.events, e)
+		i.atSourceAndPoint(model.EntityRef{Mob: e.Mob}, e.ToX, e.ToZ, i.deps.Push.MobAttacked(e))
 	}
 }
 

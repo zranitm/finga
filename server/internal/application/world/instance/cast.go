@@ -264,11 +264,23 @@ func (i *Instance) cast(u use, start uint64) {
 	p.Energy -= st.Energy
 	p.spendAhead(u.seq, st.Energy)
 	p.skillReady[s.ID] = start + model.SkillCooldownTicks(st.Cooldown, p.derived.CooldownSpeed, i.tuning.TickInterval)
-	used := model.SkillUsed{Caster: p.ID, Skill: s.ID, Stage: u.stage, Trait: u.trait, Aim: u.aim, Target: u.target}
 	length, hit := model.TicksIn(st.Length, i.tuning.TickInterval), i.effect(u)
 	i.landAt(p, start, func() { // seen by the map and its bots as it starts, not at a press up to castSlack early
 		p.aimAt(u.aim)
-		i.events = append(i.events, used)
+		i.atEnds(
+			model.EntityRef{Player: p.ID},
+			u.target,
+			i.deps.Push.SkillUsed(
+				model.SkillUsed{
+					Caster: p.ID,
+					Skill:  s.ID,
+					Stage:  u.stage,
+					Trait:  u.trait,
+					Aim:    u.aim,
+					Target: u.target,
+				},
+			),
+		)
 		i.seenStarting(
 			p,
 			start,

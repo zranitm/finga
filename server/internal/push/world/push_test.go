@@ -90,11 +90,36 @@ func with(m map[string]string, add map[string]string) map[string]string {
 // Each event reaches the client as its message, with every value the world sent where the wire's own name for it says.
 func TestEveryPushedEventKeepsItsValues(t *testing.T) {
 	const ref = "a ref names a player or a mob, and the wire one string for either: TestADamageRefNamesItsMob"
+	const lock = "a lock names a player or a mob, or none: TestASkillsLockNamesItsMobOrNothing"
 	for name, diff := range map[string]func() []string{
 		"AreaEntered": func() []string {
 			m := match()
 			with(m.Renames, map[string]string{"FieldBoss.Mob": "FieldBoss.MobId", "FieldBossGone.Mob": "FieldBossGone.MobId", "FieldBossGone.BackIn": "FieldBossGone.BackInMs"})
 			return named[world.AreaEntered, clientv1.AreaEntered](m).Diff(areaEntered)
+		},
+		"Died": func() []string {
+			m := match()
+			m.Renames["ID"] = "CharacterId"
+			return named[world.Died, clientv1.Died](m).Diff(died)
+		},
+		"Respawned": func() []string {
+			m := match()
+			m.Renames["ID"] = "CharacterId"
+			return named[world.Respawned, clientv1.Respawned](m).Diff(respawned)
+		},
+		"ExpGained": func() []string { return named[world.ExpGained, clientv1.ExpGained](match()).Diff(expGained) },
+		"SkillUsed": func() []string {
+			m := match()
+			m.Skip["Target.Player"], m.Skip["Target.Mob"], m.Computed["Target"] = lock, lock, lock
+			return named[world.SkillUsed, clientv1.SkillUsed](m).Diff(skillUsed)
+		},
+		"AttackUsed": func() []string {
+			m := match()
+			m.Renames["Length"] = "LengthTicks"
+			return named[world.AttackUsed, clientv1.AttackUsed](m).Diff(attackUsed)
+		},
+		"MobAttacked": func() []string {
+			return named[world.MobAttacked, clientv1.MobAttacked](match()).Diff(mobAttacked)
 		},
 		"Damage": func() []string {
 			m := match()
@@ -159,6 +184,48 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 				FieldBossGone: &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 120000},
 			},
 		},
+		"a player falling": {
+			New().Died(world.Died{ID: p1, X: 1, Y: 2, Z: 3}),
+			&clientv1.Died{CharacterId: p1.String(), X: 1, Y: 2, Z: 3},
+		},
+		"a skill with a lock and a trait": {
+			New().SkillUsed(world.SkillUsed{
+				Caster: p1,
+				Skill:  "strike",
+				Stage:  2,
+				Trait:  "concussion",
+				Aim:    -1.5,
+				Target: world.EntityRef{Mob: 7},
+			}),
+			&clientv1.SkillUsed{
+				Caster: p1.String(),
+				Skill:  "strike",
+				Stage:  2,
+				Trait:  "concussion",
+				Aim:    -1.5,
+				Target: "m:7",
+			},
+		},
+		"a skill with no lock names no ref, not m:0": {
+			New().SkillUsed(world.SkillUsed{Caster: p1, Skill: "war_cry"}),
+			&clientv1.SkillUsed{Caster: p1.String(), Skill: "war_cry"},
+		},
+		"a basic attack": {
+			New().AttackUsed(world.AttackUsed{Attacker: p1, Length: 18, Aim: 1.5}),
+			&clientv1.AttackUsed{Attacker: p1.String(), LengthTicks: 18, Aim: 1.5},
+		},
+		"a mob's attack": {
+			New().MobAttacked(world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25}),
+			&clientv1.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25},
+		},
+		"a respawn": {
+			New().Respawned(world.Respawned{ID: p1, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102}),
+			&clientv1.Respawned{CharacterId: p1.String(), MapId: "town", X: 13, Z: 2, Yaw: 1.5, Hp: 102},
+		},
+		"experience": {
+			New().ExpGained(world.ExpGained{Amount: 5, Exp: 15}),
+			&clientv1.ExpGained{Amount: 5, Exp: 15},
+		},
 		"a blow of a player": {
 			New().Damage(world.Damage{
 				Source: world.EntityRef{Player: p1},
@@ -208,6 +275,23 @@ func BenchmarkADamageMadeForFiftyWatchers(b *testing.B) {
 	for b.Loop() {
 		for range 50 {
 			_ = p.Damage(busyHit)
+		}
+	}
+}
+
+// A skill's lock names its player, else its mob, and no lock stays none rather than mob 0.
+func TestASkillsLockNamesItsMobOrNothing(t *testing.T) {
+	player := kernel.NewCharacterID()
+	for _, c := range []struct {
+		lock world.EntityRef
+		want string
+	}{
+		{world.EntityRef{}, ""},
+		{world.EntityRef{Mob: 7}, "m:7"},
+		{world.EntityRef{Player: player}, "p:" + player.String()},
+	} {
+		if got := skillUsed(world.SkillUsed{Caster: player, Skill: "strike", Target: c.lock}).Target; got != c.want {
+			t.Errorf("lock %+v went out as %q, want %q", c.lock, got, c.want)
 		}
 	}
 }
