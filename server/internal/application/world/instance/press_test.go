@@ -183,6 +183,7 @@ func TestATalkIsJudgedAtTheInputItCameDuring(t *testing.T) {
 		) {
 			t.Fatalf("a talk from 2.2 m away: %v; want out of reach", err)
 		}
+		synctest.Wait() // the answer leaves in the middle of its tick: let it end, or the inputs below are taken in it
 		ahead(inst, p.ID, 3)
 		done := answered(func() error { return inst.Talk(context.Background(), p.ID, "c1", "town_guide", 3) })
 		tick(1) // inputs 1 and 2: a queue of three is caught up two a tick
