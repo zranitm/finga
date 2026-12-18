@@ -13,7 +13,8 @@ import (
 )
 
 const (
-	readyWithin = 10 * time.Second
+	// ReadyWithin is how long a process has to listen, and to answer ready, once it runs.
+	ReadyWithin = 10 * time.Second
 	pollEvery   = 20 * time.Millisecond
 )
 
@@ -112,7 +113,7 @@ func Start(t testing.TB, log *Log, run func(ctx context.Context) error, listener
 	go func() { done <- run(ctx) }()
 	p := &Process{stop: sync.OnceValue(func() error { cancel(); return <-done })}
 	t.Cleanup(func() { _ = p.Stop() })
-	deadline := time.After(readyWithin)
+	deadline := time.After(ReadyWithin)
 	for {
 		addrs, logged := log.bound(listeners)
 		if addrs != nil {
@@ -125,22 +126,22 @@ func Start(t testing.TB, log *Log, run func(ctx context.Context) error, listener
 			done <- err
 			t.Fatalf("stopped before %v listened: %v", listeners, err)
 		case <-deadline:
-			t.Fatalf("%v did not listen within %s", listeners, readyWithin)
+			t.Fatalf("%v did not listen within %s", listeners, ReadyWithin)
 		}
 	}
 }
 
-// GetUntil fetches url until its body holds want, as a background task's work lands after Start; past readyWithin the test fails.
+// GetUntil fetches url until its body holds want, as a background task's work lands after Start; past ReadyWithin the test fails.
 func GetUntil(t testing.TB, url, want string) string {
 	t.Helper()
-	deadline := time.Now().Add(readyWithin)
+	deadline := time.Now().Add(ReadyWithin)
 	for {
 		_, body := Get(t, url)
 		if strings.Contains(body, want) {
 			return body
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("%s did not show %s within %s:\n%s", url, want, readyWithin, body)
+			t.Fatalf("%s did not show %s within %s:\n%s", url, want, ReadyWithin, body)
 		}
 		time.Sleep(pollEvery)
 	}
@@ -163,4 +164,26 @@ func Get(t testing.TB, url string) (status int, body string) {
 		t.Fatal(err)
 	}
 	return res.StatusCode, string(b)
+}
+
+// Ready waits up to within for url, a /readyz, to answer 200; stopped delivers the error of the run that serves it, which ends the wait at once if it comes first.
+func Ready(t testing.TB, url string, within time.Duration, stopped chan error) {
+	t.Helper()
+	deadline := time.After(within)
+	for {
+		if res, err := client.Get(url); err == nil {
+			_ = res.Body.Close()
+			if res.StatusCode == http.StatusOK {
+				return
+			}
+		}
+		select {
+		case err := <-stopped:
+			stopped <- err
+			t.Fatalf("stopped before %s answered ready: %v", url, err)
+		case <-deadline:
+			t.Fatalf("%s did not answer ready within %s", url, within)
+		case <-time.After(pollEvery):
+		}
+	}
 }

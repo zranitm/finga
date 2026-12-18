@@ -19,14 +19,13 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
-	"finga/pkg/host"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(e2etest.Main(m))
+	os.Exit(e2etest.LazyMain(m))
 }
 
 // flakyItems is the item module failing the world's next grants: before them as a module down would, after them as a lost reply would.
@@ -73,8 +72,13 @@ func (f *flakyItems) goldKeys() []string {
 	return slices.Clone(f.golds)
 }
 
-// build is Build, which it must keep matching, but for the admin API, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config, data *gamedata.Data) error {
+// run is dependencies.Run over build.
+func (f *flakyItems) run(ctx context.Context, cfg config.Config, data *gamedata.Data) error {
+	return run(ctx, os.Stdout, cfg, data, f.build)
+}
+
+// build is the package's build, which it must keep matching, with the world granting through f.
+func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Data) error {
 	errs, err := ErrorTable()
 	if err != nil {
 		return err
@@ -84,7 +88,7 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 	if err != nil {
 		return err
 	}
-	h.OnClose(db.Close)
+	h.onClose(db.Close)
 	accounts, err := buildAccount(h, rules, cfg, db)
 	if err != nil {
 		return err
@@ -100,17 +104,13 @@ func (f *flakyItems) build(ctx context.Context, h *host.Host, cfg config.Config,
 	if err != nil {
 		return err
 	}
-	m, err := h.Module("world")
-	if err != nil {
-		return err
-	}
-	calls, err := m.Calls(rules)
+	m, err := h.module("world", rules)
 	if err != nil {
 		return err
 	}
 	push := pushworld.New()
 	game, err := world.New(world.Deps{
-		Calls:      calls,
+		Calls:      m.Calls,
 		Logger:     m.Logger,
 		Panics:     m.Panics,
 		Registry:   m.Registry(),
@@ -163,7 +163,7 @@ func TestGrantsTheItemModuleFailsLandOnceEach(t *testing.T) {
 	s := e2etest.NewStackBuilt(
 		t,
 		e2etest.GameData(t, append(e2etest.QuickSlimes(t), e2etest.LootRules(1, "60s"))...),
-		flaky.build,
+		flaky.run,
 	) // every kill a pouch, for the takes to meet the failures soon
 	token, id := s.CreateCharacter(t, "ola", "Ola", "warrior")
 	s.Place(t, id, "willowmere", e2etest.Spots(t).SlimeField, 144, 0)

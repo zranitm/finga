@@ -11,8 +11,8 @@ import (
 
 	"finga/cmd/migrate/app"
 	"finga/cmd/migrate/config"
+	fingaconfig "finga/config"
 	"finga/pkg/dbx"
-	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 )
 
@@ -22,7 +22,7 @@ func main() { os.Exit(run()) }
 
 func run() int {
 	// No logger until its section is read, so configuration errors go to stderr.
-	cfg, err := host.LoadConfig[config.Config](config.Dir)
+	cfg, err := fingaconfig.Load[config.Config](config.Dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "migrate: invalid configuration:", err)
 		return 1

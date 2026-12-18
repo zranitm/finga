@@ -54,7 +54,7 @@ func newStack(t *testing.T) *e2etest.Stack {
 // newStackOver runs cmd/finga's app over the game data in data.
 func newStackOver(t *testing.T, data string) *e2etest.Stack {
 	t.Helper()
-	return e2etest.NewStackBuilt(t, data, dependencies.Build)
+	return e2etest.NewStackBuilt(t, data, dependencies.Run)
 }
 
 func TestAcceptance(t *testing.T) {

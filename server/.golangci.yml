@@ -89,8 +89,8 @@ linters:
               desc: the shared kernel is below protocol
             - pkg: github.com/prometheus/client_golang
               desc: the shared kernel records no metrics; the modules and the libraries' observers do
-            - pkg: finga/pkg/host
-              desc: the shared kernel takes plain values, never configuration or the host
+            - pkg: finga/pkg/module
+              desc: the shared kernel takes plain values, never configuration or the process's module handle
             - pkg: net/http
               desc: the shared kernel knows no transport
             - pkg: github.com/jackc/pgx
@@ -126,13 +126,13 @@ linters:
               desc: a module declares observer interfaces; its own metrics package implements them
             - pkg: finga/config
               desc: a module takes option structs; its facade is given its section, and the wiring fills it from configuration
-            - pkg: finga/pkg/host
+            - pkg: finga/pkg/module
               desc: a module knows nothing of how its process runs
-        # A module's facade takes its config and plain values, never the host: what it uses of the process is a field of its Deps, which the wiring fills from the host's module.
+        # A module's facade takes its config and plain values, never the process's handle: what it uses of the process is a field of its Deps, which the wiring fills from the module's handle.
         modules-facades-no-host:
           files: ["**/internal/application/*/*.go", "!$test"]
           deny:
-            - pkg: finga/pkg/host
+            - pkg: finga/pkg/module
               desc: a module's Deps names what it uses of the process (its calls, logger, registry, tasks), so it cannot reach the database or the rest of the host
         modules-no-contracts:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
@@ -560,13 +560,13 @@ linters:
           deny:
             - pkg: go.uber.org/zap
               desc: everything logs through log/slog; zap is pkg/observability/logger's backend
-        # The configuration is its keys and checks: the host's sections, the database's and the log's, and a section per module.
+        # The configuration is its keys and checks: the process's sections, the database's and the log's, and a section per module.
         config:
           list-mode: strict
           files: ["**/cmd/migrate/config/**", "**/server/config/**", "!$test"]
           allow:
             - $gostd
-            - finga/pkg/host
+            - finga/pkg/configload
             - finga/pkg/dbx
             - finga/pkg/idempotency
             - finga/pkg/observability/logger

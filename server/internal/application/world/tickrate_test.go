@@ -6,40 +6,41 @@ import (
 	"testing"
 	"time"
 
+	"go.opentelemetry.io/otel/trace/noop"
+
 	"finga/config"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
 	"finga/pkg/facade"
-	"finga/pkg/host"
+	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
-	"finga/pkg/observability/tracing"
 )
 
 // built is what world.New answers for a tick of hz over the game's own data; no other module is called while it builds.
 func built(t *testing.T, hz int) error {
 	t.Helper()
-	h, err := host.New(
-		host.Options{
-			Name: "finga",
-			Settings: host.Settings{
-				DataDir: gamedatatest.ShippedDir(t),
-				Tracing: tracing.Config{FlushTimeout: time.Second},
-			},
+	registry := metrics.NewRegistry()
+	tasks, err := module.NewTasks(registry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := module.New(
+		"world",
+		module.Process{
 			Logger:   slog.New(slog.DiscardHandler),
-			Registry: metrics.NewRegistry(),
+			Registry: registry,
+			Traces:   noop.NewTracerProvider(),
+			Tasks:    tasks,
+			Roots:    &module.Roots{},
 		},
+		facade.Rules{Internal: kernel.ErrInternal},
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(h.Close)
-	data, err := load.Dir(h.DataDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := h.Module("world")
+	data, err := load.Dir(gamedatatest.ShippedDir(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,12 +51,8 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	calls, err := m.Calls(facade.Rules{Internal: kernel.ErrInternal})
-	if err != nil {
-		t.Fatal(err)
-	}
 	_, err = world.New(world.Deps{
-		Calls:      calls,
+		Calls:      m.Calls,
 		Logger:     m.Logger,
 		Panics:     m.Panics,
 		Registry:   m.Registry(),

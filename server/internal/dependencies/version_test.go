@@ -1,4 +1,4 @@
-package host
+package dependencies
 
 import (
 	"runtime/debug"

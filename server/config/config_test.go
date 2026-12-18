@@ -11,7 +11,6 @@ import (
 	"finga/config"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
-	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/retention"
@@ -20,7 +19,7 @@ import (
 // load reads the committed file, as every binary does from server/.
 func load() (*config.Config, error) {
 	return configload.Load[config.Config](
-		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+		configload.Options{Path: "config.yaml", EnvPrefix: config.EnvPrefix, Strict: true},
 	)
 }
 
@@ -63,7 +62,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 			CORSOrigins:  []string{},
 			AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
 		},
-		Ops:           host.OpsSection{Addr: ":9100"},
+		Ops:           config.OpsSection{Addr: ":9100"},
 		Admin:         config.AdminSection{Addr: "127.0.0.1:9200"},
 		ShutdownGrace: 10 * time.Second,
 		Tracing:       tracing.Config{FlushTimeout: 2 * time.Second},
@@ -121,22 +120,59 @@ func TestTheDefaultsLoad(t *testing.T) {
 	}
 }
 
-// cmd/finga's process gets the shared sections and the ops address; no other process has settings.
-func TestOnlyFingaHasSettings(t *testing.T) {
-	cfg, err := load()
+// Load reads the server's file from config/ where the binary runs, with the FINGA_ overrides on top.
+func TestLoadReadsTheFileAndItsOverrides(t *testing.T) {
+	t.Chdir("..")
+	t.Setenv("FINGA_SHUTDOWN_GRACE", "7s")
+	cfg, err := config.Load[config.Config](config.Dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := cfg.Host("finga")
-	if err != nil || s.Ops != ":9100" || s.DataDir != "data" ||
-		s.ShutdownGrace != 10*time.Second {
-		t.Errorf("finga: %+v, %v", s, err)
+	if cfg.Ops.Addr != ":9100" || cfg.DataDir != "data" || cfg.ShutdownGrace != 7*time.Second {
+		t.Errorf("loaded ops %q, data %q, grace %v", cfg.Ops.Addr, cfg.DataDir, cfg.ShutdownGrace)
 	}
-	for _, process := range []string{"server", "world", "auction"} {
-		if _, err := cfg.Host(process); err == nil {
-			t.Errorf("settings for a process %s", process)
+}
+
+// A value its section's rules refuse, and a key no field names, stop the load and name themselves; a variable that names no key is not an error, as a shell's own FINGA_ variables must not stop the server.
+func TestLoadRefusesWhatNoFieldTakes(t *testing.T) {
+	file, err := os.ReadFile("config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("a value the rules refuse", func(t *testing.T) {
+		t.Chdir("..")
+		t.Setenv("FINGA_SHUTDOWN_GRACE", "0s")
+		if _, err := config.Load[config.Config](
+			config.Dir,
+		); err == nil ||
+			!strings.Contains(err.Error(), "shutdown_grace") {
+			t.Fatalf("a zero grace was taken: %v", err)
 		}
-	}
+	})
+	t.Run("a key no field names", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.Mkdir(filepath.Join(dir, "config"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(
+			filepath.Join(dir, "config", "config.yaml"),
+			append(file, "colour: red\n"...),
+			0o600,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if _, err := config.Load[config.Config](config.Dir); err == nil || !strings.Contains(err.Error(), "colour") {
+			t.Fatalf("an unknown key was taken: %v", err)
+		}
+	})
+	t.Run("a missing file", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		if _, err := config.Load[config.Config](config.Dir); err == nil ||
+			!strings.Contains(err.Error(), filepath.Join("config", "config.yaml")) {
+			t.Fatalf("a missing file was not named: %v", err)
+		}
+	})
 }
 
 // An override names the module's section: FINGA_<MODULE>_<KEY>.
@@ -214,7 +250,7 @@ func TestAWebSocketLimitRefillsAndHoldsAMessage(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err := configload.Load[config.Config](
-				configload.Options{Path: path, EnvPrefix: host.EnvPrefix, Strict: true},
+				configload.Options{Path: path, EnvPrefix: config.EnvPrefix, Strict: true},
 			)
 			if (err == nil) != tt.valid {
 				t.Fatalf("%s: %v", tt.now, err)

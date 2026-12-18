@@ -1,4 +1,4 @@
-package host
+package dependencies
 
 import (
 	"context"
@@ -6,25 +6,25 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"time"
+
+	"finga/config"
 )
 
-// healthcheckArg makes a binary probe its running service instead of serving, as a distroless image has no probe tool.
+const healthcheckTimeout = 3 * time.Second
+
+// healthcheckArg makes the binary probe its running service instead of serving, as a distroless image has no probe tool.
 const healthcheckArg = "-healthcheck"
 
-// Healthcheck probes the readiness of the process beside it; 0 means it serves.
-func Healthcheck[C Config](ctx context.Context, stderr io.Writer, name string) int {
-	cfg, err := LoadConfig[C](ConfigDir)
+// healthcheck probes the readiness of the game beside it; 0 means it serves.
+func healthcheck(ctx context.Context, stderr io.Writer) int {
+	cfg, err := config.Load[config.Config](config.Dir)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, name+": invalid configuration:", err)
+		_, _ = fmt.Fprintln(stderr, serviceName+": invalid configuration:", err)
 		return 1
 	}
-	s, err := (*cfg).Host(name)
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, name+": invalid configuration:", err)
-		return 1
-	}
-	if err := checkReady(ctx, loopback(s.Ops)); err != nil {
-		_, _ = fmt.Fprintln(stderr, name+": unhealthy:", err)
+	if err := checkReady(ctx, loopback(cfg.Ops.Addr)); err != nil {
+		_, _ = fmt.Fprintln(stderr, serviceName+": unhealthy:", err)
 		return 1
 	}
 	return 0

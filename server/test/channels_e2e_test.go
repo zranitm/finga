@@ -19,7 +19,7 @@ func TestARegionsChannels(t *testing.T) {
 	s := e2etest.NewStackBuilt(
 		t,
 		e2etest.GameData(t),
-		dependencies.Build,
+		dependencies.Run,
 		func(c *config.Config) { c.World.Channels.Cap = 2 },
 	)
 	join := func(user, name string, at gamedata.Point) (*e2etest.Looter, *clientv1.Snapshot, string) {

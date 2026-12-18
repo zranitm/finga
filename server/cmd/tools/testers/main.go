@@ -11,24 +11,24 @@ import (
 	"time"
 
 	"finga/cmd/tools/testers/config"
+	fingaconfig "finga/config"
 	"finga/internal/handler/adminapi"
 	"finga/internal/handler/playerclient"
 	"finga/internal/model/gamedata/load"
-	"finga/pkg/host"
 )
 
 func main() { os.Exit(run()) }
 
 // shown names the password for the report: the committed one is public, and one from FINGA_PASSWORD stays out of the output.
 func shown(password string) string {
-	if os.Getenv(host.EnvPrefix+"_PASSWORD") != "" {
+	if os.Getenv(fingaconfig.EnvPrefix+"_PASSWORD") != "" {
 		return "the password in FINGA_PASSWORD"
 	}
 	return fmt.Sprintf("the password %q", password)
 }
 
 func run() int {
-	cfg, err := host.LoadConfig[config.Config](config.Dir)
+	cfg, err := fingaconfig.Load[config.Config](config.Dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "testers: invalid configuration:", err)
 		return 1

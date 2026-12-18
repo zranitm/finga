@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"finga/cmd/migrate/config"
+	fingaconfig "finga/config"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
-	"finga/pkg/host"
 	"finga/pkg/observability/logger"
 )
 
 func load() (*config.Config, error) {
 	return configload.Load[config.Config](
-		configload.Options{Path: "config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+		configload.Options{Path: "config.yaml", EnvPrefix: fingaconfig.EnvPrefix, Strict: true},
 	)
 }
 

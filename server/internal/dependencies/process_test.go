@@ -1,7 +1,6 @@
-package host_test
+package dependencies
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -9,33 +8,41 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+
+	"finga/config"
 	"finga/pkg/facade"
-	"finga/pkg/host"
+	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
+	"finga/pkg/runner"
 	"finga/pkg/runner/runnertest"
 )
 
-func newHost(t *testing.T, opts host.Options) *host.Host {
+// testProcess is a process over a loopback ops listener, logging to log into registry.
+func testProcess(t *testing.T, tracing tracing.Config, log *slog.Logger, registry *prometheus.Registry) *process {
 	t.Helper()
-	h, err := host.New(opts)
+	p, err := newProcess(
+		config.Config{Ops: config.OpsSection{Addr: "127.0.0.1:0"}, ShutdownGrace: time.Second, Tracing: tracing},
+		log,
+		registry,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return h
+	return p
 }
 
-// module is the host's part named name.
-func module(t *testing.T, h *host.Host, name string) *host.Module {
+// shopModule is the process's part named name.
+func shopModule(t *testing.T, p *process, name string) *module.Handle {
 	t.Helper()
-	m, err := h.Module(name)
+	m, err := p.module(name, rules)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,26 +50,13 @@ func module(t *testing.T, h *host.Host, name string) *host.Module {
 }
 
 // newPublic is a process that serves players over HTTP, as the game does.
-func newPublic(t *testing.T, log *runnertest.Log) *host.Host {
+func newPublic(t *testing.T, log *runnertest.Log) *process {
 	t.Helper()
-	h := newHost(
-		t,
-		host.Options{
-			Name: "edge",
-			Settings: host.Settings{
-				Ops:           "127.0.0.1:0",
-				ShutdownGrace: 2 * time.Second,
-				Tracing:       tracing.Config{FlushTimeout: time.Second},
-			},
-			Logger:   log.Logger(),
-			Registry: metrics.NewRegistry(),
-		},
-	)
-	h.AddListener("http", "127.0.0.1:0", http.NotFoundHandler())
-	return h
+	p := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
+	p.addListener("http", "127.0.0.1:0", http.NotFoundHandler())
+	return p
 }
 
-// A process runs its modules' tasks and serves its ops endpoints until it stops, then releases what it opened, last first.
 // errInternal is the test game's error for a panicking call, which rules gives the calls.
 var (
 	errInternal = errors.New("internal error")
@@ -72,29 +66,21 @@ var (
 	}
 )
 
+// A process runs its modules' tasks and serves its ops endpoints until it stops, then releases what it opened, last first.
 func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	ran := make(chan struct{})
 	var closed []string
 	log := runnertest.NewLog()
-	h := newHost(t, host.Options{
-		Name: "shop",
-		Settings: host.Settings{
-			Ops:           "127.0.0.1:0",
-			ShutdownGrace: time.Second,
-			Tracing:       tracing.Config{FlushTimeout: time.Second},
-		},
-		Logger:   log.Logger(),
-		Registry: metrics.NewRegistry(), // with the Go collectors, as every binary builds it
-	})
-	module(
+	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
+	shopModule(
 		t,
 		h,
 		"shop",
-	).Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, host.Vital)
-	h.OnClose(func() { closed = append(closed, "pool") })
-	h.OnClose(func() { closed = append(closed, "cache") })
+	).Task("worker", func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil }, runner.Vital)
+	h.onClose(func() { closed = append(closed, "pool") })
+	h.onClose(func() { closed = append(closed, "cache") })
 
-	p := runnertest.Start(t, log, h.Run, "ops")
+	p := runnertest.Start(t, log, h.run, "ops")
 	opsAddr := p.Addr("ops")
 	<-ran
 	for _, path := range []string{"/healthz", "/readyz", "/metrics"} {
@@ -109,7 +95,7 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	if err := p.Stop(); err != nil {
 		t.Fatal(err)
 	}
-	h.Close()
+	h.close()
 	if want := []string{"cache", "pool"}; !slices.Equal(closed, want) {
 		t.Fatalf("Close released %v; want %v", closed, want)
 	}
@@ -122,8 +108,8 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
 	log := runnertest.NewLog()
 	h := newPublic(t, log)
-	module(t, h, "edge")
-	p := runnertest.Start(t, log, h.Run, "http", "ops")
+	shopModule(t, h, "edge")
+	p := runnertest.Start(t, log, h.run, "http", "ops")
 	// Readiness checks no dependency, so a shared outage cannot pull every instance out of rotation at once.
 	for _, path := range []string{"/readyz", "/healthz"} {
 		if status, body := runnertest.Get(
@@ -162,7 +148,7 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 	h := newPublic(t, log)
 	var addr string // set before the drain runs
 	drained := make(chan int, 1)
-	h.OnDrain(func(context.Context) {
+	h.onDrain(func(context.Context) {
 		res, err := http.Get("http://" + addr + "/readyz") // the listener still serves while draining
 		if err != nil {
 			drained <- 0
@@ -171,7 +157,7 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 		res.Body.Close()
 		drained <- res.StatusCode
 	})
-	p := runnertest.Start(t, log, h.Run, "http", "ops")
+	p := runnertest.Start(t, log, h.run, "http", "ops")
 	addr = p.Addr("ops")
 	if err := p.Stop(); err != nil {
 		t.Fatal(err)
@@ -183,27 +169,15 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 
 // The host's tracer provider samples every module's entry points, and Close flushes and ends it.
 func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
-	h := newHost(
-		t,
-		host.Options{
-			Name: "mall",
-			Settings: host.Settings{
-				Ops:           "127.0.0.1:0",
-				ShutdownGrace: time.Second,
-				Tracing:       tracing.Config{FlushTimeout: time.Second},
-			},
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: metrics.NewRegistry(),
-		},
-	)
-	module(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
-	module(t, h, "edge").TraceRoots(func(name string) bool { return name == "edge.enter" })
-	_, enter := h.Traces.Tracer("test").Start(context.Background(), "edge.enter")
+	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, runnertest.NewLog().Logger(), metrics.NewRegistry())
+	shopModule(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
+	shopModule(t, h, "edge").TraceRoots(func(name string) bool { return name == "edge.enter" })
+	_, enter := h.traces.Tracer("test").Start(context.Background(), "edge.enter")
 	if !enter.IsRecording() {
 		t.Fatal("a second module's entry point is not sampled")
 	}
 	enter.End()
-	tracer := h.Traces.Tracer("test")
+	tracer := h.traces.Tracer("test")
 	_, buy := tracer.Start(context.Background(), "shop.buy")
 	_, tick := tracer.Start(context.Background(), "shop.tick")
 	if !buy.IsRecording() || tick.IsRecording() || !tick.SpanContext().TraceID().IsValid() {
@@ -216,8 +190,8 @@ func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
 	}
 	buy.End()
 	tick.End()
-	h.Close()
-	if _, after := h.Traces.Tracer("test").Start(context.Background(), "shop.buy"); after.IsRecording() {
+	h.close()
+	if _, after := h.traces.Tracer("test").Start(context.Background(), "shop.buy"); after.IsRecording() {
 		t.Fatal("still recording after Close")
 	}
 }
@@ -238,24 +212,17 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 			defer c.Close()
 		}
 	}()
-	h := newHost(
+	h := testProcess(
 		t,
-		host.Options{
-			Name: "shop",
-			Settings: host.Settings{
-				Ops:           "127.0.0.1:0",
-				ShutdownGrace: time.Second,
-				Tracing:       tracing.Config{OTLPEndpoint: silent.Addr().String(), FlushTimeout: 2 * time.Second},
-			},
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: metrics.NewRegistry(),
-		},
+		tracing.Config{OTLPEndpoint: silent.Addr().String(), FlushTimeout: 2 * time.Second},
+		runnertest.NewLog().Logger(),
+		metrics.NewRegistry(),
 	)
-	module(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
-	_, buy := h.Traces.Tracer("test").Start(context.Background(), "shop.buy")
+	shopModule(t, h, "shop").TraceRoots(func(name string) bool { return name == "shop.buy" })
+	_, buy := h.traces.Tracer("test").Start(context.Background(), "shop.buy")
 	buy.End()
 	start := time.Now()
-	h.Close()
+	h.close()
 	if took := time.Since(start); took > 3*time.Second {
 		t.Fatalf("Close took %v with a silent collector", took)
 	}
@@ -265,20 +232,8 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	var logs lockedBuffer
 	reg := metrics.NewRegistry()
-	h := newHost(
-		t,
-		host.Options{
-			Name: "mall",
-			Settings: host.Settings{
-				Ops:           "127.0.0.1:0",
-				ShutdownGrace: time.Second,
-				Tracing:       tracing.Config{FlushTimeout: time.Second},
-			},
-			Logger:   slog.New(slog.NewJSONHandler(&logs, nil)),
-			Registry: reg,
-		},
-	)
-	shop, edge := module(t, h, "shop"), module(t, h, "edge")
+	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, slog.New(slog.NewJSONHandler(&logs, nil)), reg)
+	shop, edge := shopModule(t, h, "shop"), shopModule(t, h, "edge")
 	restarted := make(chan struct{})
 	var runs atomic.Int32
 	shop.Task("restock", func(ctx context.Context) error {
@@ -288,15 +243,11 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 		close(restarted)
 		<-ctx.Done()
 		return nil
-	}, host.Restartable)
-	edge.Task("door", func(ctx context.Context) error { <-ctx.Done(); return nil }, host.Restartable)
+	}, runner.Restartable)
+	edge.Task("door", func(ctx context.Context) error { <-ctx.Done(); return nil }, runner.Restartable)
 	edge.Panics.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
-	calls, err := shop.Calls(rules)
-	if err != nil {
-		t.Fatal(err)
-	}
 	sell := func(ctx context.Context) (err error) {
-		_, call := calls.Start(ctx, "Sell")
+		_, call := shop.Calls.Start(ctx, "Sell")
 		defer call.End(&err)
 		panic("till jammed")
 	}
@@ -305,7 +256,7 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- h.Run(ctx) }()
+	go func() { done <- h.run(ctx) }()
 	<-restarted
 	for _, tt := range []struct {
 		metric string
@@ -331,22 +282,4 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	if !strings.Contains(logs.String(), `"module":"shop","flow":"task","panic":"empty shelf"`) {
 		t.Fatalf("the restock panic was not logged under its module: %s", logs.String())
 	}
-}
-
-// lockedBuffer is a log the process's goroutines can share.
-type lockedBuffer struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
-}
-
-func (b *lockedBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.buf.Write(p)
-}
-
-func (b *lockedBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.buf.String()
 }

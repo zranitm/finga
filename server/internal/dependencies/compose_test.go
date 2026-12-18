@@ -9,13 +9,12 @@ import (
 
 	"finga/config"
 	"finga/pkg/configload"
-	"finga/pkg/host"
 )
 
 // Compose waits out the game's shutdown before SIGKILL, in dev and in prod: the drain, world's last saves and the trace flush, with a margin left.
 func TestComposeWaitsOutTheShutdown(t *testing.T) {
 	cfg, err := configload.Load[config.Config](
-		configload.Options{Path: "../../config/config.yaml", EnvPrefix: host.EnvPrefix, Strict: true},
+		configload.Options{Path: "../../config/config.yaml", EnvPrefix: config.EnvPrefix, Strict: true},
 	)
 	if err != nil {
 		t.Fatal(err)
