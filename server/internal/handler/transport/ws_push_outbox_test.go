@@ -1,6 +1,7 @@
 package transport_test
 
 import (
+	pushpvp "finga/internal/push/pvp"
 	"finga/internal/wire"
 	"fmt"
 	"log/slog"
@@ -243,10 +244,10 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 			&clientv1.PartyInvited{InviteId: invite.String(), From: p1.String(), FromName: "Robin"},
 		},
 		{
-			pvp.PiecesAdded{
+			pushpvp.New().PiecesAdded(pvp.PiecesAdded{
 				Pieces: []pvp.RankPiece{{Piece: "helm_silver"}, {Piece: "helm_gold"}},
 				Feats:  []pvp.FeatPiece{{Piece: "victors_horns"}},
-			},
+			}),
 			&clientv1.PiecesAdded{
 				Pieces: []*clientv1.AddedPiece{
 					{Id: "helm_silver", Cause: "rank"},
@@ -256,18 +257,18 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			pvp.Unqueued{Reason: pvp.UnqueueLapsed, By: []kernel.CharacterID{p2}},
+			pushpvp.New().Unqueued(pvp.Unqueued{Reason: pvp.UnqueueLapsed, By: []kernel.CharacterID{p2}}),
 			&clientv1.PvpUnqueued{
 				Reason: clientv1.PvpUnqueueReason_PVP_UNQUEUE_REASON_LAPSED,
 				By:     []string{p2.String()},
 			},
 		},
 		{
-			pvp.Offered{Offer: "of-1", Mode: "team", Bots: 2, Until: 10 * time.Second},
+			pushpvp.New().Offered(pvp.Offered{Offer: "of-1", Mode: "team", Bots: 2, Until: 10 * time.Second}),
 			&clientv1.PvpOffer{Offer: "of-1", Mode: "team", Bots: 2, UntilMs: 10000},
 		},
 		{
-			pvp.OfferGone{Offer: "of-1", Reason: pvp.GoneLapsed, Requeued: true},
+			pushpvp.New().OfferGone(pvp.OfferGone{Offer: "of-1", Reason: pvp.GoneLapsed, Requeued: true}),
 			&clientv1.PvpOfferGone{
 				Offer:    "of-1",
 				Reason:   clientv1.PvpOfferGoneReason_PVP_OFFER_GONE_REASON_LAPSED,
@@ -275,7 +276,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			pvp.Ended{
+			pushpvp.New().Ended(pvp.Ended{
 				Mode:    "team",
 				Outcome: pvp.Loss,
 				Wins:    [2]int{2, 1},
@@ -287,7 +288,7 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 					PlacementLeft: 4,
 				},
 				Left: true,
-			},
+			}),
 			&clientv1.MatchEnded{
 				Mode:   "team",
 				Result: clientv1.MatchOutcome_MATCH_OUTCOME_LOSS,
@@ -303,7 +304,8 @@ func TestEachPushReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{ // a battle's score, and no rounds
-			pvp.Ended{Mode: "battle", Outcome: pvp.Win, Battle: true, Wins: [2]int{1, 0}, Score: [2]int{1000, 640}},
+			pushpvp.New().
+				Ended(pvp.Ended{Mode: "battle", Outcome: pvp.Win, Battle: true, Wins: [2]int{1, 0}, Score: [2]int{1000, 640}}),
 			&clientv1.MatchEnded{
 				Mode:   "battle",
 				Result: clientv1.MatchOutcome_MATCH_OUTCOME_WIN,

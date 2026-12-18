@@ -8,7 +8,8 @@ import (
 // Told is something the module tells a player.
 type Told struct {
 	To       kernel.CharacterID
-	Delivery any // the Push's message, or a Delivery not yet moved to it
+	Delivery any            // the Push's message
+	Untold   kernel.MatchID // the match an away player was told of, which the connection flows mark; zero for none
 }
 
 // Player is a character as they queue.

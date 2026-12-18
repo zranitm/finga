@@ -99,7 +99,7 @@ linters:
               desc: the shared kernel knows no database
         # What a module raises is a call on its Push, an interface the application declares and the wiring fills; the packages that make the messages are above every layer that raises them and know no handler.
         push-is-wired:
-          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/handler/**", "**/internal/model/**", "!**/internal/handler/**/*_test.go"]
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/handler/**", "**/internal/model/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/push
               desc: the application raises through its Push interface, which only the wiring fills with the push package's

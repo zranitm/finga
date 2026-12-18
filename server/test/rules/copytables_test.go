@@ -153,14 +153,12 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 		copyTable{
 			members: "finga/internal/application/pvp",
 			marker:  "delivery",
-			file:    "internal/handler/pvp/ws_push_test.go",
+			file:    "internal/push/pvp/push_test.go",
 			tests: []string{
 				"TestEachQueuePushKeepsItsFields",
 				"TestAMatchEndKeepsItsFields",
 				"TestThePieceCausesAreTheItemModulesNames",
-			},
-			also: []rowSource{
-				{"internal/push/pvp/push_test.go", []string{"TestQueuedKeepsItsFields"}},
+				"TestQueuedKeepsItsFields",
 			},
 		},
 	)

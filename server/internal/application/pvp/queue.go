@@ -376,7 +376,7 @@ func (s *cases) out(t *ticket, reason UnqueueReason) {
 		s.fail(o, GoneDeclined, func(o *ticket) bool { return o == t })
 	}
 	s.drop(t)
-	s.tell(t, Unqueued{Reason: reason})
+	s.tell(t, s.d.Push.Unqueued(Unqueued{Reason: reason}))
 }
 
 // drop forgets t under each of its members. The caller holds mu.
@@ -393,7 +393,7 @@ func (s *cases) fail(o *offer, reason GoneReason, leaving func(*ticket) bool) []
 	for _, t := range o.tickets() {
 		t.offer = nil
 		out := leaving(t)
-		s.tell(t, OfferGone{Offer: o.id, Reason: reason, Requeued: !out})
+		s.tell(t, s.d.Push.OfferGone(OfferGone{Offer: o.id, Reason: reason, Requeued: !out}))
 		if out {
 			s.drop(t)
 			gone = append(gone, t)
@@ -409,7 +409,7 @@ func (s *cases) Answer(ctx context.Context, who kernel.CharacterID, offerID stri
 	if err != nil || !accept {
 		if err == nil {
 			s.fail(o, GoneDeclined, func(o *ticket) bool { return o == t })
-			s.tell(t, Unqueued{Reason: UnqueueDeclined, By: []kernel.CharacterID{who}})
+			s.tell(t, s.d.Push.Unqueued(Unqueued{Reason: UnqueueDeclined, By: []kernel.CharacterID{who}}))
 		}
 		s.mu.Unlock()
 		return err
@@ -471,8 +471,8 @@ func (s *cases) open(ctx context.Context, spec model.Spec, o *offer) {
 	}
 	s.d.Logger.ErrorContext(ctx, "the world didn't open a match", "match_id", spec.ID, "err", err)
 	for _, t := range o.tickets() {
-		s.tell(t, OfferGone{Offer: o.id, Reason: GoneLapsed})
-		s.tell(t, Unqueued{Reason: UnqueueLapsed})
+		s.tell(t, s.d.Push.OfferGone(OfferGone{Offer: o.id, Reason: GoneLapsed}))
+		s.tell(t, s.d.Push.Unqueued(Unqueued{Reason: UnqueueLapsed}))
 	}
 }
 
@@ -502,7 +502,7 @@ func (s *cases) step(now time.Time) {
 			continue
 		}
 		for _, t := range s.fail(o, GoneLapsed, func(t *ticket) bool { return !o.accepted(t) }) {
-			s.tell(t, Unqueued{Reason: UnqueueLapsed, By: o.silent(t)})
+			s.tell(t, s.d.Push.Unqueued(Unqueued{Reason: UnqueueLapsed, By: o.silent(t)}))
 		}
 	}
 	s.room = s.rules.Bots.Most - s.d.World.Bots() - s.openingBots
@@ -707,7 +707,7 @@ func (s *cases) offer(mode gamedata.PvpMode, sides [2][]*ticket, now time.Time) 
 	s.offers[o.id] = o
 	for _, t := range o.tickets() {
 		t.offer = o
-		s.tell(t, Offered{Offer: o.id, Mode: mode.ID, Bots: o.bots(), Until: s.rules.Queue.Offer})
+		s.tell(t, s.d.Push.Offered(Offered{Offer: o.id, Mode: mode.ID, Bots: o.bots(), Until: s.rules.Queue.Offer}))
 	}
 }
 
@@ -861,20 +861,22 @@ func (s *cases) Record(ctx context.Context, r model.Result) {
 	for side, fs := range r.Sides {
 		for _, f := range fs {
 			if !f.Character.IsZero() {
-				s.d.Notifier.Tell(
-					f.Character,
-					Ended{
-						Mode:    r.Mode,
-						Outcome: outcomeFor(f, r.Winner, side+1),
-						Battle:  mode.Battle(),
-						Wins:    r.Wins,
-						Score:   r.Score,
-						Rating:  changes[f.Character],
-						Left:    f.Left,
-						Match:   r.Match,
-						Away:    f.Away,
-					},
-				)
+				ended := s.d.Push.Ended(Ended{
+					Mode:    r.Mode,
+					Outcome: outcomeFor(f, r.Winner, side+1),
+					Battle:  mode.Battle(),
+					Wins:    r.Wins,
+					Score:   r.Score,
+					Rating:  changes[f.Character],
+					Left:    f.Left,
+					Match:   r.Match,
+					Away:    f.Away,
+				})
+				if f.Away {
+					s.d.Notifier.TellAway(f.Character, ended, r.Match)
+				} else {
+					s.d.Notifier.Tell(f.Character, ended)
+				}
 			}
 		}
 	}
@@ -938,7 +940,7 @@ func (s *cases) grantWins(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Tell(f.Character, PiecesAdded{Feats: added})
+		s.d.Notifier.Tell(f.Character, s.d.Push.PiecesAdded(PiecesAdded{Feats: added}))
 	}
 }
 
@@ -1007,7 +1009,7 @@ func (s *cases) grantRanks(ctx context.Context, f model.Fighter) {
 		return
 	}
 	if len(added) > 0 {
-		s.d.Notifier.Tell(f.Character, PiecesAdded{Pieces: added})
+		s.d.Notifier.Tell(f.Character, s.d.Push.PiecesAdded(PiecesAdded{Pieces: added}))
 	}
 }
 

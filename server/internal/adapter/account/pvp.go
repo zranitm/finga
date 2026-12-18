@@ -71,9 +71,5 @@ func (p Pvp) FollowDeliveries(ctx context.Context, node string, deliver func(mod
 
 // pvpDelivery is a pvp push as the connection flows route it: to the player it names, as the module sent it, with the match an away player was told of marked.
 func pvpDelivery(d pvp.Told) model.PvpDelivery {
-	out := model.PvpDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}}
-	if e, ok := d.Delivery.(pvp.Ended); ok && e.Away {
-		out.Untold = e.Match
-	}
-	return out
+	return model.PvpDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}, Untold: d.Untold}
 }
