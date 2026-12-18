@@ -185,3 +185,29 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 		}
 	}
 }
+
+// busyHit is a blow in a crowded camp.
+var busyHit = world.Damage{
+	Source: world.EntityRef{Mob: 7},
+	Target: world.EntityRef{Player: kernel.NewCharacterID()},
+	Amount: 21,
+	Crit:   true,
+}
+
+// A blow is made once, on the map's tick, as it goes out.
+func BenchmarkADamageMadeOnTheTick(b *testing.B) {
+	p := New()
+	for b.Loop() {
+		_ = p.Damage(busyHit)
+	}
+}
+
+// A blow made for each of fifty watchers, as a connection did before the map made it.
+func BenchmarkADamageMadeForFiftyWatchers(b *testing.B) {
+	p := New()
+	for b.Loop() {
+		for range 50 {
+			_ = p.Damage(busyHit)
+		}
+	}
+}
