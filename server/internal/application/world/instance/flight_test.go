@@ -47,7 +47,7 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 		if st := viewAfter(t, s, id, seq); !st.Plunging || st.Flying || st.VY > -20 {
 			t.Fatalf("after the press %+v; want it diving at 25 m/s", st)
 		}
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 0 {
+		if used := s.Of[model.AttackUsed](); len(used) != 0 {
 			t.Fatalf("%d attacks used in the dive; want the strike at the landing", len(used))
 		}
 		tick(10)
@@ -59,12 +59,12 @@ func TestAnAttackPressedInFlightDivesAndStrikesOnLanding(t *testing.T) {
 		}
 		own, _ := s.Own(id)
 		st := own.State
-		if !st.OnGround || st.Plunging || len(hit) != 1 || len(worldtest.Of[model.AttackUsed](s)) != 1 {
+		if !st.OnGround || st.Plunging || len(hit) != 1 || len(s.Of[model.AttackUsed]()) != 1 {
 			t.Fatalf(
 				"landed %+v with %d hits and %d attacks used; want one strike on the slime",
 				st,
 				len(hit),
-				len(worldtest.Of[model.AttackUsed](s)),
+				len(s.Of[model.AttackUsed]()),
 			)
 		}
 	})
@@ -185,7 +185,7 @@ func TestThePlungeStrikeReachesThreeMetresAndNoFurther(t *testing.T) {
 			t.Fatalf("landed at %.4f; want %.4f as over the empty arena", z, landed)
 		}
 		var near, far uint64
-		for _, m := range worldtest.Of[model.Snapshot](s)[0].Mobs { // as the join showed them: the slime hit dies, and goes from what the screen holds
+		for _, m := range s.Of[model.Snapshot]()[0].Mobs { // as the join showed them: the slime hit dies, and goes from what the screen holds
 			if m.X > arenaX {
 				near = m.ID
 			} else {
@@ -211,7 +211,7 @@ func TestAPlungeOntoNothingStartsNoFight(t *testing.T) {
 		if n := len(damages(s)); n != 0 {
 			t.Fatalf("%d hits from a plunge onto nothing", n)
 		}
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 {
 			t.Fatalf("%d attacks used; want the one strike", len(used))
 		}
 	})
@@ -236,7 +236,7 @@ func TestAnAttackPressedWithTheBeatStillPendingDives(t *testing.T) {
 		if !dived(s, id) {
 			t.Fatal("the body never dived; want the press a plunge")
 		}
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 {
 			t.Fatalf("%d attacks used; want the strike alone, no basic attack beside the dive", len(used))
 		}
 	})
@@ -274,7 +274,7 @@ func TestAnAttackPressedWithTheLandingStillPendingSwings(t *testing.T) {
 		_ = inst.Attack(id, 0, model.EntityRef{})
 		synctest.Wait()
 		worldtest.Walk(inst, id, seq+3, rest, 6)
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 {
 			t.Fatalf("%d swings; want one basic attack, the press not lost to a dive that never came", len(used))
 		}
 		if dived(s, id) {
@@ -355,7 +355,7 @@ func TestAnAttackInAPlainJumpIsABasicAttack(t *testing.T) {
 		_ = inst.Attack(id, 0, model.EntityRef{})
 		worldtest.Walk(inst, id, seq, sim.Input{}, 2)
 		tick(12)
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 || dived(s, id) {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 || dived(s, id) {
 			t.Fatalf("%d swings, dived %v; want one basic attack and no dive", len(used), dived(s, id))
 		}
 	})
@@ -413,7 +413,7 @@ func TestAnAttackPressedWithInputsWaitingSwingsThoughNoneFollow(t *testing.T) {
 		_ = inst.Input(id, 2, sim.Input{Up: true}, 0)
 		_ = inst.Attack(id, 0, model.EntityRef{})
 		tick(10)
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 {
 			t.Fatalf("%d swings; want the press answered once the inputs ran out", len(used))
 		}
 	})
@@ -486,7 +486,7 @@ func TestAMobAPlungeKillsIsNotSentToALaterJoinOnACutMap(t *testing.T) {
 			}
 		}
 		fresh := join(t, inst, warriorAt(5))
-		snaps := worldtest.Of[model.Snapshot](fresh)
+		snaps := fresh.Of[model.Snapshot]()
 		if kills == 0 {
 			t.Fatal("the dive killed nothing")
 		}

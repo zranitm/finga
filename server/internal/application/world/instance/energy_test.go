@@ -194,7 +194,7 @@ func TestAFrameTellsTheEnergyAsOfItsAck(t *testing.T) {
 		}
 		tick(3) // one input a tick
 		var acks []uint32
-		for _, d := range eventsOf[worldtest.Delta](s) {
+		for _, d := range s.Of[worldtest.Delta]() {
 			if d.Energy != nil && *d.Energy == 8 {
 				acks = append(acks, d.AckSeq)
 			}
@@ -221,7 +221,7 @@ func TestAPressTakenInAfterItsInputStepsIsToldWithTheNext(t *testing.T) {
 		}
 		stepInput(inst, p.ID, 2)
 		told := map[uint32][]int{}
-		for _, d := range eventsOf[worldtest.Delta](s) {
+		for _, d := range s.Of[worldtest.Delta]() {
 			if d.Energy != nil {
 				told[d.AckSeq] = append(told[d.AckSeq], *d.Energy)
 			}
@@ -301,7 +301,7 @@ func TestAPressBehindTheInputsIsToldOnce(t *testing.T) {
 			t.Fatalf("energy told %v as Strike starts waiting, want 10 alone: it counts as pressed during input 3", got)
 		}
 		stepInput(inst, p.ID, 4)
-		if len(eventsOf[model.SkillUsed](s)) != 0 {
+		if len(s.Of[model.SkillUsed]()) != 0 {
 			t.Fatal("Strike went before the attack's cancel point")
 		}
 		if got := energiesTold(s); !slices.Equal(got, []int{10, 8}) {
@@ -346,7 +346,7 @@ func TestAWaitingSkillDoesNotStartAfterADeath(t *testing.T) {
 		if err := <-strike; !errors.Is(err, kernel.ErrCharacterDead) {
 			t.Fatalf("Strike answered %v, want refused as dead", err)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 0 {
+		if used := s.Of[model.SkillUsed](); len(used) != 0 {
 			t.Fatalf("skills used %+v, want none", used)
 		}
 		if got := energiesTold(s); got[len(got)-1] != 0 {
@@ -369,7 +369,7 @@ func TestAWaitingSkillIsToldAsSpent(t *testing.T) {
 		strike := castAsync(inst, p.ID, "strike") // waits for the attack's cancel point
 		tick(1)
 		stepInput(inst, p.ID, 1)
-		if len(eventsOf[model.SkillUsed](s)) != 0 {
+		if len(s.Of[model.SkillUsed]()) != 0 {
 			t.Fatal("Strike went before the attack's cancel point")
 		}
 		if got := energiesTold(s); !slices.Equal(got, []int{10, 8}) {
@@ -380,7 +380,7 @@ func TestAWaitingSkillIsToldAsSpent(t *testing.T) {
 		if err := <-strike; err != nil {
 			t.Fatal(err)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 1 {
+		if used := s.Of[model.SkillUsed](); len(used) != 1 {
 			t.Fatalf("skills used %+v, want Strike", used)
 		}
 		if got := energiesTold(s); !slices.Equal(got, []int{10, 8}) {

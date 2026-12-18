@@ -13,32 +13,29 @@ import (
 // A queue's push, an offer, its falling through and an unqueue reach the client with every field the wire has for them.
 func TestEachQueuePushKeepsItsFields(t *testing.T) {
 	const reason = "the enum's own map: TestEachPvpEnumKeepsItsName"
-	if got := copytest.Diff[pvp.Queued, *clientv1.PvpQueued](
-		copytest.Match{Renames: map[string]string{"Since": "SinceMs"}},
+	reasoned := copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}}
+	if got := (copytest.Match{Renames: map[string]string{"Since": "SinceMs"}}).Diff[pvp.Queued, *clientv1.PvpQueued](
 		queued,
 	); len(
 		got,
 	) > 0 {
 		t.Errorf("Queued: %v", got)
 	}
-	if got := copytest.Diff[pvp.Unqueued, *clientv1.PvpUnqueued](
-		copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}},
+	if got := reasoned.Diff[pvp.Unqueued, *clientv1.PvpUnqueued](
 		unqueued,
 	); len(
 		got,
 	) > 0 {
 		t.Errorf("Unqueued: %v", got)
 	}
-	if got := copytest.Diff[pvp.Offered, *clientv1.PvpOffer](
-		copytest.Match{Renames: map[string]string{"Until": "UntilMs"}},
+	if got := (copytest.Match{Renames: map[string]string{"Until": "UntilMs"}}).Diff[pvp.Offered, *clientv1.PvpOffer](
 		offered,
 	); len(
 		got,
 	) > 0 {
 		t.Errorf("Offered: %v", got)
 	}
-	if got := copytest.Diff[pvp.OfferGone, *clientv1.PvpOfferGone](
-		copytest.Match{Skip: map[string]string{"Reason": reason}, Computed: map[string]string{"Reason": reason}},
+	if got := reasoned.Diff[pvp.OfferGone, *clientv1.PvpOfferGone](
 		offerGone,
 	); len(
 		got,
@@ -62,7 +59,7 @@ func TestAMatchEndKeepsItsFields(t *testing.T) {
 		Computed: map[string]string{"Result": "the outcome's own map", "Score": kind, "Wins": kind},
 		Renames:  map[string]string{"Outcome": "Result"},
 	}
-	if got := copytest.Diff[pvp.Ended, *clientv1.MatchEnded](m, matchEnded); len(got) > 0 {
+	if got := m.Diff[pvp.Ended, *clientv1.MatchEnded](matchEnded); len(got) > 0 {
 		t.Error(got)
 	}
 }
@@ -133,7 +130,7 @@ func TestAMissedMatchKeepsItsFields(t *testing.T) {
 	if got := missedMatches([]pvp.MissedMatch{{Ended: at}})[0].EndedAt; got != at.UnixMilli() {
 		t.Errorf("a match ended at %v went out at %d", at, got)
 	}
-	if got := copytest.Diff(m, missedMatches); len(got) > 0 {
+	if got := m.Diff(missedMatches); len(got) > 0 {
 		t.Error(got)
 	}
 }

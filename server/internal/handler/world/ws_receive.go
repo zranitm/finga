@@ -77,242 +77,202 @@ func WSRoutes(w World, errs *transport.ErrorTable) transport.Routes {
 	h := &ws{world: w, errs: errs}
 	return func(r *transport.Receiver) {
 		command, action := transport.Command, transport.Action
-		transport.Handle(
-			r,
+		r.Handle(
 			"Input",
 			h.input,
 			action(transport.LimitInput, transport.Logs, transport.Unsampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Attack",
 			h.attack,
 			action(transport.LimitAttack, transport.Logs, transport.Unsampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TakeLoot",
 			h.takeLoot,
 			command(transport.LimitLoot, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"EnterPortal",
 			h.enterPortal,
 			action(transport.LimitPortal, transport.Responds, transport.Unsampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Teleport",
 			h.teleport,
 			action(transport.LimitTeleport, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"SwitchChannel",
 			h.switchChannel,
 			action(transport.LimitTeleport, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Channels",
 			h.channels,
 			command(transport.LimitChannels, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Bosses",
 			h.bosses,
 			command(transport.LimitBosses, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Equip",
 			h.equip,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Enhance",
 			h.enhance,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeInvite",
 			h.tradeInvite,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeRespond",
 			h.tradeRespond,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeOffer",
 			h.tradeOffer,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeLock",
 			h.tradeLock,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeConfirm",
 			h.tradeConfirm,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"TradeCancel",
 			h.tradeCancel,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Unequip",
 			h.unequip,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"UseItem",
 			h.useItem,
 			command(transport.LimitPotion, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"SetLook",
 			h.setLook,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"SpendPoints",
 			h.spendPoints,
 			command(transport.LimitPoints, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ResetPoints",
 			h.resetPoints,
 			command(transport.LimitPoints, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"SpendSkillPoints",
 			h.spendSkillPoints,
 			command(transport.LimitPoints, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ChooseTrait",
 			h.chooseTrait,
 			command(transport.LimitPoints, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"UseSkill",
 			h.useSkill,
 			action(transport.LimitSkill, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Talk",
 			h.talk,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ShopOpen",
 			h.shopOpen,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ShopBuy",
 			h.shopBuy,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ShopSell",
 			h.shopSell,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketSearch",
 			h.marketSearch,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketMine",
 			h.marketMine,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketList",
 			h.marketList,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketUnlist",
 			h.marketUnlist,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketBuy",
 			h.marketBuy,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"MarketCollect",
 			h.marketCollect,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"ShopBuyBack",
 			h.shopBuyBack,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"Promote",
 			h.promote,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"AcceptQuest",
 			h.acceptQuest,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"AbandonQuest",
 			h.abandonQuest,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"HandInQuest",
 			h.handInQuest,
 			command(transport.LimitDialog, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PvpForfeit",
 			h.pvpForfeit,
 			command(transport.LimitPvp, transport.Responds, transport.Sampled),

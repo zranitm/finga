@@ -215,9 +215,7 @@ func TestARejoinStartsFromTheNewestState(t *testing.T) {
 					}
 					time.Sleep(worldtest.TickInterval)
 					synctest.Wait()
-					if snaps := worldtest.Of[model.Snapshot](
-						s,
-					); len(snaps) != 1 ||
+					if snaps := s.Of[model.Snapshot](); len(snaps) != 1 ||
 						snaps[0].Players[len(snaps[0].Players)-1].State.X != x {
 						t.Fatalf("snapshots %+v", snaps)
 					}

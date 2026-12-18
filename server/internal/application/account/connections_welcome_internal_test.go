@@ -21,7 +21,7 @@ func TestAWelcomeKeepsWhatTheJoinFound(t *testing.T) {
 			"JoinSeq": "the session keeps it, to order the character's joins; the client never sees it",
 		},
 	}
-	for _, problem := range copytest.Diff(m, func(j model.Joined) model.Welcome {
+	for _, problem := range m.Diff(func(j model.Joined) model.Welcome {
 		var w model.Welcome
 		if err := joinedSection(t.Context(), kernel.CharacterID{}, j, &w); err != nil {
 			t.Fatal(err)

@@ -169,7 +169,7 @@ func (r *tradeRun) open(t *testing.T) uuid.UUID {
 	if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
 		t.Fatal(err)
 	}
-	invites := eventsOf[model.TradeInvited](r.bobS)
+	invites := r.bobS.Of[model.TradeInvited]()
 	id := invites[len(invites)-1].Trade
 	if err := r.act(r.bob, model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true}); err != nil {
 		t.Fatal(err)
@@ -178,7 +178,7 @@ func (r *tradeRun) open(t *testing.T) uuid.UUID {
 }
 
 func lastTradeState(s *worldtest.Sink) model.TradeState {
-	st := eventsOf[model.TradeState](s)
+	st := s.Of[model.TradeState]()
 	return st[len(st)-1]
 }
 
@@ -197,10 +197,9 @@ func TestATradeRunsFromTheInviteToTheSwap(t *testing.T) {
 			},
 		}}
 		id := r.open(t)
-		if inv := eventsOf[model.TradeInvited](
-			r.bobS,
-		); len(inv) != 1 || inv[0].From != r.ann.ID || inv[0].Name != "Ayla" || inv[0].Expires == 0 ||
-			len(eventsOf[model.TradeInvited](r.annS)) != 0 {
+		if inv := r.bobS.Of[model.TradeInvited](); len(inv) != 1 || inv[0].From != r.ann.ID || inv[0].Name != "Ayla" ||
+			inv[0].Expires == 0 ||
+			len(r.annS.Of[model.TradeInvited]()) != 0 {
 			t.Fatalf("invites %+v", inv)
 		}
 		if st := lastTradeState(
@@ -257,7 +256,7 @@ func TestATradeRunsFromTheInviteToTheSwap(t *testing.T) {
 			t.Fatalf("swap %+v", sw)
 		}
 		for k, s := range []*worldtest.Sink{r.annS, r.bobS} {
-			inv, wallet := eventsOf[model.InventoryChanged](s), eventsOf[model.WalletChanged](s)
+			inv, wallet := s.Of[model.InventoryChanged](), s.Of[model.WalletChanged]()
 			want := r.tr.traded.Sides[k]
 			if len(inv) != 1 || inv[0].Revision != want.Items.Revision || len(wallet) != 1 ||
 				wallet[0].Balance != want.Wallet.Balance ||
@@ -321,11 +320,11 @@ func TestATradeStartsOnlyBetweenTwoFreePlayersOnTheMap(t *testing.T) {
 			}
 		}
 		if n := len(
-			eventsOf[model.TradeInvited](r.bobS),
+			r.bobS.Of[model.TradeInvited](),
 		) + len(
-			eventsOf[model.TradeInvited](r.annS),
+			r.annS.Of[model.TradeInvited](),
 		) + len(
-			eventsOf[model.TradeInvited](joinSinkOf(t, r)),
+			joinSinkOf(t, r).Of[model.TradeInvited](),
 		); n != 1 {
 			t.Errorf("%d invites went out; want the one", n)
 		}
@@ -442,7 +441,7 @@ func TestATradeEndsWhenDeclinedCancelledOrLapsed(t *testing.T) {
 			}
 		}
 		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID})
-		id := eventsOf[model.TradeInvited](r.bobS)[0].Trade
+		id := r.bobS.Of[model.TradeInvited]()[0].Trade
 		if err := r.act(
 			r.ann,
 			model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true},
@@ -607,7 +606,7 @@ func TestARefusedSwapLeavesTheTradeOpenAndUnlocked(t *testing.T) {
 				st.Sides[1].Confirmed {
 				t.Fatalf("state %+v; want open and unlocked", st)
 			}
-			if len(worldtest.TicksTradeEnded(s)) != 0 || len(eventsOf[model.WalletChanged](s)) != 0 {
+			if len(worldtest.TicksTradeEnded(s)) != 0 || len(s.Of[model.WalletChanged]()) != 0 {
 				t.Fatal("the refusal told of an end or of gold")
 			}
 		}
@@ -767,7 +766,7 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 			_ = r.act(p, model.TradeAct{Kind: model.TradeLock, Trade: id})
 		}
 		_ = r.act(r.ann, model.TradeAct{Kind: model.TradeConfirm, Trade: id})
-		states := len(eventsOf[model.TradeState](r.annS))
+		states := len(r.annS.Of[model.TradeState]())
 		done := asyncErr(func() error {
 			return r.inst.Trade(
 				context.Background(),
@@ -807,16 +806,12 @@ func TestASwapWhoseAnswerIsLostIsSentAgainAndEndsOnce(t *testing.T) {
 			if end := worldtest.TicksTradeEnded(s); len(end) != 1 || end[0].Reason != model.TradeDone {
 				t.Errorf("side %d: ended %+v; want done once", k, end)
 			}
-			if inv, w := eventsOf[model.InventoryChanged](
-				s,
-			), eventsOf[model.WalletChanged](
-				s,
-			); len(inv) != 1 ||
+			if inv, w := s.Of[model.InventoryChanged](), s.Of[model.WalletChanged](); len(inv) != 1 ||
 				len(w) != 1 {
 				t.Errorf("side %d: %d inventory and %d wallet changes; want one each", k, len(inv), len(w))
 			}
 		}
-		for _, st := range eventsOf[model.TradeState](r.annS)[states:] {
+		for _, st := range r.annS.Of[model.TradeState]()[states:] {
 			if !st.Sides[0].Locked || !st.Sides[1].Locked {
 				t.Fatalf("the trade was shown unlocked while its swap was out: %+v", st)
 			}
@@ -834,16 +829,16 @@ func TestTheInvitedHearsTheInviteAloneUntilTheyAccept(t *testing.T) {
 		if err := r.act(r.ann, model.TradeAct{Kind: model.TradeInvite, Target: r.bob.ID}); err != nil {
 			t.Fatal(err)
 		}
-		if got := len(eventsOf[model.TradeInvited](r.bobS)); got != 1 {
+		if got := len(r.bobS.Of[model.TradeInvited]()); got != 1 {
 			t.Fatalf("%d invites for the invited", got)
 		}
-		if got := eventsOf[model.TradeState](r.bobS); len(got) != 0 {
+		if got := r.bobS.Of[model.TradeState](); len(got) != 0 {
 			t.Fatalf("the invited heard %d trade states before accepting: %+v", len(got), got)
 		}
-		if got := eventsOf[model.TradeState](r.annS); len(got) != 1 || got[0].Open {
+		if got := r.annS.Of[model.TradeState](); len(got) != 1 || got[0].Open {
 			t.Fatalf("the inviter's states %+v; want the one, unopened", got)
 		}
-		id := eventsOf[model.TradeInvited](r.bobS)[0].Trade
+		id := r.bobS.Of[model.TradeInvited]()[0].Trade
 		if err := r.act(r.bob, model.TradeAct{Kind: model.TradeRespond, Trade: id, Accept: true}); err != nil {
 			t.Fatal(err)
 		}
@@ -852,7 +847,7 @@ func TestTheInvitedHearsTheInviteAloneUntilTheyAccept(t *testing.T) {
 				t.Errorf("%s's last state %+v; want it open", name, st)
 			}
 		}
-		if got := eventsOf[model.TradeState](r.bobS); len(got) != 1 {
+		if got := r.bobS.Of[model.TradeState](); len(got) != 1 {
 			t.Errorf("the invited heard %d states; want the open one alone", len(got))
 		}
 	})

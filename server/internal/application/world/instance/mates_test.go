@@ -35,31 +35,31 @@ func TestAPartyMateOutOfSightIsSpottedOnceASecond(t *testing.T) {
 		sk := join(t, inst, kai)
 		second := int(time.Second / worldtest.TickInterval)
 		tick(second)
-		told := eventsOf[model.PartySpots](sa)
-		for _, s := range append(told, eventsOf[model.PartySpots](sr)...) {
+		told := sa.Of[model.PartySpots]()
+		for _, s := range append(told, sr.Of[model.PartySpots]()...) {
 			if len(s.Spots) != 1 {
 				t.Fatalf("spots %+v; want the one mate out of sight on the map", s.Spots)
 			}
 		}
 		if len(told) != 1 || told[0].Spots[0] != (model.PartySpot{ID: robin.ID, X: robin.X, Z: robin.Z}) ||
-			len(eventsOf[model.PartySpots](sr)) != 1 {
+			len(sr.Of[model.PartySpots]()) != 1 {
 			t.Fatalf(
 				"Ayla told %+v, Robin told %d times in a second; want each the other, where they stand, once",
 				told,
-				len(eventsOf[model.PartySpots](sr)),
+				len(sr.Of[model.PartySpots]()),
 			)
 		}
 		p, _ := sr.Own(robin.ID)
 		for seq := uint32(0); p.State.Z >= 4*cell; p, _ = sr.Own(robin.ID) { // into row 3, the last of her block
 			seq = worldtest.Walk(inst, robin.ID, seq, sim.Input{Down: true}, 1)
 		}
-		before := len(eventsOf[model.PartySpots](sa))
+		before := len(sa.Of[model.PartySpots]())
 		tick(2 * second)
-		after := eventsOf[model.PartySpots](sa)[before:]
+		after := sa.Of[model.PartySpots]()[before:]
 		if len(after) != 2 || len(after[0].Spots)+len(after[1].Spots) != 0 {
 			t.Fatalf("Ayla told %+v in two seconds with Robin in sight; want twice, with no one", after)
 		}
-		if told := eventsOf[model.PartySpots](sk); len(told) != 0 {
+		if told := sk.Of[model.PartySpots](); len(told) != 0 {
 			t.Fatalf("Kai, in a party of one, told %+v", told)
 		}
 	})
@@ -76,7 +76,7 @@ func TestAMapSentWholeTellsNoSpots(t *testing.T) {
 		s := join(t, inst, ayla)
 		join(t, inst, robin)
 		tick(2 * int(time.Second/worldtest.TickInterval))
-		if told := eventsOf[model.PartySpots](s); len(told) != 0 {
+		if told := s.Of[model.PartySpots](); len(told) != 0 {
 			t.Fatalf("told %+v on a map sent whole", told)
 		}
 	})

@@ -19,7 +19,7 @@ func TestAPartyKeepsEveryField(t *testing.T) {
 		},
 		Skip: map[string]string{"To": "the delivery names who gets it, not the message"},
 	}
-	if got := copytest.Diff(m, partyState); len(got) > 0 {
+	if got := m.Diff(partyState); len(got) > 0 {
 		t.Error(got)
 	}
 	if p := partyState(social.PartyState{}); p.Party != nil {
@@ -33,14 +33,14 @@ func TestAnInviteAndAPartyLineKeepEveryField(t *testing.T) {
 		Renames: map[string]string{"Invite": "InviteId"},
 		Skip:    map[string]string{"To": "the delivery names who gets it, not the message"},
 	}
-	if got := copytest.Diff[social.Invited, *clientv1.PartyInvited](invite, invited); len(got) > 0 {
+	if got := invite.Diff[social.Invited, *clientv1.PartyInvited](invited); len(got) > 0 {
 		t.Errorf("invite: %v", got)
 	}
 	line := copytest.Match{
 		Skip:     map[string]string{"To": "the delivery names who gets it, not the message"},
 		Computed: map[string]string{"Channel": "the social module's lines are party lines, checked below"},
 	}
-	if got := copytest.Diff(line, chatLine); len(got) > 0 {
+	if got := line.Diff(chatLine); len(got) > 0 {
 		t.Errorf("line: %v", got)
 	}
 	if got := chatLine(social.ChatLine{}); got.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY {

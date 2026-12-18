@@ -107,7 +107,7 @@ func TestATransferRetriesWhileTheMapIsBusy(t *testing.T) {
 		w.Transfer(w.MapActor("willowmere"), moved, s, instance.Dest{ID: "sunreach"})
 		time.Sleep(time.Second)
 		synctest.Wait()
-		if snaps := worldtest.Of[model.Snapshot](s); len(snaps) != 2 || snaps[1].MapID != "sunreach" {
+		if snaps := s.Of[model.Snapshot](); len(snaps) != 2 || snaps[1].MapID != "sunreach" {
 			t.Fatalf("snapshots %+v, want the forest's after the town's", snaps)
 		}
 	})
@@ -359,7 +359,7 @@ func TestATransferIntoAPlaceBelowOpensTheStoredMap(t *testing.T) {
 		w.Transfer(w.MapActor("willowmere"), moved, s, instance.Dest{ID: "greyfang_cave"})
 		time.Sleep(time.Second)
 		synctest.Wait()
-		heard := worldtest.Of[model.Explored](s)
+		heard := s.Of[model.Explored]()
 		if len(heard) != 1 {
 			t.Fatalf("%d Explored events after the transfer", len(heard))
 		}

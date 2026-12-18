@@ -28,7 +28,7 @@ func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
 			"Enhanced":               "a forge try's outcome comes in the forge's own answer",
 		},
 	}
-	if got := copytest.Diff[item.Result, *clientv1.InventoryChanged](match, inventoryChanged); len(got) > 0 {
+	if got := match.Diff[item.Result, *clientv1.InventoryChanged](inventoryChanged); len(got) > 0 {
 		t.Error(got)
 	}
 }
@@ -68,7 +68,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 		"GoldRevision": "the wallet's revision is the Welcome's own: TestAnInventoryCarriesItsGold",
 		"Items.Owner":  "the owner is the caller, who needs no telling",
 	}
-	if got := copytest.Diff(tabs, inventory(false)); len(got) > 0 {
+	if got := tabs.Diff(inventory(false)); len(got) > 0 {
 		t.Errorf("in tabs: %v", got)
 	}
 	wornM := copytest.Match{Renames: itemRenames("Items", "")}
@@ -79,7 +79,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 	}
 	wornM.Skip["Items.EquipSlot"] = "it names the equip slot, which the slot carries"
 	wornM.Skip["Items.Owner"] = "the owner is the caller, who needs no telling"
-	if got := copytest.Diff(wornM, inventory(true)); len(got) > 0 {
+	if got := wornM.Diff(inventory(true)); len(got) > 0 {
 		t.Errorf("worn: %v", got)
 	}
 }

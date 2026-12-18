@@ -26,20 +26,17 @@ func WSRoutes(q Queue) transport.Routes {
 	h := &ws{pvp: q}
 	return func(r *transport.Receiver) {
 		command := transport.Command
-		transport.Handle(
-			r,
+		r.Handle(
 			"PvpQueue",
 			h.pvpQueue,
 			command(transport.LimitPvp, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PvpLeaveQueue",
 			h.pvpLeaveQueue,
 			command(transport.LimitPvp, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"PvpAnswer",
 			h.pvpAnswer,
 			command(transport.LimitPvp, transport.Responds, transport.Sampled),

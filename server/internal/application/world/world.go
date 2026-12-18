@@ -330,7 +330,7 @@ func (m *Module) SetLook(ctx context.Context, p Presence, key string, look Look)
 
 // TakeLoot takes picked items from the player's own pouches within reach, and answers each pick once the item module did: taken, or refused with the rule's error.
 func (m *Module) TakeLoot(ctx context.Context, p Presence, picks []Pick) ([]PickAnswer, error) {
-	return waitFor(m, ctx, "TakeLoot", p, func(ctx context.Context, i *instance.Instance) ([]PickAnswer, error) {
+	return m.waitFor(ctx, "TakeLoot", p, func(ctx context.Context, i *instance.Instance) ([]PickAnswer, error) {
 		return i.TakeLoot(ctx, p.Character, p.Conn, picks, p.Seq)
 	})
 }
@@ -445,7 +445,7 @@ func (m *Module) Talk(ctx context.Context, p Presence, npc string) error {
 
 // ShopOpen is the shop of an NPC within reach and what the character may buy back; model.ErrNpcOutOfReach when it stands too far or keeps none.
 func (m *Module) ShopOpen(ctx context.Context, p Presence, npc string) (model.ShopOpened, error) {
-	return waitFor(m, ctx, "ShopOpen", p, func(ctx context.Context, i *instance.Instance) (model.ShopOpened, error) {
+	return m.waitFor(ctx, "ShopOpen", p, func(ctx context.Context, i *instance.Instance) (model.ShopOpened, error) {
 		return i.ShopOpen(ctx, p.Character, p.Conn, npc)
 	})
 }
@@ -488,14 +488,14 @@ func (m *Module) ShopBuyBack(ctx context.Context, p Presence, npc, key string, s
 
 // MarketSearch is a page of the marketplace's listings, asked of a broker within reach; model.ErrNpcOutOfReach when the NPC stands too far or is no broker.
 func (m *Module) MarketSearch(ctx context.Context, p Presence, npc string, s MarketSearch) ([]Listing, error) {
-	return waitFor(m, ctx, "MarketSearch", p, func(ctx context.Context, i *instance.Instance) ([]Listing, error) {
+	return m.waitFor(ctx, "MarketSearch", p, func(ctx context.Context, i *instance.Instance) ([]Listing, error) {
 		return i.MarketSearch(ctx, p.Character, p.Conn, npc, s)
 	})
 }
 
 // MarketMine is the character's own listings and what waits at their Collect.
 func (m *Module) MarketMine(ctx context.Context, p Presence, npc string) (MarketMine, error) {
-	return waitFor(m, ctx, "MarketMine", p, func(ctx context.Context, i *instance.Instance) (MarketMine, error) {
+	return m.waitFor(ctx, "MarketMine", p, func(ctx context.Context, i *instance.Instance) (MarketMine, error) {
 		return i.MarketMine(ctx, p.Character, p.Conn, npc)
 	})
 }
@@ -576,8 +576,7 @@ func (m *Module) post(ctx context.Context, name string, p Presence, post func(i 
 }
 
 // waitFor is wait for a call with an answer.
-func waitFor[T any](
-	m *Module,
+func (m *Module) waitFor[T any](
 	ctx context.Context,
 	name string,
 	p Presence,

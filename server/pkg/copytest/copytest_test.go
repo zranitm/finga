@@ -79,7 +79,7 @@ func copied(bug func(*to)) func(from) to {
 }
 
 func TestDiffFindsWhatAConversionLosesOrSwaps(t *testing.T) {
-	if got := copytest.Diff(match, copied(nil)); len(got) != 0 {
+	if got := match.Diff(copied(nil)); len(got) != 0 {
 		t.Fatalf("a faithful copy: %v", got)
 	}
 	for name, bug := range map[string]func(*to){
@@ -96,19 +96,19 @@ func TestDiffFindsWhatAConversionLosesOrSwaps(t *testing.T) {
 		"a boolean negated":     func(t *to) { t.Shut = !t.Shut },
 		"a computed field kept": func(t *to) { t.Computed = 0 }, // allowed: it may hold anything
 	} {
-		got := copytest.Diff(match, copied(bug))
+		got := match.Diff(copied(bug))
 		if allowed := name == "a computed field kept"; allowed != (len(got) == 0) {
 			t.Errorf("%s: found %v", name, got)
 		}
 	}
-	if got := copytest.Diff(copytest.Match{Enums: match.Enums}, copied(nil)); len(got) < 3 {
+	if got := (copytest.Match{Enums: match.Enums}).Diff(copied(nil)); len(got) < 3 {
 		t.Errorf("without its renames, skips and computed fields, a match finds only %v", got)
 	}
 }
 
 func TestEveryFieldGetsItsOwnValue(t *testing.T) {
 	var got from
-	copytest.Diff(match, func(f from) to { got = f; return copied(nil)(f) })
+	match.Diff(func(f from) to { got = f; return copied(nil)(f) })
 	seen := map[int64]bool{}
 	for _, n := range []int64{int64(got.Count), int64(got.Lasts / time.Millisecond), int64(got.Parts[0].Low), int64(got.Parts[0].High), int64(got.Parts[1].Low), int64(got.Best.Low), got.At.Unix()} {
 		if n == 0 || seen[n] {
@@ -162,18 +162,17 @@ func TestRenamesFollowAChangeOfShape(t *testing.T) {
 		"Skills.key":     "Skills.ID",
 		"Skills.value":   "Skills.Points",
 	}}
-	if got := copytest.Diff(m, flatten(false)); len(got) != 0 {
+	if got := m.Diff(flatten(false)); len(got) != 0 {
 		t.Fatalf("a faithful copy: %v", got)
 	}
-	if got := copytest.Diff(
-		copytest.Match{Renames: m.Renames, Skip: map[string]string{"Points": "a rename inside wins"}},
+	if got := (copytest.Match{Renames: m.Renames, Skip: map[string]string{"Points": "a rename inside wins"}}).Diff(
 		flatten(false),
 	); len(
 		got,
 	) != 0 {
 		t.Fatalf("renamed fields inside a skipped struct: %v", got)
 	}
-	if got := copytest.Diff(m, flatten(true)); len(got) != 2 {
+	if got := m.Diff(flatten(true)); len(got) != 2 {
 		t.Fatalf("two flattened fields swapped: %v", got)
 	}
 }
@@ -192,15 +191,14 @@ type (
 
 // An embedded struct's fields count once, by their promoted names, through a pointer too; a nil one holds none.
 func TestAnEmbeddedStructsFieldsArePromoted(t *testing.T) {
-	if got := copytest.Diff(
-		copytest.Match{},
+	if got := (copytest.Match{}).Diff(
 		func(w wrapped) flatPart { return flatPart{w.Low, w.High, w.Name} },
 	); len(
 		got,
 	) != 0 {
 		t.Fatalf("a faithful copy: %v", got)
 	}
-	if got := copytest.Diff(copytest.Match{}, func(w wrapped) wrapped { return wrapped{Name: w.Name} }); len(got) != 2 {
+	if got := (copytest.Match{}).Diff(func(w wrapped) wrapped { return wrapped{Name: w.Name} }); len(got) != 2 {
 		t.Fatalf("a nil embedded struct: %v; want its two fields lost", got)
 	}
 }
@@ -209,8 +207,7 @@ type flags struct{ A, B, C bool }
 
 // Any two booleans differ in some fill, so swapping the first and the third shows though they sit two apart.
 func TestEveryTwoBooleansDifferInSomeFill(t *testing.T) {
-	if got := copytest.Diff(
-		copytest.Match{},
+	if got := (copytest.Match{}).Diff(
 		func(f flags) flags { return flags{A: f.C, B: f.B, C: f.A} },
 	); len(
 		got,
@@ -222,7 +219,7 @@ func TestEveryTwoBooleansDifferInSomeFill(t *testing.T) {
 		"one forced":  func(f flags) flags { return flags{A: true, B: f.B, C: f.C} },
 		"one negated": func(f flags) flags { return flags{A: f.A, B: !f.B, C: f.C} },
 	} {
-		if got := copytest.Diff(copytest.Match{}, convert); len(got) == 0 {
+		if got := (copytest.Match{}).Diff(convert); len(got) == 0 {
 			t.Errorf("%s: no difference found", name)
 		}
 	}
@@ -236,11 +233,11 @@ func TestANilFuncIsAPathWithNoValue(t *testing.T) {
 	}
 	convert := func(f flatPart) hooked { return hooked{Name: f.Name} }
 	m := copytest.Match{Skip: map[string]string{"Low": "dropped", "High": "dropped"}}
-	if got := copytest.Diff(m, convert); len(got) != 0 {
+	if got := m.Diff(convert); len(got) != 0 {
 		t.Fatalf("a nil func: %v", got)
 	}
 	m.Computed = map[string]string{"Done": "set later"}
-	if got := copytest.Diff(m, convert); len(got) != 0 {
+	if got := m.Diff(convert); len(got) != 0 {
 		t.Fatalf("a nil func declared computed: %v", got)
 	}
 }
@@ -256,7 +253,7 @@ func TestAnIntegerTooSmallForItsValueIsRefused(t *testing.T) {
 			t.Fatal("a uint8 took the 301st value")
 		}
 	}()
-	copytest.Diff(copytest.Match{}, func(w wide) wide { return w })
+	(copytest.Match{}).Diff(func(w wide) wide { return w })
 }
 
 // A declared path neither side has fails, so a stale one can't hide a field added back under its name; one inside an empty list or a nil pointer is still a path.
@@ -266,7 +263,7 @@ func TestADeclaredPathMustExist(t *testing.T) {
 		"a rename":   {Renames: map[string]string{"Gone": "Name"}},
 		"a computed": {Computed: map[string]string{"Gone": "removed"}},
 	} {
-		if got := copytest.Diff(m, func(f flatPart) flatPart { return f }); len(got) == 0 {
+		if got := m.Diff(func(f flatPart) flatPart { return f }); len(got) == 0 {
 			t.Errorf("%s of a path no side has: no difference found", name)
 		}
 	}
@@ -278,7 +275,7 @@ func TestADeclaredPathMustExist(t *testing.T) {
 		Parts []part
 		Best  *part
 	}
-	if got := copytest.Diff(empty, func(holder) holder { return holder{} }); len(got) != 0 {
+	if got := empty.Diff(func(holder) holder { return holder{} }); len(got) != 0 {
 		t.Fatalf("paths inside an empty list or a nil pointer: %v", got)
 	}
 }

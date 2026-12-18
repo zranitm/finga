@@ -42,7 +42,7 @@ func mark(name string) wsrouter.HandlerFunc[*conn] {
 
 func TestTheChainRunsInOrder(t *testing.T) {
 	r := wsrouter.New(mark("global"))
-	wsrouter.Handle(r, "Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
+	r.Handle("Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
 		c.Session.add("handler")
 		return nil, nil
 	}, mark("route"))
@@ -56,7 +56,7 @@ func TestTheChainRunsInOrder(t *testing.T) {
 
 func TestAMiddlewareThatDoesNotCallNextStopsTheChain(t *testing.T) {
 	r := wsrouter.New[*conn]()
-	wsrouter.Handle(r, "Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
+	r.Handle("Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
 		c.Session.add("handler")
 		return nil, nil
 	}, func(c *wsrouter.Context[*conn]) { c.Session.add("refused") })
@@ -82,7 +82,7 @@ func TestTheHandlerGetsItsTypeAndItsAnswerIsRecorded(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var seen *wsrouter.Context[*conn]
 			r := wsrouter.New(func(c *wsrouter.Context[*conn]) { c.Next(); seen = c })
-			wsrouter.Handle(r, "Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
+			r.Handle("Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
 				if in.To != 7 || c.Message.ReqID != "r-1" || c.Message.Seq != 3 {
 					t.Errorf("handler got %+v, message %+v", in, c.Message)
 				}
@@ -99,7 +99,7 @@ func TestTheHandlerGetsItsTypeAndItsAnswerIsRecorded(t *testing.T) {
 func TestDataOfTheWrongTypeNeverReachesTheHandler(t *testing.T) {
 	var seen *wsrouter.Context[*conn]
 	r := wsrouter.New(func(c *wsrouter.Context[*conn]) { c.Next(); seen = c })
-	wsrouter.Handle(r, "Move", func(*wsrouter.Context[*conn], move) (any, error) {
+	r.Handle("Move", func(*wsrouter.Context[*conn], move) (any, error) {
 		t.Fatal("the handler ran")
 		return nil, nil
 	})
@@ -128,7 +128,7 @@ func TestAnUnroutedTypeGoesToNoRoute(t *testing.T) {
 func TestTheRestOfTheChainCanRunElsewhere(t *testing.T) {
 	queue := make(chan func(), 1)
 	r := wsrouter.New[*conn]()
-	wsrouter.Handle(r, "Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
+	r.Handle("Move", func(c *wsrouter.Context[*conn], in move) (any, error) {
 		c.Session.add("handler")
 		return nil, nil
 	}, func(c *wsrouter.Context[*conn]) {
@@ -152,13 +152,13 @@ func TestTheRestOfTheChainCanRunElsewhere(t *testing.T) {
 func TestATypeIsRoutedOnce(t *testing.T) {
 	r := wsrouter.New[*conn]()
 	h := func(*wsrouter.Context[*conn], move) (any, error) { return nil, nil }
-	wsrouter.Handle(r, "Move", h)
+	r.Handle("Move", h)
 	defer func() {
 		if recover() == nil {
 			t.Fatal("a second route for Move was accepted")
 		}
 	}()
-	wsrouter.Handle(r, "Move", h)
+	r.Handle("Move", h)
 }
 
 // recovered collects what the router's Recover handed over.
@@ -185,7 +185,7 @@ func TestRecoverStopsAPanicInTheChain(t *testing.T) {
 	var rec recovered
 	r := wsrouter.New(mark("global"))
 	r.Recover(rec.handle)
-	wsrouter.Handle(r, "Move", boom, mark("route"))
+	r.Handle("Move", boom, mark("route"))
 	s := &conn{}
 	r.Dispatch(s, wsrouter.Message{Type: "Move", Data: move{}})
 	if got := rec.got(); !reflect.DeepEqual(got, []string{"Move: panic: boom"}) {
@@ -205,7 +205,7 @@ func TestLaterRecoversOnTheGoroutineThatRunsTheRest(t *testing.T) {
 	queue := make(chan func(), 1)
 	r := wsrouter.New[*conn]()
 	r.Recover(rec.handle)
-	wsrouter.Handle(r, "Move", boom, func(c *wsrouter.Context[*conn]) { queue <- c.Later() })
+	r.Handle("Move", boom, func(c *wsrouter.Context[*conn]) { queue <- c.Later() })
 	r.Dispatch(&conn{}, wsrouter.Message{Type: "Move", Data: move{}})
 	if got := rec.got(); len(got) != 0 {
 		t.Fatalf("recovered %v before the queue ran", got)
@@ -220,7 +220,7 @@ func TestLaterRecoversOnTheGoroutineThatRunsTheRest(t *testing.T) {
 
 func TestWithoutRecoverAPanicGoesOn(t *testing.T) {
 	r := wsrouter.New[*conn]()
-	wsrouter.Handle(r, "Move", boom)
+	r.Handle("Move", boom)
 	defer func() {
 		if p := recover(); p != "boom" {
 			t.Fatalf("recovered %v, want the handler's panic", p)

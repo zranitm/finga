@@ -14,13 +14,13 @@ import (
 // A push has one encoder: a second registration is an error at startup, not whichever ran last.
 func TestASecondEncoderForAPushIsRefused(t *testing.T) {
 	e := NewEncoders()
-	if err := Encode(e, func(pushA) any { return nil }); err != nil {
+	if err := e.Encode(func(pushA) any { return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if err := Encode(e, func(pushA) any { return nil }); err == nil {
+	if err := e.Encode(func(pushA) any { return nil }); err == nil {
 		t.Fatal("a second encoder for pushA was accepted")
 	}
-	if err := Encode(e, func(pushB) any { return nil }); err != nil {
+	if err := e.Encode(func(pushB) any { return nil }); err != nil {
 		t.Fatalf("an encoder for another push was refused: %v", err)
 	}
 }

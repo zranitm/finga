@@ -23,7 +23,7 @@ func (w worldModule) FollowResults(_ context.Context, deliver func(world.MatchRe
 
 // A match's result reaches pvp with every field the world told.
 func TestAResultKeepsItsFields(t *testing.T) {
-	for _, problem := range copytest.Diff(copytest.Match{}, func(r world.MatchResult) model.Result {
+	for _, problem := range (copytest.Match{}).Diff(func(r world.MatchResult) model.Result {
 		var got model.Result
 		_ = adapter.NewWorld(worldModule{result: r}).FollowResults(context.Background(), func(out model.Result) { got = out })
 		return got

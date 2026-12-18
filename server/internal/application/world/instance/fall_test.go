@@ -80,7 +80,7 @@ func TestAPlayerWhoFallsOutOfTheMapIsTakenBackToItsSpawn(t *testing.T) {
 		if v.State.X != arenaX || v.State.Z != spawnZ || v.State.Y != 0 || !v.State.OnGround {
 			t.Fatalf("at %+v, want standing at the spawn", v.State)
 		}
-		if v.Dead || v.HP != hp || len(worldtest.Of[model.Died](s)) != 0 || len(worldtest.Of[model.Respawned](s)) != 0 {
+		if v.Dead || v.HP != hp || len(s.Of[model.Died]()) != 0 || len(s.Of[model.Respawned]()) != 0 {
 			t.Fatalf("view %+v after the fall, want alive with %d HP and no death", v, hp)
 		}
 		done := make(chan struct{})

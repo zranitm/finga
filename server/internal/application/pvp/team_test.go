@@ -47,7 +47,7 @@ func TestALeaderQueuesTheirParty(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range ps {
-		if q, ok := last[pvp.Queued](f.notes, p.ID); !ok || q.Mode != "team" || !slices.Equal(q.Members, idsOf(ps)) {
+		if q, ok := f.notes.last[pvp.Queued](p.ID); !ok || q.Mode != "team" || !slices.Equal(q.Members, idsOf(ps)) {
 			t.Fatalf("%s heard %+v, want queued for team with the party", p.Name, f.notes.of(p.ID))
 		}
 	}
@@ -115,7 +115,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 	left := func(t *testing.T, f fixture, ps []model.Player, reason pvp.UnqueueReason) {
 		t.Helper()
 		for _, p := range ps {
-			if u, ok := last[pvp.Unqueued](f.notes, p.ID); !ok || u.Reason != reason || f.queued(p.ID) {
+			if u, ok := f.notes.last[pvp.Unqueued](p.ID); !ok || u.Reason != reason || f.queued(p.ID) {
 				t.Fatalf("%s heard %+v; want out of the queue, %v", p.Name, f.notes.of(p.ID), reason)
 			}
 		}
@@ -127,7 +127,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 			t.Fatal(err)
 		}
 		f.svc.PartyChanged(idsOf(ps), idsOf(ps)) // an HP or map change: the same members
-		if _, ok := last[pvp.Unqueued](f.notes, ps[0].ID); ok {
+		if _, ok := f.notes.last[pvp.Unqueued](ps[0].ID); ok {
 			t.Fatal("a change keeping the members took the ticket out")
 		}
 		f.svc.PartyChanged([]kernel.CharacterID{ps[1].ID}, nil) // Bo left
@@ -145,8 +145,8 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 				}
 			}
 			wait(f.data.Pvp().Queue.BotsAfter)
-			offer, ok := last[pvp.Offered](f.notes, cy.ID)
-			if bo, _ := last[pvp.Offered](f.notes, ps[1].ID); !ok || bo.Offer != offer.Offer || offer.Bots != 3 {
+			offer, ok := f.notes.last[pvp.Offered](cy.ID)
+			if bo, _ := f.notes.last[pvp.Offered](ps[1].ID); !ok || bo.Offer != offer.Offer || offer.Bots != 3 {
 				t.Fatalf("Cy heard %+v, Bo %+v; want one offer for the three with three bots", offer, bo)
 			}
 			f.svc.PartyChanged(
@@ -154,7 +154,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 				[]kernel.CharacterID{ps[0].ID, ps[1].ID, kernel.NewCharacterID()},
 			)
 			left(t, f, ps, pvp.UnqueuePartyChanged)
-			if g, ok := last[pvp.OfferGone](f.notes, cy.ID); !ok || !g.Requeued {
+			if g, ok := f.notes.last[pvp.OfferGone](cy.ID); !ok || !g.Requeued {
 				t.Fatalf("Cy heard %+v; want back in the queue", f.notes.of(cy.ID))
 			}
 		})
@@ -168,7 +168,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 				t.Fatal(err)
 			}
 			wait(f.data.Pvp().Queue.BotsAfter)
-			offer, _ := last[pvp.Offered](f.notes, ps[0].ID)
+			offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 			for _, p := range ps {
 				if err := f.svc.Answer(ctx, p.ID, offer.Offer, true); err != nil {
 					t.Fatal(err)
@@ -277,7 +277,7 @@ func TestEveryMemberAccepts(t *testing.T) {
 			t.Fatal(err)
 		}
 		wait(f.data.Pvp().Queue.BotsAfter)
-		offer, _ := last[pvp.Offered](f.notes, ps[0].ID)
+		offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 		if err := f.svc.Answer(ctx, ps[0].ID, offer.Offer, true); err != nil || len(f.world.opened) != 0 {
 			t.Fatalf("one of two accepting: %v, opened %+v; want it waiting for Bo", err, f.world.opened)
 		}
@@ -300,7 +300,7 @@ func TestAPartyOutOverOneMembersAnswerNamesThem(t *testing.T) {
 					t.Fatal(err)
 				}
 				wait(f.data.Pvp().Queue.BotsAfter)
-				offer, _ := last[pvp.Offered](f.notes, ps[0].ID)
+				offer, _ := f.notes.last[pvp.Offered](ps[0].ID)
 				if err := f.svc.Answer(ctx, ps[0].ID, offer.Offer, true); err != nil {
 					t.Fatal(err)
 				}
@@ -314,8 +314,7 @@ func TestAPartyOutOverOneMembersAnswerNamesThem(t *testing.T) {
 					wait(f.data.Pvp().Queue.Offer)
 				}
 				for _, p := range ps {
-					if u, ok := last[pvp.Unqueued](
-						f.notes,
+					if u, ok := f.notes.last[pvp.Unqueued](
 						p.ID,
 					); !ok || u.Reason != want.Reason ||
 						!slices.Equal(u.By, want.By) {
@@ -341,7 +340,7 @@ func sideOf(spec model.Spec, id kernel.CharacterID) int {
 func (f fixture) open(t *testing.T, ps ...model.Player) []model.Spec {
 	t.Helper()
 	for _, p := range ps {
-		if o, ok := last[pvp.Offered](f.notes, p.ID); ok {
+		if o, ok := f.notes.last[pvp.Offered](p.ID); ok {
 			if err := f.svc.Answer(
 				context.Background(),
 				p.ID,
@@ -420,7 +419,7 @@ func TestPartiesAreNeverSplit(t *testing.T) {
 			}
 		}
 		wait(f.data.Pvp().Queue.BotsAfter - time.Second)
-		if _, ok := last[pvp.Offered](f.notes, parties[0][0].ID); ok {
+		if _, ok := f.notes.last[pvp.Offered](parties[0][0].ID); ok {
 			t.Fatal("offered a match before bots_after: the parties were split")
 		}
 		wait(time.Second)
@@ -522,10 +521,10 @@ func TestALeaverLosesWhateverTheirSideDoes(t *testing.T) {
 	if a.Mu <= fresh || a.Wins != 1 || b.Mu >= fresh || b.Losses != 1 || c.Mu >= fresh || c.Losses != 1 {
 		t.Fatalf("Ann %+v, Bo %+v, Cy %+v; want Ann up with a win, Bo who left down with a loss, Cy down", a, b, c)
 	}
-	if e, ok := last[pvp.Ended](f.notes, bo); !ok || e.Outcome != pvp.Loss || !e.Left || e.Mode != "team" {
+	if e, ok := f.notes.last[pvp.Ended](bo); !ok || e.Outcome != pvp.Loss || !e.Left || e.Mode != "team" {
 		t.Fatalf("Bo heard %+v; want a loss in team, told he left", f.notes.of(bo))
 	}
-	if e, _ := last[pvp.Ended](f.notes, ann); e.Outcome != pvp.Win || e.Left || e.Mode != "team" {
+	if e, _ := f.notes.last[pvp.Ended](ann); e.Outcome != pvp.Win || e.Left || e.Mode != "team" {
 		t.Fatalf("Ann heard %+v; want a win in team, not told she left", f.notes.of(ann))
 	}
 

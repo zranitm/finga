@@ -37,7 +37,7 @@ func (c cells) along(v float64, n int) int {
 }
 
 // near walks lists, one a cell, of the cells within reach of the box [x0, x1] by [z0, z1], merged in key order; all in full when they're more than a walk merges.
-func near[T any](c cells, in [][]T, all []T, key func(T) uint64, x0, z0, x1, z1, reach float64) walk[T] {
+func (c cells) near[T any](in [][]T, all []T, key func(T) uint64, x0, z0, x1, z1, reach float64) walk[T] {
 	reach += bodyPad
 	ix0, ix1 := c.along(x0-reach, c.nx), c.along(x1+reach, c.nx)
 	iz0, iz1 := c.along(z0-reach, c.nz), c.along(z1+reach, c.nz)
@@ -135,10 +135,10 @@ func (g *mobCells) moved(mb *mob) {
 
 // playersNear walks the tick's players whose centres may lie within reach of the box [x0, x1] by [z0, z1], in their order.
 func (a *Arena) playersNear(x0, z0, x1, z1, reach float64) walk[int32] {
-	return near(a.near.cells, a.near.in, a.near.all, playerIndex, x0, z0, x1, z1, reach)
+	return a.near.near(a.near.in, a.near.all, playerIndex, x0, z0, x1, z1, reach)
 }
 
 // mobsNear walks the living mobs whose centres may lie within reach of the box [x0, x1] by [z0, z1], in id order, which is a.mobs's.
 func (a *Arena) mobsNear(x0, z0, x1, z1, reach float64) walk[*mob] {
-	return near(a.bodies.cells, a.bodies.in, a.mobs, mobID, x0, z0, x1, z1, reach)
+	return a.bodies.near(a.bodies.in, a.mobs, mobID, x0, z0, x1, z1, reach)
 }

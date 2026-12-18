@@ -80,17 +80,14 @@ func TestEveryPushHasExactlyOneEncoder(t *testing.T) {
 	for _, f := range goFiles(t, handlerDirs(t)...) {
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) != 2 {
+			if !ok || len(call.Args) != 1 {
 				return true
 			}
 			sel, ok := call.Fun.(*ast.SelectorExpr)
 			if !ok || sel.Sel.Name != "Encode" {
 				return true
 			}
-			if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != "transport" {
-				return true
-			}
-			lit, ok := call.Args[1].(*ast.FuncLit)
+			lit, ok := call.Args[0].(*ast.FuncLit)
 			if !ok || len(lit.Type.Params.List) != 1 {
 				return true
 			}
@@ -116,11 +113,11 @@ func TestEveryPushHasExactlyOneEncoder(t *testing.T) {
 	}
 	for name, n := range pushes {
 		if n != 1 {
-			t.Errorf("the push %s has %d encoders registered by transport.Encode, want exactly 1", name, n)
+			t.Errorf("the push %s has %d encoders registered by Encoders.Encode, want exactly 1", name, n)
 		}
 	}
 	for name := range extra {
-		t.Errorf("transport.Encode registers an encoder for %s, which is no push", name)
+		t.Errorf("Encoders.Encode registers an encoder for %s, which is no push", name)
 	}
 }
 
@@ -133,25 +130,15 @@ func TestEveryClientMessageHasExactlyOneRoute(t *testing.T) {
 	}
 	extra := map[string]int{}
 	for _, f := range goFiles(t, handlerDirs(t)...) {
-		inTransport := f.Name.Name == "transport"
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) < 3 {
+			if !ok || len(call.Args) != 3 {
 				return true
 			}
-			switch fun := call.Fun.(type) {
-			case *ast.SelectorExpr: // transport.Handle(r, "Name", …) in a module's handler
-				if pkg, ok := fun.X.(*ast.Ident); !ok || pkg.Name != "transport" || fun.Sel.Name != "Handle" {
-					return true
-				}
-			case *ast.Ident: // Handle(h, "Ping", …) in the transport itself
-				if !inTransport || fun.Name != "Handle" {
-					return true
-				}
-			default:
+			if sel, ok := call.Fun.(*ast.SelectorExpr); !ok || sel.Sel.Name != "Handle" { // r.Handle("Name", …)
 				return true
 			}
-			lit, ok := call.Args[1].(*ast.BasicLit)
+			lit, ok := call.Args[0].(*ast.BasicLit)
 			if !ok || lit.Kind != token.STRING {
 				return true
 			}

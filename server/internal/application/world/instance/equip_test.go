@@ -116,16 +116,6 @@ func sword() model.Equipped {
 	}
 }
 
-func eventsOf[T any](s *worldtest.Sink) []T {
-	var out []T
-	for _, e := range s.All() {
-		if v, ok := e.(T); ok {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
 // equipAsync asks inst to equip on its own goroutine and returns where its answer lands.
 func equipAsync(inst *instance.Instance, id kernel.CharacterID, conn string) <-chan error {
 	done := make(chan error, 1)
@@ -151,7 +141,7 @@ func TestEquipChangesStatsOnlyOnceTheResultArrives(t *testing.T) {
 
 		done := equipAsync(inst, p.ID, "c1")
 		tick(3)
-		if got := eventsOf[model.StatsChanged](s); len(got) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 {
 			t.Fatalf("stats changed before the item module answered: %+v", got)
 		}
 		if v, _ := s.Own(p.ID); v.MaxHP != before.MaxHP {
@@ -167,7 +157,7 @@ func TestEquipChangesStatsOnlyOnceTheResultArrives(t *testing.T) {
 			c.Stats != (gamedata.Stats{STR: 7, DEX: 7, INT: 7, AGI: 7, VIT: 7}) {
 			t.Fatalf("call %+v; want the live level, class and own stats", c)
 		}
-		inv, stats := eventsOf[model.InventoryChanged](s), eventsOf[model.StatsChanged](s)
+		inv, stats := s.Of[model.InventoryChanged](), s.Of[model.StatsChanged]()
 		if len(inv) != 1 || inv[0].Revision != 5 || len(inv[0].Equipment) != 1 ||
 			inv[0].Equipment[0].Slot != "weapon" ||
 			len(inv[0].Slots) != 1 {
@@ -198,7 +188,7 @@ func TestARefusedEquipChangesNothing(t *testing.T) {
 		if err := <-done; !errors.Is(err, errTooLow) {
 			t.Fatalf("err = %v, want the item module's refusal", err)
 		}
-		if got := len(eventsOf[model.StatsChanged](s)) + len(eventsOf[model.InventoryChanged](s)); got != 0 {
+		if got := len(s.Of[model.StatsChanged]()) + len(s.Of[model.InventoryChanged]()); got != 0 {
 			t.Fatalf("%d events after a refusal", got)
 		}
 	})
@@ -268,7 +258,7 @@ func TestUnequipLowersHPToTheNewMaximum(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(1)
-		stats := eventsOf[model.StatsChanged](s)
+		stats := s.Of[model.StatsChanged]()
 		if len(stats) != 1 || stats[0].MaxHP != 144 || stats[0].HP != 144 {
 			t.Fatalf("stats %+v; want HP down to the new maximum, 144", stats)
 		}
@@ -292,7 +282,7 @@ func TestAStaleResultChangesNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 		tick(1)
-		if got := eventsOf[model.StatsChanged](s); len(got) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 {
 			t.Fatalf("a stale result changed stats: %+v", got)
 		}
 	})
@@ -320,7 +310,7 @@ func TestWornStatsAtJoinAndLevelUp(t *testing.T) {
 		tick(18)
 		_ = inst.Attack(p.ID, 0, model.EntityRef{})
 		tick(1)
-		lus := eventsOf[model.LevelUp](s)
+		lus := s.Of[model.LevelUp]()
 		if len(lus) != 1 || lus[0].MaxHP != 192 || lus[0].HP != 192 || lus[0].Sheet.DerivedWorn.MaxHP != 30 {
 			t.Fatalf("level-ups %+v; want max HP 162 and the worn 30, restored, with the equipment's share", lus)
 		}

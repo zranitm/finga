@@ -207,7 +207,7 @@ func TestOnlineKeepsItsFields(t *testing.T) {
 			"Member.Channel": "the world's report of the member names it, and social keeps a report over an older login's values",
 		},
 	}
-	got := copytest.Diff(match, func(o online) social.Presence {
+	got := match.Diff(func(o online) social.Presence {
 		if err := s.Online(t.Context(), o.Node, o.Conn, o.JoinSeq, o.Player, o.MapID); err != nil {
 			t.Fatal(err)
 		}
@@ -241,7 +241,7 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 		},
 		Enums: channels,
 	}
-	if got := copytest.Diff(sent, func(c chat) social.Line {
+	if got := sent.Diff(func(c chat) social.Line {
 		_, _ = s.Chat(t.Context(), c.Sender, c.Channel, c.Text)
 		return m.line
 	}); len(got) > 0 {
@@ -254,7 +254,7 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 		},
 		Enums: channels,
 	}
-	if got := copytest.Diff(back, func(msg social.Message) model.ChatLine {
+	if got := back.Diff(func(msg social.Message) model.ChatLine {
 		m.msg = msg
 		line, _ := s.Chat(t.Context(), model.Player{}, model.ChatParty, "")
 		return line

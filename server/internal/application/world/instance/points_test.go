@@ -75,7 +75,7 @@ func TestSpendingPoints(t *testing.T) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
 			}
 		}
-		if got := eventsOf[model.StatsChanged](s); len(got) != 0 || len(cps.Drain()) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 || len(cps.Drain()) != 0 {
 			t.Fatalf("refusals changed stats %+v or saved", got)
 		}
 
@@ -83,7 +83,7 @@ func TestSpendingPoints(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := model.Points{Spent: gamedata.Stats{STR: 4, VIT: 2}, Unspent: 4}
-		changed := eventsOf[model.StatsChanged](s)
+		changed := s.Of[model.StatsChanged]()
 		if len(changed) != 1 || changed[0].Sheet == nil || changed[0].Sheet.Points != want ||
 			changed[0].Sheet.Primary != (gamedata.Stats{STR: 11, DEX: 7, INT: 7, AGI: 7, VIT: 9}) ||
 			changed[0].MaxHP != 208 {
@@ -117,7 +117,7 @@ func TestResettingPoints(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := model.Points{Unspent: 10, FreeResetUsed: true}
-		changed := eventsOf[model.StatsChanged](s)
+		changed := s.Of[model.StatsChanged]()
 		if len(changed) != 1 || changed[0].Sheet == nil || changed[0].Sheet.Points != want || changed[0].MaxHP != 180 ||
 			changed[0].HP != 180 {
 			t.Fatalf("stats changed %+v; want every point unspent and HP down to 180", changed)
@@ -215,7 +215,7 @@ func TestAResetAfterTheFreeOneCostsGold(t *testing.T) {
 		if err := reset(2); !errors.Is(err, kernel.ErrNotEnoughGold) {
 			t.Fatalf("a wallet short of the cost: %v", err)
 		}
-		if got := eventsOf[model.StatsChanged](s); len(got) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 {
 			t.Fatalf("stats changed %+v by a refused reset", got)
 		}
 		wallet.balance = 1000
@@ -229,14 +229,12 @@ func TestAResetAfterTheFreeOneCostsGold(t *testing.T) {
 			calls[1].Character != p.ID {
 			t.Fatalf("charges %+v; want the second, of %d for a reset, under the first paid reset's key", calls, cost)
 		}
-		told := eventsOf[model.WalletChanged](s)
+		told := s.Of[model.WalletChanged]()
 		if len(told) != 1 || told[0].Balance != 1000-cost || told[0].Delta != -cost || told[0].Cause != "reset" {
 			t.Fatalf("wallet events %+v; want the reset's cost told", told)
 		}
 		want := model.Points{Unspent: 10, FreeResetUsed: true, PaidResets: 1}
-		if changed := eventsOf[model.StatsChanged](
-			s,
-		); len(changed) != 1 || changed[0].Sheet == nil ||
+		if changed := s.Of[model.StatsChanged](); len(changed) != 1 || changed[0].Sheet == nil ||
 			changed[0].Sheet.Points != want {
 			t.Fatalf("stats changed %+v; want every point unspent, the reset counted", changed)
 		}
@@ -294,9 +292,7 @@ func TestAChargeThePlayerLeftBeforeItsAnswerIsAppliedAtTheNextJoin(t *testing.T)
 		if saved := cps.Drain(); len(saved) != 1 || saved[0].Points != want {
 			t.Fatalf("checkpoints %+v; want the reset applied and counted at the join", saved)
 		}
-		if told := eventsOf[model.WalletChanged](
-			s,
-		); len(told) != 1 || told[0].Delta != -300 ||
+		if told := s.Of[model.WalletChanged](); len(told) != 1 || told[0].Delta != -300 ||
 			told[0].Cause != "reset" {
 			t.Fatalf("wallet events %+v", told)
 		}
@@ -325,7 +321,7 @@ func TestAChargeMadeAtAnotherCostIsFoundNotTakenAgain(t *testing.T) {
 		if wallet.charges() != 1 {
 			t.Fatalf("%d charges; want the one made before", wallet.charges())
 		}
-		if told := eventsOf[model.WalletChanged](s); len(told) != 1 || told[0].Delta != -200 {
+		if told := s.Of[model.WalletChanged](); len(told) != 1 || told[0].Delta != -200 {
 			t.Fatalf("wallet events %+v; want the held charge's", told)
 		}
 	})

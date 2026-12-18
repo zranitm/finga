@@ -79,8 +79,8 @@ func Put(p *Parts, part any) {
 	(*p)[reflect.TypeOf(part)] = part
 }
 
-// Part is the part of type T, and whether the Welcome has one.
-func Part[T any](p Parts) (T, bool) {
+// Of is the part of type T, and whether the Welcome has one.
+func (p Parts) Of[T any]() (T, bool) {
 	v, ok := p[reflect.TypeFor[T]()].(T)
 	return v, ok
 }

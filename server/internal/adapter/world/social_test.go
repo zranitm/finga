@@ -218,7 +218,7 @@ func TestUpdateMemberTellsTheSocialModuleWhatAMapSaw(t *testing.T) {
 func TestEachSocialCallKeepsItsFields(t *testing.T) {
 	f := newSocialFake()
 	s := adapter.NewSocial(f, nil)
-	update := copytest.Diff(copytest.Match{}, func(u model.MemberUpdate) social.MemberUpdate {
+	update := (copytest.Match{}).Diff(func(u model.MemberUpdate) social.MemberUpdate {
 		_ = s.UpdateMember(t.Context(), u)
 		return last(f.updates)
 	})
@@ -235,8 +235,7 @@ func TestAMembershipKeepsItsFields(t *testing.T) {
 		var got []model.PartyEvent
 		go adapter.NewSocial(f, nil).FollowParties(ctx, "w", func(e model.PartyEvent) { got = append(got, e) })
 		synctest.Wait()
-		diff := copytest.Diff(
-			copytest.Match{Renames: map[string]string{"Members": "Party.Members", "Party": "Party.ID"}},
+		diff := (copytest.Match{Renames: map[string]string{"Members": "Party.Members", "Party": "Party.ID"}}).Diff(
 			func(m social.Membership) model.PartyEvent {
 				f.hub.Broadcast(m)
 				synctest.Wait()

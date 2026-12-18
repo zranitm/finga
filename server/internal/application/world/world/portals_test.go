@@ -89,12 +89,12 @@ func TestPortals(t *testing.T) {
 			_ = w.EnterPortal(context.Background(), ayla.ID, "c-ayla", 0)
 			time.Sleep(2 * worldtest.TickInterval)
 			synctest.Wait()
-			tel := worldtest.Of[model.Teleport](sa)
+			tel := sa.Of[model.Teleport]()
 			if len(tel) != 1 || tel[0].MapID != "sunreach" || tel[0].X != arrival.X || tel[0].Y != ground ||
 				tel[0].Z != arrival.Z {
 				t.Fatalf("teleports %+v, want one to the forest at %+v", tel, arrival)
 			}
-			snaps := worldtest.Of[model.Snapshot](sa)
+			snaps := sa.Of[model.Snapshot]()
 			if len(snaps) != 2 || snaps[1].MapID != "sunreach" {
 				t.Fatalf("snapshots %+v", snaps)
 			}
@@ -132,7 +132,7 @@ func TestPortals(t *testing.T) {
 			}
 			time.Sleep(2 * worldtest.TickInterval)
 			synctest.Wait()
-			if len(worldtest.Of[model.Teleport](sa)) != 1 {
+			if len(sa.Of[model.Teleport]()) != 1 {
 				t.Fatal("a command from a connection that does not hold her moved her")
 			}
 		}
@@ -142,7 +142,7 @@ func TestPortals(t *testing.T) {
 			_ = w.EnterPortal(context.Background(), robin.ID, "c-robin", 0)
 			time.Sleep(2 * worldtest.TickInterval)
 			synctest.Wait()
-			if len(worldtest.Of[model.Teleport](sr)) != 0 {
+			if len(sr.Of[model.Teleport]()) != 0 {
 				t.Fatal("teleported from off a gate")
 			}
 			if v, ok := sr.Own(robin.ID); ok && (v.State.X != robin.X || v.State.Z != robin.Z) {
@@ -164,7 +164,7 @@ func TestPortals(t *testing.T) {
 			}
 			time.Sleep(3 * worldtest.TickInterval)
 			synctest.Wait()
-			tel := worldtest.Of[model.Teleport](sc)
+			tel := sc.Of[model.Teleport]()
 			snaps := worldtest.TicksSnapshot(sc)
 			if len(tel) != 1 || len(snaps) != 2 || snaps[1].MapID != "sunreach" ||
 				snaps[1].Tick > worldtest.TicksTeleport(sc)[0].Tick+1 {
@@ -187,11 +187,11 @@ func TestPortals(t *testing.T) {
 			_ = w.EnterPortal(context.Background(), cass.ID, "c-cass", 0)
 			time.Sleep(3 * worldtest.TickInterval)
 			synctest.Wait()
-			tel = worldtest.Of[model.Teleport](sc)
+			tel = sc.Of[model.Teleport]()
 			if len(tel) != 2 || tel[1].MapID != "willowmere" || tel[1].X != toForest.At.X || tel[1].Z != toForest.At.Z {
 				t.Fatalf("teleports %+v", tel)
 			}
-			if sn := worldtest.Of[model.Snapshot](sc); len(sn) != 3 || sn[2].MapID != "willowmere" {
+			if sn := sc.Of[model.Snapshot](); len(sn) != 3 || sn[2].MapID != "willowmere" {
 				t.Fatalf("snapshots %d", len(sn))
 			}
 		}
@@ -223,23 +223,21 @@ func TestASecondPortalInTheLandingDrainTakesThePlayerOn(t *testing.T) {
 		time.Sleep(worldtest.TickInterval)
 		synctest.Wait()
 		go func() { _ = w.EnterPortal(context.Background(), cass.ID, "c-cass", 0) }()
-		for len(worldtest.Of[model.Teleport](sc)) == 0 {
+		for len(sc.Of[model.Teleport]()) == 0 {
 			time.Sleep(time.Millisecond)
 			synctest.Wait()
 		}
-		if n := len(worldtest.Of[model.Snapshot](sc)); n != 1 {
+		if n := len(sc.Of[model.Snapshot]()); n != 1 {
 			t.Skipf("the forest answered the landing before the second press was routed to it (%d snapshots)", n)
 		}
 		go func() { _ = w.EnterPortal(context.Background(), cass.ID, "c-cass", 0) }() // routed to the forest, behind the landing join
 		time.Sleep(10 * worldtest.TickInterval)
 		synctest.Wait()
 		var maps []string
-		for _, s := range worldtest.Of[model.Snapshot](sc) {
+		for _, s := range sc.Of[model.Snapshot]() {
 			maps = append(maps, s.MapID)
 		}
-		if tel := worldtest.Of[model.Teleport](
-			sc,
-		); len(tel) != 2 ||
+		if tel := sc.Of[model.Teleport](); len(tel) != 2 ||
 			!slices.Equal(maps, []string{"willowmere", "sunreach", "willowmere"}) {
 			t.Fatalf("%d teleports, snapshots on %v; want her through the forest and back on the town", len(tel), maps)
 		}

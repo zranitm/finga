@@ -167,7 +167,7 @@ func at(t *testing.T, name, mapID string) model.Player {
 // joinedAt is where the join recorded by s placed id, as its first snapshot shows: a join's view carries no position.
 func joinedAt(t *testing.T, s *worldtest.Sink, id kernel.CharacterID) sim.State {
 	t.Helper()
-	if snaps := worldtest.Of[model.Snapshot](s); len(snaps) > 0 {
+	if snaps := s.Of[model.Snapshot](); len(snaps) > 0 {
 		for _, v := range snaps[0].Players {
 			if v.ID == id {
 				return v.State
@@ -536,7 +536,7 @@ func TestAJoinThroughANewerConnectionReplacesTheOlder(t *testing.T) {
 				removed,
 			)
 		}
-		if snaps := worldtest.Of[model.Snapshot](newer); len(snaps) != 1 || snaps[0].MapID != "willowmere" {
+		if snaps := newer.Of[model.Snapshot](); len(snaps) != 1 || snaps[0].MapID != "willowmere" {
 			t.Fatalf("snapshots %+v", snaps)
 		}
 		before := len(old.Deltas())
@@ -610,7 +610,7 @@ func TestATransferOfAReplacedPresenceIsDropped(t *testing.T) {
 		w.enter(t, there, "sunreach", "c-2", newer)
 		time.Sleep(3 * worldtest.TickInterval)
 		synctest.Wait()
-		if snaps := worldtest.Of[model.Snapshot](old); len(snaps) != 1 {
+		if snaps := old.Of[model.Snapshot](); len(snaps) != 1 {
 			t.Fatalf("the old connection got %d snapshots: its presence was moved", len(snaps))
 		}
 		if err := <-pressed; err != nil { // answered, taken in or told it is not there, whichever the goroutine's turn came to: it moves nobody either way

@@ -14,9 +14,9 @@ type piecesAdded struct{ Piece string }
 
 // Encoders registers the encoders of the pushes the module owns, and its part of the Welcome: the inventory and what is worn.
 func Encoders(e *transport.Encoders) error {
-	transport.WelcomeSection(e, welcomeInventory)
+	e.WelcomeSection(welcomeInventory)
 	return errors.Join(
-		transport.Encode(e, func(p piecesAdded) any { return pieceAdded(p) }),
+		e.Encode(func(p piecesAdded) any { return pieceAdded(p) }),
 	)
 }
 

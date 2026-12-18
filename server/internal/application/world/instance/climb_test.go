@@ -69,7 +69,7 @@ func TestAnAttackOrASkillPressedLetsGoOfAClimb(t *testing.T) {
 				}
 				if press == "attack" {
 					worldtest.Walk(inst, id, seq, sim.Input{}, 10)
-					if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+					if used := s.Of[model.AttackUsed](); len(used) != 1 {
 						t.Fatalf("%d attacks used; want the one basic attack", len(used))
 					}
 				}
@@ -129,10 +129,10 @@ func TestAPressInADiveIsRefusedAndTheStrikeLandsAlone(t *testing.T) {
 			t.Fatalf("a skill pressed in the dive: %v; want it refused", err)
 		}
 		tick(10)
-		if used := worldtest.Of[model.AttackUsed](s); len(used) != 1 {
+		if used := s.Of[model.AttackUsed](); len(used) != 1 {
 			t.Fatalf("%d attacks used; want the strike alone", len(used))
 		}
-		if used := worldtest.Of[model.SkillUsed](s); len(used) != 0 {
+		if used := s.Of[model.SkillUsed](); len(used) != 0 {
 			t.Fatalf("%d skills used; want none in the dive", len(used))
 		}
 	})

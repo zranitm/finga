@@ -62,7 +62,7 @@ func TestAFarCampSleepsFullAndWakesAsAPlayerComes(t *testing.T) {
 		}
 		tick(30 * second)
 		sr := join(t, inst, worldtest.NewPlayer("Robin", 130, 150)) // 30 m from each camp: out of their sight
-		snap := eventsOf[model.Snapshot](sr)[0]
+		snap := sr.Of[model.Snapshot]()[0]
 		if m := mobIn(t, snap, 2); m.X != asleep.X || m.Z != asleep.Z {
 			t.Fatalf(
 				"the second camp's mob at (%.2f, %.2f) after 30 s nobody watched it; want where it fell asleep, (%.2f, %.2f)",
@@ -117,7 +117,7 @@ func TestAMobNobodyWatchesMidChaseWalksHome(t *testing.T) {
 		tick(20 * second)
 		m := mobIn(
 			t,
-			eventsOf[model.Snapshot](join(t, inst, worldtest.NewPlayer("Robin", 160, 130)))[0],
+			join(t, inst, worldtest.NewPlayer("Robin", 160, 130)).Of[model.Snapshot]()[0],
 			1,
 		) // 30 m south: out of its sight
 		if d := math.Hypot(m.X-160, m.Z-160); d > camp.Radius+0.5 {

@@ -88,7 +88,7 @@ func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 				if took := time.Since(start); took > 2*time.Second {
 					t.Fatalf("Welcome took %v; want 2 s at most", took)
 				}
-				if got, _ := model.Part[string](w.Parts); w.MapID != "town" || got != tt.want {
+				if got, _ := w.Parts.Of[string](); w.MapID != "town" || got != tt.want {
 					t.Fatalf("Welcome on %q missed %+v; want %+v", w.MapID, got, tt.want)
 				}
 				synctest.Wait()

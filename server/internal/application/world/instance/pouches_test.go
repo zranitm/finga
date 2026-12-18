@@ -283,10 +283,10 @@ func answer(t *testing.T, c <-chan taken) taken {
 }
 
 func inventoryChanges(s *worldtest.Sink) []model.InventoryChanged {
-	return worldtest.Of[model.InventoryChanged](s)
+	return s.Of[model.InventoryChanged]()
 }
 
-func lootOf(s *worldtest.Sink) []model.Loot { return worldtest.Of[model.Loot](s) }
+func lootOf(s *worldtest.Sink) []model.Loot { return s.Of[model.Loot]() }
 
 func itemsOf(l model.Loot) map[string]int {
 	out := map[string]int{}

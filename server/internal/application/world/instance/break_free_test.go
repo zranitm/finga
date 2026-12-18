@@ -219,7 +219,7 @@ func TestABreakFreeCoolsDownAndTheNextStunTakes(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatalf("Unyielding stunned: %v, want it used", err)
 		}
-		if used := eventsOf[model.SkillUsed](s); len(used) != 1 || used[0].Skill != "unyielding" {
+		if used := s.Of[model.SkillUsed](); len(used) != 1 || used[0].Skill != "unyielding" {
 			t.Fatalf("used %+v; want Unyielding", used)
 		}
 		mobHitsOn(t, s, p.ID, 2) // 2.5 s on, the dodge long over

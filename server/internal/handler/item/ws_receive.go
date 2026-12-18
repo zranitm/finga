@@ -40,26 +40,22 @@ func WSRoutes(items Items, holds Holds) transport.Routes {
 	h := &ws{items: items, holds: holds}
 	return func(r *transport.Receiver) {
 		command := transport.Command
-		transport.Handle(
-			r,
+		r.Handle(
 			"InventoryMove",
 			h.inventoryMove,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"InventoryDiscard",
 			h.inventoryDiscard,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"InventoryDiscardMany",
 			h.inventoryDiscardMany,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),
 		)
-		transport.Handle(
-			r,
+		r.Handle(
 			"AddToWardrobe",
 			h.addToWardrobe,
 			command(transport.LimitInventory, transport.Responds, transport.Sampled),

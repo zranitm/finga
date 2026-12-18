@@ -43,7 +43,7 @@ func TestEachGuardCallKeepsItsFields(t *testing.T) {
 		Token     string
 		Principal model.Principal
 	}
-	diff := copytest.Diff(copytest.Match{}, func(v validate) got {
+	diff := (copytest.Match{}).Diff(func(v validate) got {
 		m.principal = v.Principal
 		out, _ := g.Validate(ctx, v.Token)
 		return got{m.token, out}
@@ -86,14 +86,14 @@ func TestEachSessionEndKeepsItsFields(t *testing.T) {
 		Skip:  map[string]string{"Reason": "one session ends the same to its player whatever ended it"},
 		Enums: reason,
 	}
-	if got := copytest.Diff(revoked, func(e account.SessionRevoked) model.SessionEnd { return end(e) }); len(got) > 0 {
+	if got := revoked.Diff(func(e account.SessionRevoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("SessionRevoked: %v", got)
 	}
 	all := copytest.Match{
 		Computed: map[string]string{"NewLogin": "the one reason told apart, checked below"},
 		Enums:    reason,
 	}
-	if got := copytest.Diff(all, func(e account.Revoked) model.SessionEnd { return end(e) }); len(got) > 0 {
+	if got := all.Diff(func(e account.Revoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("Revoked: %v", got)
 	}
 	for r, newLogin := range map[account.RevokeReason]bool{

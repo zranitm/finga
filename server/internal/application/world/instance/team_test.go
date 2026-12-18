@@ -58,7 +58,7 @@ func useSkill(inst *instance.Instance, p model.Player, skill string, aim float32
 
 // buffedBy reports whether the last sheet s heard carries skill's buff.
 func buffedBy(s *worldtest.Sink, skill string) bool {
-	for _, c := range slices.Backward(worldtest.Of[model.StatsChanged](s)) {
+	for _, c := range slices.Backward(s.Of[model.StatsChanged]()) {
 		if sh := c.Sheet; sh != nil {
 			for _, b := range sh.Buffs {
 				if b.Skill == skill {
@@ -238,7 +238,7 @@ func TestATeamLeaverIsStoodInTheTickTheyGo(t *testing.T) {
 					math.Hypot(standIn.State.X-body.State.X, standIn.State.Z-body.State.Z) > 0.5 {
 					t.Fatalf("the stand-in %+v, want Ayla's warrior body where it stood, %+v", standIn, body)
 				}
-				st := worldtest.Of[model.MatchState](sinks[robin.ID])
+				st := sinks[robin.ID].Of[model.MatchState]()
 				if last := st[len(st)-1]; len(last.Sides[0]) != 2 || last.Sides[0][0].ID != standIn.ID ||
 					!last.Sides[0][0].Bot ||
 					len(results.All()) != 0 {
@@ -310,7 +310,7 @@ func TestASideWhoseFightersAllLeaveConcedes(t *testing.T) {
 				!got[0].Sides[0][1].Left {
 				t.Fatalf("outcomes %+v; want side 2 winning the tick Bea left, both listed as having left", got)
 			}
-			for _, st := range worldtest.Of[model.MatchState](sinks[robin.ID]) {
+			for _, st := range sinks[robin.ID].Of[model.MatchState]() {
 				if st.Sides[0][1].ID != bea.ID {
 					t.Fatalf("side 1 %+v; want no stand-in for Bea, the last to leave", st.Sides[0])
 				}
@@ -358,7 +358,7 @@ func TestADroppedTeamFighterIsStoodInForEveryone(t *testing.T) {
 		sinks[bea.ID].Refuse()
 		sleep(3 * worldtest.TickInterval)
 		for _, p := range []model.Player{ayla, robin} {
-			st := worldtest.Of[model.MatchState](sinks[p.ID])
+			st := sinks[p.ID].Of[model.MatchState]()
 			if last := st[len(st)-1]; last.Sides[0][1].ID == bea.ID || !last.Sides[0][1].Bot {
 				t.Fatalf("%s's last side 1 %+v; want a bot in Bea's place", p.Name, last.Sides[0])
 			}
@@ -377,7 +377,7 @@ func TestATeamFighterWhoNeverCameIsStoodIn(t *testing.T) {
 		defer stop()
 		sinks := joinAll(t, inst, ayla, robin)
 		sleep(data.Pvp().Rounds.Prep + worldtest.TickInterval)
-		st := worldtest.Of[model.MatchState](sinks[ayla.ID])
+		st := sinks[ayla.ID].Of[model.MatchState]()
 		last := st[len(st)-1]
 		if len(last.Sides[0]) != 2 || !last.Sides[0][1].Bot || last.Sides[0][1].Class == "warrior" ||
 			last.Sides[0][1].Name == "Bea" {
@@ -415,7 +415,7 @@ func TestEachArrivalNamesTheNewcomerToEveryoneInTheRing(t *testing.T) {
 			tick(1)
 			here = append(here, p.Name)
 			for _, q := range []model.Player{ayla, bea, robin}[:len(here)] {
-				st := worldtest.Of[model.MatchState](sinks[q.ID])
+				st := sinks[q.ID].Of[model.MatchState]()
 				var named []string
 				for _, side := range st[len(st)-1].Sides {
 					for _, f := range side {

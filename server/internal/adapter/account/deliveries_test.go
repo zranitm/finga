@@ -89,7 +89,7 @@ func TestEveryOtherWorldEventReachesItsPlayerAsItIs(t *testing.T) {
 		Delivery   struct{ Tick uint64 }
 	}
 	m := copytest.Match{Renames: map[string]string{"Conn": "Connection", "Tick": "Delivery.Tick"}}
-	if got := copytest.Diff(m, func(s streamed) delivered {
+	if got := m.Diff(func(s streamed) delivered {
 		out := deliveryOf(
 			world.Delivery{Character: s.Character, Conn: s.Conn, Tick: s.Tick, Event: world.ExpGained{Amount: 1}},
 		)

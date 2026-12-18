@@ -288,14 +288,14 @@ func TestARoundResetAfterTheFightersSwappedSidesStartsEachOnTheirSpot(t *testing
 		inst, ayla, robin, as, rs, stop := twoFighters(t, data, nil)
 		defer stop()
 		jumpOver(t, inst, as, rs, ayla.ID, robin.ID)
-		was := len(worldtest.Of[model.Respawned](as))
+		was := len(as.Of[model.Respawned]())
 		for range 4000 {
-			if len(worldtest.Of[model.Respawned](as)) > was {
+			if len(as.Of[model.Respawned]()) > was {
 				break
 			}
 			sleep(worldtest.TickInterval)
 		}
-		got := worldtest.Of[model.Respawned](as)
+		got := as.Of[model.Respawned]()
 		if len(got) <= was {
 			t.Fatal("the round never reset")
 		}
@@ -306,7 +306,7 @@ func TestARoundResetAfterTheFightersSwappedSidesStartsEachOnTheirSpot(t *testing
 			who string
 		}{{ayla.ID, as, "Ayla"}, {robin.ID, rs, "Robin"}} {
 			var spot model.Respawned
-			for _, r := range worldtest.Of[model.Respawned](c.s) {
+			for _, r := range c.s.Of[model.Respawned]() {
 				if r.ID == c.id {
 					spot = r
 				}

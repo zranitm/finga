@@ -49,7 +49,7 @@ func TestSpendingSkillPoints(t *testing.T) {
 				t.Fatalf("%s: %v, want %v", c.name, err, c.want)
 			}
 		}
-		if got := eventsOf[model.StatsChanged](s); len(got) != 0 || len(cps.Drain()) != 0 {
+		if got := s.Of[model.StatsChanged](); len(got) != 0 || len(cps.Drain()) != 0 {
 			t.Fatalf("refusals changed the sheet %+v or saved", got)
 		}
 
@@ -57,7 +57,7 @@ func TestSpendingSkillPoints(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := map[string]int{"second_wind": 10, "strike": 3}
-		changed := eventsOf[model.StatsChanged](s)
+		changed := s.Of[model.StatsChanged]()
 		if len(changed) != 1 || !maps.Equal(changed[0].Sheet.Skills.Points, want) ||
 			changed[0].Sheet.Skills.Unspent != 2 {
 			t.Fatalf("stats changed %+v; want the points invested and 2 left", changed)
@@ -74,7 +74,7 @@ func TestSpendingSkillPoints(t *testing.T) {
 		if err := spend("c1", 2, map[string]int{"strike": 2}); err != nil {
 			t.Fatal(err)
 		}
-		got := eventsOf[model.StatsChanged](s)
+		got := s.Of[model.StatsChanged]()
 		if len(got) != 2 || got[1].Sheet.Skills.Points["strike"] != 5 || got[1].Sheet.Skills.Unspent != 0 {
 			t.Fatalf("a second spend %+v; want Strike at 5 and none left", got)
 		}
@@ -118,7 +118,7 @@ func TestASkillTakesNoPointBelowItsLevel(t *testing.T) {
 			if !errors.Is(err, c.want) {
 				t.Fatalf("level %d spending %v: %v, want %v", c.level, c.add, err, c.want)
 			}
-			if spent := len(eventsOf[model.StatsChanged](s)) == 1; spent != (c.want == nil) {
+			if spent := len(s.Of[model.StatsChanged]()) == 1; spent != (c.want == nil) {
 				t.Fatalf("level %d spending %v: sheet changed %v", c.level, c.add, spent)
 			}
 			if err := inst.Leave(p.ID, "c1", nil); err != nil {
