@@ -202,9 +202,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		Sheet: wireWorldSheet(),
 	}
 	push := pushworld.New()
-	framed := func(frame *world.Frame, r world.Recipient) any {
-		return push.Frame(frame, r)
-	}
+	framed := push.Frame
 	tests := []struct {
 		event any
 		want  proto.Message
