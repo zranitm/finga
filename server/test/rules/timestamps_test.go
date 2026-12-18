@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,17 +17,27 @@ import (
 	"finga/pkg/pgtest"
 )
 
-var cluster *pgtest.Cluster
+var (
+	once    sync.Once
+	cluster *pgtest.Cluster
+	started error
+)
+
+// database is a fresh database for t. The cluster starts on the first call, so the rules that only read the code run with no Docker.
+func database(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	once.Do(func() { cluster, started = pgtest.Start(context.Background(), nil) })
+	if started != nil {
+		t.Fatal(started)
+	}
+	return cluster.DB(t)
+}
 
 func TestMain(m *testing.M) {
-	ctx := context.Background()
-	var err error
-	cluster, err = pgtest.Start(ctx, nil)
-	if err != nil {
-		panic(err)
-	}
 	code := m.Run()
-	_ = cluster.Close(ctx)
+	if cluster != nil {
+		_ = cluster.Close(context.Background())
+	}
 	os.Exit(code)
 }
 
@@ -101,7 +112,7 @@ $$;`
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := t.Context()
-			pool := cluster.DB(t)
+			pool := database(t)
 			if _, err := pool.Exec(ctx, stampFn+tt.ddl+`CREATE TABLE skipped (id int);`); err != nil {
 				t.Fatal(err)
 			}
@@ -116,7 +127,7 @@ $$;`
 // The modules share one database, migrated as cmd/migrate does; every table but goose's version table is stamped by the app.
 func TestEveryTableHasItsTimestamps(t *testing.T) {
 	ctx := t.Context()
-	pool := cluster.DB(t)
+	pool := database(t)
 	if _, err := migrate.Apply(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
