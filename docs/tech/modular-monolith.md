@@ -33,7 +33,7 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
-- `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `main.go` runs it.
+- `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `cmd/finga` runs it.
 
 Only a module's own layers and the wiring import below its facade; depguard holds that.
 
