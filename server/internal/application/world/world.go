@@ -4,15 +4,12 @@ package world
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math"
 	"math/rand/v2"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
 	"finga/internal/application/world/holds"
@@ -28,8 +25,9 @@ import (
 	model "finga/internal/model/world"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
-	"finga/pkg/panics"
+	"finga/pkg/module"
 	"finga/pkg/runner"
+	"finga/pkg/uuidv7"
 )
 
 // Module is the world module; every call to it goes through these methods.
@@ -67,22 +65,6 @@ type service interface {
 	Post(id kernel.CharacterID, conn string, post func(*instance.Instance) error) error
 }
 
-// Deps are what the module is built from, the other modules it calls among them.
-type Deps struct {
-	Calls      *facade.Calls                      // traces, counts and times its facade calls
-	Logger     *slog.Logger                       // its lines, tagged with the module
-	Panics     *panics.Recorder                   // its recovered panics
-	Registry   prometheus.Registerer              // where it registers its own metrics
-	Tasks      runner.Tasks                       // where it adds its background jobs
-	Traces     trace.TracerProvider               // for its own spans beyond its calls
-	TraceRoots func(roots func(name string) bool) // adds its entry points, whose root spans start a sampled trace
-	Config     config.World
-	Data       *gamedata.Data
-	ID         string // random per process start: the party copy watches under it
-	Push       Push
-	Ports      Ports
-}
-
 // Ports are the other modules as the world's application calls them, each behind the interface of the one who calls it.
 type Ports struct {
 	Social    party.Social
@@ -106,23 +88,21 @@ type Ports struct {
 }
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(d Deps) (*Module, error) {
-	cfg, data := d.Config, d.Data
+func New(mod *module.Handle, cfg config.World, data *gamedata.Data, push Push, ports Ports) (*Module, error) {
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err
 	}
 	if err := actionsLastATick(data, cfg.TickRateHz, cfg.TickInterval()); err != nil {
 		return nil, err
 	}
-	d.TraceRoots(loot.EntryPoint)
-	log, rec := d.Logger, d.Panics
-	meters, err := metrics.New(d.Registry, game.DropReasons())
+	mod.TraceRoots(loot.EntryPoint)
+	log, rec := mod.Logger, mod.Panics
+	meters, err := metrics.New(mod.Registry(), game.DropReasons())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
-	others := d.Ports
-	parties := party.NewCopy(party.Deps{Social: others.Social, Logger: log}, party.Options{World: d.ID})
-	equipment := others.Equipment
+	parties := party.NewCopy(party.Deps{Social: ports.Social, Logger: log}, party.Options{World: uuidv7.NewString()})
+	equipment := ports.Equipment
 	held := holds.New()
 	outcomes := newResults(func(r model.MatchResult) {
 		log.ErrorContext(
@@ -141,7 +121,7 @@ func New(d Deps) (*Module, error) {
 		NewRoll:      newRoll,
 		Now:          time.Now,
 		Observer:     meters,
-		Items:        others.Loot,
+		Items:        ports.Loot,
 		Batches:      meters,
 		Equipment:    equipment,
 		HandIns:      equipment,
@@ -157,11 +137,11 @@ func New(d Deps) (*Module, error) {
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
 		Parties:      parties,
-		Traces:       d.Traces,
-		Push:         d.Push,
-		Saver:        others.Saver,
-		Characters:   others.Characters,
-		Starter:      others.Starter,
+		Traces:       mod.Traces(),
+		Push:         push,
+		Saver:        ports.Saver,
+		Characters:   ports.Characters,
+		Starter:      ports.Starter,
 		Panics:       rec,
 		Logger:       log,
 		SaveObserver: meters,
@@ -175,12 +155,12 @@ func New(d Deps) (*Module, error) {
 		ChannelCap:         cfg.Channels.Cap,
 		ChannelIdle:        cfg.Channels.Idle,
 	})
-	d.Tasks.Task("parties", parties.Run, runner.Restartable)
-	d.Tasks.Task("world", maps.Run, runner.Vital)
-	d.Tasks.Task("saves", maps.Save, runner.Vital)
-	d.Tasks.Task("item calls", itemCalls.Run, runner.Vital)
+	mod.Task("parties", parties.Run, runner.Restartable)
+	mod.Task("world", maps.Run, runner.Vital)
+	mod.Task("saves", maps.Save, runner.Vital)
+	mod.Task("item calls", itemCalls.Run, runner.Vital)
 	return &Module{
-		calls:    d.Calls,
+		calls:    mod.Calls,
 		svc:      maps,
 		deliver:  hub.New[Delivery](deliverQueue),
 		results:  outcomes,

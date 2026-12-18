@@ -8,7 +8,6 @@ import (
 	"finga/internal/model/gamedata"
 	pushitem "finga/internal/push/item"
 	repository "finga/internal/repository/item"
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 )
 
@@ -24,21 +23,12 @@ func buildItem(
 	if err != nil {
 		return nil, err
 	}
-	queries, err := dbxprom.New(h.registry, "item")
-	if err != nil {
-		return nil, err
-	}
 	return item.New(
-		item.Deps{
-			Calls:    m.Calls,
-			Logger:   m.Logger,
-			Registry: m.Registry(),
-			Tasks:    m,
-			Config:   cfg.Item,
-			Data:     data,
-			Store:    repository.New(db, queries),
-			Dice:     item.SystemDice(),
-			Push:     pushitem.New(),
-		},
+		m,
+		cfg.Item,
+		data,
+		repository.New(db, m.Queries()),
+		pushitem.New(),
+		item.Ports{Dice: item.SystemDice()},
 	)
 }

@@ -12,7 +12,6 @@ import (
 	"finga/internal/model/gamedata"
 	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
-	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/facade"
 )
 
@@ -31,23 +30,16 @@ func buildPvp(
 	if err != nil {
 		return nil, err
 	}
-	queries, err := dbxprom.New(h.registry, "pvp")
-	if err != nil {
-		return nil, err
-	}
 	return pvp.New(
-		pvp.Deps{
-			Calls:      m.Calls,
-			Logger:     m.Logger,
-			Panics:     m.Panics,
-			Tasks:      m,
-			Data:       data,
+		m,
+		data,
+		repository.New(db, m.Queries()),
+		pushpvp.New(),
+		pvp.Ports{
 			World:      adapter.NewWorld(maps),
 			Social:     adapter.NewSocial(parties, m.Panics),
 			Characters: adapter.NewCharacters(characters),
 			Items:      adapter.NewItems(items),
-			Store:      repository.New(db, queries),
-			Push:       pushpvp.New(),
 		},
 	)
 }

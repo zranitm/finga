@@ -12,7 +12,6 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/facade"
-	"finga/pkg/uuidv7"
 )
 
 // buildWorld adds the world module to h, over the character, item and social modules.
@@ -31,26 +30,13 @@ func buildWorld(
 	if err != nil {
 		return nil, err
 	}
-	maps, err := world.New(world.Deps{
-		Calls:      m.Calls,
-		Logger:     m.Logger,
-		Panics:     m.Panics,
-		Registry:   m.Registry(),
-		Tasks:      m,
-		Traces:     m.Traces(),
-		TraceRoots: m.TraceRoots,
-		Config:     cfg.World,
-		Data:       data,
-		ID:         uuidv7.NewString(),
-		Push:       push,
-		Ports: world.Ports{
-			Social:     adapter.NewSocial(parties, m.Panics),
-			Equipment:  adapter.NewEquipment(items),
-			Loot:       adapter.NewLoot(items),
-			Saver:      adapter.NewSaver(characters),
-			Characters: adapter.NewCharacters(characters),
-			Starter:    adapter.NewStarter(items),
-		},
+	maps, err := world.New(m, cfg.World, data, push, world.Ports{
+		Social:     adapter.NewSocial(parties, m.Panics),
+		Equipment:  adapter.NewEquipment(items),
+		Loot:       adapter.NewLoot(items),
+		Saver:      adapter.NewSaver(characters),
+		Characters: adapter.NewCharacters(characters),
+		Starter:    adapter.NewStarter(items),
 	})
 	if err != nil {
 		return nil, err

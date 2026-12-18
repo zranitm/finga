@@ -3,9 +3,6 @@ package account
 
 import (
 	"context"
-	"log/slog"
-
-	"github.com/prometheus/client_golang/prometheus"
 
 	"finga/config"
 	"finga/internal/application/account/password"
@@ -13,6 +10,7 @@ import (
 	"finga/internal/model/kernel"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
+	"finga/pkg/module"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
 	"finga/pkg/runner"
@@ -38,26 +36,16 @@ type useCases interface {
 	UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error
 }
 
-// Deps are what the module is built from.
-type Deps struct {
-	Calls    *facade.Calls         // traces, counts and times its facade calls
-	Logger   *slog.Logger          // its lines, tagged with the module
-	Registry prometheus.Registerer // where it registers its own metrics
-	Tasks    runner.Tasks          // where it adds its background jobs
-	Config   config.Account
-	Store    Store // its persistence, which the wiring builds on the process's database
-}
-
 // New builds the module and adds its session retention task.
-func New(d Deps) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(d.Registry, "account")
+func New(mod *module.Handle, cfg config.Account, store Store) (*Module, error) {
+	retentionMetrics, err := retentionprom.New(mod.Registry(), "account")
 	if err != nil {
 		return nil, err
 	}
-	pw := d.Config.Password
+	pw := cfg.Password
 	sessions := hub.New[Event](sessionsQueue)
 	svc, err := newCases(casesDeps{
-		Store:    d.Store,
+		Store:    store,
 		Notifier: notifier{sessions: sessions},
 		Hasher: password.NewHasher(
 			password.Params{
@@ -74,11 +62,11 @@ func New(d Deps) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	ended := d.Config.Sessions.Policy()
-	d.Tasks.Task("session retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, d.Logger)
+	ended := cfg.Sessions.Policy()
+	mod.Task("session retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, mod.Logger)
 	}, runner.Restartable)
-	return &Module{calls: d.Calls, svc: svc, sessions: sessions}, nil
+	return &Module{calls: mod.Calls, svc: svc, sessions: sessions}, nil
 }
 
 // Register creates an account.
