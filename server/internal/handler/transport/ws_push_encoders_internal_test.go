@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"finga/internal/wire"
 	"log/slog"
 	"strings"
 	"sync"
@@ -13,7 +14,7 @@ import (
 
 // A push has one encoder: a second registration is an error at startup, not whichever ran last.
 func TestASecondEncoderForAPushIsRefused(t *testing.T) {
-	e := NewEncoders()
+	e := NewEncoders(wire.NewWelcomes())
 	if err := e.Encode(func(pushA) any { return nil }); err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +28,7 @@ func TestASecondEncoderForAPushIsRefused(t *testing.T) {
 
 // A server with no section of the Welcome could not answer a Hello, so it does not start.
 func TestNoWelcomeSectionIsRefused(t *testing.T) {
-	if err := NewEncoders().Complete(); err == nil {
+	if err := NewEncoders(wire.NewWelcomes()).Complete(); err == nil {
 		t.Fatal("encoders with no Welcome section were complete")
 	}
 }
@@ -60,7 +61,7 @@ func TestAPushWithoutAnEncoderIsCountedAndLogged(t *testing.T) {
 		w,
 		w,
 		slog.New(slog.NewJSONHandler(logs, nil)),
-		NewEncoders(),
+		NewEncoders(wire.NewWelcomes()),
 	).Deliver(model.Delivery{Tick: 9, Event: unknownPush{}})
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -83,7 +84,7 @@ type (
 // A delivery with no event is no push either: it is counted and logged as nil, and never panics the outbox.
 func TestADeliveryWithNoEventIsCountedAndLogged(t *testing.T) {
 	w := &watched{}
-	NewOutbox(w, w, slog.New(slog.DiscardHandler), NewEncoders()).Deliver(model.Delivery{Tick: 9})
+	NewOutbox(w, w, slog.New(slog.DiscardHandler), NewEncoders(wire.NewWelcomes())).Deliver(model.Delivery{Tick: 9})
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.sent != 0 || len(w.unencoded) != 1 || w.unencoded[0] != "nil" {

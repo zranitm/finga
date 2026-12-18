@@ -8,16 +8,22 @@ import (
 	hsocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
+	pushaccount "finga/internal/push/account"
+	pushworld "finga/internal/push/world"
+	"finga/internal/wire"
 )
 
 // allEncoders are the push encoders of every module's handler, as the wiring registers them.
 func allEncoders() *transport.Encoders {
-	enc := transport.NewEncoders()
-	for _, register := range []func(*transport.Encoders) error{haccount.Encoders, hitem.Encoders, hpvp.Encoders, hsocial.Encoders, hworld.Encoders} {
+	welcomes := wire.NewWelcomes()
+	pushaccount.Welcome(welcomes)
+	enc := transport.NewEncoders(welcomes)
+	for _, register := range []func(*transport.Encoders) error{hitem.Encoders, hpvp.Encoders, hsocial.Encoders, hworld.Encoders} {
 		if err := register(enc); err != nil {
 			panic(err) // a test's wiring, which no case of a test can recover
 		}
 	}
+	pushworld.Welcome(welcomes)
 	return enc
 }
 

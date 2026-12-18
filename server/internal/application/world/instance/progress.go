@@ -71,10 +71,13 @@ func (i *Instance) award(p *player, amount int64) {
 	p.derived = s.Derived
 	p.HP = p.derived.MaxHP
 	p.changed = true
-	p.private = append(p.private, model.LevelUp{
-		ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
-		HP: p.HP, MaxHP: p.derived.MaxHP, Sheet: s.Sheet,
-	})
+	i.only(
+		p,
+		i.deps.Push.LevelUp(model.LevelUp{
+			ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
+			HP: p.HP, MaxHP: p.derived.MaxHP, Sheet: s.Sheet,
+		}),
+	)
 	i.tellParty(p, i.m.ID, i.channel)
 	i.checkpoint(p)
 	i.grantFeats(p, func(w gamedata.FeatWhen) bool { return w.Level > 0 && w.Level <= p.Level })

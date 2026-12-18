@@ -93,7 +93,7 @@ func (i *Instance) leave(
 	yaw float32,
 	moved model.Player,
 	dest Dest,
-	first ...model.Event,
+	first ...any,
 ) {
 	i.breakTrade(p, model.TradeLeft) // while p is still here to be told, ahead of the map change
 	i.flush(p)

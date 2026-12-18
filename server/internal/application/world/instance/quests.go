@@ -321,7 +321,7 @@ func (i *Instance) tellQuestsOf(p *player) {
 			q.Progress = slices.Clone(q.Progress)
 			e.Quest = q
 		}
-		p.private = append(p.private, e)
+		i.only(p, i.deps.Push.QuestChanged(e))
 	}
 	clear(p.questChanges)
 }

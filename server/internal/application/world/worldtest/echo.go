@@ -63,3 +63,15 @@ func (Echo) TradeState(e model.TradeState) any { return e }
 
 // TradeEnded is the event itself.
 func (Echo) TradeEnded(e model.TradeEnded) any { return e }
+
+// LevelUp is the event itself.
+func (Echo) LevelUp(e model.LevelUp) any { return e }
+
+// StatsChanged is the event itself.
+func (Echo) StatsChanged(e model.StatsChanged) any { return e }
+
+// Promoted is the event itself.
+func (Echo) Promoted(e model.Promoted) any { return e }
+
+// QuestChanged is the event itself.
+func (Echo) QuestChanged(e model.QuestChanged) any { return e }

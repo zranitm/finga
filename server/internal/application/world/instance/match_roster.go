@@ -85,7 +85,10 @@ func (i *Instance) retime(p *player) {
 	s := i.stats(p)
 	p.derived = s.Derived
 	t := i.timersOf(p, i.now)
-	p.private = append(p.private, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t})
+	i.only(
+		p,
+		i.deps.Push.StatsChanged(model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t}),
+	)
 }
 
 // settleLeavers ends the match for the other side once a side has no one left on the map or every player of it has left, and closes it with no outcome when it expected players and none came; a match of bots alone runs. True when it ended.
@@ -247,7 +250,7 @@ func (i *Instance) goBack(p *player) {
 }
 
 // worldStats is the sheet, HP and timers of pl back on a world map, which replace the match's.
-func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
+func (i *Instance) worldStats(pl model.Player) any {
 	class, _ := i.data.Class(pl.Class)
 	now := i.now
 	s := StatsOf(
@@ -262,7 +265,9 @@ func (i *Instance) worldStats(pl model.Player) model.StatsChanged {
 	)
 	s.Sheet.Buffs = BuffViewsOf(pl.Timers, pl.ID, now)
 	t := pl.Timers.Clone()
-	return model.StatsChanged{Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t}
+	return i.deps.Push.StatsChanged(
+		model.StatsChanged{Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t},
+	)
 }
 
 // forfeit takes the player out of the match: before the outcome it's a loss, which ends a match whose side has no one left.

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"finga/internal/handler/transport"
+	"finga/internal/wire"
 )
 
 // A handler with only some of its three parts mounts only those, and the order handlers are listed in is the order of
@@ -35,7 +36,7 @@ func TestHandlersMountWhatEachHasInOrder(t *testing.T) {
 	if want := []string{"a-ws", "b-ws", "a-rest", "b-rest"}; !equal(order, want) {
 		t.Errorf("mounted %v, want %v", order, want)
 	}
-	if _, err := hs.NewEncoders(); !errors.Is(err, failA) || !errors.Is(err, failB) {
+	if _, err := hs.NewEncoders(wire.NewWelcomes()); !errors.Is(err, failA) || !errors.Is(err, failB) {
 		t.Errorf("encoder error = %v, want both failures", err)
 	}
 }

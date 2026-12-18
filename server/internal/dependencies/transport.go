@@ -16,6 +16,9 @@ import (
 	handlerworld "finga/internal/handler/world"
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
+	pushaccount "finga/internal/push/account"
+	pushworld "finga/internal/push/world"
+	"finga/internal/wire"
 	"finga/pkg/host"
 	"finga/pkg/ratelimit"
 	"finga/pkg/uuidv7"
@@ -131,10 +134,13 @@ func buildTransport(
 		handlersocial.Handler(mods.Social, sendFlow),
 		handlerworld.Handler(mods.World, errs),
 	}
-	encoders, err := handlers.NewEncoders()
+	welcomes := wire.NewWelcomes()
+	pushaccount.Welcome(welcomes)
+	encoders, err := handlers.NewEncoders(welcomes)
 	if err != nil {
 		return fmt.Errorf("push encoders: %w", err)
 	}
+	pushworld.Welcome(welcomes)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins:      public.CORSOrigins,
 		HelloTimeout: cfg.WS.HelloTimeout,

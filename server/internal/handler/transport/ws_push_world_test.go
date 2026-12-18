@@ -1,6 +1,7 @@
 package transport_test
 
 import (
+	pushworld "finga/internal/push/world"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -203,6 +204,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	framed := func(frame *world.Frame, r world.Recipient) world.Framed {
 		return world.Framed{Frame: frame, Recipient: r}
 	}
+	push := pushworld.New()
 	tests := []struct {
 		event any
 		want  proto.Message
@@ -502,8 +504,8 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				Sides: []*clientv1.MatchSide{{}, {}},
 			},
 		},
-		{levelUp, &clientv1.LevelUp{Character: wireCharacter}},
-		{world.Promoted(levelUp), &clientv1.Promoted{Character: wireCharacter}},
+		{push.LevelUp(levelUp), &clientv1.LevelUp{Character: wireCharacter}},
+		{push.Promoted(world.Promoted(levelUp)), &clientv1.Promoted{Character: wireCharacter}},
 		{
 			world.Chat{Sender: p1, SenderName: "Robin", Text: "hi"},
 			&clientv1.ChatMessage{
@@ -514,19 +516,19 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.StatsChanged{Sheet: &worldSheet, HP: 50, MaxHP: 135},
+			push.StatsChanged(world.StatsChanged{Sheet: &worldSheet, HP: 50, MaxHP: 135}),
 			&clientv1.StatsChanged{Sheet: wireWorldSheet(), Hp: 50, MaxHp: 135},
 		},
 		{
-			world.StatsChanged{HP: 50, MaxHP: 135},
+			push.StatsChanged(world.StatsChanged{HP: 50, MaxHP: 135}),
 			&clientv1.StatsChanged{Hp: 50, MaxHp: 135},
 		}, // regen: the sheet stays unset, not zeroed
 		{
-			world.QuestChanged{
+			push.QuestChanged(world.QuestChanged{
 				ID:     "a",
 				Change: world.QuestProgressed,
 				Quest:  world.Quest{Status: world.QuestActive, Progress: []int{2, 0}, TimesFinished: 3},
-			},
+			}),
 			&clientv1.QuestChanged{
 				Change: clientv1.QuestChange_QUEST_CHANGE_PROGRESSED,
 				Quest: &clientv1.QuestState{
@@ -538,7 +540,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			world.QuestChanged{ID: "a", Change: world.QuestAbandoned},
+			push.QuestChanged(world.QuestChanged{ID: "a", Change: world.QuestAbandoned}),
 			&clientv1.QuestChanged{
 				Change: clientv1.QuestChange_QUEST_CHANGE_ABANDONED,
 				Quest:  &clientv1.QuestState{QuestId: "a"},
