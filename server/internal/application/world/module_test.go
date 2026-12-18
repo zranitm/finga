@@ -19,6 +19,7 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	game "finga/internal/application/world/world"
+	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/kernel"
@@ -210,6 +211,7 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 		Logger:       slog.New(slog.DiscardHandler),
 		SaveObserver: idle{},
 		Channels:     idle{},
+		Push:         worldtest.Echo{},
 	}, game.Tuning{TickInterval: tick, CheckpointInterval: time.Minute, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 150, ChannelIdle: 5 * time.Minute})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	var running sync.WaitGroup // the world module's three tasks

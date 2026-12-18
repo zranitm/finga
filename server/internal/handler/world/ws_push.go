@@ -4,7 +4,6 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strconv"
 	"time"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -33,10 +32,7 @@ func Encoders(e *transport.Encoders) error {
 	frames := newFrames()
 	return errors.Join(
 		e.Encode(func(p world.ArenaBar) any { return arenaBar(p) }),
-		e.Encode(func(p world.AttackUsed) any { return attackUsed(p) }),
 		e.Encode(func(p world.Chat) any { return chat(p) }),
-		e.Encode(func(p world.Died) any { return died(p) }),
-		e.Encode(func(p world.ExpGained) any { return expGained(p) }),
 		e.Encode(func(p world.WalletChanged) any { return walletChanged(p) }),
 		e.Encode(func(p world.Enhanced) any { return enhanced(p) }),
 		e.Encode(func(p world.MarketSold) any { return marketSold(p) }),
@@ -53,14 +49,11 @@ func Encoders(e *transport.Encoders) error {
 		e.Encode(func(p world.LevelUp) any { return levelUp(p) }),
 		e.Encode(func(p world.Loot) any { return loot(p) }),
 		e.Encode(func(p world.MatchState) any { return matchState(p) }),
-		e.Encode(func(p world.MobAttacked) any { return mobAttacked(p) }),
 		e.Encode(func(p world.NpcDialog) any { return npcDialog(p) }),
 		e.Encode(func(p world.PartySpots) any { return partySpots(p) }),
 		e.Encode(func(p world.PiecesAdded) any { return piecesAdded(p) }),
 		e.Encode(func(p world.Promoted) any { return promoted(p) }),
 		e.Encode(func(p world.QuestChanged) any { return questChanged(p) }),
-		e.Encode(func(p world.Respawned) any { return respawned(p) }),
-		e.Encode(func(p world.SkillUsed) any { return skillUsed(p) }),
 		e.Encode(func(p world.Snapshot) any { return snapshot(p) }),
 		e.Encode(func(p world.StatsChanged) any { return statsChanged(p) }),
 		e.Encode(func(p world.Teleport) any { return teleport(p) }),
@@ -450,22 +443,6 @@ var questChanges = map[world.QuestChange]clientv1.QuestChange{
 	world.QuestAbandoned:  clientv1.QuestChange_QUEST_CHANGE_ABANDONED,
 }
 
-// lockRef is a lock as the client names it, empty for none.
-func lockRef(r world.EntityRef) string {
-	if r == (world.EntityRef{}) {
-		return ""
-	}
-	return entityRef(r)
-}
-
-// entityRef is how the client names a player or a mob: p:<character id> or m:<mob id>.
-func entityRef(r world.EntityRef) string {
-	if r.IsMob() {
-		return "m:" + strconv.FormatUint(r.Mob, 10)
-	}
-	return "p:" + r.Player.String()
-}
-
 // bossState is a field boss up or beaten on the wire; nil for neither.
 func bossState(up *world.FieldBoss, down *world.FieldBossGone) (*clientv1.FieldBoss, *clientv1.FieldBossGone) {
 	var u *clientv1.FieldBoss
@@ -732,14 +709,6 @@ func matchState(st world.MatchState) *clientv1.MatchState {
 
 func arenaBar(p world.ArenaBar) *clientv1.ArenaBar { return &clientv1.ArenaBar{SkillBar: p.Bar} }
 
-func attackUsed(p world.AttackUsed) *clientv1.AttackUsed {
-	return &clientv1.AttackUsed{
-		Attacker:    p.Attacker.String(),
-		LengthTicks: uint32(p.Length),
-		Aim:         p.Aim,
-	} //nolint:gosec // lengths are small
-}
-
 func chat(p world.Chat) *clientv1.ChatMessage {
 	return &clientv1.ChatMessage{
 		Channel:    clientv1.ChatChannel_CHAT_CHANNEL_MAP,
@@ -747,14 +716,6 @@ func chat(p world.Chat) *clientv1.ChatMessage {
 		SenderName: p.SenderName,
 		Text:       p.Text,
 	}
-}
-
-func died(p world.Died) *clientv1.Died {
-	return &clientv1.Died{CharacterId: p.ID.String(), X: p.X, Y: p.Y, Z: p.Z}
-}
-
-func expGained(p world.ExpGained) *clientv1.ExpGained {
-	return &clientv1.ExpGained{Amount: p.Amount, Exp: p.Exp}
 }
 
 func walletChanged(p world.WalletChanged) *clientv1.WalletChanged {
@@ -816,17 +777,6 @@ func loot(p world.Loot) *clientv1.Loot {
 	} //nolint:gosec // pouch IDs count up within one map instance
 }
 
-func mobAttacked(p world.MobAttacked) *clientv1.MobAttacked {
-	return &clientv1.MobAttacked{
-		Mob:    uint32(p.Mob),
-		Attack: uint32(p.Attack),
-		ToX:    p.ToX,
-		Yaw:    p.Yaw,
-		ToY:    p.ToY,
-		ToZ:    p.ToZ,
-	} //nolint:gosec // small: mob IDs and attack indexes
-}
-
 func partySpots(p world.PartySpots) *clientv1.PartySpots {
 	spots := make([]*clientv1.PartySpot, len(p.Spots))
 	for k, s := range p.Spots {
@@ -849,29 +799,6 @@ func promoted(p world.Promoted) *clientv1.Promoted {
 
 func questChanged(p world.QuestChanged) *clientv1.QuestChanged {
 	return &clientv1.QuestChanged{Change: questChanges[p.Change], Quest: questProto(p.ID, p.Quest)}
-}
-
-func respawned(p world.Respawned) *clientv1.Respawned {
-	return &clientv1.Respawned{
-		CharacterId: p.ID.String(),
-		MapId:       p.MapID,
-		X:           p.X,
-		Y:           p.Y,
-		Hp:          int32(p.HP),
-		Z:           p.Z,
-		Yaw:         p.Yaw,
-	}
-}
-
-func skillUsed(p world.SkillUsed) *clientv1.SkillUsed {
-	return &clientv1.SkillUsed{
-		Caster: p.Caster.String(),
-		Skill:  p.Skill,
-		Stage:  int32(p.Stage),
-		Trait:  p.Trait,
-		Aim:    p.Aim,
-		Target: lockRef(p.Target),
-	} //nolint:gosec // a stage is small
 }
 
 func snapshot(p world.Snapshot) *clientv1.Snapshot {

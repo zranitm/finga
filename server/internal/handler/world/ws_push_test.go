@@ -154,7 +154,6 @@ func sheetMatch(m copytest.Match, from, to string) copytest.Match {
 
 // Each world event reaches the client as its message, with every value the world sent where the wire's own name for it says, but those the wire leaves out.
 func TestEveryWorldEventKeepsItsValues(t *testing.T) {
-	const lock = "a lock names a player or a mob, or none: TestASkillsLockNamesItsMobOrNothing"
 	levelUpRows := func(from string) copytest.Match {
 		m := sheetMatch(match(), "Sheet", "Sheet")
 		m.Computed["Energy"] = "a level-up's energy comes with the frames"
@@ -194,17 +193,6 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			m.Renames["Bar"] = "SkillBar"
 			return named[world.ArenaBar, clientv1.ArenaBar](m).Diff(arenaBar)
 		},
-		"Died": func() []string {
-			m := match()
-			m.Renames["ID"] = "CharacterId"
-			return named[world.Died, clientv1.Died](m).Diff(died)
-		},
-		"Respawned": func() []string {
-			m := match()
-			m.Renames["ID"] = "CharacterId"
-			return named[world.Respawned, clientv1.Respawned](m).Diff(respawned)
-		},
-		"ExpGained": func() []string { return named[world.ExpGained, clientv1.ExpGained](match()).Diff(expGained) },
 		"WalletChanged": func() []string {
 			m := match()
 			m.Renames["Balance"] = "Gold"
@@ -264,19 +252,6 @@ func TestEveryWorldEventKeepsItsValues(t *testing.T) {
 			with(m.Skip, map[string]string{"Battle": battle, "Score": battle, "Points": battle, "Wins": battle})
 			with(m.Computed, map[string]string{"Score": battle, "Points.Id": battle, "Points.Holder": battle, "Points.Progress": battle, "Points.Contested": battle, "Wins": battle})
 			return named[world.MatchState, clientv1.MatchState](m).Diff(matchState)
-		},
-		"SkillUsed": func() []string {
-			m := match()
-			m.Skip["Target.Player"], m.Skip["Target.Mob"], m.Computed["Target"] = lock, lock, lock
-			return named[world.SkillUsed, clientv1.SkillUsed](m).Diff(skillUsed)
-		},
-		"AttackUsed": func() []string {
-			m := match()
-			m.Renames["Length"] = "LengthTicks"
-			return named[world.AttackUsed, clientv1.AttackUsed](m).Diff(attackUsed)
-		},
-		"MobAttacked": func() []string {
-			return named[world.MobAttacked, clientv1.MobAttacked](match()).Diff(mobAttacked)
 		},
 		"FieldBoss": func() []string {
 			m := match()
@@ -461,23 +436,6 @@ func TestAnItemNamesTheSlotItSitsIn(t *testing.T) {
 func TestAWorldChatLineIsAMapLine(t *testing.T) {
 	if got := chat(world.Chat{Text: "hi"}); got.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP {
 		t.Fatalf("became %+v", got)
-	}
-}
-
-// A skill's lock names its player, else its mob, and no lock stays none rather than mob 0.
-func TestASkillsLockNamesItsMobOrNothing(t *testing.T) {
-	player := kernel.NewCharacterID()
-	for _, c := range []struct {
-		lock world.EntityRef
-		want string
-	}{
-		{world.EntityRef{}, ""},
-		{world.EntityRef{Mob: 7}, "m:7"},
-		{world.EntityRef{Player: player}, "p:" + player.String()},
-	} {
-		if got := skillUsed(world.SkillUsed{Caster: player, Skill: "strike", Target: c.lock}).Target; got != c.want {
-			t.Errorf("lock %+v went out as %q, want %q", c.lock, got, c.want)
-		}
 	}
 }
 

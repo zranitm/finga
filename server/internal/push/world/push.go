@@ -22,6 +22,24 @@ func (Push) Damage(p world.Damage) any { return damage(p) }
 // AreaEntered is the area a player stepped into, and its field boss.
 func (Push) AreaEntered(p world.AreaEntered) any { return areaEntered(p) }
 
+// AttackUsed is a basic attack starting, as those near it see it.
+func (Push) AttackUsed(p world.AttackUsed) any { return attackUsed(p) }
+
+// SkillUsed is a skill starting, with its stage and the lock it aims at.
+func (Push) SkillUsed(p world.SkillUsed) any { return skillUsed(p) }
+
+// MobAttacked is a mob's attack starting, where it will land.
+func (Push) MobAttacked(p world.MobAttacked) any { return mobAttacked(p) }
+
+// Died is a player falling.
+func (Push) Died(p world.Died) any { return died(p) }
+
+// Respawned is a player standing up again, where they stand.
+func (Push) Respawned(p world.Respawned) any { return respawned(p) }
+
+// ExpGained is the experience a player gained or lost, and the total.
+func (Push) ExpGained(p world.ExpGained) any { return expGained(p) }
+
 func areaEntered(p world.AreaEntered) *clientv1.AreaEntered {
 	up, down := bossState(p.FieldBoss, p.FieldBossGone)
 	return &clientv1.AreaEntered{Area: p.Area, FieldBoss: up, FieldBossGone: down}
@@ -64,4 +82,62 @@ func bossState(up *world.FieldBoss, down *world.FieldBossGone) (*clientv1.FieldB
 		} //nolint:gosec // mob IDs are small
 	}
 	return u, d
+}
+
+func attackUsed(p world.AttackUsed) *clientv1.AttackUsed {
+	return &clientv1.AttackUsed{
+		Attacker:    p.Attacker.String(),
+		LengthTicks: uint32(p.Length),
+		Aim:         p.Aim,
+	} //nolint:gosec // lengths are small
+}
+
+func died(p world.Died) *clientv1.Died {
+	return &clientv1.Died{CharacterId: p.ID.String(), X: p.X, Y: p.Y, Z: p.Z}
+}
+
+func expGained(p world.ExpGained) *clientv1.ExpGained {
+	return &clientv1.ExpGained{Amount: p.Amount, Exp: p.Exp}
+}
+
+func mobAttacked(p world.MobAttacked) *clientv1.MobAttacked {
+	return &clientv1.MobAttacked{
+		Mob:    uint32(p.Mob),
+		Attack: uint32(p.Attack),
+		ToX:    p.ToX,
+		Yaw:    p.Yaw,
+		ToY:    p.ToY,
+		ToZ:    p.ToZ,
+	} //nolint:gosec // small: mob IDs and attack indexes
+}
+
+func respawned(p world.Respawned) *clientv1.Respawned {
+	return &clientv1.Respawned{
+		CharacterId: p.ID.String(),
+		MapId:       p.MapID,
+		X:           p.X,
+		Y:           p.Y,
+		Hp:          int32(p.HP),
+		Z:           p.Z,
+		Yaw:         p.Yaw,
+	}
+}
+
+func skillUsed(p world.SkillUsed) *clientv1.SkillUsed {
+	return &clientv1.SkillUsed{
+		Caster: p.Caster.String(),
+		Skill:  p.Skill,
+		Stage:  int32(p.Stage),
+		Trait:  p.Trait,
+		Aim:    p.Aim,
+		Target: lockRef(p.Target),
+	} //nolint:gosec // a stage is small
+}
+
+// lockRef is a lock as the client names it, empty for none.
+func lockRef(r world.EntityRef) string {
+	if r == (world.EntityRef{}) {
+		return ""
+	}
+	return entityRef(r)
 }

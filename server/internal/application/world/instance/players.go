@@ -585,9 +585,9 @@ func (i *Instance) checkpointOn(p *player, mapID string) {
 		Waypoints: p.Waypoints.Clone(),
 	}
 	if p.dead { // the respawn it is owed, where it would get up; the death penalty is already taken
-		town, up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
-		at := standOn(town, i.params, up.X, 0, up.Z, float32(yaw))
-		cp.MapID, cp.X, cp.Y, cp.Z, cp.Yaw, cp.HP = town.ID, at.X, at.Y, at.Z, float32(yaw), RespawnHP(p.derived.MaxHP)
+		up, yaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
+		at := standOn(i.m, i.params, up.X, 0, up.Z, float32(yaw))
+		cp.MapID, cp.X, cp.Y, cp.Z, cp.Yaw, cp.HP = i.m.ID, at.X, at.Y, at.Z, float32(yaw), RespawnHP(p.derived.MaxHP)
 	}
 	i.saves.Put(cp)
 }

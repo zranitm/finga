@@ -539,42 +539,6 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				Sides: []*clientv1.MatchSide{{}, {}},
 			},
 		},
-		{world.Died{ID: p1, X: 1, Y: 2, Z: 3}, &clientv1.Died{CharacterId: p1.String(), X: 1, Y: 2, Z: 3}},
-		{
-			world.SkillUsed{
-				Caster: p1,
-				Skill:  "strike",
-				Stage:  2,
-				Trait:  "concussion",
-				Aim:    -1.5,
-				Target: world.EntityRef{Mob: 7},
-			},
-			&clientv1.SkillUsed{
-				Caster: p1.String(),
-				Skill:  "strike",
-				Stage:  2,
-				Trait:  "concussion",
-				Aim:    -1.5,
-				Target: "m:7",
-			},
-		},
-		{
-			world.SkillUsed{Caster: p1, Skill: "war_cry"},
-			&clientv1.SkillUsed{Caster: p1.String(), Skill: "war_cry"},
-		}, // no lock: no ref, not m:0
-		{
-			world.AttackUsed{Attacker: p1, Length: 18, Aim: 1.5},
-			&clientv1.AttackUsed{Attacker: p1.String(), LengthTicks: 18, Aim: 1.5},
-		},
-		{
-			world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25},
-			&clientv1.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25},
-		},
-		{
-			world.Respawned{ID: p1, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102},
-			&clientv1.Respawned{CharacterId: p1.String(), MapId: "town", X: 13, Z: 2, Yaw: 1.5, Hp: 102},
-		},
-		{world.ExpGained{Amount: 5, Exp: 15}, &clientv1.ExpGained{Amount: 5, Exp: 15}},
 		{levelUp, &clientv1.LevelUp{Character: wireCharacter}},
 		{world.Promoted(levelUp), &clientv1.Promoted{Character: wireCharacter}},
 		{

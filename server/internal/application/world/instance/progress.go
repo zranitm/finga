@@ -61,7 +61,7 @@ func (i *Instance) award(p *player, amount int64) {
 	}
 	a := progression.AwardExp(i.data, progression.Progress{Level: p.Level, Exp: p.Exp}, amount)
 	p.Level, p.Exp = a.Progress.Level, a.Progress.Exp
-	p.private = append(p.private, model.ExpGained{Amount: amount, Exp: p.Exp})
+	i.only(p, i.deps.Push.ExpGained(model.ExpGained{Amount: amount, Exp: p.Exp}))
 	if a.LevelsGained == 0 {
 		return
 	}

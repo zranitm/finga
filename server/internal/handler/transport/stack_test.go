@@ -921,20 +921,20 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		if d := c.expect("Damage").Data.(*clientv1.Damage); d.Source != "m:7" || !d.Miss {
 			t.Fatalf("damage %+v", d)
 		}
-		h.world.push(aylaID, 7, world.SkillUsed{Caster: aylaID, Skill: "strike", Stage: 1, Aim: -1.5})
+		h.world.push(aylaID, 7, &clientv1.SkillUsed{Caster: aylaID.String(), Skill: "strike", Stage: 1, Aim: -1.5})
 		if u := c.expect("SkillUsed").Data.(*clientv1.SkillUsed); u.GetCaster() != aylaID.String() ||
 			u.GetSkill() != "strike" ||
 			u.GetStage() != 1 ||
 			u.GetAim() != -1.5 {
 			t.Fatalf("skill used %+v", u)
 		}
-		h.world.push(aylaID, 7, world.AttackUsed{Attacker: aylaID, Length: 18, Aim: 1.5})
+		h.world.push(aylaID, 7, &clientv1.AttackUsed{Attacker: aylaID.String(), LengthTicks: 18, Aim: 1.5})
 		if a := c.expect("AttackUsed").Data.(*clientv1.AttackUsed); a.GetAttacker() != aylaID.String() ||
 			a.GetAim() != 1.5 ||
 			a.GetLengthTicks() != 18 {
 			t.Fatalf("attack used %+v", a)
 		}
-		h.world.push(aylaID, 7, world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25})
+		h.world.push(aylaID, 7, &clientv1.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25})
 		if a := c.expect("MobAttacked").Data.(*clientv1.MobAttacked); a.GetMob() != 7 || a.GetAttack() != 1 ||
 			a.GetYaw() != -1.5 ||
 			a.GetToX() != 13.625 ||
@@ -959,15 +959,19 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 			g.GetBackInMs() != 300000 {
 			t.Fatalf("field boss gone %+v", g)
 		}
-		h.world.push(aylaID, 7, world.Died{ID: aylaID, X: 1, Y: 2})
+		h.world.push(aylaID, 7, &clientv1.Died{CharacterId: aylaID.String(), X: 1, Y: 2})
 		if d := c.expect("Died").Data.(*clientv1.Died); d.GetCharacterId() != aylaID.String() || d.X != 1 {
 			t.Fatalf("died %+v", d)
 		}
-		h.world.push(aylaID, 8, world.Respawned{ID: aylaID, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102})
+		h.world.push(
+			aylaID,
+			8,
+			&clientv1.Respawned{CharacterId: aylaID.String(), MapId: "town", X: 13, Z: 2, Yaw: 1.5, Hp: 102},
+		)
 		if r := c.expect("Respawned").Data.(*clientv1.Respawned); r.GetMapId() != "town" || r.GetHp() != 102 {
 			t.Fatalf("respawned %+v", r)
 		}
-		h.world.push(aylaID, 9, world.ExpGained{Amount: 5, Exp: 15})
+		h.world.push(aylaID, 9, &clientv1.ExpGained{Amount: 5, Exp: 15})
 		if e := c.expect("ExpGained").Data.(*clientv1.ExpGained); e.Amount != 5 || e.Exp != 15 {
 			t.Fatalf("exp %+v", e)
 		}

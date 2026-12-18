@@ -642,19 +642,18 @@ func (i *Instance) heard() []place {
 			out[k] = place{anywhere: true}
 			continue
 		}
-		switch e := e.(type) {
-		case raised:
-			if e.near {
-				out[k] = place{source: n.cellOf(e.src), target: n.cellOf(e.tgt)}
-			} else {
-				out[k] = place{anywhere: true}
-			}
-		case model.SkillUsed:
-			out[k] = place{source: n.cellOf(model.EntityRef{Player: e.Caster}), target: n.cellOf(e.Target)}
-		case model.AttackUsed:
-			out[k] = place{source: n.cellOf(model.EntityRef{Player: e.Attacker}), target: -1}
-		case model.MobAttacked:
-			out[k] = place{source: n.cellOf(model.EntityRef{Mob: e.Mob}), target: n.of(e.ToX, e.ToZ)}
+		r, ok := e.(raised)
+		if !ok {
+			out[k] = place{anywhere: true}
+			continue
+		}
+		switch r.heard {
+		case heardAtEnds:
+			out[k] = place{source: n.cellOf(r.src), target: n.cellOf(r.tgt)}
+		case heardAtSource:
+			out[k] = place{source: n.cellOf(r.src), target: -1}
+		case heardAtSourceAndPoint:
+			out[k] = place{source: n.cellOf(r.src), target: n.of(r.to[0], r.to[1])}
 		default:
 			out[k] = place{anywhere: true}
 		}

@@ -74,9 +74,9 @@ func (i *Instance) resolveAttacks() {
 		a, power := p.class.Attack, model.PlayerAttacker(p.derived, p.class.Attack.Damage)
 		length := model.TicksIn(a.Length, i.tuning.TickInterval)
 		p.aimAt(p.attackAim)
-		i.events = append(
-			i.events,
-			model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim},
+		i.atSource(
+			model.EntityRef{Player: p.ID},
+			i.deps.Push.AttackUsed(model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim}),
 		) // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
 		i.seenStarting(
 			p,
@@ -114,7 +114,10 @@ func (i *Instance) plunged(p *player) {
 	t := gamedata.Timing{Length: rules.After, Cancel: a.Cancel, Ready: a.Ready}
 	shape := gamedata.Shape{Kind: gamedata.AreaShape, Radius: rules.Radius}
 	power := model.PlayerAttacker(p.derived, a.Damage).Times(rules.Damage)
-	i.events = append(i.events, model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim})
+	i.atSource(
+		model.EntityRef{Player: p.ID},
+		i.deps.Push.AttackUsed(model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim}),
+	)
 	i.seenStarting(p, i.tick, length, t, false, true, shape, model.EntityRef{}, gamedata.Move{})
 	i.begin(p, attackAction, i.tick, length, t, true, func() {
 		if i.strike(
@@ -274,14 +277,14 @@ func (i *Instance) die(p *player) {
 	i.breakTrade(p, model.TradeDied)
 	progress := progression.DeathPenalty(i.data, progression.Progress{Level: p.Level, Exp: p.Exp})
 	if progress.Exp != p.Exp {
-		p.private = append(p.private, model.ExpGained{Amount: progress.Exp - p.Exp, Exp: progress.Exp})
+		i.only(p, i.deps.Push.ExpGained(model.ExpGained{Amount: progress.Exp - p.Exp, Exp: progress.Exp}))
 	}
 	p.Exp = progress.Exp
 	p.changed = true
-	i.events = append(i.events, model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
+	i.everyone(i.deps.Push.Died(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z}))
 }
 
-// deathsAndRespawns revives the dead at the town spawn, handing off those on another map; a battle's downed get up in their base.
+// deathsAndRespawns revives the dead beside the nearest waypoint, or at the spawn; a battle's downed get up in their base.
 func (i *Instance) deathsAndRespawns() {
 	for _, id := range slices.Clone(i.order) {
 		p := i.players[id]
@@ -294,23 +297,23 @@ func (i *Instance) deathsAndRespawns() {
 		p.dead = false
 		p.HP = RespawnHP(p.derived.MaxHP)
 		p.changed = true
-		town, up, upYaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
+		up, upYaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
 		yaw := float32(upYaw)
-		if town == i.m { // a region revives its own dead
-			p.state = i.standing(up.X, 0, up.Z, yaw)
-			i.events = append(
-				i.events,
-				model.Respawned{ID: p.ID, MapID: i.m.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z, HP: p.HP, Yaw: yaw},
-			)
-			i.tellParty(p, i.m.ID, i.channel)
-			p.moved = true
-			continue
-		}
-		// The player leaves before the broadcast, so tell them directly.
-		at := standOn(town, i.params, up.X, 0, up.Z, yaw)
-		respawned := model.Respawned{ID: p.ID, MapID: town.ID, X: at.X, Y: at.Y, Z: at.Z, HP: p.HP, Yaw: yaw}
-		i.events = append(i.events, respawned)
-		p.sink.Send(i.tick, respawned)
-		i.handOff(p, town, at.X, at.Z, yaw)
+		p.state = i.standing(up.X, 0, up.Z, yaw)
+		i.everyone(
+			i.deps.Push.Respawned(
+				model.Respawned{
+					ID:    p.ID,
+					MapID: i.m.ID,
+					X:     p.state.X,
+					Y:     p.state.Y,
+					Z:     p.state.Z,
+					HP:    p.HP,
+					Yaw:   yaw,
+				},
+			),
+		)
+		i.tellParty(p, i.m.ID, i.channel)
+		p.moved = true
 	}
 }

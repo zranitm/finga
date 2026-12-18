@@ -185,15 +185,15 @@ func (d *Data) Waypoint(id string) (*Map, Waypoint, bool) {
 	return m, m.Waypoints[at.w], true
 }
 
-// GetUp is where one who died at (x, z) on m gets up, the map and the way they face: beside a region's nearest waypoint in a straight line, found or not, its towns each holding one.
-func (d *Data) GetUp(m *Map, x, z float64) (*Map, Point, float64) {
+// GetUp is where one who died at (x, z) on m gets up and the way they face: beside a region's nearest waypoint in a straight line, found or not, its towns each holding one.
+func (d *Data) GetUp(m *Map, x, z float64) (Point, float64) {
 	at, yaw, best := m.PlayerSpawn, m.SpawnYaw, math.Inf(1)
 	for _, w := range m.Waypoints {
 		if far := math.Hypot(w.At.X-x, w.At.Z-z); far < best {
 			at, yaw, best = w.Arrive, w.Yaw, far
 		}
 	}
-	return m, at, yaw
+	return at, yaw
 }
 
 // StartTown is the region new characters start in: the one map with the property start.
