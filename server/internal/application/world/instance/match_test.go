@@ -185,7 +185,8 @@ func TestAForfeitLosesAndGoesBack(t *testing.T) {
 			worldtest.Options{Results: results, Transfer: moves},
 		)
 		defer stop()
-		if err := inst.Join(context.Background(), ayla, &worldtest.Sink{}); err != nil {
+		as := &worldtest.Sink{}
+		if err := inst.Join(context.Background(), ayla, as); err != nil {
 			t.Fatal(err)
 		}
 		sleep(worldtest.TickInterval)
@@ -193,6 +194,10 @@ func TestAForfeitLosesAndGoesBack(t *testing.T) {
 			t.Fatal(err)
 		}
 		sleep(worldtest.TickInterval)
+		if c := as.Of[model.StatsChanged](); len(c) == 0 || c[len(c)-1].HP != 150 || c[len(c)-1].Sheet == nil ||
+			c[len(c)-1].Timers == nil {
+			t.Fatalf("Ayla was told %+v on the way back; want her HP 150, her sheet and her timers", c)
+		}
 		got := results.All()
 		if len(got) != 1 || got[0].Winner != 2 || !got[0].Sides[0][0].Left {
 			t.Fatalf("outcomes %+v, want the bot's, Ayla gone", got)
