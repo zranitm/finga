@@ -65,7 +65,14 @@ func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
 		}
 
-		rest := e.Group("/api", trace, measure, withErrors(d.Errors), requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
+		rest := e.Group(
+			"/api",
+			trace,
+			measure,
+			withErrors(d.Errors),
+			requestLog(d.Logger, d.Panics),
+			cors(d.CORSOrigins),
+		)
 		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 		for _, add := range modules {
 			add(REST{Public: rest, Authed: authed})

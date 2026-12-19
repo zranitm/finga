@@ -810,7 +810,11 @@ func TestEachCommandIsMeasuredByItsTypeAndCode(t *testing.T) {
 		}})
 		c.expect("Response")
 		synctest.Wait()
-		want := []string{"Hello OK", "PartyLeave " + pubOf(kernel.ErrNoParty).Name, "InventoryDiscard " + transport.Internal.Name}
+		want := []string{
+			"Hello OK",
+			"PartyLeave " + pubOf(kernel.ErrNoParty).Name,
+			"InventoryDiscard " + transport.Internal.Name,
+		}
 		if got := h.obs.commandsEnded(); !slices.Equal(got, want) {
 			t.Fatalf("commands ended %q, want %q", got, want)
 		}

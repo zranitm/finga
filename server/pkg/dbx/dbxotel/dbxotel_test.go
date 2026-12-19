@@ -29,11 +29,10 @@ func tracerOf(t *testing.T) (pgx.QueryTracer, trace.TracerProvider) {
 		t.Fatal(err)
 	}
 	dbxotel.WithTracing(tp)(cfg)
-	tracer, ok := cfg.ConnConfig.Tracer.(pgx.QueryTracer)
-	if !ok {
-		t.Fatalf("the pool's tracer is %T, not a query tracer", cfg.ConnConfig.Tracer)
+	if cfg.ConnConfig.Tracer == nil {
+		t.Fatal("the pool has no tracer")
 	}
-	return tracer, tp
+	return cfg.ConnConfig.Tracer, tp
 }
 
 // A query is a span only under a recording one: with no parent, or under a trace that was not kept, it starts nothing, so a query alone never begins a kept trace.
