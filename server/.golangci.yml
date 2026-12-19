@@ -244,7 +244,7 @@ linters:
               desc: the handlers hold no database
             - pkg: finga/pkg/pgtest
               desc: the handlers' tests need no database
-        # The players connected to this server sit on the protocol side, beside the transport and below it: they never import a handler, and only the protocol side imports them.
+        # The players connected to this server sit beside the transport and below it: they never import a handler, and only the transport, the handlers and the wiring import them.
         players-below-handlers:
           files: ["**/internal/players/**", "!$test"]
           deny:
@@ -254,9 +254,9 @@ linters:
           files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/players/**", "!**/internal/model/players/**"]
           deny:
             - pkg: finga/internal/players
-              desc: only the protocol side (the transport, the handlers and the wiring) and the players' own adapters import them
+              desc: only the transport, the handlers and the wiring, and the players' own adapters, import them
             - pkg: finga/internal/model/players
-              desc: only the protocol side and the players' own adapters import the players' model
+              desc: only the transport, the handlers, the push packages and the wiring, and the players' own adapters, import the players' model
         # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:

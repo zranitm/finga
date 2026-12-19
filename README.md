@@ -262,7 +262,7 @@ Compose and the deploy run that one binary:
 - **`account`** holds accounts and sessions. Its sessions stream tells the
   players which connections to close when a session ends.
 - **`players`** (`internal/players`) are the players connected to this server,
-  and the one code nothing calls, so it can call the modules over their adapters:
+  and the one package nothing calls, so it can call the modules over their adapters:
   the Hello's join, the Welcome, the registry of live connections, the routing of
   the modules' streams to them, the session check and the drain. It checks tokens
   through its own session ports, served by its adapter over the account module.
