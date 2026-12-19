@@ -20,6 +20,8 @@ import (
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/transient"
+	"finga/pkg/observability/logger"
+	"finga/pkg/observability/metrics"
 	"finga/test/e2etest"
 )
 
@@ -71,9 +73,21 @@ func (f *flakyItems) goldKeys() []string {
 	return slices.Clone(f.golds)
 }
 
-// run is dependencies.Run over build.
+// run is Run with f's build in place of the game's.
 func (f *flakyItems) run(ctx context.Context, cfg config.Config, data *gamedata.Data) error {
-	return run(ctx, os.Stdout, cfg, data, f.build)
+	log, err := logger.New(os.Stdout, cfg.Log)
+	if err != nil {
+		return err
+	}
+	p, err := newProcess(cfg, log, metrics.NewRegistry())
+	if err != nil {
+		return err
+	}
+	defer p.close()
+	if err := f.build(ctx, p, cfg, data); err != nil {
+		return err
+	}
+	return p.run(ctx)
 }
 
 // build is the package's build, which it must keep matching, with the world granting through f.

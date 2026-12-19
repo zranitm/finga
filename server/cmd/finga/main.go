@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +12,7 @@ import (
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/model/gamedata/load"
+	"finga/pkg/observability/logger"
 )
 
 const service = "finga"
@@ -32,7 +32,7 @@ func untilSignalled(f func(ctx context.Context) int) int {
 	return f(ctx)
 }
 
-// start loads the configuration and the game data, once, and runs the game on them until ctx ends; what stops it before its logger exists goes to stderr.
+// start loads the configuration and the game data once and runs the game on them until ctx ends; what stops it before its logger exists goes to stderr.
 func start(ctx context.Context, stderr io.Writer) int {
 	cfg, err := config.Load[config.Config](config.Dir)
 	if err != nil {
@@ -44,10 +44,12 @@ func start(ctx context.Context, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, service+": invalid game data:", err)
 		return 1
 	}
-	if err := dependencies.Run(ctx, *cfg, data); err != nil {
-		if errors.Is(err, dependencies.ErrNoLogger) { // the rest of what stops it is logged
-			_, _ = fmt.Fprintln(stderr, service+":", err)
-		}
+	log, err := logger.New(os.Stdout, cfg.Log)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, service+": invalid log configuration:", err)
+		return 1
+	}
+	if err := dependencies.Run(ctx, log, *cfg, data); err != nil { // logged by Run
 		return 1
 	}
 	return 0
