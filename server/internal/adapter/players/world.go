@@ -40,7 +40,7 @@ func (w World) Join(
 ) (model.Joined, error) {
 	v, err := w.w.Join(ctx, node, account, world.Presence{Character: character, Conn: conn})
 	if err != nil {
-		return model.Joined{}, err
+		return model.Joined{}, wrap(err)
 	}
 	return model.Joined{
 		Player: model.Player{
@@ -61,12 +61,12 @@ func (w World) Join(
 
 // Leave removes the player if it joined through the presence's connection.
 func (w World) Leave(ctx context.Context, p model.Presence) error {
-	return w.w.Leave(ctx, presence(p))
+	return wrap(w.w.Leave(ctx, presence(p)))
 }
 
 // Drop is the presence's connection lost: a match holds the player's place a while; elsewhere it's a Leave.
 func (w World) Drop(ctx context.Context, p model.Presence) error {
-	return w.w.Drop(ctx, presence(p))
+	return wrap(w.w.Drop(ctx, presence(p)))
 }
 
 // FollowDeliveries follows this node's delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.
