@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -49,7 +50,14 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 			Data:  &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate},
 		},
 	)
-	added := p.Gather("Response", "InventoryChanged", "PiecesAdded") // the answer and what it changed come in any order
+	// The answer and what it changed come in any order; a feat's PiecesAdded may come too, and is not this command's.
+	added := p.GatherBy(func(m wsconn.Message) string {
+		if pa, ok := m.Data.(*clientv1.PiecesAdded); ok &&
+			slices.ContainsFunc(pa.GetPieces(), func(p *clientv1.AddedPiece) bool { return p.GetCause() == "feat" }) {
+			return ""
+		}
+		return m.Type
+	}, "Response", "InventoryChanged", "PiecesAdded")
 	if r := added["Response"]; r.ReqID != "w-1" || !r.Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("adding the piece: %+v", r)
 	}
@@ -58,8 +66,9 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 		t.Fatalf("adding took %+v, want one of the two", ic.Slots)
 	}
 	if pa := added["PiecesAdded"].Data.(*clientv1.PiecesAdded); len(pa.Pieces) != 1 ||
-		pa.Pieces[0].GetId() != "knight_plate" {
-		t.Fatalf("the piece told %+v, want the knight plate", pa)
+		pa.Pieces[0].GetId() != "knight_plate" ||
+		pa.Pieces[0].GetCause() != "item" {
+		t.Fatalf("the piece told %+v, want the knight plate, from the item", pa)
 	}
 	if r := ask(
 		"w-3",

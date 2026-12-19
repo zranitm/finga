@@ -1172,11 +1172,14 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 						},
 					},
 				)
-				r := c.expect("Response")
-				if r.ReqID != "r-1" || !r.Data.(*clientv1.Response).GetOk() {
+				got := c.expectEach(
+					"Response",
+					"InventoryChanged",
+				) // the answer and the item stream's push come in either order
+				if r := got["Response"]; r.ReqID != "r-1" || !r.Data.(*clientv1.Response).GetOk() {
 					t.Fatalf("response %+v", r)
 				}
-				ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
+				ic := got["InventoryChanged"].Data.(*clientv1.InventoryChanged)
 				if len(ic.Slots) != 2 || ic.Slots[0].Item != nil || ic.Slots[1].Slot != 3 ||
 					ic.Slots[1].GetItem().GetQuantity() != 5 ||
 					ic.Revision != 5 {
@@ -1240,10 +1243,11 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 						},
 					},
 				)
-				if r := c.expect("Response"); r.ReqID != "r-4" || !r.Data.(*clientv1.Response).GetOk() {
+				got := c.expectEach("Response", "InventoryChanged")
+				if r := got["Response"]; r.ReqID != "r-4" || !r.Data.(*clientv1.Response).GetOk() {
 					t.Fatalf("response %+v", r)
 				}
-				if ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 2 ||
+				if ic := got["InventoryChanged"].Data.(*clientv1.InventoryChanged); len(ic.Slots) != 2 ||
 					ic.Slots[0].Item != nil ||
 					ic.Slots[1].Item != nil ||
 					ic.Revision != 6 {
