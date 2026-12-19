@@ -498,6 +498,15 @@ func TestJoinFailures(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 	})
+	t.Run("a class the data lacks fails internal", func(t *testing.T) {
+		ghost := s.character("Ghost")
+		ghost.Class = "ghost"
+		s.chars.add(ghost)
+		_, err := s.world.Join(s.ctx, "gw-1", s.account, world.Presence{Character: ghost.ID, Conn: "c"})
+		if !errors.Is(err, kernel.ErrInternal) || !errors.Is(err, kernel.ErrClassUnavailable) {
+			t.Fatalf("err = %v, want internal with the cause kept", err)
+		}
+	})
 	t.Run("a character on a map that's gone starts on the start map", func(t *testing.T) {
 		lost := s.character("Lost")
 		lost.MapID = "limbo"

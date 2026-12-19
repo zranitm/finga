@@ -389,3 +389,32 @@ func TestTheExploredMapTravelsBothWays(t *testing.T) {
 		t.Fatal("a place never explored was found")
 	}
 }
+
+// A class the game data lacks is the world's own fault, so a character call refusing it fails internal, as the world's own join does; another rule stays its own.
+func TestACharacterRefusingTheClassFailsInternal(t *testing.T) {
+	id, account := kernel.NewCharacterID(), kernel.NewAccountID()
+	calls := map[string]func(*characterFake) error{
+		"Load": func(f *characterFake) error {
+			_, err := adapter.NewCharacters(f).Load(t.Context(), id, account)
+			return err
+		},
+		"SaveCheckpoint": func(f *characterFake) error {
+			return adapter.NewSaver(f).SaveCheckpoint(t.Context(), model.Checkpoint{ID: id})
+		},
+		"Explored": func(f *characterFake) error {
+			_, _, err := adapter.NewCharacters(f).Explored(t.Context(), id, "cave")
+			return err
+		},
+	}
+	for name, call := range calls {
+		t.Run(name, func(t *testing.T) {
+			err := call(&characterFake{err: kernel.ErrClassUnavailable})
+			if !errors.Is(err, kernel.ErrInternal) || !errors.Is(err, kernel.ErrClassUnavailable) {
+				t.Fatalf("class_unavailable came back %v, want internal with the cause kept", err)
+			}
+			if err := call(&characterFake{err: kernel.ErrCharacterNotFound}); errors.Is(err, kernel.ErrInternal) {
+				t.Fatalf("another rule came back %v", err)
+			}
+		})
+	}
+}
