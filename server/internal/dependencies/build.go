@@ -10,7 +10,7 @@ import (
 	handlerworld "finga/internal/handler/world"
 )
 
-// ErrorTable is every handler's rows: the one table that says what each of the modules' errors reads as, to the transport and to the facades' calls.
+// ErrorTable is every handler's rows: the one table that says what each of the modules' errors reads as, to the transport.
 func ErrorTable() (*transport.ErrorTable, error) {
 	return transport.NewErrorTable(
 		handleraccount.ErrorRows,
