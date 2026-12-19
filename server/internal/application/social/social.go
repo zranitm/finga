@@ -42,7 +42,7 @@ type parties interface {
 	) error
 	Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error
 	Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
-	PruneMembers(ctx context.Context, before time.Time, limit int) (int64, error)
+	PruneMembers(ctx context.Context, before time.Time) (int64, error)
 }
 
 // chat is the module's chat application, as the facade calls it.
@@ -68,9 +68,9 @@ func New(rec *panics.Recorder, data *gamedata.Data, store PartyStore) *Module {
 	}
 }
 
-// PruneMembers forgets at most limit members offline since before before and in no party, and reports how many.
-func (m *Module) PruneMembers(ctx context.Context, before time.Time, limit int) (int64, error) {
-	return m.parties.PruneMembers(ctx, before, limit)
+// PruneMembers forgets every member offline since before before and in no party, and reports how many.
+func (m *Module) PruneMembers(ctx context.Context, before time.Time) (int64, error) {
+	return m.parties.PruneMembers(ctx, before)
 }
 
 // Online records a character as connected through a node; one from an older join than theirs changes nothing.

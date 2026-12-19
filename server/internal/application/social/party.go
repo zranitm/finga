@@ -67,15 +67,12 @@ func (s *partyCases) Offline(ctx context.Context, id kernel.CharacterID, conn st
 	})
 }
 
-// PruneMembers forgets at most limit members offline since before before and in no party, and reports how many.
-func (s *partyCases) PruneMembers(ctx context.Context, before time.Time, limit int) (int64, error) {
+// PruneMembers forgets every member offline since before before and in no party, and reports how many.
+func (s *partyCases) PruneMembers(ctx context.Context, before time.Time) (int64, error) {
 	var n int64
 	err := s.update(ctx, func(tx PartyTx, _ *notes) error {
 		n = 0
 		for _, m := range tx.Members() {
-			if n == int64(limit) {
-				break
-			}
 			if m.Online || !m.OfflineAt.Before(before) {
 				continue
 			}

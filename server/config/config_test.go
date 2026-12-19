@@ -106,14 +106,6 @@ func TestTheDefaultsLoad(t *testing.T) {
 			ItemCalls:          config.ItemCalls{Workers: 8, BatchMax: 32},
 			Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 		},
-		Social: config.Social{
-			Members: config.Members{
-				Keep:       time.Hour,
-				PruneEvery: 5 * time.Minute,
-				PruneBatch: 1000,
-				PruneGap:   100 * time.Millisecond,
-			},
-		},
 	}
 	if !reflect.DeepEqual(*cfg, want) {
 		t.Fatalf("got  %+v\nwant %+v", *cfg, want)
@@ -267,18 +259,6 @@ func TestTheOutboxsUnpublishedTTLCanBeOff(t *testing.T) {
 			t.Setenv("FINGA_ITEM_OUTBOX_"+name, value)
 			if _, err := load(); (err == nil) != valid {
 				t.Fatalf("%s: %v", key, err)
-			}
-		})
-	}
-}
-
-// A node back within its 30 s grace re-registers its players from what social kept, so keep never drops below a few minutes.
-func TestMembersAreKeptAFewMinutesAtLeast(t *testing.T) {
-	for keep, valid := range map[string]bool{"30s": false, "4m": false, "5m": true, "1h": true} {
-		t.Run(keep, func(t *testing.T) {
-			t.Setenv("FINGA_SOCIAL_MEMBERS_KEEP", keep)
-			if _, err := load(); (err == nil) != valid {
-				t.Fatalf("keep %s: %v", keep, err)
 			}
 		})
 	}

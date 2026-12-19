@@ -65,7 +65,7 @@ func (f *fakeParties) Memberships(_ context.Context, visit func(model.PartyID, [
 	return f.record()
 }
 
-func (f *fakeParties) PruneMembers(context.Context, time.Time, int) (int64, error) { return 0, nil }
+func (f *fakeParties) PruneMembers(context.Context, time.Time) (int64, error) { return 0, nil }
 
 func (f *fakeParties) Of(_ context.Context, id kernel.CharacterID) (model.Party, bool, error) {
 	if id != ann {

@@ -193,7 +193,6 @@ func NewStackBuilt(t *testing.T, data string, run Run, edits ...func(*config.Con
 				ItemCalls:          config.ItemCalls{Workers: 2, BatchMax: 32},
 				Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 			},
-			Social: config.Social{Members: config.Members{Keep: time.Hour, PruneEvery: time.Hour, PruneBatch: 1000}},
 		},
 	}
 	for _, edit := range edits {
