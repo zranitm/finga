@@ -502,7 +502,7 @@ func TestJoinFailures(t *testing.T) {
 		ghost := s.character("Ghost")
 		ghost.Class = "ghost"
 		s.chars.add(ghost)
-		_, err := s.world.Join(s.ctx, "gw-1", s.account, world.Presence{Character: ghost.ID, Conn: "c"})
+		_, err := s.world.Join(s.ctx, s.account, world.Presence{Character: ghost.ID, Conn: "c"})
 		if !errors.Is(err, kernel.ErrInternal) || !errors.Is(err, kernel.ErrClassUnavailable) {
 			t.Fatalf("err = %v, want internal with the cause kept", err)
 		}
