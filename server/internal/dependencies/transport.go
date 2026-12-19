@@ -65,8 +65,7 @@ func buildTransport(
 	if err != nil {
 		return nil, err
 	}
-	entries := transport.NewEntries()
-	p.TraceRoots(func(span string) bool { return transport.HTTPEntryPoint(span) || entries.Point(span) })
+	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
 	online, err := metricsaccount.New(p.Registry())
 	if err != nil {
@@ -152,7 +151,6 @@ func buildTransport(
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),
-		Entries:      entries,
 	}, handlers.Routes()...)
 	if err != nil {
 		return nil, fmt.Errorf("websocket routes: %w", err)

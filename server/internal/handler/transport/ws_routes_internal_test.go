@@ -100,7 +100,7 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 		}
 	}
 	for name, p := range map[string]Route{
-		"a command": {Queue: Commands, Limit: LimitAttack, Traces: true},
+		"a command": {Queue: Commands, Limit: LimitAttack},
 		"an action": {Queue: Actions, Limit: LimitAttack},
 	} {
 		if _, err := NewReceiver(nil, opts, route("Attack", p)); err != nil {
@@ -112,27 +112,21 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 	}
 }
 
-// The commands whose traces are kept are the routes that say so, and no others.
-func TestTheSampledRoutesAreTheEntryPoints(t *testing.T) {
-	entries := NewEntries()
-	opts := ReceiveOptions{
-		Logger:  slog.New(slog.DiscardHandler),
-		Traces:  noop.NewTracerProvider(),
-		Limits:  map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
-		Entries: entries,
-	}
-	noop1 := func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }
-	noop2 := func(*Context, *clientv1.Input) (*clientv1.Response, error) { return nil, nil }
-	_, err := NewReceiver(nil, opts, func(r *Receiver) {
-		r.Handle("Attack", noop1, Route{Queue: Commands, Limit: LimitAttack, Traces: true})
-		r.Handle("Input", noop2, Route{Queue: Commands, Limit: LimitAttack})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !entries.Point("ws.Attack") || entries.Point("ws.Input") || entries.Point("Attack") ||
-		entries.Point("ws.Hello") {
-		t.Error("the entry points are not the sampled routes")
+// A trace starts at an /api route and at a command's ws.<Type> span, and nowhere else.
+func TestEntryPointIsTheAPIAndTheCommands(t *testing.T) {
+	for span, want := range map[string]bool{
+		"GET /api/characters":  true,
+		"POST /api/auth/login": true,
+		"ws.Hello":             true,
+		"ws.InventoryMove":     true,
+		"GET /readyz":          false,
+		"Attack":               false,
+		"shop.buy":             false,
+		"INSERT item":          false,
+	} {
+		if got := EntryPoint(span); got != want {
+			t.Errorf("EntryPoint(%q) = %v, want %v", span, got, want)
+		}
 	}
 }
 

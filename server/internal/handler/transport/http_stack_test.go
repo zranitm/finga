@@ -68,7 +68,7 @@ func restTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 	tp, err := tracing.New(
 		context.Background(),
 		tracing.Config{},
-		tracing.Options{Service: "server", Root: transport.HTTPEntryPoint},
+		tracing.Options{Service: "server", Root: transport.EntryPoint},
 	)
 	if err != nil {
 		panic(err)

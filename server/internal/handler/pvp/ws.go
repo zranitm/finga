@@ -28,17 +28,17 @@ func WSRoutes(q Queue) transport.Routes {
 		r.Handle(
 			"PvpQueue",
 			h.pvpQueue,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp, Traces: true},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp},
 		)
 		r.Handle(
 			"PvpLeaveQueue",
 			h.pvpLeaveQueue,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp, Traces: true},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp},
 		)
 		r.Handle(
 			"PvpAnswer",
 			h.pvpAnswer,
-			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp, Traces: true},
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitPvp},
 		)
 	}
 }

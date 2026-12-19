@@ -34,9 +34,6 @@ import (
 	"finga/pkg/uuidv7"
 )
 
-// entries are the commands whose traces the server keeps, filled as its routes register.
-var entries = transport.NewEntries()
-
 // traces samples as the server does, and spans records every span it samples.
 var traces, spans = serverTraces()
 
@@ -44,7 +41,7 @@ func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 	tp, err := tracing.New(
 		context.Background(),
 		tracing.Config{},
-		tracing.Options{Service: "server", Root: entries.Point},
+		tracing.Options{Service: "server", Root: transport.EntryPoint},
 	)
 	if err != nil {
 		panic(err)
@@ -232,7 +229,7 @@ type fakeWorld struct {
 	listings   []world.Listing  // what MarketSearch answers with
 	mine       world.MarketMine // what MarketMine answers with
 	calls      []string         // commands in arrival order
-	traceIDs   []string         // each Join's and Attack's, in arrival order
+	traceIDs   []string         // each Join's and SwitchChannel's, in arrival order
 	hold       chan struct{}    // set: the first Subscribe returns only during the first join
 	joinGate   chan struct{}    // set: a join reports on joining, then waits for the gate to close
 	joining    chan struct{}
@@ -596,7 +593,6 @@ func (f *fakeWorld) Input(_ context.Context, p world.Presence, seq uint32, in si
 func (f *fakeWorld) Attack(ctx context.Context, p world.Presence, aim float32, target world.EntityRef) error {
 	f.ops.Add(1)
 	f.mu.Lock()
-	f.traceIDs = append(f.traceIDs, traceID(ctx))
 	f.attacks = append(f.attacks, attackCall{p: p, aim: aim, target: target})
 	f.calls = append(f.calls, "attack")
 	block, blocked := f.block, f.blocked
@@ -767,10 +763,11 @@ func (f *fakeWorld) Teleport(_ context.Context, p world.Presence, waypoint strin
 	return f.tpErr
 }
 
-func (f *fakeWorld) SwitchChannel(_ context.Context, p world.Presence, n int, seq uint32) error {
+func (f *fakeWorld) SwitchChannel(ctx context.Context, p world.Presence, n int, seq uint32) error {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.traceIDs = append(f.traceIDs, traceID(ctx))
 	f.switches = append(f.switches, switchCall{p: p, channel: n, seq: seq})
 	return f.tpErr
 }

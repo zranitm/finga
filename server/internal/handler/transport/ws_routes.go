@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"sync"
 
 	"golang.org/x/time/rate"
 
@@ -89,12 +88,12 @@ const (
 	Actions
 )
 
-// Route is what a message's route says of how it is run: its queue, its limit group, and whether its traces are kept
-// (each command that answers after calls across modules keeps them; the rest only queue work).
+// Route is what a message's route says of how it is run: its queue, its limit group, and whether it opens no trace
+// (a hot action that only queues work, as an input or an attack, does; every other command opens a trace of its own).
 type Route struct {
-	Queue  Queue
-	Limit  Limit
-	Traces bool
+	Queue    Queue
+	Limit    Limit
+	Untraced bool
 }
 
 // route is a registered message: its Route and the call of its typed handler.
@@ -129,9 +128,6 @@ func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (*clientv1
 	if r.Limit != (Limit{}) {
 		h.needRates(r.Limit)
 	}
-	if r.Traces {
-		h.opts.Entries.add(msgType)
-	}
 	h.routes[msgType] = route{r, func(c *Context) (*clientv1.Response, error) {
 		in, ok := c.Message.Data.(T)
 		if !ok {
@@ -142,35 +138,14 @@ func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (*clientv1
 	}}
 }
 
-// Entries are the commands whose traces are kept, as the routes name them; the tracer asks it which root spans start
-// one.
-type Entries struct {
-	mu    sync.RWMutex
-	names map[string]bool
-}
-
-// NewEntries is an empty set, which the receiver fills as its routes register.
-func NewEntries() *Entries { return &Entries{names: map[string]bool{}} }
-
-func (e *Entries) add(command string) {
-	if e == nil {
-		return
-	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	e.names[command] = true
-}
-
 // spanPrefix starts the name of a command's span: ws.Hello.
 const spanPrefix = "ws."
 
-// Point reports whether a root span of this name starts a trace that is kept.
-func (e *Entries) Point(span string) bool {
-	command, ok := strings.CutPrefix(span, spanPrefix)
-	if !ok {
-		return false
+// EntryPoint reports whether a root span of this name starts a trace that is kept: any /api route's, and any command's
+// ws.<Type>; the routes that open no trace open no such span.
+func EntryPoint(span string) bool {
+	if _, path, ok := strings.Cut(span, " "); ok && strings.HasPrefix(path, "/api/") {
+		return true
 	}
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	return e.names[command]
+	return strings.HasPrefix(span, spanPrefix)
 }
