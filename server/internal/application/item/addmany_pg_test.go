@@ -150,7 +150,7 @@ func TestAddMany(t *testing.T) {
 			if _, err := h.svc.Discard(
 				context.Background(),
 				h.actor,
-				application.DiscardInput{Key: "d3", ItemID: caps.ID, Quantity: 100},
+				application.DiscardRequest{Key: "d3", ItemID: caps.ID, Quantity: 100},
 			); err != nil {
 				t.Fatal(err)
 			}

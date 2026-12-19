@@ -1,7 +1,6 @@
 package jobs_test
 
 import (
-	"context"
 	"log/slog"
 	"slices"
 	"testing"
@@ -14,14 +13,6 @@ import (
 	"finga/pkg/observability/tracing"
 )
 
-// store is an item store whose rows nobody reads: the jobs only hold its methods until they run.
-type store struct{}
-
-func (store) Unpublished(context.Context) (int64, error)                      { return 0, nil }
-func (store) PruneKeys(context.Context, time.Time, int) (int64, error)        { return 0, nil }
-func (store) PrunePublished(context.Context, time.Time, int) (int64, error)   { return 0, nil }
-func (store) PruneUnpublished(context.Context, time.Time, int) (int64, error) { return 0, nil }
-
 // restartable is the module and name of every restartable job Add put on a process built over cfg, sorted.
 func restartable(t *testing.T, cfg config.Config) []string {
 	t.Helper()
@@ -31,7 +22,7 @@ func restartable(t *testing.T, cfg config.Config) []string {
 		t.Fatal(err)
 	}
 	t.Cleanup(p.Close)
-	if err := jobs.Add(p, cfg, jobs.Modules{ItemStore: store{}}); err != nil {
+	if err := jobs.Add(p, cfg, jobs.Modules{}); err != nil {
 		t.Fatal(err)
 	}
 	families, err := reg.Gather()

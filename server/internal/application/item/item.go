@@ -31,28 +31,28 @@ type useCases interface {
 	Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error)
 	Add(ctx context.Context, actor model.Actor, in AddInput) (Changes, error)
 	AddMany(ctx context.Context, actor model.Actor, drops []AddInput) (DropBatch, error)
-	Move(ctx context.Context, actor model.Actor, in MoveInput) (Changes, error)
-	Discard(ctx context.Context, actor model.Actor, in DiscardInput) (Changes, error)
-	DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyInput) (Changes, error)
-	Use(ctx context.Context, actor model.Actor, in UseInput) (Changes, bool, error)
+	Move(ctx context.Context, actor model.Actor, in MoveRequest) (Changes, error)
+	Discard(ctx context.Context, actor model.Actor, in DiscardRequest) (Changes, error)
+	DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyRequest) (Changes, error)
+	Use(ctx context.Context, actor model.Actor, in UseRequest) (Changes, bool, error)
 	GrantStarter(ctx context.Context, actor model.Actor) (Changes, error)
-	Equip(ctx context.Context, actor model.Actor, in EquipInput) (Changes, error)
-	Unequip(ctx context.Context, actor model.Actor, in UnequipInput) (Changes, error)
+	Equip(ctx context.Context, actor model.Actor, in EquipRequest) (Changes, error)
+	Unequip(ctx context.Context, actor model.Actor, in UnequipRequest) (Changes, error)
 	HandIn(ctx context.Context, actor model.Actor, in HandInInput) (Changes, error)
 	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error)
-	AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeInput) (Changes, error)
+	AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeRequest) (Changes, error)
 	SetLook(ctx context.Context, actor model.Actor, in LookInput) (Changes, error)
 	GrantPieces(ctx context.Context, account kernel.AccountID, grants []model.PieceGrant) ([]model.PieceGrant, error)
 	UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
-	Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error)
-	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error)
-	Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error)
+	Debit(ctx context.Context, actor model.Actor, in GoldRequest) (Changes, error)
+	ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest) (Changes, error)
+	Enhance(ctx context.Context, actor model.Actor, in EnhanceRequest) (Changes, error)
 	RaiseEnhancement(ctx context.Context, owner kernel.CharacterID, id kernel.ItemID, level int) (Changes, error)
-	ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error)
-	Trade(ctx context.Context, in TradeInput) (Changes, Changes, error)
-	BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error)
+	ShopSell(ctx context.Context, actor model.Actor, in ShopSellRequest) (Changes, error)
+	Trade(ctx context.Context, in TradeRequest) (Changes, Changes, error)
+	BuyBack(ctx context.Context, actor model.Actor, in BuyBackRequest) (Changes, error)
 	OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
 	Charged(
@@ -61,11 +61,15 @@ type useCases interface {
 		cause model.GoldCause,
 		id uuid.UUID,
 	) (model.Wallet, bool, error)
-	List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error)
-	Unlist(ctx context.Context, actor model.Actor, in UnlistInput) (Changes, error)
-	MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error)
-	CollectItems(ctx context.Context, actor model.Actor, in CollectInput) (Changes, error)
+	List(ctx context.Context, actor model.Actor, in ListRequest) (Changes, error)
+	Unlist(ctx context.Context, actor model.Actor, in UnlistRequest) (Changes, error)
+	MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyRequest) (Changes, error)
+	CollectItems(ctx context.Context, actor model.Actor, in CollectRequest) (Changes, error)
 	ExpireDue(ctx context.Context, now time.Time, limit int) (int, error)
+	PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error)
+	PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error)
+	PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error)
+	Unpublished(ctx context.Context) (int64, error)
 	Listings(ctx context.Context, s model.Search) ([]model.Listing, error)
 	MyListings(ctx context.Context, seller kernel.CharacterID) ([]model.Listing, error)
 	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
@@ -89,6 +93,24 @@ func New(log *slog.Logger, data *gamedata.Data, store Store, ports Ports) (*Modu
 func (m *Module) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
 	return m.svc.ExpireDue(ctx, now, limit)
 }
+
+// PruneKeys deletes at most limit idempotency keys made before the time, and says how many.
+func (m *Module) PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return m.svc.PruneKeys(ctx, before, limit)
+}
+
+// PrunePublished deletes at most limit outbox events published before the time, and says how many.
+func (m *Module) PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return m.svc.PrunePublished(ctx, before, limit)
+}
+
+// PruneUnpublished deletes at most limit outbox events made before the time that no relay sent, and says how many.
+func (m *Module) PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return m.svc.PruneUnpublished(ctx, before, limit)
+}
+
+// Unpublished is how many outbox events wait for a relay.
+func (m *Module) Unpublished(ctx context.Context) (int64, error) { return m.svc.Unpublished(ctx) }
 
 // Inventory lists a character's items, those in its tabs then those it wears.
 func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (Inventory, error) {
@@ -149,7 +171,7 @@ func (m *Module) Move(ctx context.Context, actor Actor, r MoveRequest) (Result, 
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Move(ctx, model.Actor(actor), MoveInput(r))
+	res, err := m.svc.Move(ctx, model.Actor(actor), r)
 	out := resultOf(res)
 	if err == nil {
 		m.changed(actor, out)
@@ -162,7 +184,7 @@ func (m *Module) Discard(ctx context.Context, actor Actor, r DiscardRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Discard(ctx, model.Actor(actor), DiscardInput(r))
+	res, err := m.svc.Discard(ctx, model.Actor(actor), r)
 	out := resultOf(res)
 	if err == nil {
 		m.changed(actor, out)
@@ -175,7 +197,7 @@ func (m *Module) DiscardMany(ctx context.Context, actor Actor, r DiscardManyRequ
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.DiscardMany(ctx, model.Actor(actor), DiscardManyInput(r))
+	res, err := m.svc.DiscardMany(ctx, model.Actor(actor), r)
 	out := resultOf(res)
 	if err == nil {
 		m.changed(actor, out)
@@ -188,7 +210,7 @@ func (m *Module) Use(ctx context.Context, actor Actor, r UseRequest) (_ Result, 
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, false, err
 	}
-	res, replayed, err := m.svc.Use(ctx, model.Actor(actor), UseInput(r))
+	res, replayed, err := m.svc.Use(ctx, model.Actor(actor), r)
 	return resultOf(res), replayed, err
 }
 
@@ -203,7 +225,7 @@ func (m *Module) Equip(ctx context.Context, actor Actor, r EquipRequest) (Result
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Equip(ctx, model.Actor(actor), EquipInput(r))
+	res, err := m.svc.Equip(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -212,7 +234,7 @@ func (m *Module) Unequip(ctx context.Context, actor Actor, r UnequipRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Unequip(ctx, model.Actor(actor), UnequipInput(r))
+	res, err := m.svc.Unequip(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -241,7 +263,7 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, r WardrobeReque
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput(r))
+	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), r)
 	out := resultOf(res)
 	if err == nil {
 		m.changed(actor, out)
@@ -303,7 +325,7 @@ func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (Result,
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Debit(ctx, model.Actor(actor), GoldInput(r))
+	res, err := m.svc.Debit(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -323,7 +345,7 @@ func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Enhance(ctx, model.Actor(actor), EnhanceInput(r))
+	res, err := m.svc.Enhance(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -343,7 +365,7 @@ func (m *Module) Trade(ctx context.Context, r TradeRequest) (Traded, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Traded{}, err
 	}
-	a, b, err := m.svc.Trade(ctx, TradeInput(r))
+	a, b, err := m.svc.Trade(ctx, r)
 	return Traded{A: resultOf(a), B: resultOf(b)}, err
 }
 
@@ -352,7 +374,7 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, r ShopBuyRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.ShopBuy(ctx, model.Actor(actor), ShopBuyInput(r))
+	res, err := m.svc.ShopBuy(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -361,7 +383,7 @@ func (m *Module) ShopSell(ctx context.Context, actor Actor, r ShopSellRequest) (
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.ShopSell(ctx, model.Actor(actor), ShopSellInput(r))
+	res, err := m.svc.ShopSell(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -370,7 +392,7 @@ func (m *Module) BuyBack(ctx context.Context, actor Actor, r BuyBackRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.BuyBack(ctx, model.Actor(actor), BuyBackInput(r))
+	res, err := m.svc.BuyBack(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -394,7 +416,7 @@ func (m *Module) MarketList(ctx context.Context, actor Actor, r ListRequest) (Re
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.List(ctx, model.Actor(actor), ListInput(r))
+	res, err := m.svc.List(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -403,7 +425,7 @@ func (m *Module) MarketUnlist(ctx context.Context, actor Actor, r UnlistRequest)
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.Unlist(ctx, model.Actor(actor), UnlistInput(r))
+	res, err := m.svc.Unlist(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -412,7 +434,7 @@ func (m *Module) MarketBuy(ctx context.Context, actor Actor, r MarketBuyRequest)
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.MarketBuy(ctx, model.Actor(actor), MarketBuyInput(r))
+	res, err := m.svc.MarketBuy(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 
@@ -421,7 +443,7 @@ func (m *Module) MarketCollect(ctx context.Context, actor Actor, r CollectReques
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
-	res, err := m.svc.CollectItems(ctx, model.Actor(actor), CollectInput(r))
+	res, err := m.svc.CollectItems(ctx, model.Actor(actor), r)
 	return resultOf(res), err
 }
 

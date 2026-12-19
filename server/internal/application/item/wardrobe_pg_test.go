@@ -17,7 +17,7 @@ import (
 
 // collect has the harness's actor add an item's piece to its wardrobe under key.
 func (h *harness) collect(key string, id kernel.ItemID) (application.Changes, error) {
-	return h.svc.AddToWardrobe(context.Background(), h.actor, application.WardrobeInput{Key: key, ItemID: id})
+	return h.svc.AddToWardrobe(context.Background(), h.actor, application.WardrobeRequest{Key: key, ItemID: id})
 }
 
 // Adding takes one of the item and makes the wardrobe entry in one transaction, idempotent by key; the piece is the account's, whichever character adds it next.
@@ -304,7 +304,7 @@ func TestAFailedAddLeavesTheItemAndNoEntry(t *testing.T) {
 	if _, err := svc.AddToWardrobe(
 		ctx,
 		h.actor,
-		application.WardrobeInput{Key: "w1", ItemID: plate.ID},
+		application.WardrobeRequest{Key: "w1", ItemID: plate.ID},
 	); !errors.Is(
 		err,
 		errCommit,

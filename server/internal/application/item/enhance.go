@@ -13,19 +13,12 @@ import (
 
 const scopeEnhance = "item.enhance"
 
-// EnhanceInput tries once to raise a weapon a level; At is the level the weapon was at when the window showed the try, so a double click never tries twice.
-type EnhanceInput struct {
-	Key    string
-	ItemID kernel.ItemID
-	At     int
-}
-
-func (in EnhanceInput) fingerprint(c kernel.CharacterID) []byte {
+func (in EnhanceRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.enhance/1", c.String(), in.ItemID.String(), strconv.Itoa(in.At))
 }
 
 // Enhance takes a try's gold and materials, rolls its result, applies it and keeps the try with its chances and rolls, in one transaction. A weapon not at the level asked, not the character's or not a weapon, a weapon at +15, or too little gold or materials changes nothing; a retried key replays the answer without rolling again.
-func (s *forge) Enhance(ctx context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
+func (s *forge) Enhance(ctx context.Context, actor model.Actor, in EnhanceRequest) (Changes, error) {
 	in.Key = keyID(in.Key).String() // "k-<uuid>" and "<uuid>" are one key: the try's unique index sees the UUID alone
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -44,7 +37,7 @@ func (s *forge) enhance(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in EnhanceInput,
+	in EnhanceRequest,
 ) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner) // the inventory's lock, then the wallet's, as a shop buy takes them
 	if err != nil {
@@ -75,7 +68,7 @@ func (s *forge) enhance(
 	}
 	key, now := keyID(in.Key), time.Now()
 	cause := model.Cause{Type: model.CauseEnhance, ID: key}
-	paid, err := s.debit(ctx, uow, owner, GoldInput{Amount: try.Gold, Cause: model.GoldEnhance, CauseID: key})
+	paid, err := s.debit(ctx, uow, owner, GoldRequest{Amount: try.Gold, Cause: model.GoldEnhance, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}

@@ -10,20 +10,20 @@ import (
 	"finga/pkg/dbx/dbxprom"
 )
 
-// buildItem builds the item module over the database db, and returns its store, which the module's jobs prune.
+// buildItem builds the item module over the database db.
 func buildItem(
 	p *process.Process,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
-) (*item.Module, *repository.Store, error) {
+) (*item.Module, error) {
 	queries, err := dbxprom.New(p.Registry(), "item")
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	store := repository.New(db, queries)
 	items, err := item.New(p.Logger("item"), data, store, item.Ports{Dice: item.SystemDice()})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return items, store, nil
+	return items, nil
 }

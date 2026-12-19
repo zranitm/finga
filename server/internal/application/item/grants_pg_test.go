@@ -346,7 +346,7 @@ func TestRolls(t *testing.T) {
 		}
 	})
 	t.Run("a moved sword keeps its roll, replayed too", func(t *testing.T) {
-		mv := application.MoveInput{Key: "r2", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 9}
+		mv := application.MoveRequest{Key: "r2", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 9}
 		for _, try := range []string{"the move", "its replay"} {
 			res, err := h.svc.Move(ctx, h.actor, mv)
 			if err != nil {
@@ -410,7 +410,7 @@ func TestMove(t *testing.T) {
 	inv := h.inventory(t)
 	red, white := inv[0], inv[1]
 	move := func(key string, id kernel.ItemID, slot int) (application.Changes, error) {
-		return h.svc.Move(ctx, h.actor, application.MoveInput{Key: key, ItemID: id, Tab: gamedata.Use, Slot: slot})
+		return h.svc.Move(ctx, h.actor, application.MoveRequest{Key: key, ItemID: id, Tab: gamedata.Use, Slot: slot})
 	}
 
 	t.Run("to an empty slot", func(t *testing.T) {
@@ -453,7 +453,7 @@ func TestMove(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d0", ItemID: red.ID, Quantity: 20},
+			application.DiscardRequest{Key: "d0", ItemID: red.ID, Quantity: 20},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -497,7 +497,7 @@ func TestMove(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d1", ItemID: red.ID, Quantity: 5},
+			application.DiscardRequest{Key: "d1", ItemID: red.ID, Quantity: 5},
 		); err != nil { // 100 → 95: room for 5
 			t.Fatal(err)
 		}
@@ -528,27 +528,27 @@ func TestMove(t *testing.T) {
 	t.Run("bad moves", func(t *testing.T) {
 		tests := []struct {
 			name string
-			in   application.MoveInput
+			in   application.MoveRequest
 			want error
 		}{
 			{
 				"another tab",
-				application.MoveInput{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2},
+				application.MoveRequest{Key: "mb1", ItemID: white.ID, Tab: gamedata.Etc, Slot: 2},
 				kernel.ErrWrongTab,
 			},
 			{
 				"slot out of range",
-				application.MoveInput{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24},
+				application.MoveRequest{Key: "mb2", ItemID: white.ID, Tab: gamedata.Use, Slot: 24},
 				kernel.ErrBadSlot,
 			},
 			{
 				"negative slot",
-				application.MoveInput{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1},
+				application.MoveRequest{Key: "mb3", ItemID: white.ID, Tab: gamedata.Use, Slot: -1},
 				kernel.ErrBadSlot,
 			},
 			{
 				"someone else's item",
-				application.MoveInput{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2},
+				application.MoveRequest{Key: "mb4", ItemID: kernel.NewItemID(), Tab: gamedata.Use, Slot: 2},
 				kernel.ErrItemNotFound,
 			},
 		}
@@ -562,7 +562,11 @@ func TestMove(t *testing.T) {
 	})
 	t.Run("someone else's item cannot be moved by another character", func(t *testing.T) {
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		_, err := h.svc.Move(ctx, other, application.MoveInput{Key: "x", ItemID: white.ID, Tab: gamedata.Use, Slot: 9})
+		_, err := h.svc.Move(
+			ctx,
+			other,
+			application.MoveRequest{Key: "x", ItemID: white.ID, Tab: gamedata.Use, Slot: 9},
+		)
 		if !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("err = %v", err)
 		}
@@ -586,13 +590,13 @@ func TestDiscard(t *testing.T) {
 		}
 	}
 	t.Run("part of a stack", func(t *testing.T) {
-		res, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d1", ItemID: potion.ID, Quantity: 15})
+		res, err := h.svc.Discard(ctx, h.actor, application.DiscardRequest{Key: "d1", ItemID: potion.ID, Quantity: 15})
 		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 25 {
 			t.Fatalf("result %+v err %v", res, err)
 		}
 	})
 	t.Run("a whole item", func(t *testing.T) {
-		res, err := h.svc.Discard(ctx, h.actor, application.DiscardInput{Key: "d2", ItemID: sword.ID, Quantity: 1})
+		res, err := h.svc.Discard(ctx, h.actor, application.DiscardRequest{Key: "d2", ItemID: sword.ID, Quantity: 1})
 		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil || res.Changed[0].Tab != gamedata.Equip {
 			t.Fatalf("result %+v err %v", res, err)
 		}
@@ -607,7 +611,7 @@ func TestDiscard(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d3", ItemID: potion.ID, Quantity: 26},
+			application.DiscardRequest{Key: "d3", ItemID: potion.ID, Quantity: 26},
 		); !errors.Is(
 			err,
 			kernel.ErrBadQuantity,
@@ -617,7 +621,7 @@ func TestDiscard(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d4", ItemID: potion.ID, Quantity: 0},
+			application.DiscardRequest{Key: "d4", ItemID: potion.ID, Quantity: 0},
 		); !errors.Is(
 			err,
 			kernel.ErrBadQuantity,
@@ -628,7 +632,7 @@ func TestDiscard(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			other,
-			application.DiscardInput{Key: "d5", ItemID: potion.ID, Quantity: 1},
+			application.DiscardRequest{Key: "d5", ItemID: potion.ID, Quantity: 1},
 		); !errors.Is(
 			err,
 			kernel.ErrItemNotFound,
@@ -638,7 +642,7 @@ func TestDiscard(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d6", ItemID: sword.ID, Quantity: 1},
+			application.DiscardRequest{Key: "d6", ItemID: sword.ID, Quantity: 1},
 		); !errors.Is(
 			err,
 			kernel.ErrItemNotFound,
@@ -687,7 +691,7 @@ func TestDiscardMany(t *testing.T) {
 			if _, err := h.svc.DiscardMany(
 				ctx,
 				h.actor,
-				application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: tt.ids},
+				application.DiscardManyRequest{Key: uuidv7.NewString(), ItemIDs: tt.ids},
 			); !errors.Is(
 				err,
 				tt.want,
@@ -699,7 +703,7 @@ func TestDiscardMany(t *testing.T) {
 		if _, err := h.svc.DiscardMany(
 			ctx,
 			other,
-			application.DiscardManyInput{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}},
+			application.DiscardManyRequest{Key: uuidv7.NewString(), ItemIDs: []kernel.ItemID{sword.ID}},
 		); !errors.Is(
 			err,
 			kernel.ErrItemNotFound,
@@ -711,7 +715,7 @@ func TestDiscardMany(t *testing.T) {
 		}
 	})
 	key := uuidv7.NewString()
-	in := application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID, potion.ID, hat.ID}}
+	in := application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{sword.ID, potion.ID, hat.ID}}
 	var first application.Changes
 	t.Run("whole items and a whole stack go together, each with its own event", func(t *testing.T) {
 		var err error
@@ -740,7 +744,7 @@ func TestDiscardMany(t *testing.T) {
 		again, err := h.svc.DiscardMany(
 			ctx,
 			h.actor,
-			application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
+			application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
 		)
 		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [3]int{0, 3, 3} {
 			t.Fatalf("replay %+v err %v, first %+v", again, err, first)
@@ -748,7 +752,7 @@ func TestDiscardMany(t *testing.T) {
 		if _, err := h.svc.DiscardMany(
 			ctx,
 			h.actor,
-			application.DiscardManyInput{Key: key, ItemIDs: []kernel.ItemID{sword.ID}},
+			application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{sword.ID}},
 		); !errors.Is(
 			err,
 			kernel.ErrIdempotencyKeyReused,
@@ -805,7 +809,7 @@ func TestIdempotency(t *testing.T) {
 	})
 	t.Run("move and discard are idempotent too", func(t *testing.T) {
 		inv := h.inventory(t)
-		mv := application.MoveInput{Key: "mv", ItemID: inv[0].ID, Tab: gamedata.Use, Slot: 9}
+		mv := application.MoveRequest{Key: "mv", ItemID: inv[0].ID, Tab: gamedata.Use, Slot: 9}
 		a, err := h.svc.Move(ctx, h.actor, mv)
 		if err != nil {
 			t.Fatal(err)
@@ -817,7 +821,7 @@ func TestIdempotency(t *testing.T) {
 		if h.inventory(t)[0].Slot != 9 {
 			t.Fatal("the replayed move changed the slot again")
 		}
-		d := application.DiscardInput{Key: "dc", ItemID: inv[0].ID, Quantity: 1}
+		d := application.DiscardRequest{Key: "dc", ItemID: inv[0].ID, Quantity: 1}
 		if _, err := h.svc.Discard(ctx, h.actor, d); err != nil {
 			t.Fatal(err)
 		}
@@ -926,7 +930,7 @@ func TestGrantStarter(t *testing.T) {
 		if _, err := late.svc.Equip(
 			ctx,
 			late.actor,
-			application.EquipInput{Key: uuidv7.NewString(), ItemID: bow.ID, Level: 1, Class: "bowman"},
+			application.EquipRequest{Key: uuidv7.NewString(), ItemID: bow.ID, Level: 1, Class: "bowman"},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -1043,7 +1047,7 @@ func TestEachOutboxRowCarriesItsSlotsChange(t *testing.T) {
 	if _, err := h.svc.Discard(
 		ctx,
 		h.actor,
-		application.DiscardInput{Key: "less", ItemID: first.ID, Quantity: 25},
+		application.DiscardRequest{Key: "less", ItemID: first.ID, Quantity: 25},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -1090,7 +1094,7 @@ func TestACommandStampsItsRowsAlike(t *testing.T) {
 	if _, err := h.svc.Move(
 		ctx,
 		h.actor,
-		application.MoveInput{Key: "move", ItemID: it.ID, Tab: it.Tab, Slot: it.Slot + 1},
+		application.MoveRequest{Key: "move", ItemID: it.ID, Tab: it.Tab, Slot: it.Slot + 1},
 	); err != nil {
 		t.Fatal(err)
 	}

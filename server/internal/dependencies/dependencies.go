@@ -29,7 +29,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	items, itemStore, err := buildItem(p, data, db)
+	items, err := buildItem(p, data, db)
 	if err != nil {
 		return jobs.Modules{}, err
 	}
@@ -65,12 +65,11 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	}
 	buildAdmin(p, cfg, errs, data, accounts, characters, items, maps)
 	return jobs.Modules{
-		Account:   accounts,
-		Item:      items,
-		ItemStore: itemStore,
-		Social:    parties,
-		World:     maps,
-		Pvp:       matches,
-		Streams:   streams,
+		Account: accounts,
+		Item:    items,
+		Social:  parties,
+		World:   maps,
+		Pvp:     matches,
+		Streams: streams,
 	}, nil
 }

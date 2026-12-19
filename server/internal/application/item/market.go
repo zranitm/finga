@@ -29,30 +29,7 @@ const (
 	locationInventory = "inventory"
 )
 
-// ListInput offers Quantity of an inventory item on the marketplace for Price, the whole listing's.
-type ListInput struct {
-	Key      string
-	ItemID   kernel.ItemID
-	Quantity int
-	Price    int64
-}
-
-// UnlistInput takes a listing back before it sells.
-type UnlistInput struct {
-	Key     string
-	Listing uuid.UUID
-}
-
-// MarketBuyInput buys a whole listing.
-type MarketBuyInput struct {
-	Key     string
-	Listing uuid.UUID
-}
-
-// CollectInput moves what waits at Collect into the inventory, what fits.
-type CollectInput struct{ Key string }
-
-func (in ListInput) fingerprint(c kernel.CharacterID) []byte {
+func (in ListRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint(
 		"item.market-list/1",
 		c.String(),
@@ -62,20 +39,20 @@ func (in ListInput) fingerprint(c kernel.CharacterID) []byte {
 	)
 }
 
-func (in UnlistInput) fingerprint(c kernel.CharacterID) []byte {
+func (in UnlistRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.market-unlist/1", c.String(), in.Listing.String())
 }
 
-func (in MarketBuyInput) fingerprint(c kernel.CharacterID) []byte {
+func (in MarketBuyRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.market-buy/1", c.String(), in.Listing.String())
 }
 
-func (in CollectInput) fingerprint(c kernel.CharacterID) []byte {
+func (in CollectRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.market-collect/1", c.String())
 }
 
 // List takes an item, or part of a stack, out of the inventory and offers it for price, for the market's life: the character's open listings are at most the market's limit. A worn item is refused.
-func (s *market) List(ctx context.Context, actor model.Actor, in ListInput) (Changes, error) {
+func (s *market) List(ctx context.Context, actor model.Actor, in ListRequest) (Changes, error) {
 	switch {
 	case in.Price < 1 || in.Price > model.MaxListingPrice:
 		return Changes{}, kernel.ErrBadAmount
@@ -95,7 +72,7 @@ func (s *market) List(ctx context.Context, actor model.Actor, in ListInput) (Cha
 	return res, err
 }
 
-func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListInput) (Changes, error) {
+func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListRequest) (Changes, error) {
 	if _, err := s.lockInventory(
 		ctx,
 		uow,
@@ -183,7 +160,7 @@ func (s *market) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 }
 
 // Unlist takes a listing back before it sells: the item returns to the seller's inventory, or to Collect when there's no room.
-func (s *market) Unlist(ctx context.Context, actor model.Actor, in UnlistInput) (Changes, error) {
+func (s *market) Unlist(ctx context.Context, actor model.Actor, in UnlistRequest) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
@@ -249,7 +226,7 @@ func (s *market) giveBack(
 }
 
 // MarketBuy buys a whole listing, in one transaction: the row is locked, so two buyers take turns and the second finds it gone. The buyer pays the price; the seller is credited it, offline or not, less the fee, which is destroyed.
-func (s *market) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyInput) (Changes, error) {
+func (s *market) MarketBuy(ctx context.Context, actor model.Actor, in MarketBuyRequest) (Changes, error) {
 	var res Changes
 	var sold *model.SoldNotice // what the seller is told comes from the run itself, never the stored reply, so a replayed buy tells no one twice
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
@@ -302,11 +279,11 @@ func (s *market) marketBuy(
 	}
 	fee := s.content.Economy().Market.Fee(l.Price)
 	pay := func() (Changes, error) {
-		return s.debit(ctx, uow, buyer, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		return s.debit(ctx, uow, buyer, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 	}
 	var sellerBalance, sellerRevision int64
 	earn := func() error {
-		got, err := s.credit(ctx, uow, l.Seller, GoldInput{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		got, err := s.credit(ctx, uow, l.Seller, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -314,7 +291,7 @@ func (s *market) marketBuy(
 		if fee == 0 {
 			return nil
 		}
-		got, err = s.debit(ctx, uow, l.Seller, GoldInput{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
+		got, err = s.debit(ctx, uow, l.Seller, GoldRequest{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -373,7 +350,7 @@ func (s *market) marketBuy(
 }
 
 // CollectItems moves what waits at Collect into the inventory, each item in the first free slot of its tab; what doesn't fit stays.
-func (s *market) CollectItems(ctx context.Context, actor model.Actor, in CollectInput) (Changes, error) {
+func (s *market) CollectItems(ctx context.Context, actor model.Actor, in CollectRequest) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error

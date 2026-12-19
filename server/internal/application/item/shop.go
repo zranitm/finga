@@ -23,30 +23,11 @@ const (
 	scopeBuyBack  = "item.buy-back"
 )
 
-// ShopBuyInput buys Quantity of a template from a shop at its price; the world checks that the shop the character stands at sells it.
-type ShopBuyInput struct {
-	Key        string
-	TemplateID string
-	Quantity   int
-}
-
-// ShopSellInput sells whole items or stacks to a shop, all of them or none.
-type ShopSellInput struct {
-	Key     string
-	ItemIDs []kernel.ItemID
-}
-
-// BuyBackInput takes back an item sold, at the price the shop paid.
-type BuyBackInput struct {
-	Key  string
-	Sale uuid.UUID
-}
-
-func (in ShopBuyInput) fingerprint(c kernel.CharacterID) []byte {
+func (in ShopBuyRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.shop-buy/1", c.String(), in.TemplateID, strconv.Itoa(in.Quantity))
 }
 
-func (in ShopSellInput) fingerprint(c kernel.CharacterID) []byte {
+func (in ShopSellRequest) fingerprint(c kernel.CharacterID) []byte {
 	values := []string{c.String()}
 	for _, id := range in.ItemIDs {
 		values = append(values, id.String())
@@ -54,12 +35,12 @@ func (in ShopSellInput) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.shop-sell/1", values...)
 }
 
-func (in BuyBackInput) fingerprint(c kernel.CharacterID) []byte {
+func (in BuyBackRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.buy-back/1", c.String(), in.Sale.String())
 }
 
 // ShopBuy puts the items in the inventory and takes their price in gold, in one transaction: gear comes at the lowest of each roll, so a drop is never worse. A full tab or too little gold changes nothing.
-func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) (Changes, error) {
+func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest) (Changes, error) {
 	tmpl, ok := s.content.Item(in.TemplateID)
 	switch {
 	case !ok:
@@ -94,7 +75,7 @@ func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) 
 					ctx,
 					uow,
 					actor.Character,
-					GoldInput{Amount: cost, Cause: model.GoldShop, CauseID: keyID(in.Key)},
+					GoldRequest{Amount: cost, Cause: model.GoldShop, CauseID: keyID(in.Key)},
 				)
 				if err != nil {
 					return Changes{}, err
@@ -108,7 +89,7 @@ func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyInput) 
 }
 
 // ShopSell destroys the items, each a sale to buy back, and pays a share of their price in one credit, in one transaction. A worn, someone else's or missing item refuses the lot.
-func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
+func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellRequest) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -134,7 +115,7 @@ func (s *shop) shopSell(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in ShopSellInput,
+	in ShopSellRequest,
 ) (Changes, error) {
 	if _, err := s.lockInventory(
 		ctx,
@@ -179,7 +160,7 @@ func (s *shop) shopSell(
 	if err := uow.Sales().Trim(ctx, owner, econ.Buyback); err != nil {
 		return Changes{}, err
 	}
-	paid, err := s.credit(ctx, uow, owner, GoldInput{Amount: total, Cause: model.GoldShop, CauseID: key})
+	paid, err := s.credit(ctx, uow, owner, GoldRequest{Amount: total, Cause: model.GoldShop, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}
@@ -188,7 +169,7 @@ func (s *shop) shopSell(
 }
 
 // BuyBack gives the item of an open sale back, as it was (a piece of equipment is the very item, its roll and level kept), for the price the shop paid, in one transaction. A sale bought back, cleared or another's is model.ErrNotFound.
-func (s *shop) BuyBack(ctx context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
+func (s *shop) BuyBack(ctx context.Context, actor model.Actor, in BuyBackRequest) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
@@ -229,7 +210,7 @@ func (s *shop) buyBack(
 	if err != nil {
 		return Changes{}, err
 	}
-	paid, err := s.debit(ctx, uow, owner, GoldInput{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
+	paid, err := s.debit(ctx, uow, owner, GoldRequest{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
 	if err != nil {
 		return Changes{}, err
 	}

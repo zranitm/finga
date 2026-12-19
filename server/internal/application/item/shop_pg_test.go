@@ -28,16 +28,16 @@ func (h *harness) buy(key, template string, qty int) (application.Changes, error
 	return h.svc.ShopBuy(
 		context.Background(),
 		h.actor,
-		application.ShopBuyInput{Key: key, TemplateID: template, Quantity: qty},
+		application.ShopBuyRequest{Key: key, TemplateID: template, Quantity: qty},
 	)
 }
 
 func (h *harness) sell(key string, ids ...kernel.ItemID) (application.Changes, error) {
-	return h.svc.ShopSell(context.Background(), h.actor, application.ShopSellInput{Key: key, ItemIDs: ids})
+	return h.svc.ShopSell(context.Background(), h.actor, application.ShopSellRequest{Key: key, ItemIDs: ids})
 }
 
 func (h *harness) buyBack(key string, sale uuid.UUID) (application.Changes, error) {
-	return h.svc.BuyBack(context.Background(), h.actor, application.BuyBackInput{Key: key, Sale: sale})
+	return h.svc.BuyBack(context.Background(), h.actor, application.BuyBackRequest{Key: key, Sale: sale})
 }
 
 func (h *harness) sales(t *testing.T) []model.ShopSale {

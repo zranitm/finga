@@ -22,7 +22,6 @@ import (
 	metricsworld "finga/internal/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	itemrepo "finga/internal/repository/item"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 	"finga/pkg/observability/metrics"
@@ -115,8 +114,7 @@ func (f *flakyItems) build(
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	var itemStore *itemrepo.Store
-	if f.Module, itemStore, err = buildItem(p, data, db); err != nil {
+	if f.Module, err = buildItem(p, data, db); err != nil {
 		return jobs.Modules{}, err
 	}
 	characters, err := buildCharacter(p, data, f.Module, db)
@@ -164,13 +162,12 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	return jobs.Modules{
-		Account:   accounts,
-		Item:      f.Module,
-		ItemStore: itemStore,
-		Social:    parties,
-		World:     game,
-		Pvp:       matches,
-		Streams:   streams,
+		Account: accounts,
+		Item:    f.Module,
+		Social:  parties,
+		World:   game,
+		Pvp:     matches,
+		Streams: streams,
 	}, nil
 }
 

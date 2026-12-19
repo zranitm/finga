@@ -16,15 +16,7 @@ const (
 	scopeDebit = "item.debit"
 )
 
-// GoldInput moves gold: a credit adds Amount to the wallet, a debit takes it.
-type GoldInput struct {
-	Key     string // idempotency key
-	Amount  int64
-	Cause   model.GoldCause
-	CauseID uuid.UUID // the drop, quest, trade or listing; nil for none
-}
-
-func (in GoldInput) fingerprint(c kernel.CharacterID, op string) []byte {
+func (in GoldRequest) fingerprint(c kernel.CharacterID, op string) []byte {
 	return idempotency.Fingerprint(
 		"item."+op+"/1",
 		c.String(),
@@ -35,7 +27,7 @@ func (in GoldInput) fingerprint(c kernel.CharacterID, op string) []byte {
 }
 
 // check refuses an amount that isn't positive, and a cause its direction doesn't take: gold is made only by a drop, a quest, a boss's box or a shop, and destroyed only by a shop, a reset or the fee, so a credit for a reset or a debit for a drop is refused here and by the database.
-func (in GoldInput) check(credit bool) error {
+func (in GoldRequest) check(credit bool) error {
 	causes := model.GoldDebits
 	if credit {
 		causes = model.GoldCredits
@@ -51,7 +43,7 @@ func (in GoldInput) check(credit bool) error {
 
 // goldable is the refusal of a gold line of a batch, nil when it may be credited.
 func goldable(in AddInput) error {
-	return GoldInput{Amount: in.Gold, Cause: goldCause(in)}.check(true)
+	return GoldRequest{Amount: in.Gold, Cause: goldCause(in)}.check(true)
 }
 
 // goldCause is the cause of a gold line: a drop's unless it names another.
@@ -79,7 +71,7 @@ type ledgerStore interface {
 }
 
 // Debit takes gold from the wallet, once per key; model.ErrNotEnoughGold when it holds less, which stores no reply.
-func (s *ledger) Debit(ctx context.Context, actor model.Actor, in GoldInput) (Changes, error) {
+func (s *ledger) Debit(ctx context.Context, actor model.Actor, in GoldRequest) (Changes, error) {
 	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
@@ -108,7 +100,12 @@ func (s *ledger) Charged(
 	return s.store.Charged(ctx, character, cause, id)
 }
 
-func (s *ledger) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
+func (s *ledger) credit(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in GoldRequest,
+) (Changes, error) {
 	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}
@@ -119,7 +116,7 @@ func (s *ledger) credit(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 	return s.logged(ctx, uow, owner, in, in.Amount, balance)
 }
 
-func (s *ledger) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldInput) (Changes, error) {
+func (s *ledger) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldRequest) (Changes, error) {
 	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
@@ -135,7 +132,7 @@ func (s *ledger) logged(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in GoldInput,
+	in GoldRequest,
 	delta, balance int64,
 ) (Changes, error) {
 	e := model.WalletEvent{

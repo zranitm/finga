@@ -17,7 +17,7 @@ func (h *harness) trade(
 	give, take []application.TradeItem,
 	goldA, goldB int64,
 ) (application.Changes, application.Changes, error) {
-	return h.svc.Trade(context.Background(), application.TradeInput{Key: key,
+	return h.svc.Trade(context.Background(), application.TradeRequest{Key: key,
 		A: application.TradeSide{Actor: application.Actor(a), Items: give, Gold: goldA},
 		B: application.TradeSide{Actor: application.Actor(b), Items: take, Gold: goldB}})
 }
@@ -243,7 +243,7 @@ func TestASwapGoesInTheOrderTheSlotsFreeUp(t *testing.T) {
 	if _, err := h.svc.Discard(
 		context.Background(),
 		ann,
-		application.DiscardInput{Key: uuidv7.NewString(), ItemID: h.heldItem(t, ann, "wooden_sword").ID, Quantity: 1},
+		application.DiscardRequest{Key: uuidv7.NewString(), ItemID: h.heldItem(t, ann, "wooden_sword").ID, Quantity: 1},
 	); err != nil {
 		t.Fatal(err)
 	}

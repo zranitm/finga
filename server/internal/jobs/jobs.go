@@ -14,13 +14,12 @@ import (
 
 // Modules are the built modules the jobs call, and what a job needs besides them.
 type Modules struct {
-	Account   *account.Module
-	Item      *item.Module
-	ItemStore ItemStore
-	Social    *social.Module
-	World     *world.Module
-	Pvp       *pvp.Module
-	Streams   *players.Streams
+	Account *account.Module
+	Item    *item.Module
+	Social  *social.Module
+	World   *world.Module
+	Pvp     *pvp.Module
+	Streams *players.Streams
 }
 
 // Add adds every module's jobs to p, in the order the modules call each other.
@@ -28,7 +27,7 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	if err := addAccount(p, cfg.Account, m.Account); err != nil {
 		return err
 	}
-	if err := addItem(p, cfg.Item, m.Item, m.ItemStore); err != nil {
+	if err := addItem(p, cfg.Item, m.Item); err != nil {
 		return err
 	}
 	if err := addSocial(p, m.Social); err != nil {
