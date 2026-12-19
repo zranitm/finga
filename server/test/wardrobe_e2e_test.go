@@ -49,17 +49,22 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 			Data:  &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate},
 		},
 	)
-	added := p.Gather("Response", "InventoryChanged", "PiecesAdded") // the answer and what it changed come in any order
+	// The answer and what it changed come in any order; a feat's PiecesAdded may come too, and is passed over.
+	added := p.GatherBy(func(m wsconn.Message) string {
+		if pa, ok := m.Data.(*clientv1.PiecesAdded); ok {
+			if len(pa.Pieces) == 1 && pa.Pieces[0].GetId() == "knight_plate" && pa.Pieces[0].GetCause() == "item" {
+				return m.Type
+			}
+			return ""
+		}
+		return m.Type
+	}, "Response", "InventoryChanged", "PiecesAdded")
 	if r := added["Response"]; r.ReqID != "w-1" || !r.Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("adding the piece: %+v", r)
 	}
 	if ic := added["InventoryChanged"].Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 ||
 		ic.Slots[0].GetItem().GetQuantity() != 1 {
 		t.Fatalf("adding took %+v, want one of the two", ic.Slots)
-	}
-	if pa := added["PiecesAdded"].Data.(*clientv1.PiecesAdded); len(pa.Pieces) != 1 ||
-		pa.Pieces[0].GetId() != "knight_plate" {
-		t.Fatalf("the piece told %+v, want the knight plate", pa)
 	}
 	if r := ask(
 		"w-3",
