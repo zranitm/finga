@@ -63,10 +63,7 @@ func buildTransport(
 	mods transportModules,
 ) (*players.Streams, error) {
 	public := cfg.HTTP
-	rec, err := p.Recorder("transport")
-	if err != nil {
-		return nil, err
-	}
+	rec := p.Recorder("transport")
 	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
 	online, err := metricsplayers.New(p.Registry())

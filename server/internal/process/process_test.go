@@ -47,11 +47,7 @@ func testProcess(
 // recorder is the module's panic recorder, which a module asks the process for as it is built.
 func recorder(t *testing.T, p *process.Process, module string) *panics.Recorder {
 	t.Helper()
-	rec, err := p.Recorder(module)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rec
+	return p.Recorder(module)
 }
 
 // newPublic is a process that serves players over HTTP, as the game does.
@@ -70,7 +66,6 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
 	h.Task(
 		"shop",
-		recorder(t, h, "shop"),
 		"worker",
 		func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil },
 		process.Vital,
@@ -231,10 +226,10 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	var logs lockedBuffer
 	reg := metrics.NewRegistry()
 	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, slog.New(slog.NewJSONHandler(&logs, nil)), reg)
-	shop, edge := recorder(t, h, "shop"), recorder(t, h, "edge")
+	edge := recorder(t, h, "edge")
 	restarted := make(chan struct{})
 	var runs atomic.Int32
-	h.Task("shop", shop, "restock", func(ctx context.Context) error {
+	h.Task("shop", "restock", func(ctx context.Context) error {
 		if runs.Add(1) == 1 {
 			panic("empty shelf")
 		}
@@ -242,12 +237,16 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 		<-ctx.Done()
 		return nil
 	}, process.Restartable)
-	h.Task("edge", edge, "door", func(ctx context.Context) error { <-ctx.Done(); return nil }, process.Restartable)
+	h.Task("edge", "door", func(ctx context.Context) error { <-ctx.Done(); return nil }, process.Restartable)
+	h.Task("cron", "tick", func(ctx context.Context) error { <-ctx.Done(); return nil }, process.Vital)
 	edge.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- h.Run(ctx) }()
 	<-restarted
+	if v, ok := promtest.Series(t, reg, "finga_panics_total", "module", "cron", "flow", "http"); !ok || v != 0 {
+		t.Errorf("a module with only a task has its panic series at %v (found %v), want 0", v, ok)
+	}
 	for _, tt := range []struct {
 		metric string
 		labels []string

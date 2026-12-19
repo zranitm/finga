@@ -29,10 +29,7 @@ func buildPvp(
 	if err != nil {
 		return nil, err
 	}
-	rec, err := p.Recorder("pvp")
-	if err != nil {
-		return nil, err
-	}
+	rec := p.Recorder("pvp")
 	return pvp.New(
 		p.Logger("pvp"),
 		rec,

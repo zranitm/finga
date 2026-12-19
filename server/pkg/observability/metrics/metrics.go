@@ -49,14 +49,11 @@ func Shared[C prometheus.Collector](reg prometheus.Registerer, c C) (C, error) {
 // Namespace prefixes the game's own metrics; the libraries' (go_, process_) keep their standard names.
 const Namespace = "finga"
 
-// PanicCounter is one module's count in finga_panics_total, by flow; a panics.Recorder counts in it.
-type PanicCounter struct {
-	vec    *prometheus.CounterVec
-	module string
-}
+// Panics is finga_panics_total, by module and flow, which the process registers once and each module counts in.
+type Panics struct{ vec *prometheus.CounterVec }
 
-// NewPanicCounter is module's count in finga_panics_total, which it registers on reg or shares with the modules already there; every flow starts at 0.
-func NewPanicCounter(reg prometheus.Registerer, module string) (*PanicCounter, error) {
+// NewPanics registers finga_panics_total on reg, or shares the one already there.
+func NewPanics(reg prometheus.Registerer) (*Panics, error) {
 	vec, err := Shared(
 		reg,
 		prometheus.NewCounterVec(
@@ -71,10 +68,21 @@ func NewPanicCounter(reg prometheus.Registerer, module string) (*PanicCounter, e
 	if err != nil {
 		return nil, fmt.Errorf("panics_total: %w", err)
 	}
+	return &Panics{vec: vec}, nil
+}
+
+// Of is module's count, which a panics.Recorder counts in; every flow starts at 0.
+func (p *Panics) Of(module string) *PanicCounter {
 	for _, flow := range panics.Flows() {
-		vec.WithLabelValues(module, flow)
+		p.vec.WithLabelValues(module, flow)
 	}
-	return &PanicCounter{vec: vec, module: module}, nil
+	return &PanicCounter{vec: p.vec, module: module}
+}
+
+// PanicCounter is one module's count in finga_panics_total, by flow.
+type PanicCounter struct {
+	vec    *prometheus.CounterVec
+	module string
 }
 
 // Inc counts one panic in flow.

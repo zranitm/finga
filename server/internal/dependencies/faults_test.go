@@ -123,14 +123,8 @@ func (f *flakyItems) build(
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	parties, err := buildSocial(p, data)
-	if err != nil {
-		return jobs.Modules{}, err
-	}
-	rec, err := p.Recorder("world")
-	if err != nil {
-		return jobs.Modules{}, err
-	}
+	parties := buildSocial(p, data)
+	rec := p.Recorder("world")
 	p.TraceRoots(loot.EntryPoint)
 	meters, err := metricsworld.New(p.Registry(), world.DropReasons())
 	if err != nil {

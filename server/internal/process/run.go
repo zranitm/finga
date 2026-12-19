@@ -46,11 +46,9 @@ const (
 // Task is a background job that runs until the process stops.
 type Task struct {
 	Name   string
-	Module string // whose task it is, in its logs and restart count; empty for none
+	Module string // whose task it is, in its logs, its panic count and its restart count
 	Kind   Kind   // no default: every task says which it is
 	Run    func(ctx context.Context) error
-	// Panics records the task's panics; nil uses the process's.
-	Panics *panics.Recorder
 }
 
 // A restartable task waits restartFirst before its first restart, twice as long before each next, up to restartMax.
@@ -112,11 +110,7 @@ func (p *Process) run(ctx context.Context, t Task) error {
 	err := capture(ctx, t)
 	switch e, ok := errors.AsType[*panics.Error](err); {
 	case ok:
-		rec := t.Panics
-		if rec == nil {
-			rec = p.panics
-		}
-		rec.Record(ctx, panics.FlowTask, e, append(t.attrs(), "err", err.Error())...)
+		p.Recorder(t.Module).Record(ctx, panics.FlowTask, e, append(t.attrs(), "err", err.Error())...)
 	case err != nil && ctx.Err() != nil:
 		p.log.ErrorContext(ctx, "task stopped with an error", append(t.attrs(), "err", err)...)
 	}

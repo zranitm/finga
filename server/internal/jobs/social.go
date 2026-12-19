@@ -26,16 +26,12 @@ type memberStore interface {
 // addSocial adds the social module's job: the forgetting of its members offline and in no party.
 func addSocial(p *process.Process, m *social.Module) error {
 	const module = "social"
-	rec, err := p.Recorder(module)
-	if err != nil {
-		return err
-	}
 	metrics, err := retentionprom.New(p.Registry(), module)
 	if err != nil {
 		return err
 	}
 	log := p.Logger(module)
-	p.Task(module, rec, "member retention", func(ctx context.Context) error {
+	p.Task(module, "member retention", func(ctx context.Context) error {
 		return forgetMembers(ctx, m, metrics, log)
 	}, process.Restartable)
 	return nil

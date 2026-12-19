@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"sync"
 	"sync/atomic"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -27,12 +28,13 @@ type Process struct {
 	log       *slog.Logger // with the process's "service" already on it
 	registry  *prometheus.Registry
 	traces    trace.TracerProvider // mints every span's IDs and exports the sampled ones; Close flushes it
+	panics    *metrics.Panics
+	mu        sync.Mutex
 	recorders map[string]*panics.Recorder
 	restarts  *metrics.TaskRestarts
 	tasks     []Task
 	roots     []func(name string) bool
-	listeners []Listener       // the ones AddListener adds
-	panics    *panics.Recorder // records the panic of a task that names no recorder of its own
+	listeners []Listener // the ones AddListener adds
 	ready     atomic.Bool
 	drains    []func(ctx context.Context)
 	closers   []func()
@@ -47,13 +49,17 @@ func New(cfg config.Config, log *slog.Logger, registry *prometheus.Registry, ver
 	if err != nil {
 		return nil, err
 	}
+	count, err := metrics.NewPanics(registry)
+	if err != nil {
+		return nil, err
+	}
 	p := &Process{
 		cfg:       cfg,
 		log:       log,
 		registry:  registry,
 		recorders: map[string]*panics.Recorder{},
 		restarts:  restarts,
-		panics:    panics.NewRecorder(log, nil),
+		panics:    count,
 	}
 	traces, err := tracing.New(
 		context.Background(),
@@ -75,18 +81,16 @@ func New(cfg config.Config, log *slog.Logger, registry *prometheus.Registry, ver
 // Logger is the process's logger with the module's name on every line.
 func (p *Process) Logger(module string) *slog.Logger { return p.log.With("module", module) }
 
-// Recorder records the module's recovered panics and counts them under its name; each module asks for it once, while the process is built.
-func (p *Process) Recorder(module string) (*panics.Recorder, error) {
-	if rec, ok := p.recorders[module]; ok {
-		return rec, nil
+// Recorder records the module's recovered panics and counts them under its name; a module's tasks use it too.
+func (p *Process) Recorder(module string) *panics.Recorder {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	rec, ok := p.recorders[module]
+	if !ok {
+		rec = panics.NewRecorder(p.Logger(module), p.panics.Of(module))
+		p.recorders[module] = rec
 	}
-	count, err := metrics.NewPanicCounter(p.registry, module)
-	if err != nil {
-		return nil, err
-	}
-	rec := panics.NewRecorder(p.Logger(module), count)
-	p.recorders[module] = rec
-	return rec, nil
+	return rec
 }
 
 // Registry is where the modules register their metrics, served on /metrics.
@@ -95,18 +99,18 @@ func (p *Process) Registry() *prometheus.Registry { return p.registry }
 // Traces is the process's tracer provider.
 func (p *Process) Traces() trace.TracerProvider { return p.traces }
 
-// Task adds module's background job name, which runs until the process stops and whose panics rec records; its kind says what its failure does. A restartable one starts its restart count at zero.
+// Task adds module's background job name, which runs until the process stops and whose panics the module's recorder records; its kind says what its failure does. A restartable one starts its restart count at zero.
 func (p *Process) Task(
 	module string,
-	rec *panics.Recorder,
 	name string,
 	run func(ctx context.Context) error,
 	kind Kind,
 ) {
+	p.Recorder(module) // its flows are series from the start
 	if kind == Restartable {
 		p.restarts.Init(module, name)
 	}
-	p.tasks = append(p.tasks, Task{Name: name, Module: module, Kind: kind, Run: run, Panics: rec})
+	p.tasks = append(p.tasks, Task{Name: name, Module: module, Kind: kind, Run: run})
 }
 
 // TraceRoots adds a module's entry points: a root span whose name roots reports starts a sampled trace.

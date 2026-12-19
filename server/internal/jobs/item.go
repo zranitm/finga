@@ -32,10 +32,6 @@ type ItemStore interface {
 // addItem adds the item module's jobs: the outbox gauge, the retention of its idempotency keys and outbox rows, and the sweep of its expired listings.
 func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStore) error {
 	const module = "item"
-	rec, err := p.Recorder(module)
-	if err != nil {
-		return err
-	}
 	gauge, err := outboxprom.New(p.Registry(), module)
 	if err != nil {
 		return err
@@ -45,14 +41,14 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 		return err
 	}
 	log := p.Logger(module)
-	p.Task(module, rec, "outbox gauge", func(ctx context.Context) error {
+	p.Task(module, "outbox gauge", func(ctx context.Context) error {
 		return gauge.Track(ctx, outboxCountEvery, store.Unpublished, log)
 	}, process.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
-	p.Task(module, rec, "idempotency key retention", func(ctx context.Context) error {
+	p.Task(module, "idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, metrics, log)
 	}, process.Restartable)
-	p.Task(module, rec, "outbox published retention", func(ctx context.Context) error {
+	p.Task(module, "outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,
 			"outbox",
@@ -63,7 +59,7 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 		)
 	}, process.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		p.Task(module, rec, "outbox unpublished retention", func(ctx context.Context) error {
+		p.Task(module, "outbox unpublished retention", func(ctx context.Context) error {
 			return retention.Run(
 				ctx,
 				"outbox",
@@ -74,7 +70,7 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 			)
 		}, process.Restartable)
 	}
-	p.Task(module, rec, "market expiry", func(ctx context.Context) error {
+	p.Task(module, "market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()
 		for {

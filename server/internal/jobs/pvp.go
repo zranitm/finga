@@ -6,14 +6,9 @@ import (
 )
 
 // addPvp adds the pvp module's jobs: its matcher, and its follows of social's parties and of the world's outcomes.
-func addPvp(p *process.Process, m *pvp.Module) error {
+func addPvp(p *process.Process, m *pvp.Module) {
 	const module = "pvp"
-	rec, err := p.Recorder(module)
-	if err != nil {
-		return err
-	}
-	p.Task(module, rec, "matcher", m.Run, process.Restartable)
-	p.Task(module, rec, "parties", m.FollowParties, process.Restartable)
-	p.Task(module, rec, "outcomes", m.FollowResults, process.Restartable)
-	return nil
+	p.Task(module, "matcher", m.Run, process.Restartable)
+	p.Task(module, "parties", m.FollowParties, process.Restartable)
+	p.Task(module, "outcomes", m.FollowResults, process.Restartable)
 }
