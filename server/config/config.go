@@ -2,7 +2,6 @@
 package config
 
 import (
-	"errors"
 	"time"
 
 	"finga/pkg/configload"
@@ -25,7 +24,6 @@ type Config struct {
 	Account       Account        `mapstructure:"account"`
 	Item          Item           `mapstructure:"item"`
 	World         World          `mapstructure:"world"`
-	Social        Social         `mapstructure:"social"`
 }
 
 // AdminSection is the private admin API's listener (internal/handler/adminapi), off unless Enabled: it writes as any session's account, so it never faces players.
@@ -36,7 +34,7 @@ type AdminSection struct {
 
 // Validate checks the rules of each section that no validate tag can express.
 func (c Config) Validate() error {
-	return errors.Join(c.Item.Validate(), c.Social.Validate())
+	return c.Item.Validate()
 }
 
 // EnvPrefix starts every environment override: database.url is FINGA_DATABASE_URL, world.tick_rate_hz FINGA_WORLD_TICK_RATE_HZ.

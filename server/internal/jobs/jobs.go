@@ -31,7 +31,7 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	if err := addItem(p, cfg.Item, m.Item, m.ItemStore); err != nil {
 		return err
 	}
-	if err := addSocial(p, cfg.Social, m.Social); err != nil {
+	if err := addSocial(p, m.Social); err != nil {
 		return err
 	}
 	if err := addWorld(p, m.World); err != nil {
