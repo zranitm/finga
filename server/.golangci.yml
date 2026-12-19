@@ -49,6 +49,8 @@ linters:
               desc: test support; only tests import it
             - pkg: finga/internal/application/world/worldtest
               desc: test support; only tests import it
+            - pkg: finga/internal/outbox/outboxtest
+              desc: test support; only tests import it
             - pkg: finga/test/e2etest
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
