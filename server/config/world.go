@@ -17,10 +17,9 @@ type Channels struct {
 	Idle time.Duration `mapstructure:"idle" validate:"gt=0"`
 }
 
-// ItemCalls is the worker pool that runs the calls to the item module off the tick, and how many drops one grant call may carry: at most the item module's 32.
+// ItemCalls is the worker pool that runs the calls to the item module off the tick.
 type ItemCalls struct {
-	Workers  int `mapstructure:"workers" validate:"min=1"`
-	BatchMax int `mapstructure:"batch_max" validate:"min=1,max=32"`
+	Workers int `mapstructure:"workers" validate:"min=1"`
 }
 
 // TickInterval is the time between two ticks of a map.

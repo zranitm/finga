@@ -333,7 +333,7 @@ func regionFile(p regiongen.Plan) mapfile.File {
 }
 
 // regionRules are a region's areas and what stands in them, with where its areas lie and its bosses for the spot checks: every square inside the edge in one area; a hunting area with levels and its own boss, a town with neither and a waypoint, where its dead get up; camps wholly in their hunting area, of its levels; waypoints where a player fits; no spot in the ring.
-func (l *loader) regionRules(p regiongen.Plan, m *mapfile.Map) (regiongen.AreaGrid, []mapfile.Boss, error) {
+func (l *loader) regionRules(p regiongen.Plan, m *mapfile.Map) (regiongen.AreaGrid, []regiongen.Boss, error) {
 	areas, err := p.AreaGrid()
 	if err != nil {
 		return areas, nil, err
@@ -342,7 +342,7 @@ func (l *loader) regionRules(p regiongen.Plan, m *mapfile.Map) (regiongen.AreaGr
 	return areas, bosses, err
 }
 
-func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.AreaGrid) ([]mapfile.Boss, error) {
+func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.AreaGrid) ([]regiongen.Boss, error) {
 	if p.Name == "" {
 		return nil, errors.New("needs a name, the one players see")
 	}
@@ -363,7 +363,7 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 	}
 	index := map[string]int{}
 	bossOf := map[string]string{}
-	var bosses []mapfile.Boss
+	var bosses []regiongen.Boss
 	for i, a := range p.Areas {
 		if _, ok := index[a.ID]; ok {
 			return nil, fmt.Errorf("two areas are %s", a.ID)
@@ -382,7 +382,7 @@ func (l *loader) regionSpots(p regiongen.Plan, m *mapfile.Map, areas regiongen.A
 				)
 			}
 			bossOf[b.Mob] = a.ID
-			bosses = append(bosses, mapfile.Boss{At: b.At, Radius: b.Radius, Mob: b.Mob})
+			bosses = append(bosses, *b)
 		}
 	}
 	camps := make([][]mapfile.Spawn, len(p.Areas))
@@ -543,7 +543,7 @@ func (l *loader) areaRules(p regiongen.Plan, a regiongen.Area, i int, areas regi
 	if err := within(p, areas, b.At, b.Radius, i); err != nil {
 		return fmt.Errorf("its boss %s: %w", b.Mob, err)
 	}
-	return l.bossRules(mapfile.Boss{At: b.At, Radius: b.Radius, Mob: b.Mob}, a.Levels[1], "area")
+	return l.bossRules(*b, a.Levels[1], "area")
 }
 
 // offLines is a polygon's first east-west or north-south edge whose line isn't a multiple of AreaCell.

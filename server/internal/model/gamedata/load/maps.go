@@ -13,6 +13,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/mapfile"
 	"finga/internal/model/nav"
+	"finga/internal/model/regiongen"
 )
 
 const (
@@ -136,7 +137,7 @@ func (l *loader) spawnRules(spawns []mapfile.Spawn, levels [2]int, where string)
 }
 
 // bossRules are a map's or an area's boss: a boss mob of its top level or above, its circle as wide as its body.
-func (l *loader) bossRules(b mapfile.Boss, top int, where string) error {
+func (l *loader) bossRules(b regiongen.Boss, top int, where string) error {
 	boss, ok := l.mobs.get(b.Mob)
 	switch {
 	case !ok || !boss.Boss:
@@ -155,7 +156,7 @@ func (l *loader) bossRules(b mapfile.Boss, top int, where string) error {
 }
 
 // spots checks every spot stands on ground a body fits on inside the map, its bosses' among them, and that mobs keep off portals.
-func (l *loader) spots(m *mapfile.Map, bosses []mapfile.Boss) error {
+func (l *loader) spots(m *mapfile.Map, bosses []regiongen.Boss) error {
 	if err := finiteYaws(m); err != nil {
 		return err
 	}

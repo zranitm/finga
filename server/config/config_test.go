@@ -103,7 +103,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 			TickRateHz:         20,
 			CheckpointInterval: 30 * time.Second,
 			FlushTimeout:       10 * time.Second,
-			ItemCalls:          config.ItemCalls{Workers: 8, BatchMax: 32},
+			ItemCalls:          config.ItemCalls{Workers: 8},
 			Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 		},
 	}
