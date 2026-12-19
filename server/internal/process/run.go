@@ -273,13 +273,13 @@ const (
 	idleTimeout       = 2 * time.Minute // a kept-alive connection between requests
 )
 
-// HTTP serves h.
+// HTTP serves h; the server's own errors, a panic no handler recovered among them, go to log.
 func HTTP(h http.Handler, log *slog.Logger) Server {
 	return &httpServer{srv: &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: readHeaderTimeout,
 		IdleTimeout:       idleTimeout,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelError), // a panic no handler recovered, among others
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelError),
 	}}
 }
 
