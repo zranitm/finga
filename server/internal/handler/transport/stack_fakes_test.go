@@ -13,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
@@ -21,19 +22,16 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
-	pushitem "finga/internal/push/item"
-	pushsocial "finga/internal/push/social"
-	pushworld "finga/internal/push/world"
-
-	"github.com/google/uuid"
-
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
+	pushitem "finga/internal/push/item"
+	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 	"finga/pkg/hub"
-	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/operation"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -1360,7 +1358,7 @@ func (f *fakeSocial) Respond(_ context.Context, who kernel.CharacterID, invite s
 
 func (f *fakeSocial) LeaveParty(ctx context.Context, who kernel.CharacterID) error {
 	f.mu.Lock()
-	f.leaveOperation = metrics.Operation(ctx)
+	f.leaveOperation = operation.Of(ctx)
 	f.mu.Unlock()
 	return f.record("leave " + who.String())
 }

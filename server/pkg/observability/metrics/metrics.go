@@ -2,7 +2,6 @@
 package metrics
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,7 +10,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 )
 
@@ -47,14 +45,6 @@ func Shared[C prometheus.Collector](reg prometheus.Registerer, c C) (C, error) {
 	}
 	return c, err
 }
-
-// WithOperation is ctx serving operation, which the metrics observed under it are labelled with.
-func WithOperation(ctx context.Context, name string) context.Context {
-	return operation.With(ctx, name)
-}
-
-// Operation is the operation ctx serves, or "other" outside one.
-func Operation(ctx context.Context) string { return operation.Of(ctx) }
 
 // Namespace prefixes the game's own metrics; the libraries' (go_, process_) keep their standard names.
 const Namespace = "finga"
