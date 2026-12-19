@@ -3,6 +3,7 @@ package dependencies
 
 import (
 	"context"
+	"finga/internal/process"
 	"fmt"
 
 	"finga/config"
@@ -13,17 +14,17 @@ import (
 )
 
 // build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
-func build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Data) error {
+func build(ctx context.Context, h *process.Process, cfg config.Config, data *gamedata.Data) error {
 	errs, err := ErrorTable()
 	if err != nil {
 		return fmt.Errorf("error table: %w", err)
 	}
-	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces)) // fails fast on an unreachable database
+	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.Traces())) // fails fast on an unreachable database
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
 	// Added after the tracer's closer, so the pool is let go first and the spans of its last queries are flushed.
-	h.onClose(db.Close)
+	h.OnClose(db.Close)
 	accounts, err := buildAccount(h, cfg, db)
 	if err != nil {
 		return err

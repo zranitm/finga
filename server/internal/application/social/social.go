@@ -10,7 +10,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/pkg/module"
+	"finga/internal/process"
 	"finga/pkg/panics"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -58,23 +58,31 @@ type chat interface {
 	) (model.Message, []kernel.CharacterID, error)
 }
 
+// moduleName is the module as its logs, panics and tasks name it.
+const moduleName = "social"
+
 // New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
-func New(mod *module.Handle, cfg config.Social, data *gamedata.Data, store PartyStore, push Push) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(mod.Registry(), "social")
+func New(p *process.Process, cfg config.Social, data *gamedata.Data, store PartyStore, push Push) (*Module, error) {
+	log := p.Logger(moduleName)
+	rec, err := p.Recorder(moduleName)
+	if err != nil {
+		return nil, err
+	}
+	retentionMetrics, err := retentionprom.New(p.Registry(), "social")
 	if err != nil {
 		return nil, err
 	}
 	notes := newNotifier(push)
 	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
 	gone := cfg.Members.Policy()
-	mod.Task("member retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, mod.Logger)
+	p.Task(moduleName, rec, "member retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, log)
 	}, runner.Restartable)
 	return &Module{
 		parties:     ps,
 		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
 		notes:       notes,
-		panics:      mod.Panics,
+		panics:      rec,
 		registering: semaphore.NewWeighted(1),
 	}, nil
 }

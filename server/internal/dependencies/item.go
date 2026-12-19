@@ -1,6 +1,8 @@
 package dependencies
 
 import (
+	"finga/internal/process"
+	"finga/pkg/dbx/dbxprom"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/config"
@@ -12,20 +14,20 @@ import (
 
 // buildItem adds the item module to h, over the database db.
 func buildItem(
-	h *process,
+	h *process.Process,
 	cfg config.Config,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
 ) (*item.Module, error) {
-	m, err := h.module("item")
+	queries, err := dbxprom.New(h.Registry(), "item")
 	if err != nil {
 		return nil, err
 	}
 	return item.New(
-		m,
+		h,
 		cfg.Item,
 		data,
-		repository.New(db, m.Queries()),
+		repository.New(db, queries),
 		pushitem.New(),
 		item.Ports{Dice: item.SystemDice()},
 	)

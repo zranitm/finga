@@ -23,8 +23,8 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
+	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/module"
 	"finga/pkg/runner"
 	"finga/pkg/uuidv7"
 )
@@ -85,17 +85,24 @@ type Ports struct {
 	Starter    game.Starter
 }
 
+// moduleName is the module as its logs, panics and tasks name it.
+const moduleName = "world"
+
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(mod *module.Handle, cfg config.World, data *gamedata.Data, push Push, ports Ports) (*Module, error) {
+func New(p *process.Process, cfg config.World, data *gamedata.Data, push Push, ports Ports) (*Module, error) {
+	log := p.Logger(moduleName)
+	rec, err := p.Recorder(moduleName)
+	if err != nil {
+		return nil, err
+	}
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err
 	}
 	if err := actionsLastATick(data, cfg.TickRateHz, cfg.TickInterval()); err != nil {
 		return nil, err
 	}
-	mod.TraceRoots(loot.EntryPoint)
-	log, rec := mod.Logger, mod.Panics
-	meters, err := metrics.New(mod.Registry(), game.DropReasons())
+	p.TraceRoots(loot.EntryPoint)
+	meters, err := metrics.New(p.Registry(), game.DropReasons())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
@@ -135,7 +142,7 @@ func New(mod *module.Handle, cfg config.World, data *gamedata.Data, push Push, p
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
 		Parties:      parties,
-		Traces:       mod.Traces(),
+		Traces:       p.Traces(),
 		Push:         push,
 		Saver:        ports.Saver,
 		Characters:   ports.Characters,
@@ -153,10 +160,10 @@ func New(mod *module.Handle, cfg config.World, data *gamedata.Data, push Push, p
 		ChannelCap:         cfg.Channels.Cap,
 		ChannelIdle:        cfg.Channels.Idle,
 	})
-	mod.Task("parties", parties.Run, runner.Restartable)
-	mod.Task("world", maps.Run, runner.Vital)
-	mod.Task("saves", maps.Save, runner.Vital)
-	mod.Task("item calls", itemCalls.Run, runner.Vital)
+	p.Task(moduleName, rec, "parties", parties.Run, runner.Restartable)
+	p.Task(moduleName, rec, "world", maps.Run, runner.Vital)
+	p.Task(moduleName, rec, "saves", maps.Save, runner.Vital)
+	p.Task(moduleName, rec, "item calls", itemCalls.Run, runner.Vital)
 	return &Module{
 		svc:      maps,
 		deliver:  hub.New[Delivery](deliverQueue),

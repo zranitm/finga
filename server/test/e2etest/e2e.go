@@ -20,17 +20,17 @@ import (
 	"github.com/hashicorp/consul/sdk/freeport"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 
 	migrateapp "finga/cmd/migrate/app"
 	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
+	"finga/internal/process"
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
-	"finga/pkg/module"
+	"finga/pkg/dbx/dbxprom"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/pgtest"
@@ -230,34 +230,25 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			t.Fatal(err)
 		}
 	}
-	registry := prometheus.NewRegistry()
-	tasks, err := module.NewTasks(registry)
+	p, err := process.New(cfg, runnertest.NewLog().Logger(), prometheus.NewRegistry(), "test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := module.New(
-		"item",
-		module.Process{
-			Logger:   runnertest.NewLog().Logger(),
-			Registry: registry,
-			Traces:   noop.NewTracerProvider(),
-			Tasks:    tasks,
-			Roots:    &module.Roots{},
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Cleanup(p.Close)
 	pool, err := dbx.Open(t.Context(), cfg.Database)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	queries, err := dbxprom.New(p.Registry(), "item")
+	if err != nil {
+		t.Fatal(err)
+	}
 	items, err := item.New(
-		m,
+		p,
 		cfg.Item,
 		data,
-		repository.New(pool, m.Queries()),
+		repository.New(pool, queries),
 		nil,
 		item.Ports{Dice: item.SystemDice()},
 	)

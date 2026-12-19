@@ -8,8 +8,8 @@ import (
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
+	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/module"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
 	"finga/pkg/runner"
@@ -34,9 +34,17 @@ type useCases interface {
 	UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error
 }
 
+// moduleName is the module as its logs, panics and tasks name it.
+const moduleName = "account"
+
 // New builds the module and adds its session retention task.
-func New(mod *module.Handle, cfg config.Account, store Store) (*Module, error) {
-	retentionMetrics, err := retentionprom.New(mod.Registry(), "account")
+func New(p *process.Process, cfg config.Account, store Store) (*Module, error) {
+	log := p.Logger(moduleName)
+	rec, err := p.Recorder(moduleName)
+	if err != nil {
+		return nil, err
+	}
+	retentionMetrics, err := retentionprom.New(p.Registry(), "account")
 	if err != nil {
 		return nil, err
 	}
@@ -61,8 +69,8 @@ func New(mod *module.Handle, cfg config.Account, store Store) (*Module, error) {
 		return nil, err
 	}
 	ended := cfg.Sessions.Policy()
-	mod.Task("session retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, mod.Logger)
+	p.Task(moduleName, rec, "session retention", func(ctx context.Context) error {
+		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, log)
 	}, runner.Restartable)
 	return &Module{svc: svc, sessions: sessions}, nil
 }

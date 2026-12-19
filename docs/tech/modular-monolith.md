@@ -39,7 +39,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 ### The facade
 
-- **It exports** `New(mod *module.Handle, …) (*Module, error)`, the handle first and then what the module needs, in the order config section, game data, store, push, ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). It registers its tasks through the handle (`mod.Task`); only this file of a module imports `pkg/module`, so the layers below know nothing of the process. It also exports the methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
+- **It exports** `New(p *process.Process, …) (*Module, error)`, the process first and then what the module needs, in the order config section, game data, store, push, ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). It sets itself up on the process: its logger (`p.Logger`, tagged with the module), its panic recorder (`p.Recorder`), its metrics on `p.Registry()` and its tasks (`p.Task`); only this file of a module imports `internal/process`, so the layers below know nothing of the process. It also exports the methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
@@ -101,7 +101,7 @@ What the server tells a player is a call in the application, where the flow is: 
 
 ## 4. One process
 
-- **One process, shared by the modules through a handle each** (`pkg/module`):
+- **One process, which each module builds itself on** (`internal/process`):
   - one Prometheus registry;
   - one panic counter, labelled by module;
   - the Go and process collectors once;

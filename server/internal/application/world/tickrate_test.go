@@ -6,37 +6,28 @@ import (
 	"testing"
 	"time"
 
-	"go.opentelemetry.io/otel/trace/noop"
-
 	"finga/config"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
-	"finga/pkg/module"
+	"finga/internal/process"
 	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/tracing"
 )
 
 // built is what world.New answers for a tick of hz over the game's own data; no other module is called while it builds.
 func built(t *testing.T, hz int) error {
 	t.Helper()
-	registry := metrics.NewRegistry()
-	tasks, err := module.NewTasks(registry)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := module.New(
-		"world",
-		module.Process{
-			Logger:   slog.New(slog.DiscardHandler),
-			Registry: registry,
-			Traces:   noop.NewTracerProvider(),
-			Tasks:    tasks,
-			Roots:    &module.Roots{},
-		},
+	p, err := process.New(
+		config.Config{Tracing: tracing.Config{FlushTimeout: time.Second}},
+		slog.New(slog.DiscardHandler),
+		metrics.NewRegistry(),
+		"test",
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(p.Close)
 	data, err := load.Dir(gamedatatest.ShippedDir(t))
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +39,7 @@ func built(t *testing.T, hz int) error {
 		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
-	_, err = world.New(m, cfg, data, nil, world.Ports{})
+	_, err = world.New(p, cfg, data, nil, world.Ports{})
 	return err
 }
 

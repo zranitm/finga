@@ -7,8 +7,8 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
+	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/module"
 	"finga/pkg/runner"
 )
 
@@ -29,8 +29,16 @@ type Ports struct {
 	Items      Items // ranks' pieces go to the wardrobe
 }
 
+// moduleName is the module as its logs, panics and tasks name it.
+const moduleName = "pvp"
+
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
-func New(mod *module.Handle, data *gamedata.Data, store Store, push Push, ports Ports) (*Module, error) {
+func New(p *process.Process, data *gamedata.Data, store Store, push Push, ports Ports) (*Module, error) {
+	log := p.Logger(moduleName)
+	rec, err := p.Recorder(moduleName)
+	if err != nil {
+		return nil, err
+	}
 	pushes := hub.New[Told](pushQueue)
 	world, social := ports.World, ports.Social
 	svc := newCases(casesDeps{
@@ -42,18 +50,18 @@ func New(mod *module.Handle, data *gamedata.Data, store Store, push Push, ports 
 		Items:      ports.Items,
 		Notifier:   notifier{pushes},
 		Push:       push,
-		Logger:     mod.Logger,
-		Panics:     mod.Panics,
+		Logger:     log,
+		Panics:     rec,
 		Rand: rand.New(
 			rand.NewPCG(rand.Uint64(), rand.Uint64()),
 		), //nolint:gosec // bots' classes and names, not a secret
 	})
-	mod.Task("matcher", svc.Run, runner.Restartable)
-	mod.Task("parties", func(ctx context.Context) error {
+	p.Task(moduleName, rec, "matcher", svc.Run, runner.Restartable)
+	p.Task(moduleName, rec, "parties", func(ctx context.Context) error {
 		social.FollowParties(ctx, svc.PartyChanged, svc.Resync)
 		return nil
 	}, runner.Restartable)
-	mod.Task(
+	p.Task(moduleName, rec,
 		"outcomes",
 		func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) },
 		runner.Restartable,

@@ -1,6 +1,8 @@
 package dependencies
 
 import (
+	"finga/internal/process"
+	"finga/pkg/dbx/dbxprom"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/config"
@@ -9,10 +11,10 @@ import (
 )
 
 // buildAccount adds the account module to h, over the database db.
-func buildAccount(h *process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
-	m, err := h.module("account")
+func buildAccount(h *process.Process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
+	queries, err := dbxprom.New(h.Registry(), "account")
 	if err != nil {
 		return nil, err
 	}
-	return account.New(m, cfg.Account, repository.New(db, m.Queries()))
+	return account.New(h, cfg.Account, repository.New(db, queries))
 }
