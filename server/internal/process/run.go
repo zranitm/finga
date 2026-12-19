@@ -1,5 +1,3 @@
-// Package runner runs listeners and tasks; shutdown drops readiness, runs Drain, stops the listeners, then the tasks.
-// Every goroutine the game starts runs here or under a panics.Recorder, so no panic goes unrecovered.
 package process
 
 import (
@@ -105,9 +103,7 @@ func (p *Process) keep(ctx context.Context, t Task, fatal fatalFunc) {
 		if !retry.Sleep(ctx, pause) {
 			return
 		}
-		if p.restarts != nil { // counted as it restarts, so a shutdown during the wait counts none
-			p.restarts.Inc(t.Module, t.Name)
-		}
+		p.restarts.Inc(t.Module, t.Name) // counted as it restarts, so a shutdown during the wait counts none
 	}
 }
 

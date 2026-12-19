@@ -1,4 +1,4 @@
-// Package process is the one process the game runs in: what the modules add to it (their tasks, trace roots, listeners, drain steps and things to release), what they take of it (a logger, a panic recorder, the metrics registry, the tracer provider), and what runs them.
+// Package process is the one process the game runs in: what the modules add to it (their tasks, trace roots, listeners, drain steps and things to release), what they take of it (a logger, a panic recorder, the metrics registry, the tracer provider), and what runs them: shutdown drops readiness, runs the drain steps, stops the listeners, then the tasks. Every goroutine the game starts runs here or under a panics.Recorder, so no panic goes unrecovered.
 package process
 
 import (
@@ -116,7 +116,7 @@ func (p *Process) isRoot(name string) bool {
 	return slices.ContainsFunc(p.roots, func(root func(name string) bool) bool { return root(name) })
 }
 
-// AddListener adds a listener that serves handler over HTTP; Run hands them to the runner.
+// AddListener adds a listener that serves handler over HTTP; Run serves them.
 func (p *Process) AddListener(name, addr string, handler http.Handler) {
 	p.listeners = append(p.listeners, Listener{Name: name, Addr: addr, Server: HTTP(handler)})
 }
