@@ -50,7 +50,7 @@ func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
 // noPvp is the pvp module, which these tests don't exercise.
 type noPvp struct{}
 
-func (noPvp) Offline(context.Context, kernel.CharacterID) error { return nil }
+func (noPvp) Offline(kernel.CharacterID) {}
 func (noPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
 	return model.MissedMatches{}, nil
 }
@@ -208,11 +208,10 @@ type offlinePvp struct {
 	told []kernel.CharacterID
 }
 
-func (p *offlinePvp) Offline(_ context.Context, id kernel.CharacterID) error {
+func (p *offlinePvp) Offline(id kernel.CharacterID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.told = append(p.told, id)
-	return nil
 }
 
 // A close of a connection a newer one replaced leaves the pvp queue and offer to the newer one; the character's own close takes them.

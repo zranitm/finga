@@ -33,17 +33,6 @@ func (c *echoChat) Send(
 	return c.msg, c.to, nil
 }
 
-// update is UpdateMember's arguments to the party module, by name.
-type update struct {
-	ID      kernel.CharacterID
-	MapID   string
-	Channel int
-	Class   kernel.Class
-	Level   int
-	HP      int
-	MaxHP   int
-}
-
 // Each conversion between the facade's types and the model's keeps every field, the deliveries the notifier builds too.
 func TestEveryConversionKeepsEveryField(t *testing.T) {
 	ctx := t.Context()
@@ -69,10 +58,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		}).Diff(func(in Presence) model.Member {
 			_ = m.Online(ctx, in)
 			return p.got[0].(model.Member)
-		}),
-		"UpdateMember": (copytest.Match{}).Diff(func(u MemberUpdate) update {
-			_ = m.UpdateMember(ctx, u)
-			return update{p.got[0].(kernel.CharacterID), p.got[1].(string), p.got[2].(int), p.got[3].(kernel.Class), p.got[4].(int), p.got[5].(int), p.got[6].(int)}
 		}),
 		"Chat's line": (copytest.Match{Renames: map[string]string{"From": "From.ID", "FromName": "From.Name"}}).Diff(func(l Line) chatSent {
 			_, _ = m.Chat(ctx, l)

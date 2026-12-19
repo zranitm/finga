@@ -13,7 +13,7 @@ import (
 
 // PvpModule is the pvp module as the server calls it.
 type PvpModule interface {
-	Offline(ctx context.Context, who kernel.CharacterID) error
+	Offline(who kernel.CharacterID)
 	Missed(ctx context.Context, id kernel.CharacterID) (pvp.Missed, error)
 	Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error
 	Subscribe() *hub.Sub[pvp.Told]
@@ -32,9 +32,7 @@ func NewPvp(p PvpModule, log *slog.Logger, rec *panics.Recorder) Pvp {
 }
 
 // Offline takes a player who left out of the queue.
-func (p Pvp) Offline(ctx context.Context, who kernel.CharacterID) error {
-	return wrap(p.p.Offline(ctx, who))
-}
+func (p Pvp) Offline(who kernel.CharacterID) { p.p.Offline(who) }
 
 // Missed takes the matches that ended while the player was away, for their Welcome: which are told once it is written, and the module's own account of them.
 func (p Pvp) Missed(ctx context.Context, who kernel.CharacterID) (model.MissedMatches, error) {

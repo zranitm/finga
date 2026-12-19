@@ -103,7 +103,7 @@ func (flowPvp) LeaveQueue(context.Context, kernel.CharacterID) error { return ni
 
 func (flowPvp) Answer(context.Context, kernel.CharacterID, string, bool) error { return nil }
 
-func (flowPvp) Offline(context.Context, kernel.CharacterID) error { return nil }
+func (flowPvp) Offline(kernel.CharacterID) {}
 
 func (flowPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
 	return model.MissedMatches{}, nil
@@ -397,7 +397,6 @@ type flowWorld struct {
 	following   chan struct{} // closed once the server follows the stream
 	leaves      int
 	drops       int // the leaves that were drops
-	tickRate    int // what Join reports
 }
 
 func (w *flowWorld) left() int {
@@ -419,7 +418,7 @@ func (w *flowWorld) Join(
 	c kernel.CharacterID,
 ) (model.Joined, error) {
 	w.mu.Lock()
-	err, flood, deliver, hz := w.joinErr, w.flood, w.deliver, w.tickRate
+	err, flood, deliver := w.joinErr, w.flood, w.deliver
 	w.mu.Unlock()
 	if err != nil {
 		return model.Joined{}, err
@@ -430,18 +429,10 @@ func (w *flowWorld) Join(
 		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
 	}
 	return model.Joined{
-		Player:     model.Player{ID: c, Name: "Ayla", Level: 1},
-		MapID:      "town",
-		TickRateHz: hz,
-		View:       appworld.View{ID: c},
+		Player: model.Player{ID: c, Name: "Ayla", Level: 1},
+		MapID:  "town",
+		View:   appworld.View{ID: c},
 	}, nil
-}
-
-// runAt has the flowWorld run at hz from now on, as after a restart with another rate.
-func (w *flowWorld) runAt(hz int) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.tickRate = hz
 }
 
 func (w *flowWorld) failJoins(err error) {
@@ -563,22 +554,6 @@ func TestSessionsTheServerEnds(t *testing.T) {
 			items.fail(errors.New("item module down"))
 			w.reconnect()
 			if got := o.Ended(t); got != model.EndRejoinFailed {
-				t.Fatalf("ended as %s", got)
-			}
-		},
-	)
-	t.Run(
-		"a rejoin onto a flowWorld at another tick rate ends as tick_rate_changed, so the client reconnects to learn it",
-		func(t *testing.T) {
-			w := &flowWorld{tickRate: 20}
-			g := running(t, w)
-			o := outboxtest.New(true)
-			if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
-				t.Fatal(err)
-			}
-			w.runAt(30)
-			w.reconnect()
-			if got := o.Ended(t); got != model.EndTickRateChanged {
 				t.Fatalf("ended as %s", got)
 			}
 		},

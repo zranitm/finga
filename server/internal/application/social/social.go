@@ -32,14 +32,7 @@ type parties interface {
 	Leave(ctx context.Context, who kernel.CharacterID) error
 	Kick(ctx context.Context, leader, target kernel.CharacterID) error
 	Promote(ctx context.Context, leader, target kernel.CharacterID) error
-	Update(
-		ctx context.Context,
-		id kernel.CharacterID,
-		mapID string,
-		channel int,
-		class kernel.Class,
-		level, hp, maxHP int,
-	) error
+	Update(ctx context.Context, u MemberUpdate) error
 	Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error
 	Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
 	PruneMembers(ctx context.Context, before time.Time) (int64, error)
@@ -127,7 +120,7 @@ func (m *Module) Chat(ctx context.Context, l Line) (Message, error) {
 
 // UpdateMember records what the world saw of a member.
 func (m *Module) UpdateMember(ctx context.Context, u MemberUpdate) error {
-	return m.parties.Update(ctx, u.ID, u.MapID, u.Channel, u.Class, u.Level, u.HP, u.MaxHP)
+	return m.parties.Update(ctx, u)
 }
 
 // PartyOf is the character's party as its members see it, nil without one.

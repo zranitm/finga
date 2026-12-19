@@ -45,7 +45,7 @@ type ConnectionsSocial interface {
 
 // ConnectionsPvp is the pvp module as logouts use it: a player who leaves leaves its queue.
 type ConnectionsPvp interface {
-	Offline(ctx context.Context, character kernel.CharacterID) error
+	Offline(character kernel.CharacterID)
 	// Missed is the matches that ended while the player was away and they haven't been told of.
 	Missed(ctx context.Context, character kernel.CharacterID) (model.MissedMatches, error)
 	// Told marks the player told of matches, their outcomes handed to them.
@@ -138,9 +138,8 @@ func (r *Connections) Close(s *Connection) (online bool) {
 	if joined, current := r.remove(s); joined {
 		r.leaveAs(ctx, s)
 		if current {
-			r.unqueue(
-				ctx,
-				s,
+			r.deps.Pvp.Offline(
+				s.Character(),
 			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}

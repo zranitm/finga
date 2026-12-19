@@ -1279,9 +1279,7 @@ func (f *fakePvp) Answer(_ context.Context, who kernel.CharacterID, offer string
 	return f.record(fmt.Sprintf("Answer %s %s %v", who, offer, accept))
 }
 
-func (f *fakePvp) Offline(_ context.Context, who kernel.CharacterID) error {
-	return f.record("Offline " + who.String())
-}
+func (f *fakePvp) Offline(who kernel.CharacterID) { _ = f.record("Offline " + who.String()) }
 
 func (f *fakePvp) Missed(_ context.Context, id kernel.CharacterID) (pvp.Missed, error) {
 	f.mu.Lock()

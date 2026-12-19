@@ -88,34 +88,27 @@ func (s *partyCases) PruneMembers(ctx context.Context, before time.Time) (int64,
 }
 
 // Update records a change the world saw: the map, level or HP of a member, kept for their login when social does not know them yet.
-func (s *partyCases) Update(
-	ctx context.Context,
-	id kernel.CharacterID,
-	mapID string,
-	channel int,
-	class kernel.Class,
-	level, hp, maxHP int,
-) error {
+func (s *partyCases) Update(ctx context.Context, u MemberUpdate) error {
 	return s.update(ctx, func(tx PartyTx, n *notes) error {
 		now := time.Now()
-		m, ok := tx.Member(id)
+		m, ok := tx.Member(u.ID)
 		if !ok {
 			// Unknown yet, as after a restart: kept offline, with no connection, for the login to come.
 			tx.PutMember(
 				model.Member{
-					ID:        id,
-					MapID:     mapID,
-					Channel:   channel,
-					Class:     class,
-					Level:     level,
-					HP:        hp,
-					MaxHP:     maxHP,
+					ID:        u.ID,
+					MapID:     u.MapID,
+					Channel:   u.Channel,
+					Class:     u.Class,
+					Level:     u.Level,
+					HP:        u.HP,
+					MaxHP:     u.MaxHP,
 					OfflineAt: now,
 				},
 			)
 			return nil
 		}
-		m.MapID, m.Channel, m.Class, m.Level, m.HP, m.MaxHP = mapID, channel, class, level, hp, maxHP
+		m.MapID, m.Channel, m.Class, m.Level, m.HP, m.MaxHP = u.MapID, u.Channel, u.Class, u.Level, u.HP, u.MaxHP
 		tx.PutMember(m)
 		refresh(
 			tx,
