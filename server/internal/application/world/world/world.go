@@ -131,7 +131,15 @@ func New(d Deps, t Tuning) *World {
 			d.Observer.ChannelsOpen(m.ID, 0)
 			continue
 		}
-		deps := instance.Deps{Services: d.Services, Observer: d.Observer, Map: m, Data: data, Saves: w.saves, Mover: w, Logger: d.Logger}
+		deps := instance.Deps{
+			Services: d.Services,
+			Observer: d.Observer,
+			Map:      m,
+			Data:     data,
+			Saves:    w.saves,
+			Mover:    w,
+			Logger:   d.Logger,
+		}
 		if m.Kind == gamedata.Region {
 			deps.Channel = 1
 		}
