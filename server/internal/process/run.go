@@ -60,8 +60,8 @@ const (
 // Ready reports whether the process can take traffic now.
 func (p *Process) Ready() bool { return p.ready.Load() }
 
-// fatalFunc stops the process for err; failed says err is a failure, not a vital task merely ending, which a failure's own report outranks.
-type fatalFunc func(err error, failed bool)
+// fatalFunc stops the process for err, which Run returns with every other.
+type fatalFunc func(err error)
 
 // runTasks runs the tasks until ctx ends; a vital task's failure is fatal, lest the process stay ready, and a restartable one's restarts it.
 func (p *Process) runTasks(ctx context.Context, fatal fatalFunc) {
@@ -73,7 +73,7 @@ func (p *Process) runTasks(ctx context.Context, fatal fatalFunc) {
 				return
 			}
 			if err := p.run(ctx, t); ctx.Err() == nil || isPanic(err) {
-				fatal(fmt.Errorf("task %s: %w", t.Name, early(ctx, err)), err != nil)
+				fatal(fmt.Errorf("task %s: %w", t.Name, early(ctx, err)))
 			}
 		})
 	}
@@ -88,7 +88,7 @@ func (p *Process) keep(ctx context.Context, t Task, fatal fatalFunc) {
 		err := p.run(ctx, t)
 		if ctx.Err() != nil {
 			if isPanic(err) {
-				fatal(fmt.Errorf("task %s: %w", t.Name, err), true)
+				fatal(fmt.Errorf("task %s: %w", t.Name, err))
 			}
 			return
 		}
@@ -150,7 +150,7 @@ const drainShare = 2
 // opsListener is the ops endpoints' listener, as the logs name it.
 const opsListener = "ops"
 
-// Run serves until ctx ends, then shuts down gracefully: it binds all listeners or none, serves until ctx ends or a listener fails, then drops readiness, runs the drain steps, stops the listeners and then the tasks.
+// Run serves until ctx ends, then shuts down gracefully: it binds all listeners or none, serves until ctx ends or a listener or vital task fails, then drops readiness, runs the drain steps, stops the listeners and then the tasks.
 func (p *Process) Run(ctx context.Context) error {
 	for _, t := range p.tasks {
 		if t.Kind != Vital && t.Kind != Restartable {
@@ -165,15 +165,12 @@ func (p *Process) Run(ctx context.Context) error {
 	runCtx, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
 	var (
-		mu       sync.Mutex
-		fatalErr error // read after tasks.Wait
-		weak     bool  // fatalErr says only that a vital task ended, which a failure reported after it explains
+		mu     sync.Mutex
+		fatals []error // read after the listeners and tasks are done
 	)
-	fatal := func(err error, failed bool) {
+	fatal := func(err error) {
 		mu.Lock()
-		if fatalErr == nil || weak && failed {
-			fatalErr, weak = err, !failed
-		}
+		fatals = append(fatals, err)
 		mu.Unlock()
 		stop(err)
 	}
@@ -181,14 +178,13 @@ func (p *Process) Run(ctx context.Context) error {
 	var tasks sync.WaitGroup
 	tasks.Go(func() { p.runTasks(taskCtx, fatal) })
 
-	serving, servingCtx := errgroup.WithContext(runCtx)
+	var serving sync.WaitGroup
 	for i, ln := range lns {
 		l := listeners[i]
-		serving.Go(func() error {
+		serving.Go(func() {
 			if err := l.Server.Serve(ln); err != nil {
-				return fmt.Errorf("%s: %w", l.Name, err)
+				fatal(fmt.Errorf("%s: %w", l.Name, err))
 			}
-			return nil
 		})
 	}
 	p.ready.Store(true)
@@ -196,17 +192,14 @@ func (p *Process) Run(ctx context.Context) error {
 		p.log.InfoContext(ctx, "listening", "listener", l.Name, "addr", lns[i].Addr().String())
 	}
 
-	<-servingCtx.Done()
-	failed := runCtx.Err() == nil // the serving context ended on its own: a listener failed
+	<-runCtx.Done()
 	p.ready.Store(false)
 	p.log.InfoContext(ctx, "shutting down", "grace", p.cfg.ShutdownGrace)
 	graceCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), p.cfg.ShutdownGrace)
 	defer cancel()
-	if !failed {
-		drainCtx, drained := context.WithTimeout(graceCtx, p.cfg.ShutdownGrace/drainShare)
-		p.drain(drainCtx)
-		drained()
-	}
+	drainCtx, drained := context.WithTimeout(graceCtx, p.cfg.ShutdownGrace/drainShare)
+	p.drain(drainCtx)
+	drained()
 	var shutdown errgroup.Group
 	for _, l := range listeners {
 		shutdown.Go(func() error {
@@ -217,16 +210,10 @@ func (p *Process) Run(ctx context.Context) error {
 		})
 	}
 	shutdownErr := shutdown.Wait()
-	servingErr := serving.Wait()
+	serving.Wait()
 	stopTasks()
 	tasks.Wait()
-	if fatalErr != nil {
-		return fatalErr
-	}
-	if servingErr != nil {
-		return servingErr
-	}
-	return shutdownErr
+	return errors.Join(append(fatals, shutdownErr)...)
 }
 
 // servers are the listeners the process serves: those added, then the ops endpoints on cfg.Ops.Addr when it is set.
