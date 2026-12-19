@@ -179,7 +179,7 @@ func (d deps) build() (*account.Streams, http.Handler) {
 				HelloTimeout: d.HelloTimeout,
 				CommandQueue: d.CommandQueue,
 				Limits:       d.Limits,
-				Observer:     d.Observer,
+				Metrics:      d.Observer,
 				Logger:       d.Logger,
 				Panics:       recorder,
 				Traces:       d.Traces,
