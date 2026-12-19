@@ -5,28 +5,28 @@ import (
 	"log/slog"
 	"time"
 
-	model "finga/internal/model/account"
+	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	modelplayers "finga/internal/model/players"
+	model "finga/internal/model/players"
 )
 
 // Ports fail with a failure.ServiceError.
 
 // CommandsSessions checks a Hello's token and rotates it.
 type CommandsSessions interface {
-	Validate(ctx context.Context, token string) (model.Principal, error)
+	Validate(ctx context.Context, token string) (accountmodel.Principal, error)
 	Rotate(ctx context.Context, sessionID kernel.SessionID) (string, error)
 }
 
 // CommandsWorld is the world module's map chat: a cleaned map line goes to the player's map, fire and forget.
 type CommandsWorld interface {
-	Say(ctx context.Context, p modelplayers.Presence, name, text string) error
+	Say(ctx context.Context, p model.Presence, name, text string) error
 }
 
 // CommandsSocial is the social module's chat.
 type CommandsSocial interface {
 	// Chat cleans and rate-limits a line; the caller hands map lines to the world.
-	Chat(ctx context.Context, sender modelplayers.Player, channel modelplayers.ChatChannel, text string) (modelplayers.ChatLine, error)
+	Chat(ctx context.Context, sender model.Player, channel model.ChatChannel, text string) (model.ChatLine, error)
 }
 
 // CommandsItems is the item module's end of a login: what a character sold to a shop may be bought back until then.

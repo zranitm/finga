@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"finga/internal/application/account"
-	model "finga/internal/model/account"
+	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	modelplayers "finga/internal/model/players"
+	model "finga/internal/model/players"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
 )
@@ -42,7 +42,7 @@ func TestEachGuardCallKeepsItsFields(t *testing.T) {
 	}
 	type got struct {
 		Token     string
-		Principal model.Principal
+		Principal accountmodel.Principal
 	}
 	diff := (copytest.Match{}).Diff(func(v validate) got {
 		m.principal = v.Principal
@@ -75,7 +75,7 @@ func (m *accountFailing) Validate(context.Context, string) (account.Principal, e
 
 // Each ended session reaches the server with what it acts on: the session, or the account and whether a login elsewhere ended it.
 func TestEachSessionEndKeepsItsFields(t *testing.T) {
-	end := func(e account.Event) modelplayers.SessionEnd {
+	end := func(e account.Event) model.SessionEnd {
 		out, ok := sessionEnd(e)
 		if !ok {
 			t.Fatalf("%T: no end", e)
@@ -87,20 +87,20 @@ func TestEachSessionEndKeepsItsFields(t *testing.T) {
 		Skip:  map[string]string{"Reason": "one session ends the same to its player whatever ended it"},
 		Enums: reason,
 	}
-	if got := revoked.Diff(func(e account.SessionRevoked) modelplayers.SessionEnd { return end(e) }); len(got) > 0 {
+	if got := revoked.Diff(func(e account.SessionRevoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("SessionRevoked: %v", got)
 	}
 	all := copytest.Match{
 		Computed: map[string]string{"NewLogin": "the one reason told apart, checked below"},
 		Enums:    reason,
 	}
-	if got := all.Diff(func(e account.Revoked) modelplayers.SessionEnd { return end(e) }); len(got) > 0 {
+	if got := all.Diff(func(e account.Revoked) model.SessionEnd { return end(e) }); len(got) > 0 {
 		t.Errorf("Revoked: %v", got)
 	}
 	for r, newLogin := range map[account.RevokeReason]bool{
 		account.RevokeUnspecified: false, account.RevokeTokenReuse: false, account.RevokeLogout: false, account.RevokeNewLogin: true,
 	} {
-		if got := end(account.Revoked{Reason: r}).(modelplayers.SessionsRevoked); got.NewLogin != newLogin {
+		if got := end(account.Revoked{Reason: r}).(model.SessionsRevoked); got.NewLogin != newLogin {
 			t.Errorf("reason %d: a new login %v", r, got.NewLogin)
 		}
 	}

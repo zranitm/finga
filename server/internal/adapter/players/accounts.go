@@ -5,9 +5,9 @@ import (
 	"log/slog"
 
 	"finga/internal/application/account"
-	model "finga/internal/model/account"
+	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	modelplayers "finga/internal/model/players"
+	model "finga/internal/model/players"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -27,12 +27,12 @@ type Guard struct{ a OwnModule }
 func NewGuard(a OwnModule) Guard { return Guard{a: a} }
 
 // Validate resolves a token to its principal.
-func (g Guard) Validate(ctx context.Context, token string) (model.Principal, error) {
+func (g Guard) Validate(ctx context.Context, token string) (accountmodel.Principal, error) {
 	p, err := g.a.Validate(ctx, token)
 	if err != nil {
-		return model.Principal{}, wrap(err)
+		return accountmodel.Principal{}, wrap(err)
 	}
-	return model.Principal{AccountID: p.AccountID, SessionID: p.SessionID}, nil
+	return accountmodel.Principal{AccountID: p.AccountID, SessionID: p.SessionID}, nil
 }
 
 // Rotate issues a session's next token.
@@ -57,7 +57,7 @@ func NewSessionEnds(a OwnModule, log *slog.Logger, rec *panics.Recorder) Session
 }
 
 // FollowSessionEnds follows the ended sessions until ctx ends.
-func (s SessionEnds) FollowSessionEnds(ctx context.Context, node string, deliver func(modelplayers.SessionEnd)) {
+func (s SessionEnds) FollowSessionEnds(ctx context.Context, node string, deliver func(model.SessionEnd)) {
 	hub.Follow(ctx, func() *hub.Sub[account.Event] { return s.a.Subscribe(node) }, nil, func(e account.Event) {
 		if end, ok := sessionEnd(e); ok {
 			deliver(end)
@@ -68,12 +68,12 @@ func (s SessionEnds) FollowSessionEnds(ctx context.Context, node string, deliver
 }
 
 // sessionEnd is one event as the server acts on it; false for one it has no name for.
-func sessionEnd(e account.Event) (modelplayers.SessionEnd, bool) {
+func sessionEnd(e account.Event) (model.SessionEnd, bool) {
 	switch e := e.(type) {
 	case account.SessionRevoked:
-		return modelplayers.SessionRevoked{Session: e.Session}, true
+		return model.SessionRevoked{Session: e.Session}, true
 	case account.Revoked:
-		return modelplayers.SessionsRevoked{Account: e.Account, NewLogin: e.Reason == account.RevokeNewLogin}, true
+		return model.SessionsRevoked{Account: e.Account, NewLogin: e.Reason == account.RevokeNewLogin}, true
 	}
 	return nil, false
 }

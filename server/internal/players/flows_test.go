@@ -12,10 +12,10 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
-	model "finga/internal/model/account"
+	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
-	modelplayers "finga/internal/model/players"
+	model "finga/internal/model/players"
 	"finga/internal/players"
 	"finga/pkg/panics"
 )
@@ -95,7 +95,7 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 // flowPvp is the pvp module, which these tests don't exercise: no queue, and a stream that waits for its end.
 type flowPvp struct{}
 
-func (flowPvp) Queue(context.Context, modelplayers.Player, string) error { return nil }
+func (flowPvp) Queue(context.Context, model.Player, string) error { return nil }
 
 func (flowPvp) LeaveQueue(context.Context, kernel.CharacterID) error { return nil }
 
@@ -103,13 +103,13 @@ func (flowPvp) Answer(context.Context, kernel.CharacterID, string, bool) error {
 
 func (flowPvp) Offline(context.Context, kernel.CharacterID) error { return nil }
 
-func (flowPvp) Missed(context.Context, kernel.CharacterID) (modelplayers.MissedMatches, error) {
-	return modelplayers.MissedMatches{}, nil
+func (flowPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
+	return model.MissedMatches{}, nil
 }
 
 func (flowPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error { return nil }
 
-func (flowPvp) FollowDeliveries(ctx context.Context, _ string, _ func(modelplayers.PvpDelivery)) {
+func (flowPvp) FollowDeliveries(ctx context.Context, _ string, _ func(model.PvpDelivery)) {
 	<-ctx.Done()
 }
 
@@ -122,8 +122,8 @@ func (idle) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	return nil, nil
 }
 
-func (idle) Chat(_ context.Context, _ modelplayers.Player, channel modelplayers.ChatChannel, text string) (modelplayers.ChatLine, error) {
-	return modelplayers.ChatLine{Channel: channel, Text: text}, nil
+func (idle) Chat(_ context.Context, _ model.Player, channel model.ChatChannel, text string) (model.ChatLine, error) {
+	return model.ChatLine{Channel: channel, Text: text}, nil
 }
 
 func (idle) Invite(context.Context, kernel.CharacterID, kernel.CharacterID) error { return nil }
@@ -146,11 +146,11 @@ func (idle) RegistrationsWaiting(int) {}
 
 func (idle) OnlineChanged(int) {}
 
-func (idle) FollowDeliveries(ctx context.Context, _ string, _ func(modelplayers.SocialEvent)) {
+func (idle) FollowDeliveries(ctx context.Context, _ string, _ func(model.SocialEvent)) {
 	<-ctx.Done()
 }
 
-func (idle) FollowSessionEnds(ctx context.Context, _ string, _ func(modelplayers.SessionEnd)) {
+func (idle) FollowSessionEnds(ctx context.Context, _ string, _ func(model.SessionEnd)) {
 	<-ctx.Done()
 }
 
@@ -255,13 +255,13 @@ func TestHelloAndTheAccountService(t *testing.T) {
 func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
-		ends  []modelplayers.EndReason // the session's, before its connection closes
+		ends  []model.EndReason // the session's, before its connection closes
 		drops int
 	}{
 		{"a connection closing", nil, 1},
-		{"a login elsewhere", []modelplayers.EndReason{modelplayers.EndLoggedInElsewhere}, 1},
-		{"a logout", []modelplayers.EndReason{modelplayers.EndSessionExpired}, 0},
-		{"a logout after another end", []modelplayers.EndReason{modelplayers.EndDeliveryBacklog, modelplayers.EndSessionExpired}, 0},
+		{"a login elsewhere", []model.EndReason{model.EndLoggedInElsewhere}, 1},
+		{"a logout", []model.EndReason{model.EndSessionExpired}, 0},
+		{"a logout after another end", []model.EndReason{model.EndDeliveryBacklog, model.EndSessionExpired}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := &flowWorld{}
@@ -289,7 +289,7 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		g := newServerWith(w, auth, time.Minute)
 		go func() { _ = g.pushes.Run(t.Context()) }()
 		<-w.following
-		o := &flowOutbox{ends: make(chan modelplayers.EndReason, 1)}
+		o := &flowOutbox{ends: make(chan model.EndReason, 1)}
 		if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
 			t.Fatal(err)
 		}
@@ -313,7 +313,7 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		synctest.Wait()
 		select {
 		case r := <-o.ends:
-			if r != modelplayers.EndSessionExpired {
+			if r != model.EndSessionExpired {
 				t.Fatalf("ended as %s", r)
 			}
 		default:
@@ -325,19 +325,19 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 // flowOutbox keeps the Welcome and how the session first ended.
 type flowOutbox struct {
 	mu      sync.Mutex
-	welcome *modelplayers.Welcome
-	ends    chan modelplayers.EndReason // nil: ends are not kept
+	welcome *model.Welcome
+	ends    chan model.EndReason // nil: ends are not kept
 }
 
-func (o *flowOutbox) Welcome(w modelplayers.Welcome) {
+func (o *flowOutbox) Welcome(w model.Welcome) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.welcome = &w
 }
 
-func (o *flowOutbox) Deliver(modelplayers.Delivery) {}
+func (o *flowOutbox) Deliver(model.Delivery) {}
 
-func (o *flowOutbox) End(r modelplayers.EndReason) {
+func (o *flowOutbox) End(r model.EndReason) {
 	select {
 	case o.ends <- r:
 	default:
@@ -351,13 +351,13 @@ func (o *flowOutbox) forget() {
 	o.welcome = nil
 }
 
-func (o *flowOutbox) welcomed() *modelplayers.Welcome {
+func (o *flowOutbox) welcomed() *model.Welcome {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return o.welcome
 }
 
-func (o *flowOutbox) ended(t *testing.T) modelplayers.EndReason {
+func (o *flowOutbox) ended(t *testing.T) model.EndReason {
 	t.Helper()
 	select {
 	case r := <-o.ends:
@@ -390,16 +390,16 @@ func (g *guard) rotated() int {
 	return g.rotations
 }
 
-func (g *guard) Validate(_ context.Context, tok string) (model.Principal, error) {
+func (g *guard) Validate(_ context.Context, tok string) (accountmodel.Principal, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.validate != nil {
-		return model.Principal{}, g.validate
+		return accountmodel.Principal{}, g.validate
 	}
 	if tok != token {
-		return model.Principal{}, unauthenticated
+		return accountmodel.Principal{}, unauthenticated
 	}
-	return model.Principal{AccountID: acct, SessionID: sessionID}, nil
+	return accountmodel.Principal{AccountID: acct, SessionID: sessionID}, nil
 }
 
 func (g *guard) Rotate(context.Context, kernel.SessionID) (string, error) {
@@ -429,7 +429,7 @@ type flowWorld struct {
 	joinErr     error
 	flood       int
 	followPanic string
-	deliver     func(modelplayers.WorldEvent)
+	deliver     func(model.WorldEvent)
 	following   chan struct{} // closed once the server follows the stream
 	leaves      int
 	drops       int // the leaves that were drops
@@ -453,19 +453,19 @@ func (w *flowWorld) Join(
 	_, conn string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
-) (modelplayers.Joined, error) {
+) (model.Joined, error) {
 	w.mu.Lock()
 	err, flood, deliver, hz := w.joinErr, w.flood, w.deliver, w.tickRate
 	w.mu.Unlock()
 	if err != nil {
-		return modelplayers.Joined{}, err
+		return model.Joined{}, err
 	}
 	for i := range flood {
-		d := modelplayers.Delivery{Event: struct{}{}}
+		d := model.Delivery{Event: struct{}{}}
 		d.Starts = i == 0
-		deliver(modelplayers.WorldDelivery{Connection: conn, Delivery: d})
+		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
 	}
-	return modelplayers.Joined{Player: modelplayers.Player{ID: c, Name: "Ayla", Level: 1}, MapID: "town", TickRateHz: hz}, nil
+	return model.Joined{Player: model.Player{ID: c, Name: "Ayla", Level: 1}, MapID: "town", TickRateHz: hz}, nil
 }
 
 // runAt has the flowWorld run at hz from now on, as after a restart with another rate.
@@ -486,10 +486,10 @@ func (w *flowWorld) reconnect() {
 	w.mu.Lock()
 	deliver := w.deliver
 	w.mu.Unlock()
-	deliver(modelplayers.WorldSubscribed{})
+	deliver(model.WorldSubscribed{})
 }
 
-func (w *flowWorld) Leave(context.Context, modelplayers.Presence) error {
+func (w *flowWorld) Leave(context.Context, model.Presence) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.leaves++
@@ -497,23 +497,23 @@ func (w *flowWorld) Leave(context.Context, modelplayers.Presence) error {
 }
 
 // Drop is a leave off a match, as the flowWorld takes it; drops counts it.
-func (w *flowWorld) Drop(ctx context.Context, p modelplayers.Presence) error {
+func (w *flowWorld) Drop(ctx context.Context, p model.Presence) error {
 	w.mu.Lock()
 	w.drops++
 	w.mu.Unlock()
 	return w.Leave(ctx, p)
 }
 
-func (w *flowWorld) Say(context.Context, modelplayers.Presence, string, string) error { return nil }
+func (w *flowWorld) Say(context.Context, model.Presence, string, string) error { return nil }
 
-func (w *flowWorld) FollowDeliveries(ctx context.Context, _ string, deliver func(modelplayers.WorldEvent)) {
+func (w *flowWorld) FollowDeliveries(ctx context.Context, _ string, deliver func(model.WorldEvent)) {
 	if w.followPanic != "" {
 		panic(w.followPanic)
 	}
 	w.mu.Lock()
 	w.deliver = deliver
 	w.mu.Unlock()
-	deliver(modelplayers.WorldSubscribed{})
+	deliver(model.WorldSubscribed{})
 	close(w.following)
 	<-ctx.Done()
 }
@@ -541,24 +541,24 @@ func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) nod
 func TestSessionsTheServerEnds(t *testing.T) {
 	t.Run("a join holding more deliveries than it may ends as delivery_backlog", func(t *testing.T) {
 		g := running(t, &flowWorld{flood: 200})
-		o := &flowOutbox{ends: make(chan modelplayers.EndReason, 1)}
+		o := &flowOutbox{ends: make(chan model.EndReason, 1)}
 		if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
 			t.Fatal(err)
 		}
-		if got := o.ended(t); got != modelplayers.EndDeliveryBacklog {
+		if got := o.ended(t); got != model.EndDeliveryBacklog {
 			t.Fatalf("ended as %s", got)
 		}
 	})
 	t.Run("a rejoin the flowWorld refuses after its stream broke ends as rejoin_failed", func(t *testing.T) {
 		w := &flowWorld{}
 		g := running(t, w)
-		o := &flowOutbox{ends: make(chan modelplayers.EndReason, 1)}
+		o := &flowOutbox{ends: make(chan model.EndReason, 1)}
 		if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		w.failJoins(errors.New("boom"))
 		w.reconnect()
-		if got := o.ended(t); got != modelplayers.EndRejoinFailed {
+		if got := o.ended(t); got != model.EndRejoinFailed {
 			t.Fatalf("ended as %s", got)
 		}
 	})
@@ -567,13 +567,13 @@ func TestSessionsTheServerEnds(t *testing.T) {
 		func(t *testing.T) {
 			w, items := &flowWorld{}, &inventories{}
 			g := runningOver(t, w, items)
-			o := &flowOutbox{ends: make(chan modelplayers.EndReason, 1)}
+			o := &flowOutbox{ends: make(chan model.EndReason, 1)}
 			if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			items.fail(errors.New("item module down"))
 			w.reconnect()
-			if got := o.ended(t); got != modelplayers.EndRejoinFailed {
+			if got := o.ended(t); got != model.EndRejoinFailed {
 				t.Fatalf("ended as %s", got)
 			}
 		},
@@ -583,13 +583,13 @@ func TestSessionsTheServerEnds(t *testing.T) {
 		func(t *testing.T) {
 			w := &flowWorld{tickRate: 20}
 			g := running(t, w)
-			o := &flowOutbox{ends: make(chan modelplayers.EndReason, 1)}
+			o := &flowOutbox{ends: make(chan model.EndReason, 1)}
 			if err := g.Hello(t.Context(), g.Open("c-1", o), token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			w.runAt(30)
 			w.reconnect()
-			if got := o.ended(t); got != modelplayers.EndTickRateChanged {
+			if got := o.ended(t); got != model.EndTickRateChanged {
 				t.Fatalf("ended as %s", got)
 			}
 		},
@@ -710,7 +710,7 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 }
 
 // inventoryOf is the inventory part a Welcome carries, which the test's item module reads as a string.
-func inventoryOf(w *modelplayers.Welcome) string {
+func inventoryOf(w *model.Welcome) string {
 	inv, _ := w.Parts.Of[string]()
 	return inv
 }
