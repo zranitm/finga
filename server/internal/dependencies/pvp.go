@@ -10,13 +10,15 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
+	"finga/pkg/dbx/dbxprom"
 )
 
-// buildPvp adds the pvp module to h, over the world, social, character and item modules and the database db.
+// buildPvp adds the pvp module to p, over the world, social, character and item modules and the database db.
 func buildPvp(
-	h *process,
+	p *process.Process,
 	data *gamedata.Data,
 	maps *world.Module,
 	parties *social.Module,
@@ -24,18 +26,22 @@ func buildPvp(
 	items *item.Module,
 	db *pgxpool.Pool,
 ) (*pvp.Module, error) {
-	m, err := h.module("pvp")
+	queries, err := dbxprom.New(p.Registry(), "pvp")
+	if err != nil {
+		return nil, err
+	}
+	rec, err := p.Recorder("pvp")
 	if err != nil {
 		return nil, err
 	}
 	return pvp.New(
-		m,
+		p,
 		data,
-		repository.New(db, m.Queries()),
+		repository.New(db, queries),
 		pushpvp.New(),
 		pvp.Ports{
 			World:      adapter.NewWorld(maps),
-			Social:     adapter.NewSocial(parties, m.Panics),
+			Social:     adapter.NewSocial(parties, rec),
 			Characters: adapter.NewCharacters(characters),
 			Items:      adapter.NewItems(items),
 		},

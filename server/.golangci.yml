@@ -89,8 +89,8 @@ linters:
               desc: the shared kernel is below protocol
             - pkg: github.com/prometheus/client_golang
               desc: the shared kernel records no metrics; the modules and the libraries' observers do
-            - pkg: finga/pkg/module
-              desc: the shared kernel takes plain values, never configuration or the process's module handle
+            - pkg: finga/internal/process
+              desc: the shared kernel takes plain values, never configuration or the process
             - pkg: net/http
               desc: the shared kernel knows no transport
             - pkg: github.com/jackc/pgx
@@ -116,7 +116,7 @@ linters:
               desc: the push packages make what goes out; the handlers take what comes in
             - pkg: finga/internal/adapter
               desc: the push packages are called by the application, never the adapters beside it
-        # A module's inner layers, below its facade, are business logic and know nothing of the process: only the facade file that builds the module takes its handle (pkg/module) and its config section. An adapter's test builds the module it adapts on a handle.
+        # A module's inner layers, below its facade, are business logic and know nothing of the process: only the facade file that builds the module takes the process (internal/process) and its config section. An adapter's test builds the module it adapts on a process.
         modules:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]
           deny:
@@ -126,8 +126,22 @@ linters:
               desc: a module declares observer interfaces; its own metrics package implements them
             - pkg: finga/config
               desc: a module takes plain values; its facade is given its section, and the wiring fills it from configuration
-            - pkg: finga/pkg/module
+            - pkg: finga/internal/process
               desc: a module knows nothing of how its process runs
+        # The process sits below the modules, which build themselves on it: it imports none of them nor their handlers.
+        process:
+          files: ["**/internal/process/**", "!$test"]
+          deny:
+            - pkg: finga/internal/application
+              desc: the process knows no module
+            - pkg: finga/internal/handler
+              desc: the process knows no module
+            - pkg: finga/internal/adapter
+              desc: the process knows no module
+            - pkg: finga/internal/repository
+              desc: the process knows no module
+            - pkg: finga/internal/dependencies
+              desc: the process knows no module
         modules-no-contracts:
           files: ["**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/metrics/**", "**/internal/adapter/**"]
           deny:

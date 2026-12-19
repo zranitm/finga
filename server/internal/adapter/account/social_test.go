@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/config"
 	"finga/internal/application/social"
@@ -18,10 +17,11 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
+	"finga/internal/process"
 	repository "finga/internal/repository/social"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
-	"finga/pkg/module"
+	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 )
 
@@ -42,30 +42,22 @@ func (l *leaving) NodeLeft(node string) {
 // newSocial is the social module on a host never run, over the game data.
 func newSocial(t *testing.T) *social.Module {
 	t.Helper()
-	registry := prometheus.NewRegistry()
-	tasks, err := module.NewTasks(registry)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := module.New(
-		"social",
-		module.Process{
-			Logger:   slog.New(slog.DiscardHandler),
-			Registry: registry,
-			Traces:   noop.NewTracerProvider(),
-			Tasks:    tasks,
-			Roots:    &module.Roots{},
-		},
+	p, err := process.New(
+		config.Config{Tracing: tracing.Config{FlushTimeout: time.Second}},
+		slog.New(slog.DiscardHandler),
+		prometheus.NewRegistry(),
+		"test",
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(p.Close)
 	data, err := load.Dir(gamedatatest.ShippedDir(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Its retention never runs on a host never run.
-	s, err := social.New(m, config.Social{}, data, repository.New(), echoPush{})
+	s, err := social.New(p, config.Social{}, data, repository.New(), echoPush{})
 	if err != nil {
 		t.Fatal(err)
 	}

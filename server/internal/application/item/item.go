@@ -6,14 +6,13 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
+
 	"finga/config"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-
-	"github.com/google/uuid"
-
-	"finga/pkg/module"
+	"finga/internal/process"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -85,25 +84,32 @@ type Ports struct {
 	Dice Dice // the forge's random source, which the wiring chooses
 }
 
+// moduleName is the module as its logs, panics and tasks name it.
+const moduleName = "item"
+
 // New builds the module and adds its outbox gauge and retention tasks.
 func New(
-	mod *module.Handle,
+	p *process.Process,
 	cfg config.Item,
 	data *gamedata.Data,
 	store Store,
 	push Push,
 	ports Ports,
 ) (*Module, error) {
-	log := mod.Logger
-	outboxMetrics, err := outboxprom.New(mod.Registry(), "item")
+	log := p.Logger(moduleName)
+	rec, err := p.Recorder(moduleName)
 	if err != nil {
 		return nil, err
 	}
-	retentionMetrics, err := retentionprom.New(mod.Registry(), "item")
+	outboxMetrics, err := outboxprom.New(p.Registry(), "item")
 	if err != nil {
 		return nil, err
 	}
-	mod.Task("outbox gauge", func(ctx context.Context) error {
+	retentionMetrics, err := retentionprom.New(p.Registry(), "item")
+	if err != nil {
+		return nil, err
+	}
+	p.Task(moduleName, rec, "outbox gauge", func(ctx context.Context) error {
 		return outboxMetrics.Track(
 			ctx,
 			outboxCountEvery,
@@ -112,11 +118,11 @@ func New(
 		)
 	}, runner.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
-	mod.Task("idempotency key retention", func(ctx context.Context) error {
+	p.Task(moduleName, rec, "idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, retentionMetrics, log)
 	}, runner.Restartable)
 	outboxRows := cfg.Outbox.Policy
-	mod.Task("outbox published retention", func(ctx context.Context) error {
+	p.Task(moduleName, rec, "outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,
 			"outbox",
@@ -127,7 +133,7 @@ func New(
 		)
 	}, runner.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		mod.Task("outbox unpublished retention", func(ctx context.Context) error {
+		p.Task(moduleName, rec, "outbox unpublished retention", func(ctx context.Context) error {
 			return retention.Run(
 				ctx,
 				"outbox",
@@ -142,7 +148,7 @@ func New(
 		return nil, errors.New("item: the module needs a random source for the forge")
 	}
 	svc := newCases(casesDeps{Store: store, Content: data, Logger: log, Dice: ports.Dice})
-	mod.Task("market expiry", func(ctx context.Context) error {
+	p.Task(moduleName, rec, "market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
 		defer sweep.Stop()
 		for {

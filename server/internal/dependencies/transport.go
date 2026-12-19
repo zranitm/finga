@@ -16,6 +16,7 @@ import (
 	handlerworld "finga/internal/handler/world"
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
+	"finga/internal/process"
 	pushaccount "finga/internal/push/account"
 	pushitem "finga/internal/push/item"
 	pushpvp "finga/internal/push/pvp"
@@ -57,28 +58,28 @@ type transportModules struct {
 	}
 }
 
-// buildTransport adds the players' side to h, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; push cuts each frame for its players.
+// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; push cuts each frame for its players.
 func buildTransport(
 	ctx context.Context,
-	h *process,
+	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
 	mods transportModules,
 	push pushworld.Push,
 ) error {
 	public := cfg.HTTP
-	m, err := h.module("transport")
+	rec, err := p.Recorder("transport")
 	if err != nil {
 		return err
 	}
 	entries := transport.NewEntries()
-	m.TraceRoots(func(span string) bool { return transport.HTTPEntryPoint(span) || entries.Point(span) })
-	log, rec := m.Logger, m.Panics
-	online, err := metricsaccount.New(h.registry)
+	p.TraceRoots(func(span string) bool { return transport.HTTPEntryPoint(span) || entries.Point(span) })
+	log := p.Logger("transport")
+	online, err := metricsaccount.New(p.Registry())
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
-	socket, err := metricstransport.New(h.registry)
+	socket, err := metricstransport.New(p.Registry())
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
@@ -105,7 +106,7 @@ func buildTransport(
 			Items:    items,
 			Logger:   log,
 			Panics:   rec,
-			Traces:   h.traces,
+			Traces:   p.Traces(),
 			Observer: online,
 		},
 		application.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout},
@@ -128,7 +129,7 @@ func buildTransport(
 		Account:  adapter.NewSessionEnds(mods.Account, log, rec),
 		Logger:   log,
 		Panics:   rec,
-		Traces:   h.traces,
+		Traces:   p.Traces(),
 	}, application.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
 	handlers := transport.Handlers{
 		handleraccount.Handler(mods.Account, sendFlow),
@@ -151,28 +152,28 @@ func buildTransport(
 		Observer:     socket,
 		Logger:       log,
 		Panics:       rec,
-		Traces:       h.traces,
+		Traces:       p.Traces(),
 		Entries:      entries,
 		Errors:       errs,
 	}, welcomes, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}
-	h.addListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
+	p.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
 		API: transport.MountREST(transport.RESTOptions{
 			Sessions:    mods.Account,
 			Logger:      log,
 			CORSOrigins: public.CORSOrigins,
 			Panics:      rec,
-			Traces:      h.traces,
+			Traces:      p.Traces(),
 			Requests:    socket,
 			Limit:       ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
 			Errors:      errs,
 		}, handlers.REST()...),
 		WS: ws,
 	}))
-	m.Task("streams", pushFlow.Run, runner.Restartable)
-	h.onDrain(pushFlow.Drain)
+	p.Task("transport", rec, "streams", pushFlow.Run, runner.Restartable)
+	p.OnDrain(pushFlow.Drain)
 	log.InfoContext(ctx, "built")
 	return nil
 }

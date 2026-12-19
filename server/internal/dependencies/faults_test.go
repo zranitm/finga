@@ -18,6 +18,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
@@ -76,50 +77,50 @@ func (f *flakyItems) goldKeys() []string {
 
 // run is Run with f's build in place of the game's.
 func (f *flakyItems) run(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error {
-	p, err := newProcess(cfg, log, metrics.NewRegistry())
+	p, err := process.New(cfg, log, metrics.NewRegistry(), buildVersion)
 	if err != nil {
 		return err
 	}
-	defer p.close()
+	defer p.Close()
 	if err := f.build(ctx, p, cfg, data); err != nil {
 		return err
 	}
-	return p.run(ctx)
+	return p.Run(ctx)
 }
 
 // build is the package's build, which it must keep matching, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Data) error {
+func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.Config, data *gamedata.Data) error {
 	errs, err := ErrorTable()
 	if err != nil {
 		return err
 	}
-	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces))
+	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(p.Traces()))
 	if err != nil {
 		return err
 	}
-	h.onClose(db.Close)
-	accounts, err := buildAccount(h, cfg, db)
+	p.OnClose(db.Close)
+	accounts, err := buildAccount(p, cfg, db)
 	if err != nil {
 		return err
 	}
-	if f.Module, err = buildItem(h, cfg, data, db); err != nil {
+	if f.Module, err = buildItem(p, cfg, data, db); err != nil {
 		return err
 	}
-	characters, err := buildCharacter(h, data, f.Module, db)
+	characters, err := buildCharacter(p, data, f.Module, db)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, cfg, data)
+	parties, err := buildSocial(p, cfg, data)
 	if err != nil {
 		return err
 	}
-	m, err := h.module("world")
+	rec, err := p.Recorder("world")
 	if err != nil {
 		return err
 	}
 	push := pushworld.New()
-	game, err := world.New(m, cfg.World, data, push, world.Ports{
-		Social:     adapter.NewSocial(parties, m.Panics),
+	game, err := world.New(p, cfg.World, data, push, world.Ports{
+		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
 		Saver:      adapter.NewSaver(characters),
@@ -129,13 +130,13 @@ func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, d
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(h, data, game, parties, characters, f.Module, db)
+	matches, err := buildPvp(p, data, game, parties, characters, f.Module, db)
 	if err != nil {
 		return err
 	}
 	return buildTransport(
 		ctx,
-		h,
+		p,
 		cfg,
 		errs,
 		transportModules{

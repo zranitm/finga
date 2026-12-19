@@ -7,24 +7,26 @@ import (
 	"finga/internal/application/character"
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	repository "finga/internal/repository/character"
+	"finga/pkg/dbx/dbxprom"
 )
 
-// buildCharacter adds the character module to h, over the item module and the database db.
+// buildCharacter adds the character module to p, over the item module and the database db.
 func buildCharacter(
-	h *process,
+	p *process.Process,
 	data *gamedata.Data,
 	items *item.Module,
 	db *pgxpool.Pool,
 ) (*character.Module, error) {
-	m, err := h.module("character")
+	queries, err := dbxprom.New(p.Registry(), "character")
 	if err != nil {
 		return nil, err
 	}
 	return character.New(
-		m,
+		p,
 		data,
-		repository.New(db, m.Queries()),
+		repository.New(db, queries),
 		character.Ports{Starter: adapter.NewStarter(items)},
 	)
 }

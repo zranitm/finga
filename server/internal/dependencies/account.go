@@ -5,14 +5,16 @@ import (
 
 	"finga/config"
 	"finga/internal/application/account"
+	"finga/internal/process"
 	repository "finga/internal/repository/account"
+	"finga/pkg/dbx/dbxprom"
 )
 
-// buildAccount adds the account module to h, over the database db.
-func buildAccount(h *process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
-	m, err := h.module("account")
+// buildAccount adds the account module to p, over the database db.
+func buildAccount(p *process.Process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
+	queries, err := dbxprom.New(p.Registry(), "account")
 	if err != nil {
 		return nil, err
 	}
-	return account.New(m, cfg.Account, repository.New(db, m.Queries()))
+	return account.New(p, cfg.Account, repository.New(db, queries))
 }
