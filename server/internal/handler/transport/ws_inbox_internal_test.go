@@ -8,6 +8,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/outbox"
 	"finga/internal/players"
 	"finga/internal/wire"
 	"finga/pkg/panics"
@@ -74,7 +75,7 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn := &closedConn{}
-	in := h.Open(NewOutbox(conn, nil, log, wire.NewWelcomes()), reg.Open("c-1", nil))
+	in := h.Open(outbox.New(conn, nil, log, wire.NewWelcomes()), reg.Open("c-1", nil))
 	in.queue <- func() { panic("bad state") }
 	select {
 	case <-in.drained:

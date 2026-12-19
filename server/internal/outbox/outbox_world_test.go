@@ -1,4 +1,4 @@
-package transport_test
+package outbox_test
 
 import (
 	"fmt"
@@ -12,12 +12,12 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
+	"finga/internal/outbox"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/wsconn"
 )
@@ -551,7 +551,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%T", tt.event), func(t *testing.T) {
 			s := &socket{}
-			transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes()).
+			outbox.New(s, s, slog.New(slog.DiscardHandler), allWelcomes()).
 				Deliver(model.Delivery{Tick: 9, Event: tt.event})
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -624,7 +624,7 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 	welcome := model.Welcome{Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}}
 	model.Put(&welcome.Parts, view)
 	model.Put(&welcome.Parts, inv)
-	transport.NewOutbox(s, s, slog.New(slog.DiscardHandler), allWelcomes()).Welcome(welcome)
+	outbox.New(s, s, slog.New(slog.DiscardHandler), allWelcomes()).Welcome(welcome)
 	want := &clientv1.Welcome{
 		Token: "t-2",
 		Character: &clientv1.CharacterView{

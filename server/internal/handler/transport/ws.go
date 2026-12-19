@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/internal/handler/protocol"
+	"finga/internal/outbox"
 	"finga/internal/players"
 	"finga/internal/wire"
 	"finga/pkg/panics"
@@ -97,7 +98,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := NewOutbox(c, h.opts.Metrics, h.opts.Logger, h.welcomes)
+	out := outbox.New(c, h.opts.Metrics, h.opts.Logger, h.welcomes)
 	s := h.gw.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }

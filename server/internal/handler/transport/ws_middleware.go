@@ -227,6 +227,11 @@ func (h *Receiver) logFailure(c *Context) {
 	)
 }
 
+// RefusalResponse is a command's refusal as the client reads it.
+func RefusalResponse(p Public) *clientv1.Response {
+	return &clientv1.Response{Ok: false, Code: int32(p.Code)}
+}
+
 // replyError answers p to a message that has a request ID; without one nobody is waiting.
 func replyError(c *Context, p Public) {
 	if c.Message.ReqID != "" {

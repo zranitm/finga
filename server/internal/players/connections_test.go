@@ -15,7 +15,10 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
+	"finga/internal/outbox"
 	"finga/internal/players"
+	"finga/internal/wire"
+	"finga/pkg/wsconn"
 )
 
 type world struct{}
@@ -63,11 +66,44 @@ type observer struct{}
 
 func (observer) RegistrationsWaiting(int) {}
 
-type outbox struct{}
+// socket is a connection's socket and what counts its messages: it keeps how the connection was closed first, which is the reason it ended with.
+type socket struct {
+	mu   sync.Mutex
+	sent []wsconn.Message
+	code int
+	why  string
+}
 
-func (outbox) Welcome(model.Welcome)  {}
-func (outbox) Deliver(model.Delivery) {}
-func (outbox) End(model.EndReason)    {}
+func (s *socket) ID() string              { return "c-1" }
+func (s *socket) MessageOut(string)       {}
+func (s *socket) WelcomeSent(string, int) {}
+
+func (s *socket) Send(m wsconn.Message) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sent = append(s.sent, m)
+	return nil
+}
+
+func (s *socket) Close(code int, why string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.code == 0 {
+		s.code, s.why = code, why
+	}
+}
+
+// closedWith is the reason the connection was first closed with, or "".
+func (s *socket) closedWith() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.why
+}
+
+// quiet is an outbox over a socket nobody reads, with no sections in its Welcome.
+func quiet() *outbox.Outbox {
+	return outbox.New(&socket{}, &socket{}, slog.New(slog.DiscardHandler), wire.NewWelcomes())
+}
 
 // Pushes and logs read who a session plays while its join sets it, so the identity is replaced whole, never in place.
 func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
@@ -81,7 +117,7 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 		),
 		players.ConnectionsOptions{JoinTimeout: time.Second},
 	)
-	s := r.Open("conn-1", outbox{})
+	s := r.Open("conn-1", quiet())
 	account, login, character := kernel.NewAccountID(), kernel.NewSessionID(), kernel.NewCharacterID()
 	stop, reading := make(chan struct{}), make(chan struct{})
 	var wg sync.WaitGroup
@@ -169,7 +205,7 @@ func (w *recordingWorld) joined() (conns []string, most int) {
 
 func play(t *testing.T, r *players.Connections, conn string, character kernel.CharacterID) *players.Connection {
 	t.Helper()
-	s := r.Open(conn, outbox{})
+	s := r.Open(conn, quiet())
 	j, err := r.Join(t.Context(), s, kernel.NewAccountID(), kernel.NewSessionID(), character)
 	if err != nil {
 		t.Fatal(err)
@@ -247,24 +283,16 @@ func TestAReplacedConnectionsCloseLeavesThePvpQueueAlone(t *testing.T) {
 	})
 }
 
-// endsOutbox records the reasons it is ended with.
-type endsOutbox struct {
-	outbox
-	reasons []model.EndReason
-}
-
-func (o *endsOutbox) End(r model.EndReason) { o.reasons = append(o.reasons, r) }
-
 // A session that ended because the character logged in elsewhere is no logout, whatever the login's expiry adds after; the expiry first, or alone, is the logout.
 func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 	for name, tt := range map[string]struct {
-		ends       []model.EndReason
-		wantOut    bool
-		wantReason []model.EndReason
+		ends      []model.EndReason
+		wantOut   bool
+		wantFirst model.EndReason // the first end wins: the connection closes with it
 	}{
-		"expired alone":           {[]model.EndReason{model.EndSessionExpired}, true, []model.EndReason{model.EndSessionExpired}},
-		"elsewhere, then expired": {[]model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}, false, []model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}},
-		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}},
+		"expired alone":           {[]model.EndReason{model.EndSessionExpired}, true, model.EndSessionExpired},
+		"elsewhere, then expired": {[]model.EndReason{model.EndLoggedInElsewhere, model.EndSessionExpired}, false, model.EndLoggedInElsewhere},
+		"expired, then elsewhere": {[]model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere}, true, model.EndSessionExpired},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := players.NewConnections(
@@ -277,19 +305,13 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 				),
 				players.ConnectionsOptions{JoinTimeout: time.Second},
 			)
-			out := &endsOutbox{}
-			s := r.Open("c-1", out)
+			sock := &socket{}
+			s := r.Open("c-1", outbox.New(sock, sock, slog.New(slog.DiscardHandler), wire.NewWelcomes()))
 			for _, e := range tt.ends {
 				s.End(e)
 			}
-			if s.LoggedOut() != tt.wantOut || !slices.Equal(out.reasons, tt.wantReason) {
-				t.Fatalf(
-					"logged out %v, outbox ended with %v; want %v and %v",
-					s.LoggedOut(),
-					out.reasons,
-					tt.wantOut,
-					tt.wantReason,
-				)
+			if s.LoggedOut() != tt.wantOut || sock.closedWith() != string(tt.wantFirst) {
+				t.Fatalf("logged out %v, closed with %q; want %v and %q", s.LoggedOut(), sock.closedWith(), tt.wantOut, tt.wantFirst)
 			}
 		})
 	}
@@ -472,7 +494,7 @@ func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 			older := play(t, r, "c-1", character)
 			j, err := r.Join(
 				t.Context(),
-				r.Open("c-2", outbox{}),
+				r.Open("c-2", quiet()),
 				kernel.NewAccountID(),
 				kernel.NewSessionID(),
 				character,

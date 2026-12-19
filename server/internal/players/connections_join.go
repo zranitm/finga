@@ -60,7 +60,7 @@ func (r *Connections) Join(
 			unlock() // the join failed or panicked
 		}
 	}()
-	s.out.hold()
+	s.outbox.Hold()
 	r.mu.Lock()
 	s.id.Store(&identity{account: account, sessionID: sessionID, character: model.Player{ID: character}})
 	// A join succeeds only once the world has our stream, so the first subscription is never a break.
@@ -69,7 +69,7 @@ func (r *Connections) Join(
 
 	joined, err := r.join(ctx, s.connID, account, character)
 	if err != nil {
-		s.out.abort()
+		s.outbox.Abort()
 		r.mu.Lock()
 		s.id.Store(nil)
 		older := r.byCharacter[character]
@@ -105,7 +105,7 @@ func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*C
 	s.setActive()
 	missed := r.worldSubs > j.subs
 	r.mu.Unlock()
-	s.out.release(j.Joined.MapID, func() { s.outbox.Welcome(welcome) })
+	s.outbox.Release(j.Joined.MapID, welcome)
 	if missed {
 		r.Rejoin(s)
 	}
@@ -182,11 +182,11 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	ctx, cancel := context.WithTimeout(ctx, r.opts.JoinTimeout)
 	defer cancel()
 	before := s.mapID()
-	s.out.hold()
+	s.outbox.Hold()
 	who := s.who()
 	joined, err := r.join(ctx, s.connID, who.account, who.character.ID)
 	if err != nil {
-		s.out.abort()
+		s.outbox.Abort()
 		if s.ctx.Err() != nil {
 			r.leaveAs(ctx, s) // closed mid-join; the world may have joined it anyway
 			return
@@ -205,7 +205,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	); was != int32(
 		joined.TickRateHz,
 	) { //nolint:gosec // a tick rate is small
-		s.out.abort() // the client predicts at the rate its Welcome gave, so it reconnects for the new one
+		s.outbox.Abort() // the client predicts at the rate its Welcome gave, so it reconnects for the new one
 		r.deps.Logger.InfoContext(
 			ctx,
 			"rejoined at another tick rate; the client reconnects",
@@ -222,7 +222,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	// The whole screen again, as a login gets it but with no token, ahead of the stream: pushes sent while it was broken may be lost.
 	welcome, err := r.Welcome(ctx, who.character.ID, joined)
 	if err != nil {
-		s.out.abort()
+		s.outbox.Abort()
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
 		s.outbox.End(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
 		return
@@ -231,7 +231,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: welcome.Player})
 	r.mu.Unlock()
 	s.joinSeq.Store(joined.JoinSeq)
-	s.out.release(joined.MapID, func() { s.outbox.Welcome(welcome) })
+	s.outbox.Release(joined.MapID, welcome)
 	r.mu.Lock()
 	closed := s.closed
 	r.mu.Unlock()
