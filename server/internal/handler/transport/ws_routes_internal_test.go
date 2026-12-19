@@ -170,6 +170,10 @@ func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
 		h.serve(c, h.routes[name])
 	}
 	if deadlines["Hello"] || !deadlines["Attack"] {
-		t.Fatalf("a deadline on Hello: %v, on Attack: %v; want none, and the command's", deadlines["Hello"], deadlines["Attack"])
+		t.Fatalf(
+			"a deadline on Hello: %v, on Attack: %v; want none, and the command's",
+			deadlines["Hello"],
+			deadlines["Attack"],
+		)
 	}
 }
