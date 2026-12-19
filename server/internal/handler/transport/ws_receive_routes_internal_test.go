@@ -17,7 +17,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 	}
 	opts := ReceiveOptions{
 		Logger: log,
-		Traces: noop.NewTracerProvider(),
+		Traces: noop.NewTracerProvider(), Commands: idleCommands{},
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}},
 	}
 	if _, err := NewReceiver(nil, opts, route); err != nil {
@@ -51,14 +51,14 @@ func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 		"a burst and no rate":         {"ping": ping, "attack": {Burst: 5}},
 		"a per-tick rate and a burst": {"ping": ping, "attack": {PerTick: 1, Burst: 5}},
 	} {
-		opts := ReceiveOptions{Logger: log, Traces: noop.NewTracerProvider(), Limits: limits}
+		opts := ReceiveOptions{Logger: log, Traces: noop.NewTracerProvider(), Commands: idleCommands{}, Limits: limits}
 		if _, err := NewReceiver(nil, opts, route); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
 	good := ReceiveOptions{
 		Logger: log,
-		Traces: noop.NewTracerProvider(),
+		Traces: noop.NewTracerProvider(), Commands: idleCommands{},
 		Limits: map[string]Rates{"ping": ping, "attack": {PerSecond: 10, Burst: 10}},
 	}
 	if _, err := NewReceiver(nil, good, route); err != nil {
@@ -72,7 +72,7 @@ func TestARouteWithoutAUsablePolicyIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	opts := ReceiveOptions{
 		Logger: log,
-		Traces: noop.NewTracerProvider(),
+		Traces: noop.NewTracerProvider(), Commands: idleCommands{},
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 	}
 	route := func(p Policy) Routes {

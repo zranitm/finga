@@ -71,6 +71,7 @@ func NewServer(
 			Traces:       opts.Traces,
 			Entries:      opts.Entries,
 			Errors:       opts.Errors,
+			Commands:     opts.Observer,
 		},
 		routes...)
 	if err != nil {

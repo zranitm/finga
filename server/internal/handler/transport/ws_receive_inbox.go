@@ -37,6 +37,8 @@ type ReceiveOptions struct {
 	Entries *Entries
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
+	// Commands hears each command's code and time.
+	Commands CommandObserver
 }
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.

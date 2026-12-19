@@ -791,6 +791,41 @@ func TestARefusedCommandAnswersWithAResponse(t *testing.T) {
 	})
 }
 
+// Each command is counted under its type and the code it ended with: OK, a refusal's name, or Internal for a panic; and it runs under its type as the operation.
+func TestEachCommandIsMeasuredByItsTypeAndCode(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		soc := newFakeSocial()
+		soc.err = refusal(kernel.ErrNoParty)
+		h := newHarness(t, func(d *deps) {
+			d.Social = soc
+			d.Items = panickingItems{&fakeItems{}}
+		})
+		c := h.dial(t)
+		c.hello(tokenAlice, aylaID)
+		c.expect("Snapshot")
+		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
+		c.expect("Response")
+		c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.InventoryDiscard{
+			IdempotencyKey: "k", ItemId: kernel.NewItemID().String(), Quantity: 1,
+		}})
+		c.expect("Response")
+		synctest.Wait()
+		want := []string{
+			"Hello OK",
+			"PartyLeave " + pubOf(kernel.ErrNoParty).Name,
+			"InventoryDiscard " + transport.Internal.Name,
+		}
+		if got := h.obs.commandsEnded(); !slices.Equal(got, want) {
+			t.Fatalf("commands ended %q, want %q", got, want)
+		}
+		soc.mu.Lock()
+		defer soc.mu.Unlock()
+		if soc.leaveOperation != "PartyLeave" {
+			t.Fatalf("PartyLeave's call ran under the operation %q", soc.leaveOperation)
+		}
+	})
+}
+
 func TestOriginCheckAppliesToTheServer(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, func(d *deps) { d.CORSOrigins = []string{"http://localhost:5173"} })

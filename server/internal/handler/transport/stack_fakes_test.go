@@ -35,6 +35,7 @@ import (
 	"finga/internal/model/sim"
 	"finga/pkg/facade"
 	"finga/pkg/hub"
+	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/transient"
 	"finga/pkg/uuidv7"
@@ -1022,6 +1023,7 @@ type fakeObserver struct {
 	slow     int
 	waiting  int      // logins waiting to register with social
 	welcomes []string // each Welcome's kind
+	commands []string // each command ended, as "type code"
 }
 
 func newFakeObserver() *fakeObserver {
@@ -1031,6 +1033,19 @@ func newFakeObserver() *fakeObserver {
 func (o *fakeObserver) MessageIn(t string)  { o.mu.Lock(); o.in[t]++; o.mu.Unlock() }
 func (o *fakeObserver) MessageOut(t string) { o.mu.Lock(); o.out[t]++; o.mu.Unlock() }
 func (o *fakeObserver) SlowConsumer()       { o.mu.Lock(); o.slow++; o.mu.Unlock() }
+
+func (o *fakeObserver) Command(command, code string, _ time.Duration) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.commands = append(o.commands, command+" "+code)
+}
+
+// commandsEnded is each command heard so far, as "type code".
+func (o *fakeObserver) commandsEnded() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.commands)
+}
 func (o *fakeObserver) WelcomeSent(kind string, bytes int) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -1203,6 +1218,8 @@ type fakeSocial struct {
 	chatErr    error
 	offlineErr error
 	recipients []kernel.CharacterID // a party line goes to these
+
+	leaveOperation string // the operation LeaveParty ran under
 }
 
 type offlineCall struct {
@@ -1368,7 +1385,10 @@ func (f *fakeSocial) Respond(_ context.Context, who kernel.CharacterID, invite s
 	)
 }
 
-func (f *fakeSocial) LeaveParty(_ context.Context, who kernel.CharacterID) error {
+func (f *fakeSocial) LeaveParty(ctx context.Context, who kernel.CharacterID) error {
+	f.mu.Lock()
+	f.leaveOperation = metrics.Operation(ctx)
+	f.mu.Unlock()
 	return f.record("leave " + who.String())
 }
 

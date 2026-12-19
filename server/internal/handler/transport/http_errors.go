@@ -32,6 +32,17 @@ func WriteError(c *gin.Context, err error) {
 	WritePublic(c, p)
 }
 
+// okCode is the code of a request or command that ended well.
+const okCode = "OK"
+
+// codeOf is the name of what err reads as to a client, or okCode for none.
+func codeOf(errs *ErrorTable, err error) string {
+	if err == nil {
+		return okCode
+	}
+	return errs.PublicOf(err).Name
+}
+
 // WritePublic sends p and notes it for the request log.
 func WritePublic(c *gin.Context, p Public) {
 	c.Set(refusalKey, p)

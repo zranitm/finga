@@ -20,6 +20,7 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
+	"finga/pkg/dbx/dbxotel"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/transient"
 	"finga/test/e2etest"
@@ -93,7 +94,7 @@ func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, d
 		return err
 	}
 	rules := CallRules(errs)
-	db, err := dbx.Open(ctx, cfg.Database)
+	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces))
 	if err != nil {
 		return err
 	}

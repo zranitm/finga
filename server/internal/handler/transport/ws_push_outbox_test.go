@@ -447,9 +447,10 @@ func (s *socket) WelcomeSent(kind string, bytes int) {
 	s.welcomes = append(s.welcomes, fmt.Sprintf("%s %d", kind, bytes))
 }
 
-func (s *socket) MessageIn(string) {}
-func (s *socket) SlowConsumer()    {}
-func (s *socket) ID() string       { return "c-1" }
+func (s *socket) MessageIn(string)                      {}
+func (s *socket) SlowConsumer()                         {}
+func (s *socket) Command(string, string, time.Duration) {}
+func (s *socket) ID() string                            { return "c-1" }
 
 func (s *socket) Send(m wsconn.Message) error {
 	s.mu.Lock()

@@ -160,8 +160,14 @@ func buildTransport(
 	}
 	h.addListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
 		API: transport.MountREST(transport.RESTOptions{
-			Sessions: mods.Account, Logger: log, CORSOrigins: public.CORSOrigins, Panics: rec, Traces: h.traces,
-			Limit: ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst), Errors: errs,
+			Sessions:    mods.Account,
+			Logger:      log,
+			CORSOrigins: public.CORSOrigins,
+			Panics:      rec,
+			Traces:      h.traces,
+			Requests:    socket,
+			Limit:       ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
+			Errors:      errs,
 		}, handlers.REST()...),
 		WS: ws,
 	}))

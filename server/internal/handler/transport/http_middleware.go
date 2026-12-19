@@ -11,6 +11,7 @@ import (
 	"finga/internal/application/account"
 	"finga/internal/model/kernel"
 
+	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
 
@@ -51,6 +52,35 @@ func traced(tp trace.TracerProvider) gin.HandlerFunc {
 		otelgin.WithPropagators(propagation.NewCompositeTextMapPropagator()),
 		otelgin.WithMeterProvider(noop.NewMeterProvider()), // the metrics are Prometheus's
 	)
+}
+
+// RequestObserver hears each REST request's route, the code it ended with and its time.
+type RequestObserver interface {
+	Request(route, code string, took time.Duration)
+}
+
+// measured names the route on the context the handlers run under, and counts and times each request by the code it was answered with.
+func measured(obs RequestObserver) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		start := time.Now()
+		route := "unmatched"
+		if path := c.FullPath(); path != "" {
+			route = c.Request.Method + " " + path
+		}
+		c.Request = c.Request.WithContext(metrics.WithOperation(c.Request.Context(), route))
+		defer func() { obs.Request(route, requestCode(c), time.Since(start)) }()
+		c.Next()
+	}
+}
+
+// requestCode is the refusal a request was answered with, or okCode.
+func requestCode(c *gin.Context) string {
+	if v, ok := c.Get(refusalKey); ok {
+		if p, ok := v.(Public); ok {
+			return p.Name
+		}
+	}
+	return okCode
 }
 
 // HTTPEntryPoint reports whether a root span of this name starts a trace that is kept: any /api route's.
