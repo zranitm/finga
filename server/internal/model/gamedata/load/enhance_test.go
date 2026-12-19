@@ -124,7 +124,7 @@ func TestABlacksmithStandsInEachMainTownBesideItsBroker(t *testing.T) {
 			continue
 		}
 		m, _ := data.Map(n.MapID)
-		if !m.TownAreaAt(s.At.X, s.At.Z) {
+		if !m.TownAt(s.At.X, s.At.Z) {
 			t.Errorf("blacksmith %s stands outside its town", s.ID)
 		}
 		if d := math.Hypot(s.At.X-n.At.X, s.At.Z-n.At.Z); d > 15 {

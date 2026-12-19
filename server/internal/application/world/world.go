@@ -84,6 +84,7 @@ type Ports struct {
 		game.Wardrobe
 	}
 	Loot       loot.Items
+	BatchMax   int // the most drops one grant call carries, which the item module accepts
 	Saver      game.Saver
 	Characters game.Characters
 	Starter    game.Starter
@@ -160,7 +161,7 @@ func New(
 		TickInterval:       cfg.TickInterval(),
 		CheckpointInterval: cfg.CheckpointInterval,
 		FlushTimeout:       cfg.FlushTimeout,
-		BatchMax:           cfg.ItemCalls.BatchMax,
+		BatchMax:           ports.BatchMax,
 		ChannelCap:         cfg.Channels.Cap,
 		ChannelIdle:        cfg.Channels.Idle,
 	})

@@ -177,7 +177,6 @@ func (d deps) build() (*players.Streams, http.Handler) {
 			sendServer,
 			d,
 			transport.ServerOptions{
-				Origins:      d.CORSOrigins,
 				HelloTimeout: d.HelloTimeout,
 				CommandQueue: d.CommandQueue,
 				Limits:       d.Limits,
@@ -185,6 +184,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 				Logger:       d.Logger,
 				Panics:       recorder,
 				Traces:       d.Traces,
+				Origins:      d.CORSOrigins,
 			},
 		)
 }
@@ -3776,7 +3776,6 @@ func TestPointsCommandsAnswerOnceTheWorldApplies(t *testing.T) {
 				}{
 					{kernel.ErrSkillNotLearned, pubOf(kernel.ErrSkillNotLearned)},
 					{kernel.ErrSkillPassive, pubOf(kernel.ErrSkillPassive)},
-					{kernel.ErrNotInTown, pubOf(kernel.ErrNotInTown)},
 					{kernel.ErrSkillCoolingDown, pubOf(kernel.ErrSkillCoolingDown)},
 					{kernel.ErrNotEnoughEnergy, pubOf(kernel.ErrNotEnoughEnergy)},
 					{kernel.ErrSkillWaiting, pubOf(kernel.ErrSkillWaiting)},

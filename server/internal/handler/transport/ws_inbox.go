@@ -35,13 +35,13 @@ type ReceiveOptions struct {
 	Traces trace.TracerProvider
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
-	// Observer hears each command's code and time.
-	Observer CommandObserver
+	// Observer counts the conversation's traffic.
+	Observer WSObserver
 }
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.
 type Receiver struct {
-	gw       *players.Commands
+	commands *players.Commands
 	opts     ReceiveOptions
 	routes   map[string]route
 	failures *rate.Sometimes
@@ -50,10 +50,10 @@ type Receiver struct {
 	errs     []error
 }
 
-// NewReceiver routes messages to gw's use cases as routes register them, and fails if two routes take one message.
-func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...WSRoutes) (*Receiver, error) {
+// NewReceiver routes messages to commands' use cases as routes register them, and fails if two routes take one message.
+func NewReceiver(commands *players.Commands, opts ReceiveOptions, routes ...WSRoutes) (*Receiver, error) {
 	h := &Receiver{
-		gw:       gw,
+		commands: commands,
 		opts:     opts,
 		failures: &rate.Sometimes{First: 1, Interval: failureLogGap},
 		tracer:   opts.Traces.Tracer(tracerName),
@@ -69,6 +69,7 @@ func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...WSRoutes) 
 
 // Inbox is one connection's receiving side: Hello first, the rate limits, and two queues, each run in order on its own goroutine: commands, and actions, which a command waiting on a module never holds.
 type Inbox struct {
+	recv       *Receiver
 	out        *outbox.Outbox
 	session    *players.Connection
 	helloTimer *time.Timer
@@ -76,7 +77,6 @@ type Inbox struct {
 	// Owned by the read loop.
 	helloSeen bool
 	limiters  map[string]*rate.Limiter
-	limits    map[string]Rates // the rates of each group, from the receiver
 
 	// One goroutine runs queued commands in order, another the actions once Hello is answered; Stop cancels ctx and waits for both.
 	queue   chan func()
@@ -92,10 +92,10 @@ type Inbox struct {
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
 func (h *Receiver) Open(out *outbox.Outbox, s *players.Connection) *Inbox {
 	in := &Inbox{
+		recv:     h,
 		out:      out,
 		session:  s,
 		limiters: map[string]*rate.Limiter{},
-		limits:   h.opts.Limits,
 		queue:    make(chan func(), h.opts.CommandQueue),
 		actions:  make(chan func(), h.opts.CommandQueue),
 		drained:  make(chan struct{}),
@@ -161,7 +161,7 @@ func (in *Inbox) run(q <-chan func()) {
 
 // allow takes a token from the connection's bucket for l's group, sized for the world's tick rate as the session knows it.
 func (in *Inbox) allow(l Limit, now time.Time) bool {
-	r, burst := in.limits[l.group].at(in.session.TickRateHz())
+	r, burst := in.recv.opts.Limits[l.group].at(in.session.TickRateHz())
 	b, ok := in.limiters[l.group]
 	switch {
 	case !ok:

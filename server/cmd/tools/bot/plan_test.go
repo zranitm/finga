@@ -81,7 +81,7 @@ func TestAMobIsHuntedAtItsWidestSpawnAndALevelRoundItsMapsPrey(t *testing.T) {
 		m, _ := data.Map(c.mapID)
 		if m.Kind == gamedata.Region { // a region's bot hunts one camp of its prey
 			if !slices.ContainsFunc(m.Spawns, func(sp gamedata.Spawn) bool {
-				return slices.Contains(w.levelPrey(c.level), sp.Mob) && point(sp.At) == s.at && sp.Radius == s.radius
+				return slices.Contains(w.levelPrey(c.level), sp.Mob) && sp.At == s.at && sp.Radius == s.radius
 			}) {
 				t.Errorf("level %d's spot %+v is no camp of its prey", c.level, s)
 			}
@@ -91,7 +91,7 @@ func TestAMobIsHuntedAtItsWidestSpawnAndALevelRoundItsMapsPrey(t *testing.T) {
 			if !slices.Contains(w.levelPrey(c.level), sp.Mob) {
 				continue
 			}
-			if d := nav.Distance(s.at, point(sp.At)) + sp.Radius; d > s.radius+1e-9 {
+			if d := nav.Distance(s.at, sp.At) + sp.Radius; d > s.radius+1e-9 {
 				t.Errorf("level %d's spot %+v leaves %s's spawn at %+v out", c.level, s, sp.Mob, sp.At)
 			}
 		}

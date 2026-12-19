@@ -28,10 +28,10 @@ func TestABotWalksToEveryPortalNPCAndHuntOnItsMaps(t *testing.T) {
 		}
 		var targets []target
 		for _, p := range m.Portals {
-			targets = append(targets, target{name: "portal " + p.Name, at: point(p.At), within: p.Radius / 2})
+			targets = append(targets, target{name: "portal " + p.Name, at: p.At, within: p.Radius / 2})
 		}
 		for _, n := range townNPCs(data, m) {
-			targets = append(targets, target{name: "NPC " + n.ID, at: point(n.At), within: b.talkWithin()})
+			targets = append(targets, target{name: "NPC " + n.ID, at: n.At, within: b.talkWithin()})
 		}
 		b.mapID = id
 		walked := map[int]bool{}
@@ -45,13 +45,13 @@ func TestABotWalksToEveryPortalNPCAndHuntOnItsMaps(t *testing.T) {
 			} else {
 				walked[k] = true
 			}
-			s := spot{mapID: id, at: point(sp.At), radius: sp.Radius}
+			s := spot{mapID: id, at: sp.At, radius: sp.Radius}
 			targets = append(targets, target{fmt.Sprintf("a roam in spawn %d's %s", i, sp.Mob), b.roll(s), 1, true})
 		}
-		starts := []target{{name: "where players appear", at: point(m.PlayerSpawn)}}
+		starts := []target{{name: "where players appear", at: m.PlayerSpawn}}
 		for _, p := range m.Portals {
 			if m.Kind != gamedata.Region { // a region's walks are long, and its gates are reached from where players appear
-				starts = append(starts, target{name: "portal " + p.Name, at: point(p.At)})
+				starts = append(starts, target{name: "portal " + p.Name, at: p.At})
 			}
 		}
 		for _, from := range starts {
@@ -107,7 +107,7 @@ func TestABotKeepsOffWillowmeresBossesAndComesOutAtItsGates(t *testing.T) {
 	b := &bot{data: data, world: w, mapID: town.ID, rng: rand.New(rand.NewPCG(1, 2))}
 	ring := spot{
 		mapID:  town.ID,
-		at:     point(sun.Boss.At),
+		at:     sun.Boss.At,
 		radius: sun.Boss.Radius + 2*bossClear,
 	} // a circle that takes in the boss's reach
 	for range 200 {
@@ -123,9 +123,7 @@ func TestABotKeepsOffWillowmeresBossesAndComesOutAtItsGates(t *testing.T) {
 	if at, ok := w.arrival(
 		town.Portals[i],
 	); !ok ||
-		at != point(
-			cave.Portals[slices.IndexFunc(cave.Portals, func(p gamedata.Portal) bool { return p.Name == "mouth" })].At,
-		) {
+		at != cave.Portals[slices.IndexFunc(cave.Portals, func(p gamedata.Portal) bool { return p.Name == "mouth" })].At {
 		t.Errorf("through the cave mouth a player comes out at %+v, want the cave's mouth", at)
 	}
 }

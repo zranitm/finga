@@ -75,7 +75,7 @@ With auto pickup every drop is a write: at least as many as before, and more whe
 
 ### In the world: one call in flight per owner
 
-- **The rule:** an owner never has more than one grant call in flight. When that call's result comes back through the inbox, every drop of theirs that came due meanwhile goes in the next call, oldest first, up to `item_calls.batch_max` (world config, 32 to start).
+- **The rule:** an owner never has more than one grant call in flight. When that call's result comes back through the inbox, every drop of theirs that came due meanwhile goes in the next call, oldest first, up to `item.MaxBatch` (32).
 - **No waiting at low load:** when nothing is in flight, a due drop goes at once, alone or with the other drops of the same kill. The 1-second delay is never stretched to fill a batch.
 - **Under load, batches grow by themselves:** the slower the item module answers, the more drops each call carries. Calls per second stay near the number of owners who are collecting, not the number of drops.
 - **The same rule covers waiting drops:** the owner's waiting drops are the batch retried every `room_check_every`, and they ride along in any call the owner makes before then. Drops that are still unsettled go back into the owner's next batch under their own keys.
@@ -91,7 +91,7 @@ With auto pickup every drop is a write: at least as many as before, and more whe
 - **The answer** has, per drop, its outcome: `GRANTED`, `ALREADY_GRANTED`, or `REFUSED` with the rule's reason. It also has the slots this call's grants changed, each as the last of them left it, and the batch's revision. An already-granted drop carries its stored reply, slots and revision, as `Add` would replay it. The world settles each drop from its own outcome and sends the owner one `InventoryChanged` for the batch's grants; a replayed reply goes as its own, which the client applies only where it is newer.
 - **Keys stay per drop**, and that is what makes a batch safe to retry. A batch retried after a lost reply carries the same keys, and its drops may have been regrouped with new ones. Each key answers for its own drop: one item per drop, whatever the grouping.
 - **Errors that aren't a drop's own,** such as the database or the network, fail the whole call. All its drops become unsettled and are retried under their keys, as a single grant is today.
-- **Size:** at most 32 drops per call; the module refuses an empty or larger batch (`bad_batch_size`), and the world's `batch_max` can't be set above it.
+- **Size:** at most 32 drops per call; the module refuses an empty or larger batch (`bad_batch_size`), and the world sends `item.MaxBatch` at most.
 - **`Add` stays,** for other callers and for a world that is still the old version during a deploy. The item service deploys first, as for equipment.
 
 At the load-test target of 1,000 players on one node, the drops come to the low hundreds a second. With batching, the calls stay below the number of owners collecting at any moment, well within the pool of 8 workers and its queue of 1,024 jobs. `finga_item_calls_inflight`, the batch-size histogram, and the item module's transaction latency show the margin.
@@ -179,7 +179,7 @@ Designed in [Gold, shops, trading and the marketplace](./economy.md), which buil
 - **World, `Ground` and instance tests with a fake item client:**
   - ownership: solo; three members in join order; a dead member skipped; a member on another map skipped; a member who leaves mid-turn; one kill with several drops;
   - collection: at `collect_delay` and not before; the pool full, then a retry next tick; a full inventory waiting, one call per owner every 2 seconds, collected after room appears; lost at the end of the drop's life; unsettled and retried under the same key; the last try on expiry;
-  - batching: never two calls in flight for one owner; drops due meanwhile go together in the next call, oldest first, up to `batch_max`; a lone drop goes at once; per-drop outcomes settle each drop separately;
+  - batching: never two calls in flight for one owner; drops due meanwhile go together in the next call, oldest first, up to `item.MaxBatch`; a lone drop goes at once; per-drop outcomes settle each drop separately;
   - an owner who left the map or logged out still gets the grant;
   - `Loot` and `collected_drops` go to the right players.
 - **End to end** (`server/test/loot_e2e_test.go`, rewritten), one row per D1 and E3 rule:

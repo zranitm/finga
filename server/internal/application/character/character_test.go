@@ -120,11 +120,6 @@ func (f *fakeCases) SaveCheckpoint(_ context.Context, cp model.Checkpoint) error
 	return f.err
 }
 
-func (f *fakeCases) SaveLevelUp(_ context.Context, lu model.LevelUp) error {
-	f.in = lu
-	return f.err
-}
-
 func (f *fakeCases) FindWaypoints(_ context.Context, id kernel.CharacterID, found []model.Waypoint) error {
 	f.in = []any{id, found}
 	return f.err
@@ -277,18 +272,6 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			},
 		}
 		if !reflect.DeepEqual(f.in, want) {
-			t.Fatalf("got %+v", f.in)
-		}
-	})
-	t.Run("SaveLevelUp", func(t *testing.T) {
-		f := &fakeCases{}
-		if err := newModule(
-			t,
-			f,
-		).SaveLevelUp(ctx, LevelUp{ID: ayla.ID, Level: 4, Exp: 3, Points: gamedata.Stats{STR: 9, VIT: 6}, HP: 280}); err != nil {
-			t.Fatal(err)
-		}
-		if f.in != (model.LevelUp{ID: ayla.ID, Level: 4, Exp: 3, Points: gamedata.Stats{STR: 9, VIT: 6}, HP: 280}) {
 			t.Fatalf("got %+v", f.in)
 		}
 	})

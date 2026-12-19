@@ -69,7 +69,7 @@ func (i *Instance) pendingPortals() {
 // standsIn reports whether s has its feet centre in the portal's circle, edge included, within portalHeight of the ground at its centre.
 func (i *Instance) standsIn(portal gamedata.Portal, s sim.State) bool {
 	ground := groundUnder(i.m, i.params, portal.At.X, portal.At.Z, math.Inf(-1))
-	return nav.Distance(nav.Point{X: s.X, Z: s.Z}, nav.Point(portal.At)) <= portal.Radius &&
+	return nav.Distance(nav.Point{X: s.X, Z: s.Z}, portal.At) <= portal.Radius &&
 		math.Abs(s.Y-ground) <= portalHeight
 }
 

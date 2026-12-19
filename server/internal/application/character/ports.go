@@ -43,7 +43,6 @@ type StarterItems interface {
 
 // Saves are the character table's writes that are one statement each.
 type Saves interface {
-	SaveLevelUp(ctx context.Context, lu model.LevelUp) error
 	// SaveWaypoints adds the waypoints the character has not found yet, each with when it was found, and changes none it has.
 	SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
 	// SetSkillBar stores the account's character's skill bar; another account's character is ErrNotFound.

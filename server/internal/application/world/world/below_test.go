@@ -273,7 +273,7 @@ func TestAPlaceBelowKeepsItsOwn(t *testing.T) {
 			time.Sleep(time.Second)
 			synctest.Wait()
 		}
-		at, _ := data.GetUp(place, kai.X, kai.Z)
+		at, _ := place.GetUp(kai.X, kai.Z)
 		got := sk.Of[model.Respawned]()
 		if wp := place.Waypoints[0]; len(got) != 1 || got[0].MapID != "test_hollow" || got[0].X != at.X ||
 			got[0].Z != at.Z ||

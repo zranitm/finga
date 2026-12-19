@@ -246,17 +246,6 @@ func TestSaves(t *testing.T) {
 		}
 	})
 
-	t.Run("a level-up updates level, EXP, points and HP", func(t *testing.T) {
-		lu := model.LevelUp{ID: c.ID, Level: 2, Exp: 3, Points: gamedata.Stats{STR: 3, VIT: 2}, HP: 250}
-		if err := svc.SaveLevelUp(ctx, lu); err != nil {
-			t.Fatal(err)
-		}
-		got := store.chars[c.ID]
-		if got.Level != 2 || got.Exp != 3 || got.Points != lu.Points || got.HP != 250 {
-			t.Fatalf("after level-up: %+v", got)
-		}
-	})
-
 	t.Run("a checkpoint saves the whole quest log", func(t *testing.T) {
 		cp := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "town", Level: 2, Quests: []model.Quest{
 			{ID: "slime_cleanup", Status: model.QuestActive, Progress: []int{4}},
@@ -539,13 +528,9 @@ func TestSaves(t *testing.T) {
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("checkpoint: %v", err)
 		}
-		err = svc.SaveLevelUp(ctx, model.LevelUp{ID: kernel.NewCharacterID(), Level: 2})
-		if !errors.Is(err, kernel.ErrCharacterNotFound) {
-			t.Fatalf("level-up: %v", err)
-		}
 	})
 
-	t.Run("a checkpoint or level-up with a number its column can't hold saves nothing", func(t *testing.T) {
+	t.Run("a checkpoint with a number its column can't hold saves nothing", func(t *testing.T) {
 		before := store.chars[c.ID]
 		ok := model.Checkpoint{ID: c.ID, Class: "beginner", MapID: "cave", Level: 3, HP: 50, Energy: 10}
 		for name, edit := range map[string]func(*model.Checkpoint){
@@ -566,11 +551,6 @@ func TestSaves(t *testing.T) {
 			edit(&bad)
 			if err := svc.SaveCheckpoint(ctx, bad); !errors.Is(err, kernel.ErrBadCheckpoint) {
 				t.Errorf("%s: %v", name, err)
-			}
-		}
-		for _, lu := range []model.LevelUp{{ID: c.ID, Level: 0}, {ID: c.ID, Level: 2, Exp: -1}, {ID: c.ID, Level: math.MaxInt32 + 1}} {
-			if err := svc.SaveLevelUp(ctx, lu); !errors.Is(err, kernel.ErrBadCheckpoint) {
-				t.Errorf("level-up %+v: %v", lu, err)
 			}
 		}
 		if after := store.chars[c.ID]; after.MapID != before.MapID || after.Level != before.Level {

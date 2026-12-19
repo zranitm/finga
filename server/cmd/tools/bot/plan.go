@@ -122,7 +122,7 @@ func (w *world) arrival(p gamedata.Portal) (nav.Point, bool) {
 	}
 	for _, q := range m.Portals {
 		if q.Name == p.TargetPortal {
-			return point(q.At), true
+			return q.At, true
 		}
 	}
 	return nav.Point{}, false
@@ -201,7 +201,7 @@ func (w *world) campSpot(m *gamedata.Map, lvl, pick int) (spot, bool) {
 		return spot{}, false
 	}
 	c := camps[pick%len(camps)]
-	return spot{mapID: m.ID, at: point(c.At), radius: c.Radius}, true
+	return spot{mapID: m.ID, at: c.At, radius: c.Radius}, true
 }
 
 // round is the circle about the middle of spots' bounds that holds them all.
