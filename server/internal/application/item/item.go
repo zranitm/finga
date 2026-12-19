@@ -6,13 +6,12 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
+
 	"finga/config"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-
-	"github.com/google/uuid"
-
 	"finga/internal/process"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"

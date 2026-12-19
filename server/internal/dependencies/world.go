@@ -3,8 +3,6 @@ package dependencies
 import (
 	"context"
 
-	"finga/internal/process"
-
 	"finga/config"
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/character"
@@ -12,13 +10,14 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	pushworld "finga/internal/push/world"
 )
 
-// buildWorld adds the world module to h, over the character, item and social modules.
+// buildWorld adds the world module to p, over the character, item and social modules.
 func buildWorld(
 	ctx context.Context,
-	h *process.Process,
+	p *process.Process,
 	cfg config.Config,
 	data *gamedata.Data,
 	characters *character.Module,
@@ -26,11 +25,11 @@ func buildWorld(
 	parties *social.Module,
 	push pushworld.Push,
 ) (*world.Module, error) {
-	rec, err := h.Recorder("world")
+	rec, err := p.Recorder("world")
 	if err != nil {
 		return nil, err
 	}
-	maps, err := world.New(h, cfg.World, data, push, world.Ports{
+	maps, err := world.New(p, cfg.World, data, push, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),
@@ -41,7 +40,7 @@ func buildWorld(
 	if err != nil {
 		return nil, err
 	}
-	h.Logger("world").InfoContext(
+	p.Logger("world").InfoContext(
 		ctx,
 		"built",
 		"maps",

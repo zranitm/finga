@@ -9,7 +9,7 @@ import (
 	repository "finga/internal/repository/social"
 )
 
-// buildSocial adds the social module to h; its parties live in memory.
-func buildSocial(h *process.Process, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	return social.New(h, cfg.Social, data, repository.New(), pushsocial.New())
+// buildSocial adds the social module to p; its parties live in memory.
+func buildSocial(p *process.Process, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
+	return social.New(p, cfg.Social, data, repository.New(), pushsocial.New())
 }

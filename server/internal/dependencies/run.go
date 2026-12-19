@@ -5,10 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"finga/internal/process"
-
 	"finga/config"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	"finga/pkg/configload"
 	"finga/pkg/observability/metrics"
 )

@@ -3,9 +3,6 @@ package dependencies
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/process"
-	"finga/pkg/dbx/dbxprom"
-
 	adapter "finga/internal/adapter/pvp"
 	"finga/internal/application/character"
 	"finga/internal/application/item"
@@ -13,13 +10,15 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
+	"finga/pkg/dbx/dbxprom"
 )
 
-// buildPvp adds the pvp module to h, over the world, social, character and item modules and the database db.
+// buildPvp adds the pvp module to p, over the world, social, character and item modules and the database db.
 func buildPvp(
-	h *process.Process,
+	p *process.Process,
 	data *gamedata.Data,
 	maps *world.Module,
 	parties *social.Module,
@@ -27,16 +26,16 @@ func buildPvp(
 	items *item.Module,
 	db *pgxpool.Pool,
 ) (*pvp.Module, error) {
-	queries, err := dbxprom.New(h.Registry(), "pvp")
+	queries, err := dbxprom.New(p.Registry(), "pvp")
 	if err != nil {
 		return nil, err
 	}
-	rec, err := h.Recorder("pvp")
+	rec, err := p.Recorder("pvp")
 	if err != nil {
 		return nil, err
 	}
 	return pvp.New(
-		h,
+		p,
 		data,
 		repository.New(db, queries),
 		pushpvp.New(),

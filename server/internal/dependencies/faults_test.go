@@ -12,14 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"finga/internal/process"
-
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
+	"finga/internal/process"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
@@ -90,37 +89,37 @@ func (f *flakyItems) run(ctx context.Context, log *slog.Logger, cfg config.Confi
 }
 
 // build is the package's build, which it must keep matching, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, h *process.Process, cfg config.Config, data *gamedata.Data) error {
+func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.Config, data *gamedata.Data) error {
 	errs, err := ErrorTable()
 	if err != nil {
 		return err
 	}
-	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.Traces()))
+	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(p.Traces()))
 	if err != nil {
 		return err
 	}
-	h.OnClose(db.Close)
-	accounts, err := buildAccount(h, cfg, db)
+	p.OnClose(db.Close)
+	accounts, err := buildAccount(p, cfg, db)
 	if err != nil {
 		return err
 	}
-	if f.Module, err = buildItem(h, cfg, data, db); err != nil {
+	if f.Module, err = buildItem(p, cfg, data, db); err != nil {
 		return err
 	}
-	characters, err := buildCharacter(h, data, f.Module, db)
+	characters, err := buildCharacter(p, data, f.Module, db)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, cfg, data)
+	parties, err := buildSocial(p, cfg, data)
 	if err != nil {
 		return err
 	}
-	rec, err := h.Recorder("world")
+	rec, err := p.Recorder("world")
 	if err != nil {
 		return err
 	}
 	push := pushworld.New()
-	game, err := world.New(h, cfg.World, data, push, world.Ports{
+	game, err := world.New(p, cfg.World, data, push, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
@@ -131,13 +130,13 @@ func (f *flakyItems) build(ctx context.Context, h *process.Process, cfg config.C
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(h, data, game, parties, characters, f.Module, db)
+	matches, err := buildPvp(p, data, game, parties, characters, f.Module, db)
 	if err != nil {
 		return err
 	}
 	return buildTransport(
 		ctx,
-		h,
+		p,
 		cfg,
 		errs,
 		transportModules{
