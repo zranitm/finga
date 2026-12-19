@@ -20,7 +20,7 @@ linters:
     depguard:
       rules:
         below-cmd:
-          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/internal/wire/**", "**/cmd/internal/**", "**/pkg/**"]
+          files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/push/**", "**/cmd/internal/**", "**/pkg/**"]
           deny:
             - pkg: finga/cmd
               desc: only a binary and the tests import its composition root
@@ -105,14 +105,8 @@ linters:
           deny:
             - pkg: finga/internal/push
               desc: a module raises its own events; the players and the handlers tell the player through the push package
-        # wire holds the client protocol's messages that the handlers and the push packages both build; nothing below them speaks the protocol.
-        wire-is-the-clients:
-          files: ["**/internal/players/**", "**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
-          deny:
-            - pkg: finga/internal/wire
-              desc: only the handlers and the push packages build the client protocol's messages
         push-below-handlers:
-          files: ["**/internal/push/**", "**/internal/wire/**"]
+          files: ["**/internal/push/**"]
           deny:
             - pkg: finga/internal/handler
               desc: the push packages make what goes out; the handlers take what comes in
@@ -281,7 +275,7 @@ linters:
         # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:
-          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/metrics/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**", "!**/internal/wire/**"]
+          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/metrics/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
           deny:
             - pkg: finga/internal/application/account/
               desc: only the account module's own layers and the wiring import below its facade
