@@ -195,7 +195,7 @@ func (i *Instance) askOffer(run *tradeRun, p *player, m tradeMsg) {
 			},
 		)
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("trade_offer", func(ctx context.Context) {
 		items, err := itemCall(ctx, "the offer", func(ctx context.Context) ([]model.TradeItem, error) {
 			return i.deps.Trading.Offered(ctx, p.ID, asked, gold)
 		})
@@ -276,7 +276,7 @@ func (i *Instance) sendSwap(run *tradeRun) bool {
 	settle := func(ctx context.Context, traded model.Traded, err error) {
 		i.answerTo(ctx, swappedMsg{run: run, traded: traded, err: err})
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("trade_swap", func(ctx context.Context) {
 		traded, err := itemCall(
 			ctx,
 			"the trade",

@@ -86,7 +86,7 @@ func (i *Instance) promote(m promoteMsg) {
 			},
 		) // p only as who called, never read here
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("promote", func(ctx context.Context) {
 		result, err := i.callGift(ctx, call)
 		settle(ctx, result, err)
 	}, func(ctx context.Context, err error) { settle(ctx, model.Gift{}, err) })

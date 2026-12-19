@@ -214,6 +214,7 @@ func TestATransferIntoAMapThatStoppedFirstIsNoFailure(t *testing.T) {
 		w.enter(t, ayla, "willowmere", "c-1", s)
 		release := make(chan struct{})
 		workers.Submit(
+			"test",
 			func(context.Context) { <-release },
 			func(context.Context, error) {},
 		) // holds the World's Run open after its maps stop

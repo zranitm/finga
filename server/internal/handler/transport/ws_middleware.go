@@ -6,15 +6,14 @@ import (
 	"fmt"
 	"time"
 
-	"finga/internal/model/kernel"
-
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/pkg/observability/metrics"
+	"finga/internal/model/kernel"
+	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 	"finga/pkg/wsconn"
@@ -87,7 +86,7 @@ func enqueue(c *Context, q chan<- func()) {
 // Measured names the command on the context the rest of the chain runs under, and counts and times it by the code it ends with.
 func (h *Receiver) Measured(c *Context) {
 	start := time.Now()
-	c.Ctx = metrics.WithOperation(c.Ctx, c.Message.Type)
+	c.Ctx = operation.With(c.Ctx, c.Message.Type)
 	code := Internal.Name // until the chain returns: a panic ends it
 	defer func() { h.opts.Commands.Command(c.Message.Type, code, time.Since(start)) }()
 	c.Next()

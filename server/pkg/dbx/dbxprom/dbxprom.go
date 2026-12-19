@@ -9,6 +9,7 @@ import (
 
 	"finga/pkg/dbx"
 	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/operation"
 )
 
 // Transaction buckets cover a local Postgres (sub-millisecond) to a slow one.
@@ -47,7 +48,7 @@ func New(reg prometheus.Registerer, module string) (*Metrics, error) {
 
 // TxDone records a transaction under the facade call it served, as AddMany for item's AddMany, or other outside a call.
 func (m *Metrics) TxDone(ctx context.Context, took time.Duration, runs int) {
-	op := metrics.Operation(ctx)
+	op := operation.Of(ctx)
 	m.duration.WithLabelValues(m.module, op).Observe(took.Seconds())
 	if runs > 1 {
 		m.retries.WithLabelValues(m.module, op).Add(float64(runs - 1))

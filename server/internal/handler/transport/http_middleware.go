@@ -8,18 +8,17 @@ import (
 	"strings"
 	"time"
 
-	"finga/internal/application/account"
-	"finga/internal/model/kernel"
-
-	"finga/pkg/observability/metrics"
-	"finga/pkg/panics"
-	"finga/pkg/ratelimit"
-
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.opentelemetry.io/otel/metric/noop"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
+
+	"finga/internal/application/account"
+	"finga/internal/model/kernel"
+	"finga/pkg/observability/operation"
+	"finga/pkg/panics"
+	"finga/pkg/ratelimit"
 )
 
 const principalKey = "finga.principal"
@@ -67,7 +66,7 @@ func measured(obs RequestObserver) gin.HandlerFunc {
 		if path := c.FullPath(); path != "" {
 			route = c.Request.Method + " " + path
 		}
-		c.Request = c.Request.WithContext(metrics.WithOperation(c.Request.Context(), route))
+		c.Request = c.Request.WithContext(operation.With(c.Request.Context(), route))
 		defer func() { obs.Request(route, requestCode(c), time.Since(start)) }()
 		c.Next()
 	}

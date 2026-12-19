@@ -8,8 +8,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"finga/pkg/dbx/dbxprom"
-	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
+	"finga/pkg/observability/operation"
 )
 
 func TestDBMetricsNameTheTransactionByItsModuleAndMethod(t *testing.T) {
@@ -22,7 +22,7 @@ func TestDBMetricsNameTheTransactionByItsModuleAndMethod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := metrics.WithOperation(context.Background(), "Add")
+	ctx := operation.With(context.Background(), "Add")
 	m.TxDone(ctx, 2*time.Millisecond, 1)
 	m.TxDone(ctx, 9*time.Millisecond, 3)
 	m.TxDone(context.Background(), time.Millisecond, 1)

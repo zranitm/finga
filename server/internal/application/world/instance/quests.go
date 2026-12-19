@@ -186,7 +186,7 @@ func (i *Instance) handIn(p *player, npc gamedata.NPC, m questMsg) error {
 			},
 		) // p only as who called, never read here
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("quests", func(ctx context.Context) {
 		result, err := i.callHandIn(ctx, call)
 		settle(ctx, result, err)
 	}, func(ctx context.Context, err error) { settle(ctx, model.HandedIn{}, err) })

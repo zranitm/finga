@@ -29,7 +29,7 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/operation"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -778,14 +778,14 @@ func TestEachRequestIsMeasuredByItsRouteAndCode(t *testing.T) {
 // The handlers' calls run under the route's name, which the database's transaction metrics are labelled with.
 func TestARequestsCallsRunUnderItsRoute(t *testing.T) {
 	h := newRestHarness()
-	var operation string
+	var got string
 	h.characters.list = func(ctx context.Context, _ kernel.AccountID) ([]character.Character, error) {
-		operation = metrics.Operation(ctx)
+		got = operation.Of(ctx)
 		return nil, nil
 	}
 	h.do("GET", "/api/characters", "", authed())
-	if operation != "GET /api/characters" {
-		t.Fatalf("the call ran under the operation %q", operation)
+	if got != "GET /api/characters" {
+		t.Fatalf("the call ran under the operation %q", got)
 	}
 }
 

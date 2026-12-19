@@ -7,6 +7,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 )
 
@@ -18,6 +19,7 @@ type Observer interface {
 
 // call is a job and what settles its caller if the job panics.
 type call struct {
+	name    string // the operation its database transactions are counted under
 	run     func(ctx context.Context)
 	onPanic func(ctx context.Context, err error)
 }
@@ -49,10 +51,10 @@ func NewPool(d Deps, o Options) *Pool {
 	return &Pool{jobs: make(chan call, queue), n: o.Workers, obs: d.Observer, panics: d.Panics}
 }
 
-// Submit queues a call; false when the queue is full. A job answers whoever waits on it by posting its result to them, and a job that panics never does: onPanic then settles them with err, as the job would have with a failure of its own, so the counters and holds a caller keeps for its call come down. A job nobody waits on passes a func that does nothing.
-func (w *Pool) Submit(job func(ctx context.Context), onPanic func(ctx context.Context, err error)) bool {
+// Submit queues the call name, whose database transactions are counted under that operation; false when the queue is full. A job answers whoever waits on it by posting its result to them, and a job that panics never does: onPanic then settles them with err, as the job would have with a failure of its own, so the counters and holds a caller keeps for its call come down. A job nobody waits on passes a func that does nothing.
+func (w *Pool) Submit(name string, job func(ctx context.Context), onPanic func(ctx context.Context, err error)) bool {
 	select {
-	case w.jobs <- call{run: job, onPanic: onPanic}:
+	case w.jobs <- call{name: name, run: job, onPanic: onPanic}:
 		w.obs.CallQueued()
 		return true
 	default:
@@ -95,5 +97,5 @@ func (w *Pool) do(ctx context.Context, c call) {
 			)
 		}
 	}()
-	c.run(ctx)
+	c.run(operation.With(ctx, c.name))
 }

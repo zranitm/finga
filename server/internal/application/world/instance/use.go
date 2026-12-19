@@ -49,7 +49,7 @@ func (i *Instance) startUse(m useMsg) {
 			usedMsg{id: m.id, caller: p, call: c, result: result, replayed: replayed, err: err, done: m.done},
 		)
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("use", func(ctx context.Context) {
 		type used struct {
 			inv      model.Inventory
 			replayed bool
