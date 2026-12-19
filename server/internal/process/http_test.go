@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"sync"
@@ -50,6 +51,7 @@ func TestAnIdleConnectionIsClosed(t *testing.T) {
 		defer client.Close()
 		srv := process.HTTP(
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }),
+			slog.New(slog.DiscardHandler),
 		)
 		go func() { _ = srv.Serve(newOneConn(server)) }()
 		defer func() { _ = srv.Shutdown(t.Context()) }()

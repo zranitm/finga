@@ -122,7 +122,7 @@ func (p *Process) isRoot(name string) bool {
 
 // AddListener adds a listener that serves handler over HTTP; Run serves them.
 func (p *Process) AddListener(name, addr string, handler http.Handler) {
-	p.listeners = append(p.listeners, Listener{Name: name, Addr: addr, Server: HTTP(handler)})
+	p.listeners = append(p.listeners, Listener{Name: name, Addr: addr, Server: HTTP(handler, p.log)})
 }
 
 // OnDrain adds a step that runs once readiness drops, before the listeners stop.
