@@ -99,12 +99,12 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
-        # What a module raises is a call on its Push, an interface the application declares and the wiring fills; the packages that make the messages are above every layer that raises them and know no handler.
+        # What a module raises is an event of its own, which the push package turns into the client's message when the players are told; the packages that make the messages are above every layer that raises them, and the modules and their adapters never import them. World's Push interface, which the wiring fills with push/world's, is the one left.
         push-is-wired:
-          files: ["**/internal/players/**", "**/internal/application/**", "**/internal/adapter/**", "**/internal/handler/**", "**/internal/model/**", "!**/internal/handler/transport/*_test.go"]
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
           deny:
             - pkg: finga/internal/push
-              desc: the application raises through its Push interface, which only the wiring fills with the push package's
+              desc: a module raises its own events; the players and the handlers tell the player through the push package
         # wire holds the client protocol's messages that the handlers and the push packages both build; nothing below them speaks the protocol.
         wire-is-the-clients:
           files: ["**/internal/players/**", "**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
@@ -150,7 +150,7 @@ linters:
             - pkg: finga/api/gen
               desc: a module returns its own types; its handler turns them into the client protocol's
         modules-no-client-protocol:
-          files: ["**/internal/players/**", "**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport,protocol,playerclient}/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/handler/**", "**/internal/metrics/**", "**/internal/adapter/**", "**/internal/migration/**", "!**/internal/handler/{account,character,item,pvp,social,world,transport,protocol,playerclient}/**"]
           deny:
             - pkg: finga/api/gen/client
               desc: only the handlers speak the client protocol
@@ -158,7 +158,7 @@ linters:
               desc: only the handlers speak the client protocol
         # The account's model and use cases know no socket and no HTTP; the handlers adapt both.
         account-no-socket:
-          files: ["**/internal/players/**", "**/internal/model/account/**", "**/internal/application/account/**"]
+          files: ["**/internal/model/account/**", "**/internal/application/account/**"]
           deny:
             - pkg: finga/pkg/wsconn
               desc: the WebSocket handler adapts the socket to the application's Conn
@@ -244,12 +244,18 @@ linters:
               desc: the handlers hold no database
             - pkg: finga/pkg/pgtest
               desc: the handlers' tests need no database
-        # The players connected to this server sit beside the transport and below it: they never import a handler, and only the transport, the handlers and the wiring import them.
+        # The players connected to this server sit beside the transport, on the protocol side: they call the push package and the outbox, and never import a handler; only the transport, the handlers and the wiring import them.
         players-below-handlers:
           files: ["**/internal/players/**", "!$test"]
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
+        # The push package turns the modules' events into the client's messages and hands them to an outbox: it never imports the players, which call it.
+        push-below-players:
+          files: ["**/internal/push/**", "!$test"]
+          deny:
+            - pkg: finga/internal/players
+              desc: the players call the push package, never the reverse
         # One connection's sending side sits below the players and the transport, which share it: it imports neither, nor a handler, nor a push package.
         outbox-below:
           files: ["**/internal/outbox/**", "!$test"]
@@ -257,7 +263,7 @@ linters:
             - pkg: finga/internal/players
               desc: the outbox is written to by the players, never the reverse
             - pkg: finga/internal/push
-              desc: the outbox sends what a module's push made; it imports no push package
+              desc: the push package hands the outbox a finished message, which it only writes
             - pkg: finga/internal/handler
               desc: the transport and the handlers write through the outbox, never the reverse
         outbox-private:

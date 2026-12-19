@@ -95,19 +95,9 @@ type Items interface {
 	GrantFeatPieces(ctx context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error)
 }
 
-// Notifier tells a player; it never blocks. What it tells is a message the Push made.
+// Notifier tells a player; it never blocks. What it tells is one of the module's events, which the push package turns into the message the player's connection sends.
 type Notifier interface {
-	Tell(to kernel.CharacterID, msg any)
+	Tell(to kernel.CharacterID, event Delivery)
 	// TellAway tells a player of a match that ended while they were away, which the connection flows mark as told once they have it.
-	TellAway(to kernel.CharacterID, msg any, match kernel.MatchID)
-}
-
-// Push turns what the module tells a player into the message the player's connection sends, which the module carries as it is.
-type Push interface {
-	Queued(Queued) any
-	Unqueued(Unqueued) any
-	Offered(Offered) any
-	OfferGone(OfferGone) any
-	Ended(Ended) any
-	PiecesAdded(PiecesAdded) any
+	TellAway(to kernel.CharacterID, event Delivery, match kernel.MatchID)
 }

@@ -25,7 +25,6 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/outbox"
 	pushworld "finga/internal/push/world"
-	wirepkg "finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -86,7 +85,7 @@ func (k wireSink) Stream() instance.Stream { return k.w }
 func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
-	outbox.New(conn, conn, slog.New(slog.DiscardHandler), wirepkg.NewWelcomes()).
+	outbox.New(conn, conn, slog.New(slog.DiscardHandler)).
 		Deliver(gwmodel.Delivery{Tick: tick, Event: d})
 	b, err := protocol.ServerCodec(wsconn.Binary).Encode(conn.last)
 	if err != nil {

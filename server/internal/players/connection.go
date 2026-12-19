@@ -9,6 +9,7 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
+	"finga/internal/push"
 )
 
 // Connection is one connection's state from Open to Remove; its first join sets its identity.
@@ -70,9 +71,6 @@ func (s *Connection) setActive() { s.isActive.Store(true) }
 // Deliver hands a world delivery to the player through the join's hold; too many held ends the session.
 func (s *Connection) Deliver(d model.Delivery) { s.outbox.DeliverWorld(d) }
 
-// DeliverSocial hands a delivery with no world tick to shift, a social or pvp one, to the player through the join's hold.
-func (s *Connection) DeliverSocial(d model.Delivery) { s.outbox.Deliver(d) }
-
 // End ends the player's session; the first End wins. The login's expiry is a logout unless the session already ended for the character's login elsewhere, whose newer connection took the character on: the older one's logout would then take them off their map and forfeit their match.
 func (s *Connection) End(reason model.EndReason) {
 	switch reason {
@@ -83,8 +81,11 @@ func (s *Connection) End(reason model.EndReason) {
 			s.loggedOut.Store(true)
 		}
 	}
-	s.outbox.End(reason)
+	s.finish(reason)
 }
+
+// finish ends the connection with the reason, sending the player what the protocol says of it.
+func (s *Connection) finish(reason model.EndReason) { s.outbox.Finish(push.Ending(reason)) }
 
 // LoggedOut reports whether the session ended as its login did, by a logout or the login's expiry, which forfeits a match at once; any other end, or a connection closing, is a drop.
 func (s *Connection) LoggedOut() bool { return s.loggedOut.Load() }

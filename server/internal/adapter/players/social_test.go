@@ -57,7 +57,7 @@ func newSocial(t *testing.T) *social.Module {
 		t.Fatal(err)
 	}
 	// Its retention never runs on a host never run.
-	s, err := social.New(p, config.Social{}, data, repository.New(), echoPush{})
+	s, err := social.New(p, config.Social{}, data, repository.New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestAChatLineKeepsItsFields(t *testing.T) {
 // Each social delivery reaches the player it names as the module sent it.
 func TestEachSocialDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 	to := kernel.NewCharacterID()
-	for _, in := range []any{"a party", 7, struct{ Text string }{"psst"}} {
+	for _, in := range []social.Delivery{social.PartyState{To: to}, social.Invited{To: to}, social.ChatLine{To: to, Text: "psst"}} {
 		ev := socialEvent(social.Told{To: to, Delivery: in})
 		d, is := ev.(model.SocialDelivery)
 		if !is || d.Character != to || d.Delivery.Tick != 0 || d.Delivery.Starts || d.Delivery.MapID != "" ||
@@ -271,10 +271,3 @@ func TestEachSocialDeliveryIsHandedOnAsTheModuleSentIt(t *testing.T) {
 		}
 	}
 }
-
-// echoPush is the social Push of a test: each delivery goes out as itself.
-type echoPush struct{}
-
-func (echoPush) PartyState(p social.PartyState) any { return p }
-func (echoPush) Invited(i social.Invited) any       { return i }
-func (echoPush) ChatLine(c social.ChatLine) any     { return c }

@@ -1,4 +1,4 @@
-// Package outboxtest builds outboxes over a socket that keeps what the players' tests look at: the Welcome as its sections were given it, and how the connection first ended.
+// Package outboxtest builds outboxes over a socket that keeps what the players' tests look at: the Welcome sent, and how the connection first ended.
 package outboxtest
 
 import (
@@ -10,7 +10,6 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
-	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -19,7 +18,7 @@ type Conn struct {
 	Out *outbox.Outbox
 
 	mu      sync.Mutex
-	welcome *model.Welcome
+	welcome *clientv1.Welcome
 	ends    chan model.EndReason
 }
 
@@ -29,13 +28,7 @@ func New(keepEnds bool) *Conn {
 	if keepEnds {
 		c.ends = make(chan model.EndReason, 1)
 	}
-	welcomes := wire.NewWelcomes()
-	welcomes.Fields(func(w model.Welcome, _ *clientv1.Welcome) {
-		c.mu.Lock()
-		defer c.mu.Unlock()
-		c.welcome = &w
-	})
-	c.Out = outbox.New(c, c, slog.New(slog.DiscardHandler), welcomes)
+	c.Out = outbox.New(c, c, slog.New(slog.DiscardHandler))
 	return c
 }
 
@@ -51,8 +44,15 @@ func (c *Conn) MessageOut(string) {}
 // WelcomeSent counts nothing.
 func (c *Conn) WelcomeSent(string, int) {}
 
-// Send sends nothing anywhere.
-func (c *Conn) Send(wsconn.Message) error { return nil }
+// Send keeps a Welcome, and sends nothing anywhere.
+func (c *Conn) Send(m wsconn.Message) error {
+	if w, ok := m.Data.(*clientv1.Welcome); ok {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.welcome = w
+	}
+	return nil
+}
 
 // Close keeps how the connection ended: the reason's name is what the session ended with.
 func (c *Conn) Close(_ int, why string) {
@@ -62,8 +62,8 @@ func (c *Conn) Close(_ int, why string) {
 	}
 }
 
-// Welcomed is the latest Welcome the sections were given, or nil.
-func (c *Conn) Welcomed() *model.Welcome {
+// Welcomed is the latest Welcome sent, or nil.
+func (c *Conn) Welcomed() *clientv1.Welcome {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.welcome

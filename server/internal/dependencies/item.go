@@ -7,7 +7,6 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	pushitem "finga/internal/push/item"
 	repository "finga/internal/repository/item"
 	"finga/pkg/dbx/dbxprom"
 )
@@ -28,7 +27,6 @@ func buildItem(
 		cfg.Item,
 		data,
 		repository.New(db, queries),
-		pushitem.New(),
 		item.Ports{Dice: item.SystemDice()},
 	)
 }

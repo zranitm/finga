@@ -33,7 +33,7 @@ type Ports struct {
 const moduleName = "pvp"
 
 // New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
-func New(p *process.Process, data *gamedata.Data, store Store, push Push, ports Ports) (*Module, error) {
+func New(p *process.Process, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
 	log := p.Logger(moduleName)
 	rec, err := p.Recorder(moduleName)
 	if err != nil {
@@ -49,7 +49,6 @@ func New(p *process.Process, data *gamedata.Data, store Store, push Push, ports 
 		Store:      store,
 		Items:      ports.Items,
 		Notifier:   notifier{pushes},
-		Push:       push,
 		Logger:     log,
 		Panics:     rec,
 		Rand: rand.New(
@@ -129,12 +128,12 @@ func (m *Module) Subscribe(node string) *hub.Sub[Told] {
 // notifier sends each push to every node; it never blocks.
 type notifier struct{ pushes *hub.Hub[Told] }
 
-// Tell sends msg for to.
-func (n notifier) Tell(to kernel.CharacterID, msg any) {
-	n.pushes.Broadcast(Told{To: to, Delivery: msg})
+// Tell sends event for to.
+func (n notifier) Tell(to kernel.CharacterID, event Delivery) {
+	n.pushes.Broadcast(Told{To: to, Delivery: event})
 }
 
-// TellAway sends msg for to, of a match that ended while they were away.
-func (n notifier) TellAway(to kernel.CharacterID, msg any, match kernel.MatchID) {
-	n.pushes.Broadcast(Told{To: to, Delivery: msg, Untold: match})
+// TellAway sends event for to, of a match that ended while they were away.
+func (n notifier) TellAway(to kernel.CharacterID, event Delivery, match kernel.MatchID) {
+	n.pushes.Broadcast(Told{To: to, Delivery: event, Untold: match})
 }

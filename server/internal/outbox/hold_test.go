@@ -9,16 +9,13 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
-	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
-// held is an outbox over a socket, whose Welcome carries the token it is given.
+// held is an outbox over a socket.
 func held() (*outbox.Outbox, *socket) {
 	s := &socket{}
-	welcomes := wire.NewWelcomes()
-	welcomes.Fields(func(w model.Welcome, out *clientv1.Welcome) { out.Token = w.Token })
-	return outbox.New(s, s, slog.New(slog.DiscardHandler), welcomes), s
+	return outbox.New(s, s, slog.New(slog.DiscardHandler)), s
 }
 
 // pong is a delivery's message, which tells apart the ones a test sends.
@@ -44,7 +41,7 @@ func TestDeliveriesHeldDuringAJoinGoOutBehindItsWelcome(t *testing.T) {
 	if got := what(s); len(got) != 0 {
 		t.Fatalf("sent %v while holding", got)
 	}
-	o.Release("town", model.Welcome{Token: "t"})
+	o.Release("town", &clientv1.Welcome{Token: "t"}, nil)
 	if got, want := what(s), []string{"Welcome 0", "Pong 1", "Pong 0"}; !slices.Equal(got, want) {
 		t.Fatalf("sent %v, want %v", got, want)
 	}
@@ -95,11 +92,11 @@ func TestATickNeverGoesBackAcrossARejoin(t *testing.T) {
 	o, s := held()
 	o.Hold()
 	o.DeliverWorld(model.Delivery{Tick: 5, Starts: true, MapID: "town", Event: pong(1)})
-	o.Release("town", model.Welcome{})
+	o.Release("town", &clientv1.Welcome{}, nil)
 	o.DeliverWorld(model.Delivery{Tick: 6, Event: pong(2)})
 	o.Hold() // the world restarted: its ticks start from 1
 	o.DeliverWorld(model.Delivery{Tick: 1, Starts: true, Event: pong(3)})
-	o.Release("town", model.Welcome{})
+	o.Release("town", &clientv1.Welcome{}, nil)
 	o.DeliverWorld(model.Delivery{Tick: 2, Event: pong(4)})
 	var ticks []uint64
 	s.mu.Lock()

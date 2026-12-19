@@ -46,16 +46,18 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	f := &fakeCases{}
 	m := newModule(t, f)
 	results := map[string]func() (Result, error){
-		"Add":           func() (Result, error) { return m.Add(ctx, actor, AddRequest{Key: key, Cause: Cause{Type: CauseDrop}}) },
-		"Move":          func() (Result, error) { return m.Move(ctx, actor, MoveRequest{Key: key}) },
-		"Discard":       func() (Result, error) { return m.Discard(ctx, actor, DiscardRequest{Key: key}) },
-		"DiscardMany":   func() (Result, error) { return m.DiscardMany(ctx, actor, DiscardManyRequest{Key: key}) },
-		"Use":           func() (Result, error) { res, _, err := m.Use(ctx, actor, UseRequest{Key: key}); return res, err },
-		"GrantStarter":  func() (Result, error) { return m.GrantStarter(ctx, actor) },
-		"Equip":         func() (Result, error) { return m.Equip(ctx, actor, EquipRequest{Key: key}) },
-		"Unequip":       func() (Result, error) { return m.Unequip(ctx, actor, UnequipRequest{Key: key}) },
-		"HandIn":        func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
-		"AddToWardrobe": func() (Result, error) { return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}, func(any) {}) },
+		"Add":          func() (Result, error) { return m.Add(ctx, actor, AddRequest{Key: key, Cause: Cause{Type: CauseDrop}}) },
+		"Move":         func() (Result, error) { return m.Move(ctx, actor, MoveRequest{Key: key}) },
+		"Discard":      func() (Result, error) { return m.Discard(ctx, actor, DiscardRequest{Key: key}) },
+		"DiscardMany":  func() (Result, error) { return m.DiscardMany(ctx, actor, DiscardManyRequest{Key: key}) },
+		"Use":          func() (Result, error) { res, _, err := m.Use(ctx, actor, UseRequest{Key: key}); return res, err },
+		"GrantStarter": func() (Result, error) { return m.GrantStarter(ctx, actor) },
+		"Equip":        func() (Result, error) { return m.Equip(ctx, actor, EquipRequest{Key: key}) },
+		"Unequip":      func() (Result, error) { return m.Unequip(ctx, actor, UnequipRequest{Key: key}) },
+		"HandIn":       func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
+		"AddToWardrobe": func() (Result, error) {
+			return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key}, func(PiecesAdded) {})
+		},
 		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
 		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
 		"Enhance":       func() (Result, error) { return m.Enhance(ctx, actor, EnhanceRequest{Key: key}) },
@@ -298,7 +300,7 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
 			return match.Diff(func(a asked[WardrobeRequest]) sent[WardrobeInput] {
 				a.Req.Key = key
-				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req, func(any) {}); err != nil {
+				if _, err := m.AddToWardrobe(ctx, a.Actor, a.Req, func(PiecesAdded) {}); err != nil {
 					t.Fatal(err)
 				}
 				return sent[WardrobeInput]{f.actor, f.in.(WardrobeInput)}

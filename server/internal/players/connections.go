@@ -14,6 +14,7 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
+	"finga/internal/push"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"
 )
@@ -124,7 +125,7 @@ func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
 	draining := r.draining.Load() // under the lock, so Drain cannot miss this connection
 	r.mu.Unlock()
 	if draining {
-		o.End(model.EndServerRestart)
+		o.Finish(push.Ending(model.EndServerRestart))
 	}
 	return s
 }

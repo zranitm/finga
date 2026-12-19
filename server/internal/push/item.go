@@ -1,29 +1,20 @@
-// Package item turns what the item module tells a player into the client's messages, and its part of the Welcome.
-package item
+package push
 
 import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	model "finga/internal/model/players"
+	"finga/internal/outbox"
 	"finga/internal/wire"
 )
 
-// Push is the item module's Push.
-type Push struct{}
-
-var _ item.Push = Push{}
-
-// New is the item module's Push.
-func New() Push { return Push{} }
-
-// PiecesAdded is the wardrobe piece an item gave the account.
-func (Push) PiecesAdded(p item.PiecesAdded) any { return pieceAdded(p) }
-
-// Welcome registers the item module's part of the Welcome: the inventory and what is worn.
-func Welcome(ws *wire.Welcomes) { ws.Section(welcomeInventory) }
+// Item tells the player the wardrobe piece an item gave the account, as its client message. It goes out as a world delivery does, its tick shifted, as it always has.
+func Item(o *outbox.Outbox, p item.PiecesAdded) {
+	o.DeliverWorld(model.Delivery{Event: pieceAdded(p)})
+}
 
 // welcomeInventory fills the Welcome's items, what is worn, the revision they show and the gold read with them.
-func welcomeInventory(_ model.Welcome, inv item.Inventory, out *clientv1.Welcome) {
+func welcomeInventory(inv item.Inventory, out *clientv1.Welcome) {
 	out.Inventory, out.Equipment, out.InventoryRevision, out.Gold, out.GoldRevision = inventoryItems(
 		inv,
 	), worn(

@@ -27,8 +27,6 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	pushitem "finga/internal/push/item"
-	pushsocial "finga/internal/push/social"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/hub"
 	"finga/pkg/observability/operation"
@@ -1117,7 +1115,7 @@ func (f *fakeItems) AddToWardrobe(
 	ctx context.Context,
 	a item.Actor,
 	r item.WardrobeRequest,
-	tell func(any),
+	tell func(item.PiecesAdded),
 ) (item.Result, error) {
 	f.ops.Add(1)
 	f.mu.Lock()
@@ -1126,7 +1124,7 @@ func (f *fakeItems) AddToWardrobe(
 	res, err := f.result(ctx)
 	res.Piece = f.piece
 	if err == nil && tell != nil { // as the module tells the caller's connection of the piece it added
-		tell(pushitem.New().PiecesAdded(item.PiecesAdded{Piece: res.Piece}))
+		tell(item.PiecesAdded{Piece: res.Piece})
 	}
 	return res, err
 }
@@ -1311,7 +1309,7 @@ func (f *fakeSocial) Online(ctx context.Context, p social.Presence) error {
 	// As the module does, for the characters a test gave an entry: the member hears their party, an empty one for nil.
 	if party, ok := f.of[id]; ok {
 		f.deliveries.send(
-			social.Told{To: id, Delivery: pushsocial.New().PartyState(social.PartyState{To: id, Party: party})},
+			social.Told{To: id, Delivery: social.PartyState{To: id, Party: party}},
 		)
 	}
 	return nil
@@ -1384,9 +1382,8 @@ func (f *fakeSocial) Chat(_ context.Context, l social.Line) (social.Message, err
 		for _, id := range recipients {
 			f.deliveries.send(
 				social.Told{
-					To: id,
-					Delivery: pushsocial.New().
-						ChatLine(social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text}),
+					To:       id,
+					Delivery: social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text},
 				},
 			)
 		}

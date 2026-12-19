@@ -45,7 +45,6 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	"finga/internal/players"
-	pushsocial "finga/internal/push/social"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
@@ -2430,9 +2429,8 @@ func TestASocialDeliveryDuringHelloFollowsWelcome(t *testing.T) {
 		synctest.Wait() // joined, waiting for the inventory
 		fs.deliveries.send(
 			social.Told{
-				To: aylaID,
-				Delivery: pushsocial.New().
-					Invited(social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"}),
+				To:       aylaID,
+				Delivery: social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
 			},
 		)
 		synctest.Wait()
@@ -2462,9 +2460,8 @@ func TestAHungRegistrationHoldsUpNobody(t *testing.T) {
 		start := time.Now()
 		fs.deliveries.send(
 			social.Told{
-				To: brunoID,
-				Delivery: pushsocial.New().
-					Invited(social.Invited{To: brunoID, Invite: invite1, From: aylaID, FromName: "Ayla"}),
+				To:       brunoID,
+				Delivery: social.Invited{To: brunoID, Invite: invite1, From: aylaID, FromName: "Ayla"},
 			},
 		)
 		bruno.expect("PartyInvited")
@@ -2545,9 +2542,8 @@ func TestAHelloForAnotherAccountsCharacterLeavesItsPlayerAlone(t *testing.T) {
 		<-joining
 		fs.deliveries.send(
 			social.Told{
-				To: aylaID,
-				Delivery: pushsocial.New().
-					Invited(social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"}),
+				To:       aylaID,
+				Delivery: social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
 			},
 		)
 		if inv := ayla.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite1.String() {
@@ -2857,7 +2853,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 			}
 			for _, id := range []kernel.CharacterID{aylaID, brunoID, robinID} { // robin is not connected here: dropped
 				fs.deliveries.send(
-					social.Told{To: id, Delivery: pushsocial.New().PartyState(social.PartyState{To: id, Party: party})},
+					social.Told{To: id, Delivery: social.PartyState{To: id, Party: party}},
 				)
 			}
 			for _, c := range []*client{ayla, bruno} {
@@ -2869,9 +2865,8 @@ func TestPartyCommandsAndState(t *testing.T) {
 			}
 			fs.deliveries.send(
 				social.Told{
-					To: brunoID,
-					Delivery: pushsocial.New().
-						Invited(social.Invited{To: brunoID, Invite: invite2, From: aylaID, FromName: "Ayla"}),
+					To:       brunoID,
+					Delivery: social.Invited{To: brunoID, Invite: invite2, From: aylaID, FromName: "Ayla"},
 				},
 			)
 			if inv := bruno.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite2.String() ||
@@ -2880,7 +2875,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 				t.Fatalf("invited %+v", inv)
 			}
 			fs.deliveries.send(
-				social.Told{To: aylaID, Delivery: pushsocial.New().PartyState(social.PartyState{To: aylaID})},
+				social.Told{To: aylaID, Delivery: social.PartyState{To: aylaID}},
 			)
 			if ps := ayla.expect("PartyState").Data.(*clientv1.PartyState); ps.Party != nil {
 				t.Fatalf("party state after leaving %+v", ps)

@@ -1,7 +1,6 @@
-package pvp
+package push
 
 import (
-	"reflect"
 	"testing"
 	"time"
 
@@ -21,8 +20,8 @@ func TestQueuedKeepsItsFields(t *testing.T) {
 	); len(got) > 0 {
 		t.Errorf("Queued: %v", got)
 	}
-	if _, ok := New().Queued(pvp.Queued{}).(*clientv1.PvpQueued); !ok {
-		t.Errorf("Queued sent %T", New().Queued(pvp.Queued{}))
+	if _, ok := any(queued(pvp.Queued{})).(*clientv1.PvpQueued); !ok {
+		t.Errorf("Queued sent %T", queued(pvp.Queued{}))
 	}
 }
 
@@ -42,7 +41,7 @@ func TestQueuedIsTheMessageTheClientReads(t *testing.T) {
 			&clientv1.PvpQueued{Mode: "duel", SinceMs: 20000, Members: []string{p1.String()}, WaitingRoom: true},
 		},
 	} {
-		if m, ok := New().Queued(c.in).(proto.Message); !ok || !proto.Equal(m, c.want) {
+		if m := queued(c.in); !proto.Equal(m, c.want) {
 			t.Errorf("%+v sent %v, want %v", c.in, m, c.want)
 		}
 	}
@@ -166,32 +165,14 @@ func TestAMissedMatchKeepsItsFields(t *testing.T) {
 	}
 }
 
-// Every method of the Push makes a message a connection can send: the client's own, which a push the outbox could not send would never be. A zero input is enough to find one that returns anything else.
-func TestEveryMethodOfThePushMakesAMessage(t *testing.T) {
-	push := New()
-	value := reflect.ValueOf(push)
-	seen := 0
-	for m := range reflect.TypeOf(push).Methods() {
-		seen++
-		args := make([]reflect.Value, 0, m.Type.NumIn()-1)
-		for k := 1; k < m.Type.NumIn(); k++ {
-			args = append(args, reflect.New(m.Type.In(k)).Elem())
-		}
-
-		got := func() (out any) {
-			defer func() {
-				if r := recover(); r != nil {
-					t.Errorf("%s panicked on a zero input: %v", m.Name, r)
-				}
-			}()
-			return value.MethodByName(m.Name).Call(args)[0].Interface()
-		}()
-		if _, ok := got.(proto.Message); !ok {
-
-			t.Errorf("%s made a %T, which no connection can send", m.Name, got)
+// Every delivery the pvp module tells a player is a message the client has, and what the module has no delivery for is an error, not silence.
+func TestEveryPvpDeliveryMakesAMessage(t *testing.T) {
+	for _, d := range []pvp.Delivery{pvp.Queued{}, pvp.Unqueued{}, pvp.Offered{}, pvp.OfferGone{}, pvp.Ended{}, pvp.PiecesAdded{}} {
+		if _, err := pvpMessage(d); err != nil {
+			t.Errorf("%T: %v", d, err)
 		}
 	}
-	if seen == 0 {
-		t.Fatal("found no method of the Push: is the walk broken?")
+	if _, err := pvpMessage(struct{}{}); err == nil {
+		t.Error("an event that is no pvp delivery made a message")
 	}
 }

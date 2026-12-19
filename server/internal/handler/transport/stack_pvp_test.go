@@ -69,7 +69,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 		}
 		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't on this node: dropped
 			fp.pushes.send(
-				pvp.Told{To: id, Delivery: &clientv1.PvpOffer{Offer: "o-2", Mode: "duel", Bots: 1, UntilMs: 10000}},
+				pvp.Told{To: id, Delivery: pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second}},
 			)
 		}
 		if o := ayla.expect("PvpOffer").Data.(*clientv1.PvpOffer); o.GetOffer() != "o-2" || o.GetBots() != 1 ||
@@ -132,31 +132,23 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 		away, seen, elsewhere := kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID()
 		fp.pushes.send(
 			pvp.Told{
-				To: robinID,
-				Delivery: &clientv1.MatchEnded{
-					Mode:   "duel",
-					Result: clientv1.MatchOutcome_MATCH_OUTCOME_LOSS,
-					Left:   true,
-				},
-				Untold: elsewhere,
+				To:       robinID,
+				Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Loss, Left: true},
+				Untold:   elsewhere,
 			},
 		)
 		_ = seen
 		fp.pushes.send(
 			pvp.Told{
 				To:       aylaID,
-				Delivery: &clientv1.MatchEnded{Mode: "duel", Result: clientv1.MatchOutcome_MATCH_OUTCOME_WIN},
+				Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Win},
 			},
 		)
 		fp.pushes.send(
 			pvp.Told{
-				To: aylaID,
-				Delivery: &clientv1.MatchEnded{
-					Mode:   "team",
-					Result: clientv1.MatchOutcome_MATCH_OUTCOME_LOSS,
-					Left:   true,
-				},
-				Untold: away,
+				To:       aylaID,
+				Delivery: pvp.Ended{Mode: "team", Outcome: pvp.Loss, Left: true},
+				Untold:   away,
 			},
 		)
 		ayla.expect("MatchEnded")

@@ -21,8 +21,7 @@ import (
 
 // Module is the item module; every call to it goes through these methods.
 type Module struct {
-	svc  useCases
-	push Push
+	svc useCases
 }
 
 // useCases is the module's use cases, as the facade calls them.
@@ -93,7 +92,6 @@ func New(
 	cfg config.Item,
 	data *gamedata.Data,
 	store Store,
-	push Push,
 	ports Ports,
 ) (*Module, error) {
 	log := p.Logger(moduleName)
@@ -164,7 +162,7 @@ func New(
 			}
 		}
 	}, runner.Restartable)
-	return &Module{svc: svc, push: push}, nil
+	return &Module{svc: svc}, nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.
@@ -306,14 +304,14 @@ func (m *Module) AddToWardrobe(
 	ctx context.Context,
 	actor Actor,
 	r WardrobeRequest,
-	tell func(msg any),
+	tell func(PiecesAdded),
 ) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
 	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput(r))
 	if err == nil {
-		tell(m.push.PiecesAdded(PiecesAdded{Piece: resultOf(res).Piece}))
+		tell(PiecesAdded{Piece: resultOf(res).Piece})
 	}
 	return resultOf(res), err
 }

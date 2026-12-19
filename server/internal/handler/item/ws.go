@@ -9,7 +9,7 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	model "finga/internal/model/players"
+	"finga/internal/push"
 	"finga/internal/wire"
 	"finga/pkg/transient"
 )
@@ -23,7 +23,7 @@ type Items interface {
 		ctx context.Context,
 		actor item.Actor,
 		r item.WardrobeRequest,
-		tell func(msg any),
+		tell func(item.PiecesAdded),
 	) (item.Result, error)
 }
 
@@ -155,7 +155,7 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (an
 			ctx,
 			actorOf(c),
 			item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id},
-			func(msg any) { c.Session.Session().Deliver(model.Delivery{Event: msg}) },
+			func(p item.PiecesAdded) { push.Item(c.Session.Out(), p) },
 		)
 	})
 	if err != nil {

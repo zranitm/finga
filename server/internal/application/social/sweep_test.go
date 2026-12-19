@@ -33,7 +33,7 @@ func (f faulty) Offline(ctx context.Context, id kernel.CharacterID, conn string)
 // newLive is the module over the real party and chat use casess, with fault run inside them and rec recording its panics.
 func newLive(t *testing.T, fault func(call string, id kernel.CharacterID), rec *panics.Recorder) *Module {
 	t.Helper()
-	notes := newNotifier(echo{})
+	notes := newNotifier()
 	ps := newPartyCases(partyCasesDeps{Store: memory(), Notifier: notes})
 	return build(
 		t,

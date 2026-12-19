@@ -12,6 +12,7 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
+	"finga/internal/push"
 	"finga/pkg/retry"
 )
 
@@ -105,7 +106,7 @@ func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*C
 	s.setActive()
 	missed := r.worldSubs > j.subs
 	r.mu.Unlock()
-	s.outbox.Release(j.Joined.MapID, welcome)
+	r.release(s, j.Joined.MapID, welcome)
 	if missed {
 		r.Rejoin(s)
 	}
@@ -197,7 +198,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 			return
 		}
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
-		s.outbox.End(model.EndRejoinFailed)
+		s.finish(model.EndRejoinFailed)
 		return
 	}
 	if was := s.tickRate.Swap(
@@ -216,7 +217,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 			"to_hz",
 			joined.TickRateHz,
 		)
-		s.outbox.End(model.EndTickRateChanged)
+		s.finish(model.EndTickRateChanged)
 		return
 	}
 	// The whole screen again, as a login gets it but with no token, ahead of the stream: pushes sent while it was broken may be lost.
@@ -224,14 +225,14 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 	if err != nil {
 		s.outbox.Abort()
 		r.deps.Logger.ErrorContext(ctx, "rejoin failed", "character_id", s.Character(), "err", err)
-		s.outbox.End(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
+		s.finish(model.EndRejoinFailed) // the client logs in again, for a whole Welcome
 		return
 	}
 	r.mu.Lock()
 	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: welcome.Player})
 	r.mu.Unlock()
 	s.joinSeq.Store(joined.JoinSeq)
-	s.outbox.Release(joined.MapID, welcome)
+	r.release(s, joined.MapID, welcome)
 	r.mu.Lock()
 	closed := s.closed
 	r.mu.Unlock()
@@ -440,4 +441,16 @@ func (r *Connections) offline(ctx context.Context, s *Connection) {
 	if err := r.deps.Social.Offline(ctx, s.Character(), s.connID); err != nil {
 		r.deps.Logger.WarnContext(ctx, "social offline failed", "character_id", s.Character(), "err", err)
 	}
+}
+
+// release sends the join's Welcome and the deliveries held behind it; a Welcome that cannot be built ends the connection.
+func (r *Connections) release(s *Connection, mapID string, w model.Welcome) {
+	msg, err := push.Welcome(w)
+	if err != nil {
+		r.deps.Logger.Error("a Welcome could not be built", "conn", s.connID, "err", err)
+		s.outbox.Abort()
+		s.finish(model.EndWelcomeFailed)
+		return
+	}
+	s.outbox.Release(mapID, msg, w.Written)
 }

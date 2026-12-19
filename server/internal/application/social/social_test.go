@@ -99,7 +99,7 @@ func (f *fakeChat) Send(
 
 func newModule(t *testing.T, p parties, c chat) *Module {
 	t.Helper()
-	return build(t, p, c, newNotifier(echo{}), panics.NewRecorder(slog.New(slog.DiscardHandler), nil))
+	return build(t, p, c, newNotifier(), panics.NewRecorder(slog.New(slog.DiscardHandler), nil))
 }
 
 // build is the module over p and c, telling notes, with rec recording its panics.

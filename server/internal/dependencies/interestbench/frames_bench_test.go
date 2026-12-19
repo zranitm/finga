@@ -24,7 +24,6 @@ import (
 	model "finga/internal/model/world"
 	"finga/internal/outbox"
 	pushworld "finga/internal/push/world"
-	wirepkg "finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -236,7 +235,7 @@ func (d *discard) Command(string, string, time.Duration) {}
 
 // newOutbox is a player's outbox, which sends what the world's Push made.
 func newOutbox(conn *discard) *outbox.Outbox {
-	return outbox.New(conn, conn, slog.New(slog.DiscardHandler), wirepkg.NewWelcomes())
+	return outbox.New(conn, conn, slog.New(slog.DiscardHandler))
 }
 
 // facadeFrame is f as the world's facade sends it, the views the scene sets copied as the facade copies them.
