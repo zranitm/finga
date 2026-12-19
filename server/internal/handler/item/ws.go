@@ -10,6 +10,7 @@ import (
 	model "finga/internal/model/account"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
+	"finga/internal/wire"
 	"finga/pkg/transient"
 )
 
@@ -175,4 +176,17 @@ func changed(res item.Result, err error) (any, error) {
 // held is whether the character offered any of ids in an open trade.
 func (h *ws) held(c *transport.Context, ids ...kernel.ItemID) bool {
 	return h.holds.Held(actorOf(c).Character, ids...)
+}
+
+// inventoryChanged is the message for the slots a command changed.
+func inventoryChanged(res item.Result) *clientv1.InventoryChanged {
+	slots := make([]*clientv1.InventorySlot, 0, len(res.Changed))
+	for _, s := range res.Changed {
+		slot := &clientv1.InventorySlot{Tab: string(s.Tab), Slot: int32(s.Slot)} //nolint:gosec // a slot is small
+		if s.Item != nil {
+			slot.Item = wire.ItemView(*s.Item)
+		}
+		slots = append(slots, slot)
+	}
+	return &clientv1.InventoryChanged{Slots: slots, Revision: res.Revision}
 }
