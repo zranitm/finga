@@ -108,5 +108,5 @@ func (i *Instance) settleFeats(m featsMsg) {
 	for _, a := range m.added {
 		pieces = append(pieces, a.Piece)
 	}
-	i.only(p, i.deps.Push.PiecesAdded(model.PiecesAdded{Pieces: pieces, Cause: model.PieceFromFeat}))
+	i.only(p, model.PiecesAdded{Pieces: pieces, Cause: model.PieceFromFeat})
 }

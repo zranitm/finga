@@ -43,7 +43,7 @@ func (i *Instance) enterPhase(phase model.MatchPhase, d time.Duration) {
 func (i *Instance) tellMatch() {
 	if mt := i.match; mt.tell {
 		mt.tell = false
-		i.everyone(i.deps.Push.MatchState(i.matchState()))
+		i.everyone(i.matchState())
 	}
 }
 
@@ -216,7 +216,7 @@ func (i *Instance) resetRound() {
 		p.derived = i.derive(p)
 		p.HP = p.derived.MaxHP
 		p.changed, p.moved = true, true
-		i.everyone(i.deps.Push.Respawned(model.Respawned{
+		i.everyone(model.Respawned{
 			ID:    p.ID,
 			MapID: i.m.ID,
 			X:     p.state.X,
@@ -224,7 +224,7 @@ func (i *Instance) resetRound() {
 			Z:     p.state.Z,
 			HP:    p.HP,
 			Yaw:   float32(spot.Yaw),
-		}))
+		})
 		i.retime(p)
 	}
 }

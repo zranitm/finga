@@ -76,7 +76,7 @@ func (i *Instance) resolveAttacks() {
 		p.aimAt(p.attackAim)
 		i.atSource(
 			model.EntityRef{Player: p.ID},
-			i.deps.Push.AttackUsed(model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim}),
+			model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim},
 		) // before begin: a hit at share 0 lands now, and a watcher times its Damage by this attack
 		i.seenStarting(
 			p,
@@ -116,7 +116,7 @@ func (i *Instance) plunged(p *player) {
 	power := model.PlayerAttacker(p.derived, a.Damage).Times(rules.Damage)
 	i.atSource(
 		model.EntityRef{Player: p.ID},
-		i.deps.Push.AttackUsed(model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim}),
+		model.AttackUsed{Attacker: p.ID, Length: length, Aim: p.aim},
 	)
 	i.seenStarting(p, i.tick, length, t, false, true, shape, model.EntityRef{}, gamedata.Move{})
 	i.begin(p, attackAction, i.tick, length, t, true, func() {
@@ -277,11 +277,11 @@ func (i *Instance) die(p *player) {
 	i.breakTrade(p, model.TradeDied)
 	progress := progression.DeathPenalty(i.data, progression.Progress{Level: p.Level, Exp: p.Exp})
 	if progress.Exp != p.Exp {
-		i.only(p, i.deps.Push.ExpGained(model.ExpGained{Amount: progress.Exp - p.Exp, Exp: progress.Exp}))
+		i.only(p, model.ExpGained{Amount: progress.Exp - p.Exp, Exp: progress.Exp})
 	}
 	p.Exp = progress.Exp
 	p.changed = true
-	i.everyone(i.deps.Push.Died(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z}))
+	i.everyone(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
 }
 
 // deathsAndRespawns revives the dead beside the nearest waypoint, or at the spawn; a battle's downed get up in their base.
@@ -301,17 +301,15 @@ func (i *Instance) deathsAndRespawns() {
 		yaw := float32(upYaw)
 		p.state = i.standing(up.X, 0, up.Z, yaw)
 		i.everyone(
-			i.deps.Push.Respawned(
-				model.Respawned{
-					ID:    p.ID,
-					MapID: i.m.ID,
-					X:     p.state.X,
-					Y:     p.state.Y,
-					Z:     p.state.Z,
-					HP:    p.HP,
-					Yaw:   yaw,
-				},
-			),
+			model.Respawned{
+				ID:    p.ID,
+				MapID: i.m.ID,
+				X:     p.state.X,
+				Y:     p.state.Y,
+				Z:     p.state.Z,
+				HP:    p.HP,
+				Yaw:   yaw,
+			},
 		)
 		i.tellParty(p, i.m.ID, i.channel)
 		p.moved = true

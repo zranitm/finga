@@ -44,8 +44,8 @@ import (
 	"finga/internal/model/kernel/failure"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
+	worldmodel "finga/internal/model/world"
 	"finga/internal/players"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
@@ -128,7 +128,7 @@ type deps struct {
 
 // build wires d as the composition root does, over the in-process adapters: one registry under both flows.
 func (d deps) build() (*players.Streams, http.Handler) {
-	worldPort := adapter.NewWorld(d.World, d.Logger, nil, pushworld.New())
+	worldPort := adapter.NewWorld(d.World, d.Logger, nil)
 	socialPort := adapter.NewSocial(d.Social, d.Logger, nil)
 	pvpPort := adapter.NewPvp(d.Pvp, d.Logger, nil)
 	recorder := panics.NewRecorder(d.Logger, nil)
@@ -672,7 +672,7 @@ func TestWorldEventsReachTheClient(t *testing.T) {
 			d.RemovedPlayers[0] != brunoID.String() {
 			t.Fatalf("delta %+v (tick %d)", d, m.Tick)
 		}
-		h.world.enter(aylaID, 10, "forest", &clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5})
+		h.world.enter(aylaID, 10, "forest", world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5})
 		mc := c.expect("MapChange")
 		if mc.Data.(*clientv1.MapChange).GetMapId() != "forest" {
 			t.Fatalf("map change %+v", mc.Data)
@@ -947,30 +947,43 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		h.world.push(aylaID, 5, &clientv1.Damage{Source: "p:" + aylaID.String(), Target: "m:7", Amount: 21, Crit: true})
+		h.world.push(
+			aylaID,
+			5,
+			world.Damage{
+				Source: world.EntityRef{Player: aylaID},
+				Target: world.EntityRef{Mob: 7},
+				Amount: 21,
+				Crit:   true,
+			},
+		)
 		m := c.expect("Damage")
 		d := m.Data.(*clientv1.Damage)
 		if d.Source != "p:"+aylaID.String() || d.Target != "m:7" || d.Amount != 21 || !d.Crit || m.Tick != 5 {
 			t.Fatalf("damage %+v", d)
 		}
-		h.world.push(aylaID, 6, &clientv1.Damage{Source: "m:7", Target: "p:" + aylaID.String(), Miss: true})
+		h.world.push(
+			aylaID,
+			6,
+			world.Damage{Source: world.EntityRef{Mob: 7}, Target: world.EntityRef{Player: aylaID}, Miss: true},
+		)
 		if d := c.expect("Damage").Data.(*clientv1.Damage); d.Source != "m:7" || !d.Miss {
 			t.Fatalf("damage %+v", d)
 		}
-		h.world.push(aylaID, 7, &clientv1.SkillUsed{Caster: aylaID.String(), Skill: "strike", Stage: 1, Aim: -1.5})
+		h.world.push(aylaID, 7, world.SkillUsed{Caster: aylaID, Skill: "strike", Stage: 1, Aim: -1.5})
 		if u := c.expect("SkillUsed").Data.(*clientv1.SkillUsed); u.GetCaster() != aylaID.String() ||
 			u.GetSkill() != "strike" ||
 			u.GetStage() != 1 ||
 			u.GetAim() != -1.5 {
 			t.Fatalf("skill used %+v", u)
 		}
-		h.world.push(aylaID, 7, &clientv1.AttackUsed{Attacker: aylaID.String(), LengthTicks: 18, Aim: 1.5})
+		h.world.push(aylaID, 7, world.AttackUsed{Attacker: aylaID, Length: 18, Aim: 1.5})
 		if a := c.expect("AttackUsed").Data.(*clientv1.AttackUsed); a.GetAttacker() != aylaID.String() ||
 			a.GetAim() != 1.5 ||
 			a.GetLengthTicks() != 18 {
 			t.Fatalf("attack used %+v", a)
 		}
-		h.world.push(aylaID, 7, &clientv1.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25})
+		h.world.push(aylaID, 7, world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25})
 		if a := c.expect("MobAttacked").Data.(*clientv1.MobAttacked); a.GetMob() != 7 || a.GetAttack() != 1 ||
 			a.GetYaw() != -1.5 ||
 			a.GetToX() != 13.625 ||
@@ -981,7 +994,7 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 		h.world.push(
 			aylaID,
 			8,
-			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT},
+			world.TeleportCancelled{Reason: world.TeleportHit},
 		)
 		if m := c.expect(
 			"TeleportCancelled",
@@ -989,45 +1002,45 @@ func TestCombatEventsReachTheClient(t *testing.T) {
 			m.Tick != 8 {
 			t.Fatalf("teleport cancelled %+v, want HIT on tick 8", m)
 		}
-		h.world.push(aylaID, 7, &clientv1.FieldBoss{MobId: 9, Type: "king_slime"})
+		h.world.push(aylaID, 7, world.FieldBoss{Mob: 9, Type: "king_slime"})
 		if b := c.expect("FieldBoss").Data.(*clientv1.FieldBoss); b.GetMobId() != 9 || b.GetType() != "king_slime" {
 			t.Fatalf("field boss %+v", b)
 		}
-		h.world.push(aylaID, 7, &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 300000})
+		h.world.push(aylaID, 7, world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 300 * time.Second})
 		if g := c.expect("FieldBossGone").Data.(*clientv1.FieldBossGone); g.GetMobId() != 9 ||
 			g.GetType() != "king_slime" ||
 			g.GetBackInMs() != 300000 {
 			t.Fatalf("field boss gone %+v", g)
 		}
-		h.world.push(aylaID, 7, &clientv1.Died{CharacterId: aylaID.String(), X: 1, Y: 2})
+		h.world.push(aylaID, 7, world.Died{ID: aylaID, X: 1, Y: 2})
 		if d := c.expect("Died").Data.(*clientv1.Died); d.GetCharacterId() != aylaID.String() || d.X != 1 {
 			t.Fatalf("died %+v", d)
 		}
 		h.world.push(
 			aylaID,
 			8,
-			&clientv1.Respawned{CharacterId: aylaID.String(), MapId: "town", X: 13, Z: 2, Yaw: 1.5, Hp: 102},
+			world.Respawned{ID: aylaID, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102},
 		)
 		if r := c.expect("Respawned").Data.(*clientv1.Respawned); r.GetMapId() != "town" || r.GetHp() != 102 {
 			t.Fatalf("respawned %+v", r)
 		}
-		h.world.push(aylaID, 9, &clientv1.ExpGained{Amount: 5, Exp: 15})
+		h.world.push(aylaID, 9, world.ExpGained{Amount: 5, Exp: 15})
 		if e := c.expect("ExpGained").Data.(*clientv1.ExpGained); e.Amount != 5 || e.Exp != 15 {
 			t.Fatalf("exp %+v", e)
 		}
 		h.world.push(
 			aylaID,
 			10,
-			&clientv1.LevelUp{Character: &clientv1.CharacterView{
-				Id:    aylaID.String(),
+			world.LevelUp{
+				ID:    aylaID,
 				Name:  "Ayla",
 				Class: "warrior",
 				Level: 2,
 				Exp:   3,
-				Stats: &clientv1.Stats{Str: 15, Vit: 12},
-				Hp:    252,
-				MaxHp: 252,
-			}},
+				Stats: gamedata.Stats{STR: 15, VIT: 12},
+				HP:    252,
+				MaxHP: 252,
+			},
 		)
 		lu := c.expect("LevelUp").Data.(*clientv1.LevelUp)
 		if lu.GetCharacter().GetLevel() != 2 || lu.GetCharacter().GetMaxHp() != 252 ||
@@ -1056,7 +1069,7 @@ func TestCommandsAfterATeleportStillCarryTheConnection(t *testing.T) {
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		c.expect("Snapshot")
-		h.world.enter(aylaID, 3, "forest", &clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5})
+		h.world.enter(aylaID, 3, "forest", world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5})
 		c.expect("MapChange")
 		c.send(wsconn.Message{Seq: 9, Data: &clientv1.Input{Left: true}})
 		in := waitFor(t, "the input", h.world.inputList, 1)
@@ -1286,15 +1299,26 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 				OwnerName: "Ayla",
 				Items:     []*clientv1.LootItem{{Template: "slime_gel", Quantity: 2}},
 			}
-			h.world.push(aylaID, 13, loot)
+			h.world.push(
+				aylaID,
+				13,
+				world.Loot{
+					Kind:      world.LootTaken,
+					MapID:     "forest",
+					Pouch:     1,
+					Owner:     aylaID,
+					OwnerName: "Ayla",
+					Items:     []world.LootItem{{Template: "slime_gel", Quantity: 2}},
+				},
+			)
 			if l := c.expect("Loot"); l.Tick == 0 || !proto.Equal(l.Data.(*clientv1.Loot), loot) {
 				t.Fatalf("loot %+v, want %v", l, loot)
 			}
-			h.world.push(aylaID, 14, &clientv1.InventoryChanged{Revision: 6, Slots: []*clientv1.InventorySlot{
+			h.world.push(aylaID, 14, world.InventoryChanged{Revision: 6, Slots: []world.Slot{
 				{
-					Tab:  "etc",
+					Tab:  gamedata.Etc,
 					Slot: 1,
-					Item: &clientv1.ItemView{ItemId: kernel.NewItemID().String(), Template: "slime_gel", Quantity: 2},
+					Item: &world.SlotItem{ID: kernel.NewItemID(), Template: "slime_gel", Quantity: 2},
 				},
 			}})
 			ic := c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
@@ -1378,17 +1402,17 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			}
 		})
 		part(t, "the world's InventoryChanged carries the equip slots and rolls, and StatsChanged the sheet", func() {
-			h.world.push(aylaID, 20, &clientv1.InventoryChanged{
+			h.world.push(aylaID, 20, world.InventoryChanged{
 				Revision: 5,
-				Slots:    []*clientv1.InventorySlot{{Tab: "equip", Slot: 2}},
-				Equipment: []*clientv1.EquipSlot{
+				Slots:    []world.Slot{{Tab: gamedata.Equip, Slot: 2}},
+				Equipment: []world.EquipSlot{
 					{
-						EquipSlot: "hat",
-						Item: &clientv1.ItemView{
-							ItemId:   leatherCap.ID.String(),
+						Slot: "hat",
+						Item: &world.SlotItem{
+							ID:       leatherCap.ID,
 							Template: "leather_cap",
 							Quantity: 1,
-							Stats:    &clientv1.ItemStats{PhysicalDefense: 3, MaxHp: 30},
+							Stats:    &progression.ItemStats{PhysicalDefense: 3, MaxHP: 30},
 						},
 					},
 				},
@@ -1401,13 +1425,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				ic.Revision != 5 {
 				t.Fatalf("inventory changed %+v", ic)
 			}
-			h.world.push(aylaID, 20, &clientv1.StatsChanged{
-				Sheet: &clientv1.StatSheet{
-					Derived:     &clientv1.DerivedStats{PhysicalDefense: 8, MaxHp: 234},
-					DerivedWorn: &clientv1.DerivedStats{PhysicalDefense: 3, MaxHp: 30},
+			h.world.push(aylaID, 20, world.StatsChanged{
+				Sheet: &world.Sheet{
+					Derived:     progression.Derived{PhysicalDefense: 8, MaxHP: 234},
+					DerivedWorn: progression.Derived{PhysicalDefense: 3, MaxHP: 30},
 				},
-				Hp:    204,
-				MaxHp: 234,
+				HP:    204,
+				MaxHP: 234,
 			})
 			m := c.expect("StatsChanged")
 			sc := m.Data.(*clientv1.StatsChanged)
@@ -1416,21 +1440,21 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				t.Fatalf("stats changed %+v at tick %d", sc, m.Tick)
 			}
 			// Then the cap comes off into the slot asked for: the item goes back in a tab, the equip slot empties.
-			h.world.push(aylaID, 21, &clientv1.InventoryChanged{
+			h.world.push(aylaID, 21, world.InventoryChanged{
 				Revision: 6,
-				Slots: []*clientv1.InventorySlot{
+				Slots: []world.Slot{
 					{
-						Tab:  "equip",
+						Tab:  gamedata.Equip,
 						Slot: 7,
-						Item: &clientv1.ItemView{
-							ItemId:   leatherCap.ID.String(),
+						Item: &world.SlotItem{
+							ID:       leatherCap.ID,
 							Template: "leather_cap",
 							Quantity: 1,
-							Stats:    &clientv1.ItemStats{PhysicalDefense: 3},
+							Stats:    &progression.ItemStats{PhysicalDefense: 3},
 						},
 					},
 				},
-				Equipment: []*clientv1.EquipSlot{{EquipSlot: "hat"}},
+				Equipment: []world.EquipSlot{{Slot: "hat"}},
 			})
 			ic = c.expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
 			if len(ic.Equipment) != 1 || ic.Equipment[0].GetEquipSlot() != "hat" || ic.Equipment[0].Item != nil ||
@@ -1616,12 +1640,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			h.world.push(
 				aylaID,
 				40,
-				&clientv1.TradeInvited{
-					TradeId:     trade.String(),
-					FromId:      brunoID.String(),
-					FromName:    "Bob",
-					ExpiresTick: 900,
-				},
+				world.TradeInvited{Trade: trade, From: brunoID, Name: "Bob", Expires: 900},
 			)
 			if e := c.expect("TradeInvited").Data.(*clientv1.TradeInvited); e.GetTradeId() != trade.String() ||
 				e.GetFromId() != brunoID.String() ||
@@ -1632,17 +1651,17 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			h.world.push(
 				aylaID,
 				41,
-				&clientv1.TradeState{TradeId: trade.String(), Open: true, Sides: []*clientv1.TradeSide{
+				world.TradeState{Trade: trade, Open: true, Sides: [2]world.TradeSide{
 					{
-						CharacterId: brunoID.String(),
-						Name:        "Bob",
-						Items: []*clientv1.ItemView{
-							{ItemId: sword.ID.String(), Template: "iron_sword", Quantity: 1, Enhancement: 3},
+						Character: brunoID,
+						Name:      "Bob",
+						Items: []worldmodel.TradeItem{
+							{ID: sword.ID, Template: "iron_sword", Quantity: 1, Enhancement: 3},
 						},
 						Gold:   20,
 						Locked: true,
 					},
-					{CharacterId: aylaID.String(), Name: "Ayla", Confirmed: true},
+					{Character: aylaID, Name: "Ayla", Confirmed: true},
 				}},
 			)
 			st := c.expect("TradeState").Data.(*clientv1.TradeState)
@@ -1661,7 +1680,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 				why  world.TradeEnd
 				want clientv1.TradeEnd
 			}{{"done", clientv1.TradeEnd_TRADE_END_DONE}, {"cancelled", clientv1.TradeEnd_TRADE_END_CANCELLED}, {"expired", clientv1.TradeEnd_TRADE_END_EXPIRED}, {"combat", clientv1.TradeEnd_TRADE_END_COMBAT}, {"died", clientv1.TradeEnd_TRADE_END_DIED}, {"left", clientv1.TradeEnd_TRADE_END_LEFT}, {"apart", clientv1.TradeEnd_TRADE_END_APART}} {
-				h.world.push(aylaID, 42, &clientv1.TradeEnded{TradeId: trade.String(), Reason: r.want})
+				h.world.push(aylaID, 42, world.TradeEnded{Trade: trade, Reason: r.why})
 				if e := c.expect("TradeEnded").Data.(*clientv1.TradeEnded); e.GetReason() != r.want ||
 					e.GetTradeId() != trade.String() {
 					t.Fatalf("ended %+v; want %v", e, r.want)
@@ -1690,13 +1709,13 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			},
 		)
 		part(t, "the world's Enhanced reaches the client with its chances and rolls", func() {
-			roll := int32(2)
+			roll := 2
 			h.world.push(
 				aylaID,
 				30,
-				&clientv1.Enhanced{
-					ItemId:      sword.ID.String(),
-					Result:      clientv1.EnhanceResult_ENHANCE_RESULT_BROKEN,
+				world.Enhanced{
+					Item:        sword.ID,
+					Result:      "broken",
 					From:        11,
 					To:          11,
 					Chance:      30,
@@ -1719,13 +1738,7 @@ func TestEquipmentInWelcomeAndCommands(t *testing.T) {
 			h.world.push(
 				aylaID,
 				31,
-				&clientv1.Enhanced{
-					ItemId: sword.ID.String(),
-					Result: clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED,
-					To:     1,
-					Chance: 100,
-					Roll:   7,
-				},
+				world.Enhanced{Item: sword.ID, Result: "succeeded", To: 1, Chance: 100, Roll: 7},
 			)
 			if e := c.expect("Enhanced").Data.(*clientv1.Enhanced); e.GetResult() != clientv1.EnhanceResult_ENHANCE_RESULT_SUCCEEDED ||
 				e.BreakRoll != nil ||
@@ -2591,12 +2604,7 @@ func TestChatRouting(t *testing.T) {
 			h.world.push(
 				brunoID,
 				3,
-				&clientv1.ChatMessage{
-					Channel:    clientv1.ChatChannel_CHAT_CHANNEL_MAP,
-					Sender:     aylaID.String(),
-					SenderName: "Ayla",
-					Text:       "hello map",
-				},
+				world.Chat{Sender: aylaID, SenderName: "Ayla", Text: "hello map"},
 			)
 			cm := bruno.expect("ChatMessage").Data.(*clientv1.ChatMessage)
 			if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_MAP || cm.Sender != aylaID.String() ||
@@ -3956,7 +3964,22 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				},
 				Takes: []*clientv1.QuestTurnIn{{QuestId: "sticky_samples", Ready: true}},
 			}
-			h.world.push(aylaID, 20, wantDialog)
+			h.world.push(
+				aylaID,
+				20,
+				world.NpcDialog{
+					NPC: "town_guide",
+					Gives: []world.QuestOffer{
+						{Quest: "slime_cleanup", State: world.OfferFinished},
+						{
+							Quest: "sticky_samples",
+							State: world.OfferUnmet,
+							Unmet: world.Unmet{Level: 2, Class: "warrior", Quests: []string{"slime_cleanup"}},
+						},
+					},
+					Takes: []world.QuestTurnIn{{Quest: "sticky_samples", Ready: true}},
+				},
+			)
 			if d := c.expect("NpcDialog"); !proto.Equal(d.Data.(*clientv1.NpcDialog), wantDialog) {
 				t.Fatalf("dialog %v, want %v", d.Data, wantDialog)
 			}
@@ -3973,7 +3996,11 @@ func TestQuestCommandsAndEvents(t *testing.T) {
 				h.world.push(
 					aylaID,
 					21,
-					tt.want,
+					world.QuestChanged{
+						ID:     "q",
+						Change: tt.change,
+						Quest:  world.Quest{Status: tt.status, Progress: []int{3, 1}},
+					},
 				)
 				if m := c.expect(
 					"QuestChanged",

@@ -161,7 +161,7 @@ func (i *Instance) add(j *joinMsg) {
 	own := i.view(p)
 	snap.Own = &own
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
-	if !j.sink.Send(i.tick, Starting{Msg: i.deps.Push.Snapshot(snap)}) {
+	if !j.sink.Send(i.tick, Starting{Msg: snap}) {
 		i.remove(p.ID)
 		j.done <- ErrSinkClosed
 		return

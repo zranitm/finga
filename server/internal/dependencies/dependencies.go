@@ -8,7 +8,6 @@ import (
 	"finga/config"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 )
@@ -41,8 +40,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return err
 	}
-	push := pushworld.New()
-	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties, push)
+	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties)
 	if err != nil {
 		return err
 	}
@@ -63,7 +61,6 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 			Social:    parties,
 			Pvp:       matches,
 		},
-		push,
 	); err != nil {
 		return err
 	}

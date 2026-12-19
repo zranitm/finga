@@ -138,7 +138,7 @@ func (i *Instance) inviteToTrade(p *player, target kernel.CharacterID) error {
 	run := &tradeRun{Trade: model.Invite(uuidv7.New(), p.ID, q.ID, expires)}
 	p.trade, q.trade = run, run
 	i.trading.runs = append(i.trading.runs, run)
-	i.only(q, i.deps.Push.TradeInvited(model.TradeInvited{Trade: run.ID, From: p.ID, Name: p.Name, Expires: expires}))
+	i.only(q, model.TradeInvited{Trade: run.ID, From: p.ID, Name: p.Name, Expires: expires})
 	i.tellTrade(run)
 	return nil
 }
@@ -337,17 +337,13 @@ func (i *Instance) settleSwapped(m swappedMsg) {
 		if len(res.Items.Slots) > 0 {
 			i.only(
 				p,
-				i.deps.Push.InventoryChanged(
-					model.InventoryChanged{Revision: res.Items.Revision, Slots: res.Items.Slots},
-				),
+				model.InventoryChanged{Revision: res.Items.Revision, Slots: res.Items.Slots},
 			)
 		}
 		if w := res.Wallet; w != nil {
 			i.only(
 				p,
-				i.deps.Push.WalletChanged(
-					model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision},
-				),
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "trade", Revision: w.Revision},
 			)
 		}
 	}
@@ -367,7 +363,7 @@ func (i *Instance) endTrade(run *tradeRun, why model.TradeEnd) {
 		}
 		if p, ok := i.players[s.Character]; ok && p.trade == run {
 			p.trade = nil
-			i.only(p, i.deps.Push.TradeEnded(model.TradeEnded{Trade: run.ID, Reason: why}))
+			i.only(p, model.TradeEnded{Trade: run.ID, Reason: why})
 		}
 	}
 }
@@ -424,7 +420,7 @@ func (i *Instance) sendTrade(run *tradeRun, refused *model.TradeRefusal) {
 			continue // the invited hears of an unopened trade by its invite alone, which is what they answer; the state follows once they accept
 		}
 		if p, ok := i.players[s.Character]; ok {
-			i.only(p, i.deps.Push.TradeState(st))
+			i.only(p, st)
 		}
 	}
 }

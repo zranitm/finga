@@ -8,7 +8,6 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/application/world"
 	model "finga/internal/model/players"
-	pushworld "finga/internal/push/world"
 )
 
 // Welcome is the client's Welcome for a join: the account's own fields, then the world's, the item module's and the pvp module's parts, each as its module left it in w. A missing part of the world or the items is an error, and the Welcome is not built; the pvp part is optional.
@@ -28,7 +27,7 @@ func Welcome(w model.Welcome) (*clientv1.Welcome, error) {
 		TickRateHz: uint32(w.TickRateHz),
 		Waypoints:  w.Waypoints,
 	}
-	pushworld.Welcome(w, view, out)
+	welcomeWorld(w, view, out)
 	welcomeInventory(inv, out)
 	if w.Pvp != nil {
 		missed, ok := w.Pvp.(pvp.Missed)

@@ -55,7 +55,6 @@ type Services struct {
 	Holds     *holds.Holds // the items open trades hold; nil holds none
 	Notify    Notifier     // tells a player on another map of a sale of their listing; nil tells no one
 	ItemCalls *itemcalls.Pool
-	Push      Push                 // what a raised event is sent as
 	Traces    trace.TracerProvider // starts each grant call's trace
 }
 
@@ -246,7 +245,7 @@ func (m equippedMsg) apply(i *Instance) {
 }
 func (m chatMsg) apply(i *Instance) {
 	if _, ok := i.players[m.from]; ok {
-		i.everyone(i.deps.Push.Chat(model.Chat{Sender: m.from, SenderName: m.name, Text: m.text}))
+		i.everyone(model.Chat{Sender: m.from, SenderName: m.name, Text: m.text})
 	}
 }
 func (m useMsg) apply(i *Instance) {
@@ -496,7 +495,7 @@ func (i *Instance) advanceMobs(n uint64) {
 	}
 	i.creditDots()
 	for _, e := range i.arena.Started() {
-		i.atSourceAndPoint(model.EntityRef{Mob: e.Mob}, e.ToX, e.ToZ, i.deps.Push.MobAttacked(e))
+		i.atSourceAndPoint(model.EntityRef{Mob: e.Mob}, e.ToX, e.ToZ, e)
 	}
 }
 
@@ -572,13 +571,13 @@ func (i *Instance) settled(ctx context.Context, r loot.Result) {
 // settle tells a pouch's owner what came of its items, and the party members on the map what they took.
 func (i *Instance) settle(s loot.Settled) {
 	for _, e := range s.Inventory {
-		i.tell(s.Owner, i.deps.Push.InventoryChanged(e))
+		i.tell(s.Owner, e)
 	}
 	for _, e := range s.Wallet {
-		i.tell(s.Owner, i.deps.Push.WalletChanged(e))
+		i.tell(s.Owner, e)
 	}
 	for _, l := range s.Loot {
-		msg := i.deps.Push.Loot(l)
+		msg := l
 		i.tell(s.Owner, msg)
 		if l.Kind != model.LootTaken {
 			continue

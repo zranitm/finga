@@ -71,7 +71,7 @@ func TestDamageOverTimeHurtsOnlyInTheFight(t *testing.T) {
 			players: map[kernel.CharacterID]*player{p.ID: p},
 			order:   []kernel.CharacterID{p.ID},
 			match:   tc.match,
-			deps:    Services{Push: echo{}},
+			deps:    Services{},
 		}
 		i.runStatuses()
 		if hurt := len(i.events) > 0; hurt != tc.hurt {

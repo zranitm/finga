@@ -19,7 +19,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 	"finga/pkg/observability/metrics"
@@ -118,8 +117,7 @@ func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.C
 	if err != nil {
 		return err
 	}
-	push := pushworld.New()
-	game, err := world.New(p, cfg.World, data, push, world.Ports{
+	game, err := world.New(p, cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
@@ -147,7 +145,6 @@ func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.C
 			Social:    parties,
 			Pvp:       matches,
 		},
-		push,
 	)
 }
 

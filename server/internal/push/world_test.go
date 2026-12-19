@@ -1,4 +1,4 @@
-package world
+package push
 
 import (
 	"go/token"
@@ -15,6 +15,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/world"
 	"finga/internal/model/kernel"
+	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	"finga/pkg/copytest"
@@ -324,15 +325,23 @@ func TestADamageRefNamesItsMob(t *testing.T) {
 	}
 }
 
-// The Push sends each message as the client's own, which a connection writes as it is.
-func TestThePushSendsTheClientsMessages(t *testing.T) {
-	var p world.Push = New()
-	if _, ok := p.Damage(world.Damage{}).(*clientv1.Damage); !ok {
-		t.Errorf("Damage sent %T", p.Damage(world.Damage{}))
+// A map's event is sent as the client's own message, which a connection writes as it is.
+func TestTheWorldSendsTheClientsMessages(t *testing.T) {
+	if _, ok := msg(world.Damage{}).(*clientv1.Damage); !ok {
+		t.Errorf("Damage sent %T", msg(world.Damage{}))
 	}
-	if _, ok := p.AreaEntered(world.AreaEntered{}).(*clientv1.AreaEntered); !ok {
-		t.Errorf("AreaEntered sent %T", p.AreaEntered(world.AreaEntered{}))
+	if _, ok := msg(world.AreaEntered{}).(*clientv1.AreaEntered); !ok {
+		t.Errorf("AreaEntered sent %T", msg(world.AreaEntered{}))
 	}
+}
+
+// msg is the client's message of a map's event.
+func msg(event any) any {
+	m, err := worldMessage(NewCache(), event)
+	if err != nil {
+		panic(err)
+	}
+	return m
 }
 
 // Each event is the client's message with the values the wire names by their own, which a field's copy alone wouldn't show.
@@ -343,11 +352,11 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 		want proto.Message
 	}{
 		"an area with a boss up": {
-			New().AreaEntered(world.AreaEntered{Area: "oasis", FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}}),
+			msg(world.AreaEntered{Area: "oasis", FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}}),
 			&clientv1.AreaEntered{Area: "oasis", FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"}},
 		},
 		"an area with a boss beaten": {
-			New().AreaEntered(world.AreaEntered{
+			msg(world.AreaEntered{
 				Area:          "oasis",
 				FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 120 * time.Second},
 			}),
@@ -357,11 +366,11 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		"a player falling": {
-			New().Died(world.Died{ID: p1, X: 1, Y: 2, Z: 3}),
+			msg(world.Died{ID: p1, X: 1, Y: 2, Z: 3}),
 			&clientv1.Died{CharacterId: p1.String(), X: 1, Y: 2, Z: 3},
 		},
 		"a skill with a lock and a trait": {
-			New().SkillUsed(world.SkillUsed{
+			msg(world.SkillUsed{
 				Caster: p1,
 				Skill:  "strike",
 				Stage:  2,
@@ -379,27 +388,27 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		"a skill with no lock names no ref, not m:0": {
-			New().SkillUsed(world.SkillUsed{Caster: p1, Skill: "war_cry"}),
+			msg(world.SkillUsed{Caster: p1, Skill: "war_cry"}),
 			&clientv1.SkillUsed{Caster: p1.String(), Skill: "war_cry"},
 		},
 		"a basic attack": {
-			New().AttackUsed(world.AttackUsed{Attacker: p1, Length: 18, Aim: 1.5}),
+			msg(world.AttackUsed{Attacker: p1, Length: 18, Aim: 1.5}),
 			&clientv1.AttackUsed{Attacker: p1.String(), LengthTicks: 18, Aim: 1.5},
 		},
 		"a mob's attack": {
-			New().MobAttacked(world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25}),
+			msg(world.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25}),
 			&clientv1.MobAttacked{Mob: 7, Attack: 1, Yaw: -1.5, ToX: 13.625, ToY: 0.5, ToZ: 3.25},
 		},
 		"a respawn": {
-			New().Respawned(world.Respawned{ID: p1, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102}),
+			msg(world.Respawned{ID: p1, MapID: "town", X: 13, Z: 2, Yaw: 1.5, HP: 102}),
 			&clientv1.Respawned{CharacterId: p1.String(), MapId: "town", X: 13, Z: 2, Yaw: 1.5, Hp: 102},
 		},
 		"experience": {
-			New().ExpGained(world.ExpGained{Amount: 5, Exp: 15}),
+			msg(world.ExpGained{Amount: 5, Exp: 15}),
 			&clientv1.ExpGained{Amount: 5, Exp: 15},
 		},
 		"a blow of a player": {
-			New().Damage(world.Damage{
+			msg(world.Damage{
 				Source: world.EntityRef{Player: p1},
 				Target: world.EntityRef{Mob: 7},
 				Amount: 21,
@@ -409,7 +418,7 @@ func TestEachEventIsTheMessageTheClientReads(t *testing.T) {
 			&clientv1.Damage{Source: "p:" + p1.String(), Target: "m:7", Amount: 21, Crit: true, Miss: true},
 		},
 		"a blow of a mob with a status": {
-			New().Damage(world.Damage{
+			msg(world.Damage{
 				Source:   world.EntityRef{Mob: 7},
 				Target:   world.EntityRef{Player: p1},
 				Amount:   4,
@@ -435,18 +444,16 @@ var busyHit = world.Damage{
 
 // A blow is made once, on the map's tick, as it goes out.
 func BenchmarkADamageMadeOnTheTick(b *testing.B) {
-	p := New()
 	for b.Loop() {
-		_ = p.Damage(busyHit)
+		_ = msg(busyHit)
 	}
 }
 
 // A blow made for each of fifty watchers, as a connection did before the map made it.
 func BenchmarkADamageMadeForFiftyWatchers(b *testing.B) {
-	p := New()
 	for b.Loop() {
 		for range 50 {
-			_ = p.Damage(busyHit)
+			_ = msg(busyHit)
 		}
 	}
 }
@@ -650,7 +657,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 		want proto.Message
 	}{
 		{
-			New().PiecesAdded(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: world.PieceFromQuest}),
+			msg(world.PiecesAdded{Pieces: []string{"bronze_sword", "bronze_knife"}, Cause: world.PieceFromQuest}),
 			&clientv1.PiecesAdded{
 				Pieces: []*clientv1.AddedPiece{
 					{Id: "bronze_sword", Cause: "quest"},
@@ -659,7 +666,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		{
-			New().InventoryChanged(world.InventoryChanged{
+			msg(world.InventoryChanged{
 				Revision: 5,
 				Slots: []world.Slot{
 					{Tab: "etc", Slot: 1},
@@ -685,7 +692,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		{
-			New().InventoryChanged(world.InventoryChanged{
+			msg(world.InventoryChanged{
 				Revision: 6,
 				Slots:    []world.Slot{{Tab: "equip", Slot: 0}},
 				Equipment: []world.EquipSlot{
@@ -703,7 +710,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		{
-			New().Loot(world.Loot{
+			msg(world.Loot{
 				Kind:      world.LootTaken,
 				MapID:     "forest",
 				Pouch:     7,
@@ -727,7 +734,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		{
-			New().Loot(world.Loot{Kind: world.LootLeft, Pouch: 9, Owner: p2}),
+			msg(world.Loot{Kind: world.LootLeft, Pouch: 9, Owner: p2}),
 			&clientv1.Loot{
 				Kind:    clientv1.LootKind_LOOT_KIND_LEFT,
 				PouchId: 9,
@@ -736,7 +743,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			},
 		},
 		{
-			New().NpcDialog(world.NpcDialog{NPC: "town_guide", Gives: []world.QuestOffer{
+			msg(world.NpcDialog{NPC: "town_guide", Gives: []world.QuestOffer{
 				{
 					Quest: "a",
 					State: world.OfferAvailable,
@@ -764,7 +771,7 @@ func TestEachEconomyEventIsTheMessageTheClientReads(t *testing.T) {
 			}, Takes: []*clientv1.QuestTurnIn{{QuestId: "b", Ready: true}, {QuestId: "e"}}},
 		},
 		{
-			New().NpcDialog(world.NpcDialog{
+			msg(world.NpcDialog{
 				NPC: "warrior_trainer",
 				Promotion: &world.PromotionOffer{Class: "warrior", Conditions: []world.Condition{
 					{
@@ -1121,51 +1128,68 @@ func TestAFrameLeavesOutAnOwnViewASharedPartCarries(t *testing.T) {
 	}
 }
 
-// A frame and a detach never go through the Push as themselves: the adapter turns the first into one cut per recipient (Frame) and the second into a join again, so no method of the Push takes either.
+// A detach is no message, and a frame is one only for the recipient it is cut for: neither goes through as itself.
 func TestAFrameAndADetachHaveNoMessageOfTheirOwn(t *testing.T) {
-	push := reflect.TypeFor[world.Push]()
-	for m := range push.Methods() {
-		for in := range m.Type.Ins() {
-			if in == reflect.TypeFor[world.Frame]() || in == reflect.TypeFor[world.Detached]() {
-				t.Errorf("%s takes %s, which the adapter splits instead", m.Name, in)
-			}
+	for _, event := range []any{world.Frame{}, &world.Frame{}, world.Detached{}} {
+		if m, err := worldMessage(NewCache(), event); err == nil {
+			t.Errorf("%T made %T", event, m)
 		}
-	}
-	if _, cut := reflect.TypeFor[Push]().MethodByName("Frame"); !cut {
-		t.Error("the Push cuts no frame")
 	}
 }
 
-// Every method of the Push makes a message a connection can send: the client's own, which a push the outbox could not send would never be. A zero input is enough to find one that returns anything else, and a frame needs its own to be cut.
-func TestEveryMethodOfThePushMakesAMessage(t *testing.T) {
-	push := New()
-	value := reflect.ValueOf(push)
-	seen := 0
-	for m := range reflect.TypeOf(push).Methods() {
-		seen++
-		args := make([]reflect.Value, 0, m.Type.NumIn()-1)
-		for k := 1; k < m.Type.NumIn(); k++ {
-			args = append(args, reflect.New(m.Type.In(k)).Elem())
-		}
-		if m.Name == "Frame" {
-			args[0] = reflect.ValueOf(&world.Frame{})
-		}
-		got := func() (out any) {
-			defer func() {
-				if r := recover(); r != nil {
-					t.Errorf("%s panicked on a zero input: %v", m.Name, r)
-				}
-			}()
-			return value.MethodByName(m.Name).Call(args)[0].Interface()
-		}()
-		if _, ok := got.(proto.Message); !ok {
-			if _, ok := got.(wsconn.Spliced); ok && m.Name == "Frame" {
-				continue
-			}
-			t.Errorf("%s made a %T, which no connection can send", m.Name, got)
+// worldEvents are the events a map raises, a zero value of each; a new one has no message until it is added here and to worldMessage, and the copy-row rule holds each to its row in this file.
+var worldEvents = []any{
+	world.Snapshot{}, world.Damage{}, world.AreaEntered{}, world.AttackUsed{}, world.SkillUsed{}, world.MobAttacked{},
+	world.Died{}, world.Respawned{}, world.ExpGained{}, world.LevelUp{}, world.StatsChanged{}, world.Promoted{},
+	world.QuestChanged{}, world.Chat{}, world.Explored{}, world.WaypointFound{}, world.TeleportCancelled{},
+	world.Teleport{}, world.FieldBoss{}, world.FieldBossGone{}, world.MatchState{}, world.ArenaBar{},
+	world.PartySpots{}, world.InventoryChanged{}, world.WalletChanged{}, world.Enhanced{}, world.MarketSold{},
+	world.Loot{}, world.PiecesAdded{}, world.NpcDialog{}, world.TradeInvited{}, world.TradeState{},
+	world.TradeEnded{},
+}
+
+// Every event a map raises has a message a connection can send: the client's own, which an event the outbox could not send would never be.
+func TestEveryWorldEventHasAMessage(t *testing.T) {
+	for _, event := range worldEvents {
+		got, err := worldMessage(NewCache(), event)
+		if _, ok := got.(proto.Message); err != nil || !ok {
+			t.Errorf("%T made %T, error %v", event, got, err)
 		}
 	}
-	if seen == 0 {
-		t.Fatal("found no method of the Push: is the walk broken?")
+	frame := &world.Frame{Parts: []world.Part{{}}}
+	got, err := worldMessage(NewCache(), world.Framed{Frame: frame, To: world.Recipient{Parts: []int{0}}})
+	if _, ok := got.(wsconn.Spliced); err != nil || !ok {
+		t.Errorf("a frame for a recipient made %T, error %v", got, err)
+	}
+}
+
+// A map's event is delivered as a world delivery: held through a join, and its tick shifted past the last one sent after a restart of the world's ticks.
+func TestAMapsEventsAreDeliveredAsWorldDeliveries(t *testing.T) {
+	o, s := outboxOver()
+	frames := NewCache()
+	tell := func(tick uint64, starts bool) {
+		t.Helper()
+		d := model.Delivery{Tick: tick, Starts: starts, Event: world.ExpGained{Amount: 1}}
+		if err := World(o, frames, d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	o.Hold()
+	tell(5, true)
+	o.Release("town", &clientv1.Welcome{}, nil)
+	tell(6, false)
+	o.Hold() // the world restarted: its ticks start from 1
+	tell(1, true)
+	o.Release("town", &clientv1.Welcome{}, nil)
+	var ticks []uint64
+	s.mu.Lock()
+	for _, m := range s.sent {
+		if m.Type == "ExpGained" {
+			ticks = append(ticks, m.Tick)
+		}
+	}
+	s.mu.Unlock()
+	if want := []uint64{5, 6, 7}; !slices.Equal(ticks, want) {
+		t.Fatalf("ticks %v, want %v", ticks, want)
 	}
 }

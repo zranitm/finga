@@ -1,4 +1,4 @@
-package world
+package push
 
 import (
 	"fmt"
@@ -50,7 +50,7 @@ func busyFrame(n int) *world.Frame {
 func BenchmarkAMapsFrameToThePlayers(b *testing.B) {
 	for _, n := range []int{10, 50, 200} {
 		b.Run(fmt.Sprintf("players=%d", n), func(b *testing.B) {
-			p, codec := New(), serverCodec()
+			frames, codec := NewCache(), serverCodec()
 			b.ReportAllocs()
 			for b.Loop() {
 				frame, parts := busyFrame(n), []int{0} // one list for all, as the server's adapter shares one
@@ -59,7 +59,7 @@ func BenchmarkAMapsFrameToThePlayers(b *testing.B) {
 						b,
 						codec,
 						9,
-						p.Frame(frame, world.Recipient{Parts: parts, AckSeq: uint32(i)}),
+						cut(frames, frame, world.Recipient{Parts: parts, AckSeq: uint32(i)}),
 					) //nolint:gosec // a benchmark's index
 				}
 			}
@@ -71,7 +71,7 @@ func BenchmarkAMapsFrameToThePlayers(b *testing.B) {
 func BenchmarkTwoMapsFramesToTheirPlayers(b *testing.B) {
 	for _, n := range []int{10, 50} {
 		b.Run(fmt.Sprintf("players=%d", n), func(b *testing.B) {
-			p, codec := New(), serverCodec()
+			frames, codec := NewCache(), serverCodec()
 			b.ReportAllocs()
 			for b.Loop() {
 				maps, parts := []*world.Frame{busyFrame(n), busyFrame(n)}, []int{0}
@@ -80,7 +80,7 @@ func BenchmarkTwoMapsFramesToTheirPlayers(b *testing.B) {
 						b,
 						codec,
 						9,
-						p.Frame(maps[i%2], world.Recipient{Parts: parts, AckSeq: uint32(i)}),
+						cut(frames, maps[i%2], world.Recipient{Parts: parts, AckSeq: uint32(i)}),
 					) //nolint:gosec // a benchmark's index
 				}
 			}
@@ -92,12 +92,13 @@ func BenchmarkTwoMapsFramesToTheirPlayers(b *testing.B) {
 func BenchmarkOneTicksCut(b *testing.B) {
 	for _, n := range []int{50, 200} {
 		b.Run(fmt.Sprintf("players=%d", n), func(b *testing.B) {
-			p := New()
+			frames := NewCache()
 			b.ReportAllocs()
 			for b.Loop() {
 				frame, parts := busyFrame(n), []int{0}
 				for i := range n {
-					_ = p.Frame(
+					_ = cut(
+						frames,
 						frame,
 						world.Recipient{Parts: parts, AckSeq: uint32(i)},
 					) //nolint:gosec // a benchmark's index
@@ -105,4 +106,13 @@ func BenchmarkOneTicksCut(b *testing.B) {
 			}
 		})
 	}
+}
+
+// cut is the message a frame is for one of its recipients.
+func cut(frames *Cache, frame *world.Frame, r world.Recipient) any {
+	m, err := worldMessage(frames, world.Framed{Frame: frame, To: r})
+	if err != nil {
+		panic(err)
+	}
+	return m
 }

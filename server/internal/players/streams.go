@@ -11,6 +11,7 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
+	"finga/internal/push"
 	"finga/pkg/panics"
 )
 
@@ -69,6 +70,7 @@ type Streams struct {
 	sessions   *Connections
 	reregister chan struct{}          // a social subscription asks for every player to be registered again
 	told       chan model.PvpDelivery // outcomes handed on live to players away from their match's end, for markTold
+	cache      *push.Cache            // what the deliveries of one map event share
 }
 
 // NewStreams builds the push flow over deps.
@@ -80,6 +82,7 @@ func NewStreams(deps StreamsDeps, opts StreamsOptions) *Streams {
 		sessions:   deps.Registry,
 		reregister: make(chan struct{}, 1),
 		told:       make(chan model.PvpDelivery, toldQueue),
+		cache:      push.NewCache(),
 	}
 }
 

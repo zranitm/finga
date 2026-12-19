@@ -21,6 +21,6 @@ func (i *Instance) tellSpots() {
 			}
 		}
 		p := i.players[id]
-		i.only(p, i.deps.Push.PartySpots(model.PartySpots{Spots: spots}))
+		i.only(p, model.PartySpots{Spots: spots})
 	}
 }

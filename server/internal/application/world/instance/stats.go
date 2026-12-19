@@ -97,5 +97,5 @@ func (i *Instance) restat(p *player) {
 	p.derived = s.Derived
 	p.HP = min(p.HP, p.derived.MaxHP)
 	p.changed = true
-	i.only(p, i.deps.Push.StatsChanged(model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP}))
+	i.only(p, model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP})
 }

@@ -129,8 +129,8 @@ func TestEachPvpEnumKeepsItsName(t *testing.T) {
 }
 
 // The pieces a match gives are told by rank or feat, the item module's names for what gave a piece, which this handler may not import: the test holds them to its.
-func TestThePieceCausesAreTheItemModulesNames(t *testing.T) {
-	got := piecesAdded(
+func TestTheRankAndFeatCausesAreTheItemModulesNames(t *testing.T) {
+	got := rankPieces(
 		pvp.PiecesAdded{
 			Pieces: []pvp.RankPiece{{Piece: "helm_silver"}},
 			Feats:  []pvp.FeatPiece{{Piece: "victors_horns"}},

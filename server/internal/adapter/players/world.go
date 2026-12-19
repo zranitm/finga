@@ -25,14 +25,13 @@ type WorldModule interface {
 // World is the application's World over the world module.
 type World struct {
 	w      WorldModule
-	frames world.Framer
 	log    *slog.Logger
 	panics *panics.Recorder
 }
 
-// NewWorld adapts the world module; log hears the stream's breaks, rec a panic handling it, and frames cuts each recipient's share of a frame.
-func NewWorld(w WorldModule, log *slog.Logger, rec *panics.Recorder, frames world.Framer) World {
-	return World{w: w, log: log, panics: rec, frames: frames}
+// NewWorld adapts the world module; log hears the stream's breaks and rec a panic handling it.
+func NewWorld(w WorldModule, log *slog.Logger, rec *panics.Recorder) World {
+	return World{w: w, log: log, panics: rec}
 }
 
 // Join joins a character through one of this node's connections.
@@ -83,7 +82,7 @@ func (w World) FollowDeliveries(ctx context.Context, node string, deliver func(m
 	hub.Follow(ctx, func() *hub.Sub[world.Delivery] { return w.w.Subscribe(node) }, func(context.Context) error {
 		deliver(model.WorldSubscribed{})
 		return nil
-	}, func(d world.Delivery) { delivered(d, w.frames, deliver) }, hub.FollowOptions{Panics: w.panics, OnBreak: func(err error) {
+	}, func(d world.Delivery) { delivered(d, deliver) }, hub.FollowOptions{Panics: w.panics, OnBreak: func(err error) {
 		w.log.WarnContext(ctx, "world stream broke; subscribing again", "err", err)
 	}})
 }

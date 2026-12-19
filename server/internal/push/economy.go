@@ -1,4 +1,4 @@
-package world
+package push
 
 import (
 	clientv1 "finga/api/gen/client/v1"

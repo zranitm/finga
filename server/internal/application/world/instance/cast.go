@@ -270,16 +270,14 @@ func (i *Instance) cast(u use, start uint64) {
 		i.atEnds(
 			model.EntityRef{Player: p.ID},
 			u.target,
-			i.deps.Push.SkillUsed(
-				model.SkillUsed{
-					Caster: p.ID,
-					Skill:  s.ID,
-					Stage:  u.stage,
-					Trait:  u.trait,
-					Aim:    u.aim,
-					Target: u.target,
-				},
-			),
+			model.SkillUsed{
+				Caster: p.ID,
+				Skill:  s.ID,
+				Stage:  u.stage,
+				Trait:  u.trait,
+				Aim:    u.aim,
+				Target: u.target,
+			},
 		)
 		i.seenStarting(
 			p,

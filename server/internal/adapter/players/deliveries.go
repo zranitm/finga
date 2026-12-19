@@ -5,8 +5,8 @@ import (
 	model "finga/internal/model/players"
 )
 
-// delivered turns one world delivery into its events: a Frame into one per recipient, each cut by frames from what the recipients share.
-func delivered(d world.Delivery, frames world.Framer, deliver func(model.WorldEvent)) {
+// delivered turns one world delivery into its events: a Frame into one per recipient, each the frame and the recipient it is for.
+func delivered(d world.Delivery, deliver func(model.WorldEvent)) {
 	switch ev := d.Event.(type) {
 	case world.Frame:
 		frame := &ev
@@ -15,7 +15,7 @@ func delivered(d world.Delivery, frames world.Framer, deliver func(model.WorldEv
 				model.WorldDelivery{
 					Connection: r.Connection,
 					Character:  r.Character,
-					Delivery:   model.Delivery{Tick: d.Tick, Event: frames.Frame(frame, r)},
+					Delivery:   model.Delivery{Tick: d.Tick, Event: world.Framed{Frame: frame, To: r}},
 				},
 			)
 		}

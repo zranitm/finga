@@ -2,43 +2,6 @@ package instance
 
 import model "finga/internal/model/world"
 
-// Push turns what a map raises into the messages its players are sent, each an opaque message the stream carries to the connection as it is; the map never names the wire.
-type Push interface {
-	Damage(model.Damage) any
-	AreaEntered(model.AreaEntered) any
-	AttackUsed(model.AttackUsed) any
-	SkillUsed(model.SkillUsed) any
-	MobAttacked(model.MobAttacked) any
-	Died(model.Died) any
-	Respawned(model.Respawned) any
-	ExpGained(model.ExpGained) any
-	LevelUp(model.LevelUp) any
-	StatsChanged(model.StatsChanged) any
-	Promoted(model.Promoted) any
-	QuestChanged(model.QuestChanged) any
-	Chat(model.Chat) any
-	Explored(model.Explored) any
-	WaypointFound(model.WaypointFound) any
-	TeleportCancelled(model.TeleportCancelled) any
-	Teleport(model.Teleport) any
-	FieldBoss(model.FieldBoss) any
-	FieldBossGone(model.FieldBossGone) any
-	MatchState(model.MatchState) any
-	ArenaBar(model.ArenaBar) any
-	PartySpots(model.PartySpots) any
-	Snapshot(model.Snapshot) any
-	InventoryChanged(model.InventoryChanged) any
-	WalletChanged(model.WalletChanged) any
-	Enhanced(model.Enhanced) any
-	MarketSold(model.MarketSold) any
-	Loot(model.Loot) any
-	PiecesAdded(model.PiecesAdded) any
-	NpcDialog(model.NpcDialog) any
-	TradeInvited(model.TradeInvited) any
-	TradeState(model.TradeState) any
-	TradeEnded(model.TradeEnded) any
-}
-
 // raised is a message raised for the tick's players, and whom it is for: those near where its source and its target stand, or anyone on the map.
 type raised struct {
 	msg      any
@@ -71,7 +34,7 @@ func payload(e any) any {
 func (i *Instance) blow(d model.Damage) {
 	i.events = append(
 		i.events,
-		raised{msg: i.deps.Push.Damage(d), heard: heardAtEnds, src: d.Source, tgt: d.Target, fight: true},
+		raised{msg: d, heard: heardAtEnds, src: d.Source, tgt: d.Target, fight: true},
 	)
 }
 

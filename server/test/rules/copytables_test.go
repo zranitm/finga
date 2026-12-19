@@ -138,7 +138,7 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 		copyTable{
 			members: "finga/internal/model/world",
 			marker:  "event",
-			file:    "internal/push/world/push_test.go",
+			file:    "internal/push/world_test.go",
 			tests:   []string{"TestEveryPushedEventKeepsItsValues", "TestAFrameAndADetachHaveNoMessageOfTheirOwn"},
 		},
 		copyTable{
@@ -154,7 +154,7 @@ func TestEveryEventAndPushHasACopyRow(t *testing.T) {
 			tests: []string{
 				"TestEachQueuePushKeepsItsFields",
 				"TestAMatchEndKeepsItsFields",
-				"TestThePieceCausesAreTheItemModulesNames",
+				"TestTheRankAndFeatCausesAreTheItemModulesNames",
 				"TestQueuedKeepsItsFields",
 			},
 		},

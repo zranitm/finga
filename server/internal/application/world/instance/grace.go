@@ -91,14 +91,14 @@ func (i *Instance) rejoin(id kernel.CharacterID, conn string, sink Sink) (model.
 	own := i.view(p)
 	snap.Own = &own
 	snap.FieldBoss, snap.FieldBossGone = i.bossState(p)
-	if !sink.Send(i.tick, Starting{Msg: i.deps.Push.Snapshot(snap)}) {
+	if !sink.Send(i.tick, Starting{Msg: snap}) {
 		i.hold(id, conn) // its stream went too: held again
 		return model.View{}, ErrSinkClosed
 	}
 	f.away = 0
 	i.welcome(p)
 	if p.arenaBar != nil {
-		i.only(p, i.deps.Push.ArenaBar(model.ArenaBar{Bar: p.arenaBar}))
+		i.only(p, model.ArenaBar{Bar: p.arenaBar})
 	}
 	i.tellParty(p, i.m.ID, i.channel)
 	s := i.stats(p)

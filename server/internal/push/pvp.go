@@ -7,7 +7,6 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
-	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
 )
@@ -39,7 +38,7 @@ func pvpMessage(event any) (proto.Message, error) {
 	case pvp.Ended:
 		return matchEnded(d), nil
 	case pvp.PiecesAdded:
-		return piecesAdded(d), nil
+		return rankPieces(d), nil
 	}
 	return nil, fmt.Errorf("push: the pvp delivery %T has no message", d)
 }
@@ -62,14 +61,6 @@ func queued(p pvp.Queued) *clientv1.PvpQueued {
 	} //nolint:gosec // a wait of minutes
 }
 
-func ids(cs []kernel.CharacterID) []string {
-	out := make([]string, 0, len(cs))
-	for _, c := range cs {
-		out = append(out, c.String())
-	}
-	return out
-}
-
 func offered(p pvp.Offered) *clientv1.PvpOffer {
 	return &clientv1.PvpOffer{
 		Offer:   p.Offer,
@@ -87,8 +78,8 @@ func unqueued(p pvp.Unqueued) *clientv1.PvpUnqueued {
 	return &clientv1.PvpUnqueued{Reason: unqueueReasons[p.Reason], By: ids(p.By)}
 }
 
-// piecesAdded tells of the pieces a match's end gave the account, each with what gave it: a rank, or a win feat.
-func piecesAdded(p pvp.PiecesAdded) *clientv1.PiecesAdded {
+// rankPieces tells of the pieces a match's end gave the account, each with what gave it: a rank, or a win feat.
+func rankPieces(p pvp.PiecesAdded) *clientv1.PiecesAdded {
 	out := make([]*clientv1.AddedPiece, 0, len(p.Pieces)+len(p.Feats))
 	for _, r := range p.Pieces {
 		out = append(out, &clientv1.AddedPiece{Id: r.Piece, Cause: pieceFromRank})

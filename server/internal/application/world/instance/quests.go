@@ -249,14 +249,12 @@ func (i *Instance) handedIn(p *player, h model.HandedIn) bool {
 	}
 	i.finish(p, q, h.Completion, h.Items)
 	if len(h.Pieces) > 0 {
-		i.only(p, i.deps.Push.PiecesAdded(model.PiecesAdded{Pieces: h.Pieces, Cause: model.PieceFromQuest}))
+		i.only(p, model.PiecesAdded{Pieces: h.Pieces, Cause: model.PieceFromQuest})
 	}
 	if w := h.Wallet; w != nil {
 		i.only(
 			p,
-			i.deps.Push.WalletChanged(
-				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision},
-			),
+			model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "quest", Revision: w.Revision},
 		)
 	}
 	return true
@@ -267,7 +265,7 @@ func (i *Instance) finish(p *player, q gamedata.Quest, completion int, items mod
 	p.Quests[q.ID] = model.Quest{Status: model.QuestFinished, TimesFinished: completion}
 	i.questChanged(p, q.ID, model.QuestHandedIn)
 	if len(items.Slots) > 0 {
-		i.only(p, i.deps.Push.InventoryChanged(model.InventoryChanged{Revision: items.Revision, Slots: items.Slots}))
+		i.only(p, model.InventoryChanged{Revision: items.Revision, Slots: items.Slots})
 	}
 	i.award(p, q.Rewards.Exp)
 	i.checkpoint(p)
@@ -321,7 +319,7 @@ func (i *Instance) tellQuestsOf(p *player) {
 			q.Progress = slices.Clone(q.Progress)
 			e.Quest = q
 		}
-		i.only(p, i.deps.Push.QuestChanged(e))
+		i.only(p, e)
 	}
 	clear(p.questChanges)
 }

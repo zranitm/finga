@@ -22,6 +22,12 @@ type Delivery struct {
 	Event     any    // one of the model's events, which this package names as its own
 }
 
+// Framed is a frame and the one of its recipients it is cut for: what the adapter hands the push package, which shares the parts' encodings among the recipients of the same frame.
+type Framed struct {
+	Frame *Frame
+	To    Recipient
+}
+
 // Frame is what changed on a map in one tick, in parts its players share through the server; read-only.
 type Frame struct {
 	Parts      []Part

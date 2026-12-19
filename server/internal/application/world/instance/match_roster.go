@@ -87,7 +87,7 @@ func (i *Instance) retime(p *player) {
 	t := i.timersOf(p, i.now)
 	i.only(
 		p,
-		i.deps.Push.StatsChanged(model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t}),
+		model.StatsChanged{Sheet: &s.Sheet, HP: p.HP, MaxHP: p.derived.MaxHP, Timers: &t},
 	)
 }
 
@@ -265,9 +265,7 @@ func (i *Instance) worldStats(pl model.Player) any {
 	)
 	s.Sheet.Buffs = BuffViewsOf(pl.Timers, pl.ID, now)
 	t := pl.Timers.Clone()
-	return i.deps.Push.StatsChanged(
-		model.StatsChanged{Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t},
-	)
+	return model.StatsChanged{Sheet: &s.Sheet, HP: min(pl.HP, s.Derived.MaxHP), MaxHP: s.Derived.MaxHP, Timers: &t}
 }
 
 // forfeit takes the player out of the match: before the outcome it's a loss, which ends a match whose side has no one left.
