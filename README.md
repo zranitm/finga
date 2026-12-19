@@ -294,8 +294,7 @@ Compose and the deploy run that one binary:
 
 Inside account, character, item, world and social, the root package is
 the module's facade, its contract: Go types for its requests, results and
-events, and a method per call, each traced, counted and recovered by
-`pkg/facade`. A module that streams owns the stream's hub, and
+events, and a method per call. A module that streams owns the stream's hub, and
 `Subscribe` hands a subscriber its own events. Failures reach callers as kernel errors: a
 `kernel.Rule` per contract reason, or `transient.ErrUnavailable`, which
 a later try may clear. No retry passes a rule but a retryable one, a

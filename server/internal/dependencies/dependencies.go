@@ -18,35 +18,34 @@ func build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Da
 	if err != nil {
 		return fmt.Errorf("error table: %w", err)
 	}
-	rules := CallRules(errs)
 	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces)) // fails fast on an unreachable database
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
 	// Added after the tracer's closer, so the pool is let go first and the spans of its last queries are flushed.
 	h.onClose(db.Close)
-	accounts, err := buildAccount(h, rules, cfg, db)
+	accounts, err := buildAccount(h, cfg, db)
 	if err != nil {
 		return err
 	}
-	items, err := buildItem(h, rules, cfg, data, db)
+	items, err := buildItem(h, cfg, data, db)
 	if err != nil {
 		return err
 	}
-	characters, err := buildCharacter(h, rules, data, items, db)
+	characters, err := buildCharacter(h, data, items, db)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, rules, cfg, data)
+	parties, err := buildSocial(h, cfg, data)
 	if err != nil {
 		return err
 	}
 	push := pushworld.New()
-	maps, err := buildWorld(ctx, h, rules, cfg, data, characters, items, parties, push)
+	maps, err := buildWorld(ctx, h, cfg, data, characters, items, parties, push)
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(h, rules, data, maps, parties, characters, items, db)
+	matches, err := buildPvp(h, data, maps, parties, characters, items, db)
 	if err != nil {
 		return err
 	}

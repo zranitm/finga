@@ -8,7 +8,6 @@ import (
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/module"
 	"finga/pkg/retention"
@@ -18,7 +17,6 @@ import (
 
 // Module is the account module; every call to it goes through these methods.
 type Module struct {
-	calls    *facade.Calls
 	svc      useCases
 	sessions *hub.Hub[Event]
 }
@@ -66,71 +64,53 @@ func New(mod *module.Handle, cfg config.Account, store Store) (*Module, error) {
 	mod.Task("session retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, mod.Logger)
 	}, runner.Restartable)
-	return &Module{calls: mod.Calls, svc: svc, sessions: sessions}, nil
+	return &Module{svc: svc, sessions: sessions}, nil
 }
 
 // Register creates an account.
-func (m *Module) Register(ctx context.Context, c Credentials) (_ Account, err error) {
-	ctx, call := m.calls.Start(ctx, "Register")
-	defer call.End(&err)
+func (m *Module) Register(ctx context.Context, c Credentials) (Account, error) {
 	a, err := m.svc.Register(ctx, RegisterInput(c))
 	return accountOf(a), err
 }
 
 // Login issues a session and its first token.
-func (m *Module) Login(ctx context.Context, c Credentials) (_ string, err error) {
-	ctx, call := m.calls.Start(ctx, "Login")
-	defer call.End(&err)
+func (m *Module) Login(ctx context.Context, c Credentials) (string, error) {
 	return m.svc.Login(ctx, LoginInput(c))
 }
 
 // Validate resolves a token to its session.
-func (m *Module) Validate(ctx context.Context, token string) (_ Principal, err error) {
-	ctx, call := m.calls.Start(ctx, "Validate")
-	defer call.End(&err)
+func (m *Module) Validate(ctx context.Context, token string) (Principal, error) {
 	p, err := m.svc.Validate(ctx, token)
 	return Principal(p), err
 }
 
 // Rotate issues a session's next token.
-func (m *Module) Rotate(ctx context.Context, id kernel.SessionID) (_ string, err error) {
-	ctx, call := m.calls.Start(ctx, "Rotate")
-	defer call.End(&err)
+func (m *Module) Rotate(ctx context.Context, id kernel.SessionID) (string, error) {
 	return m.svc.Rotate(ctx, id)
 }
 
 // Check reports whether a session is still active.
-func (m *Module) Check(ctx context.Context, id kernel.SessionID) (err error) {
-	ctx, call := m.calls.Start(ctx, "Check")
-	defer call.End(&err)
+func (m *Module) Check(ctx context.Context, id kernel.SessionID) error {
 	return m.svc.Check(ctx, id)
 }
 
 // Revoke ends one session.
-func (m *Module) Revoke(ctx context.Context, id kernel.SessionID) (err error) {
-	ctx, call := m.calls.Start(ctx, "Revoke")
-	defer call.End(&err)
+func (m *Module) Revoke(ctx context.Context, id kernel.SessionID) error {
 	return m.svc.Revoke(ctx, id)
 }
 
 // RevokeAll ends every session of an account.
-func (m *Module) RevokeAll(ctx context.Context, id kernel.AccountID) (err error) {
-	ctx, call := m.calls.Start(ctx, "RevokeAll")
-	defer call.End(&err)
+func (m *Module) RevokeAll(ctx context.Context, id kernel.AccountID) error {
 	return m.svc.RevokeAll(ctx, id)
 }
 
 // Settings reads an account's settings.
-func (m *Module) Settings(ctx context.Context, id kernel.AccountID) (_ Settings, err error) {
-	ctx, call := m.calls.Start(ctx, "Settings")
-	defer call.End(&err)
+func (m *Module) Settings(ctx context.Context, id kernel.AccountID) (Settings, error) {
 	s, err := m.svc.Settings(ctx, id)
 	return settingsOf(s), err
 }
 
 // UpdateSettings saves an account's settings.
-func (m *Module) UpdateSettings(ctx context.Context, id kernel.AccountID, s Settings) (err error) {
-	ctx, call := m.calls.Start(ctx, "UpdateSettings")
-	defer call.End(&err)
+func (m *Module) UpdateSettings(ctx context.Context, id kernel.AccountID, s Settings) error {
 	return m.svc.UpdateSettings(ctx, id, s.model())
 }

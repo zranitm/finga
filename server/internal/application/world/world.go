@@ -23,7 +23,6 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/module"
 	"finga/pkg/runner"
@@ -32,7 +31,6 @@ import (
 
 // Module is the world module; every call to it goes through these methods.
 type Module struct {
-	calls    *facade.Calls
 	svc      service
 	deliver  *hub.Hub[Delivery]
 	results  *results
@@ -160,7 +158,6 @@ func New(mod *module.Handle, cfg config.World, data *gamedata.Data, push Push, p
 	mod.Task("saves", maps.Save, runner.Vital)
 	mod.Task("item calls", itemCalls.Run, runner.Vital)
 	return &Module{
-		calls:    mod.Calls,
 		svc:      maps,
 		deliver:  hub.New[Delivery](deliverQueue),
 		results:  outcomes,
@@ -223,9 +220,7 @@ func newRoll() model.Roll {
 }
 
 // Join joins the character to its map through the server's stream, which must be open; the Snapshot follows on it.
-func (m *Module) Join(ctx context.Context, node string, account kernel.AccountID, p Presence) (_ View, err error) {
-	ctx, call := m.calls.Start(ctx, "Join")
-	defer call.End(&err)
+func (m *Module) Join(ctx context.Context, node string, account kernel.AccountID, p Presence) (View, error) {
 	sub, ok := m.deliver.Get(node)
 	if !ok {
 		return View{}, kernel.ErrNotSubscribed
@@ -240,16 +235,12 @@ func (m *Module) Join(ctx context.Context, node string, account kernel.AccountID
 }
 
 // Leave removes the player if it joined through the presence's connection, once its map has.
-func (m *Module) Leave(ctx context.Context, p Presence) (err error) {
-	ctx, call := m.calls.Start(ctx, "Leave")
-	defer call.End(&err)
+func (m *Module) Leave(ctx context.Context, p Presence) error {
 	return m.svc.Leave(ctx, p.Character, p.Conn)
 }
 
 // Drop is the presence's connection lost, its tab closed or its network gone: a match fighter's place is held for the mode's reconnect, and anywhere else it's a Leave.
-func (m *Module) Drop(ctx context.Context, p Presence) (err error) {
-	ctx, call := m.calls.Start(ctx, "Drop")
-	defer call.End(&err)
+func (m *Module) Drop(ctx context.Context, p Presence) error {
 	return m.svc.Drop(ctx, p.Character, p.Conn)
 }
 
@@ -259,8 +250,6 @@ func (m *Module) Offline(
 	id kernel.CharacterID,
 	do func(ctx context.Context) error,
 ) (ran bool, err error) {
-	ctx, call := m.calls.Start(ctx, "Offline")
-	defer call.End(&err)
 	return m.svc.Offline(ctx, id, do)
 }
 
@@ -375,16 +364,12 @@ func (m *Module) Teleport(ctx context.Context, p Presence, waypoint string, seq 
 }
 
 // SwitchChannel starts a switch to channel n of the player's region with input seq and answers once it has started; the hand-off comes as a Teleport to the same map at its end, its Snapshot naming the channel, or a TeleportCancelled.
-func (m *Module) SwitchChannel(ctx context.Context, p Presence, n int, seq uint32) (err error) {
-	ctx, call := m.calls.Start(ctx, "SwitchChannel")
-	defer call.End(&err)
+func (m *Module) SwitchChannel(ctx context.Context, p Presence, n int, seq uint32) error {
 	return m.svc.SwitchChannel(ctx, p.Character, p.Conn, n, seq)
 }
 
 // Channels are the open channels of the player's region and how full each is.
-func (m *Module) Channels(ctx context.Context, p Presence) (_ Channels, err error) {
-	_, call := m.calls.Start(ctx, "Channels")
-	defer call.End(&err)
+func (m *Module) Channels(ctx context.Context, p Presence) (Channels, error) {
 	got, err := m.svc.Channels(p.Character, p.Conn)
 	if err != nil {
 		return Channels{}, err
@@ -397,9 +382,7 @@ func (m *Module) Channels(ctx context.Context, p Presence) (_ Channels, err erro
 }
 
 // Bosses is how each hunting area's field boss stands on the player's region channel, in its areas' order.
-func (m *Module) Bosses(ctx context.Context, p Presence) (_ []AreaBoss, err error) {
-	ctx, call := m.calls.Start(ctx, "Bosses")
-	defer call.End(&err)
+func (m *Module) Bosses(ctx context.Context, p Presence) ([]AreaBoss, error) {
 	got, err := m.svc.Bosses(ctx, p.Character, p.Conn)
 	if err != nil {
 		return nil, err
@@ -544,16 +527,12 @@ func (m *Module) wait(
 	name string,
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) error,
-) (err error) {
-	ctx, call := m.calls.Start(ctx, name)
-	defer call.End(&err)
+) error {
 	return m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) error { return run(ctx, i) })
 }
 
 // post is a call that only posts to the map the presence is on, and is ignored from a connection that doesn't hold the character.
-func (m *Module) post(ctx context.Context, name string, p Presence, post func(i *instance.Instance) error) (err error) {
-	_, call := m.calls.Start(ctx, name)
-	defer call.End(&err)
+func (m *Module) post(ctx context.Context, name string, p Presence, post func(i *instance.Instance) error) error {
 	return m.svc.Post(p.Character, p.Conn, post)
 }
 
@@ -564,9 +543,7 @@ func (m *Module) waitFor[T any](
 	p Presence,
 	run func(ctx context.Context, i *instance.Instance) (T, error),
 ) (out T, err error) {
-	ctx, call := m.calls.Start(ctx, name)
-	defer call.End(&err)
-	err = m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) (err error) {
+	err = m.svc.Wait(p.Character, p.Conn, func(i *instance.Instance) error {
 		out, err = run(ctx, i)
 		return err
 	})

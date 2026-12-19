@@ -25,6 +25,7 @@ type db struct {
 	stuck       bool
 	loadErr     error
 	failing     int                                                    // the next saves to fail, as in a blip
+	panicking   int                                                    // the next saves to panic, as a bug in the module would
 	explored    map[kernel.CharacterID]map[string]model.ExploredRecord // what saves left of each place
 	exploredErr error                                                  // fails every Explored read
 	reads       int                                                    // the Explored reads made
@@ -45,6 +46,11 @@ func (d *db) Load(_ context.Context, id kernel.CharacterID, account kernel.Accou
 
 func (d *db) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	d.mu.Lock()
+	if d.panicking > 0 {
+		d.panicking--
+		d.mu.Unlock()
+		panic("a bug in the save")
+	}
 	if d.failing > 0 {
 		d.failing--
 		d.mu.Unlock()
@@ -404,6 +410,32 @@ func TestTheLastCheckpointLandsThroughABlipAtShutdown(t *testing.T) {
 		cancel()
 		if err := <-ran; err != nil {
 			t.Fatal(err)
+		}
+		if c := d.saved(ayla.ID); c.X != x {
+			t.Fatalf("saved at %v, want the checkpoint the town put as it stopped, at %v", c.X, x)
+		}
+	})
+}
+
+// A save that panics in the character module fails like any other, is retried and lands, and stops nothing: the persistence is a vital task.
+func TestASavePanicIsRetriedAndStopsNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &db{chars: map[kernel.CharacterID]model.Character{}}
+		w := worldtest.NewWorld(
+			worldtest.LoadData(t),
+			d,
+			worldtest.Options{Characters: d, CheckpointInterval: time.Hour},
+		)
+		ctx, cancel := context.WithCancel(context.Background())
+		ran := make(chan error, 1)
+		go func() { ran <- w.Run(ctx) }()
+		ayla, _, x := walkAway(t, w, d)
+		d.mu.Lock()
+		d.panicking = 3
+		d.mu.Unlock()
+		cancel()
+		if err := <-ran; err != nil {
+			t.Fatalf("a panic in a save stopped the world: %v", err)
 		}
 		if c := d.saved(ayla.ID); c.X != x {
 			t.Fatalf("saved at %v, want the checkpoint the town put as it stopped, at %v", c.X, x)

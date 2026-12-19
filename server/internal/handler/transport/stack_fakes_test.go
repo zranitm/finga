@@ -13,7 +13,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
@@ -33,7 +32,6 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
@@ -61,26 +59,7 @@ func serverTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 	return tp, rec
 }
 
-// worldCalls and itemCalls trace a fake's calls as the module's facade does, so a kept command's trace holds them.
-var worldCalls, itemCalls = moduleCalls("world"), moduleCalls("item")
-
-func moduleCalls(module string) *facade.Calls {
-	calls, err := facade.New(facade.Options{
-		Rules: facade.Rules{
-			ReasonOf: shared().ReasonOf,
-			Internal: kernel.ErrInternal,
-		},
-		Module:   module,
-		Traces:   traces,
-		Registry: prometheus.NewRegistry(),
-	})
-	if err != nil {
-		panic(err)
-	}
-	return calls
-}
-
-// refusal is a module's failure under rule, the kernel's error over the module's own, as its facade wraps it.
+// refusal is a module's failure under rule, the kernel's error over the module's own.
 func refusal(rule error) error { return fmt.Errorf("%w: refused", rule) }
 
 // errDown is a module's failure while what it depends on is out of reach.
@@ -433,10 +412,8 @@ func (f *fakeWorld) Join(
 	node string,
 	acc kernel.AccountID,
 	p world.Presence,
-) (_ world.View, err error) {
+) (world.View, error) {
 	f.ops.Add(1)
-	ctx, call := worldCalls.Start(ctx, "Join")
-	defer call.End(&err)
 	f.mu.Lock()
 	f.traceIDs = append(f.traceIDs, traceID(ctx))
 	hold := f.hold
@@ -621,10 +598,8 @@ func (f *fakeWorld) Input(_ context.Context, p world.Presence, seq uint32, in si
 	return nil
 }
 
-func (f *fakeWorld) Attack(ctx context.Context, p world.Presence, aim float32, target world.EntityRef) (err error) {
+func (f *fakeWorld) Attack(ctx context.Context, p world.Presence, aim float32, target world.EntityRef) error {
 	f.ops.Add(1)
-	ctx, call := worldCalls.Start(ctx, "Attack")
-	defer call.End(&err)
 	f.mu.Lock()
 	f.traceIDs = append(f.traceIDs, traceID(ctx))
 	f.attacks = append(f.attacks, attackCall{p: p, aim: aim, target: target})
@@ -1110,10 +1085,8 @@ type itemCall[R any] struct {
 	req   R
 }
 
-func (f *fakeItems) Inventory(ctx context.Context, _ kernel.CharacterID) (_ item.Inventory, err error) {
+func (f *fakeItems) Inventory(ctx context.Context, _ kernel.CharacterID) (item.Inventory, error) {
 	f.ops.Add(1)
-	ctx, call := itemCalls.Start(ctx, "Inventory")
-	defer call.End(&err)
 	if f.gate != nil {
 		select {
 		case <-f.gate:

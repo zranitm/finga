@@ -9,14 +9,12 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/pkg/facade"
 	"finga/pkg/module"
 )
 
 // Module is the character module; every call to it goes through these methods.
 type Module struct {
-	calls *facade.Calls
-	svc   useCases
+	svc useCases
 }
 
 // useCases is the module's use cases, as the facade calls them.
@@ -49,13 +47,11 @@ func New(mod *module.Handle, data *gamedata.Data, store Store, ports Ports) (*Mo
 		return nil, errors.New("character: give Starter")
 	}
 	svc := newCases(casesDeps{Store: store, Content: data, Starter: ports.Starter, Logger: mod.Logger})
-	return &Module{calls: mod.Calls, svc: svc}, nil
+	return &Module{svc: svc}, nil
 }
 
 // Create makes a level 1 character of the account and grants its starter items.
-func (m *Module) Create(ctx context.Context, account kernel.AccountID, name string) (_ Character, err error) {
-	ctx, call := m.calls.Start(ctx, "Create")
-	defer call.End(&err)
+func (m *Module) Create(ctx context.Context, account kernel.AccountID, name string) (Character, error) {
 	c, err := m.svc.Create(ctx, account, CreateInput{Name: name})
 	if err != nil {
 		return Character{}, err
@@ -64,9 +60,7 @@ func (m *Module) Create(ctx context.Context, account kernel.AccountID, name stri
 }
 
 // List is the account's characters, oldest first.
-func (m *Module) List(ctx context.Context, account kernel.AccountID) (_ []Character, err error) {
-	ctx, call := m.calls.Start(ctx, "List")
-	defer call.End(&err)
+func (m *Module) List(ctx context.Context, account kernel.AccountID) ([]Character, error) {
 	cs, err := m.svc.List(ctx, account)
 	if err != nil {
 		return nil, err
@@ -80,9 +74,7 @@ func (m *Module) List(ctx context.Context, account kernel.AccountID) (_ []Charac
 
 // Owned is one of the account's characters alone; another account's is ErrCharacterNotFound, as none is.
 // It is the one ownership check: Load, the skill bar and the arena's builds all read the character by account.
-func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (_ Character, err error) {
-	ctx, call := m.calls.Start(ctx, "Owned")
-	defer call.End(&err)
+func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (Character, error) {
 	c, err := m.svc.Load(ctx, id, account)
 	if err != nil {
 		return Character{}, err
@@ -91,9 +83,7 @@ func (m *Module) Owned(ctx context.Context, id kernel.CharacterID, account kerne
 }
 
 // Load is one of the account's characters, with its quests, skills and skill timers; a class the game data doesn't have is refused.
-func (m *Module) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (_ Loaded, err error) {
-	ctx, call := m.calls.Start(ctx, "Load")
-	defer call.End(&err)
+func (m *Module) Load(ctx context.Context, id kernel.CharacterID, account kernel.AccountID) (Loaded, error) {
 	c, err := m.svc.Load(ctx, id, account)
 	if err != nil {
 		return Loaded{}, err
@@ -140,9 +130,7 @@ func (m *Module) Load(ctx context.Context, id kernel.CharacterID, account kernel
 }
 
 // Find is the characters with ids, of any account; one that doesn't exist isn't there.
-func (m *Module) Find(ctx context.Context, ids []kernel.CharacterID) (_ []Character, err error) {
-	ctx, call := m.calls.Start(ctx, "Find")
-	defer call.End(&err)
+func (m *Module) Find(ctx context.Context, ids []kernel.CharacterID) ([]Character, error) {
 	cs, err := m.svc.Find(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -155,9 +143,7 @@ func (m *Module) Find(ctx context.Context, ids []kernel.CharacterID) (_ []Charac
 }
 
 // Skills is a character's skills with points and their traits, of any account.
-func (m *Module) Skills(ctx context.Context, id kernel.CharacterID) (_ []SkillPoints, err error) {
-	ctx, call := m.calls.Start(ctx, "Skills")
-	defer call.End(&err)
+func (m *Module) Skills(ctx context.Context, id kernel.CharacterID) ([]SkillPoints, error) {
 	sks, err := m.svc.Skills(ctx, id)
 	out := make([]SkillPoints, 0, len(sks))
 	for _, sk := range sks {
@@ -167,9 +153,7 @@ func (m *Module) Skills(ctx context.Context, id kernel.CharacterID) (_ []SkillPo
 }
 
 // SaveCheckpoint saves position, HP, energy and the whole progression.
-func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) (err error) {
-	ctx, call := m.calls.Start(ctx, "SaveCheckpoint")
-	defer call.End(&err)
+func (m *Module) SaveCheckpoint(ctx context.Context, cp Checkpoint) error {
 	return m.svc.SaveCheckpoint(ctx, cp.model())
 }
 
@@ -179,16 +163,12 @@ func (m *Module) Explored(
 	id kernel.CharacterID,
 	place string,
 ) (_ Explored, found bool, err error) {
-	ctx, call := m.calls.Start(ctx, "Explored")
-	defer call.End(&err)
 	e, found, err := m.svc.Explored(ctx, id, place)
 	return Explored(e), found, err
 }
 
 // FindWaypoints adds waypoints to the character's found ones: those it has not found, with when; none it has is changed or taken away.
-func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found []Waypoint) (err error) {
-	ctx, call := m.calls.Start(ctx, "FindWaypoints")
-	defer call.End(&err)
+func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found []Waypoint) error {
 	in := make([]model.Waypoint, len(found))
 	for i, w := range found {
 		in[i] = model.Waypoint(w)
@@ -197,9 +177,7 @@ func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found
 }
 
 // SaveLevelUp saves a level-up right away.
-func (m *Module) SaveLevelUp(ctx context.Context, lu LevelUp) (err error) {
-	ctx, call := m.calls.Start(ctx, "SaveLevelUp")
-	defer call.End(&err)
+func (m *Module) SaveLevelUp(ctx context.Context, lu LevelUp) error {
 	return m.svc.SaveLevelUp(ctx, model.LevelUp(lu))
 }
 
@@ -209,9 +187,7 @@ func (m *Module) SetSkillBar(
 	id kernel.CharacterID,
 	account kernel.AccountID,
 	bar []string,
-) (err error) {
-	ctx, call := m.calls.Start(ctx, "SetSkillBar")
-	defer call.End(&err)
+) error {
 	return m.svc.SetSkillBar(ctx, id, account, bar)
 }
 

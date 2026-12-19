@@ -2,19 +2,13 @@ package account
 
 import (
 	"context"
-	"log/slog"
 	"reflect"
 	"testing"
 	"time"
 
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
-	"finga/pkg/panics"
-
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 )
 
 // fakeCases records what the facade passed in and answers err when set.
@@ -76,19 +70,7 @@ func (f *fakeCases) UpdateSettings(_ context.Context, id kernel.AccountID, s mod
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "account",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &Module{calls: calls, svc: svc, sessions: hub.New[Event](sessionsQueue)}
+	return &Module{svc: svc, sessions: hub.New[Event](sessionsQueue)}
 }
 
 func TestEachCallConvertsToAndFromTheModel(t *testing.T) {

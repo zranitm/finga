@@ -7,7 +7,6 @@ import (
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/module"
 	"finga/pkg/runner"
@@ -18,7 +17,6 @@ const pushQueue = 4096
 
 // Module is the pvp module; every call to it goes through these methods.
 type Module struct {
-	calls  *facade.Calls
 	svc    *cases
 	pushes *hub.Hub[Told]
 }
@@ -60,34 +58,26 @@ func New(mod *module.Handle, data *gamedata.Data, store Store, push Push, ports 
 		func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) },
 		runner.Restartable,
 	)
-	return &Module{calls: mod.Calls, svc: svc, pushes: pushes}, nil
+	return &Module{svc: svc, pushes: pushes}, nil
 }
 
 // Queue puts the character in a mode's queue.
-func (m *Module) Queue(ctx context.Context, p Player, mode string) (err error) {
-	ctx, call := m.calls.Start(ctx, "Queue")
-	defer call.End(&err)
+func (m *Module) Queue(ctx context.Context, p Player, mode string) error {
 	return m.svc.Queue(ctx, p, mode)
 }
 
 // LeaveQueue takes the character out of the queue, declining an offer standing.
-func (m *Module) LeaveQueue(ctx context.Context, who kernel.CharacterID) (err error) {
-	ctx, call := m.calls.Start(ctx, "LeaveQueue")
-	defer call.End(&err)
+func (m *Module) LeaveQueue(ctx context.Context, who kernel.CharacterID) error {
 	return m.svc.Leave(ctx, who)
 }
 
 // Answer accepts or declines an offer.
-func (m *Module) Answer(ctx context.Context, who kernel.CharacterID, offer string, accept bool) (err error) {
-	ctx, call := m.calls.Start(ctx, "Answer")
-	defer call.End(&err)
+func (m *Module) Answer(ctx context.Context, who kernel.CharacterID, offer string, accept bool) error {
 	return m.svc.Answer(ctx, who, offer, accept)
 }
 
 // Offline takes a character who went offline out of the queue.
-func (m *Module) Offline(ctx context.Context, who kernel.CharacterID) (err error) {
-	ctx, call := m.calls.Start(ctx, "Offline")
-	defer call.End(&err)
+func (m *Module) Offline(ctx context.Context, who kernel.CharacterID) error {
 	m.svc.Offline(ctx, who)
 	return nil
 }
@@ -99,37 +89,27 @@ func (m *Module) SetBuild(
 	id kernel.CharacterID,
 	bar []string,
 	traits map[string]string,
-) (err error) {
-	ctx, call := m.calls.Start(ctx, "SetBuild")
-	defer call.End(&err)
+) error {
 	return m.svc.SetBuild(ctx, account, id, bar, traits)
 }
 
 // Profile is one of the account's characters' standing in each rated mode, and their arena build.
-func (m *Module) Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (_ Profile, err error) {
-	ctx, call := m.calls.Start(ctx, "Profile")
-	defer call.End(&err)
+func (m *Module) Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (Profile, error) {
 	return m.svc.Profile(ctx, account, id)
 }
 
 // Leaderboard is a rated mode's top placed characters, highest first.
-func (m *Module) Leaderboard(ctx context.Context, mode string) (_ []Row, err error) {
-	ctx, call := m.calls.Start(ctx, "Leaderboard")
-	defer call.End(&err)
+func (m *Module) Leaderboard(ctx context.Context, mode string) ([]Row, error) {
 	return m.svc.Leaderboard(ctx, mode)
 }
 
 // Missed is what the character missed while away, for their Welcome: the newest matches that ended without them, and the older ones it counts.
-func (m *Module) Missed(ctx context.Context, id kernel.CharacterID) (_ Missed, err error) {
-	ctx, call := m.calls.Start(ctx, "Missed")
-	defer call.End(&err)
+func (m *Module) Missed(ctx context.Context, id kernel.CharacterID) (Missed, error) {
 	return m.svc.Missed(ctx, id)
 }
 
 // Told marks the character told of matches' outcomes, which a node handed them.
-func (m *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) (err error) {
-	ctx, call := m.calls.Start(ctx, "Told")
-	defer call.End(&err)
+func (m *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
 	return m.svc.Told(ctx, id, matches)
 }
 

@@ -2045,17 +2045,6 @@ func TestAnAnsweredCommandKeepsItsTrace(t *testing.T) {
 		if v, _ := attrs.Value("conn"); v.AsString() == "" {
 			t.Fatal("the root names no connection")
 		}
-		children := map[string]bool{}
-		for _, s := range ended {
-			if s.Parent().SpanID() == root.SpanContext().SpanID() && s.SpanKind() == trace.SpanKindInternal {
-				children[s.Name()] = true
-			}
-		}
-		for _, call := range []string{"world.Join", "item.Inventory"} { // the modules' facades, called in the process
-			if !children[call] {
-				t.Fatalf("the Hello's calls %v lack %s", children, call)
-			}
-		}
 		before, calls := len(spans.Ended()), len(h.world.callList())
 		c.send(wsconn.Message{Data: &clientv1.Attack{}})
 		waitFor(t, "the attack", h.world.callList, calls+1)

@@ -11,14 +11,12 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
-	"finga/pkg/facade"
 )
 
 // buildWorld adds the world module to h, over the character, item and social modules.
 func buildWorld(
 	ctx context.Context,
 	h *process,
-	rules facade.Rules,
 	cfg config.Config,
 	data *gamedata.Data,
 	characters *character.Module,
@@ -26,7 +24,7 @@ func buildWorld(
 	parties *social.Module,
 	push pushworld.Push,
 ) (*world.Module, error) {
-	m, err := h.module("world", rules)
+	m, err := h.module("world")
 	if err != nil {
 		return nil, err
 	}

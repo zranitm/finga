@@ -29,7 +29,7 @@ func buildAdmin(
 	if !cfg.Admin.Enabled {
 		return nil
 	}
-	m, err := h.module("admin", CallRules(errs))
+	m, err := h.module("admin")
 	if err != nil {
 		return err
 	}

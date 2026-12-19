@@ -8,18 +8,16 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	repository "finga/internal/repository/character"
-	"finga/pkg/facade"
 )
 
 // buildCharacter adds the character module to h, over the item module and the database db.
 func buildCharacter(
 	h *process,
-	rules facade.Rules,
 	data *gamedata.Data,
 	items *item.Module,
 	db *pgxpool.Pool,
 ) (*character.Module, error) {
-	m, err := h.module("character", rules)
+	m, err := h.module("character")
 	if err != nil {
 		return nil, err
 	}

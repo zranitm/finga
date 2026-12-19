@@ -20,7 +20,6 @@ import (
 	"finga/internal/model/kernel"
 	repository "finga/internal/repository/social"
 	"finga/pkg/copytest"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/module"
 	"finga/pkg/panics"
@@ -57,7 +56,6 @@ func newSocial(t *testing.T) *social.Module {
 			Tasks:    tasks,
 			Roots:    &module.Roots{},
 		},
-		facade.Rules{Internal: kernel.ErrInternal},
 	)
 	if err != nil {
 		t.Fatal(err)

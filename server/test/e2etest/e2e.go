@@ -25,15 +25,11 @@ import (
 	migrateapp "finga/cmd/migrate/app"
 	"finga/config"
 	"finga/internal/application/item"
-	handleritem "finga/internal/handler/item"
-	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/model/kernel"
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
-	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
@@ -234,10 +230,6 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			t.Fatal(err)
 		}
 	}
-	errs, err := transport.NewErrorTable(handleritem.ErrorRows)
-	if err != nil {
-		t.Fatal(err)
-	}
 	registry := prometheus.NewRegistry()
 	tasks, err := module.NewTasks(registry)
 	if err != nil {
@@ -252,7 +244,6 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			Tasks:    tasks,
 			Roots:    &module.Roots{},
 		},
-		facade.Rules{ReasonOf: errs.ReasonOf, Internal: kernel.ErrInternal},
 	)
 	if err != nil {
 		t.Fatal(err)

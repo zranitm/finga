@@ -15,7 +15,7 @@
 
 - **A module's internals stay private.** Another module reaches it only through its facade, and the rule tests enforce it.
 - **The tick never waits on the database, and the read loop never blocks.** The `itemcalls` pool and its batching, world's party copy, and the transport's per-player command queue keep it so.
-- **A bug in one module doesn't take the game down.** A panic inside a call to another module becomes an error.
+- **A bug in one module doesn't take the game down.** A panic is recovered where the work came in (a request, a command, a task, a job, a stream message), counted and logged with its stack, and fails that piece of work, not the game.
 - **Every goroutine runs under `pkg/runner` or `panics.Recorder.Go`, or recovers its own panic,** so no panic goes unrecovered. A rule test enforces it over every package the binaries link:
   - the `go` keyword appears only in `pkg/panics` and `pkg/runner`;
   - every other call that starts a goroutine (`errgroup`'s and a `WaitGroup`'s `Go`, `context.AfterFunc`, `time.AfterFunc`) is a reviewed site, listed by function in the test. A new one has to be looked at before it joins the list.
@@ -45,7 +45,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
   - A `kernel.Rule` is a plain error in `internal/model/kernel/errors_<module>.go`: its text and nothing a transport knows. What a client reads of it is one row in its module's handler (`internal/handler/<module>/errors.go`): `transport.Declare(rule, code, name, status, message)` gives the six-digit code, the name, the HTTP status and the message, and a reason, the name in snake case; `transport.Reuse(rule, reason, public)` is a rule the client never meets, or one that answers a code others share. The reason is unique across modules.
   - A retryable rule, declared with `.Retryable()`, is also `transient.ErrUnavailable`, so a retry keyed on that retries it, and its reason still reaches the wire: account's `busy`, and world's `map_busy` and `world_stopped`. Item and character declare none; a rule test keeps it so.
-  - `pkg/transient.ErrUnavailable` is the failure a later try may clear, and `kernel.ErrInternal` is a recovered panic.
+  - `pkg/transient.ErrUnavailable` is the failure a later try may clear, and `kernel.ErrInternal` is what a failure no rule names reads as.
   - The wiring builds one `transport.ErrorTable` from every handler's rows. It finds the first row on an error's chain, outermost first, so a retryable rule answers as itself and not as a generic unavailable; REST, the WebSocket and the admin API read it, and the facades' calls take their reason from it. `testdata/errors/codes.json` is written from `transport.Publics()`, and a rule test requires exactly one row for every kernel rule.
 - **Dependency order:**
   1. account and item are built first, and call nobody at build time;
@@ -57,13 +57,14 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
   Account's connection flows (the join, the Welcome, the registry of live connections and the push routing) call every other module's facade, and no module calls account back, so there is no cycle; the rule tests keep the graph acyclic.
 
-### Every facade call
+### Tracing and metrics at the edges
 
-A small helper, `pkg/facade`, wraps each method (`ctx, call := m.calls.Start(ctx, "Name")`, then `defer call.End(&err)`); a rule test checks every facade method starts one:
+The facade methods are plain methods; what a call to a module costs and how it ends is seen where it enters:
 
-- **Span:** a trace span named `<module>.<Method>`, with a `module` attribute.
-- **Metrics:** `finga_module_calls_total{module,method,code}` and `finga_module_call_duration_seconds{module,method}`. The code is `ok`, the rule's reason, `unavailable`, `canceled` (the caller gave up) or `internal`.
-- **Panics:** a panic is recovered, counted in `finga_panics_total{module}`, logged with its stack, and returned as `kernel.ErrInternal`. A bug in item fails that call, not the game.
+- **Spans:** each `/api` request and each kept WebSocket command starts a trace of its own (`HTTP <method> <route>`, `ws.<Command>`); database queries and connection acquires are spans under it (`pkg/dbx/dbxotel`, over otelpgx). A query with no kept trace above it starts none.
+- **Metrics:** `finga_http_requests_total{route,code}` and `finga_http_request_duration_seconds{route}` per REST route pattern, and `finga_ws_commands_total{command,code}` and `finga_ws_command_duration_seconds{command}` per command. The code is `OK`, the refusal's name or `INTERNAL`.
+- **Operation:** the route or command names the context the module's calls run under, which the database's transaction metrics (`finga_db_tx_duration_seconds{module,operation}`) are labelled with.
+- **Panics:** the request middleware, the WebSocket router, the runner's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.
 - **Deadlines:** the caller's context carries the deadline.
 
 ### Adapters
@@ -177,9 +178,9 @@ social: {...}
 ## 6. Monitoring
 
 - **Metric names keep their `finga_*` names.**
-- **Alloy scrapes one target, `finga:9100`, as `service="finga"`.** A `module` label sits on the metrics that are shared across modules: panics, database transactions, retention, outbox, task restarts and module calls.
+- **Alloy scrapes one target, `finga:9100`, as `service="finga"`.** A `module` label sits on the metrics that are shared across modules: panics, database transactions, retention, outbox, task restarts.
 - **Dashboard:**
-  - The Modules row shows module calls per second, the failed ones by module and code, and p99 by method.
+  - The Requests and commands row shows REST requests and WebSocket commands per second, the refused ones by route or command and code, and p99.
   - Transactions and panics group by module, and the logs panel selects `{service="finga"}` and splits by the `module` attribute.
 - **There are no alert rules.**
 
@@ -226,7 +227,7 @@ social: {...}
 
 | Failure | What happens | Why it is safe |
 | --- | --- | --- |
-| A module panics during a call | That call fails with an internal error; the panic is counted and logged | The facade recovers it |
+| A module panics during a call | The request or command that made it fails with an internal error; the panic is counted and logged | The edge recovers it: the request middleware, the WebSocket router, `Recorder.Do`, the item-call pool, a save's own recover |
 | A stream consumer falls behind | Its subscription is closed; it resubscribes and resyncs | The hub never blocks the publisher |
 | The process crashes | Every player is disconnected and reconnects; world restarts from its last checkpoints | The client already reconnects after a restart; checkpoints are frequent |
 | A deploy | Every player gets `Kicked{server_restart}`, then reconnects | The drain kicks players before world flushes |
@@ -240,7 +241,7 @@ social: {...}
 1. **`cmd/tools/testers` uses a private admin API** that writes through the modules. It's on in dev and CI, off in prod, and on its own address, never the ops port.
 2. **Starter items stay an idempotent call,** not one transaction. A transaction across modules would tie one module's store to another's tables.
 3. **Metric names stay `finga_*`.** A `module` label sits on the metrics that are shared across modules.
-4. **Facades recover panics,** so one module's bug fails a call, not the game, and **add a span and call metrics** so traces and the dashboard keep their detail.
+4. **Panics are recovered at the edges** and **spans and metrics are taken there too**, so one module's bug fails a request or a command, not the game, and traces and the dashboard keep their detail.
 5. **A failed goroutine fails what it owns:** a call, a connection, or a task. Restartable tasks restart with backoff. Vital ones (world's map loops, persistence and `itemcalls` workers) drain and exit the process. No bare `go`.
 6. **The admin API is pinned off in prod,** and CI checks the rendered prod config.
 7. **The gateway is account's:** a player's connection is the player's login, and account is the one module the others never call, so the code that calls every other facade on a Hello sits there without a cycle.

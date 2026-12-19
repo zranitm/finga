@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -14,13 +13,9 @@ import (
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/pkg/facade"
-	"finga/pkg/panics"
 	"finga/pkg/uuidv7"
 
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 )
 
 // fakeCases records what the facade passed in and answers with what each test sets.
@@ -280,19 +275,7 @@ func (f *fakeCases) HandedIn(_ context.Context, owner kernel.CharacterID, asked 
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "item",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &Module{calls: calls, svc: svc, push: echoPush{}}
+	return &Module{svc: svc, push: echoPush{}}
 }
 
 var (

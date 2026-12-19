@@ -9,7 +9,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/pkg/dbx/dbxprom"
-	"finga/pkg/facade"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 	"finga/pkg/runner"
@@ -30,8 +29,6 @@ type Handle struct {
 	Logger *slog.Logger
 	// Panics records the module's recovered panics and counts them under its name.
 	Panics *panics.Recorder
-	// Calls traces, counts and times the module's facade calls and recovers their panics.
-	Calls *facade.Calls
 
 	name     string
 	queries  *dbxprom.Metrics
@@ -41,20 +38,14 @@ type Handle struct {
 	roots    *Roots
 }
 
-// New is the part of the process p named name, whose calls are judged by rules; a module asks for it once.
-func New(name string, p Process, rules facade.Rules) (*Handle, error) {
+// New is the part of the process p named name; a module asks for it once.
+func New(name string, p Process) (*Handle, error) {
 	count, err := metrics.NewPanicCounter(p.Registry, name)
 	if err != nil {
 		return nil, err
 	}
 	log := p.Logger.With("module", name)
 	rec := panics.NewRecorder(log, count)
-	calls, err := facade.New(
-		facade.Options{Module: name, Traces: p.Traces, Registry: p.Registry, Panics: rec, Rules: rules},
-	)
-	if err != nil {
-		return nil, err
-	}
 	queries, err := dbxprom.New(p.Registry, name)
 	if err != nil {
 		return nil, err
@@ -62,7 +53,6 @@ func New(name string, p Process, rules facade.Rules) (*Handle, error) {
 	return &Handle{
 		Logger:   log,
 		Panics:   rec,
-		Calls:    calls,
 		name:     name,
 		queries:  queries,
 		registry: p.Registry,

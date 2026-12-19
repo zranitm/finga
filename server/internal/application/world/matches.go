@@ -89,9 +89,7 @@ func resultOf(r model.MatchResult) MatchResult {
 }
 
 // OpenMatch opens a match and hands its characters to it from where they are; one who can't go counts as gone once its prep ends.
-func (m *Module) OpenMatch(ctx context.Context, spec MatchSpec) (err error) {
-	ctx, call := m.calls.Start(ctx, "OpenMatch")
-	defer call.End(&err)
+func (m *Module) OpenMatch(ctx context.Context, spec MatchSpec) error {
 	return m.svc.OpenMatch(ctx, specOf(spec))
 }
 
@@ -99,23 +97,17 @@ func (m *Module) OpenMatch(ctx context.Context, spec MatchSpec) (err error) {
 func (m *Module) Bots() int { return m.svc.Bots() }
 
 // CanFight is nil when the character could go into a match now: on a map, alive, promoted and in no match.
-func (m *Module) CanFight(ctx context.Context, id kernel.CharacterID) (err error) {
-	ctx, call := m.calls.Start(ctx, "CanFight")
-	defer call.End(&err)
+func (m *Module) CanFight(ctx context.Context, id kernel.CharacterID) error {
 	return m.svc.CanFight(ctx, id)
 }
 
 // SetBuild hands the character's match their arena build, which it fights with from its next round's countdown; nothing when they're in no match, and an older revision than one it has changes nothing.
-func (m *Module) SetBuild(ctx context.Context, id kernel.CharacterID, b Build) (err error) {
-	ctx, call := m.calls.Start(ctx, "SetBuild")
-	defer call.End(&err)
+func (m *Module) SetBuild(ctx context.Context, id kernel.CharacterID, b Build) error {
 	return m.svc.SetBuild(ctx, id, b)
 }
 
 // Forfeit takes the character out of their match, back where they came from.
-func (m *Module) Forfeit(ctx context.Context, p Presence) (err error) {
-	ctx, call := m.calls.Start(ctx, "Forfeit")
-	defer call.End(&err)
+func (m *Module) Forfeit(ctx context.Context, p Presence) error {
 	return m.svc.Forfeit(ctx, p.Character, p.Conn)
 }
 

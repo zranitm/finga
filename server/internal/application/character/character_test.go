@@ -3,7 +3,6 @@ package character
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"reflect"
 	"slices"
 	"testing"
@@ -13,11 +12,6 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/pkg/facade"
-	"finga/pkg/panics"
-
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 )
 
 var (
@@ -148,19 +142,7 @@ func (f *fakeCases) SetSkillBar(
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	calls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "character",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &Module{calls: calls, svc: svc}
+	return &Module{svc: svc}
 }
 
 // wantAyla is ayla as callers see her, with her own stats and maximums.

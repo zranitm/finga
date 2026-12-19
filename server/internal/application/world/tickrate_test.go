@@ -12,8 +12,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/model/kernel"
-	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
 )
@@ -35,7 +33,6 @@ func built(t *testing.T, hz int) error {
 			Tasks:    tasks,
 			Roots:    &module.Roots{},
 		},
-		facade.Rules{Internal: kernel.ErrInternal},
 	)
 	if err != nil {
 		t.Fatal(err)

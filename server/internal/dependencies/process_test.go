@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -15,7 +14,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"finga/config"
-	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
@@ -42,7 +40,7 @@ func testProcess(t *testing.T, tracing tracing.Config, log *slog.Logger, registr
 // shopModule is the process's part named name.
 func shopModule(t *testing.T, p *process, name string) *module.Handle {
 	t.Helper()
-	m, err := p.module(name, rules)
+	m, err := p.module(name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,15 +54,6 @@ func newPublic(t *testing.T, log *runnertest.Log) *process {
 	p.addListener("http", "127.0.0.1:0", http.NotFoundHandler())
 	return p
 }
-
-// errInternal is the test game's error for a panicking call, which rules gives the calls.
-var (
-	errInternal = errors.New("internal error")
-	rules       = facade.Rules{
-		ReasonOf: func(error) (string, bool) { return "", false },
-		Internal: errInternal,
-	}
-)
 
 // A process runs its modules' tasks and serves its ops endpoints until it stops, then releases what it opened, last first.
 func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
@@ -246,14 +235,6 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 	}, runner.Restartable)
 	edge.Task("door", func(ctx context.Context) error { <-ctx.Done(); return nil }, runner.Restartable)
 	edge.Panics.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
-	sell := func(ctx context.Context) (err error) {
-		_, call := shop.Calls.Start(ctx, "Sell")
-		defer call.End(&err)
-		panic("till jammed")
-	}
-	if err := sell(context.Background()); !errors.Is(err, errInternal) {
-		t.Fatalf("a panicking call returned %v", err)
-	}
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- h.run(ctx) }()
@@ -266,8 +247,6 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 		{"finga_panics_total", []string{"module", "shop", "flow", "task"}, 1},
 		{"finga_panics_total", []string{"module", "edge", "flow", "http"}, 1},
 		{"finga_panics_total", []string{"module", "edge", "flow", "task"}, 0},
-		{"finga_panics_total", []string{"module", "shop", "flow", "call"}, 1},
-		{"finga_module_calls_total", []string{"module", "shop", "method", "Sell", "code", "internal"}, 1},
 		{"finga_task_restarts_total", []string{"module", "shop", "task", "restock"}, 1},
 		{"finga_task_restarts_total", []string{"module", "edge", "task", "door"}, 0},
 	} {

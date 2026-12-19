@@ -67,7 +67,7 @@ func buildTransport(
 	push pushworld.Push,
 ) error {
 	public := cfg.HTTP
-	m, err := h.module("transport", CallRules(errs))
+	m, err := h.module("transport")
 	if err != nil {
 		return err
 	}
