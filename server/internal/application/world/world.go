@@ -4,12 +4,15 @@ package world
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math"
 	"math/rand/v2"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
 	"finga/internal/application/world/holds"
@@ -23,23 +26,26 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/runner"
+	"finga/pkg/panics"
 	"finga/pkg/uuidv7"
 )
 
 // Module is the world module; every call to it goes through these methods.
 type Module struct {
-	svc      service
-	deliver  *hub.Hub[Delivery]
-	results  *results
-	tickRate int
-	holds    *holds.Holds
+	svc       service
+	parties   *party.Copy
+	itemCalls *itemcalls.Pool
+	deliver   *hub.Hub[Delivery]
+	results   *results
+	tickRate  int
+	holds     *holds.Holds
 }
 
 // service is the module's application, as the facade calls it.
 type service interface {
+	Run(ctx context.Context) error
+	Save(ctx context.Context) error
 	Join(
 		ctx context.Context,
 		account kernel.AccountID,
@@ -85,24 +91,23 @@ type Ports struct {
 	Starter    game.Starter
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "world"
-
-// New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(p *process.Process, cfg config.World, data *gamedata.Data, ports Ports) (*Module, error) {
-	log := p.Logger(moduleName)
-	rec, err := p.Recorder(moduleName)
-	if err != nil {
-		return nil, err
-	}
+// New builds the maps; it refuses a tick rate the movement or an action can't keep to.
+func New(
+	log *slog.Logger,
+	rec *panics.Recorder,
+	registry *prometheus.Registry,
+	traces trace.TracerProvider,
+	cfg config.World,
+	data *gamedata.Data,
+	ports Ports,
+) (*Module, error) {
 	if err := wholeSteps(cfg.TickRateHz, data.Movement().Dt); err != nil {
 		return nil, err
 	}
 	if err := actionsLastATick(data, cfg.TickRateHz, cfg.TickInterval()); err != nil {
 		return nil, err
 	}
-	p.TraceRoots(loot.EntryPoint)
-	meters, err := metrics.New(p.Registry(), game.DropReasons())
+	meters, err := metrics.New(registry, game.DropReasons())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
@@ -142,7 +147,7 @@ func New(p *process.Process, cfg config.World, data *gamedata.Data, ports Ports)
 		Wardrobe:     equipment,
 		ItemCalls:    itemCalls,
 		Parties:      parties,
-		Traces:       p.Traces(),
+		Traces:       traces,
 		Saver:        ports.Saver,
 		Characters:   ports.Characters,
 		Starter:      ports.Starter,
@@ -159,18 +164,28 @@ func New(p *process.Process, cfg config.World, data *gamedata.Data, ports Ports)
 		ChannelCap:         cfg.Channels.Cap,
 		ChannelIdle:        cfg.Channels.Idle,
 	})
-	p.Task(moduleName, rec, "parties", parties.Run, runner.Restartable)
-	p.Task(moduleName, rec, "world", maps.Run, runner.Vital)
-	p.Task(moduleName, rec, "saves", maps.Save, runner.Vital)
-	p.Task(moduleName, rec, "item calls", itemCalls.Run, runner.Vital)
 	return &Module{
-		svc:      maps,
-		deliver:  hub.New[Delivery](deliverQueue),
-		results:  outcomes,
-		tickRate: cfg.TickRateHz,
-		holds:    held,
+		svc:       maps,
+		parties:   parties,
+		itemCalls: itemCalls,
+		deliver:   hub.New[Delivery](deliverQueue),
+		results:   outcomes,
+		tickRate:  cfg.TickRateHz,
+		holds:     held,
 	}, nil
 }
+
+// RunParties keeps the maps' copy of the parties until ctx ends.
+func (m *Module) RunParties(ctx context.Context) error { return m.parties.Run(ctx) }
+
+// Run ticks the maps until ctx ends.
+func (m *Module) Run(ctx context.Context) error { return m.svc.Run(ctx) }
+
+// Save retries the maps' checkpoints until Run has stopped them, then each one left until it lands or the flush budget ends.
+func (m *Module) Save(ctx context.Context) error { return m.svc.Save(ctx) }
+
+// RunItemCalls runs the pool that carries the maps' item calls until ctx ends.
+func (m *Module) RunItemCalls(ctx context.Context) error { return m.itemCalls.Run(ctx) }
 
 // wholeSteps refuses a rate whose tick splits a movement step, as the client predicts in whole steps; the rate, unlike the interval, is exact.
 func wholeSteps(hz int, dt float64) error {

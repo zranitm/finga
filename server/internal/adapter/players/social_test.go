@@ -9,19 +9,14 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus"
-
-	"finga/config"
 	"finga/internal/application/social"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/process"
 	repository "finga/internal/repository/social"
 	"finga/pkg/copytest"
 	"finga/pkg/hub"
-	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 )
 
@@ -42,26 +37,11 @@ func (l *leaving) NodeLeft(node string) {
 // newSocial is the social module on a host never run, over the game data.
 func newSocial(t *testing.T) *social.Module {
 	t.Helper()
-	p, err := process.New(
-		config.Config{Tracing: tracing.Config{FlushTimeout: time.Second}},
-		slog.New(slog.DiscardHandler),
-		prometheus.NewRegistry(),
-		"test",
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(p.Close)
 	data, err := load.Dir(gamedatatest.ShippedDir(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Its retention never runs on a host never run.
-	s, err := social.New(p, config.Social{}, data, repository.New())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return s
+	return social.New(panics.NewRecorder(slog.New(slog.DiscardHandler), nil), data, repository.New())
 }
 
 // A stream that breaks is followed again at once, and the server registers its players again: the module's sweep of the gone node finds it back, and every party stays.

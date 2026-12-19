@@ -4,20 +4,15 @@ package item
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
 
-	"finga/config"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/outbox/outboxprom"
-	"finga/pkg/retention"
-	"finga/pkg/retention/retentionprom"
-	"finga/pkg/runner"
 )
 
 // Module is the item module; every call to it goes through these methods.
@@ -76,100 +71,23 @@ type useCases interface {
 	Waiting(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
 }
 
-// expireBatch is the most listings one sweep expires; the next sweep takes the rest.
-const expireBatch = 100
-
-// sweepEvery is how often the sweeper ends the listings past their life.
-const sweepEvery = time.Minute
-
-// outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
-const outboxCountEvery = 15 * time.Second
-
 // Ports are what the module is given from outside.
 type Ports struct {
 	Dice Dice // the forge's random source, which the wiring chooses
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "item"
-
-// New builds the module and adds its outbox gauge and retention tasks.
-func New(
-	p *process.Process,
-	cfg config.Item,
-	data *gamedata.Data,
-	store Store,
-	ports Ports,
-) (*Module, error) {
-	log := p.Logger(moduleName)
-	rec, err := p.Recorder(moduleName)
-	if err != nil {
-		return nil, err
-	}
-	outboxMetrics, err := outboxprom.New(p.Registry(), "item")
-	if err != nil {
-		return nil, err
-	}
-	retentionMetrics, err := retentionprom.New(p.Registry(), "item")
-	if err != nil {
-		return nil, err
-	}
-	p.Task(moduleName, rec, "outbox gauge", func(ctx context.Context) error {
-		return outboxMetrics.Track(
-			ctx,
-			outboxCountEvery,
-			store.Unpublished,
-			log,
-		)
-	}, runner.Restartable)
-	keys := cfg.IdempotencyKeys.Policy()
-	p.Task(moduleName, rec, "idempotency key retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, retentionMetrics, log)
-	}, runner.Restartable)
-	outboxRows := cfg.Outbox.Policy
-	p.Task(moduleName, rec, "outbox published retention", func(ctx context.Context) error {
-		return retention.Run(
-			ctx,
-			"outbox",
-			outboxRows(cfg.Outbox.PublishedKeep),
-			store.PrunePublished,
-			retentionMetrics,
-			log.With("rows", "published"),
-		)
-	}, runner.Restartable)
-	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
-		p.Task(moduleName, rec, "outbox unpublished retention", func(ctx context.Context) error {
-			return retention.Run(
-				ctx,
-				"outbox",
-				outboxRows(cfg.Outbox.UnpublishedKeep),
-				store.PruneUnpublished,
-				retentionMetrics,
-				log.With("rows", "unpublished"),
-			)
-		}, runner.Restartable)
-	}
+// New builds the module.
+func New(log *slog.Logger, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
 	if ports.Dice == nil {
 		return nil, errors.New("item: the module needs a random source for the forge")
 	}
 	svc := newCases(casesDeps{Store: store, Content: data, Logger: log, Dice: ports.Dice})
-	p.Task(moduleName, rec, "market expiry", func(ctx context.Context) error {
-		sweep := time.NewTicker(sweepEvery)
-		defer sweep.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return nil
-			case <-sweep.C:
-			}
-			if n, err := svc.ExpireDue(ctx, time.Now(), expireBatch); err != nil {
-				log.WarnContext(ctx, "the listing sweep failed; the next tries again", "err", err)
-			} else if n > 0 {
-				log.InfoContext(ctx, "listings expired", "count", n)
-			}
-		}
-	}, runner.Restartable)
 	return moduleOver(svc), nil
+}
+
+// ExpireDue ends at most limit listings past their life as of now, returning the full escrow to their sellers, and reports how many.
+func (m *Module) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
+	return m.svc.ExpireDue(ctx, now, limit)
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.

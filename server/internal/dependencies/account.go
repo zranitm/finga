@@ -10,11 +10,11 @@ import (
 	"finga/pkg/dbx/dbxprom"
 )
 
-// buildAccount adds the account module to p, over the database db.
+// buildAccount builds the account module over the database db.
 func buildAccount(p *process.Process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
 	queries, err := dbxprom.New(p.Registry(), "account")
 	if err != nil {
 		return nil, err
 	}
-	return account.New(p, cfg.Account, repository.New(db, queries))
+	return account.New(cfg.Account, repository.New(db, queries))
 }
