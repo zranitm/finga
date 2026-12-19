@@ -72,7 +72,7 @@ var (
 
 type observer interface {
 	players.CommandsObserver
-	transport.Observer
+	transport.WSObserver
 	players.ConnectionsObserver
 }
 
@@ -181,7 +181,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 				HelloTimeout: d.HelloTimeout,
 				CommandQueue: d.CommandQueue,
 				Limits:       d.Limits,
-				Metrics:      d.Observer,
+				Observer:     d.Observer,
 				Logger:       d.Logger,
 				Panics:       recorder,
 				Traces:       d.Traces,

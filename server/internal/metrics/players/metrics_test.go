@@ -1,11 +1,11 @@
-package account_test
+package players_test
 
 import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	metrics "finga/internal/metrics/account"
+	metrics "finga/internal/metrics/players"
 	"finga/pkg/observability/metrics/promtest"
 )
 

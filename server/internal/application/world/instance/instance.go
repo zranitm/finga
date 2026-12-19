@@ -39,10 +39,8 @@ type Tuning struct {
 type Services struct {
 	NewRoll   func() model.Roll // each map's random source, used only on its tick goroutine
 	Now       func() time.Time  // the wall clock, read once at the start of each tick
-	Observer  TickObserver
 	Parties   Parties
 	Items     loot.Items
-	Batches   loot.Observer
 	Equipment Equipment
 	HandIns   HandIns
 	Wallet    Wallet
@@ -61,13 +59,14 @@ type Services struct {
 // Deps are one map's: the map, where its checkpoints go and who takes its players to other maps, with the shared services; all are required.
 type Deps struct {
 	Services
-	Map     *gamedata.Map
-	Data    *gamedata.Data
-	Saves   Checkpoints
-	Mover   Mover
-	Logger  *slog.Logger // the map's log: for the tick, such as a rescued fall, and for work off it with no one else to tell, such as a grant call
-	Match   *Match       // a match's instance has one; a world map's is nil
-	Channel int          // a region's channel number, from 1; 0 on any other map
+	Observer Observer // sees each tick's duration and each grant call
+	Map      *gamedata.Map
+	Data     *gamedata.Data
+	Saves    Checkpoints
+	Mover    Mover
+	Logger   *slog.Logger // the map's log: for the tick, such as a rescued fall, and for work off it with no one else to tell, such as a grant call
+	Match    *Match       // a match's instance has one; a world map's is nil
+	Channel  int          // a region's channel number, from 1; 0 on any other map
 }
 
 // Instance is one map's actor; only its tick goroutine touches its state.
@@ -81,6 +80,7 @@ type Instance struct {
 	epoch    uint64 // the party stream's subscription the players were last told to
 	tuning   Tuning
 	deps     Services
+	observer Observer
 	log      *slog.Logger
 	mover    Mover
 	inbox    chan message
@@ -284,6 +284,7 @@ func New(d Deps, t Tuning) *Instance {
 		lowest:   slices.Min(d.Map.Geometry.Terrain.Heights),
 		tuning:   t,
 		deps:     d.Services,
+		observer: d.Observer,
 		log:      d.Logger,
 		mover:    d.Mover,
 		saves:    d.Saves,
@@ -323,7 +324,7 @@ func New(d Deps, t Tuning) *Instance {
 		MapID:     d.Map.ID,
 		Items:     d.Items,
 		ItemCalls: d.ItemCalls,
-		Observer:  d.Batches,
+		Observer:  d.Observer,
 		Traces:    d.Traces,
 		Roll:      roll,
 		Data:      d.Data,
@@ -354,7 +355,7 @@ func (i *Instance) Run(ctx context.Context) error {
 	defer i.cancel()
 	mapID := i.m.ID
 	err := tick.Run(ctx, i.tuning.TickInterval, i, tick.WithObserver(func(_ uint64, took, interval time.Duration) {
-		i.deps.Observer.ObserveTick(mapID, i.channel, took, interval)
+		i.observer.TickRan(mapID, i.channel, took, interval)
 	}))
 	i.now = i.deps.Now() // the last tick's is stale after a pause: the saved timers count from now
 	for _, id := range i.order {

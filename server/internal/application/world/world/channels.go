@@ -261,6 +261,7 @@ func (w *World) openChannel(m *gamedata.Map, n int) (*channel, error) {
 	inst := instance.New(
 		instance.Deps{
 			Services: w.deps.Services,
+			Observer: w.deps.Observer,
 			Map:      m,
 			Data:     w.data,
 			Saves:    w.saves,

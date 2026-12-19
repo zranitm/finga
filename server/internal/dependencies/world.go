@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	"fmt"
 
 	"finga/config"
 	adapter "finga/internal/adapter/world"
@@ -10,6 +11,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/application/world/loot"
+	metricsworld "finga/internal/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
 )
@@ -29,7 +31,11 @@ func buildWorld(
 		return nil, err
 	}
 	p.TraceRoots(loot.EntryPoint)
-	maps, err := world.New(p.Logger("world"), rec, p.Registry(), p.Traces(), cfg.World, data, world.Ports{
+	meters, err := metricsworld.New(p.Registry(), world.DropReasons())
+	if err != nil {
+		return nil, fmt.Errorf("metrics: %w", err)
+	}
+	maps, err := world.New(p.Logger("world"), rec, meters, p.Traces(), cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),

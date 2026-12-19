@@ -76,7 +76,7 @@ func (w *World) dropFor(err error, id kernel.CharacterID, unexplained map[kernel
 
 // dropped logs and counts a save given up on: the character's progress since their last save is lost.
 func (w *World) dropped(ctx context.Context, cp model.Checkpoint, reason string, err error) {
-	w.deps.SaveObserver.SaveDropped(reason)
+	w.deps.Observer.SaveDropped(reason)
 	w.deps.Logger.ErrorContext(ctx, "persistence failed", append(saveAttrs(cp), "dropped", reason, "err", err)...)
 }
 

@@ -15,11 +15,12 @@ import (
 
 // panicsOn is a tick observer that panics on one map's next tick once armed.
 type panicsOn struct {
+	worldtest.Quiet
 	mapID string
 	armed atomic.Bool
 }
 
-func (p *panicsOn) ObserveTick(mapID string, _ int, _, _ time.Duration) {
+func (p *panicsOn) TickRan(mapID string, _ int, _, _ time.Duration) {
 	if mapID == p.mapID && p.armed.Load() {
 		panic("corrupt " + mapID)
 	}

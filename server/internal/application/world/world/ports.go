@@ -3,6 +3,7 @@ package world
 import (
 	"context"
 
+	"finga/internal/application/world/instance"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
 )
@@ -48,6 +49,13 @@ const (
 
 // DropReasons are all the reasons a save is dropped, so a counter can start each at 0.
 func DropReasons() []string { return []string{DropRefused, DropUnexplained, DropShutdown} }
+
+// Observer is what the World reports to: its maps' ticks and grant calls, the saves it drops and its channels.
+type Observer interface {
+	instance.Observer
+	SaveObserver
+	ChannelObserver
+}
 
 // SaveObserver counts the saves the World gives up on, and so the progress lost.
 type SaveObserver interface {
