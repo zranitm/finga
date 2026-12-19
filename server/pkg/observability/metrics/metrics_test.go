@@ -52,17 +52,14 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-// Every module's every flow is a series from the start, so an alert on its rate sees the first panic; modules on one registry share the family.
+// Every module's every flow is a series from the start, so an alert on its rate sees the first panic; one registry holds the family.
 func TestPanicCounterCountsByModuleAndFlow(t *testing.T) {
 	reg := prometheus.NewRegistry()
-	item, err := metrics.NewPanicCounter(reg, "item")
+	count, err := metrics.NewPanics(reg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	world, err := metrics.NewPanicCounter(reg, "world")
-	if err != nil {
-		t.Fatal(err)
-	}
+	item, world := count.Of("item"), count.Of("world")
 	item.Inc("job")
 	world.Inc("task")
 	world.Inc("task")

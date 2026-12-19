@@ -26,10 +26,7 @@ func buildWorld(
 	items *item.Module,
 	parties *social.Module,
 ) (*world.Module, error) {
-	rec, err := p.Recorder("world")
-	if err != nil {
-		return nil, err
-	}
+	rec := p.Recorder("world")
 	p.TraceRoots(loot.EntryPoint)
 	meters, err := metricsworld.New(p.Registry(), world.DropReasons())
 	if err != nil {

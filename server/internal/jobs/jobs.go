@@ -34,11 +34,8 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	if err := addSocial(p, m.Social); err != nil {
 		return err
 	}
-	if err := addWorld(p, m.World); err != nil {
-		return err
-	}
-	if err := addPvp(p, m.Pvp); err != nil {
-		return err
-	}
-	return addTransport(p, m.Streams)
+	addWorld(p, m.World)
+	addPvp(p, m.Pvp)
+	addTransport(p, m.Streams)
+	return nil
 }

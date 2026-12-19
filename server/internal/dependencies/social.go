@@ -8,10 +8,6 @@ import (
 )
 
 // buildSocial builds the social module; its parties live in memory.
-func buildSocial(p *process.Process, data *gamedata.Data) (*social.Module, error) {
-	rec, err := p.Recorder("social")
-	if err != nil {
-		return nil, err
-	}
-	return social.New(rec, data, repository.New()), nil
+func buildSocial(p *process.Process, data *gamedata.Data) *social.Module {
+	return social.New(p.Recorder("social"), data, repository.New())
 }

@@ -29,7 +29,7 @@ type options struct {
 	Logger        *slog.Logger
 	ShutdownGrace time.Duration
 	Drain         func(ctx context.Context)
-	Panics        *panics.Recorder
+	Panics        *panics.Recorder // the recorder of every task's module
 	Restarts      *restarts
 	OpsAddr       string
 }
@@ -61,14 +61,14 @@ func newRunner(t *testing.T, opts options, ls []Listener, tasks ...Task) *Proces
 		t.Fatal(err)
 	}
 	t.Cleanup(p.Close)
-	if opts.Panics != nil {
-		p.panics = opts.Panics
-	}
 	if opts.Drain != nil {
 		p.OnDrain(opts.Drain)
 	}
 	p.listeners = ls
 	for _, task := range tasks {
+		if opts.Panics != nil {
+			p.recorders[task.Module] = opts.Panics
+		}
 		if task.Kind == Restartable {
 			p.restarts.Init(task.Module, task.Name)
 		}
@@ -627,19 +627,18 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var logs lockedBuffer
 			log := slog.New(slog.NewJSONHandler(&logs, nil))
-			own, shared := &tally{}, &tally{}
+			count := &tally{}
 			counted := newRestarts(t)
 			var runs atomic.Int32
 			again := make(chan struct{})
 			r := newRunner(
 				t,
-				options{Logger: log, Panics: panics.NewRecorder(log, shared), Restarts: counted},
+				options{Logger: log, Panics: panics.NewRecorder(log, count), Restarts: counted},
 				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
 				Task{
 					Name:   "pump",
 					Module: "node",
 					Kind:   Restartable,
-					Panics: panics.NewRecorder(log, own),
 					Run: func(ctx context.Context) error {
 						if runs.Add(1) == 1 {
 							return tt.fail()
@@ -660,14 +659,8 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 				!strings.Contains(logs.String(), `"module":"node","task":"pump"`) {
 				t.Fatalf("ready %v, restarts %d, log %q", r.Ready(), counted.get("node", "pump"), logs.String())
 			}
-			if want := map[bool]int{true: 1}[tt.name == "panic"]; own.get(panics.FlowTask) != want ||
-				shared.get(panics.FlowTask) != 0 {
-				t.Fatalf(
-					"the task's own recorder counted %d panics, the runner's %d; want %d and 0",
-					own.get(panics.FlowTask),
-					shared.get(panics.FlowTask),
-					want,
-				)
+			if want := map[bool]int{true: 1}[tt.name == "panic"]; count.get(panics.FlowTask) != want {
+				t.Fatalf("the module's recorder counted %d panics, want %d", count.get(panics.FlowTask), want)
 			}
 			if err := stop(); err != nil {
 				t.Fatalf("Run returned %v", err)

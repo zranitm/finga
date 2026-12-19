@@ -154,7 +154,7 @@ The process decides what a failure does, by what the goroutine owns:
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`p.Task(module, rec, name, run, process.Restartable)` or `process.Vital`). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/transport.go`.
+- **Each task says which it is** when it's registered (`p.Task(module, name, run, process.Restartable)` or `process.Vital`; the module's recorder, `p.Recorder(module)`, records its panics). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/transport.go`.
 
 ## 5. Config
 

@@ -37,10 +37,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	parties, err := buildSocial(p, data)
-	if err != nil {
-		return jobs.Modules{}, err
-	}
+	parties := buildSocial(p, data)
 	maps, err := buildWorld(ctx, p, cfg, data, characters, items, parties)
 	if err != nil {
 		return jobs.Modules{}, err
