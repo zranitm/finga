@@ -2,7 +2,6 @@
 package players
 
 import (
-	"reflect"
 	"time"
 
 	"finga/internal/model/kernel"
@@ -62,28 +61,10 @@ type Welcome struct {
 	ServerTime time.Time
 	TickRateHz int
 	Waypoints  []string // the ids of those found
-	Parts      Parts    // each module's own part: the world's view of the character as it joined, the item module's inventory, the pvp module's missed matches
+	World      any      // the world's view of the character as it joined, which the push package reads
+	Items      any      // the item module's inventory
+	Pvp        any      // the pvp module's missed matches; nil for none
 	Written    func()   // run once the Welcome is written to the socket, never if it isn't; nil for none
-}
-
-// Parts are the modules' own parts of a Welcome, one value to a type, which each module's handler reads by that type.
-type Parts map[reflect.Type]any
-
-// Put adds a module's part, as the type it is; a nil part adds nothing.
-func Put(p *Parts, part any) {
-	if part == nil {
-		return
-	}
-	if *p == nil {
-		*p = Parts{}
-	}
-	(*p)[reflect.TypeOf(part)] = part
-}
-
-// Of is the part of type T, and whether the Welcome has one.
-func (p Parts) Of[T any]() (T, bool) {
-	v, ok := p[reflect.TypeFor[T]()].(T)
-	return v, ok
 }
 
 // MissedMatches are the matches the Welcome tells of, which are marked told once it is written.

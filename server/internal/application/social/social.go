@@ -62,7 +62,7 @@ type chat interface {
 const moduleName = "social"
 
 // New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
-func New(p *process.Process, cfg config.Social, data *gamedata.Data, store PartyStore, push Push) (*Module, error) {
+func New(p *process.Process, cfg config.Social, data *gamedata.Data, store PartyStore) (*Module, error) {
 	log := p.Logger(moduleName)
 	rec, err := p.Recorder(moduleName)
 	if err != nil {
@@ -72,7 +72,7 @@ func New(p *process.Process, cfg config.Social, data *gamedata.Data, store Party
 	if err != nil {
 		return nil, err
 	}
-	notes := newNotifier(push)
+	notes := newNotifier()
 	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
 	gone := cfg.Members.Policy()
 	p.Task(moduleName, rec, "member retention", func(ctx context.Context) error {
@@ -134,10 +134,7 @@ func (m *Module) Chat(ctx context.Context, l Line) (Message, error) {
 		return Message{}, err
 	}
 	for _, id := range to {
-		m.notes.send(
-			id,
-			m.notes.push.ChatLine(ChatLine{To: id, Sender: msg.Sender, SenderName: msg.SenderName, Text: msg.Text}),
-		)
+		m.notes.send(id, ChatLine{To: id, Sender: msg.Sender, SenderName: msg.SenderName, Text: msg.Text})
 	}
 	return messageOf(msg), nil
 }

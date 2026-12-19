@@ -275,7 +275,7 @@ func (f *fakeCases) HandedIn(_ context.Context, owner kernel.CharacterID, asked 
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	return &Module{svc: svc, push: echoPush{}}
+	return &Module{svc: svc}
 }
 
 var (
@@ -660,16 +660,16 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	}
 }
 
-// An add to the wardrobe that worked tells the caller of the piece through the Push; one that failed tells no one.
+// An add to the wardrobe that worked tells the caller of the piece; one that failed tells no one.
 func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
 	f := &fakeCases{result: Changes{Piece: "knight_plate"}}
 	m := newModule(t, f)
-	var told []any
+	var told []PiecesAdded
 	if _, err := m.AddToWardrobe(
 		t.Context(),
 		actor,
 		WardrobeRequest{Key: key},
-		func(msg any) { told = append(told, msg) },
+		func(p PiecesAdded) { told = append(told, p) },
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -681,14 +681,9 @@ func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
 		t.Context(),
 		actor,
 		WardrobeRequest{Key: key},
-		func(msg any) { told = append(told, msg) },
+		func(p PiecesAdded) { told = append(told, p) },
 	); err == nil ||
 		len(told) != 1 {
 		t.Fatalf("a failed add told %v", told)
 	}
 }
-
-// echoPush is the Push of a test: each message goes out as itself.
-type echoPush struct{}
-
-func (echoPush) PiecesAdded(p PiecesAdded) any { return p }

@@ -36,7 +36,7 @@ func (r *Connections) Welcome(
 func joinedSection(_ context.Context, _ kernel.CharacterID, joined model.Joined, w *model.Welcome) error {
 	w.Player, w.MapID, w.TickRateHz, w.ServerTime = joined.Player, joined.MapID, joined.TickRateHz, time.Now()
 	w.Waypoints = joined.Waypoints
-	model.Put(&w.Parts, joined.View)
+	w.World = joined.View
 	return nil
 }
 
@@ -66,7 +66,7 @@ func (r *Connections) missedSection(
 		)
 		return nil
 	}
-	model.Put(&w.Parts, m.Details)
+	w.Pvp = m.Details
 	told := m.Told
 	if len(told) == 0 {
 		return nil
@@ -102,6 +102,6 @@ func (r *Connections) inventorySection(
 	if err != nil {
 		return fmt.Errorf("inventory: %w", err)
 	}
-	model.Put(&w.Parts, inv)
+	w.Items = inv
 	return nil
 }

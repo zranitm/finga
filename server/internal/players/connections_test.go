@@ -13,6 +13,8 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/application/item"
+	appworld "finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/outbox/outboxtest"
@@ -22,7 +24,7 @@ import (
 type world struct{}
 
 func (world) Join(_ context.Context, _, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town"}, nil
+	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
 }
 
 func (world) Leave(context.Context, model.Presence) error { return nil }
@@ -57,7 +59,7 @@ func (noPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error {
 type items struct{}
 
 func (items) Inventory(context.Context, kernel.CharacterID) (any, error) {
-	return nil, nil
+	return item.Inventory{}, nil
 }
 
 type observer struct{}
@@ -140,7 +142,7 @@ func (w *recordingWorld) Join(
 			return model.Joined{}, ctx.Err()
 		}
 	}
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town"}, nil
+	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
 }
 
 func (*recordingWorld) Leave(context.Context, model.Presence) error { return nil }
@@ -331,7 +333,7 @@ func (w *seqWorld) Join(
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town", JoinSeq: w.joins.Add(1)}, nil
+	return model.Joined{Player: model.Player{ID: c}, MapID: "town", JoinSeq: w.joins.Add(1), View: appworld.View{ID: c}}, nil
 }
 
 func (*seqWorld) Leave(context.Context, model.Presence) error { return nil }

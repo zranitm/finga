@@ -14,22 +14,15 @@ const (
 	membershipsQueue = 4096
 )
 
-// Delivery is what the module tells a player: a PartyState, an Invited or a ChatLine, which the Push turns into the message the player's connection sends.
+// Delivery is what the module tells a player: a PartyState, an Invited or a ChatLine, which the push package turns into the message the player's connection sends.
 //
 //sumtype:decl
 type Delivery interface{ delivery() }
 
-// Push turns what the module tells a player into the message the player's connection sends, which the module carries as it is.
-type Push interface {
-	PartyState(PartyState) any
-	Invited(Invited) any
-	ChatLine(ChatLine) any
-}
-
-// Told is what a node hears: the message the Push made, for one of its players.
+// Told is what a node hears: a delivery for one of its players.
 type Told struct {
 	To       kernel.CharacterID
-	Delivery any
+	Delivery Delivery
 }
 
 // PartyState is a player's party as it is now; Party is nil for none.
@@ -97,7 +90,6 @@ func (m *Module) SubscribeMemberships(world string) *hub.Sub[MembershipEvent] {
 // notifier hands the party module's notes to the subscribed nodes and worlds, each player's to the server they are online through; it never blocks.
 type notifier struct {
 	deliveries  *hub.Hub[Told]
-	push        Push
 	memberships *hub.Hub[MembershipEvent]
 
 	mu       sync.Mutex
@@ -109,9 +101,8 @@ type presence struct{ node, conn string }
 
 var _ Notifier = (*notifier)(nil)
 
-func newNotifier(push Push) *notifier {
+func newNotifier() *notifier {
 	return &notifier{
-		push:        push,
 		deliveries:  hub.New[Told](deliveriesQueue),
 		memberships: hub.New[MembershipEvent](membershipsQueue),
 		presence:    map[kernel.CharacterID]presence{},
@@ -122,7 +113,7 @@ func newNotifier(push Push) *notifier {
 func (n *notifier) PartyChanged(members []kernel.CharacterID, p *model.Party) {
 	party := partyOf(p)
 	for _, id := range members {
-		n.send(id, n.push.PartyState(PartyState{To: id, Party: party}))
+		n.send(id, PartyState{To: id, Party: party})
 	}
 	change := Membership{Characters: members}
 	if p != nil {
@@ -135,11 +126,11 @@ func (n *notifier) PartyChanged(members []kernel.CharacterID, p *model.Party) {
 }
 
 // Alone tells the member they are in no party; the worlds already hold them in none.
-func (n *notifier) Alone(id kernel.CharacterID) { n.send(id, n.push.PartyState(PartyState{To: id})) }
+func (n *notifier) Alone(id kernel.CharacterID) { n.send(id, PartyState{To: id}) }
 
 // Invited tells the invitee.
 func (n *notifier) Invited(to kernel.CharacterID, inv model.Invite) {
-	n.send(to, n.push.Invited(Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName}))
+	n.send(to, Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName})
 }
 
 // Reachable routes the character's deliveries to the server; it runs under the party lock, which decided the member is online there.
@@ -178,7 +169,7 @@ func (n *notifier) subscribed(node string) bool {
 }
 
 // send delivers d to the character's node, if they are online there and it has a subscription.
-func (n *notifier) send(to kernel.CharacterID, msg any) {
+func (n *notifier) send(to kernel.CharacterID, d Delivery) {
 	n.mu.Lock()
 	p, ok := n.presence[to]
 	n.mu.Unlock()
@@ -186,7 +177,7 @@ func (n *notifier) send(to kernel.CharacterID, msg any) {
 		return
 	}
 	if sub, ok := n.deliveries.Get(p.node); ok {
-		sub.Send(Told{To: to, Delivery: msg})
+		sub.Send(Told{To: to, Delivery: d})
 	}
 }
 

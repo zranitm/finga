@@ -11,7 +11,7 @@ import (
 // What the world's join found reaches the Welcome whole: the player, its map and tick rate, the waypoints found and the world's view of the character.
 func TestAWelcomeKeepsWhatTheJoinFound(t *testing.T) {
 	m := copytest.Match{
-		Renames: map[string]string{"View": "Joined"},
+		Renames: map[string]string{"View": "World"},
 		Computed: map[string]string{
 			"Token":      "the Hello's own, rotated",
 			"ServerTime": "the server's clock as the Welcome goes out",

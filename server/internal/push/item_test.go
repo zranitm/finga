@@ -1,14 +1,10 @@
-package item
+package push
 
 import (
-	"reflect"
 	"testing"
-
-	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	model "finga/internal/model/players"
 	"finga/pkg/copytest"
 )
 
@@ -66,7 +62,7 @@ func TestAnInventoryKeepsItsFields(t *testing.T) {
 // The gold a character holds reaches the client in its Welcome, beside its items.
 func TestAnInventoryCarriesItsGold(t *testing.T) {
 	var out clientv1.Welcome
-	welcomeInventory(model.Welcome{}, item.Inventory{Gold: 1234, GoldRevision: 77}, &out)
+	welcomeInventory(item.Inventory{Gold: 1234, GoldRevision: 77}, &out)
 	if out.GetGold() != 1234 || out.GetGoldRevision() != 77 {
 		t.Fatalf("the Welcome holds %d gold at revision %d, want 1234 at 77", out.GetGold(), out.GetGoldRevision())
 	}
@@ -80,32 +76,11 @@ func TestAnAddedPieceIsToldAsTheItems(t *testing.T) {
 	}
 }
 
-// Every method of the Push makes a message a connection can send: the client's own, which a push the outbox could not send would never be. A zero input is enough to find one that returns anything else.
-func TestEveryMethodOfThePushMakesAMessage(t *testing.T) {
-	push := New()
-	value := reflect.ValueOf(push)
-	seen := 0
-	for m := range reflect.TypeOf(push).Methods() {
-		seen++
-		args := make([]reflect.Value, 0, m.Type.NumIn()-1)
-		for k := 1; k < m.Type.NumIn(); k++ {
-			args = append(args, reflect.New(m.Type.In(k)).Elem())
-		}
-
-		got := func() (out any) {
-			defer func() {
-				if r := recover(); r != nil {
-					t.Errorf("%s panicked on a zero input: %v", m.Name, r)
-				}
-			}()
-			return value.MethodByName(m.Name).Call(args)[0].Interface()
-		}()
-		if _, ok := got.(proto.Message); !ok {
-
-			t.Errorf("%s made a %T, which no connection can send", m.Name, got)
-		}
-	}
-	if seen == 0 {
-		t.Fatal("found no method of the Push: is the walk broken?")
+// The item module's event is a message the client has.
+func TestTheItemEventMakesAMessage(t *testing.T) {
+	o, s := outboxOver()
+	Item(o, item.PiecesAdded{Piece: "knight_plate"})
+	if len(s.sent) != 1 {
+		t.Errorf("sent %d messages", len(s.sent))
 	}
 }

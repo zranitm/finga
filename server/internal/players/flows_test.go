@@ -12,6 +12,8 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/application/item"
+	appworld "finga/internal/application/world"
 	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
@@ -120,7 +122,7 @@ type idle struct{}
 func (idle) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
 
 func (idle) Inventory(context.Context, kernel.CharacterID) (any, error) {
-	return nil, nil
+	return item.Inventory{}, nil
 }
 
 func (idle) Chat(_ context.Context, _ model.Player, channel model.ChatChannel, text string) (model.ChatLine, error) {
@@ -165,8 +167,8 @@ func TestHello(t *testing.T) {
 			t.Fatal(err)
 		}
 		welcome := c.Welcomed()
-		if welcome == nil || welcome.Token != "rotated" || welcome.Player.ID != ayla || welcome.MapID != "town" ||
-			welcome.ServerTime.Before(before) || welcome.ServerTime.After(time.Now()) {
+		if welcome == nil || welcome.Token != "rotated" || welcome.GetCharacter().GetId() != ayla.String() ||
+			welcome.MapId != "town" || welcome.ServerTime < before.UnixMilli() || welcome.ServerTime > time.Now().UnixMilli() {
 			t.Fatalf("welcome %+v", welcome)
 		}
 		if s.Character() != ayla {
@@ -425,7 +427,7 @@ func (w *flowWorld) Join(
 		d.Starts = i == 0
 		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
 	}
-	return model.Joined{Player: model.Player{ID: c, Name: "Ayla", Level: 1}, MapID: "town", TickRateHz: hz}, nil
+	return model.Joined{Player: model.Player{ID: c, Name: "Ayla", Level: 1}, MapID: "town", TickRateHz: hz, View: appworld.View{ID: c}}, nil
 }
 
 // runAt has the flowWorld run at hz from now on, as after a restart with another rate.
@@ -498,6 +500,28 @@ func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) nod
 	return g
 }
 
+// A Welcome that cannot be built, here from an inventory that is no inventory, ends the connection as welcome_failed rather than sending a screen with a part missing.
+func TestAWelcomeThatCannotBeBuiltEndsTheConnection(t *testing.T) {
+	g := newServerOver(&flowWorld{}, &guard{}, time.Hour, brokenInventory{})
+	o := outboxtest.New(true)
+	if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+		t.Fatal(err)
+	}
+	if got := o.Ended(t); got != model.EndWelcomeFailed {
+		t.Fatalf("ended as %s", got)
+	}
+	if o.Welcomed() != nil {
+		t.Fatal("a Welcome that could not be built was sent")
+	}
+}
+
+// brokenInventory is an item module whose inventory is none the Welcome can use.
+type brokenInventory struct{ idle }
+
+func (brokenInventory) Inventory(context.Context, kernel.CharacterID) (any, error) {
+	return "no inventory", nil
+}
+
 func TestSessionsTheServerEnds(t *testing.T) {
 	t.Run("a join holding more deliveries than it may ends as delivery_backlog", func(t *testing.T) {
 		g := running(t, &flowWorld{flood: 200})
@@ -565,10 +589,10 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
-	if welcome := o.Welcomed(); welcome == nil || welcome.Token != "rotated" || len(welcome.Parts) != 0 {
+	if welcome := o.Welcomed(); welcome == nil || welcome.Token != "rotated" || welcome.InventoryRevision != 0 {
 		t.Fatalf("login's welcome %+v", welcome)
 	}
-	items.hold("the inventory read at the rejoin")
+	items.hold(item.Inventory{Revision: 9})
 	o.Forget()
 	w.reconnect()
 	deadline := time.Now().Add(5 * time.Second)
@@ -576,9 +600,9 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	welcome := o.Welcomed()
-	if welcome == nil || welcome.Token != "" || inventoryOf(welcome) != "the inventory read at the rejoin" ||
-		welcome.Player.ID != ayla ||
-		welcome.MapID != "town" {
+	if welcome == nil || welcome.Token != "" || welcome.InventoryRevision != 9 ||
+		welcome.GetCharacter().GetId() != ayla.String() ||
+		welcome.MapId != "town" {
 		t.Fatalf("rejoin's welcome %+v; want no token and the inventory read at the rejoin", welcome)
 	}
 }
@@ -586,7 +610,7 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 // inventories answers the inventory it holds, or fails once told to.
 type inventories struct {
 	mu       sync.Mutex
-	inv      any
+	inv      item.Inventory
 	err      error
 	cleared  []kernel.CharacterID // each login's end of the buy-back list
 	clearErr error
@@ -611,7 +635,7 @@ func (i *inventories) Inventory(context.Context, kernel.CharacterID) (any, error
 	return i.inv, i.err
 }
 
-func (i *inventories) hold(inv any) {
+func (i *inventories) hold(inv item.Inventory) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	i.inv = inv
@@ -667,10 +691,4 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	if err := g2.Hello(t.Context(), g2.Open("c-2", outboxtest.Quiet()), token, ayla); err != nil {
 		t.Fatalf("a login whose clear failed: %v", err)
 	}
-}
-
-// inventoryOf is the inventory part a Welcome carries, which the test's item module reads as a string.
-func inventoryOf(w *model.Welcome) string {
-	inv, _ := w.Parts.Of[string]()
-	return inv
 }

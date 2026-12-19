@@ -18,6 +18,7 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	"finga/internal/outbox"
+	"finga/internal/push"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/wsconn"
 )
@@ -551,7 +552,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%T", tt.event), func(t *testing.T) {
 			s := &socket{}
-			outbox.New(s, s, slog.New(slog.DiscardHandler), allWelcomes()).
+			outbox.New(s, s, slog.New(slog.DiscardHandler)).
 				Deliver(model.Delivery{Tick: 9, Event: tt.event})
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -573,6 +574,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	}
 }
 
+// The Welcome the push package builds from the join's parts carries the character, its items at their revision, its quests and its skill timers, and the outbox sends it measured.
 func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTimers(t *testing.T) {
 	s := &socket{}
 	at := time.UnixMilli(1_700_000_000_000)
@@ -622,9 +624,12 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 		{ID: itemID2, TemplateID: "short_bow", Quantity: 1, EquipSlot: "weapon", Stats: bowRoll},
 	}}
 	welcome := model.Welcome{Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}}
-	model.Put(&welcome.Parts, view)
-	model.Put(&welcome.Parts, inv)
-	outbox.New(s, s, slog.New(slog.DiscardHandler), allWelcomes()).Welcome(welcome)
+	welcome.World, welcome.Items = view, inv
+	built, err := push.Welcome(welcome)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outbox.New(s, s, slog.New(slog.DiscardHandler)).Welcome(built, nil)
 	want := &clientv1.Welcome{
 		Token: "t-2",
 		Character: &clientv1.CharacterView{

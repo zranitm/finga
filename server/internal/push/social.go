@@ -1,27 +1,42 @@
-// Package social turns what the social module tells a player into the client's messages.
-package social
+// Package push turns what the modules tell a player into the client's messages, and hands them to the player's outbox: each module's events, the Welcome a join answers with and the Kicked that ends a session. It holds no state and starts no goroutine.
+package push
 
 import (
+	"fmt"
+
+	"google.golang.org/protobuf/proto"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/social"
+	model "finga/internal/model/players"
+	"finga/internal/outbox"
 )
 
-// Push is the social module's Push.
-type Push struct{}
+// Social tells the player one of the social module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
+func Social(o *outbox.Outbox, event any) error {
+	msg, err := socialMessage(event)
+	if err != nil {
+		return err
+	}
+	o.Deliver(model.Delivery{Event: msg})
+	return nil
+}
 
-var _ social.Push = Push{}
-
-// New is the social module's Push.
-func New() Push { return Push{} }
-
-// ChatLine is a party's line.
-func (Push) ChatLine(p social.ChatLine) any { return chatLine(p) }
-
-// Invited is an invite to a party.
-func (Push) Invited(p social.Invited) any { return invited(p) }
-
-// PartyState is the player's party, none when they have none.
-func (Push) PartyState(p social.PartyState) any { return partyState(p) }
+func socialMessage(event any) (proto.Message, error) {
+	d, ok := event.(social.Delivery)
+	if !ok {
+		return nil, fmt.Errorf("push: %T is no social delivery", event)
+	}
+	switch d := d.(type) {
+	case social.PartyState:
+		return partyState(d), nil
+	case social.Invited:
+		return invited(d), nil
+	case social.ChatLine:
+		return chatLine(d), nil
+	}
+	return nil, fmt.Errorf("push: the social delivery %T has no message", d)
+}
 
 // chatLine is a party's line: the social module delivers those, and the world a map's.
 func chatLine(p social.ChatLine) *clientv1.ChatMessage {

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"finga/internal/handler/transport"
-	"finga/internal/wire"
 )
 
 // A handler with only some of its two parts mounts only those, and the order handlers are listed in is the order of
@@ -45,12 +44,4 @@ func equal(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-// A server whose Hello could not be answered, for want of a section of the Welcome, does not start.
-func TestAServerWithNoWelcomeSectionDoesNotStart(t *testing.T) {
-	t.Parallel()
-	if _, err := transport.NewServer(nil, transport.ServerOptions{}, wire.NewWelcomes()); err == nil {
-		t.Fatal("a server with no section of the Welcome was built")
-	}
 }

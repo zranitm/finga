@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/application/pvp"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/players"
@@ -52,18 +54,18 @@ func (m *missing) heard() [][]kernel.MatchID {
 // A Welcome tells the matches that ended while the player was away, and marks them told only once it's written, every one it lists or counts, so a Welcome that never goes out leaves them for the next; with none, or a pvp module that can't say or hangs, it marks nothing, and the login goes on within 2 s.
 func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 	shown, older1, older2 := kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID()
-	shownDetails := "the pvp module's account of the matches"
+	shownDetails := pvp.Missed{Older: []kernel.MatchID{older1, older2}}
 	missed := model.MissedMatches{Told: []kernel.MatchID{shown, older1, older2}, Details: shownDetails}
 	for _, tt := range []struct {
 		name string
 		pvp  *missing
-		want string
+		want any
 		told []kernel.MatchID
 	}{
 		{"missed", &missing{missed: missed}, shownDetails, []kernel.MatchID{shown, older1, older2}},
-		{"none", &missing{}, "", nil},
-		{"unreadable", &missing{missed: missed, err: errors.New("the store is down")}, "", nil},
-		{"hung", &missing{missed: missed, hang: true}, "", nil},
+		{"none", &missing{}, nil, nil},
+		{"unreadable", &missing{missed: missed, err: errors.New("the store is down")}, nil, nil},
+		{"hung", &missing{missed: missed, hang: true}, nil, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -88,8 +90,8 @@ func TestAWelcomeTellsTheMatchesMissedWhileAwayOnceWritten(t *testing.T) {
 				if took := time.Since(start); took > 2*time.Second {
 					t.Fatalf("Welcome took %v; want 2 s at most", took)
 				}
-				if got, _ := w.Parts.Of[string](); w.MapID != "town" || got != tt.want {
-					t.Fatalf("Welcome on %q missed %+v; want %+v", w.MapID, got, tt.want)
+				if w.MapID != "town" || !reflect.DeepEqual(w.Pvp, tt.want) {
+					t.Fatalf("Welcome on %q missed %+v; want %+v", w.MapID, w.Pvp, tt.want)
 				}
 				synctest.Wait()
 				if got := tt.pvp.heard(); len(got) != 0 {

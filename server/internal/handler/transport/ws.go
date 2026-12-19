@@ -11,7 +11,6 @@ import (
 	"finga/internal/handler/protocol"
 	"finga/internal/outbox"
 	"finga/internal/players"
-	"finga/internal/wire"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 )
@@ -43,7 +42,6 @@ type Server struct {
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	receive      *Receiver
-	welcomes     *wire.Welcomes
 }
 
 // Connection is one socket's receiving side and its session: the state wsconn hands back to each callback.
@@ -52,16 +50,12 @@ type Connection struct {
 	session *players.Connection
 }
 
-// NewServer serves gw's connections: each message is routed as routes say, and each Welcome is built from welcomes; it fails if two routes take a message, or the Welcome has no section.
+// NewServer serves gw's connections: each message is routed as routes say; it fails if two routes take a message.
 func NewServer(
 	gw *players.Commands,
 	opts ServerOptions,
-	welcomes *wire.Welcomes,
 	routes ...Routes,
 ) (*Server, error) {
-	if err := welcomes.Complete(); err != nil {
-		return nil, err
-	}
 	receive, err := NewReceiver(
 		gw,
 		ReceiveOptions{
@@ -79,7 +73,7 @@ func NewServer(
 	if err != nil {
 		return nil, err
 	}
-	return &Server{gw: gw, subprotocols: protocol.Subprotocols(), opts: opts, welcomes: welcomes, receive: receive}, nil
+	return &Server{gw: gw, subprotocols: protocol.Subprotocols(), opts: opts, receive: receive}, nil
 }
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
@@ -98,7 +92,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := outbox.New(c, h.opts.Metrics, h.opts.Logger, h.welcomes)
+	out := outbox.New(c, h.opts.Metrics, h.opts.Logger)
 	s := h.gw.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }

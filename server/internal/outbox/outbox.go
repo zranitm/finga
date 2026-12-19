@@ -4,14 +4,12 @@ package outbox
 import (
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/players"
-	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
 
@@ -27,10 +25,9 @@ const pendingMax = 128
 
 // Outbox is one connection's writing side. No method blocks.
 type Outbox struct {
-	ws       wsconn.Conn
-	obs      Observer
-	log      *slog.Logger
-	welcomes *wire.Welcomes
+	ws  wsconn.Conn
+	obs Observer
+	log *slog.Logger
 
 	mu     sync.Mutex // each send and the end, one at a time, so nothing is queued after the end's Kicked
 	ending bool       // the first End, Kick or Close wins; nothing is sent after it
@@ -51,9 +48,9 @@ type held struct {
 	world bool
 }
 
-// New writes to ws and counts every message on obs; welcomes build the Welcome a join answers with, and every other push is a message its module already made.
-func New(ws wsconn.Conn, obs Observer, log *slog.Logger, welcomes *wire.Welcomes) *Outbox {
-	return &Outbox{ws: ws, obs: obs, log: log, welcomes: welcomes}
+// New writes to ws and counts every message on obs; what it is given to write is a message already made.
+func New(ws wsconn.Conn, obs Observer, log *slog.Logger) *Outbox {
+	return &Outbox{ws: ws, obs: obs, log: log}
 }
 
 // ID names the connection.
@@ -80,12 +77,12 @@ func (o *Outbox) Abort() {
 	o.holding, o.pending, o.rebase = false, nil, false
 }
 
-// Release sends the join's Welcome, then the held deliveries in order, and stops holding.
-func (o *Outbox) Release(mapID string, w model.Welcome) {
+// Release sends the join's Welcome, then the held deliveries in order, and stops holding; written runs once the Welcome is written to the socket, never if it isn't, and may be nil.
+func (o *Outbox) Release(mapID string, w *clientv1.Welcome, written func()) {
 	o.holdMu.Lock()
 	defer o.holdMu.Unlock()
 	o.mapID = mapID
-	o.Welcome(w)
+	o.Welcome(w, written)
 	for _, d := range o.pending {
 		o.emit(d)
 	}
@@ -100,7 +97,7 @@ func (o *Outbox) Deliver(d model.Delivery) { o.deliver(held{d, false}) }
 
 func (o *Outbox) deliver(h held) {
 	if !o.holdOrEmit(h) {
-		o.End(model.EndDeliveryBacklog)
+		o.Close(wsconn.CloseInternal, string(model.EndDeliveryBacklog))
 	}
 }
 
@@ -150,45 +147,27 @@ func (o *Outbox) push(d model.Delivery) {
 	}
 }
 
-// Welcome answers a Hello that joined, or follows a rejoin, which has no token.
-func (o *Outbox) Welcome(w model.Welcome) {
-	msg, err := o.welcomes.Of(w)
-	if err != nil {
-		o.log.Error("a Welcome could not be built", "conn", o.ws.ID(), "err", err)
-		o.End(model.EndWelcomeFailed)
-		return
-	}
+// Welcome sends a join's Welcome: a login's, which has a token, or a rejoin's, which has none; written runs once it is written to the socket, never if it isn't, and may be nil.
+func (o *Outbox) Welcome(w *clientv1.Welcome, written func()) {
 	kind := "login"
-	if w.Token == "" {
+	if w.GetToken() == "" {
 		kind = "rejoin"
 	}
-	o.obs.WelcomeSent(kind, proto.Size(msg))
-	o.send(wsconn.Message{Data: msg, Written: w.Written})
+	o.obs.WelcomeSent(kind, proto.Size(w))
+	o.send(wsconn.Message{Data: w, Written: written})
 }
 
-// End kicks with the protocol's reason where it has one; any other end closes as internal, and the client reconnects.
-func (o *Outbox) End(reason model.EndReason) {
+// Finish ends the connection: it sends last, if there is one, then closes with the code and reason; the first Finish, Close or backlog wins, and nothing is sent after it.
+func (o *Outbox) Finish(last proto.Message, code int, reason string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if !o.end() {
 		return
 	}
-	switch reason {
-	case model.EndLoggedInElsewhere:
-		o.kick(clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE)
-	case model.EndSessionExpired:
-		o.kick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
-	case model.EndServerRestart:
-		o.kick(clientv1.KickReason_KICK_REASON_SERVER_RESTART)
-	default:
-		o.ws.Close(wsconn.CloseInternal, string(reason))
+	if last != nil {
+		o.write(wsconn.Message{Data: last})
 	}
-}
-
-// kick sends Kicked, then closes with the reason's short name. Called with mu held.
-func (o *Outbox) kick(reason clientv1.KickReason) {
-	o.write(wsconn.Message{Data: &clientv1.Kicked{Reason: reason}})
-	o.ws.Close(wsconn.CloseKicked, strings.ToLower(strings.TrimPrefix(reason.String(), "KICK_REASON_")))
+	o.ws.Close(code, reason)
 }
 
 // end marks the connection ended and reports whether it was the first end. Called with mu held.
@@ -201,15 +180,6 @@ func (o *Outbox) end() (first bool) {
 // Reply answers a client message; reqID is empty when nobody waits for the answer.
 func (o *Outbox) Reply(reqID string, data proto.Message) {
 	o.send(wsconn.Message{ReqID: reqID, Data: data})
-}
-
-// Kick sends Kicked with the reason, then closes with the reason's short name, like logged_in_elsewhere.
-func (o *Outbox) Kick(reason clientv1.KickReason) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.end() {
-		o.kick(reason)
-	}
 }
 
 // Close closes the connection without a message.

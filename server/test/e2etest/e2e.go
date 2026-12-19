@@ -250,7 +250,6 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 		cfg.Item,
 		data,
 		repository.New(pool, queries),
-		nil,
 		item.Ports{Dice: item.SystemDice()},
 	)
 	if err != nil {

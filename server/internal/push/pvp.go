@@ -1,49 +1,52 @@
-// Package pvp turns what the pvp module tells a player into the client's messages.
-package pvp
+package push
 
 import (
+	"fmt"
+
+	"google.golang.org/protobuf/proto"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/wire"
+	"finga/internal/outbox"
 )
 
-// Push is the pvp module's Push.
-type Push struct{}
+// Pvp tells the player one of the pvp module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
+func Pvp(o *outbox.Outbox, event any) error {
+	msg, err := pvpMessage(event)
+	if err != nil {
+		return err
+	}
+	o.Deliver(model.Delivery{Event: msg})
+	return nil
+}
 
-var _ pvp.Push = Push{}
+func pvpMessage(event any) (proto.Message, error) {
+	d, ok := event.(pvp.Delivery)
+	if !ok {
+		return nil, fmt.Errorf("push: %T is no pvp delivery", event)
+	}
+	switch d := d.(type) {
+	case pvp.Queued:
+		return queued(d), nil
+	case pvp.Unqueued:
+		return unqueued(d), nil
+	case pvp.Offered:
+		return offered(d), nil
+	case pvp.OfferGone:
+		return offerGone(d), nil
+	case pvp.Ended:
+		return matchEnded(d), nil
+	case pvp.PiecesAdded:
+		return piecesAdded(d), nil
+	}
+	return nil, fmt.Errorf("push: the pvp delivery %T has no message", d)
+}
 
-// New is the pvp module's Push.
-func New() Push { return Push{} }
-
-// Queued is the player in a mode's queue, and who waits with them.
-func (Push) Queued(p pvp.Queued) any { return queued(p) }
-
-// Unqueued is the player out of the queue, and why.
-func (Push) Unqueued(p pvp.Unqueued) any { return unqueued(p) }
-
-// Offered is a match found for the player, and how long the offer stands.
-func (Push) Offered(p pvp.Offered) any { return offered(p) }
-
-// OfferGone is an offer that fell through, and why.
-func (Push) OfferGone(p pvp.OfferGone) any { return offerGone(p) }
-
-// Ended is a match over, with its result and the player's rating.
-func (Push) Ended(p pvp.Ended) any { return matchEnded(p) }
-
-// PiecesAdded is the pieces a match's end gave the player's account.
-func (Push) PiecesAdded(p pvp.PiecesAdded) any { return piecesAdded(p) }
-
-// Welcome registers the pvp module's part of the Welcome: the matches that ended while the player was away.
-func Welcome(ws *wire.Welcomes) {
-	ws.OptionalSection(func(_ model.Welcome, m pvp.Missed, out *clientv1.Welcome) {
-		out.MissedMatches, out.MissedMore = missedMatches(
-			m.Matches,
-		), int32(
-			len(m.Older),
-		) //nolint:gosec // a count of matches
-	})
+// welcomeMissed fills the Welcome's matches that ended while the player was away.
+func welcomeMissed(m pvp.Missed, out *clientv1.Welcome) {
+	out.MissedMatches, out.MissedMore = missedMatches(m.Matches), int32(len(m.Older)) //nolint:gosec // a count of matches
 }
 
 func queued(p pvp.Queued) *clientv1.PvpQueued {

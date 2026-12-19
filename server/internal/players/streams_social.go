@@ -8,6 +8,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	model "finga/internal/model/players"
+	"finga/internal/push"
 	"finga/pkg/panics"
 )
 
@@ -24,7 +25,7 @@ func (g *Streams) socialDelivered(ev model.SocialEvent) {
 		g.socialSubscribed()
 	case model.SocialDelivery:
 		if s := g.sessions.ByCharacter(ev.Character); s != nil {
-			s.DeliverSocial(ev.Delivery)
+			g.tell(s, ev.Delivery, push.Social)
 		}
 	}
 }

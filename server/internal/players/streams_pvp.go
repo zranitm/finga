@@ -6,6 +6,7 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
+	"finga/internal/push"
 	"finga/pkg/panics"
 )
 
@@ -20,7 +21,7 @@ func (g *Streams) pvpDelivered(ev model.PvpDelivery) {
 	if s == nil {
 		return
 	}
-	s.DeliverSocial(ev.Delivery)
+	g.tell(s, ev.Delivery, push.Pvp)
 	if !ev.Untold.IsZero() {
 		select {
 		case g.told <- ev:

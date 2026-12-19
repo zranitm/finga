@@ -17,11 +17,7 @@ import (
 	metricstransport "finga/internal/metrics/transport"
 	"finga/internal/players"
 	"finga/internal/process"
-	pushaccount "finga/internal/push/account"
-	pushitem "finga/internal/push/item"
-	pushpvp "finga/internal/push/pvp"
 	pushworld "finga/internal/push/world"
-	"finga/internal/wire"
 	"finga/pkg/ratelimit"
 	"finga/pkg/runner"
 	"finga/pkg/uuidv7"
@@ -139,11 +135,6 @@ func buildTransport(
 		handlersocial.Handler(mods.Social, sendFlow),
 		handlerworld.Handler(mods.World, errs),
 	}
-	welcomes := wire.NewWelcomes()
-	pushaccount.Welcome(welcomes)
-	pushitem.Welcome(welcomes)
-	pushpvp.Welcome(welcomes)
-	pushworld.Welcome(welcomes)
 	api := transport.MountREST(transport.RESTOptions{
 		Origins:  public.CORSOrigins,
 		Logger:   log,
@@ -165,7 +156,7 @@ func buildTransport(
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),
 		Entries:      entries,
-	}, welcomes, handlers.Routes()...)
+	}, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}

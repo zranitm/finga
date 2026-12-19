@@ -11,7 +11,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	pushpvp "finga/internal/push/pvp"
 	repository "finga/internal/repository/pvp"
 	"finga/pkg/dbx/dbxprom"
 )
@@ -38,7 +37,6 @@ func buildPvp(
 		p,
 		data,
 		repository.New(db, queries),
-		pushpvp.New(),
 		pvp.Ports{
 			World:      adapter.NewWorld(maps),
 			Social:     adapter.NewSocial(parties, rec),
