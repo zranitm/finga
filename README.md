@@ -242,9 +242,9 @@ Compose and the deploy run that one binary:
   identity taken from the connection, never from the message, and the module's
   result into the reply; the read loop only decodes, limits and routes. A module's
   events reach the player as the module's own types and its handler encodes them;
-  the players' connection flows tell the player what happened through an `Outbox`
-  port (Welcome, the pushes, and why the session ends), which the transport puts
-  in protocol messages and close codes. Players join through the world, whose
+  the players' connection flows tell the player what happened through the
+  connection's outbox (`internal/outbox`: the Welcome, the pushes, and why the
+  session ends), which puts it in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a
   full queue closes it), every socket stays open and each player is joined again.
   The transport's error table (`internal/handler/transport`) turns the kernel

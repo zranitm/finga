@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/time/rate"
 
+	"finga/internal/outbox"
 	"finga/internal/players"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
@@ -69,7 +70,7 @@ func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...Routes) (*
 
 // Inbox is one connection's receiving side: Hello first, the rate limits, and two queues, each run in order on its own goroutine: commands, and actions, which a command waiting on a module never holds.
 type Inbox struct {
-	out        *Outbox
+	out        *outbox.Outbox
 	session    *players.Connection
 	helloTimer *time.Timer
 
@@ -90,7 +91,7 @@ type Inbox struct {
 }
 
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
-func (h *Receiver) Open(out *Outbox, s *players.Connection) *Inbox {
+func (h *Receiver) Open(out *outbox.Outbox, s *players.Connection) *Inbox {
 	in := &Inbox{
 		out:      out,
 		session:  s,
@@ -183,7 +184,7 @@ func (in *Inbox) allow(l Limit, now time.Time) bool {
 func (in *Inbox) Session() *players.Connection { return in.session }
 
 // Out is the connection's outbox, for the replies and the kicks a handler chooses.
-func (in *Inbox) Out() *Outbox { return in.out }
+func (in *Inbox) Out() *outbox.Outbox { return in.out }
 
 // HelloAnswered tells the actions waiting on the Hello that it is answered, and whether it joined; a Hello's handler calls it once, as it returns.
 func (in *Inbox) HelloAnswered(joined bool) {

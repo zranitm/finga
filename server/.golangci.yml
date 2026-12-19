@@ -49,6 +49,8 @@ linters:
               desc: test support; only tests import it
             - pkg: finga/internal/application/world/worldtest
               desc: test support; only tests import it
+            - pkg: finga/internal/outbox/outboxtest
+              desc: test support; only tests import it
             - pkg: finga/test/e2etest
               desc: test support; only tests import it
         # The shared kernel: code several modules run, below every module and never sent between them.
@@ -250,6 +252,21 @@ linters:
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
+        # One connection's sending side sits below the players and the transport, which share it: it imports neither, nor a handler, nor a push package.
+        outbox-below:
+          files: ["**/internal/outbox/**", "!$test"]
+          deny:
+            - pkg: finga/internal/players
+              desc: the outbox is written to by the players, never the reverse
+            - pkg: finga/internal/push
+              desc: the outbox sends what a module's push made; it imports no push package
+            - pkg: finga/internal/handler
+              desc: the transport and the handlers write through the outbox, never the reverse
+        outbox-private:
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**"]
+          deny:
+            - pkg: finga/internal/outbox
+              desc: only the players, the transport and the handlers write to a connection
         players-private:
           files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/players/**", "!**/internal/model/players/**"]
           deny:

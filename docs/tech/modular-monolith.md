@@ -33,6 +33,7 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
+- `internal/outbox`: one connection's sending side, which the transport makes when it accepts a socket and the players hold: the socket's writer, which ends the connection once and answers each Hello with its Welcome, and the hold that keeps a join's deliveries back until that Welcome is out;
 - `internal/players`, with `internal/model/players` and `internal/adapter/players`: the players connected to this server, beside the transport. They hold the registry of their connections, the Hello's join, the Welcome, kicks, the session check, the drain and the follow of the modules' streams, and call every other module through their adapters. The transport and the handlers call them; no application, model or other adapter imports them, and they import no handler;
 - `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `cmd/finga` runs it.
 
@@ -76,7 +77,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 
 `internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server, its inbox (the read loop, the rate limits, the command and action queues) and its outbox. Each `handler/<module>` holds its own routes and responses:
 
-- a file's prefix names its protocol: `ws*.go` is the WebSocket (a handler's messages and routes in `ws.go`; the transport's inbox and outbox are `ws_inbox.go` and `ws_outbox.go`), `http_*.go` the REST routes, their bodies and the admin routes;
+- a file's prefix names its protocol: `ws*.go` is the WebSocket (a handler's messages and routes in `ws.go`; the transport's inbox is `ws_inbox.go`, and the connection's outbox is its own package), `http_*.go` the REST routes, their bodies and the admin routes;
 - **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
 - a handler calls its own module's facade through a narrow port, and turns the facade's types into the response; the push is not its work (Pushes, below).
 

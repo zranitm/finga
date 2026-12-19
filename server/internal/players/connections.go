@@ -13,19 +13,12 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
+	"finga/internal/outbox"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"
 )
 
 // Ports fail with a failure.ServiceError.
-
-// Outbox is how the server reaches one player; the handler picks the wire format. No method blocks.
-type Outbox interface {
-	Welcome(w model.Welcome)
-	Deliver(d model.Delivery)
-	// End ends the player's session; the first End wins.
-	End(reason model.EndReason)
-}
 
 // ConnectionsWorld is the world module as joins use it.
 type ConnectionsWorld interface {
@@ -122,8 +115,8 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 func (r *Connections) Node() string { return r.opts.Node }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
-func (r *Connections) Open(connID string, o Outbox) *Connection {
-	s := &Connection{connID: connID, outbox: o, out: out{outbox: o}, social: semaphore.NewWeighted(1)}
+func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
+	s := &Connection{connID: connID, outbox: o, social: semaphore.NewWeighted(1)}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()
 	r.byConn[connID] = s
