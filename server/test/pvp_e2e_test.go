@@ -183,7 +183,7 @@ func TestAPartyOfTwoMeetsBotsIn3v3(t *testing.T) {
 		ls, ids = append(ls, e2etest.NewLooter(p, snap)), append(ids, id)
 	}
 	lead, mate := ls[0], ls[1]
-	if r := lead.Command(t, "inv", &clientv1.PartyInvite{CharacterId: mate.ID}); !r.GetOk() {
+	if r := lead.Invite(t, "inv", mate.ID); !r.GetOk() {
 		t.Fatalf("invite: %+v", r)
 	}
 	inv := e2etest.Take(t, mate, "PartyInvited", &mate.Invites, 5*time.Second, nil)

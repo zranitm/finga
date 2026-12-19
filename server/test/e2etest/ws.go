@@ -245,25 +245,37 @@ func (p *Player) Expect(msgType string) wsconn.Message {
 // Gather waits for one message of each type, in any order, for up to 15 s of the world's ticks, and passes over the rest: a command's Response and the push its change makes come from different goroutines and race.
 func (p *Player) Gather(types ...string) map[string]wsconn.Message {
 	p.t.Helper()
-	return gather(p.t, p.Await, types)
+	return gather(p.t, p.Await, byType, types)
 }
 
-// gather is Gather over the await of whoever reads: a looter's, which observes each message, or a player's.
+// GatherBy is Gather by what key makes of each message: the name it counts for, or "" for none, so a message of the right type that is another command's (a feat's PiecesAdded) is passed over.
+func (p *Player) GatherBy(key func(wsconn.Message) string, names ...string) map[string]wsconn.Message {
+	p.t.Helper()
+	return gather(p.t, p.Await, key, names)
+}
+
+// byType names a message by its type.
+func byType(m wsconn.Message) string { return m.Type }
+
+// gather is what Gather and GatherBy do over the await of whoever reads, a looter's, which observes each message, or a player's: one message for each of names, as key names them, in any order.
 func gather(
 	t *testing.T,
 	await func(time.Duration, func(wsconn.Message) bool) bool,
-	types []string,
+	key func(wsconn.Message) string,
+	names []string,
 ) map[string]wsconn.Message {
 	t.Helper()
 	got := map[string]wsconn.Message{}
 	await(15*time.Second, func(m wsconn.Message) bool {
-		if _, seen := got[m.Type]; !seen && slices.Contains(types, m.Type) {
-			got[m.Type] = m
+		if name := key(m); slices.Contains(names, name) {
+			if _, seen := got[name]; !seen {
+				got[name] = m
+			}
 		}
-		return len(got) == len(types)
+		return len(got) == len(names)
 	})
-	if len(got) != len(types) {
-		t.Fatalf("got %d of %v within 15 s", len(got), types)
+	if len(got) != len(names) {
+		t.Fatalf("got %d of %v within 15 s", len(got), names)
 	}
 	return got
 }

@@ -174,3 +174,25 @@ func TestALoottersGatherObservesWhatItReads(t *testing.T) {
 		)
 	}
 }
+
+// GatherBy counts a message by the name its key gives, and passes over one the key gives none: a feat's PiecesAdded, which comes ahead of the add's own.
+func TestGatherByPassesOverTheMessageNotAsked(t *testing.T) {
+	t.Parallel()
+	piece := func(id string) wsconn.Message {
+		return wsconn.Message{
+			Type: "PiecesAdded",
+			Data: &clientv1.PiecesAdded{Pieces: []*clientv1.AddedPiece{{Id: id}}},
+		}
+	}
+	p := fed(t, 5000, []wsconn.Message{piece("veteran_plate"), reply("w-1"), piece("knight_plate")}).Player
+	got := p.GatherBy(func(m wsconn.Message) string {
+		if pa, ok := m.Data.(*clientv1.PiecesAdded); ok && pa.Pieces[0].GetId() != "knight_plate" {
+			return ""
+		}
+		return m.Type
+	}, "Response", "PiecesAdded")
+	if got["PiecesAdded"].Data.(*clientv1.PiecesAdded).Pieces[0].GetId() != "knight_plate" ||
+		got["Response"].ReqID != "w-1" {
+		t.Fatalf("gathered %+v; want the knight plate's piece and the response", got)
+	}
+}

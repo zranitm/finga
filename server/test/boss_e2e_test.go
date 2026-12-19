@@ -111,7 +111,7 @@ func TestFieldBoss(t *testing.T) {
 	ann, ben, cal := ls[0], ls[1], ls[2]
 	deeToken, deeID := s.CreateCharacter(t, "dee", "Dee", "warrior")
 	s.Place(t, deeID, "willowmere", gamedata.Point{X: sp.Boss.X - 30, Z: sp.Boss.Z}, 144, 0) // 30 m west of the boss
-	if r := ann.Command(t, "inv-1", &clientv1.PartyInvite{CharacterId: ben.ID}); !r.GetOk() {
+	if r := ann.Invite(t, "inv-1", ben.ID); !r.GetOk() {
 		t.Fatalf("invite: %+v", r)
 	}
 	inv := e2etest.Take(t, ben, "PartyInvited", &ben.Invites, 5*time.Second, nil)

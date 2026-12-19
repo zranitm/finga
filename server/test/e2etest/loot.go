@@ -187,7 +187,7 @@ func (l *Looter) Expect(msgType string) wsconn.Message {
 // Gather is Player's, observing every message read on the way, as the looter's Await does.
 func (l *Looter) Gather(types ...string) map[string]wsconn.Message {
 	l.t.Helper()
-	return gather(l.t, l.Await, types)
+	return gather(l.t, l.Await, byType, types)
 }
 
 // Until reads until pick finds (and consumes) what it wants, asking after every message; it gives up once d of the world's ticks pass, or when no frame comes for Stalled.
