@@ -43,16 +43,3 @@ func TestWrapNamesWhatTheUseCasesActOn(t *testing.T) {
 		t.Fatal("wrap(nil) is not nil")
 	}
 }
-
-// A class the game data lacks is the world's own fault, so internal, though character's Create refuses with the same rule.
-func TestAWorldMissingAClassIsInternal(t *testing.T) {
-	if err := worldErr(kernel.ErrClassUnavailable); !errors.Is(err, kernel.ErrInternal) {
-		t.Fatalf("the world's class_unavailable is %v", err)
-	}
-	if err := wrap(kernel.ErrClassUnavailable); errors.Is(err, kernel.ErrInternal) {
-		t.Fatalf("character's class_unavailable is %v", err)
-	}
-	if err := worldErr(kernel.ErrNotEnoughEnergy); errors.Is(err, kernel.ErrInternal) {
-		t.Fatalf("another world rule is %v", err)
-	}
-}

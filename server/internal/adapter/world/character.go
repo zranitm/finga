@@ -29,7 +29,7 @@ func NewSaver(c CharacterModule) Saver { return Saver{c: c} }
 
 // SaveCheckpoint saves position, HP, energy, the whole progression, the whole quest log, the skills' timers and the waypoints found.
 func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
-	return s.c.SaveCheckpoint(ctx, character.Checkpoint{
+	return fromCharacter(s.c.SaveCheckpoint(ctx, character.Checkpoint{
 		ID:            cp.ID,
 		Class:         cp.Class,
 		MapID:         cp.MapID,
@@ -53,7 +53,15 @@ func (s Saver) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 		Timers:             timersOf(cp.Timers),
 		Waypoints:          waypointsOf(cp.Waypoints),
 		Explored:           exploredOf(cp.Explored),
-	})
+	}))
+}
+
+// fromCharacter is a failure of the character module as the world's own: a class the game data lacks is the world's fault, so internal.
+func fromCharacter(err error) error {
+	if errors.Is(err, kernel.ErrClassUnavailable) {
+		return kernel.Internally(err)
+	}
+	return err
 }
 
 // Retryable is a failure the character module may yet get past, such as its database restarting. Only a transient one: any other failure is not known to clear, so the world retries it for a limited time (unexplainedFor) and then drops the save.
@@ -133,7 +141,7 @@ func (l Characters) Load(
 ) (model.Character, error) {
 	loaded, err := l.c.Load(ctx, id, account)
 	if err != nil {
-		return model.Character{}, err
+		return model.Character{}, fromCharacter(err)
 	}
 	ch := loaded.Character
 	log, err := logOf(loaded.Quests)
@@ -193,7 +201,7 @@ func (l Characters) Explored(
 	place string,
 ) (model.ExploredRecord, bool, error) {
 	e, found, err := l.c.Explored(ctx, id, place)
-	return model.ExploredRecord(e), found, err
+	return model.ExploredRecord(e), found, fromCharacter(err)
 }
 
 // waypointsFrom is the waypoints found as loaded.

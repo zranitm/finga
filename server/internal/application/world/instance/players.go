@@ -121,7 +121,7 @@ func (i *Instance) add(j *joinMsg) {
 	}
 	class, ok := i.data.Class(j.player.Class)
 	if !ok {
-		j.done <- kernel.ErrClassUnavailable
+		j.done <- kernel.Internally(kernel.ErrClassUnavailable)
 		return
 	}
 	if j.player.Quests == nil {

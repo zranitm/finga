@@ -2,6 +2,7 @@ package instance_test
 
 import (
 	"context"
+	"errors"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -219,6 +220,20 @@ func TestAMapHoldsItsMobsBeforeItsFirstTick(t *testing.T) {
 		s := join(t, inst, warriorAt(nextToSlime))
 		if snap, ok := s.All()[0].(model.Snapshot); !ok || len(snap.Mobs) != 1 {
 			t.Fatalf("first event %+v, want a snapshot with the one mob", s.All()[0])
+		}
+	})
+}
+
+// A player whose class the game data lacks cannot join, and the failure is the world's own, so internal.
+func TestAPlayerOfAClassTheDataLacksCannotJoin(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		inst, stop := worldtest.RunMap(t, worldtest.LoadData(t), arena(t, 2*time.Second), nil, worldtest.Options{})
+		defer stop()
+		p := warriorAt(nextToSlime)
+		p.Class = "ghost"
+		err := inst.Join(context.Background(), p, &worldtest.Sink{})
+		if !errors.Is(err, kernel.ErrInternal) || !errors.Is(err, kernel.ErrClassUnavailable) {
+			t.Fatalf("join failed %v, want internal with the cause kept", err)
 		}
 	})
 }

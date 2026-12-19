@@ -118,7 +118,7 @@ func (w *World) join(
 	}
 	class, ok := w.data.Class(c.Class)
 	if !ok {
-		return model.View{}, kernel.ErrClassUnavailable
+		return model.View{}, kernel.Internally(kernel.ErrClassUnavailable)
 	}
 	now := time.Now()
 	stats := instance.StatsOf(
