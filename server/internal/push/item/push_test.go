@@ -8,7 +8,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
-	model "finga/internal/model/account"
+	model "finga/internal/model/players"
 	"finga/pkg/copytest"
 )
 

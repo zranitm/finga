@@ -33,6 +33,7 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
+- `internal/players`, with `internal/model/players` and `internal/adapter/players`: the players connected to this server, on the protocol side beside the transport. They hold the registry of their connections, the Hello's join, the Welcome, kicks, the session check, the drain and the follow of the modules' streams, and call every other module through their adapters. The transport and the handlers call them; no application, model or other adapter imports them, and they import no handler;
 - `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `cmd/finga` runs it.
 
 Only a module's own layers and the wiring import below its facade; depguard holds that.
@@ -55,7 +56,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
   5. pvp, which calls world, social, character and item;
   6. the transport, over all of them.
 
-  Account's connection flows (the join, the Welcome, the registry of live connections and the push routing) call every other module's facade, and no module calls account back, so there is no cycle; the rule tests keep the graph acyclic.
+  The players' connection flows (the join, the Welcome, the registry of live connections and the push routing) call every other module's facade through their adapters, and no module calls the players, so there is no cycle; the rule tests keep the graph acyclic.
 
 ### Tracing and metrics at the edges
 
@@ -69,7 +70,7 @@ The facade methods are plain methods; what a call to a module costs and how it e
 
 ### Adapters
 
-A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (account, character, pvp and world have them; item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. The wiring builds each adapter and hands it to the module as the interface the module defines (`character.Ports.Starter`, `world.Ports`, pvp's `WorldFeed` and `SocialFeed`), so no application imports an adapter, and `dependencies` shows who adapts what to whom.
+A consumer keeps its ports with its use cases and serves them with adapters over the other modules' facades, in `internal/adapter/<module>` (players, character, pvp and world have them; account, item and social are only called). An adapter reads a failure as the kernel's own: `transient.ErrUnavailable` is the kind a caller retries, a rule is final. The wiring builds each adapter and hands it to the module as the interface the module defines (`character.Ports.Starter`, `world.Ports`, pvp's `WorldFeed` and `SocialFeed`), so no application imports an adapter, and `dependencies` shows who adapts what to whom.
 
 ### The transport
 
@@ -79,7 +80,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 - **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
 - a handler calls its own module's facade through a narrow port, and turns the facade's types into the response; the push is not its work (Pushes, below).
 
-Hello is account's: it joins the player and answers with the Welcome, which each module's push package fills in its own section of (`wire.Welcomes`, which the transport is given). Ping stays in the transport.
+Hello is the players': it joins the player and answers with the Welcome, which each module's push package fills in its own section of (`wire.Welcomes`, which the transport is given). Ping stays in the transport.
 
 ### Pushes
 
@@ -244,7 +245,7 @@ social: {...}
 4. **Panics are recovered at the edges** and **spans and metrics are taken there too**, so one module's bug fails a request or a command, not the game, and traces and the dashboard keep their detail.
 5. **A failed goroutine fails what it owns:** a call, a connection, or a task. Restartable tasks restart with backoff. Vital ones (world's map loops, persistence and `itemcalls` workers) drain and exit the process. No bare `go`.
 6. **The admin API is pinned off in prod,** and CI checks the rendered prod config.
-7. **The gateway is account's:** a player's connection is the player's login, and account is the one module the others never call, so the code that calls every other facade on a Hello sits there without a cycle.
+7. **The players are their own package:** a player's connection is the player's login, and nothing calls the players, so the code that calls every other facade on a Hello sits there without a cycle.
 8. **Handlers are by module over a shared transport,** registered and never imported; they take what comes in and build the responses, and the push packages build what the server pushes.
 
 ## 12. Alternatives considered

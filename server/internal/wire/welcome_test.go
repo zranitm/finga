@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	clientv1 "finga/api/gen/client/v1"
-	model "finga/internal/model/account"
+	model "finga/internal/model/players"
 )
 
 // A server with no section of the Welcome could not answer a Hello, so it does not start.

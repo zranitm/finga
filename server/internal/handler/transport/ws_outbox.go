@@ -7,12 +7,11 @@ import (
 	"sync"
 	"time"
 
-	application "finga/internal/application/account"
-
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
-	model "finga/internal/model/account"
+	model "finga/internal/model/players"
+	"finga/internal/players"
 	"finga/internal/wire"
 	"finga/pkg/wsconn"
 )
@@ -32,7 +31,7 @@ type Observer interface {
 	SlowConsumer()
 }
 
-// Outbox is one connection's writing side: the application.Outbox the server reaches the player through.
+// Outbox is one connection's writing side: the players.Outbox the server reaches the player through.
 type Outbox struct {
 	ws       wsconn.Conn
 	obs      Observer
@@ -43,7 +42,7 @@ type Outbox struct {
 	ending bool       // the first End, Kick or Close wins; nothing is sent after it
 }
 
-var _ application.Outbox = (*Outbox)(nil)
+var _ players.Outbox = (*Outbox)(nil)
 
 // NewOutbox writes to ws and counts every message on obs; welcomes build the Welcome a join answers with, and every other push is a message its module already made.
 func NewOutbox(ws wsconn.Conn, obs Observer, log *slog.Logger, welcomes *wire.Welcomes) *Outbox {

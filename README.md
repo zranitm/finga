@@ -242,7 +242,7 @@ Compose and the deploy run that one binary:
   identity taken from the connection, never from the message, and the module's
   result into the reply; the read loop only decodes, limits and routes. A module's
   events reach the player as the module's own types and its handler encodes them;
-  the account's connection flows tell the player what happened through an `Outbox`
+  the players' connection flows tell the player what happened through an `Outbox`
   port (Welcome, the pushes, and why the session ends), which the transport puts
   in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a
@@ -259,12 +259,13 @@ Compose and the deploy run that one binary:
   every code itself, and one it doesn't know shows its number. On SIGTERM the
   server turns unready, tells every connection to reconnect (Kicked
   `server_restart`), then stops.
-- **`account`** holds accounts and sessions, and, as the one module nothing calls,
-  the connection flows over the others: the Hello's join, the Welcome, the
-  registry of live connections, the routing of the modules' streams to them, the
-  session check and the drain. It checks tokens through its own session ports,
-  served by its adapter over the module, and the module's sessions stream tells it
-  which connections to close when a session ends.
+- **`account`** holds accounts and sessions. Its sessions stream tells the
+  players which connections to close when a session ends.
+- **`players`** (`internal/players`) are the players connected to this server,
+  and the one code nothing calls, so it can call the modules over their adapters:
+  the Hello's join, the Welcome, the registry of live connections, the routing of
+  the modules' streams to them, the session check and the drain. It checks tokens
+  through its own session ports, served by its adapter over the account module.
 - **`character`** holds the characters: REST lists and creates them through
   it, and the world loads them on join and saves checkpoints and level-ups
   to it. A new character's starter items are granted through the item

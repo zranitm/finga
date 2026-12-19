@@ -1,13 +1,13 @@
 package transport_test
 
 import (
-	application "finga/internal/application/account"
 	haccount "finga/internal/handler/account"
 	hitem "finga/internal/handler/item"
 	hpvp "finga/internal/handler/pvp"
 	hsocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	hworld "finga/internal/handler/world"
+	"finga/internal/players"
 	pushaccount "finga/internal/push/account"
 	pushitem "finga/internal/push/item"
 	pushpvp "finga/internal/push/pvp"
@@ -26,7 +26,7 @@ func allWelcomes() *wire.Welcomes {
 }
 
 // newServer is the WebSocket server over every module's routes and Welcome sections, as the wiring builds it.
-func newServer(gw *application.Commands, m deps, opts transport.ServerOptions) *transport.Server {
+func newServer(gw *players.Commands, m deps, opts transport.ServerOptions) *transport.Server {
 	opts.Entries = entries
 	opts.Errors = shared()
 	srv, err := transport.NewServer(

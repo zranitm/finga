@@ -1,0 +1,94 @@
+package players
+
+import (
+	"context"
+	"log/slog"
+
+	"finga/internal/application/social"
+	"finga/internal/model/kernel"
+	model "finga/internal/model/players"
+	"finga/pkg/hub"
+	"finga/pkg/panics"
+)
+
+// SocialModule is the social module as the server calls it.
+type SocialModule interface {
+	Online(ctx context.Context, p social.Presence) error
+	Offline(ctx context.Context, id kernel.CharacterID, conn string) error
+	Chat(ctx context.Context, l social.Line) (social.Message, error)
+	Subscribe(node string) *hub.Sub[social.Told]
+	NodeLeft(node string)
+}
+
+// Social is the application's Social over the social module.
+type Social struct {
+	s      SocialModule
+	log    *slog.Logger
+	panics *panics.Recorder
+}
+
+// NewSocial adapts the social module; log hears the stream's breaks, and rec a panic handling it.
+func NewSocial(s SocialModule, log *slog.Logger, rec *panics.Recorder) Social {
+	return Social{s: s, log: log, panics: rec}
+}
+
+// Online registers a player connected to this node through conn, behind the world's join of sequence joinSeq; where they are and how they fare is the world's to report.
+func (s Social) Online(
+	ctx context.Context,
+	node, conn string,
+	joinSeq uint64,
+	id kernel.CharacterID,
+	name string,
+) error {
+	return wrap(s.s.Online(ctx, social.Presence{ID: id, Name: name, Node: node, Connection: conn, JoinSeq: joinSeq}))
+}
+
+// Offline tells the module the player's connection conn closed.
+func (s Social) Offline(ctx context.Context, character kernel.CharacterID, conn string) error {
+	return wrap(s.s.Offline(ctx, character, conn))
+}
+
+// chatChannels maps the server's channels to the module's; it refuses anything else, as no channel.
+var chatChannels = map[model.ChatChannel]social.Channel{
+	model.ChatMap:   social.ChannelMap,
+	model.ChatParty: social.ChannelParty,
+}
+
+// Chat cleans and limits a line.
+func (s Social) Chat(
+	ctx context.Context,
+	sender model.Player,
+	channel model.ChatChannel,
+	text string,
+) (model.ChatLine, error) {
+	msg, err := s.s.Chat(
+		ctx,
+		social.Line{From: sender.ID, FromName: sender.Name, Channel: chatChannels[channel], Text: text},
+	)
+	if err != nil {
+		return model.ChatLine{}, wrap(err)
+	}
+	line := model.ChatLine{Channel: model.ChatParty, Text: msg.Text}
+	if msg.Channel == social.ChannelMap {
+		line.Channel = model.ChatMap
+	}
+	return line, nil
+}
+
+// FollowDeliveries follows this node's party and chat stream until ctx ends; after a break the module sweeps the server's players unless it subscribes again within its grace, which re-registers them.
+func (s Social) FollowDeliveries(ctx context.Context, node string, deliver func(model.SocialEvent)) {
+	hub.Follow(ctx, func() *hub.Sub[social.Told] { return s.s.Subscribe(node) }, func(context.Context) error {
+		deliver(model.SocialSubscribed{})
+		return nil
+	}, func(d social.Told) {
+		deliver(socialEvent(d))
+	}, hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) {
+		s.s.NodeLeft(node)
+		s.log.WarnContext(ctx, "social stream broke; subscribing again", "err", err)
+	}})
+}
+
+// socialEvent is one delivery as the connection flows route it: to the player it names, as the module sent it.
+func socialEvent(d social.Told) model.SocialEvent {
+	return model.SocialDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}}
+}

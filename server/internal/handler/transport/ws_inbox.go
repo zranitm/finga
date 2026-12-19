@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/time/rate"
 
-	application "finga/internal/application/account"
+	"finga/internal/players"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 	"finga/pkg/wsrouter"
@@ -43,7 +43,7 @@ type ReceiveOptions struct {
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.
 type Receiver struct {
-	gw       *application.Commands
+	gw       *players.Commands
 	opts     ReceiveOptions
 	router   *wsrouter.Router[*Inbox]
 	failures *rate.Sometimes
@@ -54,7 +54,7 @@ type Receiver struct {
 }
 
 // NewReceiver routes messages to gw's use cases as routes register them, and fails if two routes take one message.
-func NewReceiver(gw *application.Commands, opts ReceiveOptions, routes ...Routes) (*Receiver, error) {
+func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...Routes) (*Receiver, error) {
 	h := &Receiver{
 		gw:       gw,
 		opts:     opts,
@@ -70,7 +70,7 @@ func NewReceiver(gw *application.Commands, opts ReceiveOptions, routes ...Routes
 // Inbox is one connection's receiving side: Hello first, the rate limits, and two queues, each run in order on its own goroutine: commands, and actions, which a command waiting on a module never holds.
 type Inbox struct {
 	out        *Outbox
-	session    *application.Connection
+	session    *players.Connection
 	helloTimer *time.Timer
 
 	// Owned by the read loop.
@@ -90,7 +90,7 @@ type Inbox struct {
 }
 
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
-func (h *Receiver) Open(out *Outbox, s *application.Connection) *Inbox {
+func (h *Receiver) Open(out *Outbox, s *players.Connection) *Inbox {
 	in := &Inbox{
 		out:      out,
 		session:  s,
@@ -180,7 +180,7 @@ func (in *Inbox) allow(l Limit, now time.Time) bool {
 }
 
 // Session is the application's session of the connection, which a handler passes to the use cases.
-func (in *Inbox) Session() *application.Connection { return in.session }
+func (in *Inbox) Session() *players.Connection { return in.session }
 
 // Out is the connection's outbox, for the replies and the kicks a handler chooses.
 func (in *Inbox) Out() *Outbox { return in.out }

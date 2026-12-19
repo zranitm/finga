@@ -8,8 +8,8 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 
-	application "finga/internal/application/account"
 	"finga/internal/handler/protocol"
+	"finga/internal/players"
 	"finga/internal/wire"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
@@ -38,7 +38,7 @@ type ServerOptions struct {
 
 // Server serves /ws.
 type Server struct {
-	gw           *application.Commands
+	gw           *players.Commands
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	receive      *Receiver
@@ -48,12 +48,12 @@ type Server struct {
 // Connection is one socket's receiving side and its session: the state wsconn hands back to each callback.
 type Connection struct {
 	in      *Inbox
-	session *application.Connection
+	session *players.Connection
 }
 
 // NewServer serves gw's connections: each message is routed as routes say, and each Welcome is built from welcomes; it fails if two routes take a message, or the Welcome has no section.
 func NewServer(
-	gw *application.Commands,
+	gw *players.Commands,
 	opts ServerOptions,
 	welcomes *wire.Welcomes,
 	routes ...Routes,

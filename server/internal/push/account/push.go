@@ -3,7 +3,7 @@ package account
 
 import (
 	clientv1 "finga/api/gen/client/v1"
-	model "finga/internal/model/account"
+	model "finga/internal/model/players"
 	"finga/internal/wire"
 )
 

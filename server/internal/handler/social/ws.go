@@ -4,11 +4,11 @@ import (
 	"context"
 
 	clientv1 "finga/api/gen/client/v1"
-	application "finga/internal/application/account"
 	"finga/internal/application/social"
 	"finga/internal/handler/transport"
-	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
+	model "finga/internal/model/players"
+	"finga/internal/players"
 )
 
 // Social is the social module as the client's party messages call it.
@@ -22,7 +22,7 @@ type Social interface {
 
 // Chat cleans a line through the social module and hands a map line to the world, which takes two modules, so the account's flow does it.
 type Chat interface {
-	Chat(ctx context.Context, s *application.Connection, channel model.ChatChannel, text string) error
+	Chat(ctx context.Context, s *players.Connection, channel model.ChatChannel, text string) error
 }
 
 // ws is the module's client messages: client to server.

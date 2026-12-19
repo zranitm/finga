@@ -28,6 +28,7 @@ var rules = []rule{
 		deny: []string{
 			"finga/internal/application",
 			"finga/internal/model/account",
+			"finga/internal/model/players",
 			"finga/internal/model/character",
 			"finga/internal/model/item",
 			"finga/internal/model/pvp",
