@@ -77,21 +77,10 @@ func buildTransport(
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
-	guard, world, social, items := adapter.NewGuard(
-		mods.Account,
-	), adapter.NewWorld(
-		mods.World,
-		log,
-		rec,
-	), adapter.NewSocial(
-		mods.Social,
-		log,
-		rec,
-	), adapter.NewItems(
-		mods.Item,
-		log,
-		rec,
-	)
+	guard := adapter.NewGuard(mods.Account)
+	world := adapter.NewWorld(mods.World, log, rec)
+	social := adapter.NewSocial(mods.Social, log, rec)
+	items := adapter.NewItems(mods.Item, log, rec)
 	matches := adapter.NewPvp(mods.Pvp, log, rec)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
