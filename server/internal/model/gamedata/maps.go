@@ -29,9 +29,7 @@ const (
 )
 
 // Point is a spot on a map: x east and z north, in metres. What stands there stands on the ground under it.
-type Point struct {
-	X, Z float64
-}
+type Point = nav.Point
 
 // Portal is a circle leading to a named portal on another map; a character arriving through it stands at its centre.
 type Portal struct {
@@ -151,11 +149,8 @@ func (m *Map) AreaAt(x, z float64) int {
 	return m.AreaGrid.Holding(x, z)
 }
 
-// TownAt reports whether (x, z) is safe from harm: in a region's town areas.
-func (m *Map) TownAt(x, z float64) bool { return m.TownAreaAt(x, z) }
-
-// TownAreaAt reports whether (x, z) lies in one of a region's town areas, whose line its mobs never cross.
-func (m *Map) TownAreaAt(x, z float64) bool {
+// TownAt reports whether (x, z) lies in one of a region's town areas: safe from harm, and a line its mobs never cross.
+func (m *Map) TownAt(x, z float64) bool {
 	a := m.AreaAt(x, z)
 	return a >= 0 && m.Areas[a].Kind == Town
 }
@@ -186,7 +181,7 @@ func (d *Data) Waypoint(id string) (*Map, Waypoint, bool) {
 }
 
 // GetUp is where one who died at (x, z) on m gets up and the way they face: beside a region's nearest waypoint in a straight line, found or not, its towns each holding one.
-func (d *Data) GetUp(m *Map, x, z float64) (Point, float64) {
+func (m *Map) GetUp(x, z float64) (Point, float64) {
 	at, yaw, best := m.PlayerSpawn, m.SpawnYaw, math.Inf(1)
 	for _, w := range m.Waypoints {
 		if far := math.Hypot(w.At.X-x, w.At.Z-z); far < best {

@@ -42,7 +42,7 @@ func (l *Looter) Step(w *Walk, to gamedata.Point) error {
 		m.Grid(),
 		data.Movement().Radius,
 		at,
-		nav.Point{X: to.X, Z: to.Z},
+		to,
 		l.worldTime(),
 		stalled,
 	)

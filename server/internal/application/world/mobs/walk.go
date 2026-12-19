@@ -92,7 +92,7 @@ func (a *Arena) push(mb *mob, dx, dz float64, g sim.Geometry) sim.State {
 }
 
 // inTown reports whether at lies in one of the region's town areas, which no mob enters.
-func (a *Arena) inTown(at nav.Point) bool { return a.m.TownAreaAt(at.X, at.Z) }
+func (a *Arena) inTown(at nav.Point) bool { return a.m.TownAt(at.X, at.Z) }
 
 // pathTo is the way from mb to to within leash, round the cell it last stalled at, ending on to itself; nil if there's none.
 func (a *Arena) pathTo(mb *mob, to nav.Point, leash float64) []nav.Point {

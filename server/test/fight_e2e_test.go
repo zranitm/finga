@@ -156,8 +156,7 @@ func TestFightAndGrow(t *testing.T) {
 			t.Fatal(err)
 		}
 		willow, _ := data.Map("willowmere")
-		up, _ := data.GetUp(
-			willow,
+		up, _ := willow.GetUp(
 			e2etest.Spots(t).AmongSlimes.X,
 			e2etest.Spots(t).AmongSlimes.Z,
 		) // where the data puts a get-up, the nearest stone's arrival

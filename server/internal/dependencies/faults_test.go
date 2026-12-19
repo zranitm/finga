@@ -134,6 +134,7 @@ func (f *flakyItems) build(
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
+		BatchMax:   item.MaxBatch,
 		Saver:      adapter.NewSaver(characters),
 		Characters: adapter.NewCharacters(characters),
 		Starter:    adapter.NewStarter(f),

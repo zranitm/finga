@@ -100,7 +100,7 @@
   - **One call in flight per owner, and one take waiting:**
     - A take while a call is in flight waits for it.
     - A further take while one waits is `TAKE_BUSY` (330041), unless every pick is from the waiting take's pouches. Then it joins it, so pressing T again never queues up calls.
-    - A call carries at most `batch_max` (32) items. Picks past that are `TAKE_BUSY`, left for the next take.
+    - A call carries at most `item.MaxBatch` (32) items. Picks past that are `TAKE_BUSY`, left for the next take.
     - A `TakeLoot` names at most 64 picks, or it's refused whole as malformed.
   - **Each pick is answered once its call settles:** taken, or the code of why not.
     - A full tab answers with its tab: `EQUIP_TAB_FULL`, `USE_TAB_FULL` or `ETC_TAB_FULL`.
