@@ -67,7 +67,7 @@ func BenchmarkAMapsFrameToThePlayers(b *testing.B) {
 	}
 }
 
-// Two maps' frames cut at once through one node, their players' messages interleaved as the maps' streams are: each frame's parts are still encoded once.
+// Two maps' frames cut at once through one server, their players' messages interleaved as the maps' streams are: each frame's parts are still encoded once.
 func BenchmarkTwoMapsFramesToTheirPlayers(b *testing.B) {
 	for _, n := range []int{10, 50} {
 		b.Run(fmt.Sprintf("players=%d", n), func(b *testing.B) {

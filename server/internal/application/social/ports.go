@@ -41,7 +41,7 @@ type Notifier interface {
 	Alone(id kernel.CharacterID)
 	Invited(to kernel.CharacterID, inv model.Invite)
 	// Reachable says where a member's deliveries go from now on: the server and connection they are online through.
-	Reachable(id kernel.CharacterID, node, conn string)
+	Reachable(id kernel.CharacterID, conn string)
 	// Unreachable says a member's deliveries stop, if they still went to conn.
 	Unreachable(id kernel.CharacterID, conn string)
 }

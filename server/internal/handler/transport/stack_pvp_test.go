@@ -67,7 +67,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 			r.Code != int32(pubOf(kernel.ErrPvpAlreadyQueued).Code) {
 			t.Fatalf("queued twice: %+v", r)
 		}
-		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't on this node: dropped
+		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't online: dropped
 			fp.pushes.send(
 				pvp.Told{To: id, Delivery: pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second}},
 			)
@@ -84,7 +84,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 	})
 }
 
-// The matches that ended while the player was away reach their Welcome, which marks every one it lists or counts told once it's written; an outcome they were away for, handed to them live, is marked told, and neither one for a player on another node nor one they saw end is.
+// The matches that ended while the player was away reach their Welcome, which marks every one it lists or counts told once it's written; an outcome they were away for, handed to them live, is marked told, and neither one for a player not online nor one they saw end is.
 func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fp := newFakePvp()

@@ -21,11 +21,11 @@ type itemModule struct {
 	subscribed chan struct{} // closed once the adapter has subscribed
 }
 
-func (m *itemModule) Subscribe(node string) *hub.Sub[item.Told] {
+func (m *itemModule) Subscribe() *hub.Sub[item.Told] {
 	if m.pushes == nil {
 		m.pushes = hub.New[item.Told](4)
 	}
-	sub := m.pushes.Subscribe(node)
+	sub := m.pushes.Subscribe(hub.Sole)
 	if m.subscribed != nil {
 		close(m.subscribed)
 	}
@@ -108,7 +108,7 @@ func TestTheModulesPushesAreHandedOnToTheirCharacter(t *testing.T) {
 			m,
 			slog.New(slog.DiscardHandler),
 			nil,
-		).FollowDeliveries(ctx, "node", func(d model.ItemDelivery) { delivered <- d })
+		).FollowDeliveries(ctx, func(d model.ItemDelivery) { delivered <- d })
 	}()
 	<-m.subscribed
 	m.pushes.Broadcast(item.Told{To: who, Delivery: item.PiecesAdded{Piece: "knight_plate"}})

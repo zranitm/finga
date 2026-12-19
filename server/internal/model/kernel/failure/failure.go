@@ -9,7 +9,7 @@ const MaxPicks = 64
 // The kinds of module failure the server acts on itself.
 var (
 	ErrUnavailable   = errors.New("failure: module unavailable")
-	ErrNotSubscribed = errors.New("failure: the world does not hold this node's stream")
+	ErrNotSubscribed = errors.New("failure: the world holds no stream")
 )
 
 // ServiceError is a module's failure: the kind the server acts on (or nil), and the cause, which the transport reads for what a client sees.

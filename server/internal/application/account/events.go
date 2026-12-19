@@ -47,8 +47,8 @@ var revokeReasons = map[string]RevokeReason{
 	ReasonNewLogin:   RevokeNewLogin,
 }
 
-// Subscribe opens a node's sessions stream from now on; a newer one under the same ID closes it, as a full queue does.
-func (m *Module) Subscribe(node string) *hub.Sub[Event] { return m.sessions.Subscribe(node) }
+// Subscribe opens the sessions stream from now on; a newer one closes the older, as a full queue does.
+func (m *Module) Subscribe() *hub.Sub[Event] { return m.sessions.Subscribe(hub.Sole) }
 
 // notifier tells every node of ended sessions; it never blocks.
 type notifier struct{ sessions *hub.Hub[Event] }

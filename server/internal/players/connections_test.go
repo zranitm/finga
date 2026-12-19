@@ -23,7 +23,7 @@ import (
 
 type world struct{}
 
-func (world) Join(_ context.Context, _, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
+func (world) Join(_ context.Context, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
 	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
 }
 
@@ -50,7 +50,7 @@ func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
 // noPvp is the pvp module, which these tests don't exercise.
 type noPvp struct{}
 
-func (noPvp) Offline(context.Context, kernel.CharacterID) error { return nil }
+func (noPvp) Offline(kernel.CharacterID) {}
 func (noPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
 	return model.MissedMatches{}, nil
 }
@@ -119,7 +119,7 @@ type recordingWorld struct {
 
 func (w *recordingWorld) Join(
 	ctx context.Context,
-	_, conn string,
+	conn string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {
@@ -181,7 +181,7 @@ type social struct {
 	calls []string
 }
 
-func (s *social) Online(_ context.Context, _, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
+func (s *social) Online(_ context.Context, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls = append(s.calls, fmt.Sprintf("online %s #%d", conn, seq))
@@ -208,11 +208,10 @@ type offlinePvp struct {
 	told []kernel.CharacterID
 }
 
-func (p *offlinePvp) Offline(_ context.Context, id kernel.CharacterID) error {
+func (p *offlinePvp) Offline(id kernel.CharacterID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.told = append(p.told, id)
-	return nil
 }
 
 // A close of a connection a newer one replaced leaves the pvp queue and offer to the newer one; the character's own close takes them.
@@ -329,7 +328,7 @@ type seqWorld struct{ joins atomic.Uint64 }
 
 func (w *seqWorld) Join(
 	_ context.Context,
-	_, _ string,
+	_ string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {

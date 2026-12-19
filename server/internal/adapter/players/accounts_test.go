@@ -29,7 +29,7 @@ func (m *accountModule) Rotate(context.Context, kernel.SessionID) (string, error
 
 func (m *accountModule) Check(context.Context, kernel.SessionID) error { return nil }
 
-func (m *accountModule) Subscribe(string) *hub.Sub[account.Event] { return nil }
+func (m *accountModule) Subscribe() *hub.Sub[account.Event] { return nil }
 
 // A validated token reaches the module, and its principal reaches the guard with every field.
 func TestEachGuardCallKeepsItsFields(t *testing.T) {

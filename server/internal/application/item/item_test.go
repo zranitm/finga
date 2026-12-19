@@ -688,7 +688,7 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 func TestACommandsChangesAreToldToItsCharacter(t *testing.T) {
 	f := &fakeCases{result: Changes{Piece: "knight_plate", Revision: 7, Changed: []model.Slot{{Tab: "gear", Slot: 2}}}}
 	m := newModule(t, f)
-	sub := m.Subscribe("node")
+	sub := m.Subscribe()
 	defer sub.Close()
 	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}); err != nil {
 		t.Fatal(err)

@@ -74,9 +74,11 @@ func TestTheDefaultsLoad(t *testing.T) {
 		Database: database,
 		DataDir:  "data",
 		WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: wsLimits},
+		Players: config.Players{
+			Connections: config.PlayersConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+		},
 		Account: config.Account{
-			Password:    config.Password{Time: 1, MemoryKiB: 64 * 1024, Threads: 4, Concurrent: 4, Wait: time.Second},
-			Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+			Password: config.Password{Time: 1, MemoryKiB: 64 * 1024, Threads: 4, Concurrent: 4, Wait: time.Second},
 			Sessions: config.Retention{
 				Keep:       30 * 24 * time.Hour,
 				PruneEvery: time.Hour,

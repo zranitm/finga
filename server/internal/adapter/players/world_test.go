@@ -23,7 +23,6 @@ type worldModule struct {
 // The arguments of each world call after its presence.
 type (
 	joinArgs struct {
-		Node    string
 		Account kernel.AccountID
 	}
 )
@@ -33,15 +32,14 @@ func (w *worldModule) record(p world.Presence, args any) error {
 	return nil
 }
 
-func (w *worldModule) Subscribe(string) *hub.Sub[world.Delivery] { return nil }
+func (w *worldModule) Subscribe() *hub.Sub[world.Delivery] { return nil }
 
 func (w *worldModule) Join(
 	_ context.Context,
-	node string,
 	account kernel.AccountID,
 	p world.Presence,
 ) (world.View, error) {
-	return w.view, w.record(p, joinArgs{node, account})
+	return w.view, w.record(p, joinArgs{account})
 }
 
 func (w *worldModule) Leave(_ context.Context, p world.Presence) error { return w.record(p, nil) }
@@ -81,13 +79,12 @@ func TestAJoinKeepsItsFields(t *testing.T) {
 	w := &worldModule{}
 	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
 	type join struct {
-		Node, Conn string
-		Account    kernel.AccountID
-		Character  kernel.CharacterID
+		Conn      string
+		Account   kernel.AccountID
+		Character kernel.CharacterID
 	}
 	asked := (copytest.Match{
 		Renames: map[string]string{
-			"Node":      "Args.Node",
 			"Account":   "Args.Account",
 			"Conn":      "P.Conn",
 			"Character": "P.Character",
@@ -95,7 +92,7 @@ func TestAJoinKeepsItsFields(t *testing.T) {
 		Computed: map[string]string{"P.Seq": seqWhy},
 	}).Diff(
 		func(j join) atWorld[joinArgs] {
-			_, _ = a.Join(t.Context(), j.Node, j.Conn, j.Account, j.Character)
+			_, _ = a.Join(t.Context(), j.Conn, j.Account, j.Character)
 			return atWorld[joinArgs]{P: w.p, Args: w.args.(joinArgs)}
 		},
 	)
@@ -124,7 +121,7 @@ func TestAJoinKeepsItsFields(t *testing.T) {
 	var handedOn any
 	answered := match.Diff(func(v world.View) model.Joined {
 		w.view = v
-		out, err := a.Join(t.Context(), "", "", kernel.AccountID{}, kernel.CharacterID{})
+		out, err := a.Join(t.Context(), "", kernel.AccountID{}, kernel.CharacterID{})
 		if err != nil {
 			t.Fatal(err)
 		}

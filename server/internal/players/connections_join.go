@@ -150,7 +150,7 @@ func (r *Connections) Rejoin(s *Connection) {
 	if !s.rejoin.CompareAndSwap(false, true) {
 		return
 	}
-	r.job(s.ctx, "account.rejoin", func(ctx context.Context) {
+	r.job(s.ctx, "players.rejoin", func(ctx context.Context) {
 		select {
 		case <-time.After(rand.N(rejoinSpread)):
 		case <-ctx.Done():
@@ -201,25 +201,7 @@ func (r *Connections) rejoin(ctx context.Context, s *Connection) {
 		s.finish(model.EndRejoinFailed)
 		return
 	}
-	if was := s.tickRate.Swap(
-		int32(joined.TickRateHz),
-	); was != int32(
-		joined.TickRateHz,
-	) { //nolint:gosec // a tick rate is small
-		s.outbox.Abort() // the client predicts at the rate its Welcome gave, so it reconnects for the new one
-		r.deps.Logger.InfoContext(
-			ctx,
-			"rejoined at another tick rate; the client reconnects",
-			"character_id",
-			s.Character(),
-			"from_hz",
-			was,
-			"to_hz",
-			joined.TickRateHz,
-		)
-		s.finish(model.EndTickRateChanged)
-		return
-	}
+	s.tickRate.Store(int32(joined.TickRateHz)) //nolint:gosec // a tick rate is small
 	// The whole screen again, as a login gets it but with no token, ahead of the stream: pushes sent while it was broken may be lost.
 	welcome, err := r.Welcome(ctx, who.character.ID, joined)
 	if err != nil {
@@ -266,7 +248,7 @@ func (r *Connections) join(
 	joined, err := backoff.Retry(
 		ctx,
 		func() (model.Joined, error) {
-			joined, err := r.deps.World.Join(ctx, r.opts.Node, conn, account, character)
+			joined, err := r.deps.World.Join(ctx, conn, account, character)
 			last = err
 			if err != nil && !waitable(err) {
 				return joined, backoff.Permanent(err)
@@ -305,7 +287,7 @@ func (r *Connections) LeaveGhost(p model.Presence) {
 	if known || waiting {
 		return
 	}
-	r.job(context.Background(), "account.leave_ghost", func(ctx context.Context) {
+	r.job(context.Background(), "players.leave_ghost", func(ctx context.Context) {
 		r.leave(ctx, p, true) // no logout came through a connection the server doesn't know
 		r.mu.Lock()
 		r.ghosts[p.Connection] = time.Now().Add(ghostQuiet)
@@ -368,7 +350,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 // Register registers a player who just logged in with the social module in the background, so a slow one holds up none of their commands; it retries while the session lives, as their party comes only from it.
 func (r *Connections) Register(s *Connection) {
 	r.deps.Observer.RegistrationsWaiting(1)
-	r.job(s.ctx, "account.register", func(ctx context.Context) {
+	r.job(s.ctx, "players.register", func(ctx context.Context) {
 		defer r.deps.Observer.RegistrationsWaiting(-1)
 		failed := false
 		_, err := backoff.Retry(
@@ -420,16 +402,7 @@ func (r *Connections) online(ctx context.Context, s *Connection) error {
 	if closed || !current {
 		return nil // its close's Offline has the last word, or a newer login took the character
 	}
-	return r.deps.Social.Online(ctx, r.opts.Node, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
-}
-
-// unqueue takes a player who left out of the pvp queue; a failure only logs, as the offer they'd miss lapses.
-func (r *Connections) unqueue(ctx context.Context, s *Connection) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), offlineTimeout)
-	defer cancel()
-	if err := r.deps.Pvp.Offline(ctx, s.Character()); err != nil {
-		r.deps.Logger.WarnContext(ctx, "pvp offline failed", "character_id", s.Character(), "err", err)
-	}
+	return r.deps.Social.Online(ctx, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
 }
 
 // offline tells the social module the player's connection closed, after any registration of it still on its way.

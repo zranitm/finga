@@ -17,31 +17,31 @@ import (
 
 // Each Follow call resubscribes after a break until ctx ends.
 
-// StreamsWorld is the world module's stream of deliveries for this node's players.
+// StreamsWorld is the world module's stream of deliveries for its players.
 type StreamsWorld interface {
-	FollowDeliveries(ctx context.Context, node string, deliver func(model.WorldEvent))
+	FollowDeliveries(ctx context.Context, deliver func(model.WorldEvent))
 }
 
 // StreamsSocial is the social module's stream of party and chat deliveries.
 type StreamsSocial interface {
-	FollowDeliveries(ctx context.Context, node string, deliver func(model.SocialEvent))
+	FollowDeliveries(ctx context.Context, deliver func(model.SocialEvent))
 }
 
 // StreamsPvp is the pvp module's stream of queue, offer and outcome pushes.
 type StreamsPvp interface {
-	FollowDeliveries(ctx context.Context, node string, deliver func(model.PvpDelivery))
+	FollowDeliveries(ctx context.Context, deliver func(model.PvpDelivery))
 	// Told marks the player told of matches, their outcomes handed to them.
 	Told(ctx context.Context, character kernel.CharacterID, matches []kernel.MatchID) error
 }
 
 // StreamsItem is the item module's stream of pushes for a character's inventory and wardrobe.
 type StreamsItem interface {
-	FollowDeliveries(ctx context.Context, node string, deliver func(model.ItemDelivery))
+	FollowDeliveries(ctx context.Context, deliver func(model.ItemDelivery))
 }
 
 // StreamsAccount is the account module's stream of ended login sessions.
 type StreamsAccount interface {
-	FollowSessionEnds(ctx context.Context, node string, deliver func(model.SessionEnd))
+	FollowSessionEnds(ctx context.Context, deliver func(model.SessionEnd))
 }
 
 // StreamsSessions checks that a login session still holds; the minute check asks it.
@@ -104,14 +104,13 @@ func (g *Streams) Run(ctx context.Context) error {
 			return nil
 		})
 	}
-	id := g.sessions.Node()
-	start(func(ctx context.Context) { g.deps.World.FollowDeliveries(ctx, id, g.worldDelivered) })
-	start(func(ctx context.Context) { g.deps.Social.FollowDeliveries(ctx, id, g.socialDelivered) })
-	start(func(ctx context.Context) { g.deps.Pvp.FollowDeliveries(ctx, id, g.pvpDelivered) })
-	start(func(ctx context.Context) { g.deps.Items.FollowDeliveries(ctx, id, g.itemDelivered) })
+	start(func(ctx context.Context) { g.deps.World.FollowDeliveries(ctx, g.worldDelivered) })
+	start(func(ctx context.Context) { g.deps.Social.FollowDeliveries(ctx, g.socialDelivered) })
+	start(func(ctx context.Context) { g.deps.Pvp.FollowDeliveries(ctx, g.pvpDelivered) })
+	start(func(ctx context.Context) { g.deps.Items.FollowDeliveries(ctx, g.itemDelivered) })
 	start(g.markTold)
 	start(g.registerAgain)
-	start(func(ctx context.Context) { g.deps.Account.FollowSessionEnds(ctx, id, g.sessionEnded) })
+	start(func(ctx context.Context) { g.deps.Account.FollowSessionEnds(ctx, g.sessionEnded) })
 	start(g.checkSessionsEvery)
 	return group.Wait()
 }

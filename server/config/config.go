@@ -22,6 +22,7 @@ type Config struct {
 	DataDir       string         `mapstructure:"data_dir" validate:"required"`
 	WS            WS             `mapstructure:"ws"`
 	Account       Account        `mapstructure:"account"`
+	Players       Players        `mapstructure:"players"`
 	Item          Item           `mapstructure:"item"`
 	World         World          `mapstructure:"world"`
 }

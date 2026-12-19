@@ -13,8 +13,8 @@ import (
 
 // WorldModule is the world module as the server calls it.
 type WorldModule interface {
-	Subscribe(node string) *hub.Sub[world.Delivery]
-	Join(ctx context.Context, node string, account kernel.AccountID, p world.Presence) (world.View, error)
+	Subscribe() *hub.Sub[world.Delivery]
+	Join(ctx context.Context, account kernel.AccountID, p world.Presence) (world.View, error)
 	Leave(ctx context.Context, p world.Presence) error
 	Drop(ctx context.Context, p world.Presence) error
 }
@@ -31,14 +31,14 @@ func NewWorld(w WorldModule, log *slog.Logger, rec *panics.Recorder) World {
 	return World{w: w, log: log, panics: rec}
 }
 
-// Join joins a character through one of this node's connections.
+// Join joins a character through one of its connections.
 func (w World) Join(
 	ctx context.Context,
-	node, conn string,
+	conn string,
 	account kernel.AccountID,
 	character kernel.CharacterID,
 ) (model.Joined, error) {
-	v, err := w.w.Join(ctx, node, account, world.Presence{Character: character, Conn: conn})
+	v, err := w.w.Join(ctx, account, world.Presence{Character: character, Conn: conn})
 	if err != nil {
 		return model.Joined{}, wrap(err)
 	}
@@ -69,9 +69,9 @@ func (w World) Drop(ctx context.Context, p model.Presence) error {
 	return wrap(w.w.Drop(ctx, presence(p)))
 }
 
-// FollowDeliveries follows this node's delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.
-func (w World) FollowDeliveries(ctx context.Context, node string, deliver func(model.WorldEvent)) {
-	hub.Follow(ctx, func() *hub.Sub[world.Delivery] { return w.w.Subscribe(node) }, func(context.Context) error {
+// FollowDeliveries follows the delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.
+func (w World) FollowDeliveries(ctx context.Context, deliver func(model.WorldEvent)) {
+	hub.Follow(ctx, func() *hub.Sub[world.Delivery] { return w.w.Subscribe() }, func(context.Context) error {
 		deliver(model.WorldSubscribed{})
 		return nil
 	}, func(d world.Delivery) { delivered(d, deliver) }, hub.FollowOptions{Panics: w.panics, OnBreak: func(err error) {

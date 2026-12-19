@@ -10,7 +10,7 @@ import (
 // Each reason the module ends sessions for reaches a subscribed node by name, and one it has no name for as RevokeUnspecified.
 func TestEachRevokeReasonReachesTheServer(t *testing.T) {
 	m, notes := account.SessionsOnly()
-	sub := m.Subscribe("gw")
+	sub := m.Subscribe()
 	for _, tt := range []struct {
 		reason string
 		want   account.RevokeReason

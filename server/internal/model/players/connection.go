@@ -39,8 +39,7 @@ const (
 	EndServerRestart     EndReason = "server_restart"
 	EndDeliveryBacklog   EndReason = "delivery_backlog" // a join held more deliveries than it may
 	EndRejoinFailed      EndReason = "rejoin_failed"
-	EndWelcomeFailed     EndReason = "welcome_failed"    // a module's part of the Welcome was missing
-	EndTickRateChanged   EndReason = "tick_rate_changed" // a rejoin found the world at another rate, which the client learns from a new Welcome
+	EndWelcomeFailed     EndReason = "welcome_failed" // a module's part of the Welcome was missing
 )
 
 // Joined is a player the world has joined, and on which map: what the connection flows need of the join, and the world's own view of it, which the world's handler reads for the Welcome.

@@ -190,7 +190,7 @@ func TestAPartyChangeTakesItsTicketOut(t *testing.T) {
 		if err := f.svc.Queue(ctx, ps[0], "team"); err != nil {
 			t.Fatal(err)
 		}
-		f.svc.Offline(ctx, ps[1].ID)
+		f.svc.Offline(ps[1].ID)
 		left(t, f, ps, pvp.UnqueueLeft)
 	})
 	t.Run("a player queued alone joining a party", func(t *testing.T) {

@@ -54,10 +54,12 @@ ws:
     pvp: { per_second: 2, burst: 4 }         # queueing, leaving, answering and forfeiting together
     loot: { per_second: 5, burst: 5 }        # takes: a click on a row, or Take all
 
-account:
+players:
   connections:
     join_timeout: 5s     # a Hello's or a rejoin's whole join, retries included
     check_interval: 1m   # how often every session is checked with the account module
+
+account:
   password:               # the Argon2id cost of a password hash; raise it as the hardware allows, and each account follows at its next login
     time: 1
     memory_kib: 65536

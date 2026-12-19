@@ -9,7 +9,7 @@ import (
 	"finga/internal/application/world"
 )
 
-// A frame's encodings go once the frame does, and only its own: a node keeps those of the frames still being sent.
+// A frame's encodings go once the frame does, and only its own: the server keeps those of the frames still being sent.
 func TestAFramesEncodingsGoWithIt(t *testing.T) {
 	f := NewCache()
 	frame := func() *world.Frame { return &world.Frame{Parts: []world.Part{{RemovedMobs: []uint64{1}}}} }
@@ -53,7 +53,7 @@ func TestAnEventsPlayersShareItsMessage(t *testing.T) {
 	}
 }
 
-// What a node keeps of its events' messages is bounded: a flood of unlike events leaves no more than its size, and an event still heard is kept through it.
+// What the server keeps of its events' messages is bounded: a flood of unlike events leaves no more than its size, and an event still heard is kept through it.
 func TestTheMessagesKeptAreBounded(t *testing.T) {
 	c := NewCache()
 	heard := world.Damage{Amount: -1}

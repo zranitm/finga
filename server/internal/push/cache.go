@@ -12,7 +12,7 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// Cache shares what the deliveries of one map event have in common among their recipients: each frame part's encoding, for as long as the frame lives, as several maps' frames interleave on a node's outboxes, and the message of an event raised to an audience, which is the same for each of its players.
+// Cache shares what the deliveries of one map event have in common among their recipients: each frame part's encoding, for as long as the frame lives, as several maps' frames interleave on the server's outboxes, and the message of an event raised to an audience, which is the same for each of its players.
 type Cache struct {
 	mu     sync.Mutex
 	frames map[weak.Pointer[world.Frame]]*encoding
@@ -28,10 +28,10 @@ type encoding struct {
 	out   []*wsconn.Shared
 }
 
-// eventsKept is how many events' messages a node keeps, the least recently heard dropped first.
+// eventsKept is how many events' messages the server keeps, the least recently heard dropped first.
 const eventsKept = 2048
 
-// NewCache makes the cache a node's players share.
+// NewCache makes the cache the server's players share.
 func NewCache() *Cache {
 	events, err := lru.New[any, any](eventsKept)
 	if err != nil {

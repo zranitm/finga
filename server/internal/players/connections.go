@@ -26,7 +26,7 @@ type ConnectionsWorld interface {
 	// Join fails with failure.ErrUnavailable or failure.ErrNotSubscribed while the world cannot take it yet.
 	Join(
 		ctx context.Context,
-		node, conn string,
+		conn string,
 		account kernel.AccountID,
 		character kernel.CharacterID,
 	) (model.Joined, error)
@@ -38,14 +38,14 @@ type ConnectionsWorld interface {
 
 // ConnectionsSocial is the social module as joins use it: who is online, and through which connection.
 type ConnectionsSocial interface {
-	Online(ctx context.Context, node, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
+	Online(ctx context.Context, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
 	// Offline is ignored when the character is online through another connection than conn.
 	Offline(ctx context.Context, character kernel.CharacterID, conn string) error
 }
 
 // ConnectionsPvp is the pvp module as logouts use it: a player who leaves leaves its queue.
 type ConnectionsPvp interface {
-	Offline(ctx context.Context, character kernel.CharacterID) error
+	Offline(character kernel.CharacterID)
 	// Missed is the matches that ended while the player was away and they haven't been told of.
 	Missed(ctx context.Context, character kernel.CharacterID) (model.MissedMatches, error)
 	// Told marks the player told of matches, their outcomes handed to them.
@@ -71,7 +71,6 @@ type ConnectionsDeps struct {
 
 // ConnectionsOptions tune the registry.
 type ConnectionsOptions struct {
-	Node        string        // this node's ID, on every join, registration and stream
 	JoinTimeout time.Duration // a rejoin's whole join, retries included
 }
 
@@ -112,9 +111,6 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 	}
 }
 
-// Node is this node's ID.
-func (r *Connections) Node() string { return r.opts.Node }
-
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
 func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
 	s := &Connection{connID: connID, outbox: o, social: semaphore.NewWeighted(1)}
@@ -132,7 +128,7 @@ func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
 
 // Close ends the session of a connection that closed: it stops its rejoin, takes its player off the map, then offline; online reports whether it was.
 func (r *Connections) Close(s *Connection) (online bool) {
-	ctx, span := r.tracer.Start(context.Background(), "account.close", trace.WithNewRoot())
+	ctx, span := r.tracer.Start(context.Background(), "players.close", trace.WithNewRoot())
 	defer span.End()
 	defer func() {
 		r.mu.Lock()
@@ -142,9 +138,8 @@ func (r *Connections) Close(s *Connection) (online bool) {
 	if joined, current := r.remove(s); joined {
 		r.leaveAs(ctx, s)
 		if current {
-			r.unqueue(
-				ctx,
-				s,
+			r.deps.Pvp.Offline(
+				s.Character(),
 			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}

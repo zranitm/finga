@@ -71,7 +71,7 @@ type stream[T any] struct {
 	hub        *hub.Hub[T]
 	subscribed chan struct{} // receives once per subscription, while it has room
 	mu         sync.Mutex
-	nodes      []string // each subscription's node ID, in order
+	count      int // how many subscriptions were opened
 }
 
 func newStream[T any]() *stream[T] {
@@ -79,10 +79,10 @@ func newStream[T any]() *stream[T] {
 }
 
 // subscribe opens the server's subscription, closing an older one, as the module's Subscribe does.
-func (s *stream[T]) subscribe(node string) *hub.Sub[T] {
-	sub := s.hub.Subscribe(node)
+func (s *stream[T]) subscribe() *hub.Sub[T] {
+	sub := s.hub.Subscribe(hub.Sole)
 	s.mu.Lock()
-	s.nodes = append(s.nodes, node)
+	s.count++
 	s.mu.Unlock()
 	select {
 	case s.subscribed <- struct{}{}:
@@ -91,11 +91,15 @@ func (s *stream[T]) subscribe(node string) *hub.Sub[T] {
 	return sub
 }
 
-func (s *stream[T]) subscriptions() []string { return copied(&s.mu, &s.nodes) }
+func (s *stream[T]) subscriptions() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.count
+}
 
 // open reports whether the server holds a subscription.
-func (s *stream[T]) open(node string) bool {
-	_, ok := s.hub.Get(node)
+func (s *stream[T]) open() bool {
+	_, ok := s.hub.Get(hub.Sole)
 	return ok
 }
 
@@ -105,7 +109,7 @@ func (s *stream[T]) send(v T) { s.hub.Broadcast(v) }
 // cut closes the server's subscription, as a full queue does: the adapter subscribes again and hands over its Subscribed.
 func (s *stream[T]) cut(t testing.TB) {
 	t.Helper()
-	sub, ok := s.hub.Get(nodeID)
+	sub, ok := s.hub.Get(hub.Sole)
 	if !ok {
 		t.Fatal("cut a stream the server holds no subscription to")
 	}
@@ -170,8 +174,8 @@ func (f *fakeAccount) expire(sessionID kernel.SessionID) {
 	f.expired[sessionID] = true
 }
 
-func (f *fakeAccount) Subscribe(node string) *hub.Sub[account.Event] {
-	return f.ends.subscribe(node)
+func (f *fakeAccount) Subscribe() *hub.Sub[account.Event] {
+	return f.ends.subscribe()
 }
 
 // fakeWorld is the world module; Join sends what came before and a Snapshot on the stream before answering.
@@ -250,7 +254,6 @@ type fakeCharacter struct {
 // The world's calls as the fake recorded them.
 type (
 	joinCall struct {
-		node    string
 		account kernel.AccountID
 		p       world.Presence
 	}
@@ -388,11 +391,11 @@ func newFakeWorld() *fakeWorld {
 	}
 }
 
-func (f *fakeWorld) Subscribe(node string) *hub.Sub[world.Delivery] {
+func (f *fakeWorld) Subscribe() *hub.Sub[world.Delivery] {
 	f.mu.Lock()
 	hold := f.hold
 	f.mu.Unlock()
-	sub := f.deliveries.subscribe(node)
+	sub := f.deliveries.subscribe()
 	if hold != nil {
 		<-hold // joins work already; the adapter has not handed over WorldSubscribed yet
 	}
@@ -401,7 +404,6 @@ func (f *fakeWorld) Subscribe(node string) *hub.Sub[world.Delivery] {
 
 func (f *fakeWorld) Join(
 	ctx context.Context,
-	node string,
 	acc kernel.AccountID,
 	p world.Presence,
 ) (world.View, error) {
@@ -426,29 +428,29 @@ func (f *fakeWorld) Join(
 		case <-ctx.Done():
 			go func() {
 				<-gate
-				_, _ = f.land(node, acc, p) // the map still applies the join it took; only the reply is lost
+				_, _ = f.land(acc, p) // the map still applies the join it took; only the reply is lost
 			}()
 			return world.View{}, ctx.Err()
 		}
 	}
-	return f.land(node, acc, p)
+	return f.land(acc, p)
 }
 
 // land joins the character as its map applies the join.
-func (f *fakeWorld) land(node string, acc kernel.AccountID, p world.Presence) (world.View, error) {
+func (f *fakeWorld) land(acc kernel.AccountID, p world.Presence) (world.View, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.joinErr != nil {
 		return world.View{}, f.joinErr
 	}
-	if !f.deliveries.open(node) {
+	if !f.deliveries.open() {
 		return world.View{}, kernel.ErrNotSubscribed
 	}
 	c, ok := f.chars[p.Character]
 	if !ok || c.account != acc {
 		return world.View{}, refusal(kernel.ErrCharacterNotFound)
 	}
-	f.joined = append(f.joined, joinCall{node: node, account: acc, p: p})
+	f.joined = append(f.joined, joinCall{account: acc, p: p})
 	f.conns[p.Character] = p.Conn
 	for _, d := range f.before {
 		d.Character, d.Conn = p.Character, "conn-older"
@@ -1079,13 +1081,13 @@ type itemCall[R any] struct {
 	req   R
 }
 
-// Subscribe opens a node's pushes, as the module does.
-func (f *fakeItems) Subscribe(node string) *hub.Sub[item.Told] {
+// Subscribe opens the pushes, as the module does.
+func (f *fakeItems) Subscribe() *hub.Sub[item.Told] {
 	f.mu.Lock()
 	f.stream()
 	h, up := f.pushes, f.subscribed
 	f.mu.Unlock()
-	sub := h.Subscribe(node)
+	sub := h.Subscribe(hub.Sole)
 	if up != nil {
 		select {
 		case up <- struct{}{}:
@@ -1277,9 +1279,7 @@ func (f *fakePvp) Answer(_ context.Context, who kernel.CharacterID, offer string
 	return f.record(fmt.Sprintf("Answer %s %s %v", who, offer, accept))
 }
 
-func (f *fakePvp) Offline(_ context.Context, who kernel.CharacterID) error {
-	return f.record("Offline " + who.String())
-}
+func (f *fakePvp) Offline(who kernel.CharacterID) { _ = f.record("Offline " + who.String()) }
 
 func (f *fakePvp) Missed(_ context.Context, id kernel.CharacterID) (pvp.Missed, error) {
 	f.mu.Lock()
@@ -1295,7 +1295,7 @@ func (f *fakePvp) Told(_ context.Context, id kernel.CharacterID, matches []kerne
 	return f.record(said)
 }
 
-func (f *fakePvp) Subscribe(node string) *hub.Sub[pvp.Told] { return f.pushes.subscribe(node) }
+func (f *fakePvp) Subscribe() *hub.Sub[pvp.Told] { return f.pushes.subscribe() }
 
 func (f *fakePvp) recorded() []string {
 	f.mu.Lock()
@@ -1307,12 +1307,12 @@ func newFakeSocial() *fakeSocial {
 	return &fakeSocial{deliveries: newStream[social.Told](), of: map[kernel.CharacterID]*social.Party{}}
 }
 
-func (f *fakeSocial) Subscribe(node string) *hub.Sub[social.Told] {
-	return f.deliveries.subscribe(node)
+func (f *fakeSocial) Subscribe() *hub.Sub[social.Told] {
+	return f.deliveries.subscribe()
 }
 
-// NodeLeft is the adapter telling of a break; the module's sweep after its grace is not faked.
-func (f *fakeSocial) NodeLeft(string) {}
+// ServerLeft is the adapter telling of a break; the module's sweep after its grace is not faked.
+func (f *fakeSocial) ServerLeft() {}
 
 func (f *fakeSocial) record(s string) error {
 	f.mu.Lock()

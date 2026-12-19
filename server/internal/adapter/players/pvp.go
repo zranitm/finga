@@ -13,10 +13,10 @@ import (
 
 // PvpModule is the pvp module as the server calls it.
 type PvpModule interface {
-	Offline(ctx context.Context, who kernel.CharacterID) error
+	Offline(who kernel.CharacterID)
 	Missed(ctx context.Context, id kernel.CharacterID) (pvp.Missed, error)
 	Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error
-	Subscribe(node string) *hub.Sub[pvp.Told]
+	Subscribe() *hub.Sub[pvp.Told]
 }
 
 // Pvp is the application's pvp module.
@@ -32,9 +32,7 @@ func NewPvp(p PvpModule, log *slog.Logger, rec *panics.Recorder) Pvp {
 }
 
 // Offline takes a player who left out of the queue.
-func (p Pvp) Offline(ctx context.Context, who kernel.CharacterID) error {
-	return wrap(p.p.Offline(ctx, who))
-}
+func (p Pvp) Offline(who kernel.CharacterID) { p.p.Offline(who) }
 
 // Missed takes the matches that ended while the player was away, for their Welcome: which are told once it is written, and the module's own account of them.
 func (p Pvp) Missed(ctx context.Context, who kernel.CharacterID) (model.MissedMatches, error) {
@@ -55,10 +53,10 @@ func (p Pvp) Told(ctx context.Context, who kernel.CharacterID, matches []kernel.
 }
 
 // FollowDeliveries follows the module's pushes until ctx ends; a break loses only pushes, as the queue lives on.
-func (p Pvp) FollowDeliveries(ctx context.Context, node string, deliver func(model.PvpDelivery)) {
+func (p Pvp) FollowDeliveries(ctx context.Context, deliver func(model.PvpDelivery)) {
 	hub.Follow(
 		ctx,
-		func() *hub.Sub[pvp.Told] { return p.p.Subscribe(node) },
+		func() *hub.Sub[pvp.Told] { return p.p.Subscribe() },
 		func(context.Context) error { return nil },
 		func(d pvp.Told) {
 			deliver(pvpDelivery(d))

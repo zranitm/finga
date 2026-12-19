@@ -54,9 +54,9 @@ type Deps struct {
 	Logger *slog.Logger
 }
 
-// Options name the node the copy follows parties for.
+// Options name the world the copy follows parties for.
 type Options struct {
-	World string // this node's ID, which its party stream subscribes as
+	World string // this world's ID, which its party stream subscribes as
 }
 
 // NewCopy builds the copy, which follows social's party stream once Run starts it.

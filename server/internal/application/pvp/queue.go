@@ -277,7 +277,7 @@ func (s *cases) Leave(_ context.Context, who kernel.CharacterID) error {
 }
 
 // Offline takes the ticket of a player who went offline out of the queue, as their leaving, declining any offer, and tells nobody but those it affects.
-func (s *cases) Offline(_ context.Context, who kernel.CharacterID) {
+func (s *cases) Offline(who kernel.CharacterID) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if t, ok := s.tickets[who]; ok {

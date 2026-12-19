@@ -88,7 +88,7 @@ Hello is the players': it joins the player and answers with the Welcome, which `
 What the server tells a player is an event the application raises, where the flow is: it names the event and who hears it. The flow is easy to trace from the raise to the audience, and no interface stands between.
 
 - **Each module raises plain values of its own:** the world's maps raise the model's events (`model/world`), pvp's, social's and item's notifiers tell `pvp.Delivery`, `social.Delivery` and `item.Delivery` values (item's `InventoryChanged` after a move, a discard or an add to the wardrobe, and its `PiecesAdded`). No module imports the client protocol or the push package.
-- **The raise site names the audience.** In a map, `i.only(p, ...)` is one player, `i.everyone(...)` the whole map, and `i.blow`, `i.atSource`, `i.atEnds` and `i.atSourceAndPoint` those who watch where a blow, an attack, a skill or a mob's attack happens (`raised` keeps the audience, and cells are resolved as the tick ends). pvp tells a player through its `Notifier.Tell` (and `TellAway` for a match that ended while they were away), social's notifier through `social.Told`, and item's through `item.Told`: each module has a stream a node subscribes to, and the players' follower of it hands each event to the character's connection.
+- **The raise site names the audience.** In a map, `i.only(p, ...)` is one player, `i.everyone(...)` the whole map, and `i.blow`, `i.atSource`, `i.atEnds` and `i.atSourceAndPoint` those who watch where a blow, an attack, a skill or a mob's attack happens (`raised` keeps the audience, and cells are resolved as the tick ends). pvp tells a player through its `Notifier.Tell` (and `TellAway` for a match that ended while they were away), social's notifier through `social.Told`, and item's through `item.Told`: each module has one stream the server subscribes to (a newer subscription replaces the older), and the players' follower of it hands each event to the character's connection.
 - **An event that opens a join is `instance.Starting`, and one that changes the player's map is `instance.Entering`.** The world's sink turns them into the delivery's `Starts` and `MapID`, so the adapter reads no event's type.
 - **`internal/push` turns an event into the client's message and hands it to the player's outbox:** `push.World`, `push.Social`, `push.Pvp` and `push.Item` each take the event and the connection's outbox, and make no goroutine, registry or lookup. The players' followers find the connection and call them, and keep the lifecycle (ghosts, rejoins, `markTold`). It also builds the whole Welcome from `model.Welcome`'s parts (`push.Welcome`) and the Kicked and close of a session's end (`push.Ending`, `push.Kick`). It imports the modules' events and the outbox, never the players.
 - **A frame is cut where it is sent, not where it is raised.** The adapter splits a world `Frame` into one `world.Framed` delivery per recipient, all holding the same frame; `push.World` cuts each one, and its `Cache` (one per `players.Streams`) encodes each part once for every recipient who sees it, and forgets a frame's encodings with the frame. The same cache keeps the message of an event raised to an audience (a blow, an attack, a skill, a death, a line of chat), so the players who hear it are sent one message; it is a bounded LRU (`hashicorp/golang-lru/v2`) of 2048 messages, whatever the events are. World deliveries still go through the outbox's `DeliverWorld`, for the tick shift, the map and the join's start.
@@ -98,7 +98,7 @@ What the server tells a player is an event the application raises, where the flo
 
 ### Streams
 
-- **A producer's facade has `Subscribe(id) *hub.Sub[Event]`** over a hub it owns, with bounded queues: world's deliveries 8192 (`deliverQueue`), social's deliveries and memberships 4096 each (`deliveriesQueue`, `membershipsQueue`), pvp's pushes 4096 (`pushQueue`), account's sessions 1024 (`sessionsQueue`). The events are the facade's own types, but for the deliveries to a player (world's `Delivery`, pvp's and social's `Told`), which carry the message the module's `Push` made, and a full subscriber is closed.
+- **A producer's facade has `Subscribe() *hub.Sub[Event]`** over a hub it owns, with bounded queues: world's deliveries 8192 (`deliverQueue`), social's deliveries and memberships 4096 each (`deliveriesQueue`, `membershipsQueue`), pvp's pushes 4096 (`pushQueue`), account's sessions 1024 (`sessionsQueue`). The events are the facade's own types, but for the deliveries to a player (world's `Delivery`, pvp's and social's `Told`), which carry the message the module's `Push` made, and a full subscriber is closed.
 - **`hub.Follow` follows a subscription** for a consumer: `subscribe` opens one, then `sync` hands over what comes first (the party table, or a registration); after a break it calls `OnBreak` so the consumer resyncs, and resubscribes after a wait doubling from 10 ms to 1 s (`minBackoff` and `maxBackoff` in `pkg/hub/follow.go`) with each wait jittered ±50%, reset once a subscription held past 1 s. A panic in `sync` or in handling an event breaks the subscription and is counted.
 - **Kept and tested:** the publisher never blocks, a full subscriber is closed, and the consumer resubscribes and resyncs. One process has one boot, so a break always means a resync.
 
@@ -170,13 +170,14 @@ tracing: {otlp_endpoint: ...}
 database: {url: ..., max_conns: ...}
 data_dir: data
 ws: {hello_timeout, command_queue, limits: {...}, ...}
-account: {password, sessions, connections: {join_timeout, check_interval}}
+account: {password, sessions}
+players: {connections: {join_timeout, check_interval}}
 item: {...}
 world: {...}
 social: {...}
 ```
 
-- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Item`, `World`, `Social`). Character and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
+- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Players`, `Item`, `World`, `Social`). Character and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
 - **Overrides** are `FINGA_<PATH>`, including the module, as in `FINGA_WORLD_<KEY>`.
 
 ## 6. Monitoring

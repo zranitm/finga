@@ -20,13 +20,13 @@ type Module struct {
 	svc    *cases
 	pushes *hub.Hub[Told]
 	world  WorldFeed
-	social SocialFeed
+	social Social
 }
 
 // Ports are the other modules as the pvp module calls them.
 type Ports struct {
 	World      WorldFeed
-	Social     SocialFeed
+	Social     Social
 	Characters Characters
 	Items      Items // ranks' pieces go to the wardrobe
 }
@@ -82,10 +82,7 @@ func (m *Module) Answer(ctx context.Context, who kernel.CharacterID, offer strin
 }
 
 // Offline takes a character who went offline out of the queue.
-func (m *Module) Offline(ctx context.Context, who kernel.CharacterID) error {
-	m.svc.Offline(ctx, who)
-	return nil
-}
+func (m *Module) Offline(who kernel.CharacterID) { m.svc.Offline(who) }
 
 // SetBuild saves the arena build of one of the account's characters, which their match, if they're in one, fights with from its next round.
 func (m *Module) SetBuild(
@@ -118,9 +115,9 @@ func (m *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kern
 	return m.svc.Told(ctx, id, matches)
 }
 
-// Subscribe opens a node's pushes from now on: every player's, which the server hands to those it has.
-func (m *Module) Subscribe(node string) *hub.Sub[Told] {
-	return m.pushes.Subscribe(node)
+// Subscribe opens the pushes from now on: every player's, which the server hands to those it has; a newer one closes the older, as a full queue does.
+func (m *Module) Subscribe() *hub.Sub[Told] {
+	return m.pushes.Subscribe(hub.Sole)
 }
 
 // notifier sends each push to every node; it never blocks.

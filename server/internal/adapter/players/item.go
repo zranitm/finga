@@ -16,7 +16,7 @@ import (
 type ItemModule interface {
 	Inventory(ctx context.Context, owner kernel.CharacterID) (item.Inventory, error)
 	ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error
-	Subscribe(node string) *hub.Sub[item.Told]
+	Subscribe() *hub.Sub[item.Told]
 }
 
 // Items is the application's Items over the item module.
@@ -32,10 +32,10 @@ func NewItems(items ItemModule, log *slog.Logger, rec *panics.Recorder) Items {
 }
 
 // FollowDeliveries follows the module's pushes until ctx ends; a break loses only pushes, as an inventory is read whole at its next Welcome.
-func (i Items) FollowDeliveries(ctx context.Context, node string, deliver func(model.ItemDelivery)) {
+func (i Items) FollowDeliveries(ctx context.Context, deliver func(model.ItemDelivery)) {
 	hub.Follow(
 		ctx,
-		func() *hub.Sub[item.Told] { return i.items.Subscribe(node) },
+		func() *hub.Sub[item.Told] { return i.items.Subscribe() },
 		func(context.Context) error { return nil },
 		func(d item.Told) {
 			deliver(model.ItemDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}})

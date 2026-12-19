@@ -36,18 +36,6 @@ type Characters interface {
 	Names(ctx context.Context, ids []kernel.CharacterID) (map[kernel.CharacterID]model.Named, error)
 }
 
-// SocialFeed is the social module as the module is built over it: what the matcher calls, and the parties' changes.
-type SocialFeed interface {
-	Social
-	// FollowParties follows the memberships until ctx ends; each change tells whose party changed, and each subscription
-	// first resyncs, as changes in a break went unseen.
-	FollowParties(
-		ctx context.Context,
-		changed func(characters, members []kernel.CharacterID),
-		resync func(ctx context.Context),
-	)
-}
-
 // Social is the social module as the queue calls it.
 type Social interface {
 	// PartyOf is the character's party, false without one.

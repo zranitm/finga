@@ -90,12 +90,6 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 			"delivery_backlog",
 		},
 		{model.EndRejoinFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "rejoin_failed"},
-		{
-			model.EndTickRateChanged,
-			clientv1.KickReason_KICK_REASON_UNSPECIFIED,
-			wsconn.CloseInternal,
-			"tick_rate_changed",
-		},
 		{model.EndWelcomeFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "welcome_failed"},
 	}
 	for _, tt := range tests {
