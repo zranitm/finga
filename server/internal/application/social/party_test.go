@@ -40,7 +40,7 @@ func (r *recorder) Invited(_ kernel.CharacterID, inv model.Invite) {
 	r.invites = append(r.invites, inv)
 }
 
-func (r *recorder) Reachable(id kernel.CharacterID, _, conn string) {
+func (r *recorder) Reachable(id kernel.CharacterID, conn string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.routes == nil {

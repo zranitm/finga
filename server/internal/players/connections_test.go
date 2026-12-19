@@ -23,7 +23,7 @@ import (
 
 type world struct{}
 
-func (world) Join(_ context.Context, _, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
+func (world) Join(_ context.Context, _ string, _ kernel.AccountID, c kernel.CharacterID) (model.Joined, error) {
 	return model.Joined{Player: model.Player{ID: c}, MapID: "town", View: appworld.View{ID: c}}, nil
 }
 
@@ -119,7 +119,7 @@ type recordingWorld struct {
 
 func (w *recordingWorld) Join(
 	ctx context.Context,
-	_, conn string,
+	conn string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {
@@ -181,7 +181,7 @@ type social struct {
 	calls []string
 }
 
-func (s *social) Online(_ context.Context, _, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
+func (s *social) Online(_ context.Context, conn string, seq uint64, _ kernel.CharacterID, _ string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls = append(s.calls, fmt.Sprintf("online %s #%d", conn, seq))
@@ -329,7 +329,7 @@ type seqWorld struct{ joins atomic.Uint64 }
 
 func (w *seqWorld) Join(
 	_ context.Context,
-	_, _ string,
+	_ string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {

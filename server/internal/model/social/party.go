@@ -26,8 +26,6 @@ type Member struct {
 	Online  bool
 	// Connection is the one the member is online through; an Offline naming another is stale.
 	Connection string
-	// Node is the one the member is online through, where their deliveries go.
-	Node string
 	// JoinSeq is the world's sequence of the join behind Connection; an Online with a lower one is stale.
 	JoinSeq uint64
 	// JoinOrder is lowest for the longest-standing member, who leads when the leader goes.

@@ -324,7 +324,7 @@ func TestDeleteEndedSessions(t *testing.T) {
 	}
 }
 
-// A session another transaction holds, such as another node's prune, is skipped, not waited for.
+// A session another transaction holds, such as another process's prune, is skipped, not waited for.
 func TestDeleteEndedSessionsSkipsOneAnotherTransactionHolds(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

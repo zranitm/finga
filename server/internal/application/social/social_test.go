@@ -127,7 +127,6 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			Presence{
 				ID:         ann,
 				Name:       "Ann",
-				Node:       "gw",
 				Connection: "conn-1",
 				JoinSeq:    7,
 			},
@@ -135,7 +134,6 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		want := model.Member{
 			ID:         ann,
 			Name:       "Ann",
-			Node:       "gw",
 			Connection: "conn-1",
 			JoinSeq:    7,
 		}

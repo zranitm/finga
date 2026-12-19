@@ -20,18 +20,18 @@ import (
 	"finga/pkg/panics"
 )
 
-// leaving counts the social module's NodeLeft calls.
+// leaving counts the social module's ServerLeft calls.
 type leaving struct {
 	*social.Module
 	mu   sync.Mutex
-	left []string
+	left int
 }
 
-func (l *leaving) NodeLeft(node string) {
+func (l *leaving) ServerLeft() {
 	l.mu.Lock()
-	l.left = append(l.left, node)
+	l.left++
 	l.mu.Unlock()
-	l.Module.NodeLeft(node)
+	l.Module.ServerLeft()
 }
 
 // newSocial is the social module on a host never run, over the game data.
@@ -44,7 +44,7 @@ func newSocial(t *testing.T) *social.Module {
 	return social.New(panics.NewRecorder(slog.New(slog.DiscardHandler), nil), data, repository.New())
 }
 
-// A stream that breaks is followed again at once, and the server registers its players again: the module's sweep of the gone node finds it back, and every party stays.
+// A stream that breaks is followed again at once, and the server registers its players again: the module's sweep of the gone server finds it back, and every party stays.
 func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		mod := &leaving{Module: newSocial(t)}
@@ -53,7 +53,7 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 		bo := model.Player{ID: kernel.NewCharacterID(), Name: "Bo", Class: "warrior", Level: 3, HP: 90, MaxHP: 100}
 		register := func() {
 			for k, p := range []model.Player{ann, bo} {
-				if err := s.Online(context.Background(), "gw", "conn-"+p.Name, uint64(k+1), p.ID, p.Name); err != nil {
+				if err := s.Online(context.Background(), "conn-"+p.Name, uint64(k+1), p.ID, p.Name); err != nil {
 					t.Error(err)
 				}
 			}
@@ -62,7 +62,7 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 		subscribed, invites, parties := 0, []string{}, map[kernel.CharacterID]*social.Party{}
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		go s.FollowDeliveries(ctx, "gw", func(e model.SocialEvent) {
+		go s.FollowDeliveries(ctx, func(e model.SocialEvent) {
 			mu.Lock()
 			defer mu.Unlock()
 			if _, ok := e.(model.SocialSubscribed); ok {
@@ -98,7 +98,7 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 		}
 		synctest.Wait()
 
-		mod.Subscribe("gw") // a newer subscription under the server's ID closes the stream, as a full queue does
+		mod.Subscribe() // a newer subscription closes the stream, as a full queue does
 		synctest.Wait()
 		time.Sleep(time.Second) // past the follower's longest backoff
 		synctest.Wait()
@@ -107,9 +107,9 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 
 		mu.Lock()
 		defer mu.Unlock()
-		if subscribed != 2 || len(mod.left) != 1 || mod.left[0] != "gw" {
+		if subscribed != 2 || mod.left != 1 {
 			t.Fatalf(
-				"subscribed %d times, the server left %v; want a second subscription after one NodeLeft",
+				"subscribed %d times, the server left %v; want a second subscription after one ServerLeft",
 				subscribed,
 				mod.left,
 			)
@@ -150,23 +150,23 @@ func (m *socialModule) Online(_ context.Context, p social.Presence) error {
 
 func (m *socialModule) Offline(context.Context, kernel.CharacterID, string) error { return nil }
 
-func (m *socialModule) Subscribe(string) *hub.Sub[social.Told] { return nil }
+func (m *socialModule) Subscribe() *hub.Sub[social.Told] { return nil }
 
-func (m *socialModule) NodeLeft(string) {}
+func (m *socialModule) ServerLeft() {}
 
-// A player online reaches the social module with its presence: who, through which connection of which node, behind which join.
+// A player online reaches the social module with its presence: who, through which connection, behind which join.
 func TestOnlineKeepsItsFields(t *testing.T) {
 	m := &socialModule{}
 	s := NewSocial(m, slog.New(slog.DiscardHandler), nil)
 	type online struct {
-		Node, Conn string
-		JoinSeq    uint64
-		ID         kernel.CharacterID
-		Name       string
+		Conn    string
+		JoinSeq uint64
+		ID      kernel.CharacterID
+		Name    string
 	}
 	match := copytest.Match{Renames: map[string]string{"Conn": "Connection"}}
 	got := match.Diff(func(o online) social.Presence {
-		if err := s.Online(t.Context(), o.Node, o.Conn, o.JoinSeq, o.ID, o.Name); err != nil {
+		if err := s.Online(t.Context(), o.Conn, o.JoinSeq, o.ID, o.Name); err != nil {
 			t.Fatal(err)
 		}
 		return m.presence

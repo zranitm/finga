@@ -1,4 +1,4 @@
-// Package world is the world module's facade: the maps, the players on them and each node's stream; its types and kernel errors are the module's contract.
+// Package world is the world module's facade: the maps, the players on them and the server's stream; its types and kernel errors are the module's contract.
 package world
 
 import (
@@ -242,8 +242,8 @@ func newRoll() model.Roll {
 }
 
 // Join joins the character to its map through the server's stream, which must be open; the Snapshot follows on it.
-func (m *Module) Join(ctx context.Context, node string, account kernel.AccountID, p Presence) (View, error) {
-	sub, ok := m.deliver.Get(node)
+func (m *Module) Join(ctx context.Context, account kernel.AccountID, p Presence) (View, error) {
+	sub, ok := m.deliver.Get(hub.Sole)
 	if !ok {
 		return View{}, kernel.ErrNotSubscribed
 	}

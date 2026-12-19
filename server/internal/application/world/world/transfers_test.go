@@ -260,7 +260,7 @@ func TestAFailedLoginElsewhereMidPortalDetachesTheOlderConnection(t *testing.T) 
 	})
 }
 
-// Two joins of one character through two connections at once, with no node to order them, leave the registry and the map naming the same connection.
+// Two joins of one character through two connections at once, with no server to order them, leave the registry and the map naming the same connection.
 func TestTwoJoinsAtOnceLeaveTheRegistryAndTheMapAgreeing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := runningWorld(t)

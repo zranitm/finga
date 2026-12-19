@@ -50,8 +50,8 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 	p, c := &fakeParties{}, &echoChat{}
 	m := newModule(t, p, c)
 	routed := func(id kernel.CharacterID) *hub.Sub[Told] { // a fresh subscription, through which id's deliveries go
-		m.notes.Reachable(id, "gw-a", "conn")
-		return m.Subscribe("gw-a")
+		m.notes.Reachable(id, "conn")
+		return m.Subscribe()
 	}
 	for name, got := range map[string][]string{
 		"Online": (copytest.Match{
@@ -98,7 +98,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 		"partyOf": (copytest.Match{Skip: map[string]string{
 			"ID":                 "a member sees the party, not its ID",
 			"Members.Connection": "routing, which the notifier keeps",
-			"Members.Node":       "routing, which the notifier keeps",
 			"Members.JoinSeq":    "the party module's check for a stale Online",
 			"Members.JoinOrder":  "the party module's choice of the next leader",
 			"Members.OfflineAt":  "the party module's grace for a member gone",

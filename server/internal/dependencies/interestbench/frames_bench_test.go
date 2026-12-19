@@ -214,7 +214,7 @@ func (s *scene) step() {
 	}
 }
 
-// stream is one node's: it keeps the latest frame and who it went to.
+// stream is the server's: it keeps the latest frame and who it went to.
 type stream struct {
 	frame  *model.Frame
 	to     []model.Recipient

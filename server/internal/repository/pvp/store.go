@@ -185,7 +185,7 @@ func (p *Store) Untold(ctx context.Context, id kernel.CharacterID) ([]model.Unto
 	return out, nil
 }
 
-// MarkTold marks the character told of matches, as a node handed them their outcomes.
+// MarkTold marks the character told of matches, as the server handed them their outcomes.
 func (p *Store) MarkTold(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
 	ids := make([]uuid.UUID, 0, len(matches))
 	for _, m := range matches {

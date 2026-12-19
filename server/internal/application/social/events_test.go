@@ -26,11 +26,11 @@ func drain[E any](sub *hub.Sub[E]) []E {
 func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 	m := newModule(t, &fakeParties{}, &fakeChat{})
 	n := m.notes
-	gwA, gwB := m.Subscribe("gw-a"), m.Subscribe("gw-b")
+	server := m.Subscribe()
 	worlds := []*hub.Sub[MembershipEvent]{m.SubscribeMemberships("world-1"), m.SubscribeMemberships("world-2")}
-	cy := kernel.NewCharacterID() // online through no node
-	n.Reachable(ann, "gw-a", "conn-ann")
-	n.Reachable(bo, "gw-b", "conn-bo")
+	cy := kernel.NewCharacterID() // online through no connection
+	n.Reachable(ann, "conn-ann")
+	n.Reachable(bo, "conn-bo")
 
 	p := &model.Party{ID: party, Leader: ann, Members: []model.Member{
 		{
@@ -43,7 +43,6 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 			MapID:      "forest",
 			Online:     true,
 			Connection: "conn-ann",
-			Node:       "gw-a",
 			JoinSeq:    4,
 		},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
@@ -53,33 +52,24 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 	n.Unreachable(bo, "conn-old") // an older connection's, which keeps Bo's deliveries
 	n.PartyChanged([]kernel.CharacterID{bo}, nil)
 	n.Unreachable(bo, "conn-bo")
-	n.Alone(bo) // through no node now
+	n.Alone(bo) // through no connection now
 
 	state := &Party{Leader: ann, Members: []PartyMember{
 		{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Online: true},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
 	}}
 	if got, want := drain(
-		gwA,
+		server,
 	), []Told{
 		{To: ann, Delivery: PartyState{To: ann, Party: state}},
-		{To: ann, Delivery: Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"}},
-	}; !reflect.DeepEqual(
-		got,
-		want,
-	) {
-		t.Fatalf("gw-a heard %+v, want %+v", got, want)
-	}
-	if got, want := drain(
-		gwB,
-	), []Told{
 		{To: bo, Delivery: PartyState{To: bo, Party: state}},
+		{To: ann, Delivery: Invited{To: ann, Invite: invite, From: bo, FromName: "Bo"}},
 		{To: bo, Delivery: PartyState{To: bo}},
 	}; !reflect.DeepEqual(
 		got,
 		want,
 	) {
-		t.Fatalf("gw-b heard %+v, want %+v", got, want)
+		t.Fatalf("the server heard %+v, want %+v", got, want)
 	}
 	want := []MembershipEvent{
 		Membership{Characters: []kernel.CharacterID{ann, bo, cy}, Members: []kernel.CharacterID{ann, bo}, Party: party},
@@ -90,24 +80,29 @@ func TestTheModulesNotesReachTheirSubscribers(t *testing.T) {
 			t.Fatalf("a world heard %+v, want %+v", got, want)
 		}
 	}
+}
 
-	if m.Subscribe("gw-a") == gwA {
+// A newer subscription replaces the older, which ends.
+func TestANewerSubscriptionReplacesTheOlder(t *testing.T) {
+	m := newModule(t, &fakeParties{}, &fakeChat{})
+	older := m.Subscribe()
+	if m.Subscribe() == older {
 		t.Fatal("a second subscription is the first")
 	}
 	select {
-	case <-gwA.Done():
+	case <-older.Done():
 	default:
-		t.Fatal("subscribing again under the same node left the older subscription open")
+		t.Fatal("subscribing again left the older subscription open")
 	}
 }
 
-// A party line reaches each member through their node; a map line, and a refused one, reach nobody.
+// A party line reaches each member online; a map line, and a refused one, reach nobody.
 func TestAPartyLineReachesEachMember(t *testing.T) {
 	c := &fakeChat{}
 	m := newModule(t, &fakeParties{}, c)
-	gwA, gwB := m.Subscribe("gw-a"), m.Subscribe("gw-b")
-	m.notes.Reachable(ann, "gw-a", "conn-ann")
-	m.notes.Reachable(bo, "gw-b", "conn-bo")
+	server := m.Subscribe()
+	m.notes.Reachable(ann, "conn-ann")
+	m.notes.Reachable(bo, "conn-bo")
 	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err != nil {
 		t.Fatal(err)
 	}
@@ -118,16 +113,16 @@ func TestAPartyLineReachesEachMember(t *testing.T) {
 	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err == nil {
 		t.Fatal("a line past the rate was taken")
 	}
-	for to, sub := range map[kernel.CharacterID]*hub.Sub[Told]{ann: gwA, bo: gwB} {
-		if got, want := drain(
-			sub,
-		), []Told{
-			{To: to, Delivery: ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"}},
-		}; !reflect.DeepEqual(
-			got,
-			want,
-		) {
-			t.Fatalf("heard %+v, want %+v", got, want)
+	got := map[kernel.CharacterID]Delivery{}
+	for _, told := range drain(server) {
+		got[told.To] = told.Delivery
+	}
+	if len(got) != 2 {
+		t.Fatalf("heard %+v, want one line for Ann and one for Bo", got)
+	}
+	for to, line := range got {
+		if want := (ChatLine{To: to, Sender: ann, SenderName: "Ann", Text: "hi"}); !reflect.DeepEqual(line, want) {
+			t.Fatalf("%v heard %+v, want %+v", to, line, want)
 		}
 	}
 }

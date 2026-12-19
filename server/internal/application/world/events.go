@@ -9,10 +9,10 @@ import (
 	"finga/pkg/hub"
 )
 
-// deliverQueue bounds a node's stream: about two seconds of frames for a few hundred players.
+// deliverQueue bounds the stream: about two seconds of frames for a few hundred players.
 const deliverQueue = 8192
 
-// Delivery is one event on a node's stream: for one player through one connection, or a Frame for several.
+// Delivery is one event on the stream: for one player through one connection, or a Frame for several.
 type Delivery struct {
 	Character kernel.CharacterID // zero for a Frame
 	Conn      string
@@ -133,8 +133,8 @@ const (
 	ConditionQuest = model.ConditionQuest // finished: need 1, and have 1 once it is
 )
 
-// Subscribe opens a node's stream; a newer one under the same ID closes it, as a full queue does, and a closed one drops its players.
-func (m *Module) Subscribe(node string) *hub.Sub[Delivery] { return m.deliver.Subscribe(node) }
+// Subscribe opens the stream; a newer one closes the older, as a full queue does, and a closed one drops its players.
+func (m *Module) Subscribe() *hub.Sub[Delivery] { return m.deliver.Subscribe(hub.Sole) }
 
 // sink is how a map tells one player, through the connection it joined by, what happens.
 type sink struct {
@@ -145,7 +145,7 @@ type sink struct {
 
 var _ instance.Sink = sink{}
 
-// Stream is the player's node's stream, which every player joined through that node shares.
+// Stream is the stream every player shares.
 func (s sink) Stream() instance.Stream { return stream{sub: s.sub} }
 
 // Send queues one event for the player; false drops the player.
@@ -160,7 +160,7 @@ func (s sink) Send(tick uint64, e any) bool {
 	return s.sub.Send(d)
 }
 
-// stream is one node's stream.
+// stream is the players' stream.
 type stream struct{ sub *hub.Sub[Delivery] }
 
 // SendFrame queues the frame once for all its recipients on the server; false drops every recipient.

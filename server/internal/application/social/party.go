@@ -31,7 +31,7 @@ func newPartyCases(deps partyCasesDeps) *partyCases {
 	return &partyCases{store: deps.Store, notifier: deps.Notifier}
 }
 
-// Online records a character as connected through a node and connection, routes their deliveries there and tells them their party; one from an older join than theirs is an ended tab's late registration and changes nothing, deliveries included. It reads only the presence of in (ID, name, node, connection, join sequence): the world is the one writer of the member's map, channel, class, level and HP, which it reports (Update) as the member joins and changes.
+// Online records a character as connected through a connection, routes their deliveries there and tells them their party; one from an older join than theirs is an ended tab's late registration and changes nothing, deliveries included. It reads only the presence of in (ID, name, connection, join sequence): the world is the one writer of the member's map, channel, class, level and HP, which it reports (Update) as the member joins and changes.
 func (s *partyCases) Online(ctx context.Context, in model.Member) error {
 	return s.update(ctx, func(tx PartyTx, n *notes) error {
 		m := model.Member{ID: in.ID}
@@ -42,7 +42,7 @@ func (s *partyCases) Online(ctx context.Context, in model.Member) error {
 			m = old
 			m.OfflineAt = time.Time{}
 		}
-		m.Name, m.Online, m.Connection, m.Node, m.JoinSeq = in.Name, true, in.Connection, in.Node, in.JoinSeq
+		m.Name, m.Online, m.Connection, m.JoinSeq = in.Name, true, in.Connection, in.JoinSeq
 		tx.PutMember(m)
 		n.reachable(m) // first, so the party state below reaches the new connection
 		if !refresh(tx, n, m, true) {
@@ -416,7 +416,7 @@ func (n *notes) invited(to kernel.CharacterID, inv model.Invite) {
 }
 
 func (n *notes) reachable(m model.Member) {
-	*n = append(*n, func(to Notifier) { to.Reachable(m.ID, m.Node, m.Connection) })
+	*n = append(*n, func(to Notifier) { to.Reachable(m.ID, m.Connection) })
 }
 
 func (n *notes) unreachable(id kernel.CharacterID, conn string) {

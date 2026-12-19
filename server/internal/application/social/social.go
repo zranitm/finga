@@ -19,7 +19,7 @@ type Module struct {
 	chat    chat
 	notes   *notifier
 	panics  *panics.Recorder // a sweep's, which runs on a timer
-	// registering lets one Online, or one step of a gone node's sweep, run at a time, so a sweep never undoes a newer registration
+	// registering lets one Online, or one step of a gone server's sweep, run at a time, so a sweep never undoes a newer registration
 	registering *semaphore.Weighted
 }
 
@@ -73,7 +73,7 @@ func (m *Module) PruneMembers(ctx context.Context, before time.Time) (int64, err
 	return m.parties.PruneMembers(ctx, before)
 }
 
-// Online records a character as connected through a node; one from an older join than theirs changes nothing.
+// Online records a character as connected; one from an older join than theirs changes nothing.
 func (m *Module) Online(ctx context.Context, p Presence) error {
 	if err := m.registering.Acquire(ctx, 1); err != nil {
 		return err

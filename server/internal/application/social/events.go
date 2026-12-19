@@ -77,9 +77,9 @@ type Membership struct {
 
 func (Membership) membershipEvent() {}
 
-// Subscribe opens a node's deliveries from now on; a newer one under the same ID closes it, as a full queue does.
-func (m *Module) Subscribe(node string) *hub.Sub[Told] {
-	return m.notes.deliveries.Subscribe(node)
+// Subscribe opens the deliveries from now on; a newer one closes the older, as a full queue does.
+func (m *Module) Subscribe() *hub.Sub[Told] {
+	return m.notes.deliveries.Subscribe(hub.Sole)
 }
 
 // SubscribeMemberships opens a world's membership changes from now on, to follow a snapshot from Memberships taken after it.
@@ -97,7 +97,7 @@ type notifier struct {
 }
 
 // presence is where a character is online: the server and the connection.
-type presence struct{ node, conn string }
+type presence struct{ conn string }
 
 var _ Notifier = (*notifier)(nil)
 
@@ -133,11 +133,11 @@ func (n *notifier) Invited(to kernel.CharacterID, inv model.Invite) {
 	n.send(to, Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName})
 }
 
-// Reachable routes the character's deliveries to the server; it runs under the party lock, which decided the member is online there.
-func (n *notifier) Reachable(id kernel.CharacterID, node, conn string) {
+// Reachable routes the character's deliveries through conn; it runs under the party lock, which decided the member is online there.
+func (n *notifier) Reachable(id kernel.CharacterID, conn string) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.presence[id] = presence{node, conn}
+	n.presence[id] = presence{conn}
 }
 
 // Unreachable forgets where the character is, if still through conn.
@@ -149,34 +149,32 @@ func (n *notifier) Unreachable(id kernel.CharacterID, conn string) {
 	}
 }
 
-// through is each character online through the server, with its connection.
-func (n *notifier) through(node string) map[kernel.CharacterID]string {
+// through is each character online, with its connection.
+func (n *notifier) through() map[kernel.CharacterID]string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	out := map[kernel.CharacterID]string{}
+	out := make(map[kernel.CharacterID]string, len(n.presence))
 	for id, p := range n.presence {
-		if p.node == node {
-			out[id] = p.conn
-		}
+		out[id] = p.conn
 	}
 	return out
 }
 
 // subscribed is whether the server has a subscription open.
-func (n *notifier) subscribed(node string) bool {
-	_, ok := n.deliveries.Get(node)
+func (n *notifier) subscribed() bool {
+	_, ok := n.deliveries.Get(hub.Sole)
 	return ok
 }
 
-// send delivers d to the character's node, if they are online there and it has a subscription.
+// send delivers d to the character, if they are online and the server has a subscription.
 func (n *notifier) send(to kernel.CharacterID, d Delivery) {
 	n.mu.Lock()
-	p, ok := n.presence[to]
+	_, ok := n.presence[to]
 	n.mu.Unlock()
 	if !ok {
 		return
 	}
-	if sub, ok := n.deliveries.Get(p.node); ok {
+	if sub, ok := n.deliveries.Get(hub.Sole); ok {
 		sub.Send(Told{To: to, Delivery: d})
 	}
 }

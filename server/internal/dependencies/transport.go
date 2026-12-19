@@ -18,7 +18,6 @@ import (
 	"finga/internal/players"
 	"finga/internal/process"
 	"finga/pkg/ratelimit"
-	"finga/pkg/uuidv7"
 )
 
 // The players' listener's name, as the logs show it.
@@ -90,7 +89,7 @@ func buildTransport(
 			Traces:   p.Traces(),
 			Observer: online,
 		},
-		players.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout},
+		players.ConnectionsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout},
 	)
 	sendFlow := players.NewCommands(players.CommandsDeps{
 		Sessions: guard,

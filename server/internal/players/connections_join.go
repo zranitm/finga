@@ -266,7 +266,7 @@ func (r *Connections) join(
 	joined, err := backoff.Retry(
 		ctx,
 		func() (model.Joined, error) {
-			joined, err := r.deps.World.Join(ctx, r.opts.Node, conn, account, character)
+			joined, err := r.deps.World.Join(ctx, conn, account, character)
 			last = err
 			if err != nil && !waitable(err) {
 				return joined, backoff.Permanent(err)
@@ -420,7 +420,7 @@ func (r *Connections) online(ctx context.Context, s *Connection) error {
 	if closed || !current {
 		return nil // its close's Offline has the last word, or a newer login took the character
 	}
-	return r.deps.Social.Online(ctx, r.opts.Node, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
+	return r.deps.Social.Online(ctx, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
 }
 
 // unqueue takes a player who left out of the pvp queue; a failure only logs, as the offer they'd miss lapses.

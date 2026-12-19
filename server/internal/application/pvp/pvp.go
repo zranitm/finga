@@ -118,9 +118,9 @@ func (m *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kern
 	return m.svc.Told(ctx, id, matches)
 }
 
-// Subscribe opens a node's pushes from now on: every player's, which the server hands to those it has.
-func (m *Module) Subscribe(node string) *hub.Sub[Told] {
-	return m.pushes.Subscribe(node)
+// Subscribe opens the pushes from now on: every player's, which the server hands to those it has; a newer one closes the older, as a full queue does.
+func (m *Module) Subscribe() *hub.Sub[Told] {
+	return m.pushes.Subscribe(hub.Sole)
 }
 
 // notifier sends each push to every node; it never blocks.

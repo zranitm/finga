@@ -137,11 +137,11 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	})
 }
 
-// Every subscribed node hears each ended session the module tells of, with why, in order.
-func TestASubscribedNodeHearsOfEachEndedSession(t *testing.T) {
+// The subscription hears each ended session the module tells of, with why, in order.
+func TestTheSubscriptionHearsOfEachEndedSession(t *testing.T) {
 	m := newModule(t, &fakeCases{})
 	n := notifier{sessions: m.sessions}
-	a, b := m.Subscribe("gw-a"), m.Subscribe("gw-b")
+	sub := m.Subscribe()
 	n.SessionRevoked(t.Context(), sessionID, ReasonTokenReuse)
 	n.AccountRevoked(t.Context(), accountID, ReasonNewLogin)
 	n.AccountRevoked(t.Context(), accountID, ReasonLogout)
@@ -150,19 +150,23 @@ func TestASubscribedNodeHearsOfEachEndedSession(t *testing.T) {
 		Revoked{Account: accountID, Reason: RevokeNewLogin},
 		Revoked{Account: accountID, Reason: RevokeLogout},
 	}
-	for _, sub := range []*hub.Sub[Event]{a, b} {
-		for _, w := range want {
-			if got := <-sub.C(); got != w {
-				t.Fatalf("got %+v, want %+v", got, w)
-			}
+	for _, w := range want {
+		if got := <-sub.C(); got != w {
+			t.Fatalf("got %+v, want %+v", got, w)
 		}
 	}
-	if fresh := m.Subscribe("gw-a"); fresh == a {
+}
+
+// A newer subscription replaces the older, which ends.
+func TestANewerSubscriptionReplacesTheOlder(t *testing.T) {
+	m := newModule(t, &fakeCases{})
+	older := m.Subscribe()
+	if m.Subscribe() == older {
 		t.Fatal("a second subscription is the first")
 	}
 	select {
-	case <-a.Done():
+	case <-older.Done():
 	default:
-		t.Fatal("subscribing again under the same node left the older subscription open")
+		t.Fatal("subscribing again left the older subscription open")
 	}
 }

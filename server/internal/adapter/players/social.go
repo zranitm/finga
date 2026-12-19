@@ -15,8 +15,8 @@ import (
 type SocialModule interface {
 	Online(ctx context.Context, p social.Presence) error
 	Offline(ctx context.Context, id kernel.CharacterID, conn string) error
-	Subscribe(node string) *hub.Sub[social.Told]
-	NodeLeft(node string)
+	Subscribe() *hub.Sub[social.Told]
+	ServerLeft()
 }
 
 // Social is the application's Social over the social module.
@@ -31,15 +31,15 @@ func NewSocial(s SocialModule, log *slog.Logger, rec *panics.Recorder) Social {
 	return Social{s: s, log: log, panics: rec}
 }
 
-// Online registers a player connected to this node through conn, behind the world's join of sequence joinSeq; where they are and how they fare is the world's to report.
+// Online registers a player connected through conn, behind the world's join of sequence joinSeq; where they are and how they fare is the world's to report.
 func (s Social) Online(
 	ctx context.Context,
-	node, conn string,
+	conn string,
 	joinSeq uint64,
 	id kernel.CharacterID,
 	name string,
 ) error {
-	return wrap(s.s.Online(ctx, social.Presence{ID: id, Name: name, Node: node, Connection: conn, JoinSeq: joinSeq}))
+	return wrap(s.s.Online(ctx, social.Presence{ID: id, Name: name, Connection: conn, JoinSeq: joinSeq}))
 }
 
 // Offline tells the module the player's connection conn closed.
@@ -47,15 +47,15 @@ func (s Social) Offline(ctx context.Context, character kernel.CharacterID, conn 
 	return wrap(s.s.Offline(ctx, character, conn))
 }
 
-// FollowDeliveries follows this node's party and chat stream until ctx ends; after a break the module sweeps the server's players unless it subscribes again within its grace, which re-registers them.
-func (s Social) FollowDeliveries(ctx context.Context, node string, deliver func(model.SocialEvent)) {
-	hub.Follow(ctx, func() *hub.Sub[social.Told] { return s.s.Subscribe(node) }, func(context.Context) error {
+// FollowDeliveries follows the party and chat stream until ctx ends; after a break the module sweeps the server's players unless it subscribes again within its grace, which re-registers them.
+func (s Social) FollowDeliveries(ctx context.Context, deliver func(model.SocialEvent)) {
+	hub.Follow(ctx, func() *hub.Sub[social.Told] { return s.s.Subscribe() }, func(context.Context) error {
 		deliver(model.SocialSubscribed{})
 		return nil
 	}, func(d social.Told) {
 		deliver(socialEvent(d))
 	}, hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) {
-		s.s.NodeLeft(node)
+		s.s.ServerLeft()
 		s.log.WarnContext(ctx, "social stream broke; subscribing again", "err", err)
 	}})
 }

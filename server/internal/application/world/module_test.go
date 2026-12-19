@@ -235,19 +235,19 @@ func (s *stack) character(name string) model.Character {
 	return ch
 }
 
-// nodeStream is a node's subscription as the test reads it, until the stack's deadline.
-type nodeStream struct {
+// serverStream is the server's subscription as the test reads it, until the stack's deadline.
+type serverStream struct {
 	sub *hub.Sub[world.Delivery]
 	ctx context.Context
 }
 
-func (s *stack) node(id string) nodeStream {
-	return nodeStream{sub: s.world.Subscribe(id), ctx: s.ctx}
+func (s *stack) subscribe() serverStream {
+	return serverStream{sub: s.world.Subscribe(), ctx: s.ctx}
 }
 
-func (s *stack) join(t *testing.T, node, conn string, ch model.Character) world.View {
+func (s *stack) join(t *testing.T, conn string, ch model.Character) world.View {
 	t.Helper()
-	v, err := s.world.Join(s.ctx, node, s.account, world.Presence{Character: ch.ID, Conn: conn})
+	v, err := s.world.Join(s.ctx, s.account, world.Presence{Character: ch.ID, Conn: conn})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func recipientIn(f world.Frame, id kernel.CharacterID) *world.Recipient {
 	return nil
 }
 
-func until(t *testing.T, gw nodeStream, what string, match func(world.Delivery) bool) world.Delivery {
+func until(t *testing.T, gw serverStream, what string, match func(world.Delivery) bool) world.Delivery {
 	t.Helper()
 	for {
 		select {
@@ -311,7 +311,7 @@ func until(t *testing.T, gw nodeStream, what string, match func(world.Delivery) 
 }
 
 // next is the stream's next event of type E.
-func next[E any](t *testing.T, gw nodeStream, what string) E {
+func next[E any](t *testing.T, gw serverStream, what string) E {
 	t.Helper()
 	return until(t, gw, what, func(d world.Delivery) bool {
 		_, ok := d.Event.(E)
@@ -330,9 +330,9 @@ func playerIn(ps []world.PlayerView, id kernel.CharacterID) (world.PlayerView, b
 
 func TestJoinSendsTheSnapshotThenFramesOnTheServersStream(t *testing.T) {
 	s := newStack(t)
-	gw := s.node("gw-1")
+	gw := s.subscribe()
 	ayla := s.character("Ayla")
-	view := s.join(t, "gw-1", "conn-1", ayla)
+	view := s.join(t, "conn-1", ayla)
 	if view.ID != ayla.ID || view.Name != "Ayla" || view.MapID != "willowmere" || view.MaxHP != 144 ||
 		view.Stats.STR != 7 {
 		t.Fatalf("view %+v", view)
@@ -371,7 +371,7 @@ func TestJoinSendsTheSnapshotThenFramesOnTheServersStream(t *testing.T) {
 // The join's answer carries when each cooldown and buff the character joined with ends, for the client to show the time left.
 func TestJoinAnswersWithTheSkillTimersLeft(t *testing.T) {
 	s := newStack(t)
-	s.node("gw-1")
+	s.subscribe()
 	now := time.Now()
 	town := s.data.StartTown()
 	ch := model.Character{
@@ -392,7 +392,7 @@ func TestJoinAnswersWithTheSkillTimersLeft(t *testing.T) {
 		},
 	}
 	s.chars.add(ch)
-	timers := s.join(t, "gw-1", "conn-1", ch).Timers
+	timers := s.join(t, "conn-1", ch).Timers
 	cooldown, buff := timers.Cooldowns["iron_body"], timers.Buffs["iron_body"]
 	if len(timers.Cooldowns) != 1 || !cooldown.Equal(now.Add(40*time.Second)) || len(timers.Buffs) != 1 ||
 		!buff.Until.Equal(now.Add(20*time.Second)) ||
@@ -403,9 +403,9 @@ func TestJoinAnswersWithTheSkillTimersLeft(t *testing.T) {
 
 func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 	s := newStack(t)
-	gw := s.node("gw-1")
+	gw := s.subscribe()
 	ayla := s.character("Ayla")
-	s.join(t, "gw-1", "conn-1", ayla)
+	s.join(t, "conn-1", ayla)
 	next[world.Snapshot](t, gw, "the snapshot")
 
 	// The world ignores an older connection's seq 1, so the joined one's input with the same seq applies.
@@ -450,10 +450,10 @@ func TestACommandCountsOnlyFromTheConnectionThatJoined(t *testing.T) {
 
 func TestLeaveRemovesOnlyThroughTheConnectionThatJoined(t *testing.T) {
 	s := newStack(t)
-	gw := s.node("gw-1")
+	gw := s.subscribe()
 	ayla, bo := s.character("Ayla"), s.character("Bo")
-	s.join(t, "gw-1", "conn-a", ayla)
-	s.join(t, "gw-1", "conn-b", bo)
+	s.join(t, "conn-a", ayla)
+	s.join(t, "conn-b", bo)
 	snap := until(t, gw, "Bo's snapshot", func(d world.Delivery) bool {
 		_, ok := d.Event.(world.Snapshot)
 		return ok && d.Character == bo.ID
@@ -485,15 +485,15 @@ func TestLeaveRemovesOnlyThroughTheConnectionThatJoined(t *testing.T) {
 func TestJoinFailures(t *testing.T) {
 	s := newStack(t)
 	ayla := s.character("Ayla")
-	t.Run("no stream for the server", func(t *testing.T) {
-		_, err := s.world.Join(s.ctx, "gw-none", s.account, world.Presence{Character: ayla.ID, Conn: "c"})
+	t.Run("no stream open", func(t *testing.T) {
+		_, err := s.world.Join(s.ctx, s.account, world.Presence{Character: ayla.ID, Conn: "c"})
 		if !errors.Is(err, kernel.ErrNotSubscribed) {
 			t.Fatalf("err = %v", err)
 		}
 	})
-	s.node("gw-1")
+	s.subscribe()
 	t.Run("someone else's character fails as the character module said", func(t *testing.T) {
-		_, err := s.world.Join(s.ctx, "gw-1", kernel.NewAccountID(), world.Presence{Character: ayla.ID, Conn: "c"})
+		_, err := s.world.Join(s.ctx, kernel.NewAccountID(), world.Presence{Character: ayla.ID, Conn: "c"})
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("err = %v", err)
 		}
@@ -502,7 +502,7 @@ func TestJoinFailures(t *testing.T) {
 		lost := s.character("Lost")
 		lost.MapID = "limbo"
 		s.chars.add(lost)
-		view, err := s.world.Join(s.ctx, "gw-1", s.account, world.Presence{Character: lost.ID, Conn: "c"})
+		view, err := s.world.Join(s.ctx, s.account, world.Presence{Character: lost.ID, Conn: "c"})
 		if err != nil || view.MapID != "willowmere" {
 			t.Fatalf("view map %q, err %v; want it on willowmere", view.MapID, err)
 		}
@@ -511,9 +511,9 @@ func TestJoinFailures(t *testing.T) {
 
 func TestAFullQueueEndsTheServersStream(t *testing.T) {
 	s := newStack(t)
-	gw := s.node("gw-1")
+	gw := s.subscribe()
 	ayla := s.character("Ayla")
-	s.join(t, "gw-1", "conn-1", ayla)
+	s.join(t, "conn-1", ayla)
 	sink := <-s.sinks
 	// The server reads nothing, so the sink eventually refuses and drops the player.
 	refused := false
@@ -535,8 +535,8 @@ func TestAFullQueueEndsTheServersStream(t *testing.T) {
 		t.Fatal("a sink on an ended stream still accepts")
 	}
 	t.Run("a new subscription takes joins again", func(t *testing.T) {
-		gw := s.node("gw-1")
-		s.join(t, "gw-1", "conn-2", ayla)
+		gw := s.subscribe()
+		s.join(t, "conn-2", ayla)
 		next[world.Snapshot](t, gw, "the snapshot")
 	})
 }
@@ -544,9 +544,9 @@ func TestAFullQueueEndsTheServersStream(t *testing.T) {
 // Detached reaches the server on the connection's stream, so it joins the player again.
 func TestDetachedCrossesToTheConnection(t *testing.T) {
 	s := newStack(t)
-	gw := s.node("gw-1")
+	gw := s.subscribe()
 	ayla := s.character("Ayla")
-	s.join(t, "gw-1", "conn-1", ayla)
+	s.join(t, "conn-1", ayla)
 	sink := <-s.sinks
 	next[world.Snapshot](t, gw, "the snapshot")
 	sink.Send(0, model.Detached{})
@@ -561,9 +561,9 @@ func TestDetachedCrossesToTheConnection(t *testing.T) {
 
 func TestEquipAnswersOnceTheStatsApply(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	ayla := s.character("Ayla")
-	view := s.join(t, "gw-1", "c1", ayla)
+	view := s.join(t, "c1", ayla)
 	if view.Sheet.Derived.MaxHP != view.MaxHP || view.Sheet.Primary.STR != 7 {
 		t.Fatalf("the joined view's sheet %+v", view.Sheet)
 	}
@@ -591,7 +591,7 @@ func TestEquipAnswersOnceTheStatsApply(t *testing.T) {
 // Points are spent and reset over the real world, each refusal with its kernel error; a retried Apply finds the count changed.
 func TestSpendAndResetPointsAnswerOnceTheStatsApply(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	town := s.data.StartTown()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
@@ -606,7 +606,7 @@ func TestSpendAndResetPointsAnswerOnceTheStatsApply(t *testing.T) {
 		Z:       town.PlayerSpawn.Z,
 	}
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
 	spend := func(expected int, add gamedata.Stats) error {
 		return s.world.SpendPoints(s.ctx, presence, expected, add)
@@ -646,7 +646,7 @@ func TestSpendAndResetPointsAnswerOnceTheStatsApply(t *testing.T) {
 
 func TestSpendSkillPointsAnswersOnceTheSheetApplies(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	town := s.data.StartTown()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
@@ -661,7 +661,7 @@ func TestSpendSkillPointsAnswersOnceTheSheetApplies(t *testing.T) {
 		Z:       town.PlayerSpawn.Z,
 	}
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
 	spend := func(expected int, add map[string]int) error {
 		return s.world.SpendSkillPoints(s.ctx, presence, expected, add)
@@ -695,7 +695,7 @@ func TestSpendSkillPointsAnswersOnceTheSheetApplies(t *testing.T) {
 // UseSkill answers once the tick resolves it, with SkillUsed on the stream, or with the refusal's kernel error.
 func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	hunting, _ := s.data.Map("greyfang_cave") // a place below, where the mobs are
 	ayla := model.Character{
 		ID: kernel.NewCharacterID(), Account: s.account, Name: "Ayla", Class: kernel.Class("beginner"), Level: 3,
@@ -719,8 +719,8 @@ func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 	}
 	s.chars.add(ayla)
 	s.chars.add(bo)
-	s.join(t, "gw-1", "c1", ayla)
-	s.join(t, "gw-1", "c2", bo)
+	s.join(t, "c1", ayla)
+	s.join(t, "c2", bo)
 	const east = float32(math.Pi / 2)
 	use := func(ch model.Character, conn, skill string) error {
 		return s.world.UseSkill(
@@ -758,7 +758,7 @@ func TestUseSkillAnswersOnceTheTickResolvesIt(t *testing.T) {
 // A trainer's dialog carries its promotion, and Promote answers each refusal with its kernel error.
 func TestPromoteAnswersWithItsRefusals(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	town := s.data.StartTown()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
@@ -772,7 +772,7 @@ func TestPromoteAnswersWithItsRefusals(t *testing.T) {
 		Z:       s.npc("warrior_trainer").Z + 1, // beside the Warrior Trainer
 	}
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
 	if err := s.world.Talk(s.ctx, presence, "warrior_trainer"); err != nil {
 		t.Fatal(err)
@@ -802,9 +802,9 @@ func TestPromoteAnswersWithItsRefusals(t *testing.T) {
 
 func TestAnEquipRefusalKeepsTheItemModulesReason(t *testing.T) {
 	s := newStackWearing(t, wears{err: fmt.Errorf("%w: the cap asks a higher level", kernel.ErrLevelTooLow)})
-	s.node("gw-1")
+	s.subscribe()
 	ayla := s.character("Ayla")
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	err := s.world.Equip(s.ctx, world.Presence{Character: ayla.ID, Conn: "c1"}, "k-1", kernel.NewItemID(), "")
 	if !errors.Is(err, kernel.ErrLevelTooLow) {
 		t.Fatalf("got %v, want the item module's level_too_low", err)
@@ -814,11 +814,11 @@ func TestAnEquipRefusalKeepsTheItemModulesReason(t *testing.T) {
 // A potion answers once its HP applies; refusals keep their kernel errors, the world's and the item module's.
 func TestUseItemAnswersOnceTheHPApplies(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	ayla := s.character("Ayla")
 	ayla.HP = 50
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
 	use := func(template string) error {
 		return s.world.UseItem(s.ctx, presence, "k-1", kernel.NewItemID(), template)
@@ -841,7 +841,7 @@ func TestUseItemAnswersOnceTheHPApplies(t *testing.T) {
 // Talk answers once the dialog is on the stream, computed from the quest log the join loaded.
 func TestTalkSendsTheDialogComputedFromTheLoadedLog(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
 		Account: s.account,
@@ -855,7 +855,7 @@ func TestTalkSendsTheDialogComputedFromTheLoadedLog(t *testing.T) {
 		Quests:  model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	presence := world.Presence{Character: ayla.ID, Conn: "c1"}
 	if err := s.world.Talk(s.ctx, presence, "town_guide"); err != nil {
 		t.Fatal(err)
@@ -878,7 +878,7 @@ func TestTalkSendsTheDialogComputedFromTheLoadedLog(t *testing.T) {
 // The join answers with the quest log; the quest calls answer once applied, each change on the stream, and keep the item module's reason for a refused hand-in.
 func TestQuestsOverTheWorld(t *testing.T) {
 	s := newStack(t)
-	stream := s.node("gw-1")
+	stream := s.subscribe()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
 		Account: s.account,
@@ -892,7 +892,7 @@ func TestQuestsOverTheWorld(t *testing.T) {
 		Quests:  model.Quests{"slime_cleanup": {Status: model.QuestFinished, TimesFinished: 1}},
 	}
 	s.chars.add(ayla)
-	log := s.join(t, "gw-1", "c1", ayla).Quests
+	log := s.join(t, "c1", ayla).Quests
 	if q, ok := log["slime_cleanup"]; len(log) != 1 || !ok || q.Status != world.QuestFinished || len(q.Progress) != 0 ||
 		q.TimesFinished != 1 {
 		t.Fatalf("joined with the log %+v", log)
@@ -929,7 +929,7 @@ func TestQuestsOverTheWorld(t *testing.T) {
 
 func TestARefusedHandInKeepsTheItemModulesReason(t *testing.T) {
 	s := newStackWearing(t, wears{err: fmt.Errorf("%w: no gel in the Etc tab", kernel.ErrNotEnoughItems)})
-	s.node("gw-1")
+	s.subscribe()
 	ayla := model.Character{
 		ID:      kernel.NewCharacterID(),
 		Account: s.account,
@@ -943,7 +943,7 @@ func TestARefusedHandInKeepsTheItemModulesReason(t *testing.T) {
 		Quests:  model.Quests{"sticky_samples": {Status: model.QuestActive, Progress: []int{0}}},
 	}
 	s.chars.add(ayla)
-	s.join(t, "gw-1", "c1", ayla)
+	s.join(t, "c1", ayla)
 	err := s.world.HandInQuest(s.ctx, world.Presence{Character: ayla.ID, Conn: "c1"}, "town_guide", "sticky_samples")
 	if !errors.Is(err, kernel.ErrNotEnoughItems) {
 		t.Fatalf("got %v", err)

@@ -69,9 +69,9 @@ func TestAFrameSharesNothingTheMapChanges(t *testing.T) {
 	}
 }
 
-// Every player joined through a node shares its stream, and a frame goes on it once, with each recipient's own ack and no player of its own.
-func TestAFrameGoesToItsNodeOnce(t *testing.T) {
-	sub := hub.New[Delivery](8).Subscribe("gw")
+// Every player shares the server's stream, and a frame goes on it once, with each recipient's own ack and no player of its own.
+func TestAFrameGoesToTheServerOnce(t *testing.T) {
+	sub := hub.New[Delivery](8).Subscribe(hub.Sole)
 	a, b := sink{
 		sub:       sub,
 		character: kernel.NewCharacterID(),
@@ -82,10 +82,7 @@ func TestAFrameGoesToItsNodeOnce(t *testing.T) {
 		conn:      "c-b",
 	}
 	if a.Stream() != b.Stream() {
-		t.Fatal("two players on one node have two streams")
-	}
-	if other := (sink{sub: hub.New[Delivery](8).Subscribe("gw-2")}); other.Stream() == a.Stream() {
-		t.Fatal("two nodes share a stream")
+		t.Fatal("two players have two streams")
 	}
 	energy := 6
 	to := []model.Recipient{
@@ -116,7 +113,7 @@ func TestAFrameGoesToItsNodeOnce(t *testing.T) {
 
 // A player's event names the player and the connection it joined by.
 func TestAPlayersEventNamesItsConnection(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe("gw")
+	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
 	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, model.Chat{Sender: s.character, SenderName: "Ayla", Text: "hi"}) {
 		t.Fatal("the stream refused the line")
@@ -134,7 +131,7 @@ func TestAPlayersEventNamesItsConnection(t *testing.T) {
 
 // A message that takes the player to a map goes out as itself, with the map the delivery names.
 func TestAMapChangeNamesItsMap(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe("gw")
+	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
 	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, instance.Entering{MapID: "forest", Msg: "the message"}) {
 		t.Fatal("the stream refused the change")
@@ -147,7 +144,7 @@ func TestAMapChangeNamesItsMap(t *testing.T) {
 
 // A message that opens a join goes out as itself, marked as the one that starts the ticks.
 func TestAJoinsFirstMessageStartsTheTicks(t *testing.T) {
-	sub := hub.New[Delivery](1).Subscribe("gw")
+	sub := hub.New[Delivery](1).Subscribe(hub.Sole)
 	s := sink{sub: sub, character: kernel.NewCharacterID(), conn: "c-a"}
 	if !s.Send(4, instance.Starting{Msg: "the message"}) {
 		t.Fatal("the stream refused the snapshot")
@@ -158,9 +155,9 @@ func TestAJoinsFirstMessageStartsTheTicks(t *testing.T) {
 	}
 }
 
-// A node whose stream is full refuses the frame, which drops its players.
+// A server whose stream is full refuses the frame, which drops its players.
 func TestAFullStreamRefusesTheFrame(t *testing.T) {
-	s := sink{sub: hub.New[Delivery](1).Subscribe("gw")}
+	s := sink{sub: hub.New[Delivery](1).Subscribe(hub.Sole)}
 	if !s.Send(0, model.Detached{}) {
 		t.Fatal("the first delivery was refused")
 	}
@@ -186,22 +183,21 @@ func (j *joins) Join(
 	return model.View{ID: id, Quests: model.Quests{"a": {Status: model.QuestActive, Progress: []int{1}}}}, nil
 }
 
-// A join goes through its node's stream, which must be open: its events then go on that stream, for its connection.
-func TestAJoinNeedsItsNodesStream(t *testing.T) {
+// A join goes through the server's stream, which must be open: its events then go on that stream, for its connection.
+func TestAJoinNeedsTheServersStream(t *testing.T) {
 	j := &joins{}
 	m := Over(j, 20)
 	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
 	if _, err := m.Join(
 		t.Context(),
-		"gw",
 		kernel.NewAccountID(),
 		p,
 	); !errors.Is(err, kernel.ErrNotSubscribed) ||
 		j.sink != nil {
 		t.Fatalf("a join with no stream: %v, the maps reached: %v", err, j.sink != nil)
 	}
-	sub := m.Subscribe("gw")
-	v, err := m.Join(t.Context(), "gw", kernel.NewAccountID(), p)
+	sub := m.Subscribe()
+	v, err := m.Join(t.Context(), kernel.NewAccountID(), p)
 	if err != nil {
 		t.Fatal(err)
 	}

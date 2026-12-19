@@ -63,7 +63,7 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 			Traces:   noop.NewTracerProvider(),
 			Observer: idle{},
 		},
-		players.ConnectionsOptions{Node: "gw-1", JoinTimeout: joinTimeout},
+		players.ConnectionsOptions{JoinTimeout: joinTimeout},
 	)
 	return node{
 		Commands: players.NewCommands(
@@ -111,14 +111,14 @@ func (flowPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches,
 
 func (flowPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error { return nil }
 
-func (flowPvp) FollowDeliveries(ctx context.Context, _ string, _ func(model.PvpDelivery)) {
+func (flowPvp) FollowDeliveries(ctx context.Context, _ func(model.PvpDelivery)) {
 	<-ctx.Done()
 }
 
 // flowItems is the item module's stream, which these tests don't exercise: it waits for its end.
 type flowItems struct{}
 
-func (flowItems) FollowDeliveries(ctx context.Context, _ string, _ func(model.ItemDelivery)) {
+func (flowItems) FollowDeliveries(ctx context.Context, _ func(model.ItemDelivery)) {
 	<-ctx.Done()
 }
 
@@ -141,7 +141,7 @@ func (idle) Kick(context.Context, kernel.CharacterID, kernel.CharacterID) error 
 
 func (idle) Promote(context.Context, kernel.CharacterID, kernel.CharacterID) error { return nil }
 
-func (idle) Online(context.Context, string, string, uint64, kernel.CharacterID, string) error {
+func (idle) Online(context.Context, string, uint64, kernel.CharacterID, string) error {
 	return nil
 }
 
@@ -151,11 +151,11 @@ func (idle) RegistrationsWaiting(int) {}
 
 func (idle) OnlineChanged(int) {}
 
-func (idle) FollowDeliveries(ctx context.Context, _ string, _ func(model.SocialEvent)) {
+func (idle) FollowDeliveries(ctx context.Context, _ func(model.SocialEvent)) {
 	<-ctx.Done()
 }
 
-func (idle) FollowSessionEnds(ctx context.Context, _ string, _ func(model.SessionEnd)) {
+func (idle) FollowSessionEnds(ctx context.Context, _ func(model.SessionEnd)) {
 	<-ctx.Done()
 }
 
@@ -414,7 +414,7 @@ func (w *flowWorld) dropped() int {
 
 func (w *flowWorld) Join(
 	_ context.Context,
-	_, conn string,
+	conn string,
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {
@@ -473,7 +473,7 @@ func (w *flowWorld) Drop(ctx context.Context, p model.Presence) error {
 	return w.Leave(ctx, p)
 }
 
-func (w *flowWorld) FollowDeliveries(ctx context.Context, _ string, deliver func(model.WorldEvent)) {
+func (w *flowWorld) FollowDeliveries(ctx context.Context, deliver func(model.WorldEvent)) {
 	if w.followPanic != "" {
 		panic(w.followPanic)
 	}

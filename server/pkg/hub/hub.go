@@ -3,6 +3,9 @@ package hub
 
 import "sync"
 
+// Sole is the id of the one subscription of a hub that has a single follower.
+const Sole = "sole"
+
 // Hub holds the subscriptions.
 type Hub[T any] struct {
 	queue int

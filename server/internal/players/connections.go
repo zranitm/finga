@@ -26,7 +26,7 @@ type ConnectionsWorld interface {
 	// Join fails with failure.ErrUnavailable or failure.ErrNotSubscribed while the world cannot take it yet.
 	Join(
 		ctx context.Context,
-		node, conn string,
+		conn string,
 		account kernel.AccountID,
 		character kernel.CharacterID,
 	) (model.Joined, error)
@@ -38,7 +38,7 @@ type ConnectionsWorld interface {
 
 // ConnectionsSocial is the social module as joins use it: who is online, and through which connection.
 type ConnectionsSocial interface {
-	Online(ctx context.Context, node, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
+	Online(ctx context.Context, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
 	// Offline is ignored when the character is online through another connection than conn.
 	Offline(ctx context.Context, character kernel.CharacterID, conn string) error
 }
@@ -71,7 +71,6 @@ type ConnectionsDeps struct {
 
 // ConnectionsOptions tune the registry.
 type ConnectionsOptions struct {
-	Node        string        // this node's ID, on every join, registration and stream
 	JoinTimeout time.Duration // a rejoin's whole join, retries included
 }
 
@@ -111,9 +110,6 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 		ghosts:      map[string]time.Time{},
 	}
 }
-
-// Node is this node's ID.
-func (r *Connections) Node() string { return r.opts.Node }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
 func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {

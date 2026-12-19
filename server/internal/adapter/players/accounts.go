@@ -17,7 +17,7 @@ type OwnModule interface {
 	Validate(ctx context.Context, token string) (account.Principal, error)
 	Rotate(ctx context.Context, id kernel.SessionID) (string, error)
 	Check(ctx context.Context, id kernel.SessionID) error
-	Subscribe(node string) *hub.Sub[account.Event]
+	Subscribe() *hub.Sub[account.Event]
 }
 
 // Guard is the login-session ports of the Hello, the token rotation and the session check, over the account module.
@@ -57,8 +57,8 @@ func NewSessionEnds(a OwnModule, log *slog.Logger, rec *panics.Recorder) Session
 }
 
 // FollowSessionEnds follows the ended sessions until ctx ends.
-func (s SessionEnds) FollowSessionEnds(ctx context.Context, node string, deliver func(model.SessionEnd)) {
-	hub.Follow(ctx, func() *hub.Sub[account.Event] { return s.a.Subscribe(node) }, nil, func(e account.Event) {
+func (s SessionEnds) FollowSessionEnds(ctx context.Context, deliver func(model.SessionEnd)) {
+	hub.Follow(ctx, func() *hub.Sub[account.Event] { return s.a.Subscribe() }, nil, func(e account.Event) {
 		if end, ok := sessionEnd(e); ok {
 			deliver(end)
 		}

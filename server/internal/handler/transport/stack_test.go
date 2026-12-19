@@ -57,7 +57,6 @@ import (
 const (
 	tokenAlice = "tok-alice"
 	tokenBob   = "tok-bob"
-	nodeID     = "gw-test"
 )
 
 var (
@@ -111,7 +110,6 @@ type (
 
 // deps are the modules the server calls, faked, and its settings.
 type deps struct {
-	ID                   string
 	Account              adapter.OwnModule
 	World                worldModule
 	Items                itemModule
@@ -148,7 +146,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 			Traces:   d.Traces,
 			Observer: d.Observer,
 		},
-		players.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout},
+		players.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)
 	sends := players.CommandsDeps{
 		Sessions: guard,
@@ -200,7 +198,6 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 	obs := newFakeObserver()
 	acc := newFakeAccount()
 	d := deps{
-		ID:                   nodeID,
 		Account:              acc,
 		World:                fw,
 		Items:                &fakeItems{},
@@ -389,7 +386,6 @@ func TestHelloHappyPath(t *testing.T) {
 		}
 		joined := h.world.joins()
 		if len(joined) != 1 || joined[0].p.Character != aylaID || joined[0].account != alice ||
-			joined[0].node != nodeID ||
 			joined[0].p.Conn != connectionOf(h.world, aylaID) {
 			t.Fatalf("joined %+v", joined)
 		}
@@ -1979,14 +1975,13 @@ type panicsOnceJoining struct {
 
 func (w panicsOnceJoining) Join(
 	ctx context.Context,
-	node string,
 	acc kernel.AccountID,
 	p world.Presence,
 ) (world.View, error) {
 	if w.done.CompareAndSwap(false, true) {
 		panic("nil map in the server")
 	}
-	return w.worldModule.Join(ctx, node, acc, p)
+	return w.worldModule.Join(ctx, acc, p)
 }
 
 // panicsOnceListing is an item module whose first Inventory panics on the Hello's goroutine, after its world join.
@@ -2887,7 +2882,6 @@ func TestPartyCommandsAndState(t *testing.T) {
 			}
 		}
 		if mine.Name != "Ayla" ||
-			mine.Node == "" ||
 			mine.Connection != connectionOf(h.world, aylaID) ||
 			mine.JoinSeq != joinSeqOf(h.world, aylaID) {
 			t.Fatalf("online %+v", fs.onlineCalls())
@@ -3104,15 +3098,15 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 				}
 			},
 		)
-		part(t, "after the stream breaks the server subscribes again, under its ID", func() {
+		part(t, "after the stream breaks the server subscribes again", func() {
 			ends.cut(t)
 			select {
 			case <-ends.subscribed:
 			case <-time.After(5 * time.Second):
-				t.Fatalf("subscriptions %v", ends.subscriptions())
+				t.Fatalf("subscriptions %d", ends.subscriptions())
 			}
-			if got := ends.subscriptions(); len(got) != 2 || got[0] != nodeID || got[1] != nodeID {
-				t.Fatalf("subscriptions %v", got)
+			if got := ends.subscriptions(); got != 2 {
+				t.Fatalf("subscriptions %d", got)
 			}
 		})
 	})
@@ -3587,7 +3581,6 @@ func (fakeConn) Close(code int, reason string) {}
 func TestAnEncodeFailureIsLoggedAsAnError(t *testing.T) {
 	logs := &lockedBuffer{}
 	d := deps{
-		ID:           "gw-test",
 		Logger:       slog.New(slog.NewJSONHandler(logs, nil)),
 		HelloTimeout: time.Minute,
 		CommandQueue: 4,
