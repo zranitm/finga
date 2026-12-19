@@ -110,7 +110,7 @@ What the server tells a player is an event the application raises, where the flo
   - the Go and process collectors once;
   - one tracer provider (`service.name` is `finga`), with `otel.SetErrorHandler` called once;
   - one logger, each module's carrying `module`.
-  - the running itself: `Run` binds every listener or none, serves, supervises the tasks (a restartable one restarts with backoff and is counted, a vital failure or a panic stops the process) and, on a stop, drops readiness, runs the drain steps, stops the listeners, then the tasks; the ops listener serves `/healthz`, `/readyz` and `/metrics`.
+  - the running itself: `Run` binds every listener or none, serves, supervises the tasks (a restartable one restarts with backoff and is counted, a vital failure, a panic or a listener's failure stops the process) and, on any stop, drops readiness, runs the drain steps, stops the listeners, then the tasks; the exit error joins every fatal failure; the ops listener serves `/healthz`, `/readyz` and `/metrics`.
 - **Listeners:**
   - public HTTP (REST and `/ws`) on 8080;
   - ops (health, readiness and `/metrics`) on 9100;
