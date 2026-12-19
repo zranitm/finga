@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -67,5 +68,15 @@ func TestASecondSignalStopsAHungShutdown(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the second SIGTERM did not stop the process")
+	}
+}
+
+// A configuration the game's own rules refuse, a log level among them, stops it before any game data is read or any logger exists.
+func TestAStartWithABadConfigurationStopsAtOnce(t *testing.T) {
+	t.Chdir("../..")
+	t.Setenv("FINGA_LOG_LEVEL", "loud")
+	var stderr bytes.Buffer
+	if code := start(t.Context(), &stderr); code != 1 || !strings.Contains(stderr.String(), "log.level") {
+		t.Fatalf("code %d, stderr %q; want 1 and the log level named", code, stderr.String())
 	}
 }
