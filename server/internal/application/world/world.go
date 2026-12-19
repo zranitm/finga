@@ -34,7 +34,6 @@ import (
 // Module is the world module; every call to it goes through these methods.
 type Module struct {
 	svc       service
-	maps      *game.World
 	parties   *party.Copy
 	itemCalls *itemcalls.Pool
 	deliver   *hub.Hub[Delivery]
@@ -45,6 +44,8 @@ type Module struct {
 
 // service is the module's application, as the facade calls it.
 type service interface {
+	Run(ctx context.Context) error
+	Save(ctx context.Context) error
 	Join(
 		ctx context.Context,
 		account kernel.AccountID,
@@ -165,7 +166,6 @@ func New(
 	})
 	return &Module{
 		svc:       maps,
-		maps:      maps,
 		parties:   parties,
 		itemCalls: itemCalls,
 		deliver:   hub.New[Delivery](deliverQueue),
@@ -179,10 +179,10 @@ func New(
 func (m *Module) RunParties(ctx context.Context) error { return m.parties.Run(ctx) }
 
 // Run ticks the maps until ctx ends.
-func (m *Module) Run(ctx context.Context) error { return m.maps.Run(ctx) }
+func (m *Module) Run(ctx context.Context) error { return m.svc.Run(ctx) }
 
 // Save retries the maps' checkpoints until Run has stopped them, then each one left until it lands or the flush budget ends.
-func (m *Module) Save(ctx context.Context) error { return m.maps.Save(ctx) }
+func (m *Module) Save(ctx context.Context) error { return m.svc.Save(ctx) }
 
 // RunItemCalls runs the pool that carries the maps' item calls until ctx ends.
 func (m *Module) RunItemCalls(ctx context.Context) error { return m.itemCalls.Run(ctx) }

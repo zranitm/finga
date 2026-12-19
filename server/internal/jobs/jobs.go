@@ -25,17 +25,20 @@ type Modules struct {
 
 // Add adds every module's jobs to p, in the order the modules call each other.
 func Add(p *process.Process, cfg config.Config, m Modules) error {
-	for _, add := range []func() error{
-		func() error { return addAccount(p, cfg.Account, m.Account) },
-		func() error { return addItem(p, cfg.Item, m.Item, m.ItemStore) },
-		func() error { return addSocial(p, cfg.Social, m.Social) },
-		func() error { return addWorld(p, m.World) },
-		func() error { return addPvp(p, m.Pvp) },
-		func() error { return addTransport(p, m.Streams) },
-	} {
-		if err := add(); err != nil {
-			return err
-		}
+	if err := addAccount(p, cfg.Account, m.Account); err != nil {
+		return err
 	}
-	return nil
+	if err := addItem(p, cfg.Item, m.Item, m.ItemStore); err != nil {
+		return err
+	}
+	if err := addSocial(p, cfg.Social, m.Social); err != nil {
+		return err
+	}
+	if err := addWorld(p, m.World); err != nil {
+		return err
+	}
+	if err := addPvp(p, m.Pvp); err != nil {
+		return err
+	}
+	return addTransport(p, m.Streams)
 }
