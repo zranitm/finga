@@ -91,12 +91,15 @@ func (h *Receiver) enqueue(c *Context, q chan<- func(), run func(*Context)) {
 }
 
 // serve is the rest of a queued message, in the order it runs: measured, traced, dropped if the Hello failed, given the
-// command's time, then the handler and its answer.
+// command's time (all but Hello, whose join has its own), then the handler and its answer.
 func (h *Receiver) serve(c *Context, rt route) {
 	h.measured(c, func() error {
 		return h.traced(c, func() error {
 			if c.Session.failed {
 				return nil
+			}
+			if c.Message.Type == helloType { // no deadline of ours: its join waits as long as the join timeout says
+				return h.handle(c, rt)
 			}
 			ctx, cancel := context.WithTimeout(c.Ctx, commandTimeout)
 			defer cancel()

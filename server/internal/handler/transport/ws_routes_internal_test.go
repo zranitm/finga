@@ -7,6 +7,7 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/pkg/wsconn"
 )
 
 // A message has one route: a second registration is an error at startup, not whichever ran last.
@@ -132,5 +133,43 @@ func TestTheSampledRoutesAreTheEntryPoints(t *testing.T) {
 	if !entries.Point("ws.Attack") || entries.Point("ws.Input") || entries.Point("Attack") ||
 		entries.Point("ws.Hello") {
 		t.Error("the entry points are not the sampled routes")
+	}
+}
+
+// A command runs under its time limit; Hello does not, as its join waits for the world as long as its own timeout says.
+func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
+	deadlines := map[string]bool{}
+	errs, err := NewErrorTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := ReceiveOptions{
+		Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider(), Commands: idleCommands{},
+		Errors: errs,
+		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
+	}
+	h, err := NewReceiver(nil, opts, func(r *Receiver) {
+		r.Handle("Hello", func(c *Context, _ *clientv1.Hello) (any, error) {
+			_, deadlines["Hello"] = c.Ctx.Deadline()
+			return nil, nil
+		}, Route{Queue: Commands})
+		r.Handle("Attack", func(c *Context, _ *clientv1.Attack) (any, error) {
+			_, deadlines["Attack"] = c.Ctx.Deadline()
+			return nil, nil
+		}, Route{Queue: Actions, Limit: LimitAttack})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string]any{"Hello": &clientv1.Hello{}, "Attack": &clientv1.Attack{}} {
+		c := &Context{
+			Session: &Inbox{ctx: t.Context()},
+			Message: wsconn.Message{Type: name, Data: data},
+			Ctx:     t.Context(),
+		}
+		h.serve(c, h.routes[name])
+	}
+	if deadlines["Hello"] || !deadlines["Attack"] {
+		t.Fatalf("a deadline on Hello: %v, on Attack: %v; want none, and the command's", deadlines["Hello"], deadlines["Attack"])
 	}
 }
