@@ -2,41 +2,24 @@ package transport
 
 import (
 	"errors"
-	"log/slog"
 	"net/http"
-	"time"
-
-	"go.opentelemetry.io/otel/trace"
 
 	"finga/internal/handler/protocol"
 	"finga/internal/outbox"
 	"finga/internal/players"
-	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 )
 
-// ServerOptions tune the WebSocket server.
+// ServerOptions tune the WebSocket server: its receiving side and the browser origins it allows.
 type ServerOptions struct {
+	ReceiveOptions
 	// Origins are browser origins allowed besides the page's own.
 	Origins []string
-	Logger  *slog.Logger
-	// Panics records a panic in a message's chain or a connection's callbacks.
-	Panics *panics.Recorder
-	// Traces starts each command's trace.
-	Traces trace.TracerProvider
-	// Errors says what an error reads as to a client.
-	Errors *ErrorTable
-	// Observer counts the conversation's traffic.
-	Observer     WSObserver
-	HelloTimeout time.Duration
-	CommandQueue int
-	// Limits are each limit group's rates, by name.
-	Limits map[string]Rates
 }
 
 // Server serves /ws.
 type Server struct {
-	gw           *players.Commands
+	commands     *players.Commands
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	receive      *Receiver
@@ -48,34 +31,18 @@ type Connection struct {
 	session *players.Connection
 }
 
-// NewServer serves gw's connections: each message is routed as routes say; it fails if two routes take a message.
-func NewServer(
-	gw *players.Commands,
-	opts ServerOptions,
-	routes ...WSRoutes,
-) (*Server, error) {
-	receive, err := NewReceiver(
-		gw,
-		ReceiveOptions{
-			HelloTimeout: opts.HelloTimeout,
-			CommandQueue: opts.CommandQueue,
-			Limits:       opts.Limits,
-			Logger:       opts.Logger,
-			Panics:       opts.Panics,
-			Traces:       opts.Traces,
-			Errors:       opts.Errors,
-			Observer:     opts.Observer,
-		},
-		routes...)
+// NewServer serves commands' connections: each message is routed as routes say; it fails if two routes take a message.
+func NewServer(commands *players.Commands, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
+	receive, err := NewReceiver(commands, opts.ReceiveOptions, routes...)
 	if err != nil {
 		return nil, err
 	}
-	return &Server{gw: gw, subprotocols: protocol.Subprotocols(), opts: opts, receive: receive}, nil
+	return &Server{commands: commands, subprotocols: protocol.Subprotocols(), opts: opts, receive: receive}, nil
 }
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
 func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h.gw.Draining() {
+	if h.commands.Draining() {
 		http.Error(w, "server restarting", http.StatusServiceUnavailable)
 		return
 	}
@@ -90,7 +57,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
 	out := outbox.New(c, h.opts.Observer, h.opts.Logger)
-	s := h.gw.Open(c.ID(), out)
+	s := h.commands.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }
 
@@ -112,7 +79,7 @@ func (h *Server) OnClose(c wsconn.Conn, conn Connection, err error) {
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
 		h.opts.Observer.SlowConsumer()
 	}
-	h.gw.Closed(conn.session)
+	h.commands.Closed(conn.session)
 	h.opts.Logger.Info("ws closed", append([]any{"conn", c.ID()}, closeAttrs(err)...)...)
 }
 

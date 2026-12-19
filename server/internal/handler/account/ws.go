@@ -14,12 +14,12 @@ import (
 
 // ws is the module's client messages: client to server.
 type ws struct {
-	gw *players.Commands
+	commands *players.Commands
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(gw *players.Commands) transport.WSRoutes {
-	h := &ws{gw: gw}
+func WSRoutes(commands *players.Commands) transport.WSRoutes {
+	h := &ws{commands: commands}
 	return func(r *transport.Receiver) {
 		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})
 	}
@@ -39,7 +39,7 @@ func (h *ws) hello(c *transport.Context, in *clientv1.Hello) (*clientv1.Response
 		inbox.Out().Finish(push.Kick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED))
 		return nil, nil
 	}
-	switch err := h.gw.Hello(c.Ctx, inbox.Session(), in.GetToken(), id); {
+	switch err := h.commands.Hello(c.Ctx, inbox.Session(), in.GetToken(), id); {
 	case err == nil:
 		joined = true
 	case errors.Is(err, kernel.ErrHelloRejected):

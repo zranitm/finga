@@ -18,11 +18,13 @@ type restModules struct {
 	Arena      hpvp.Arena
 }
 
-// mountREST serves the whole REST API, each module's routes on the transport, as the wiring does.
-func mountREST(d transport.RESTOptions, m restModules) func(*gin.Engine) {
+// mountREST serves the whole REST API on e, each module's routes on the transport, and a stand-in WebSocket, as the wiring does.
+func mountREST(e *gin.Engine, d transport.RESTOptions, m restModules) {
 	d.Errors = shared()
-	return transport.MountREST(
+	transport.Mount(
+		e,
 		d,
+		named("ws"),
 		haccount.RESTRoutes(m.Accounts),
 		hcharacter.RESTRoutes(m.Characters),
 		hitem.RESTRoutes(m.Wardrobes),

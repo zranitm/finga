@@ -59,9 +59,10 @@ func TestRoutesMatchOpenAPI(t *testing.T) {
 	e := transport.NewEngine()
 	log := slog.New(slog.DiscardHandler)
 	mountREST(
+		e,
 		transport.RESTOptions{Logger: log, Panics: panics.NewRecorder(log, nil), Observer: &fakeRequests{}},
 		restModules{},
-	)(e)
+	)
 	var inCode []string
 	for _, r := range e.Routes() {
 		if strings.HasPrefix(r.Path, "/api/") {

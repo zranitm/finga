@@ -2,14 +2,10 @@ package transport
 
 import "time"
 
-// CommandObserver hears each command's type, the code it ended with and its time.
-type CommandObserver interface {
-	Command(command, code string, took time.Duration)
-}
-
 // WSObserver counts the conversation's traffic.
 type WSObserver interface {
-	CommandObserver
+	// Command hears each command's type, the code it ended with and its time.
+	Command(command, code string, took time.Duration)
 	MessageIn(msgType string)
 	MessageOut(msgType string)
 	// WelcomeSent hears each Welcome's encoded size, kind login or rejoin.

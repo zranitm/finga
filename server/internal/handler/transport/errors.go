@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"reflect"
 	"regexp"
 	"slices"
@@ -12,22 +13,6 @@ import (
 
 	"finga/internal/model/kernel"
 	"finga/pkg/transient"
-)
-
-// The HTTP statuses a failure answers with, by net/http's names.
-const (
-	StatusBadRequest            = 400
-	StatusUnauthorized          = 401
-	StatusNotFound              = 404
-	StatusMethodNotAllowed      = 405
-	StatusRequestTimeout        = 408
-	StatusConflict              = 409
-	StatusUnprocessableEntity   = 422
-	StatusRequestEntityTooLarge = 413
-	StatusTooManyRequests       = 429
-	StatusInternalServerError   = 500
-	StatusNotImplemented        = 501
-	StatusServiceUnavailable    = 503
 )
 
 // Public is a failure as a client sees it; Message is the server's own, never an error's text, so causes never leak.
@@ -55,17 +40,17 @@ func Publics() []Public {
 
 // The failures any module may answer with, and the transport's own, which no error of a module's answers.
 var (
-	MalformedBody    = NewPublic(100001, "MALFORMED_BODY", StatusBadRequest, "malformed request body")
-	MissingField     = NewPublic(100002, "MISSING_FIELD", StatusBadRequest, "missing a required field")
-	BodyTooLarge     = NewPublic(100003, "BODY_TOO_LARGE", StatusRequestEntityTooLarge, "request body too large")
-	BodyTimeout      = NewPublic(100004, "BODY_TIMEOUT", StatusRequestTimeout, "request body not received in time")
-	NoSuchEndpoint   = NewPublic(100005, "NO_SUCH_ENDPOINT", StatusNotFound, "no such endpoint")
-	MethodNotAllowed = NewPublic(100006, "METHOD_NOT_ALLOWED", StatusMethodNotAllowed, "method not allowed")
-	RateLimited      = NewPublic(100007, "RATE_LIMITED", StatusTooManyRequests, "slow down")
-	NotImplemented   = NewPublic(100008, "NOT_IMPLEMENTED", StatusNotImplemented, "not available yet")
-	BadID            = NewPublic(100009, "BAD_ID", StatusBadRequest, "malformed ID")
-	Internal         = NewPublic(100010, "INTERNAL", StatusInternalServerError, "something went wrong")
-	Unavailable      = NewPublic(100011, "UNAVAILABLE", StatusServiceUnavailable, "the server is busy; try again")
+	MalformedBody    = NewPublic(100001, "MALFORMED_BODY", http.StatusBadRequest, "malformed request body")
+	MissingField     = NewPublic(100002, "MISSING_FIELD", http.StatusBadRequest, "missing a required field")
+	BodyTooLarge     = NewPublic(100003, "BODY_TOO_LARGE", http.StatusRequestEntityTooLarge, "request body too large")
+	BodyTimeout      = NewPublic(100004, "BODY_TIMEOUT", http.StatusRequestTimeout, "request body not received in time")
+	NoSuchEndpoint   = NewPublic(100005, "NO_SUCH_ENDPOINT", http.StatusNotFound, "no such endpoint")
+	MethodNotAllowed = NewPublic(100006, "METHOD_NOT_ALLOWED", http.StatusMethodNotAllowed, "method not allowed")
+	RateLimited      = NewPublic(100007, "RATE_LIMITED", http.StatusTooManyRequests, "slow down")
+	NotImplemented   = NewPublic(100008, "NOT_IMPLEMENTED", http.StatusNotImplemented, "not available yet")
+	BadID            = NewPublic(100009, "BAD_ID", http.StatusBadRequest, "malformed ID")
+	Internal         = NewPublic(100010, "INTERNAL", http.StatusInternalServerError, "something went wrong")
+	Unavailable      = NewPublic(100011, "UNAVAILABLE", http.StatusServiceUnavailable, "the server is busy; try again")
 )
 
 // ErrorRow is what a sentinel error reads as: the failure a client sees, and the reason metrics tell it by.
