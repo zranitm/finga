@@ -562,7 +562,11 @@ func TestMove(t *testing.T) {
 	})
 	t.Run("someone else's item cannot be moved by another character", func(t *testing.T) {
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		_, err := h.svc.Move(ctx, other, application.MoveRequest{Key: "x", ItemID: white.ID, Tab: gamedata.Use, Slot: 9})
+		_, err := h.svc.Move(
+			ctx,
+			other,
+			application.MoveRequest{Key: "x", ItemID: white.ID, Tab: gamedata.Use, Slot: 9},
+		)
 		if !errors.Is(err, kernel.ErrItemNotFound) {
 			t.Fatalf("err = %v", err)
 		}

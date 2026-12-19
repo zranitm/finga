@@ -100,7 +100,12 @@ func (s *ledger) Charged(
 	return s.store.Charged(ctx, character, cause, id)
 }
 
-func (s *ledger) credit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldRequest) (Changes, error) {
+func (s *ledger) credit(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in GoldRequest,
+) (Changes, error) {
 	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}

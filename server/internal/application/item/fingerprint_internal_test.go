@@ -115,7 +115,13 @@ func TestAnAddsRollIsPartOfItsFingerprint(t *testing.T) {
 // An equip is the item and the slot: a retry after a level-up, a spend, or as another class, is the same request.
 func TestAnEquipsFingerprintLeavesOutTheLevelClassAndStats(t *testing.T) {
 	c, item := kernel.NewCharacterID(), kernel.NewItemID()
-	in := EquipRequest{Key: "k-1", ItemID: item, Level: 3, Class: kernel.Class("warrior"), Stats: gamedata.Stats{STR: 12}}
+	in := EquipRequest{
+		Key:    "k-1",
+		ItemID: item,
+		Level:  3,
+		Class:  kernel.Class("warrior"),
+		Stats:  gamedata.Stats{STR: 12},
+	}
 	later := in
 	later.Level, later.Class, later.Stats = 4, kernel.Class("bowman"), gamedata.Stats{STR: 13, DEX: 5}
 	elsewhere := in

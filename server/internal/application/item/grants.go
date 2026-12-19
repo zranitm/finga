@@ -319,7 +319,12 @@ func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveRequest)
 	return res, err
 }
 
-func (s *inventory) move(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in MoveRequest) (Changes, error) {
+func (s *inventory) move(
+	ctx context.Context,
+	uow UnitOfWork,
+	owner kernel.CharacterID,
+	in MoveRequest,
+) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err

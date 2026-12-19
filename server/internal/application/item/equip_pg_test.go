@@ -34,7 +34,11 @@ func (h *harness) equip(key string, id kernel.ItemID, slot string, level int) (a
 }
 
 func (h *harness) unequip(key, slot string, to *int) (application.Changes, error) {
-	return h.svc.Unequip(context.Background(), h.actor, application.UnequipRequest{Key: key, EquipSlot: slot, ToSlot: to})
+	return h.svc.Unequip(
+		context.Background(),
+		h.actor,
+		application.UnequipRequest{Key: key, EquipSlot: slot, ToSlot: to},
+	)
 }
 
 // held is the harness's item id as the inventory now reads it.
