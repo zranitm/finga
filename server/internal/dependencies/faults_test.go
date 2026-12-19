@@ -3,6 +3,7 @@ package dependencies
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"os"
 	"slices"
@@ -19,9 +20,8 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
-	"finga/pkg/transient"
-	"finga/pkg/observability/logger"
 	"finga/pkg/observability/metrics"
+	"finga/pkg/transient"
 	"finga/test/e2etest"
 )
 
@@ -74,11 +74,7 @@ func (f *flakyItems) goldKeys() []string {
 }
 
 // run is Run with f's build in place of the game's.
-func (f *flakyItems) run(ctx context.Context, cfg config.Config, data *gamedata.Data) error {
-	log, err := logger.New(os.Stdout, cfg.Log)
-	if err != nil {
-		return err
-	}
+func (f *flakyItems) run(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error {
 	p, err := newProcess(cfg, log, metrics.NewRegistry())
 	if err != nil {
 		return err

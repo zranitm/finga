@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"context"
+	"log/slog"
 	"net"
 	"net/http"
 	"slices"
@@ -416,9 +417,9 @@ func TestTheAdminAPIIsOffUnlessEnabled(t *testing.T) {
 	s := e2etest.NewStackBuilt(
 		t,
 		e2etest.GameData(t),
-		func(ctx context.Context, cfg config.Config, data *gamedata.Data) error {
+		func(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error {
 			cfg.Admin.Enabled = false
-			return dependencies.Run(ctx, cfg, data)
+			return dependencies.Run(ctx, log, cfg, data)
 		},
 	)
 	if conn, err := net.DialTimeout("tcp", s.Cfg.Admin.Addr, time.Second); err == nil {

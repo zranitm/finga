@@ -6,8 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -83,7 +85,7 @@ func postgres() *pgtest.Cluster {
 }
 
 // Run runs the game over cfg and the game data until ctx ends, as dependencies.Run does; a test may compose less.
-type Run func(ctx context.Context, cfg config.Config, data *gamedata.Data) error
+type Run func(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedata.Data) error
 
 // Stack is the game over a fresh database: cmd/finga's app, every module in one process, on loopback ports.
 type Stack struct {
@@ -294,9 +296,13 @@ func (s *Stack) start() {
 	if err != nil {
 		s.T.Fatal(err)
 	}
+	log, err := logger.New(os.Stdout, s.Cfg.Log)
+	if err != nil {
+		s.T.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- s.run(ctx, s.Cfg, data) }()
+	go func() { done <- s.run(ctx, log, s.Cfg, data) }()
 	s.Stop = func() {
 		cancel()
 		if err := <-done; err != nil {
