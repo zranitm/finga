@@ -15,7 +15,6 @@ import (
 type SocialModule interface {
 	Online(ctx context.Context, p social.Presence) error
 	Offline(ctx context.Context, id kernel.CharacterID, conn string) error
-	Chat(ctx context.Context, l social.Line) (social.Message, error)
 	Subscribe(node string) *hub.Sub[social.Told]
 	NodeLeft(node string)
 }
@@ -46,33 +45,6 @@ func (s Social) Online(
 // Offline tells the module the player's connection conn closed.
 func (s Social) Offline(ctx context.Context, character kernel.CharacterID, conn string) error {
 	return wrap(s.s.Offline(ctx, character, conn))
-}
-
-// chatChannels maps the server's channels to the module's; it refuses anything else, as no channel.
-var chatChannels = map[model.ChatChannel]social.Channel{
-	model.ChatMap:   social.ChannelMap,
-	model.ChatParty: social.ChannelParty,
-}
-
-// Chat cleans and limits a line.
-func (s Social) Chat(
-	ctx context.Context,
-	sender model.Player,
-	channel model.ChatChannel,
-	text string,
-) (model.ChatLine, error) {
-	msg, err := s.s.Chat(
-		ctx,
-		social.Line{From: sender.ID, FromName: sender.Name, Channel: chatChannels[channel], Text: text},
-	)
-	if err != nil {
-		return model.ChatLine{}, wrap(err)
-	}
-	line := model.ChatLine{Channel: model.ChatParty, Text: msg.Text}
-	if msg.Channel == social.ChannelMap {
-		line.Channel = model.ChatMap
-	}
-	return line, nil
 }
 
 // FollowDeliveries follows this node's party and chat stream until ctx ends; after a break the module sweeps the server's players unless it subscribes again within its grace, which re-registers them.
