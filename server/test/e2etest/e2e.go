@@ -113,7 +113,7 @@ const grace = time.Second
 
 // ItemConfig is the item module's, for the game and for the module a row calls directly.
 var ItemConfig = config.Item{
-	IdempotencyKeys: config.IdempotencyKeys{Keep: 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
+	IdempotencyKeys: config.Retention{Keep: 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
 	Outbox: config.Outbox{
 		PublishedKeep:   24 * time.Hour,
 		UnpublishedKeep: 7 * 24 * time.Hour,
@@ -182,7 +182,7 @@ func NewStackBuilt(t *testing.T, data string, run Run, edits ...func(*config.Con
 			WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: raisedWSLimits(t)},
 			Account: config.Account{
 				Password:    cheapPasswords,
-				Sessions:    config.AccountSessions{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
+				Sessions:    config.Retention{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
 				Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
 			},
 			Item: ItemConfig,

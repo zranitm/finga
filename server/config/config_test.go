@@ -77,7 +77,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 		Account: config.Account{
 			Password:    config.Password{Time: 1, MemoryKiB: 64 * 1024, Threads: 4, Concurrent: 4, Wait: time.Second},
 			Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
-			Sessions: config.AccountSessions{
+			Sessions: config.Retention{
 				Keep:       30 * 24 * time.Hour,
 				PruneEvery: time.Hour,
 				PruneBatch: 1000,
@@ -85,7 +85,7 @@ func TestTheDefaultsLoad(t *testing.T) {
 			},
 		},
 		Item: config.Item{
-			IdempotencyKeys: config.IdempotencyKeys{
+			IdempotencyKeys: config.Retention{
 				Keep:       24 * time.Hour,
 				PruneEvery: 10 * time.Minute,
 				PruneBatch: 1000,

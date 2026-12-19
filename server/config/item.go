@@ -10,12 +10,9 @@ import (
 
 // Item is the item module's section of config/config.yaml; FINGA_ITEM_<PATH> overrides a key.
 type Item struct {
-	IdempotencyKeys IdempotencyKeys `mapstructure:"idempotency_keys"`
-	Outbox          Outbox          `mapstructure:"outbox"`
+	IdempotencyKeys Retention `mapstructure:"idempotency_keys"` // how long a command's key replays its first answer, and how older keys are deleted; keep is never under idempotency.MinKeep, as a retry after it runs the command again
+	Outbox          Outbox    `mapstructure:"outbox"`
 }
-
-// IdempotencyKeys is how long a command's key replays its first answer, and how older keys are deleted; its keep is never under idempotency.MinKeep, as a retry after it runs the command again.
-type IdempotencyKeys = Retention
 
 // Outbox is how long outbox rows are kept, and how older ones are deleted.
 type Outbox struct {
