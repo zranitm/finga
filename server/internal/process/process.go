@@ -47,7 +47,14 @@ func New(cfg config.Config, log *slog.Logger, registry *prometheus.Registry, ver
 	if err != nil {
 		return nil, err
 	}
-	p := &Process{cfg: cfg, log: log, registry: registry, recorders: map[string]*panics.Recorder{}, restarts: restarts, panics: panics.NewRecorder(log, nil)}
+	p := &Process{
+		cfg:       cfg,
+		log:       log,
+		registry:  registry,
+		recorders: map[string]*panics.Recorder{},
+		restarts:  restarts,
+		panics:    panics.NewRecorder(log, nil),
+	}
 	traces, err := tracing.New(
 		context.Background(),
 		cfg.Tracing,

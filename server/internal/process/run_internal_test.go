@@ -137,7 +137,12 @@ func TestReadinessFollowsTheProcess(t *testing.T) {
 		t,
 		options{Logger: log.Logger(), OpsAddr: "127.0.0.1:0", Restarts: restarts},
 		nil,
-		Task{Name: "pump", Module: "node", Kind: Restartable, Run: func(ctx context.Context) error { <-ctx.Done(); return nil }},
+		Task{
+			Name:   "pump",
+			Module: "node",
+			Kind:   Restartable,
+			Run:    func(ctx context.Context) error { <-ctx.Done(); return nil },
+		},
 	)
 
 	if r.Ready() {

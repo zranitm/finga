@@ -245,7 +245,11 @@ func (p *Process) servers() []Listener {
 	if p.cfg.Ops.Addr != "" {
 		listeners = append(
 			listeners,
-			Listener{Name: opsListener, Addr: p.cfg.Ops.Addr, Server: HTTP(Probes(p.Ready, metrics.Handler(p.registry)))},
+			Listener{
+				Name:   opsListener,
+				Addr:   p.cfg.Ops.Addr,
+				Server: HTTP(Probes(p.Ready, metrics.Handler(p.registry))),
+			},
 		)
 	}
 	for _, l := range listeners {
