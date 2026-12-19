@@ -138,11 +138,9 @@ func TestABrokenSocialStreamFollowedAgainKeepsItsParties(t *testing.T) {
 	})
 }
 
-// socialModule records Online's presence and Chat's line, and answers Chat with msg.
+// socialModule records Online's presence.
 type socialModule struct {
 	presence social.Presence
-	line     social.Line
-	msg      social.Message
 }
 
 func (m *socialModule) Online(_ context.Context, p social.Presence) error {
@@ -151,11 +149,6 @@ func (m *socialModule) Online(_ context.Context, p social.Presence) error {
 }
 
 func (m *socialModule) Offline(context.Context, kernel.CharacterID, string) error { return nil }
-
-func (m *socialModule) Chat(_ context.Context, l social.Line) (social.Message, error) {
-	m.line = l
-	return m.msg, nil
-}
 
 func (m *socialModule) Subscribe(string) *hub.Sub[social.Told] { return nil }
 
@@ -180,62 +173,6 @@ func TestOnlineKeepsItsFields(t *testing.T) {
 	})
 	if len(got) > 0 {
 		t.Fatal(got)
-	}
-}
-
-// A chat line reaches the social module with its sender and text, and the cleaned line comes back with its channel and text.
-func TestAChatLineKeepsItsFields(t *testing.T) {
-	m := &socialModule{}
-	s := NewSocial(m, slog.New(slog.DiscardHandler), nil)
-	type chat struct {
-		Sender  model.Player
-		Channel model.ChatChannel
-		Text    string
-	}
-	channels := map[reflect.Type]any{
-		reflect.TypeFor[model.ChatChannel](): model.ChatParty,
-		reflect.TypeFor[social.Channel]():    social.ChannelParty,
-	}
-	sent := copytest.Match{
-		Renames: map[string]string{"Sender.ID": "From", "Sender.Name": "FromName"},
-		Skip: map[string]string{
-			"Sender.Class": "a line names its sender by ID and name",
-			"Sender.Level": "a line names its sender by ID and name",
-			"Sender.HP":    "a line names its sender by ID and name",
-			"Sender.MaxHP": "a line names its sender by ID and name",
-		},
-		Enums: channels,
-	}
-	if got := sent.Diff(func(c chat) social.Line {
-		_, _ = s.Chat(t.Context(), c.Sender, c.Channel, c.Text)
-		return m.line
-	}); len(got) > 0 {
-		t.Errorf("sent: %v", got)
-	}
-	back := copytest.Match{
-		Skip: map[string]string{
-			"Sender":     "the line goes back to its own sender",
-			"SenderName": "the line goes back to its own sender",
-		},
-		Enums: channels,
-	}
-	if got := back.Diff(func(msg social.Message) model.ChatLine {
-		m.msg = msg
-		line, _ := s.Chat(t.Context(), model.Player{}, model.ChatParty, "")
-		return line
-	}); len(got) > 0 {
-		t.Errorf("answered: %v", got)
-	}
-	for ch, want := range map[model.ChatChannel]social.Channel{model.ChatMap: social.ChannelMap, model.ChatParty: social.ChannelParty, model.ChatChannel(9): ""} {
-		if _, _ = s.Chat(t.Context(), model.Player{}, ch, ""); m.line.Channel != want {
-			t.Errorf("channel %d sent as %q, want %q", ch, m.line.Channel, want)
-		}
-	}
-	for ch, want := range map[social.Channel]model.ChatChannel{social.ChannelMap: model.ChatMap, social.ChannelParty: model.ChatParty} {
-		m.msg = social.Message{Channel: ch}
-		if line, _ := s.Chat(t.Context(), model.Player{}, model.ChatMap, ""); line.Channel != want {
-			t.Errorf("a %s line answered as channel %d, want %d", ch, line.Channel, want)
-		}
 	}
 }
 

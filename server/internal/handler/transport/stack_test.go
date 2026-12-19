@@ -92,6 +92,7 @@ type (
 	worldModule interface {
 		adapter.WorldModule
 		hworld.World
+		hsocial.Says
 	}
 	itemModule interface {
 		adapter.ItemModule
@@ -100,6 +101,7 @@ type (
 	socialModule interface {
 		adapter.SocialModule
 		hsocial.Social
+		hsocial.Chat
 	}
 	pvpModule interface {
 		adapter.PvpModule
@@ -2703,6 +2705,39 @@ func TestChatRouting(t *testing.T) {
 				r.Data.(*clientv1.Response).Code != int32(pubOf(kernel.ErrChatTooLong).Code) {
 				t.Fatalf("response %+v", r)
 			}
+		})
+		part(t, "each refusal of the social module's chat answers its code, a busy module as unavailable", func() {
+			for k, tt := range []struct {
+				err  error
+				code int32
+			}{
+				{refusal(kernel.ErrChatEmpty), int32(pubOf(kernel.ErrChatEmpty).Code)},
+				{refusal(kernel.ErrChatTooLong), int32(pubOf(kernel.ErrChatTooLong).Code)},
+				{refusal(kernel.ErrBadChatChannel), int32(pubOf(kernel.ErrBadChatChannel).Code)},
+				{refusal(kernel.ErrChatNoParty), int32(pubOf(kernel.ErrChatNoParty).Code)},
+				{refusal(kernel.ErrChatRateLimited), int32(pubOf(kernel.ErrChatRateLimited).Code)},
+				{errDown, int32(transport.Unavailable.Code)},
+			} {
+				fs.mu.Lock()
+				fs.chatErr = tt.err
+				fs.mu.Unlock()
+				time.Sleep(time.Second) // under the chat limit
+				req := "refused-" + strconv.Itoa(k)
+				ayla.send(
+					wsconn.Message{
+						ReqID: req,
+						Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."},
+					},
+				)
+				r := ayla.expect("Response")
+				if r.ReqID != req || r.Data.(*clientv1.Response).GetOk() ||
+					r.Data.(*clientv1.Response).Code != tt.code {
+					t.Fatalf("%v answered %+v, want code %d", tt.err, r, tt.code)
+				}
+			}
+			fs.mu.Lock()
+			fs.chatErr = nil
+			fs.mu.Unlock()
 		})
 		part(t, "a line with no request ID is answered by nothing, refused or not", func() {
 			ayla.send(
