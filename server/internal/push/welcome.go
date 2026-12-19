@@ -21,10 +21,13 @@ func Welcome(w model.Welcome) (*clientv1.Welcome, error) {
 	if !ok {
 		return nil, fmt.Errorf("push: the Welcome has no item part, but %T", w.Items)
 	}
-	out := &clientv1.Welcome{}
-	out.Token, out.MapId, out.ServerTime, out.TickRateHz, out.Waypoints = w.Token, w.MapID, w.ServerTime.UnixMilli(), uint32(
-		w.TickRateHz,
-	), w.Waypoints
+	out := &clientv1.Welcome{
+		Token:      w.Token,
+		MapId:      w.MapID,
+		ServerTime: w.ServerTime.UnixMilli(),
+		TickRateHz: uint32(w.TickRateHz),
+		Waypoints:  w.Waypoints,
+	}
 	pushworld.Welcome(w, view, out)
 	welcomeInventory(inv, out)
 	if w.Pvp != nil {

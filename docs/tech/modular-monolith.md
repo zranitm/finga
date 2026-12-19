@@ -81,7 +81,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 - **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
 - a handler calls its own module's facade through a narrow port, and turns the facade's types into the response; the push is not its work (Pushes, below).
 
-Hello is the players': it joins the player and answers with the Welcome, which each module's push package fills in its own section of (`push.Welcome`, from the named parts the players gathered: the world's, the item's and pvp's). Ping stays in the transport.
+Hello is the players': it joins the player and answers with the Welcome, which `push.Welcome` builds from the named parts the players gathered: the world's, the item's and pvp's. Ping stays in the transport.
 
 ### Pushes
 
