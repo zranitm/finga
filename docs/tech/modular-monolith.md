@@ -33,6 +33,7 @@ The modules are account, character, item, pvp, social and world. Each is a packa
 - `internal/push/<module>`: what the server pushes, the client's messages a module's `Push` makes, and its section of the Welcome; with `internal/wire`, the protocol builders the handlers and the push packages share (Pushes, below);
 - `internal/metrics/<module>`;
 - `internal/adapter/<module>`: the in-process adapters that serve a module's ports with other modules' facades;
+- `internal/outbox`: one connection's sending side, which the transport makes when it accepts a socket and the players hold: the socket's writer, which ends the connection once and answers each Hello with its Welcome, and the hold that keeps a join's deliveries back until that Welcome is out;
 - `internal/players`, with `internal/model/players` and `internal/adapter/players`: the players connected to this server, beside the transport. They hold the registry of their connections, the Hello's join, the Welcome, kicks, the session check, the drain and the follow of the modules' streams, and call every other module through their adapters. The transport and the handlers call them; no application, model or other adapter imports them, and they import no handler;
 - `internal/dependencies`: the wiring, the one package that imports every layer of every module. A file per module builds it, in the order they call each other, and `dependencies.go` assembles them in one process, and `cmd/finga` runs it.
 
