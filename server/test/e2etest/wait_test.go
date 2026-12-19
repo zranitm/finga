@@ -108,3 +108,19 @@ func TestANewMapsClockCountsOneTickAtATimeFromItsStartWhicheverWayItLies(t *test
 		)
 	}
 }
+
+// A command's Response and the push its change makes come from different goroutines, so Gather takes them in either order, and keeps what it passed over for nothing.
+func TestGatherTakesAResponseAndItsPushInEitherOrder(t *testing.T) {
+	t.Parallel()
+	changed := wsconn.Message{Type: "InventoryChanged", Data: &clientv1.InventoryChanged{Revision: 4}}
+	for name, queued := range map[string][]wsconn.Message{
+		"the answer first": {reply("m-1"), changed},
+		"the push first":   {changed, reply("m-1")},
+	} {
+		p := fed(t, 5000, queued).Player
+		got := p.Gather("Response", "InventoryChanged")
+		if got["Response"].ReqID != "m-1" || got["InventoryChanged"].Data.(*clientv1.InventoryChanged).Revision != 4 {
+			t.Errorf("%s: gathered %+v", name, got)
+		}
+	}
+}

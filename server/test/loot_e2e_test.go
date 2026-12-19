@@ -539,11 +539,11 @@ func TestLootAndKeep(t *testing.T) {
 				},
 			},
 		)
-		r := p.Expect("Response")
-		if r.ReqID != "m-1" || !r.Data.(*clientv1.Response).GetOk() {
+		moved := p.Gather("Response", "InventoryChanged") // the answer and the change come in either order
+		if r := moved["Response"]; r.ReqID != "m-1" || !r.Data.(*clientv1.Response).GetOk() {
 			t.Fatalf("move response %+v", r)
 		}
-		ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
+		ic := moved["InventoryChanged"].Data.(*clientv1.InventoryChanged)
 		if len(ic.Slots) != 2 || ic.Slots[0].Slot != 0 || ic.Slots[0].Item != nil || ic.Slots[1].Slot != 3 ||
 			ic.Slots[1].GetItem().GetQuantity() != 5 ||
 			ic.Revision != 2 {
@@ -560,10 +560,11 @@ func TestLootAndKeep(t *testing.T) {
 				},
 			},
 		)
-		if r := p.Expect("Response"); r.ReqID != "m-2" || !r.Data.(*clientv1.Response).GetOk() {
+		replayed := p.Gather("Response", "InventoryChanged")
+		if r := replayed["Response"]; r.ReqID != "m-2" || !r.Data.(*clientv1.Response).GetOk() {
 			t.Fatalf("replayed move %+v", r)
 		}
-		if ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); ic.Revision != 2 {
+		if ic := replayed["InventoryChanged"].Data.(*clientv1.InventoryChanged); ic.Revision != 2 {
 			t.Fatalf("replayed move at revision %d, want the 2 it took", ic.Revision)
 		}
 		p.Send(
@@ -590,10 +591,11 @@ func TestLootAndKeep(t *testing.T) {
 				},
 			},
 		)
-		if r := p.Expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+		discarded := p.Gather("Response", "InventoryChanged")
+		if r := discarded["Response"].Data.(*clientv1.Response); !r.GetOk() {
 			t.Fatalf("discard %+v", r)
 		}
-		ic = p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
+		ic = discarded["InventoryChanged"].Data.(*clientv1.InventoryChanged)
 		if len(ic.Slots) != 1 || ic.Slots[0].Slot != 3 || ic.Slots[0].Item == nil ||
 			ic.Slots[0].GetItem().GetQuantity() != 3 ||
 			ic.Revision != 3 {

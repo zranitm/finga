@@ -43,12 +43,23 @@ func TestAPieceIsCollectedWornAndSeen(t *testing.T) {
 		r.Code != code("PIECE_NOT_COLLECTED") {
 		t.Fatalf("a look before its piece: %+v", r)
 	}
-	if r := ask("w-1", &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate}); !r.GetOk() {
+	p.Send(
+		wsconn.Message{
+			ReqID: "w-1",
+			Data:  &clientv1.AddToWardrobe{IdempotencyKey: "k-" + uuidv7.NewString(), ItemId: plate},
+		},
+	)
+	added := p.Gather("Response", "InventoryChanged", "PiecesAdded") // the answer and what it changed come in any order
+	if r := added["Response"]; r.ReqID != "w-1" || !r.Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("adding the piece: %+v", r)
 	}
-	if ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 ||
+	if ic := added["InventoryChanged"].Data.(*clientv1.InventoryChanged); len(ic.Slots) != 1 ||
 		ic.Slots[0].GetItem().GetQuantity() != 1 {
 		t.Fatalf("adding took %+v, want one of the two", ic.Slots)
+	}
+	if pa := added["PiecesAdded"].Data.(*clientv1.PiecesAdded); len(pa.Pieces) != 1 ||
+		pa.Pieces[0].GetId() != "knight_plate" {
+		t.Fatalf("the piece told %+v, want the knight plate", pa)
 	}
 	if r := ask(
 		"w-3",
