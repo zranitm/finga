@@ -6,12 +6,11 @@ import (
 	"finga/internal/model/gamedata"
 	pushsocial "finga/internal/push/social"
 	repository "finga/internal/repository/social"
-	"finga/pkg/facade"
 )
 
 // buildSocial adds the social module to h; its parties live in memory.
-func buildSocial(h *process, rules facade.Rules, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	m, err := h.module("social", rules)
+func buildSocial(h *process, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
+	m, err := h.module("social")
 	if err != nil {
 		return nil, err
 	}

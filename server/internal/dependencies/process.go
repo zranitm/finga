@@ -11,7 +11,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
-	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
@@ -61,12 +60,11 @@ func newProcess(cfg config.Config, log *slog.Logger, registry *prometheus.Regist
 	return p, nil
 }
 
-// module is the process's part named name, whose facade calls are judged by rules; a module asks for it once.
-func (p *process) module(name string, rules facade.Rules) (*module.Handle, error) {
+// module is the process's part named name; a module asks for it once.
+func (p *process) module(name string) (*module.Handle, error) {
 	return module.New(
 		name,
 		module.Process{Logger: p.log, Registry: p.registry, Traces: p.traces, Tasks: p.tasks, Roots: p.roots},
-		rules,
 	)
 }
 

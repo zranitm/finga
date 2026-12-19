@@ -6,13 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 	"golang.org/x/sync/semaphore"
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/pkg/facade"
 	"finga/pkg/panics"
 )
 
@@ -108,19 +105,7 @@ func newModule(t *testing.T, p parties, c chat) *Module {
 // build is the module over p and c, telling notes, with rec recording its panics.
 func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorder) *Module {
 	t.Helper()
-	calls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "social",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   rec,
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &Module{calls: calls, parties: p, chat: c, notes: notes, panics: rec, registering: semaphore.NewWeighted(1)}
+	return &Module{parties: p, chat: c, notes: notes, panics: rec, registering: semaphore.NewWeighted(1)}
 }
 
 func TestEachCallConvertsToAndFromTheModel(t *testing.T) {

@@ -3,11 +3,14 @@ package world_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"math"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"finga/pkg/panics"
 
 	"finga/internal/application/world/world"
 	"finga/internal/application/world/worldtest"
@@ -25,6 +28,7 @@ type db struct {
 	stuck       bool
 	loadErr     error
 	failing     int                                                    // the next saves to fail, as in a blip
+	panicking   int                                                    // the next saves to panic, as a bug in the module would
 	explored    map[kernel.CharacterID]map[string]model.ExploredRecord // what saves left of each place
 	exploredErr error                                                  // fails every Explored read
 	reads       int                                                    // the Explored reads made
@@ -45,6 +49,11 @@ func (d *db) Load(_ context.Context, id kernel.CharacterID, account kernel.Accou
 
 func (d *db) SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error {
 	d.mu.Lock()
+	if d.panicking > 0 {
+		d.panicking--
+		d.mu.Unlock()
+		panic("a bug in the save")
+	}
 	if d.failing > 0 {
 		d.failing--
 		d.mu.Unlock()
@@ -409,6 +418,61 @@ func TestTheLastCheckpointLandsThroughABlipAtShutdown(t *testing.T) {
 			t.Fatalf("saved at %v, want the checkpoint the town put as it stopped, at %v", c.X, x)
 		}
 	})
+}
+
+// A save that panics in the character module fails like any other, is retried and lands, and stops nothing: the persistence is a vital task.
+func TestASavePanicIsRetriedAndStopsNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &db{chars: map[kernel.CharacterID]model.Character{}}
+		recorded := &flowCount{}
+		w := worldtest.NewWorld(
+			worldtest.LoadData(t),
+			d,
+			worldtest.Options{
+				Characters:         d,
+				CheckpointInterval: time.Hour,
+				Panics:             panics.NewRecorder(slog.New(slog.DiscardHandler), recorded),
+			},
+		)
+		ctx, cancel := context.WithCancel(context.Background())
+		ran := make(chan error, 1)
+		go func() { ran <- w.Run(ctx) }()
+		ayla, _, x := walkAway(t, w, d)
+		d.mu.Lock()
+		d.panicking = 3
+		d.mu.Unlock()
+		cancel()
+		if err := <-ran; err != nil {
+			t.Fatalf("a panic in a save stopped the world: %v", err)
+		}
+		if c := d.saved(ayla.ID); c.X != x {
+			t.Fatalf("saved at %v, want the checkpoint the town put as it stopped, at %v", c.X, x)
+		}
+		if got := recorded.count(panics.FlowJob); got != 3 {
+			t.Fatalf("%d save panics recorded as jobs, want 3", got)
+		}
+	})
+}
+
+// flowCount counts the panics recorded, by flow.
+type flowCount struct {
+	mu    sync.Mutex
+	flows map[string]int
+}
+
+func (f *flowCount) Inc(flow string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.flows == nil {
+		f.flows = map[string]int{}
+	}
+	f.flows[flow]++
+}
+
+func (f *flowCount) count(flow string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.flows[flow]
 }
 
 // Offline runs nothing while the character is on a map or its last save is pending, then runs with the character held: a join waits until it returns.

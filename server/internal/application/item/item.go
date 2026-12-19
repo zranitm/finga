@@ -10,7 +10,6 @@ import (
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-	"finga/pkg/facade"
 
 	"github.com/google/uuid"
 
@@ -23,9 +22,8 @@ import (
 
 // Module is the item module; every call to it goes through these methods.
 type Module struct {
-	calls *facade.Calls
-	svc   useCases
-	push  Push
+	svc  useCases
+	push Push
 }
 
 // useCases is the module's use cases, as the facade calls them.
@@ -160,13 +158,11 @@ func New(
 			}
 		}
 	}, runner.Restartable)
-	return &Module{calls: mod.Calls, svc: svc, push: push}, nil
+	return &Module{svc: svc, push: push}, nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.
-func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inventory, err error) {
-	ctx, call := m.calls.Start(ctx, "Inventory")
-	defer call.End(&err)
+func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (Inventory, error) {
 	inv, err := m.svc.Inventory(ctx, owner)
 	return Inventory{
 		Items:        inv.Items,
@@ -177,9 +173,7 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (_ Inv
 }
 
 // Add puts a quantity of a template in the inventory.
-func (m *Module) Add(ctx context.Context, actor Actor, r AddRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Add")
-	defer call.End(&err)
+func (m *Module) Add(ctx context.Context, actor Actor, r AddRequest) (Result, error) {
 	in, err := r.input(false) // cause, then key
 	if err != nil {
 		return Result{}, err
@@ -189,9 +183,7 @@ func (m *Module) Add(ctx context.Context, actor Actor, r AddRequest) (_ Result, 
 }
 
 // AddMany grants a batch of drops for one owner; a rule refuses a drop alone, and its outcome says which.
-func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (_ Batch, err error) {
-	ctx, call := m.calls.Start(ctx, "AddMany")
-	defer call.End(&err)
+func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (Batch, error) {
 	if len(drops) == 0 || len(drops) > MaxBatch {
 		return Batch{}, kernel.ErrBadBatchSize
 	}
@@ -224,9 +216,7 @@ func (m *Module) AddMany(ctx context.Context, actor Actor, drops []AddRequest) (
 }
 
 // Move moves an item within its tab.
-func (m *Module) Move(ctx context.Context, actor Actor, r MoveRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Move")
-	defer call.End(&err)
+func (m *Module) Move(ctx context.Context, actor Actor, r MoveRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -235,9 +225,7 @@ func (m *Module) Move(ctx context.Context, actor Actor, r MoveRequest) (_ Result
 }
 
 // Discard destroys an item or part of a stack.
-func (m *Module) Discard(ctx context.Context, actor Actor, r DiscardRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Discard")
-	defer call.End(&err)
+func (m *Module) Discard(ctx context.Context, actor Actor, r DiscardRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -246,9 +234,7 @@ func (m *Module) Discard(ctx context.Context, actor Actor, r DiscardRequest) (_ 
 }
 
 // DiscardMany destroys whole items or stacks, all of them or none.
-func (m *Module) DiscardMany(ctx context.Context, actor Actor, r DiscardManyRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "DiscardMany")
-	defer call.End(&err)
+func (m *Module) DiscardMany(ctx context.Context, actor Actor, r DiscardManyRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -258,8 +244,6 @@ func (m *Module) DiscardMany(ctx context.Context, actor Actor, r DiscardManyRequ
 
 // Use takes one of a usable item from its stack; replayed says the key was used before, and the result is that use's.
 func (m *Module) Use(ctx context.Context, actor Actor, r UseRequest) (_ Result, replayed bool, err error) {
-	ctx, call := m.calls.Start(ctx, "Use")
-	defer call.End(&err)
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, false, err
 	}
@@ -268,17 +252,13 @@ func (m *Module) Use(ctx context.Context, actor Actor, r UseRequest) (_ Result, 
 }
 
 // GrantStarter gives a new character its starter items, once.
-func (m *Module) GrantStarter(ctx context.Context, actor Actor) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "GrantStarter")
-	defer call.End(&err)
+func (m *Module) GrantStarter(ctx context.Context, actor Actor) (Result, error) {
 	res, err := m.svc.GrantStarter(ctx, model.Actor(actor))
 	return resultOf(res), err
 }
 
 // Equip wears an inventory item, checked against the level, class and own stats the caller sends.
-func (m *Module) Equip(ctx context.Context, actor Actor, r EquipRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Equip")
-	defer call.End(&err)
+func (m *Module) Equip(ctx context.Context, actor Actor, r EquipRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -287,9 +267,7 @@ func (m *Module) Equip(ctx context.Context, actor Actor, r EquipRequest) (_ Resu
 }
 
 // Unequip puts a worn item back in the Equip tab.
-func (m *Module) Unequip(ctx context.Context, actor Actor, r UnequipRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Unequip")
-	defer call.End(&err)
+func (m *Module) Unequip(ctx context.Context, actor Actor, r UnequipRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -298,17 +276,13 @@ func (m *Module) Unequip(ctx context.Context, actor Actor, r UnequipRequest) (_ 
 }
 
 // HandIn takes the items a quest asks for and gives its rewards, once per completion.
-func (m *Module) HandIn(ctx context.Context, actor Actor, r HandInRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "HandIn")
-	defer call.End(&err)
+func (m *Module) HandIn(ctx context.Context, actor Actor, r HandInRequest) (Result, error) {
 	res, err := m.svc.HandIn(ctx, model.Actor(actor), r.input())
 	return resultOf(res), err
 }
 
 // HandedIn is which of the completions asked about the character handed in, each with the reply it got.
-func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) (_ []HandedIn, err error) {
-	ctx, call := m.calls.Start(ctx, "HandedIn")
-	defer call.End(&err)
+func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandedIn, error) {
 	in := make([]QuestCompletion, 0, len(asked))
 	for _, c := range asked {
 		in = append(in, QuestCompletion(c))
@@ -327,9 +301,7 @@ func (m *Module) AddToWardrobe(
 	actor Actor,
 	r WardrobeRequest,
 	tell func(msg any),
-) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "AddToWardrobe")
-	defer call.End(&err)
+) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -345,9 +317,7 @@ func (m *Module) GrantPieces(
 	ctx context.Context,
 	account kernel.AccountID,
 	grants []PieceGrant,
-) (_ []PieceGrant, err error) {
-	ctx, call := m.calls.Start(ctx, "GrantPieces")
-	defer call.End(&err)
+) ([]PieceGrant, error) {
 	in := make([]model.PieceGrant, 0, len(grants))
 	for _, g := range grants {
 		in = append(in, model.PieceGrant{Piece: g.Piece, Cause: model.PieceCause(g.Cause), Ref: g.Ref})
@@ -361,16 +331,12 @@ func (m *Module) GrantPieces(
 }
 
 // UnlockPieces puts each of the pieces in the account's wardrobe for the admin's unlock, whatever its source, in one transaction, giving back those new to it; a piece the wardrobe has stays as it was, and a piece not in the catalogue refuses the whole call. The testers' seed calls it; no player path does.
-func (m *Module) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) (_ []string, err error) {
-	ctx, call := m.calls.Start(ctx, "UnlockPieces")
-	defer call.End(&err)
+func (m *Module) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	return m.svc.UnlockPieces(ctx, account, pieces)
 }
 
 // SetLook wears five picks, each checked against the catalogue, the account's wardrobe and the class's weapon kind.
-func (m *Module) SetLook(ctx context.Context, actor Actor, r LookRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "SetLook")
-	defer call.End(&err)
+func (m *Module) SetLook(ctx context.Context, actor Actor, r LookRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -379,9 +345,7 @@ func (m *Module) SetLook(ctx context.Context, actor Actor, r LookRequest) (_ Res
 }
 
 // Wardrobe lists the account's pieces, oldest first.
-func (m *Module) Wardrobe(ctx context.Context, account kernel.AccountID) (_ []Piece, err error) {
-	ctx, call := m.calls.Start(ctx, "Wardrobe")
-	defer call.End(&err)
+func (m *Module) Wardrobe(ctx context.Context, account kernel.AccountID) ([]Piece, error) {
 	found, err := m.svc.Pieces(ctx, account)
 	out := make([]Piece, 0, len(found))
 	for _, p := range found {
@@ -391,17 +355,13 @@ func (m *Module) Wardrobe(ctx context.Context, account kernel.AccountID) (_ []Pi
 }
 
 // Look is the character's look, the zero Look when it never set one.
-func (m *Module) Look(ctx context.Context, character kernel.CharacterID) (_ Look, err error) {
-	ctx, call := m.calls.Start(ctx, "Look")
-	defer call.End(&err)
+func (m *Module) Look(ctx context.Context, character kernel.CharacterID) (Look, error) {
 	look, err := m.svc.Look(ctx, character)
 	return Look(look), err
 }
 
 // Debit takes gold from the character's wallet, once per key; kernel.ErrNotEnoughGold when it holds less.
-func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Debit")
-	defer call.End(&err)
+func (m *Module) Debit(ctx context.Context, actor Actor, r GoldRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -416,16 +376,12 @@ func (m *Module) Charged(
 	cause GoldCause,
 	id uuid.UUID,
 ) (_ Wallet, found bool, err error) {
-	ctx, call := m.calls.Start(ctx, "Charged")
-	defer call.End(&err)
 	w, found, err := m.svc.Charged(ctx, character, cause, id)
 	return Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}, found, err
 }
 
 // Enhance tries once to raise a weapon, worn or in the bags, a level: it takes the gold and the materials, rolls the result and a break from +11, and keeps the try with its chances and rolls, in one transaction. A retried key replays its answer with no second roll.
-func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "Enhance")
-	defer call.End(&err)
+func (m *Module) Enhance(ctx context.Context, actor Actor, r EnhanceRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -439,17 +395,13 @@ func (m *Module) RaiseEnhancement(
 	owner kernel.CharacterID,
 	id kernel.ItemID,
 	level int,
-) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "RaiseEnhancement")
-	defer call.End(&err)
+) (Result, error) {
 	res, err := m.svc.RaiseEnhancement(ctx, owner, id, level)
 	return resultOf(res), err
 }
 
 // Trade swaps what two players offered, each side's items and gold to the other, in one transaction under the trade's key: it all happens or nothing does, and a retry answers both sides again without moving anything. A side with no room for what comes in, an item that is worn or no longer there, or gold the wallet no longer holds refuses the whole trade.
-func (m *Module) Trade(ctx context.Context, r TradeRequest) (_ Traded, err error) {
-	ctx, call := m.calls.Start(ctx, "Trade")
-	defer call.End(&err)
+func (m *Module) Trade(ctx context.Context, r TradeRequest) (Traded, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Traded{}, err
 	}
@@ -458,9 +410,7 @@ func (m *Module) Trade(ctx context.Context, r TradeRequest) (_ Traded, err error
 }
 
 // ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.
-func (m *Module) ShopBuy(ctx context.Context, actor Actor, r ShopBuyRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "ShopBuy")
-	defer call.End(&err)
+func (m *Module) ShopBuy(ctx context.Context, actor Actor, r ShopBuyRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -469,9 +419,7 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, r ShopBuyRequest) (_ 
 }
 
 // ShopSell sells whole items or stacks to a shop for a share of their price, all of them or none.
-func (m *Module) ShopSell(ctx context.Context, actor Actor, r ShopSellRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "ShopSell")
-	defer call.End(&err)
+func (m *Module) ShopSell(ctx context.Context, actor Actor, r ShopSellRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -480,9 +428,7 @@ func (m *Module) ShopSell(ctx context.Context, actor Actor, r ShopSellRequest) (
 }
 
 // BuyBack takes back an item sold, for the price the shop paid.
-func (m *Module) BuyBack(ctx context.Context, actor Actor, r BuyBackRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "BuyBack")
-	defer call.End(&err)
+func (m *Module) BuyBack(ctx context.Context, actor Actor, r BuyBackRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -491,9 +437,7 @@ func (m *Module) BuyBack(ctx context.Context, actor Actor, r BuyBackRequest) (_ 
 }
 
 // Sales lists what the character may buy back, newest first.
-func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) (_ []Sale, err error) {
-	ctx, call := m.calls.Start(ctx, "Sales")
-	defer call.End(&err)
+func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) ([]Sale, error) {
 	found, err := m.svc.OpenSales(ctx, owner)
 	out := make([]Sale, 0, len(found))
 	for _, s := range found {
@@ -503,16 +447,12 @@ func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) (_ []Sale,
 }
 
 // ClearBuyBack empties the character's buy-back list, at log-out and login.
-func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) (err error) {
-	ctx, call := m.calls.Start(ctx, "ClearBuyBack")
-	defer call.End(&err)
+func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
 	return m.svc.ClearBuyBack(ctx, owner)
 }
 
 // MarketList offers a quantity of an inventory item on the marketplace for a price, the whole listing's.
-func (m *Module) MarketList(ctx context.Context, actor Actor, r ListRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketList")
-	defer call.End(&err)
+func (m *Module) MarketList(ctx context.Context, actor Actor, r ListRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -521,9 +461,7 @@ func (m *Module) MarketList(ctx context.Context, actor Actor, r ListRequest) (_ 
 }
 
 // MarketUnlist takes a listing back, to the inventory or to Collect.
-func (m *Module) MarketUnlist(ctx context.Context, actor Actor, r UnlistRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketUnlist")
-	defer call.End(&err)
+func (m *Module) MarketUnlist(ctx context.Context, actor Actor, r UnlistRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -532,9 +470,7 @@ func (m *Module) MarketUnlist(ctx context.Context, actor Actor, r UnlistRequest)
 }
 
 // MarketBuy buys a whole listing; one buyer to a listing, the other told it's gone.
-func (m *Module) MarketBuy(ctx context.Context, actor Actor, r MarketBuyRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketBuy")
-	defer call.End(&err)
+func (m *Module) MarketBuy(ctx context.Context, actor Actor, r MarketBuyRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -543,9 +479,7 @@ func (m *Module) MarketBuy(ctx context.Context, actor Actor, r MarketBuyRequest)
 }
 
 // MarketCollect moves what waits at Collect into the inventory, what fits.
-func (m *Module) MarketCollect(ctx context.Context, actor Actor, r CollectRequest) (_ Result, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketCollect")
-	defer call.End(&err)
+func (m *Module) MarketCollect(ctx context.Context, actor Actor, r CollectRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
@@ -554,25 +488,19 @@ func (m *Module) MarketCollect(ctx context.Context, actor Actor, r CollectReques
 }
 
 // MarketSearch is a page of the open listings that pass the filters of s.
-func (m *Module) MarketSearch(ctx context.Context, s SearchRequest) (_ []Listing, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketSearch")
-	defer call.End(&err)
+func (m *Module) MarketSearch(ctx context.Context, s SearchRequest) ([]Listing, error) {
 	found, err := m.svc.Listings(ctx, s.model())
 	return listingsOf(found), err
 }
 
 // MarketMine is the seller's open and sold listings, newest first.
-func (m *Module) MarketMine(ctx context.Context, seller kernel.CharacterID) (_ []Listing, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketMine")
-	defer call.End(&err)
+func (m *Module) MarketMine(ctx context.Context, seller kernel.CharacterID) ([]Listing, error) {
 	found, err := m.svc.MyListings(ctx, seller)
 	return listingsOf(found), err
 }
 
 // MarketWaiting is what waits at the character's Collect, oldest first.
-func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) (_ []Item, err error) {
-	ctx, call := m.calls.Start(ctx, "MarketWaiting")
-	defer call.End(&err)
+func (m *Module) MarketWaiting(ctx context.Context, owner kernel.CharacterID) ([]Item, error) {
 	found, err := m.svc.Waiting(ctx, owner)
 	return found, err
 }

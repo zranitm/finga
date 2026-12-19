@@ -3,20 +3,14 @@ package world
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"reflect"
 	"testing"
-
-	"github.com/prometheus/client_golang/prometheus"
-	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world/instance"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
 	"finga/pkg/copytest"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
-	"finga/pkg/panics"
 )
 
 // A frame reaches the server's stream as the facade's own, with every field the wire reads.
@@ -194,20 +188,8 @@ func (j *joins) Join(
 
 // A join goes through its node's stream, which must be open: its events then go on that stream, for its connection.
 func TestAJoinNeedsItsNodesStream(t *testing.T) {
-	calls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "world",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
 	j := &joins{}
-	m := Over(calls, j, 20)
+	m := Over(j, 20)
 	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
 	if _, err := m.Join(
 		t.Context(),

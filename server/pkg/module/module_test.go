@@ -2,12 +2,10 @@ package module_test
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"testing"
 	"time"
 
-	"finga/pkg/facade"
 	"finga/pkg/module"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
@@ -45,12 +43,11 @@ func TestAHandleHoldsNoProcess(t *testing.T) {
 // Modules add to one list of tasks and one list of trace roots, which the process reads: what one module adds, another's span is judged by too.
 func TestModulesShareTheTaskListAndTheTraceRoots(t *testing.T) {
 	p := process(t)
-	rules := facade.Rules{Internal: errors.New("internal")}
-	a, err := module.New("a", p, rules)
+	a, err := module.New("a", p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := module.New("b", p, rules)
+	b, err := module.New("b", p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,9 +70,8 @@ func TestEachModulesQueriesCountUnderItsName(t *testing.T) {
 	reg := metrics.NewRegistry()
 	p := process(t)
 	p.Registry = reg
-	rules := facade.Rules{Internal: errors.New("internal")}
 	for _, name := range []string{"a", "b"} {
-		m, err := module.New(name, p, rules)
+		m, err := module.New(name, p)
 		if err != nil {
 			t.Fatal(err)
 		}

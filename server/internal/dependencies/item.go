@@ -8,18 +8,16 @@ import (
 	"finga/internal/model/gamedata"
 	pushitem "finga/internal/push/item"
 	repository "finga/internal/repository/item"
-	"finga/pkg/facade"
 )
 
 // buildItem adds the item module to h, over the database db.
 func buildItem(
 	h *process,
-	rules facade.Rules,
 	cfg config.Config,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
 ) (*item.Module, error) {
-	m, err := h.module("item", rules)
+	m, err := h.module("item")
 	if err != nil {
 		return nil, err
 	}

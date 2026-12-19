@@ -93,28 +93,27 @@ func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, d
 	if err != nil {
 		return err
 	}
-	rules := CallRules(errs)
 	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces))
 	if err != nil {
 		return err
 	}
 	h.onClose(db.Close)
-	accounts, err := buildAccount(h, rules, cfg, db)
+	accounts, err := buildAccount(h, cfg, db)
 	if err != nil {
 		return err
 	}
-	if f.Module, err = buildItem(h, rules, cfg, data, db); err != nil {
+	if f.Module, err = buildItem(h, cfg, data, db); err != nil {
 		return err
 	}
-	characters, err := buildCharacter(h, rules, data, f.Module, db)
+	characters, err := buildCharacter(h, data, f.Module, db)
 	if err != nil {
 		return err
 	}
-	parties, err := buildSocial(h, rules, cfg, data)
+	parties, err := buildSocial(h, cfg, data)
 	if err != nil {
 		return err
 	}
-	m, err := h.module("world", rules)
+	m, err := h.module("world")
 	if err != nil {
 		return err
 	}
@@ -130,7 +129,7 @@ func (f *flakyItems) build(ctx context.Context, h *process, cfg config.Config, d
 	if err != nil {
 		return err
 	}
-	matches, err := buildPvp(h, rules, data, game, parties, characters, f.Module, db)
+	matches, err := buildPvp(h, data, game, parties, characters, f.Module, db)
 	if err != nil {
 		return err
 	}

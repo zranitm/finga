@@ -6,12 +6,11 @@ import (
 	"finga/config"
 	"finga/internal/application/account"
 	repository "finga/internal/repository/account"
-	"finga/pkg/facade"
 )
 
 // buildAccount adds the account module to h, over the database db.
-func buildAccount(h *process, rules facade.Rules, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
-	m, err := h.module("account", rules)
+func buildAccount(h *process, cfg config.Config, db *pgxpool.Pool) (*account.Module, error) {
+	m, err := h.module("account")
 	if err != nil {
 		return nil, err
 	}

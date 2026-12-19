@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world"
@@ -26,7 +25,6 @@ import (
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/pkg/facade"
 	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
@@ -220,21 +218,9 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	running.Go(func() { _ = calls.Run(ctx) })
 	t.Cleanup(func() { cancel(); running.Wait() })
 
-	facadeCalls, err := facade.New(
-		facade.Options{
-			Rules:    facade.Rules{Internal: kernel.ErrInternal},
-			Module:   "world",
-			Traces:   noop.NewTracerProvider(),
-			Registry: prometheus.NewRegistry(),
-			Panics:   panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
 	sinks := make(chan instance.Sink, 1)
 	return &stack{
-		world:   world.Over(facadeCalls, capturing{World: w, sinks: sinks}, 20),
+		world:   world.Over(capturing{World: w, sinks: sinks}, 20),
 		ctx:     ctx,
 		chars:   chars,
 		sinks:   sinks,

@@ -106,8 +106,16 @@ func saveAttrs(cp model.Checkpoint) []any {
 	return []any{"character_id", cp.ID, "map_id", cp.MapID, "level", cp.Level}
 }
 
-func (w *World) saveOnce(ctx context.Context, cp model.Checkpoint) error {
+// saveOnce saves cp once; a panic in the save is recorded and fails it like any other, to be retried, as it must not stop the persistence.
+func (w *World) saveOnce(ctx context.Context, cp model.Checkpoint) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
+	defer func() {
+		if p := recover(); p != nil {
+			e := panics.Of(p)
+			w.deps.Panics.Record(ctx, panics.FlowJob, e, "job", "save")
+			err = e
+		}
+	}()
 	return w.deps.Saver.SaveCheckpoint(ctx, cp)
 }

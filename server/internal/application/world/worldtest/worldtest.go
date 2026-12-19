@@ -500,7 +500,8 @@ type Options struct {
 	Starter            world.Starter
 	Wardrobe           world.Wardrobe
 	HandedIns          world.HandedIns
-	Logger             *slog.Logger // the World's
+	Logger             *slog.Logger     // the World's
+	Panics             *panics.Recorder // the World's; discarded when unset
 	Traces             trace.TracerProvider
 	SaveObserver       world.SaveObserver
 	Channels           world.ChannelObserver
@@ -697,7 +698,7 @@ func NewWorld(data *gamedata.Data, saver world.Saver, o Options) *World {
 		Starter:      o.Starter,
 		Wardrobe:     o.Wardrobe,
 		HandedIns:    o.HandedIns,
-		Panics:       DiscardPanics(),
+		Panics:       cmp.Or(o.Panics, DiscardPanics()),
 		Logger:       o.Logger,
 		SaveObserver: o.SaveObserver,
 		Channels:     o.Channels,
