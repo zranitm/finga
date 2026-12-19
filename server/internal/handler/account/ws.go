@@ -26,7 +26,7 @@ func WSRoutes(gw *players.Commands) transport.Routes {
 }
 
 // hello checks the protocol version and character ID, then joins; a rejected Hello is kicked.
-func (h *ws) hello(c *transport.Context, in *clientv1.Hello) (any, error) {
+func (h *ws) hello(c *transport.Context, in *clientv1.Hello) (*clientv1.Response, error) {
 	inbox := c.Session
 	joined := false
 	defer func() { inbox.HelloAnswered(joined) }() // the actions wait for it

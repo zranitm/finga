@@ -89,6 +89,8 @@ func buildTransport(
 		rec,
 	), adapter.NewItems(
 		mods.Item,
+		log,
+		rec,
 	)
 	matches := adapter.NewPvp(mods.Pvp, log, rec)
 	sessions := players.NewConnections(
@@ -107,8 +109,6 @@ func buildTransport(
 	sendFlow := players.NewCommands(players.CommandsDeps{
 		Sessions: guard,
 		Registry: sessions,
-		World:    world,
-		Social:   social,
 		Items:    items,
 		Logger:   log,
 		Observer: online,
@@ -119,6 +119,7 @@ func buildTransport(
 		World:    world,
 		Social:   social,
 		Pvp:      matches,
+		Items:    items,
 		Account:  adapter.NewSessionEnds(mods.Account, log, rec),
 		Logger:   log,
 		Panics:   rec,
@@ -129,7 +130,7 @@ func buildTransport(
 		handlercharacter.Handler(mods.Character),
 		handleritem.Handler(mods.Item, mods.Item, mods.World),
 		handlerpvp.Handler(mods.Pvp, mods.Pvp),
-		handlersocial.Handler(mods.Social, sendFlow),
+		handlersocial.Handler(mods.Social, social, world),
 		handlerworld.Handler(mods.World, errs),
 	}
 	api := transport.MountREST(transport.RESTOptions{

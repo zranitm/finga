@@ -48,6 +48,12 @@ type PvpDelivery struct {
 	Untold    kernel.MatchID // a match the player was away from at its end: handed on, it's marked told; zero for any other push
 }
 
+// ItemDelivery is an item push for one player, which the server hands on if it has them.
+type ItemDelivery struct {
+	Character kernel.CharacterID
+	Delivery  Delivery
+}
+
 func (SocialSubscribed) socialEvent() {}
 func (SocialDelivery) socialEvent()   {}
 

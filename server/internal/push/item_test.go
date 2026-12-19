@@ -3,6 +3,8 @@ package push
 import (
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	"finga/pkg/copytest"
@@ -76,11 +78,44 @@ func TestAnAddedPieceIsToldAsTheItems(t *testing.T) {
 	}
 }
 
-// The item module's event is a message the client has.
-func TestTheItemEventMakesAMessage(t *testing.T) {
-	o, s := outboxOver()
-	Item(o, item.PiecesAdded{Piece: "knight_plate"})
-	if len(s.sent) != 1 {
-		t.Errorf("sent %d messages", len(s.sent))
+// The slots an item command changed reach the client with every field: each item with its roll.
+func TestTheSlotsACommandChangedKeepEveryField(t *testing.T) {
+	renames := itemRenames("Changed.Item", "Slots.Item")
+	renames["Changed"] = "Slots"
+	match := copytest.Match{
+		Renames: renames,
+		Skip: map[string]string{
+			"Changed.Item.EquipSlot": "an item in a tab is worn nowhere",
+			"Changed.Item.Owner":     "the owner is the caller, who needs no telling",
+		},
+	}
+	if got := match.Diff[item.InventoryChanged, *clientv1.InventoryChanged](itemsChanged); len(got) > 0 {
+		t.Error(got)
+	}
+}
+
+// Each of the item module's deliveries is a message the client has, sent as the module's own, by the character's outbox.
+func TestTheItemEventsMakeMessages(t *testing.T) {
+	changed := item.InventoryChanged{Changed: []item.Slot{{Tab: "gear", Slot: 2}}, Revision: 9}
+	for name, c := range map[string]struct {
+		event any
+		want  proto.Message
+	}{
+		"slots": {changed, &clientv1.InventoryChanged{Slots: []*clientv1.InventorySlot{{Tab: "gear", Slot: 2}}, Revision: 9}},
+		"piece": {item.PiecesAdded{Piece: "knight_plate"}, pieceAdded(item.PiecesAdded{Piece: "knight_plate"})},
+	} {
+		o, s := outboxOver()
+		if err := Item(o, c.event); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		s.mu.Lock()
+		sent := len(s.sent)
+		s.mu.Unlock()
+		if sent != 1 {
+			t.Errorf("%s: sent %d messages", name, sent)
+		}
+		if got, err := itemMessage(c.event); err != nil || !proto.Equal(got, c.want) {
+			t.Errorf("%s: sent %v (%v), want %v", name, got, err, c.want)
+		}
 	}
 }

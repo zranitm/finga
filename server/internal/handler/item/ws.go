@@ -9,8 +9,6 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/internal/push"
-	"finga/internal/wire"
 	"finga/pkg/transient"
 )
 
@@ -19,12 +17,7 @@ type Items interface {
 	Move(ctx context.Context, actor item.Actor, r item.MoveRequest) (item.Result, error)
 	Discard(ctx context.Context, actor item.Actor, r item.DiscardRequest) (item.Result, error)
 	DiscardMany(ctx context.Context, actor item.Actor, r item.DiscardManyRequest) (item.Result, error)
-	AddToWardrobe(
-		ctx context.Context,
-		actor item.Actor,
-		r item.WardrobeRequest,
-		tell func(item.PiecesAdded),
-	) (item.Result, error)
+	AddToWardrobe(ctx context.Context, actor item.Actor, r item.WardrobeRequest) (item.Result, error)
 }
 
 // Holds is which items a character offered in an open trade, which no inventory command may touch.
@@ -82,7 +75,7 @@ func actorOf(c *transport.Context) item.Actor {
 	return item.Actor{Account: a.Account, Character: a.Character}
 }
 
-func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (any, error) {
+func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -90,7 +83,7 @@ func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (an
 	if h.held(c, id) {
 		return nil, kernel.ErrItemHeld
 	}
-	res, err := within(c.Ctx, "a move", func(ctx context.Context) (item.Result, error) {
+	_, err = within(c.Ctx, "a move", func(ctx context.Context) (item.Result, error) {
 		return h.items.Move(
 			ctx,
 			actorOf(c),
@@ -102,10 +95,10 @@ func (h *ws) inventoryMove(c *transport.Context, in *clientv1.InventoryMove) (an
 			},
 		)
 	})
-	return changed(res, err)
+	return nil, err
 }
 
-func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscard) (any, error) {
+func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscard) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -113,17 +106,17 @@ func (h *ws) inventoryDiscard(c *transport.Context, in *clientv1.InventoryDiscar
 	if h.held(c, id) {
 		return nil, kernel.ErrItemHeld
 	}
-	res, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
+	_, err = within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
 		return h.items.Discard(
 			ctx,
 			actorOf(c),
 			item.DiscardRequest{Key: in.GetIdempotencyKey(), ItemID: id, Quantity: int(in.GetQuantity())},
 		)
 	})
-	return changed(res, err)
+	return nil, err
 }
 
-func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDiscardMany) (any, error) {
+func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDiscardMany) (*clientv1.Response, error) {
 	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
 	for _, raw := range in.GetItemIds() {
 		id, err := kernel.ParseItemID(raw)
@@ -135,14 +128,14 @@ func (h *ws) inventoryDiscardMany(c *transport.Context, in *clientv1.InventoryDi
 	if h.held(c, ids...) {
 		return nil, kernel.ErrItemHeld
 	}
-	res, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
+	_, err := within(c.Ctx, "a discard", func(ctx context.Context) (item.Result, error) {
 		return h.items.DiscardMany(ctx, actorOf(c), item.DiscardManyRequest{Key: in.GetIdempotencyKey(), ItemIDs: ids})
 	})
-	return changed(res, err)
+	return nil, err
 }
 
-// addToWardrobe answers with the slot it took from; the piece is the item's, which the client knows. The connection hears PiecesAdded, as a grant's would; a replayed add repeats it harmlessly.
-func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (any, error) {
+// addToWardrobe answers ok; the slot it took from and the piece reach the player through the module's stream, as a grant's would.
+func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -150,42 +143,13 @@ func (h *ws) addToWardrobe(c *transport.Context, in *clientv1.AddToWardrobe) (an
 	if h.held(c, id) {
 		return nil, kernel.ErrItemHeld
 	}
-	res, err := within(c.Ctx, "a wardrobe add", func(ctx context.Context) (item.Result, error) {
-		return h.items.AddToWardrobe(
-			ctx,
-			actorOf(c),
-			item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id},
-			func(p item.PiecesAdded) { push.Item(c.Session.Out(), p) },
-		)
+	_, err = within(c.Ctx, "a wardrobe add", func(ctx context.Context) (item.Result, error) {
+		return h.items.AddToWardrobe(ctx, actorOf(c), item.WardrobeRequest{Key: in.GetIdempotencyKey(), ItemID: id})
 	})
-	if err != nil {
-		return nil, err
-	}
-	return changed(res, nil)
-}
-
-// changed is an inventory command's follow-up: the changed slots, if any.
-func changed(res item.Result, err error) (any, error) {
-	if err != nil || len(res.Changed) == 0 {
-		return nil, err
-	}
-	return inventoryChanged(res), nil
+	return nil, err
 }
 
 // held is whether the character offered any of ids in an open trade.
 func (h *ws) held(c *transport.Context, ids ...kernel.ItemID) bool {
 	return h.holds.Held(actorOf(c).Character, ids...)
-}
-
-// inventoryChanged is the message for the slots a command changed.
-func inventoryChanged(res item.Result) *clientv1.InventoryChanged {
-	slots := make([]*clientv1.InventorySlot, 0, len(res.Changed))
-	for _, s := range res.Changed {
-		slot := &clientv1.InventorySlot{Tab: string(s.Tab), Slot: int32(s.Slot)} //nolint:gosec // a slot is small
-		if s.Item != nil {
-			slot.Item = wire.ItemView(*s.Item)
-		}
-		slots = append(slots, slot)
-	}
-	return &clientv1.InventoryChanged{Slots: slots, Revision: res.Revision}
 }

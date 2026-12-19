@@ -1069,15 +1069,59 @@ type fakeItems struct {
 	piece       string // the piece a wardrobe add makes
 	revision    uint64 // every answer's
 	err         error
-	gate        chan struct{} // when set, Inventory waits for it to close
-	hang        bool          // a command never answers: it waits out its context
-	ops         atomic.Int64  // every call the server made
+	gate        chan struct{}       // when set, Inventory waits for it to close
+	hang        bool                // a command never answers: it waits out its context
+	ops         atomic.Int64        // every call the server made
+	pushes      *hub.Hub[item.Told] // the module's stream of pushes, as the real module has it
+	subscribed  chan struct{}       // receives once per subscription, while it has room
 }
 
 // itemCall is an inventory command as the item module got it.
 type itemCall[R any] struct {
 	actor item.Actor
 	req   R
+}
+
+// Subscribe opens a node's pushes, as the module does.
+func (f *fakeItems) Subscribe(node string) *hub.Sub[item.Told] {
+	f.mu.Lock()
+	f.stream()
+	h, up := f.pushes, f.subscribed
+	f.mu.Unlock()
+	sub := h.Subscribe(node)
+	if up != nil {
+		select {
+		case up <- struct{}{}:
+		default:
+		}
+	}
+	return sub
+}
+
+// stream makes the module's hub if it has none; called with mu held.
+func (f *fakeItems) stream() {
+	if f.pushes == nil {
+		f.pushes = hub.New[item.Told](64)
+	}
+}
+
+// watch is the channel that hears each subscription to the module's pushes.
+func (f *fakeItems) watch() <-chan struct{} {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.subscribed = make(chan struct{}, 8)
+	return f.subscribed
+}
+
+// told tells the character what a command changed, as the module does after one that worked; called with mu held.
+func (f *fakeItems) told(a item.Actor, res item.Result) {
+	f.stream()
+	if len(res.Changed) == 0 {
+		return
+	}
+	f.pushes.Broadcast(
+		item.Told{To: a.Character, Delivery: item.InventoryChanged{Changed: res.Changed, Revision: res.Revision}},
+	)
 }
 
 func (f *fakeItems) Inventory(ctx context.Context, _ kernel.CharacterID) (item.Inventory, error) {
@@ -1099,7 +1143,11 @@ func (f *fakeItems) Move(ctx context.Context, a item.Actor, r item.MoveRequest) 
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.moves = append(f.moves, itemCall[item.MoveRequest]{a, r})
-	return f.result(ctx)
+	res, err := f.result(ctx)
+	if err == nil {
+		f.told(a, res)
+	}
+	return res, err
 }
 
 func (f *fakeItems) Discard(ctx context.Context, a item.Actor, r item.DiscardRequest) (item.Result, error) {
@@ -1107,23 +1155,26 @@ func (f *fakeItems) Discard(ctx context.Context, a item.Actor, r item.DiscardReq
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.discards = append(f.discards, itemCall[item.DiscardRequest]{a, r})
-	return f.result(ctx)
+	res, err := f.result(ctx)
+	if err == nil {
+		f.told(a, res)
+	}
+	return res, err
 }
 
-func (f *fakeItems) AddToWardrobe(
-	ctx context.Context,
-	a item.Actor,
-	r item.WardrobeRequest,
-	tell func(item.PiecesAdded),
-) (item.Result, error) {
+func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.WardrobeRequest) (item.Result, error) {
 	f.ops.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.wardrobe = append(f.wardrobe, itemCall[item.WardrobeRequest]{a, r})
 	res, err := f.result(ctx)
 	res.Piece = f.piece
-	if err == nil && tell != nil { // as the module tells the caller's connection of the piece it added
-		tell(item.PiecesAdded{Piece: res.Piece})
+	if err == nil {
+		f.told(a, res)
+		f.stream()
+		f.pushes.Broadcast(
+			item.Told{To: a.Character, Delivery: item.PiecesAdded{Piece: res.Piece}},
+		) // as the module tells the character of the piece it added
 	}
 	return res, err
 }
@@ -1140,7 +1191,11 @@ func (f *fakeItems) DiscardMany(ctx context.Context, a item.Actor, r item.Discar
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.discardMany = append(f.discardMany, itemCall[item.DiscardManyRequest]{a, r})
-	return f.result(ctx)
+	res, err := f.result(ctx)
+	if err == nil {
+		f.told(a, res)
+	}
+	return res, err
 }
 
 // result is every command's answer; called with mu held.

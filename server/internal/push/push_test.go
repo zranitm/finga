@@ -278,7 +278,7 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 
 // An event that is no delivery of the module is an error and sends nothing, never a silent drop.
 func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
-	for name, send := range map[string]func(*outbox.Outbox, any) error{"social": Social, "pvp": Pvp} {
+	for name, send := range map[string]func(*outbox.Outbox, any) error{"social": Social, "pvp": Pvp, "item": Item} {
 		o, s := outboxOver()
 		if err := send(o, struct{}{}); err == nil {
 			t.Errorf("%s: an event of no module was sent", name)

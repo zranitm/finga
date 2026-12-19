@@ -70,8 +70,6 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 			players.CommandsDeps{
 				Sessions: g,
 				Registry: sessions,
-				World:    w,
-				Social:   idle{},
 				Items:    logins,
 				Logger:   log,
 				Observer: idle{},
@@ -85,6 +83,7 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 				World:    w,
 				Social:   idle{},
 				Pvp:      flowPvp{},
+				Items:    flowItems{},
 				Account:  idle{},
 				Logger:   log,
 				Panics:   panics.NewRecorder(log, nil),
@@ -116,6 +115,13 @@ func (flowPvp) FollowDeliveries(ctx context.Context, _ string, _ func(model.PvpD
 	<-ctx.Done()
 }
 
+// flowItems is the item module's stream, which these tests don't exercise: it waits for its end.
+type flowItems struct{}
+
+func (flowItems) FollowDeliveries(ctx context.Context, _ string, _ func(model.ItemDelivery)) {
+	<-ctx.Done()
+}
+
 // idle is every module these tests do not exercise: it answers nothing went wrong, and its streams wait for their end.
 type idle struct{}
 
@@ -123,10 +129,6 @@ func (idle) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil
 
 func (idle) Inventory(context.Context, kernel.CharacterID) (any, error) {
 	return item.Inventory{}, nil
-}
-
-func (idle) Chat(_ context.Context, _ model.Player, channel model.ChatChannel, text string) (model.ChatLine, error) {
-	return model.ChatLine{Channel: channel, Text: text}, nil
 }
 
 func (idle) Invite(context.Context, kernel.CharacterID, kernel.CharacterID) error { return nil }
@@ -470,8 +472,6 @@ func (w *flowWorld) Drop(ctx context.Context, p model.Presence) error {
 	w.mu.Unlock()
 	return w.Leave(ctx, p)
 }
-
-func (w *flowWorld) Say(context.Context, model.Presence, string, string) error { return nil }
 
 func (w *flowWorld) FollowDeliveries(ctx context.Context, _ string, deliver func(model.WorldEvent)) {
 	if w.followPanic != "" {

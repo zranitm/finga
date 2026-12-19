@@ -280,7 +280,7 @@ func WSRoutes(w World, errs *transport.ErrorTable) transport.Routes {
 	}
 }
 
-func (h *ws) input(c *transport.Context, in *clientv1.Input) (any, error) {
+func (h *ws) input(c *transport.Context, in *clientv1.Input) (*clientv1.Response, error) {
 	keys := sim.Input{
 		Left:  in.GetLeft(),
 		Right: in.GetRight(),
@@ -292,7 +292,7 @@ func (h *ws) input(c *transport.Context, in *clientv1.Input) (any, error) {
 	return nil, worldErr(h.world.Input(c.Ctx, presence(c), c.Message.Seq, keys, in.GetView()))
 }
 
-func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (any, error) {
+func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (*clientv1.Response, error) {
 	aim, err := aimOf(in.GetAim())
 	if err != nil {
 		return nil, err
@@ -305,7 +305,7 @@ func (h *ws) attack(c *transport.Context, in *clientv1.Attack) (any, error) {
 }
 
 // takeLoot answers each pick once the item module did: taken with code 0, or refused with the code of why.
-func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (any, error) {
+func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (*clientv1.Response, error) {
 	if len(in.GetPicks()) > failure.MaxPicks {
 		return nil, kernel.ErrTooManyPicks
 	}
@@ -330,22 +330,22 @@ func (h *ws) takeLoot(c *transport.Context, in *clientv1.TakeLoot) (any, error) 
 	return out, nil
 }
 
-func (h *ws) enterPortal(c *transport.Context, _ *clientv1.EnterPortal) (any, error) {
+func (h *ws) enterPortal(c *transport.Context, _ *clientv1.EnterPortal) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.EnterPortal(c.Ctx, presence(c)))
 }
 
 // teleport answers once the world started the channel; its MapChange or TeleportCancelled comes on the world's stream.
-func (h *ws) teleport(c *transport.Context, in *clientv1.Teleport) (any, error) {
+func (h *ws) teleport(c *transport.Context, in *clientv1.Teleport) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.Teleport(c.Ctx, presence(c), in.GetWaypoint(), c.Message.Seq))
 }
 
 // switchChannel answers once the world started the switch; its MapChange or TeleportCancelled comes on the world's stream.
-func (h *ws) switchChannel(c *transport.Context, in *clientv1.SwitchChannel) (any, error) {
+func (h *ws) switchChannel(c *transport.Context, in *clientv1.SwitchChannel) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.SwitchChannel(c.Ctx, presence(c), int(in.GetChannel()), c.Message.Seq))
 }
 
 // channels answers with the region's open channels.
-func (h *ws) channels(c *transport.Context, _ *clientv1.Channels) (any, error) {
+func (h *ws) channels(c *transport.Context, _ *clientv1.Channels) (*clientv1.Response, error) {
 	list, err := h.world.Channels(c.Ctx, presence(c))
 	if err != nil {
 		return nil, worldErr(err)
@@ -354,7 +354,7 @@ func (h *ws) channels(c *transport.Context, _ *clientv1.Channels) (any, error) {
 }
 
 // bosses answers with how each of the region's area bosses stands.
-func (h *ws) bosses(c *transport.Context, _ *clientv1.Bosses) (any, error) {
+func (h *ws) bosses(c *transport.Context, _ *clientv1.Bosses) (*clientv1.Response, error) {
 	list, err := h.world.Bosses(c.Ctx, presence(c))
 	if err != nil {
 		return nil, worldErr(err)
@@ -363,7 +363,7 @@ func (h *ws) bosses(c *transport.Context, _ *clientv1.Bosses) (any, error) {
 }
 
 // equip answers once the world applied it; the changed slots and stats come on the world's stream, before or after the answer.
-func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (any, error) {
+func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -372,7 +372,7 @@ func (h *ws) equip(c *transport.Context, in *clientv1.Equip) (any, error) {
 }
 
 // enhance answers once the world applied the try; the slots, the stats, the gold and the outcome come on the world's stream, before or after the answer.
-func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (any, error) {
+func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -382,7 +382,7 @@ func (h *ws) enhance(c *transport.Context, in *clientv1.Enhance) (any, error) {
 	)
 }
 
-func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (any, error) {
+func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (*clientv1.Response, error) {
 	var to *int
 	if in.ToSlot != nil {
 		slot := int(in.GetToSlot())
@@ -392,7 +392,7 @@ func (h *ws) unequip(c *transport.Context, in *clientv1.Unequip) (any, error) {
 }
 
 // useItem answers once the world applied the potion; the changed slot and stats come on the world's stream, before or after the answer.
-func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (any, error) {
+func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -401,7 +401,7 @@ func (h *ws) useItem(c *transport.Context, in *clientv1.UseItem) (any, error) {
 }
 
 // setLook answers once the world applied it; the look comes in the player's next view.
-func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (any, error) {
+func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (*clientv1.Response, error) {
 	l := in.GetLook()
 	look := world.Look{
 		Outfit:       l.GetOutfit(),
@@ -415,7 +415,7 @@ func (h *ws) setLook(c *transport.Context, in *clientv1.SetLook) (any, error) {
 }
 
 // spendPoints answers once the world applied the points; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (any, error) {
+func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (*clientv1.Response, error) {
 	p := in.GetPoints()
 	pts := gamedata.Stats{
 		STR: int(p.GetStr()),
@@ -427,12 +427,12 @@ func (h *ws) spendPoints(c *transport.Context, in *clientv1.SpendPoints) (any, e
 	return nil, worldErr(h.world.SpendPoints(c.Ctx, presence(c), int(in.GetExpectedUnspent()), pts))
 }
 
-func (h *ws) resetPoints(c *transport.Context, in *clientv1.ResetPoints) (any, error) {
+func (h *ws) resetPoints(c *transport.Context, in *clientv1.ResetPoints) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.ResetPoints(c.Ctx, presence(c), int(in.GetExpectedUnspent())))
 }
 
 // spendSkillPoints answers once the world applied the skill points; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) spendSkillPoints(c *transport.Context, in *clientv1.SpendSkillPoints) (any, error) {
+func (h *ws) spendSkillPoints(c *transport.Context, in *clientv1.SpendSkillPoints) (*clientv1.Response, error) {
 	pts := make(map[string]int, len(in.GetPoints()))
 	for skill, n := range in.GetPoints() {
 		pts[skill] = int(n)
@@ -441,12 +441,12 @@ func (h *ws) spendSkillPoints(c *transport.Context, in *clientv1.SpendSkillPoint
 }
 
 // chooseTrait answers once the world set the trait; StatsChanged comes on the world's stream, before or after the answer.
-func (h *ws) chooseTrait(c *transport.Context, in *clientv1.ChooseTrait) (any, error) {
+func (h *ws) chooseTrait(c *transport.Context, in *clientv1.ChooseTrait) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.ChooseTrait(c.Ctx, presence(c), in.GetSkill(), in.GetTrait()))
 }
 
 // useSkill answers once the world's tick resolved the skill; what it did comes on the world's stream, before or after the answer.
-func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (any, error) {
+func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (*clientv1.Response, error) {
 	aim, err := aimOf(in.GetAim())
 	if err != nil {
 		return nil, err
@@ -466,29 +466,29 @@ func (h *ws) useSkill(c *transport.Context, in *clientv1.UseSkill) (any, error) 
 	return nil, worldErr(h.world.UseSkill(c.Ctx, presence(c), use, c.Message.Seq))
 }
 
-func (h *ws) talk(c *transport.Context, in *clientv1.Talk) (any, error) {
+func (h *ws) talk(c *transport.Context, in *clientv1.Talk) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.Talk(c.Ctx, presence(c), in.GetNpcId()))
 }
 
 // promote answers once the promotion applied; Promoted comes on the world's stream.
-func (h *ws) promote(c *transport.Context, in *clientv1.Promote) (any, error) {
+func (h *ws) promote(c *transport.Context, in *clientv1.Promote) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.Promote(c.Ctx, presence(c), in.GetNpcId(), kernel.Class(in.GetClass())))
 }
 
-func (h *ws) acceptQuest(c *transport.Context, in *clientv1.AcceptQuest) (any, error) {
+func (h *ws) acceptQuest(c *transport.Context, in *clientv1.AcceptQuest) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.AcceptQuest(c.Ctx, presence(c), in.GetNpcId(), in.GetQuestId()))
 }
 
-func (h *ws) abandonQuest(c *transport.Context, in *clientv1.AbandonQuest) (any, error) {
+func (h *ws) abandonQuest(c *transport.Context, in *clientv1.AbandonQuest) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.AbandonQuest(c.Ctx, presence(c), in.GetQuestId()))
 }
 
-func (h *ws) handInQuest(c *transport.Context, in *clientv1.HandInQuest) (any, error) {
+func (h *ws) handInQuest(c *transport.Context, in *clientv1.HandInQuest) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.HandInQuest(c.Ctx, presence(c), in.GetNpcId(), in.GetQuestId()))
 }
 
 // pvpForfeit takes the player out of their match as a loss; during the outcome it only takes them back. The world holds the matches.
-func (h *ws) pvpForfeit(c *transport.Context, _ *clientv1.PvpForfeit) (any, error) {
+func (h *ws) pvpForfeit(c *transport.Context, _ *clientv1.PvpForfeit) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.Forfeit(c.Ctx, presence(c)))
 }
 
@@ -537,7 +537,7 @@ func worldErr(err error) error {
 }
 
 // shopOpen answers with what the shopkeeper within reach sells, at its prices, and what the character may buy back.
-func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (any, error) {
+func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (*clientv1.Response, error) {
 	opened, err := h.world.ShopOpen(c.Ctx, presence(c), in.GetNpcId())
 	if err != nil {
 		return nil, worldErr(err)
@@ -546,7 +546,7 @@ func (h *ws) shopOpen(c *transport.Context, in *clientv1.ShopOpen) (any, error) 
 }
 
 // shopBuy, shopSell and shopBuyBack answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (any, error) {
+func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (*clientv1.Response, error) {
 	return nil, worldErr(
 		h.world.ShopBuy(
 			c.Ctx,
@@ -559,7 +559,7 @@ func (h *ws) shopBuy(c *transport.Context, in *clientv1.ShopBuy) (any, error) {
 	)
 }
 
-func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (any, error) {
+func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (*clientv1.Response, error) {
 	ids := make([]kernel.ItemID, 0, len(in.GetItemIds()))
 	for _, raw := range in.GetItemIds() {
 		id, err := kernel.ParseItemID(raw)
@@ -571,7 +571,7 @@ func (h *ws) shopSell(c *transport.Context, in *clientv1.ShopSell) (any, error) 
 	return nil, worldErr(h.world.ShopSell(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), ids))
 }
 
-func (h *ws) shopBuyBack(c *transport.Context, in *clientv1.ShopBuyBack) (any, error) {
+func (h *ws) shopBuyBack(c *transport.Context, in *clientv1.ShopBuyBack) (*clientv1.Response, error) {
 	sale, err := uuid.Parse(in.GetSaleId())
 	if err != nil {
 		return nil, kernel.ErrItemNotFound
@@ -604,7 +604,7 @@ func shopStock(o world.ShopOpened) *clientv1.ShopStock {
 }
 
 // marketSearch answers with a page of the marketplace's listings, asked of a broker within reach.
-func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (any, error) {
+func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (*clientv1.Response, error) {
 	found, err := h.world.MarketSearch(c.Ctx, presence(c), in.GetNpcId(), world.MarketSearch{
 		Kinds:    in.GetKinds(),
 		Name:     in.GetName(),
@@ -630,7 +630,7 @@ func (h *ws) marketSearch(c *transport.Context, in *clientv1.MarketSearch) (any,
 }
 
 // marketMine answers with the player's own listings and what waits at their Collect.
-func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, error) {
+func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (*clientv1.Response, error) {
 	mine, err := h.world.MarketMine(c.Ctx, presence(c), in.GetNpcId())
 	if err != nil {
 		return nil, worldErr(err)
@@ -655,7 +655,7 @@ func (h *ws) marketMine(c *transport.Context, in *clientv1.MarketMine) (any, err
 }
 
 // marketList, marketUnlist, marketBuy and marketCollect answer once the item module did and the player has the slots and the gold it changed, which come as InventoryChanged and WalletChanged.
-func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (any, error) {
+func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (*clientv1.Response, error) {
 	id, err := kernel.ParseItemID(in.GetItemId())
 	if err != nil {
 		return nil, err
@@ -673,7 +673,7 @@ func (h *ws) marketList(c *transport.Context, in *clientv1.MarketList) (any, err
 	)
 }
 
-func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (any, error) {
+func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (*clientv1.Response, error) {
 	listing, err := uuid.Parse(in.GetListingId())
 	if err != nil {
 		return nil, kernel.ErrListingGone
@@ -681,7 +681,7 @@ func (h *ws) marketUnlist(c *transport.Context, in *clientv1.MarketUnlist) (any,
 	return nil, worldErr(h.world.MarketUnlist(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing))
 }
 
-func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (any, error) {
+func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (*clientv1.Response, error) {
 	listing, err := uuid.Parse(in.GetListingId())
 	if err != nil {
 		return nil, kernel.ErrListingGone
@@ -689,7 +689,7 @@ func (h *ws) marketBuy(c *transport.Context, in *clientv1.MarketBuy) (any, error
 	return nil, worldErr(h.world.MarketBuy(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey(), listing))
 }
 
-func (h *ws) marketCollect(c *transport.Context, in *clientv1.MarketCollect) (any, error) {
+func (h *ws) marketCollect(c *transport.Context, in *clientv1.MarketCollect) (*clientv1.Response, error) {
 	return nil, worldErr(h.world.MarketCollect(c.Ctx, presence(c), in.GetNpcId(), in.GetIdempotencyKey()))
 }
 
@@ -720,7 +720,7 @@ func marketListings(found []world.Listing) []*clientv1.MarketListing {
 	return out
 }
 
-func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (any, error) {
+func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (*clientv1.Response, error) {
 	if tradeID != "" {
 		id, err := uuid.Parse(tradeID)
 		if err != nil {
@@ -731,7 +731,7 @@ func (h *ws) trade(c *transport.Context, act world.TradeAct, tradeID string) (an
 	return nil, worldErr(h.world.Trade(c.Ctx, presence(c), act))
 }
 
-func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (any, error) {
+func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetTargetId())
 	if err != nil {
 		return nil, err
@@ -739,11 +739,11 @@ func (h *ws) tradeInvite(c *transport.Context, in *clientv1.TradeInvite) (any, e
 	return h.trade(c, world.TradeAct{Kind: world.TradeInvite, Target: target}, "")
 }
 
-func (h *ws) tradeRespond(c *transport.Context, in *clientv1.TradeRespond) (any, error) {
+func (h *ws) tradeRespond(c *transport.Context, in *clientv1.TradeRespond) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeRespond, Accept: in.GetAccept()}, in.GetTradeId())
 }
 
-func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (any, error) {
+func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (*clientv1.Response, error) {
 	items := make([]world.TradeAsk, 0, len(in.GetItems()))
 	for _, it := range in.GetItems() {
 		id, err := kernel.ParseItemID(it.GetItemId())
@@ -755,14 +755,14 @@ func (h *ws) tradeOffer(c *transport.Context, in *clientv1.TradeOffer) (any, err
 	return h.trade(c, world.TradeAct{Kind: world.TradeSet, Items: items, Gold: in.GetGold()}, in.GetTradeId())
 }
 
-func (h *ws) tradeLock(c *transport.Context, in *clientv1.TradeLock) (any, error) {
+func (h *ws) tradeLock(c *transport.Context, in *clientv1.TradeLock) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeLock}, in.GetTradeId())
 }
 
-func (h *ws) tradeConfirm(c *transport.Context, in *clientv1.TradeConfirm) (any, error) {
+func (h *ws) tradeConfirm(c *transport.Context, in *clientv1.TradeConfirm) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeConfirm}, in.GetTradeId())
 }
 
-func (h *ws) tradeCancel(c *transport.Context, in *clientv1.TradeCancel) (any, error) {
+func (h *ws) tradeCancel(c *transport.Context, in *clientv1.TradeCancel) (*clientv1.Response, error) {
 	return h.trade(c, world.TradeAct{Kind: world.TradeCancel}, in.GetTradeId())
 }

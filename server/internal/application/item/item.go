@@ -13,6 +13,7 @@ import (
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/internal/process"
+	"finga/pkg/hub"
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
@@ -21,7 +22,13 @@ import (
 
 // Module is the item module; every call to it goes through these methods.
 type Module struct {
-	svc useCases
+	svc    useCases
+	pushes *hub.Hub[Told]
+}
+
+// moduleOver is the module over svc, with its stream of pushes.
+func moduleOver(svc useCases) *Module {
+	return &Module{svc: svc, pushes: hub.New[Told](pushQueue)}
 }
 
 // useCases is the module's use cases, as the facade calls them.
@@ -162,7 +169,7 @@ func New(
 			}
 		}
 	}, runner.Restartable)
-	return &Module{svc: svc}, nil
+	return moduleOver(svc), nil
 }
 
 // Inventory lists a character's items, those in its tabs then those it wears.
@@ -225,7 +232,11 @@ func (m *Module) Move(ctx context.Context, actor Actor, r MoveRequest) (Result, 
 		return Result{}, err
 	}
 	res, err := m.svc.Move(ctx, model.Actor(actor), MoveInput(r))
-	return resultOf(res), err
+	out := resultOf(res)
+	if err == nil {
+		m.changed(actor, out)
+	}
+	return out, err
 }
 
 // Discard destroys an item or part of a stack.
@@ -234,7 +245,11 @@ func (m *Module) Discard(ctx context.Context, actor Actor, r DiscardRequest) (Re
 		return Result{}, err
 	}
 	res, err := m.svc.Discard(ctx, model.Actor(actor), DiscardInput(r))
-	return resultOf(res), err
+	out := resultOf(res)
+	if err == nil {
+		m.changed(actor, out)
+	}
+	return out, err
 }
 
 // DiscardMany destroys whole items or stacks, all of them or none.
@@ -243,7 +258,11 @@ func (m *Module) DiscardMany(ctx context.Context, actor Actor, r DiscardManyRequ
 		return Result{}, err
 	}
 	res, err := m.svc.DiscardMany(ctx, model.Actor(actor), DiscardManyInput(r))
-	return resultOf(res), err
+	out := resultOf(res)
+	if err == nil {
+		m.changed(actor, out)
+	}
+	return out, err
 }
 
 // Use takes one of a usable item from its stack; replayed says the key was used before, and the result is that use's.
@@ -299,21 +318,18 @@ func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked [
 	return out, err
 }
 
-// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a successful add tells the piece to tell, the caller's connection.
-func (m *Module) AddToWardrobe(
-	ctx context.Context,
-	actor Actor,
-	r WardrobeRequest,
-	tell func(PiecesAdded),
-) (Result, error) {
+// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a successful add tells the character of the slot it took from and of the piece.
+func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, r WardrobeRequest) (Result, error) {
 	if err := checkKey(r.Key); err != nil {
 		return Result{}, err
 	}
 	res, err := m.svc.AddToWardrobe(ctx, model.Actor(actor), WardrobeInput(r))
+	out := resultOf(res)
 	if err == nil {
-		tell(PiecesAdded{Piece: resultOf(res).Piece})
+		m.changed(actor, out)
+		m.pushes.Broadcast(Told{To: actor.Character, Delivery: PiecesAdded{Piece: out.Piece}})
 	}
-	return resultOf(res), err
+	return out, err
 }
 
 // GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back those new to it; a second grant of a piece changes nothing.

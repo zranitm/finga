@@ -9,7 +9,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
-	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/model/kernel"
@@ -110,7 +109,7 @@ func (h *Receiver) serve(c *Context, rt route) {
 }
 
 // handle calls the handler and then answers, exactly when the message has a request ID: a Response with ok, or the
-// handler's own Response with its data, or the failure's code; without one nothing is answered and a failure is logged.
+// handler's own Response with its data, or the failure's code (nothing else goes out after the answer: the server's own messages come through the players' follower); without one nothing is answered and a failure is logged.
 // It returns the handler's error for the steps around it.
 func (h *Receiver) handle(c *Context, rt route) error {
 	result, err := rt.call(c)
@@ -121,15 +120,10 @@ func (h *Receiver) handle(c *Context, rt route) error {
 	case err != nil:
 		c.Session.out.Reply(id, RefusalResponse(h.publicError(c, err)))
 	case id == "":
+	case result != nil: // a command whose answer is more than ok, as a TakeLoot's
+		c.Session.out.Reply(id, result)
 	default:
-		if r, ok := result.(*clientv1.Response); ok { // a command whose answer is more than ok, as a TakeLoot's
-			c.Session.out.Reply(id, r)
-			break
-		}
 		c.Session.out.Reply(id, &clientv1.Response{Ok: true})
-		if push, ok := result.(proto.Message); ok { // what the command's own change tells, after its ok
-			c.Session.out.Reply("", push)
-		}
 	}
 	return err
 }
