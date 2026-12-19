@@ -74,7 +74,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 
 `internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server, its inbox (the read loop, the rate limits, the command and action queues) and its outbox. Each `handler/<module>` holds its own routes and responses:
 
-- a file's prefix names its protocol: `ws_receive*.go` is client to server, `ws_push_outbox.go` the connection's writing side, `http_*.go` the REST routes, their bodies and the admin routes;
+- a file's prefix names its protocol: `ws*.go` is the WebSocket (a handler's messages and routes in `ws.go`; the transport's inbox and outbox are `ws_inbox.go` and `ws_outbox.go`), `http_*.go` the REST routes, their bodies and the admin routes;
 - **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
 - a handler calls its own module's facade through a narrow port, and turns the facade's types into the response; the push is not its work (Pushes, below).
 

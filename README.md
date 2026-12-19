@@ -232,13 +232,11 @@ Compose and the deploy run that one binary:
   `server/internal/handler`: `transport` holds what the handlers share (the HTTP
   engine and its edge middleware, the WebSocket server, its read loop with the
   per-account and per-message rate limits and the per-connection command queue,
-  the outbox, and the registries a module adds its routes and encoders to), and
-  each module's own handler, `handler/<module>`, holds its messages and routes
-  (`ws_receive*.go`, client to server), its pushes' encoders (`ws_push*.go`,
-  server to client) and its HTTP routes (`http_*.go`); a file's prefix names its
-  protocol, and receive and push exist only for the WebSocket, whose two
-  directions are separate. A handler holds no database and no game rules: each message type is
-  one route with its middleware (Hello first, rate limit, the queue, the reply) on
+  the outbox, and the registry a module adds its routes to), and
+  each module's own handler, `handler/<module>`, holds its WebSocket messages and
+  routes (`ws.go`) and its HTTP routes (`http_*.go`); the pushes to the client are
+  in `server/internal/push`, not in the handlers. A handler holds no database and
+  no game rules: each message type is one route with its middleware (Hello first, rate limit, the queue, the reply) on
   `pkg/wsrouter`, a router for WebSocket messages as Gin is for HTTP, and one
   handler that turns the message into a call on its own module's facade, the
   identity taken from the connection, never from the message, and the module's
@@ -311,8 +309,8 @@ each: `internal/model/<name>` (entities, value types and the errors),
 ports they need),
 `internal/repository/<name>` (Postgres through sqlc and pgx, no business
 rules in SQL), `internal/adapter/<name>` (its adapters over the facades of
-the modules it calls), `internal/metrics/<name>` and `internal/handler/<name>` (its REST routes, WebSocket
-messages and push encoders, over `internal/handler/transport`); imports point inward, to
+the modules it calls), `internal/metrics/<name>` and `internal/handler/<name>` (its REST routes and WebSocket
+messages, over `internal/handler/transport`); imports point inward, to
 `model`. The migrations are one goose sequence for every module, in
 `internal/migration` with one version table, and sqlc gives each module's
 queries only its own files. depguard keeps each module's packages below its
