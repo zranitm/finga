@@ -124,6 +124,7 @@ type deps struct {
 	Limits               map[string]transport.Rates
 	SessionCheckInterval time.Duration
 	Traces               trace.TracerProvider
+	WithoutPvpRoutes     bool // the pvp messages have no route, to meet one that is refused as not implemented
 }
 
 // build wires d as the composition root does, over the in-process adapters: one registry under both flows.
@@ -2576,9 +2577,13 @@ func TestChatRouting(t *testing.T) {
 		part(t, "a map line goes to the sender's map with the connection's identity", func() {
 			ayla.send(
 				wsconn.Message{
-					Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "hello map"},
+					ReqID: "chat-1",
+					Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "hello map"},
 				},
 			)
+			if r := ayla.expect("Response"); r.ReqID != "chat-1" || !r.Data.(*clientv1.Response).GetOk() {
+				t.Fatalf("response %+v; want ok for chat-1", r)
+			}
 			says := waitFor(t, "the map line", h.world.sayList, 1)
 			if len(says) != 1 || says[0].p.Character != aylaID || says[0].p.Conn != connectionOf(h.world, aylaID) ||
 				says[0].name != "Ayla" ||
@@ -2607,7 +2612,8 @@ func TestChatRouting(t *testing.T) {
 		part(t, "a party line the social module delivers reaches every recipient, the sender included", func() {
 			ayla.send(
 				wsconn.Message{
-					Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Text: "psst"},
+					ReqID: "chat-2",
+					Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Text: "psst"},
 				},
 			)
 			for _, c := range []*client{ayla, bruno} {
@@ -2620,25 +2626,109 @@ func TestChatRouting(t *testing.T) {
 			}
 		})
 		part(t, "a line on no channel is refused", func() {
-			ayla.send(wsconn.Message{Data: &clientv1.ChatSend{Text: "where?"}})
+			ayla.send(wsconn.Message{ReqID: "chat-3", Data: &clientv1.ChatSend{Text: "where?"}})
 			if r := ayla.expect("Response").Data.(*clientv1.Response); r.GetOk() ||
 				r.Code != int32(pubOf(kernel.ErrBadChatChannel).Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
-		part(t, "a refused line answers a Response without a request ID", func() {
+		part(t, "a refused line answers a Response with its request ID", func() {
 			fs.mu.Lock()
 			fs.chatErr = refusal(kernel.ErrChatTooLong)
 			fs.mu.Unlock()
 			ayla.send(
-				wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."}},
+				wsconn.Message{
+					ReqID: "chat-4",
+					Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."},
+				},
 			)
 			r := ayla.expect("Response")
-			if r.ReqID != "" || r.Data.(*clientv1.Response).GetOk() ||
+			if r.ReqID != "chat-4" || r.Data.(*clientv1.Response).GetOk() ||
 				r.Data.(*clientv1.Response).Code != int32(pubOf(kernel.ErrChatTooLong).Code) {
 				t.Fatalf("response %+v", r)
 			}
 		})
+		part(t, "a line with no request ID is answered by nothing, refused or not", func() {
+			ayla.send(
+				wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "..."}},
+			)
+			fs.mu.Lock()
+			fs.chatErr = nil
+			fs.mu.Unlock()
+			ayla.send(
+				wsconn.Message{Data: &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "ok"}},
+			)
+			ayla.send(
+				wsconn.Message{
+					ReqID: "chat-5",
+					Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "last"},
+				},
+			)
+			for {
+				m, _ := ayla.read()
+				if _, ok := m.Data.(*clientv1.Response); ok {
+					if m.ReqID != "chat-5" {
+						t.Fatalf("answered %+v to a message with no request ID", m)
+					}
+					return // the first answer is the last line's
+				}
+			}
+		})
+	})
+}
+
+// A message nothing routes is refused behind the commands queued before it, so the answers come in the order the messages did.
+func TestAnUnroutedMessageIsRefusedBehindTheCommandsBeforeIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, func(d *deps) { d.WithoutPvpRoutes = true })
+		c := h.joined(t)
+		h.world.mu.Lock()
+		h.world.block, h.world.blocked = make(chan struct{}), make(chan error, 2)
+		h.world.mu.Unlock()
+		c.send(wsconn.Message{ReqID: "loot", Data: &clientv1.TakeLoot{}})
+		if err := <-h.world.blocked; err != nil { // the world holds the command
+			t.Fatal(err)
+		}
+		c.send(wsconn.Message{ReqID: "pvp", Data: &clientv1.PvpQueue{}})
+		c.send(wsconn.Message{Data: &clientv1.Ping{ClientTime: 5}})
+		c.expect("Pong") // the read loop has seen both
+		close(h.world.block)
+		var order []string
+		for len(order) < 2 {
+			m, _ := c.read()
+			if r, ok := m.Data.(*clientv1.Response); ok {
+				order = append(order, m.ReqID)
+				if m.ReqID == "pvp" && (r.GetOk() || r.Code != int32(transport.NotImplemented.Code)) {
+					t.Fatalf("response %+v; want not implemented", r)
+				}
+			}
+		}
+		if order[0] != "loot" || order[1] != "pvp" {
+			t.Fatalf("answered %v; want the loot, then the pvp message behind it", order)
+		}
+	})
+}
+
+// A command queued behind a Hello that was refused is dropped: nothing answers it and no module hears it.
+func TestACommandBehindARefusedHelloIsDropped(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarnessOn(t, newFakeWorld())
+		c := h.dial(t)
+		c.send(
+			wsconn.Message{
+				Data: &clientv1.Hello{Token: "nope", ProtocolVersion: protocol.Version, CharacterId: aylaID.String()},
+			},
+		)
+		c.send(
+			wsconn.Message{
+				ReqID: "chat-1",
+				Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_MAP, Text: "too early"},
+			},
+		)
+		c.expectKick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED)
+		if says := h.world.sayList(); len(says) != 0 {
+			t.Fatalf("the world heard %+v from a connection whose Hello was refused", says)
+		}
 	})
 }
 

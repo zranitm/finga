@@ -66,7 +66,7 @@ The facade methods are plain methods; what a call to a module costs and how it e
 - **Spans:** each `/api` request and each kept WebSocket command starts a trace of its own (`HTTP <method> <route>`, `ws.<Command>`); database queries and connection acquires are spans under it (`pkg/dbx/dbxotel`, over otelpgx). A query with no kept trace above it starts none.
 - **Metrics:** `finga_http_requests_total{route,code}` and `finga_http_request_duration_seconds{route}` per REST route pattern, and `finga_ws_commands_total{command,code}` and `finga_ws_command_duration_seconds{command}` per command. The code is `OK`, the refusal's name or `INTERNAL`.
 - **Operation:** the route or command names the context the module's calls run under, which the database's transaction metrics (`finga_db_tx_duration_seconds{module,operation}`) are labelled with.
-- **Panics:** the request middleware, the WebSocket router, the runner's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.
+- **Panics:** the request middleware, the WebSocket chain, the runner's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.
 - **Deadlines:** the caller's context carries the deadline.
 
 ### Adapters
@@ -75,7 +75,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 
 ### The transport
 
-`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server, its inbox (the read loop, the rate limits, the command and action queues) and its outbox. Each `handler/<module>` holds its own routes and responses:
+`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server and its inbox (the read loop, the rate limits, the command and action queues); a connection's outbox is its own package, `internal/outbox`. Each `handler/<module>` holds its own routes and responses. A WebSocket message's path reads in the order it runs: the read loop looks up its route, charges its limit and queues it (Hello only first, Ping answered there), then one chain runs it (measured, traced, dropped if the Hello failed, timed, the handler) and answers exactly when the message carries a request ID, with an `ok`, the handler's own Response, or the refusal's code:
 
 - a file's prefix names its protocol: `ws*.go` is the WebSocket (a handler's messages and routes in `ws.go`; the transport's inbox is `ws_inbox.go`, and the connection's outbox is its own package), `http_*.go` the REST routes, their bodies and the admin routes;
 - **registered, never imported:** a module's `Handler` gives the transport, in one `transport.Handler`, its messages (`WSRoutes`) and its REST routes (`RESTRoutes`); each part is optional. The wiring lists the handlers once; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
@@ -229,7 +229,7 @@ social: {...}
 
 | Failure | What happens | Why it is safe |
 | --- | --- | --- |
-| A module panics during a call | The request or command that made it fails with an internal error; the panic is counted and logged | The edge recovers it: the request middleware, the WebSocket router, `Recorder.Do`, the item-call pool, a save's own recover |
+| A module panics during a call | The request or command that made it fails with an internal error; the panic is counted and logged | The edge recovers it: the request middleware, the WebSocket chain, `Recorder.Do`, the item-call pool, a save's own recover |
 | A stream consumer falls behind | Its subscription is closed; it resubscribes and resyncs | The hub never blocks the publisher |
 | The process crashes | Every player is disconnected and reconnects; world restarts from its last checkpoints | The client already reconnects after a restart; checkpoints are frequent |
 | A deploy | Every player gets `Kicked{server_restart}`, then reconnects | The drain kicks players before world flushes |

@@ -115,7 +115,8 @@ type RequestType =
   | 'tradeLock'
   | 'tradeConfirm'
   | 'tradeCancel'
-  | 'enhance';
+  | 'enhance'
+  | 'chatSend';
 type ActionType = 'attack';
 
 /** A server message as handlers see it: the body's case and value, with the envelope's req and tick. */
@@ -248,7 +249,7 @@ export class GameSocket {
     };
   }
 
-  /** A Response with no req: a refused attack, portal or chat line. */
+  /** A Response with no req: a refused attack. */
   onUnmatchedResponse(handler: (d: Data<'response'>) => void): () => void {
     this.unmatchedHandlers.add(handler);
     return () => {
@@ -275,7 +276,7 @@ export class GameSocket {
     return true;
   }
 
-  send<T extends 'chatSend' | 'ping'>(t: T, d: ClientInit<T>): boolean {
+  send<T extends 'ping'>(t: T, d: ClientInit<T>): boolean {
     if (!this.isOpen()) {
       return false;
     }
@@ -578,7 +579,8 @@ export class GameSocket {
     }
   }
 
-  private isOpen(): boolean {
+  /** Whether the socket is connected: a request made now goes out at once, not after a reconnect. */
+  isOpen(): boolean {
     return this.status === 'connected' && this.ws !== null && this.ws.readyState === OPEN;
   }
 

@@ -49,7 +49,7 @@ func handlerDirs(t *testing.T) []string {
 	return dirs
 }
 
-// A client message without a route is refused as not implemented, and a second route for one is refused at startup.
+// A client message without a route is refused as not implemented, and a second route for one is refused at startup; Ping, which the read loop answers itself, has none.
 func TestEveryClientMessageHasExactlyOneRoute(t *testing.T) {
 	body := (&clientv1.ClientMessage{}).ProtoReflect().Descriptor().Oneofs().ByName("body").Fields()
 	routes := map[string]int{}
@@ -88,6 +88,9 @@ func TestEveryClientMessageHasExactlyOneRoute(t *testing.T) {
 	}
 	slices.Sort(names)
 	for _, name := range names {
+		if name == "Ping" { // the transport's read loop answers it, with no route
+			continue
+		}
 		if routes[name] != 1 {
 			t.Errorf("the client message %s has %d routes registered by Handle, want exactly 1", name, routes[name])
 		}

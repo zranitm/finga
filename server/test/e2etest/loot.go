@@ -50,6 +50,8 @@ type Looter struct {
 
 	// Recorded for the social rows, consumed by their helpers.
 	Responses   []Reply
+	says        int    // the chat lines said, each numbered for its Response
+	lastSay     string // the request ID of the last one
 	PartyStates []*clientv1.PartyState
 	Invites     []*clientv1.PartyInvited
 	ChatLines   []*clientv1.ChatMessage

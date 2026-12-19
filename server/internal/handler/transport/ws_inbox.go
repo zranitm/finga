@@ -13,7 +13,6 @@ import (
 	"finga/internal/players"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
-	"finga/pkg/wsrouter"
 )
 
 const tracerName = "finga/internal/handler/transport"
@@ -46,10 +45,9 @@ type ReceiveOptions struct {
 type Receiver struct {
 	gw       *players.Commands
 	opts     ReceiveOptions
-	router   *wsrouter.Router[*Inbox]
+	routes   map[string]route
 	failures *rate.Sometimes
 	tracer   trace.Tracer
-	names    map[string]bool // the messages routed, so a second route for one is an error
 	rated    map[string]bool // the limit groups whose rates were checked
 	errs     []error
 }
@@ -61,10 +59,13 @@ func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...Routes) (*
 		opts:     opts,
 		failures: &rate.Sometimes{First: 1, Interval: failureLogGap},
 		tracer:   opts.Traces.Tracer(tracerName),
-		names:    map[string]bool{},
+		routes:   map[string]route{},
 		rated:    map[string]bool{},
 	}
-	h.build(routes)
+	h.needRates(LimitPing)
+	for _, add := range routes {
+		add(h)
+	}
 	return h, errors.Join(h.errs...)
 }
 
@@ -87,7 +88,7 @@ type Inbox struct {
 	drained chan struct{} // the command goroutine ended
 	acted   chan struct{} // the action goroutine ended
 	hello   chan struct{} // closed once Hello is answered, joined or not
-	joined  bool          // set by Hello before hello closes; read after it
+	failed  bool          // set by Hello before hello closes, when it didn't join; read after it
 }
 
 // Open starts a connection's receiving side for s: its Hello deadline and its command goroutine.
@@ -110,11 +111,6 @@ func (h *Receiver) Open(out *outbox.Outbox, s *players.Connection) *Inbox {
 	h.opts.Panics.Go(in.ctx, panics.FlowWS, in.commands, "conn", out.ID())
 	h.opts.Panics.Go(in.ctx, panics.FlowWS, in.runActions, "conn", out.ID())
 	return in
-}
-
-// Dispatch routes a message on the read loop.
-func (h *Receiver) Dispatch(in *Inbox, m wsconn.Message) {
-	h.router.Dispatch(in, wsrouter.Message{Type: m.Type, ReqID: m.ReqID, Seq: m.Seq, Data: m.Data})
 }
 
 // Stop ends the Hello deadline, cancels the connection's commands and actions and waits until none runs.
@@ -188,6 +184,6 @@ func (in *Inbox) Out() *outbox.Outbox { return in.out }
 
 // HelloAnswered tells the actions waiting on the Hello that it is answered, and whether it joined; a Hello's handler calls it once, as it returns.
 func (in *Inbox) HelloAnswered(joined bool) {
-	in.joined = joined
+	in.failed = !joined
 	close(in.hello)
 }

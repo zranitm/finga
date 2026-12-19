@@ -45,26 +45,25 @@ type ws struct {
 func WSRoutes(items Items, holds Holds) transport.Routes {
 	h := &ws{items: items, holds: holds}
 	return func(r *transport.Receiver) {
-		command := transport.Command
 		r.Handle(
 			"InventoryMove",
 			h.inventoryMove,
-			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Traces: true},
 		)
 		r.Handle(
 			"InventoryDiscard",
 			h.inventoryDiscard,
-			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Traces: true},
 		)
 		r.Handle(
 			"InventoryDiscardMany",
 			h.inventoryDiscardMany,
-			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Traces: true},
 		)
 		r.Handle(
 			"AddToWardrobe",
 			h.addToWardrobe,
-			command(transport.LimitInventory, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitInventory, Traces: true},
 		)
 	}
 }

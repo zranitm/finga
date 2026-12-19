@@ -1,8 +1,9 @@
-// A refused line comes back as a Response with no req; app/wiring shows it as a toast.
+// A chat line is a request: its refusal comes back as the rejected promise, shown as a toast.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 import { itemName, starClass, starMarks } from '@/features/shared/items';
+import { problemOf } from '@/features/shared/problem';
 import { useSettingsSaves } from '@/features/shared/useSettingsSaves';
 import { article } from '@/features/shared/words';
 import { limits } from '@/gamedata/limits';
@@ -40,7 +41,7 @@ const TABS: readonly { readonly id: ChatTab; readonly label: string }[] = [
 ];
 
 export interface ChatBoxProps {
-  readonly socket: Pick<GameSocket, 'send'>;
+  readonly socket: Pick<GameSocket, 'request' | 'isOpen'>;
   readonly rest: Pick<RestClient, 'putSettings'>;
 }
 
@@ -92,10 +93,13 @@ export function ChatBox({ socket, rest }: ChatBoxProps) {
     if (text === '' || over) {
       return;
     }
-    if (!socket.send('chatSend', { channel, text })) {
+    if (!socket.isOpen()) {
       toasts.getState().push('Not connected: your message was not sent.'); // the draft stays, to send once the connection is back
       return;
     }
+    socket.request('chatSend', { channel, text }).catch((err: unknown) => {
+      toasts.getState().push(problemOf(err));
+    });
     setDraft('');
     input.current?.blur();
   };
