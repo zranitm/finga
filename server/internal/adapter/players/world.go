@@ -2,8 +2,6 @@ package players
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 
 	"finga/internal/application/world"
@@ -42,7 +40,7 @@ func (w World) Join(
 ) (model.Joined, error) {
 	v, err := w.w.Join(ctx, account, world.Presence{Character: character, Conn: conn})
 	if err != nil {
-		return model.Joined{}, worldErr(err)
+		return model.Joined{}, wrap(err)
 	}
 	return model.Joined{
 		Player: model.Player{
@@ -63,12 +61,12 @@ func (w World) Join(
 
 // Leave removes the player if it joined through the presence's connection.
 func (w World) Leave(ctx context.Context, p model.Presence) error {
-	return worldErr(w.w.Leave(ctx, presence(p)))
+	return wrap(w.w.Leave(ctx, presence(p)))
 }
 
 // Drop is the presence's connection lost: a match holds the player's place a while; elsewhere it's a Leave.
 func (w World) Drop(ctx context.Context, p model.Presence) error {
-	return worldErr(w.w.Drop(ctx, presence(p)))
+	return wrap(w.w.Drop(ctx, presence(p)))
 }
 
 // FollowDeliveries follows the delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.
@@ -79,14 +77,6 @@ func (w World) FollowDeliveries(ctx context.Context, deliver func(model.WorldEve
 	}, func(d world.Delivery) { delivered(d, deliver) }, hub.FollowOptions{Panics: w.panics, OnBreak: func(err error) {
 		w.log.WarnContext(ctx, "world stream broke; subscribing again", "err", err)
 	}})
-}
-
-// worldErr is a world failure as the client sees it: a class the game data lacks is the world's own fault, so internal.
-func worldErr(err error) error {
-	if errors.Is(err, kernel.ErrClassUnavailable) {
-		return fmt.Errorf("%w: %w", kernel.ErrInternal, err)
-	}
-	return wrap(err)
 }
 
 func presence(p model.Presence) world.Presence {

@@ -2,6 +2,7 @@ package kernel
 
 import (
 	"errors"
+	"fmt"
 
 	"finga/pkg/transient"
 )
@@ -54,3 +55,6 @@ func IsRule(err error) bool {
 
 // ErrInternal is a failure inside a module, a recovered panic among them; the caller learns no more, and the module logs the cause.
 var ErrInternal = errors.New("internal error")
+
+// Internally is err as a failure inside a module: the caller learns only that, and the cause stays on the chain for the log.
+func Internally(err error) error { return fmt.Errorf("%w: %w", ErrInternal, err) }
