@@ -26,7 +26,6 @@ type (
 		Node    string
 		Account kernel.AccountID
 	}
-	sayArgs struct{ Name, Text string }
 )
 
 func (w *worldModule) record(p world.Presence, args any) error {
@@ -49,12 +48,8 @@ func (w *worldModule) Leave(_ context.Context, p world.Presence) error { return 
 
 func (w *worldModule) Drop(_ context.Context, p world.Presence) error { return w.record(p, nil) }
 
-func (w *worldModule) Say(_ context.Context, p world.Presence, name, text string) error {
-	return w.record(p, sayArgs{name, text})
-}
-
-// Leave, Drop and Say reach the module with the player's presence, the connection included, and Say with its line.
-func TestLeaveDropAndSayKeepTheirFields(t *testing.T) {
+// Leave and Drop reach the module with the player's presence, the connection included.
+func TestLeaveAndDropKeepTheirFields(t *testing.T) {
 	w := &worldModule{}
 	a := NewWorld(w, slog.New(slog.DiscardHandler), nil)
 	match := copytest.Match{
@@ -72,26 +67,6 @@ func TestLeaveDropAndSayKeepTheirFields(t *testing.T) {
 		if len(got) > 0 {
 			t.Errorf("%s: %v", name, got)
 		}
-	}
-	type say struct {
-		P          model.Presence
-		Name, Text string
-	}
-	type said struct {
-		P    world.Presence
-		Args sayArgs
-	}
-	got := (copytest.Match{
-		Renames:  map[string]string{"P.Connection": "P.Conn", "Name": "Args.Name", "Text": "Args.Text"},
-		Computed: map[string]string{"P.Seq": seqWhy},
-	}).Diff(
-		func(in say) said {
-			_ = a.Say(t.Context(), in.P, in.Name, in.Text)
-			return said{w.p, w.args.(sayArgs)}
-		},
-	)
-	if len(got) > 0 {
-		t.Errorf("Say: %v", got)
 	}
 }
 

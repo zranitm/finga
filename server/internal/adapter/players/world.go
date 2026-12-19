@@ -19,7 +19,6 @@ type WorldModule interface {
 	Join(ctx context.Context, node string, account kernel.AccountID, p world.Presence) (world.View, error)
 	Leave(ctx context.Context, p world.Presence) error
 	Drop(ctx context.Context, p world.Presence) error
-	Say(ctx context.Context, p world.Presence, name, text string) error
 }
 
 // World is the application's World over the world module.
@@ -70,11 +69,6 @@ func (w World) Leave(ctx context.Context, p model.Presence) error {
 // Drop is the presence's connection lost: a match holds the player's place a while; elsewhere it's a Leave.
 func (w World) Drop(ctx context.Context, p model.Presence) error {
 	return worldErr(w.w.Drop(ctx, presence(p)))
-}
-
-// Say hands a cleaned map line to the player's map.
-func (w World) Say(ctx context.Context, p model.Presence, name, text string) error {
-	return worldErr(w.w.Say(ctx, presence(p), name, text))
 }
 
 // FollowDeliveries follows this node's delivery stream until ctx ends; each subscription starts with WorldSubscribed, as the world dropped the players of a closed one.

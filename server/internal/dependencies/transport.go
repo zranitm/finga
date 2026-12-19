@@ -40,10 +40,12 @@ type transportModules struct {
 	World interface {
 		adapter.WorldModule
 		handlerworld.World
+		handlersocial.Says
 	}
 	Social interface {
 		adapter.SocialModule
 		handlersocial.Social
+		handlersocial.Chat
 	}
 	Pvp interface {
 		adapter.PvpModule
@@ -128,7 +130,7 @@ func buildTransport(
 		handlercharacter.Handler(mods.Character),
 		handleritem.Handler(mods.Item, mods.Item, mods.World),
 		handlerpvp.Handler(mods.Pvp, mods.Pvp),
-		handlersocial.Handler(mods.Social, social, world),
+		handlersocial.Handler(mods.Social, mods.Social, mods.World),
 		handlerworld.Handler(mods.World, errs),
 	}
 	api := transport.MountREST(transport.RESTOptions{
