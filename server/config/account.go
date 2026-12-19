@@ -5,7 +5,7 @@ import "time"
 // Account is the account module's section of config/config.yaml; FINGA_ACCOUNT_<PATH> overrides a key.
 type Account struct {
 	Password    Password           `mapstructure:"password"`
-	Sessions    AccountSessions    `mapstructure:"sessions"`
+	Sessions    Retention          `mapstructure:"sessions"` // how long a session is kept once it ended, revoked or expired, and how older ones are deleted
 	Connections AccountConnections `mapstructure:"connections"`
 }
 
@@ -14,9 +14,6 @@ type AccountConnections struct {
 	JoinTimeout   time.Duration `mapstructure:"join_timeout" validate:"gt=0"`   // a Hello's or a rejoin's whole join, retries included
 	CheckInterval time.Duration `mapstructure:"check_interval" validate:"gt=0"` // how often every session is checked with the account module
 }
-
-// AccountSessions is how long a session is kept once it ended, revoked or expired, and how older ones are deleted.
-type AccountSessions = Retention
 
 // Password is the Argon2id cost of a password hash, raised as the hardware allows; a login rehashes an older one.
 type Password struct {
