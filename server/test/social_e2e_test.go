@@ -35,7 +35,7 @@ func TestPlayTogether(t *testing.T) {
 
 	t.Run("E3/invite-accept-and-everyone-sees-the-party", func(t *testing.T) {
 		for k, m := range []*e2etest.Looter{ben, cat, dan} {
-			if r := ann.Command(t, "inv-"+m.ID, &clientv1.PartyInvite{CharacterId: m.ID}); !r.GetOk() {
+			if r := ann.Invite(t, "inv-"+m.ID, m.ID); !r.GetOk() {
 				t.Fatalf("invite %s: %+v", m.ID, r)
 			}
 			inv := e2etest.Take(t, m, "PartyInvited", &m.Invites, 5*time.Second, nil)
@@ -247,7 +247,7 @@ func TestARestartForgetsPartiesAndAPartyFormsAgain(t *testing.T) {
 	party := func(req string) {
 		t.Helper()
 		eve, fin := ls[0], ls[1]
-		if r := eve.Command(t, "inv-"+req, &clientv1.PartyInvite{CharacterId: fin.ID}); !r.GetOk() {
+		if r := eve.Invite(t, "inv-"+req, fin.ID); !r.GetOk() {
 			t.Fatalf("invite: %+v", r)
 		}
 		inv := e2etest.Take(t, fin, "PartyInvited", &fin.Invites, 5*time.Second, nil)

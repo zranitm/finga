@@ -121,7 +121,7 @@ func TestQuests(t *testing.T) {
 	})
 
 	t.Run("H1/a-party-kill-counts-for-both-members", func(t *testing.T) {
-		if r := quinn.Command(t, "p-1", &clientv1.PartyInvite{CharacterId: ria.ID}); !r.GetOk() {
+		if r := quinn.Invite(t, "p-1", ria.ID); !r.GetOk() {
 			t.Fatalf("invite: %+v", r)
 		}
 		inv := e2etest.Take(t, ria, "PartyInvited", &ria.Invites, 5*time.Second, nil)

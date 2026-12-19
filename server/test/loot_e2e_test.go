@@ -241,7 +241,7 @@ func TestLootAndKeep(t *testing.T) {
 			ls = append(ls, e2etest.NewLooter(p, snap))
 		}
 		pia, ravi := ls[0], ls[1]
-		if r := pia.Command(t, "inv", &clientv1.PartyInvite{CharacterId: ravi.ID}); !r.GetOk() {
+		if r := pia.Invite(t, "inv", ravi.ID); !r.GetOk() {
 			t.Fatalf("invite: %+v", r)
 		}
 		inv := e2etest.Take(t, ravi, "PartyInvited", &ravi.Invites, 5*time.Second, nil)
