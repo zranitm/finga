@@ -15,10 +15,8 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/outbox/outboxtest"
 	"finga/internal/players"
-	"finga/internal/wire"
-	"finga/pkg/wsconn"
 )
 
 type world struct{}
@@ -66,45 +64,6 @@ type observer struct{}
 
 func (observer) RegistrationsWaiting(int) {}
 
-// socket is a connection's socket and what counts its messages: it keeps how the connection was closed first, which is the reason it ended with.
-type socket struct {
-	mu   sync.Mutex
-	sent []wsconn.Message
-	code int
-	why  string
-}
-
-func (s *socket) ID() string              { return "c-1" }
-func (s *socket) MessageOut(string)       {}
-func (s *socket) WelcomeSent(string, int) {}
-
-func (s *socket) Send(m wsconn.Message) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.sent = append(s.sent, m)
-	return nil
-}
-
-func (s *socket) Close(code int, why string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.code == 0 {
-		s.code, s.why = code, why
-	}
-}
-
-// closedWith is the reason the connection was first closed with, or "".
-func (s *socket) closedWith() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.why
-}
-
-// quiet is an outbox over a socket nobody reads, with no sections in its Welcome.
-func quiet() *outbox.Outbox {
-	return outbox.New(&socket{}, &socket{}, slog.New(slog.DiscardHandler), wire.NewWelcomes())
-}
-
 // Pushes and logs read who a session plays while its join sets it, so the identity is replaced whole, never in place.
 func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 	r := players.NewConnections(
@@ -117,7 +76,7 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 		),
 		players.ConnectionsOptions{JoinTimeout: time.Second},
 	)
-	s := r.Open("conn-1", quiet())
+	s := r.Open("conn-1", outboxtest.Quiet())
 	account, login, character := kernel.NewAccountID(), kernel.NewSessionID(), kernel.NewCharacterID()
 	stop, reading := make(chan struct{}), make(chan struct{})
 	var wg sync.WaitGroup
@@ -205,7 +164,7 @@ func (w *recordingWorld) joined() (conns []string, most int) {
 
 func play(t *testing.T, r *players.Connections, conn string, character kernel.CharacterID) *players.Connection {
 	t.Helper()
-	s := r.Open(conn, quiet())
+	s := r.Open(conn, outboxtest.Quiet())
 	j, err := r.Join(t.Context(), s, kernel.NewAccountID(), kernel.NewSessionID(), character)
 	if err != nil {
 		t.Fatal(err)
@@ -305,13 +264,14 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 				),
 				players.ConnectionsOptions{JoinTimeout: time.Second},
 			)
-			sock := &socket{}
-			s := r.Open("c-1", outbox.New(sock, sock, slog.New(slog.DiscardHandler), wire.NewWelcomes()))
+			c := outboxtest.New(true)
+			s := r.Open("c-1", c.Out)
 			for _, e := range tt.ends {
 				s.End(e)
 			}
-			if s.LoggedOut() != tt.wantOut || sock.closedWith() != string(tt.wantFirst) {
-				t.Fatalf("logged out %v, closed with %q; want %v and %q", s.LoggedOut(), sock.closedWith(), tt.wantOut, tt.wantFirst)
+			ended := c.Ended(t)
+			if s.LoggedOut() != tt.wantOut || ended != tt.wantFirst {
+				t.Fatalf("logged out %v, ended with %q; want %v and %q", s.LoggedOut(), ended, tt.wantOut, tt.wantFirst)
 			}
 		})
 	}
@@ -494,7 +454,7 @@ func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 			older := play(t, r, "c-1", character)
 			j, err := r.Join(
 				t.Context(),
-				r.Open("c-2", quiet()),
+				r.Open("c-2", outboxtest.Quiet()),
 				kernel.NewAccountID(),
 				kernel.NewSessionID(),
 				character,

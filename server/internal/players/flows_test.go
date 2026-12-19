@@ -12,16 +12,13 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
-	clientv1 "finga/api/gen/client/v1"
 	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/outbox/outboxtest"
 	"finga/internal/players"
-	"finga/internal/wire"
 	"finga/pkg/panics"
-	"finga/pkg/wsconn"
 )
 
 var (
@@ -161,13 +158,13 @@ func (idle) FollowSessionEnds(ctx context.Context, _ string, _ func(model.Sessio
 func TestHello(t *testing.T) {
 	t.Run("a Hello that joins welcomes the player through the Outbox with the rotated token", func(t *testing.T) {
 		g := newServer(&flowWorld{})
-		c := newFlowOutbox(false)
-		s := g.Open("c-1", c.out)
+		c := outboxtest.New(false)
+		s := g.Open("c-1", c.Out)
 		before := time.Now()
 		if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 			t.Fatal(err)
 		}
-		welcome := c.welcomed()
+		welcome := c.Welcomed()
 		if welcome == nil || welcome.Token != "rotated" || welcome.Player.ID != ayla || welcome.MapID != "town" ||
 			welcome.ServerTime.Before(before) || welcome.ServerTime.After(time.Now()) {
 			t.Fatalf("welcome %+v", welcome)
@@ -186,18 +183,26 @@ func TestHello(t *testing.T) {
 	} {
 		t.Run(tt.name+" is rejected, and nobody is welcomed", func(t *testing.T) {
 			g := newServer(&flowWorld{joinErr: tt.join})
-			c := newFlowOutbox(false)
-			if err := g.Hello(t.Context(), g.Open("c-1", c.out), tt.token, ayla); !errors.Is(err, kernel.ErrHelloRejected) {
+			c := outboxtest.New(false)
+			if err := g.Hello(
+				t.Context(),
+				g.Open("c-1", c.Out),
+				tt.token,
+				ayla,
+			); !errors.Is(
+				err,
+				kernel.ErrHelloRejected,
+			) {
 				t.Fatalf("err = %v, want ErrHelloRejected", err)
 			}
-			if c.welcomed() != nil {
+			if c.Welcomed() != nil {
 				t.Fatal("welcomed")
 			}
 		})
 	}
 	t.Run("a flowWorld that cannot join is a failure the client retries, not a rejection", func(t *testing.T) {
 		g := newServer(&flowWorld{joinErr: errors.New("boom")})
-		err := g.Hello(t.Context(), g.Open("c-1", newFlowOutbox(false).out), token, ayla)
+		err := g.Hello(t.Context(), g.Open("c-1", outboxtest.Quiet()), token, ayla)
 		if err == nil || errors.Is(err, kernel.ErrHelloRejected) {
 			t.Fatalf("err = %v", err)
 		}
@@ -214,16 +219,16 @@ var (
 func TestHelloAndTheAccountService(t *testing.T) {
 	t.Run("an account module that is down fails the Hello without rejecting it", func(t *testing.T) {
 		g := newServerWith(&flowWorld{}, &guard{validate: unavailable}, time.Hour)
-		c := newFlowOutbox(false)
-		err := g.Hello(t.Context(), g.Open("c-1", c.out), token, ayla)
-		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.welcomed() != nil {
-			t.Fatalf("err = %v, welcomed %v", err, c.welcomed() != nil)
+		c := outboxtest.New(false)
+		err := g.Hello(t.Context(), g.Open("c-1", c.Out), token, ayla)
+		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.Welcomed() != nil {
+			t.Fatalf("err = %v, welcomed %v", err, c.Welcomed() != nil)
 		}
 	})
 	t.Run("a join that fails rotates no token, so the client's still works", func(t *testing.T) {
 		auth := &guard{}
 		g := newServerWith(&flowWorld{joinErr: errors.New("boom")}, auth, time.Hour)
-		if err := g.Hello(t.Context(), g.Open("c-1", newFlowOutbox(false).out), token, ayla); err == nil {
+		if err := g.Hello(t.Context(), g.Open("c-1", outboxtest.Quiet()), token, ayla); err == nil {
 			t.Fatal("the Hello joined")
 		}
 		if auth.rotated() != 0 {
@@ -241,11 +246,11 @@ func TestHelloAndTheAccountService(t *testing.T) {
 		t.Run(tt.name+" welcomes nobody and takes the player off the map", func(t *testing.T) {
 			w := &flowWorld{}
 			g := newServerWith(w, &guard{rotate: tt.err}, time.Hour)
-			c := newFlowOutbox(false)
-			s := g.Open("c-1", c.out)
+			c := outboxtest.New(false)
+			s := g.Open("c-1", c.Out)
 			err := g.Hello(t.Context(), s, token, ayla)
-			if err == nil || errors.Is(err, kernel.ErrHelloRejected) != tt.rejected || c.welcomed() != nil {
-				t.Fatalf("err = %v, welcomed %v", err, c.welcomed() != nil)
+			if err == nil || errors.Is(err, kernel.ErrHelloRejected) != tt.rejected || c.Welcomed() != nil {
+				t.Fatalf("err = %v, welcomed %v", err, c.Welcomed() != nil)
 			}
 			g.Closed(s)
 			if w.left() != 1 {
@@ -270,7 +275,7 @@ func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := &flowWorld{}
 			g := newServerWith(w, &guard{}, time.Hour)
-			s := g.Open("c-1", newFlowOutbox(false).out)
+			s := g.Open("c-1", outboxtest.Quiet())
 			if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 				t.Fatal(err)
 			}
@@ -293,16 +298,14 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		g := newServerWith(w, auth, time.Minute)
 		go func() { _ = g.pushes.Run(t.Context()) }()
 		<-w.following
-		o := newFlowOutbox(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.out), token, ayla); err != nil {
+		o := outboxtest.New(true)
+		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		still := func(when string) {
 			t.Helper()
-			select {
-			case r := <-o.ends:
+			if r, ended := o.EndedAlready(); ended {
 				t.Fatalf("ended as %s %s", r, when)
-			default:
 			}
 		}
 		time.Sleep(time.Minute + time.Second)
@@ -315,76 +318,14 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		auth.set(func(g *guard) { g.check, g.hang = unauthenticated, false })
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		select {
-		case r := <-o.ends:
-			if r != model.EndSessionExpired {
-				t.Fatalf("ended as %s", r)
-			}
-		default:
+		r, ended := o.EndedAlready()
+		if !ended {
 			t.Fatal("a session the account module ended is still open")
 		}
+		if r != model.EndSessionExpired {
+			t.Fatalf("ended as %s", r)
+		}
 	})
-}
-
-// flowOutbox is a connection's outbox over a socket that keeps the Welcome as its sections were given it, and how the connection first ended.
-type flowOutbox struct {
-	out     *outbox.Outbox
-	mu      sync.Mutex
-	welcome *model.Welcome
-	ends    chan model.EndReason // nil: ends are not kept
-}
-
-// newFlowOutbox is a flowOutbox; keepEnds keeps how the connection first ended, for ended.
-func newFlowOutbox(keepEnds bool) *flowOutbox {
-	o := &flowOutbox{}
-	if keepEnds {
-		o.ends = make(chan model.EndReason, 1)
-	}
-	welcomes := wire.NewWelcomes()
-	welcomes.Fields(func(w model.Welcome, _ *clientv1.Welcome) {
-		o.mu.Lock()
-		defer o.mu.Unlock()
-		o.welcome = &w
-	})
-	o.out = outbox.New(o, o, slog.New(slog.DiscardHandler), welcomes)
-	return o
-}
-
-func (o *flowOutbox) ID() string                { return "c-1" }
-func (o *flowOutbox) MessageOut(string)         {}
-func (o *flowOutbox) WelcomeSent(string, int)   {}
-func (o *flowOutbox) Send(wsconn.Message) error { return nil }
-
-// Close keeps how the connection ended: the reason's name is what the session ended with.
-func (o *flowOutbox) Close(_ int, why string) {
-	select {
-	case o.ends <- model.EndReason(why):
-	default:
-	}
-}
-
-// forget drops the Welcome kept, so the next one shows.
-func (o *flowOutbox) forget() {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	o.welcome = nil
-}
-
-func (o *flowOutbox) welcomed() *model.Welcome {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return o.welcome
-}
-
-func (o *flowOutbox) ended(t *testing.T) model.EndReason {
-	t.Helper()
-	select {
-	case r := <-o.ends:
-		return r
-	case <-time.After(5 * time.Second):
-		t.Fatal("the session never ended")
-		return ""
-	}
 }
 
 // guard knows one token, and rotates it to "rotated"; each set error is what that call fails with.
@@ -560,24 +501,24 @@ func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) nod
 func TestSessionsTheServerEnds(t *testing.T) {
 	t.Run("a join holding more deliveries than it may ends as delivery_backlog", func(t *testing.T) {
 		g := running(t, &flowWorld{flood: 200})
-		o := newFlowOutbox(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.out), token, ayla); err != nil {
+		o := outboxtest.New(true)
+		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
-		if got := o.ended(t); got != model.EndDeliveryBacklog {
+		if got := o.Ended(t); got != model.EndDeliveryBacklog {
 			t.Fatalf("ended as %s", got)
 		}
 	})
 	t.Run("a rejoin the flowWorld refuses after its stream broke ends as rejoin_failed", func(t *testing.T) {
 		w := &flowWorld{}
 		g := running(t, w)
-		o := newFlowOutbox(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.out), token, ayla); err != nil {
+		o := outboxtest.New(true)
+		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		w.failJoins(errors.New("boom"))
 		w.reconnect()
-		if got := o.ended(t); got != model.EndRejoinFailed {
+		if got := o.Ended(t); got != model.EndRejoinFailed {
 			t.Fatalf("ended as %s", got)
 		}
 	})
@@ -586,13 +527,13 @@ func TestSessionsTheServerEnds(t *testing.T) {
 		func(t *testing.T) {
 			w, items := &flowWorld{}, &inventories{}
 			g := runningOver(t, w, items)
-			o := newFlowOutbox(true)
-			if err := g.Hello(t.Context(), g.Open("c-1", o.out), token, ayla); err != nil {
+			o := outboxtest.New(true)
+			if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			items.fail(errors.New("item module down"))
 			w.reconnect()
-			if got := o.ended(t); got != model.EndRejoinFailed {
+			if got := o.Ended(t); got != model.EndRejoinFailed {
 				t.Fatalf("ended as %s", got)
 			}
 		},
@@ -602,13 +543,13 @@ func TestSessionsTheServerEnds(t *testing.T) {
 		func(t *testing.T) {
 			w := &flowWorld{tickRate: 20}
 			g := running(t, w)
-			o := newFlowOutbox(true)
-			if err := g.Hello(t.Context(), g.Open("c-1", o.out), token, ayla); err != nil {
+			o := outboxtest.New(true)
+			if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			w.runAt(30)
 			w.reconnect()
-			if got := o.ended(t); got != model.EndTickRateChanged {
+			if got := o.Ended(t); got != model.EndTickRateChanged {
 				t.Fatalf("ended as %s", got)
 			}
 		},
@@ -619,22 +560,22 @@ func TestSessionsTheServerEnds(t *testing.T) {
 func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 	w, items := &flowWorld{}, &inventories{}
 	g := runningOver(t, w, items)
-	o := newFlowOutbox(false)
-	s := g.Open("c-1", o.out)
+	o := outboxtest.New(false)
+	s := g.Open("c-1", o.Out)
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
-	if welcome := o.welcomed(); welcome == nil || welcome.Token != "rotated" || len(welcome.Parts) != 0 {
+	if welcome := o.Welcomed(); welcome == nil || welcome.Token != "rotated" || len(welcome.Parts) != 0 {
 		t.Fatalf("login's welcome %+v", welcome)
 	}
 	items.hold("the inventory read at the rejoin")
-	o.forget()
+	o.Forget()
 	w.reconnect()
 	deadline := time.Now().Add(5 * time.Second)
-	for o.welcomed() == nil && time.Now().Before(deadline) {
+	for o.Welcomed() == nil && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	welcome := o.welcomed()
+	welcome := o.Welcomed()
 	if welcome == nil || welcome.Token != "" || inventoryOf(welcome) != "the inventory read at the rejoin" ||
 		welcome.Player.ID != ayla ||
 		welcome.MapID != "town" {
@@ -700,30 +641,30 @@ func TestAPanickingFollowerStopsRun(t *testing.T) {
 func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	w, items := &flowWorld{}, &inventories{}
 	g := runningOver(t, w, items)
-	o := newFlowOutbox(false)
-	s := g.Open("c-1", o.out)
+	o := outboxtest.New(false)
+	s := g.Open("c-1", o.Out)
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
 	if items.clears() != 1 || items.cleared[0] != ayla {
 		t.Fatalf("a login cleared %v, want the character once", items.cleared)
 	}
-	o.forget()
+	o.Forget()
 	w.reconnect()
 	deadline := time.Now().Add(5 * time.Second)
-	for o.welcomed() == nil && time.Now().Before(deadline) {
+	for o.Welcomed() == nil && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if o.welcomed() == nil || items.clears() != 1 {
+	if o.Welcomed() == nil || items.clears() != 1 {
 		t.Fatalf(
 			"the rejoin's welcome %v, and the list cleared %d times; a rejoin keeps what was sold",
-			o.welcomed(),
+			o.Welcomed(),
 			items.clears(),
 		)
 	}
 	items.clearErr = errors.New("the item module is down")
 	g2 := runningOver(t, &flowWorld{}, items)
-	if err := g2.Hello(t.Context(), g2.Open("c-2", newFlowOutbox(false).out), token, ayla); err != nil {
+	if err := g2.Hello(t.Context(), g2.Open("c-2", outboxtest.Quiet()), token, ayla); err != nil {
 		t.Fatalf("a login whose clear failed: %v", err)
 	}
 }
