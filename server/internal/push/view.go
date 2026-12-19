@@ -5,7 +5,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	"finga/internal/wire"
 )
 
 var mobPoses = map[world.MobPose]clientv1.MobPose{
@@ -261,7 +260,7 @@ func pouchViews(ps []world.PouchView) []*clientv1.PouchView {
 					Item:     it.ID,
 					Template: it.Template,
 					Quantity: int32(it.Quantity),
-					Stats:    wire.ItemStats(it.Stats),
+					Stats:    ItemStats(it.Stats),
 				},
 			) //nolint:gosec // a stack's size
 		}

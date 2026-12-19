@@ -3,7 +3,6 @@ package push
 import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
-	"finga/internal/wire"
 )
 
 var conditionKinds = map[world.ConditionKind]clientv1.PromotionConditionKind{
@@ -157,7 +156,7 @@ func slotItem(it *world.SlotItem, tab string, slot int) *clientv1.ItemView {
 		Tab:         tab,
 		Slot:        int32(slot),
 		Quantity:    int32(it.Quantity),
-		Stats:       wire.ItemStats(it.Stats),
+		Stats:       ItemStats(it.Stats),
 		Enhancement: int32(it.Enhancement),
 	} //nolint:gosec // a slot and a stack are small
 }

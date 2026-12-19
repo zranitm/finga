@@ -8,8 +8,8 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	model "finga/internal/model/players"
+	"finga/internal/model/progression"
 	"finga/internal/outbox"
-	"finga/internal/wire"
 )
 
 // Item tells the player one of the item module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
@@ -42,7 +42,7 @@ func itemsChanged(d item.InventoryChanged) *clientv1.InventoryChanged {
 	for _, s := range d.Changed {
 		slot := &clientv1.InventorySlot{Tab: string(s.Tab), Slot: int32(s.Slot)} //nolint:gosec // a slot is small
 		if s.Item != nil {
-			slot.Item = wire.ItemView(*s.Item)
+			slot.Item = itemView(*s.Item)
 		}
 		slots = append(slots, slot)
 	}
@@ -63,7 +63,7 @@ func inventoryItems(inv item.Inventory) []*clientv1.ItemView {
 	out := make([]*clientv1.ItemView, 0, len(inv.Items))
 	for _, it := range inv.Items {
 		if it.EquipSlot == "" {
-			out = append(out, wire.ItemView(it))
+			out = append(out, itemView(it))
 		}
 	}
 	return out
@@ -74,7 +74,7 @@ func worn(inv item.Inventory) []*clientv1.EquipSlot {
 	var out []*clientv1.EquipSlot
 	for _, it := range inv.Items {
 		if it.EquipSlot != "" {
-			out = append(out, &clientv1.EquipSlot{EquipSlot: it.EquipSlot, Item: wire.ItemView(it)})
+			out = append(out, &clientv1.EquipSlot{EquipSlot: it.EquipSlot, Item: itemView(it)})
 		}
 	}
 	return out
@@ -83,4 +83,44 @@ func worn(inv item.Inventory) []*clientv1.EquipSlot {
 // pieceAdded tells of the wardrobe piece an item gave, as the item's.
 func pieceAdded(p item.PiecesAdded) *clientv1.PiecesAdded {
 	return &clientv1.PiecesAdded{Pieces: []*clientv1.AddedPiece{{Id: p.Piece, Cause: item.PieceFromItem}}}
+}
+
+// itemView is an item as the client reads it, in the tab and slot the item module names for it (a worn item's are empty).
+func itemView(it item.Item) *clientv1.ItemView {
+	return &clientv1.ItemView{
+		ItemId:      it.ID.String(),
+		Template:    it.TemplateID,
+		Tab:         string(it.Tab),
+		Slot:        int32(it.Slot),
+		Quantity:    int32(it.Quantity),
+		Stats:       ItemStats(it.Stats),
+		Enhancement: int32(it.Enhancement),
+	} //nolint:gosec // a slot and a stack are small
+}
+
+// ItemStats is an item's roll as the client reads it; an inventory's items and a pouch's both show one, and the world's handler answers with it.
+func ItemStats(s *progression.ItemStats) *clientv1.ItemStats {
+	if s == nil {
+		return nil
+	}
+	return &clientv1.ItemStats{
+		Str:             int32(s.STR),
+		Dex:             int32(s.DEX),
+		Int:             int32(s.INT),
+		Agi:             int32(s.AGI),
+		Vit:             int32(s.VIT),
+		PhysicalAttack:  int32(s.PhysicalAttack),
+		MagicAttack:     int32(s.MagicAttack),
+		PhysicalDefense: int32(s.PhysicalDefense),
+		MagicDefense:    int32(s.MagicDefense),
+		MaxHp:           int32(s.MaxHP),
+		Accuracy:        int32(s.Accuracy),
+		Evasion:         int32(s.Evasion),
+		CritRate:        int32(s.CritRate),
+		CritDamage:      int32(s.CritDamage),
+		Penetration:     int32(s.Penetration),
+		HpRegen:         int32(s.HPRegen),
+		CooldownSpeed:   int32(s.CooldownSpeed),
+		MoveSpeed:       int32(s.MoveSpeed),
+	}
 }
