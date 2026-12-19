@@ -39,10 +39,9 @@ type Tuning struct {
 type Services struct {
 	NewRoll   func() model.Roll // each map's random source, used only on its tick goroutine
 	Now       func() time.Time  // the wall clock, read once at the start of each tick
-	Observer  TickObserver
+	Observer  Observer
 	Parties   Parties
 	Items     loot.Items
-	Batches   loot.Observer
 	Equipment Equipment
 	HandIns   HandIns
 	Wallet    Wallet
@@ -323,7 +322,7 @@ func New(d Deps, t Tuning) *Instance {
 		MapID:     d.Map.ID,
 		Items:     d.Items,
 		ItemCalls: d.ItemCalls,
-		Observer:  d.Batches,
+		Observer:  d.Observer,
 		Traces:    d.Traces,
 		Roll:      roll,
 		Data:      d.Data,
@@ -354,7 +353,7 @@ func (i *Instance) Run(ctx context.Context) error {
 	defer i.cancel()
 	mapID := i.m.ID
 	err := tick.Run(ctx, i.tuning.TickInterval, i, tick.WithObserver(func(_ uint64, took, interval time.Duration) {
-		i.deps.Observer.ObserveTick(mapID, i.channel, took, interval)
+		i.deps.Observer.TickRan(mapID, i.channel, took, interval)
 	}))
 	i.now = i.deps.Now() // the last tick's is stale after a pause: the saved timers count from now
 	for _, id := range i.order {

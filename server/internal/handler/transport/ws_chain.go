@@ -133,7 +133,7 @@ func (h *Receiver) measured(c *Context, next func() error) {
 	start := time.Now()
 	c.Ctx = operation.With(c.Ctx, c.Message.Type)
 	code := Internal.Name // until next returns: a panic ends it
-	defer func() { h.opts.Commands.Command(c.Message.Type, code, time.Since(start)) }()
+	defer func() { h.opts.Observer.Command(c.Message.Type, code, time.Since(start)) }()
 	code = codeOf(h.opts.Errors, next())
 }
 

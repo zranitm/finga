@@ -193,7 +193,7 @@ func (g *Ground) send(o *owner, t *take) {
 		}
 		return
 	}
-	g.deps.Observer.ObserveBatch(len(in.Drops))
+	g.deps.Observer.GrantCalled(len(in.Drops))
 	mark(t.items, true)
 	for _, s := range gold {
 		s.taking = true

@@ -29,7 +29,7 @@ type Items interface {
 
 // Observer sees how many items each grant call carries.
 type Observer interface {
-	ObserveBatch(items int)
+	GrantCalled(items int)
 }
 
 // Sink is where an owner who left the map hears of their pouches; Send must not block.

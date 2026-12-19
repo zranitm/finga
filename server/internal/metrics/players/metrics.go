@@ -1,5 +1,5 @@
-// Package account is the account module's Prometheus metrics, the observer its connections report to.
-package account
+// Package players is the players' Prometheus metrics, the observer their connections report to.
+package players
 
 import (
 	"github.com/prometheus/client_golang/prometheus"

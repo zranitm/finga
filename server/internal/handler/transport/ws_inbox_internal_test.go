@@ -62,7 +62,7 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 			Logger:       log,
 			Traces:       noop.NewTracerProvider(),
 			Panics:       panics.NewRecorder(log, count),
-			Commands:     idleCommands{},
+			Observer:     idleCommands{},
 			HelloTimeout: time.Hour,
 			CommandQueue: 4,
 			Limits: map[string]Rates{

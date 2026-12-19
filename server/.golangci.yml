@@ -105,6 +105,14 @@ linters:
           deny:
             - pkg: finga/internal/push
               desc: a module raises its own events; the players and the handlers tell the player through the push package
+        # The wiring and the jobs build Prometheus and hand each module its observer: no application package imports internal/metrics or the client library.
+        metrics-are-the-wirings:
+          files: ["**/internal/application/**"]
+          deny:
+            - pkg: finga/internal/metrics
+              desc: the wiring builds the metrics and hands the module its observer
+            - pkg: github.com/prometheus
+              desc: the wiring builds the metrics and hands the module its observer
         push-below-handlers:
           files: ["**/internal/push/**"]
           deny:
@@ -283,7 +291,7 @@ linters:
         # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:
-          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/metrics/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
+          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
           deny:
             - pkg: finga/internal/application/account/
               desc: only the account module's own layers and the wiring import below its facade
@@ -292,8 +300,6 @@ linters:
             - pkg: finga/internal/repository/account
               desc: only the account module's own layers and the wiring import below its facade
             - pkg: finga/internal/handler/account
-              desc: only the account module's own layers and the wiring import below its facade
-            - pkg: finga/internal/metrics/account
               desc: only the account module's own layers and the wiring import below its facade
         character-private:
           files: ["$all", "!**/internal/application/character/**", "!**/internal/model/character/**", "!**/internal/repository/character/**", "!**/internal/handler/character/**", "!**/internal/metrics/character/**", "!**/internal/adapter/character/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
@@ -364,7 +370,7 @@ linters:
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/handler/account
               desc: an end-to-end test drives the game through its API and the wiring
-            - pkg: finga/internal/metrics/account
+            - pkg: finga/internal/metrics/players
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/players
               desc: an end-to-end test drives the game through its API and the wiring
@@ -422,7 +428,7 @@ linters:
               desc: an end-to-end test drives the game through its API and the wiring
         # Only a module's in-process adapters, internal/adapter/<module>, call another module, and the wiring connects them; a handler's test fakes the modules behind the production adapters.
         account-facades:
-          files: ["**/internal/application/account/**", "**/internal/model/account/**", "**/internal/repository/account/**", "**/internal/handler/account/**", "**/internal/metrics/account/**", "!**/internal/handler/*/http_admin*.go"]
+          files: ["**/internal/application/account/**", "**/internal/model/account/**", "**/internal/repository/account/**", "**/internal/handler/account/**", "!**/internal/handler/*/http_admin*.go"]
           deny:
             - pkg: finga/internal/application/character
               desc: only the module's adapters call another module's facade

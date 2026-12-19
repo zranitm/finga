@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
 	"finga/config"
@@ -21,7 +20,6 @@ import (
 	"finga/internal/application/world/loot"
 	"finga/internal/application/world/party"
 	game "finga/internal/application/world/world"
-	metrics "finga/internal/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
@@ -91,11 +89,20 @@ type Ports struct {
 	Starter    game.Starter
 }
 
-// New builds the maps; it refuses a tick rate the movement or an action can't keep to.
+// Observer is what the world reports to: its ticks, grant calls, dropped saves and channels, and the item calls it queues.
+type Observer interface {
+	game.Observer
+	itemcalls.Observer
+}
+
+// DropReasons are all the reasons a save is dropped, so a counter can start each at 0.
+func DropReasons() []string { return game.DropReasons() }
+
+// New builds the maps, reporting to observer; it refuses a tick rate the movement or an action can't keep to.
 func New(
 	log *slog.Logger,
 	rec *panics.Recorder,
-	registry *prometheus.Registry,
+	observer Observer,
 	traces trace.TracerProvider,
 	cfg config.World,
 	data *gamedata.Data,
@@ -106,10 +113,6 @@ func New(
 	}
 	if err := actionsLastATick(data, cfg.TickRateHz, cfg.TickInterval()); err != nil {
 		return nil, err
-	}
-	meters, err := metrics.New(registry, game.DropReasons())
-	if err != nil {
-		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	parties := party.NewCopy(party.Deps{Social: ports.Social, Logger: log}, party.Options{World: uuidv7.NewString()})
 	equipment := ports.Equipment
@@ -123,39 +126,36 @@ func New(
 		)
 	})
 	itemCalls := itemcalls.NewPool(
-		itemcalls.Deps{Observer: meters, Panics: rec},
+		itemcalls.Deps{Observer: observer, Panics: rec},
 		itemcalls.Options{Workers: cfg.ItemCalls.Workers},
 	)
 	maps := game.New(game.Deps{
-		Data:         data,
-		NewRoll:      newRoll,
-		Now:          time.Now,
-		Observer:     meters,
-		Items:        ports.Loot,
-		Batches:      meters,
-		Equipment:    equipment,
-		HandIns:      equipment,
-		Wallet:       equipment,
-		Gifts:        equipment,
-		Feats:        equipment,
-		Looks:        equipment,
-		Potions:      equipment,
-		Shopping:     equipment,
-		Trading:      equipment,
-		Holds:        held,
-		HandedIns:    equipment,
-		Wardrobe:     equipment,
-		ItemCalls:    itemCalls,
-		Parties:      parties,
-		Traces:       traces,
-		Saver:        ports.Saver,
-		Characters:   ports.Characters,
-		Starter:      ports.Starter,
-		Panics:       rec,
-		Logger:       log,
-		SaveObserver: meters,
-		Channels:     meters,
-		Results:      outcomes,
+		Data:       data,
+		NewRoll:    newRoll,
+		Now:        time.Now,
+		Observer:   observer,
+		Items:      ports.Loot,
+		Equipment:  equipment,
+		HandIns:    equipment,
+		Wallet:     equipment,
+		Gifts:      equipment,
+		Feats:      equipment,
+		Looks:      equipment,
+		Potions:    equipment,
+		Shopping:   equipment,
+		Trading:    equipment,
+		Holds:      held,
+		HandedIns:  equipment,
+		Wardrobe:   equipment,
+		ItemCalls:  itemCalls,
+		Parties:    parties,
+		Traces:     traces,
+		Saver:      ports.Saver,
+		Characters: ports.Characters,
+		Starter:    ports.Starter,
+		Panics:     rec,
+		Logger:     log,
+		Results:    outcomes,
 	}, game.Tuning{
 		TickInterval:       cfg.TickInterval(),
 		CheckpointInterval: cfg.CheckpointInterval,

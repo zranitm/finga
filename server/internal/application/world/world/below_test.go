@@ -128,7 +128,7 @@ func TestAGateBelowKeepsTheChannel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := belowData(t)
 		heard := &opens{}
-		w := channelWorldOn(t, data, worldtest.Options{ChannelCap: 2, ChannelIdle: idle, Channels: heard})
+		w := channelWorldOn(t, data, worldtest.Options{ChannelCap: 2, ChannelIdle: idle, Observer: heard})
 		region, _ := data.Map("test_above")
 		down := portalNamed(t, region, "down")
 		ayla, _ := w.enterAbove(t, data, "Ayla")

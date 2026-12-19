@@ -45,8 +45,8 @@ type RESTOptions struct {
 	Traces trace.TracerProvider
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
-	// Metrics hears each request's code and time.
-	Metrics  RequestObserver
+	// Observer hears each request's code and time.
+	Observer RESTObserver
 	Sessions Sessions
 	// Limit holds each account's REST calls to its bucket, keyed by account ID.
 	Limit ratelimit.Limiter
@@ -61,7 +61,7 @@ type REST struct {
 // MountREST serves the REST API under /api, each module's routes added by its handler; unrouted paths also pass the log and CORS, so any preflight is answered.
 func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 	return func(e *gin.Engine) {
-		trace, measure := traced(d.Traces), measured(d.Metrics)
+		trace, measure := traced(d.Traces), measured(d.Observer)
 		edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
 			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.Origins), last}
 		}

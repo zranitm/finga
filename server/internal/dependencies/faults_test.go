@@ -19,6 +19,7 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/application/world/loot"
 	"finga/internal/jobs"
+	metricsworld "finga/internal/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
 	itemrepo "finga/internal/repository/item"
@@ -131,7 +132,11 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	p.TraceRoots(loot.EntryPoint)
-	game, err := world.New(p.Logger("world"), rec, p.Registry(), p.Traces(), cfg.World, data, world.Ports{
+	meters, err := metricsworld.New(p.Registry(), world.DropReasons())
+	if err != nil {
+		return jobs.Modules{}, err
+	}
+	game, err := world.New(p.Logger("world"), rec, meters, p.Traces(), cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
