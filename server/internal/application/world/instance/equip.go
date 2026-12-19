@@ -141,13 +141,11 @@ func (i *Instance) settleEquip(m equippedMsg) {
 		if w := m.forge.Wallet; w != nil {
 			i.only(
 				p,
-				i.deps.Push.WalletChanged(
-					model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision},
-				),
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: "enhance", Revision: w.Revision},
 			)
 		}
 		out := m.forge.Outcome
-		i.only(p, i.deps.Push.Enhanced(out))
+		i.only(p, out)
 	}
 	m.done <- m.err
 }
@@ -157,9 +155,7 @@ func (i *Instance) putOn(p *player, eq model.Equipped) {
 	p.Worn = eq.Worn
 	i.only(
 		p,
-		i.deps.Push.InventoryChanged(
-			model.InventoryChanged{Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment},
-		),
+		model.InventoryChanged{Revision: eq.Worn.Revision, Slots: eq.Slots, Equipment: eq.Equipment},
 	)
 	i.restat(p)
 	i.tellParty(p, i.m.ID, i.channel)

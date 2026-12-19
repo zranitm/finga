@@ -181,14 +181,12 @@ func (i *Instance) applyPaidReset(p *player, charge model.Wallet) {
 	}
 	i.only(
 		p,
-		i.deps.Push.WalletChanged(
-			model.WalletChanged{
-				Balance:  charge.Balance,
-				Delta:    charge.Delta,
-				Cause:    "reset",
-				Revision: charge.Revision,
-			},
-		),
+		model.WalletChanged{
+			Balance:  charge.Balance,
+			Delta:    charge.Delta,
+			Cause:    "reset",
+			Revision: charge.Revision,
+		},
 	)
 	i.restat(p)
 	i.checkpoint(p)

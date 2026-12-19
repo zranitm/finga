@@ -96,7 +96,7 @@ func (i *Instance) settleUse(m usedMsg) {
 	default:
 		i.only(
 			p,
-			i.deps.Push.InventoryChanged(model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots}),
+			model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots},
 		)
 		if m.replayed { // a retry of a use already applied; healing again would heal for free
 			m.done <- nil
@@ -117,5 +117,5 @@ func (i *Instance) restore(p *player, template string) {
 	t, _ := i.data.Item(template)
 	p.HP = min(p.HP+t.HealHP, p.derived.MaxHP)
 	p.changed = true
-	i.only(p, i.deps.Push.StatsChanged(model.StatsChanged{HP: p.HP, MaxHP: p.derived.MaxHP}))
+	i.only(p, model.StatsChanged{HP: p.HP, MaxHP: p.derived.MaxHP})
 }

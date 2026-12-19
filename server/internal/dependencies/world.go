@@ -11,7 +11,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
-	pushworld "finga/internal/push/world"
 )
 
 // buildWorld adds the world module to p, over the character, item and social modules.
@@ -23,13 +22,12 @@ func buildWorld(
 	characters *character.Module,
 	items *item.Module,
 	parties *social.Module,
-	push pushworld.Push,
 ) (*world.Module, error) {
 	rec, err := p.Recorder("world")
 	if err != nil {
 		return nil, err
 	}
-	maps, err := world.New(p, cfg.World, data, push, world.Ports{
+	maps, err := world.New(p, cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),

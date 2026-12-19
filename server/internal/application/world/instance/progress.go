@@ -61,7 +61,7 @@ func (i *Instance) award(p *player, amount int64) {
 	}
 	a := progression.AwardExp(i.data, progression.Progress{Level: p.Level, Exp: p.Exp}, amount)
 	p.Level, p.Exp = a.Progress.Level, a.Progress.Exp
-	i.only(p, i.deps.Push.ExpGained(model.ExpGained{Amount: amount, Exp: p.Exp}))
+	i.only(p, model.ExpGained{Amount: amount, Exp: p.Exp})
 	if a.LevelsGained == 0 {
 		return
 	}
@@ -73,10 +73,10 @@ func (i *Instance) award(p *player, amount int64) {
 	p.changed = true
 	i.only(
 		p,
-		i.deps.Push.LevelUp(model.LevelUp{
+		model.LevelUp{
 			ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
 			HP: p.HP, MaxHP: p.derived.MaxHP, Sheet: s.Sheet,
-		}),
+		},
 	)
 	i.tellParty(p, i.m.ID, i.channel)
 	i.checkpoint(p)

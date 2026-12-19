@@ -1,4 +1,4 @@
-package world
+package push
 
 import (
 	"maps"
@@ -12,16 +12,11 @@ import (
 	"finga/internal/model/progression"
 )
 
-// Welcome fills the world's part of the Welcome from the character's view: the character, its skill timers and its quests.
-func Welcome(w model.Welcome, v world.View, out *clientv1.Welcome) {
-	out.Character, out.SkillTimers, out.Quests = characterView(
-		v,
-	), timersLeft(
-		v.Timers,
-		w.ServerTime,
-	), questLog(
-		v.Quests,
-	)
+// welcomeWorld fills the world's part of the Welcome from the character's view: the character, its skill timers and its quests.
+func welcomeWorld(w model.Welcome, v world.View, out *clientv1.Welcome) {
+	out.Character = characterView(v)
+	out.SkillTimers = timersLeft(v.Timers, w.ServerTime)
+	out.Quests = questLog(v.Quests)
 }
 
 var questChanges = map[world.QuestChange]clientv1.QuestChange{

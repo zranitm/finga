@@ -197,7 +197,7 @@ func (i *Instance) settlePromotion(m giftedMsg) {
 	if len(m.result.Slots) > 0 {
 		i.only(
 			p,
-			i.deps.Push.InventoryChanged(model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots}),
+			model.InventoryChanged{Revision: m.result.Revision, Slots: m.result.Slots},
 		)
 	}
 	i.wear(p, m.result.Look) // a weapon look the new class can't hold went with the gift
@@ -215,10 +215,10 @@ func (i *Instance) promoteTo(p *player, class gamedata.Class) {
 	p.changed = true
 	i.only(
 		p,
-		i.deps.Push.Promoted(model.Promoted{
+		model.Promoted{
 			ID: p.ID, Name: p.Name, Class: p.Class, Level: p.Level, Exp: p.Exp, Stats: s.Own,
 			HP: p.HP, MaxHP: p.derived.MaxHP, Sheet: s.Sheet,
-		}),
+		},
 	)
 	i.tellParty(p, i.m.ID, i.channel)
 	i.checkpoint(p)

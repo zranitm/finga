@@ -58,7 +58,7 @@ func (i *Instance) down(p *player) {
 	p.state.Held, p.state.Slow = 0, sim.Slow{}
 	p.changed = true
 	i.match.fighters[p.ID].downs++
-	i.everyone(i.deps.Push.Died(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z}))
+	i.everyone(model.Died{ID: p.ID, X: p.state.X, Y: p.state.Y, Z: p.state.Z})
 }
 
 // refused answers done with ErrInMatch in a match, for what a match doesn't allow: items, gear, points, traits and teleports.

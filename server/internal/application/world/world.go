@@ -89,7 +89,7 @@ type Ports struct {
 const moduleName = "world"
 
 // New builds the maps and adds their tasks; it refuses a tick rate the movement or an action can't keep to.
-func New(p *process.Process, cfg config.World, data *gamedata.Data, push Push, ports Ports) (*Module, error) {
+func New(p *process.Process, cfg config.World, data *gamedata.Data, ports Ports) (*Module, error) {
 	log := p.Logger(moduleName)
 	rec, err := p.Recorder(moduleName)
 	if err != nil {
@@ -143,7 +143,6 @@ func New(p *process.Process, cfg config.World, data *gamedata.Data, push Push, p
 		ItemCalls:    itemCalls,
 		Parties:      parties,
 		Traces:       p.Traces(),
-		Push:         push,
 		Saver:        ports.Saver,
 		Characters:   ports.Characters,
 		Starter:      ports.Starter,

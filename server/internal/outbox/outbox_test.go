@@ -15,7 +15,6 @@ import (
 	model "finga/internal/model/players"
 	"finga/internal/outbox"
 	"finga/internal/push"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/wsconn"
 )
 
@@ -161,7 +160,7 @@ func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 
 // The players sent a frame's part share one encoding of it; each message adds only its player's own fields.
 func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
-	pw := pushworld.New()
+	frames := push.NewCache()
 	frame := &world.Frame{
 		Parts: []world.Part{{Players: []world.PlayerView{{ID: id(1)}}}, {Mobs: []world.MobView{{ID: 2}}}},
 	}
@@ -169,8 +168,10 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 	shared := func(f *world.Frame, parts []int, ack uint32) []*wsconn.Shared {
 		t.Helper()
 		s := &socket{}
-		outbox.New(s, s, slog.New(slog.DiscardHandler)).
-			Deliver(model.Delivery{Tick: 9, Event: pw.Frame(f, world.Recipient{Parts: parts, AckSeq: ack})})
+		framed := model.Delivery{Tick: 9, Event: world.Framed{Frame: f, To: world.Recipient{Parts: parts, AckSeq: ack}}}
+		if err := push.World(outbox.New(s, s, slog.New(slog.DiscardHandler)), frames, framed); err != nil {
+			t.Fatal(err)
+		}
 		sp, ok := s.sent[0].Data.(wsconn.Spliced)
 		if !ok || !proto.Equal(sp.Own, &clientv1.Delta{AckSeq: ack}) || len(sp.Shared) != len(parts) {
 			t.Fatalf("sent %+v", s.sent[0].Data)

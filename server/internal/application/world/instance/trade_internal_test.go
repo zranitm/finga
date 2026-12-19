@@ -24,7 +24,7 @@ func tradeBetween(t *testing.T) (i *Instance, a, b *player, run *tradeRun, item 
 		),
 		tuning:  Tuning{TickInterval: 50 * time.Millisecond},
 		tick:    10,
-		deps:    Services{Holds: holds.New(), Push: echo{}},
+		deps:    Services{Holds: holds.New()},
 		players: map[kernel.CharacterID]*player{a.ID: a, b.ID: b},
 		order:   []kernel.CharacterID{a.ID, b.ID},
 	}

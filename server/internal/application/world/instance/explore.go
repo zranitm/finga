@@ -44,12 +44,12 @@ func (i *Instance) startExploring(p *player) {
 	p.Explored = nil
 	p.explore = &exploring{seen: seen, count: i.exploration.place.Explored(seen), cell: [2]int{-1, -1}}
 	i.reveal(p)
-	i.only(p, i.deps.Push.Explored(model.Explored{
+	i.only(p, model.Explored{
 		Place:     i.m.ID,
 		Cells:     explore.Encode(p.explore.seen),
 		Explored:  p.explore.count,
 		Reachable: i.exploration.place.Total,
-	}))
+	})
 }
 
 // reveal uncovers what the player's cell sees when they have moved into a new one.

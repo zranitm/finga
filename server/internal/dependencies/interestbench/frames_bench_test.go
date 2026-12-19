@@ -23,7 +23,7 @@ import (
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/outbox"
-	pushworld "finga/internal/push/world"
+	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
@@ -61,15 +61,20 @@ func BenchmarkACrowdedRegionsFrames(b *testing.B) {
 			bytes := 0
 			b.ReportAllocs()
 			for b.Loop() {
-				o, parts, push := newOutbox(conn), facadeFrame(frame), pushworld.New()
+				o, parts, frames := newOutbox(conn), facadeFrame(frame), push.NewCache()
 				bytes = 0
 				for _, r := range to {
-					o.Deliver(
+					err := push.World(
+						o,
+						frames,
 						gwmodel.Delivery{
 							Tick:  frame.Tick,
-							Event: push.Frame(parts, facadeRecipient(r)),
+							Event: world.Framed{Frame: parts, To: facadeRecipient(r)},
 						},
 					)
+					if err != nil {
+						b.Fatal(err)
+					}
 					wire, err := codec.Encode(conn.last)
 					if err != nil {
 						b.Fatal(err)
@@ -109,16 +114,17 @@ func region(b *testing.B) *gamedata.Map {
 
 // scene is a map stepped by hand, its players each holding a key they change now and then, as walkers do.
 type scene struct {
-	home *gamedata.Point                   // when set, a player past 45 m of it presses toward it
-	walk *sim.Input                        // when set, every player presses it
-	at   map[kernel.CharacterID][2]float64 // where each last was, as the latest frame had them
-	inst *instance.Instance
-	out  *stream
-	ids  []kernel.CharacterID
-	keys []sim.Input
-	r    *rand.Rand
-	tick uint64
-	seq  uint32
+	fight bool                              // when set, a tenth of the players swing each tick
+	home  *gamedata.Point                   // when set, a player past 45 m of it presses toward it
+	walk  *sim.Input                        // when set, every player presses it
+	at    map[kernel.CharacterID][2]float64 // where each last was, as the latest frame had them
+	inst  *instance.Instance
+	out   *stream
+	ids   []kernel.CharacterID
+	keys  []sim.Input
+	r     *rand.Rand
+	tick  uint64
+	seq   uint32
 }
 
 func newScene(b *testing.B, m *gamedata.Map, data *gamedata.Data, players int) *scene {
@@ -194,6 +200,9 @@ func (s *scene) step() {
 			}
 		}
 		_ = s.inst.Input(id, s.seq, key, 0)
+		if s.fight && s.r.IntN(10) == 0 {
+			_ = s.inst.Attack(id, float32(s.r.Float64()*2*math.Pi), model.EntityRef{})
+		}
 	}
 	s.inst.Step(s.tick, worldtest.TickInterval)
 	if s.home != nil && s.out.frame != nil {
@@ -207,8 +216,16 @@ func (s *scene) step() {
 
 // stream is one node's: it keeps the latest frame and who it went to.
 type stream struct {
-	frame *model.Frame
-	to    []model.Recipient
+	frame  *model.Frame
+	to     []model.Recipient
+	record bool
+	events []sent
+}
+
+// sent is an event a map sent one of its players, with its tick.
+type sent struct {
+	tick  uint64
+	event any
 }
 
 func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
@@ -218,7 +235,12 @@ func (s *stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
 
 type sink struct{ s *stream }
 
-func (sink) Send(uint64, any) bool     { return true }
+func (k sink) Send(tick uint64, e any) bool {
+	if k.s.record {
+		k.s.events = append(k.s.events, sent{tick, e})
+	}
+	return true
+}
 func (k sink) Stream() instance.Stream { return k.s }
 
 // discard is a connection keeping only the last message sent.
@@ -233,7 +255,7 @@ func (d *discard) WelcomeSent(string, int)               {}
 func (d *discard) SlowConsumer()                         {}
 func (d *discard) Command(string, string, time.Duration) {}
 
-// newOutbox is a player's outbox, which sends what the world's Push made.
+// newOutbox is a player's outbox, which sends what the push package made.
 func newOutbox(conn *discard) *outbox.Outbox {
 	return outbox.New(conn, conn, slog.New(slog.DiscardHandler))
 }
@@ -408,12 +430,18 @@ func wireSizer(b testing.TB, tick uint64) func(f *world.Frame, r model.Recipient
 	codec := protocol.ServerCodec(wsconn.Binary)
 	conn := &discard{}
 	return func(f *world.Frame, r model.Recipient, withOwn bool) int {
-		o, push := newOutbox(conn), pushworld.New()
+		o, frames := newOutbox(conn), push.NewCache()
 		fr := facadeRecipient(r)
 		if !withOwn {
 			fr.Own = nil
 		}
-		o.Deliver(gwmodel.Delivery{Tick: tick, Event: push.Frame(f, fr)})
+		if err := push.World(
+			o,
+			frames,
+			gwmodel.Delivery{Tick: tick, Event: world.Framed{Frame: f, To: fr}},
+		); err != nil {
+			b.Fatal(err)
+		}
 		wire, err := codec.Encode(conn.last)
 		if err != nil {
 			b.Fatal(err)
@@ -549,4 +577,36 @@ func BenchmarkAClumpWalking(b *testing.B) {
 	b.ReportMetric(busy.mobs/second, "B/mobs")
 	b.ReportMetric(busy.other/second, "B/other")
 	b.ReportMetric(busy.wholeViews/second, "whole/tick")
+}
+
+// A tick of 150 players clumped among camps, a tenth of them swinging each tick: what the map spends on the tick alone, and with every event it sent each player turned into their message and handed to their outbox, as the stream's follower does; the events and the messages sent a tick are reported.
+func BenchmarkACrowdedRegionsEvents(b *testing.B) {
+	data := interestData(b, 1, 3, 3)
+	s := newClumpedScene(b, data, crowd, 15)
+	s.fight = true
+	s.run(200) // the crowd moves about and the camps wake
+	s.out.record = true
+	o := newOutbox(&discard{})
+	frames := push.NewCache()
+	b.Run("tick", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			s.out.events = s.out.events[:0]
+			s.step()
+		}
+		b.ReportMetric(float64(len(s.out.events)), "events/tick")
+	})
+	b.Run("tick+translation", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			s.out.events = s.out.events[:0]
+			s.step()
+			for _, e := range s.out.events {
+				if err := push.World(o, frames, gwmodel.Delivery{Tick: e.tick, Event: e.event}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		}
+		b.ReportMetric(float64(len(s.out.events)), "events/tick")
+	})
 }

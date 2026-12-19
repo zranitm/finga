@@ -17,7 +17,6 @@ import (
 	metricstransport "finga/internal/metrics/transport"
 	"finga/internal/players"
 	"finga/internal/process"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/ratelimit"
 	"finga/pkg/runner"
 	"finga/pkg/uuidv7"
@@ -54,14 +53,13 @@ type transportModules struct {
 	}
 }
 
-// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; push cuts each frame for its players.
+// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods.
 func buildTransport(
 	ctx context.Context,
 	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
 	mods transportModules,
-	push pushworld.Push,
 ) error {
 	public := cfg.HTTP
 	rec, err := p.Recorder("transport")
@@ -85,7 +83,6 @@ func buildTransport(
 		mods.World,
 		log,
 		rec,
-		push,
 	), adapter.NewSocial(
 		mods.Social,
 		log,

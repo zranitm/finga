@@ -423,7 +423,7 @@ func (w *flowWorld) Join(
 		return model.Joined{}, err
 	}
 	for i := range flood {
-		d := model.Delivery{Event: struct{}{}}
+		d := model.Delivery{Event: appworld.Damage{}}
 		d.Starts = i == 0
 		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
 	}

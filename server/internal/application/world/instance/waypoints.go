@@ -53,7 +53,7 @@ func (i *Instance) trackWaypoints(now time.Time) {
 				continue
 			}
 			p.Waypoints[w.ID] = now
-			i.only(p, i.deps.Push.WaypointFound(model.WaypointFound{Waypoint: w.ID}))
+			i.only(p, model.WaypointFound{Waypoint: w.ID})
 		}
 	}
 }

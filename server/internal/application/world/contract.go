@@ -5,7 +5,6 @@ import (
 	"slices"
 	"time"
 
-	"finga/internal/application/world/instance"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
@@ -399,11 +398,3 @@ type Quest = model.Quest
 
 // QuestStatus is whether a quest is active or finished.
 type QuestStatus = model.QuestStatus
-
-// Push turns what a map raises into the messages its players are sent, which the stream carries as they are.
-type Push = instance.Push
-
-// Framer cuts a frame for one of its recipients: the message they are sent, which shares what the frame holds for them with the other recipients.
-type Framer interface {
-	Frame(*Frame, Recipient) any
-}

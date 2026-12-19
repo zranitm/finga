@@ -33,7 +33,7 @@ func (i *Instance) wearBuild(id kernel.CharacterID, f *fighter) {
 	}
 	if p, ok := i.players[id]; ok {
 		p.arenaBar, p.Skills.Traits = f.next.Bar, maps.Clone(f.next.Traits)
-		i.only(p, i.deps.Push.ArenaBar(model.ArenaBar{Bar: f.next.Bar}))
+		i.only(p, model.ArenaBar{Bar: f.next.Bar})
 		i.restat(p)
 	}
 	f.next = nil

@@ -102,7 +102,7 @@ func (i *Instance) leave(
 		i.tick,
 		Entering{
 			MapID: target.ID,
-			Msg:   i.deps.Push.Teleport(model.Teleport{MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw}),
+			Msg:   model.Teleport{MapID: target.ID, X: at.X, Y: at.Y, Z: at.Z, Yaw: yaw},
 		},
 	)
 	for _, e := range first {

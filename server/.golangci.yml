@@ -99,7 +99,7 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
-        # What a module raises is an event of its own, which the push package turns into the client's message when the players are told; the packages that make the messages are above every layer that raises them, and the modules and their adapters never import them. World's Push interface, which the wiring fills with push/world's, is the one left.
+        # What a module raises is an event of its own, which the push package turns into the client's message when the players are told; the packages that make the messages are above every layer that raises them, and no module or adapter imports them.
         push-is-wired:
           files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
           deny:

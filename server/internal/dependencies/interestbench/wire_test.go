@@ -24,7 +24,7 @@ import (
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
 	"finga/internal/outbox"
-	pushworld "finga/internal/push/world"
+	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
@@ -33,6 +33,7 @@ type wire struct {
 	inst    *instance.Instance
 	frame   *model.Frame
 	to      []model.Recipient
+	cache   *push.Cache
 	snaps   map[kernel.CharacterID]model.Snapshot
 	clients map[kernel.CharacterID]*client
 	order   []*client            // by join, so a seed runs the same every time
@@ -85,8 +86,13 @@ func (k wireSink) Stream() instance.Stream { return k.w }
 func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
-	outbox.New(conn, conn, slog.New(slog.DiscardHandler)).
-		Deliver(gwmodel.Delivery{Tick: tick, Event: d})
+	if err := push.World(
+		outbox.New(conn, conn, slog.New(slog.DiscardHandler)),
+		w.cache,
+		gwmodel.Delivery{Tick: tick, Event: d},
+	); err != nil {
+		t.Fatal(err)
+	}
 	b, err := protocol.ServerCodec(wsconn.Binary).Encode(conn.last)
 	if err != nil {
 		t.Fatal(err)
@@ -125,7 +131,7 @@ func (w *wire) step(t testing.TB) {
 		}
 	}
 	w.away = w.away[:0]
-	push := pushworld.New() // a tick's frame cache, shared by every client
+	w.cache = push.NewCache() // a tick's frame cache, shared by every client
 	for id, s := range w.snaps {
 		snap := world.Snapshot{}
 		for _, v := range s.Players {
@@ -134,7 +140,7 @@ func (w *wire) step(t testing.TB) {
 		for _, v := range s.Mobs {
 			snap.Mobs = append(snap.Mobs, mobViewOf(v))
 		}
-		got := w.push(t, push.Snapshot(snap), w.tick).(*clientv1.Snapshot)
+		got := w.push(t, snap, w.tick).(*clientv1.Snapshot)
 		c := &client{
 			id:      id,
 			ex:      protocol.NewExpander(id.String()),
@@ -161,7 +167,7 @@ func (w *wire) step(t testing.TB) {
 		if c == nil {
 			continue
 		}
-		d := w.push(t, push.Frame(parts, facadeRecipient(r)), w.frame.Tick).(*clientv1.Delta)
+		d := w.push(t, world.Framed{Frame: parts, To: facadeRecipient(r)}, w.frame.Tick).(*clientv1.Delta)
 		c.ex.Delta(d)
 		for _, v := range d.Players {
 			c.players[v.Id] = v

@@ -27,7 +27,6 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/hub"
 	"finga/pkg/observability/operation"
 	"finga/pkg/observability/tracing"
@@ -489,7 +488,7 @@ func (f *fakeWorld) land(node string, acc kernel.AccountID, p world.Presence) (w
 			Conn:      p.Conn,
 			Tick:      f.tick,
 			Starts:    true,
-			Event:     pushworld.New().Snapshot(snapshot),
+			Event:     snapshot,
 		},
 	)
 	v.TickRateHz = cmp.Or(f.tickRate, 30)

@@ -9,25 +9,14 @@ import (
 	"finga/pkg/copytest"
 )
 
-// cut is what a test's Framer made of a frame for a recipient.
-type cut struct {
-	Frame     *world.Frame
-	Recipient world.Recipient
-}
-
-// framer is the Framer of a test: the cut is the frame and the recipient it was made for.
-type framer struct{}
-
-func (framer) Frame(f *world.Frame, r world.Recipient) any { return cut{Frame: f, Recipient: r} }
-
 // deliveryOf is the events a stream's delivery becomes.
 func deliveryOf(d world.Delivery) []model.WorldEvent {
 	var got []model.WorldEvent
-	delivered(d, framer{}, func(ev model.WorldEvent) { got = append(got, ev) })
+	delivered(d, func(ev model.WorldEvent) { got = append(got, ev) })
 	return got
 }
 
-// A frame becomes one delivery per recipient, all cut from one copy of it, with its tick, each for its recipient.
+// A frame becomes one delivery per recipient, all for one copy of it, with its tick, each for its recipient.
 func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 	a, b := kernel.NewCharacterID(), kernel.NewCharacterID()
 	got := deliveryOf(world.Delivery{Tick: 9, Event: world.Frame{
@@ -52,8 +41,8 @@ func TestAFrameBecomesOneDeliveryPerRecipientSharingTheFrame(t *testing.T) {
 			d.Delivery.MapID != "" {
 			t.Fatalf("event %d is %+v", i, got[i])
 		}
-		framed, ok := d.Delivery.Event.(cut)
-		if !ok || framed.Recipient.AckSeq != want.ack || framed.Recipient.Character != want.character {
+		framed, ok := d.Delivery.Event.(world.Framed)
+		if !ok || framed.To.AckSeq != want.ack || framed.To.Character != want.character {
 			t.Fatalf("event %d carries %+v", i, d.Delivery.Event)
 		}
 		if frame != nil && framed.Frame != frame {

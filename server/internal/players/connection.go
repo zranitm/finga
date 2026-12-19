@@ -68,9 +68,6 @@ func (s *Connection) Active() bool { return s.isActive.Load() }
 
 func (s *Connection) setActive() { s.isActive.Store(true) }
 
-// Deliver hands a world delivery to the player through the join's hold; too many held ends the session.
-func (s *Connection) Deliver(d model.Delivery) { s.outbox.DeliverWorld(d) }
-
 // End ends the player's session; the first End wins. The login's expiry is a logout unless the session already ended for the character's login elsewhere, whose newer connection took the character on: the older one's logout would then take them off their map and forfeit their match.
 func (s *Connection) End(reason model.EndReason) {
 	switch reason {

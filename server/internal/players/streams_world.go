@@ -1,6 +1,9 @@
 package players
 
-import model "finga/internal/model/players"
+import (
+	model "finga/internal/model/players"
+	"finga/internal/push"
+)
 
 // worldDelivered routes a delivery to its session; rejoins run off this goroutine, as their Snapshots arrive on it.
 func (g *Streams) worldDelivered(ev model.WorldEvent) {
@@ -19,7 +22,9 @@ func (g *Streams) worldDelivered(ev model.WorldEvent) {
 		}
 	case model.WorldDelivery:
 		if s := g.sessions.ByConn(ev.Connection); s != nil {
-			s.Deliver(ev.Delivery)
+			if err := push.World(s.outbox, g.cache, ev.Delivery); err != nil {
+				g.deps.Logger.Error("a world event is no message", "conn", s.connID, "err", err)
+			}
 		} else {
 			g.sessions.LeaveGhost(model.Presence{Character: ev.Character, Connection: ev.Connection})
 		}

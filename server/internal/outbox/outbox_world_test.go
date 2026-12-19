@@ -19,7 +19,6 @@ import (
 	"finga/internal/model/sim"
 	"finga/internal/outbox"
 	"finga/internal/push"
-	pushworld "finga/internal/push/world"
 	"finga/pkg/wsconn"
 )
 
@@ -202,18 +201,16 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		MaxHp: 105,
 		Sheet: wireWorldSheet(),
 	}
-	push := pushworld.New()
-	framed := push.Frame
 	tests := []struct {
 		event any
 		want  proto.Message
 	}{
 		{
-			push.Snapshot(world.Snapshot{Players: players, Mobs: mobs, Pouches: pouches}),
+			world.Snapshot{Players: players, Mobs: mobs, Pouches: pouches},
 			&clientv1.Snapshot{Players: wirePlayers, Mobs: wireMobs, Pouches: wirePouches},
 		},
 		{
-			push.Snapshot(world.Snapshot{Pouches: []world.PouchView{{ID: 4, Kind: world.PouchSmall}}}),
+			world.Snapshot{Pouches: []world.PouchView{{ID: 4, Kind: world.PouchSmall}}},
 			&clientv1.Snapshot{
 				Pouches: []*clientv1.PouchView{
 					{Id: 4, Kind: clientv1.PouchKind_POUCH_KIND_POUCH, Items: []*clientv1.PouchItem{}},
@@ -221,52 +218,49 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			push.Snapshot(world.Snapshot{Mobs: mobs, FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}}),
+			world.Snapshot{Mobs: mobs, FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"}},
 			&clientv1.Snapshot{Mobs: wireMobs, FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"}},
 		},
 		{
-			push.Snapshot(world.Snapshot{
+			world.Snapshot{
 				Mobs:          mobs,
 				FieldBossGone: &world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 180 * time.Second},
-			}),
+			},
 			&clientv1.Snapshot{
 				Mobs:          wireMobs,
 				FieldBossGone: &clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 180000},
 			},
 		},
 		{ // the boss anywhere on the map, for its bar
-			push.Snapshot(world.Snapshot{
+			world.Snapshot{
 				FieldBoss: &world.FieldBoss{Mob: 9, Type: "king_slime"},
 				Boss:      &world.MobView{ID: 9, Type: "king_slime", X: 400, HP: 900, MaxHP: 1000},
-			}),
+			},
 			&clientv1.Snapshot{
 				FieldBoss: &clientv1.FieldBoss{MobId: 9, Type: "king_slime"},
 				Boss:      &clientv1.MobView{Id: 9, Type: "king_slime", X: 400, Hp: 900, MaxHp: 1000},
 			},
 		},
 		{
-			push.FieldBoss(world.FieldBoss{Mob: 9, Type: "king_slime"}),
+			world.FieldBoss{Mob: 9, Type: "king_slime"},
 			&clientv1.FieldBoss{MobId: 9, Type: "king_slime"},
 		},
 		{
-			push.FieldBossGone(world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 300 * time.Second}),
+			world.FieldBossGone{Mob: 9, Type: "king_slime", BackIn: 300 * time.Second},
 			&clientv1.FieldBossGone{MobId: 9, Type: "king_slime", BackInMs: 300000},
 		},
 		{
-			framed(
-				&world.Frame{
-					Parts: []world.Part{
-						{Players: players, Mobs: mobs, Removed: []kernel.CharacterID{p2}, RemovedMobs: []uint64{6}},
-					},
+			world.Framed{Frame: &world.Frame{
+				Parts: []world.Part{
+					{Players: players, Mobs: mobs, Removed: []kernel.CharacterID{p2}, RemovedMobs: []uint64{6}},
 				},
-				world.Recipient{
-					Parts:   []int{0},
-					AckSeq:  3,
-					Energy:  new(6),
-					Own:     nil,
-					Pouches: world.Pouches{Changed: pouches, Gone: []uint64{2}},
-				},
-			),
+			}, To: world.Recipient{
+				Parts:   []int{0},
+				AckSeq:  3,
+				Energy:  new(6),
+				Own:     nil,
+				Pouches: world.Pouches{Changed: pouches, Gone: []uint64{2}},
+			}},
 			&clientv1.Delta{
 				AckSeq:         3,
 				Energy:         proto.Uint32(6),
@@ -279,20 +273,17 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			framed(
-				&world.Frame{
-					Parts: []world.Part{
-						{
-							Mobs: []world.MobView{
-								{ID: 1, Pose: world.Flinching},
-								{ID: 2, Pose: world.Down},
-								{ID: 3, Pose: world.Rising},
-							},
+			world.Framed{Frame: &world.Frame{
+				Parts: []world.Part{
+					{
+						Mobs: []world.MobView{
+							{ID: 1, Pose: world.Flinching},
+							{ID: 2, Pose: world.Down},
+							{ID: 3, Pose: world.Rising},
 						},
 					},
 				},
-				world.Recipient{Parts: []int{0}},
-			),
+			}, To: world.Recipient{Parts: []int{0}}},
 			&clientv1.Delta{
 				Mobs: []*clientv1.MobView{
 					{Id: 1, Pose: clientv1.MobPose_MOB_POSE_FLINCH},
@@ -302,7 +293,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			framed(&world.Frame{Parts: []world.Part{
+			world.Framed{Frame: &world.Frame{Parts: []world.Part{
 				{
 					Players: []world.PlayerView{
 						{
@@ -313,7 +304,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					},
 					Mobs: []world.MobView{{ID: 7, Statuses: []world.StatusView{{ID: "poison", Ends: 81290}}}},
 				},
-			}}, world.Recipient{Parts: []int{0}}),
+			}}, To: world.Recipient{Parts: []int{0}}},
 			&clientv1.Delta{
 				Players: []*clientv1.PlayerView{
 					{
@@ -326,12 +317,12 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{ // two cells' parts and the map's, in the player's order, the parts they're not sent left out, and what they stopped seeing
-			framed(&world.Frame{Parts: []world.Part{
+			world.Framed{Frame: &world.Frame{Parts: []world.Part{
 				{Mobs: []world.MobView{{ID: 1}}, RemovedMobs: []uint64{4}},
 				{Players: []world.PlayerView{{ID: id(9)}}},
 				{Mobs: []world.MobView{{ID: 2}}, RemovedMobs: []uint64{5}},
 				{Boss: &world.MobView{ID: 9, HP: 800}},
-			}}, world.Recipient{Parts: []int{2, 0, 3}, Unseen: &world.Unseen{Players: []kernel.CharacterID{id(3)}, Mobs: []uint64{6, 7}}}),
+			}}, To: world.Recipient{Parts: []int{2, 0, 3}, Unseen: &world.Unseen{Players: []kernel.CharacterID{id(3)}, Mobs: []uint64{6, 7}}}},
 			&clientv1.Delta{
 				Mobs: []*clientv1.MobView{
 					{Id: 2},
@@ -343,47 +334,35 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{ // a sprint's count, which the player's own reconcile steps on from
-			framed(
-				&world.Frame{
-					Parts: []world.Part{{Players: []world.PlayerView{{ID: p1, State: sim.State{Sprint: 120}}}}},
-				},
-				world.Recipient{Parts: []int{0}},
-			),
+			world.Framed{Frame: &world.Frame{
+				Parts: []world.Part{{Players: []world.PlayerView{{ID: p1, State: sim.State{Sprint: 120}}}}},
+			}, To: world.Recipient{Parts: []int{0}}},
 			&clientv1.Delta{Players: []*clientv1.PlayerView{{Id: p1.String(), Sprint: 120, Look: &clientv1.Look{}}}},
 		},
 		{ // walk mode, the mode the player's own reconcile steps on in
-			framed(
-				&world.Frame{
-					Parts: []world.Part{{}},
-				},
-				world.Recipient{Parts: []int{0}, Own: &world.PlayerView{ID: p1, State: sim.State{Walk: true}}},
-			),
+			world.Framed{Frame: &world.Frame{
+				Parts: []world.Part{{}},
+			}, To: world.Recipient{Parts: []int{0}, Own: &world.PlayerView{ID: p1, State: sim.State{Walk: true}}}},
 			&clientv1.Delta{
 				Players:  []*clientv1.PlayerView{{Id: p1.String(), Look: &clientv1.Look{}}},
 				OwnState: &clientv1.OwnState{Walk: true},
 			},
 		},
 		{ // their own view whole in a part they're sent: only the state its reconcile reads is in their own share
-			framed(
-				&world.Frame{Parts: []world.Part{{}}},
-				world.Recipient{
-					Parts:      []int{0},
-					Own:        &world.PlayerView{ID: p1, State: sim.State{Held: 30}},
-					OwnInParts: true,
-				},
-			),
+			world.Framed{Frame: &world.Frame{Parts: []world.Part{{}}}, To: world.Recipient{
+				Parts:      []int{0},
+				Own:        &world.PlayerView{ID: p1, State: sim.State{Held: 30}},
+				OwnInParts: true,
+			}},
 			&clientv1.Delta{OwnState: &clientv1.OwnState{Held: 30}},
 		},
 		{ // a break-free's leap through mobs, with the farthest point it reached clear of them
-			framed(
-				&world.Frame{
-					Parts: []world.Part{{}},
-				},
-				world.Recipient{Parts: []int{0}, Own: &world.PlayerView{
-					ID:    p1,
-					State: sim.State{Move: sim.Move{VX: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3}},
-				}},
-			),
+			world.Framed{Frame: &world.Frame{
+				Parts: []world.Part{{}},
+			}, To: world.Recipient{Parts: []int{0}, Own: &world.PlayerView{
+				ID:    p1,
+				State: sim.State{Move: sim.Move{VX: -13, Left: 9, Through: true, ClearX: 6.5, ClearZ: 3}},
+			}}},
 			&clientv1.Delta{
 				Players: []*clientv1.PlayerView{{Id: p1.String(), Look: &clientv1.Look{}}},
 				OwnState: &clientv1.OwnState{
@@ -392,37 +371,37 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			push.Teleport(world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5}),
+			world.Teleport{MapID: "forest", X: 2, Z: 1, Yaw: -0.5},
 			&clientv1.MapChange{MapId: "forest", X: 2, Z: 1, Yaw: -0.5},
 		},
 		{
-			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportMoved}),
+			world.TeleportCancelled{Reason: world.TeleportMoved},
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_MOVED},
 		},
 		{
-			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportActed}),
+			world.TeleportCancelled{Reason: world.TeleportActed},
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_ACTED},
 		},
 		{
-			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportHit}),
+			world.TeleportCancelled{Reason: world.TeleportHit},
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_HIT},
 		},
 		{
-			push.TeleportCancelled(world.TeleportCancelled{Reason: world.TeleportDied}),
+			world.TeleportCancelled{Reason: world.TeleportDied},
 			&clientv1.TeleportCancelled{Reason: clientv1.TeleportCancelReason_TELEPORT_CANCEL_REASON_DIED},
 		},
 		{
-			push.PartySpots(world.PartySpots{Spots: []world.PartySpot{{ID: p2, X: 140.5, Z: 812.25}}}),
+			world.PartySpots{Spots: []world.PartySpot{{ID: p2, X: 140.5, Z: 812.25}}},
 			&clientv1.PartySpots{Spots: []*clientv1.PartySpot{{CharacterId: p2.String(), X: 140.5, Z: 812.25}}},
 		},
-		{push.PartySpots(world.PartySpots{}), &clientv1.PartySpots{}},
-		{push.WaypointFound(world.WaypointFound{Waypoint: "north"}), &clientv1.WaypointFound{Waypoint: "north"}},
+		{world.PartySpots{}, &clientv1.PartySpots{}},
+		{world.WaypointFound{Waypoint: "north"}, &clientv1.WaypointFound{Waypoint: "north"}},
 		{
-			push.ArenaBar(world.ArenaBar{Bar: []string{"slash", "", "guard"}}),
+			world.ArenaBar{Bar: []string{"slash", "", "guard"}},
 			&clientv1.ArenaBar{SkillBar: []string{"slash", "", "guard"}},
 		},
 		{
-			push.MatchState(world.MatchState{
+			world.MatchState{
 				Match:  kernel.MatchID{},
 				Mode:   "team",
 				Phase:  world.PhaseFight,
@@ -433,7 +412,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{{ID: p1, Name: "Robin", Class: "bowman"}},
 					{{ID: id(5), Name: "Bot", Class: "warrior", Bot: true}},
 				},
-			}),
+			},
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "team",
@@ -452,7 +431,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			push.MatchState(world.MatchState{
+			world.MatchState{
 				Mode:   "duel",
 				Phase:  world.PhaseCountdown,
 				Round:  2,
@@ -463,7 +442,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{{ID: p1, Name: "Ayla", Class: "warrior"}},
 					{{ID: id(5), Name: "Cedar", Class: "magician", Bot: true}},
 				},
-			}),
+			},
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "duel",
@@ -482,7 +461,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{ // a battle's score and points, and no rounds
-			push.MatchState(world.MatchState{
+			world.MatchState{
 				Mode:   "battle",
 				Phase:  world.PhaseFight,
 				Wins:   [2]int{1, 0},
@@ -493,7 +472,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 					{ID: "west", Holder: 1, Progress: -1},
 					{ID: "middle", Progress: 0.25, Contested: true},
 				},
-			}),
+			},
 			&clientv1.MatchState{
 				Match:    kernel.MatchID{}.String(),
 				Mode:     "battle",
@@ -506,10 +485,10 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 				Sides: []*clientv1.MatchSide{{}, {}},
 			},
 		},
-		{push.LevelUp(levelUp), &clientv1.LevelUp{Character: wireCharacter}},
-		{push.Promoted(world.Promoted(levelUp)), &clientv1.Promoted{Character: wireCharacter}},
+		{levelUp, &clientv1.LevelUp{Character: wireCharacter}},
+		{world.Promoted(levelUp), &clientv1.Promoted{Character: wireCharacter}},
 		{
-			push.Chat(world.Chat{Sender: p1, SenderName: "Robin", Text: "hi"}),
+			world.Chat{Sender: p1, SenderName: "Robin", Text: "hi"},
 			&clientv1.ChatMessage{
 				Channel:    clientv1.ChatChannel_CHAT_CHANNEL_MAP,
 				Sender:     p1.String(),
@@ -518,19 +497,19 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			push.StatsChanged(world.StatsChanged{Sheet: &worldSheet, HP: 50, MaxHP: 135}),
+			world.StatsChanged{Sheet: &worldSheet, HP: 50, MaxHP: 135},
 			&clientv1.StatsChanged{Sheet: wireWorldSheet(), Hp: 50, MaxHp: 135},
 		},
 		{
-			push.StatsChanged(world.StatsChanged{HP: 50, MaxHP: 135}),
+			world.StatsChanged{HP: 50, MaxHP: 135},
 			&clientv1.StatsChanged{Hp: 50, MaxHp: 135},
 		}, // regen: the sheet stays unset, not zeroed
 		{
-			push.QuestChanged(world.QuestChanged{
+			world.QuestChanged{
 				ID:     "a",
 				Change: world.QuestProgressed,
 				Quest:  world.Quest{Status: world.QuestActive, Progress: []int{2, 0}, TimesFinished: 3},
-			}),
+			},
 			&clientv1.QuestChanged{
 				Change: clientv1.QuestChange_QUEST_CHANGE_PROGRESSED,
 				Quest: &clientv1.QuestState{
@@ -542,7 +521,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 			},
 		},
 		{
-			push.QuestChanged(world.QuestChanged{ID: "a", Change: world.QuestAbandoned}),
+			world.QuestChanged{ID: "a", Change: world.QuestAbandoned},
 			&clientv1.QuestChanged{
 				Change: clientv1.QuestChange_QUEST_CHANGE_ABANDONED,
 				Quest:  &clientv1.QuestState{QuestId: "a"},
@@ -552,8 +531,13 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%T", tt.event), func(t *testing.T) {
 			s := &socket{}
-			outbox.New(s, s, slog.New(slog.DiscardHandler)).
-				Deliver(model.Delivery{Tick: 9, Event: tt.event})
+			if err := push.World(
+				outbox.New(s, s, slog.New(slog.DiscardHandler)),
+				push.NewCache(),
+				model.Delivery{Tick: 9, Event: tt.event},
+			); err != nil {
+				t.Fatal(err)
+			}
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if len(s.sent) != 1 {

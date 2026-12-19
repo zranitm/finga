@@ -30,7 +30,7 @@ func openPlace(t *testing.T) (*Instance, *player, *puts) {
 	p := &player{state: sim.State{X: 1, Z: 10, OnGround: true}}
 	p.ID = kernel.NewCharacterID()
 	i := &Instance{
-		deps: Services{Push: echo{}},
+		deps: Services{},
 		m: &gamedata.Map{
 			ID: "hollow",
 		},

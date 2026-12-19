@@ -313,9 +313,7 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 		if len(m.result.Items.Slots) > 0 {
 			i.only(
 				p,
-				i.deps.Push.InventoryChanged(
-					model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots},
-				),
+				model.InventoryChanged{Revision: m.result.Items.Revision, Slots: m.result.Items.Slots},
 			)
 		}
 		if w := m.result.Wallet; w != nil {
@@ -325,9 +323,7 @@ func (i *Instance) settleShop(m shopDoneMsg) {
 			}
 			i.only(
 				p,
-				i.deps.Push.WalletChanged(
-					model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
-				),
+				model.WalletChanged{Balance: w.Balance, Delta: w.Delta, Cause: cause, Revision: w.Revision},
 			)
 		}
 		if n := m.result.Sold; n != nil && i.deps.Notify != nil {
@@ -354,20 +350,16 @@ func (i *Instance) settleSold(m soldMsg) {
 	n := m.notice
 	i.only(
 		p,
-		i.deps.Push.WalletChanged(
-			model.WalletChanged{Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
-		),
+		model.WalletChanged{Balance: n.Balance, Delta: n.Price - n.Fee, Cause: "market", Revision: n.Revision},
 	)
 	i.only(
 		p,
-		i.deps.Push.MarketSold(
-			model.MarketSold{
-				Template: n.Template,
-				Quantity: n.Quantity,
-				Price:    n.Price,
-				Fee:      n.Fee,
-				Balance:  n.Balance,
-			},
-		),
+		model.MarketSold{
+			Template: n.Template,
+			Quantity: n.Quantity,
+			Price:    n.Price,
+			Fee:      n.Fee,
+			Balance:  n.Balance,
+		},
 	)
 }
