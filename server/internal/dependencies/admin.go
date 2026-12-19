@@ -26,9 +26,9 @@ func buildAdmin(
 	characters *character.Module,
 	items *item.Module,
 	maps *world.Module,
-) error {
+) {
 	if !cfg.Admin.Enabled {
-		return nil
+		return
 	}
 	admin := transport.NewAdmin(transport.AdminOptions{
 		Validate: func(ctx context.Context, token string) (kernel.AccountID, error) {
@@ -42,5 +42,4 @@ func buildAdmin(
 		handlerworld.AdminRoutes(handlerworld.AdminDeps{Data: data, Characters: characters, World: maps, Items: items}),
 	)
 	p.AddListener("admin", cfg.Admin.Addr, admin)
-	return nil
 }

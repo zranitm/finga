@@ -66,9 +66,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	if err := buildAdmin(p, cfg, errs, data, accounts, characters, items, maps); err != nil {
-		return jobs.Modules{}, err
-	}
+	buildAdmin(p, cfg, errs, data, accounts, characters, items, maps)
 	return jobs.Modules{
 		Account:   accounts,
 		Item:      items,

@@ -95,7 +95,12 @@ func (f *flakyItems) run(ctx context.Context, log *slog.Logger, cfg config.Confi
 }
 
 // build is the package's build, which it must keep matching, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.Config, data *gamedata.Data) (jobs.Modules, error) {
+func (f *flakyItems) build(
+	ctx context.Context,
+	p *process.Process,
+	cfg config.Config,
+	data *gamedata.Data,
+) (jobs.Modules, error) {
 	errs, err := ErrorTable()
 	if err != nil {
 		return jobs.Modules{}, err
