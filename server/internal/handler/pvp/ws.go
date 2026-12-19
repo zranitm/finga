@@ -43,15 +43,15 @@ func WSRoutes(q Queue) transport.Routes {
 	}
 }
 
-func (h *ws) pvpQueue(c *transport.Context, in *clientv1.PvpQueue) (any, error) {
+func (h *ws) pvpQueue(c *transport.Context, in *clientv1.PvpQueue) (*clientv1.Response, error) {
 	who := c.Session.Session().Player()
 	return nil, h.pvp.Queue(c.Ctx, pvp.Player{ID: who.ID, Name: who.Name, Class: kernel.Class(who.Class)}, in.GetMode())
 }
 
-func (h *ws) pvpLeaveQueue(c *transport.Context, _ *clientv1.PvpLeaveQueue) (any, error) {
+func (h *ws) pvpLeaveQueue(c *transport.Context, _ *clientv1.PvpLeaveQueue) (*clientv1.Response, error) {
 	return nil, h.pvp.LeaveQueue(c.Ctx, c.Session.Session().Character())
 }
 
-func (h *ws) pvpAnswer(c *transport.Context, in *clientv1.PvpAnswer) (any, error) {
+func (h *ws) pvpAnswer(c *transport.Context, in *clientv1.PvpAnswer) (*clientv1.Response, error) {
 	return nil, h.pvp.Answer(c.Ctx, c.Session.Session().Character(), in.GetOffer(), in.GetAccept())
 }

@@ -34,6 +34,11 @@ type StreamsPvp interface {
 	Told(ctx context.Context, character kernel.CharacterID, matches []kernel.MatchID) error
 }
 
+// StreamsItem is the item module's stream of pushes for a character's inventory and wardrobe.
+type StreamsItem interface {
+	FollowDeliveries(ctx context.Context, node string, deliver func(model.ItemDelivery))
+}
+
 // StreamsAccount is the account module's stream of ended login sessions.
 type StreamsAccount interface {
 	FollowSessionEnds(ctx context.Context, node string, deliver func(model.SessionEnd))
@@ -51,6 +56,7 @@ type StreamsDeps struct {
 	World    StreamsWorld
 	Social   StreamsSocial
 	Pvp      StreamsPvp
+	Items    StreamsItem
 	Account  StreamsAccount
 	Logger   *slog.Logger
 	Panics   *panics.Recorder     // a round's call for one player, which runs on its own goroutine
@@ -102,6 +108,7 @@ func (g *Streams) Run(ctx context.Context) error {
 	start(func(ctx context.Context) { g.deps.World.FollowDeliveries(ctx, id, g.worldDelivered) })
 	start(func(ctx context.Context) { g.deps.Social.FollowDeliveries(ctx, id, g.socialDelivered) })
 	start(func(ctx context.Context) { g.deps.Pvp.FollowDeliveries(ctx, id, g.pvpDelivered) })
+	start(func(ctx context.Context) { g.deps.Items.FollowDeliveries(ctx, id, g.itemDelivered) })
 	start(g.markTold)
 	start(g.registerAgain)
 	start(func(ctx context.Context) { g.deps.Account.FollowSessionEnds(ctx, id, g.sessionEnded) })

@@ -16,7 +16,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 	route := func(r *Receiver) {
 		r.Handle(
 			"Input",
-			func(*Context, *clientv1.Input) (any, error) { return nil, nil },
+			func(*Context, *clientv1.Input) (*clientv1.Response, error) { return nil, nil },
 			Route{Queue: Commands, Limit: LimitPing},
 		)
 	}
@@ -34,7 +34,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 	if _, err := NewReceiver(nil, opts, func(r *Receiver) {
 		r.Handle(
 			"Ping",
-			func(*Context, *clientv1.Ping) (any, error) { return nil, nil },
+			func(*Context, *clientv1.Ping) (*clientv1.Response, error) { return nil, nil },
 			Route{Queue: Commands, Limit: LimitPing},
 		)
 	}); err == nil {
@@ -49,7 +49,7 @@ func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 	route := func(r *Receiver) {
 		r.Handle(
 			"Attack",
-			func(*Context, *clientv1.Attack) (any, error) { return nil, nil },
+			func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil },
 			Route{Queue: Actions, Limit: LimitAttack})
 	}
 	ping := Rates{PerSecond: 1, Burst: 3}
@@ -86,7 +86,7 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 	}
 	route := func(name string, p Route) Routes {
 		return func(r *Receiver) {
-			r.Handle(name, func(*Context, *clientv1.Attack) (any, error) { return nil, nil }, p)
+			r.Handle(name, func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }, p)
 		}
 	}
 	for name, p := range map[string]Route{
@@ -121,8 +121,8 @@ func TestTheSampledRoutesAreTheEntryPoints(t *testing.T) {
 		Limits:  map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 		Entries: entries,
 	}
-	noop1 := func(*Context, *clientv1.Attack) (any, error) { return nil, nil }
-	noop2 := func(*Context, *clientv1.Input) (any, error) { return nil, nil }
+	noop1 := func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }
+	noop2 := func(*Context, *clientv1.Input) (*clientv1.Response, error) { return nil, nil }
 	_, err := NewReceiver(nil, opts, func(r *Receiver) {
 		r.Handle("Attack", noop1, Route{Queue: Commands, Limit: LimitAttack, Traces: true})
 		r.Handle("Input", noop2, Route{Queue: Commands, Limit: LimitAttack})
@@ -149,11 +149,11 @@ func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 	}
 	h, err := NewReceiver(nil, opts, func(r *Receiver) {
-		r.Handle("Hello", func(c *Context, _ *clientv1.Hello) (any, error) {
+		r.Handle("Hello", func(c *Context, _ *clientv1.Hello) (*clientv1.Response, error) {
 			_, deadlines["Hello"] = c.Ctx.Deadline()
 			return nil, nil
 		}, Route{Queue: Commands})
-		r.Handle("Attack", func(c *Context, _ *clientv1.Attack) (any, error) {
+		r.Handle("Attack", func(c *Context, _ *clientv1.Attack) (*clientv1.Response, error) {
 			_, deadlines["Attack"] = c.Ctx.Deadline()
 			return nil, nil
 		}, Route{Queue: Actions, Limit: LimitAttack})

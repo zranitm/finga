@@ -132,7 +132,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 	socialPort := adapter.NewSocial(d.Social, d.Logger, nil)
 	pvpPort := adapter.NewPvp(d.Pvp, d.Logger, nil)
 	recorder := panics.NewRecorder(d.Logger, nil)
-	items := adapter.NewItems(d.Items)
+	items := adapter.NewItems(d.Items, d.Logger, recorder)
 	guard := adapter.NewGuard(d.Account)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
@@ -150,8 +150,6 @@ func (d deps) build() (*players.Streams, http.Handler) {
 	sends := players.CommandsDeps{
 		Sessions: guard,
 		Registry: sessions,
-		World:    worldPort,
-		Social:   socialPort,
 		Items:    items,
 		Logger:   d.Logger,
 		Observer: d.Observer,
@@ -162,6 +160,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 		World:    worldPort,
 		Social:   socialPort,
 		Pvp:      pvpPort,
+		Items:    items,
 		Account:  adapter.NewSessionEnds(d.Account, d.Logger, nil),
 		Logger:   d.Logger,
 		Panics:   recorder,
@@ -220,12 +219,23 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 	client := serve(t, handler)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
+	var itemsUp <-chan struct{}
+	if fi, ok := d.Items.(*fakeItems); ok {
+		itemsUp = fi.watch()
+	}
 	go func() { defer close(done); _ = streams.Run(ctx) }()
 	t.Cleanup(func() { cancel(); <-done })
 	select {
 	case <-fw.deliveries.subscribed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the server never subscribed to the world")
+	}
+	if itemsUp != nil {
+		select {
+		case <-itemsUp:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the server never subscribed to the item module")
+		}
 	}
 	return &harness{http: client, world: fw, account: acc, obs: obs, streams: streams}
 }

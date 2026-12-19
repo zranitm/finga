@@ -144,12 +144,7 @@ func (*restItems) DiscardMany(context.Context, item.Actor, item.DiscardManyReque
 	return item.Result{}, errors.New("not the REST API's")
 }
 
-func (*restItems) AddToWardrobe(
-	context.Context,
-	item.Actor,
-	item.WardrobeRequest,
-	func(item.PiecesAdded),
-) (item.Result, error) {
+func (*restItems) AddToWardrobe(context.Context, item.Actor, item.WardrobeRequest) (item.Result, error) {
 	return item.Result{}, errors.New("not the REST API's")
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -275,7 +276,7 @@ func (f *fakeCases) HandedIn(_ context.Context, owner kernel.CharacterID, asked 
 
 func newModule(t *testing.T, svc useCases) *Module {
 	t.Helper()
-	return &Module{svc: svc}
+	return moduleOver(svc)
 }
 
 var (
@@ -660,30 +661,67 @@ func TestAddManyAnswersEachDrop(t *testing.T) {
 	}
 }
 
-// An add to the wardrobe that worked tells the caller of the piece; one that failed tells no one.
-func TestAnAddToTheWardrobeTellsTheCaller(t *testing.T) {
-	f := &fakeCases{result: Changes{Piece: "knight_plate"}}
+// What a command changed is told to its character, by the module's stream: the slots, then for an add to the wardrobe the piece; a command that failed or changed nothing tells no one.
+func TestACommandsChangesAreToldToItsCharacter(t *testing.T) {
+	f := &fakeCases{result: Changes{Piece: "knight_plate", Revision: 7, Changed: []model.Slot{{Tab: "gear", Slot: 2}}}}
 	m := newModule(t, f)
-	var told []PiecesAdded
-	if _, err := m.AddToWardrobe(
-		t.Context(),
-		actor,
-		WardrobeRequest{Key: key},
-		func(p PiecesAdded) { told = append(told, p) },
-	); err != nil {
+	sub := m.Subscribe("node")
+	defer sub.Close()
+	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}); err != nil {
 		t.Fatal(err)
 	}
-	if len(told) != 1 || told[0] != (PiecesAdded{Piece: "knight_plate"}) {
-		t.Fatalf("told %v, want the piece once", told)
+	want := []Told{
+		{To: actor.Character, Delivery: InventoryChanged{Changed: []Slot{{Tab: "gear", Slot: 2}}, Revision: 7}},
+		{To: actor.Character, Delivery: PiecesAdded{Piece: "knight_plate"}},
+	}
+	for _, w := range want {
+		select {
+		case got := <-sub.C():
+			if !reflect.DeepEqual(got, w) {
+				t.Fatalf("told %+v, want %+v", got, w)
+			}
+		default:
+			t.Fatalf("nothing told, want %+v", w)
+		}
 	}
 	f.err = kernel.ErrItemHeld
-	if _, err := m.AddToWardrobe(
-		t.Context(),
-		actor,
-		WardrobeRequest{Key: key},
-		func(p PiecesAdded) { told = append(told, p) },
-	); err == nil ||
-		len(told) != 1 {
-		t.Fatalf("a failed add told %v", told)
+	if _, err := m.AddToWardrobe(t.Context(), actor, WardrobeRequest{Key: key}); err == nil {
+		t.Fatal("a failed add succeeded")
+	}
+	f.err, f.result = nil, Changes{Revision: 8, Changed: []model.Slot{{Tab: "gear", Slot: 3}}}
+	for name, call := range map[string]func() error{
+		"a move": func() error { _, err := m.Move(t.Context(), actor, MoveRequest{Key: key}); return err },
+		"a discard": func() error {
+			_, err := m.Discard(t.Context(), actor, DiscardRequest{Key: key})
+			return err
+		},
+		"a discard of many": func() error {
+			_, err := m.DiscardMany(t.Context(), actor, DiscardManyRequest{Key: key})
+			return err
+		},
+	} {
+		if err := call(); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		select {
+		case got := <-sub.C():
+			if want := (Told{To: actor.Character, Delivery: InventoryChanged{Changed: []Slot{{Tab: "gear", Slot: 3}}, Revision: 8}}); !reflect.DeepEqual(
+				got,
+				want,
+			) {
+				t.Fatalf("%s told %+v, want %+v", name, got, want)
+			}
+		default:
+			t.Fatalf("%s told nothing", name)
+		}
+	}
+	f.result = Changes{}
+	if _, err := m.Move(t.Context(), actor, MoveRequest{Key: key}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-sub.C():
+		t.Fatalf("a failed add, or a move that changed nothing, told %+v", got)
+	default:
 	}
 }

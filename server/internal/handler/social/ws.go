@@ -8,7 +8,6 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/players"
 )
 
 // Social is the social module as the client's party messages call it.
@@ -20,20 +19,26 @@ type Social interface {
 	Promote(ctx context.Context, leader, target kernel.CharacterID) error
 }
 
-// Chat cleans a line through the social module and hands a map line to the world, which takes two modules, so the account's flow does it.
+// Chat is the social module's chat: it cleans and rate-limits a line, and delivers a party line itself.
 type Chat interface {
-	Chat(ctx context.Context, s *players.Connection, channel model.ChatChannel, text string) error
+	Chat(ctx context.Context, sender model.Player, channel model.ChatChannel, text string) (model.ChatLine, error)
+}
+
+// Says is the world module's map chat: a cleaned map line goes to the player's map, fire and forget.
+type Says interface {
+	Say(ctx context.Context, p model.Presence, name, text string) error
 }
 
 // ws is the module's client messages: client to server.
 type ws struct {
 	social Social
 	chat   Chat
+	says   Says
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(s Social, chat Chat) transport.Routes {
-	h := &ws{social: s, chat: chat}
+func WSRoutes(s Social, chat Chat, says Says) transport.Routes {
+	h := &ws{social: s, chat: chat, says: says}
 	return func(r *transport.Receiver) {
 		r.Handle(
 			"PartyInvite",
@@ -69,7 +74,7 @@ func WSRoutes(s Social, chat Chat) transport.Routes {
 	}
 }
 
-func (h *ws) partyInvite(c *transport.Context, in *clientv1.PartyInvite) (any, error) {
+func (h *ws) partyInvite(c *transport.Context, in *clientv1.PartyInvite) (*clientv1.Response, error) {
 	to, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -78,7 +83,7 @@ func (h *ws) partyInvite(c *transport.Context, in *clientv1.PartyInvite) (any, e
 	return nil, err
 }
 
-func (h *ws) partyRespond(c *transport.Context, in *clientv1.PartyRespond) (any, error) {
+func (h *ws) partyRespond(c *transport.Context, in *clientv1.PartyRespond) (*clientv1.Response, error) {
 	invite, err := social.ParseInviteID(in.GetInviteId())
 	if err != nil {
 		return nil, err
@@ -86,11 +91,11 @@ func (h *ws) partyRespond(c *transport.Context, in *clientv1.PartyRespond) (any,
 	return nil, h.social.Respond(c.Ctx, c.Session.Session().Character(), invite, in.GetAccept())
 }
 
-func (h *ws) partyLeave(c *transport.Context, _ *clientv1.PartyLeave) (any, error) {
+func (h *ws) partyLeave(c *transport.Context, _ *clientv1.PartyLeave) (*clientv1.Response, error) {
 	return nil, h.social.LeaveParty(c.Ctx, c.Session.Session().Character())
 }
 
-func (h *ws) partyKick(c *transport.Context, in *clientv1.PartyKick) (any, error) {
+func (h *ws) partyKick(c *transport.Context, in *clientv1.PartyKick) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -98,7 +103,7 @@ func (h *ws) partyKick(c *transport.Context, in *clientv1.PartyKick) (any, error
 	return nil, h.social.Kick(c.Ctx, c.Session.Session().Character(), target)
 }
 
-func (h *ws) partyPromote(c *transport.Context, in *clientv1.PartyPromote) (any, error) {
+func (h *ws) partyPromote(c *transport.Context, in *clientv1.PartyPromote) (*clientv1.Response, error) {
 	target, err := kernel.ParseCharacterID(in.GetCharacterId())
 	if err != nil {
 		return nil, err
@@ -106,8 +111,18 @@ func (h *ws) partyPromote(c *transport.Context, in *clientv1.PartyPromote) (any,
 	return nil, h.social.Promote(c.Ctx, c.Session.Session().Character(), target)
 }
 
-func (h *ws) chatSend(c *transport.Context, in *clientv1.ChatSend) (any, error) {
-	return nil, h.chat.Chat(c.Ctx, c.Session.Session(), channelsFromClient[in.GetChannel()], in.GetText())
+// chatSend cleans the line through the social module, which delivers a party line itself; a map line goes to the world.
+func (h *ws) chatSend(c *transport.Context, in *clientv1.ChatSend) (*clientv1.Response, error) {
+	s := c.Session.Session()
+	sender := s.Player()
+	line, err := h.chat.Chat(c.Ctx, sender, channelsFromClient[in.GetChannel()], in.GetText())
+	if err != nil {
+		return nil, err
+	}
+	if line.Channel == model.ChatMap {
+		_ = h.says.Say(c.Ctx, s.Presence(), sender.Name, line.Text) // fire and forget, as every world command
+	}
+	return nil, nil
 }
 
 // channelsFromClient maps the client's channels to the server's; any other is no channel, which the social module refuses.

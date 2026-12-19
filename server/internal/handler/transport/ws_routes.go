@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	clientv1 "finga/api/gen/client/v1"
 	"finga/pkg/wsconn"
 )
 
@@ -99,7 +100,7 @@ type Route struct {
 // route is a registered message: its Route and the call of its typed handler.
 type route struct {
 	Route
-	call func(*Context) (any, error)
+	call func(*Context) (*clientv1.Response, error)
 }
 
 // The messages the transport itself takes: Hello opens a connection, and Ping is answered by the read loop.
@@ -110,7 +111,7 @@ const (
 
 // Handle routes the message type msgType to fn as r says; a second route for a type, Ping, which the read loop answers,
 // and a route with no queue or, but for Hello, no limit are recorded as errors, which NewReceiver returns.
-func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (any, error), r Route) {
+func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.Response, error), r Route) {
 	switch {
 	case msgType == pingType:
 		h.errs = append(h.errs, errors.New("transport: the read loop answers Ping itself, so it takes no route"))
@@ -131,7 +132,7 @@ func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (any, erro
 	if r.Traces {
 		h.opts.Entries.add(msgType)
 	}
-	h.routes[msgType] = route{r, func(c *Context) (any, error) {
+	h.routes[msgType] = route{r, func(c *Context) (*clientv1.Response, error) {
 		in, ok := c.Message.Data.(T)
 		if !ok {
 			var want T

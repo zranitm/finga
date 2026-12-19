@@ -1,6 +1,10 @@
 package push
 
 import (
+	"fmt"
+
+	"google.golang.org/protobuf/proto"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	model "finga/internal/model/players"
@@ -8,9 +12,41 @@ import (
 	"finga/internal/wire"
 )
 
-// Item tells the player the wardrobe piece an item gave the account, as its client message. It goes out as a world delivery does, its tick shifted, as it always has.
-func Item(o *outbox.Outbox, p item.PiecesAdded) {
-	o.DeliverWorld(model.Delivery{Event: pieceAdded(p)})
+// Item tells the player one of the item module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
+func Item(o *outbox.Outbox, event any) error {
+	msg, err := itemMessage(event)
+	if err != nil {
+		return err
+	}
+	o.Deliver(model.Delivery{Event: msg})
+	return nil
+}
+
+func itemMessage(event any) (proto.Message, error) {
+	d, ok := event.(item.Delivery)
+	if !ok {
+		return nil, fmt.Errorf("push: %T is no item delivery", event)
+	}
+	switch d := d.(type) {
+	case item.InventoryChanged:
+		return itemsChanged(d), nil
+	case item.PiecesAdded:
+		return pieceAdded(d), nil
+	}
+	return nil, fmt.Errorf("push: the item delivery %T has no message", d)
+}
+
+// itemsChanged is the message for the slots an item command changed.
+func itemsChanged(d item.InventoryChanged) *clientv1.InventoryChanged {
+	slots := make([]*clientv1.InventorySlot, 0, len(d.Changed))
+	for _, s := range d.Changed {
+		slot := &clientv1.InventorySlot{Tab: string(s.Tab), Slot: int32(s.Slot)} //nolint:gosec // a slot is small
+		if s.Item != nil {
+			slot.Item = wire.ItemView(*s.Item)
+		}
+		slots = append(slots, slot)
+	}
+	return &clientv1.InventoryChanged{Slots: slots, Revision: d.Revision}
 }
 
 // welcomeInventory fills the Welcome's items, what is worn, the revision they show and the gold read with them.

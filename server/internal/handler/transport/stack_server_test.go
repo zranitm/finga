@@ -1,6 +1,7 @@
 package transport_test
 
 import (
+	adapter "finga/internal/adapter/players"
 	haccount "finga/internal/handler/account"
 	hitem "finga/internal/handler/item"
 	hpvp "finga/internal/handler/pvp"
@@ -17,7 +18,11 @@ func newServer(gw *players.Commands, m deps, opts transport.ServerOptions) *tran
 	routes := []transport.Routes{
 		haccount.WSRoutes(gw),
 		hitem.WSRoutes(m.Items, m.World),
-		hsocial.WSRoutes(m.Social, gw),
+		hsocial.WSRoutes(
+			m.Social,
+			adapter.NewSocial(m.Social, m.Logger, nil),
+			adapter.NewWorld(m.World, m.Logger, nil),
+		),
 		hworld.WSRoutes(m.World, shared()),
 	}
 	if !m.WithoutPvpRoutes {

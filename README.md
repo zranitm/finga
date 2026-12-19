@@ -244,9 +244,10 @@ Compose and the deploy run that one binary:
   message (Hello only first, Ping answered there); each queued message then runs
   one chain, in order: measured, traced, dropped if the Hello failed, given its
   time, then the handler, and the answer, which is sent exactly when the message
-  carries a request ID. A module's
-  events reach the player as the module's own types and its handler encodes them;
-  the players' connection flows tell the player what happened through the
+  carries a request ID; the answer is all the chain sends. A module's
+  events (the inventory a command changed, a wardrobe piece an item gave) reach the
+  player as the module's own types, in the module's own stream; the players'
+  followers find the connection and tell the player what happened through the
   connection's outbox (`internal/outbox`, which writes what `internal/push` made
   of the Welcome, the events and why the session ends), in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a

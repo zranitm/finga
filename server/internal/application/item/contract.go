@@ -195,7 +195,7 @@ type WardrobeRequest struct {
 	ItemID kernel.ItemID
 }
 
-// PiecesAdded is the wardrobe piece an item gave the account, which the add-to-wardrobe command tells the connection of, as a grant's would be.
+// PiecesAdded is the wardrobe piece an item gave the account, which the add-to-wardrobe command tells the character of, as a grant's would be.
 type PiecesAdded struct{ Piece string }
 
 // LookRequest wears five picks, each a piece the account has collected or "" for the class's own.
