@@ -51,6 +51,41 @@ func (l *Looter) Command(t *testing.T, req string, d proto.Message) *clientv1.Re
 	return Take(t, l, "Response "+req, &l.Responses, 5*time.Second, func(r Reply) bool { return r.Req == req }).R
 }
 
+// inviteWait is how long, in the world's ticks at its rate, an invite waits for its target to be known to the party.
+const inviteWait = 5 * time.Second
+
+// targetNotOnMap is the code of the answer that says the invited is not known on the inviter's map yet.
+const targetNotOnMap = 440007
+
+// Invite invites target to a party and returns the answer. A fresh login is known to the party only once the player's registration with social and the world's report of its map have landed, both after the join; until then the answer is TARGET_NOT_ON_MAP, and Invite waits for the next server tick and asks again under a new request ID, for up to inviteWait of ticks.
+func (l *Looter) Invite(t *testing.T, req, target string) *clientv1.Response {
+	t.Helper()
+	start, budget := l.elapsed, l.ticksIn(inviteWait)
+	for try := 0; ; try++ {
+		id := req
+		if try > 0 {
+			id = fmt.Sprintf("%s-again-%d", req, try)
+		}
+		r := l.Command(t, id, &clientv1.PartyInvite{CharacterId: target})
+		if r.GetOk() || r.GetCode() != targetNotOnMap {
+			return r
+		}
+		waited := l.elapsed - start
+		if waited >= budget {
+			t.Fatalf(
+				"%s: %s still not on the map after %d ticks of %d; last answer %+v",
+				l.ID,
+				target,
+				waited,
+				budget,
+				r,
+			)
+		}
+		t.Logf("%s: %s not on the map yet after %d ticks; asking again", l.ID, target, waited)
+		l.Reach(l.Tick() + 1)
+	}
+}
+
 // Response waits for the Response to the last line said, as a refused one answers it.
 func (l *Looter) Response(t *testing.T) *clientv1.Response {
 	t.Helper()
