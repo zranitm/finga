@@ -12,7 +12,7 @@ import (
 	"finga/pkg/dbx/dbxprom"
 )
 
-// buildCharacter adds the character module to p, over the item module and the database db.
+// buildCharacter builds the character module over the item module and the database db.
 func buildCharacter(
 	p *process.Process,
 	data *gamedata.Data,
@@ -24,7 +24,7 @@ func buildCharacter(
 		return nil, err
 	}
 	return character.New(
-		p,
+		p.Logger("character"),
 		data,
 		repository.New(db, queries),
 		character.Ports{Starter: adapter.NewStarter(items)},

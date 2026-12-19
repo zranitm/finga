@@ -9,11 +9,12 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
+	"finga/internal/application/world/loot"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
 )
 
-// buildWorld adds the world module to p, over the character, item and social modules.
+// buildWorld builds the world module, over the character, item and social modules.
 func buildWorld(
 	ctx context.Context,
 	p *process.Process,
@@ -27,7 +28,8 @@ func buildWorld(
 	if err != nil {
 		return nil, err
 	}
-	maps, err := world.New(p, cfg.World, data, world.Ports{
+	p.TraceRoots(loot.EntryPoint)
+	maps, err := world.New(p.Logger("world"), rec, p.Registry(), p.Traces(), cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),

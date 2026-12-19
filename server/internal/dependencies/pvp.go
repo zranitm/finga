@@ -15,7 +15,7 @@ import (
 	"finga/pkg/dbx/dbxprom"
 )
 
-// buildPvp adds the pvp module to p, over the world, social, character and item modules and the database db.
+// buildPvp builds the pvp module, over the world, social, character and item modules and the database db.
 func buildPvp(
 	p *process.Process,
 	data *gamedata.Data,
@@ -34,7 +34,8 @@ func buildPvp(
 		return nil, err
 	}
 	return pvp.New(
-		p,
+		p.Logger("pvp"),
+		rec,
 		data,
 		repository.New(db, queries),
 		pvp.Ports{
@@ -43,5 +44,5 @@ func buildPvp(
 			Characters: adapter.NewCharacters(characters),
 			Items:      adapter.NewItems(items),
 		},
-	)
+	), nil
 }

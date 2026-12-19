@@ -26,7 +26,6 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
-	"finga/internal/process"
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
@@ -230,24 +229,17 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			t.Fatal(err)
 		}
 	}
-	cfg.Tracing.FlushTimeout = time.Second // the process needs one; the item module on it exports no spans
-	p, err := process.New(cfg, runnertest.NewLog().Logger(), prometheus.NewRegistry(), "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(p.Close)
 	pool, err := dbx.Open(t.Context(), cfg.Database)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	queries, err := dbxprom.New(p.Registry(), "item")
+	queries, err := dbxprom.New(prometheus.NewRegistry(), "item")
 	if err != nil {
 		t.Fatal(err)
 	}
 	items, err := item.New(
-		p,
-		cfg.Item,
+		runnertest.NewLog().Logger(),
 		data,
 		repository.New(pool, queries),
 		item.Ports{Dice: item.SystemDice()},

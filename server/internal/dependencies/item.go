@@ -3,7 +3,6 @@ package dependencies
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/config"
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
@@ -11,22 +10,20 @@ import (
 	"finga/pkg/dbx/dbxprom"
 )
 
-// buildItem adds the item module to p, over the database db.
+// buildItem builds the item module over the database db, and returns its store, which the module's jobs prune.
 func buildItem(
 	p *process.Process,
-	cfg config.Config,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
-) (*item.Module, error) {
+) (*item.Module, *repository.Store, error) {
 	queries, err := dbxprom.New(p.Registry(), "item")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return item.New(
-		p,
-		cfg.Item,
-		data,
-		repository.New(db, queries),
-		item.Ports{Dice: item.SystemDice()},
-	)
+	store := repository.New(db, queries)
+	items, err := item.New(p.Logger("item"), data, store, item.Ports{Dice: item.SystemDice()})
+	if err != nil {
+		return nil, nil, err
+	}
+	return items, store, nil
 }

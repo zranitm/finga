@@ -1,14 +1,17 @@
 package dependencies
 
 import (
-	"finga/config"
 	"finga/internal/application/social"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
 	repository "finga/internal/repository/social"
 )
 
-// buildSocial adds the social module to p; its parties live in memory.
-func buildSocial(p *process.Process, cfg config.Config, data *gamedata.Data) (*social.Module, error) {
-	return social.New(p, cfg.Social, data, repository.New())
+// buildSocial builds the social module; its parties live in memory.
+func buildSocial(p *process.Process, data *gamedata.Data) (*social.Module, error) {
+	rec, err := p.Recorder("social")
+	if err != nil {
+		return nil, err
+	}
+	return social.New(rec, data, repository.New()), nil
 }
