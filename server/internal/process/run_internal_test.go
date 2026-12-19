@@ -409,9 +409,9 @@ func TestAListenerThatFailsStopsTheRunner(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run kept running after a listener failed")
 	}
-	if r.Ready() || drained.Load() || !taskStopped.Load() || broken.shutdown.Load() != 1 {
+	if r.Ready() || !drained.Load() || !taskStopped.Load() || broken.shutdown.Load() != 1 {
 		t.Fatalf(
-			"ready %v, drained %v, task stopped %v, shutdowns %d: want not ready, no drain, the task stopped, every listener shut down",
+			"ready %v, drained %v, task stopped %v, shutdowns %d: want not ready, drained, the task stopped, every listener shut down",
 			r.Ready(),
 			drained.Load(),
 			taskStopped.Load(),
@@ -555,8 +555,8 @@ func TestATaskThatEndsEarlyStopsTheProcess(t *testing.T) {
 	}
 }
 
-// A vital task that ends because another failed, as world's saves end when a map panics, doesn't hide that failure, whichever reports first.
-func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
+// A vital task that ends because another failed, as world's saves end when a map panics, is returned beside that failure, whichever reports first.
+func TestEveryFatalErrorIsReturned(t *testing.T) {
 	stopping, draining := make(chan struct{}), make(chan struct{})
 	r := newRunner(
 		t,
@@ -581,6 +581,9 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 		); !ok || e.Value != "map broke" ||
 			!strings.Contains(err.Error(), "task world") {
 			t.Fatalf("Run returned %v; want the map's panic", err)
+		}
+		if !errors.Is(err, errTaskEnded) || !strings.Contains(err.Error(), "task saves") {
+			t.Fatalf("Run returned %v; want the saves' early end too", err)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run kept serving after its tasks ended")
