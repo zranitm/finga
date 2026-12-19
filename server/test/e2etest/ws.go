@@ -2,6 +2,7 @@ package e2etest
 
 import (
 	"context"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -237,6 +238,22 @@ func (p *Player) Expect(msgType string) wsconn.Message {
 	var got wsconn.Message
 	if !p.Await(15*time.Second, func(m wsconn.Message) bool { got = m; return m.Type == msgType }) {
 		p.t.Fatalf("no %s within 15 s", msgType)
+	}
+	return got
+}
+
+// Gather waits for one message of each type, in any order, for up to 15 s of the world's ticks, and passes over the rest: a command's Response and the push its change makes come from different goroutines and race.
+func (p *Player) Gather(types ...string) map[string]wsconn.Message {
+	p.t.Helper()
+	got := map[string]wsconn.Message{}
+	p.Await(15*time.Second, func(m wsconn.Message) bool {
+		if _, seen := got[m.Type]; !seen && slices.Contains(types, m.Type) {
+			got[m.Type] = m
+		}
+		return len(got) == len(types)
+	})
+	if len(got) != len(types) {
+		p.t.Fatalf("got %d of %v within 15 s", len(got), types)
 	}
 	return got
 }

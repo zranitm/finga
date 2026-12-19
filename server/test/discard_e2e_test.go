@@ -77,10 +77,11 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 	// The whole tab in one request.
 	key := "k-" + uuidv7.NewString()
 	p.Send(wsconn.Message{ReqID: "d-2", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: key, ItemIds: full}})
-	if r := p.Expect("Response"); r.ReqID != "d-2" || !r.Data.(*clientv1.Response).GetOk() {
+	got := p.Gather("Response", "InventoryChanged") // the answer and the change come in either order
+	if r := got["Response"]; r.ReqID != "d-2" || !r.Data.(*clientv1.Response).GetOk() {
 		t.Fatalf("discarding the full tab: %+v", r)
 	}
-	ic := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged)
+	ic := got["InventoryChanged"].Data.(*clientv1.InventoryChanged)
 	emptied := 0
 	for _, sl := range ic.Slots {
 		if sl.GetTab() == "equip" && sl.Item == nil {
@@ -96,10 +97,11 @@ func TestDiscardManyEmptiesAFullTabAllOrNothing(t *testing.T) {
 
 	// Sent again, as after a lost answer, it replays: the same revision, nothing more discarded.
 	p.Send(wsconn.Message{ReqID: "d-3", Data: &clientv1.InventoryDiscardMany{IdempotencyKey: key, ItemIds: full}})
-	if r := p.Expect("Response").Data.(*clientv1.Response); !r.GetOk() {
+	retried := p.Gather("Response", "InventoryChanged")
+	if r := retried["Response"].Data.(*clientv1.Response); !r.GetOk() {
 		t.Fatalf("the retry: %+v", r)
 	}
-	if again := p.Expect("InventoryChanged").Data.(*clientv1.InventoryChanged); again.Revision != ic.Revision ||
+	if again := retried["InventoryChanged"].Data.(*clientv1.InventoryChanged); again.Revision != ic.Revision ||
 		discarded() != 24 {
 		t.Fatalf(
 			"the retry at revision %d with %d discarded events; want %d and 24",
