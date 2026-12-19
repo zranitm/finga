@@ -686,11 +686,11 @@ type loop struct {
 
 // runVital runs the loops until ctx ends: one that ends before ctx does, even with nil, is an error that stops the rest, and a panic is caught.
 func runVital(ctx context.Context, loops ...loop) error {
-	group, running := errgroup.WithContext(ctx)
+	group, loopsCtx := errgroup.WithContext(ctx)
 	for _, l := range loops {
 		group.Go(func() (err error) {
 			defer panics.Capture(&err)
-			err = l.run(running)
+			err = l.run(loopsCtx)
 			if err == nil && ctx.Err() == nil {
 				return fmt.Errorf("%s: stopped before shutdown", l.name)
 			}
