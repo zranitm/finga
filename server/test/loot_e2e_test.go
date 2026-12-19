@@ -271,7 +271,7 @@ func TestLootAndKeep(t *testing.T) {
 		if !pia.HuntUntil(
 			30*time.Second,
 			func() bool { return len(since()) >= 2 },
-			func() { ravi.Pump(10*time.Millisecond, shared) },
+			func() { ravi.NextFrame(shared) },
 		) {
 			t.Fatalf(
 				"Ravi's first share at tick %d, Pia's pouches by tick %v, in 30 s of hunting; want two of hers since",
@@ -330,11 +330,11 @@ func TestLootAndKeep(t *testing.T) {
 			}
 			return true
 		}
-		for deadline := time.Now().Add(5 * time.Second); !heard(); ravi.Pump(10*time.Millisecond, nil) {
-			if time.Now().After(deadline) {
+		for game := ravi.Game(5 * time.Second); !heard(); ravi.NextFrame(nil) {
+			if !game.Left() {
 				t.Fatalf("loot %v and %v; want both members to hear Pia took her pouch", pia.Loots, ravi.Loots)
 			}
-			pia.Pump(40*time.Millisecond, nil)
+			pia.NextFrame(nil)
 		}
 		if _, gels, _ := s.ItemTotals(t, pia.ID, "slime_gel"); gels != 1 {
 			t.Fatalf("Pia holds %d gels, want the one she took", gels)

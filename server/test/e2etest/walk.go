@@ -71,7 +71,7 @@ func (l *Looter) WalkTo(to gamedata.Point, d time.Duration) bool {
 				return false
 			}
 		}
-		if !l.nextFrame() {
+		if _, ok := l.NextFrame(nil); !ok {
 			return false
 		}
 	}
@@ -82,23 +82,18 @@ func (l *Looter) WalkTo(to gamedata.Point, d time.Duration) bool {
 // Stalled is how long a wait for the world's ticks goes without a frame before the stack has stopped: frames come every tick, and a pause of the test's own process, as a starved runner makes, stops the world and the reader together, so it's waited out.
 const Stalled = time.Minute
 
-// nextFrame reads until a frame newer than the last one has come, for up to Stalled, then what has come behind it: a walk decides on the newest frame, however far behind its reader runs.
-func (l *Looter) nextFrame() bool {
-	_, ok := l.frame(nil)
-	return ok
-}
-
-// frame is nextFrame, and whether pred, when set, held for a message read; it stops at that message, leaving the rest for the caller.
-func (l *Looter) frame(pred func(wsconn.Message) bool) (met, ok bool) {
+// NextFrame reads, observing every message, until a frame newer than the last has come, for up to Stalled of no frame, then what has come behind it: a loop that decides on the newest frame reads it however far behind its reader runs. It is the pause of a per-frame loop, in place of a wait of some milliseconds. When pred is set it is asked of each message read, and the read stops at the first it holds for, leaving the rest for the caller; met says whether it did, and ok that the world went on.
+func (l *Looter) NextFrame(pred func(wsconn.Message) bool) (met, ok bool) {
 	was := l.elapsed
-	if !l.Pump(Stalled, func(m wsconn.Message) bool {
-		met = pred != nil && pred(m)
-		return met || l.elapsed != was
-	}) {
-		return false, false
-	}
-	if met {
-		return true, true
+	for game := l.Game(Stalled); l.elapsed == was; {
+		m, more := game.Next()
+		if !more {
+			return false, false
+		}
+		l.Observe(m)
+		if pred != nil && pred(m) {
+			return true, true
+		}
 	}
 	for m, more := l.Read(0); more; m, more = l.Read(0) {
 		l.Observe(m)
@@ -121,7 +116,7 @@ func (l *Looter) During(d time.Duration, pred func(wsconn.Message) bool, done fu
 		if act != nil && act() != nil {
 			return false
 		}
-		met, ok := l.frame(pred)
+		met, ok := l.NextFrame(pred)
 		if !ok {
 			return false
 		}

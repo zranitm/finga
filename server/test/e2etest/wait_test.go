@@ -124,3 +124,53 @@ func TestGatherTakesAResponseAndItsPushInEitherOrder(t *testing.T) {
 		}
 	}
 }
+
+// A looter's pause is the next frame, not some milliseconds: it reads and observes what comes up to the frame and what is queued behind it, and stops there.
+func TestNextFrameReadsAndObservesUpToTheNextFrame(t *testing.T) {
+	t.Parallel()
+	l := fed(
+		t,
+		5000,
+		[]wsconn.Message{
+			reply("m-1"),
+			frames(5001, 5001)[0],
+			{Type: "InventoryChanged", Data: &clientv1.InventoryChanged{Revision: 2}},
+		},
+		frames(5002, 5002)...,
+	)
+	l.TickHz = 20
+	was := l.elapsed
+	if _, ok := l.NextFrame(nil); !ok {
+		t.Fatal("no frame")
+	}
+	if l.elapsed != was+1 || len(l.Responses) != 1 || l.Inventory != 1 {
+		t.Fatalf(
+			"a pause of one frame: %d ticks, %d responses, %d inventory changes; want 1, 1, 1",
+			l.elapsed-was,
+			len(l.Responses),
+			l.Inventory,
+		)
+	}
+	if _, ok := l.NextFrame(func(m wsconn.Message) bool { return m.Type == "Never" }); !ok || l.elapsed != was+2 {
+		t.Fatalf("the next pause reached %d ticks, want %d", l.elapsed, was+2)
+	}
+}
+
+// A looter gathers through the player's Gather and still observes every message it reads, as its own reads do.
+func TestALoottersGatherObservesWhatItReads(t *testing.T) {
+	t.Parallel()
+	l := fed(
+		t,
+		5000,
+		[]wsconn.Message{{Type: "InventoryChanged", Data: &clientv1.InventoryChanged{Revision: 3}}, reply("m-2")},
+	)
+	got := l.Gather("Response", "InventoryChanged")
+	if got["Response"].ReqID != "m-2" || l.Inventory != 1 || len(l.Responses) != 1 {
+		t.Fatalf(
+			"gathered %+v, observed %d inventory changes and %d responses; want both once",
+			got,
+			l.Inventory,
+			len(l.Responses),
+		)
+	}
+}

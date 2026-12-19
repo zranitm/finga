@@ -73,6 +73,7 @@ type Ticked[T any] struct {
 // NewLooter follows p from the Snapshot it joined to.
 func NewLooter(p *Player, snap *clientv1.Snapshot) *Looter {
 	l := &Looter{Player: p}
+	p.reader = l.Await
 	l.enter(snap)
 	return l
 }
@@ -187,22 +188,6 @@ func (l *Looter) Expect(msgType string) wsconn.Message {
 // Until reads until pick finds (and consumes) what it wants, asking after every message; it gives up once d of the world's ticks pass, or when no frame comes for Stalled.
 func (l *Looter) Until(d time.Duration, pick func() bool) bool {
 	return l.During(d, func(wsconn.Message) bool { return pick() }, pick, nil)
-}
-
-// Pump reads and observes messages for up to d, until one meets pred.
-func (l *Looter) Pump(d time.Duration, pred func(wsconn.Message) bool) bool {
-	deadline := time.Now().Add(d)
-	for time.Now().Before(deadline) {
-		m, ok := l.Read(time.Until(deadline))
-		if !ok {
-			return false
-		}
-		l.Observe(m)
-		if pred != nil && pred(m) {
-			return true
-		}
-	}
-	return false
 }
 
 // trySend is send without failing the test, for goroutines.
@@ -397,7 +382,7 @@ func (l *Looter) Clear(d time.Duration) bool {
 			) // a take's InventoryChanged and Loot follow its frame
 		}
 		if p == nil {
-			if !l.nextFrame() {
+			if _, ok := l.NextFrame(nil); !ok {
 				return false
 			}
 			continue

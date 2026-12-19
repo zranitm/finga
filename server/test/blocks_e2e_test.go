@@ -88,7 +88,7 @@ guarding:
 		if err := l.Input(&clientv1.Input{}); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
+		l.NextFrame(func(m wsconn.Message) bool {
 			switch d := m.Data.(type) {
 			case *clientv1.Response:
 				if n, ok := strings.CutPrefix(m.ReqID, "guard"); ok {
