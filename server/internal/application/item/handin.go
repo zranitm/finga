@@ -215,7 +215,7 @@ func (s *forge) handIn(
 	}
 	res := Changes{Changed: changed, Pieces: added}
 	if in.Gold > 0 {
-		paid, err := s.credit(ctx, uow, owner, GoldInput{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
+		paid, err := s.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
 		if err != nil {
 			return Changes{}, err
 		}

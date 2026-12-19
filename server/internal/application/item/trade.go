@@ -33,13 +33,7 @@ type TradeSide struct {
 	Gold  int64
 }
 
-// TradeInput is a direct trade's swap; Key is the trade's, which names every change it makes.
-type TradeInput struct {
-	Key  string
-	A, B TradeSide
-}
-
-func (in TradeInput) fingerprint() []byte {
+func (in TradeRequest) fingerprint() []byte {
 	var values []string
 	for _, side := range []TradeSide{in.A, in.B} {
 		values = append(
@@ -56,7 +50,7 @@ func (in TradeInput) fingerprint() []byte {
 }
 
 // check refuses a swap that is no trade of two players, or holds an item twice, more than slots items to a side, or gold below 0; a side that gives nothing is fine, as long as the other gives something.
-func (in TradeInput) check(slots int) error {
+func (in TradeRequest) check(slots int) error {
 	if in.A.Actor.Character == in.B.Actor.Character {
 		return kernel.ErrBadBatchSize
 	}
@@ -86,7 +80,7 @@ func (in TradeInput) check(slots int) error {
 
 // Trade swaps what two players offered in one transaction: each side's items move to the other's inventory and their gold to the other's wallet, or nothing happens. Both inventories are locked in character order, so two trades or a trade and another call never wait on each other in a circle; an item that is worn, listed, sold or another's is not found for its side. Each side must have room for what comes in; a slot a whole item leaves is free for what takes its place, so a swap goes in the order the slots free up, and two full tabs that only swap are refused.
 // The reply of side A is stored under A's account and B's under B's, so a retry of the same trade answers both without moving anything again.
-func (s *trade) Trade(ctx context.Context, in TradeInput) (Changes, Changes, error) {
+func (s *trade) Trade(ctx context.Context, in TradeRequest) (Changes, Changes, error) {
 	if err := in.check(s.content.Economy().Trade.Slots); err != nil {
 		return Changes{}, Changes{}, err
 	}
@@ -120,7 +114,7 @@ type swap struct {
 	res  Changes
 }
 
-func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeInput) (Changes, Changes, error) {
+func (s *trade) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Changes, Changes, error) {
 	sides := [2]*swap{{side: in.A}, {side: in.B}}
 	order := []*swap{sides[0], sides[1]}
 	slices.SortFunc(order, func(x, y *swap) int {
@@ -270,7 +264,7 @@ func (s *trade) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, or
 			return nil
 		}
 		owner := w.side.Actor.Character
-		in := GoldInput{Amount: amount, Cause: model.GoldTrade, CauseID: id}
+		in := GoldRequest{Amount: amount, Cause: model.GoldTrade, CauseID: id}
 		var got Changes
 		var err error
 		if credit {

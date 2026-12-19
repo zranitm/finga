@@ -21,16 +21,8 @@ const sweepEvery = time.Minute
 // outboxCountEvery is how often the finga_outbox_unpublished gauge is counted again.
 const outboxCountEvery = 15 * time.Second
 
-// ItemStore is what the item jobs read and prune: the module's store.
-type ItemStore interface {
-	Unpublished(ctx context.Context) (int64, error)
-	PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error)
-	PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error)
-	PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error)
-}
-
 // addItem adds the item module's jobs: the outbox gauge, the retention of its idempotency keys and outbox rows, and the sweep of its expired listings.
-func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStore) error {
+func addItem(p *process.Process, cfg config.Item, m *item.Module) error {
 	const module = "item"
 	gauge, err := outboxprom.New(p.Registry(), module)
 	if err != nil {
@@ -42,18 +34,18 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 	}
 	log := p.Logger(module)
 	p.Task(module, "outbox gauge", func(ctx context.Context) error {
-		return gauge.Track(ctx, outboxCountEvery, store.Unpublished, log)
+		return gauge.Track(ctx, outboxCountEvery, m.Unpublished, log)
 	}, process.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
 	p.Task(module, "idempotency key retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, metrics, log)
+		return retention.Run(ctx, "idempotency_keys", keys, m.PruneKeys, metrics, log)
 	}, process.Restartable)
 	p.Task(module, "outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,
 			"outbox",
 			cfg.Outbox.Policy(cfg.Outbox.PublishedKeep),
-			store.PrunePublished,
+			m.PrunePublished,
 			metrics,
 			log.With("rows", "published"),
 		)
@@ -64,7 +56,7 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 				ctx,
 				"outbox",
 				cfg.Outbox.Policy(cfg.Outbox.UnpublishedKeep),
-				store.PruneUnpublished,
+				m.PruneUnpublished,
 				metrics,
 				log.With("rows", "unpublished"),
 			)

@@ -44,7 +44,7 @@ type fakeCases struct {
 	calls     int
 }
 
-func (f *fakeCases) Debit(_ context.Context, actor model.Actor, in GoldInput) (Changes, error) {
+func (f *fakeCases) Debit(_ context.Context, actor model.Actor, in GoldRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
@@ -72,31 +72,31 @@ func (f *fakeCases) RaiseEnhancement(
 	return f.result, f.err
 }
 
-func (f *fakeCases) Trade(_ context.Context, in TradeInput) (Changes, Changes, error) {
+func (f *fakeCases) Trade(_ context.Context, in TradeRequest) (Changes, Changes, error) {
 	f.calls++
 	f.in = in
 	return f.result, f.result, f.err
 }
 
-func (f *fakeCases) Enhance(_ context.Context, actor model.Actor, in EnhanceInput) (Changes, error) {
+func (f *fakeCases) Enhance(_ context.Context, actor model.Actor, in EnhanceRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) ShopBuy(_ context.Context, actor model.Actor, in ShopBuyInput) (Changes, error) {
+func (f *fakeCases) ShopBuy(_ context.Context, actor model.Actor, in ShopBuyRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) ShopSell(_ context.Context, actor model.Actor, in ShopSellInput) (Changes, error) {
+func (f *fakeCases) ShopSell(_ context.Context, actor model.Actor, in ShopSellRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) BuyBack(_ context.Context, actor model.Actor, in BuyBackInput) (Changes, error) {
+func (f *fakeCases) BuyBack(_ context.Context, actor model.Actor, in BuyBackRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
@@ -114,25 +114,25 @@ func (f *fakeCases) ClearBuyBack(_ context.Context, owner kernel.CharacterID) er
 	return f.err
 }
 
-func (f *fakeCases) List(_ context.Context, actor model.Actor, in ListInput) (Changes, error) {
+func (f *fakeCases) List(_ context.Context, actor model.Actor, in ListRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) Unlist(_ context.Context, actor model.Actor, in UnlistInput) (Changes, error) {
+func (f *fakeCases) Unlist(_ context.Context, actor model.Actor, in UnlistRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) MarketBuy(_ context.Context, actor model.Actor, in MarketBuyInput) (Changes, error) {
+func (f *fakeCases) MarketBuy(_ context.Context, actor model.Actor, in MarketBuyRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) CollectItems(_ context.Context, actor model.Actor, in CollectInput) (Changes, error) {
+func (f *fakeCases) CollectItems(_ context.Context, actor model.Actor, in CollectRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
@@ -143,6 +143,11 @@ func (f *fakeCases) ExpireDue(_ context.Context, now time.Time, limit int) (int,
 	f.in = [2]any{now, limit}
 	return f.expired, f.err
 }
+
+func (f *fakeCases) PruneKeys(context.Context, time.Time, int) (int64, error)        { return 0, f.err }
+func (f *fakeCases) PrunePublished(context.Context, time.Time, int) (int64, error)   { return 0, f.err }
+func (f *fakeCases) PruneUnpublished(context.Context, time.Time, int) (int64, error) { return 0, f.err }
+func (f *fakeCases) Unpublished(context.Context) (int64, error)                      { return 0, f.err }
 
 func (f *fakeCases) Listings(_ context.Context, s model.Search) ([]model.Listing, error) {
 	f.calls++
@@ -162,7 +167,7 @@ func (f *fakeCases) Waiting(_ context.Context, owner kernel.CharacterID) ([]mode
 	return f.inventory.Items, f.err
 }
 
-func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
+func (f *fakeCases) AddToWardrobe(_ context.Context, actor model.Actor, in WardrobeRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
@@ -220,25 +225,25 @@ func (f *fakeCases) AddMany(_ context.Context, actor model.Actor, drops []AddInp
 	return f.batch, f.err
 }
 
-func (f *fakeCases) Move(_ context.Context, actor model.Actor, in MoveInput) (Changes, error) {
+func (f *fakeCases) Move(_ context.Context, actor model.Actor, in MoveRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) Discard(_ context.Context, actor model.Actor, in DiscardInput) (Changes, error) {
+func (f *fakeCases) Discard(_ context.Context, actor model.Actor, in DiscardRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) DiscardMany(_ context.Context, actor model.Actor, in DiscardManyInput) (Changes, error) {
+func (f *fakeCases) DiscardMany(_ context.Context, actor model.Actor, in DiscardManyRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) Use(_ context.Context, actor model.Actor, in UseInput) (Changes, bool, error) {
+func (f *fakeCases) Use(_ context.Context, actor model.Actor, in UseRequest) (Changes, bool, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, true, f.err
@@ -250,13 +255,13 @@ func (f *fakeCases) GrantStarter(_ context.Context, actor model.Actor) (Changes,
 	return f.result, f.err
 }
 
-func (f *fakeCases) Equip(_ context.Context, actor model.Actor, in EquipInput) (Changes, error) {
+func (f *fakeCases) Equip(_ context.Context, actor model.Actor, in EquipRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
 }
 
-func (f *fakeCases) Unequip(_ context.Context, actor model.Actor, in UnequipInput) (Changes, error) {
+func (f *fakeCases) Unequip(_ context.Context, actor model.Actor, in UnequipRequest) (Changes, error) {
 	f.calls++
 	f.actor, f.in = actor, in
 	return f.result, f.err
@@ -383,10 +388,10 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}{
 			{func() (Result, error) {
 				return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key, TemplateID: "red_potion", Quantity: 3})
-			}, ShopBuyInput{Key: key, TemplateID: "red_potion", Quantity: 3}},
+			}, ShopBuyRequest{Key: key, TemplateID: "red_potion", Quantity: 3}},
 			{func() (Result, error) {
 				return m.BuyBack(ctx, actor, BuyBackRequest{Key: key, Sale: sale})
-			}, BuyBackInput{Key: key, Sale: sale}},
+			}, BuyBackRequest{Key: key, Sale: sale}},
 		} {
 			res, err := tt.call()
 			if err != nil || f.in != tt.want {
@@ -396,7 +401,7 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}
 		ids := []kernel.ItemID{sword.ID, worn.ID}
 		res, err := m.ShopSell(ctx, actor, ShopSellRequest{Key: key, ItemIDs: ids})
-		if in, ok := f.in.(ShopSellInput); err != nil || !ok || in.Key != key || !slices.Equal(in.ItemIDs, ids) {
+		if in, ok := f.in.(ShopSellRequest); err != nil || !ok || in.Key != key || !slices.Equal(in.ItemIDs, ids) {
 			t.Fatalf("sent %+v, err %v", f.in, err)
 		}
 		wantChanged(t, res)
@@ -420,17 +425,17 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}{
 			{func() (Result, error) {
 				return m.Move(ctx, actor, MoveRequest{Key: key, ItemID: sword.ID, Tab: gamedata.Equip, Slot: 4})
-			}, MoveInput{Key: key, ItemID: sword.ID, Tab: gamedata.Equip, Slot: 4}},
+			}, MoveRequest{Key: key, ItemID: sword.ID, Tab: gamedata.Equip, Slot: 4}},
 			{func() (Result, error) {
 				return m.Discard(ctx, actor, DiscardRequest{Key: key, ItemID: sword.ID, Quantity: 1})
-			}, DiscardInput{Key: key, ItemID: sword.ID, Quantity: 1}},
+			}, DiscardRequest{Key: key, ItemID: sword.ID, Quantity: 1}},
 			{func() (Result, error) {
 				res, replayed, err := m.Use(ctx, actor, UseRequest{Key: key, ItemID: sword.ID, Template: "red_potion"})
 				if !replayed {
 					t.Error("Use lost replayed")
 				}
 				return res, err
-			}, UseInput{Key: key, ItemID: sword.ID, Template: "red_potion"}},
+			}, UseRequest{Key: key, ItemID: sword.ID, Template: "red_potion"}},
 		} {
 			res, err := tt.call()
 			if err != nil || f.in != tt.want {
@@ -440,7 +445,7 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 		}
 		ids := []kernel.ItemID{sword.ID, worn.ID}
 		res, err := m.DiscardMany(ctx, actor, DiscardManyRequest{Key: key, ItemIDs: ids})
-		if in, ok := f.in.(DiscardManyInput); err != nil || !ok || in.Key != key || !slices.Equal(in.ItemIDs, ids) {
+		if in, ok := f.in.(DiscardManyRequest); err != nil || !ok || in.Key != key || !slices.Equal(in.ItemIDs, ids) {
 			t.Fatalf("sent %+v, err %v", f.in, err)
 		}
 		wantChanged(t, res)
@@ -455,13 +460,13 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			Stats:     gamedata.Stats{STR: 4},
 		}
 		res, err := m.Equip(ctx, actor, r)
-		if err != nil || f.in != EquipInput(r) {
+		if err != nil || f.in != r {
 			t.Fatalf("sent %+v, err %v", f.in, err)
 		}
 		wantChanged(t, res)
 		to := 6
 		res, err = m.Unequip(ctx, actor, UnequipRequest{Key: key, EquipSlot: "hat", ToSlot: &to})
-		if in, ok := f.in.(UnequipInput); err != nil || !ok || in.EquipSlot != "hat" || in.ToSlot != &to {
+		if in, ok := f.in.(UnequipRequest); err != nil || !ok || in.EquipSlot != "hat" || in.ToSlot != &to {
 			t.Fatalf("sent %+v, err %v", f.in, err)
 		}
 		wantChanged(t, res)
@@ -537,6 +542,24 @@ func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 			t.Fatalf("added %+v", added)
 		}
 	})
+}
+
+// Each upkeep call reaches the use cases and answers what they answered.
+func TestUpkeepCallsReachTheUseCases(t *testing.T) {
+	ctx := t.Context()
+	f := &fakeCases{err: errors.New("the store failed")}
+	m := newModule(t, f)
+	now := time.Now()
+	for name, call := range map[string]func() error{
+		"PruneKeys":        func() error { _, err := m.PruneKeys(ctx, now, 1); return err },
+		"PrunePublished":   func() error { _, err := m.PrunePublished(ctx, now, 1); return err },
+		"PruneUnpublished": func() error { _, err := m.PruneUnpublished(ctx, now, 1); return err },
+		"Unpublished":      func() error { _, err := m.Unpublished(ctx); return err },
+	} {
+		if err := call(); !errors.Is(err, f.err) {
+			t.Errorf("%s answered %v, want the use cases' error", name, err)
+		}
+	}
 }
 
 // A key, as every call that takes one checks it: a UUID, optionally k- prefixed.

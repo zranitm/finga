@@ -12,12 +12,6 @@ import (
 	"finga/pkg/idempotency"
 )
 
-// WardrobeInput adds an item's piece to the account's wardrobe.
-type WardrobeInput struct {
-	Key    string
-	ItemID kernel.ItemID
-}
-
 // LookInput wears five picks, each a piece the account has collected or "" for the class's own.
 type LookInput struct {
 	Key   string
@@ -25,7 +19,7 @@ type LookInput struct {
 	Class kernel.Class // the character's live class, whose kind a weapon look must be
 }
 
-func (in WardrobeInput) fingerprint(c kernel.CharacterID) []byte {
+func (in WardrobeRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.wardrobe/1", c.String(), in.ItemID.String())
 }
 
@@ -58,7 +52,7 @@ func (s *wardrobe) Look(ctx context.Context, character kernel.CharacterID) (mode
 }
 
 // AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a piece the wardrobe has changes nothing.
-func (s *wardrobe) AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeInput) (Changes, error) {
+func (s *wardrobe) AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeRequest) (Changes, error) {
 	var res Changes
 	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error

@@ -29,51 +29,6 @@ type AddInput struct {
 	GoldCause  model.GoldCause        // what the gold is for; a drop's when empty
 }
 
-// MoveInput moves an item to a slot of its tab.
-type MoveInput struct {
-	Key    string
-	ItemID kernel.ItemID
-	Tab    gamedata.Tab
-	Slot   int
-}
-
-// DiscardInput destroys a whole item or part of a stack.
-type DiscardInput struct {
-	Key      string
-	ItemID   kernel.ItemID
-	Quantity int
-}
-
-// DiscardManyInput destroys whole items or stacks, all or none.
-type DiscardManyInput struct {
-	Key     string
-	ItemIDs []kernel.ItemID
-}
-
-// UseInput takes one of a usable item from its stack; Template is what the caller believes it is.
-type UseInput struct {
-	Key      string
-	ItemID   kernel.ItemID
-	Template string
-}
-
-// EquipInput wears an inventory item.
-type EquipInput struct {
-	Key       string
-	ItemID    kernel.ItemID
-	EquipSlot string // rings only: empty, the first empty slot of the item's kind, else the first
-	Level     int    // the character's live level, class and own stats, which the item's requirements are checked against
-	Class     kernel.Class
-	Stats     gamedata.Stats
-}
-
-// UnequipInput puts a worn item back in the Equip tab.
-type UnequipInput struct {
-	Key       string
-	EquipSlot string
-	ToSlot    *int // nil: the first free slot
-}
-
 // Changes is what a command changed and the inventory's revision after it, 0 when it changed nothing; the repository stores it for idempotent replays.
 type Changes struct {
 	Changed   []model.Slot
@@ -116,15 +71,15 @@ func (in AddInput) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.add/4", values...)
 }
 
-func (in MoveInput) fingerprint(c kernel.CharacterID) []byte {
+func (in MoveRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.move/1", c.String(), in.ItemID.String(), string(in.Tab), strconv.Itoa(in.Slot))
 }
 
-func (in DiscardInput) fingerprint(c kernel.CharacterID) []byte {
+func (in DiscardRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.discard/1", c.String(), in.ItemID.String(), strconv.Itoa(in.Quantity))
 }
 
-func (in DiscardManyInput) fingerprint(c kernel.CharacterID) []byte {
+func (in DiscardManyRequest) fingerprint(c kernel.CharacterID) []byte {
 	values := []string{c.String()}
 	for _, id := range in.ItemIDs {
 		values = append(values, id.String())
@@ -132,16 +87,16 @@ func (in DiscardManyInput) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.discard-many/1", values...)
 }
 
-func (in UseInput) fingerprint(c kernel.CharacterID) []byte {
+func (in UseRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.use/1", c.String(), in.ItemID.String(), in.Template)
 }
 
 // The level, class and own stats stay out: a retry after a level-up or a spend is the same request.
-func (in EquipInput) fingerprint(c kernel.CharacterID) []byte {
+func (in EquipRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.equip/1", c.String(), in.ItemID.String(), in.EquipSlot)
 }
 
-func (in UnequipInput) fingerprint(c kernel.CharacterID) []byte {
+func (in UnequipRequest) fingerprint(c kernel.CharacterID) []byte {
 	to := ""
 	if in.ToSlot != nil {
 		to = strconv.Itoa(*in.ToSlot)
@@ -333,7 +288,7 @@ func (s *inventory) grant(
 	in AddInput,
 ) (Changes, error) {
 	if in.TemplateID == "" {
-		return s.credit(ctx, uow, owner, GoldInput{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
+		return s.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: goldCause(in), CauseID: in.Cause.ID})
 	}
 	return s.add(ctx, uow, owner, tmpl, in.Quantity, in.Stats, in.Cause)
 }
@@ -347,7 +302,7 @@ func takesRoll(tmpl gamedata.Item, stats *progression.ItemStats) bool {
 }
 
 // Move puts an item in a slot of its tab, merging into a matching stack; there is no swap.
-func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveInput) (Changes, error) {
+func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveRequest) (Changes, error) {
 	if in.Slot < 0 || in.Slot >= model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadSlot
 	}
@@ -364,7 +319,7 @@ func (s *inventory) Move(ctx context.Context, actor model.Actor, in MoveInput) (
 	return res, err
 }
 
-func (s *inventory) move(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in MoveInput) (Changes, error) {
+func (s *inventory) move(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in MoveRequest) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
@@ -434,7 +389,7 @@ func (s *inventory) move(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 }
 
 // Discard destroys a whole item or part of a stack.
-func (s *inventory) Discard(ctx context.Context, actor model.Actor, in DiscardInput) (Changes, error) {
+func (s *inventory) Discard(ctx context.Context, actor model.Actor, in DiscardRequest) (Changes, error) {
 	if in.Quantity < 1 {
 		return Changes{}, kernel.ErrBadQuantity
 	}
@@ -455,7 +410,7 @@ func (s *inventory) discard(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in DiscardInput,
+	in DiscardRequest,
 ) (Changes, error) {
 	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner)
 	if err != nil {
@@ -472,7 +427,7 @@ func (s *inventory) discard(
 }
 
 // DiscardMany destroys whole items or stacks in one transaction, all of them or none: a missing, someone else's or worn one refuses the lot. It takes one to a tab's slots, each once.
-func (s *inventory) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyInput) (Changes, error) {
+func (s *inventory) DiscardMany(ctx context.Context, actor model.Actor, in DiscardManyRequest) (Changes, error) {
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -552,7 +507,7 @@ func discardLocked(
 
 // Use takes one of a usable item from its stack, once per key; what it does, such as the HP a potion restores, the caller applies.
 // replayed is true when an earlier call under the key took it, so the caller applies nothing again.
-func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseInput) (res Changes, replayed bool, err error) {
+func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseRequest) (res Changes, replayed bool, err error) {
 	if t, ok := s.content.Item(in.Template); !ok || !t.Usable() {
 		return Changes{}, false, kernel.ErrNotUsable
 	}
@@ -570,7 +525,7 @@ func (s *inventory) Use(ctx context.Context, actor model.Actor, in UseInput) (re
 	return res, replayed, err
 }
 
-func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseInput) (Changes, error) {
+func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in UseRequest) (Changes, error) {
 	it, err := uow.Items().LockOwned(ctx, in.ItemID, owner)
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
@@ -601,7 +556,7 @@ func (s *inventory) use(ctx context.Context, uow UnitOfWork, owner kernel.Charac
 }
 
 // Equip wears an inventory item; a worn item in that slot swaps into the inventory slot the new one left, so a swap works with a full tab.
-func (s *inventory) Equip(ctx context.Context, actor model.Actor, in EquipInput) (Changes, error) {
+func (s *inventory) Equip(ctx context.Context, actor model.Actor, in EquipRequest) (Changes, error) {
 	if in.EquipSlot != "" {
 		if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
 			return Changes{}, kernel.ErrWrongEquipSlot
@@ -624,7 +579,7 @@ func (s *inventory) equip(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in EquipInput,
+	in EquipRequest,
 ) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {
@@ -702,7 +657,7 @@ func (s *inventory) equip(
 }
 
 // Unequip puts a worn item in the Equip tab, in the slot asked for or the first free one.
-func (s *inventory) Unequip(ctx context.Context, actor model.Actor, in UnequipInput) (Changes, error) {
+func (s *inventory) Unequip(ctx context.Context, actor model.Actor, in UnequipRequest) (Changes, error) {
 	if _, ok := s.content.EquipSlot(in.EquipSlot); !ok {
 		return Changes{}, kernel.ErrWrongEquipSlot
 	}
@@ -726,7 +681,7 @@ func (s *inventory) unequip(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
-	in UnequipInput,
+	in UnequipRequest,
 ) (Changes, error) {
 	inv, err := s.lockInventory(ctx, uow, owner)
 	if err != nil {

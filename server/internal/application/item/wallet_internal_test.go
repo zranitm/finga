@@ -38,7 +38,7 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 			if credit {
 				want = slices.Contains(credits, c)
 			}
-			err := GoldInput{Amount: 5, Cause: c}.check(credit)
+			err := GoldRequest{Amount: 5, Cause: c}.check(credit)
 			if want && err != nil || !want && !errors.Is(err, kernel.ErrBadGoldCause) {
 				t.Errorf("cause %q as a credit %v: %v, want accepted %v", c, credit, err, want)
 			}
@@ -53,7 +53,7 @@ func TestGoldTakesOnlyItsDirectionsCauses(t *testing.T) {
 	if err := goldable(AddInput{Gold: 5}); err != nil {
 		t.Errorf("a gold line with no cause, a drop's: %v", err)
 	}
-	if err := (GoldInput{Amount: 0, Cause: model.GoldDrop}).check(true); !errors.Is(err, kernel.ErrBadAmount) {
+	if err := (GoldRequest{Amount: 0, Cause: model.GoldDrop}).check(true); !errors.Is(err, kernel.ErrBadAmount) {
 		t.Errorf("an amount of 0: %v", err)
 	}
 }
@@ -66,7 +66,7 @@ func TestADebitOfNoGoldOrLessIsRefused(t *testing.T) {
 			t.Context(),
 			nil,
 			kernel.NewCharacterID(),
-			GoldInput{Amount: amount, Cause: model.GoldMarket},
+			GoldRequest{Amount: amount, Cause: model.GoldMarket},
 		); !errors.Is(
 			err,
 			kernel.ErrBadAmount,

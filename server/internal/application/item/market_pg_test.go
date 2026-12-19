@@ -78,7 +78,7 @@ func (h *harness) list(a model.Actor, id kernel.ItemID, qty int, price int64) (a
 	return h.svc.List(
 		context.Background(),
 		a,
-		application.ListInput{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price},
+		application.ListRequest{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price},
 	)
 }
 
@@ -92,7 +92,7 @@ func (h *harness) mine(t *testing.T, a model.Actor) []model.Listing {
 }
 
 func (h *harness) buyListing(a model.Actor, id uuid.UUID) (application.Changes, error) {
-	return h.svc.MarketBuy(context.Background(), a, application.MarketBuyInput{Key: uuidv7.NewString(), Listing: id})
+	return h.svc.MarketBuy(context.Background(), a, application.MarketBuyRequest{Key: uuidv7.NewString(), Listing: id})
 }
 
 func (h *harness) heldBy(t *testing.T, a model.Actor, template string) int {
@@ -126,7 +126,7 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 	h := newHarness(t)
 	sword := h.give(t, h.actor, "iron_sword", 1)
 	key := uuidv7.NewString()
-	in := application.ListInput{Key: key, ItemID: sword.ID, Quantity: 1, Price: 500}
+	in := application.ListRequest{Key: key, ItemID: sword.ID, Quantity: 1, Price: 500}
 	first, err := h.svc.List(context.Background(), h.actor, in)
 	if err != nil || len(first.Changed) != 1 || first.Changed[0].Item != nil {
 		t.Fatalf("the listing: %+v, %v", first.Changed, err)
@@ -207,7 +207,7 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	l := h.mine(t, h.actor)[0]
 	h.fund(t, buyer, 1500)
 	key := uuidv7.NewString()
-	in := application.MarketBuyInput{Key: key, Listing: l.ID}
+	in := application.MarketBuyRequest{Key: key, Listing: l.ID}
 	res, err := h.svc.MarketBuy(context.Background(), buyer, in)
 	if err != nil || res.Wallet == nil || res.Wallet.Delta != -1000 || res.Wallet.Balance != 500 {
 		t.Fatalf("the buy: %+v, %v", res.Wallet, err)
@@ -388,7 +388,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	back, err := h.svc.Unlist(
 		context.Background(),
 		h.actor,
-		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
 	)
 	if err != nil || len(back.Changed) != 1 || back.Changed[0].Item == nil || h.heldBy(t, h.actor, "iron_sword") != 1 {
 		t.Fatalf("the unlisting: %+v, %v", back.Changed, err)
@@ -396,7 +396,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	if _, err := h.svc.Unlist(
 		context.Background(),
 		h.actor,
-		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
 	); !errors.Is(
 		err,
 		kernel.ErrListingGone,
@@ -406,7 +406,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	if _, err := h.svc.Unlist(
 		context.Background(),
 		h.other(),
-		application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
 	); !errors.Is(
 		err,
 		kernel.ErrListingGone,
@@ -430,7 +430,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 			if _, err := h.svc.Unlist(
 				context.Background(),
 				h.actor,
-				application.UnlistInput{Key: uuidv7.NewString(), Listing: l.ID},
+				application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -458,7 +458,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 			if _, err := h.svc.Discard(
 				context.Background(),
 				h.actor,
-				application.DiscardInput{Key: uuidv7.NewString(), ItemID: it.ID, Quantity: 1},
+				application.DiscardRequest{Key: uuidv7.NewString(), ItemID: it.ID, Quantity: 1},
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -470,7 +470,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
 		h.actor.Character.String(),
 	)
-	res, err := h.svc.CollectItems(context.Background(), h.actor, application.CollectInput{Key: uuidv7.NewString()})
+	res, err := h.svc.CollectItems(context.Background(), h.actor, application.CollectRequest{Key: uuidv7.NewString()})
 	after := h.count(
 		t,
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
@@ -590,7 +590,7 @@ func TestOneUnknownItemAtCollectDoesNotStopTheRest(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectInput{Key: uuidv7.NewString()}); err != nil {
+	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectRequest{Key: uuidv7.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	if h.locationOf(t, fine.ID) != "inventory" || h.locationOf(t, ghost.ID) != "collect" {
@@ -623,7 +623,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 	if _, err := h.svc.Unlist(
 		ctx,
 		h.actor,
-		application.UnlistInput{Key: uuidv7.NewString(), Listing: cancelID},
+		application.UnlistRequest{Key: uuidv7.NewString(), Listing: cancelID},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -653,7 +653,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 	if res, err := h.svc.CollectItems(
 		ctx,
 		h.actor,
-		application.CollectInput{Key: uuidv7.NewString()},
+		application.CollectRequest{Key: uuidv7.NewString()},
 	); err != nil || len(res.Changed) != 1 ||
 		h.locationOf(t, expiring.ID) != "inventory" {
 		t.Fatalf(
@@ -924,7 +924,7 @@ func TestAWalletsRevisionOnlyGrows(t *testing.T) {
 	made, err := h.svc.Debit(
 		ctx,
 		h.actor,
-		application.GoldInput{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause},
+		application.GoldRequest{Key: uuidv7.NewString(), Amount: 1, Cause: model.GoldShop, CauseID: cause},
 	)
 	if err != nil {
 		t.Fatal(err)

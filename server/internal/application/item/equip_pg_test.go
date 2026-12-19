@@ -29,12 +29,12 @@ func (h *harness) equip(key string, id kernel.ItemID, slot string, level int) (a
 	return h.svc.Equip(
 		context.Background(),
 		h.actor,
-		application.EquipInput{Key: key, ItemID: id, EquipSlot: slot, Level: level, Class: kernel.Class("warrior")},
+		application.EquipRequest{Key: key, ItemID: id, EquipSlot: slot, Level: level, Class: kernel.Class("warrior")},
 	)
 }
 
 func (h *harness) unequip(key, slot string, to *int) (application.Changes, error) {
-	return h.svc.Unequip(context.Background(), h.actor, application.UnequipInput{Key: key, EquipSlot: slot, ToSlot: to})
+	return h.svc.Unequip(context.Background(), h.actor, application.UnequipRequest{Key: key, EquipSlot: slot, ToSlot: to})
 }
 
 // held is the harness's item id as the inventory now reads it.
@@ -155,67 +155,67 @@ func TestEquip(t *testing.T) {
 		tests := []struct {
 			name string
 			who  model.Actor
-			in   application.EquipInput
+			in   application.EquipRequest
 			want error
 		}{
 			{
 				"someone else's item",
 				other,
-				application.EquipInput{ItemID: hat.ID, Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: hat.ID, Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrItemNotFound,
 			},
 			{
 				"an item that doesn't exist",
 				h.actor,
-				application.EquipInput{ItemID: kernel.NewItemID(), Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: kernel.NewItemID(), Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrItemNotFound,
 			},
 			{
 				"a potion",
 				h.actor,
-				application.EquipInput{ItemID: potion.ID, Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: potion.ID, Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrNotEquipment,
 			},
 			{
 				"a hat in the weapon slot",
 				h.actor,
-				application.EquipInput{ItemID: hat.ID, EquipSlot: "weapon", Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: hat.ID, EquipSlot: "weapon", Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrWrongEquipSlot,
 			},
 			{
 				"a slot the game data doesn't have",
 				h.actor,
-				application.EquipInput{ItemID: hat.ID, EquipSlot: "boots", Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: hat.ID, EquipSlot: "boots", Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrWrongEquipSlot,
 			},
 			{
 				"below the item's level",
 				h.actor,
-				application.EquipInput{ItemID: vest.ID, Level: 4, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: vest.ID, Level: 4, Class: kernel.Class("warrior")},
 				kernel.ErrLevelTooLow,
 			},
 			{
 				"another class's item",
 				h.actor,
-				application.EquipInput{ItemID: bow.ID, Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: bow.ID, Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrWrongClass,
 			},
 			{
 				"a class's weapon, for a Beginner",
 				h.actor,
-				application.EquipInput{ItemID: bow.ID, Level: 1, Class: "beginner"},
+				application.EquipRequest{ItemID: bow.ID, Level: 1, Class: "beginner"},
 				kernel.ErrWrongClass,
 			},
 			{
 				"a class the game data doesn't have",
 				h.actor,
-				application.EquipInput{ItemID: hat.ID, Level: 1, Class: "paladin"},
+				application.EquipRequest{ItemID: hat.ID, Level: 1, Class: "paladin"},
 				kernel.ErrUnknownClass,
 			},
 			{
 				"an item already worn",
 				h.actor,
-				application.EquipInput{ItemID: second.ID, Level: 1, Class: kernel.Class("warrior")},
+				application.EquipRequest{ItemID: second.ID, Level: 1, Class: kernel.Class("warrior")},
 				kernel.ErrItemWorn,
 			},
 		}
@@ -250,7 +250,7 @@ func TestEquip(t *testing.T) {
 			_, err := svc.Equip(
 				ctx,
 				h.actor,
-				application.EquipInput{
+				application.EquipRequest{
 					Key:    uuidv7.NewString(),
 					ItemID: vest.ID,
 					Level:  5,
@@ -373,7 +373,7 @@ func TestAWornItemCannotBeMovedOrDiscarded(t *testing.T) {
 	if _, err := h.svc.Move(
 		ctx,
 		h.actor,
-		application.MoveInput{Key: "m", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3},
+		application.MoveRequest{Key: "m", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3},
 	); !errors.Is(
 		err,
 		kernel.ErrItemWorn,
@@ -383,7 +383,7 @@ func TestAWornItemCannotBeMovedOrDiscarded(t *testing.T) {
 	if _, err := h.svc.Discard(
 		ctx,
 		h.actor,
-		application.DiscardInput{Key: "d", ItemID: sword.ID, Quantity: 1},
+		application.DiscardRequest{Key: "d", ItemID: sword.ID, Quantity: 1},
 	); !errors.Is(
 		err,
 		kernel.ErrItemWorn,
@@ -472,7 +472,7 @@ func TestAFullEquipTab(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "d", ItemID: tab[3].ID, Quantity: 1},
+			application.DiscardRequest{Key: "d", ItemID: tab[3].ID, Quantity: 1},
 		); err != nil {
 			t.Fatal(err)
 		}

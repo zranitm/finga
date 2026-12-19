@@ -14,12 +14,12 @@ import (
 	"finga/pkg/uuidv7"
 )
 
-func (h *harness) gold(key string, amount int64, cause model.GoldCause) application.GoldInput {
-	return application.GoldInput{Key: key, Amount: amount, Cause: cause, CauseID: uuidv7.New()}
+func (h *harness) gold(key string, amount int64, cause model.GoldCause) application.GoldRequest {
+	return application.GoldRequest{Key: key, Amount: amount, Cause: cause, CauseID: uuidv7.New()}
 }
 
 // credit puts gold in the wallet as a gold line of a batch does, and answers that line's outcome.
-func (h *harness) credit(t *testing.T, in application.GoldInput) application.DropOutcome {
+func (h *harness) credit(t *testing.T, in application.GoldRequest) application.DropOutcome {
 	t.Helper()
 	b, err := h.svc.AddMany(
 		context.Background(),

@@ -16,6 +16,7 @@ type cases struct {
 	*trade
 	*forge
 	*wardrobe
+	*upkeep
 }
 
 // Dice is the module's random source: a whole number from 0 up to n, not including it.
@@ -62,5 +63,6 @@ func newCases(deps casesDeps) *cases {
 			dice:      deps.Dice,
 		},
 		wardrobe: wd,
+		upkeep:   &upkeep{store: deps.Store},
 	}
 }

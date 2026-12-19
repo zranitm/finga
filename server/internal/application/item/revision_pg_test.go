@@ -37,7 +37,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	moved, err := h.svc.Move(
 		ctx,
 		h.actor,
-		application.MoveInput{Key: "r-move", ItemID: potion, Tab: gamedata.Use, Slot: 5},
+		application.MoveRequest{Key: "r-move", ItemID: potion, Tab: gamedata.Use, Slot: 5},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	discarded, err := h.svc.Discard(
 		ctx,
 		h.actor,
-		application.DiscardInput{Key: "r-discard", ItemID: potion, Quantity: 1},
+		application.DiscardRequest{Key: "r-discard", ItemID: potion, Quantity: 1},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		same, err := h.svc.Move(
 			ctx,
 			h.actor,
-			application.MoveInput{Key: "r-stay", ItemID: potion, Tab: gamedata.Use, Slot: 5},
+			application.MoveRequest{Key: "r-stay", ItemID: potion, Tab: gamedata.Use, Slot: 5},
 		)
 		if err != nil || len(same.Changed) != 0 || same.Revision != 0 || h.revision(t) != 3 {
 			t.Fatalf(
@@ -89,7 +89,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardInput{Key: "r-too-many", ItemID: potion, Quantity: 1000},
+			application.DiscardRequest{Key: "r-too-many", ItemID: potion, Quantity: 1000},
 		); !errors.Is(err, kernel.ErrBadQuantity) ||
 			h.revision(t) != 3 {
 			t.Fatalf("discard of too many: %v, inventory at %d; want ErrBadQuantity and still 3", err, h.revision(t))
@@ -156,7 +156,7 @@ func TestRacingChangesTakeRevisionsInTheirOrder(t *testing.T) {
 			results[n+i], errs[n+i] = h.svc.Discard(
 				ctx,
 				h.actor,
-				application.DiscardInput{Key: uuidv7.NewString(), ItemID: gel, Quantity: 1},
+				application.DiscardRequest{Key: uuidv7.NewString(), ItemID: gel, Quantity: 1},
 			)
 		})
 	}
