@@ -14,7 +14,7 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/dependencies"
 	"finga/internal/handler/protocol"
-	"finga/pkg/runner/runnertest"
+	"finga/internal/process/processtest"
 	"finga/pkg/wsconn"
 	"finga/test/e2etest"
 )
@@ -292,7 +292,7 @@ func TestAcceptance(t *testing.T) {
 		t.Parallel()
 		s := newStack(t)
 		for _, path := range []string{"/healthz", "/readyz", "/metrics"} {
-			if status, _ := runnertest.Get(t, s.Ops+path); status != http.StatusOK {
+			if status, _ := processtest.Get(t, s.Ops+path); status != http.StatusOK {
 				t.Errorf("ops %s: status %d", path, status)
 			}
 			s.MustStatus(s.Call("GET", path, "", nil), http.StatusNotFound)

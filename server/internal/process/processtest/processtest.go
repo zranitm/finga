@@ -1,5 +1,5 @@
-// Package runnertest runs a process in a test as its binary runs, on ports the kernel picks and its log reports.
-package runnertest
+// Package processtest runs a process in a test as its binary runs, on ports the kernel picks and its log reports.
+package processtest
 
 import (
 	"context"
@@ -60,7 +60,7 @@ func (l *Log) bound(names []string) (map[string]string, <-chan struct{}) {
 
 type listening struct{ log *Log }
 
-// Enabled takes every level: the runner logs "listening" at info.
+// Enabled takes every level: the process logs "listening" at info.
 func (listening) Enabled(context.Context, slog.Level) bool { return true }
 
 // Handle keeps a "listening" record's address under its listener's name.

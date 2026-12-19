@@ -3,7 +3,6 @@ package jobs
 import (
 	"finga/internal/players"
 	"finga/internal/process"
-	"finga/pkg/runner"
 )
 
 // addTransport adds the players' streams, which follow every module's deliveries to the connections, and their drain.
@@ -13,7 +12,7 @@ func addTransport(p *process.Process, s *players.Streams) error {
 	if err != nil {
 		return err
 	}
-	p.Task(module, rec, "streams", s.Run, runner.Restartable)
+	p.Task(module, rec, "streams", s.Run, process.Restartable)
 	p.OnDrain(s.Drain)
 	return nil
 }

@@ -16,8 +16,8 @@
 - **A module's internals stay private.** Another module reaches it only through its facade, and the rule tests enforce it.
 - **The tick never waits on the database, and the read loop never blocks.** The `itemcalls` pool and its batching, world's party copy, and the transport's per-player command queue keep it so.
 - **A bug in one module doesn't take the game down.** A panic is recovered where the work came in (a request, a command, a task, a job, a stream message), counted and logged with its stack, and fails that piece of work, not the game.
-- **Every goroutine runs under `pkg/runner` or `panics.Recorder.Go`, or recovers its own panic,** so no panic goes unrecovered. A rule test enforces it over every package the binaries link:
-  - the `go` keyword appears only in `pkg/panics` and `pkg/runner`;
+- **Every goroutine runs under `internal/process` or `panics.Recorder.Go`, or recovers its own panic,** so no panic goes unrecovered. A rule test enforces it over every package the binaries link:
+  - the `go` keyword appears only in `pkg/panics` and `internal/process`;
   - every other call that starts a goroutine (`errgroup`'s and a `WaitGroup`'s `Go`, `context.AfterFunc`, `time.AfterFunc`) is a reviewed site, listed by function in the test. A new one has to be looked at before it joins the list.
 - **Streams keep their rules:** bounded queues, a publisher that never blocks, and a full subscriber closed, then resubscribed and resynced.
 - **What players see is the client protocol:** REST, `/ws`, and every error code, whatever the modules do inside.
@@ -41,7 +41,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 ### The facade
 
-- **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, observer and tracer where it has them (the world takes its observer, the one interface its maps, loot and saves report to, and the wiring builds it on the process's registry), then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/process` or `pkg/runner`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Run`, `FollowParties` and `FollowResults`).
+- **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, observer and tracer where it has them (the world takes its observer, the one interface its maps, loot and saves report to, and the wiring builds it on the process's registry), then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/process`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Run`, `FollowParties` and `FollowResults`).
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
@@ -66,7 +66,7 @@ The facade methods are plain methods; what a call to a module costs and how it e
 - **Spans:** each `/api` request and each WebSocket command but the hot actions (an input, an attack, an enter-portal) starts a trace of its own (`HTTP <method> <route>`, `ws.<Command>`; `transport.EntryPoint` is the one check the sampler asks); database queries and connection acquires are spans under it (`pkg/dbx/dbxotel`, over otelpgx). A query with no kept trace above it starts none.
 - **Metrics:** `finga_http_requests_total{route,code}` and `finga_http_request_duration_seconds{route}` per REST route pattern, and `finga_ws_commands_total{command,code}` and `finga_ws_command_duration_seconds{command}` per command. The code is `OK`, the refusal's name or `INTERNAL`.
 - **Operation:** the route or command names the context the module's calls run under, which the database's transaction metrics (`finga_db_tx_duration_seconds{module,operation}`) are labelled with.
-- **Panics:** the request middleware, the WebSocket chain, the runner's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.
+- **Panics:** the request middleware, the WebSocket chain, the process's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.
 - **Deadlines:** the caller's context carries the deadline.
 
 ### Adapters
@@ -110,6 +110,7 @@ What the server tells a player is an event the application raises, where the flo
   - the Go and process collectors once;
   - one tracer provider (`service.name` is `finga`), with `otel.SetErrorHandler` called once;
   - one logger, each module's carrying `module`.
+  - the running itself: `Run` binds every listener or none, serves, supervises the tasks (a restartable one restarts with backoff and is counted, a vital failure or a panic stops the process) and, on a stop, drops readiness, runs the drain steps, stops the listeners, then the tasks; the ops listener serves `/healthz`, `/readyz` and `/metrics`.
 - **Listeners:**
   - public HTTP (REST and `/ws`) on 8080;
   - ops (health, readiness and `/metrics`) on 9100;
@@ -132,7 +133,7 @@ A second signal kills at once. The whole drain runs within `shutdown_grace`.
 
 ### When a goroutine fails
 
-The runner decides what a failure does, by what the goroutine owns:
+The process decides what a failure does, by what the goroutine owns:
 
 - **A call** (a facade method): recovered and returned as `kernel.ErrInternal` (section 3).
 - **A connection or a request:**
@@ -146,14 +147,14 @@ The runner decides what a failure does, by what the goroutine owns:
     - social's sweeps and retention;
     - the account's stream pumps;
     - world's party copy.
-  - The runner restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `pkg/runner/runner.go`).
+  - The process restarts it with backoff, 100 ms to 5 s (`restartFirst` and `restartMax` in `internal/process/run.go`).
   - It counts `finga_task_restarts_total{module,task}` and logs the panic with its stack.
   - Streams resync through `OnBreak`, as after any break.
 - **A vital task,** one that owns live game state: world's map tick loops, its persistence loop, and its `itemcalls` workers, which hold players' pending items.
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`p.Task(module, rec, name, run, runner.Restartable)` or `runner.Vital`). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/transport.go`.
+- **Each task says which it is** when it's registered (`p.Task(module, rec, name, run, process.Restartable)` or `process.Vital`). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/transport.go`.
 
 ## 5. Config
 
@@ -235,7 +236,7 @@ social: {...}
 | The process crashes | Every player is disconnected and reconnects; world restarts from its last checkpoints | The client already reconnects after a restart; checkpoints are frequent |
 | A deploy | Every player gets `Kicked{server_restart}`, then reconnects | The drain kicks players before world flushes |
 | Postgres is down | Logins and item writes fail; the world keeps ticking and retries its saves | The tick never waits on the database |
-| A restartable task panics | It restarts within 5 s; a stream it fed resyncs | The runner restarts it with backoff and counts it |
+| A restartable task panics | It restarts within 5 s; a stream it fed resyncs | The process restarts it with backoff and counts it |
 | A vital task panics: a map's tick, world's persistence, or an `itemcalls` worker | Every player is kicked with `server_restart` and reconnects to a fresh process | The process drains, flushing what it can, and exits; Compose restarts it from checkpoints |
 | A connection's goroutine panics | That player's socket closes and they reconnect | It's recovered per connection; nobody else notices |
 

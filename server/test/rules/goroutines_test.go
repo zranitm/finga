@@ -1,4 +1,4 @@
-// No goroutine the game starts lets a panic end the process: go is for pkg/panics and pkg/runner, and every other way to start one is a reviewed site.
+// No goroutine the game starts lets a panic end the process: go is for pkg/panics and internal/process, and every other way to start one is a reviewed site.
 
 package rules_test
 
@@ -117,7 +117,7 @@ func TestTheCheckFindsEveryGoroutineABinaryStarts(t *testing.T) {
 	}
 }
 
-// reviewedGoroutines are the places in the game's binaries, outside pkg/panics and pkg/runner, that start goroutines, by how many; each recovers its panics on that goroutine.
+// reviewedGoroutines are the places in the game's binaries, outside pkg/panics and internal/process, that start goroutines, by how many; each recovers its panics on that goroutine.
 var reviewedGoroutines = map[string]int{
 	"finga/cmd/finga.untilSignalled":                              1, // AfterFunc: stop and cancel, which cannot panic, before any recorder exists
 	"finga/pkg/wsconn.(*conn).run":                                4, // the reader, the writer and the pinger under guard, and the goodbye timer under the recorder
@@ -146,7 +146,7 @@ func TestEveryGoroutineRecoversItsPanics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := goroutineSites(built(pkgs), binaries, []string{"finga/pkg/panics", "finga/pkg/runner"})
+	got := goroutineSites(built(pkgs), binaries, []string{"finga/pkg/panics", "finga/internal/process"})
 	for _, name := range slices.Sorted(maps.Keys(got)) {
 		if want, ok := reviewedGoroutines[name]; !ok || got[name] != want {
 			t.Errorf(

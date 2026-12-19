@@ -1,4 +1,4 @@
-// Package process is the one process the game runs in: what the modules add to it (their tasks, trace roots, listeners, drain steps and things to release), what they take of it (a logger, a panic recorder, the metrics registry, the tracer provider), and what runs them.
+// Package process is the one process the game runs in: what the modules add to it (their tasks, trace roots, listeners, drain steps and things to release), what they take of it (a logger, a panic recorder, the metrics registry, the tracer provider), and what runs them: shutdown drops readiness, runs the drain steps, stops the listeners, then the tasks. Every goroutine the game starts runs here or under a panics.Recorder, so no panic goes unrecovered.
 package process
 
 import (
@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"sync/atomic"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
@@ -15,7 +16,6 @@ import (
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
-	"finga/pkg/runner"
 )
 
 // Service is the process, as its own logs and its traces name it.
@@ -29,9 +29,11 @@ type Process struct {
 	traces    trace.TracerProvider // mints every span's IDs and exports the sampled ones; Close flushes it
 	recorders map[string]*panics.Recorder
 	restarts  *metrics.TaskRestarts
-	tasks     []runner.Task
+	tasks     []Task
 	roots     []func(name string) bool
-	listeners []runner.Listener // the ones AddListener adds, handed to the runner at Run
+	listeners []Listener       // the ones AddListener adds
+	panics    *panics.Recorder // records the panic of a task that names no recorder of its own
+	ready     atomic.Bool
 	drains    []func(ctx context.Context)
 	closers   []func()
 }
@@ -45,7 +47,14 @@ func New(cfg config.Config, log *slog.Logger, registry *prometheus.Registry, ver
 	if err != nil {
 		return nil, err
 	}
-	p := &Process{cfg: cfg, log: log, registry: registry, recorders: map[string]*panics.Recorder{}, restarts: restarts}
+	p := &Process{
+		cfg:       cfg,
+		log:       log,
+		registry:  registry,
+		recorders: map[string]*panics.Recorder{},
+		restarts:  restarts,
+		panics:    panics.NewRecorder(log, nil),
+	}
 	traces, err := tracing.New(
 		context.Background(),
 		cfg.Tracing,
@@ -92,12 +101,12 @@ func (p *Process) Task(
 	rec *panics.Recorder,
 	name string,
 	run func(ctx context.Context) error,
-	kind runner.Kind,
+	kind Kind,
 ) {
-	if kind == runner.Restartable {
+	if kind == Restartable {
 		p.restarts.Init(module, name)
 	}
-	p.tasks = append(p.tasks, runner.Task{Name: name, Module: module, Kind: kind, Run: run, Panics: rec})
+	p.tasks = append(p.tasks, Task{Name: name, Module: module, Kind: kind, Run: run, Panics: rec})
 }
 
 // TraceRoots adds a module's entry points: a root span whose name roots reports starts a sampled trace.
@@ -107,9 +116,9 @@ func (p *Process) isRoot(name string) bool {
 	return slices.ContainsFunc(p.roots, func(root func(name string) bool) bool { return root(name) })
 }
 
-// AddListener adds a listener that serves handler over HTTP; Run hands them to the runner.
+// AddListener adds a listener that serves handler over HTTP; Run serves them.
 func (p *Process) AddListener(name, addr string, handler http.Handler) {
-	p.listeners = append(p.listeners, runner.Listener{Name: name, Addr: addr, Server: runner.HTTP(handler)})
+	p.listeners = append(p.listeners, Listener{Name: name, Addr: addr, Server: HTTP(handler)})
 }
 
 // OnDrain adds a step that runs once readiness drops, before the listeners stop.
@@ -122,28 +131,5 @@ func (p *Process) OnClose(f func()) { p.closers = append(p.closers, f) }
 func (p *Process) Close() {
 	for _, closer := range slices.Backward(p.closers) {
 		closer()
-	}
-}
-
-// Run serves until ctx ends, then shuts down gracefully.
-func (p *Process) Run(ctx context.Context) error {
-	return runner.New(
-		runner.Options{
-			Logger:        p.log,
-			ShutdownGrace: p.cfg.ShutdownGrace,
-			Drain:         p.drain,
-			Restarts:      p.restarts,
-			OpsAddr:       p.cfg.Ops.Addr,
-			Metrics:       metrics.Handler(p.registry),
-		},
-		p.listeners,
-		p.tasks,
-	).Run(ctx)
-}
-
-// drain runs the modules' steps, in the order they were added.
-func (p *Process) drain(ctx context.Context) {
-	for _, d := range p.drains {
-		d(ctx)
 	}
 }
