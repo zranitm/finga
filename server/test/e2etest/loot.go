@@ -73,7 +73,6 @@ type Ticked[T any] struct {
 // NewLooter follows p from the Snapshot it joined to.
 func NewLooter(p *Player, snap *clientv1.Snapshot) *Looter {
 	l := &Looter{Player: p}
-	p.reader = l.Await
 	l.enter(snap)
 	return l
 }
@@ -183,6 +182,12 @@ func (l *Looter) Expect(msgType string) wsconn.Message {
 		l.t.Fatalf("no %s within 15 s", msgType)
 	}
 	return got
+}
+
+// Gather is Player's, observing every message read on the way, as the looter's Await does.
+func (l *Looter) Gather(types ...string) map[string]wsconn.Message {
+	l.t.Helper()
+	return gather(l.t, l.Await, types)
 }
 
 // Until reads until pick finds (and consumes) what it wants, asking after every message; it gives up once d of the world's ticks pass, or when no frame comes for Stalled.

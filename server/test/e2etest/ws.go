@@ -24,16 +24,15 @@ type Player struct {
 	held  []wsconn.Message // read past by hello, for the next read
 	// seq is the last Seq sent: inputs and actions on one connection count up together, as the world drops an input no newer than the last it applied.
 	Seq         uint32
-	attackTicks uint64                                              // the basic attack's length in the world's ticks, from the Welcome
-	TickHz      uint32                                              // the world's ticks a second, from the Welcome
-	tick        uint64                                              // the newest frame read, Delta or Snapshot, in its map's ticks
-	elapsed     uint64                                              // the world's ticks the frames read have stepped through, across maps
-	moved       bool                                                // a MapChange was read: the next frame is on the new map's clock
-	Joined      uint64                                              // the tick of the Snapshot it joined to, in its map's ticks
-	MapID       string                                              // the map it's on, from the Welcome and each MapChange read
-	stack       *Stack                                              // whose game data a walk paths on
-	bad         atomic.Pointer[error]                               // the first frame the server sent that wouldn't decode
-	reader      func(time.Duration, func(wsconn.Message) bool) bool // a looter's Await, which Gather reads through to observe each message; nil: the player's own
+	attackTicks uint64                // the basic attack's length in the world's ticks, from the Welcome
+	TickHz      uint32                // the world's ticks a second, from the Welcome
+	tick        uint64                // the newest frame read, Delta or Snapshot, in its map's ticks
+	elapsed     uint64                // the world's ticks the frames read have stepped through, across maps
+	moved       bool                  // a MapChange was read: the next frame is on the new map's clock
+	Joined      uint64                // the tick of the Snapshot it joined to, in its map's ticks
+	MapID       string                // the map it's on, from the Welcome and each MapChange read
+	stack       *Stack                // whose game data a walk paths on
+	bad         atomic.Pointer[error] // the first frame the server sent that wouldn't decode
 }
 
 // NextSeq numbers the next input or action this connection sends.
@@ -243,13 +242,19 @@ func (p *Player) Expect(msgType string) wsconn.Message {
 	return got
 }
 
-// Gather waits for one message of each type, in any order, for up to 15 s of the world's ticks, and passes over the rest: a command's Response and the push its change makes come from different goroutines and race. A looter's reads observe every message, as its own Await does.
+// Gather waits for one message of each type, in any order, for up to 15 s of the world's ticks, and passes over the rest: a command's Response and the push its change makes come from different goroutines and race.
 func (p *Player) Gather(types ...string) map[string]wsconn.Message {
 	p.t.Helper()
-	await := p.Await
-	if p.reader != nil {
-		await = p.reader
-	}
+	return gather(p.t, p.Await, types)
+}
+
+// gather is Gather over the await of whoever reads: a looter's, which observes each message, or a player's.
+func gather(
+	t *testing.T,
+	await func(time.Duration, func(wsconn.Message) bool) bool,
+	types []string,
+) map[string]wsconn.Message {
+	t.Helper()
 	got := map[string]wsconn.Message{}
 	await(15*time.Second, func(m wsconn.Message) bool {
 		if _, seen := got[m.Type]; !seen && slices.Contains(types, m.Type) {
@@ -258,7 +263,7 @@ func (p *Player) Gather(types ...string) map[string]wsconn.Message {
 		return len(got) == len(types)
 	})
 	if len(got) != len(types) {
-		p.t.Fatalf("got %d of %v within 15 s", len(got), types)
+		t.Fatalf("got %d of %v within 15 s", len(got), types)
 	}
 	return got
 }
