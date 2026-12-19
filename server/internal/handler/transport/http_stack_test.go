@@ -124,13 +124,13 @@ func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness 
 	e := transport.NewEngine()
 	log := slog.New(slog.NewJSONHandler(h.logs, nil))
 	mountREST(transport.RESTOptions{
-		Sessions:    h.accounts,
-		Logger:      log,
-		CORSOrigins: origins,
-		Panics:      panics.NewRecorder(log, nil),
-		Traces:      restTraceProvider,
-		Limit:       limit,
-		Requests:    h.requests,
+		Sessions: h.accounts,
+		Logger:   log,
+		Origins:  origins,
+		Panics:   panics.NewRecorder(log, nil),
+		Traces:   restTraceProvider,
+		Limit:    limit,
+		Metrics:  h.requests,
 	}, restModules{Accounts: h.accounts, Characters: h.characters, Wardrobes: h.items, Arena: h.arena})(e)
 	h.handler = e
 	return h
