@@ -1,26 +1,29 @@
 package transport
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"math"
+	"strings"
+	"sync"
 
 	"golang.org/x/time/rate"
 
-	"finga/pkg/wsrouter"
+	"finga/pkg/wsconn"
 )
 
-// Step is one step of a message's chain: a middleware, or its end.
-type Step = wsrouter.HandlerFunc[*Inbox]
-
-// Context is a message on its way through its chain.
-type Context = wsrouter.Context[*Inbox]
+// Context is a message on its way: who sent it, what it says, and the context its handler's calls run under.
+type Context struct {
+	Session *Inbox
+	Message wsconn.Message
+	// Ctx is Background until the chain runs: then the connection's, with the command's operation, trace and time.
+	Ctx context.Context
+}
 
 // Limit names the token bucket each connection keeps per group: the messages of a group share it. How fast it fills is
 // configuration, ws.limits, by the group's name.
-type Limit struct {
-	group    string
-	answered bool // a refusal is answered even to a message with no request ID, as RespondOnError answers a failure
-}
+type Limit struct{ group string }
 
 // The limit groups, per connection; ws.limits in config.yaml holds each one's numbers and says why.
 var (
@@ -32,7 +35,7 @@ var (
 	LimitChannels  = Limit{group: "channels"}
 	LimitBosses    = Limit{group: "bosses"}
 	LimitPing      = Limit{group: "ping"}
-	LimitChat      = Limit{group: "chat", answered: true}
+	LimitChat      = Limit{group: "chat"}
 	LimitInventory = Limit{group: "inventory"}
 	LimitPotion    = Limit{group: "potion"}
 	LimitParty     = Limit{group: "party"}
@@ -76,34 +79,97 @@ func (r Rates) at(hz int) (rate.Limit, int) {
 // Routes registers a module's client messages on a Receiver, each by Handle; a module's handler returns its own.
 type Routes func(*Receiver)
 
-// Handle routes the message type msgType to fn through the chain p says; a second route for a type, and a route whose
-// policy is the zero value or is missing what its lane needs, are recorded as errors, which NewReceiver returns.
-func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (any, error), p Policy) {
-	if h.names[msgType] {
-		h.errs = append(h.errs, fmt.Errorf("transport: a second route for the message %s", msgType))
-		return
-	}
-	h.names[msgType] = true
-	chain, err := h.chain(p)
-	if err != nil {
-		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s: %w", msgType, err))
-		return
-	}
-	if p.sampling == Sampled {
-		h.opts.Entries.add(msgType)
-	}
-	h.router.Handle(msgType, fn, chain...)
+// Queue is where a message waits for its turn: commands and actions each run in order on a goroutine of their own, so a command waiting on a module never holds an action.
+type Queue int
+
+// The queues; the zero value is none, so a route that names none is refused.
+const (
+	Commands Queue = iota + 1
+	Actions
+)
+
+// Route is what a message's route says of how it is run: its queue, its limit group, and whether its traces are kept
+// (each command that answers after calls across modules keeps them; the rest only queue work).
+type Route struct {
+	Queue  Queue
+	Limit  Limit
+	Traces bool
 }
 
-// build makes the router: Hello first, then Ping, which the transport answers itself, then each module's routes.
-func (h *Receiver) build(routes []Routes) {
-	r := wsrouter.New(h.helloFirst)
-	r.Recover(h.panicked)
-	// Unrouted messages are refused in order, behind the commands queued before them.
-	r.NoRoute(h.Queued, h.Joined, h.notImplemented)
-	h.router = r
-	h.Handle("Ping", h.ping, Direct(LimitPing))
-	for _, add := range routes {
-		add(h)
+// route is a registered message: its Route and the call of its typed handler.
+type route struct {
+	Route
+	call func(*Context) (any, error)
+}
+
+// The messages the transport itself takes: Hello opens a connection, and Ping is answered by the read loop.
+const (
+	helloType = "Hello"
+	pingType  = "Ping"
+)
+
+// Handle routes the message type msgType to fn as r says; a second route for a type, Ping, which the read loop answers,
+// and a route with no queue or, but for Hello, no limit are recorded as errors, which NewReceiver returns.
+func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (any, error), r Route) {
+	switch {
+	case msgType == pingType:
+		h.errs = append(h.errs, errors.New("transport: the read loop answers Ping itself, so it takes no route"))
+		return
+	case h.routes[msgType].call != nil:
+		h.errs = append(h.errs, fmt.Errorf("transport: a second route for the message %s", msgType))
+		return
+	case r.Queue != Commands && r.Queue != Actions:
+		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s names no queue", msgType))
+		return
+	case r.Limit == (Limit{}) && msgType != helloType:
+		h.errs = append(h.errs, fmt.Errorf("transport: the route for %s names no limit", msgType))
+		return
 	}
+	if r.Limit != (Limit{}) {
+		h.needRates(r.Limit)
+	}
+	if r.Traces {
+		h.opts.Entries.add(msgType)
+	}
+	h.routes[msgType] = route{r, func(c *Context) (any, error) {
+		in, ok := c.Message.Data.(T)
+		if !ok {
+			var want T
+			return nil, fmt.Errorf("transport: %s carries %T, want %T", msgType, c.Message.Data, want)
+		}
+		return fn(c, in)
+	}}
+}
+
+// Entries are the commands whose traces are kept, as the routes name them; the tracer asks it which root spans start
+// one.
+type Entries struct {
+	mu    sync.RWMutex
+	names map[string]bool
+}
+
+// NewEntries is an empty set, which the receiver fills as its routes register.
+func NewEntries() *Entries { return &Entries{names: map[string]bool{}} }
+
+func (e *Entries) add(command string) {
+	if e == nil {
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.names[command] = true
+}
+
+// spanPrefix starts the name of a command's span: ws.Hello.
+const spanPrefix = "ws."
+
+// Point reports whether a root span of this name starts a trace that is kept.
+func (e *Entries) Point(span string) bool {
+	command, ok := strings.CutPrefix(span, spanPrefix)
+	if !ok {
+		return false
+	}
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.names[command]
 }

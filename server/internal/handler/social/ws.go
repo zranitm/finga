@@ -35,37 +35,36 @@ type ws struct {
 func WSRoutes(s Social, chat Chat) transport.Routes {
 	h := &ws{social: s, chat: chat}
 	return func(r *transport.Receiver) {
-		command := transport.Command
 		r.Handle(
 			"PartyInvite",
 			h.partyInvite,
-			command(transport.LimitParty, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Traces: true},
 		)
 		r.Handle(
 			"PartyRespond",
 			h.partyRespond,
-			command(transport.LimitParty, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Traces: true},
 		)
 		r.Handle(
 			"PartyLeave",
 			h.partyLeave,
-			command(transport.LimitParty, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Traces: true},
 		)
 		r.Handle(
 			"PartyKick",
 			h.partyKick,
-			command(transport.LimitParty, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Traces: true},
 		)
 		r.Handle(
 			"PartyPromote",
 			h.partyPromote,
-			command(transport.LimitParty, transport.Responds, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitParty, Traces: true},
 		)
 		// The social module answers chat_rate_limited itself; the transport's limit, above its bucket, only bounds a flood before it fills the queue and the trace store.
 		r.Handle(
 			"ChatSend",
 			h.chatSend,
-			command(transport.LimitChat, transport.RespondsOnError, transport.Sampled),
+			transport.Route{Queue: transport.Commands, Limit: transport.LimitChat, Traces: true},
 		)
 	}
 }

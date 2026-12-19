@@ -14,15 +14,16 @@ import (
 func newServer(gw *players.Commands, m deps, opts transport.ServerOptions) *transport.Server {
 	opts.Entries = entries
 	opts.Errors = shared()
-	srv, err := transport.NewServer(
-		gw,
-		opts,
+	routes := []transport.Routes{
 		haccount.WSRoutes(gw),
 		hitem.WSRoutes(m.Items, m.World),
-		hpvp.WSRoutes(m.Pvp),
 		hsocial.WSRoutes(m.Social, gw),
 		hworld.WSRoutes(m.World, shared()),
-	)
+	}
+	if !m.WithoutPvpRoutes {
+		routes = append(routes, hpvp.WSRoutes(m.Pvp))
+	}
+	srv, err := transport.NewServer(gw, opts, routes...)
 	if err != nil {
 		panic(err)
 	}

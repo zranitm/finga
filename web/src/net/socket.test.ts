@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonCodec } from '@/protocol/codec';
 import { ERR } from '@/protocol/errors';
-import { ChatChannel, KickReason, WelcomeSchema } from '@/protocol/messages';
+import { KickReason, WelcomeSchema } from '@/protocol/messages';
 import type { Data } from '@/protocol/messages';
 import type { Input } from '@/sim/input';
 import { FakeWebSocket } from '@/testing/fake-socket';
@@ -285,7 +285,7 @@ describe('GameSocket', () => {
       const socket = newSocket();
       expect(socket.sendInput(noInput, 1, 0)).toBe(false);
       expect(socket.sendAction('attack', { aim: 0 })).toBe(false);
-      expect(socket.send('chatSend', { channel: ChatChannel.MAP, text: 'hi' })).toBe(false);
+      expect(socket.send('ping', { clientTime: 1n })).toBe(false);
     });
   });
 

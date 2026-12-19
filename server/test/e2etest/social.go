@@ -1,6 +1,7 @@
 package e2etest
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -50,16 +51,24 @@ func (l *Looter) Command(t *testing.T, req string, d proto.Message) *clientv1.Re
 	return Take(t, l, "Response "+req, &l.Responses, 5*time.Second, func(r Reply) bool { return r.Req == req }).R
 }
 
-// Response waits for a Response without a request ID (a refused chat line).
+// Response waits for the Response to the last line said, as a refused one answers it.
 func (l *Looter) Response(t *testing.T) *clientv1.Response {
 	t.Helper()
-	return Take(t, l, "Response", &l.Responses, 5*time.Second, func(r Reply) bool { return r.Req == "" }).R
+	line := l.lastSay
+	return Take(t, l, "Response "+line, &l.Responses, 5*time.Second, func(r Reply) bool { return r.Req == line }).R
 }
 
-// Say sends text on channel.
+// ChatRequest is the request ID of the line numbered n that Say sent.
+func ChatRequest(n int) string { return fmt.Sprintf("chat-%d", n) }
+
+// Say sends text on channel as a request, as a client does, numbering the line for its Response.
 func (l *Looter) Say(t *testing.T, channel clientv1.ChatChannel, text string) {
 	t.Helper()
-	if err := l.trySend(wsconn.Message{Data: &clientv1.ChatSend{Channel: channel, Text: text}}); err != nil {
+	l.says++
+	l.lastSay = ChatRequest(l.says)
+	if err := l.trySend(
+		wsconn.Message{ReqID: l.lastSay, Data: &clientv1.ChatSend{Channel: channel, Text: text}},
+	); err != nil {
 		t.Fatal(err)
 	}
 }

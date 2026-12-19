@@ -162,8 +162,6 @@ linters:
           deny:
             - pkg: finga/pkg/wsconn
               desc: the WebSocket handler adapts the socket to the application's Conn
-            - pkg: finga/pkg/wsrouter
-              desc: the WebSocket handler routes messages to the use cases; the application exposes the use cases
             - pkg: golang.org/x/time/rate
               desc: per-message rate limits are the WebSocket handler's
             - pkg: finga/internal/handler
