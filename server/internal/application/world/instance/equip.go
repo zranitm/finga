@@ -117,7 +117,7 @@ func (i *Instance) startEquip(m equipMsg) {
 	settle := func(ctx context.Context, result model.Equipped, err error) {
 		i.answerTo(ctx, equippedMsg{id: m.id, caller: p, result: result, forge: forge, err: err, done: m.done})
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("equip", func(ctx context.Context) {
 		result, err := itemCall(ctx, "the equip", call)
 		settle(ctx, result, err)
 	}, func(ctx context.Context, err error) { settle(ctx, model.Equipped{}, err) })

@@ -166,6 +166,7 @@ func (g *Ground) send(o *owner, t *take) {
 	}
 	id, items := o.ID, t.items // the worker reads only copies: the tick goes on rewriting the owner as their pouches fall
 	if !g.deps.ItemCalls.Submit(
+		"take",
 		func(ctx context.Context) { g.deps.Settle(ctx, g.grant(ctx, id, items, gold, in)) },
 		func(ctx context.Context, err error) {
 			g.deps.Settle(

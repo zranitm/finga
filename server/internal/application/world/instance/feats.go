@@ -60,7 +60,7 @@ func (i *Instance) grantFeats(p *player, met func(gamedata.FeatWhen) bool) {
 		return
 	}
 	account, id := p.Account, p.ID
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("feats", func(ctx context.Context) {
 		added, err := i.callFeats(ctx, account, id, pieces)
 		if err != nil || len(added) == 0 {
 			return

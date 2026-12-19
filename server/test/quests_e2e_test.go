@@ -209,10 +209,12 @@ func TestQuests(t *testing.T) {
 		if after["slime_gel"] != before["slime_gel"]-1 || after["red_potion"] != before["red_potion"]+10 {
 			t.Fatalf("held %v before the hand-in and %v after; want one gel taken and ten potions given", before, after)
 		}
-		// The hand-in's item transactions are counted under the item module.
+		// The item transactions of a kill's drops and of the hand-in are named by the world's jobs that made them.
 		_, page := runnertest.Get(t, s.Ops+"/metrics")
-		if !strings.Contains(page, `finga_db_tx_duration_seconds_count{module="item",operation="`) {
-			t.Error("no item transaction counted")
+		for _, op := range []string{"take", "quests"} {
+			if !strings.Contains(page, `finga_db_tx_duration_seconds_count{module="item",operation="`+op+`"}`) {
+				t.Errorf("no item transaction labelled %s", op)
+			}
 		}
 		if r := quinn.Command(
 			t,

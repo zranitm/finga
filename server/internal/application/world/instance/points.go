@@ -111,7 +111,7 @@ func (i *Instance) chargeReset(p *player, m pointsMsg) {
 	settle := func(ctx context.Context, wallet model.Wallet, err error) {
 		i.answerTo(ctx, paidMsg{id: call.Character, caller: p, wallet: wallet, err: err, done: m.done})
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("points", func(ctx context.Context) {
 		who := []any{"character_id", call.Character, "amount", call.Amount}
 		wallet, _, err := retried(
 			ctx,

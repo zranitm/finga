@@ -259,7 +259,7 @@ func (i *Instance) startShop(m shopMsg) {
 		a.kind, a.id, a.caller, a.err, a.done = m.kind, m.id, p, err, m.done
 		i.answerTo(ctx, a)
 	}
-	submitted := i.deps.ItemCalls.Submit(func(ctx context.Context) {
+	submitted := i.deps.ItemCalls.Submit("shop", func(ctx context.Context) {
 		a, err := itemCall(ctx, "the shop", func(ctx context.Context) (shopDoneMsg, error) {
 			var out shopDoneMsg
 			var err error
