@@ -150,7 +150,7 @@ func (r *Connections) Rejoin(s *Connection) {
 	if !s.rejoin.CompareAndSwap(false, true) {
 		return
 	}
-	r.job(s.ctx, "account.rejoin", func(ctx context.Context) {
+	r.job(s.ctx, "players.rejoin", func(ctx context.Context) {
 		select {
 		case <-time.After(rand.N(rejoinSpread)):
 		case <-ctx.Done():
@@ -287,7 +287,7 @@ func (r *Connections) LeaveGhost(p model.Presence) {
 	if known || waiting {
 		return
 	}
-	r.job(context.Background(), "account.leave_ghost", func(ctx context.Context) {
+	r.job(context.Background(), "players.leave_ghost", func(ctx context.Context) {
 		r.leave(ctx, p, true) // no logout came through a connection the server doesn't know
 		r.mu.Lock()
 		r.ghosts[p.Connection] = time.Now().Add(ghostQuiet)
@@ -350,7 +350,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 // Register registers a player who just logged in with the social module in the background, so a slow one holds up none of their commands; it retries while the session lives, as their party comes only from it.
 func (r *Connections) Register(s *Connection) {
 	r.deps.Observer.RegistrationsWaiting(1)
-	r.job(s.ctx, "account.register", func(ctx context.Context) {
+	r.job(s.ctx, "players.register", func(ctx context.Context) {
 		defer r.deps.Observer.RegistrationsWaiting(-1)
 		failed := false
 		_, err := backoff.Retry(

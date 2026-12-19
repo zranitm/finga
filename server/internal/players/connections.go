@@ -128,7 +128,7 @@ func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
 
 // Close ends the session of a connection that closed: it stops its rejoin, takes its player off the map, then offline; online reports whether it was.
 func (r *Connections) Close(s *Connection) (online bool) {
-	ctx, span := r.tracer.Start(context.Background(), "account.close", trace.WithNewRoot())
+	ctx, span := r.tracer.Start(context.Background(), "players.close", trace.WithNewRoot())
 	defer span.End()
 	defer func() {
 		r.mu.Lock()

@@ -180,10 +180,12 @@ func NewStackBuilt(t *testing.T, data string, run Run, edits ...func(*config.Con
 			DataDir:  data,
 			Database: dbx.Config{URL: postgres().URL(t), MaxConns: 12},
 			WS:       config.WS{HelloTimeout: 5 * time.Second, CommandQueue: 64, Limits: raisedWSLimits(t)},
+			Players: config.Players{
+				Connections: config.PlayersConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+			},
 			Account: config.Account{
-				Password:    cheapPasswords,
-				Sessions:    config.Retention{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
-				Connections: config.AccountConnections{JoinTimeout: 5 * time.Second, CheckInterval: time.Minute},
+				Password: cheapPasswords,
+				Sessions: config.Retention{Keep: 30 * 24 * time.Hour, PruneEvery: time.Hour, PruneBatch: 1000},
 			},
 			Item: ItemConfig,
 			World: config.World{

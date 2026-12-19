@@ -170,13 +170,14 @@ tracing: {otlp_endpoint: ...}
 database: {url: ..., max_conns: ...}
 data_dir: data
 ws: {hello_timeout, command_queue, limits: {...}, ...}
-account: {password, sessions, connections: {join_timeout, check_interval}}
+account: {password, sessions}
+players: {connections: {join_timeout, check_interval}}
 item: {...}
 world: {...}
 social: {...}
 ```
 
-- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Item`, `World`, `Social`). Character and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
+- The Go types are `config.Config` and its sections (`HTTP`, `WS`, `Account`, `Players`, `Item`, `World`, `Social`). Character and pvp have no section of their own; the WebSocket's per-message rate limits (`ws.limits`, with a row for pvp, inventory, chat and the rest) are under `ws`.
 - **Overrides** are `FINGA_<PATH>`, including the module, as in `FINGA_WORLD_<KEY>`.
 
 ## 6. Monitoring

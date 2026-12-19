@@ -89,7 +89,7 @@ func buildTransport(
 			Traces:   p.Traces(),
 			Observer: online,
 		},
-		players.ConnectionsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout},
+		players.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
 	)
 	sendFlow := players.NewCommands(players.CommandsDeps{
 		Sessions: guard,
@@ -97,7 +97,7 @@ func buildTransport(
 		Items:    items,
 		Logger:   log,
 		Observer: online,
-	}, players.CommandsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout})
+	}, players.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
 	pushFlow := players.NewStreams(players.StreamsDeps{
 		Sessions: guard,
 		Registry: sessions,
@@ -109,7 +109,7 @@ func buildTransport(
 		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),
-	}, players.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
+	}, players.StreamsOptions{SessionCheckInterval: cfg.Players.Connections.CheckInterval})
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
