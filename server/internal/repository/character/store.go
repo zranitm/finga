@@ -395,25 +395,6 @@ func (r repo) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []
 	return failures.Classify(r.q.SaveWaypoints(ctx, w))
 }
 
-// SaveLevelUp updates level, EXP, points and HP; no row is pgx.ErrNoRows.
-func (r repo) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
-	n, err := r.q.SaveLevelUp(ctx, db.SaveLevelUpParams{
-		ID:    uuid.UUID(lu.ID),
-		Level: int32(lu.Level),
-		Exp:   lu.Exp, //nolint:gosec // levels are small
-		StrPoints: int32(
-			lu.Points.STR,
-		),
-		DexPoints: int32(lu.Points.DEX),
-		IntPoints: int32(lu.Points.INT), //nolint:gosec // points are small
-		AgiPoints: int32(lu.Points.AGI),
-		VitPoints: int32(lu.Points.VIT), //nolint:gosec // points are small
-		Hp:        int32(lu.HP),         //nolint:gosec // HP fits
-		Now:       r.now,
-	})
-	return failures.Classify(dbx.RowsOrNotFound(n, err))
-}
-
 // SetSkillBar replaces the character's skill bar, if the account owns it; otherwise ErrNotFound.
 func (r repo) SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error {
 	n, err := r.q.SetSkillBar(

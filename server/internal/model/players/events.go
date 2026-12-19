@@ -73,18 +73,3 @@ type SessionsRevoked struct {
 
 func (SessionRevoked) sessionEnd()  {}
 func (SessionsRevoked) sessionEnd() {}
-
-// ChatChannel is where a chat line goes; the zero value is no channel, which the social module refuses.
-type ChatChannel int
-
-// The chat channels.
-const (
-	ChatMap ChatChannel = iota + 1
-	ChatParty
-)
-
-// ChatLine is a chat line the social module accepted and cleaned.
-type ChatLine struct {
-	Channel ChatChannel
-	Text    string
-}

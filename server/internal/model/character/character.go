@@ -137,15 +137,6 @@ func (t SkillTimer) Valid() bool {
 	return t.Skill != "" && (t.Kind == CooldownTimer && t.Points >= 0 || t.Kind == BuffTimer && t.Points >= 1)
 }
 
-// LevelUp is saved right away when a character gains a level.
-type LevelUp struct {
-	ID     kernel.CharacterID
-	Level  int
-	Exp    int64
-	Points gamedata.Stats
-	HP     int
-}
-
 // Fits reports whether every number of the checkpoint fits its column: a level of at least 1, counts, exp and HP not negative and within int32, energy within smallint, and a finite float32 position.
 func (cp Checkpoint) Fits() bool {
 	ok := cp.Level >= 1 && cp.Exp >= 0 && cp.Energy >= 0 && cp.Energy <= math.MaxInt16 && position(cp.X) &&
@@ -159,11 +150,6 @@ func (cp Checkpoint) Fits() bool {
 		ok = ok && counts(sk.Points)
 	}
 	return ok
-}
-
-// Fits reports whether every number of the level-up fits its column, as a checkpoint's must.
-func (lu LevelUp) Fits() bool {
-	return lu.Level >= 1 && lu.Exp >= 0 && counts(lu.Level, lu.HP) && stats(lu.Points)
 }
 
 // counts reports whether each of ns fits a non-negative int column.

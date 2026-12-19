@@ -439,25 +439,6 @@ func TestRepository(t *testing.T) {
 		},
 	)
 
-	t.Run("a level-up saved, then loaded, matches and moves updated_at", func(t *testing.T) {
-		before := load(t)
-		lu := model.LevelUp{ID: ayla.ID, Level: 2, Exp: 3, Points: gamedata.Stats{STR: 6, VIT: 4}, HP: 250}
-		if err := store.InTx(
-			ctx,
-			func(uow application.UnitOfWork) error { return uow.Characters().SaveLevelUp(ctx, lu) },
-		); err != nil {
-			t.Fatal(err)
-		}
-		got := load(t)
-		if got.Level != 2 || got.Exp != 3 || got.Points != lu.Points || got.HP != 250 ||
-			!got.UpdatedAt.After(before.UpdatedAt) {
-			t.Fatalf("got %+v", got)
-		}
-		if got.MapID != "forest" {
-			t.Fatal("a level-up touched the position")
-		}
-	})
-
 	t.Run("a save leaves the list oldest first", func(t *testing.T) {
 		list, err := store.List(ctx, alice)
 		if err != nil {
@@ -474,12 +455,6 @@ func TestRepository(t *testing.T) {
 		})
 		if !errors.Is(err, kernel.ErrCharacterNotFound) {
 			t.Fatalf("checkpoint: %v", err)
-		}
-		err = store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Characters().SaveLevelUp(ctx, model.LevelUp{ID: kernel.NewCharacterID(), Level: 2})
-		})
-		if !errors.Is(err, kernel.ErrCharacterNotFound) {
-			t.Fatalf("level-up: %v", err)
 		}
 	})
 }
