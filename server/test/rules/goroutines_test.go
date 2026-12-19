@@ -125,7 +125,7 @@ var reviewedGoroutines = map[string]int{
 	"finga/internal/players.(*Streams).registerRound":             1, // errgroup: each player's call under the recorder
 	"finga/internal/players.(*Streams).checkSessions":             1, // errgroup: each player's check under the recorder
 	"finga/internal/handler/transport.(*Receiver).Open":           1, // AfterFunc: the Hello deadline under the recorder
-	"finga/internal/application/social.(*Module).NodeLeft":        2, // AfterFunc: each sweep under the recorder
+	"finga/internal/application/social.(*Module).ServerLeft":      2, // AfterFunc: each sweep under the recorder
 	"finga/internal/application/pvp.(*cases).detached":            1, // AfterFunc: cancel, which cannot panic
 	"finga/internal/application/world/itemcalls.(*Pool).Run":      1, // errgroup: each worker captures its panic, and the vital task fails
 	"finga/internal/application/world/party.(*Copy).Run":          2, // errgroup: both loops capture their panics, and the task restarts
