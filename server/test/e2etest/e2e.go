@@ -230,6 +230,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 			t.Fatal(err)
 		}
 	}
+	cfg.Tracing.FlushTimeout = time.Second // the process needs one; the item module on it exports no spans
 	p, err := process.New(cfg, runnertest.NewLog().Logger(), prometheus.NewRegistry(), "test")
 	if err != nil {
 		t.Fatal(err)
