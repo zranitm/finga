@@ -34,6 +34,9 @@ type options struct {
 	OpsAddr       string
 }
 
+// quiet is the log of a server whose errors no test reads.
+var quiet = slog.New(slog.DiscardHandler)
+
 // newRunner is a process over ls and tasks, set as opts say.
 func newRunner(t *testing.T, opts options, ls []Listener, tasks ...Task) *Process {
 	t.Helper()
@@ -183,7 +186,7 @@ func TestShutdownLetsInFlightRequestsFinish(t *testing.T) {
 	r := newRunner(
 		t,
 		options{Logger: log.Logger()},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow)}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow, quiet)}},
 	)
 	addr, stop := serve(t, log, r, "http")
 
@@ -233,7 +236,7 @@ func TestASlowDrainLeavesTheListenersPartOfTheGrace(t *testing.T) {
 	r := newRunner(t, options{Logger: log.Logger(), Drain: func(ctx context.Context) {
 		<-ctx.Done() // a peer that never closes
 		close(drained)
-	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow)}})
+	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow, quiet)}})
 	addr, stop := serve(t, log, r, "http")
 	got := make(chan string, 1)
 	go func() {
@@ -265,13 +268,13 @@ func TestRunFailsOnABusyAddress(t *testing.T) {
 	first := newRunner(
 		t,
 		options{Logger: log.Logger()},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 	)
 	busy, _ := serve(t, log, first, "http")
 	ran := atomic.Bool{}
 	second := newRunner(t, options{}, []Listener{
-		{Name: "free", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())},
-		{Name: "busy", Addr: busy, Server: HTTP(http.NotFoundHandler())},
+		{Name: "free", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)},
+		{Name: "busy", Addr: busy, Server: HTTP(http.NotFoundHandler(), quiet)},
 	}, Task{Name: "never", Kind: Vital, Run: func(context.Context) error { ran.Store(true); return nil }})
 	if err := second.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "busy") {
 		t.Fatalf("second Run on a busy address: %v", err)
@@ -286,7 +289,7 @@ func TestTasksStopWithTheRunner(t *testing.T) {
 	r := newRunner(
 		t,
 		options{},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{
 			Name: "ticker",
 			Kind: Vital,
@@ -316,7 +319,7 @@ func TestDrainRunsAfterReadinessDropsAndBeforeTheListenersClose(t *testing.T) {
 			res.Body.Close()
 			listeningDuringDrain.Store(true)
 		}
-	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}})
+	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}})
 	addr, stop := serve(t, log, r, "http")
 	if err := stop(); err != nil {
 		t.Fatal(err)
@@ -342,7 +345,7 @@ func TestARequestPastTheGraceIsCutOff(t *testing.T) {
 	r := newRunner(
 		t,
 		options{Logger: log.Logger(), ShutdownGrace: 50 * time.Millisecond},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(stuck)}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(stuck, quiet)}},
 	)
 	addr, stop := serve(t, log, r, "http")
 	go func() {
@@ -391,7 +394,7 @@ func TestAListenerThatFailsStopsTheRunner(t *testing.T) {
 	broken := &failing{fail: make(chan struct{}), err: errors.New("accept: too many open files")}
 	var drained, taskStopped atomic.Bool
 	r := newRunner(t, options{Drain: func(context.Context) { drained.Store(true) }}, []Listener{
-		{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())},
+		{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)},
 		{Name: "broken", Addr: "127.0.0.1:0", Server: broken},
 	}, Task{Name: "ticker", Kind: Vital, Run: func(ctx context.Context) error { <-ctx.Done(); taskStopped.Store(true); return nil }})
 	done := make(chan error, 1)
@@ -421,10 +424,11 @@ func TestAnHTTPServersOwnErrorsReachTheLogger(t *testing.T) {
 	var logs lockedBuffer
 	panicky := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("handler without its own recovery") })
 	log := processtest.NewLog()
+	logger := slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))
 	r := newRunner(
 		t,
-		options{Logger: slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(panicky)}},
+		options{Logger: logger},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(panicky, logger)}},
 	)
 	addr, _ := serve(t, log, r, "http")
 	if res, err := http.Get("http://" + addr); err == nil {
@@ -488,7 +492,7 @@ func TestAPanickingTaskStopsTheProcessGracefully(t *testing.T) {
 			Panics: panics.NewRecorder(log, count),
 			Drain:  func(context.Context) { drained.Store(true) },
 		},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{
 			Name: "steady",
 			Kind: Vital,
@@ -534,7 +538,7 @@ func TestATaskThatEndsEarlyStopsTheProcess(t *testing.T) {
 			r := newRunner(
 				t,
 				options{},
-				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 				Task{Name: "loop", Kind: Vital, Run: func(context.Context) error { return tt.err }},
 			)
 			done := make(chan error, 1)
@@ -560,7 +564,7 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 			Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
 			Drain:  func(context.Context) { close(draining) },
 		},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{Name: "saves", Kind: Vital, Run: func(context.Context) error { <-stopping; return nil }},
 		Task{Name: "world", Kind: Vital, Run: func(context.Context) error {
 			close(stopping)
@@ -588,7 +592,7 @@ func TestAPanicDuringShutdownIsReturned(t *testing.T) {
 	r := newRunner(
 		t,
 		options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{
 			Name: "flusher",
 			Kind: Vital,
@@ -634,7 +638,7 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 			r := newRunner(
 				t,
 				options{Logger: log, Panics: panics.NewRecorder(log, count), Restarts: counted},
-				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 				Task{
 					Name:   "pump",
 					Module: "node",
@@ -679,7 +683,7 @@ func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 	r := newRunner(
 		t,
 		options{},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{Name: "loop", Kind: Restartable, Run: func(ctx context.Context) error {
 			mu.Lock()
 			began = append(began, time.Now())
@@ -710,7 +714,7 @@ func TestARestartableTasksPanicDuringShutdownIsReturned(t *testing.T) {
 	r := newRunner(
 		t,
 		options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{
 			Name: "sweeper",
 			Kind: Restartable,
@@ -729,7 +733,7 @@ func TestATaskWithoutAKindIsRefused(t *testing.T) {
 	r := newRunner(
 		t,
 		options{},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{Name: "unsure", Run: func(context.Context) error { ran.Store(true); return nil }},
 	)
 	if err := r.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "unsure") || ran.Load() {
@@ -745,7 +749,7 @@ func TestAShutdownDuringTheWaitCountsNoRestart(t *testing.T) {
 	r := newRunner(
 		t,
 		options{Restarts: counted},
-		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler(), quiet)}},
 		Task{Name: "loop", Kind: Restartable, Run: func(context.Context) error {
 			if runs.Add(1) == 1 {
 				close(failed)

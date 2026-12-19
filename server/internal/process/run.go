@@ -229,7 +229,7 @@ func (p *Process) Run(ctx context.Context) error {
 	return shutdownErr
 }
 
-// servers are the listeners the process serves: those added, then the ops endpoints on cfg.Ops.Addr when it is set; each HTTP server's own errors go to the process's logger.
+// servers are the listeners the process serves: those added, then the ops endpoints on cfg.Ops.Addr when it is set.
 func (p *Process) servers() []Listener {
 	listeners := slices.Clone(p.listeners)
 	if p.cfg.Ops.Addr != "" {
@@ -238,17 +238,9 @@ func (p *Process) servers() []Listener {
 			Listener{
 				Name:   opsListener,
 				Addr:   p.cfg.Ops.Addr,
-				Server: HTTP(Probes(p.Ready, metrics.Handler(p.registry))),
+				Server: HTTP(Probes(p.Ready, metrics.Handler(p.registry)), p.log),
 			},
 		)
-	}
-	for _, l := range listeners {
-		if s, ok := l.Server.(*httpServer); ok && s.srv.ErrorLog == nil {
-			s.srv.ErrorLog = slog.NewLogLogger(
-				p.log.Handler(),
-				slog.LevelError,
-			) // a panic no handler recovered, among others
-		}
 	}
 	return listeners
 }
@@ -281,9 +273,14 @@ const (
 	idleTimeout       = 2 * time.Minute // a kept-alive connection between requests
 )
 
-// HTTP serves h.
-func HTTP(h http.Handler) Server {
-	return &httpServer{srv: &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout, IdleTimeout: idleTimeout}}
+// HTTP serves h; the server's own errors, a panic no handler recovered among them, go to log.
+func HTTP(h http.Handler, log *slog.Logger) Server {
+	return &httpServer{srv: &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelError),
+	}}
 }
 
 type httpServer struct{ srv *http.Server }
