@@ -33,6 +33,7 @@ var errUnexplained = errors.New("internal")
 
 // fakeSaver records saves; the first failures attempts fail with err.
 type fakeSaver struct {
+	worldtest.Quiet
 	mu       sync.Mutex
 	saved    []model.Checkpoint
 	attempts []string // "cp <map>", one per attempt
@@ -225,7 +226,7 @@ func TestWorld(t *testing.T) {
 // leaveAndRun has the World save "cp willowmere" then "cp sunreach", then runs before and shuts the World down.
 func leaveAndRun(t *testing.T, saver *fakeSaver, before func()) {
 	t.Helper()
-	w := newWorld(t, saver, worldtest.Options{CheckpointInterval: time.Hour, SaveObserver: saver})
+	w := newWorld(t, saver, worldtest.Options{CheckpointInterval: time.Hour, Observer: saver})
 	ctx, cancel := context.WithCancel(context.Background())
 	runDone := make(chan error, 1)
 	go func() { runDone <- w.Run(ctx) }()

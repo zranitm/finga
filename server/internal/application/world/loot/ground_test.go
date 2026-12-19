@@ -140,7 +140,7 @@ type batches struct {
 	sizes []int
 }
 
-func (b *batches) ObserveBatch(n int) {
+func (b *batches) GrantCalled(n int) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.sizes = append(b.sizes, n)

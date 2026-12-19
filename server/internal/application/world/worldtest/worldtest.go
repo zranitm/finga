@@ -304,15 +304,40 @@ func (s *Sink) each[T any](f func(T, uint64)) {
 	}
 }
 
+// Quiet is the world's observer that hears everything and counts nothing; a test's own observer embeds it and counts what it cares about.
+type Quiet struct{}
+
+// TickRan counts nothing.
+func (Quiet) TickRan(string, int, time.Duration, time.Duration) {}
+
+// GrantCalled counts nothing.
+func (Quiet) GrantCalled(int) {}
+
+// SaveDropped counts nothing.
+func (Quiet) SaveDropped(string) {}
+
+// ChannelsOpen hears nothing.
+func (Quiet) ChannelsOpen(string, int) {}
+
+// ChannelStopped hears nothing.
+func (Quiet) ChannelStopped(string, int) {}
+
+// CallQueued counts nothing.
+func (Quiet) CallQueued() {}
+
+// CallDone counts nothing.
+func (Quiet) CallDone() {}
+
 // Observer counts the ticks it sees, and the channel of the last.
 type Observer struct {
+	Quiet
 	mu      sync.Mutex
 	ticks   []time.Duration
 	channel int
 }
 
-// ObserveTick records how long a tick took.
-func (o *Observer) ObserveTick(_ string, channel int, took, _ time.Duration) {
+// TickRan records how long a tick took.
+func (o *Observer) TickRan(_ string, channel int, took, _ time.Duration) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.ticks = append(o.ticks, took)
@@ -475,10 +500,9 @@ type Options struct {
 	CheckpointInterval time.Duration
 	FlushTimeout       time.Duration
 	NewRoll            func() model.Roll
-	Observer           instance.TickObserver
+	Observer           world.Observer
 	Transfer           instance.Mover // a map's; the World moves players itself
 	Items              loot.Items
-	Batches            loot.Observer
 	BatchMax           int // drops per grant call
 	ChannelCap         int // a region's channel's players
 	ChannelIdle        time.Duration
@@ -503,8 +527,6 @@ type Options struct {
 	Logger             *slog.Logger     // the World's
 	Panics             *panics.Recorder // the World's; discarded when unset
 	Traces             trace.TracerProvider
-	SaveObserver       world.SaveObserver
-	Channels           world.ChannelObserver
 	Results            instance.Results // matches' outcomes
 }
 
@@ -526,9 +548,6 @@ func (o Options) Fill() Options {
 	}
 	if o.Items == nil {
 		o.Items = nobody{}
-	}
-	if o.Batches == nil {
-		o.Batches = nobody{}
 	}
 	o.BatchMax = cmp.Or(o.BatchMax, 32)
 	if o.Equipment == nil {
@@ -563,7 +582,7 @@ func (o Options) Fill() Options {
 	}
 	if o.ItemCalls == nil {
 		o.ItemCalls = itemcalls.NewPool(
-			itemcalls.Deps{Observer: nobody{}, Panics: DiscardPanics()},
+			itemcalls.Deps{Observer: Quiet{}, Panics: DiscardPanics()},
 			itemcalls.Options{Workers: 1},
 		)
 	}
@@ -588,12 +607,6 @@ func (o Options) Fill() Options {
 	if o.Traces == nil {
 		o.Traces = Traces
 	}
-	if o.Channels == nil {
-		o.Channels = nobody{}
-	}
-	if o.SaveObserver == nil {
-		o.SaveObserver = nobody{}
-	}
 	if o.Results == nil {
 		o.Results = &Results{}
 	}
@@ -605,9 +618,7 @@ func (o Options) Services() instance.Services {
 	return instance.Services{
 		NewRoll:   o.NewRoll,
 		Now:       time.Now,
-		Observer:  o.Observer,
 		Items:     o.Items,
-		Batches:   o.Batches,
 		Equipment: o.Equipment,
 		HandIns:   o.HandIns,
 		Wallet:    o.Wallet,
@@ -656,6 +667,7 @@ func NewInstance(m *gamedata.Map, data *gamedata.Data, cps *Checkpoints, o Optio
 	return instance.New(
 		instance.Deps{
 			Services: o.Services(),
+			Observer: o.Observer,
 			Map:      m,
 			Data:     data,
 			Saves:    cps,
@@ -704,18 +716,17 @@ func runVital(ctx context.Context, loops ...loop) error {
 func NewWorld(data *gamedata.Data, saver world.Saver, o Options) *World {
 	o = o.Fill()
 	return &World{World: world.New(world.Deps{
-		Services:     o.Services(),
-		Data:         data,
-		Saver:        saver,
-		Characters:   o.Characters,
-		Starter:      o.Starter,
-		Wardrobe:     o.Wardrobe,
-		HandedIns:    o.HandedIns,
-		Panics:       cmp.Or(o.Panics, DiscardPanics()),
-		Logger:       o.Logger,
-		SaveObserver: o.SaveObserver,
-		Channels:     o.Channels,
-		Results:      o.Results,
+		Services:   o.Services(),
+		Data:       data,
+		Saver:      saver,
+		Characters: o.Characters,
+		Starter:    o.Starter,
+		Wardrobe:   o.Wardrobe,
+		HandedIns:  o.HandedIns,
+		Panics:     cmp.Or(o.Panics, DiscardPanics()),
+		Logger:     o.Logger,
+		Observer:   o.Observer,
+		Results:    o.Results,
 	}, world.Tuning{
 		TickInterval:       o.TickInterval,
 		CheckpointInterval: o.CheckpointInterval,
@@ -770,6 +781,7 @@ func RunMatch(
 	inst := instance.New(
 		instance.Deps{
 			Services: o.Services(),
+			Observer: o.Observer,
 			Map:      m,
 			Data:     data,
 			Saves:    cps,
@@ -879,12 +891,6 @@ func (nobody) Epoch() uint64 { return 0 }
 // Update tells nobody.
 func (nobody) Update(model.MemberUpdate) {}
 
-// CallQueued counts nothing.
-func (nobody) CallQueued() {}
-
-// CallDone counts nothing.
-func (nobody) CallDone() {}
-
 // Retryable is never.
 func (nobody) Retryable(error) bool { return false }
 
@@ -918,15 +924,6 @@ func (nobody) Swap(context.Context, model.TradeCall) (model.Traded, error) {
 	return model.Traded{}, transient.ErrUnavailable
 }
 
-// SaveDropped counts nothing.
-func (nobody) SaveDropped(string) {}
-
-// ChannelsOpen hears nothing.
-func (nobody) ChannelsOpen(string, int) {}
-
-// ChannelStopped hears nothing.
-func (nobody) ChannelStopped(string, int) {}
-
 // AddMany refuses.
 func (nobody) AddMany(context.Context, model.GrantCall) (model.Granted, error) {
 	return model.Granted{}, errNobody
@@ -941,9 +938,6 @@ func (nobody) Charged(context.Context, kernel.CharacterID, string, uuid.UUID) (m
 func (nobody) Debit(context.Context, model.DebitCall) (model.Wallet, error) {
 	return model.Wallet{}, errNobody
 }
-
-// ObserveBatch counts nothing.
-func (nobody) ObserveBatch(int) {}
 
 // GrantStarter grants nothing, and does not fail a join.
 func (nobody) GrantStarter(context.Context, kernel.AccountID, kernel.CharacterID) error {

@@ -314,7 +314,7 @@ each: `internal/model/<name>` (entities, value types and the errors),
 ports they need),
 `internal/repository/<name>` (Postgres through sqlc and pgx, no business
 rules in SQL), `internal/adapter/<name>` (its adapters over the facades of
-the modules it calls), `internal/metrics/<name>` and `internal/handler/<name>` (its REST routes and WebSocket
+the modules it calls), `internal/metrics/<package>` (the Prometheus of a package that reports, built by the wiring and handed in as its observer) and `internal/handler/<name>` (its REST routes and WebSocket
 messages, over `internal/handler/transport`); imports point inward, to
 `model`. The migrations are one goose sequence for every module, in
 `internal/migration` with one version table, and sqlc gives each module's

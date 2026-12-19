@@ -23,9 +23,13 @@ func (half) Float64() float64 { return 0.5 }
 
 type quiet struct{}
 
-func (quiet) ObserveTick(string, int, time.Duration, time.Duration) {}
-func (quiet) CallQueued()                                           {}
-func (quiet) CallDone()                                             {}
+func (quiet) TickRan(string, int, time.Duration, time.Duration) {}
+func (quiet) GrantCalled(int)                                   {}
+func (quiet) SaveDropped(string)                                {}
+func (quiet) ChannelsOpen(string, int)                          {}
+func (quiet) ChannelStopped(string, int)                        {}
+func (quiet) CallQueued()                                       {}
+func (quiet) CallDone()                                         {}
 
 // nothing stands in for the modules this test never reaches: the item, character and save paths.
 type nothing struct{}
@@ -33,11 +37,8 @@ type nothing struct{}
 func (nothing) AddMany(context.Context, model.GrantCall) (model.Granted, error) {
 	return model.Granted{}, errNever
 }
-func (nothing) ChannelsOpen(string, int)                               {}
-func (nothing) ChannelStopped(string, int)                             {}
 func (nothing) Retryable(error) bool                                   { return false }
 func (nothing) Refused(error) bool                                     { return false }
-func (nothing) ObserveBatch(int)                                       {}
 func (nothing) SaveCheckpoint(context.Context, model.Checkpoint) error { return errNever }
 func (nothing) Load(context.Context, kernel.CharacterID, kernel.AccountID) (model.Character, error) {
 	return model.Character{}, errNever
@@ -45,7 +46,6 @@ func (nothing) Load(context.Context, kernel.CharacterID, kernel.AccountID) (mode
 func (nothing) GrantStarter(context.Context, kernel.AccountID, kernel.CharacterID) error {
 	return errNever
 }
-func (nothing) SaveDropped(string) {}
 
 var errNever = errors.New("not reached in this test")
 
@@ -67,20 +67,17 @@ func TestALeaveItsCallerGaveUpOnStillClearsTheRegistry(t *testing.T) {
 			Observer: quiet{},
 			Parties:  alone{},
 			Items:    nothing{},
-			Batches:  nothing{},
 			ItemCalls: itemcalls.NewPool(
 				itemcalls.Deps{Observer: quiet{}, Panics: rec},
 				itemcalls.Options{Workers: 1},
 			),
-			Traces:       noop.NewTracerProvider(),
-			Data:         data,
-			Saver:        nothing{},
-			Characters:   nothing{},
-			Starter:      nothing{},
-			SaveObserver: nothing{},
-			Channels:     nothing{},
-			Panics:       rec,
-			Logger:       slog.New(slog.DiscardHandler),
+			Traces:     noop.NewTracerProvider(),
+			Data:       data,
+			Saver:      nothing{},
+			Characters: nothing{},
+			Starter:    nothing{},
+			Panics:     rec,
+			Logger:     slog.New(slog.DiscardHandler),
 		}, Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: time.Hour, FlushTimeout: time.Second, BatchMax: 32})
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})

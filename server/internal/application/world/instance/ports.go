@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"finga/internal/application/world/loot"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
 )
@@ -114,9 +115,10 @@ type Results interface {
 	Ended(r model.MatchResult)
 }
 
-// TickObserver sees each tick's duration against its budget.
-type TickObserver interface {
-	ObserveTick(mapID string, channel int, took, budget time.Duration)
+// Observer sees each tick's duration against its budget, and how many drops each grant call carries.
+type Observer interface {
+	TickRan(mapID string, channel int, took, budget time.Duration)
+	loot.Observer
 }
 
 // Parties answers party questions from inside a tick, and takes what the map saw of a member.

@@ -13,7 +13,7 @@ import (
 	handlersocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
-	metricsaccount "finga/internal/metrics/account"
+	metricsplayers "finga/internal/metrics/players"
 	metricstransport "finga/internal/metrics/transport"
 	"finga/internal/players"
 	"finga/internal/process"
@@ -69,7 +69,7 @@ func buildTransport(
 	}
 	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
-	online, err := metricsaccount.New(p.Registry())
+	online, err := metricsplayers.New(p.Registry())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
@@ -139,7 +139,7 @@ func buildTransport(
 		Panics:   rec,
 		Traces:   p.Traces(),
 		Errors:   errs,
-		Metrics:  traffic,
+		Observer: traffic,
 		Sessions: mods.Account,
 		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
 	}, handlers.REST()...)
@@ -149,7 +149,7 @@ func buildTransport(
 		Panics:       rec,
 		Traces:       p.Traces(),
 		Errors:       errs,
-		Metrics:      traffic,
+		Observer:     traffic,
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),

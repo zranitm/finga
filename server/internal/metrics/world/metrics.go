@@ -77,8 +77,8 @@ func New(reg prometheus.Registerer, dropReasons []string) (*Metrics, error) {
 // SaveDropped counts a checkpoint given up on.
 func (m *Metrics) SaveDropped(reason string) { m.savesDropped.WithLabelValues(reason).Inc() }
 
-// ObserveTick records one tick of mapID's channel, 0 off regions, counting an overrun when took exceeds budget.
-func (m *Metrics) ObserveTick(mapID string, channel int, took, budget time.Duration) {
+// TickRan records one tick of mapID's channel, 0 off regions, counting an overrun when took exceeds budget.
+func (m *Metrics) TickRan(mapID string, channel int, took, budget time.Duration) {
 	ch := strconv.Itoa(channel)
 	m.tickDuration.WithLabelValues(mapID, ch).Observe(took.Seconds())
 	if took > budget {
@@ -104,5 +104,5 @@ func (m *Metrics) CallQueued() { m.itemCalls.Inc() }
 // CallDone counts a call to the item module done.
 func (m *Metrics) CallDone() { m.itemCalls.Dec() }
 
-// ObserveBatch records how many drops a grant call carries.
-func (m *Metrics) ObserveBatch(drops int) { m.batchSize.Observe(float64(drops)) }
+// GrantCalled records how many drops a grant call carries.
+func (m *Metrics) GrantCalled(drops int) { m.batchSize.Observe(float64(drops)) }

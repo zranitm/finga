@@ -35,8 +35,8 @@ type ReceiveOptions struct {
 	Traces trace.TracerProvider
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
-	// Commands hears each command's code and time.
-	Commands CommandObserver
+	// Observer hears each command's code and time.
+	Observer CommandObserver
 }
 
 // Receiver routes every connection's messages as the modules' routes say, through the middleware they share.

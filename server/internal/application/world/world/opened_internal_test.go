@@ -25,23 +25,20 @@ func TestAnInstanceShutBeforeStartNeverRuns(t *testing.T) {
 		w := New(Deps{
 			NewRoll:  func() model.Roll { return half{} },
 			Now:      time.Now,
-			Observer: quiet{},
+			Observer: &told{},
 			Parties:  alone{},
 			Items:    nothing{},
-			Batches:  nothing{},
 			ItemCalls: itemcalls.NewPool(
 				itemcalls.Deps{Observer: quiet{}, Panics: rec},
 				itemcalls.Options{Workers: 1},
 			),
-			Traces:       noop.NewTracerProvider(),
-			Data:         data,
-			Saver:        nothing{},
-			Characters:   nothing{},
-			Starter:      nothing{},
-			SaveObserver: nothing{},
-			Channels:     &told{},
-			Panics:       rec,
-			Logger:       slog.New(slog.DiscardHandler),
+			Traces:     noop.NewTracerProvider(),
+			Data:       data,
+			Saver:      nothing{},
+			Characters: nothing{},
+			Starter:    nothing{},
+			Panics:     rec,
+			Logger:     slog.New(slog.DiscardHandler),
 		}, Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: time.Hour, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 1, ChannelIdle: time.Minute})
 		place, _ := data.Map("greyfang_cave")
 		c, err := w.openChannel(place, 1)

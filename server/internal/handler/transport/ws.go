@@ -26,8 +26,8 @@ type ServerOptions struct {
 	Traces trace.TracerProvider
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
-	// Metrics counts the conversation's traffic.
-	Metrics      Observer
+	// Observer counts the conversation's traffic.
+	Observer     WSObserver
 	HelloTimeout time.Duration
 	CommandQueue int
 	// Limits are each limit group's rates, by name.
@@ -64,7 +64,7 @@ func NewServer(
 			Panics:       opts.Panics,
 			Traces:       opts.Traces,
 			Errors:       opts.Errors,
-			Commands:     opts.Metrics,
+			Observer:     opts.Observer,
 		},
 		routes...)
 	if err != nil {
@@ -89,14 +89,14 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := outbox.New(c, h.opts.Metrics, h.opts.Logger)
+	out := outbox.New(c, h.opts.Observer, h.opts.Logger)
 	s := h.gw.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }
 
 // OnMessage hands a message to the receiving side, on the read loop.
 func (h *Server) OnMessage(_ wsconn.Conn, conn Connection, m wsconn.Message) {
-	h.opts.Metrics.MessageIn(m.Type)
+	h.opts.Observer.MessageIn(m.Type)
 	h.receive.Dispatch(conn.in, m)
 }
 
@@ -110,7 +110,7 @@ func (h *Server) OnClose(c wsconn.Conn, conn Connection, err error) {
 		h.opts.Logger.Error("a message could not be encoded", "conn", c.ID(), "err", err)
 	}
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
-		h.opts.Metrics.SlowConsumer()
+		h.opts.Observer.SlowConsumer()
 	}
 	h.gw.Closed(conn.session)
 	h.opts.Logger.Info("ws closed", append([]any{"conn", c.ID()}, closeAttrs(err)...)...)

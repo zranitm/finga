@@ -32,6 +32,7 @@ func testRegion(pending map[int]int, ns ...int) *region {
 
 // told records what channels tell their observer: vale's open counts, and every channel stopped, by its id.
 type told struct {
+	quiet
 	mu      sync.Mutex
 	open    []int
 	stopped []string
@@ -237,12 +238,13 @@ func TestAPlaceBelowsFirstChannelCloses(t *testing.T) {
 
 // stall holds channel 2's next tick, once armed, until hold closes: an instance caught winding down.
 type stall struct {
+	*told // what channels tell, which the stall leaves be
 	mu    sync.Mutex
 	armed bool
 	hold  chan struct{}
 }
 
-func (s *stall) ObserveTick(_ string, channel int, _, _ time.Duration) {
+func (s *stall) TickRan(_ string, channel int, _, _ time.Duration) {
 	s.mu.Lock()
 	held := s.armed && channel == 2
 	if held {
@@ -259,28 +261,25 @@ func TestAShutChannelsNumberOpensAgainAtOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		data := gamedatatest.Shipped(t)
 		rec := panics.NewRecorder(slog.New(slog.DiscardHandler), nil)
-		ticks := &stall{hold: make(chan struct{})}
 		heard := &told{}
+		ticks := &stall{told: heard, hold: make(chan struct{})}
 		w := New(Deps{
 			NewRoll:  func() model.Roll { return half{} },
 			Now:      time.Now,
 			Observer: ticks,
 			Parties:  alone{},
 			Items:    nothing{},
-			Batches:  nothing{},
 			ItemCalls: itemcalls.NewPool(
 				itemcalls.Deps{Observer: quiet{}, Panics: rec},
 				itemcalls.Options{Workers: 1},
 			),
-			Traces:       noop.NewTracerProvider(),
-			Data:         data,
-			Saver:        nothing{},
-			Characters:   nothing{},
-			Starter:      nothing{},
-			SaveObserver: nothing{},
-			Channels:     heard,
-			Panics:       rec,
-			Logger:       slog.New(slog.DiscardHandler),
+			Traces:     noop.NewTracerProvider(),
+			Data:       data,
+			Saver:      nothing{},
+			Characters: nothing{},
+			Starter:    nothing{},
+			Panics:     rec,
+			Logger:     slog.New(slog.DiscardHandler),
 		}, Tuning{TickInterval: 50 * time.Millisecond, CheckpointInterval: time.Hour, FlushTimeout: time.Second, BatchMax: 32, ChannelCap: 1, ChannelIdle: time.Minute})
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})

@@ -7,8 +7,8 @@ type CommandObserver interface {
 	Command(command, code string, took time.Duration)
 }
 
-// Observer counts the conversation's traffic.
-type Observer interface {
+// WSObserver counts the conversation's traffic.
+type WSObserver interface {
 	CommandObserver
 	MessageIn(msgType string)
 	MessageOut(msgType string)

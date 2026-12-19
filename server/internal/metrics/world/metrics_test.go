@@ -26,16 +26,16 @@ func TestWorldMetrics(t *testing.T) {
 			)
 		}
 	}
-	m.ObserveTick("town", 0, 10*time.Millisecond, 50*time.Millisecond)
-	m.ObserveTick("town", 0, 50*time.Millisecond, 50*time.Millisecond)
-	m.ObserveTick("town", 0, 51*time.Millisecond, 50*time.Millisecond)
-	m.ObserveTick("vale", 2, 60*time.Millisecond, 50*time.Millisecond)
+	m.TickRan("town", 0, 10*time.Millisecond, 50*time.Millisecond)
+	m.TickRan("town", 0, 50*time.Millisecond, 50*time.Millisecond)
+	m.TickRan("town", 0, 51*time.Millisecond, 50*time.Millisecond)
+	m.TickRan("vale", 2, 60*time.Millisecond, 50*time.Millisecond)
 	m.ChannelsOpen("vale", 1)
 	m.ChannelsOpen("vale", 2)
 	m.CallQueued()
 	m.CallQueued()
 	m.CallDone()
-	m.ObserveBatch(3)
+	m.GrantCalled(3)
 	m.SaveDropped("unexplained")
 	if got := promtest.Sample(t, reg, "finga_saves_dropped_total", "reason", "unexplained"); got != 1 {
 		t.Fatalf("saves dropped %v, want 1", got)
@@ -52,7 +52,7 @@ func TestWorldMetrics(t *testing.T) {
 	if got := promtest.Sample(t, reg, "finga_channels_open", "region", "vale"); got != 2 {
 		t.Fatalf("vale's channels open %v, want 2", got)
 	}
-	m.ObserveTick("vale", 3, 10*time.Millisecond, 50*time.Millisecond)
+	m.TickRan("vale", 3, 10*time.Millisecond, 50*time.Millisecond)
 	m.ChannelStopped("vale", 2)
 	if _, ok := promtest.Series(t, reg, "finga_tick_overruns_total", "map", "vale", "channel", "2"); ok {
 		t.Fatal("a stopped channel's overruns stay")

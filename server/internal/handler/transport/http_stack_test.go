@@ -130,7 +130,7 @@ func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness 
 		Panics:   panics.NewRecorder(log, nil),
 		Traces:   restTraceProvider,
 		Limit:    limit,
-		Metrics:  h.requests,
+		Observer: h.requests,
 	}, restModules{Accounts: h.accounts, Characters: h.characters, Wardrobes: h.items, Arena: h.arena})(e)
 	h.handler = e
 	return h

@@ -21,6 +21,7 @@ import (
 
 // opens records the open counts and stopped channels the World tells, by region.
 type opens struct {
+	worldtest.Quiet
 	mu      sync.Mutex
 	heard   map[string][]int
 	stopped map[string][]int
@@ -164,7 +165,7 @@ func TestABossesQueryAnswersForThePlayersRegionChannel(t *testing.T) {
 func TestJoinsFillARegionsChannels(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		heard := &opens{}
-		w := channelWorld(t, worldtest.Options{ChannelCap: 2, Channels: heard})
+		w := channelWorld(t, worldtest.Options{ChannelCap: 2, Observer: heard})
 		var in []int
 		var ayla model.Player
 		for _, name := range []string{"Ayla", "Bo", "Cy", "Dee", "Eli"} {
@@ -252,7 +253,7 @@ func TestATeleportIntoARegionIsPicked(t *testing.T) {
 func TestAnIdleChannelCloses(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		heard := &opens{}
-		w := channelWorld(t, worldtest.Options{ChannelCap: 1, ChannelIdle: idle, Channels: heard})
+		w := channelWorld(t, worldtest.Options{ChannelCap: 1, ChannelIdle: idle, Observer: heard})
 		ayla, _ := w.enterRegion(t, "Ayla")
 		kai, sk := w.enterRegion(t, "Kai")
 		if channelOf(t, sk) != 2 {
@@ -491,7 +492,7 @@ func TestARefusedSwitchKeepsNoChannelOpen(t *testing.T) {
 func TestASweepThatPanicsKeepsSweeping(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		heard := &panicky{}
-		w := channelWorld(t, worldtest.Options{ChannelCap: 1, ChannelIdle: idle, Channels: heard})
+		w := channelWorld(t, worldtest.Options{ChannelCap: 1, ChannelIdle: idle, Observer: heard})
 		w.enterRegion(t, "Ayla")
 		kai, _ := w.enterRegion(t, "Kai")
 		bo, _ := w.enterRegion(t, "Bo")

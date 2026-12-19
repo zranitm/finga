@@ -53,13 +53,13 @@ func traced(tp trace.TracerProvider) gin.HandlerFunc {
 	)
 }
 
-// RequestObserver hears each REST request's route, the code it ended with and its time.
-type RequestObserver interface {
+// RESTObserver hears each REST request's route, the code it ended with and its time.
+type RESTObserver interface {
 	Request(route, code string, took time.Duration)
 }
 
 // measured names the route on the context the handlers run under, and counts and times each request by the code it was answered with.
-func measured(obs RequestObserver) gin.HandlerFunc {
+func measured(obs RESTObserver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		route := "unmatched"

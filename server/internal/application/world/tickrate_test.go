@@ -13,7 +13,6 @@ import (
 	"finga/internal/application/world/worldtest"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/gamedata/load"
-	"finga/pkg/observability/metrics"
 )
 
 // built is what world.New answers for a tick of hz over the game's own data; no other module is called while it builds.
@@ -33,7 +32,7 @@ func built(t *testing.T, hz int) error {
 	_, err = world.New(
 		slog.New(slog.DiscardHandler),
 		worldtest.DiscardPanics(),
-		metrics.NewRegistry(),
+		worldtest.Quiet{},
 		noop.NewTracerProvider(),
 		cfg,
 		data,

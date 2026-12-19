@@ -65,17 +65,16 @@ type World struct {
 // Deps are what the World calls besides its maps'; all are required.
 type Deps struct {
 	instance.Services
-	Data         *gamedata.Data
-	Saver        Saver
-	Characters   Characters
-	Starter      Starter
-	Wardrobe     Wardrobe
-	HandedIns    HandedIns
-	Panics       *panics.Recorder // a transfer's panic
-	Logger       *slog.Logger
-	SaveObserver SaveObserver
-	Channels     ChannelObserver
-	Results      instance.Results // where matches' outcomes go
+	Data       *gamedata.Data
+	Saver      Saver
+	Characters Characters
+	Starter    Starter
+	Wardrobe   Wardrobe
+	HandedIns  HandedIns
+	Panics     *panics.Recorder // a transfer's panic
+	Logger     *slog.Logger
+	Observer   Observer
+	Results    instance.Results // where matches' outcomes go
 }
 
 // Tuning is how often the maps tick and checkpoint, how long the last saves may take on shutdown, how many drops one grant call may carry, and how a region's channels fill and close.
@@ -104,7 +103,7 @@ func New(d Deps, t Tuning) *World {
 			cap:      t.ChannelCap,
 			idle:     t.ChannelIdle,
 			regions:  map[string]*region{},
-			observer: d.Channels,
+			observer: d.Observer,
 		},
 	}
 	w.deps.Notify = w // a map tells a player of a sale of their listing through the world, which knows where they are
@@ -129,10 +128,18 @@ func New(d Deps, t Tuning) *World {
 		}
 		if m.Under != "" { // a place below opens its channels as they're needed
 			w.channels.regions[m.ID] = &region{m: m}
-			d.Channels.ChannelsOpen(m.ID, 0)
+			d.Observer.ChannelsOpen(m.ID, 0)
 			continue
 		}
-		deps := instance.Deps{Services: d.Services, Map: m, Data: data, Saves: w.saves, Mover: w, Logger: d.Logger}
+		deps := instance.Deps{
+			Services: d.Services,
+			Observer: d.Observer,
+			Map:      m,
+			Data:     data,
+			Saves:    w.saves,
+			Mover:    w,
+			Logger:   d.Logger,
+		}
 		if m.Kind == gamedata.Region {
 			deps.Channel = 1
 		}
@@ -140,7 +147,7 @@ func New(d Deps, t Tuning) *World {
 		w.order = append(w.order, m.ID)
 		if m.Kind == gamedata.Region {
 			w.channels.regions[m.ID] = &region{m: m, open: []*channel{{n: 1, inst: w.instances[m.ID], id: m.ID}}}
-			d.Channels.ChannelsOpen(m.ID, 1)
+			d.Observer.ChannelsOpen(m.ID, 1)
 		}
 	}
 	return w
