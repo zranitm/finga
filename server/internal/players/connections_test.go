@@ -333,7 +333,12 @@ func (w *seqWorld) Join(
 	_ kernel.AccountID,
 	c kernel.CharacterID,
 ) (model.Joined, error) {
-	return model.Joined{Player: model.Player{ID: c}, MapID: "town", JoinSeq: w.joins.Add(1), View: appworld.View{ID: c}}, nil
+	return model.Joined{
+		Player:  model.Player{ID: c},
+		MapID:   "town",
+		JoinSeq: w.joins.Add(1),
+		View:    appworld.View{ID: c},
+	}, nil
 }
 
 func (*seqWorld) Leave(context.Context, model.Presence) error { return nil }

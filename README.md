@@ -243,8 +243,8 @@ Compose and the deploy run that one binary:
   result into the reply; the read loop only decodes, limits and routes. A module's
   events reach the player as the module's own types and its handler encodes them;
   the players' connection flows tell the player what happened through the
-  connection's outbox (`internal/outbox`: the Welcome, the pushes, and why the
-  session ends), which puts it in protocol messages and close codes. Players join through the world, whose
+  connection's outbox (`internal/outbox`, which writes what `internal/push` made
+  of the Welcome, the events and why the session ends), in protocol messages and close codes. Players join through the world, whose
   events arrive on one delivery stream per server; when that stream breaks (a
   full queue closes it), every socket stays open and each player is joined again.
   The transport's error table (`internal/handler/transport`) turns the kernel
@@ -263,7 +263,7 @@ Compose and the deploy run that one binary:
   players which connections to close when a session ends.
 - **`players`** (`internal/players`) are the players connected to this server,
   and the one package nothing calls, so it can call the modules over their adapters:
-  the Hello's join, the Welcome, the registry of live connections, the routing of
+  the Hello's join, the Welcome (built through `internal/push`), the registry of live connections, the routing of
   the modules' streams to them, the session check and the drain. It checks tokens
   through its own session ports, served by its adapter over the account module.
 - **`character`** holds the characters: REST lists and creates them through

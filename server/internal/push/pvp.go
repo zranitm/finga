@@ -46,7 +46,11 @@ func pvpMessage(event any) (proto.Message, error) {
 
 // welcomeMissed fills the Welcome's matches that ended while the player was away.
 func welcomeMissed(m pvp.Missed, out *clientv1.Welcome) {
-	out.MissedMatches, out.MissedMore = missedMatches(m.Matches), int32(len(m.Older)) //nolint:gosec // a count of matches
+	out.MissedMatches, out.MissedMore = missedMatches(
+		m.Matches,
+	), int32(
+		len(m.Older),
+	) //nolint:gosec // a count of matches
 }
 
 func queued(p pvp.Queued) *clientv1.PvpQueued {

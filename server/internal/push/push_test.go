@@ -70,12 +70,32 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 		code   int
 		why    string
 	}{
-		{model.EndLoggedInElsewhere, clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE, wsconn.CloseKicked, "logged_in_elsewhere"},
-		{model.EndSessionExpired, clientv1.KickReason_KICK_REASON_SESSION_EXPIRED, wsconn.CloseKicked, "session_expired"},
+		{
+			model.EndLoggedInElsewhere,
+			clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE,
+			wsconn.CloseKicked,
+			"logged_in_elsewhere",
+		},
+		{
+			model.EndSessionExpired,
+			clientv1.KickReason_KICK_REASON_SESSION_EXPIRED,
+			wsconn.CloseKicked,
+			"session_expired",
+		},
 		{model.EndServerRestart, clientv1.KickReason_KICK_REASON_SERVER_RESTART, wsconn.CloseKicked, "server_restart"},
-		{model.EndDeliveryBacklog, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "delivery_backlog"},
+		{
+			model.EndDeliveryBacklog,
+			clientv1.KickReason_KICK_REASON_UNSPECIFIED,
+			wsconn.CloseInternal,
+			"delivery_backlog",
+		},
 		{model.EndRejoinFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "rejoin_failed"},
-		{model.EndTickRateChanged, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "tick_rate_changed"},
+		{
+			model.EndTickRateChanged,
+			clientv1.KickReason_KICK_REASON_UNSPECIFIED,
+			wsconn.CloseInternal,
+			"tick_rate_changed",
+		},
 		{model.EndWelcomeFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "welcome_failed"},
 	}
 	for _, tt := range tests {
@@ -113,13 +133,31 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 	party := &social.Party{
 		Leader: p1,
 		Members: []social.PartyMember{
-			{Member: social.Member{ID: p1, Name: "Robin", Class: "bowman", Level: 3, HP: 50, MaxHP: 105, MapID: "forest"}, Online: true},
+			{
+				ID:     p1,
+				Name:   "Robin",
+				Class:  "bowman",
+				Level:  3,
+				HP:     50,
+				MaxHP:  105,
+				MapID:  "forest",
+				Online: true,
+			},
 		},
 	}
 	wireParty := &clientv1.PartyView{
 		Leader: p1.String(),
 		Members: []*clientv1.PartyMember{
-			{CharacterId: p1.String(), Name: "Robin", Class: "bowman", Level: 3, Hp: 50, MaxHp: 105, MapId: "forest", Online: true},
+			{
+				CharacterId: p1.String(),
+				Name:        "Robin",
+				Class:       "bowman",
+				Level:       3,
+				Hp:          50,
+				MaxHp:       105,
+				MapId:       "forest",
+				Online:      true,
+			},
 		},
 	}
 	invite, _ := social.ParseInviteID("00000000-0000-7000-8000-0000000000b1")
@@ -131,7 +169,12 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 		{
 			social.ChatLine{To: to, Sender: p1, SenderName: "Robin", Text: "psst"},
 			Social,
-			&clientv1.ChatMessage{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Sender: p1.String(), SenderName: "Robin", Text: "psst"},
+			&clientv1.ChatMessage{
+				Channel:    clientv1.ChatChannel_CHAT_CHANNEL_PARTY,
+				Sender:     p1.String(),
+				SenderName: "Robin",
+				Text:       "psst",
+			},
 		},
 		{social.PartyState{To: to, Party: party}, Social, &clientv1.PartyState{Party: wireParty}},
 		{social.PartyState{To: to}, Social, &clientv1.PartyState{}},
@@ -155,7 +198,10 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 		{
 			pvp.Unqueued{Reason: pvp.UnqueueLapsed, By: []kernel.CharacterID{p2}},
 			Pvp,
-			&clientv1.PvpUnqueued{Reason: clientv1.PvpUnqueueReason_PVP_UNQUEUE_REASON_LAPSED, By: []string{p2.String()}},
+			&clientv1.PvpUnqueued{
+				Reason: clientv1.PvpUnqueueReason_PVP_UNQUEUE_REASON_LAPSED,
+				By:     []string{p2.String()},
+			},
 		},
 		{
 			pvp.Offered{Offer: "of-1", Mode: "team", Bots: 2, Until: 10 * time.Second},
@@ -165,29 +211,49 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 		{
 			pvp.OfferGone{Offer: "of-1", Reason: pvp.GoneLapsed, Requeued: true},
 			Pvp,
-			&clientv1.PvpOfferGone{Offer: "of-1", Reason: clientv1.PvpOfferGoneReason_PVP_OFFER_GONE_REASON_LAPSED, Requeued: true},
+			&clientv1.PvpOfferGone{
+				Offer:    "of-1",
+				Reason:   clientv1.PvpOfferGoneReason_PVP_OFFER_GONE_REASON_LAPSED,
+				Requeued: true,
+			},
 		},
 		{
 			pvp.Ended{
 				Mode:    "team",
 				Outcome: pvp.Loss,
 				Wins:    [2]int{2, 1},
-				Rating:  &pvp.RatingChange{Before: 1000, After: 968, RankBefore: "bronze", RankAfter: "iron", PlacementLeft: 4},
-				Left:    true,
+				Rating: &pvp.RatingChange{
+					Before:        1000,
+					After:         968,
+					RankBefore:    "bronze",
+					RankAfter:     "iron",
+					PlacementLeft: 4,
+				},
+				Left: true,
 			},
 			Pvp,
 			&clientv1.MatchEnded{
 				Mode:   "team",
 				Result: clientv1.MatchOutcome_MATCH_OUTCOME_LOSS,
 				Wins:   []int32{2, 1},
-				Rating: &clientv1.PvpRatingChange{Before: 1000, After: 968, RankBefore: "bronze", RankAfter: "iron", PlacementLeft: 4},
-				Left:   true,
+				Rating: &clientv1.PvpRatingChange{
+					Before:        1000,
+					After:         968,
+					RankBefore:    "bronze",
+					RankAfter:     "iron",
+					PlacementLeft: 4,
+				},
+				Left: true,
 			},
 		},
 		{ // a battle's score, and no rounds
 			pvp.Ended{Mode: "battle", Outcome: pvp.Win, Battle: true, Wins: [2]int{1, 0}, Score: [2]int{1000, 640}},
 			Pvp,
-			&clientv1.MatchEnded{Mode: "battle", Result: clientv1.MatchOutcome_MATCH_OUTCOME_WIN, Score: []int32{1000, 640}},
+			&clientv1.MatchEnded{
+				Mode:   "battle",
+				Result: clientv1.MatchOutcome_MATCH_OUTCOME_WIN,
+				Score:  []int32{1000, 640},
+			},
 		},
 	}
 	for _, tt := range tests {

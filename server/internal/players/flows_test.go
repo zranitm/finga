@@ -427,7 +427,12 @@ func (w *flowWorld) Join(
 		d.Starts = i == 0
 		deliver(model.WorldDelivery{Connection: conn, Delivery: d})
 	}
-	return model.Joined{Player: model.Player{ID: c, Name: "Ayla", Level: 1}, MapID: "town", TickRateHz: hz, View: appworld.View{ID: c}}, nil
+	return model.Joined{
+		Player:     model.Player{ID: c, Name: "Ayla", Level: 1},
+		MapID:      "town",
+		TickRateHz: hz,
+		View:       appworld.View{ID: c},
+	}, nil
 }
 
 // runAt has the flowWorld run at hz from now on, as after a restart with another rate.
