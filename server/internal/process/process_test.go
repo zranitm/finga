@@ -259,6 +259,9 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 			t.Errorf("%s%v = %v, want %v", tt.metric, tt.labels, got, tt.want)
 		}
 	}
+	if _, ok := promtest.Series(t, reg, "finga_task_restarts_total", "module", "edge", "task", "door"); !ok {
+		t.Error("a restartable task that never restarted is no series at 0")
+	}
 	stop()
 	if err := <-done; err != nil {
 		t.Fatal(err)
@@ -284,4 +287,12 @@ func (b *lockedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// A module's recorder is one for the module, whoever asks: the wiring and the module share its counter.
+func TestAModulesRecorderIsOneWhoeverAsks(t *testing.T) {
+	p := testProcess(t, tracing.Config{FlushTimeout: time.Second}, slog.New(slog.DiscardHandler), metrics.NewRegistry())
+	if recorder(t, p, "shop") != recorder(t, p, "shop") || recorder(t, p, "shop") == recorder(t, p, "edge") {
+		t.Fatal("a module's recorder is not one, or two modules share one")
+	}
 }
