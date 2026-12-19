@@ -390,28 +390,12 @@ func (m *Module) SwitchChannel(ctx context.Context, p Presence, n int, seq uint3
 
 // Channels are the open channels of the player's region and how full each is.
 func (m *Module) Channels(ctx context.Context, p Presence) (Channels, error) {
-	got, err := m.svc.Channels(p.Character, p.Conn)
-	if err != nil {
-		return Channels{}, err
-	}
-	out := Channels{Cap: got.Cap}
-	for _, c := range got.Open {
-		out.Open = append(out.Open, ChannelLoad(c))
-	}
-	return out, nil
+	return m.svc.Channels(p.Character, p.Conn)
 }
 
 // Bosses is how each hunting area's field boss stands on the player's region channel, in its areas' order.
 func (m *Module) Bosses(ctx context.Context, p Presence) ([]AreaBoss, error) {
-	got, err := m.svc.Bosses(ctx, p.Character, p.Conn)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]AreaBoss, 0, len(got))
-	for _, b := range got {
-		out = append(out, AreaBoss(b))
-	}
-	return out, nil
+	return m.svc.Bosses(ctx, p.Character, p.Conn)
 }
 
 // Promote moves the character to the class the NPC within reach trains and answers once it applies.

@@ -36,7 +36,7 @@ func (w World) OpenMatch(ctx context.Context, spec model.Spec) error {
 		for _, p := range side {
 			f := world.Fighter{Character: p.Character}
 			if b := p.Bot; b != nil {
-				f.Bot = &world.Bot{ID: b.ID, Name: b.Name, Class: b.Class, Tier: b.Tier, Bar: b.Bar}
+				f.Bot = &world.Bot{ID: b.ID, Name: b.Name, Class: b.Class, Tier: b.Tier, Build: world.Build{Bar: b.Bar}}
 			}
 			out.Sides[k] = append(out.Sides[k], f)
 		}

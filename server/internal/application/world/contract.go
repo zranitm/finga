@@ -3,7 +3,6 @@ package world
 import (
 	"maps"
 	"slices"
-	"time"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
@@ -39,23 +38,13 @@ type ShopSale = model.ShopSale
 type ShopOpened = model.ShopOpened
 
 // Channels are a region's open channels and how full each is, against the players a channel takes before the next opens.
-type Channels struct {
-	Open []ChannelLoad
-	Cap  int
-}
+type Channels = model.Channels
 
 // ChannelLoad is a channel's number and its players, those on their way included.
-type ChannelLoad struct {
-	Channel int
-	Players int
-}
+type ChannelLoad = model.ChannelLoad
 
 // AreaBoss is a region's hunting area's field boss: up, or beaten and back in BackIn.
-type AreaBoss struct {
-	Area   string
-	Up     bool
-	BackIn time.Duration
-}
+type AreaBoss = model.AreaBoss
 
 // View is the joining player's own character, as Join answers it.
 type View struct {
@@ -80,10 +69,10 @@ type View struct {
 	TickRateHz int
 }
 
-// The quest statuses, as the model counts them.
+// The quest statuses.
 const (
-	QuestActive QuestStatus = iota + 1
-	QuestFinished
+	QuestActive   = model.QuestActive
+	QuestFinished = model.QuestFinished
 )
 
 func viewOf(v model.View) View {

@@ -11,27 +11,13 @@ import (
 const resultsQueue = 1024
 
 // MatchSpec is a match to open: its id and mode, and its two sides.
-type MatchSpec struct {
-	ID      kernel.MatchID
-	Mode    string
-	Sides   [2][]Fighter
-	StandIn string // the tier of a bot that takes a team mode's leaver's place
-}
+type MatchSpec = model.MatchSpec
 
 // Fighter is a place on a side: a character, or a bot when Bot is set.
-type Fighter struct {
-	Character kernel.CharacterID
-	Bot       *Bot
-}
+type Fighter = model.Fighter
 
 // Bot is a made-up fighter: its id, name, class, tier and pvp build.
-type Bot struct {
-	ID    kernel.CharacterID
-	Name  string
-	Class kernel.Class
-	Tier  string
-	Bar   []string
-}
+type Bot = model.Bot
 
 // results holds the outcomes the matches report until the pvp module takes them; one past the queue is dropped, as a crash drops a match's.
 type results struct {
@@ -52,45 +38,9 @@ func (r *results) Ended(res model.MatchResult) {
 	}
 }
 
-func specOf(s MatchSpec) model.MatchSpec {
-	out := model.MatchSpec{ID: s.ID, Mode: s.Mode, StandIn: s.StandIn}
-	for k, side := range s.Sides {
-		for _, f := range side {
-			mf := model.Fighter{Character: f.Character}
-			if b := f.Bot; b != nil {
-				mf.Bot = &model.Bot{
-					ID:    b.ID,
-					Name:  b.Name,
-					Class: b.Class,
-					Tier:  b.Tier,
-					Build: model.Build{Bar: b.Bar},
-				}
-			}
-			out.Sides[k] = append(out.Sides[k], mf)
-		}
-	}
-	return out
-}
-
-func resultOf(r model.MatchResult) MatchResult {
-	out := MatchResult{
-		Match:   r.Match,
-		Mode:    r.Mode,
-		Started: r.Started,
-		Ended:   r.Ended,
-		Winner:  r.Winner,
-		Wins:    r.Wins,
-		Score:   r.Score,
-	}
-	for k, side := range r.Sides {
-		out.Sides[k] = append(out.Sides[k], side...)
-	}
-	return out
-}
-
 // OpenMatch opens a match and hands its characters to it from where they are; one who can't go counts as gone once its prep ends.
 func (m *Module) OpenMatch(ctx context.Context, spec MatchSpec) error {
-	return m.svc.OpenMatch(ctx, specOf(spec))
+	return m.svc.OpenMatch(ctx, spec)
 }
 
 // Bots is how many bots the matches running have, as their specs placed them; a leaver's stand-in isn't counted.
@@ -118,7 +68,7 @@ func (m *Module) FollowResults(ctx context.Context, deliver func(MatchResult)) e
 		case <-ctx.Done():
 			return nil
 		case r := <-m.results.ch:
-			deliver(resultOf(r))
+			deliver(r)
 		}
 	}
 }
