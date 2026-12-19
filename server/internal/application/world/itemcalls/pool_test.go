@@ -12,7 +12,7 @@ import (
 
 	"finga/internal/application/world/itemcalls"
 	"finga/internal/application/world/worldtest"
-	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 )
 
@@ -106,7 +106,7 @@ func TestAJobRunsUnderItsNameAsTheOperation(t *testing.T) {
 	done := make(chan struct{})
 	go func() { defer close(done); _ = w.Run(ctx) }()
 	got := make(chan string, 1)
-	w.Submit("equip", func(ctx context.Context) { got <- metrics.Operation(ctx) }, func(context.Context, error) {})
+	w.Submit("equip", func(ctx context.Context) { got <- operation.Of(ctx) }, func(context.Context, error) {})
 	select {
 	case op := <-got:
 		if op != "equip" {

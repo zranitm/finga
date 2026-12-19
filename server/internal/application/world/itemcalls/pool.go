@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"finga/pkg/observability/metrics"
+	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 )
 
@@ -97,5 +97,5 @@ func (w *Pool) do(ctx context.Context, c call) {
 			)
 		}
 	}()
-	c.run(metrics.WithOperation(ctx, c.name))
+	c.run(operation.With(ctx, c.name))
 }
