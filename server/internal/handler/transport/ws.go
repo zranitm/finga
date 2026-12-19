@@ -18,21 +18,22 @@ import (
 // ServerOptions tune the WebSocket server.
 type ServerOptions struct {
 	// Origins are browser origins allowed besides the page's own.
-	Origins      []string
-	HelloTimeout time.Duration
-	CommandQueue int
-	// Limits are each limit group's rates, by name.
-	Limits   map[string]Rates
-	Observer Observer
-	Logger   *slog.Logger
+	Origins []string
+	Logger  *slog.Logger
 	// Panics records a panic in a message's chain or a connection's callbacks.
 	Panics *panics.Recorder
 	// Traces starts each command's trace.
 	Traces trace.TracerProvider
-	// Entries is filled with the commands whose traces are kept, as the routes name them.
-	Entries *Entries
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
+	// Metrics counts the conversation's traffic.
+	Metrics      Observer
+	HelloTimeout time.Duration
+	CommandQueue int
+	// Limits are each limit group's rates, by name.
+	Limits map[string]Rates
+	// Entries is filled with the commands whose traces are kept, as the routes name them.
+	Entries *Entries
 }
 
 // Server serves /ws.
@@ -71,7 +72,7 @@ func NewServer(
 			Traces:       opts.Traces,
 			Entries:      opts.Entries,
 			Errors:       opts.Errors,
-			Commands:     opts.Observer,
+			Commands:     opts.Metrics,
 		},
 		routes...)
 	if err != nil {
@@ -96,14 +97,14 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
 func (h *Server) OnOpen(c wsconn.Conn) Connection {
-	out := NewOutbox(c, h.opts.Observer, h.opts.Logger, h.welcomes)
+	out := NewOutbox(c, h.opts.Metrics, h.opts.Logger, h.welcomes)
 	s := h.gw.Open(c.ID(), out)
 	return Connection{in: h.receive.Open(out, s), session: s}
 }
 
 // OnMessage hands a message to the receiving side, on the read loop.
 func (h *Server) OnMessage(_ wsconn.Conn, conn Connection, m wsconn.Message) {
-	h.opts.Observer.MessageIn(m.Type)
+	h.opts.Metrics.MessageIn(m.Type)
 	h.receive.Dispatch(conn.in, m)
 }
 
@@ -117,7 +118,7 @@ func (h *Server) OnClose(c wsconn.Conn, conn Connection, err error) {
 		h.opts.Logger.Error("a message could not be encoded", "conn", c.ID(), "err", err)
 	}
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
-		h.opts.Observer.SlowConsumer()
+		h.opts.Metrics.SlowConsumer()
 	}
 	h.gw.Closed(conn.session)
 	h.opts.Logger.Info("ws closed", append([]any{"conn", c.ID()}, closeAttrs(err)...)...)

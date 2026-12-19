@@ -36,19 +36,20 @@ type Sessions interface {
 
 // RESTOptions are the use cases and settings the REST surface is built from.
 type RESTOptions struct {
-	Sessions    Sessions
-	Logger      *slog.Logger
-	CORSOrigins []string
+	// Origins are browser origins allowed besides the page's own.
+	Origins []string
+	Logger  *slog.Logger
 	// Panics records a panic in a request.
 	Panics *panics.Recorder
 	// Traces starts each request's trace.
 	Traces trace.TracerProvider
-	// Limit holds each account's REST calls to its bucket, keyed by account ID.
-	Limit ratelimit.Limiter
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
-	// Requests hears each request's code and time.
-	Requests RequestObserver
+	// Metrics hears each request's code and time.
+	Metrics  RequestObserver
+	Sessions Sessions
+	// Limit holds each account's REST calls to its bucket, keyed by account ID.
+	Limit ratelimit.Limiter
 }
 
 // REST is the /api route groups a module handler adds its routes to: Public needs no login, Authed needs a session and counts against the account's bucket.
@@ -60,9 +61,9 @@ type REST struct {
 // MountREST serves the REST API under /api, each module's routes added by its handler; unrouted paths also pass the log and CORS, so any preflight is answered.
 func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 	return func(e *gin.Engine) {
-		trace, measure := traced(d.Traces), measured(d.Requests)
+		trace, measure := traced(d.Traces), measured(d.Metrics)
 		edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
-			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
+			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.Origins), last}
 		}
 
 		rest := e.Group(
@@ -71,7 +72,7 @@ func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 			measure,
 			withErrors(d.Errors),
 			requestLog(d.Logger, d.Panics),
-			cors(d.CORSOrigins),
+			cors(d.Origins),
 		)
 		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 		for _, add := range modules {

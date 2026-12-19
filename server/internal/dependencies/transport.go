@@ -79,7 +79,7 @@ func buildTransport(
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
-	socket, err := metricstransport.New(p.Registry())
+	traffic, err := metricstransport.New(p.Registry())
 	if err != nil {
 		return fmt.Errorf("metrics: %w", err)
 	}
@@ -144,34 +144,32 @@ func buildTransport(
 	pushitem.Welcome(welcomes)
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
+	api := transport.MountREST(transport.RESTOptions{
+		Origins:  public.CORSOrigins,
+		Logger:   log,
+		Panics:   rec,
+		Traces:   p.Traces(),
+		Errors:   errs,
+		Metrics:  traffic,
+		Sessions: mods.Account,
+		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
+	}, handlers.REST()...)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins:      public.CORSOrigins,
-		HelloTimeout: cfg.WS.HelloTimeout,
-		CommandQueue: cfg.WS.CommandQueue,
-		Limits:       wsLimits(cfg.WS.Limits),
-		Observer:     socket,
 		Logger:       log,
 		Panics:       rec,
 		Traces:       p.Traces(),
-		Entries:      entries,
 		Errors:       errs,
+		Metrics:      traffic,
+		HelloTimeout: cfg.WS.HelloTimeout,
+		CommandQueue: cfg.WS.CommandQueue,
+		Limits:       wsLimits(cfg.WS.Limits),
+		Entries:      entries,
 	}, welcomes, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)
 	}
-	p.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{
-		API: transport.MountREST(transport.RESTOptions{
-			Sessions:    mods.Account,
-			Logger:      log,
-			CORSOrigins: public.CORSOrigins,
-			Panics:      rec,
-			Traces:      p.Traces(),
-			Requests:    socket,
-			Limit:       ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
-			Errors:      errs,
-		}, handlers.REST()...),
-		WS: ws,
-	}))
+	p.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{API: api, WS: ws}))
 	p.Task("transport", rec, "streams", pushFlow.Run, runner.Restartable)
 	p.OnDrain(pushFlow.Drain)
 	log.InfoContext(ctx, "built")
