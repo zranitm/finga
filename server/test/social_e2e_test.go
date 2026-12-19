@@ -108,10 +108,11 @@ func TestPlayTogether(t *testing.T) {
 				}
 			}
 			for _, r := range ben.Responses {
-				if r.Req == "" &&
-					(r.R.GetOk() || (r.R.Code != code("CHAT_RATE_LIMITED") && r.R.Code != code("RATE_LIMITED"))) { // the module's bucket refuses first in normal use; the transport's past its burst of 6
+				switch {
+				case !strings.HasPrefix(r.Req, "chat-"), r.R.GetOk(): // a line that passed answers ok
+				case r.R.Code != code("CHAT_RATE_LIMITED") && r.R.Code != code("RATE_LIMITED"): // the module's bucket refuses first in normal use; the transport's past its burst of 6
 					t.Fatalf("a spam line answered %+v", r.R)
-				} else if r.Req == "" {
+				default:
 					refused++
 				}
 			}

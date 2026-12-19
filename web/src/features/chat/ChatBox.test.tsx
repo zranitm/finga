@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SETTINGS_SAVE_DELAY_MS } from '@/features/shared/useSettingsSaves';
 import { isTyping } from '@/input/typing';
+import { RequestError } from '@/net/socket';
 import {
   CharacterViewSchema,
   ChatChannel,
@@ -61,13 +62,24 @@ const isOpen = () => screen.queryByRole('tablist', { name: 'Chat tabs' }) !== nu
 
 /** Renders the chat, open as Enter leaves it unless asked idle. */
 function setup({ open = true } = {}) {
-  const send = vi.fn(() => true);
+  const request = vi.fn<(t: string, d: unknown) => Promise<unknown>>(() =>
+    Promise.resolve({ ok: true }),
+  );
+  const isOpen = vi.fn(() => true);
   const putSettings = vi.fn((s: Settings) => Promise.resolve(s));
-  const { unmount } = render(<ChatBox socket={{ send } as never} rest={{ putSettings }} />);
+  const { unmount } = render(
+    <ChatBox socket={{ request, isOpen } as never} rest={{ putSettings }} />,
+  );
   if (open) {
     act(() => ui.getState().openChat());
   }
-  return { send, putSettings, unmount, input: () => screen.getByLabelText('Chat message') };
+  return {
+    request,
+    isOpen,
+    putSettings,
+    unmount,
+    input: () => screen.getByLabelText('Chat message'),
+  };
 }
 
 describe('ChatBox', () => {
@@ -94,9 +106,12 @@ describe('ChatBox', () => {
   });
 
   it('Enter sends ChatSend with the typed text on the map channel, clears, and closes the chat', async () => {
-    const { send, input } = setup();
+    const { request, input } = setup();
     await user.type(input(), 'hello all{Enter}');
-    expect(send).toHaveBeenCalledWith('chatSend', { channel: ChatChannel.MAP, text: 'hello all' });
+    expect(request).toHaveBeenCalledWith('chatSend', {
+      channel: ChatChannel.MAP,
+      text: 'hello all',
+    });
     expect(isOpen()).toBe(false);
     expect(chatInput()).toBeNull();
     expect(isTyping(document.activeElement)).toBe(false);
@@ -104,20 +119,33 @@ describe('ChatBox', () => {
     expect(input()).toHaveValue('');
   });
 
-  it('a line the socket did not send stays in the draft, with the chat open, and says it is not connected', async () => {
-    const { send, input } = setup();
-    send.mockReturnValue(false);
+  it('a line typed while the socket is not connected stays in the draft, with the chat open, and says it is not connected', async () => {
+    const { request, isOpen: connected, input } = setup();
+    connected.mockReturnValue(false);
     await user.type(input(), 'hello all{Enter}');
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
     expect(input()).toHaveValue('hello all');
     expect(isOpen()).toBe(true);
     expect(toasts.getState().toasts.map((t) => t.text)).toEqual([
       'Not connected: your message was not sent.',
     ]);
-    send.mockReturnValue(true);
+    connected.mockReturnValue(true);
     await user.type(input(), '{Enter}');
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(1);
     expect(isOpen()).toBe(false);
+  });
+
+  it('a line the server refuses says why, as a toast, and one it takes says nothing', async () => {
+    const { request, input } = setup();
+    request.mockRejectedValueOnce(new RequestError(1, 'That line is too long.'));
+    await user.type(input(), 'hello all{Enter}');
+    await vi.waitFor(() =>
+      expect(toasts.getState().toasts.map((t) => t.text)).toEqual(['That line is too long.']),
+    );
+    act(() => ui.getState().openChat());
+    await user.type(input(), 'again{Enter}');
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(toasts.getState().toasts).toHaveLength(1);
   });
 
   it.each([
@@ -125,45 +153,45 @@ describe('ChatBox', () => {
     { name: 'the same Enter as Safari reports it', init: { key: 'Enter', keyCode: 229 } },
     { name: 'an Escape that cancels a composition', init: { key: 'Escape', isComposing: true } },
   ])('$name stays in the field and sends nothing', async ({ init }) => {
-    const { send, input } = setup();
+    const { request, input } = setup();
     await user.type(input(), 'konnichiwa');
     fireEvent.keyDown(input(), init);
-    expect(send).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
     expect(input()).toHaveValue('konnichiwa');
     expect(input()).toHaveFocus();
   });
 
   it('/p sends a party line', async () => {
-    const { send, input } = setup();
+    const { request, input } = setup();
     await user.type(input(), '/p on my way{Enter}');
-    expect(send).toHaveBeenCalledWith('chatSend', {
+    expect(request).toHaveBeenCalledWith('chatSend', {
       channel: ChatChannel.PARTY,
       text: 'on my way',
     });
   });
 
   it('121 characters is blocked with the counter red; an empty line sends nothing', async () => {
-    const { send, input } = setup();
+    const { request, input } = setup();
     input().focus();
     await user.paste('x'.repeat(MAX_CHAT_CHARS)); // a key at a time, 120 renders took a second on a busy machine
     await user.keyboard('x');
     expect(input()).toHaveAccessibleDescription('121/120'); // the counter describes the input
     expect(screen.getByText('121/120')).toHaveClass('chat-over');
     await user.keyboard('{Enter}');
-    expect(send).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
     await user.clear(input());
     await user.keyboard('{Enter}');
-    expect(send).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('counts an emoji as one character, as the server does, so a full line of them sends', async () => {
-    const { send, input } = setup();
+    const { request, input } = setup();
     input().focus();
     await user.paste('🙂'.repeat(MAX_CHAT_CHARS));
     expect(input()).toHaveAccessibleDescription('120/120');
     expect(screen.getByText('120/120')).not.toHaveClass('chat-over');
     await user.keyboard('{Enter}');
-    expect(send).toHaveBeenCalledWith('chatSend', {
+    expect(request).toHaveBeenCalledWith('chatSend', {
       channel: ChatChannel.MAP,
       text: '🙂'.repeat(MAX_CHAT_CHARS),
     });
@@ -233,7 +261,7 @@ describe('ChatBox', () => {
 
     it('keeps the chat open after Escape and after sending, with the keys back to the game, and is saved', async () => {
       vi.useFakeTimers();
-      const { send, putSettings, input } = setup();
+      const { request, putSettings, input } = setup();
       fireEvent.click(pin());
       expect(pin()).toHaveAttribute('aria-pressed', 'true');
       expect(input()).toHaveFocus();
@@ -252,7 +280,7 @@ describe('ChatBox', () => {
       expect(isOpen()).toBe(true);
       expect(isTyping(document.activeElement)).toBe(false);
       await user.type(input(), 'still here{Enter}');
-      expect(send).toHaveBeenCalledWith('chatSend', {
+      expect(request).toHaveBeenCalledWith('chatSend', {
         channel: ChatChannel.MAP,
         text: 'still here',
       });
@@ -411,10 +439,10 @@ describe('ChatBox', () => {
       { from: 'Combat', typed: 'nice drop', want: ChatChannel.MAP, text: 'nice drop' },
       { from: 'Combat', typed: '/p mine', want: ChatChannel.PARTY, text: 'mine' },
     ])('typing from $from sends "$typed" as $want', async ({ from, typed, want, text }) => {
-      const { send, input } = setup();
+      const { request, input } = setup();
       await user.click(tab(from));
       await user.type(input(), `${typed}{Enter}`);
-      expect(send).toHaveBeenCalledWith('chatSend', { channel: want, text });
+      expect(request).toHaveBeenCalledWith('chatSend', { channel: want, text });
     });
 
     it('each tab says where a line goes', async () => {

@@ -236,11 +236,15 @@ Compose and the deploy run that one binary:
   each module's own handler, `handler/<module>`, holds its WebSocket messages and
   routes (`ws.go`) and its HTTP routes (`http_*.go`); the pushes to the client are
   in `server/internal/push`, not in the handlers. A handler holds no database and
-  no game rules: each message type is one route with its middleware (Hello first, rate limit, the queue, the reply) on
-  `pkg/wsrouter`, a router for WebSocket messages as Gin is for HTTP, and one
-  handler that turns the message into a call on its own module's facade, the
-  identity taken from the connection, never from the message, and the module's
-  result into the reply; the read loop only decodes, limits and routes. A module's
+  no game rules: each message type is one route, which names its queue (commands
+  or actions), its limit group and whether its traces are kept, and one handler
+  that turns the message into a call on its own module's facade, the identity
+  taken from the connection, never from the message, and the module's result into
+  the reply. The read loop looks the route up, charges its limit and queues the
+  message (Hello only first, Ping answered there); each queued message then runs
+  one chain, in order: measured, traced, dropped if the Hello failed, given its
+  time, then the handler, and the answer, which is sent exactly when the message
+  carries a request ID. A module's
   events reach the player as the module's own types and its handler encodes them;
   the players' connection flows tell the player what happened through the
   connection's outbox (`internal/outbox`: the Welcome, the pushes, and why the

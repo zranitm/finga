@@ -20,7 +20,7 @@ type ws struct {
 func WSRoutes(gw *players.Commands) transport.Routes {
 	h := &ws{gw: gw}
 	return func(r *transport.Receiver) {
-		r.Handle("Hello", h.hello, transport.Opening(transport.Sampled))
+		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands, Traces: true})
 	}
 }
 

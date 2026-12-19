@@ -27,7 +27,10 @@ function Overlay() {
   const shopOpen = ui.use((s) => s.windows.includes('shop'));
   return (
     <>
-      <ChatBox socket={{ send: vi.fn(() => true) } as never} rest={{ putSettings: vi.fn() }} />
+      <ChatBox
+        socket={{ request: vi.fn(() => Promise.resolve({})), isOpen: vi.fn(() => true) } as never}
+        rest={{ putSettings: vi.fn() }}
+      />
       {open && (
         <InventoryWindow
           socket={{ request: vi.fn() } as never}
