@@ -145,26 +145,26 @@ func buildTransport(
 	pushpvp.Welcome(welcomes)
 	pushworld.Welcome(welcomes)
 	api := transport.MountREST(transport.RESTOptions{
-		Sessions: mods.Account,
-		Logger:   log,
 		Origins:  public.CORSOrigins,
+		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),
-		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
 		Errors:   errs,
 		Metrics:  traffic,
+		Sessions: mods.Account,
+		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
 	}, handlers.REST()...)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins:      public.CORSOrigins,
-		HelloTimeout: cfg.WS.HelloTimeout,
-		CommandQueue: cfg.WS.CommandQueue,
-		Limits:       wsLimits(cfg.WS.Limits),
-		Metrics:      traffic,
 		Logger:       log,
 		Panics:       rec,
 		Traces:       p.Traces(),
-		Entries:      entries,
 		Errors:       errs,
+		Metrics:      traffic,
+		HelloTimeout: cfg.WS.HelloTimeout,
+		CommandQueue: cfg.WS.CommandQueue,
+		Limits:       wsLimits(cfg.WS.Limits),
+		Entries:      entries,
 	}, welcomes, handlers.Routes()...)
 	if err != nil {
 		return fmt.Errorf("websocket routes: %w", err)

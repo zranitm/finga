@@ -36,20 +36,20 @@ type Sessions interface {
 
 // RESTOptions are the use cases and settings the REST surface is built from.
 type RESTOptions struct {
-	Sessions Sessions
-	Logger   *slog.Logger
 	// Origins are browser origins allowed besides the page's own.
 	Origins []string
+	Logger  *slog.Logger
 	// Panics records a panic in a request.
 	Panics *panics.Recorder
 	// Traces starts each request's trace.
 	Traces trace.TracerProvider
-	// Limit holds each account's REST calls to its bucket, keyed by account ID.
-	Limit ratelimit.Limiter
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
 	// Metrics hears each request's code and time.
-	Metrics RequestObserver
+	Metrics  RequestObserver
+	Sessions Sessions
+	// Limit holds each account's REST calls to its bucket, keyed by account ID.
+	Limit ratelimit.Limiter
 }
 
 // REST is the /api route groups a module handler adds its routes to: Public needs no login, Authed needs a session and counts against the account's bucket.

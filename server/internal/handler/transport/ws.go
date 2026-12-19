@@ -18,22 +18,22 @@ import (
 // ServerOptions tune the WebSocket server.
 type ServerOptions struct {
 	// Origins are browser origins allowed besides the page's own.
-	Origins      []string
-	HelloTimeout time.Duration
-	CommandQueue int
-	// Limits are each limit group's rates, by name.
-	Limits map[string]Rates
-	// Metrics counts the conversation's traffic.
-	Metrics Observer
+	Origins []string
 	Logger  *slog.Logger
 	// Panics records a panic in a message's chain or a connection's callbacks.
 	Panics *panics.Recorder
 	// Traces starts each command's trace.
 	Traces trace.TracerProvider
-	// Entries is filled with the commands whose traces are kept, as the routes name them.
-	Entries *Entries
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
+	// Metrics counts the conversation's traffic.
+	Metrics      Observer
+	HelloTimeout time.Duration
+	CommandQueue int
+	// Limits are each limit group's rates, by name.
+	Limits map[string]Rates
+	// Entries is filled with the commands whose traces are kept, as the routes name them.
+	Entries *Entries
 }
 
 // Server serves /ws.
