@@ -4,8 +4,8 @@ package pvp
 import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
-	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
+	model "finga/internal/model/players"
 	"finga/internal/wire"
 )
 

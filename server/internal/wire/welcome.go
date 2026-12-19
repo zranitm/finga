@@ -5,7 +5,7 @@ import (
 	"reflect"
 
 	clientv1 "finga/api/gen/client/v1"
-	model "finga/internal/model/account"
+	model "finga/internal/model/players"
 )
 
 // Welcomes are the modules' parts of the Welcome a join answers with: each module registers the section that fills the fields it owns, and the wiring builds the Welcome from them all before the server starts.

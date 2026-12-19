@@ -5,8 +5,7 @@ import (
 	"fmt"
 
 	"finga/config"
-	adapter "finga/internal/adapter/account"
-	application "finga/internal/application/account"
+	adapter "finga/internal/adapter/players"
 	handleraccount "finga/internal/handler/account"
 	handlercharacter "finga/internal/handler/character"
 	handleritem "finga/internal/handler/item"
@@ -16,6 +15,7 @@ import (
 	handlerworld "finga/internal/handler/world"
 	metricsaccount "finga/internal/metrics/account"
 	metricstransport "finga/internal/metrics/transport"
+	"finga/internal/players"
 	"finga/internal/process"
 	pushaccount "finga/internal/push/account"
 	pushitem "finga/internal/push/item"
@@ -98,8 +98,8 @@ func buildTransport(
 		mods.Item,
 	)
 	matches := adapter.NewPvp(mods.Pvp, log, rec)
-	sessions := application.NewConnections(
-		application.ConnectionsDeps{
+	sessions := players.NewConnections(
+		players.ConnectionsDeps{
 			World:    world,
 			Social:   social,
 			Pvp:      matches,
@@ -109,9 +109,9 @@ func buildTransport(
 			Traces:   p.Traces(),
 			Observer: online,
 		},
-		application.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout},
+		players.ConnectionsOptions{Node: uuidv7.NewString(), JoinTimeout: cfg.Account.Connections.JoinTimeout},
 	)
-	sendFlow := application.NewCommands(application.CommandsDeps{
+	sendFlow := players.NewCommands(players.CommandsDeps{
 		Sessions: guard,
 		Registry: sessions,
 		World:    world,
@@ -119,8 +119,8 @@ func buildTransport(
 		Items:    items,
 		Logger:   log,
 		Observer: online,
-	}, application.CommandsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout})
-	pushFlow := application.NewStreams(application.StreamsDeps{
+	}, players.CommandsOptions{JoinTimeout: cfg.Account.Connections.JoinTimeout})
+	pushFlow := players.NewStreams(players.StreamsDeps{
 		Sessions: guard,
 		Registry: sessions,
 		World:    world,
@@ -130,7 +130,7 @@ func buildTransport(
 		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),
-	}, application.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
+	}, players.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
 	handlers := transport.Handlers{
 		handleraccount.Handler(mods.Account, sendFlow),
 		handlercharacter.Handler(mods.Character),

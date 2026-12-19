@@ -19,10 +19,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"finga/internal/model/kernel/failure"
-	pushsocial "finga/internal/push/social"
-	pushworld "finga/internal/push/world"
-
 	"github.com/coder/websocket"
 	"go.opentelemetry.io/otel/attribute"
 	otelcodes "go.opentelemetry.io/otel/codes"
@@ -32,7 +28,7 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
-	adapter "finga/internal/adapter/account"
+	adapter "finga/internal/adapter/players"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/social"
@@ -45,8 +41,12 @@ import (
 	hworld "finga/internal/handler/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
+	"finga/internal/model/kernel/failure"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
+	"finga/internal/players"
+	pushsocial "finga/internal/push/social"
+	pushworld "finga/internal/push/world"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
@@ -71,9 +71,9 @@ var (
 )
 
 type observer interface {
-	account.CommandsObserver
+	players.CommandsObserver
 	transport.Observer
-	account.ConnectionsObserver
+	players.ConnectionsObserver
 }
 
 // serverURL is where a client dials; the harness's transport ignores the address.
@@ -84,7 +84,7 @@ type harness struct {
 	world   *fakeWorld
 	account *fakeAccount
 	obs     *fakeObserver
-	streams *account.Streams
+	streams *players.Streams
 }
 
 // The modules as the adapters and the handlers call them, together.
@@ -127,15 +127,15 @@ type deps struct {
 }
 
 // build wires d as the composition root does, over the in-process adapters: one registry under both flows.
-func (d deps) build() (*account.Streams, http.Handler) {
+func (d deps) build() (*players.Streams, http.Handler) {
 	worldPort := adapter.NewWorld(d.World, d.Logger, nil, pushworld.New())
 	socialPort := adapter.NewSocial(d.Social, d.Logger, nil)
 	pvpPort := adapter.NewPvp(d.Pvp, d.Logger, nil)
 	recorder := panics.NewRecorder(d.Logger, nil)
 	items := adapter.NewItems(d.Items)
 	guard := adapter.NewGuard(d.Account)
-	sessions := account.NewConnections(
-		account.ConnectionsDeps{
+	sessions := players.NewConnections(
+		players.ConnectionsDeps{
 			World:    worldPort,
 			Social:   socialPort,
 			Pvp:      pvpPort,
@@ -145,9 +145,9 @@ func (d deps) build() (*account.Streams, http.Handler) {
 			Traces:   d.Traces,
 			Observer: d.Observer,
 		},
-		account.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout},
+		players.ConnectionsOptions{Node: d.ID, JoinTimeout: d.JoinTimeout},
 	)
-	sends := account.CommandsDeps{
+	sends := players.CommandsDeps{
 		Sessions: guard,
 		Registry: sessions,
 		World:    worldPort,
@@ -156,7 +156,7 @@ func (d deps) build() (*account.Streams, http.Handler) {
 		Logger:   d.Logger,
 		Observer: d.Observer,
 	}
-	pushes := account.StreamsDeps{
+	pushes := players.StreamsDeps{
 		Sessions: guard,
 		Registry: sessions,
 		World:    worldPort,
@@ -167,10 +167,10 @@ func (d deps) build() (*account.Streams, http.Handler) {
 		Panics:   recorder,
 		Traces:   d.Traces,
 	}
-	sendServer := account.NewCommands(sends, account.CommandsOptions{JoinTimeout: d.JoinTimeout})
-	return account.NewStreams(
+	sendServer := players.NewCommands(sends, players.CommandsOptions{JoinTimeout: d.JoinTimeout})
+	return players.NewStreams(
 			pushes,
-			account.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval},
+			players.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval},
 		), newServer(
 			sendServer,
 			d,

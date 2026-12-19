@@ -17,7 +17,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
-	adapter "finga/internal/adapter/account"
+	adapter "finga/internal/adapter/players"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"

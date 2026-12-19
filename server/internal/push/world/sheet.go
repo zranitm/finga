@@ -7,8 +7,8 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
-	model "finga/internal/model/account"
 	"finga/internal/model/gamedata"
+	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 	"finga/internal/wire"
 )

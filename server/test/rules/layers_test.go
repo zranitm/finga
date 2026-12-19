@@ -28,6 +28,7 @@ var rules = []rule{
 		deny: []string{
 			"finga/internal/application",
 			"finga/internal/model/account",
+			"finga/internal/model/players",
 			"finga/internal/model/character",
 			"finga/internal/model/item",
 			"finga/internal/model/pvp",
@@ -123,8 +124,8 @@ func TestModulesMeetAtFacades(t *testing.T) {
 			calls[own][other] = true
 		}
 	}
-	if len(calls["account"]) == 0 {
-		t.Fatal("the account imports no module: is the check broken?")
+	if len(calls["world"]) == 0 {
+		t.Fatal("the world imports no module: is the check broken?")
 	}
 	if c := cycleIn(calls); c != nil {
 		t.Errorf("the modules call each other round a cycle: %s", strings.Join(c, " → "))
