@@ -2,7 +2,6 @@ package dependencies
 
 import (
 	"context"
-	"finga/internal/process"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -12,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"finga/internal/process"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"

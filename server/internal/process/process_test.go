@@ -26,7 +26,12 @@ import (
 )
 
 // testProcess is a process over a loopback ops listener, logging to log into registry.
-func testProcess(t *testing.T, tracing tracing.Config, log *slog.Logger, registry *prometheus.Registry) *process.Process {
+func testProcess(
+	t *testing.T,
+	tracing tracing.Config,
+	log *slog.Logger,
+	registry *prometheus.Registry,
+) *process.Process {
 	t.Helper()
 	p, err := process.New(
 		config.Config{Ops: config.OpsSection{Addr: "127.0.0.1:0"}, ShutdownGrace: time.Second, Tracing: tracing},
@@ -292,7 +297,8 @@ func (b *lockedBuffer) String() string {
 // A module's recorder is one for the module, whoever asks: the wiring and the module share its counter.
 func TestAModulesRecorderIsOneWhoeverAsks(t *testing.T) {
 	p := testProcess(t, tracing.Config{FlushTimeout: time.Second}, slog.New(slog.DiscardHandler), metrics.NewRegistry())
-	if recorder(t, p, "shop") != recorder(t, p, "shop") || recorder(t, p, "shop") == recorder(t, p, "edge") {
+	first, again, other := recorder(t, p, "shop"), recorder(t, p, "shop"), recorder(t, p, "edge")
+	if first != again || first == other {
 		t.Fatal("a module's recorder is not one, or two modules share one")
 	}
 }

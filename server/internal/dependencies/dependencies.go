@@ -3,8 +3,9 @@ package dependencies
 
 import (
 	"context"
-	"finga/internal/process"
 	"fmt"
+
+	"finga/internal/process"
 
 	"finga/config"
 	"finga/internal/model/gamedata"

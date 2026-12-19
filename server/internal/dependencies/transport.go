@@ -2,8 +2,9 @@ package dependencies
 
 import (
 	"context"
-	"finga/internal/process"
 	"fmt"
+
+	"finga/internal/process"
 
 	"finga/config"
 	adapter "finga/internal/adapter/account"

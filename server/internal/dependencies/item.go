@@ -1,9 +1,10 @@
 package dependencies
 
 import (
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"finga/internal/process"
 	"finga/pkg/dbx/dbxprom"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/config"
 	"finga/internal/application/item"

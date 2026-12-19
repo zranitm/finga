@@ -2,9 +2,10 @@ package dependencies
 
 import (
 	"context"
-	"finga/internal/process"
 	"log/slog"
 	"time"
+
+	"finga/internal/process"
 
 	"finga/config"
 	"finga/internal/model/gamedata"
