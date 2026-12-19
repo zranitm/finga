@@ -31,7 +31,6 @@ type useCases interface {
 	Own(c model.Character) gamedata.Stats
 	Derived(c model.Character) (progression.Derived, error)
 	SaveCheckpoint(ctx context.Context, cp model.Checkpoint) error
-	SaveLevelUp(ctx context.Context, lu model.LevelUp) error
 	FindWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error
 	SetSkillBar(ctx context.Context, id kernel.CharacterID, account kernel.AccountID, bar []string) error
 }
@@ -174,11 +173,6 @@ func (m *Module) FindWaypoints(ctx context.Context, id kernel.CharacterID, found
 		in[i] = model.Waypoint(w)
 	}
 	return m.svc.FindWaypoints(ctx, id, in)
-}
-
-// SaveLevelUp saves a level-up right away.
-func (m *Module) SaveLevelUp(ctx context.Context, lu LevelUp) error {
-	return m.svc.SaveLevelUp(ctx, model.LevelUp(lu))
 }
 
 // SetSkillBar stores which skill sits on each key, for one of the account's characters.

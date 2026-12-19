@@ -43,12 +43,6 @@ func (s *fakeStore) Saves() application.Saves { return directSaves{s} }
 
 type directSaves struct{ s *fakeStore }
 
-func (d directSaves) SaveLevelUp(ctx context.Context, lu model.LevelUp) error {
-	d.s.mu.Lock()
-	defer d.s.mu.Unlock()
-	return fakeRepo(d).SaveLevelUp(ctx, lu)
-}
-
 func (d directSaves) SaveWaypoints(ctx context.Context, id kernel.CharacterID, found []model.Waypoint) error {
 	d.s.mu.Lock()
 	defer d.s.mu.Unlock()
@@ -207,7 +201,7 @@ func (r fakeRepo) CountLocked(_ context.Context, account kernel.AccountID) (int,
 	return n, nil
 }
 
-// Insert, SaveCheckpoint and SaveLevelUp stamp updated_at, as the database does.
+// Insert and SaveCheckpoint stamp updated_at, as the database does.
 func (r fakeRepo) Insert(_ context.Context, c model.Character) (model.Character, error) {
 	for _, existing := range r.s.chars {
 		if strings.EqualFold(existing.Name, c.Name) {
@@ -272,15 +266,5 @@ func (r fakeRepo) SetSkillBar(_ context.Context, id kernel.CharacterID, account 
 	}
 	c.SkillBar = slices.Clone(bar)
 	r.s.chars[id] = c
-	return nil
-}
-
-func (r fakeRepo) SaveLevelUp(_ context.Context, lu model.LevelUp) error {
-	c, ok := r.s.chars[lu.ID]
-	if !ok {
-		return kernel.ErrCharacterNotFound
-	}
-	c.Level, c.Exp, c.Points, c.HP, c.UpdatedAt = lu.Level, lu.Exp, lu.Points, lu.HP, time.Now()
-	r.s.chars[lu.ID] = c
 	return nil
 }

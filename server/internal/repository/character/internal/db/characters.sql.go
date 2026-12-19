@@ -545,47 +545,6 @@ func (q *Queries) SaveExplored(ctx context.Context, arg SaveExploredParams) erro
 	return err
 }
 
-const saveLevelUp = `-- name: SaveLevelUp :execrows
-UPDATE characters
-SET level = $1, exp = $2,
-    str_points = $3, dex_points = $4, int_points = $5,
-    agi_points = $6, vit_points = $7,
-    hp = $8, updated_at = $9
-WHERE id = $10
-`
-
-type SaveLevelUpParams struct {
-	Level     int32
-	Exp       int64
-	StrPoints int32
-	DexPoints int32
-	IntPoints int32
-	AgiPoints int32
-	VitPoints int32
-	Hp        int32
-	Now       dbx.Stamp
-	ID        uuid.UUID
-}
-
-func (q *Queries) SaveLevelUp(ctx context.Context, arg SaveLevelUpParams) (int64, error) {
-	result, err := q.db.Exec(ctx, saveLevelUp,
-		arg.Level,
-		arg.Exp,
-		arg.StrPoints,
-		arg.DexPoints,
-		arg.IntPoints,
-		arg.AgiPoints,
-		arg.VitPoints,
-		arg.Hp,
-		arg.Now,
-		arg.ID,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const saveQuests = `-- name: SaveQuests :exec
 INSERT INTO character_quests (character_id, quest_id, status, progress, times_finished, created_at, updated_at)
 SELECT $1, ($2::text[])[k], ($3::text[])[k],
