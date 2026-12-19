@@ -23,12 +23,15 @@ func main() {
 
 // untilSignalled runs f until SIGINT or SIGTERM ends its context; a second signal gets the default action.
 func untilSignalled(f func(ctx context.Context) int) int {
-	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	// The shutdown starts only once the handler is gone, so the next signal gets the default action.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	context.AfterFunc(signalCtx, func() { stop(); cancel() })
+	go func() {
+		<-signals
+		signal.Stop(signals) // before the shutdown starts, so the next signal gets the default action
+		cancel()
+	}()
 	return f(ctx)
 }
 
