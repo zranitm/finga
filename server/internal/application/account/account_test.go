@@ -63,6 +63,8 @@ func (f *fakeCases) Settings(_ context.Context, id kernel.AccountID) (model.Sett
 	return model.Settings{AutoAssignPoints: true, Keys: map[string]string{"attack": "KeyV"}}, f.err
 }
 
+func (f *fakeCases) PruneSessions(context.Context, time.Time, int) (int64, error) { return 0, nil }
+
 func (f *fakeCases) UpdateSettings(_ context.Context, id kernel.AccountID, s model.Settings) error {
 	f.id, f.settings = id, s
 	return f.err

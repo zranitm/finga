@@ -4,12 +4,12 @@ package character
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/process"
 )
 
 // Module is the character module; every call to it goes through these methods.
@@ -41,12 +41,8 @@ type Ports struct {
 	Starter StarterItems // grants a new character its starter items
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "character"
-
 // New builds the module from the game data (classes, stat rules, the start town and skills).
-func New(p *process.Process, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
-	log := p.Logger(moduleName)
+func New(log *slog.Logger, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
 	if ports.Starter == nil {
 		return nil, errors.New("character: give Starter")
 	}

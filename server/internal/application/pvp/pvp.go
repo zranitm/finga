@@ -3,13 +3,13 @@ package pvp
 
 import (
 	"context"
+	"log/slog"
 	"math/rand/v2"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/runner"
+	"finga/pkg/panics"
 )
 
 // pushQueue bounds a node's stream of pvp pushes.
@@ -19,6 +19,8 @@ const pushQueue = 4096
 type Module struct {
 	svc    *cases
 	pushes *hub.Hub[Told]
+	world  WorldFeed
+	social SocialFeed
 }
 
 // Ports are the other modules as the pvp module calls them.
@@ -29,16 +31,8 @@ type Ports struct {
 	Items      Items // ranks' pieces go to the wardrobe
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "pvp"
-
-// New builds the module and adds its matcher and its follower of the world's outcomes; the queue lives in memory, so a restart empties it.
-func New(p *process.Process, data *gamedata.Data, store Store, ports Ports) (*Module, error) {
-	log := p.Logger(moduleName)
-	rec, err := p.Recorder(moduleName)
-	if err != nil {
-		return nil, err
-	}
+// New builds the module; the queue lives in memory, so a restart empties it.
+func New(log *slog.Logger, rec *panics.Recorder, data *gamedata.Data, store Store, ports Ports) *Module {
 	pushes := hub.New[Told](pushQueue)
 	world, social := ports.World, ports.Social
 	svc := newCases(casesDeps{
@@ -55,17 +49,21 @@ func New(p *process.Process, data *gamedata.Data, store Store, ports Ports) (*Mo
 			rand.NewPCG(rand.Uint64(), rand.Uint64()),
 		), //nolint:gosec // bots' classes and names, not a secret
 	})
-	p.Task(moduleName, rec, "matcher", svc.Run, runner.Restartable)
-	p.Task(moduleName, rec, "parties", func(ctx context.Context) error {
-		social.FollowParties(ctx, svc.PartyChanged, svc.Resync)
-		return nil
-	}, runner.Restartable)
-	p.Task(moduleName, rec,
-		"outcomes",
-		func(ctx context.Context) error { return svc.Outcomes(ctx, world.FollowResults) },
-		runner.Restartable,
-	)
-	return &Module{svc: svc, pushes: pushes}, nil
+	return &Module{svc: svc, pushes: pushes, world: world, social: social}
+}
+
+// Run matches the queue until ctx ends.
+func (m *Module) Run(ctx context.Context) error { return m.svc.Run(ctx) }
+
+// FollowParties follows social's parties until ctx ends, keeping the queued parties as they change.
+func (m *Module) FollowParties(ctx context.Context) error {
+	m.social.FollowParties(ctx, m.svc.PartyChanged, m.svc.Resync)
+	return nil
+}
+
+// FollowResults follows the world's match outcomes until ctx ends, recording each.
+func (m *Module) FollowResults(ctx context.Context) error {
+	return m.svc.Outcomes(ctx, m.world.FollowResults)
 }
 
 // Queue puts the character in a mode's queue.

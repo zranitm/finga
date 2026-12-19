@@ -18,7 +18,6 @@ import (
 	"finga/internal/players"
 	"finga/internal/process"
 	"finga/pkg/ratelimit"
-	"finga/pkg/runner"
 	"finga/pkg/uuidv7"
 )
 
@@ -53,29 +52,29 @@ type transportModules struct {
 	}
 }
 
-// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods.
+// buildTransport adds the players' side to p, the REST routes and the WebSocket at public, and the account's connection flows behind them, over mods; it returns the flows that follow the modules' streams, which the jobs run.
 func buildTransport(
 	ctx context.Context,
 	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
 	mods transportModules,
-) error {
+) (*players.Streams, error) {
 	public := cfg.HTTP
 	rec, err := p.Recorder("transport")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	entries := transport.NewEntries()
 	p.TraceRoots(func(span string) bool { return transport.HTTPEntryPoint(span) || entries.Point(span) })
 	log := p.Logger("transport")
 	online, err := metricsaccount.New(p.Registry())
 	if err != nil {
-		return fmt.Errorf("metrics: %w", err)
+		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	traffic, err := metricstransport.New(p.Registry())
 	if err != nil {
-		return fmt.Errorf("metrics: %w", err)
+		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	guard, world, social, items := adapter.NewGuard(
 		mods.Account,
@@ -156,13 +155,11 @@ func buildTransport(
 		Entries:      entries,
 	}, handlers.Routes()...)
 	if err != nil {
-		return fmt.Errorf("websocket routes: %w", err)
+		return nil, fmt.Errorf("websocket routes: %w", err)
 	}
 	p.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{API: api, WS: ws}))
-	p.Task("transport", rec, "streams", pushFlow.Run, runner.Restartable)
-	p.OnDrain(pushFlow.Drain)
 	log.InfoContext(ctx, "built")
-	return nil
+	return pushFlow, nil
 }
 
 // wsLimits are the configured limit groups' rates, as the transport reads them.

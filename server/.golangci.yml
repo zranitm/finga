@@ -112,7 +112,15 @@ linters:
               desc: the push packages make what goes out; the handlers take what comes in
             - pkg: finga/internal/adapter
               desc: the push packages are called by the application, never the adapters beside it
-        # A module's inner layers, below its facade, are business logic and know nothing of the process: only the facade file that builds the module takes the process (internal/process) and its config section. An adapter's test builds the module it adapts on a process.
+        # A module only builds: the process manager (internal/jobs) adds its background jobs to the process and runs them, so no application package takes the process or the runner. The world's test harness runs its tasks under a runner as the process does.
+        jobs-are-the-managers:
+          files: ["**/internal/application/**", "!**/internal/application/world/worldtest/**"]
+          deny:
+            - pkg: finga/internal/process
+              desc: a module is built from plain inputs; internal/jobs adds its jobs to the process
+            - pkg: finga/pkg/runner
+              desc: a module runs no task of its own; internal/jobs adds each job to the process
+        # A module's inner layers, below its facade, are business logic and know nothing of the process: only the facade file that builds the module takes its config section. An adapter's test builds the module it adapts.
         modules:
           files: ["**/internal/players/**", "**/internal/application/*/*/**", "**/internal/application/{account,character,item,pvp,social}/*.go", "!**/internal/application/account/account.go", "!**/internal/application/character/character.go", "!**/internal/application/item/item.go", "!**/internal/application/pvp/pvp.go", "!**/internal/application/social/social.go", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/*/*_test.go"]
           deny:

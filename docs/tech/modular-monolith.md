@@ -41,7 +41,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 ### The facade
 
-- **It exports** `New(p *process.Process, …) (*Module, error)`, the process first and then what the module needs, in the order config section, game data, store, push, ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). It sets itself up on the process: its logger (`p.Logger`, tagged with the module), its panic recorder (`p.Recorder`), its metrics on `p.Registry()` and its tasks (`p.Task`); only this file of a module imports `internal/process`, so the layers below know nothing of the process. It also exports the methods for what other modules and the transport ask of it, and `Subscribe` for a stream.
+- **It exports** `New(…) (*Module, error)`, which only builds: it takes the plain inputs it uses, in the order logger, panic recorder, metrics registry and tracer where it has them, then config section, game data, store and ports (`Ports` is a struct of the other modules it calls, as the interfaces it defines). No application package imports `internal/process` or `pkg/runner`, and depguard holds that (`jobs-are-the-managers`). It also exports the methods for what other modules and the transport ask of it, `Subscribe` for a stream, and a plain method for each job that runs on it (item's `ExpireDue`, social's `PruneMembers`, account's `PruneSessions`, world's `Run`, `Save`, `RunParties` and `RunItemCalls`, pvp's `Run`, `FollowParties` and `FollowResults`).
 - **Its types are its contract.** A facade declares its own Go type for a request, result or event where the contract differs from the model, and aliases the model's type where they match (item's `Item`, `Enhanced` and `GoldCause`; world's events), so a change to an aliased type is a change to the contract. Identifiers, errors and anything already shared stay in `internal/model/kernel`. Where the facade converts, the copy tests pin the conversion: a rule test requires a row for every map event and every pvp and social delivery, in the test of the push package that makes its message.
 - **The use cases sit in the module's root package, beside the facade,** behind an unexported holder (`cases`); a module's API is its `Module` and what its contract declares. The facade does not build its storage: each module's `New` takes its `Store`, built by the wiring on the process's database (item's also prunes its outbox and idempotency keys), because a repository implements the use cases' ports and imports the root. World's subpackages are its domains (`instance`, `mobs`, `loot` and the rest) and stay.
 - **Errors are `kernel` values.** A model returns the kernel's rule as it is, with no table between them.
@@ -104,7 +104,7 @@ What the server tells a player is an event the application raises, where the flo
 
 ## 4. One process
 
-- **One process, which each module builds itself on** (`internal/process`):
+- **One process, which the wiring builds the modules on and `internal/jobs` adds their jobs to** (`internal/process`):
   - one Prometheus registry;
   - one panic counter, labelled by module;
   - the Go and process collectors once;
@@ -153,7 +153,7 @@ The runner decides what a failure does, by what the goroutine owns:
   - A failure drains the process as on SIGTERM. The other maps flush their checkpoints and pending batches, and players are kicked with `server_restart`.
   - Then the process exits non-zero, and Compose's restart policy starts it again.
   - Players reconnect to the restarted process.
-- **Each task says which it is** when it's registered (`Tasks.Task(name, run, runner.Restartable)` or `runner.Vital`, through the module's handle, `mod.Task`). There's no default, so every new task chooses.
+- **Each task says which it is** when it's registered (`p.Task(module, rec, name, run, runner.Restartable)` or `runner.Vital`). There's no default, so every new task chooses. Every module's jobs are registered in one place, `internal/jobs`, a file a module listing each job's name, kind and what it calls, which `dependencies.Run` adds after the modules are built and before the process runs; a module's constructor registers none. The players' streams and their drain are in `jobs/transport.go`.
 
 ## 5. Config
 

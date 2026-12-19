@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"finga/config"
+	"finga/internal/jobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
 	"finga/pkg/configload"
@@ -30,7 +31,12 @@ func Run(ctx context.Context, log *slog.Logger, cfg config.Config, data *gamedat
 	defer p.Close()
 	buildCtx, cancel := context.WithTimeout(ctx, buildTimeout)
 	defer cancel()
-	if err := build(buildCtx, p, cfg, data); err != nil {
+	built, err := build(buildCtx, p, cfg, data)
+	if err != nil {
+		log.ErrorContext(ctx, "startup failed", "err", err)
+		return err
+	}
+	if err := jobs.Add(p, cfg, built); err != nil {
 		log.ErrorContext(ctx, "startup failed", "err", err)
 		return err
 	}

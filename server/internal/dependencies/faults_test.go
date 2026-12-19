@@ -17,8 +17,11 @@ import (
 	adapter "finga/internal/adapter/world"
 	"finga/internal/application/item"
 	"finga/internal/application/world"
+	"finga/internal/application/world/loot"
+	"finga/internal/jobs"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
+	itemrepo "finga/internal/repository/item"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 	"finga/pkg/observability/metrics"
@@ -81,43 +84,54 @@ func (f *flakyItems) run(ctx context.Context, log *slog.Logger, cfg config.Confi
 		return err
 	}
 	defer p.Close()
-	if err := f.build(ctx, p, cfg, data); err != nil {
+	built, err := f.build(ctx, p, cfg, data)
+	if err != nil {
+		return err
+	}
+	if err := jobs.Add(p, cfg, built); err != nil {
 		return err
 	}
 	return p.Run(ctx)
 }
 
 // build is the package's build, which it must keep matching, with the world granting through f.
-func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.Config, data *gamedata.Data) error {
+func (f *flakyItems) build(
+	ctx context.Context,
+	p *process.Process,
+	cfg config.Config,
+	data *gamedata.Data,
+) (jobs.Modules, error) {
 	errs, err := ErrorTable()
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
 	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(p.Traces()))
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
 	p.OnClose(db.Close)
 	accounts, err := buildAccount(p, cfg, db)
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
-	if f.Module, err = buildItem(p, cfg, data, db); err != nil {
-		return err
+	var itemStore *itemrepo.Store
+	if f.Module, itemStore, err = buildItem(p, data, db); err != nil {
+		return jobs.Modules{}, err
 	}
 	characters, err := buildCharacter(p, data, f.Module, db)
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
-	parties, err := buildSocial(p, cfg, data)
+	parties, err := buildSocial(p, data)
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
 	rec, err := p.Recorder("world")
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
-	game, err := world.New(p, cfg.World, data, world.Ports{
+	p.TraceRoots(loot.EntryPoint)
+	game, err := world.New(p.Logger("world"), rec, p.Registry(), p.Traces(), cfg.World, data, world.Ports{
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(f),
 		Loot:       adapter.NewLoot(f),
@@ -126,13 +140,13 @@ func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.C
 		Starter:    adapter.NewStarter(f),
 	})
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
 	matches, err := buildPvp(p, data, game, parties, characters, f.Module, db)
 	if err != nil {
-		return err
+		return jobs.Modules{}, err
 	}
-	return buildTransport(
+	streams, err := buildTransport(
 		ctx,
 		p,
 		cfg,
@@ -146,6 +160,18 @@ func (f *flakyItems) build(ctx context.Context, p *process.Process, cfg config.C
 			Pvp:       matches,
 		},
 	)
+	if err != nil {
+		return jobs.Modules{}, err
+	}
+	return jobs.Modules{
+		Account:   accounts,
+		Item:      f.Module,
+		ItemStore: itemStore,
+		Social:    parties,
+		World:     game,
+		Pvp:       matches,
+		Streams:   streams,
+	}, nil
 }
 
 // The world's grants meet an item module that fails some of them, before and after they commit: each take's items are asked again under their keys, and every item lands once.

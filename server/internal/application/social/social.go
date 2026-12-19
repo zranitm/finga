@@ -3,18 +3,14 @@ package social
 
 import (
 	"context"
+	"time"
 
 	"golang.org/x/sync/semaphore"
 
-	"finga/config"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/internal/process"
 	"finga/pkg/panics"
-	"finga/pkg/retention"
-	"finga/pkg/retention/retentionprom"
-	"finga/pkg/runner"
 )
 
 // Module is the social module; every call to it goes through these methods.
@@ -46,6 +42,7 @@ type parties interface {
 	) error
 	Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error
 	Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
+	PruneMembers(ctx context.Context, before time.Time, limit int) (int64, error)
 }
 
 // chat is the module's chat application, as the facade calls it.
@@ -58,33 +55,22 @@ type chat interface {
 	) (model.Message, []kernel.CharacterID, error)
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "social"
-
-// New builds the module and adds its member retention task; parties live in memory, so a restart forgets them.
-func New(p *process.Process, cfg config.Social, data *gamedata.Data, store PartyStore) (*Module, error) {
-	log := p.Logger(moduleName)
-	rec, err := p.Recorder(moduleName)
-	if err != nil {
-		return nil, err
-	}
-	retentionMetrics, err := retentionprom.New(p.Registry(), "social")
-	if err != nil {
-		return nil, err
-	}
+// New builds the module; parties live in memory, so a restart forgets them.
+func New(rec *panics.Recorder, data *gamedata.Data, store PartyStore) *Module {
 	notes := newNotifier()
 	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
-	gone := cfg.Members.Policy()
-	p.Task(moduleName, rec, "member retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "members", gone, ps.PruneMembers, retentionMetrics, log)
-	}, runner.Restartable)
 	return &Module{
 		parties:     ps,
 		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
 		notes:       notes,
 		panics:      rec,
 		registering: semaphore.NewWeighted(1),
-	}, nil
+	}
+}
+
+// PruneMembers forgets at most limit members offline since before before and in no party, and reports how many.
+func (m *Module) PruneMembers(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return m.parties.PruneMembers(ctx, before, limit)
 }
 
 // Online records a character as connected through a node; one from an older join than theirs changes nothing.

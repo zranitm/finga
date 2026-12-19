@@ -3,16 +3,13 @@ package account
 
 import (
 	"context"
+	"time"
 
 	"finga/config"
 	"finga/internal/application/account/password"
 	model "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	"finga/internal/process"
 	"finga/pkg/hub"
-	"finga/pkg/retention"
-	"finga/pkg/retention/retentionprom"
-	"finga/pkg/runner"
 )
 
 // Module is the account module; every call to it goes through these methods.
@@ -32,22 +29,11 @@ type useCases interface {
 	RevokeAll(ctx context.Context, accountID kernel.AccountID) error
 	Settings(ctx context.Context, id kernel.AccountID) (model.Settings, error)
 	UpdateSettings(ctx context.Context, id kernel.AccountID, s model.Settings) error
+	PruneSessions(ctx context.Context, before time.Time, limit int) (int64, error)
 }
 
-// moduleName is the module as its logs, panics and tasks name it.
-const moduleName = "account"
-
-// New builds the module and adds its session retention task.
-func New(p *process.Process, cfg config.Account, store Store) (*Module, error) {
-	log := p.Logger(moduleName)
-	rec, err := p.Recorder(moduleName)
-	if err != nil {
-		return nil, err
-	}
-	retentionMetrics, err := retentionprom.New(p.Registry(), "account")
-	if err != nil {
-		return nil, err
-	}
+// New builds the module.
+func New(cfg config.Account, store Store) (*Module, error) {
 	pw := cfg.Password
 	sessions := hub.New[Event](sessionsQueue)
 	svc, err := newCases(casesDeps{
@@ -68,11 +54,12 @@ func New(p *process.Process, cfg config.Account, store Store) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	ended := cfg.Sessions.Policy()
-	p.Task(moduleName, rec, "session retention", func(ctx context.Context) error {
-		return retention.Run(ctx, "sessions", ended, svc.PruneSessions, retentionMetrics, log)
-	}, runner.Restartable)
 	return &Module{svc: svc, sessions: sessions}, nil
+}
+
+// PruneSessions deletes at most limit sessions that ended, revoked or expired, before before; it reports how many.
+func (m *Module) PruneSessions(ctx context.Context, before time.Time, limit int) (int64, error) {
+	return m.svc.PruneSessions(ctx, before, limit)
 }
 
 // Register creates an account.

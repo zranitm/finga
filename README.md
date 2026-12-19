@@ -306,7 +306,7 @@ module busy or stopping, which is transient too.
 `server/internal/dependencies` is the game's composition root, a file per
 module, and the one package that imports every layer of every module (the
 end-to-end tests build the whole game from it, exactly as production does);
-`cmd/finga` loads the configuration and runs it. Each module's section of
+`server/internal/jobs` is the process manager: every module's background jobs, a file a module, added to the process once the modules are built; `cmd/finga` loads the configuration and runs it. Each module's section of
 `server/config/config.yaml` has its type in `server/config/`, a file per
 module. A module's other code sits in the layers, one package per module in
 each: `internal/model/<name>` (entities, value types and the errors),
