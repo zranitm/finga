@@ -24,7 +24,7 @@ type Characters interface {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(characters Characters) func(transport.REST) {
+func RESTRoutes(characters Characters) transport.RESTRoutes {
 	h := &rest{characters: characters}
 	return func(r transport.REST) {
 		r.Authed.GET("/characters", h.listCharacters)

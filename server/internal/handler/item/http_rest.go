@@ -22,7 +22,7 @@ type Wardrobes interface {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(items Wardrobes) func(transport.REST) {
+func RESTRoutes(items Wardrobes) transport.RESTRoutes {
 	h := &rest{items: items}
 	return func(r transport.REST) {
 		r.Authed.GET("/wardrobe", h.wardrobe)

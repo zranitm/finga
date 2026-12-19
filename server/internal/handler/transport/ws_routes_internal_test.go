@@ -84,7 +84,7 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 		Traces: noop.NewTracerProvider(), Observer: idleCommands{},
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 	}
-	route := func(name string, p Route) Routes {
+	route := func(name string, p Route) WSRoutes {
 		return func(r *Receiver) {
 			r.Handle(name, func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }, p)
 		}

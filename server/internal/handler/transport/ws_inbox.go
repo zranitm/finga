@@ -51,7 +51,7 @@ type Receiver struct {
 }
 
 // NewReceiver routes messages to gw's use cases as routes register them, and fails if two routes take one message.
-func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...Routes) (*Receiver, error) {
+func NewReceiver(gw *players.Commands, opts ReceiveOptions, routes ...WSRoutes) (*Receiver, error) {
 	h := &Receiver{
 		gw:       gw,
 		opts:     opts,

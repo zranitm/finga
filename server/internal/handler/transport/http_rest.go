@@ -58,8 +58,11 @@ type REST struct {
 	Authed *gin.RouterGroup
 }
 
-// MountREST serves the REST API under /api, each module's routes added by its handler; unrouted paths also pass the log and CORS, so any preflight is answered.
-func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
+// RESTRoutes adds a module's routes to the REST groups.
+type RESTRoutes func(REST)
+
+// MountREST serves the REST API under /api, each module's routes added; unrouted paths also pass the log and CORS, so any preflight is answered.
+func MountREST(d RESTOptions, modules ...RESTRoutes) func(e *gin.Engine) {
 	return func(e *gin.Engine) {
 		trace, measure := traced(d.Traces), measured(d.Observer)
 		edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
