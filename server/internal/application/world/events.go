@@ -47,39 +47,39 @@ type Part struct {
 
 // The phases: before the first round or the battle, counting into a round, fighting, between rounds, and the outcome. A battle has no count or rounds.
 const (
-	PhasePrep MatchPhase = iota
-	PhaseCountdown
-	PhaseFight
-	PhaseBetween
-	PhaseResult
+	PhasePrep      = model.PhasePrep
+	PhaseCountdown = model.PhaseCountdown
+	PhaseFight     = model.PhaseFight
+	PhaseBetween   = model.PhaseBetween
+	PhaseResult    = model.PhaseResult
 )
 
-// The causes, as the model counts them.
+// The causes.
 const (
-	PieceFromQuest PieceCause = iota + 1
-	PieceFromFeat
+	PieceFromQuest = model.PieceFromQuest
+	PieceFromFeat  = model.PieceFromFeat
 )
 
-// The causes, as the model counts them: a movement or jump key, an attack or skill starting, a mob's landed hit, and death.
+// The causes: a movement or jump key, an attack or skill starting, a mob's landed hit, and death.
 const (
-	TeleportMoved TeleportCancel = iota + 1
-	TeleportActed
-	TeleportHit
-	TeleportDied
+	TeleportMoved = model.TeleportMoved
+	TeleportActed = model.TeleportActed
+	TeleportHit   = model.TeleportHit
+	TeleportDied  = model.TeleportDied
 )
 
-// The kinds of loot, as the model counts them.
+// The kinds of loot.
 const (
-	LootTaken LootKind = iota + 1 // in the taker's inventory
-	LootLeft                      // still in the pouch when its life ended
+	LootTaken = model.LootTaken // in the taker's inventory
+	LootLeft  = model.LootLeft  // still in the pouch when its life ended
 )
 
-// The quest changes, as the model counts them.
+// The quest changes.
 const (
-	QuestProgressed QuestChange = iota + 1
-	QuestAccepted
-	QuestHandedIn
-	QuestAbandoned
+	QuestProgressed = model.QuestProgressed
+	QuestAccepted   = model.QuestAccepted
+	QuestHandedIn   = model.QuestHandedIn
+	QuestAbandoned  = model.QuestAbandoned
 )
 
 // PlayerStep is a player's change when only where it is and how it moves changed: whole centimetres from its last place and the fields that differ (model.PlayerStep).
@@ -103,34 +103,34 @@ type MobStep struct {
 	Pose       *MobPose
 }
 
-// The poses, as the model counts them: standing, stopped a moment, knocked down, and up again in super armor.
+// The poses: standing, stopped a moment, knocked down, and up again in super armor.
 const (
-	Standing MobPose = iota
-	Flinching
-	Down
-	Rising
+	Standing  = model.Standing
+	Flinching = model.Flinching
+	Down      = model.Down
+	Rising    = model.Rising
 )
 
-// The pouch kinds, as the model counts them.
+// The pouch kinds.
 const (
-	PouchSmall PouchKind = iota + 1 // a kill's
-	PouchBox                        // a boss's, one per eligible player
+	PouchSmall = model.PouchSmall // a kill's
+	PouchBox   = model.PouchBox   // a boss's, one per eligible player
 )
 
-// The offer states, as the model counts them.
+// The offer states.
 const (
-	OfferAvailable OfferState = iota + 1
-	OfferActive
-	OfferFinished // a one-time quest done
-	OfferUnmet    // its conditions aren't met yet
+	OfferAvailable = model.OfferAvailable
+	OfferActive    = model.OfferActive
+	OfferFinished  = model.OfferFinished // a one-time quest done
+	OfferUnmet     = model.OfferUnmet    // its conditions aren't met yet
 )
 
-// The condition kinds, as the model counts them.
+// The condition kinds.
 const (
-	ConditionLevel ConditionKind = iota + 1
-	ConditionStat                // own stat points, without gear
-	ConditionSkill               // points invested in the skill
-	ConditionQuest               // finished: need 1, and have 1 once it is
+	ConditionLevel = model.ConditionLevel
+	ConditionStat  = model.ConditionStat  // own stat points, without gear
+	ConditionSkill = model.ConditionSkill // points invested in the skill
+	ConditionQuest = model.ConditionQuest // finished: need 1, and have 1 once it is
 )
 
 // Subscribe opens a node's stream; a newer one under the same ID closes it, as a full queue does, and a closed one drops its players.

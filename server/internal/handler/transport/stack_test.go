@@ -2674,8 +2674,11 @@ func TestChatRouting(t *testing.T) {
 					Data:  &clientv1.ChatSend{Channel: clientv1.ChatChannel_CHAT_CHANNEL_PARTY, Text: "psst"},
 				},
 			)
-			for _, c := range []*client{ayla, bruno} {
-				cm := c.expect("ChatMessage").Data.(*clientv1.ChatMessage)
+			for _, got := range []map[string]wsconn.Message{
+				ayla.expectEach("ChatMessage", "Response"), // the Response comes before or after the push, in no set order
+				bruno.expectEach("ChatMessage"),
+			} {
+				cm := got["ChatMessage"].Data.(*clientv1.ChatMessage)
 				if cm.Channel != clientv1.ChatChannel_CHAT_CHANNEL_PARTY || cm.Sender != aylaID.String() ||
 					cm.SenderName != "Ayla" ||
 					cm.Text != "psst" {
