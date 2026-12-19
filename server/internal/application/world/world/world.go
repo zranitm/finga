@@ -90,7 +90,6 @@ type Tuning struct {
 // New builds an instance for every map in d.Data; the World moves their players between maps.
 func New(d Deps, t Tuning) *World {
 	data := d.Data
-	d.Services.Observer = d.Observer // the maps report to the World's observer too
 	w := &World{
 		data:         data,
 		deps:         d,
@@ -132,7 +131,7 @@ func New(d Deps, t Tuning) *World {
 			d.Observer.ChannelsOpen(m.ID, 0)
 			continue
 		}
-		deps := instance.Deps{Services: d.Services, Map: m, Data: data, Saves: w.saves, Mover: w, Logger: d.Logger}
+		deps := instance.Deps{Services: d.Services, Observer: d.Observer, Map: m, Data: data, Saves: w.saves, Mover: w, Logger: d.Logger}
 		if m.Kind == gamedata.Region {
 			deps.Channel = 1
 		}

@@ -618,7 +618,6 @@ func (o Options) Services() instance.Services {
 	return instance.Services{
 		NewRoll:   o.NewRoll,
 		Now:       time.Now,
-		Observer:  o.Observer,
 		Items:     o.Items,
 		Equipment: o.Equipment,
 		HandIns:   o.HandIns,
@@ -668,6 +667,7 @@ func NewInstance(m *gamedata.Map, data *gamedata.Data, cps *Checkpoints, o Optio
 	return instance.New(
 		instance.Deps{
 			Services: o.Services(),
+			Observer: o.Observer,
 			Map:      m,
 			Data:     data,
 			Saves:    cps,
@@ -763,6 +763,7 @@ func RunMatch(
 	inst := instance.New(
 		instance.Deps{
 			Services: o.Services(),
+			Observer: o.Observer,
 			Map:      m,
 			Data:     data,
 			Saves:    cps,

@@ -29,7 +29,7 @@ func (w *World) OpenMatch(ctx context.Context, spec model.MatchSpec) error {
 	m, _ := w.data.Map(mode.Map)
 	id := spec.ID.String()
 	inst := instance.New(instance.Deps{
-		Services: w.deps.Services, Map: m, Data: w.data, Saves: w.saves, Mover: w, Logger: w.deps.Logger,
+		Services: w.deps.Services, Observer: w.deps.Observer, Map: m, Data: w.data, Saves: w.saves, Mover: w, Logger: w.deps.Logger,
 		Match: &instance.Match{Spec: spec, Mode: mode, Results: w.deps.Results},
 	}, w.tuning)
 	var players []kernel.CharacterID
