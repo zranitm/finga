@@ -30,7 +30,7 @@ type Arena interface {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(arena Arena) func(transport.REST) {
+func RESTRoutes(arena Arena) transport.RESTRoutes {
 	h := &rest{arena: arena}
 	return func(r transport.REST) {
 		r.Authed.GET("/characters/:id/pvp", h.pvpProfile)

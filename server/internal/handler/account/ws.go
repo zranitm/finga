@@ -18,7 +18,7 @@ type ws struct {
 }
 
 // WSRoutes adds the module's client messages to a Receiver.
-func WSRoutes(gw *players.Commands) transport.Routes {
+func WSRoutes(gw *players.Commands) transport.WSRoutes {
 	h := &ws{gw: gw}
 	return func(r *transport.Receiver) {
 		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})

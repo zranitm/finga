@@ -76,8 +76,8 @@ func (r Rates) at(hz int) (rate.Limit, int) {
 	return rate.Limit(n), int(math.Ceil(n))
 }
 
-// Routes registers a module's client messages on a Receiver, each by Handle; a module's handler returns its own.
-type Routes func(*Receiver)
+// WSRoutes registers a module's client messages on a Receiver, each by Handle.
+type WSRoutes func(*Receiver)
 
 // Queue is where a message waits for its turn: commands and actions each run in order on a goroutine of their own, so a command waiting on a module never holds an action.
 type Queue int

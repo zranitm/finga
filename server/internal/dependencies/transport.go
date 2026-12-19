@@ -125,14 +125,6 @@ func buildTransport(
 		Panics:   rec,
 		Traces:   p.Traces(),
 	}, players.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
-	handlers := transport.Handlers{
-		handleraccount.Handler(mods.Account, sendFlow),
-		handlercharacter.Handler(mods.Character),
-		handleritem.Handler(mods.Item, mods.Item, mods.World),
-		handlerpvp.Handler(mods.Pvp, mods.Pvp),
-		handlersocial.Handler(mods.Social, mods.Social, mods.World),
-		handlerworld.Handler(mods.World, errs),
-	}
 	api := transport.MountREST(transport.RESTOptions{
 		Origins:  public.CORSOrigins,
 		Logger:   log,
@@ -142,7 +134,12 @@ func buildTransport(
 		Observer: traffic,
 		Sessions: mods.Account,
 		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
-	}, handlers.REST()...)
+	},
+		handleraccount.RESTRoutes(mods.Account),
+		handlercharacter.RESTRoutes(mods.Character),
+		handleritem.RESTRoutes(mods.Item),
+		handlerpvp.RESTRoutes(mods.Pvp),
+	)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		Origins:      public.CORSOrigins,
 		Logger:       log,
@@ -153,7 +150,13 @@ func buildTransport(
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),
-	}, handlers.Routes()...)
+	},
+		handleraccount.WSRoutes(sendFlow),
+		handleritem.WSRoutes(mods.Item, mods.World),
+		handlerpvp.WSRoutes(mods.Pvp),
+		handlersocial.WSRoutes(mods.Social, mods.Social, mods.World),
+		handlerworld.WSRoutes(mods.World, errs),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("websocket routes: %w", err)
 	}

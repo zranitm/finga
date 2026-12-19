@@ -52,7 +52,7 @@ type Connection struct {
 func NewServer(
 	gw *players.Commands,
 	opts ServerOptions,
-	routes ...Routes,
+	routes ...WSRoutes,
 ) (*Server, error) {
 	receive, err := NewReceiver(
 		gw,

@@ -27,7 +27,7 @@ type rest struct {
 }
 
 // RESTRoutes adds the module's REST routes to the API.
-func RESTRoutes(accounts Accounts) func(transport.REST) {
+func RESTRoutes(accounts Accounts) transport.RESTRoutes {
 	h := &rest{accounts: accounts}
 	return func(r transport.REST) {
 		r.Public.POST("/accounts", h.register)
