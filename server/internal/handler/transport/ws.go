@@ -32,8 +32,6 @@ type ServerOptions struct {
 	CommandQueue int
 	// Limits are each limit group's rates, by name.
 	Limits map[string]Rates
-	// Entries is filled with the commands whose traces are kept, as the routes name them.
-	Entries *Entries
 }
 
 // Server serves /ws.
@@ -65,7 +63,6 @@ func NewServer(
 			Logger:       opts.Logger,
 			Panics:       opts.Panics,
 			Traces:       opts.Traces,
-			Entries:      opts.Entries,
 			Errors:       opts.Errors,
 			Commands:     opts.Metrics,
 		},

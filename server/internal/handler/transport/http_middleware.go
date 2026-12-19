@@ -82,12 +82,6 @@ func requestCode(c *gin.Context) string {
 	return okCode
 }
 
-// HTTPEntryPoint reports whether a root span of this name starts a trace that is kept: any /api route's.
-func HTTPEntryPoint(span string) bool {
-	_, path, ok := strings.Cut(span, " ")
-	return ok && strings.HasPrefix(path, "/api/")
-}
-
 // requireAuth resolves the bearer token; any bad token is 401 unauthenticated.
 func requireAuth(sessions Sessions, errs *ErrorTable) gin.HandlerFunc {
 	return func(c *gin.Context) {

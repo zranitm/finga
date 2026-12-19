@@ -93,7 +93,7 @@ func (h *Receiver) enqueue(c *Context, q chan<- func(), run func(*Context)) {
 // command's time (all but Hello, whose join has its own), then the handler and its answer.
 func (h *Receiver) serve(c *Context, rt route) {
 	h.measured(c, func() error {
-		return h.traced(c, func() error {
+		return h.traced(c, rt.Untraced, func() error {
 			if c.Session.failed {
 				return nil
 			}
@@ -137,8 +137,11 @@ func (h *Receiver) measured(c *Context, next func() error) {
 	code = codeOf(h.opts.Errors, next())
 }
 
-// traced runs next in a trace of the command's own, which Entries decides to keep; the span is a server's, as the request a player sent.
-func (h *Receiver) traced(c *Context, next func() error) error {
+// traced runs next in a trace of the command's own, which EntryPoint keeps; the span is a server's, as the request a player sent. A route that opens none runs next as it is.
+func (h *Receiver) traced(c *Context, untraced bool, next func() error) error {
+	if untraced {
+		return next()
+	}
 	ctx, span := h.tracer.Start(
 		c.Ctx,
 		spanPrefix+c.Message.Type,

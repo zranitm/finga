@@ -63,7 +63,7 @@ Only a module's own layers and the wiring import below its facade; depguard hold
 
 The facade methods are plain methods; what a call to a module costs and how it ends is seen where it enters:
 
-- **Spans:** each `/api` request and each kept WebSocket command starts a trace of its own (`HTTP <method> <route>`, `ws.<Command>`); database queries and connection acquires are spans under it (`pkg/dbx/dbxotel`, over otelpgx). A query with no kept trace above it starts none.
+- **Spans:** each `/api` request and each WebSocket command but the hot actions (an input, an attack, an enter-portal) starts a trace of its own (`HTTP <method> <route>`, `ws.<Command>`; `transport.EntryPoint` is the one check the sampler asks); database queries and connection acquires are spans under it (`pkg/dbx/dbxotel`, over otelpgx). A query with no kept trace above it starts none.
 - **Metrics:** `finga_http_requests_total{route,code}` and `finga_http_request_duration_seconds{route}` per REST route pattern, and `finga_ws_commands_total{command,code}` and `finga_ws_command_duration_seconds{command}` per command. The code is `OK`, the refusal's name or `INTERNAL`.
 - **Operation:** the route or command names the context the module's calls run under, which the database's transaction metrics (`finga_db_tx_duration_seconds{module,operation}`) are labelled with.
 - **Panics:** the request middleware, the WebSocket chain, the runner's tasks and `panics.Recorder.Do` recover and count them under their flow. World's saves recover their own: a panic in the character module's save is a failed save, retried like any other.

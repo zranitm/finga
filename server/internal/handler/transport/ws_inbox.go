@@ -33,8 +33,6 @@ type ReceiveOptions struct {
 	Panics *panics.Recorder
 	// Traces starts each queued command's trace.
 	Traces trace.TracerProvider
-	// Entries is filled with the commands whose traces are kept, as their routes name them; nil keeps none.
-	Entries *Entries
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
 	// Commands hears each command's code and time.

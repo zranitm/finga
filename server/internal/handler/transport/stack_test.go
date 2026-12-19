@@ -23,6 +23,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	otelcodes "go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 
@@ -2033,11 +2034,11 @@ func TestEachCommandCarriesItsOwnTraceID(t *testing.T) {
 		c.hello(tokenAlice, aylaID)
 		c.expect("Welcome")
 		c.expect("Snapshot")
-		c.send(wsconn.Message{Data: &clientv1.Attack{}})
-		c.send(wsconn.Message{Data: &clientv1.Attack{}})
-		ids := waitFor(t, "the attacks", h.world.traceIDList, 3)
+		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.SwitchChannel{Channel: 2}})
+		c.send(wsconn.Message{ReqID: "r-2", Data: &clientv1.SwitchChannel{Channel: 3}})
+		ids := waitFor(t, "the switches", h.world.traceIDList, 3)
 		if slices.Contains(ids, trace.TraceID{}.String()) || ids[0] == ids[1] || ids[1] == ids[2] || ids[0] == ids[2] {
-			t.Fatalf("the Hello's join and two attacks carried %q", ids)
+			t.Fatalf("the Hello's join and two channel switches carried %q", ids)
 		}
 	})
 }
@@ -2077,6 +2078,43 @@ func TestAnAnsweredCommandKeepsItsTrace(t *testing.T) {
 		waitFor(t, "the attack", h.world.callList, calls+1)
 		if got := spans.Ended()[before:]; len(got) != 0 {
 			t.Fatalf("an Attack kept %d spans, the first %s", len(got), got[0].Name())
+		}
+	})
+}
+
+// A command opens a trace of its own, and only the routes that say so open none: a recorder of every span, whatever the sampler would keep, sees the command's ws.<Type> and nothing of an Input, an Attack or an EnterPortal.
+func TestOnlyAnUntracedRouteOpensNoSpan(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		every := tracetest.NewSpanRecorder()
+		h := newHarness(t, func(d *deps) {
+			d.Traces = sdktrace.NewTracerProvider(
+				sdktrace.WithSampler(sdktrace.AlwaysSample()),
+				sdktrace.WithSpanProcessor(every),
+			)
+		})
+		c := h.joined(t)
+		synctest.Wait()
+		before := len(every.Ended())
+		calls := len(h.world.callList())
+		c.send(wsconn.Message{Seq: 1, Data: &clientv1.Input{}})
+		c.send(wsconn.Message{Seq: 2, Data: &clientv1.Attack{}})
+		c.send(wsconn.Message{Seq: 3, Data: &clientv1.EnterPortal{}})
+		waitFor(t, "the three actions", h.world.callList, calls+3)
+		synctest.Wait()
+		for _, s := range every.Ended()[before:] {
+			t.Errorf("an untraced route opened the span %s", s.Name())
+		}
+		c.send(wsconn.Message{ReqID: "r-1", Data: &clientv1.PartyLeave{}})
+		c.expect("Response")
+		synctest.Wait()
+		var roots []string
+		for _, s := range every.Ended()[before:] {
+			if !s.Parent().IsValid() {
+				roots = append(roots, s.Name())
+			}
+		}
+		if !slices.Contains(roots, "ws.PartyLeave") {
+			t.Fatalf("a command opened the roots %v, want ws.PartyLeave", roots)
 		}
 	})
 }
