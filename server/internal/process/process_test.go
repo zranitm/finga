@@ -17,12 +17,11 @@ import (
 
 	"finga/config"
 	"finga/internal/process"
+	"finga/internal/process/processtest"
 	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/metrics/promtest"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
-	"finga/pkg/runner"
-	"finga/pkg/runner/runnertest"
 )
 
 // testProcess is a process over a loopback ops listener, logging to log into registry.
@@ -56,7 +55,7 @@ func recorder(t *testing.T, p *process.Process, module string) *panics.Recorder 
 }
 
 // newPublic is a process that serves players over HTTP, as the game does.
-func newPublic(t *testing.T, log *runnertest.Log) *process.Process {
+func newPublic(t *testing.T, log *processtest.Log) *process.Process {
 	t.Helper()
 	p := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
 	p.AddListener("http", "127.0.0.1:0", http.NotFoundHandler())
@@ -67,24 +66,24 @@ func newPublic(t *testing.T, log *runnertest.Log) *process.Process {
 func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 	ran := make(chan struct{})
 	var closed []string
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, log.Logger(), metrics.NewRegistry())
 	h.Task(
 		"shop",
 		recorder(t, h, "shop"),
 		"worker",
 		func(ctx context.Context) error { close(ran); <-ctx.Done(); return nil },
-		runner.Vital,
+		process.Vital,
 	)
 	h.OnClose(func() { closed = append(closed, "pool") })
 	h.OnClose(func() { closed = append(closed, "cache") })
 
-	p := runnertest.Start(t, log, h.Run, "ops")
+	p := processtest.Start(t, log, h.Run, "ops")
 	opsAddr := p.Addr("ops")
 	<-ran
 	for _, path := range []string{"/healthz", "/readyz", "/metrics"} {
 		t.Run("ops "+path, func(t *testing.T) {
-			status, body := runnertest.Get(t, "http://"+opsAddr+path)
+			status, body := processtest.Get(t, "http://"+opsAddr+path)
 			if status != http.StatusOK || (path == "/metrics" && !strings.Contains(body, "go_goroutines")) {
 				t.Fatalf("%s: %d %s", path, status, body)
 			}
@@ -105,13 +104,13 @@ func TestAProcessRunsItsTasksAndClosesWhatItOpened(t *testing.T) {
 }
 
 func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	h := newPublic(t, log)
 	recorder(t, h, "edge")
-	p := runnertest.Start(t, log, h.Run, "http", "ops")
+	p := processtest.Start(t, log, h.Run, "http", "ops")
 	// Readiness checks no dependency, so a shared outage cannot pull every instance out of rotation at once.
 	for _, path := range []string{"/readyz", "/healthz"} {
-		if status, body := runnertest.Get(
+		if status, body := processtest.Get(
 			t,
 			"http://"+p.Addr("ops")+path,
 		); status != http.StatusOK ||
@@ -121,11 +120,11 @@ func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
 	}
 	// Players reach only the public listener, so the probes and the metrics are not on it.
 	for _, path := range []string{"/healthz", "/readyz", "/metrics"} {
-		if status, _ := runnertest.Get(t, "http://"+p.Addr("http")+path); status != http.StatusNotFound {
+		if status, _ := processtest.Get(t, "http://"+p.Addr("http")+path); status != http.StatusNotFound {
 			t.Errorf("the public listener answered %s with %d", path, status)
 		}
 	}
-	if status, body := runnertest.Get(
+	if status, body := processtest.Get(
 		t,
 		"http://"+p.Addr("ops")+"/metrics",
 	); status != http.StatusOK ||
@@ -143,7 +142,7 @@ func TestAProcessServesItsHTTPListenerAndOps(t *testing.T) {
 
 // A drain step runs after readiness turns 503, so the load balancer stops sending new connections first.
 func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	h := newPublic(t, log)
 	var addr string // set before the drain runs
 	drained := make(chan int, 1)
@@ -156,7 +155,7 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 		res.Body.Close()
 		drained <- res.StatusCode
 	})
-	p := runnertest.Start(t, log, h.Run, "http", "ops")
+	p := processtest.Start(t, log, h.Run, "http", "ops")
 	addr = p.Addr("ops")
 	if err := p.Stop(); err != nil {
 		t.Fatal(err)
@@ -168,7 +167,7 @@ func TestADrainStepRunsAfterReadinessTurnsOff(t *testing.T) {
 
 // The host's tracer provider samples every module's entry points, and Close flushes and ends it.
 func TestTheHostTracesItsEntryPointsUntilClose(t *testing.T) {
-	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, runnertest.NewLog().Logger(), metrics.NewRegistry())
+	h := testProcess(t, tracing.Config{FlushTimeout: time.Second}, processtest.NewLog().Logger(), metrics.NewRegistry())
 	h.TraceRoots(func(name string) bool { return name == "shop.buy" })
 	h.TraceRoots(func(name string) bool { return name == "edge.enter" })
 	_, enter := h.Traces().Tracer("test").Start(context.Background(), "edge.enter")
@@ -214,7 +213,7 @@ func TestCloseGivesUpOnASilentCollectorWithinTwoSeconds(t *testing.T) {
 	h := testProcess(
 		t,
 		tracing.Config{OTLPEndpoint: silent.Addr().String(), FlushTimeout: 2 * time.Second},
-		runnertest.NewLog().Logger(),
+		processtest.NewLog().Logger(),
 		metrics.NewRegistry(),
 	)
 	h.TraceRoots(func(name string) bool { return name == "shop.buy" })
@@ -242,8 +241,8 @@ func TestModulesShareTheProcessAndCountUnderTheirNames(t *testing.T) {
 		close(restarted)
 		<-ctx.Done()
 		return nil
-	}, runner.Restartable)
-	h.Task("edge", edge, "door", func(ctx context.Context) error { <-ctx.Done(); return nil }, runner.Restartable)
+	}, process.Restartable)
+	h.Task("edge", edge, "door", func(ctx context.Context) error { <-ctx.Done(); return nil }, process.Restartable)
 	edge.Do(context.Background(), panics.FlowHTTP, func() { panic("bad request") })
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)

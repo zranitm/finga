@@ -26,6 +26,7 @@ import (
 	"finga/internal/application/item"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/load"
+	"finga/internal/process/processtest"
 	repository "finga/internal/repository/item"
 	"finga/pkg/configload"
 	"finga/pkg/dbx"
@@ -33,7 +34,6 @@ import (
 	"finga/pkg/observability/logger"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/pgtest"
-	"finga/pkg/runner/runnertest"
 )
 
 // Cluster is the test binary's Postgres, its template migrated as cmd/migrate migrates; Main starts it, and a binary run by LazyMain gets it on first use.
@@ -239,7 +239,7 @@ func itemsOn(t *testing.T, cfg config.Config, data *gamedata.Data) *item.Module 
 		t.Fatal(err)
 	}
 	items, err := item.New(
-		runnertest.NewLog().Logger(),
+		processtest.NewLog().Logger(),
 		data,
 		repository.New(pool, queries),
 		item.Ports{Dice: item.SystemDice()},
@@ -284,7 +284,7 @@ func (s *Stack) start() {
 		}
 		s.Stop = func() {}
 	}
-	runnertest.Ready(s.T, s.Ops+"/readyz", buildWithin+runnertest.ReadyWithin, done)
+	processtest.Ready(s.T, s.Ops+"/readyz", buildWithin+processtest.ReadyWithin, done)
 }
 
 // Restart stops the game as a deploy does, then starts a fresh process on the same addresses: what it held in memory is gone, what it saved stays.

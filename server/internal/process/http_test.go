@@ -1,4 +1,4 @@
-package runner_test
+package process_test
 
 import (
 	"bufio"
@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"finga/pkg/runner"
+	"finga/internal/process"
 )
 
 // oneConn is a listener that accepts conn, then nothing until it closes.
@@ -48,7 +48,7 @@ func TestAnIdleConnectionIsClosed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		client, server := net.Pipe()
 		defer client.Close()
-		srv := runner.HTTP(
+		srv := process.HTTP(
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }),
 		)
 		go func() { _ = srv.Serve(newOneConn(server)) }()

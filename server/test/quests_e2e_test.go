@@ -16,7 +16,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/pkg/runner/runnertest"
+	"finga/internal/process/processtest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
@@ -210,7 +210,7 @@ func TestQuests(t *testing.T) {
 			t.Fatalf("held %v before the hand-in and %v after; want one gel taken and ten potions given", before, after)
 		}
 		// The item transactions of a kill's drops and of the hand-in are named by the world's jobs that made them.
-		_, page := runnertest.Get(t, s.Ops+"/metrics")
+		_, page := processtest.Get(t, s.Ops+"/metrics")
 		for _, op := range []string{"take", "quests"} {
 			if !strings.Contains(page, `finga_db_tx_duration_seconds_count{module="item",operation="`+op+`"}`) {
 				t.Errorf("no item transaction labelled %s", op)

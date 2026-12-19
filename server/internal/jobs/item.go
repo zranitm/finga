@@ -10,7 +10,6 @@ import (
 	"finga/pkg/outbox/outboxprom"
 	"finga/pkg/retention"
 	"finga/pkg/retention/retentionprom"
-	"finga/pkg/runner"
 )
 
 // expireBatch is the most listings one sweep expires; the next sweep takes the rest.
@@ -48,11 +47,11 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 	log := p.Logger(module)
 	p.Task(module, rec, "outbox gauge", func(ctx context.Context) error {
 		return gauge.Track(ctx, outboxCountEvery, store.Unpublished, log)
-	}, runner.Restartable)
+	}, process.Restartable)
 	keys := cfg.IdempotencyKeys.Policy()
 	p.Task(module, rec, "idempotency key retention", func(ctx context.Context) error {
 		return retention.Run(ctx, "idempotency_keys", keys, store.PruneKeys, metrics, log)
-	}, runner.Restartable)
+	}, process.Restartable)
 	p.Task(module, rec, "outbox published retention", func(ctx context.Context) error {
 		return retention.Run(
 			ctx,
@@ -62,7 +61,7 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 			metrics,
 			log.With("rows", "published"),
 		)
-	}, runner.Restartable)
+	}, process.Restartable)
 	if cfg.Outbox.UnpublishedKeep > 0 { // Stage 1 only: with Stage 2's relay it would delete events not yet sent
 		p.Task(module, rec, "outbox unpublished retention", func(ctx context.Context) error {
 			return retention.Run(
@@ -73,7 +72,7 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 				metrics,
 				log.With("rows", "unpublished"),
 			)
-		}, runner.Restartable)
+		}, process.Restartable)
 	}
 	p.Task(module, rec, "market expiry", func(ctx context.Context) error {
 		sweep := time.NewTicker(sweepEvery)
@@ -90,6 +89,6 @@ func addItem(p *process.Process, cfg config.Item, m *item.Module, store ItemStor
 				log.InfoContext(ctx, "listings expired", "count", n)
 			}
 		}
-	}, runner.Restartable)
+	}, process.Restartable)
 	return nil
 }

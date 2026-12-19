@@ -1,4 +1,4 @@
-package runner_test
+package process
 
 import (
 	"bytes"
@@ -15,12 +15,27 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+
+	"finga/config"
+	"finga/internal/process/processtest"
+	"finga/pkg/observability/metrics/promtest"
+	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
-	"finga/pkg/runner"
-	"finga/pkg/runner/runnertest"
 )
 
-func newRunner(t *testing.T, opts runner.Options, ls []runner.Listener, tasks ...runner.Task) *runner.Runner {
+// options is what a test sets of the process it runs: its logger, grace, drain and recorder, the ops address and the registry its restarts are counted on.
+type options struct {
+	Logger        *slog.Logger
+	ShutdownGrace time.Duration
+	Drain         func(ctx context.Context)
+	Panics        *panics.Recorder
+	Restarts      *restarts
+	OpsAddr       string
+}
+
+// newRunner is a process over ls and tasks, set as opts say.
+func newRunner(t *testing.T, opts options, ls []Listener, tasks ...Task) *Process {
 	t.Helper()
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
@@ -28,7 +43,38 @@ func newRunner(t *testing.T, opts runner.Options, ls []runner.Listener, tasks ..
 	if opts.ShutdownGrace == 0 {
 		opts.ShutdownGrace = 2 * time.Second
 	}
-	return runner.New(opts, ls, tasks)
+	reg := prometheus.NewRegistry()
+	if opts.Restarts != nil {
+		reg = opts.Restarts.reg
+	}
+	p, err := New(
+		config.Config{
+			Ops:           config.OpsSection{Addr: opts.OpsAddr},
+			ShutdownGrace: opts.ShutdownGrace,
+			Tracing:       tracing.Config{FlushTimeout: time.Second},
+		},
+		opts.Logger,
+		reg,
+		"test",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.Close)
+	if opts.Panics != nil {
+		p.panics = opts.Panics
+	}
+	if opts.Drain != nil {
+		p.OnDrain(opts.Drain)
+	}
+	p.listeners = ls
+	for _, task := range tasks {
+		if task.Kind == Restartable {
+			p.restarts.Init(task.Module, task.Name)
+		}
+	}
+	p.tasks = tasks
+	return p
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
@@ -39,13 +85,13 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 }
 
 // serve runs r, which logs into log, and returns where its listener named name listens.
-func serve(t *testing.T, log *runnertest.Log, r *runner.Runner, name string) (addr string, stop func() error) {
+func serve(t *testing.T, log *processtest.Log, r *Process, name string) (addr string, stop func() error) {
 	t.Helper()
-	p := runnertest.Start(t, log, r.Run, name)
+	p := processtest.Start(t, log, r.Run, name)
 	return p.Addr(name), p.Stop
 }
 
-func start(t *testing.T, r *runner.Runner) (stop func() error) {
+func start(t *testing.T, r *Process) (stop func() error) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -56,7 +102,7 @@ func start(t *testing.T, r *runner.Runner) (stop func() error) {
 
 func TestProbes(t *testing.T) {
 	ready := atomic.Bool{}
-	h := runner.Probes(
+	h := Probes(
 		ready.Load,
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("metrics")) }),
 	)
@@ -85,9 +131,14 @@ func TestProbes(t *testing.T) {
 }
 
 func TestReadinessFollowsTheProcess(t *testing.T) {
-	log := runnertest.NewLog()
-	metrics := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("metrics")) })
-	r := newRunner(t, runner.Options{Logger: log.Logger(), OpsAddr: "127.0.0.1:0", Metrics: metrics}, nil)
+	log := processtest.NewLog()
+	restarts := newRestarts(t)
+	r := newRunner(
+		t,
+		options{Logger: log.Logger(), OpsAddr: "127.0.0.1:0", Restarts: restarts},
+		nil,
+		Task{Name: "pump", Module: "node", Kind: Restartable, Run: func(ctx context.Context) error { <-ctx.Done(); return nil }},
+	)
 
 	if r.Ready() {
 		t.Fatal("ready before Run")
@@ -96,15 +147,15 @@ func TestReadinessFollowsTheProcess(t *testing.T) {
 	client := &http.Client{
 		Transport: &http.Transport{DisableKeepAlives: true},
 	} // an idle connection would hold the shutdown
-	for path, want := range map[string]string{"/readyz": `{"status":"ready"}` + "\n", "/metrics": "metrics"} {
+	for path, want := range map[string]string{"/readyz": `{"status":"ready"}` + "\n", "/metrics": "finga_task_restarts_total"} {
 		res, err := client.Get("http://" + addr + path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		body, _ := io.ReadAll(res.Body)
 		res.Body.Close()
-		if res.StatusCode != http.StatusOK || string(body) != want {
-			t.Fatalf("%s answered %d %q on the runner's own ops listener, want %q", path, res.StatusCode, body, want)
+		if res.StatusCode != http.StatusOK || !strings.Contains(string(body), strings.TrimSuffix(want, "\n")) {
+			t.Fatalf("%s answered %d %q on the process's own ops listener, want %q", path, res.StatusCode, body, want)
 		}
 	}
 	if err := stop(); err != nil {
@@ -123,11 +174,11 @@ func TestShutdownLetsInFlightRequestsFinish(t *testing.T) {
 		<-release
 		_, _ = w.Write([]byte("done"))
 	})
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	r := newRunner(
 		t,
-		runner.Options{Logger: log.Logger()},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(slow)}},
+		options{Logger: log.Logger()},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow)}},
 	)
 	addr, stop := serve(t, log, r, "http")
 
@@ -173,11 +224,11 @@ func TestASlowDrainLeavesTheListenersPartOfTheGrace(t *testing.T) {
 		_, _ = w.Write([]byte("done"))
 	})
 	drained := make(chan struct{})
-	log := runnertest.NewLog()
-	r := newRunner(t, runner.Options{Logger: log.Logger(), Drain: func(ctx context.Context) {
+	log := processtest.NewLog()
+	r := newRunner(t, options{Logger: log.Logger(), Drain: func(ctx context.Context) {
 		<-ctx.Done() // a peer that never closes
 		close(drained)
-	}}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(slow)}})
+	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(slow)}})
 	addr, stop := serve(t, log, r, "http")
 	got := make(chan string, 1)
 	go func() {
@@ -205,18 +256,18 @@ func TestASlowDrainLeavesTheListenersPartOfTheGrace(t *testing.T) {
 }
 
 func TestRunFailsOnABusyAddress(t *testing.T) {
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	first := newRunner(
 		t,
-		runner.Options{Logger: log.Logger()},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
+		options{Logger: log.Logger()},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
 	)
 	busy, _ := serve(t, log, first, "http")
 	ran := atomic.Bool{}
-	second := newRunner(t, runner.Options{}, []runner.Listener{
-		{Name: "free", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())},
-		{Name: "busy", Addr: busy, Server: runner.HTTP(http.NotFoundHandler())},
-	}, runner.Task{Name: "never", Kind: runner.Vital, Run: func(context.Context) error { ran.Store(true); return nil }})
+	second := newRunner(t, options{}, []Listener{
+		{Name: "free", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())},
+		{Name: "busy", Addr: busy, Server: HTTP(http.NotFoundHandler())},
+	}, Task{Name: "never", Kind: Vital, Run: func(context.Context) error { ran.Store(true); return nil }})
 	if err := second.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "busy") {
 		t.Fatalf("second Run on a busy address: %v", err)
 	}
@@ -229,11 +280,11 @@ func TestTasksStopWithTheRunner(t *testing.T) {
 	stopped := make(chan struct{})
 	r := newRunner(
 		t,
-		runner.Options{},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{
+		options{},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{
 			Name: "ticker",
-			Kind: runner.Vital,
+			Kind: Vital,
 			Run:  func(ctx context.Context) error { <-ctx.Done(); close(stopped); return nil },
 		},
 	)
@@ -249,18 +300,18 @@ func TestTasksStopWithTheRunner(t *testing.T) {
 }
 
 func TestDrainRunsAfterReadinessDropsAndBeforeTheListenersClose(t *testing.T) {
-	var r *runner.Runner
+	var r *Process
 	var readyDuringDrain, listeningDuringDrain atomic.Bool
 	var addr string // set before the drain runs
-	log := runnertest.NewLog()
-	r = newRunner(t, runner.Options{Logger: log.Logger(), Drain: func(context.Context) {
+	log := processtest.NewLog()
+	r = newRunner(t, options{Logger: log.Logger(), Drain: func(context.Context) {
 		readyDuringDrain.Store(r.Ready())
 		res, err := http.Get("http://" + addr + "/")
 		if err == nil {
 			res.Body.Close()
 			listeningDuringDrain.Store(true)
 		}
-	}}, []runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}})
+	}}, []Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}})
 	addr, stop := serve(t, log, r, "http")
 	if err := stop(); err != nil {
 		t.Fatal(err)
@@ -282,11 +333,11 @@ func TestARequestPastTheGraceIsCutOff(t *testing.T) {
 		close(entered)
 		<-release
 	})
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	r := newRunner(
 		t,
-		runner.Options{Logger: log.Logger(), ShutdownGrace: 50 * time.Millisecond},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(stuck)}},
+		options{Logger: log.Logger(), ShutdownGrace: 50 * time.Millisecond},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(stuck)}},
 	)
 	addr, stop := serve(t, log, r, "http")
 	go func() {
@@ -334,10 +385,10 @@ func (f *failing) Shutdown(context.Context) error {
 func TestAListenerThatFailsStopsTheRunner(t *testing.T) {
 	broken := &failing{fail: make(chan struct{}), err: errors.New("accept: too many open files")}
 	var drained, taskStopped atomic.Bool
-	r := newRunner(t, runner.Options{Drain: func(context.Context) { drained.Store(true) }}, []runner.Listener{
-		{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())},
+	r := newRunner(t, options{Drain: func(context.Context) { drained.Store(true) }}, []Listener{
+		{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())},
 		{Name: "broken", Addr: "127.0.0.1:0", Server: broken},
-	}, runner.Task{Name: "ticker", Kind: runner.Vital, Run: func(ctx context.Context) error { <-ctx.Done(); taskStopped.Store(true); return nil }})
+	}, Task{Name: "ticker", Kind: Vital, Run: func(ctx context.Context) error { <-ctx.Done(); taskStopped.Store(true); return nil }})
 	done := make(chan error, 1)
 	go func() { done <- r.Run(context.Background()) }()
 	waitFor(t, r.Ready)
@@ -364,11 +415,11 @@ func TestAListenerThatFailsStopsTheRunner(t *testing.T) {
 func TestAnHTTPServersOwnErrorsReachTheLogger(t *testing.T) {
 	var logs lockedBuffer
 	panicky := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("handler without its own recovery") })
-	log := runnertest.NewLog()
+	log := processtest.NewLog()
 	r := newRunner(
 		t,
-		runner.Options{Logger: slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(panicky)}},
+		options{Logger: slog.New(slog.NewMultiHandler(log.Handler(), slog.NewJSONHandler(&logs, nil)))},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(panicky)}},
 	)
 	addr, _ := serve(t, log, r, "http")
 	if res, err := http.Get("http://" + addr); err == nil {
@@ -427,18 +478,18 @@ func TestAPanickingTaskStopsTheProcessGracefully(t *testing.T) {
 	var drained atomic.Bool
 	r := newRunner(
 		t,
-		runner.Options{
+		options{
 			Logger: log,
 			Panics: panics.NewRecorder(log, count),
 			Drain:  func(context.Context) { drained.Store(true) },
 		},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{
 			Name: "steady",
-			Kind: runner.Vital,
+			Kind: Vital,
 			Run:  func(ctx context.Context) error { <-ctx.Done(); close(steadyStopped); return nil },
 		},
-		runner.Task{Name: "broken", Kind: runner.Vital, Run: func(context.Context) error { panic("bad state") }},
+		Task{Name: "broken", Kind: Vital, Run: func(context.Context) error { panic("bad state") }},
 	)
 	done := make(chan error, 1)
 	go func() { done <- r.Run(context.Background()) }()
@@ -477,9 +528,9 @@ func TestATaskThatEndsEarlyStopsTheProcess(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRunner(
 				t,
-				runner.Options{},
-				[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-				runner.Task{Name: "loop", Kind: runner.Vital, Run: func(context.Context) error { return tt.err }},
+				options{},
+				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+				Task{Name: "loop", Kind: Vital, Run: func(context.Context) error { return tt.err }},
 			)
 			done := make(chan error, 1)
 			go func() { done <- r.Run(context.Background()) }()
@@ -500,13 +551,13 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 	stopping, draining := make(chan struct{}), make(chan struct{})
 	r := newRunner(
 		t,
-		runner.Options{
+		options{
 			Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil),
 			Drain:  func(context.Context) { close(draining) },
 		},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "saves", Kind: runner.Vital, Run: func(context.Context) error { <-stopping; return nil }},
-		runner.Task{Name: "world", Kind: runner.Vital, Run: func(context.Context) error {
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{Name: "saves", Kind: Vital, Run: func(context.Context) error { <-stopping; return nil }},
+		Task{Name: "world", Kind: Vital, Run: func(context.Context) error {
 			close(stopping)
 			<-draining // the saves' end is reported: the process is shutting down
 			panic("map broke")
@@ -531,11 +582,11 @@ func TestAFailureOutranksATaskThatEndedOnIt(t *testing.T) {
 func TestAPanicDuringShutdownIsReturned(t *testing.T) {
 	r := newRunner(
 		t,
-		runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{
+		options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{
 			Name: "flusher",
-			Kind: runner.Vital,
+			Kind: Vital,
 			Run:  func(ctx context.Context) error { <-ctx.Done(); panic("flush failed") },
 		},
 	)
@@ -545,25 +596,17 @@ func TestAPanicDuringShutdownIsReturned(t *testing.T) {
 	}
 }
 
-// restarts is a runner.Restarts the task goroutines can share.
+// restarts reads the restarts a process counted on its registry.
 type restarts struct {
-	mu sync.Mutex
-	n  map[[2]string]int
+	t   testing.TB
+	reg *prometheus.Registry
 }
 
-func (c *restarts) Inc(module, task string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.n == nil {
-		c.n = map[[2]string]int{}
-	}
-	c.n[[2]string{module, task}]++
-}
+func newRestarts(t testing.TB) *restarts { return &restarts{t: t, reg: prometheus.NewRegistry()} }
 
 func (c *restarts) get(module, task string) int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.n[[2]string{module, task}]
+	n, _ := promtest.Series(c.t, c.reg, "finga_task_restarts_total", "module", module, "task", task)
+	return int(n)
 }
 
 // A restartable task that fails before shutdown, by a panic, an error or an early end, runs again; the process stays ready.
@@ -580,17 +623,17 @@ func TestARestartableTaskRestartsAfterAFailure(t *testing.T) {
 			var logs lockedBuffer
 			log := slog.New(slog.NewJSONHandler(&logs, nil))
 			own, shared := &tally{}, &tally{}
-			counted := &restarts{}
+			counted := newRestarts(t)
 			var runs atomic.Int32
 			again := make(chan struct{})
 			r := newRunner(
 				t,
-				runner.Options{Logger: log, Panics: panics.NewRecorder(log, shared), Restarts: counted},
-				[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-				runner.Task{
+				options{Logger: log, Panics: panics.NewRecorder(log, shared), Restarts: counted},
+				[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+				Task{
 					Name:   "pump",
 					Module: "node",
-					Kind:   runner.Restartable,
+					Kind:   Restartable,
 					Panics: panics.NewRecorder(log, own),
 					Run: func(ctx context.Context) error {
 						if runs.Add(1) == 1 {
@@ -637,9 +680,9 @@ func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 	var began []time.Time
 	r := newRunner(
 		t,
-		runner.Options{},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "loop", Kind: runner.Restartable, Run: func(ctx context.Context) error {
+		options{},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{Name: "loop", Kind: Restartable, Run: func(ctx context.Context) error {
 			mu.Lock()
 			began = append(began, time.Now())
 			n := len(began)
@@ -668,11 +711,11 @@ func TestARestartableTaskWaitsLongerAfterEachFailureInARow(t *testing.T) {
 func TestARestartableTasksPanicDuringShutdownIsReturned(t *testing.T) {
 	r := newRunner(
 		t,
-		runner.Options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{
+		options{Panics: panics.NewRecorder(slog.New(slog.DiscardHandler), nil)},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{
 			Name: "sweeper",
-			Kind: runner.Restartable,
+			Kind: Restartable,
 			Run:  func(ctx context.Context) error { <-ctx.Done(); panic("sweep failed") },
 		},
 	)
@@ -687,9 +730,9 @@ func TestATaskWithoutAKindIsRefused(t *testing.T) {
 	var ran atomic.Bool
 	r := newRunner(
 		t,
-		runner.Options{},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "unsure", Run: func(context.Context) error { ran.Store(true); return nil }},
+		options{},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{Name: "unsure", Run: func(context.Context) error { ran.Store(true); return nil }},
 	)
 	if err := r.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "unsure") || ran.Load() {
 		t.Fatalf("Run returned %v, the task ran: %v", err, ran.Load())
@@ -698,14 +741,14 @@ func TestATaskWithoutAKindIsRefused(t *testing.T) {
 
 // A restart counts as it begins: a shutdown during the wait before it counts none.
 func TestAShutdownDuringTheWaitCountsNoRestart(t *testing.T) {
-	counted := &restarts{}
+	counted := newRestarts(t)
 	var runs atomic.Int32
 	failed := make(chan struct{})
 	r := newRunner(
 		t,
-		runner.Options{Restarts: counted},
-		[]runner.Listener{{Name: "http", Addr: "127.0.0.1:0", Server: runner.HTTP(http.NotFoundHandler())}},
-		runner.Task{Name: "loop", Kind: runner.Restartable, Run: func(context.Context) error {
+		options{Restarts: counted},
+		[]Listener{{Name: "http", Addr: "127.0.0.1:0", Server: HTTP(http.NotFoundHandler())}},
+		Task{Name: "loop", Kind: Restartable, Run: func(context.Context) error {
 			if runs.Add(1) == 1 {
 				close(failed)
 			}

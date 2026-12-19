@@ -13,7 +13,7 @@ import (
 	"finga/config"
 	"finga/internal/dependencies"
 	"finga/internal/model/gamedata"
-	"finga/pkg/runner/runnertest"
+	"finga/internal/process/processtest"
 	"finga/pkg/uuidv7"
 	"finga/test/e2etest"
 )
@@ -79,7 +79,7 @@ func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 		`finga_retention_deleted_total{module="item",store="idempotency_keys"} 1` + "\n",
 		`finga_retention_deleted_total{module="item",store="outbox"} 2` + "\n",
 	} {
-		runnertest.GetUntil(t, s.Ops+"/metrics", want)
+		processtest.GetUntil(t, s.Ops+"/metrics", want)
 	}
 	if got := s.Left(t, `SELECT id::text FROM sessions`); !slices.Equal(got, []string{seeded.activeSession}) {
 		t.Errorf("sessions left %v, want only the active one", got)
@@ -96,7 +96,7 @@ func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 	) {
 		t.Errorf("outbox rows left %v, want the new ones", got)
 	}
-	if _, body := runnertest.Get(
+	if _, body := processtest.Get(
 		t,
 		s.Ops+"/metrics",
 	); !strings.Contains(
@@ -111,7 +111,7 @@ func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 func TestAnUnsentOutboxRowStaysWithTheTTLOff(t *testing.T) {
 	t.Parallel()
 	s, _ := startedOver(t, 0)
-	runnertest.GetUntil(t, s.Ops+"/metrics", `finga_retention_deleted_total{module="item",store="outbox"} 1`+"\n")
+	processtest.GetUntil(t, s.Ops+"/metrics", `finga_retention_deleted_total{module="item",store="outbox"} 1`+"\n")
 	if got := s.Left(
 		t,
 		`SELECT key FROM outbox ORDER BY key`,
@@ -127,8 +127,8 @@ func TestAnUnsentOutboxRowStaysWithTheTTLOff(t *testing.T) {
 func TestTheOpsPageShowsTheWorldFromItsStart(t *testing.T) {
 	t.Parallel()
 	s := newStack(t)
-	runnertest.GetUntil(t, s.Ops+"/metrics", `finga_tick_duration_seconds_count{channel="1",map="test_region"}`)
-	_, body := runnertest.Get(t, s.Ops+"/metrics")
+	processtest.GetUntil(t, s.Ops+"/metrics", `finga_tick_duration_seconds_count{channel="1",map="test_region"}`)
+	_, body := processtest.Get(t, s.Ops+"/metrics")
 	if want := `finga_channels_open{region="test_region"} 1`; !strings.Contains(body, want) {
 		t.Errorf("the ops page lacks %s", want)
 	}

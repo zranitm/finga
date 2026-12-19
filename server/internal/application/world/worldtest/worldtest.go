@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"maps"
@@ -17,10 +18,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
-
-	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
 
 	"finga/internal/application/world/holds"
 	"finga/internal/application/world/instance"
@@ -38,7 +39,6 @@ import (
 	model "finga/internal/model/world"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
-	"finga/pkg/runner"
 	"finga/pkg/transient"
 )
 
@@ -673,13 +673,31 @@ type World struct {
 	calls *itemcalls.Pool
 }
 
-// Run runs the world module's three vital tasks under a runner until ctx ends, as the process does.
+// Run runs the world module's three vital loops until ctx ends, as the process does.
 func (w *World) Run(ctx context.Context) error {
-	return runner.New(runner.Options{ShutdownGrace: time.Second}, nil, []runner.Task{
-		{Name: "world", Kind: runner.Vital, Run: w.World.Run},
-		{Name: "saves", Kind: runner.Vital, Run: w.Save},
-		{Name: "item calls", Kind: runner.Vital, Run: w.calls.Run},
-	}).Run(ctx)
+	return runVital(ctx, loop{"world", w.World.Run}, loop{"saves", w.Save}, loop{"item calls", w.calls.Run})
+}
+
+// loop is a vital loop and its name.
+type loop struct {
+	name string
+	run  func(ctx context.Context) error
+}
+
+// runVital runs the loops until ctx ends: one that ends before ctx does, even with nil, is an error that stops the rest, and a panic is caught.
+func runVital(ctx context.Context, loops ...loop) error {
+	group, running := errgroup.WithContext(ctx)
+	for _, l := range loops {
+		group.Go(func() (err error) {
+			defer panics.Capture(&err)
+			err = l.run(running)
+			if err == nil && ctx.Err() == nil {
+				return fmt.Errorf("%s: stopped before shutdown", l.name)
+			}
+			return err
+		})
+	}
+	return group.Wait()
 }
 
 // NewWorld builds a World over data with o filled in.
