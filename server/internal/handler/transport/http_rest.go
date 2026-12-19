@@ -61,30 +61,29 @@ type REST struct {
 // RESTRoutes adds a module's routes to the REST groups.
 type RESTRoutes func(REST)
 
-// MountREST serves the REST API under /api, each module's routes added; unrouted paths also pass the log and CORS, so any preflight is answered.
-func MountREST(d RESTOptions, modules ...RESTRoutes) func(e *gin.Engine) {
-	return func(e *gin.Engine) {
-		trace, measure := traced(d.Traces), measured(d.Observer)
-		edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
-			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.Origins), last}
-		}
-
-		rest := e.Group(
-			"/api",
-			trace,
-			measure,
-			withErrors(d.Errors),
-			requestLog(d.Logger, d.Panics),
-			cors(d.Origins),
-		)
-		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
-		for _, add := range modules {
-			add(REST{Public: rest, Authed: authed})
-		}
-
-		e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, NoSuchEndpoint) })...)
-		e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, MethodNotAllowed) })...)
+// Mount serves what players reach on e: the REST API under /api, each module's routes added, and the WebSocket ws at GET /ws. Unrouted paths also pass the log and CORS, so any preflight is answered. The probes and /metrics are on the ops listener.
+func Mount(e *gin.Engine, d RESTOptions, ws http.Handler, modules ...RESTRoutes) {
+	trace, measure := traced(d.Traces), measured(d.Observer)
+	edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
+		return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.Origins), last}
 	}
+
+	rest := e.Group(
+		"/api",
+		trace,
+		measure,
+		withErrors(d.Errors),
+		requestLog(d.Logger, d.Panics),
+		cors(d.Origins),
+	)
+	authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
+	for _, add := range modules {
+		add(REST{Public: rest, Authed: authed})
+	}
+	e.GET("/ws", gin.WrapH(ws))
+
+	e.NoRoute(edge(func(c *gin.Context) { WritePublic(c, NoSuchEndpoint) })...)
+	e.NoMethod(edge(func(c *gin.Context) { WritePublic(c, MethodNotAllowed) })...)
 }
 
 var errMalformed = errors.New("api: malformed request body")

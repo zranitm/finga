@@ -39,7 +39,6 @@ var (
 	ErrBadSkillPoints           = NewRule("invest at least one skill point, and none below zero")
 	ErrSkillNotLearned          = NewRule("put a point in that skill first")
 	ErrSkillPassive             = NewRule("a passive skill is always on")
-	ErrNotInTown                = NewRule("you can't use that in town")
 	ErrSkillCoolingDown         = NewRule("that skill isn't ready yet")
 	ErrNotEnoughEnergy          = NewRule("not enough energy")
 	ErrSkillWaiting             = NewRule("another skill is already waiting for its turn")
