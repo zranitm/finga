@@ -65,7 +65,7 @@ func TestARestartBringsPlayersBackByReconnecting(t *testing.T) {
 	start := gus.X
 	moved := gus.Until(5*time.Second, func() bool {
 		_ = gus.Input(&clientv1.Input{Right: true})
-		gus.Pump(50*time.Millisecond, nil)
+		gus.NextFrame(nil)
 		return gus.X > start+0.625
 	})
 	if !moved {
@@ -89,7 +89,7 @@ func TestASigtermedGameSavesItsPlayers(t *testing.T) {
 	start := sam.X
 	moved := sam.Until(5*time.Second, func() bool {
 		_ = sam.Input(&clientv1.Input{Right: true})
-		sam.Pump(50*time.Millisecond, nil)
+		sam.NextFrame(nil)
 		return sam.X > start+1.25
 	})
 	if !moved {

@@ -64,7 +64,7 @@ func chained(
 		},
 	)
 	var got *clientv1.Response
-	l.Pump(10*time.Second, func(m wsconn.Message) bool {
+	l.Await(10*time.Second, func(m wsconn.Message) bool {
 		if r, ok := m.Data.(*clientv1.Response); ok && m.ReqID == req {
 			got = r
 		}
@@ -162,7 +162,7 @@ func TestAWarriorsStrikeKeyChargesThenSlams(t *testing.T) {
 		if err := l.Input(&clientv1.Input{}); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
+		l.NextFrame(func(m wsconn.Message) bool {
 			if d, ok := m.Data.(*clientv1.Delta); ok {
 				for _, mb := range d.GetMobs() {
 					stunned = stunned ||
@@ -210,7 +210,7 @@ func TestABowmansDisengageKeyShootsAfterADodge(t *testing.T) {
 		if err := l.Input(&clientv1.Input{}); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
+		l.NextFrame(func(m wsconn.Message) bool {
 			if d, ok := m.Data.(*clientv1.Damage); ok && d.GetTarget() == "p:"+id && d.GetDodge() {
 				dodged = true
 			}

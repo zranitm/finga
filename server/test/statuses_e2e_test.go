@@ -51,7 +51,7 @@ func TestASlamStunsAPlayer(t *testing.T) {
 		if err := l.Input(in); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
+		l.NextFrame(func(m wsconn.Message) bool {
 			switch d := m.Data.(type) {
 			case *clientv1.Damage:
 				if d.GetTarget() == "p:"+id && !d.GetMiss() && hit == 0 {
@@ -133,7 +133,7 @@ func TestAStunnedPlayerBreaksFree(t *testing.T) {
 		if err := l.Input(&clientv1.Input{Left: press > 0 && west, Right: press > 0 && !west}); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool {
+		l.NextFrame(func(m wsconn.Message) bool {
 			switch d := m.Data.(type) {
 			case *clientv1.Response:
 				if m.ReqID == "free" {

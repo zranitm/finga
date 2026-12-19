@@ -152,7 +152,7 @@ func TestQuests(t *testing.T) {
 		if !quinn.HuntUntil(
 			30*time.Second,
 			func() bool { return quinn.HasQuest("slime_cleanup", done) },
-			func() { ria.Pump(10*time.Millisecond, nil) },
+			func() { ria.NextFrame(nil) },
 		) {
 			t.Fatalf("Quinn killed no two slimes in 30 s (quest changes %v)", quinn.Quests)
 		}
@@ -175,7 +175,7 @@ func TestQuests(t *testing.T) {
 				t.Fatalf("Quinn holds %d gels after 30 s of hunting", gels)
 			}
 			quinn.Farm(time.Second)
-			ria.Pump(100*time.Millisecond, nil)
+			ria.Await(100*time.Millisecond, nil)
 		}
 		if !quinn.Clear(15 * time.Second) { // the last kills' pouches are taken before the hand-in's counts
 			t.Fatalf("Quinn's pouches still down after 15 s: %v", quinn.Pouches)

@@ -3,14 +3,12 @@ package e2etest
 import (
 	"context"
 	"testing"
-	"time"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
 	"finga/pkg/uuidv7"
-	"finga/pkg/wsconn"
 )
 
 // Actor is the character as the item module names who acts.
@@ -91,24 +89,6 @@ func (s *Stack) Hello(t *testing.T, token, id string) (*Looter, *clientv1.Welcom
 	p := s.Connect(t, id)
 	w, snap := p.Hello(token)
 	return NewLooter(p, snap), w
-}
-
-// Gather reads until one message of each type has arrived, in any order: a Response and what the world's stream sends race.
-func (l *Looter) Gather(types ...string) map[string]wsconn.Message {
-	l.t.Helper()
-	got := map[string]wsconn.Message{}
-	l.Pump(5*time.Second, func(m wsconn.Message) bool {
-		for _, typ := range types {
-			if _, seen := got[typ]; m.Type == typ && !seen {
-				got[typ] = m
-			}
-		}
-		return len(got) == len(types)
-	})
-	if len(got) != len(types) {
-		l.t.Fatalf("got %v of %v within 5 s", got, types)
-	}
-	return got
 }
 
 // Key is a fresh idempotency key.

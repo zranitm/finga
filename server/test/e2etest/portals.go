@@ -26,7 +26,11 @@ func (l *Looter) Hop(t *testing.T, at gamedata.Point, wantMap string, want gamed
 		if away() && !l.WalkTo(at, game.Remaining()) {
 			t.Fatalf("could not reach (%v, %v) (at %.2f, %.2f)", at.X, at.Z, l.X, l.Z)
 		}
-		l.Pump(time.Until(next), nil) // the server takes 2 presses a second, by the wall clock
+		for time.Now().Before(next) { // the server takes 2 presses a second, by the wall clock: frames are read until the gap has passed
+			if _, ok := l.NextFrame(nil); !ok {
+				t.Fatalf("no frame while waiting out the press gap at (%.2f, %.2f)", l.X, l.Z)
+			}
+		}
 		if !l.Until(2*time.Second, l.Standing) || away() {
 			continue // still in the air, or knocked out of it while landing
 		}
@@ -65,7 +69,7 @@ func (l *Looter) Hop(t *testing.T, at gamedata.Point, wantMap string, want gamed
 		t.Fatalf("map change %+v, want %s at (%v, %v, %v)", mc, wantMap, want.X, ground, want.Z)
 	}
 	var snap *clientv1.Snapshot
-	if !l.Pump(5*time.Second, func(m wsconn.Message) bool {
+	if !l.Await(5*time.Second, func(m wsconn.Message) bool {
 		if m.Type != "Snapshot" {
 			return false
 		}

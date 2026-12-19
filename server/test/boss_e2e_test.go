@@ -80,7 +80,7 @@ func fightBoss(t *testing.T, boss uint32, reach float64, d time.Duration, fighte
 			}
 		}
 		for _, l := range everyone {
-			l.Pump(25*time.Millisecond, nil)
+			l.NextFrame(nil)
 		}
 	}
 }

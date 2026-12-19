@@ -48,7 +48,7 @@ func TestARegionsChannels(t *testing.T) {
 	}
 	var change *clientv1.MapChange
 	var snap *clientv1.Snapshot
-	if !ann.Pump(10*time.Second, func(m wsconn.Message) bool {
+	if !ann.Await(10*time.Second, func(m wsconn.Message) bool {
 		switch d := m.Data.(type) {
 		case *clientv1.MapChange:
 			change = d
@@ -70,7 +70,7 @@ func TestARegionsChannels(t *testing.T) {
 	if !slices.ContainsFunc(snap.GetPlayers(), func(v *clientv1.PlayerView) bool { return v.GetName() == "Cyd" }) {
 		t.Fatalf("channel 2's snapshot has %+v; want Cy", snap.GetPlayers())
 	}
-	if !cy.Pump(5*time.Second, func(m wsconn.Message) bool {
+	if !cy.Await(5*time.Second, func(m wsconn.Message) bool {
 		d, ok := m.Data.(*clientv1.Delta)
 		return ok &&
 			slices.ContainsFunc(d.GetPlayers(), func(v *clientv1.PlayerView) bool { return v.GetId() == annID })

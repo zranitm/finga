@@ -124,11 +124,11 @@ func TestPlayTogether(t *testing.T) {
 			} else if time.Now().After(deadline) {
 				t.Fatalf("of %d lines, Ann heard %d and Ben had %d refused", lines, heard, refused)
 			}
-			ben.Pump(25*time.Millisecond, nil)
-			ann.Pump(25*time.Millisecond, nil)
+			ben.NextFrame(nil)
+			ann.NextFrame(nil)
 		}
-		ben.Pump(250*time.Millisecond, nil)
-		ann.Pump(250*time.Millisecond, nil)
+		ben.Await(250*time.Millisecond, nil)
+		ann.Await(250*time.Millisecond, nil)
 		if heard, refused := tally(); refused == 0 || heard < 3 || heard+refused != lines {
 			t.Fatalf(
 				"of %d lines, Ann heard %d and Ben had %d refused; want the burst of 3 or more heard, some refused, and no refused line heard",

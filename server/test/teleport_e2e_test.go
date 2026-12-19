@@ -59,7 +59,7 @@ func TestTeleportFromTheTownToAMapAndBack(t *testing.T) {
 		if least := data.TeleportChannel() - s.Cfg.World.TickInterval(); took < least {
 			t.Fatalf("landed %v after the request, under the %v channel less a tick", took, data.TeleportChannel())
 		}
-		if !l.Pump(5*time.Second, func(m wsconn.Message) bool { return m.Type == "Snapshot" }) {
+		if !l.Await(5*time.Second, func(m wsconn.Message) bool { return m.Type == "Snapshot" }) {
 			t.Fatalf("no Snapshot on %s", step.mapID)
 		}
 	}

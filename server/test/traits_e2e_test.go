@@ -71,7 +71,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 	ask := func(req string, data any) *clientv1.Response {
 		t.Helper()
 		l.Send(wsconn.Message{ReqID: req, Data: data})
-		l.Pump(5*time.Second, func(m wsconn.Message) bool { watch(m); return answers[req] != nil })
+		l.Await(5*time.Second, func(m wsconn.Message) bool { watch(m); return answers[req] != nil })
 		if answers[req] == nil {
 			t.Fatalf("%s unanswered within 5 s", req)
 		}
@@ -98,7 +98,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 	if r := ask("choose", &clientv1.ChooseTrait{Skill: "strike", Trait: "concussion"}); !r.GetOk() {
 		t.Fatalf("Concussion at 25 points answered %+v", r)
 	}
-	if !l.Pump(5*time.Second, func(m wsconn.Message) bool { watch(m); return sheetWith("concussion") }) {
+	if !l.Await(5*time.Second, func(m wsconn.Message) bool { watch(m); return sheetWith("concussion") }) {
 		t.Fatalf("no sheet with Concussion within 5 s; last %+v", chosen)
 	}
 
@@ -139,7 +139,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 			l.Send(wsconn.Message{ReqID: "fight", Data: &clientv1.ChooseTrait{Skill: "strike", Trait: "swift"}})
 			answers["fight"] = &clientv1.Response{} // sent; its answer replaces this
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool { watch(m); return false })
+		l.NextFrame(func(m wsconn.Message) bool { watch(m); return false })
 	}
 	for _, req := range strikes {
 		if r := answers[req]; r != nil && !r.GetOk() {
@@ -154,7 +154,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 			stunned,
 		)
 	}
-	l.Pump(5*time.Second, func(m wsconn.Message) bool {
+	l.Await(5*time.Second, func(m wsconn.Message) bool {
 		watch(m)
 		return answers["fight"].GetCode() != 0 || answers["fight"].GetOk()
 	})
@@ -173,7 +173,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		if err := l.Step(&w, to); err != nil {
 			t.Fatal(err)
 		}
-		l.Pump(50*time.Millisecond, func(m wsconn.Message) bool { watch(m); return false })
+		l.NextFrame(func(m wsconn.Message) bool { watch(m); return false })
 	}
 	if err := l.Input(&clientv1.Input{}); err != nil {
 		t.Fatal(err)
@@ -199,7 +199,7 @@ func TestATraitOpensAtTheLastStageAndWaitsOutAFight(t *testing.T) {
 		}
 		l.Await(600*time.Millisecond, func(m wsconn.Message) bool { watch(m); return false })
 	}
-	if through == "" || !l.Pump(5*time.Second, func(m wsconn.Message) bool { watch(m); return sheetWith("") }) {
+	if through == "" || !l.Await(5*time.Second, func(m wsconn.Message) bool { watch(m); return sheetWith("") }) {
 		t.Fatalf(
 			"no change went through within 15 s of leaving; the last fight event at tick %d, the latest frame %d",
 			lastFight,
