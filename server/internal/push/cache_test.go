@@ -53,7 +53,7 @@ func TestAnEventsPlayersShareItsMessage(t *testing.T) {
 	}
 }
 
-// What a node keeps of its events' messages is bounded: a flood of unlike events leaves no more than two generations, and an event still heard is kept across them.
+// What a node keeps of its events' messages is bounded: a flood of unlike events leaves no more than its size, and an event still heard is kept through it.
 func TestTheMessagesKeptAreBounded(t *testing.T) {
 	c := NewCache()
 	heard := world.Damage{Amount: -1}
@@ -66,7 +66,7 @@ func TestTheMessagesKeptAreBounded(t *testing.T) {
 			}
 		}
 	}
-	if kept := len(c.events.cur) + len(c.events.old); kept > 2*eventsKept {
-		t.Fatalf("%d messages kept; want at most %d", kept, 2*eventsKept)
+	if kept := c.events.Len(); kept > eventsKept {
+		t.Fatalf("%d messages kept; want at most %d", kept, eventsKept)
 	}
 }

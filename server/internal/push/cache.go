@@ -6,6 +6,8 @@ import (
 	"sync"
 	"weak"
 
+	lru "github.com/hashicorp/golang-lru/v2"
+
 	"finga/internal/application/world"
 	"finga/pkg/wsconn"
 )
@@ -16,17 +18,8 @@ type Cache struct {
 	frames map[weak.Pointer[world.Frame]]*encoding
 	frame  *world.Frame // the last one asked for, whose players come in a run
 	last   *encoding
-	events messages
+	events *lru.Cache[any, any]
 }
-
-// messages are the messages of recent events: those of the generation being filled, and of the one before it.
-type messages struct {
-	mu       sync.Mutex
-	cur, old map[any]any
-}
-
-// eventsKept is how many messages a generation holds before the one before it is dropped.
-const eventsKept = 1024
 
 // encoding is a frame's parts as encoded, each made on its first use, and the last player's list of them, which the next sent the same share.
 type encoding struct {
@@ -35,8 +28,17 @@ type encoding struct {
 	out   []*wsconn.Shared
 }
 
+// eventsKept is how many events' messages a node keeps, the least recently heard dropped first.
+const eventsKept = 2048
+
 // NewCache makes the cache a node's players share.
-func NewCache() *Cache { return &Cache{frames: map[weak.Pointer[world.Frame]]*encoding{}} }
+func NewCache() *Cache {
+	events, err := lru.New[any, any](eventsKept)
+	if err != nil {
+		panic(err) // only a size below one fails
+	}
+	return &Cache{frames: map[weak.Pointer[world.Frame]]*encoding{}, events: events}
+}
 
 func (f *Cache) shared(frame *world.Frame, parts []int) []*wsconn.Shared {
 	f.mu.Lock()
@@ -76,24 +78,10 @@ func (f *Cache) forget(key weak.Pointer[world.Frame]) {
 
 // shared is the message of an event raised to an audience, made once for the players who hear it; an event is its message's whole input, so a message made for one is the message of any equal one.
 func shared[E comparable, M any](c *Cache, e E, build func(E) *M) *M {
-	m := &c.events
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if v, ok := m.cur[e]; ok {
-		return v.(*M)
-	}
-	if v, ok := m.old[e]; ok {
-		m.keep(e, v)
+	if v, ok := c.events.Get(e); ok {
 		return v.(*M)
 	}
 	msg := build(e)
-	m.keep(e, msg)
+	c.events.Add(e, msg)
 	return msg
-}
-
-func (m *messages) keep(e, msg any) {
-	if len(m.cur) >= eventsKept || m.cur == nil {
-		m.old, m.cur = m.cur, make(map[any]any, eventsKept)
-	}
-	m.cur[e] = msg
 }
