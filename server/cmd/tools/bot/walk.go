@@ -131,10 +131,10 @@ func (b *bot) travel(to string) {
 			return
 		}
 		p = slices.MinFunc(m.Portals, func(a, c gamedata.Portal) int {
-			return cmp.Compare(nav.Distance(b.at(), point(a.At)), nav.Distance(b.at(), point(c.At)))
+			return cmp.Compare(nav.Distance(b.at(), a.At), nav.Distance(b.at(), c.At))
 		})
 	}
-	if !b.walkTo(point(p.At), p.Radius/2) {
+	if !b.walkTo(p.At, p.Radius/2) {
 		return
 	}
 	if time.Since(b.portalAt) > time.Second {
@@ -143,14 +143,12 @@ func (b *bot) travel(to string) {
 	}
 }
 
-func point(p gamedata.Point) nav.Point { return nav.Point{X: p.X, Z: p.Z} }
-
 // talkWithin is how near, across the ground, a bot walks to an NPC to talk: well inside the talk reach, which counts from the NPC to the bot's middle.
 func (b *bot) talkWithin() float64 { return b.data.TalkReach() / 2 }
 
 // nearToTalk walks to an NPC; true once it stands on the ground within talkWithin, as a jump can carry its middle out of reach.
 func (b *bot) nearToTalk(n gamedata.NPC) bool {
-	return b.walkTo(point(n.At), b.talkWithin()) && b.onGround
+	return b.walkTo(n.At, b.talkWithin()) && b.onGround
 }
 
 // talkTo walks to an NPC and talks to it, at most once a talkGap.
@@ -298,9 +296,9 @@ func (b *bot) tripTo(s spot) bool {
 		return false
 	}
 	wp := slices.MinFunc(m.Waypoints, func(a, c gamedata.Waypoint) int {
-		return cmp.Compare(nav.Distance(point(a.Arrive), s.at), nav.Distance(point(c.Arrive), s.at))
+		return cmp.Compare(nav.Distance(a.Arrive, s.at), nav.Distance(c.Arrive, s.at))
 	})
-	if !b.found[wp.ID] || nav.Distance(b.at(), s.at)-nav.Distance(point(wp.Arrive), s.at) < tripFar {
+	if !b.found[wp.ID] || nav.Distance(b.at(), s.at)-nav.Distance(wp.Arrive, s.at) < tripFar {
 		return false
 	}
 	return b.teleport(wp.ID)
@@ -316,15 +314,15 @@ func townNPCs(data *gamedata.Data, m *gamedata.Map) []gamedata.NPC {
 	}
 	slices.SortFunc(left, func(a, c gamedata.NPC) int { return cmp.Compare(a.ID, c.ID) })
 	out := make([]gamedata.NPC, 0, len(left))
-	for from := point(m.PlayerSpawn); len(left) > 0; {
+	for from := m.PlayerSpawn; len(left) > 0; {
 		k := 0
 		for i, n := range left {
-			if nav.Distance(from, point(n.At)) < nav.Distance(from, point(left[k].At)) {
+			if nav.Distance(from, n.At) < nav.Distance(from, left[k].At) {
 				k = i
 			}
 		}
 		out = append(out, left[k])
-		from = point(left[k].At)
+		from = left[k].At
 		left = slices.Delete(left, k, k+1)
 	}
 	return out

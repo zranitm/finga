@@ -126,10 +126,3 @@ type NPC struct {
 	At  [2]float64 `yaml:"at,flow"`
 	Yaw float64    `yaml:"yaw"`
 }
-
-// Boss is where a hunting area's field boss stands, wandering its circle.
-type Boss struct {
-	At     [2]float64 `yaml:"at,flow"`
-	Radius float64    `yaml:"radius"`
-	Mob    string     `yaml:"mob"`
-}

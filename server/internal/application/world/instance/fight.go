@@ -297,7 +297,7 @@ func (i *Instance) deathsAndRespawns() {
 		p.dead = false
 		p.HP = RespawnHP(p.derived.MaxHP)
 		p.changed = true
-		up, upYaw := i.data.GetUp(i.m, p.state.X, p.state.Z)
+		up, upYaw := i.m.GetUp(p.state.X, p.state.Z)
 		yaw := float32(upYaw)
 		p.state = i.standing(up.X, 0, up.Z, yaw)
 		i.everyone(

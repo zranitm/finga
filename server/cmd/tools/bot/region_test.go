@@ -70,7 +70,7 @@ func TestARegionsBotHuntsACampOfItsBand(t *testing.T) {
 			s, ok := w.levelSpot(c.level, pick)
 			k := slices.IndexFunc(
 				m.Spawns,
-				func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+				func(sp gamedata.Spawn) bool { return sp.At == s.at && sp.Radius == s.radius },
 			)
 			if want := c.camps[pick%len(c.camps)]; !ok || s.mapID != "test_region" || k < 0 || m.Spawns[k].Mob != want {
 				t.Errorf("level %d, pick %d hunts at %+v; want the %s camp", c.level, pick, s, want)
@@ -92,7 +92,7 @@ func TestARegionsBotHuntsInEveryBandHoldingItsLevel(t *testing.T) {
 		s, ok := w.campSpot(&m, 17, pick)
 		i := slices.IndexFunc(
 			m.Spawns,
-			func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+			func(sp gamedata.Spawn) bool { return sp.At == s.at && sp.Radius == s.radius },
 		)
 		if !ok || i < 0 || m.Spawns[i].Mob != want[pick] {
 			t.Errorf("pick %d hunts at %+v; want the %s camp", pick, s, want[pick])
@@ -111,7 +111,7 @@ func TestARegionsBotPastEveryBandHuntsInTheHighest(t *testing.T) {
 		s, ok := w.campSpot(&m, 30, pick)
 		i := slices.IndexFunc(
 			m.Spawns,
-			func(sp gamedata.Spawn) bool { return point(sp.At) == s.at && sp.Radius == s.radius },
+			func(sp gamedata.Spawn) bool { return sp.At == s.at && sp.Radius == s.radius },
 		)
 		if !ok || i < 0 || m.Spawns[i].Mob != "glow_slime" {
 			t.Errorf("pick %d hunts at %+v; want the glow slimes' camp", pick, s)

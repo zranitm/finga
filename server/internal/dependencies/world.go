@@ -36,6 +36,7 @@ func buildWorld(
 		Social:     adapter.NewSocial(parties, rec),
 		Equipment:  adapter.NewEquipment(items),
 		Loot:       adapter.NewLoot(items),
+		BatchMax:   item.MaxBatch,
 		Saver:      adapter.NewSaver(characters),
 		Characters: adapter.NewCharacters(characters),
 		Starter:    adapter.NewStarter(items),

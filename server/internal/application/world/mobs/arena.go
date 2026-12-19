@@ -415,7 +415,7 @@ func (a *Arena) spawn(s int) {
 		return
 	}
 	a.nextMob++
-	mb := &mob{id: a.nextMob, spawn: s, def: def, hp: def.HP, home: nav.Point(spawn.At), homeR: spawn.Radius}
+	mb := &mob{id: a.nextMob, spawn: s, def: def, hp: def.HP, home: spawn.At, homeR: spawn.Radius}
 	at, ok := a.spotIn(mb)
 	if !ok {
 		at = mb.home
@@ -433,11 +433,11 @@ func (a *Arena) SpawnBoss(def gamedata.Mob, spot gamedata.BossSpot) uint64 {
 			spawn: noSpawn,
 			def:   def,
 			hp:    def.HP,
-			home:  nav.Point(spot.At),
+			home:  spot.At,
 			homeR: spot.Radius,
 			calm:  true,
 		},
-		nav.Point(spot.At),
+		spot.At,
 	)
 	return a.nextMob
 }

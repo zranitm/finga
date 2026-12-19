@@ -35,14 +35,6 @@ SET class = sqlc.arg(class), map_id = sqlc.arg(map_id), pos_x = sqlc.arg(pos_x),
     free_reset_used = sqlc.arg(free_reset_used), paid_resets = sqlc.arg(paid_resets), unspent_skill_points = sqlc.arg(unspent_skill_points), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id);
 
--- name: SaveLevelUp :execrows
-UPDATE characters
-SET level = sqlc.arg(level), exp = sqlc.arg(exp),
-    str_points = sqlc.arg(str_points), dex_points = sqlc.arg(dex_points), int_points = sqlc.arg(int_points),
-    agi_points = sqlc.arg(agi_points), vit_points = sqlc.arg(vit_points),
-    hp = sqlc.arg(hp), updated_at = sqlc.arg(now)
-WHERE id = sqlc.arg(id);
-
 -- name: ListQuests :many
 SELECT quest_id, status, progress, times_finished FROM character_quests WHERE character_id = $1 ORDER BY quest_id;
 

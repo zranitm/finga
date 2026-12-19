@@ -111,31 +111,16 @@ func buildTransport(
 		Panics:   rec,
 		Traces:   p.Traces(),
 	}, players.StreamsOptions{SessionCheckInterval: cfg.Account.Connections.CheckInterval})
-	api := transport.MountREST(transport.RESTOptions{
-		Origins:  public.CORSOrigins,
-		Logger:   log,
-		Panics:   rec,
-		Traces:   p.Traces(),
-		Errors:   errs,
-		Observer: traffic,
-		Sessions: mods.Account,
-		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
-	},
-		handleraccount.RESTRoutes(mods.Account),
-		handlercharacter.RESTRoutes(mods.Character),
-		handleritem.RESTRoutes(mods.Item),
-		handlerpvp.RESTRoutes(mods.Pvp),
-	)
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
-		Origins:      public.CORSOrigins,
+		HelloTimeout: cfg.WS.HelloTimeout,
+		CommandQueue: cfg.WS.CommandQueue,
+		Limits:       wsLimits(cfg.WS.Limits),
 		Logger:       log,
 		Panics:       rec,
 		Traces:       p.Traces(),
 		Errors:       errs,
 		Observer:     traffic,
-		HelloTimeout: cfg.WS.HelloTimeout,
-		CommandQueue: cfg.WS.CommandQueue,
-		Limits:       wsLimits(cfg.WS.Limits),
+		Origins:      public.CORSOrigins,
 	},
 		handleraccount.WSRoutes(sendFlow),
 		handleritem.WSRoutes(mods.Item, mods.World),
@@ -146,7 +131,24 @@ func buildTransport(
 	if err != nil {
 		return nil, fmt.Errorf("websocket routes: %w", err)
 	}
-	p.AddListener(httpListener, public.Addr, transport.NewRouter(transport.HTTPRoutes{API: api, WS: ws}))
+	engine := transport.NewEngine()
+	transport.Mount(engine, transport.RESTOptions{
+		Origins:  public.CORSOrigins,
+		Logger:   log,
+		Panics:   rec,
+		Traces:   p.Traces(),
+		Errors:   errs,
+		Observer: traffic,
+		Sessions: mods.Account,
+		Limit:    ratelimit.NewBuckets(cfg.HTTP.AccountLimit.PerSecond, cfg.HTTP.AccountLimit.Burst),
+	},
+		ws,
+		handleraccount.RESTRoutes(mods.Account),
+		handlercharacter.RESTRoutes(mods.Character),
+		handleritem.RESTRoutes(mods.Item),
+		handlerpvp.RESTRoutes(mods.Pvp),
+	)
+	p.AddListener(httpListener, public.Addr, engine)
 	log.InfoContext(ctx, "built")
 	return pushFlow, nil
 }

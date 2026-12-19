@@ -255,7 +255,7 @@ skills:
   - `SKILL_POINTS_CHANGED`;
   - `SKILL_NOT_LEARNABLE`;
   - `BAD_SKILL_POINTS`: a negative number, or no points at all;
-  - `SKILL_NOT_LEARNED`, `SKILL_PASSIVE`, `SKILL_COOLING_DOWN` and `NOT_ENOUGH_ENERGY`, a used skill's refusals (330018 to 330022; `NOT_IN_TOWN`, 330020, stays in the catalog unused, as the codes count up with no gap), and `SKILL_WAITING` (330023), another use already waiting for the turn;
+  - `SKILL_NOT_LEARNED`, `SKILL_PASSIVE`, `SKILL_COOLING_DOWN` and `NOT_ENOUGH_ENERGY`, a used skill's refusals (330018 to 330022; `NOT_IN_TOWN`, 330020, is retired and stays in the catalog), and `SKILL_WAITING` (330023), another use already waiting for the turn;
   - `PROMOTION_CONDITIONS_UNMET` (330024): "You don't meet every condition yet.";
   - `NOT_YOUR_NEXT_CLASS` (330025): the trainer doesn't train that class, or it isn't the next one for the character's.
   - In area 12, the characters: `BAD_SKILL_BAR` (120007).

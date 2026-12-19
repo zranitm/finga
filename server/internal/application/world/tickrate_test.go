@@ -26,7 +26,7 @@ func built(t *testing.T, hz int) error {
 		TickRateHz:         hz,
 		CheckpointInterval: 30 * time.Second,
 		FlushTimeout:       time.Second,
-		ItemCalls:          config.ItemCalls{Workers: 1, BatchMax: 32},
+		ItemCalls:          config.ItemCalls{Workers: 1},
 		Channels:           config.Channels{Cap: 150, Idle: 5 * time.Minute},
 	}
 	_, err = world.New(

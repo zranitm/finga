@@ -1,14 +1,17 @@
 package transport_test
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/handler/transport"
+	"finga/pkg/panics"
 )
 
 // named answers with its own name, so a test sees which handler a path reached.
@@ -16,45 +19,39 @@ func named(name string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(name)) })
 }
 
-// restAPI mounts one REST route that answers "api".
-func restAPI(e *gin.Engine) { e.POST("/api/accounts", gin.WrapH(named("api"))) }
+// restAPI is one REST route that answers "api".
+func restAPI(r transport.REST) { r.Public.POST("/accounts", gin.WrapH(named("api"))) }
 
-func TestRouter(t *testing.T) {
-	routes := transport.HTTPRoutes{API: restAPI, WS: named("ws")}
+func TestMount(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
 	tests := []struct {
 		name     string
-		routes   transport.HTTPRoutes
 		method   string
 		path     string
 		wantCode int
 		wantBody string // a substring of the body
 	}{
-		{
-			name:     "rest_under_api",
-			routes:   routes,
-			method:   "POST",
-			path:     "/api/accounts",
-			wantCode: http.StatusOK,
-			wantBody: "api",
-		},
-		{name: "ws_at_ws", routes: routes, method: "GET", path: "/ws", wantCode: http.StatusOK, wantBody: "ws"},
-		{name: "ws_is_get_only", routes: routes, method: "POST", path: "/ws", wantCode: http.StatusMethodNotAllowed},
-		{
-			name:     "no_ws_mounts_nothing",
-			routes:   transport.HTTPRoutes{API: restAPI},
-			method:   "GET",
-			path:     "/ws",
-			wantCode: http.StatusNotFound,
-		},
-		{name: "no_metrics", routes: routes, method: "GET", path: "/metrics", wantCode: http.StatusNotFound},
-		{name: "no_healthz", routes: routes, method: "GET", path: "/healthz", wantCode: http.StatusNotFound},
-		{name: "no_readyz", routes: routes, method: "GET", path: "/readyz", wantCode: http.StatusNotFound},
-		{name: "unknown_path", routes: routes, method: "GET", path: "/nope", wantCode: http.StatusNotFound},
+		{name: "rest_under_api", method: "POST", path: "/api/accounts", wantCode: http.StatusOK, wantBody: "api"},
+		{name: "ws_at_ws", method: "GET", path: "/ws", wantCode: http.StatusOK, wantBody: "ws"},
+		{name: "ws_is_get_only", method: "POST", path: "/ws", wantCode: http.StatusMethodNotAllowed},
+		{name: "no_metrics", method: "GET", path: "/metrics", wantCode: http.StatusNotFound},
+		{name: "no_healthz", method: "GET", path: "/healthz", wantCode: http.StatusNotFound},
+		{name: "no_readyz", method: "GET", path: "/readyz", wantCode: http.StatusNotFound},
+		{name: "unknown_path", method: "GET", path: "/nope", wantCode: http.StatusNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			e := transport.NewEngine()
+			opts := transport.RESTOptions{
+				Logger:   log,
+				Panics:   panics.NewRecorder(log, nil),
+				Traces:   noop.NewTracerProvider(),
+				Errors:   shared(),
+				Observer: &fakeRequests{},
+			}
+			transport.Mount(e, opts, named("ws"), restAPI)
 			rec := httptest.NewRecorder()
-			transport.NewRouter(tt.routes).ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
+			e.ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
 			if rec.Code != tt.wantCode {
 				t.Fatalf(
 					"%s %s: status %d, want %d (body %q)",

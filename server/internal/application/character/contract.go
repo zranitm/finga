@@ -118,15 +118,6 @@ type Explored struct {
 	Count int
 }
 
-// LevelUp is saved right away when a character gains a level.
-type LevelUp struct {
-	ID     kernel.CharacterID
-	Level  int
-	Exp    int64
-	Points gamedata.Stats
-	HP     int
-}
-
 func questOf(q model.Quest) Quest {
 	return Quest{ID: q.ID, Status: QuestStatus(q.Status), Progress: q.Progress, TimesFinished: q.TimesFinished}
 }
