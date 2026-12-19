@@ -44,8 +44,11 @@ const (
 	retryMax    = 200 * time.Millisecond
 )
 
+// OpenOption tunes the pool Open makes, such as dbxotel.WithTracing.
+type OpenOption func(*pgxpool.Config)
+
 // Open connects with c's limits on every connection and pings the database.
-func Open(ctx context.Context, c Config) (*pgxpool.Pool, error) {
+func Open(ctx context.Context, c Config, opts ...OpenOption) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(c.URL)
 	if err != nil {
 		return nil, fmt.Errorf("dbx: parse database url: %w", err)
@@ -59,6 +62,9 @@ func Open(ctx context.Context, c Config) (*pgxpool.Pool, error) {
 		if d > 0 {
 			cfg.ConnConfig.RuntimeParams[name] = strconv.FormatInt(d.Milliseconds(), 10)
 		}
+	}
+	for _, opt := range opts {
+		opt(cfg)
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

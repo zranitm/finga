@@ -9,6 +9,7 @@ import (
 	"finga/internal/model/gamedata"
 	pushworld "finga/internal/push/world"
 	"finga/pkg/dbx"
+	"finga/pkg/dbx/dbxotel"
 )
 
 // build adds every module to h from cfg, in the order they call each other, the server last, then the admin API if cfg enables it; it fails fast on an unreachable database; the game data is loaded by the caller, once.
@@ -18,7 +19,7 @@ func build(ctx context.Context, h *process, cfg config.Config, data *gamedata.Da
 		return fmt.Errorf("error table: %w", err)
 	}
 	rules := CallRules(errs)
-	db, err := dbx.Open(ctx, cfg.Database) // fails fast on an unreachable database
+	db, err := dbx.Open(ctx, cfg.Database, dbxotel.WithTracing(h.traces)) // fails fast on an unreachable database
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}

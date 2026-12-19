@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/pkg/observability/metrics"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 	"finga/pkg/wsconn"
@@ -81,6 +82,16 @@ func enqueue(c *Context, q chan<- func()) {
 	default:
 		replyError(c, RateLimited)
 	}
+}
+
+// Measured names the command on the context the rest of the chain runs under, and counts and times it by the code it ends with.
+func (h *Receiver) Measured(c *Context) {
+	start := time.Now()
+	c.Ctx = metrics.WithOperation(c.Ctx, c.Message.Type)
+	code := Internal.Name // until the chain returns: a panic ends it
+	defer func() { h.opts.Commands.Command(c.Message.Type, code, time.Since(start)) }()
+	c.Next()
+	code = codeOf(h.opts.Errors, c.Err)
 }
 
 // Traced runs the rest of the chain in a trace of the command's own, which WSEntryPoint decides to keep; the span is a server's, as the request a player sent.

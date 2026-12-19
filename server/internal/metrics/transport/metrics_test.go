@@ -2,6 +2,7 @@ package transport_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 
@@ -19,6 +20,9 @@ func TestWebSocketMetrics(t *testing.T) {
 	m.MessageIn("Input")
 	m.MessageOut("Delta")
 	m.SlowConsumer()
+	m.Request("GET /api/characters", "OK", 3*time.Millisecond)
+	m.Request("GET /api/characters", "UNAUTHENTICATED", time.Millisecond)
+	m.Command("Attack", "OK", time.Millisecond)
 	for _, c := range []struct {
 		name   string
 		labels []string
@@ -27,6 +31,11 @@ func TestWebSocketMetrics(t *testing.T) {
 		{"finga_ws_messages_total", []string{"direction", "in", "type", "Input"}, 2},
 		{"finga_ws_messages_total", []string{"direction", "out", "type", "Delta"}, 1},
 		{"finga_ws_slow_consumer_disconnects_total", nil, 1},
+		{"finga_http_requests_total", []string{"route", "GET /api/characters", "code", "OK"}, 1},
+		{"finga_http_requests_total", []string{"route", "GET /api/characters", "code", "UNAUTHENTICATED"}, 1},
+		{"finga_http_request_duration_seconds", []string{"route", "GET /api/characters"}, 2},
+		{"finga_ws_commands_total", []string{"command", "Attack", "code", "OK"}, 1},
+		{"finga_ws_command_duration_seconds", []string{"command", "Attack"}, 1},
 	} {
 		if got := promtest.Sample(t, reg, c.name, c.labels...); got != c.want {
 			t.Fatalf("%s%v = %v, want %v", c.name, c.labels, got, c.want)

@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -28,6 +29,7 @@ import (
 	"finga/internal/handler/transport"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
+	"finga/pkg/observability/metrics"
 	"finga/pkg/observability/tracing"
 	"finga/pkg/panics"
 	"finga/pkg/ratelimit"
@@ -76,7 +78,26 @@ func restTraces() (*tracing.Provider, *tracetest.SpanRecorder) {
 	return tp, rec
 }
 
+// fakeRequests keeps each request ended, as "route code".
+type fakeRequests struct {
+	mu   sync.Mutex
+	seen []string
+}
+
+func (f *fakeRequests) Request(route, code string, _ time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seen = append(f.seen, route+" "+code)
+}
+
+func (f *fakeRequests) ended() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.seen)
+}
+
 type restHarness struct {
+	requests   *fakeRequests
 	accounts   *fakeAccounts
 	characters *fakeCharacters
 	items      *restItems
@@ -93,6 +114,7 @@ func newRestHarness(origins ...string) *restHarness {
 // newLimitedHarness is newRestHarness holding each account's calls to limit.
 func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness {
 	h := &restHarness{
+		requests:   &fakeRequests{},
 		accounts:   &fakeAccounts{token: goodToken, principal: principal},
 		characters: &fakeCharacters{},
 		items:      &restItems{},
@@ -108,6 +130,7 @@ func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness 
 		Panics:      panics.NewRecorder(log, nil),
 		Traces:      restTraceProvider,
 		Limit:       limit,
+		Requests:    h.requests,
 	}, restModules{Accounts: h.accounts, Characters: h.characters, Wardrobes: h.items, Arena: h.arena})(e)
 	h.handler = e
 	return h
@@ -727,6 +750,43 @@ func TestSettings(t *testing.T) {
 			})
 		}
 	})
+}
+
+// Each request is counted under its route's pattern, not its path, and the code it was answered with: OK, a refusal's name, or a panic's Internal.
+func TestEachRequestIsMeasuredByItsRouteAndCode(t *testing.T) {
+	h := newRestHarness()
+	h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) { return nil, nil }
+	h.characters.setBar = func(context.Context, kernel.CharacterID, kernel.AccountID, []string) error { return nil }
+	h.do("GET", "/api/characters", "", authed())
+	h.do("GET", "/api/characters", "", nil)
+	h.do("PUT", "/api/characters/"+kernel.NewCharacterID().String()+"/skill-bar", `{"slots":[]}`, authed())
+	h.do("GET", "/api/nope", "", authed())
+	h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) { panic("kaboom") }
+	h.do("GET", "/api/characters", "", authed())
+	want := []string{
+		"GET /api/characters OK",
+		"GET /api/characters " + pubOf(kernel.ErrUnauthenticated).Name,
+		"PUT /api/characters/:id/skill-bar OK",
+		"unmatched " + transport.NoSuchEndpoint.Name,
+		"GET /api/characters " + transport.Internal.Name,
+	}
+	if got := h.requests.ended(); !slices.Equal(got, want) {
+		t.Fatalf("requests ended %q, want %q", got, want)
+	}
+}
+
+// The handlers' calls run under the route's name, which the database's transaction metrics are labelled with.
+func TestARequestsCallsRunUnderItsRoute(t *testing.T) {
+	h := newRestHarness()
+	var operation string
+	h.characters.list = func(ctx context.Context, _ kernel.AccountID) ([]character.Character, error) {
+		operation = metrics.Operation(ctx)
+		return nil, nil
+	}
+	h.do("GET", "/api/characters", "", authed())
+	if operation != "GET /api/characters" {
+		t.Fatalf("the call ran under the operation %q", operation)
+	}
 }
 
 func TestUnknownRoutes(t *testing.T) {

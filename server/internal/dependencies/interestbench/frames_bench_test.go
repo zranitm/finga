@@ -225,13 +225,14 @@ func (k sink) Stream() instance.Stream { return k.s }
 // discard is a connection keeping only the last message sent.
 type discard struct{ last wsconn.Message }
 
-func (d *discard) ID() string                  { return "c-1" }
-func (d *discard) Send(m wsconn.Message) error { d.last = m; return nil }
-func (d *discard) Close(int, string)           {}
-func (d *discard) MessageIn(string)            {}
-func (d *discard) MessageOut(string)           {}
-func (d *discard) WelcomeSent(string, int)     {}
-func (d *discard) SlowConsumer()               {}
+func (d *discard) ID() string                            { return "c-1" }
+func (d *discard) Send(m wsconn.Message) error           { d.last = m; return nil }
+func (d *discard) Close(int, string)                     {}
+func (d *discard) MessageIn(string)                      {}
+func (d *discard) MessageOut(string)                     {}
+func (d *discard) WelcomeSent(string, int)               {}
+func (d *discard) SlowConsumer()                         {}
+func (d *discard) Command(string, string, time.Duration) {}
 
 // newOutbox is a player's outbox, which sends what the world's Push made.
 func newOutbox(conn *discard) *transport.Outbox {

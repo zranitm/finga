@@ -69,7 +69,7 @@ func Direct(l Limit) Policy { return Policy{lane: laneDirect, limit: l} }
 func (h *Receiver) chain(p Policy) ([]Step, error) {
 	switch p.lane {
 	case laneOpening:
-		return []Step{h.Queued, h.Traced}, nil
+		return []Step{h.Queued, h.Measured, h.Traced}, nil
 	case laneDirect:
 		return []Step{h.limited(p.limit)}, nil
 	case laneCommand, laneAction:
@@ -91,7 +91,7 @@ func (h *Receiver) chain(p Policy) ([]Step, error) {
 	if p.lane == laneAction {
 		run = h.acted
 	}
-	return []Step{h.limited(p.limit), run, h.Traced, h.Joined, h.Within, answer}, nil
+	return []Step{h.limited(p.limit), run, h.Measured, h.Traced, h.Joined, h.Within, answer}, nil
 }
 
 // Entries are the commands whose traces are kept, as the routes name them; the tracer asks it which root spans start

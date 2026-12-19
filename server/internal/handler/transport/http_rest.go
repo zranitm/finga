@@ -47,6 +47,8 @@ type RESTOptions struct {
 	Limit ratelimit.Limiter
 	// Errors says what an error reads as to a client.
 	Errors *ErrorTable
+	// Requests hears each request's code and time.
+	Requests RequestObserver
 }
 
 // REST is the /api route groups a module handler adds its routes to: Public needs no login, Authed needs a session and counts against the account's bucket.
@@ -58,12 +60,12 @@ type REST struct {
 // MountREST serves the REST API under /api, each module's routes added by its handler; unrouted paths also pass the log and CORS, so any preflight is answered.
 func MountREST(d RESTOptions, modules ...func(REST)) func(e *gin.Engine) {
 	return func(e *gin.Engine) {
-		trace := traced(d.Traces)
+		trace, measure := traced(d.Traces), measured(d.Requests)
 		edge := func(last gin.HandlerFunc) []gin.HandlerFunc {
-			return []gin.HandlerFunc{trace, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
+			return []gin.HandlerFunc{trace, measure, requestLog(d.Logger, d.Panics), cors(d.CORSOrigins), last}
 		}
 
-		rest := e.Group("/api", trace, withErrors(d.Errors), requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
+		rest := e.Group("/api", trace, measure, withErrors(d.Errors), requestLog(d.Logger, d.Panics), cors(d.CORSOrigins))
 		authed := rest.Group("", requireAuth(d.Sessions, d.Errors), limitAccount(d.Limit))
 		for _, add := range modules {
 			add(REST{Public: rest, Authed: authed})
