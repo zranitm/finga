@@ -18,49 +18,49 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [B1. Maps](../prd/world-and-movement/b1-maps.md) | to come |
-| [B2. Movement and presence](../prd/world-and-movement/b2-movement-and-presence.md) | to come |
-| [B3. Portals](../prd/world-and-movement/b3-portals.md) | to come |
-| [B4. Channels](../prd/world-and-movement/b4-channels.md) | to come |
-| [B5. Towns](../prd/world-and-movement/b5-towns.md) | to come |
-| [B6. Key bindings](../prd/world-and-movement/b6-key-bindings.md) | to come |
-| [B7. 3D world](../prd/world-and-movement/b7-3d-world.md) | to come |
-| [B8. Minimap and world map](../prd/world-and-movement/b8-map-views.md) | to come |
-| [B9. Teleport](../prd/world-and-movement/b9-teleport.md) | to come |
-| [B10. Large regions](../prd/world-and-movement/b10-large-regions.md) | to come |
-| [B11. Sprint and waypoints](../prd/world-and-movement/b11-sprint-and-waypoints.md) | to come |
-| [B12. Camera zoom](../prd/world-and-movement/b12-camera-zoom.md) | to come |
-| [B13. Underground and underwater](../prd/world-and-movement/b13-underground-and-underwater.md) | to come |
-| [B14. Flight](../prd/world-and-movement/b14-flight.md) | to come |
-| [B15. Climbing](../prd/world-and-movement/b15-climbing.md) | to come |
-| [B16. Dungeon maps](../prd/world-and-movement/b16-dungeon-maps.md) | to come |
+| B1. Maps | [Journey](./world-and-movement/b1-maps.md) · [PRD](../prd/world-and-movement/b1-maps.md) |
+| B2. Movement and presence | [Journey](./world-and-movement/b2-movement-and-presence.md) · [PRD](../prd/world-and-movement/b2-movement-and-presence.md) |
+| B3. Portals | [Journey](./world-and-movement/b3-portals.md) · [PRD](../prd/world-and-movement/b3-portals.md) |
+| B4. Channels | [Journey](./world-and-movement/b4-channels.md) · [PRD](../prd/world-and-movement/b4-channels.md) |
+| B5. Towns | [Journey](./world-and-movement/b5-towns.md) · [PRD](../prd/world-and-movement/b5-towns.md) |
+| B6. Key bindings | [Journey](./world-and-movement/b6-key-bindings.md) · [PRD](../prd/world-and-movement/b6-key-bindings.md) |
+| B7. 3D world | [Journey](./world-and-movement/b7-3d-world.md) · [PRD](../prd/world-and-movement/b7-3d-world.md) |
+| B8. Minimap and world map | [Journey](./world-and-movement/b8-map-views.md) · [PRD](../prd/world-and-movement/b8-map-views.md) |
+| B9. Teleport | [Journey](./world-and-movement/b9-teleport.md) · [PRD](../prd/world-and-movement/b9-teleport.md) |
+| B10. Large regions | [Journey](./world-and-movement/b10-large-regions.md) · [PRD](../prd/world-and-movement/b10-large-regions.md) |
+| B11. Sprint and waypoints | [Journey](./world-and-movement/b11-sprint-and-waypoints.md) · [PRD](../prd/world-and-movement/b11-sprint-and-waypoints.md) |
+| B12. Camera zoom | [Journey](./world-and-movement/b12-camera-zoom.md) · [PRD](../prd/world-and-movement/b12-camera-zoom.md) |
+| B13. Underground and underwater | [Journey](./world-and-movement/b13-underground-and-underwater.md) · [PRD](../prd/world-and-movement/b13-underground-and-underwater.md) |
+| B14. Flight | [Journey](./world-and-movement/b14-flight.md) · [PRD](../prd/world-and-movement/b14-flight.md) |
+| B15. Climbing | [Journey](./world-and-movement/b15-climbing.md) · [PRD](../prd/world-and-movement/b15-climbing.md) |
+| B16. Dungeon maps | [Journey](./world-and-movement/b16-dungeon-maps.md) · [PRD](../prd/world-and-movement/b16-dungeon-maps.md) |
 
 ## C. Combat and progression
 
 | Feature | Journey |
 | --- | --- |
-| [C1. Mobs](../prd/combat-and-progression/c1-mobs.md) | to come |
-| [C2. Basic attack](../prd/combat-and-progression/c2-basic-attack.md) | to come |
-| [C3. HP, death, and respawn](../prd/combat-and-progression/c3-hp-death-and-respawn.md) | to come |
-| [C4. EXP and levels](../prd/combat-and-progression/c4-exp-and-levels.md) | to come |
-| [C5. Skills](../prd/combat-and-progression/c5-skills.md) | to come |
-| [C6. Stat allocation](../prd/combat-and-progression/c6-stat-allocation.md) | to come |
-| [C7. Party dungeons and bosses](../prd/combat-and-progression/c7-party-dungeons-and-bosses.md) | to come |
-| [C8. Class promotion](../prd/combat-and-progression/c8-class-promotion.md) | to come |
-| [C9. Animation cancel](../prd/combat-and-progression/c9-animation-cancel.md) | to come |
-| [C10. Field bosses](../prd/combat-and-progression/c10-field-bosses.md) | to come |
-| [C11. Combat feel](../prd/combat-and-progression/c11-combat-feel.md) | to come |
-| [C12. Mobs fight back](../prd/combat-and-progression/c12-mobs-fight-back.md) | to come |
-| [C13. Combat effects](../prd/combat-and-progression/c13-combat-effects.md) | to come |
-| [C14. Energy](../prd/combat-and-progression/c14-energy.md) | to come |
-| [C15. Target lock](../prd/combat-and-progression/c15-target-lock.md) | to come |
-| [C16. Skill icons and cooldowns](../prd/combat-and-progression/c16-skill-icons.md) | to come |
-| [C17. A fuller skill roster](../prd/combat-and-progression/c17-skill-roster.md) | to come |
-| [C18. Skill chains](../prd/combat-and-progression/c18-skill-chains.md) | to come |
-| [C19. Abnormal statuses](../prd/combat-and-progression/c19-statuses.md) | to come |
-| [C20. Skill traits](../prd/combat-and-progression/c20-skill-traits.md) | to come |
-| [C21. Blocking](../prd/combat-and-progression/c21-blocking.md) | to come |
-| [C22. Buffs and hidden cooldowns on the frame](../prd/combat-and-progression/c22-frame-icons.md) | to come |
+| C1. Mobs | [Journey](./combat-and-progression/c1-mobs.md) · [PRD](../prd/combat-and-progression/c1-mobs.md) |
+| C2. Basic attack | [Journey](./combat-and-progression/c2-basic-attack.md) · [PRD](../prd/combat-and-progression/c2-basic-attack.md) |
+| C3. HP, death, and respawn | [Journey](./combat-and-progression/c3-hp-death-and-respawn.md) · [PRD](../prd/combat-and-progression/c3-hp-death-and-respawn.md) |
+| C4. EXP and levels | [Journey](./combat-and-progression/c4-exp-and-levels.md) · [PRD](../prd/combat-and-progression/c4-exp-and-levels.md) |
+| C5. Skills | [Journey](./combat-and-progression/c5-skills.md) · [PRD](../prd/combat-and-progression/c5-skills.md) |
+| C6. Stat allocation | [Journey](./combat-and-progression/c6-stat-allocation.md) · [PRD](../prd/combat-and-progression/c6-stat-allocation.md) |
+| [C7. Party dungeons and bosses](../prd/combat-and-progression/c7-party-dungeons-and-bosses.md) | not built |
+| C8. Class promotion | [Journey](./combat-and-progression/c8-class-promotion.md) · [PRD](../prd/combat-and-progression/c8-class-promotion.md) |
+| C9. Animation cancel | [Journey](./combat-and-progression/c9-animation-cancel.md) · [PRD](../prd/combat-and-progression/c9-animation-cancel.md) |
+| C10. Field bosses | [Journey](./combat-and-progression/c10-field-bosses.md) · [PRD](../prd/combat-and-progression/c10-field-bosses.md) |
+| C11. Combat feel | [Journey](./combat-and-progression/c11-combat-feel.md) · [PRD](../prd/combat-and-progression/c11-combat-feel.md) |
+| C12. Mobs fight back | [Journey](./combat-and-progression/c12-mobs-fight-back.md) · [PRD](../prd/combat-and-progression/c12-mobs-fight-back.md) |
+| C13. Combat effects | [Journey](./combat-and-progression/c13-combat-effects.md) · [PRD](../prd/combat-and-progression/c13-combat-effects.md) |
+| C14. Energy | [Journey](./combat-and-progression/c14-energy.md) · [PRD](../prd/combat-and-progression/c14-energy.md) |
+| C15. Target lock | [Journey](./combat-and-progression/c15-target-lock.md) · [PRD](../prd/combat-and-progression/c15-target-lock.md) |
+| C16. Skill icons and cooldowns | [Journey](./combat-and-progression/c16-skill-icons.md) · [PRD](../prd/combat-and-progression/c16-skill-icons.md) |
+| C17. A fuller skill roster | [Journey](./combat-and-progression/c17-skill-roster.md) · [PRD](../prd/combat-and-progression/c17-skill-roster.md) |
+| C18. Skill chains | [Journey](./combat-and-progression/c18-skill-chains.md) · [PRD](../prd/combat-and-progression/c18-skill-chains.md) |
+| C19. Abnormal statuses | [Journey](./combat-and-progression/c19-statuses.md) · [PRD](../prd/combat-and-progression/c19-statuses.md) |
+| C20. Skill traits | [Journey](./combat-and-progression/c20-skill-traits.md) · [PRD](../prd/combat-and-progression/c20-skill-traits.md) |
+| C21. Blocking | [Journey](./combat-and-progression/c21-blocking.md) · [PRD](../prd/combat-and-progression/c21-blocking.md) |
+| C22. Buffs and hidden cooldowns on the frame | [Journey](./combat-and-progression/c22-frame-icons.md) · [PRD](../prd/combat-and-progression/c22-frame-icons.md) |
 
 ## D. Items and inventory
 
