@@ -1,6 +1,6 @@
 # Flight
 
-> **Status: approved · 2026-12-03.** The design for [B14. Flight](../product/features/world-and-movement/b14-flight.md): out of combat, a player takes off by jumping again in the air, or by jumping off a high place, and comes down slowly. It changes the sim of [3D world](./3d-world.md) section 5, the map rules and tests of [Large regions](./large-regions.md) section 3, and the wings of [Outfits](./outfits.md) section 6. It was designed with [Climbing](./climbing.md), whose monsters' give-up rule keeps both fair.
+> **Status: approved · 2026-12-03.** The design for [B14. Flight](../product/prd/world-and-movement/b14-flight.md): out of combat, a player takes off by jumping again in the air, or by jumping off a high place, and comes down slowly. It changes the sim of [3D world](./3d-world.md) section 5, the map rules and tests of [Large regions](./large-regions.md) section 3, and the wings of [Outfits](./outfits.md) section 6. It was designed with [Climbing](./climbing.md), whose monsters' give-up rule keeps both fair.
 
 ## 1. What was picked
 

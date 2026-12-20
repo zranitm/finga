@@ -1,6 +1,6 @@
 # Skill traits
 
-> **Status: approved · 2026-11-17.** The high-level design for [C20. Skill traits](../product/features/combat-and-progression/c20-skill-traits.md). It builds on [A fuller skill roster](./skill-roster.md), whose fields the traits change, and on [Skill chains](./skill-chains.md) and [Abnormal statuses](./statuses.md). It also redesigns the skill window from [Classes, promotion, and skills](./classes-and-skills.md) section 9.
+> **Status: approved · 2026-11-17.** The high-level design for [C20. Skill traits](../product/prd/combat-and-progression/c20-skill-traits.md). It builds on [A fuller skill roster](./skill-roster.md), whose fields the traits change, and on [Skill chains](./skill-chains.md) and [Abnormal statuses](./statuses.md). It also redesigns the skill window from [Classes, promotion, and skills](./classes-and-skills.md) section 9.
 
 ## 1. What has to hold
 

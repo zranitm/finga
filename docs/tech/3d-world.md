@@ -6,7 +6,7 @@
 >
 > **Changed by [Large regions](./large-regions.md):** regions replace the small maps one at a time. Its sections 4, 5 and 10 change how terrain, props, shadows and the camera work at region scale.
 
-> **Status: approved · 2026-11-14.** The high-level design for [B7. 3D world](../product/features/world-and-movement/b7-3d-world.md). It describes the code as it stands on `main`, a 2D side-scroller drawn with Phaser, and the change it plans: a 3D world drawn with Babylon.js, built on a `3d` branch until a playable slice is complete, which then replaces `main` at once (section 13). As of 2026-11-16 the slice is complete on `3d`: "today" in the plan below means the 2D game, and the "As built" notes record where the build went differently.
+> **Status: approved · 2026-11-14.** The high-level design for [B7. 3D world](../product/prd/world-and-movement/b7-3d-world.md). It describes the code as it stands on `main`, a 2D side-scroller drawn with Phaser, and the change it plans: a 3D world drawn with Babylon.js, built on a `3d` branch until a playable slice is complete, which then replaces `main` at once (section 13). As of 2026-11-16 the slice is complete on `3d`: "today" in the plan below means the 2D game, and the "As built" notes record where the build went differently.
 
 ## 1. What has to hold
 
@@ -706,7 +706,7 @@ As built, the 12 maps are designed, one PR each, from the cave to the fallen kee
 ### Docs at the switch
 
 The PR that replaces `main` brings the 3D world into the rule pages:
-- `world.md`, `screens-and-controls.md`, Systems → Combat (shapes, mob attacks, Pace in metres), and Systems → Classes and skills (shapes);
+- the world page and the controls page of the product docs, Systems → Combat (shapes, mob attacks, Pace in metres), and Systems → Classes and skills (shapes);
 - B1–B3, B5, and B6;
 - C1, C2, C11 (the pose), C12, and C13;
 - the tech pages: mobs fight back, combat feel (the sim), combat effects, classes and skills, field bosses, and auto pickup (the scatter).

@@ -1,6 +1,6 @@
 # Skill icons and cooldowns
 
-> **Status: built · 2026-11-17.** The high-level design for [C16. Skill icons and cooldowns](../product/features/combat-and-progression/c16-skill-icons.md). Client-only, apart from one data key, `icon`, which the loader carries. As built, the tile is in `components/`, and `colorOf` moved to `progression/` (section 4).
+> **Status: built · 2026-11-17.** The high-level design for [C16. Skill icons and cooldowns](../product/prd/combat-and-progression/c16-skill-icons.md). Client-only, apart from one data key, `icon`, which the loader carries. As built, the tile is in `components/`, and `colorOf` moved to `progression/` (section 4).
 
 ## 1. What has to hold
 

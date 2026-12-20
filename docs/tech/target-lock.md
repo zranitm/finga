@@ -1,6 +1,6 @@
 # Target lock
 
-> **Status: approved · 2026-11-16; built in the target-lock PR; revised 2026-11-17 (section 12) and 2026-11-27 (section 15).** The high-level design for [C15. Target lock](../product/features/combat-and-progression/c15-target-lock.md) and Systems → Combat → Aiming. It replaces the auto-aim of [3D world](./3d-world.md) section 6. All of it is the client's: the world takes each action's `aim` as sent, as today. As built after the live pass, `Attack` and `UseSkill` also carry the lock's id, and the world hits that mob first when the action's shape reaches it (section 4).
+> **Status: approved · 2026-11-16; built in the target-lock PR; revised 2026-11-17 (section 12) and 2026-11-27 (section 15).** The high-level design for [C15. Target lock](../product/prd/combat-and-progression/c15-target-lock.md) and Systems → Combat → Aiming. It replaces the auto-aim of [3D world](./3d-world.md) section 6. All of it is the client's: the world takes each action's `aim` as sent, as today. As built after the live pass, `Attack` and `UseSkill` also carry the lock's id, and the world hits that mob first when the action's shape reaches it (section 4).
 
 ## 1. What has to hold
 

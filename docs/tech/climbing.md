@@ -1,6 +1,6 @@
 # Climbing
 
-> **Status: approved · 2026-12-03.** The design for [B15. Climbing](../product/features/world-and-movement/b15-climbing.md): out of combat, a player climbs cliffs, rocks, pillars, walls and houses, and monsters give up on a player they can't reach. It changes the sim of [3D world](./3d-world.md) section 5, the chase of [Mobs fight back](./mobs-fight-back.md), and the map rules of [Flight](./flight.md) section 3, which it was designed with.
+> **Status: approved · 2026-12-03.** The design for [B15. Climbing](../product/prd/world-and-movement/b15-climbing.md): out of combat, a player climbs cliffs, rocks, pillars, walls and houses, and monsters give up on a player they can't reach. It changes the sim of [3D world](./3d-world.md) section 5, the chase of [Mobs fight back](./mobs-fight-back.md), and the map rules of [Flight](./flight.md) section 3, which it was designed with.
 
 ## 1. What was picked
 
@@ -110,7 +110,7 @@ The same rules in `server/internal/model/sim` and `web/src/sim`, op for op, pinn
 - **Keeping a climber in sight:** the camera faces north, so a climber on the far side of a house or a rock would be hidden. The cut-away that opens the ground round the player (#207) also fades a solid standing between the camera and a climber.
   - **As built:** it needed no new code. The fade that steps a solid to 30% when it crosses the camera's line to the player's head (`fade` in `place.ts`) reads the player's own place, so it fades a solid between the camera and a climber on its far face at every height, and leaves one on the near face whole; a test pins that. The place's cut-away opens round the chest wherever it is, a climber's included. The "Evade" over a mob walking home is the Damage event's `evade` flag, drawn with the other hit marks.
 - **Monsters giving up:** "Evade" over a mob a blow reaches while it walks home, in the hit marks' place.
-- **Controls:** nothing new on the key list. Settings' hints and the screens-and-controls page say climbing is walking into a wall.
+- **Controls:** nothing new on the key list. Settings' hints and the controls page say climbing is walking into a wall.
 
 ## 8. Tests
 

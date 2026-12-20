@@ -2,9 +2,9 @@
 
 > **Changed by [Outfits](./outfits.md):** the item module also holds the account's wardrobe (`account_pieces`) and each character's look (`character_looks`). It gains the item event `collected`, the causes `rank` and `feat`, and items the loader makes for outfit pieces (sections 3 and 4 there). Gear still never shows.
 
-> **Status: approved · 2026-11-08,** with the defaults of every open question in section 13. The high-level design for [D3. Equipment](../product/features/items-and-inventory/d3-equipment.md), [D6. Character window](../product/features/items-and-inventory/d6-character-window.md), [D7. Item details and comparison](../product/features/items-and-inventory/d7-item-details-and-comparison.md), and the rules in [Systems → Items](../product/systems/items.md). It describes the code as it stands and the change it plans; once built, the page is kept true to the code.
+> **Status: approved · 2026-11-08,** with the defaults of every open question in section 13. The high-level design for [D3. Equipment](../product/prd/items-and-inventory/d3-equipment.md), [D6. Character window](../product/prd/items-and-inventory/d6-character-window.md), [D7. Item details and comparison](../product/prd/items-and-inventory/d7-item-details-and-comparison.md), and the rules in [Systems → Items](../product/prd/systems/items.md). It describes the code as it stands and the change it plans; once built, the page is kept true to the code.
 >
-> **Superseded in part by [Stat system](stat-system.md):** equipment rolls 20 stats, `attack` and `defense` are now `physical_attack` and `physical_defense`, items may require stats, only weapons keep a class, and the character window previews staged points. Where the two pages differ on stats, that page is the current one.
+> **Superseded in part by [Stat system](./stat-system.md):** equipment rolls 20 stats, `attack` and `defense` are now `physical_attack` and `physical_defense`, items may require stats, only weapons keep a class, and the character window previews staged points. Where the two pages differ on stats, that page is the current one.
 
 ## 1. What has to hold
 
@@ -19,7 +19,7 @@ From the code as it is (the rules this design keeps):
 
 - **The tick never waits on another module.** Anything that needs the item module runs on the world's item-call workers (`itemcalls`, renamed from `economy` in step 0) and comes back into the map instance's inbox, as drop grants do.
 - **No transaction spans two modules.** An equip or unequip is one transaction in the item module.
-- **Rules stay on the server.** The client checks requirements only to decide what to send and what to colour red; the server decides. The client shows the numbers the server sends; its only copy of the stat formulas is the character window's preview of staged points, which the shared stat vectors keep equal to the server's ([Stat system](stat-system.md), section 10).
+- **Rules stay on the server.** The client checks requirements only to decide what to send and what to colour red; the server decides. The client shows the numbers the server sends; its only copy of the stat formulas is the character window's preview of staged points, which the shared stat vectors keep equal to the server's ([Stat system](./stat-system.md), section 10).
 - **Every item change is an item event and takes the inventory's next revision**, so clients apply changes in order.
 - **The protocol only grows.** New messages and fields are additive, so `make breaking` passes and an older client ignores what it doesn't know.
 
@@ -48,7 +48,7 @@ From the code as it is (the rules this design keeps):
    description: A plain blade that holds an edge., stats: {attack: [16, 20]}}
 ```
 
-- **Eighteen stats can roll:** the five primary and the thirteen derived of [Stat system](stat-system.md), section 3. Every value is a whole number. The two rates are in tenths of a percent (`crit_rate: [5, 15]` is 0.5% to 1.5%), so nothing stored is a float.
+- **Eighteen stats can roll:** the five primary and the thirteen derived of [Stat system](./stat-system.md), section 3. Every value is a whole number. The two rates are in tenths of a percent (`crit_rate: [5, 15]` is 0.5% to 1.5%), so nothing stored is a float.
 - **Equip slots versus slot kinds:** a character has ten equip slots, `weapon`, `hat`, `top`, `bottom`, `gloves`, `shoes`, `necklace`, `earrings`, `ring_1`, and `ring_2`. `items.yaml` lists them under `equip_slots`, in the character window's order, each with a name and its kind. A `ring` fits either ring slot; every other kind fits the slot of the same name.
 - **Validation** (`internal/model/gamedata/load`) refuses: stars outside 1–7, a missing or multi-line description, a range whose minimum is above its maximum or below zero, a range that can only roll 0, `stats` on a Use or Etc item, a slot kind no equip slot has, an unknown stat, equipment with no stats, and an equip slot without an id, a name, or a kind, or listed twice.
 - **Types:** `gamedata.Item` gains `Stars`, `Description`, and `Rolls`, a struct with one `Range{Min, Max}` per stat; the zero `Range` is a stat the item doesn't give. These are fields, not a map, so sums and validation run in one fixed order, as the stat formulas already do. `Slot` becomes a `SlotKind`.

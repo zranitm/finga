@@ -1,6 +1,6 @@
 # Dungeon maps: explored as you walk
 
-> **Status: approved · 2026-12-05.** The design for [B16. Dungeon maps](../product/features/world-and-movement/b16-dungeon-maps.md): inside a place below, the minimap and the map window show only the ground a character has walked near. What they've uncovered is kept for good, so each visit only adds to it. It changes the place-below maps of [Minimap and world map](./map-views.md) and [Underground and underwater](./underground-and-underwater.md).
+> **Status: approved · 2026-12-05.** The design for [B16. Dungeon maps](../product/prd/world-and-movement/b16-dungeon-maps.md): inside a place below, the minimap and the map window show only the ground a character has walked near. What they've uncovered is kept for good, so each visit only adds to it. It changes the place-below maps of [Minimap and world map](./map-views.md) and [Underground and underwater](./underground-and-underwater.md).
 
 ## 1. What was picked
 

@@ -1,6 +1,6 @@
 # Blocking
 
-> **Status: approved · 2026-11-18.** The high-level design for [C21. Blocking](../product/features/combat-and-progression/c21-blocking.md). It builds on [A fuller skill roster](./skill-roster.md), whose dodge a block sits beside, [Skill chains](./skill-chains.md), whose conditions gain one, and the telegraphs of [The 3D world](./3d-world.md) section 7.
+> **Status: approved · 2026-11-18.** The high-level design for [C21. Blocking](../product/prd/combat-and-progression/c21-blocking.md). It builds on [A fuller skill roster](./skill-roster.md), whose dodge a block sits beside, [Skill chains](./skill-chains.md), whose conditions gain one, and the telegraphs of [The 3D world](./3d-world.md) section 7.
 
 ## 1. What has to hold
 

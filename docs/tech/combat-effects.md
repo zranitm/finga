@@ -1,6 +1,6 @@
 # Combat effects
 
-> **Status: approved · 2026-11-13.** The high-level design for [C13. Combat effects](../product/features/combat-and-progression/c13-combat-effects.md) and [Systems → Combat → What players see](../product/systems/combat.md). It describes the client as it stands on `main` (after C11's beats in #61, #63 and #65) and the change it plans.
+> **Status: approved · 2026-11-13.** The high-level design for [C13. Combat effects](../product/prd/combat-and-progression/c13-combat-effects.md) and [Systems → Combat → What players see](../product/prd/systems/combat.md). It describes the client as it stands on `main` (after C11's beats in #61, #63 and #65) and the change it plans.
 
 > **As built in 3D (2026-11-16).** The 3D rework ([3D world](./3d-world.md) section 10) keeps every effect's id, the manifest, and the timing rules below, and redraws them in Babylon. The sections below are the 2D build's record; Phaser, `skill-effect.ts` and `MobView` are gone.
 > - **Drawn versions** build Babylon meshes and CPU particles (`effects/fx.ts`, `looks.ts`, `mob-looks.ts`), each sized to its real shape in metres. There is no `GlowLayer`: the looks glow by blending.

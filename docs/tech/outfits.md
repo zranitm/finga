@@ -1,6 +1,6 @@
 # Outfits
 
-> **Status: approved · 2026-11-19.** The high-level design for [D8. Outfits and wardrobe](../product/features/items-and-inventory/d8-outfits.md) and [D9. Getting outfits](../product/features/items-and-inventory/d9-getting-outfits.md).
+> **Status: approved · 2026-11-19.** The high-level design for [D8. Outfits and wardrobe](../product/prd/items-and-inventory/d8-outfits.md) and [D9. Getting outfits](../product/prd/items-and-inventory/d9-getting-outfits.md).
 
 ## 1. What has to hold
 

@@ -1,6 +1,6 @@
 # Abnormal statuses
 
-> **Status: approved · 2026-11-17.** The high-level design for [C19. Abnormal statuses](../product/features/combat-and-progression/c19-statuses.md). It replaces [A fuller skill roster](./skill-roster.md) section 4 ("Control on mobs" and "Poison") with one system for mobs and players, and takes the place of C17's PR 3.
+> **Status: approved · 2026-11-17.** The high-level design for [C19. Abnormal statuses](../product/prd/combat-and-progression/c19-statuses.md). It replaces [A fuller skill roster](./skill-roster.md) section 4 ("Control on mobs" and "Poison") with one system for mobs and players, and takes the place of C17's PR 3.
 
 ## 1. What has to hold
 
