@@ -209,7 +209,7 @@ describe('rest client', () => {
       const client = restClientOn(fetch);
       await expect(run(client)).resolves.toEqual(want);
       expect(calls).toHaveLength(1);
-      expect(calls[0]?.url).toBe(path); // the same origin, as VITE_API_ORIGIN is unset under test
+      expect(calls[0]?.url).toBe(path); // the same origin
       expect(calls[0]?.init.method).toBe(method);
       const headers = calls[0]?.init.headers as Record<string, string>;
       if (sent === undefined) {

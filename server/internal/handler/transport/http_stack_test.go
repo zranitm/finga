@@ -107,12 +107,12 @@ type restHarness struct {
 }
 
 // newRestHarness mounts the REST routes over fakes for the modules, and a REST limit these tests never reach.
-func newRestHarness(origins ...string) *restHarness {
-	return newLimitedHarness(ratelimit.NewBuckets(1e6, 1e6), origins...)
+func newRestHarness() *restHarness {
+	return newLimitedHarness(ratelimit.NewBuckets(1e6, 1e6))
 }
 
 // newLimitedHarness is newRestHarness holding each account's calls to limit.
-func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness {
+func newLimitedHarness(limit ratelimit.Limiter) *restHarness {
 	h := &restHarness{
 		requests:   &fakeRequests{},
 		accounts:   &fakeAccounts{token: goodToken, principal: principal},
@@ -126,7 +126,6 @@ func newLimitedHarness(limit ratelimit.Limiter, origins ...string) *restHarness 
 	mountREST(e, transport.RESTOptions{
 		Sessions: h.accounts,
 		Logger:   log,
-		Origins:  origins,
 		Panics:   panics.NewRecorder(log, nil),
 		Traces:   restTraceProvider,
 		Limit:    limit,
@@ -815,100 +814,19 @@ func TestUnknownRoutes(t *testing.T) {
 	}
 }
 
-func TestCORS(t *testing.T) {
-	t.Run("with no allowed origins, no CORS headers and preflight is refused", func(t *testing.T) {
-		h := newRestHarness()
-		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
-			return nil, nil
-		}
-		rec := h.do(
-			"GET",
-			"/api/characters",
-			"",
-			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"},
-		)
-		if rec.Code != http.StatusOK || rec.Header().Get("Access-Control-Allow-Origin") != "" {
-			t.Fatalf("status %d ACAO %q", rec.Code, rec.Header().Get("Access-Control-Allow-Origin"))
-		}
-		pre := h.do(
-			"OPTIONS",
-			"/api/characters",
-			"",
-			map[string]string{"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
-		)
-		if pre.Code != http.StatusForbidden {
-			t.Fatalf("preflight status %d", pre.Code)
-		}
-	})
-	t.Run("with one allowed origin", func(t *testing.T) {
-		h := newRestHarness("http://localhost:5173")
-		h.characters.list = func(context.Context, kernel.AccountID) ([]character.Character, error) {
-			return nil, nil
-		}
-		rec := h.do(
-			"GET",
-			"/api/characters",
-			"",
-			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"},
-		)
-		if rec.Header().Get("Access-Control-Allow-Origin") != "http://localhost:5173" ||
-			!strings.Contains(rec.Header().Get("Vary"), "Origin") {
-			t.Fatalf("headers %v", rec.Header())
-		}
-		pre := h.do(
-			"OPTIONS",
-			"/api/characters",
-			"",
-			map[string]string{
-				"Origin":                         "http://localhost:5173",
-				"Access-Control-Request-Method":  "POST",
-				"Access-Control-Request-Headers": "authorization,content-type",
-			},
-		)
-		if pre.Code != http.StatusNoContent {
-			t.Fatalf("preflight status %d", pre.Code)
-		}
-		for _, hdr := range []string{"Access-Control-Allow-Methods", "Access-Control-Allow-Headers", "Access-Control-Max-Age"} {
-			if pre.Header().Get(hdr) == "" {
-				t.Fatalf("preflight lacks %s", hdr)
-			}
-		}
-		other := h.do(
-			"GET",
-			"/api/characters",
-			"",
-			map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://evil.example"},
-		)
-		if other.Header().Get("Access-Control-Allow-Origin") != "" {
-			t.Fatal("a foreign origin got CORS headers")
-		}
-		if pre := h.do(
-			"OPTIONS",
-			"/api/characters",
-			"",
-			map[string]string{"Origin": "http://evil.example", "Access-Control-Request-Method": "GET"},
-		); pre.Code != http.StatusForbidden {
-			t.Fatalf("foreign preflight status %d", pre.Code)
-		}
-	})
-}
-
 // Each request has a trace of its own: the modules' calls and log lines carry its ID, and the response names it.
 func TestEachRequestHasAnIDTheServicesSee(t *testing.T) {
-	h := newRestHarness("http://localhost:5173")
+	h := newRestHarness()
 	var seen []string
 	h.characters.list = func(ctx context.Context, _ kernel.AccountID) ([]character.Character, error) {
 		seen = append(seen, trace.SpanContextFromContext(ctx).TraceID().String())
 		return nil, nil
 	}
-	headers := map[string]string{"Authorization": "Bearer " + goodToken, "Origin": "http://localhost:5173"}
+	headers := map[string]string{"Authorization": "Bearer " + goodToken}
 	first, second := h.do("GET", "/api/characters", "", headers), h.do("GET", "/api/characters", "", headers)
 	ids := []string{first.Header().Get("X-Request-ID"), second.Header().Get("X-Request-ID")}
 	if ids[0] == "" || ids[0] == ids[1] || !slices.Equal(seen, ids) {
 		t.Fatalf("responses named %q, the module saw %q", ids, seen)
-	}
-	if !strings.Contains(first.Header().Get("Access-Control-Expose-Headers"), "X-Request-ID") {
-		t.Fatalf("the browser may not read the ID: %v", first.Header())
 	}
 }
 

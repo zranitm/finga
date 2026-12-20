@@ -145,26 +145,24 @@ func closeStatus(t *testing.T, c *websocket.Conn) websocket.StatusCode {
 func TestOriginCheck(t *testing.T) {
 	checkLeaks(t)
 	tests := []struct {
-		name    string
-		allowed []string
-		origin  string
-		wantOK  bool
+		name   string
+		origin func(s *server) string
+		wantOK bool
 	}{
-		{"no Origin header is fine (not a browser)", nil, "", true},
-		{"with no allowed origins, a foreign origin is refused", nil, "http://localhost:5173", false},
-		{"an allowed origin is accepted", []string{"http://localhost:5173"}, "http://localhost:5173", true},
-		{"another origin is refused", []string{"http://localhost:5173"}, "http://evil.example", false},
-		{"the scheme matters", []string{"https://play.example"}, "http://play.example", false},
+		{"no Origin header is fine (not a browser)", func(*server) string { return "" }, true},
+		{"the server's own origin is accepted", func(s *server) string { return s.ts.URL }, true},
+		{"a foreign origin is refused", func(*server) string { return "http://evil.example" }, false},
+		{"the same host on another port is refused", func(*server) string { return "http://127.0.0.1:1" }, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := newRecorder()
-			s := start(t, rec, wsconn.Options{AllowedOrigins: tt.allowed})
+			s := start(t, rec, wsconn.Options{})
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			opts := &websocket.DialOptions{Subprotocols: []string{textProtocol}}
-			if tt.origin != "" {
-				opts.HTTPHeader = http.Header{"Origin": []string{tt.origin}}
+			if origin := tt.origin(s); origin != "" {
+				opts.HTTPHeader = http.Header{"Origin": []string{origin}}
 			}
 			c, res, err := websocket.Dial(ctx, s.wsURL(), opts)
 			if tt.wantOK {

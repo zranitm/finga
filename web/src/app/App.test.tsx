@@ -244,7 +244,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Play' }));
     expect(await screen.findByRole('button', { name: 'Back to characters' })).toBeInTheDocument();
     const ws = FakeWebSocket.latest();
-    expect(ws.url).toBe(`ws://${location.host}/ws`); // the page's origin, as VITE_API_ORIGIN is unset
+    expect(ws.url).toBe(`ws://${location.host}/ws`); // the page's origin
     ws.open();
     expect(ws.frames()[0]?.d).toMatchObject({
       token: 'tok-1',
@@ -578,9 +578,9 @@ describe('App', () => {
   });
 
   it.each([
-    { api: '', page: 'http://localhost:5173', want: 'ws://localhost:5173/ws' },
-    { api: 'https://play.example', page: 'http://localhost:5173', want: 'wss://play.example/ws' },
-  ])('the socket URL for api $api on page $page is $want', ({ api, page, want }) => {
-    expect(socketUrl(api, page)).toBe(want);
+    { page: 'http://localhost:5173', want: 'ws://localhost:5173/ws' },
+    { page: 'https://play.example', want: 'wss://play.example/ws' },
+  ])('the socket URL on page $page is $want', ({ page, want }) => {
+    expect(socketUrl(page)).toBe(want);
   });
 });

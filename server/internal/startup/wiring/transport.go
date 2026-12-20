@@ -113,7 +113,6 @@ func buildTransport(
 		Traces:       p.Traces(),
 		Errors:       errs,
 		Observer:     traffic,
-		Origins:      public.CORSOrigins,
 	},
 		handleraccount.WSRoutes(sendFlow),
 		handleritem.WSRoutes(mods.Item, mods.World),
@@ -126,7 +125,6 @@ func buildTransport(
 	}
 	engine := transport.NewEngine()
 	transport.Mount(engine, transport.RESTOptions{
-		Origins:  public.CORSOrigins,
 		Logger:   log,
 		Panics:   rec,
 		Traces:   p.Traces(),

@@ -77,7 +77,7 @@ A consumer keeps its ports with its use cases and serves them with adapters over
 
 ### The transport
 
-`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, CORS, login check, the per-account limit), the WebSocket server and its inbox (the read loop, the rate limits, the command and action queues); a connection's outbox is in `internal/infra/push`. Each `handler/<module>` holds its own routes and responses. A WebSocket message's path reads in the order it runs: the read loop looks up its route, charges its limit and queues it (Hello only first, Ping answered there), then one chain runs it (measured, traced, dropped if the Hello failed, timed, the handler) and answers exactly when the message carries a request ID, with an `ok`, the handler's own Response, or the refusal's code:
+`internal/handler/transport` holds what the handlers share: the HTTP engine and its edge middleware (trace, request log, login check, the per-account limit), the WebSocket server and its inbox (the read loop, the rate limits, the command and action queues); a connection's outbox is in `internal/infra/push`. Each `handler/<module>` holds its own routes and responses. A WebSocket message's path reads in the order it runs: the read loop looks up its route, charges its limit and queues it (Hello only first, Ping answered there), then one chain runs it (measured, traced, dropped if the Hello failed, timed, the handler) and answers exactly when the message carries a request ID, with an `ok`, the handler's own Response, or the refusal's code:
 
 - a file's prefix names its protocol: `ws*.go` is the WebSocket (a handler's messages and routes in `ws.go`; the transport's inbox is `ws_inbox.go`, and the connection's outbox is in `internal/infra/push`), `http_*.go` the REST routes, their bodies and the admin routes;
 - **registered, never imported:** a module's handler gives the transport its messages (`WSRoutes`, a `transport.WSRoutes`) and its REST routes (`RESTRoutes`, a `transport.RESTRoutes`); each is optional. The wiring lists each module's routes to the WebSocket server and to the REST mount, in the same order; the transport imports no module's handler and no handler another's. A second route for a message is an error at startup, and a rule test reads the source: every client message has exactly one route;
@@ -164,7 +164,7 @@ The process decides what a failure does, by what the goroutine owns:
 One file, `server/config/config.yaml`, strict. Its shared sections are followed by one section per module that has settings:
 
 ```yaml
-http: {addr: ":8080", cors_origins: [...], account_limit: {per_second, burst}}
+http: {addr: ":8080", account_limit: {per_second, burst}}
 ops: {addr: ":9100"}
 admin: {addr: "127.0.0.1:9200", enabled: false}
 shutdown_grace: ...

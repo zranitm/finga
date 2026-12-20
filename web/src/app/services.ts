@@ -14,15 +14,14 @@ export interface Services {
   readonly game: GameView;
 }
 
-/** Falls back to the page's origin when apiOrigin is empty. */
-export function socketUrl(apiOrigin: string, pageOrigin: string): string {
-  const origin = apiOrigin === '' ? pageOrigin : apiOrigin;
-  return origin.replace(/^http/, 'ws') + '/ws';
+/** The socket is on the page's own origin. */
+export function socketUrl(pageOrigin: string): string {
+  return pageOrigin.replace(/^http/, 'ws') + '/ws';
 }
 
 export function createServices(): Services {
   const socket = new GameSocket({
-    url: socketUrl(env.apiOrigin, location.origin),
+    url: socketUrl(location.origin),
     codec: env.wsJson ? jsonCodec : binaryCodec,
     delayMs: env.netDelayMs,
   });

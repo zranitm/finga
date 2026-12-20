@@ -59,7 +59,6 @@ func TestTheDefaultsLoad(t *testing.T) {
 	want := config.Config{
 		HTTP: config.HTTP{
 			Addr:         ":8080",
-			CORSOrigins:  []string{},
 			AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
 		},
 		Ops:           config.OpsSection{Addr: ":9100"},
@@ -173,13 +172,6 @@ func TestAnOverrideReachesItsModulesSection(t *testing.T) {
 	if cfg.World.ItemCalls.Workers != 2 || cfg.Account.Sessions.PruneBatch != 50 ||
 		cfg.Item.IdempotencyKeys.PruneBatch != 1000 {
 		t.Fatalf("world %+v, account %+v, item %+v", cfg.World, cfg.Account, cfg.Item)
-	}
-}
-
-func TestABrowserOriginMustBeAURL(t *testing.T) {
-	t.Setenv("FINGA_HTTP_CORS_ORIGINS", "http://localhost:4173,not a url")
-	if _, err := load(); err == nil || !strings.Contains(err.Error(), "cors_origins") {
-		t.Fatalf("err %v", err)
 	}
 }
 

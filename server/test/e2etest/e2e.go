@@ -160,7 +160,6 @@ func NewStackBuilt(t *testing.T, data string, run Run, edits ...func(*config.Con
 		Cfg: config.Config{
 			HTTP: config.HTTP{
 				Addr:         at[0],
-				CORSOrigins:  []string{"http://localhost:5173"},
 				AccountLimit: config.AccountLimit{PerSecond: 2, Burst: 10},
 			}, // the limit is config.yaml's, which TestTheDefaultsLoad pins
 			Ops:           config.OpsSection{Addr: at[1]},

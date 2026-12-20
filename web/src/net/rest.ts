@@ -1,7 +1,6 @@
 // The token is read on every call, so a rotation after Hello is picked up at once.
 import * as v from 'valibot';
 
-import { env } from '@/config/env';
 import { errorText, noAnswerText, refusalCode } from '@/protocol/errors';
 import {
   vAccount,
@@ -106,7 +105,7 @@ export function createRestClient(): RestClient {
   ): Promise<v.InferOutput<S>> {
     let res: Response;
     try {
-      res = await fetch(env.apiOrigin + path, init);
+      res = await fetch(path, init);
     } catch (err) {
       console.info(
         `finga: ${method} ${path} reached no server: ${err instanceof Error ? err.message : String(err)}`,

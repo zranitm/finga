@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -102,12 +101,11 @@ type Subprotocol struct {
 // Options tune Serve. Zero values take the defaults.
 type Options struct {
 	// Subprotocols are the codecs a client picks from, in the server's order of preference; a client that asks for none is closed.
-	Subprotocols   []Subprotocol
-	AllowedOrigins []string // full origins, like http://localhost:5173; empty: same host only
-	ReadLimit      int64
-	SendQueue      int
-	PingInterval   time.Duration
-	PongTimeout    time.Duration
+	Subprotocols []Subprotocol
+	ReadLimit    int64
+	SendQueue    int
+	PingInterval time.Duration
+	PongTimeout  time.Duration
 	// Panics records a panic in a Handler callback or on the connection's own goroutines, which closes it with 1011; nil re-panics once the connection closes.
 	Panics *panics.Recorder
 }
@@ -139,7 +137,7 @@ func Serve[S any](w http.ResponseWriter, r *http.Request, h Handler[S], opts Opt
 	ws, err := websocket.Accept(
 		hj,
 		r,
-		&websocket.AcceptOptions{OriginPatterns: originPatterns(opts.AllowedOrigins), Subprotocols: names},
+		&websocket.AcceptOptions{Subprotocols: names},
 	)
 	if err != nil {
 		return // Accept has written the HTTP error
@@ -196,17 +194,6 @@ func chosen(subprotocols []Subprotocol, name string) Codec {
 		}
 	}
 	return nil
-}
-
-// originPatterns keeps the scheme so coder/websocket matches scheme://host, not just the host.
-func originPatterns(origins []string) []string {
-	out := make([]string, 0, len(origins))
-	for _, o := range origins {
-		if u, err := url.Parse(o); err == nil && u.Scheme != "" && u.Host != "" {
-			out = append(out, u.Scheme+"://"+u.Host)
-		}
-	}
-	return out
 }
 
 type conn struct {
