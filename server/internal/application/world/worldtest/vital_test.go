@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"finga/pkg/panics"
 )
 
 func waits(ctx context.Context) error { <-ctx.Done(); return nil }
@@ -28,6 +30,20 @@ func TestAVitalLoopsPanicIsReturned(t *testing.T) {
 	err := runVital(t.Context(), loop{"holder", waits}, loop{"bad", func(context.Context) error { panic("bad state") }})
 	if err == nil || !strings.Contains(err.Error(), "bad state") {
 		t.Fatalf("got %v, want the panic", err)
+	}
+}
+
+// Every loop's error is returned, so a panic that comes after another loop ended is not lost behind that loop's early end.
+func TestAPanicAfterAnEarlyEndIsNotLost(t *testing.T) {
+	ended := make(chan struct{})
+	err := runVital(
+		t.Context(),
+		loop{"quitter", func(context.Context) error { close(ended); return nil }},
+		loop{"bad", func(context.Context) error { <-ended; panic("bad state") }},
+	)
+	if _, ok := errors.AsType[*panics.Error](err); !ok || err == nil ||
+		!strings.Contains(err.Error(), "quitter: stopped before shutdown") {
+		t.Fatalf("got %v, want the quitter's early end and the panic", err)
 	}
 }
 
