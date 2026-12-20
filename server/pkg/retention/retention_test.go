@@ -37,7 +37,7 @@ func (tb *table) delete(_ context.Context, before time.Time, limit int) (int64, 
 	var kept []time.Time
 	var n int64
 	for _, at := range tb.ages {
-		if at.Before(before) && n < int64(limit) {
+		if at.Before(before) && (limit == 0 || n < int64(limit)) {
 			n++
 			continue
 		}
@@ -165,6 +165,29 @@ func TestAFailedPassIsLoggedAndTheNextTriesAgain(t *testing.T) {
 		synctest.Wait()
 		if left, _, seen, _ := tb.state(); left != 0 || !slices.Equal(seen, []int64{0, 1}) {
 			t.Fatalf("%d left, saw %v; want the next pass to delete it", left, seen)
+		}
+		if err := stop(); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+// A policy with no batch is one pass with no limit and no gap: the store is asked once, for everything old.
+func TestAPolicyWithNoBatchDeletesEverythingInOneCall(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		old := time.Now().Add(-48 * time.Hour)
+		tb := &table{ages: []time.Time{old, old, old, old, old, time.Now()}}
+		stop := start(tb, retention.Policy{Keep: 24 * time.Hour, Every: time.Hour, Gap: time.Second})
+		synctest.Wait()
+		left, calls, seen, _ := tb.state()
+		if left != 1 || calls != 1 || !slices.Equal(seen, []int64{5}) || !slices.Equal(tb.limits, []int{0}) {
+			t.Fatalf(
+				"%d left after %d calls with limits %v, saw %v; want one call, no limit, 5 deleted",
+				left,
+				calls,
+				tb.limits,
+				seen,
+			)
 		}
 		if err := stop(); err != nil {
 			t.Fatal(err)
