@@ -27,7 +27,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	h := newHarness(t)
 	h.add(t, "a1", "piece.knight_plate", 2)
 	plate := h.inventory(t)[0]
-	t.Run("one from the stack, the entry naming the item, its event and notice", func(t *testing.T) {
+	t.Run("one from the stack, the entry naming the item, and its event", func(t *testing.T) {
 		before := h.revision(t)
 		res, err := h.collect(keyed("w1"), plate.ID)
 		if err != nil || res.Piece != "knight_plate" || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 1 ||
@@ -44,9 +44,8 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 			t,
 			`SELECT count(*) FROM item_events WHERE kind = 'collected' AND quantity_delta = -1 AND item_id = $1`,
 			plate.ID,
-		) != 1 ||
-			h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemCollected'`) != 1 {
-			t.Fatal("no collected event or ItemCollected notice")
+		) != 1 {
+			t.Fatal("no collected event")
 		}
 	})
 	t.Run("the same key again replays and takes nothing more", func(t *testing.T) {
@@ -118,7 +117,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
-// A grant makes its piece's entry for the rank, with no item, event or notice, and the piece is the account's; a second grant of it changes nothing, and a call with a grant its piece has no source for grants none.
+// A grant makes its piece's entry for the rank, with no item or event, and the piece is the account's; a second grant of it changes nothing, and a call with a grant its piece has no source for grants none.
 func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -137,9 +136,8 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 			t.Fatalf("wardrobe %+v, err %v", pieces, err)
 		}
 		if h.count(t, `SELECT count(*) FROM account_pieces WHERE cause_ref = 'silver' AND item_id IS NULL`) != 1 ||
-			h.count(t, `SELECT count(*) FROM item_events`) != 0 ||
-			h.count(t, `SELECT count(*) FROM outbox`) != 0 {
-			t.Fatal("a grant's entry names no rank, or it wrote an event or a notice")
+			h.count(t, `SELECT count(*) FROM item_events`) != 0 {
+			t.Fatal("a grant's entry names no rank, or it wrote an event")
 		}
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {
@@ -209,7 +207,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	checkInvariants(t, h.pool, h.data)
 }
 
-// An admin's unlock puts any piece in the wardrobe, a boss's included, under its own cause, once and with no event or notice; a refused call changes nothing, and no player path can name the cause.
+// An admin's unlock puts any piece in the wardrobe, a boss's included, under its own cause, once and with no event; a refused call changes nothing, and no player path can name the cause.
 func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -225,8 +223,8 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 			pieces[0].Item != nil {
 			t.Fatalf("wardrobe %+v, err %v", pieces, err)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events`) != 0 || h.count(t, `SELECT count(*) FROM outbox`) != 0 {
-			t.Fatal("an unlock wrote an event or a notice")
+		if h.count(t, `SELECT count(*) FROM item_events`) != 0 {
+			t.Fatal("an unlock wrote an event")
 		}
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {

@@ -166,15 +166,12 @@ func TestAdd(t *testing.T) {
 		}
 		h.add(t, "fill-x", "slime_gel", 100)
 		h.add(t, "fill-y", "slime_gel", 100)
-		items, events, outbox := h.count(
+		items, events := h.count(
 			t,
 			`SELECT count(*) FROM items`,
 		), h.count(
 			t,
 			`SELECT count(*) FROM item_events`,
-		), h.count(
-			t,
-			`SELECT count(*) FROM outbox`,
 		)
 		_, err := h.svc.Add(
 			ctx,
@@ -190,8 +187,7 @@ func TestAdd(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 		if h.count(t, `SELECT count(*) FROM items`) != items ||
-			h.count(t, `SELECT count(*) FROM item_events`) != events ||
-			h.count(t, `SELECT count(*) FROM outbox`) != outbox {
+			h.count(t, `SELECT count(*) FROM item_events`) != events {
 			t.Fatal("a failed add wrote rows")
 		}
 		if h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, keyed("full")) != 0 {
@@ -635,8 +631,8 @@ func TestDiscard(t *testing.T) {
 		if len(h.inventory(t)) != 1 {
 			t.Fatal("the sword is still in the inventory")
 		}
-		if h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemDiscarded'`) != 2 {
-			t.Fatal("no ItemDiscarded outbox events")
+		if h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'discarded'`) != 2 {
+			t.Fatal("no discarded events")
 		}
 	})
 	t.Run("more than held, zero, and someone else's", func(t *testing.T) {
@@ -699,11 +695,10 @@ func TestDiscardMany(t *testing.T) {
 		return slices.DeleteFunc(h.inventory(t), func(it model.Item) bool { return it.EquipSlot != "" })
 	}
 	// effects counts what a discard writes, so a refusal can show it wrote nothing.
-	effects := func() [3]int {
-		return [3]int{
+	effects := func() [2]int {
+		return [2]int{
 			len(inTabs()),
 			h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'discarded'`),
-			h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemDiscarded'`),
 		}
 	}
 	before := effects()
@@ -743,7 +738,7 @@ func TestDiscardMany(t *testing.T) {
 			t.Fatalf("someone else's: %v", err)
 		}
 		if after := effects(); after != before {
-			t.Fatalf("held, discarded events, outbox: %v, then %v", before, after)
+			t.Fatalf("held, discarded events: %v, then %v", before, after)
 		}
 	})
 	key := uuidv7.NewString()
@@ -768,8 +763,8 @@ func TestDiscardMany(t *testing.T) {
 			`SELECT count(*) FROM item_events WHERE kind = 'discarded' AND item_id = $1 AND quantity_delta = -40`,
 			potion.ID,
 		) != 1 ||
-			effects() != [3]int{0, 3, 3} {
-			t.Fatalf("held, discarded events, outbox: %v", effects())
+			effects() != [2]int{0, 3} {
+			t.Fatalf("held, discarded events: %v", effects())
 		}
 	})
 	t.Run("the same key again, in any order, replays the answer and discards nothing more", func(t *testing.T) {
@@ -778,7 +773,7 @@ func TestDiscardMany(t *testing.T) {
 			h.actor,
 			application.DiscardManyRequest{Key: asKey(key), ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
 		)
-		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [3]int{0, 3, 3} {
+		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [2]int{0, 3} {
 			t.Fatalf("replay %+v err %v, first %+v", again, err, first)
 		}
 		if _, err := h.svc.DiscardMany(
@@ -821,7 +816,7 @@ func TestIdempotency(t *testing.T) {
 		if len(inv) != 1 || inv[0].Quantity != 3 {
 			t.Fatalf("inventory after the replay %+v", inv)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events`) != 1 || h.count(t, `SELECT count(*) FROM outbox`) != 1 {
+		if h.count(t, `SELECT count(*) FROM item_events`) != 1 {
 			t.Fatal("the replay wrote events")
 		}
 	})
@@ -908,9 +903,6 @@ func TestGrantStarter(t *testing.T) {
 		h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'equipped' AND item_id = $1`, worn.ID) != 1 {
 		t.Fatal("starter events missing")
 	}
-	if h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemGranted'`) != 2 {
-		t.Fatal("ItemGranted outbox events missing")
-	}
 	if mismatches, err := itemtest.CheckInvariants(ctx, h.pool, h.data); err != nil || len(mismatches) > 0 {
 		t.Fatalf("invariants: %v %v", mismatches, err)
 	}
@@ -923,8 +915,7 @@ func TestGrantStarter(t *testing.T) {
 		if len(again.Changed) != 0 || len(again.Equipment) != 0 {
 			t.Fatalf("a second grant changed %+v and %+v", again.Changed, again.Equipment)
 		}
-		if h.count(t, `SELECT count(*) FROM item_events WHERE to_owner = $1`, newbie.Character) != 3 ||
-			h.count(t, `SELECT count(*) FROM outbox`) != 2 {
+		if h.count(t, `SELECT count(*) FROM item_events WHERE to_owner = $1`, newbie.Character) != 3 {
 			t.Fatal("the second grant wrote again")
 		}
 	}
@@ -988,16 +979,16 @@ func TestGrantStarter(t *testing.T) {
 	})
 }
 
-func TestOutboxRowsExistExactlyWhenTheChangeCommits(t *testing.T) {
+func TestAnEventExistsExactlyWhenTheChangeCommits(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	before := h.count(t, `SELECT count(*) FROM outbox`)
+	before := h.count(t, `SELECT count(*) FROM item_events`)
 	h.add(t, "o1", "slime_gel", 2)
-	if h.count(t, `SELECT count(*) FROM outbox WHERE type = 'ItemLooted'`) != before+1 {
-		t.Fatal("no ItemLooted row after a committed add")
+	if h.count(t, `SELECT count(*) FROM item_events`) != before+1 {
+		t.Fatal("no event after a committed add")
 	}
-	// A transaction that fails after the add succeeds leaves no row.
+	// A transaction that fails after the add succeeds leaves no event.
 	svc := application.NewModuleOver(
 		application.Deps{Store: rollingBack{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
 	)
@@ -1014,8 +1005,8 @@ func TestOutboxRowsExistExactlyWhenTheChangeCommits(t *testing.T) {
 	if err == nil {
 		t.Fatal("no error")
 	}
-	if h.count(t, `SELECT count(*) FROM outbox`) != before+1 {
-		t.Fatal("a rolled-back change left an outbox row")
+	if h.count(t, `SELECT count(*) FROM item_events`) != before+1 {
+		t.Fatal("a rolled-back change left an event")
 	}
 	if h.inventory(t)[0].Quantity != 2 {
 		t.Fatal("a rolled-back change changed the inventory")
@@ -1068,43 +1059,6 @@ func (r rollingBack) InTx(ctx context.Context, fn func(uow application.UnitOfWor
 	})
 }
 
-// Each outbox row carries its own slot's change, signed as its event's, so the rows add up to what changed.
-func TestEachOutboxRowCarriesItsSlotsChange(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	h := newHarness(t)
-	h.add(t, "seed", "red_potion", 60)
-	h.add(t, "more", "red_potion", 70) // +40 onto the stack of 60, and a new stack of 30
-	first := h.inventory(t)[0]
-	if _, err := h.svc.Discard(
-		ctx,
-		h.actor,
-		application.DiscardRequest{Key: keyed("less"), ItemID: first.ID, Quantity: 25},
-	); err != nil {
-		t.Fatal(err)
-	}
-	rows, err := h.pool.Query(ctx, `
-		SELECT (convert_from(o.payload, 'UTF8')::jsonb->>'quantity')::int,
-		       (SELECT sum(e.quantity_delta) FROM item_events e WHERE e.item_id::text = o.key AND e.occurred_at = o.occurred_at)
-		FROM outbox o ORDER BY o.id`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var got [][2]int
-	for rows.Next() {
-		var q, delta int
-		if err := rows.Scan(&q, &delta); err != nil {
-			t.Fatal(err)
-		}
-		got = append(got, [2]int{q, delta})
-	}
-	want := [][2]int{{60, 60}, {40, 40}, {30, 30}, {-25, -25}}
-	if !slices.Equal(got, want) {
-		t.Fatalf("outbox quantity and its event's delta per row: %v, want %v", got, want)
-	}
-}
-
 // Every row a command writes carries one stamp, its transaction's time; a later change moves only updated_at.
 func TestACommandStampsItsRowsAlike(t *testing.T) {
 	t.Parallel()
@@ -1116,7 +1070,6 @@ func TestACommandStampsItsRowsAlike(t *testing.T) {
 		return h.count(t, `SELECT count(DISTINCT s) FROM (
 			SELECT created_at FROM items UNION ALL SELECT updated_at FROM items
 			UNION ALL SELECT created_at FROM item_events UNION ALL SELECT updated_at FROM item_events
-			UNION ALL SELECT created_at FROM outbox UNION ALL SELECT updated_at FROM outbox
 			UNION ALL SELECT created_at FROM idempotency_keys UNION ALL SELECT updated_at FROM idempotency_keys) AS t(s)`)
 	}
 	if n := stamps(); n != 1 {

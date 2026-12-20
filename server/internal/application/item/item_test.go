@@ -132,12 +132,7 @@ type upkeepStore struct {
 	err error
 }
 
-func (s upkeepStore) PruneKeys(context.Context, time.Time, int) (int64, error)      { return 0, s.err }
-func (s upkeepStore) PrunePublished(context.Context, time.Time, int) (int64, error) { return 0, s.err }
-func (s upkeepStore) PruneUnpublished(context.Context, time.Time, int) (int64, error) {
-	return 0, s.err
-}
-func (s upkeepStore) Unpublished(context.Context) (int64, error) { return 0, s.err }
+func (s upkeepStore) PruneKeys(context.Context, time.Time, int) (int64, error) { return 0, s.err }
 
 // Each upkeep call reaches the store and answers what it answered.
 func TestUpkeepCallsReachTheStore(t *testing.T) {
@@ -146,10 +141,7 @@ func TestUpkeepCallsReachTheStore(t *testing.T) {
 	m := newModule(upkeepStore{err: boom}, nil, nil, nil)
 	now := time.Now()
 	for name, call := range map[string]func() error{
-		"PruneKeys":        func() error { _, err := m.PruneKeys(ctx, now, 1); return err },
-		"PrunePublished":   func() error { _, err := m.PrunePublished(ctx, now, 1); return err },
-		"PruneUnpublished": func() error { _, err := m.PruneUnpublished(ctx, now, 1); return err },
-		"Unpublished":      func() error { _, err := m.Unpublished(ctx); return err },
+		"PruneKeys": func() error { _, err := m.PruneKeys(ctx, now, 1); return err },
 	} {
 		if err := call(); !errors.Is(err, boom) {
 			t.Errorf("%s answered %v, want the store's error", name, err)

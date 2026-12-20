@@ -148,20 +148,6 @@ type Listing struct {
 	Enhancement int16
 }
 
-type Outbox struct {
-	ID          int64
-	EventID     uuid.UUID
-	Topic       string
-	Key         string
-	Type        string
-	ContentType string
-	Payload     []byte
-	OccurredAt  time.Time
-	PublishedAt *time.Time
-	CreatedAt   dbx.Stamp
-	UpdatedAt   dbx.Stamp
-}
-
 type QuestHandIn struct {
 	CharacterID uuid.UUID
 	QuestID     string

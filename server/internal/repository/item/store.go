@@ -21,7 +21,6 @@ import (
 	"finga/pkg/dbx"
 	"finga/pkg/idempotency"
 	"finga/pkg/idempotency/idempotencypg"
-	"finga/pkg/outbox/outboxpg"
 )
 
 // Store is the module's store; every error it returns is classified into the model's.
@@ -53,7 +52,6 @@ func (p *Store) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 		tx:      tx,
 		items:   repo{q: q, now: now},
 		events:  eventRepo{q: q, now: now},
-		notices: notices{w: outboxpg.NewWriter(tx, now)},
 		idem:    idem{tx: tx, store: idempotencypg.NewStore(tx, now)},
 		handIns: handIns{q: q, now: now},
 		closet:  closet{q: q, now: now},
@@ -67,21 +65,6 @@ func (p *Store) unitOfWork(tx pgx.Tx) application.UnitOfWork {
 // PruneKeys deletes at most limit idempotency keys made before the time.
 func (p *Store) PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error) {
 	return idempotencypg.Prune(ctx, p.pool, before, limit)
-}
-
-// PrunePublished deletes at most limit outbox events published before the time.
-func (p *Store) PrunePublished(ctx context.Context, before time.Time, limit int) (int64, error) {
-	return outboxpg.PrunePublished(ctx, p.pool, before, limit)
-}
-
-// PruneUnpublished deletes at most limit outbox events made before the time that no relay sent.
-func (p *Store) PruneUnpublished(ctx context.Context, before time.Time, limit int) (int64, error) {
-	return outboxpg.PruneUnpublished(ctx, p.pool, before, limit)
-}
-
-// Unpublished is how many outbox events wait for a relay.
-func (p *Store) Unpublished(ctx context.Context) (int64, error) {
-	return outboxpg.Unpublished(ctx, p.pool)
 }
 
 // Inventory lists the owner's inventory, by tab and slot, read with its revision from one snapshot.
@@ -174,7 +157,6 @@ type unitOfWork struct {
 	tx      pgx.Tx
 	items   repo
 	events  eventRepo
-	notices notices
 	idem    idem
 	handIns handIns
 	closet  closet
@@ -189,9 +171,6 @@ func (u unitOfWork) Items() application.Repository { return u.items }
 
 // Events is the event repository bound to the transaction.
 func (u unitOfWork) Events() application.EventRepository { return u.events }
-
-// Notices sends notices in the transaction.
-func (u unitOfWork) Notices() application.Notices { return u.notices }
 
 // Idempotency is the idempotency store bound to the transaction.
 func (u unitOfWork) Idempotency() application.Idempotency { return u.idem }

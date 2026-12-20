@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -39,10 +38,6 @@ func seedStores(ctx context.Context, url string) (seededStores, error) {
 			($3, $1, '\x02', now(), now(), now() + interval '7 days', NULL)`, []any{account, ended, active}},
 		{`INSERT INTO idempotency_keys (owner, scope, key, request_hash, response, created_at, updated_at)
 			VALUES ($1, 'item.add', 'old', '\x00', '\x00', now() - interval '25 hours', now() - interval '25 hours'), ($1, 'item.add', 'new', '\x00', '\x00', now(), now())`, []any{account.String()}},
-		{`INSERT INTO outbox (event_id, topic, key, type, content_type, payload, occurred_at, published_at, created_at, updated_at)
-			SELECT gen_random_uuid(), 'item', key, 'T', 'application/json', '{}', now() - created, now() - published, now() - created, now() - created
-			FROM (VALUES ('published-old', interval '30 days', interval '25 hours'), ('published-new', interval '30 days', interval '23 hours'),
-				('unpublished-old', interval '8 days', NULL), ('unpublished-new', interval '6 days', NULL)) AS r(key, created, published)`, nil},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
 			return seededStores{}, err
@@ -51,8 +46,8 @@ func seedStores(ctx context.Context, url string) (seededStores, error) {
 	return seededStores{activeSession: active.String()}, nil
 }
 
-// startedOver runs cmd/finga's app over seeded stores, with the outbox's unpublished TTL at ttl.
-func startedOver(t *testing.T, ttl time.Duration) (*e2etest.Stack, seededStores) {
+// startedOver runs cmd/finga's app over seeded stores.
+func startedOver(t *testing.T) (*e2etest.Stack, seededStores) {
 	t.Helper()
 	var seeded seededStores
 	s := e2etest.NewStackBuilt(
@@ -63,21 +58,19 @@ func startedOver(t *testing.T, ttl time.Duration) (*e2etest.Stack, seededStores)
 			if seeded, err = seedStores(ctx, cfg.Database.URL); err != nil {
 				return err
 			}
-			cfg.Item.Outbox.UnpublishedKeep = ttl
 			return dependencies.Run(ctx, log, cfg, data)
 		},
 	)
 	return s, seeded
 }
 
-// The game prunes each store from its start, counted under its module and store: sessions ended a month ago, idempotency keys past the retry window, outbox rows published a day ago and unsent ones past the Stage 1 TTL.
+// The game prunes each store from its start, counted under its module and store: sessions ended a month ago, and idempotency keys past the retry window.
 func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 	t.Parallel()
-	s, seeded := startedOver(t, 7*24*time.Hour)
+	s, seeded := startedOver(t)
 	for _, want := range []string{
 		`finga_retention_deleted_total{module="account",store="sessions"} 1` + "\n",
 		`finga_retention_deleted_total{module="item",store="idempotency_keys"} 1` + "\n",
-		`finga_retention_deleted_total{module="item",store="outbox"} 2` + "\n",
 	} {
 		processtest.GetUntil(t, s.Ops+"/metrics", want)
 	}
@@ -86,40 +79,6 @@ func TestTheGamePrunesEachStoreFromItsStart(t *testing.T) {
 	}
 	if got := s.Left(t, `SELECT key FROM idempotency_keys`); !slices.Equal(got, []string{"new"}) {
 		t.Errorf("keys left %v, want only the fresh one", got)
-	}
-	if got := s.Left(
-		t,
-		`SELECT key FROM outbox ORDER BY key`,
-	); !slices.Equal(
-		got,
-		[]string{"published-new", "unpublished-new"},
-	) {
-		t.Errorf("outbox rows left %v, want the new ones", got)
-	}
-	if _, body := processtest.Get(
-		t,
-		s.Ops+"/metrics",
-	); !strings.Contains(
-		body,
-		`finga_outbox_unpublished{module="item"} `,
-	) {
-		t.Errorf("the ops page has no unpublished outbox gauge")
-	}
-}
-
-// With the unpublished TTL off, as Stage 2's relay needs, an unsent row stays however old.
-func TestAnUnsentOutboxRowStaysWithTheTTLOff(t *testing.T) {
-	t.Parallel()
-	s, _ := startedOver(t, 0)
-	processtest.GetUntil(t, s.Ops+"/metrics", `finga_retention_deleted_total{module="item",store="outbox"} 1`+"\n")
-	if got := s.Left(
-		t,
-		`SELECT key FROM outbox ORDER BY key`,
-	); !slices.Equal(
-		got,
-		[]string{"published-new", "unpublished-new", "unpublished-old"},
-	) {
-		t.Errorf("outbox rows left %v, want every unsent one", got)
 	}
 }
 

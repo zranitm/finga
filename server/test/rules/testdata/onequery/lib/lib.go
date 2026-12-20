@@ -1,4 +1,4 @@
-// Package lib stands in for a library that runs one statement on the pool or transaction it is given, as outboxpg does.
+// Package lib stands in for a library that runs one statement on the pool or transaction it is given, as idempotencypg does.
 package lib
 
 import (

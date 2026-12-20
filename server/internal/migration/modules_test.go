@@ -77,7 +77,7 @@ func TestAModulesFilesCreateOnlyItsTables(t *testing.T) {
 		{"character", []string{"characters"}, []string{"accounts", "items"}},
 		{
 			"item",
-			[]string{"items", "item_events", "outbox", "idempotency_keys", "account_pieces", "character_looks"},
+			[]string{"items", "item_events", "idempotency_keys", "account_pieces", "character_looks"},
 			[]string{"accounts", "characters"},
 		},
 		{

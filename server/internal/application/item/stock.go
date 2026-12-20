@@ -35,17 +35,9 @@ func (m *Module) add(
 		return Changes{}, err
 	}
 	now := time.Now()
-	notice := model.NoticeGranted
-	if cause.Type == model.CauseDrop {
-		notice = model.NoticeLooted
-	}
 	record := func(it *model.Item, kind model.EventKind, delta int) error {
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: delta, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
-			return err
-		}
-		return uow.Notices().
-			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: delta, Cause: cause, OccurredAt: now})
+		return uow.Events().
+			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: delta, ToOwner: &owner, Cause: cause, OccurredAt: now})
 	}
 	var res Changes
 	steps, left := model.StackInto(inv, tmpl.ID, tmpl.MaxStack, quantity)
@@ -94,7 +86,6 @@ func (m *Module) takeStacks(
 	template string,
 	quantity int,
 	kind model.EventKind,
-	notice model.NoticeKind,
 	cause model.Cause,
 	now time.Time,
 ) ([]model.Slot, error) {
@@ -114,10 +105,6 @@ func (m *Module) takeStacks(
 			OccurredAt:    now,
 		})
 		if err != nil {
-			return nil, err
-		}
-		if err := uow.Notices().
-			Send(ctx, model.Notice{Kind: notice, Item: *it, Quantity: -st.Take, Cause: cause, OccurredAt: now}); err != nil {
 			return nil, err
 		}
 		it.Quantity -= st.Take
