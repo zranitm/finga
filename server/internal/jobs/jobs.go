@@ -19,7 +19,7 @@ type Modules struct {
 	Social  *social.Module
 	World   *world.Module
 	Pvp     *pvp.Module
-	Streams *players.Streams
+	Keeper  *players.Keeper
 }
 
 // Add adds every module's jobs to p, in the order the modules call each other.
@@ -35,6 +35,6 @@ func Add(p *process.Process, cfg config.Config, m Modules) error {
 	}
 	addWorld(p, m.World)
 	addPvp(p, m.Pvp)
-	addPlayers(p, m.Streams)
+	addPlayers(p, m.Keeper)
 	return nil
 }

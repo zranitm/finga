@@ -604,13 +604,10 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 		{ID: itemID1, TemplateID: "slime_gel", Tab: "etc", Slot: 2, Quantity: 3},
 		{ID: itemID2, TemplateID: "short_bow", Quantity: 1, EquipSlot: "weapon", Stats: bowRoll},
 	}}
-	welcome := model.Welcome{Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}}
-	welcome.World, welcome.Items = view, inv
-	built, err := push.Welcome(welcome)
-	if err != nil {
-		t.Fatal(err)
+	welcome := push.WelcomeParts{
+		Token: "t-2", MapID: "town", ServerTime: at, Waypoints: []string{"town", "west"}, World: view, Items: inv,
 	}
-	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).Welcome(built, nil)
+	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).Welcome(push.Welcome(welcome), nil)
 	want := &clientv1.Welcome{
 		Token: "t-2",
 		Character: &clientv1.CharacterView{

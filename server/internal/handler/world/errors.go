@@ -14,7 +14,6 @@ var ErrorRows = []transport.ErrorRow{
 	transport.Reuse(kernel.ErrMapBusy, "map_busy", transport.Unavailable),
 	transport.Reuse(kernel.ErrNoMap, "no_map", transport.Internal),
 	transport.Reuse(kernel.ErrWorldStopped, "world_stopped", transport.Unavailable),
-	transport.Reuse(kernel.ErrNotSubscribed, "not_subscribed", transport.Internal),
 	transport.Declare(
 		kernel.ErrCharacterDead,
 		330001,

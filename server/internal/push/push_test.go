@@ -13,7 +13,6 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
-	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/pkg/wsconn"
@@ -103,7 +102,6 @@ func TestEndingTellsTheClientWhyWhenTheProtocolHasAReason(t *testing.T) {
 			"delivery_backlog",
 		},
 		{model.EndRejoinFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "rejoin_failed"},
-		{model.EndWelcomeFailed, clientv1.KickReason_KICK_REASON_UNSPECIFIED, wsconn.CloseInternal, "welcome_failed"},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.reason), func(t *testing.T) {
@@ -296,18 +294,5 @@ func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
 		if sent != 0 {
 			t.Errorf("%s: sent %d messages for it", name, sent)
 		}
-	}
-}
-
-// A Welcome without the world's or the item module's part is not built: the connection ends rather than the player seeing a screen with a module's part missing; the pvp part is optional, and a wrong one is an error.
-func TestAWelcomeMissingAModulesPartIsNotBuilt(t *testing.T) {
-	if _, err := Welcome(model.Welcome{World: world.View{}}); err == nil {
-		t.Error("a Welcome with no inventory was built")
-	}
-	if _, err := Welcome(model.Welcome{Items: struct{}{}}); err == nil {
-		t.Error("a Welcome with no world view was built")
-	}
-	if _, err := Welcome(model.Welcome{World: world.View{}, Items: struct{}{}}); err == nil {
-		t.Error("a Welcome with a wrong inventory was built")
 	}
 }

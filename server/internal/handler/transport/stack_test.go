@@ -29,7 +29,6 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/config"
-	adapter "finga/internal/adapter/players"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/social"
@@ -84,34 +83,41 @@ type harness struct {
 	world   *fakeWorld
 	account *fakeAccount
 	obs     *fakeObserver
-	streams *players.Streams
+	streams *players.Keeper
 }
 
 // The modules as the adapters and the handlers call them, together.
 type (
 	worldModule interface {
-		adapter.WorldModule
+		players.ConnectionsWorld
 		hworld.World
 		hsocial.Says
 	}
 	itemModule interface {
-		adapter.ItemModule
+		players.ConnectionsItems
+		players.CommandsItems
 		hitem.Items
 	}
 	socialModule interface {
-		adapter.SocialModule
+		players.ConnectionsSocial
 		hsocial.Social
 		hsocial.Chat
 	}
 	pvpModule interface {
-		adapter.PvpModule
+		players.ConnectionsPvp
 		hpvp.Queue
 	}
 )
 
+// ownModule is the account module as the connections call it.
+type ownModule interface {
+	players.CommandsSessions
+	players.KeeperSessions
+}
+
 // deps are the modules the server calls, faked, and its settings.
 type deps struct {
-	Account              adapter.OwnModule
+	Account              ownModule
 	World                worldModule
 	Items                itemModule
 	Social               socialModule
@@ -128,8 +134,8 @@ type deps struct {
 	WithoutPvpRoutes     bool // the pvp messages have no route, to meet one that is refused as not implemented
 }
 
-// build wires d as the composition root does, over the in-process adapters: one registry under both flows.
-func (d deps) build() (*players.Streams, http.Handler) {
+// build wires d as the composition root does, over the modules: one registry under both flows.
+func (d deps) build() (*players.Keeper, http.Handler) {
 	recorder := panics.NewRecorder(d.Logger, nil)
 	router := push.NewRouter(d.Logger, recorder)
 	for _, m := range []any{d.Account, d.Items, d.Social, d.Pvp, d.World} {
@@ -137,17 +143,12 @@ func (d deps) build() (*players.Streams, http.Handler) {
 			r.useRouter(router)
 		}
 	}
-	worldPort := adapter.NewWorld(d.World)
-	socialPort := adapter.NewSocial(d.Social)
-	pvpPort := adapter.NewPvp(d.Pvp)
-	items := adapter.NewItems(d.Items)
-	guard := adapter.NewGuard(d.Account)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
-			World:    worldPort,
-			Social:   socialPort,
-			Pvp:      pvpPort,
-			Items:    items,
+			World:    d.World,
+			Social:   d.Social,
+			Pvp:      d.Pvp,
+			Items:    d.Items,
 			Logger:   d.Logger,
 			Panics:   recorder,
 			Traces:   d.Traces,
@@ -157,23 +158,22 @@ func (d deps) build() (*players.Streams, http.Handler) {
 		players.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)
 	sends := players.CommandsDeps{
-		Sessions: guard,
+		Sessions: d.Account,
 		Registry: sessions,
-		Items:    items,
+		Items:    d.Items,
 		Logger:   d.Logger,
 		Observer: d.Observer,
 	}
-	pushes := players.StreamsDeps{
-		Sessions: guard,
+	pushes := players.KeeperDeps{
+		Sessions: d.Account,
 		Registry: sessions,
 		Logger:   d.Logger,
 		Panics:   recorder,
-		Traces:   d.Traces,
 	}
 	sendServer := players.NewCommands(sends, players.CommandsOptions{JoinTimeout: d.JoinTimeout})
-	return players.NewStreams(
+	return players.NewKeeper(
 			pushes,
-			players.StreamsOptions{SessionCheckInterval: d.SessionCheckInterval},
+			players.KeeperOptions{SessionCheckInterval: d.SessionCheckInterval},
 		), newServer(
 			sendServer,
 			d,

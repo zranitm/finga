@@ -11,7 +11,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	clientv1 "finga/api/gen/client/v1"
-	"finga/internal/model/kernel"
 	"finga/pkg/observability/operation"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
@@ -185,7 +184,7 @@ func (h *Receiver) refuse(c *Context) {
 
 // logUnanswered logs an unexpected failure of a message that carries no request ID, sampled, as inputs come 20 a second.
 func (h *Receiver) logUnanswered(c *Context, err error) {
-	restarting := errors.Is(err, transient.ErrUnavailable) || errors.Is(err, kernel.ErrNotSubscribed)
+	restarting := errors.Is(err, transient.ErrUnavailable)
 	if IsInternal(h.opts.Errors.PublicOf(err)) && !restarting && !closing(c) {
 		h.failures.Do(func() { h.logFailure(c, err) })
 	}

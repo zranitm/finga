@@ -14,15 +14,17 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/application/item"
+	"finga/internal/application/pvp"
+	appsocial "finga/internal/application/social"
 	appworld "finga/internal/application/world"
 	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
 	"finga/internal/players"
 	"finga/internal/push"
 	"finga/internal/push/pushtest"
 	"finga/pkg/panics"
+	"finga/pkg/transient"
 )
 
 var (
@@ -36,7 +38,7 @@ const token = "tok"
 // node is both flows over one registry, as the composition root builds them.
 type node struct {
 	*players.Commands
-	pushes   *players.Streams
+	pushes   *players.Keeper
 	router   *push.Router // where pushes find the connections: the registry is its only writer
 	registry *players.Connections
 }
@@ -87,15 +89,14 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 			},
 			players.CommandsOptions{JoinTimeout: joinTimeout},
 		),
-		pushes: players.NewStreams(
-			players.StreamsDeps{
+		pushes: players.NewKeeper(
+			players.KeeperDeps{
 				Sessions: g,
 				Registry: sessions,
 				Logger:   log,
 				Panics:   panics.NewRecorder(log, nil),
-				Traces:   noop.NewTracerProvider(),
 			},
-			players.StreamsOptions{SessionCheckInterval: checkEvery},
+			players.KeeperOptions{SessionCheckInterval: checkEvery},
 		),
 	}
 }
@@ -111,8 +112,8 @@ func (flowPvp) Answer(context.Context, kernel.CharacterID, string, bool) error {
 
 func (flowPvp) Offline(kernel.CharacterID) {}
 
-func (flowPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches, error) {
-	return model.MissedMatches{}, nil
+func (flowPvp) Missed(context.Context, kernel.CharacterID) (pvp.Missed, error) {
+	return pvp.Missed{}, nil
 }
 
 func (flowPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error { return nil }
@@ -122,7 +123,7 @@ type idle struct{}
 
 func (idle) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
 
-func (idle) Inventory(context.Context, kernel.CharacterID) (any, error) {
+func (idle) Inventory(context.Context, kernel.CharacterID) (item.Inventory, error) {
 	return item.Inventory{}, nil
 }
 
@@ -136,7 +137,7 @@ func (idle) Kick(context.Context, kernel.CharacterID, kernel.CharacterID) error 
 
 func (idle) Promote(context.Context, kernel.CharacterID, kernel.CharacterID) error { return nil }
 
-func (idle) Online(context.Context, string, uint64, kernel.CharacterID, string) error {
+func (idle) Online(context.Context, appsocial.Presence) error {
 	return nil
 }
 
@@ -170,7 +171,7 @@ func TestHello(t *testing.T) {
 		join  error
 	}{
 		{"a token that is not valid", "nope", nil},
-		{"a character that is not the account's", token, &failure.ServiceError{Err: fmt.Errorf("%w: not found", kernel.ErrCharacterNotFound)}},
+		{"a character that is not the account's", token, fmt.Errorf("%w: not found", kernel.ErrCharacterNotFound)},
 	} {
 		t.Run(tt.name+" is rejected, and nobody is welcomed", func(t *testing.T) {
 			g := newServer(&flowWorld{joinErr: tt.join})
@@ -202,14 +203,14 @@ func TestHello(t *testing.T) {
 
 // The account module's answers as the guard's client gives them.
 var (
-	unauthenticated = &failure.ServiceError{Err: fmt.Errorf("%w: session ended", kernel.ErrUnauthenticated)}
-	unavailable     = &failure.ServiceError{Kind: failure.ErrUnavailable, Err: errors.New("connection refused")}
+	errUnauthenticated = fmt.Errorf("%w: session ended", kernel.ErrUnauthenticated)
+	errUnavailable     = fmt.Errorf("connection refused: %w", transient.ErrUnavailable)
 )
 
-// Only the account module saying unauthenticated rejects a Hello; anything else is a failure the client retries.
+// Only the account module saying errUnauthenticated rejects a Hello; anything else is a failure the client retries.
 func TestHelloAndTheAccountService(t *testing.T) {
 	t.Run("an account module that is down fails the Hello without rejecting it", func(t *testing.T) {
-		g := newServerWith(&flowWorld{}, &guard{validate: unavailable}, time.Hour)
+		g := newServerWith(&flowWorld{}, &guard{validate: errUnavailable}, time.Hour)
 		c := pushtest.New(false)
 		err := g.Hello(t.Context(), g.Open("c-1", c.Out), token, ayla)
 		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.Welcomed() != nil {
@@ -231,8 +232,8 @@ func TestHelloAndTheAccountService(t *testing.T) {
 		err      error
 		rejected bool
 	}{
-		{"a rotation the account module cannot make", unavailable, false},
-		{"a rotation of a session that ended", unauthenticated, true},
+		{"a rotation the account module cannot make", errUnavailable, false},
+		{"a rotation of a session that ended", errUnauthenticated, true},
 	} {
 		t.Run(tt.name+" welcomes nobody and takes the player off the map", func(t *testing.T) {
 			w := &flowWorld{}
@@ -284,7 +285,7 @@ func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 // The minute check ends a session only when the account module says it ended; an outage or a hung call ends nobody.
 func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		auth := &guard{check: unavailable}
+		auth := &guard{check: errUnavailable}
 		w := &flowWorld{}
 		g := newServerWith(w, auth, time.Minute)
 		go func() { _ = g.pushes.Run(t.Context()) }()
@@ -305,7 +306,7 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		time.Sleep(time.Minute + 10*time.Second)
 		synctest.Wait()
 		still("while its check hung")
-		auth.set(func(g *guard) { g.check, g.hang = unauthenticated, false })
+		auth.set(func(g *guard) { g.check, g.hang = errUnauthenticated, false })
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		r, ended := o.EndedAlready()
@@ -347,7 +348,7 @@ func (g *guard) Validate(_ context.Context, tok string) (accountmodel.Principal,
 		return accountmodel.Principal{}, g.validate
 	}
 	if tok != token {
-		return accountmodel.Principal{}, unauthenticated
+		return accountmodel.Principal{}, errUnauthenticated
 	}
 	return accountmodel.Principal{AccountID: acct, SessionID: sessionID}, nil
 }
@@ -396,17 +397,13 @@ func (w *flowWorld) dropped() int {
 	return w.drops
 }
 
-func (w *flowWorld) Join(
-	_ context.Context,
-	conn string,
-	_ kernel.AccountID,
-	c kernel.CharacterID,
-) (model.Joined, error) {
+func (w *flowWorld) Join(_ context.Context, _ kernel.AccountID, p appworld.Presence) (appworld.View, error) {
+	conn, c := p.Conn, p.Character
 	w.mu.Lock()
 	err, flood, router := w.joinErr, w.flood, w.router
 	w.mu.Unlock()
 	if err != nil {
-		return model.Joined{}, err
+		return appworld.View{}, err
 	}
 	for i := range flood {
 		router.World().Push(
@@ -414,11 +411,7 @@ func (w *flowWorld) Join(
 			appworld.Delivery{Conn: conn, Character: c, Starts: i == 0, Event: appworld.Damage{}},
 		)
 	}
-	return model.Joined{
-		Player: model.Player{ID: c, Name: "Ayla", Level: 1},
-		MapID:  "town",
-		View:   appworld.View{ID: c},
-	}, nil
+	return appworld.View{ID: c, Name: "Ayla", Level: 1, MapID: "town"}, nil
 }
 
 func (w *flowWorld) failJoins(err error) {
@@ -435,7 +428,7 @@ func (w *flowWorld) reconnect() {
 	router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1", Event: appworld.Detached{}})
 }
 
-func (w *flowWorld) Leave(context.Context, model.Presence) error {
+func (w *flowWorld) Leave(context.Context, appworld.Presence) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.leaves++
@@ -443,7 +436,7 @@ func (w *flowWorld) Leave(context.Context, model.Presence) error {
 }
 
 // Drop is a leave off a match, as the flowWorld takes it; drops counts it.
-func (w *flowWorld) Drop(ctx context.Context, p model.Presence) error {
+func (w *flowWorld) Drop(ctx context.Context, p appworld.Presence) error {
 	w.mu.Lock()
 	w.drops++
 	gate := w.dropGate
@@ -466,28 +459,6 @@ func runningOver(t *testing.T, w *flowWorld, items players.ConnectionsItems) nod
 	g := newServerOver(w, &guard{}, time.Hour, items)
 	go func() { _ = g.pushes.Run(t.Context()) }()
 	return g
-}
-
-// A Welcome that cannot be built, here from an inventory that is no inventory, ends the connection as welcome_failed rather than sending a screen with a part missing.
-func TestAWelcomeThatCannotBeBuiltEndsTheConnection(t *testing.T) {
-	g := newServerOver(&flowWorld{}, &guard{}, time.Hour, brokenInventory{})
-	o := pushtest.New(true)
-	if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
-		t.Fatal(err)
-	}
-	if got := o.Ended(t); got != model.EndWelcomeFailed {
-		t.Fatalf("ended as %s", got)
-	}
-	if o.Welcomed() != nil {
-		t.Fatal("a Welcome that could not be built was sent")
-	}
-}
-
-// brokenInventory is an item module whose inventory is none the Welcome can use.
-type brokenInventory struct{ idle }
-
-func (brokenInventory) Inventory(context.Context, kernel.CharacterID) (any, error) {
-	return "no inventory", nil
 }
 
 func TestSessionsTheServerEnds(t *testing.T) {
@@ -581,7 +552,7 @@ func (i *inventories) clears() int {
 	return len(i.cleared)
 }
 
-func (i *inventories) Inventory(context.Context, kernel.CharacterID) (any, error) {
+func (i *inventories) Inventory(context.Context, kernel.CharacterID) (item.Inventory, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	return i.inv, i.err

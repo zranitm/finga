@@ -9,8 +9,6 @@ import (
 	"finga/internal/model/kernel"
 )
 
-// Ports fail with a failure.ServiceError.
-
 // CommandsSessions checks a Hello's token and rotates it.
 type CommandsSessions interface {
 	Validate(ctx context.Context, token string) (accountmodel.Principal, error)

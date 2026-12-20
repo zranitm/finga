@@ -970,9 +970,9 @@ func TestADeferredMessageIsMadeByTheWriterInOrder(t *testing.T) {
 			t.Fatalf("read %s, %v; want %s", data, err, want)
 		}
 	}
-	quiet, stop := context.WithTimeout(ctx, 200*time.Millisecond)
+	quietCtx, stop := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer stop()
-	if _, _, err := c.Read(quiet); !errors.Is(err, context.DeadlineExceeded) {
+	if _, _, err := c.Read(quietCtx); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("read after the skipped message: %v; want the connection open and quiet", err)
 	}
 	if first.n.Load() != 1 || lost.n.Load() != 1 || last.n.Load() != 1 {

@@ -12,7 +12,7 @@ import (
 	"finga/pkg/panics"
 )
 
-func (g *Streams) checkSessionsEvery(ctx context.Context) {
+func (g *Keeper) checkSessionsEvery(ctx context.Context) {
 	ticker := time.NewTicker(g.opts.SessionCheckInterval)
 	defer ticker.Stop()
 	for {
@@ -32,7 +32,7 @@ const (
 )
 
 // checkSessions ends player sessions whose login session ended while the stream was broken; a failed check ends none.
-func (g *Streams) checkSessions(ctx context.Context) {
+func (g *Keeper) checkSessions(ctx context.Context) {
 	var round errgroup.Group
 	round.SetLimit(checksAtOnce)
 	for _, s := range g.sessions.LoggedIn() {

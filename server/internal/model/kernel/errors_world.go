@@ -6,7 +6,6 @@ var (
 	ErrNoMap        = NewRule("no map")
 	ErrWorldStopped = NewRule("world stopped").Retryable()
 	// the map is restarting or shutting down
-	ErrNotSubscribed = NewRule("not subscribed")
 	ErrCharacterDead = NewRule("you can't do that while dead")
 	ErrNpcOutOfReach = NewRule("move closer")
 	ErrNotAtAGate    = NewRule("you're not at a gate")

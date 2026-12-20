@@ -48,7 +48,7 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	streams, err := buildTransport(
+	keeper, err := buildTransport(
 		ctx,
 		p,
 		cfg,
@@ -73,6 +73,6 @@ func build(ctx context.Context, p *process.Process, cfg config.Config, data *gam
 		Social:  parties,
 		World:   maps,
 		Pvp:     matches,
-		Streams: streams,
+		Keeper:  keeper,
 	}, nil
 }

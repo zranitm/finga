@@ -10,7 +10,7 @@ import (
 const drainPoll = 10 * time.Millisecond
 
 // Drain refuses new connections, ends open ones with server_restart, and waits until ctx ends for them to close.
-func (g *Streams) Drain(ctx context.Context) {
+func (g *Keeper) Drain(ctx context.Context) {
 	for _, s := range g.sessions.Drain() {
 		s.End(model.EndServerRestart)
 	}

@@ -5,9 +5,9 @@ import (
 	"finga/internal/process"
 )
 
-// addPlayers adds the players' streams, which follow every module's deliveries to the connections, and their drain.
-func addPlayers(p *process.Process, s *players.Streams) {
+// addPlayers adds the players' keeper, which checks their sessions every interval, and their drain.
+func addPlayers(p *process.Process, s *players.Keeper) {
 	const module = "players"
-	p.Task(module, "delivery streams", s.Run, process.Restartable)
+	p.Task(module, "session check", s.Run, process.Restartable)
 	p.OnDrain(s.Drain)
 }

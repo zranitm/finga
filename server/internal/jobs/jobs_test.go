@@ -56,7 +56,7 @@ func TestEveryRestartableJobIsAddedUnderItsModule(t *testing.T) {
 		"item: outbox gauge",
 		"item: outbox published retention",
 		"item: outbox unpublished retention",
-		"players: delivery streams",
+		"players: session check",
 		"pvp: match results",
 		"pvp: matcher",
 		"pvp: party follow",

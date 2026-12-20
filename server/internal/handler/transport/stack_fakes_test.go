@@ -16,7 +16,6 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
-	adapter "finga/internal/adapter/players"
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/application/pvp"
@@ -99,13 +98,12 @@ func (p *pusher) send(d world.Delivery) bool {
 
 // fakeAccount is the account module: the tokens it knows, the sessions it ended, and its stream of session ends.
 type fakeAccount struct {
-	adapter.OwnModule              // the REST routes' calls, which no connection makes
-	out               account.Push // the session ends reach the server through the router
-	mu                sync.Mutex
-	tokens            map[string]account.Principal
-	rotations         int
-	expired           map[kernel.SessionID]bool
-	rotateErr         error // every Rotate fails with it
+	out       account.Push // the session ends reach the server through the router
+	mu        sync.Mutex
+	tokens    map[string]account.Principal
+	rotations int
+	expired   map[kernel.SessionID]bool
+	rotateErr error // every Rotate fails with it
 }
 
 func newFakeAccount() *fakeAccount {

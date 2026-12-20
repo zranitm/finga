@@ -9,11 +9,13 @@ import (
 
 	"github.com/cenkalti/backoff/v5"
 
+	"finga/internal/application/social"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
 	"finga/internal/push"
 	"finga/pkg/retry"
+	"finga/pkg/transient"
 )
 
 const (
@@ -31,7 +33,7 @@ const (
 
 // Join is a Hello's join in progress: the session holds the character and its deliveries wait until Finish or Release.
 type Join struct {
-	Joined model.Joined
+	Joined world.View
 
 	r        *Connections
 	s        *Connection
@@ -87,7 +89,7 @@ func (r *Connections) Join(
 }
 
 // Finish makes s the active session, sends welcome ahead of the held deliveries, and returns the sessions s replaced.
-func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*Connection) {
+func (j *Join) Finish(player model.Player, welcome push.WelcomeParts) (replaced []*Connection) {
 	r, s := j.r, j.s
 	j.done = true
 	defer j.unlock()
@@ -234,12 +236,12 @@ func (r *Connections) join(
 	conn string,
 	account kernel.AccountID,
 	character kernel.CharacterID,
-) (model.Joined, error) {
+) (world.View, error) {
 	var last error
 	joined, err := backoff.Retry(
 		ctx,
-		func() (model.Joined, error) {
-			joined, err := r.deps.World.Join(ctx, conn, account, character)
+		func() (world.View, error) {
+			joined, err := r.deps.World.Join(ctx, account, world.Presence{Character: character, Conn: conn})
 			last = err
 			if err != nil && !waitable(err) {
 				return joined, backoff.Permanent(err)
@@ -259,7 +261,7 @@ func (r *Connections) join(
 }
 
 func waitable(err error) bool {
-	return errors.Is(err, failure.ErrNotSubscribed) || errors.Is(err, failure.ErrUnavailable)
+	return errors.Is(err, transient.ErrUnavailable)
 }
 
 // leaveAs takes the closed session's player off their map as its end was: a logout leaves, and anything else is a drop, which a match holds a while.
@@ -268,7 +270,7 @@ func (r *Connections) leaveAs(ctx context.Context, s *Connection) {
 }
 
 // leave takes the presence off its map, or for a dropped connection lets the world hold its place, retrying while the world is busy, for up to leaveTimeout even past ctx's end; failures are logged.
-func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
+func (r *Connections) leave(ctx context.Context, p world.Presence, drop bool) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), leaveTimeout)
 	defer cancel()
 	_, err := backoff.Retry(
@@ -280,7 +282,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 			} else {
 				err = r.deps.World.Leave(ctx, p)
 			}
-			if err != nil && !errors.Is(err, failure.ErrUnavailable) {
+			if err != nil && !errors.Is(err, transient.ErrUnavailable) {
 				return struct{}{}, backoff.Permanent(err)
 			}
 			return struct{}{}, err
@@ -297,7 +299,7 @@ func (r *Connections) leave(ctx context.Context, p model.Presence, drop bool) {
 			"character_id",
 			p.Character,
 			"conn",
-			p.Connection,
+			p.Conn,
 			"err",
 			err,
 		)
@@ -359,7 +361,10 @@ func (r *Connections) online(ctx context.Context, s *Connection) error {
 	if closed || !current {
 		return nil // its close's Offline has the last word, or a newer login took the character
 	}
-	return r.deps.Social.Online(ctx, s.connID, s.joinSeq.Load(), s.Character(), s.Player().Name)
+	return r.deps.Social.Online(
+		ctx,
+		social.Presence{ID: s.Character(), Name: s.Player().Name, Connection: s.connID, JoinSeq: s.joinSeq.Load()},
+	)
 }
 
 // offline tells the social module the player's connection closed, after any registration of it still on its way.
@@ -373,14 +378,7 @@ func (r *Connections) offline(ctx context.Context, s *Connection) {
 	}
 }
 
-// release sends the join's Welcome and the deliveries held behind it; a Welcome that cannot be built ends the connection.
-func (r *Connections) release(s *Connection, mapID string, w model.Welcome) {
-	msg, err := push.Welcome(w)
-	if err != nil {
-		r.deps.Logger.Error("a Welcome could not be built", "conn", s.connID, "err", err)
-		s.outbox.Abort()
-		s.finish(model.EndWelcomeFailed)
-		return
-	}
-	s.outbox.Release(mapID, msg, w.Written)
+// release sends the join's Welcome and the deliveries held behind it.
+func (r *Connections) release(s *Connection, mapID string, w push.WelcomeParts) {
+	s.outbox.Release(mapID, push.Welcome(w), w.Written)
 }

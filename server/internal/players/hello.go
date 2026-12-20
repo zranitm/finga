@@ -15,7 +15,7 @@ func (g *Commands) Open(connID string, o *push.Outbox) *Connection {
 	return g.sessions.Open(connID, o)
 }
 
-// Hello joins the connection's character and sends Welcome; failure.ErrHelloRejected means a bad token or character.
+// Hello joins the connection's character and sends Welcome; kernel.ErrHelloRejected means a bad token or character.
 func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
 	ctx, cancel := context.WithTimeout(ctx, g.opts.JoinTimeout)
 	defer cancel()

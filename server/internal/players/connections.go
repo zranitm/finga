@@ -11,6 +11,9 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/sync/semaphore"
 
+	"finga/internal/application/pvp"
+	"finga/internal/application/social"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/push"
@@ -18,26 +21,19 @@ import (
 	"finga/pkg/panics"
 )
 
-// Ports fail with a failure.ServiceError.
-
 // ConnectionsWorld is the world module as joins use it.
 type ConnectionsWorld interface {
-	// Join fails with failure.ErrUnavailable or failure.ErrNotSubscribed while the world cannot take it yet.
-	Join(
-		ctx context.Context,
-		conn string,
-		account kernel.AccountID,
-		character kernel.CharacterID,
-	) (model.Joined, error)
+	// Join fails with transient.ErrUnavailable while the world cannot take it yet.
+	Join(ctx context.Context, account kernel.AccountID, p world.Presence) (world.View, error)
 	// Leave removes the player, if it joined through the presence's connection.
-	Leave(ctx context.Context, p model.Presence) error
+	Leave(ctx context.Context, p world.Presence) error
 	// Drop is the presence's connection lost, not logged out: a match holds the player's place a while; elsewhere it's a Leave.
-	Drop(ctx context.Context, p model.Presence) error
+	Drop(ctx context.Context, p world.Presence) error
 }
 
 // ConnectionsSocial is the social module as joins use it: who is online, and through which connection.
 type ConnectionsSocial interface {
-	Online(ctx context.Context, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
+	Online(ctx context.Context, p social.Presence) error
 	// Offline is ignored when the character is online through another connection than conn.
 	Offline(ctx context.Context, character kernel.CharacterID, conn string) error
 }
@@ -46,7 +42,7 @@ type ConnectionsSocial interface {
 type ConnectionsPvp interface {
 	Offline(character kernel.CharacterID)
 	// Missed is the matches that ended while the player was away and they haven't been told of.
-	Missed(ctx context.Context, character kernel.CharacterID) (model.MissedMatches, error)
+	Missed(ctx context.Context, character kernel.CharacterID) (pvp.Missed, error)
 	// Told marks the player told of matches, their outcomes handed to them.
 	Told(ctx context.Context, character kernel.CharacterID, matches []kernel.MatchID) error
 }

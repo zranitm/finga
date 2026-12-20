@@ -147,7 +147,7 @@ func (f *flakyItems) build(
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	streams, err := buildTransport(
+	keeper, err := buildTransport(
 		ctx,
 		p,
 		cfg,
@@ -171,7 +171,7 @@ func (f *flakyItems) build(
 		Social:  parties,
 		World:   game,
 		Pvp:     matches,
-		Streams: streams,
+		Keeper:  keeper,
 	}, nil
 }
 

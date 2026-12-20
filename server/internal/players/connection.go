@@ -6,6 +6,8 @@ import (
 
 	"golang.org/x/sync/semaphore"
 
+	"finga/internal/application/item"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/push"
@@ -96,14 +98,14 @@ func (s *Connection) Detached() { s.registry.Rejoin(s) }
 var _ push.Endpoint = (*Connection)(nil)
 
 // Presence is the player and its connection; every world command carries it.
-func (s *Connection) Presence() model.Presence {
-	return model.Presence{Character: s.Character(), Connection: s.connID}
+func (s *Connection) Presence() world.Presence {
+	return world.Presence{Character: s.Character(), Conn: s.connID}
 }
 
 // Actor is who acts on items.
-func (s *Connection) Actor() model.Actor {
+func (s *Connection) Actor() item.Actor {
 	who := s.who()
-	return model.Actor{Account: who.account, Character: who.character.ID}
+	return item.Actor{Account: who.account, Character: who.character.ID}
 }
 
 func (s *Connection) mapID() string { return s.outbox.MapID() }
