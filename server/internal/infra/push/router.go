@@ -225,5 +225,5 @@ func (p WorldPort) Push(to kernel.Address, d world.Delivery) bool {
 	return true
 }
 
-// World is the world module's Push port over the router.
-func (r *Router) World() WorldPort { return WorldPort{r: r, cache: message.NewCache()} }
+// World is the world module's Push port over the router, sharing what a map event's deliveries have in common through cache: the one that builds the module owns it, so every connection a map's event reaches draws on the same.
+func (r *Router) World(cache *message.Cache) WorldPort { return WorldPort{r: r, cache: cache} }

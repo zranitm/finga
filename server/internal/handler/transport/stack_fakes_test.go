@@ -12,6 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"finga/internal/infra/push/message"
+
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
@@ -79,7 +81,7 @@ func (p *pusher) use(r *push.Router) {
 // send pushes d and reports whether the server held every connection it was for.
 func (p *pusher) send(d world.Delivery) bool {
 	p.mu.Lock()
-	port := p.router.World()
+	port := p.router.World(message.NewCache())
 	p.mu.Unlock()
 	fr, ok := d.Event.(world.Frame)
 	if !ok {
