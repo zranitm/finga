@@ -17,7 +17,7 @@
   - filters: level, stars, class, price, and a least value of any rolled stat;
   - sort by price, price for each one in a stack, or newest.
 - **Buy a listing.** A listing is bought whole: the buyer pays, the seller gets the price less a 5% fee, and the buyer gets the item.
-- **See my sales.** A notice tells the seller if they're online, and a Sold list shows every sale.
+- **See my sales.** A notice tells the seller if they're online, and the My listings tab shows the sold rows, up to 50.
 - **Cancel a listing.** The item returns to the inventory.
 - **Collect.** An item from an expired listing, or from a cancel with no room, is collected at any broker.
 

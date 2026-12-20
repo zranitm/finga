@@ -10,7 +10,7 @@
 ## Use cases
 
 - **Be blocked by mobs.** Walking into a mob from the side stops the player at its edge, like a wall. On the player's screen, a mob blocks them where they see it. They aren't pulled back.
-- **Jump past a mob.** A jump gets a player past a mob when their feet are above its top as they reach it: they pass over it, or come down inside it and walk out the far side. A running jump rises about 1.9 metres and lands after about 0.65 seconds.
+- **Jump past a mob.** A jump gets a player past a mob when their feet are above its top as they reach it: they pass over it, or come down inside it and walk out the far side. A running jump rises about 2.0 metres and lands after about 0.65 seconds.
 - **Reach everything on a map.** Every portal, NPC, and spawn on a map can be reached by walking and jumping.
 - **Touch a mob safely.** Touching a mob does no harm. Mobs hurt players only with their attacks.
 - **Be chased.** A mob that sees a player within about 9 metres in any direction, with their feet from 1 metre below its own to 3 metres above, walks over and attacks when they're in reach. A ranged mob stops at its range, where no pillar or rise stands between them; otherwise it walks round.

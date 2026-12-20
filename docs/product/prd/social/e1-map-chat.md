@@ -10,11 +10,10 @@
 ## Use cases
 
 - **Read a message.** Messages appear in the chat box's General tab.
-- **See who is talking.** A message also shows as a bubble above the speaker.
 
 ## Edge cases
 
-- **Sending too fast.** A player who sends messages too fast is muted for a short time.
+- **Sending too fast.** A line over the limit, 1 a second with a burst of 3, is refused and shown as a toast. A line is at most 120 characters.
 
 ## Rules
 

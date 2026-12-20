@@ -11,7 +11,8 @@
 
 - **See my characters.** The character list shows each character's name, level, and class.
 - **Pick one** before entering the world.
+- **Log out** or **log out everywhere** from the list.
 
 ## Edge cases
 
-- **Creating a character beyond the slot limit is not possible.**
+- **Creating a character beyond the slot limit is not possible.** An account has 3 character slots.

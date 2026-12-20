@@ -9,7 +9,7 @@
 
 ## Use cases
 
-- **Explore three regions,** each about 1 km across: a green region for levels 1–12, a desert for 12–22, and snow mountains for 22–30 with the endgame keep (World).
+- **Explore three regions,** each about 1 km across: a green region for levels 1–12, a desert for 12–22, and snow mountains for 22–30, in areas of 22–24, 25–27 and 28–30, with the endgame Fallen Keep at 31–33 (World).
 - **Cross a region seamlessly.** A region is one place. Walking, sprinting (B11) and fighting cross it with no loading screen.
 - **See area names.** Each region is divided into about five named areas, each with its mob levels and its field boss. Walking into an area shows its name and, outside towns, its level range, as entering a map does today.
 - **Use the towns.** A region has a main town and smaller ones along its roads.
@@ -38,7 +38,7 @@
 - **Field bosses come back** 5 minutes after they're beaten.
 - **Region edges:** mountains and cliffs ring each region.
 - **A full region opens another channel.** A spare one with no one in it closes.
-- **Dying** brings the player back at the nearest waypoint or town in the region, with the usual death penalty (C3).
+- **Dying** brings the player back beside the nearest waypoint in the region, with the usual death penalty (C3).
 - **Fairness:** the server decides every move, hit, count and channel, as today.
 
 ## How it is built

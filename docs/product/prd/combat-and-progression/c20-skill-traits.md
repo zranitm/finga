@@ -26,7 +26,7 @@
   | Warrior | Iron Body | Steadfast: the Warrior alone, 30 s | Iron Wall: the party within 6 m too, 15 s |
   | Warrior | Charge | Bull Rush: stuns the first mob it meets | Trample: knocks down up to 3 where it ends |
   | Warrior | Ground Slam | Shockwave: all round the Warrior | Fissure: along a 7 m line ahead |
-  | Warrior | War Cry | Rally: the party within 8 m, 30 s | Fury: the Warrior alone, twice the attack, 20 s |
+  | Warrior | War Cry | Rally: the party within 8 m, 40 s | Fury: the Warrior alone, twice the attack, 20 s |
   | Warrior | Taunt | Roar: every mob within 6 m | Call Out: the mobs in a 12 m line ahead, for 9.5 s |
   | Thief | Double Stab | Twin Stab: bleeds, ready again in 3.4 s | Puncture: breaks armour for 5 s instead; cooldown 5 s |
   | Thief | Haste | Fleet: faster feet, a little evasion | Blur: no faster feet, three times the evasion |
@@ -39,7 +39,7 @@
   | Bowman | Disengage | Kick Off: ready again in 12 s | Net: also pins the mob it knocks back for 2 s; cooldown 16 s |
   | Bowman | Pinning Shot | Pin: pins its mob in place | Barbed Shot: bleeds for 5 s instead |
   | Bowman | Arrow Rain | Downpour: ready again in 12 s | Thorn Rain: each wave slows for 2 s; cooldown 15 s |
-  | Bowman | Eagle Eye | Lone Hunter: the Bowman alone, 30 s | Spotter: the party within 8 m too, 25 s |
+  | Bowman | Eagle Eye | Lone Hunter: the Bowman alone, 40 s | Spotter: the party within 8 m too, 25 s |
   | Magician | Fire Arrow | Flame: burns | Ice Arrow: slows for 4 s instead; cooldown 6 s |
   | Magician | Heal | Mend: the caster and up to two others | Greater Heal: one, 70% more; cooldown 6 s |
   | Magician | Blink | Stride: the way the Magician walks | Recede: straight away from the locked mob, a longer dodge |

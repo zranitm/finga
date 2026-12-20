@@ -9,10 +9,10 @@
 
 ## Use cases
 
-- **Manage the party.** Create a party, invite, accept or decline, leave, kick, and hand over leadership.
-- **See the members.** Each member's level, HP, and current map.
+- **Manage the party.** Create a party, invite, accept or decline (an invite lasts 30 seconds; the invited must be on the inviter's map), leave, kick, and hand over leadership.
+- **See the members.** Each member's level, class, HP, and current map, and an offline mark.
 - **Party chat.**
-- **Share EXP.** Members on the same map share EXP from kills.
+- **Share EXP.** Members on the same map share EXP from kills, split equally with 10% extra for each sharer past the first.
 - **Share pouches.** Living members on the same map take turns getting the pouches kills drop, one pouch each (round-robin). Every member on the map sees who took what in the combat channel (E5).
 - **Stay together.** The party stays together across maps and channels.
 

@@ -11,9 +11,8 @@
 
 - **Field bosses** (C10):
   - Each boss drops one or two pieces themed to it, rarely, on each player's own roll.
-  - The undead bosses drop skeleton outfits.
   - These pieces drop as items (D8), so they can be traded once trading exists.
-- **PvP ranks** (I4): the first time a character reaches Silver, Gold, Platinum, Diamond or Master, in 1v1 or 3v3, the account gets that rank's piece.
+- **PvP ranks** (I4): the first time a character reaches Silver, Gold, Platinum, Diamond or Master, in 1v1 or 3v3, the account gets a piece for each rank reached that it lacks, once placement is done (none for Bronze).
 - **Quests** (H2): some quests give a piece on hand-in, listed with their other rewards.
 - **Feats:**
   - A first-time deed gives a piece, once per account.
@@ -23,12 +22,12 @@
   - Diamond and Master give wings.
   - The hardest bosses, of levels 22 to 30, drop wings very rarely.
   - Late feats, such as reaching level 30, give wings.
-- **The first catalogue,** about 50 pieces:
-  - about 19 outfits: the five adventurers' outfits in three colourways each, and four skeleton outfits;
-  - about 10 headwear;
-  - 4 face pieces made for the game;
-  - about 12 weapon looks;
-  - about 6 wings made for the game, such as feathered, dark, bat, butterfly, dragon and crystal.
+- **The first catalogue,** 29 pieces:
+  - 7 outfits;
+  - 8 headwear;
+  - 8 weapon looks;
+  - 6 wings: feathered, butterfly, bat, raven, dragon and crystal.
+  - The pieces for ranks and feats are stand-ins for now.
   - Its colourways, and which source gives which piece, are designed with the user from previews first.
 
 ## Edge cases

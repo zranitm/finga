@@ -27,10 +27,10 @@
   | Master | 2,000 |
 
 - **Place.** For the first five matches of a mode, the rank shows as "Placing (3 of 5)". After them the rank shows.
-- **Play from the Arena window (V).** The Play tab has a card for each mode with the player's rating, rank, wins and losses, and the queue button.
-- **Read the leaderboard.** The Leaderboard tab lists the top 100 of 1v1 or 3v3 by rating, with name, class, rank, rating and wins and losses, and the player's own place under it.
+- **Play from the Arena window (V).** The Play tab has a card for each mode with the player's rating, rank, wins, losses and draws (W · L · D), whether the mode is Rated or Unrated, and the queue button.
+- **Read the leaderboard.** The Leaderboard tab lists the top 100 of 1v1 or 3v3 by rating, with name, class, rank, rating and wins and losses, and the player's own place under it. The list is cached for 30 seconds.
 - **See the change.** After a match the result screen shows the rating before and after, and a new rank when it changes.
-- **Earn rank outfits** (D9). The first time a character reaches Silver or a higher rank, in either mode, the account gets that rank's outfit piece. It's a look only.
+- **Earn rank outfits** (D9). The first time a character reaches Silver or a higher rank, in either mode, once its placement matches are done, the account gets one piece for every rank reached that it lacks. There are pieces for Silver, Gold and Platinum (stand-ins) and the Diamond and Master wings; none for Bronze. They're a look only.
 
 ## Edge cases
 
@@ -38,6 +38,8 @@
 - **Early matches move the rating quickly,** while the game is still learning the player, and it settles as they play.
 - **Bots count:** a match against bots moves the rating as one against players of the bots' strength. The bots met get stronger as the rating rises.
 - **Only players past placement are listed** on the leaderboard.
+- **A leaver is rated as a loss.** If the rating store keeps failing for a minute, the match goes unrated.
+- **15v15 winners who didn't leave** also earn the win-count outfit pieces (D9).
 - **Nothing else changes:** a rating gives no items, EXP, currency or stats.
 
 ## Not in this feature

@@ -19,16 +19,16 @@
 - **Rest in the base.** Standing in it gives back 10% of HP a second.
 - **Read the match bar,** at the top centre: both sides' scores, the three points in their holders' colours, each with a ring that fills as it turns, and the time left.
 - **See frames.** The player's party shows as party frames, as in the world. The lock's target window shows the locked enemy.
-- **See the result.** The result screen shows Victory, Defeat or Draw, both scores, and the player's own downs and points taken. The player is taken back after 10 seconds, or at once with Return.
+- **See the result.** The result screen shows Victory, Defeat or Draw and both scores. The server takes the player back 10 seconds after the result; the Close button only closes the card. A player who leaves gets no card, only a chat line.
 
 ## Edge cases
 
 - **A point the other side holds** must first be turned back to no one's, then to yours, so taking it from them takes twice as long.
-- **While both sides stand in a point,** it doesn't move.
+- **While both sides stand in a point, or nobody does,** it doesn't move, and its progress doesn't decay. Only a side alone in a point takes it.
 - **An even score** after 12 minutes is a draw.
 - **The other side can't enter a base.**
 - **There are no enemy frames.**
-- **A player who leaves** is replaced by a bot. A lost connection holds their place for 20 seconds first (I1).
+- **A player who leaves** is replaced by a bot only if another player remains on that side; the last player of a side who leaves makes it concede at once, even against bots. A lost connection holds their place for 20 seconds first (I1).
 - **No rating:** 15v15 gives no rating, only the result. Guild war will rate guilds later.
 
 ## Not in this feature

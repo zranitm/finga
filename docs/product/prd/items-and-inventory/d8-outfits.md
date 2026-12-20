@@ -5,26 +5,25 @@
 - **Priority:** P1
 - **Status:** Agreed
 
-**Story:** As a player, I dress my character in outfits I've collected, as in Blade & Soul: a costume, headwear, a face piece, a weapon look and wings, whatever gear I wear for stats. Other players see it.
+**Story:** As a player, I dress my character in outfits I've collected, as in Blade & Soul: a costume, headwear, a weapon look and wings, whatever gear I wear for stats. Other players see it.
 
 ## Use cases
 
 - **Look like my class, or like my picks.** What a character wears for stats (D3) doesn't change how it looks. It looks like its class, or wears the pieces the player picks.
-- **Dress in five slots:**
+- **Dress in four slots:**
   - **Outfit:** the whole body, its cape included.
   - **Headwear:** a hat, helmet or hood. It can be hidden.
-  - **Face:** a mask, glasses, an eye patch or goggles.
   - **Weapon look:** how the class's weapon looks. A weapon look fits the classes whose weapon is its kind: one-handed (Beginner, Warrior), knife (Thief), crossbow (Bowman) or staff (Magician).
   - **Wings:** on the back.
 - **Keep the class look.** Any slot can stay on the class's own look.
-- **Mix freely.** Any class can wear any outfit, headwear, face piece and wings.
+- **Mix freely.** Any class can wear any outfit, headwear and wings.
 - **Watch wings move by themselves:**
   - a slow flutter standing, faster when walking and faster still sprinting;
   - spread wide in a jump;
   - folded during an attack or skill, so they never hide the action.
   - Prestige wings glow softly.
 - **Open the wardrobe** (O):
-  - It lists every piece in the game, slot by slot. Collected pieces are lit. The rest are greyed, with how to get them.
+  - It lists every piece in the game, slot by slot, except the Weapon tab, which lists only the weapon looks of the character's own weapon kind. Collected pieces are lit. The rest are greyed, with how to get them.
   - Picking a piece tries it on the character shown in the window, collected or not. Dragging turns the character.
   - Wear puts on the collected picks. Reset goes back to what's worn.
   - A count shows how many of all the pieces are collected.

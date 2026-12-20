@@ -9,7 +9,7 @@
 
 ## Use cases
 
-- **Find a pouch.** A defeated mob drops a pouch about 1 time in 6, and an elite about 1 time in 3. A pouch holds what that kill rolled from its drop list, and currency once F1 exists.
+- **Find a pouch.** A defeated mob drops a pouch about 1 time in 6, and an elite about 1 time in 3. A pouch holds what that kill rolled from its drop list. Gold never goes in a pouch: it goes to the wallet at once (F1).
 - **Quest items.** An item one of the owner's active quests still needs is rolled at its own chance even when no pouch falls, and comes in a pouch.
 - **A field boss's treasure box.** Each player who earned a share of its rewards (C10) gets their own box where it fell, holding their own roll.
 - **Open the loot list.** Within about 2 metres of a pouch or box, its key (T, rebindable in B6) shows over it. Pressing T opens one list of everything in the player's pouches and boxes within reach.
@@ -25,6 +25,7 @@
 - **Taking works in combat, but not while dead.**
 - **A full tab.** An item whose tab is full stays in the pouch, with the reason shown.
 - **Lasting.** A pouch is gone 60 seconds after it falls, and a boss's box after 2 minutes, with whatever is left in it. The combat channel says what was left behind.
+- **Pouch limit.** A player holds at most 30 pouches and boxes on a map.
 - **Nothing follows the player.** A pouch waits where it fell.
 
 ## Not in this feature

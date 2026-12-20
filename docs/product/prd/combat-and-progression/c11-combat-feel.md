@@ -34,7 +34,6 @@ The clearer animations come first, on their own, so they can be played before an
 ## Not in this feature
 
 - New animations made for the game: the 3D models' own animations carry the beats.
-- A camera zoom: the camera stays fixed (B7).
 - A cue or a timing bar that shows when a cancel opens.
 - New skill powers: the slower skills are tuned with cooldowns alone.
 

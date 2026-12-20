@@ -10,7 +10,7 @@
 ## Use cases
 
 - **Keep what I know.** The stat system and progression; the combat style: actions, cancels, energy, 1 s skills that leave movement free, hit-stop, and damage numbers; the skill system; and items, quests, party, chat, and the HUD and windows all stay.
-- **Follow the character.** The camera looks down on the character from above and behind at about 50°, as in Lost Ark or Diablo, and follows them in the middle of the screen.
+- **Follow the character.** The camera looks down on the character from above and behind, as in Lost Ark or Diablo, at 50° when closest and easing to 35° zoomed out (B12), and follows them in the middle of the screen.
 - **Control from the keyboard.**
   - It stays keyboard only, on the keys of B6.
   - The four direction keys walk up, down, left, and right on screen. Two together walk diagonally at the same speed.
@@ -71,7 +71,7 @@
 
 ## Not in this feature
 
-- Turning the camera, zooming, or aiming with the mouse.
+- Turning the camera or aiming with the mouse.
 - A dash or a dodge. Whether 3D needs one is judged after the slice.
 - Climbing, swimming, or gliding.
 - Sounds.

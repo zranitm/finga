@@ -11,7 +11,7 @@
 
 - **Find an NPC.** NPCs stand at set places in towns and hunting maps, the same for everyone.
 - **Talk.** Standing within reach, about 1.9 metres, and pressing Talk (Z by default, and rebindable) opens the NPC's dialog with what it offers.
-- **See what an NPC has for me.** A marker above an NPC shows when it has something for this player: a quest to give, a quest to hand in, or a promotion ready (proposal).
+- **See what an NPC has for me.** A marker above an NPC shows when it has something for this player: a quest to give, a quest to hand in, or a promotion ready (proposal). A quest to give shows "!", one to hand in "?", and one in progress "…".
 
 ## Edge cases
 
