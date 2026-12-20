@@ -680,6 +680,7 @@ func TestARecipientsBytesAreTheSameSharedOrNot(t *testing.T) {
 	to := []world.Recipient{
 		{Character: id(1), Connection: "c-1", Parts: []int{0, 1}, AckSeq: 3, Energy: &energy},
 		{Character: id(2), Connection: "c-2", Parts: []int{0, 1}, AckSeq: 4},
+		{Character: id(5), Connection: "c-5", Parts: []int{0, 2}, AckSeq: 7},
 		{Character: id(3), Connection: "c-3", Parts: []int{1, 2, 0}, AckSeq: 5},
 		{Character: id(4), Connection: "c-4", Parts: []int{2}, AckSeq: 6, Unseen: &world.Unseen{Mobs: []uint64{8}}},
 	}
