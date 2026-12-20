@@ -58,13 +58,18 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, in ShopBuyRequest) (R
 	}
 	cost := tmpl.Price * int64(in.Quantity)
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeShopBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeShopBuy,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
 				res, err := m.add(
 					ctx,
-					uow,
+					tx,
 					actor.Character,
 					tmpl,
 					in.Quantity,
@@ -76,7 +81,7 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, in ShopBuyRequest) (R
 				}
 				paid, err := m.debit(
 					ctx,
-					uow,
+					tx,
 					actor.Character,
 					GoldRequest{Amount: cost, Cause: model.GoldShop, CauseID: keyID(in.Key)},
 				)
@@ -84,8 +89,9 @@ func (m *Module) ShopBuy(ctx context.Context, actor Actor, in ShopBuyRequest) (R
 					return Changes{}, err
 				}
 				res.Wallet = paid.Wallet
-				return revised(ctx, uow, actor.Character, res, nil)
-			})
+				return revised(ctx, tx, actor.Character, res, nil)
+			},
+		)
 		return err
 	})
 	return res, err
@@ -105,13 +111,19 @@ func (m *Module) ShopSell(ctx context.Context, actor Actor, in ShopSellRequest) 
 		return Changes{}, kernel.ErrBadBatchSize
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeShopSell, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.shopSell(ctx, uow, actor.Character, in)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeShopSell,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.shopSell(ctx, tx, actor.Character, in)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	return res, err
@@ -119,13 +131,13 @@ func (m *Module) ShopSell(ctx context.Context, actor Actor, in ShopSellRequest) 
 
 func (m *Module) shopSell(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	in ShopSellRequest,
 ) (Changes, error) {
 	if _, err := m.lockInventory(
 		ctx,
-		uow,
+		tx,
 		owner,
 	); err != nil { // the inventory's lock first, then the sales', then the wallet's, as a buy-back takes them
 		return Changes{}, err
@@ -135,7 +147,7 @@ func (m *Module) shopSell(
 	var res Changes
 	var total int64
 	for _, id := range in.ItemIDs {
-		it, err := uow.Items().LockOwned(ctx, id, owner) // a worn item is model.ErrItemWorn
+		it, err := tx.LockOwnedItem(ctx, id, owner) // a worn item is model.ErrItemWorn
 		if err != nil {
 			return Changes{}, err
 		}
@@ -145,24 +157,44 @@ func (m *Module) shopSell(
 		}
 		price := econ.SellPrice(tmpl) * int64(it.Quantity)
 		cause := model.Cause{Type: model.CauseShop, ID: key}
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, QuantityDelta: -it.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := tx.AppendEvent(
+			ctx,
+			model.Event{
+				ItemID:        it.ID,
+				Kind:          model.EventSold,
+				QuantityDelta: -it.Quantity,
+				FromOwner:     &owner,
+				Cause:         cause,
+				OccurredAt:    now,
+			},
+		); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Sales().
-			Record(ctx, model.ShopSale{ID: uuidv7.New(), Key: key, Owner: owner, Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Price: price, SoldAt: now}); err != nil {
+		if err := tx.RecordSale(
+			ctx,
+			model.ShopSale{
+				ID:       uuidv7.New(),
+				Key:      key,
+				Owner:    owner,
+				Item:     it.ID,
+				Template: it.TemplateID,
+				Quantity: it.Quantity,
+				Price:    price,
+				SoldAt:   now,
+			},
+		); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Items().Destroy(ctx, it.ID); err != nil {
+		if err := tx.DestroyItem(ctx, it.ID); err != nil {
 			return Changes{}, err
 		}
 		res.Changed = append(res.Changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
 		total += price
 	}
-	if err := uow.Sales().Trim(ctx, owner, econ.Buyback); err != nil {
+	if err := tx.TrimSales(ctx, owner, econ.Buyback); err != nil {
 		return Changes{}, err
 	}
-	paid, err := m.credit(ctx, uow, owner, GoldRequest{Amount: total, Cause: model.GoldShop, CauseID: key})
+	paid, err := m.credit(ctx, tx, owner, GoldRequest{Amount: total, Cause: model.GoldShop, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}
@@ -176,13 +208,19 @@ func (m *Module) BuyBack(ctx context.Context, actor Actor, in BuyBackRequest) (R
 		return Result{}, err
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeBuyBack, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.buyBack(ctx, uow, actor.Character, in.Sale)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeBuyBack,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.buyBack(ctx, tx, actor.Character, in.Sale)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	return res, err
@@ -190,14 +228,14 @@ func (m *Module) BuyBack(ctx context.Context, actor Actor, in BuyBackRequest) (R
 
 func (m *Module) buyBack(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	sale uuid.UUID,
 ) (Changes, error) {
-	if _, err := m.lockInventory(ctx, uow, owner); err != nil {
+	if _, err := m.lockInventory(ctx, tx, owner); err != nil {
 		return Changes{}, err
 	}
-	sold, err := uow.Sales().LockOpen(ctx, sale, owner)
+	sold, err := tx.LockOpenSale(ctx, sale, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -208,19 +246,19 @@ func (m *Module) buyBack(
 	cause := model.Cause{Type: model.CauseShop, ID: sold.ID}
 	var res Changes
 	if tmpl.MaxStack > 1 {
-		res, err = m.add(ctx, uow, owner, tmpl, sold.Quantity, nil, cause)
+		res, err = m.add(ctx, tx, owner, tmpl, sold.Quantity, nil, cause)
 	} else {
-		res, err = m.restore(ctx, uow, owner, tmpl, sold, cause)
+		res, err = m.restore(ctx, tx, owner, tmpl, sold, cause)
 	}
 	if err != nil {
 		return Changes{}, err
 	}
-	paid, err := m.debit(ctx, uow, owner, GoldRequest{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
+	paid, err := m.debit(ctx, tx, owner, GoldRequest{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
 	if err != nil {
 		return Changes{}, err
 	}
 	res.Wallet = paid.Wallet
-	if err := uow.Sales().Close(ctx, sold.ID, model.SaleBoughtBack); err != nil {
+	if err := tx.CloseSale(ctx, sold.ID, model.SaleBoughtBack); err != nil {
 		return Changes{}, err
 	}
 	return res, nil
@@ -229,13 +267,13 @@ func (m *Module) buyBack(
 // restore gives back the very item that was sold, a piece of equipment that is not stacked: its roll and its level are the row's own, destroyed not deleted, so it is what it was.
 func (m *Module) restore(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	tmpl gamedata.Item,
 	sold model.ShopSale,
 	cause model.Cause,
 ) (Changes, error) {
-	inv, err := m.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, tx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -243,10 +281,10 @@ func (m *Module) restore(
 	if !ok {
 		return Changes{}, model.TabFull(tmpl.Tab)
 	}
-	if err := uow.Items().Restore(ctx, sold.Item, tmpl.Tab, slot, sold.Quantity); err != nil {
+	if err := tx.RestoreItem(ctx, sold.Item, tmpl.Tab, slot, sold.Quantity); err != nil {
 		return Changes{}, err
 	}
-	stats, err := uow.Items().RollOf(ctx, sold.Item)
+	stats, err := tx.ItemRoll(ctx, sold.Item)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -260,8 +298,17 @@ func (m *Module) restore(
 		Stats:      stats,
 	}
 	now := time.Now()
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCreated, QuantityDelta: it.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := tx.AppendEvent(
+		ctx,
+		model.Event{
+			ItemID:        it.ID,
+			Kind:          model.EventCreated,
+			QuantityDelta: it.Quantity,
+			ToOwner:       &owner,
+			Cause:         cause,
+			OccurredAt:    now,
+		},
+	); err != nil {
 		return Changes{}, err
 	}
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil
@@ -279,5 +326,5 @@ func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) ([]Sale, e
 
 // ClearBuyBack empties the character's buy-back list, as at log-out and login.
 func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
-	return m.store.Sales().ClearAll(ctx, owner)
+	return m.store.ClearSales(ctx, owner)
 }

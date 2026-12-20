@@ -95,9 +95,12 @@ func (m *Module) HandIn(ctx context.Context, actor Actor, in HandInRequest) (Res
 	}
 	fp := in.fingerprint(actor.Character)
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
-		stored, found, err := uow.HandIns().
-			Claim(ctx, actor.Character, Completion{Quest: in.Quest, Completion: in.Completion})
+	err := m.store.InTx(ctx, func(tx Tx) error {
+		stored, found, err := tx.ClaimHandIn(
+			ctx,
+			actor.Character,
+			Completion{Quest: in.Quest, Completion: in.Completion},
+		)
 		if err != nil {
 			return err
 		}
@@ -120,17 +123,17 @@ func (m *Module) HandIn(ctx context.Context, actor Actor, in HandInRequest) (Res
 		h := HandIn{Quest: in.Quest, Completion: in.Completion, ID: uuidv7.New(), Fingerprint: fp}
 		h.Result, err = m.handIn(
 			ctx,
-			uow,
+			tx,
 			actor,
 			in,
 			gives,
 			model.Cause{Type: model.CauseQuest, ID: h.ID, Quest: in.Quest},
 		)
-		if h.Result, err = revised(ctx, uow, actor.Character, h.Result, err); err != nil {
+		if h.Result, err = revised(ctx, tx, actor.Character, h.Result, err); err != nil {
 			return err
 		}
 		res = h.Result
-		return uow.HandIns().Record(ctx, actor.Character, h)
+		return tx.RecordHandIn(ctx, actor.Character, h)
 	})
 	return res, err
 }
@@ -149,14 +152,14 @@ func (m *Module) handedIn(ctx context.Context, owner kernel.CharacterID, asked [
 // handIn takes first, so the slots it empties can hold the rewards; the pieces go to the actor's account.
 func (m *Module) handIn(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	actor model.Actor,
 	in HandInRequest,
 	gives []gamedata.Item,
 	cause model.Cause,
 ) (Changes, error) {
 	owner := actor.Character
-	inv, err := m.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, tx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -165,7 +168,7 @@ func (m *Module) handIn(
 	for _, t := range in.Take {
 		slots, err := m.takeStacks(
 			ctx,
-			uow,
+			tx,
 			owner,
 			inv,
 			t.Item,
@@ -180,7 +183,7 @@ func (m *Module) handIn(
 		changed = merged(changed, slots...)
 	}
 	for k, g := range in.Give {
-		res, err := m.add(ctx, uow, owner, gives[k], g.Quantity, g.Stats, cause)
+		res, err := m.add(ctx, tx, owner, gives[k], g.Quantity, g.Stats, cause)
 		if err != nil {
 			return Changes{}, err
 		}
@@ -188,8 +191,11 @@ func (m *Module) handIn(
 	}
 	var added []string
 	for _, p := range in.Pieces {
-		ok, err := uow.Wardrobe().
-			Grant(ctx, actor.Account, model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest})
+		ok, err := tx.GrantPiece(
+			ctx,
+			actor.Account,
+			model.PieceGrant{Piece: p, Cause: model.PieceFromQuest, Ref: in.Quest},
+		)
 		if err != nil {
 			return Changes{}, err
 		}
@@ -199,7 +205,7 @@ func (m *Module) handIn(
 	}
 	res := Changes{Changed: changed, Pieces: added}
 	if in.Gold > 0 {
-		paid, err := m.credit(ctx, uow, owner, GoldRequest{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
+		paid, err := m.credit(ctx, tx, owner, GoldRequest{Amount: in.Gold, Cause: model.GoldQuest, CauseID: cause.ID})
 		if err != nil {
 			return Changes{}, err
 		}

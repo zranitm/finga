@@ -277,19 +277,15 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 // failing is a store whose transactions fail at the inventory's revision, an add's last write, so a test sees the writes before it undone.
 type failing struct{ application.Store }
 
-func (f failing) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
-	return f.Store.InTx(ctx, func(uow application.UnitOfWork) error { return fn(failingWork{uow}) })
+func (f failing) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
+	return f.Store.InTx(ctx, func(tx application.Tx) error { return fn(failingWork{tx}) })
 }
 
-type failingWork struct{ application.UnitOfWork }
-
-func (w failingWork) Items() application.Repository { return failingItems{w.UnitOfWork.Items()} }
-
-type failingItems struct{ application.Repository }
+type failingWork struct{ application.Tx }
 
 var errCommit = errors.New("the commit failed")
 
-func (failingItems) NextRevision(context.Context, kernel.CharacterID) (uint64, error) {
+func (failingWork) NextInventoryRevision(context.Context, kernel.CharacterID) (uint64, error) {
 	return 0, errCommit
 }
 
@@ -396,9 +392,9 @@ func TestTheStoreKeepsEveryPick(t *testing.T) {
 	look := model.Look{Outfit: "a", Headwear: "b", Face: "c", Weapon: "d", Wings: "e", HideHeadwear: true}
 	for want := uint64(1); want <= 2; want++ {
 		var got model.Look
-		if err := h.store.InTx(ctx, func(uow application.UnitOfWork) error {
+		if err := h.store.InTx(ctx, func(tx application.Tx) error {
 			var err error
-			got, err = uow.Wardrobe().SetLook(ctx, h.actor.Character, look)
+			got, err = tx.SetLook(ctx, h.actor.Character, look)
 			return err
 		}); err != nil {
 			t.Fatal(err)

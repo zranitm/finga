@@ -1026,8 +1026,8 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 	store := repository.New(pool, nil)
 	locked, release, done := make(chan struct{}), make(chan struct{}), make(chan error)
 	go func() {
-		done <- store.InTx(ctx, func(uow application.UnitOfWork) error {
-			if _, err := uow.Items().LockInventory(ctx, h.actor.Character); err != nil {
+		done <- store.InTx(ctx, func(tx application.Tx) error {
+			if _, err := tx.LockInventory(ctx, h.actor.Character); err != nil {
 				return err
 			}
 			close(locked)
@@ -1050,9 +1050,9 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 // rollingBack is the real store with transactions that fail after their work succeeds.
 type rollingBack struct{ *repository.Store }
 
-func (r rollingBack) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
-	return r.Store.InTx(ctx, func(uow application.UnitOfWork) error {
-		if err := fn(uow); err != nil {
+func (r rollingBack) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
+	return r.Store.InTx(ctx, func(tx application.Tx) error {
+		if err := fn(tx); err != nil {
 			return err
 		}
 		return errors.New("roll it back")

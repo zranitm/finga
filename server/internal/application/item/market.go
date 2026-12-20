@@ -62,29 +62,34 @@ func (m *Module) MarketList(ctx context.Context, actor Actor, in ListRequest) (R
 		return Changes{}, kernel.ErrBadQuantity
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeList, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.list(ctx, uow, actor.Character, in)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeList,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.list(ctx, tx, actor.Character, in)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	return res, err
 }
 
-func (m *Module) list(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in ListRequest) (Changes, error) {
+func (m *Module) list(ctx context.Context, tx Tx, owner kernel.CharacterID, in ListRequest) (Changes, error) {
 	if _, err := m.lockInventory(
 		ctx,
-		uow,
+		tx,
 		owner,
 	); err != nil { // the seller's inventory first: a shop sale or a second listing of this item waits for this one
 		return Changes{}, err
 	}
-	it, err := uow.Items().
-		LockOwned(ctx, in.ItemID, owner)
-		// a worn item is ErrItemWorn; one listed, sold or at Collect is not found
+	it, err := tx.LockOwnedItem(ctx, in.ItemID, owner)
+	// a worn item is ErrItemWorn; one listed, sold or at Collect is not found
 	if err != nil {
 		return Changes{}, err
 	}
@@ -96,7 +101,7 @@ func (m *Module) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 		return Changes{}, kernel.ErrUnknownItem
 	}
 	market := m.content.Economy().Market
-	open, err := uow.Market().CountOpen(ctx, owner)
+	open, err := tx.CountOpenListings(ctx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -109,21 +114,30 @@ func (m *Module) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 	listed := it
 	var res Changes
 	if in.Quantity == it.Quantity {
-		if err := uow.Market().SetListed(ctx, it.ID); err != nil {
+		if err := tx.SetItemListed(ctx, it.ID); err != nil {
 			return Changes{}, err
 		}
 		res.Changed = append(res.Changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
 	} else { // part of a stack: the rest stays in its slot, and the part listed is an item of its own
-		rest, err := splitStack(ctx, uow, it, in.Quantity, owner, cause, now)
+		rest, err := splitStack(ctx, tx, it, in.Quantity, owner, cause, now)
 		if err != nil {
 			return Changes{}, err
 		}
 		listed = model.Item{ID: kernel.NewItemID(), TemplateID: it.TemplateID, Owner: owner, Quantity: in.Quantity}
-		if err := uow.Market().InsertListed(ctx, listed); err != nil {
+		if err := tx.InsertListedItem(ctx, listed); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventCreated, QuantityDelta: in.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+		if err := tx.AppendEvent(
+			ctx,
+			model.Event{
+				ItemID:        listed.ID,
+				Kind:          model.EventCreated,
+				QuantityDelta: in.Quantity,
+				ToOwner:       &owner,
+				Cause:         cause,
+				OccurredAt:    now,
+			},
+		); err != nil {
 			return Changes{}, err
 		}
 		kept := it
@@ -151,11 +165,13 @@ func (m *Module) list(ctx context.Context, uow UnitOfWork, owner kernel.Characte
 		ListedAt:    now,
 		Expires:     now.Add(market.Life),
 	}
-	if err := uow.Market().Insert(ctx, l); err != nil {
+	if err := tx.InsertListing(ctx, l); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: listed.ID, Kind: model.EventListed, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := tx.AppendEvent(
+		ctx,
+		model.Event{ItemID: listed.ID, Kind: model.EventListed, FromOwner: &owner, Cause: cause, OccurredAt: now},
+	); err != nil {
 		return Changes{}, err
 	}
 	return res, nil
@@ -167,46 +183,52 @@ func (m *Module) MarketUnlist(ctx context.Context, actor Actor, in UnlistRequest
 		return Result{}, err
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeUnlist, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.unlist(ctx, uow, actor.Character, in.Listing)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeUnlist,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.unlist(ctx, tx, actor.Character, in.Listing)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	return res, err
 }
 
-func (m *Module) unlist(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, id uuid.UUID) (Changes, error) {
-	inv, err := m.lockInventory(ctx, uow, owner)
+func (m *Module) unlist(ctx context.Context, tx Tx, owner kernel.CharacterID, id uuid.UUID) (Changes, error) {
+	inv, err := m.lockInventory(ctx, tx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
-	l, err := uow.Market().Lock(ctx, id)
+	l, err := tx.LockListing(ctx, id)
 	if err != nil {
 		return Changes{}, err
 	}
 	if l.State != model.ListingOpen || l.Seller != owner {
 		return Changes{}, kernel.ErrListingGone // another's listing is the same as none
 	}
-	if err := uow.Market().Close(ctx, l.ID, model.ListingCancelled); err != nil {
+	if err := tx.CloseListing(ctx, l.ID, model.ListingCancelled); err != nil {
 		return Changes{}, err
 	}
-	return m.giveBack(ctx, uow, inv, l, time.Now(), true)
+	return m.giveBack(ctx, tx, inv, l, time.Now(), true)
 }
 
 // giveBack returns the item of a closed listing: to its seller's inventory when toBag and its tab has a free slot, else to Collect.
 func (m *Module) giveBack(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	inv []model.Item,
 	l model.Listing,
 	now time.Time,
 	toBag bool,
 ) (Changes, error) {
-	it, err := uow.Market().LockItem(ctx, l.Item, locationListed)
+	it, err := tx.LockMarketItem(ctx, l.Item, locationListed)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -217,16 +239,24 @@ func (m *Module) giveBack(
 	var res Changes
 	owner := l.Seller
 	if slot, free := model.FreeSlot(inv, tmpl.Tab); free && toBag {
-		if err := uow.Market().Hand(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
+		if err := tx.HandItem(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
 			return Changes{}, err
 		}
 		it.Tab, it.Slot = tmpl.Tab, slot
 		res.Changed = append(res.Changed, model.SlotOf(it))
-	} else if err := uow.Market().SetCollect(ctx, it.ID); err != nil {
+	} else if err := tx.SetItemCollect(ctx, it.ID); err != nil {
 		return Changes{}, err
 	}
-	err = uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventUnlisted, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket, ID: l.ID}, OccurredAt: now})
+	err = tx.AppendEvent(
+		ctx,
+		model.Event{
+			ItemID:     it.ID,
+			Kind:       model.EventUnlisted,
+			ToOwner:    &owner,
+			Cause:      model.Cause{Type: model.CauseMarket, ID: l.ID},
+			OccurredAt: now,
+		},
+	)
 	return res, err
 }
 
@@ -237,15 +267,21 @@ func (m *Module) MarketBuy(ctx context.Context, actor Actor, in MarketBuyRequest
 	}
 	var res Changes
 	var sold *model.SoldNotice // what the seller is told comes from the run itself, never the stored reply, so a replayed buy tells no one twice
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
 		sold = nil
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeMarketBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.marketBuy(ctx, uow, actor.Character, in.Listing)
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeMarketBuy,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.marketBuy(ctx, tx, actor.Character, in.Listing)
 				sold = res.Sold
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	res.Sold = sold
@@ -254,15 +290,15 @@ func (m *Module) MarketBuy(ctx context.Context, actor Actor, in MarketBuyRequest
 
 func (m *Module) marketBuy(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	buyer kernel.CharacterID,
 	id uuid.UUID,
 ) (Changes, error) {
-	inv, err := m.lockInventory(ctx, uow, buyer)
+	inv, err := m.lockInventory(ctx, tx, buyer)
 	if err != nil {
 		return Changes{}, err
 	}
-	l, err := uow.Market().Lock(ctx, id)
+	l, err := tx.LockListing(ctx, id)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -273,7 +309,7 @@ func (m *Module) marketBuy(
 	case l.Seller == buyer:
 		return Changes{}, kernel.ErrOwnListing
 	}
-	it, err := uow.Market().LockItem(ctx, l.Item, locationListed)
+	it, err := tx.LockMarketItem(ctx, l.Item, locationListed)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -287,11 +323,11 @@ func (m *Module) marketBuy(
 	}
 	fee := m.content.Economy().Market.Fee(l.Price)
 	pay := func() (Changes, error) {
-		return m.debit(ctx, uow, buyer, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		return m.debit(ctx, tx, buyer, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 	}
 	var sellerBalance, sellerRevision int64
 	earn := func() error {
-		got, err := m.credit(ctx, uow, l.Seller, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
+		got, err := m.credit(ctx, tx, l.Seller, GoldRequest{Amount: l.Price, Cause: model.GoldMarket, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -299,7 +335,7 @@ func (m *Module) marketBuy(
 		if fee == 0 {
 			return nil
 		}
-		got, err = m.debit(ctx, uow, l.Seller, GoldRequest{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
+		got, err = m.debit(ctx, tx, l.Seller, GoldRequest{Amount: fee, Cause: model.GoldFee, CauseID: l.ID})
 		if err != nil {
 			return err
 		}
@@ -322,16 +358,25 @@ func (m *Module) marketBuy(
 			return Changes{}, err
 		}
 	}
-	if err := uow.Market().Hand(ctx, it.ID, buyer, tmpl.Tab, slot); err != nil {
+	if err := tx.HandItem(ctx, it.ID, buyer, tmpl.Tab, slot); err != nil {
 		return Changes{}, err
 	}
-	if err := uow.Market().Sell(ctx, l.ID, buyer, now, fee); err != nil {
+	if err := tx.SellListing(ctx, l.ID, buyer, now, fee); err != nil {
 		return Changes{}, err
 	}
 	cause := model.Cause{Type: model.CauseMarket, ID: l.ID}
 	seller := l.Seller
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, FromOwner: &seller, ToOwner: &buyer, Cause: cause, OccurredAt: now}); err != nil {
+	if err := tx.AppendEvent(
+		ctx,
+		model.Event{
+			ItemID:     it.ID,
+			Kind:       model.EventSold,
+			FromOwner:  &seller,
+			ToOwner:    &buyer,
+			Cause:      cause,
+			OccurredAt: now,
+		},
+	); err != nil {
 		return Changes{}, err
 	}
 	sold := it
@@ -359,24 +404,30 @@ func (m *Module) MarketCollect(ctx context.Context, actor Actor, in CollectReque
 		return Result{}, err
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeCollect, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.collect(ctx, uow, actor.Character)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeCollect,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.collect(ctx, tx, actor.Character)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	return res, err
 }
 
-func (m *Module) collect(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) (Changes, error) {
-	inv, err := m.lockInventory(ctx, uow, owner)
+func (m *Module) collect(ctx context.Context, tx Tx, owner kernel.CharacterID) (Changes, error) {
+	inv, err := m.lockInventory(ctx, tx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
-	waiting, err := uow.Market().LockCollect(ctx, owner)
+	waiting, err := tx.LockCollectItems(ctx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -399,14 +450,22 @@ func (m *Module) collect(ctx context.Context, uow UnitOfWork, owner kernel.Chara
 		if !free {
 			continue
 		}
-		if err := uow.Market().Hand(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
+		if err := tx.HandItem(ctx, it.ID, owner, tmpl.Tab, slot); err != nil {
 			return Changes{}, err
 		}
 		it.Tab, it.Slot = tmpl.Tab, slot
 		inv = append(inv, it) // its slot is taken for the next
 		res.Changed = append(res.Changed, model.SlotOf(it))
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventMoved, ToOwner: &owner, Cause: model.Cause{Type: model.CauseMarket}, OccurredAt: now}); err != nil {
+		if err := tx.AppendEvent(
+			ctx,
+			model.Event{
+				ItemID:     it.ID,
+				Kind:       model.EventMoved,
+				ToOwner:    &owner,
+				Cause:      model.Cause{Type: model.CauseMarket},
+				OccurredAt: now,
+			},
+		); err != nil {
 			return Changes{}, err
 		}
 	}
@@ -422,27 +481,27 @@ func (m *Module) ExpireDue(ctx context.Context, now time.Time, limit int) (int, 
 	expired := 0
 	for _, d := range due {
 		done := false
-		err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+		err := m.store.InTx(ctx, func(tx Tx) error {
 			inv, err := m.lockInventory(
 				ctx,
-				uow,
+				tx,
 				d.Seller,
 			) // the seller's inventory, then the listing, as an unlist and a buy take them
 			if err != nil {
 				return err
 			}
-			l, err := uow.Market().Lock(ctx, d.ID)
+			l, err := tx.LockListing(ctx, d.ID)
 			if err != nil || l.State != model.ListingOpen || l.Expires.After(now) {
 				return err // sold or cancelled while this waited: nothing to do
 			}
-			if err := uow.Market().Close(ctx, l.ID, model.ListingExpired); err != nil {
+			if err := tx.CloseListing(ctx, l.ID, model.ListingExpired); err != nil {
 				return err
 			}
-			res, err := m.giveBack(ctx, uow, inv, l, now, false)
+			res, err := m.giveBack(ctx, tx, inv, l, now, false)
 			if err != nil {
 				return err
 			}
-			if _, err := revised(ctx, uow, d.Seller, res, nil); err != nil {
+			if _, err := revised(ctx, tx, d.Seller, res, nil); err != nil {
 				return err
 			}
 			done = true

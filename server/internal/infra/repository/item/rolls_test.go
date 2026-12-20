@@ -74,17 +74,17 @@ func TestTheJoinedReadsGiveTheRollTheTypedMappingDoes(t *testing.T) {
 		Price:    5,
 		SoldAt:   t0,
 	}
-	err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-		if err := uow.Items().Insert(ctx, sword); err != nil {
+	err := store.InTx(ctx, func(tx application.Tx) error {
+		if err := tx.InsertItem(ctx, sword); err != nil {
 			return err
 		}
-		if err := uow.Market().Insert(ctx, listing); err != nil {
+		if err := tx.InsertListing(ctx, listing); err != nil {
 			return err
 		}
-		if err := uow.Market().SetCollect(ctx, sword.ID); err != nil {
+		if err := tx.SetItemCollect(ctx, sword.ID); err != nil {
 			return err
 		}
-		return uow.Sales().Record(ctx, sale)
+		return tx.RecordSale(ctx, sale)
 	})
 	if err != nil {
 		t.Fatal(err)

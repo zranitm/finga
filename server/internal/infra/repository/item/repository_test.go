@@ -25,7 +25,7 @@ func insertItem(t *testing.T, store *Store, it model.Item) {
 	t.Helper()
 	err := store.InTx(
 		context.Background(),
-		func(uow application.UnitOfWork) error { return uow.Items().Insert(context.Background(), it) },
+		func(tx application.Tx) error { return tx.InsertItem(context.Background(), it) },
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -57,8 +57,8 @@ func TestRepository(t *testing.T) {
 	insertItem(t, store, potions)
 
 	t.Run("LockOwned on your own item", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			it, err := uow.Items().LockOwned(ctx, sword.ID, alice)
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			it, err := tx.LockOwnedItem(ctx, sword.ID, alice)
 			if err != nil {
 				return err
 			}
@@ -72,8 +72,8 @@ func TestRepository(t *testing.T) {
 		}
 	})
 	t.Run("LockOwned on someone else's item gives ErrNotFound", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			_, err := uow.Items().LockOwned(ctx, sword.ID, bob)
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			_, err := tx.LockOwnedItem(ctx, sword.ID, bob)
 			return err
 		})
 		if !errors.Is(err, kernel.ErrItemNotFound) {
@@ -81,8 +81,8 @@ func TestRepository(t *testing.T) {
 		}
 	})
 	t.Run("occupied slots and stack quantities", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			inv, err := uow.Items().LockInventory(ctx, alice)
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			inv, err := tx.LockInventory(ctx, alice)
 			if err != nil {
 				return err
 			}
@@ -120,8 +120,8 @@ func TestRepository(t *testing.T) {
 			)
 		}
 		// The lock returns the full tab in slot order, which the free-slot search relies on.
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			inv, err := uow.Items().LockInventory(ctx, full)
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			inv, err := tx.LockInventory(ctx, full)
 			if err != nil {
 				return err
 			}
@@ -140,27 +140,45 @@ func TestRepository(t *testing.T) {
 		}
 	})
 	t.Run("two items in one slot are rejected as ErrSlotTaken", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			return uow.Items().
-				Insert(ctx, model.Item{ID: kernel.NewItemID(), TemplateID: "iron_sword", Owner: alice, Tab: gamedata.Equip, Slot: 0, Quantity: 1})
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			return tx.InsertItem(
+				ctx,
+				model.Item{
+					ID:         kernel.NewItemID(),
+					TemplateID: "iron_sword",
+					Owner:      alice,
+					Tab:        gamedata.Equip,
+					Slot:       0,
+					Quantity:   1,
+				},
+			)
 		})
 		if !errors.Is(err, kernel.ErrSlotTaken) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 	t.Run("quantity, slot, destroy and events", func(t *testing.T) {
-		err := store.InTx(ctx, func(uow application.UnitOfWork) error {
-			if err := uow.Items().SetQuantity(ctx, potions.ID, 35); err != nil {
+		err := store.InTx(ctx, func(tx application.Tx) error {
+			if err := tx.SetItemQuantity(ctx, potions.ID, 35); err != nil {
 				return err
 			}
-			if err := uow.Items().SetSlot(ctx, potions.ID, gamedata.Use, 7); err != nil {
+			if err := tx.SetItemSlot(ctx, potions.ID, gamedata.Use, 7); err != nil {
 				return err
 			}
-			if err := uow.Events().
-				Append(ctx, model.Event{ItemID: potions.ID, Kind: model.EventDiscarded, QuantityDelta: -5, FromOwner: &alice, Cause: model.Cause{Type: model.CausePlayer}, OccurredAt: t0}); err != nil {
+			if err := tx.AppendEvent(
+				ctx,
+				model.Event{
+					ItemID:        potions.ID,
+					Kind:          model.EventDiscarded,
+					QuantityDelta: -5,
+					FromOwner:     &alice,
+					Cause:         model.Cause{Type: model.CausePlayer},
+					OccurredAt:    t0,
+				},
+			); err != nil {
 				return err
 			}
-			return uow.Items().Destroy(ctx, sword.ID)
+			return tx.DestroyItem(ctx, sword.ID)
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -170,8 +188,8 @@ func TestRepository(t *testing.T) {
 			list[0].Slot != 7 {
 			t.Fatalf("inventory %+v", list)
 		}
-		err = store.InTx(ctx, func(uow application.UnitOfWork) error {
-			_, err := uow.Items().LockOwned(ctx, sword.ID, alice)
+		err = store.InTx(ctx, func(tx application.Tx) error {
+			_, err := tx.LockOwnedItem(ctx, sword.ID, alice)
 			return err
 		})
 		if !errors.Is(err, kernel.ErrItemNotFound) {
@@ -188,12 +206,12 @@ func TestRepository(t *testing.T) {
 		}
 	})
 	t.Run("updates of an unknown item give ErrNotFound", func(t *testing.T) {
-		for name, fn := range map[string]func(uow application.UnitOfWork) error{
-			"SetQuantity": func(uow application.UnitOfWork) error { return uow.Items().SetQuantity(ctx, kernel.NewItemID(), 1) },
-			"SetSlot": func(uow application.UnitOfWork) error {
-				return uow.Items().SetSlot(ctx, kernel.NewItemID(), gamedata.Use, 1)
+		for name, fn := range map[string]func(tx application.Tx) error{
+			"SetQuantity": func(tx application.Tx) error { return tx.SetItemQuantity(ctx, kernel.NewItemID(), 1) },
+			"SetSlot": func(tx application.Tx) error {
+				return tx.SetItemSlot(ctx, kernel.NewItemID(), gamedata.Use, 1)
 			},
-			"Destroy": func(uow application.UnitOfWork) error { return uow.Items().Destroy(ctx, kernel.NewItemID()) },
+			"Destroy": func(tx application.Tx) error { return tx.DestroyItem(ctx, kernel.NewItemID()) },
 		} {
 			if err := store.InTx(ctx, fn); !errors.Is(err, kernel.ErrItemNotFound) {
 				t.Fatalf("%s: %v", name, err)
