@@ -40,9 +40,9 @@ func (h *harness) buyBack(key string, sale uuid.UUID) (application.Changes, erro
 	return h.svc.BuyBack(context.Background(), h.actor, application.BuyBackRequest{Key: key, Sale: sale})
 }
 
-func (h *harness) sales(t *testing.T) []model.ShopSale {
+func (h *harness) sales(t *testing.T) []application.Sale {
 	t.Helper()
-	s, err := h.svc.OpenSales(context.Background(), h.actor.Character)
+	s, err := h.svc.Sales(context.Background(), h.actor.Character)
 	if err != nil {
 		t.Fatal(err)
 	}

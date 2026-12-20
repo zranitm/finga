@@ -27,15 +27,15 @@ func (h *harness) other() model.Actor {
 // fund gives a player gold, as a drop does.
 func (h *harness) fund(t *testing.T, a model.Actor, amount int64) {
 	t.Helper()
-	b, err := h.svc.AddDrops(
+	b, err := h.svc.AddMany(
 		context.Background(),
 		a,
-		[]application.AddInput{
+		[]application.AddRequest{
 			{
 				Key:       uuidv7.NewString(),
 				Gold:      amount,
 				GoldCause: model.GoldDrop,
-				Cause:     model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+				Cause:     application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			},
 		},
 	)
@@ -57,14 +57,14 @@ func (h *harness) goldOf(t *testing.T, a model.Actor) int64 {
 
 func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) model.Item {
 	t.Helper()
-	res, err := h.svc.AddDrop(
+	res, err := h.svc.Add(
 		context.Background(),
 		a,
-		application.AddInput{
+		application.AddRequest{
 			Key:        uuidv7.NewString(),
 			TemplateID: template,
 			Quantity:   qty,
-			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			Stats:      h.roll(template),
 		},
 	)
@@ -82,9 +82,10 @@ func (h *harness) list(a model.Actor, id kernel.ItemID, qty int, price int64) (a
 	)
 }
 
+// mine is the seller's listings as the store keeps them, with the item each holds.
 func (h *harness) mine(t *testing.T, a model.Actor) []model.Listing {
 	t.Helper()
-	l, err := h.svc.MyListings(context.Background(), a.Character)
+	l, err := h.store.MyListings(context.Background(), a.Character, h.data.Economy().Market.Page)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -713,7 +714,7 @@ func TestABrowsePastTheLastPageFindsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, page := range []int{math.MaxInt32, math.MaxInt32 / 2, math.MaxInt} {
-		found, err := h.svc.Listings(context.Background(), model.Search{Page: page})
+		found, err := h.svc.MarketSearch(context.Background(), application.SearchRequest{Page: page})
 		if err != nil || len(found) != 0 {
 			t.Fatalf("page %d: %d listings, %v; want none", page, len(found), err)
 		}
@@ -741,24 +742,24 @@ func TestABrowseIsBoundedByWhatTheGameHas(t *testing.T) {
 	if _, err := h.list(h.actor, it.ID, 1, 900); err != nil {
 		t.Fatal(err)
 	}
-	count := func(s model.Search) int {
-		found, err := h.svc.Listings(context.Background(), s)
+	count := func(s application.SearchRequest) int {
+		found, err := h.svc.MarketSearch(context.Background(), s)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return len(found)
 	}
-	many := slices.Repeat([]model.Kind{"weapon"}, 8000)
-	if n := count(model.Search{Kinds: many}); n != 1 {
+	many := slices.Repeat([]string{"weapon"}, 8000)
+	if n := count(application.SearchRequest{Kinds: many}); n != 1 {
 		t.Errorf("8000 copies of one kind found %d, want the one listing", n)
 	}
-	if n := count(model.Search{Kinds: []model.Kind{"weapon", "no_such_kind"}}); n != 0 {
+	if n := count(application.SearchRequest{Kinds: []string{"weapon", "no_such_kind"}}); n != 0 {
 		t.Errorf("an unknown kind found %d, want nothing", n)
 	}
-	if n := count(model.Search{Name: strings.Repeat("a", 16<<10)}); n != 0 {
+	if n := count(application.SearchRequest{Name: strings.Repeat("a", 16<<10)}); n != 0 {
 		t.Errorf("a name longer than any item's found %d, want nothing", n)
 	}
-	if n := count(model.Search{Name: "iron"}); n != 1 {
+	if n := count(application.SearchRequest{Name: "iron"}); n != 1 {
 		t.Errorf("a name in range found %d, want the listing", n)
 	}
 }

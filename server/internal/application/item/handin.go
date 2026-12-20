@@ -13,27 +13,9 @@ import (
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-	"finga/internal/model/progression"
 	"finga/pkg/idempotency"
 	"finga/pkg/uuidv7"
 )
-
-// HandInInput takes what a quest's collect objectives ask for and gives its item rewards and its pieces, for the completion-th time the quest is handed in.
-type HandInInput struct {
-	Quest      string
-	Completion int
-	Take       []model.Grant
-	Give       []RewardLine
-	Pieces     []string // each a piece the quest gives, granted to the account
-	Gold       int64    // the quest's gold, credited to the wallet with its items
-}
-
-// RewardLine is one reward line; equipment comes one per line, with its roll.
-type RewardLine struct {
-	TemplateID string
-	Quantity   int
-	Stats      *progression.ItemStats
-}
 
 // HandIn is one completion of a quest handed in, as kept for good.
 type HandIn struct {
@@ -51,7 +33,7 @@ const (
 )
 
 // The rolls stay out: a repeat rolls again. A repeat with other lines still gets the stored reply, and the fingerprint only tells it apart in the log.
-func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
+func (in HandInRequest) fingerprint(c kernel.CharacterID) []byte {
 	values := []string{c.String(), in.Quest, strconv.Itoa(in.Completion)}
 	for _, t := range in.Take {
 		values = append(values, "take", t.Item, strconv.Itoa(t.Quantity))
@@ -68,12 +50,6 @@ func (in HandInInput) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.hand_in/1", values...)
 }
 
-// HandIn takes the items a quest asks for and gives its rewards, once per completion.
-func (m *Module) HandIn(ctx context.Context, actor Actor, r HandInRequest) (Result, error) {
-	res, err := m.handInLines(ctx, actor, r.input())
-	return res, err
-}
-
 // HandedIn is which of the completions asked about the character handed in, each with the reply it got.
 func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandedIn, error) {
 	found, err := m.handedIn(ctx, owner, asked)
@@ -86,7 +62,7 @@ func (m *Module) HandedIn(ctx context.Context, owner kernel.CharacterID, asked [
 
 // HandIn takes what a quest asks for, smallest stacks first and never worn items, then gives its rewards as Add places them and its pieces as GrantPieces does; any part failing changes nothing.
 // Each completion is handed in once: a repeat, however late and whatever its lines, changes nothing and gets the stored reply.
-func (m *Module) handInLines(ctx context.Context, actor Actor, in HandInInput) (Result, error) {
+func (m *Module) HandIn(ctx context.Context, actor Actor, in HandInRequest) (Result, error) {
 	if in.Quest == "" || in.Completion < 1 {
 		return Changes{}, kernel.ErrBadCause
 	}
@@ -175,7 +151,7 @@ func (m *Module) handIn(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
-	in HandInInput,
+	in HandInRequest,
 	gives []gamedata.Item,
 	cause model.Cause,
 ) (Changes, error) {

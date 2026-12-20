@@ -23,13 +23,13 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	if r := h.revision(t); r != 0 {
 		t.Fatalf("a new inventory is at revision %d, want 0", r)
 	}
-	pickup := application.AddInput{
-		Key:        "r-add",
+	pickup := application.AddRequest{
+		Key:        keyed("r-add"),
 		TemplateID: "red_potion",
 		Quantity:   10,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 	}
-	added, err := h.svc.AddDrop(ctx, h.actor, pickup)
+	added, err := h.svc.Add(ctx, h.actor, pickup)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	}
 
 	t.Run("a replay keeps the revision its change took", func(t *testing.T) {
-		if again, err := h.svc.AddDrop(ctx, h.actor, pickup); err != nil || again.Revision != 1 || h.revision(t) != 3 {
+		if again, err := h.svc.Add(ctx, h.actor, pickup); err != nil || again.Revision != 1 || h.revision(t) != 3 {
 			t.Fatalf(
 				"the replay carries %d (%v) and the inventory is at %d, want 1 and 3",
 				again.Revision,
@@ -107,14 +107,14 @@ func TestEachChangeTakesTheInventorysNextRevision(t *testing.T) {
 	})
 	t.Run("each inventory counts its own", func(t *testing.T) {
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		res, err := h.svc.AddDrop(
+		res, err := h.svc.Add(
 			ctx,
 			other,
-			application.AddInput{
-				Key:        "r-other",
+			application.AddRequest{
+				Key:        keyed("r-other"),
 				TemplateID: "red_potion",
 				Quantity:   1,
-				Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+				Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			},
 		)
 		if err != nil || res.Revision != 1 || h.revision(t) != 4 {
@@ -141,14 +141,14 @@ func TestRacingChangesTakeRevisionsInTheirOrder(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range n {
 		wg.Go(func() {
-			results[i], errs[i] = h.svc.AddDrop(
+			results[i], errs[i] = h.svc.Add(
 				ctx,
 				h.actor,
-				application.AddInput{
+				application.AddRequest{
 					Key:        uuidv7.NewString(),
 					TemplateID: "red_potion",
 					Quantity:   1,
-					Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+					Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 				},
 			)
 		})

@@ -26,17 +26,17 @@ func (h *harness) handIn(
 	quest string,
 	completion int,
 	take []model.Grant,
-	give ...application.RewardLine,
+	give ...application.Give,
 ) (application.Changes, error) {
 	for k := range give {
 		if give[k].Stats == nil {
 			give[k].Stats = h.roll(give[k].TemplateID)
 		}
 	}
-	return h.svc.HandInLines(
+	return h.svc.HandIn(
 		context.Background(),
 		h.actor,
-		application.HandInInput{Quest: quest, Completion: completion, Take: take, Give: give},
+		application.HandInRequest{Quest: quest, Completion: completion, Take: take, Give: give},
 	)
 }
 
@@ -67,8 +67,8 @@ func TestHandIn(t *testing.T) {
 			"sticky_samples",
 			1,
 			gel(5),
-			application.RewardLine{TemplateID: "red_potion", Quantity: 10},
-			application.RewardLine{TemplateID: "leather_cap", Quantity: 1},
+			application.Give{TemplateID: "red_potion", Quantity: 10},
+			application.Give{TemplateID: "leather_cap", Quantity: 1},
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -118,7 +118,7 @@ func TestHandIn(t *testing.T) {
 			"sticky_samples",
 			1,
 			gel(5),
-			application.RewardLine{TemplateID: "red_potion", Quantity: 3},
+			application.Give{TemplateID: "red_potion", Quantity: 3},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -149,7 +149,7 @@ func TestHandIn(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "g1", "slime_gel", 4)
 		before, inv := h.revision(t), h.inventory(t)
-		_, err := h.handIn("sticky_samples", 1, gel(5), application.RewardLine{TemplateID: "red_potion", Quantity: 1})
+		_, err := h.handIn("sticky_samples", 1, gel(5), application.Give{TemplateID: "red_potion", Quantity: 1})
 		if !errors.Is(err, kernel.ErrNotEnoughItems) {
 			t.Fatalf("err = %v", err)
 		}
@@ -166,7 +166,7 @@ func TestHandIn(t *testing.T) {
 			"sticky_samples",
 			1,
 			gel(5),
-			application.RewardLine{TemplateID: "red_potion", Quantity: 1},
+			application.Give{TemplateID: "red_potion", Quantity: 1},
 		); err != nil ||
 			h.quantity(t, "slime_gel") != 0 {
 			t.Fatalf("err = %v, gel left %d", err, h.quantity(t, "slime_gel"))
@@ -200,7 +200,7 @@ func TestHandIn(t *testing.T) {
 		}
 		h.add(t, "g1", "slime_gel", 5)
 		before, inv := h.revision(t), h.inventory(t)
-		_, err := h.handIn("sticky_samples", 1, gel(5), application.RewardLine{TemplateID: "red_potion", Quantity: 1})
+		_, err := h.handIn("sticky_samples", 1, gel(5), application.Give{TemplateID: "red_potion", Quantity: 1})
 		if !errors.Is(err, kernel.ErrUseTabFull) {
 			t.Fatalf("err = %v", err)
 		}
@@ -212,7 +212,7 @@ func TestHandIn(t *testing.T) {
 			"q",
 			1,
 			[]model.Grant{{Item: "white_potion", Quantity: 100}},
-			application.RewardLine{TemplateID: "red_potion", Quantity: 60},
+			application.Give{TemplateID: "red_potion", Quantity: 60},
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -242,7 +242,7 @@ func TestHandIn(t *testing.T) {
 				"sticky_samples",
 				1,
 				gel(5),
-				application.RewardLine{TemplateID: "leather_cap", Quantity: 1},
+				application.Give{TemplateID: "leather_cap", Quantity: 1},
 			)
 			if err != nil {
 				t.Fatal(err)
@@ -256,7 +256,7 @@ func TestHandIn(t *testing.T) {
 				"sticky_samples",
 				1,
 				gel(5),
-				application.RewardLine{TemplateID: "leather_cap", Quantity: 1, Stats: &low},
+				application.Give{TemplateID: "leather_cap", Quantity: 1, Stats: &low},
 			)
 			if err != nil {
 				t.Fatal(err)
@@ -288,7 +288,7 @@ func TestHandIn(t *testing.T) {
 					"sticky_samples",
 					1,
 					gel(5),
-					application.RewardLine{TemplateID: "red_potion", Quantity: 10},
+					application.Give{TemplateID: "red_potion", Quantity: 10},
 				)
 			})
 		}
@@ -322,15 +322,19 @@ func TestHandIn(t *testing.T) {
 		top := h.roll("leather_cap")
 		tests := []struct {
 			name string
-			in   application.HandInInput
+			in   application.HandInRequest
 			want error
 		}{
-			{"no quest", application.HandInInput{Completion: 1, Take: gel(1)}, kernel.ErrBadCause},
-			{"no completion", application.HandInInput{Quest: "q", Take: gel(1)}, kernel.ErrBadCause},
-			{"too many lines", application.HandInInput{Quest: "q", Completion: 1, Take: lines}, kernel.ErrBadBatchSize},
+			{"no quest", application.HandInRequest{Completion: 1, Take: gel(1)}, kernel.ErrBadCause},
+			{"no completion", application.HandInRequest{Quest: "q", Take: gel(1)}, kernel.ErrBadCause},
+			{
+				"too many lines",
+				application.HandInRequest{Quest: "q", Completion: 1, Take: lines},
+				kernel.ErrBadBatchSize,
+			},
 			{
 				"an unknown item to take",
-				application.HandInInput{
+				application.HandInRequest{
 					Quest:      "q",
 					Completion: 1,
 					Take:       []model.Grant{{Item: "dragon_scale", Quantity: 1}},
@@ -339,49 +343,49 @@ func TestHandIn(t *testing.T) {
 			},
 			{
 				"nothing of an item to take",
-				application.HandInInput{Quest: "q", Completion: 1, Take: gel(0)},
+				application.HandInRequest{Quest: "q", Completion: 1, Take: gel(0)},
 				kernel.ErrBadQuantity,
 			},
 			{
 				"an unknown reward",
-				application.HandInInput{
+				application.HandInRequest{
 					Quest:      "q",
 					Completion: 1,
-					Give:       []application.RewardLine{{TemplateID: "elixir", Quantity: 1}},
+					Give:       []application.Give{{TemplateID: "elixir", Quantity: 1}},
 				},
 				kernel.ErrUnknownItem,
 			},
 			{
 				"two pieces of equipment on one line",
-				application.HandInInput{
+				application.HandInRequest{
 					Quest:      "q",
 					Completion: 1,
-					Give:       []application.RewardLine{{TemplateID: "leather_cap", Quantity: 2, Stats: top}},
+					Give:       []application.Give{{TemplateID: "leather_cap", Quantity: 2, Stats: top}},
 				},
 				kernel.ErrBadQuantity,
 			},
 			{
 				"equipment without a roll",
-				application.HandInInput{
+				application.HandInRequest{
 					Quest:      "q",
 					Completion: 1,
-					Give:       []application.RewardLine{{TemplateID: "leather_cap", Quantity: 1}},
+					Give:       []application.Give{{TemplateID: "leather_cap", Quantity: 1}},
 				},
 				kernel.ErrBadRoll,
 			},
 			{
 				"a potion with a roll",
-				application.HandInInput{
+				application.HandInRequest{
 					Quest:      "q",
 					Completion: 1,
-					Give:       []application.RewardLine{{TemplateID: "red_potion", Quantity: 1, Stats: top}},
+					Give:       []application.Give{{TemplateID: "red_potion", Quantity: 1, Stats: top}},
 				},
 				kernel.ErrBadRoll,
 			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				if _, err := h.svc.HandInLines(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
+				if _, err := h.svc.HandIn(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
 			})
@@ -397,7 +401,7 @@ func TestHandedIn(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t)
 	h.add(t, "g1", "slime_gel", 10)
-	first, err := h.handIn("sticky_samples", 1, gel(5), application.RewardLine{TemplateID: "red_potion", Quantity: 10})
+	first, err := h.handIn("sticky_samples", 1, gel(5), application.Give{TemplateID: "red_potion", Quantity: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +411,7 @@ func TestHandedIn(t *testing.T) {
 	}
 
 	t.Run("lists only the completions handed in, each with its reply", func(t *testing.T) {
-		got, err := h.svc.HandedInRows(
+		got, err := h.svc.HandedIn(
 			ctx,
 			h.actor.Character,
 			[]application.Completion{
@@ -425,13 +429,18 @@ func TestHandedIn(t *testing.T) {
 			!reflect.DeepEqual(got[1].Result, second) {
 			t.Fatalf("handed in %+v", got)
 		}
-		if got[0].ID != h.handInID(t, "sticky_samples", 1) {
-			t.Fatalf("ID %s", got[0].ID)
+		rows, err := h.store.HandedIn(
+			ctx,
+			h.actor.Character,
+			[]application.Completion{{Quest: "sticky_samples", Completion: 1}},
+		)
+		if err != nil || len(rows) != 1 || rows[0].ID != h.handInID(t, "sticky_samples", 1) {
+			t.Fatalf("the stored row %+v, %v", rows, err)
 		}
 	})
 
 	t.Run("another character's are not its", func(t *testing.T) {
-		got, err := h.svc.HandedInRows(
+		got, err := h.svc.HandedIn(
 			ctx,
 			kernel.NewCharacterID(),
 			[]application.Completion{{Quest: "sticky_samples", Completion: 1}},
@@ -442,10 +451,10 @@ func TestHandedIn(t *testing.T) {
 	})
 
 	t.Run("asking about none finds none; asking about too many is refused", func(t *testing.T) {
-		if got, err := h.svc.HandedInRows(ctx, h.actor.Character, nil); err != nil || got != nil {
+		if got, err := h.svc.HandedIn(ctx, h.actor.Character, nil); err != nil || len(got) != 0 {
 			t.Fatalf("handed in %+v, %v", got, err)
 		}
-		if _, err := h.svc.HandedInRows(
+		if _, err := h.svc.HandedIn(
 			ctx,
 			h.actor.Character,
 			make([]application.Completion, application.MaxHandedIn+1),
@@ -464,10 +473,10 @@ func TestAHandInGrantsItsPieces(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t)
 	trial := func(a model.Actor, completion int, take []model.Grant, pieces ...string) (application.Changes, error) {
-		return h.svc.HandInLines(
+		return h.svc.HandIn(
 			ctx,
 			a,
-			application.HandInInput{Quest: "warriors_trial", Completion: completion, Take: take, Pieces: pieces},
+			application.HandInRequest{Quest: "warriors_trial", Completion: completion, Take: take, Pieces: pieces},
 		)
 	}
 	t.Run("the piece's entry, for the quest, with no item", func(t *testing.T) {

@@ -60,14 +60,14 @@ func newHarness(t *testing.T) *harness {
 
 func (h *harness) add(t *testing.T, key, template string, qty int) application.Changes {
 	t.Helper()
-	res, err := h.svc.AddDrop(
+	res, err := h.svc.Add(
 		context.Background(),
 		h.actor,
-		application.AddInput{
+		application.AddRequest{
 			Key:        key,
 			TemplateID: template,
 			Quantity:   qty,
-			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 			Stats:      h.roll(template),
 		},
 	)
@@ -176,14 +176,14 @@ func TestAdd(t *testing.T) {
 			t,
 			`SELECT count(*) FROM outbox`,
 		)
-		_, err := h.svc.AddDrop(
+		_, err := h.svc.Add(
 			ctx,
 			h.actor,
-			application.AddInput{
-				Key:        "full",
+			application.AddRequest{
+				Key:        keyed("full"),
 				TemplateID: "slime_gel",
 				Quantity:   1,
-				Cause:      model.Cause{Type: model.CauseDrop},
+				Cause:      application.Cause{Type: application.CauseDrop},
 			},
 		)
 		if !errors.Is(err, kernel.ErrEtcTabFull) {
@@ -201,33 +201,53 @@ func TestAdd(t *testing.T) {
 	t.Run("bad input", func(t *testing.T) {
 		tests := []struct {
 			name string
-			in   application.AddInput
+			in   application.AddRequest
 			want error
 		}{
 			{
 				"unknown template",
-				application.AddInput{Key: "b1", TemplateID: "excalibur", Quantity: 1},
+				application.AddRequest{
+					Key:        keyed("b1"),
+					TemplateID: "excalibur",
+					Quantity:   1,
+					Cause:      application.Cause{Type: application.CauseDrop},
+				},
 				kernel.ErrUnknownItem,
 			},
 			{
 				"zero quantity",
-				application.AddInput{Key: "b2", TemplateID: "red_potion", Quantity: 0},
+				application.AddRequest{
+					Key:        keyed("b2"),
+					TemplateID: "red_potion",
+					Quantity:   0,
+					Cause:      application.Cause{Type: application.CauseDrop},
+				},
 				kernel.ErrBadQuantity,
 			},
 			{
 				"more than a stack",
-				application.AddInput{Key: "b3", TemplateID: "red_potion", Quantity: 101},
+				application.AddRequest{
+					Key:        keyed("b3"),
+					TemplateID: "red_potion",
+					Quantity:   101,
+					Cause:      application.Cause{Type: application.CauseDrop},
+				},
 				kernel.ErrBadQuantity,
 			},
 			{
 				"two swords at once",
-				application.AddInput{Key: "b4", TemplateID: "wooden_sword", Quantity: 2},
+				application.AddRequest{
+					Key:        keyed("b4"),
+					TemplateID: "wooden_sword",
+					Quantity:   2,
+					Cause:      application.Cause{Type: application.CauseDrop},
+				},
 				kernel.ErrBadQuantity,
 			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				if _, err := h.svc.AddDrop(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
+				if _, err := h.svc.Add(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
 			})
@@ -262,11 +282,11 @@ func TestEveryStatOfARollIsStoredReadBackAndReplayedInItsOwnField(t *testing.T) 
 			Logger:  slog.New(slog.DiscardHandler),
 		},
 	)
-	whole := application.AddInput{
-		Key:        "r-whole",
+	whole := application.AddRequest{
+		Key:        keyed("r-whole"),
 		TemplateID: "iron_sword",
 		Quantity:   1,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		Stats: &progression.ItemStats{
 			STR:             1,
 			DEX:             2,
@@ -289,7 +309,7 @@ func TestEveryStatOfARollIsStoredReadBackAndReplayedInItsOwnField(t *testing.T) 
 		},
 	}
 	for _, try := range []string{"the add", "its replay"} {
-		res, err := h.svc.AddDrop(ctx, h.actor, whole)
+		res, err := h.svc.Add(ctx, h.actor, whole)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -306,11 +326,11 @@ func TestRolls(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	in := application.AddInput{
-		Key:        "r1",
+	in := application.AddRequest{
+		Key:        keyed("r1"),
 		TemplateID: "iron_sword",
 		Quantity:   1,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		Stats:      &progression.ItemStats{PhysicalAttack: 17},
 	}
 	rolled := func(t *testing.T, what string, it *model.Item) {
@@ -319,7 +339,7 @@ func TestRolls(t *testing.T) {
 			t.Fatalf("%s: %+v, want the sword's roll %+v", what, it, *in.Stats)
 		}
 	}
-	first, err := h.svc.AddDrop(ctx, h.actor, in)
+	first, err := h.svc.Add(ctx, h.actor, in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,14 +354,14 @@ func TestRolls(t *testing.T) {
 		}
 	})
 	t.Run("a retry replays the roll, and another roll under the key is refused", func(t *testing.T) {
-		again, err := h.svc.AddDrop(ctx, h.actor, in)
+		again, err := h.svc.Add(ctx, h.actor, in)
 		if err != nil {
 			t.Fatal(err)
 		}
 		rolled(t, "the replayed sword", again.Changed[0].Item)
 		other := in
 		other.Stats = &progression.ItemStats{PhysicalAttack: 18}
-		if _, err := h.svc.AddDrop(ctx, h.actor, other); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
+		if _, err := h.svc.Add(ctx, h.actor, other); !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("err = %v, want ErrKeyReused", err)
 		}
 	})
@@ -377,14 +397,14 @@ func TestRolls(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				items, rolls := h.count(t, `SELECT count(*) FROM items`), h.count(t, `SELECT count(*) FROM item_rolls`)
 				key := fmt.Sprintf("bad-%d", k)
-				_, err := h.svc.AddDrop(
+				_, err := h.svc.Add(
 					ctx,
 					h.actor,
-					application.AddInput{
+					application.AddRequest{
 						Key:        key,
 						TemplateID: tt.template,
 						Quantity:   1,
-						Cause:      model.Cause{Type: model.CauseDrop},
+						Cause:      application.Cause{Type: application.CauseDrop},
 						Stats:      tt.stats,
 					},
 				)
@@ -774,18 +794,18 @@ func TestIdempotency(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	in := application.AddInput{
-		Key:        "pickup-1",
+	in := application.AddRequest{
+		Key:        keyed("pickup-1"),
 		TemplateID: "red_potion",
 		Quantity:   3,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 	}
-	first, err := h.svc.AddDrop(ctx, h.actor, in)
+	first, err := h.svc.Add(ctx, h.actor, in)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Run("the same key twice gives the same response and one effect", func(t *testing.T) {
-		second, err := h.svc.AddDrop(ctx, h.actor, in)
+		second, err := h.svc.Add(ctx, h.actor, in)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -804,14 +824,14 @@ func TestIdempotency(t *testing.T) {
 	t.Run("the same key with a different request gives idempotency_key_reused", func(t *testing.T) {
 		other := in
 		other.Quantity = 4
-		_, err := h.svc.AddDrop(ctx, h.actor, other)
+		_, err := h.svc.Add(ctx, h.actor, other)
 		if !errors.Is(err, kernel.ErrIdempotencyKeyReused) {
 			t.Fatalf("err = %v", err)
 		}
 	})
 	t.Run("keys are scoped to the account", func(t *testing.T) {
 		other := model.Actor{Account: kernel.NewAccountID(), Character: kernel.NewCharacterID()}
-		if _, err := h.svc.AddDrop(ctx, other, in); err != nil {
+		if _, err := h.svc.Add(ctx, other, in); err != nil {
 			t.Fatalf("another account with the same key: %v", err)
 		}
 	})
@@ -977,14 +997,14 @@ func TestOutboxRowsExistExactlyWhenTheChangeCommits(t *testing.T) {
 	svc := application.NewModuleOver(
 		application.Deps{Store: rollingBack{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
 	)
-	_, err := svc.AddDrop(
+	_, err := svc.Add(
 		ctx,
 		h.actor,
-		application.AddInput{
-			Key:        "o2",
+		application.AddRequest{
+			Key:        keyed("o2"),
 			TemplateID: "slime_gel",
 			Quantity:   1,
-			Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		},
 	)
 	if err == nil {
@@ -1022,7 +1042,7 @@ func TestAnInventoryLockedPastTheTimeoutIsUnavailable(t *testing.T) {
 	}()
 	<-locked
 	_, err = application.NewModuleOver(application.Deps{Store: store, Content: h.data, Logger: slog.New(slog.DiscardHandler)}).
-		AddDrop(ctx, h.actor, application.AddInput{Key: "late", TemplateID: "red_potion", Quantity: 1, Cause: model.Cause{Type: model.CauseDrop}})
+		Add(ctx, h.actor, application.AddRequest{Key: keyed("late"), TemplateID: "red_potion", Quantity: 1, Cause: application.Cause{Type: application.CauseDrop}})
 	close(release)
 	if !errors.Is(err, transient.ErrUnavailable) {
 		t.Fatalf("err = %v, want transient.ErrUnavailable", err)

@@ -417,14 +417,14 @@ func TestAFullEquipTab(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pickUp := func(h *harness) error {
-		_, err := h.svc.AddDrop(
+		_, err := h.svc.Add(
 			ctx,
 			h.actor,
-			application.AddInput{
+			application.AddRequest{
 				Key:        uuidv7.NewString(),
 				TemplateID: "leather_cap",
 				Quantity:   1,
-				Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+				Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 				Stats:      h.roll("leather_cap"),
 			},
 		)

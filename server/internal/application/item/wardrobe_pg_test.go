@@ -123,12 +123,12 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
-	silver := model.PieceGrant{Piece: "helm_silver", Cause: model.PieceFromRank, Ref: "silver"}
-	gold := model.PieceGrant{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}
-	platinum := model.PieceGrant{Piece: "platinum_plate", Cause: model.PieceFromRank, Ref: "platinum"}
+	silver := application.PieceGrant{Piece: "helm_silver", Cause: application.PieceFromRank, Ref: "silver"}
+	gold := application.PieceGrant{Piece: "helm_gold", Cause: application.PieceFromRank, Ref: "gold"}
+	platinum := application.PieceGrant{Piece: "platinum_plate", Cause: application.PieceFromRank, Ref: "platinum"}
 	t.Run("the entry and its cause, and nothing else", func(t *testing.T) {
-		added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{silver})
-		if err != nil || !slices.Equal(added, []model.PieceGrant{silver}) {
+		added, err := h.svc.GrantPieces(ctx, h.actor.Account, []application.PieceGrant{silver})
+		if err != nil || !slices.Equal(added, []application.PieceGrant{silver}) {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
 		pieces, err := h.store.Pieces(ctx, h.actor.Account)
@@ -143,22 +143,26 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 		}
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {
-		added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{silver, gold})
-		if err != nil || !slices.Equal(added, []model.PieceGrant{gold}) ||
+		added, err := h.svc.GrantPieces(ctx, h.actor.Account, []application.PieceGrant{silver, gold})
+		if err != nil || !slices.Equal(added, []application.PieceGrant{gold}) ||
 			h.count(t, `SELECT count(*) FROM account_pieces`) != 2 {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
 	})
 	t.Run("a grant its piece has no source for refuses the whole call", func(t *testing.T) {
-		for _, bad := range []model.PieceGrant{
-			{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "silver"},
-			{Piece: "knight_plate", Cause: model.PieceFromRank, Ref: "gold"},
-			{Piece: "platinum_plate", Cause: model.PieceFromItem, Ref: "platinum"},
-			{Piece: "platinum_plate", Cause: model.PieceFromRank},
-			{Piece: "bronze_sword", Cause: model.PieceFromRank}, // no ref matches a source of another kind
-			{Piece: "no_such_piece", Cause: model.PieceFromRank, Ref: "gold"},
+		for _, bad := range []application.PieceGrant{
+			{Piece: "helm_gold", Cause: application.PieceFromRank, Ref: "silver"},
+			{Piece: "knight_plate", Cause: application.PieceFromRank, Ref: "gold"},
+			{Piece: "platinum_plate", Cause: application.PieceFromItem, Ref: "platinum"},
+			{Piece: "platinum_plate", Cause: application.PieceFromRank},
+			{Piece: "bronze_sword", Cause: application.PieceFromRank}, // no ref matches a source of another kind
+			{Piece: "no_such_piece", Cause: application.PieceFromRank, Ref: "gold"},
 		} {
-			if added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{platinum, bad}); err == nil {
+			if added, err := h.svc.GrantPieces(
+				ctx,
+				h.actor.Account,
+				[]application.PieceGrant{platinum, bad},
+			); err == nil {
 				t.Errorf("granting %+v: %+v", bad, added)
 			}
 		}
@@ -178,13 +182,13 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 		}
 	})
 	t.Run("a feat's piece, for the feat that gives it alone", func(t *testing.T) {
-		boss := model.PieceGrant{Piece: "crimson_helm", Cause: model.PieceFromFeat, Ref: "first_boss"}
-		if added, err := h.svc.GrantPieceRows(
+		boss := application.PieceGrant{Piece: "crimson_helm", Cause: application.PieceFromFeat, Ref: "first_boss"}
+		if added, err := h.svc.GrantPieces(
 			ctx,
 			h.actor.Account,
-			[]model.PieceGrant{boss},
+			[]application.PieceGrant{boss},
 		); err != nil ||
-			!slices.Equal(added, []model.PieceGrant{boss}) {
+			!slices.Equal(added, []application.PieceGrant{boss}) {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
 		if h.count(
@@ -193,11 +197,11 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 		) != 1 {
 			t.Fatal("no entry for the feat")
 		}
-		for _, bad := range []model.PieceGrant{
-			{Piece: "veteran_plate", Cause: model.PieceFromFeat, Ref: "first_boss"},
-			{Piece: "veteran_plate", Cause: model.PieceFromRank, Ref: "promoted"},
+		for _, bad := range []application.PieceGrant{
+			{Piece: "veteran_plate", Cause: application.PieceFromFeat, Ref: "first_boss"},
+			{Piece: "veteran_plate", Cause: application.PieceFromRank, Ref: "promoted"},
 		} {
-			if added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{bad}); err == nil {
+			if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []application.PieceGrant{bad}); err == nil {
 				t.Errorf("granting %+v: %+v", bad, added)
 			}
 		}
@@ -233,8 +237,8 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 		}
 	})
 	t.Run("a piece the wardrobe has by another cause stays as it was", func(t *testing.T) {
-		gold := model.PieceGrant{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}
-		if _, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{gold}); err != nil {
+		gold := application.PieceGrant{Piece: "helm_gold", Cause: application.PieceFromRank, Ref: "gold"}
+		if _, err := h.svc.GrantPieces(ctx, h.actor.Account, []application.PieceGrant{gold}); err != nil {
 			t.Fatal(err)
 		}
 		if added, err := h.svc.UnlockPieces(
@@ -261,10 +265,10 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 		}
 	})
 	t.Run("a grant can't name the admin cause", func(t *testing.T) {
-		if added, err := h.svc.GrantPieceRows(
+		if added, err := h.svc.GrantPieces(
 			ctx,
 			h.actor.Account,
-			[]model.PieceGrant{{Piece: "oak_wand", Cause: model.PieceFromAdmin, Ref: "unlock"}},
+			[]application.PieceGrant{{Piece: "oak_wand", Cause: application.PieceFromAdmin, Ref: "unlock"}},
 		); err == nil {
 			t.Fatalf("granted %+v under the admin cause", added)
 		}
@@ -413,14 +417,14 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	gift := func(h *harness, svc *application.Module, key string, to kernel.Class) (application.Changes, error) {
-		return svc.AddDrop(
+		return svc.Add(
 			ctx,
 			h.actor,
-			application.AddInput{
+			application.AddRequest{
 				Key:        key,
 				TemplateID: "wooden_sword",
 				Quantity:   1,
-				Cause:      model.Cause{Type: model.CausePromotion, ID: uuidv7.New()},
+				Cause:      application.Cause{Type: application.CausePromotion, ID: uuidv7.New()},
 				Stats:      h.roll("wooden_sword"),
 				Promotes:   to,
 			},

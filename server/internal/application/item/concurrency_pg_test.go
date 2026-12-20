@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	application "finga/internal/application/item"
-	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/internal/repository/item/itemtest"
 	"finga/pkg/uuidv7"
@@ -40,14 +39,14 @@ func TestConcurrentAddsFindTheirOwnSlots(t *testing.T) {
 			var wg sync.WaitGroup
 			for i := range n {
 				wg.Go(func() {
-					_, errs[i] = h.svc.AddDrop(
+					_, errs[i] = h.svc.Add(
 						ctx,
 						h.actor,
-						application.AddInput{
+						application.AddRequest{
 							Key:        uuidv7.NewString(),
 							TemplateID: "wooden_sword",
 							Quantity:   1,
-							Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+							Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 							Stats:      h.roll("wooden_sword"),
 						},
 					)
@@ -91,14 +90,14 @@ func TestASwapAndAPickupRacingOnAFullEquipTab(t *testing.T) {
 			var wg sync.WaitGroup
 			wg.Go(func() { _, swapped = h.equip(uuidv7.NewString(), tab[7].ID, "", 1) })
 			wg.Go(func() {
-				_, picked = h.svc.AddDrop(
+				_, picked = h.svc.Add(
 					ctx,
 					h.actor,
-					application.AddInput{
+					application.AddRequest{
 						Key:        uuidv7.NewString(),
 						TemplateID: "leather_cap",
 						Quantity:   1,
-						Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+						Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 						Stats:      h.roll("leather_cap"),
 					},
 				)

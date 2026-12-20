@@ -33,9 +33,6 @@ func TestEveryConversionKeepsEveryField(t *testing.T) {
 				return in
 			})
 		},
-		"HandIn's request": func() []string {
-			return (copytest.Match{}).Diff(func(r HandInRequest) HandInInput { return r.input() })
-		},
 		"MarketSearch's request": func() []string {
 			match := copytest.Match{Computed: map[string]string{
 				"Kinds":    "a kind is a string on the facade and a Kind in the module",

@@ -292,14 +292,6 @@ func (r AddRequest) input(keyFirst bool) (AddInput, error) {
 	}, nil
 }
 
-func (r HandInRequest) input() HandInInput {
-	in := HandInInput{Quest: r.Quest, Completion: r.Completion, Take: r.Take, Pieces: r.Pieces, Gold: r.Gold}
-	for _, g := range r.Give {
-		in.Give = append(in.Give, RewardLine(g))
-	}
-	return in
-}
-
 // ListRequest offers a quantity of an inventory item on the marketplace, the price the whole listing's.
 type ListRequest struct {
 	Key      string

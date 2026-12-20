@@ -15,19 +15,19 @@ import (
 	"finga/pkg/uuidv7"
 )
 
-func (h *harness) drop(key, template string, qty int) application.AddInput {
-	return application.AddInput{
+func (h *harness) drop(key, template string, qty int) application.AddRequest {
+	return application.AddRequest{
 		Key:        key,
 		TemplateID: template,
 		Quantity:   qty,
-		Cause:      model.Cause{Type: model.CauseDrop, ID: uuidv7.New()},
+		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
 		Stats:      h.roll(template),
 	}
 }
 
-func (h *harness) addMany(t *testing.T, drops ...application.AddInput) application.DropBatch {
+func (h *harness) addMany(t *testing.T, drops ...application.AddRequest) application.DropBatch {
 	t.Helper()
-	b, err := h.svc.AddDrops(context.Background(), h.actor, drops)
+	b, err := h.svc.AddMany(context.Background(), h.actor, drops)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestAddMany(t *testing.T) {
 	t.Run("a drop granted before answers its stored reply, and the new ones are granted", func(t *testing.T) {
 		h := newHarness(t)
 		gel := h.drop("b1", "slime_gel", 2)
-		first, err := h.svc.AddDrop(context.Background(), h.actor, gel)
+		first, err := h.svc.Add(context.Background(), h.actor, gel)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -187,12 +187,12 @@ func TestAddMany(t *testing.T) {
 
 	t.Run("a batch of no drops, or of more than the limit, is refused", func(t *testing.T) {
 		h := newHarness(t)
-		many := make([]application.AddInput, application.MaxBatch+1)
+		many := make([]application.AddRequest, application.MaxBatch+1)
 		for i := range many {
 			many[i] = h.drop(fmt.Sprintf("g%d", i), "slime_gel", 1)
 		}
-		for _, drops := range [][]application.AddInput{nil, many} {
-			if _, err := h.svc.AddDrops(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
+		for _, drops := range [][]application.AddRequest{nil, many} {
+			if _, err := h.svc.AddMany(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
 				t.Fatalf("%d drops: %v", len(drops), err)
 			}
 		}
@@ -208,13 +208,13 @@ func TestABatchAndAnAddOfOneKeyGiveOneItem(t *testing.T) {
 		var wg sync.WaitGroup
 		var batchErr, addErr error
 		wg.Go(func() {
-			_, batchErr = h.svc.AddDrops(
+			_, batchErr = h.svc.AddMany(
 				context.Background(),
 				h.actor,
-				[]application.AddInput{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
+				[]application.AddRequest{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
 			)
 		})
-		wg.Go(func() { _, addErr = h.svc.AddDrop(context.Background(), h.actor, gel) })
+		wg.Go(func() { _, addErr = h.svc.Add(context.Background(), h.actor, gel) })
 		wg.Wait()
 		if batchErr != nil || addErr != nil {
 			t.Fatalf("batch %v, add %v", batchErr, addErr)
