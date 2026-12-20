@@ -2,42 +2,72 @@ package transport
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
+	"time"
+
+	"go.opentelemetry.io/otel/trace"
+	"golang.org/x/time/rate"
 
 	"finga/internal/application/online"
 	"finga/internal/handler/protocol"
 	"finga/internal/infra/push"
+	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 )
 
-// ServerOptions tune the WebSocket server: its receiving side. A browser's Origin must be the server's own host.
+const tracerName = "finga/internal/handler/transport"
+
+const (
+	commandTimeout = 5 * time.Second
+	failureLogGap  = 10 * time.Second // a command that answers nothing logs its unexpected failures at most this often
+)
+
+// ServerOptions tune the WebSocket server; Logger, Panics and Traces are required. A browser's Origin must be the server's own host.
 type ServerOptions struct {
-	ReceiveOptions
+	HelloTimeout time.Duration // a connection that sends no Hello in this long is closed
+	CommandQueue int           // commands waiting their turn, and as many actions; one more answers rate_limited
+	// Limits are each limit group's rates, by name; every group a route uses needs usable ones.
+	Limits map[string]Rates
+	Logger *slog.Logger
+	// Panics records a panic in a message's chain.
+	Panics *panics.Recorder
+	// Traces starts each queued command's trace.
+	Traces trace.TracerProvider
+	// Errors says what an error reads as to a client.
+	Errors *ErrorTable
+	// Observer counts the conversation's traffic.
+	Observer WSObserver
 }
 
-// Server serves /ws.
+// Server serves /ws: it routes every connection's messages as the modules' routes say, through the middleware they share, and opens each connection's Connection.
 type Server struct {
 	commands     *online.Commands
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
-	receive      *Receiver
+	routes       map[string]route
+	failures     *rate.Sometimes
+	tracer       trace.Tracer
+	rated        map[string]bool // the limit groups whose rates were checked
+	errs         []error
 }
 
-// Connection is one socket's receiving side and its session: what wsconn calls with the connection's messages and its end.
-type Connection struct {
-	server  *Server
-	id      string
-	in      *Inbox
-	session *online.Connection
-}
-
-// NewServer serves commands' connections: each message is routed as routes say; it fails if two routes take a message.
+// NewServer serves commands' connections: each message is routed as routes register them; it fails if two routes take a message.
 func NewServer(commands *online.Commands, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
-	receive, err := NewReceiver(commands, opts.ReceiveOptions, routes...)
-	if err != nil {
-		return nil, err
+	h := &Server{
+		commands:     commands,
+		subprotocols: protocol.Subprotocols(),
+		opts:         opts,
+		failures:     &rate.Sometimes{First: 1, Interval: failureLogGap},
+		tracer:       opts.Traces.Tracer(tracerName),
+		routes:       map[string]route{},
+		rated:        map[string]bool{},
 	}
-	return &Server{commands: commands, subprotocols: protocol.Subprotocols(), opts: opts, receive: receive}, nil
+	h.needRates(LimitPing)
+	for _, add := range routes {
+		add(h)
+	}
+	return h, errors.Join(h.errs...)
 }
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
@@ -54,31 +84,10 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// OnOpen opens the connection's session, written to through its outbox, and starts its receiving side.
+// OnOpen opens the connection's session, written to through its outbox, and starts its Hello deadline and its command goroutines.
 func (h *Server) OnOpen(c wsconn.Conn) wsconn.Receiver {
 	out := push.NewOutbox(c, h.opts.Observer, h.opts.Logger)
-	s := h.commands.Open(c.ID(), out)
-	return &Connection{server: h, id: c.ID(), in: h.receive.Open(out, s), session: s}
-}
-
-// OnMessage hands a message to the receiving side, on the read loop.
-func (c *Connection) OnMessage(m wsconn.Message) {
-	c.server.opts.Observer.MessageIn(m.Type)
-	c.server.receive.Dispatch(c.in, m)
-}
-
-// OnClose stops the connection's commands before ending its session; a push that failed to encode is logged as a bug.
-func (c *Connection) OnClose(err error) {
-	h := c.server
-	c.in.Stop()
-	if errors.Is(err, wsconn.ErrEncode) {
-		h.opts.Logger.Error("a message could not be encoded", "conn", c.id, "err", err)
-	}
-	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
-		h.opts.Observer.SlowConsumer()
-	}
-	h.commands.Closed(c.session)
-	h.opts.Logger.Info("ws closed", append([]any{"conn", c.id}, closeAttrs(err)...)...)
+	return h.open(out, h.commands.Open(c.ID(), out))
 }
 
 // closeAttrs says which side ended a connection, with its close frame's code and reason; a drop has no frame, so it logs the code browsers report.

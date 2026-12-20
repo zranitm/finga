@@ -7,7 +7,7 @@ import (
 )
 
 // ping answers at once, on the read loop, once its limit allows.
-func (h *Receiver) ping(c *Context) {
+func (h *Server) ping(c *Context) {
 	if !h.allowed(c, LimitPing) {
 		return
 	}

@@ -17,10 +17,10 @@ type ws struct {
 	commands *online.Commands
 }
 
-// WSRoutes adds the module's client messages to a Receiver.
+// WSRoutes adds the module's client messages to a Server.
 func WSRoutes(commands *online.Commands) transport.WSRoutes {
 	h := &ws{commands: commands}
-	return func(r *transport.Receiver) {
+	return func(r *transport.Server) {
 		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})
 	}
 }

@@ -34,10 +34,10 @@ type ws struct {
 	holds Holds
 }
 
-// WSRoutes adds the module's client messages to a Receiver.
+// WSRoutes adds the module's client messages to a Server.
 func WSRoutes(items Items, holds Holds) transport.WSRoutes {
 	h := &ws{items: items, holds: holds}
-	return func(r *transport.Receiver) {
+	return func(r *transport.Server) {
 		r.Handle(
 			"InventoryMove",
 			h.inventoryMove,

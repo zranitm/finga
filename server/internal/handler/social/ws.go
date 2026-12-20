@@ -36,10 +36,10 @@ type ws struct {
 	says   Says
 }
 
-// WSRoutes adds the module's client messages to a Receiver.
+// WSRoutes adds the module's client messages to a Server.
 func WSRoutes(s Social, chat Chat, says Says) transport.WSRoutes {
 	h := &ws{social: s, chat: chat, says: says}
-	return func(r *transport.Receiver) {
+	return func(r *transport.Server) {
 		r.Handle(
 			"PartyInvite",
 			h.partyInvite,

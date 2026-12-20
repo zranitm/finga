@@ -13,25 +13,25 @@ import (
 // A message has one route: a second registration is an error at startup, not whichever ran last.
 func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
-	route := func(r *Receiver) {
+	route := func(r *Server) {
 		r.Handle(
 			"Input",
 			func(*Context, *clientv1.Input) (*clientv1.Response, error) { return nil, nil },
 			Route{Queue: Commands, Limit: LimitPing},
 		)
 	}
-	opts := ReceiveOptions{
+	opts := ServerOptions{
 		Logger: log,
 		Traces: noop.NewTracerProvider(), Observer: idleCommands{},
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}},
 	}
-	if _, err := NewReceiver(nil, opts, route); err != nil {
+	if _, err := NewServer(nil, opts, route); err != nil {
 		t.Fatalf("one route for Input: %v", err)
 	}
-	if _, err := NewReceiver(nil, opts, route, route); err == nil {
+	if _, err := NewServer(nil, opts, route, route); err == nil {
 		t.Fatal("two routes for Input were accepted")
 	}
-	if _, err := NewReceiver(nil, opts, func(r *Receiver) {
+	if _, err := NewServer(nil, opts, func(r *Server) {
 		r.Handle(
 			"Ping",
 			func(*Context, *clientv1.Ping) (*clientv1.Response, error) { return nil, nil },
@@ -46,7 +46,7 @@ func TestASecondRouteForAMessageIsRefused(t *testing.T) {
 // rate and no burst are refused at startup, not found out by the first message that group meets.
 func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
-	route := func(r *Receiver) {
+	route := func(r *Server) {
 		r.Handle(
 			"Attack",
 			func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil },
@@ -60,17 +60,17 @@ func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 		"a burst and no rate":         {"ping": ping, "attack": {Burst: 5}},
 		"a per-tick rate and a burst": {"ping": ping, "attack": {PerTick: 1, Burst: 5}},
 	} {
-		opts := ReceiveOptions{Logger: log, Traces: noop.NewTracerProvider(), Observer: idleCommands{}, Limits: limits}
-		if _, err := NewReceiver(nil, opts, route); err == nil {
+		opts := ServerOptions{Logger: log, Traces: noop.NewTracerProvider(), Observer: idleCommands{}, Limits: limits}
+		if _, err := NewServer(nil, opts, route); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
-	good := ReceiveOptions{
+	good := ServerOptions{
 		Logger: log,
 		Traces: noop.NewTracerProvider(), Observer: idleCommands{},
 		Limits: map[string]Rates{"ping": ping, "attack": {PerSecond: 10, Burst: 10}},
 	}
-	if _, err := NewReceiver(nil, good, route); err != nil {
+	if _, err := NewServer(nil, good, route); err != nil {
 		t.Errorf("usable rates were refused: %v", err)
 	}
 }
@@ -79,13 +79,13 @@ func TestAGroupWithoutUsableRatesIsRefused(t *testing.T) {
 // unlimited or outside a queue by leaving it out. Hello is the one message with no limit.
 func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
-	opts := ReceiveOptions{
+	opts := ServerOptions{
 		Logger: log,
 		Traces: noop.NewTracerProvider(), Observer: idleCommands{},
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 	}
 	route := func(name string, p Route) WSRoutes {
-		return func(r *Receiver) {
+		return func(r *Server) {
 			r.Handle(name, func(*Context, *clientv1.Attack) (*clientv1.Response, error) { return nil, nil }, p)
 		}
 	}
@@ -95,7 +95,7 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 		"no limit":          {Queue: Commands},
 		"a limit of no one": {Queue: Actions, Limit: Limit{group: "nobody"}},
 	} {
-		if _, err := NewReceiver(nil, opts, route("Attack", p)); err == nil {
+		if _, err := NewServer(nil, opts, route("Attack", p)); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -103,11 +103,11 @@ func TestARouteWithoutAQueueOrALimitIsRefused(t *testing.T) {
 		"a command": {Queue: Commands, Limit: LimitAttack},
 		"an action": {Queue: Actions, Limit: LimitAttack},
 	} {
-		if _, err := NewReceiver(nil, opts, route("Attack", p)); err != nil {
+		if _, err := NewServer(nil, opts, route("Attack", p)); err != nil {
 			t.Errorf("%s was refused: %v", name, err)
 		}
 	}
-	if _, err := NewReceiver(nil, opts, route("Hello", Route{Queue: Commands})); err != nil {
+	if _, err := NewServer(nil, opts, route("Hello", Route{Queue: Commands})); err != nil {
 		t.Errorf("Hello, which is not limited, was refused: %v", err)
 	}
 }
@@ -137,12 +137,12 @@ func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := ReceiveOptions{
+	opts := ServerOptions{
 		Logger: slog.New(slog.DiscardHandler), Traces: noop.NewTracerProvider(), Observer: idleCommands{},
 		Errors: errs,
 		Limits: map[string]Rates{"ping": {PerSecond: 1, Burst: 3}, "attack": {PerSecond: 10, Burst: 10}},
 	}
-	h, err := NewReceiver(nil, opts, func(r *Receiver) {
+	h, err := NewServer(nil, opts, func(r *Server) {
 		r.Handle("Hello", func(c *Context, _ *clientv1.Hello) (*clientv1.Response, error) {
 			_, deadlines["Hello"] = c.Ctx.Deadline()
 			return nil, nil
@@ -157,7 +157,7 @@ func TestOnlyHelloRunsWithoutTheCommandsDeadline(t *testing.T) {
 	}
 	for name, data := range map[string]any{"Hello": &clientv1.Hello{}, "Attack": &clientv1.Attack{}} {
 		c := &Context{
-			Session: &Inbox{ctx: t.Context()},
+			Session: &Connection{ctx: t.Context()},
 			Message: wsconn.Message{Type: name, Data: data},
 			Ctx:     t.Context(),
 		}

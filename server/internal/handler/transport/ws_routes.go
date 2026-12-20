@@ -15,7 +15,7 @@ import (
 
 // Context is a message on its way: who sent it, what it says, and the context its handler's calls run under.
 type Context struct {
-	Session *Inbox
+	Session *Connection
 	Message wsconn.Message
 	// Ctx is Background until the chain runs: then the connection's, with the command's operation, trace and time.
 	Ctx context.Context
@@ -76,8 +76,8 @@ func (r Rates) at(hz int) (rate.Limit, int) {
 	return rate.Limit(n), int(math.Ceil(n))
 }
 
-// WSRoutes registers a module's client messages on a Receiver, each by Handle.
-type WSRoutes func(*Receiver)
+// WSRoutes registers a module's client messages on a Server, each by Handle.
+type WSRoutes func(*Server)
 
 // Queue is where a message waits for its turn: commands and actions each run in order on a goroutine of their own, so a command waiting on a module never holds an action.
 type Queue int
@@ -109,8 +109,8 @@ const (
 )
 
 // Handle routes the message type msgType to fn as r says; a second route for a type, Ping, which the read loop answers,
-// and a route with no queue or, but for Hello, no limit are recorded as errors, which NewReceiver returns.
-func (h *Receiver) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.Response, error), r Route) {
+// and a route with no queue or, but for Hello, no limit are recorded as errors, which NewServer returns.
+func (h *Server) Handle[T any](msgType string, fn func(*Context, T) (*clientv1.Response, error), r Route) {
 	switch {
 	case msgType == pingType:
 		h.errs = append(h.errs, errors.New("transport: the read loop answers Ping itself, so it takes no route"))
