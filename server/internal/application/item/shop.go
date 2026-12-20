@@ -149,10 +149,6 @@ func (m *Module) shopSell(
 			Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventSold, QuantityDelta: -it.Quantity, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
 			return Changes{}, err
 		}
-		if err := uow.Notices().
-			Send(ctx, model.Notice{Kind: model.NoticeSold, Item: it, Quantity: -it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
-			return Changes{}, err
-		}
 		if err := uow.Sales().
 			Record(ctx, model.ShopSale{ID: uuidv7.New(), Key: key, Owner: owner, Item: it.ID, Template: it.TemplateID, Quantity: it.Quantity, Price: price, SoldAt: now}); err != nil {
 			return Changes{}, err
@@ -266,10 +262,6 @@ func (m *Module) restore(
 	now := time.Now()
 	if err := uow.Events().
 		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCreated, QuantityDelta: it.Quantity, ToOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
-		return Changes{}, err
-	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeGranted, Item: it, Quantity: it.Quantity, Cause: cause, OccurredAt: now}); err != nil {
 		return Changes{}, err
 	}
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil

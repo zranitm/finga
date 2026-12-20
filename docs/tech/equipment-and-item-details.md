@@ -107,7 +107,7 @@ The world computes the sheet, because only the world holds the live level, stats
 - **A worn item can't be moved or discarded:** `Move` and `Discard` answer the new `ErrItemWorn` instead of today's "not found", so the player is told to unequip first.
 - **The revision moves once per change**, through the existing `revised`, so inventory and equipment share one revision counter.
 - **Idempotency** works as for `Move`: `idempotencypg.Do` under the account's key, the stored reply returned on a retry, and a reused key with other arguments refused.
-- **No outbox notice:** nothing consumes one in Stage 1, and the item events are the history.
+- **No notice to other modules:** nothing consumes one, and the item events are the history.
 
 ### Integrity checks (`internal/repository/item/itemtest/invariants.go`)
 

@@ -76,7 +76,7 @@ func isQuery(fn *types.Func) bool {
 	return poolTypes[named.Obj().Name()] == path && slices.Contains(poolCalls, fn.Name())
 }
 
-// handed reports whether the call gives a function of another package a pool, a transaction or a dbx.DBTX to run on: a library's own statement, as outboxpg's and idempotencypg's are, one each; a constructor only keeps it.
+// handed reports whether the call gives a function of another package a pool, a transaction or a dbx.DBTX to run on: a library's own statement, as idempotencypg's is; a constructor only keeps it.
 func handed(fn *types.Func, call *ast.CallExpr, info *types.Info, here *types.Package) bool {
 	sig, ok := fn.Type().(*types.Signature)
 	if !ok || sig.Recv() != nil || fn.Pkg() == nil || fn.Pkg() == here || strings.HasPrefix(fn.Name(), "New") {

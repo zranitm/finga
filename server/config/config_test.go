@@ -93,13 +93,6 @@ func TestTheDefaultsLoad(t *testing.T) {
 				PruneBatch: 1000,
 				PruneGap:   100 * time.Millisecond,
 			},
-			Outbox: config.Outbox{
-				PublishedKeep:   24 * time.Hour,
-				UnpublishedKeep: 7 * 24 * time.Hour,
-				PruneEvery:      10 * time.Minute,
-				PruneBatch:      1000,
-				PruneGap:        100 * time.Millisecond,
-			},
 		},
 		World: config.World{
 			TickRateHz:         20,
@@ -253,32 +246,11 @@ func TestAWebSocketLimitRefillsAndHoldsAMessage(t *testing.T) {
 	}
 }
 
-// The unpublished TTL is off at 0, for Stage 2's relay; a published row always goes in time.
-func TestTheOutboxsUnpublishedTTLCanBeOff(t *testing.T) {
-	for key, valid := range map[string]bool{"UNPUBLISHED_KEEP=0": true, "UNPUBLISHED_KEEP=-1h": false, "PUBLISHED_KEEP=0": false} {
-		t.Run(key, func(t *testing.T) {
-			name, value, _ := strings.Cut(key, "=")
-			t.Setenv("FINGA_ITEM_OUTBOX_"+name, value)
-			if _, err := load(); (err == nil) != valid {
-				t.Fatalf("%s: %v", key, err)
-			}
-		})
-	}
-}
-
 // A retention section runs as the library's policy field for field, so a swapped pair would prune on the wrong clock.
 func TestARetentionSectionIsThePolicyItNames(t *testing.T) {
 	r := config.Retention{Keep: time.Hour, PruneEvery: 2 * time.Minute, PruneBatch: 7, PruneGap: 3 * time.Second}
 	want := retention.Policy{Keep: time.Hour, Every: 2 * time.Minute, Batch: 7, Gap: 3 * time.Second}
 	if got := r.Policy(); got != want {
 		t.Errorf("a section: %+v, want %+v", got, want)
-	}
-	o := config.Outbox{
-		PublishedKeep: time.Hour, UnpublishedKeep: time.Minute,
-		PruneEvery: 2 * time.Minute, PruneBatch: 7, PruneGap: 3 * time.Second,
-	}
-	want.Keep = 30 * time.Minute
-	if got := o.Policy(30 * time.Minute); got != want {
-		t.Errorf("the outbox: %+v, want %+v", got, want)
 	}
 }

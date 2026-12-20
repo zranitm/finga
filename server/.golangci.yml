@@ -246,8 +246,6 @@ linters:
               desc: the handlers hold no database
             - pkg: finga/pkg/dbx
               desc: the handlers hold no database
-            - pkg: finga/pkg/outbox
-              desc: the handlers hold no database
             - pkg: finga/pkg/idempotency
               desc: the handlers hold no database
             - pkg: finga/pkg/pgtest

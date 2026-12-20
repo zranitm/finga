@@ -85,7 +85,6 @@ func (m *Module) enhance(
 		try.Stone,
 		try.Stones,
 		model.EventUsed,
-		model.NoticeUsed,
 		cause,
 		now,
 	)
@@ -102,7 +101,6 @@ func (m *Module) enhance(
 			rules.Essence.Item,
 			1,
 			model.EventUsed,
-			model.NoticeUsed,
 			cause,
 			now,
 		)
@@ -139,10 +137,6 @@ func (m *Module) enhance(
 		if err := uow.Items().Destroy(ctx, weapon.ID); err != nil {
 			return Changes{}, err
 		}
-	}
-	if err := uow.Notices().
-		Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
-		return Changes{}, err
 	}
 	if err := uow.Tries().
 		Record(ctx, model.EnhanceTry{Key: key, Character: owner, Item: weapon.ID, Template: weapon.TemplateID, Enhanced: out, Gold: try.Gold, Stone: try.Stone, Stones: try.Stones, Essence: try.Essence, TriedAt: now}); err != nil {
@@ -233,10 +227,6 @@ func (m *Module) RaiseEnhancement(
 			return err
 		}
 		weapon.Enhancement = level
-		if err := uow.Notices().
-			Send(ctx, model.Notice{Kind: model.NoticeEnhanced, Item: weapon, Cause: cause, OccurredAt: now}); err != nil {
-			return err
-		}
 		if weapon.Worn() {
 			res.Equipment = []model.WornSlot{{Slot: weapon.EquipSlot, Item: &weapon}}
 		} else {
