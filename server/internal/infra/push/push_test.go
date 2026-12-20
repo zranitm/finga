@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/application/online"
+
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -168,7 +170,7 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 	invite, _ := social.ParseInviteID("00000000-0000-7000-8000-0000000000b1")
 	tests := []struct {
 		event any
-		send  func(*Outbox, any) error
+		send  func(online.Queue, any) error
 		want  proto.Message
 	}{
 		{
@@ -283,7 +285,7 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 
 // An event that is no delivery of the module is an error and sends nothing, never a silent drop.
 func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
-	for name, send := range map[string]func(*Outbox, any) error{"social": Social, "pvp": Pvp, "item": Item} {
+	for name, send := range map[string]func(online.Queue, any) error{"social": Social, "pvp": Pvp, "item": Item} {
 		o, s := outboxOver()
 		if err := send(o, struct{}{}); err == nil {
 			t.Errorf("%s: an event of no module was sent", name)

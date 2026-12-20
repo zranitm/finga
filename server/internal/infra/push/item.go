@@ -3,6 +3,8 @@ package push
 import (
 	"fmt"
 
+	"finga/internal/application/online"
+
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -12,7 +14,7 @@ import (
 )
 
 // Item tells the player one of the item module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Item(o *Outbox, event any) error {
+func Item(o online.Queue, event any) error {
 	msg, err := itemMessage(event)
 	if err != nil {
 		return err

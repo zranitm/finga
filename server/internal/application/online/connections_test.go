@@ -47,8 +47,8 @@ func filled(d online.ConnectionsDeps) online.ConnectionsDeps {
 	if d.Pvp == nil {
 		d.Pvp = noPvp{}
 	}
-	if d.Router == nil {
-		d.Router = push.NewRouter(slog.New(slog.DiscardHandler), nil)
+	if d.Book == nil {
+		d.Book = push.NewRouter(slog.New(slog.DiscardHandler), nil)
 	}
 	return d
 }
@@ -106,7 +106,7 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	j.Finish(model.Player{ID: character, Name: "Ayla"}, push.WelcomeParts{})
+	j.Finish(model.Player{ID: character, Name: "Ayla"}, online.WelcomeParts{})
 	close(stop)
 	wg.Wait()
 	if s.Character() != character || s.Player().Name != "Ayla" || s.LoginSession() != login ||
@@ -177,7 +177,7 @@ func play(t *testing.T, r *online.Connections, conn string, character kernel.Cha
 	if err != nil {
 		t.Fatal(err)
 	}
-	j.Finish(model.Player{ID: character}, push.WelcomeParts{})
+	j.Finish(model.Player{ID: character}, online.WelcomeParts{})
 	return s
 }
 

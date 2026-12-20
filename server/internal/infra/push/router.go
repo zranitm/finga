@@ -7,6 +7,7 @@ import (
 
 	"finga/internal/application/account"
 	"finga/internal/application/item"
+	"finga/internal/application/online"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
@@ -14,15 +15,6 @@ import (
 	model "finga/internal/model/players"
 	"finga/pkg/panics"
 )
-
-// Endpoint is one connection as the router holds it: the outbox a push is written to, and how an end of its session reaches the player's session.
-type Endpoint interface {
-	Outbox() *Outbox
-	// End ends the player's session for reason; the router never waits for it.
-	End(reason model.EndReason)
-	// Detached says the world holds the connection's character on no map any more: the server joins it again. It never waits for the join.
-	Detached()
-}
 
 // Router is the address book of the connections on this server and the way out to them: a module's Push names a character, a connection, an account or a login session, and the router finds the connection and writes the event's message on its outbox. The players are the only writers of the book: they open a connection, claim a character and a login for it, and close it.
 type Router struct {
@@ -39,7 +31,7 @@ type Router struct {
 
 // entry is a connection and the names it was given, so a close takes out those and scans no book.
 type entry struct {
-	end        Endpoint
+	end        online.Endpoint
 	characters []kernel.CharacterID
 	accounts   []kernel.AccountID
 	sessions   []kernel.SessionID
@@ -59,7 +51,7 @@ func NewRouter(log *slog.Logger, rec *panics.Recorder) *Router {
 }
 
 // Open puts the connection named conn in the book.
-func (r *Router) Open(conn string, e Endpoint) {
+func (r *Router) Open(conn string, e online.Endpoint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.conns[conn] = &entry{end: e}
@@ -123,7 +115,7 @@ func (r *Router) Login(account kernel.AccountID, session kernel.SessionID, conn 
 }
 
 // endpoint is the connection an address names, if the book has one.
-func (r *Router) endpoint(to kernel.Address) (Endpoint, bool) {
+func (r *Router) endpoint(to kernel.Address) (online.Endpoint, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	conn, ok := "", false
@@ -155,12 +147,12 @@ func isAccount(a kernel.Address) bool   { _, ok := a.Account(); return ok }
 func isSession(a kernel.Address) bool   { _, ok := a.Session(); return ok }
 
 // tell writes event on the outbox of the connection to names, as send makes its message; false when the book has none, or the event is no message.
-func (r *Router) tell(to kernel.Address, event any, send func(*Outbox, any) error) bool {
+func (r *Router) tell(to kernel.Address, event any, send func(online.Queue, any) error) bool {
 	e, ok := r.endpoint(to)
 	if !ok {
 		return false
 	}
-	if err := send(e.Outbox(), event); err != nil {
+	if err := send(e.Queue(), event); err != nil {
 		r.log.Error("a push is no message", "err", err)
 		return false
 	}
@@ -227,7 +219,7 @@ func (p WorldPort) Push(to kernel.Address, d world.Delivery) bool {
 		e.Detached()
 		return true
 	}
-	World(e.Outbox(), p.r.cache, model.Delivery{Tick: d.Tick, Event: d.Event, Starts: d.Starts, MapID: d.MapID})
+	World(e.Queue(), p.r.cache, model.Delivery{Tick: d.Tick, Event: d.Event, Starts: d.Starts, MapID: d.MapID})
 	return true
 }
 

@@ -53,7 +53,7 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	count := &panicTally{n: map[string]int{}}
 	reg := online.NewConnections(
-		online.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider(), Router: push.NewRouter(log, nil)},
+		online.ConnectionsDeps{Logger: log, Traces: noop.NewTracerProvider(), Book: push.NewRouter(log, nil)},
 		online.ConnectionsOptions{},
 	)
 	h, err := NewReceiver(

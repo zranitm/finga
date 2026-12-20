@@ -152,7 +152,7 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 			Panics:   recorder,
 			Traces:   d.Traces,
 			Observer: d.Observer,
-			Router:   router,
+			Book:     router,
 		},
 		online.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)

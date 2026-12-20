@@ -87,7 +87,7 @@ func buildTransport(
 			Panics:   onlineRec,
 			Traces:   p.Traces(),
 			Observer: obs,
-			Router:   router,
+			Book:     router,
 		},
 		online.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
 	)
