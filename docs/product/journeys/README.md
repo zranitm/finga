@@ -18,22 +18,22 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [B1. Maps](../prd/world-and-movement/b1-maps.md) | to come |
-| [B2. Movement and presence](../prd/world-and-movement/b2-movement-and-presence.md) | to come |
-| [B3. Portals](../prd/world-and-movement/b3-portals.md) | to come |
-| [B4. Channels](../prd/world-and-movement/b4-channels.md) | to come |
-| [B5. Towns](../prd/world-and-movement/b5-towns.md) | to come |
-| [B6. Key bindings](../prd/world-and-movement/b6-key-bindings.md) | to come |
-| [B7. 3D world](../prd/world-and-movement/b7-3d-world.md) | to come |
-| [B8. Minimap and world map](../prd/world-and-movement/b8-map-views.md) | to come |
-| [B9. Teleport](../prd/world-and-movement/b9-teleport.md) | to come |
-| [B10. Large regions](../prd/world-and-movement/b10-large-regions.md) | to come |
-| [B11. Sprint and waypoints](../prd/world-and-movement/b11-sprint-and-waypoints.md) | to come |
-| [B12. Camera zoom](../prd/world-and-movement/b12-camera-zoom.md) | to come |
-| [B13. Underground and underwater](../prd/world-and-movement/b13-underground-and-underwater.md) | to come |
-| [B14. Flight](../prd/world-and-movement/b14-flight.md) | to come |
-| [B15. Climbing](../prd/world-and-movement/b15-climbing.md) | to come |
-| [B16. Dungeon maps](../prd/world-and-movement/b16-dungeon-maps.md) | to come |
+| B1. Maps | [Journey](./world-and-movement/b1-maps.md) · [PRD](../prd/world-and-movement/b1-maps.md) |
+| B2. Movement and presence | [Journey](./world-and-movement/b2-movement-and-presence.md) · [PRD](../prd/world-and-movement/b2-movement-and-presence.md) |
+| B3. Portals | [Journey](./world-and-movement/b3-portals.md) · [PRD](../prd/world-and-movement/b3-portals.md) |
+| B4. Channels | [Journey](./world-and-movement/b4-channels.md) · [PRD](../prd/world-and-movement/b4-channels.md) |
+| B5. Towns | [Journey](./world-and-movement/b5-towns.md) · [PRD](../prd/world-and-movement/b5-towns.md) |
+| B6. Key bindings | [Journey](./world-and-movement/b6-key-bindings.md) · [PRD](../prd/world-and-movement/b6-key-bindings.md) |
+| B7. 3D world | [Journey](./world-and-movement/b7-3d-world.md) · [PRD](../prd/world-and-movement/b7-3d-world.md) |
+| B8. Minimap and world map | [Journey](./world-and-movement/b8-map-views.md) · [PRD](../prd/world-and-movement/b8-map-views.md) |
+| B9. Teleport | [Journey](./world-and-movement/b9-teleport.md) · [PRD](../prd/world-and-movement/b9-teleport.md) |
+| B10. Large regions | [Journey](./world-and-movement/b10-large-regions.md) · [PRD](../prd/world-and-movement/b10-large-regions.md) |
+| B11. Sprint and waypoints | [Journey](./world-and-movement/b11-sprint-and-waypoints.md) · [PRD](../prd/world-and-movement/b11-sprint-and-waypoints.md) |
+| B12. Camera zoom | [Journey](./world-and-movement/b12-camera-zoom.md) · [PRD](../prd/world-and-movement/b12-camera-zoom.md) |
+| B13. Underground and underwater | [Journey](./world-and-movement/b13-underground-and-underwater.md) · [PRD](../prd/world-and-movement/b13-underground-and-underwater.md) |
+| B14. Flight | [Journey](./world-and-movement/b14-flight.md) · [PRD](../prd/world-and-movement/b14-flight.md) |
+| B15. Climbing | [Journey](./world-and-movement/b15-climbing.md) · [PRD](../prd/world-and-movement/b15-climbing.md) |
+| B16. Dungeon maps | [Journey](./world-and-movement/b16-dungeon-maps.md) · [PRD](../prd/world-and-movement/b16-dungeon-maps.md) |
 
 ## C. Combat and progression
 
