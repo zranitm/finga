@@ -21,4 +21,4 @@
 
 ## Rules
 
-[Systems → World](../systems/world.md); Screens and controls
+[Systems → World](../systems/world.md); [Controls](../../journeys/controls.md)

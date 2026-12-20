@@ -130,7 +130,7 @@ The minimap and the This map tab both draw from this one image. Neither redraws 
 
 - **`map`** is a new action in `input/actions.ts`, bound to M in both presets. M is free in both today.
 - It's ignored while typing, as the other window keys are.
-- The controls table (Screens and controls) gains the row. As built, the row was already there from the product docs.
+- The controls table ([Controls](../product/journeys/controls.md)) gains the row. As built, the row was already there from the product docs.
 
 ## 8. Testing
 

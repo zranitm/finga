@@ -48,4 +48,4 @@
 
 ## Rules
 
-[Systems → Combat → Aiming](../systems/combat.md), and Screens and controls.
+[Systems → Combat → Aiming](../systems/combat.md), and [Controls](../../journeys/controls.md).

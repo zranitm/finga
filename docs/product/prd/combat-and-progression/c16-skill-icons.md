@@ -36,4 +36,4 @@
 
 ## Rules
 
-Screens and controls, and [Systems → Classes and skills](../systems/classes-and-skills.md).
+[Controls](../../journeys/controls.md), and [Systems → Classes and skills](../systems/classes-and-skills.md).

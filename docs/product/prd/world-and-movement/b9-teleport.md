@@ -37,4 +37,4 @@ Changed by [B11. Sprint and waypoints](./b11-sprint-and-waypoints.md): a telepor
 
 ## Rules
 
-[Systems → World](../systems/world.md); Screens and controls
+[Systems → World](../systems/world.md); [Controls](../../journeys/controls.md)

@@ -58,4 +58,4 @@ Changed by [B13. Underground and underwater](./b13-underground-and-underwater.md
 
 ## Rules
 
-[Systems → World](../systems/world.md), and Screens and controls.
+[Systems → World](../systems/world.md), and [Controls](../../journeys/controls.md).
