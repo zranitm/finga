@@ -17,7 +17,7 @@ import (
 
 // collect has the harness's actor add an item's piece to its wardrobe under key.
 func (h *harness) collect(key string, id kernel.ItemID) (application.Changes, error) {
-	return h.svc.AddToWardrobe(context.Background(), h.actor, application.WardrobeRequest{Key: key, ItemID: id})
+	return h.svc.AddToWardrobe(context.Background(), h.actor, application.WardrobeRequest{Key: asKey(key), ItemID: id})
 }
 
 // Adding takes one of the item and makes the wardrobe entry in one transaction, idempotent by key; the piece is the account's, whichever character adds it next.
@@ -336,7 +336,7 @@ func TestALookWearsCollectedPiecesOfTheirSlotAndKind(t *testing.T) {
 		}
 	}
 	set := func(key string, look model.Look, class kernel.Class) (application.Changes, error) {
-		return h.svc.SetLook(ctx, h.actor, application.LookRequest{Key: key, Look: look, Class: class})
+		return h.svc.SetLook(ctx, h.actor, application.LookRequest{Key: asKey(key), Look: look, Class: class})
 	}
 	res, err := set(
 		"l1",
@@ -421,7 +421,7 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 			ctx,
 			h.actor,
 			application.AddRequest{
-				Key:        key,
+				Key:        asKey(key),
 				TemplateID: "wooden_sword",
 				Quantity:   1,
 				Cause:      application.Cause{Type: application.CausePromotion, ID: uuidv7.New()},

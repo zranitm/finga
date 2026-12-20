@@ -321,7 +321,7 @@ func TestInventoryProperties(t *testing.T) {
 					stats = &roll
 				}
 				return application.AddRequest{
-					Key:        key,
+					Key:        asKey(key),
 					TemplateID: tmpl,
 					Quantity:   qty,
 					Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
@@ -371,7 +371,11 @@ func TestInventoryProperties(t *testing.T) {
 					tab = rapid.SampledFrom(tabs).Draw(rt, "tab")
 				}
 				slot := rapid.IntRange(0, model.SlotsPerTab-1).Draw(rt, "slot")
-				_, err := svc.Move(ctx, actor, application.MoveRequest{Key: key, ItemID: src.ID, Tab: tab, Slot: slot})
+				_, err := svc.Move(
+					ctx,
+					actor,
+					application.MoveRequest{Key: asKey(key), ItemID: src.ID, Tab: tab, Slot: slot},
+				)
 				if err != nil && !isRule(err) {
 					rt.Fatalf("move: %v", err)
 				}
@@ -383,7 +387,11 @@ func TestInventoryProperties(t *testing.T) {
 				}
 				src := rapid.SampledFrom(inv).Draw(rt, "item")
 				qty := rapid.IntRange(1, src.Quantity+1).Draw(rt, "qty")
-				_, err := svc.Discard(ctx, actor, application.DiscardRequest{Key: key, ItemID: src.ID, Quantity: qty})
+				_, err := svc.Discard(
+					ctx,
+					actor,
+					application.DiscardRequest{Key: asKey(key), ItemID: src.ID, Quantity: qty},
+				)
 				if err != nil && !isRule(err) {
 					rt.Fatalf("discard: %v", err)
 				}
@@ -402,7 +410,7 @@ func TestInventoryProperties(t *testing.T) {
 				if rapid.IntRange(0, 9).Draw(rt, "twice") == 0 {
 					ids = append(ids, ids[0])
 				}
-				_, err := svc.DiscardMany(ctx, actor, application.DiscardManyRequest{Key: key, ItemIDs: ids})
+				_, err := svc.DiscardMany(ctx, actor, application.DiscardManyRequest{Key: asKey(key), ItemIDs: ids})
 				if err != nil && !isRule(err) && !errors.Is(err, kernel.ErrBadBatchSize) {
 					rt.Fatalf("discard many: %v", err)
 				}
@@ -425,7 +433,7 @@ func TestInventoryProperties(t *testing.T) {
 				}
 				src := rapid.SampledFrom(read.Items).Draw(rt, "item")
 				_, err := svc.Equip(ctx, actor, application.EquipRequest{
-					Key:       key,
+					Key:       asKey(key),
 					ItemID:    src.ID,
 					EquipSlot: rapid.SampledFrom(append([]string{""}, equipSlots...)).Draw(rt, "equip slot"),
 					Level: rapid.IntRange(1, 30).
@@ -472,7 +480,7 @@ func TestInventoryProperties(t *testing.T) {
 				if _, _, err := svc.Use(
 					ctx,
 					actor,
-					application.UseRequest{Key: key, ItemID: src.ID, Template: src.TemplateID},
+					application.UseRequest{Key: asKey(key), ItemID: src.ID, Template: src.TemplateID},
 				); err != nil &&
 					!isRule(err) {
 					rt.Fatalf("use: %v", err)
@@ -487,7 +495,7 @@ func TestInventoryProperties(t *testing.T) {
 				if _, err := svc.AddToWardrobe(
 					ctx,
 					actor,
-					application.WardrobeRequest{Key: key, ItemID: src.ID},
+					application.WardrobeRequest{Key: asKey(key), ItemID: src.ID},
 				); err != nil &&
 					!isRule(err) {
 					rt.Fatalf("add to the wardrobe: %v", err)
@@ -502,7 +510,7 @@ func TestInventoryProperties(t *testing.T) {
 				granted[g.Piece] = true
 			case 4:
 				in := application.UnequipRequest{
-					Key:       key,
+					Key:       asKey(key),
 					EquipSlot: rapid.SampledFrom(equipSlots).Draw(rt, "equip slot"),
 				}
 				if rapid.Bool().Draw(rt, "chosen slot") {

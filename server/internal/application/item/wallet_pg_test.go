@@ -15,7 +15,7 @@ import (
 )
 
 func (h *harness) gold(key string, amount int64, cause model.GoldCause) application.GoldRequest {
-	return application.GoldRequest{Key: key, Amount: amount, Cause: cause, CauseID: uuidv7.New()}
+	return application.GoldRequest{Key: asKey(key), Amount: amount, Cause: cause, CauseID: uuidv7.New()}
 }
 
 // credit puts gold in the wallet as a gold line of a batch does, and answers that line's outcome.

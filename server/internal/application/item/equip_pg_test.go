@@ -29,7 +29,13 @@ func (h *harness) equip(key string, id kernel.ItemID, slot string, level int) (a
 	return h.svc.Equip(
 		context.Background(),
 		h.actor,
-		application.EquipRequest{Key: key, ItemID: id, EquipSlot: slot, Level: level, Class: kernel.Class("warrior")},
+		application.EquipRequest{
+			Key:       asKey(key),
+			ItemID:    id,
+			EquipSlot: slot,
+			Level:     level,
+			Class:     kernel.Class("warrior"),
+		},
 	)
 }
 
@@ -37,7 +43,7 @@ func (h *harness) unequip(key, slot string, to *int) (application.Changes, error
 	return h.svc.Unequip(
 		context.Background(),
 		h.actor,
-		application.UnequipRequest{Key: key, EquipSlot: slot, ToSlot: to},
+		application.UnequipRequest{Key: asKey(key), EquipSlot: slot, ToSlot: to},
 	)
 }
 

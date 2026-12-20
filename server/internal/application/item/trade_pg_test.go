@@ -17,7 +17,7 @@ func (h *harness) trade(
 	give, take []application.TradeItem,
 	goldA, goldB int64,
 ) (application.Changes, application.Changes, error) {
-	res, err := h.svc.Trade(context.Background(), application.TradeRequest{Key: key,
+	res, err := h.svc.Trade(context.Background(), application.TradeRequest{Key: asKey(key),
 		A: application.TradeSide{Actor: a, Items: give, Gold: goldA},
 		B: application.TradeSide{Actor: b, Items: take, Gold: goldB}})
 	return res.A, res.B, err

@@ -46,7 +46,7 @@ func (h *harness) supplied(t *testing.T) {
 }
 
 func (h *harness) enhance(key string, id kernel.ItemID, at int) (application.Changes, error) {
-	return h.svc.Enhance(context.Background(), h.actor, application.EnhanceRequest{Key: key, ItemID: id, At: at})
+	return h.svc.Enhance(context.Background(), h.actor, application.EnhanceRequest{Key: asKey(key), ItemID: id, At: at})
 }
 
 // raise tries successfully until the weapon is at level to, from its own.

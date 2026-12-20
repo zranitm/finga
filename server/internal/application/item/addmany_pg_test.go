@@ -17,7 +17,7 @@ import (
 
 func (h *harness) drop(key, template string, qty int) application.AddRequest {
 	return application.AddRequest{
-		Key:        key,
+		Key:        asKey(key),
 		TemplateID: template,
 		Quantity:   qty,
 		Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
@@ -36,7 +36,7 @@ func (h *harness) addMany(t *testing.T, drops ...application.AddRequest) applica
 
 func (h *harness) stored(t *testing.T, key string) bool {
 	t.Helper()
-	return h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, key) == 1
+	return h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, asKey(key)) == 1
 }
 
 // quantity is how much of template the inventory holds, in all its stacks.

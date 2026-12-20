@@ -64,7 +64,7 @@ func (h *harness) add(t *testing.T, key, template string, qty int) application.C
 		context.Background(),
 		h.actor,
 		application.AddRequest{
-			Key:        key,
+			Key:        asKey(key),
 			TemplateID: template,
 			Quantity:   qty,
 			Cause:      application.Cause{Type: application.CauseDrop, ID: uuidv7.New()},
@@ -194,7 +194,7 @@ func TestAdd(t *testing.T) {
 			h.count(t, `SELECT count(*) FROM outbox`) != outbox {
 			t.Fatal("a failed add wrote rows")
 		}
-		if h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = 'full'`) != 0 {
+		if h.count(t, `SELECT count(*) FROM idempotency_keys WHERE key = $1`, keyed("full")) != 0 {
 			t.Fatal("a failed add stored its idempotency key")
 		}
 	})
@@ -401,7 +401,7 @@ func TestRolls(t *testing.T) {
 					ctx,
 					h.actor,
 					application.AddRequest{
-						Key:        key,
+						Key:        asKey(key),
 						TemplateID: tt.template,
 						Quantity:   1,
 						Cause:      application.Cause{Type: application.CauseDrop},
@@ -430,7 +430,11 @@ func TestMove(t *testing.T) {
 	inv := h.inventory(t)
 	red, white := inv[0], inv[1]
 	move := func(key string, id kernel.ItemID, slot int) (application.Changes, error) {
-		return h.svc.Move(ctx, h.actor, application.MoveRequest{Key: key, ItemID: id, Tab: gamedata.Use, Slot: slot})
+		return h.svc.Move(
+			ctx,
+			h.actor,
+			application.MoveRequest{Key: asKey(key), ItemID: id, Tab: gamedata.Use, Slot: slot},
+		)
 	}
 
 	t.Run("to an empty slot", func(t *testing.T) {
@@ -743,7 +747,7 @@ func TestDiscardMany(t *testing.T) {
 		}
 	})
 	key := uuidv7.NewString()
-	in := application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{sword.ID, potion.ID, hat.ID}}
+	in := application.DiscardManyRequest{Key: asKey(key), ItemIDs: []kernel.ItemID{sword.ID, potion.ID, hat.ID}}
 	var first application.Changes
 	t.Run("whole items and a whole stack go together, each with its own event", func(t *testing.T) {
 		var err error
@@ -772,7 +776,7 @@ func TestDiscardMany(t *testing.T) {
 		again, err := h.svc.DiscardMany(
 			ctx,
 			h.actor,
-			application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
+			application.DiscardManyRequest{Key: asKey(key), ItemIDs: []kernel.ItemID{hat.ID, sword.ID, potion.ID}},
 		)
 		if err != nil || again.Revision != first.Revision || len(again.Changed) != 3 || effects() != [3]int{0, 3, 3} {
 			t.Fatalf("replay %+v err %v, first %+v", again, err, first)
@@ -780,7 +784,7 @@ func TestDiscardMany(t *testing.T) {
 		if _, err := h.svc.DiscardMany(
 			ctx,
 			h.actor,
-			application.DiscardManyRequest{Key: key, ItemIDs: []kernel.ItemID{sword.ID}},
+			application.DiscardManyRequest{Key: asKey(key), ItemIDs: []kernel.ItemID{sword.ID}},
 		); !errors.Is(
 			err,
 			kernel.ErrIdempotencyKeyReused,

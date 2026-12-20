@@ -127,7 +127,7 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 	h := newHarness(t)
 	sword := h.give(t, h.actor, "iron_sword", 1)
 	key := uuidv7.NewString()
-	in := application.ListRequest{Key: key, ItemID: sword.ID, Quantity: 1, Price: 500}
+	in := application.ListRequest{Key: asKey(key), ItemID: sword.ID, Quantity: 1, Price: 500}
 	first, err := h.svc.MarketList(context.Background(), h.actor, in)
 	if err != nil || len(first.Changed) != 1 || first.Changed[0].Item != nil {
 		t.Fatalf("the listing: %+v, %v", first.Changed, err)
@@ -208,7 +208,7 @@ func TestABuyPaysTheSellerLessTheFeeAndDestroysTheFee(t *testing.T) {
 	l := h.mine(t, h.actor)[0]
 	h.fund(t, buyer, 1500)
 	key := uuidv7.NewString()
-	in := application.MarketBuyRequest{Key: key, Listing: l.ID}
+	in := application.MarketBuyRequest{Key: asKey(key), Listing: l.ID}
 	res, err := h.svc.MarketBuy(context.Background(), buyer, in)
 	if err != nil || res.Wallet == nil || res.Wallet.Delta != -1000 || res.Wallet.Balance != 500 {
 		t.Fatalf("the buy: %+v, %v", res.Wallet, err)
