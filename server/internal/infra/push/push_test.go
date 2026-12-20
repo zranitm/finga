@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/item"
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/model/kernel"
@@ -287,6 +288,25 @@ func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
 		s.mu.Unlock()
 		if sent != 0 {
 			t.Errorf("%s: sent %d messages for it", name, sent)
+		}
+	}
+}
+
+// Each of the item module's deliveries is sent as one message, by the character's outbox.
+func TestAnItemDeliveryIsSentAsOneMessage(t *testing.T) {
+	for name, event := range map[string]any{
+		"slots": item.InventoryChanged{Changed: []item.Slot{{Tab: "gear", Slot: 2}}, Revision: 9},
+		"piece": item.PiecesAdded{Piece: "knight_plate"},
+	} {
+		o, s := outboxOver()
+		if err := Item(o, event); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		s.mu.Lock()
+		sent := len(s.sent)
+		s.mu.Unlock()
+		if sent != 1 {
+			t.Errorf("%s: sent %d messages", name, sent)
 		}
 	}
 }
