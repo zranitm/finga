@@ -12,9 +12,9 @@ import (
 
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
+	repository "finga/internal/infra/repository/account"
+	"finga/internal/infra/repository/dbtest"
 	"finga/internal/model/kernel"
-	repository "finga/internal/repository/account"
-	"finga/internal/repository/dbtest"
 )
 
 // The partial unique index is the backstop for one active session.

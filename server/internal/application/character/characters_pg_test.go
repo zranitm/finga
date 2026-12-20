@@ -10,11 +10,11 @@ import (
 	"testing"
 
 	application "finga/internal/application/character"
+	repository "finga/internal/infra/repository/character"
+	"finga/internal/infra/repository/dbtest"
 	model "finga/internal/model/character"
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/kernel"
-	repository "finga/internal/repository/character"
-	"finga/internal/repository/dbtest"
 )
 
 // Concurrent creates for one account count one by one, so the cap holds under a race.

@@ -13,9 +13,9 @@ import (
 
 	application "finga/internal/application/account"
 	"finga/internal/application/account/password"
+	repository "finga/internal/infra/repository/account"
+	"finga/internal/infra/repository/dbtest"
 	"finga/internal/model/kernel"
-	repository "finga/internal/repository/account"
-	"finga/internal/repository/dbtest"
 )
 
 // heard is the session ends a module pushed, as they come.

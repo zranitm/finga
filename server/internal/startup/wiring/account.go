@@ -5,7 +5,7 @@ import (
 
 	"finga/config"
 	"finga/internal/application/account"
-	repository "finga/internal/repository/account"
+	repository "finga/internal/infra/repository/account"
 	"finga/internal/startup/process"
 	"finga/pkg/dbx/dbxprom"
 )

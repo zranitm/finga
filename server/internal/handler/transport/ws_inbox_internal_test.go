@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/online"
-	"finga/internal/push"
+	"finga/internal/infra/push"
 	"finga/pkg/panics"
 	"finga/pkg/wsconn"
 )

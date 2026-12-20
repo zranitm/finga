@@ -6,7 +6,7 @@ import (
 
 	"finga/internal/application/online"
 	"finga/internal/handler/protocol"
-	"finga/internal/push"
+	"finga/internal/infra/push"
 	"finga/pkg/wsconn"
 )
 

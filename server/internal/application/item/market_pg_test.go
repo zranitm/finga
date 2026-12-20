@@ -13,9 +13,9 @@ import (
 	"github.com/google/uuid"
 
 	application "finga/internal/application/item"
+	"finga/internal/infra/repository/item/itemtest"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
-	"finga/internal/repository/item/itemtest"
 	"finga/pkg/uuidv7"
 )
 

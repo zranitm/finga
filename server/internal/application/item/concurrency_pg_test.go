@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	application "finga/internal/application/item"
+	"finga/internal/infra/repository/item/itemtest"
 	"finga/internal/model/kernel"
-	"finga/internal/repository/item/itemtest"
 	"finga/pkg/uuidv7"
 )
 

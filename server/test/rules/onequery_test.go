@@ -16,7 +16,7 @@ import (
 )
 
 // repositoryPkg is a module's store package, not its generated queries or test support below it.
-var repositoryPkg = regexp.MustCompile(`^finga/internal/repository/[^/]+$`)
+var repositoryPkg = regexp.MustCompile(`^finga/internal/infra/repository/[^/]+$`)
 
 var (
 	queriesPkg = "/internal/db"

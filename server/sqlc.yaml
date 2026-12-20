@@ -1,14 +1,14 @@
-# One entry per module with tables, generating into its repository's internal/db; each schema is only that module's files of the one migration sequence, so a query cannot read another's tables, and internal/migration's tests hold the lists to the files.
+# One entry per module with tables, generating into its repository's internal/db; each schema is only that module's files of the one migration sequence, so a query cannot read another's tables, and internal/infra/migration's tests hold the lists to the files.
 version: "2"
 sql:
   - engine: postgresql
     schema:
-      - internal/migration/00001_account.sql
-    queries: internal/repository/account/queries
+      - internal/infra/migration/00001_account.sql
+    queries: internal/infra/repository/account/queries
     gen:
       go:
         package: db
-        out: internal/repository/account/internal/db
+        out: internal/infra/repository/account/internal/db
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         overrides: &overrides
@@ -36,55 +36,55 @@ sql:
             go_type: finga/pkg/dbx.Stamp
   - engine: postgresql
     schema:
-      - internal/migration/00002_character.sql
-      - internal/migration/00003_character_skill_bar.sql
-      - internal/migration/00004_character_skill_timers.sql
-      - internal/migration/00005_character_energy.sql
-      - internal/migration/00006_character_z_and_yaw.sql
-      - internal/migration/00010_character_skill_traits.sql
-      - internal/migration/00011_character_skill_bar_eight.sql
-      - internal/migration/00015_character_waypoints.sql
-      - internal/migration/00018_character_paid_resets.sql
-      - internal/migration/00024_character_explored.sql
-    queries: internal/repository/character/queries
+      - internal/infra/migration/00002_character.sql
+      - internal/infra/migration/00003_character_skill_bar.sql
+      - internal/infra/migration/00004_character_skill_timers.sql
+      - internal/infra/migration/00005_character_energy.sql
+      - internal/infra/migration/00006_character_z_and_yaw.sql
+      - internal/infra/migration/00010_character_skill_traits.sql
+      - internal/infra/migration/00011_character_skill_bar_eight.sql
+      - internal/infra/migration/00015_character_waypoints.sql
+      - internal/infra/migration/00018_character_paid_resets.sql
+      - internal/infra/migration/00024_character_explored.sql
+    queries: internal/infra/repository/character/queries
     gen:
       go:
         package: db
-        out: internal/repository/character/internal/db
+        out: internal/infra/repository/character/internal/db
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         overrides: *overrides
   - engine: postgresql
     schema:
-      - internal/migration/00007_item.sql
-      - internal/migration/00008_item_no_attack_speed.sql
-      - internal/migration/00009_item_no_mp.sql
-      - internal/migration/00013_item_outfit.sql
-      - internal/migration/00017_item_wallet.sql
-      - internal/migration/00019_item_wallet_cause_index.sql
-      - internal/migration/00020_item_shop.sql
-      - internal/migration/00021_item_market.sql
-      - internal/migration/00022_item_piece_admin.sql
-      - internal/migration/00023_item_enhancement.sql
-      - internal/migration/00025_item_listing_enhancement.sql
-    queries: internal/repository/item/queries
+      - internal/infra/migration/00007_item.sql
+      - internal/infra/migration/00008_item_no_attack_speed.sql
+      - internal/infra/migration/00009_item_no_mp.sql
+      - internal/infra/migration/00013_item_outfit.sql
+      - internal/infra/migration/00017_item_wallet.sql
+      - internal/infra/migration/00019_item_wallet_cause_index.sql
+      - internal/infra/migration/00020_item_shop.sql
+      - internal/infra/migration/00021_item_market.sql
+      - internal/infra/migration/00022_item_piece_admin.sql
+      - internal/infra/migration/00023_item_enhancement.sql
+      - internal/infra/migration/00025_item_listing_enhancement.sql
+    queries: internal/infra/repository/item/queries
     gen:
       go:
         package: db
-        out: internal/repository/item/internal/db
+        out: internal/infra/repository/item/internal/db
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         overrides: *overrides
   - engine: postgresql
     schema:
-      - internal/migration/00012_pvp.sql
-      - internal/migration/00014_pvp_builds.sql
-      - internal/migration/00016_pvp_untold.sql
-    queries: internal/repository/pvp/queries
+      - internal/infra/migration/00012_pvp.sql
+      - internal/infra/migration/00014_pvp_builds.sql
+      - internal/infra/migration/00016_pvp_untold.sql
+    queries: internal/infra/repository/pvp/queries
     gen:
       go:
         package: db
-        out: internal/repository/pvp/internal/db
+        out: internal/infra/repository/pvp/internal/db
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         overrides: *overrides
