@@ -10,7 +10,7 @@ import (
 )
 
 // Hello joins the connection's character and sends Welcome; kernel.ErrHelloRejected means a bad token or character.
-func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
+func (g *Logins) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
 	ctx, cancel := context.WithTimeout(ctx, g.opts.JoinTimeout)
 	defer cancel()
 	p, err := g.deps.Sessions.Validate(ctx, token)
@@ -69,7 +69,7 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 }
 
 // rotate has its own budget: a join that retried may have spent the Hello's.
-func (g *Commands) rotate(ctx context.Context, sessionID kernel.SessionID) (string, error) {
+func (g *Logins) rotate(ctx context.Context, sessionID kernel.SessionID) (string, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), rotateTimeout)
 	defer cancel()
 	return g.deps.Sessions.Rotate(ctx, sessionID)

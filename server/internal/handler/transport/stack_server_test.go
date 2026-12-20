@@ -12,14 +12,14 @@ import (
 
 // newServer is the WebSocket server over every module's routes, as the wiring builds it.
 func newServer(
-	commands *online.Commands,
+	logins *online.Logins,
 	sessions *online.Connections,
 	m deps,
 	opts transport.ServerOptions,
 ) *transport.Server {
 	opts.Errors = shared()
 	routes := []transport.WSRoutes{
-		haccount.WSRoutes(commands),
+		haccount.WSRoutes(logins),
 		hitem.WSRoutes(m.Items, m.World),
 		hsocial.WSRoutes(m.Social, m.Social, m.World),
 		hworld.WSRoutes(m.World, shared()),

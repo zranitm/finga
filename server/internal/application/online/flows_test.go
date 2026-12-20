@@ -38,7 +38,7 @@ const token = "tok"
 
 // node is both flows over one registry, as the composition root builds them.
 type node struct {
-	*online.Commands
+	*online.Logins
 	pushes   *online.Keeper
 	router   *push.Router // where pushes find the connections: the registry is its only writer
 	registry *online.Connections
@@ -55,8 +55,8 @@ func newServerWith(w *flowWorld, g *guard) node {
 // newServerOver is newServerWith over items, which every Welcome reads the inventory from.
 func newServerOver(w *flowWorld, g *guard, items online.ConnectionsItems) node {
 	log := slog.New(slog.DiscardHandler)
-	logins := online.CommandsItems(idle{})
-	if c, ok := items.(online.CommandsItems); ok {
+	logins := online.LoginsItems(idle{})
+	if c, ok := items.(online.LoginsItems); ok {
 		logins = c
 	}
 	router := push.NewRouter(log, panics.NewRecorder(log, nil))
@@ -80,14 +80,14 @@ func newServerOver(w *flowWorld, g *guard, items online.ConnectionsItems) node {
 	return node{
 		router:   router,
 		registry: sessions,
-		Commands: online.NewCommands(
-			online.CommandsDeps{
+		Logins: online.NewLogins(
+			online.LoginsDeps{
 				Sessions: g,
 				Registry: sessions,
 				Items:    logins,
 				Logger:   log,
 			},
-			online.CommandsOptions{JoinTimeout: joinTimeout},
+			online.LoginsOptions{JoinTimeout: joinTimeout},
 		),
 		pushes: online.NewKeeper(
 			online.KeeperDeps{

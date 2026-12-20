@@ -26,7 +26,7 @@ const httpListener = "http"
 // transportModules are the modules the transport serves, in the same process.
 type transportModules struct {
 	Account interface {
-		online.CommandsSessions
+		online.LoginsSessions
 		online.KeeperSessions
 		handleraccount.Accounts
 		transport.Sessions
@@ -34,7 +34,7 @@ type transportModules struct {
 	Character handlercharacter.Characters
 	Item      interface {
 		online.ConnectionsItems
-		online.CommandsItems
+		online.LoginsItems
 		handleritem.Items
 		handleritem.Wardrobes
 	}
@@ -91,12 +91,12 @@ func buildTransport(
 		},
 		online.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
 	)
-	sendFlow := online.NewCommands(online.CommandsDeps{
+	logins := online.NewLogins(online.LoginsDeps{
 		Sessions: mods.Account,
 		Registry: sessions,
 		Items:    mods.Item,
 		Logger:   onlineLog,
-	}, online.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
+	}, online.LoginsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
 	keeper := online.NewKeeper(online.KeeperDeps{
 		Sessions: mods.Account,
 		Registry: sessions,
@@ -113,7 +113,7 @@ func buildTransport(
 		Errors:       errs,
 		Observer:     traffic,
 	},
-		handleraccount.WSRoutes(sendFlow),
+		handleraccount.WSRoutes(logins),
 		handleritem.WSRoutes(mods.Item, mods.World),
 		handlerpvp.WSRoutes(mods.Pvp),
 		handlersocial.WSRoutes(mods.Social, mods.Social, mods.World),
