@@ -665,3 +665,54 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 		t.Fatalf("welcomes measured %v", s.welcomes)
 	}
 }
+
+// Each recipient of a frame gets the bytes it would get with an encoding of its own: sharing a part's encoding among recipients, and making it on the writer, change no message.
+func TestARecipientsBytesAreTheSameSharedOrNot(t *testing.T) {
+	frame := &world.Frame{Parts: []world.Part{
+		{
+			Players: []world.PlayerView{{ID: id(1), Name: "Robin", Level: 3}, {ID: id(2), Name: "Ayla", Level: 4}},
+			Removed: []kernel.CharacterID{id(9)},
+		},
+		{Mobs: []world.MobView{{ID: 7, Type: "green_slime", HP: 9, MaxHP: 30}}, RemovedMobs: []uint64{6}},
+		{Players: []world.PlayerView{{ID: id(3), Name: "Bruno", Level: 5}}},
+	}}
+	energy := 6
+	to := []world.Recipient{
+		{Character: id(1), Connection: "c-1", Parts: []int{0, 1}, AckSeq: 3, Energy: &energy},
+		{Character: id(2), Connection: "c-2", Parts: []int{0, 1}, AckSeq: 4},
+		{Character: id(3), Connection: "c-3", Parts: []int{1, 2, 0}, AckSeq: 5},
+		{Character: id(4), Connection: "c-4", Parts: []int{2}, AckSeq: 6, Unseen: &world.Unseen{Mobs: []uint64{8}}},
+	}
+	sent := func(cache *push.Cache, r world.Recipient) wsconn.Message {
+		t.Helper()
+		s := &socket{}
+		push.World(
+			push.NewOutbox(s, s, slog.New(slog.DiscardHandler)),
+			cache,
+			model.Delivery{Tick: 9, Event: world.Framed{Frame: frame, To: r}},
+		)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if len(s.sent) != 1 {
+			t.Fatalf("sent %d messages for %s", len(s.sent), r.Connection)
+		}
+		return s.sent[0]
+	}
+	shared := push.NewCache()
+	for _, format := range []wsconn.Format{wsconn.Binary, wsconn.JSON} {
+		codec := wsconn.NewProtoCodec(&clientv1.ClientMessage{}, &clientv1.ServerMessage{}, format)
+		for _, r := range to {
+			got, err := codec.Encode(sent(shared, r))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := codec.Encode(sent(push.NewCache(), r))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("%s: %s's bytes differ with a shared encoding: %x, want %x", format, r.Connection, got, want)
+			}
+		}
+	}
+}
