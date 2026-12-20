@@ -127,8 +127,9 @@ func (conn *Connection) enqueue(c *Context, q Queue, run func(*Context)) {
 	}
 }
 
-// allow takes a token from the connection's bucket for l's group, sized for the world's tick rate as the session knows it.
-func (conn *Connection) allow(l Limit, now time.Time) bool {
+// allow charges the message type's bucket, sized for the world's tick rate as the session knows it; over the limit, the message is refused, as any failure is: with an answer if it has a request ID.
+func (conn *Connection) allow(c *Context, l Limit) bool {
+	now := time.Now()
 	r, burst := conn.server.opts.Limits[l.group].at(conn.session.TickRateHz())
 	b, ok := conn.limiters[l.group]
 	switch {
@@ -139,7 +140,11 @@ func (conn *Connection) allow(l Limit, now time.Time) bool {
 		b.SetLimitAt(now, r)
 		b.SetBurstAt(now, burst)
 	}
-	return b.AllowN(now, 1)
+	if b.AllowN(now, 1) {
+		return true
+	}
+	replyError(c, RateLimited)
+	return false
 }
 
 // Session is the application's session of the connection, which a handler passes to the use cases.
@@ -157,7 +162,39 @@ func (conn *Connection) HelloAnswered(joined bool) {
 // OnMessage counts the message and hands it to the server's routes, on the read loop.
 func (conn *Connection) OnMessage(m wsconn.Message) {
 	conn.server.opts.Observer.MessageIn(m.Type)
-	conn.server.dispatch(conn, m)
+	conn.dispatch(m)
+}
+
+// dispatch is the read loop's part of a message, in the order it runs: Hello first and only first, Ping answered here,
+// the route looked up, its limit charged, and the rest of the message queued for its turn.
+func (conn *Connection) dispatch(m wsconn.Message) {
+	h := conn.server
+	c := &Context{Session: conn, Message: m, Ctx: conn.ctx}
+	defer h.recovered(c)
+	switch {
+	case !conn.helloSeen && m.Type != helloType:
+		conn.out.Close(wsconn.CloseKicked, "hello expected")
+		return
+	case !conn.helloSeen:
+		conn.helloSeen = true
+		conn.helloTimer.Stop()
+	case m.Type == helloType:
+		conn.out.Close(wsconn.CloseKicked, "hello twice")
+		return
+	}
+	if m.Type == pingType {
+		conn.ping(c)
+		return
+	}
+	rt, ok := h.routes[m.Type]
+	if !ok {
+		conn.enqueue(c, Commands, h.refuse) // behind the commands queued before it
+		return
+	}
+	if rt.Limit != (Limit{}) && !conn.allow(c, rt.Limit) {
+		return
+	}
+	conn.enqueue(c, rt.Queue, func(c *Context) { h.serve(c, rt) })
 }
 
 // OnClose stops the connection's commands before ending its session; a push that failed to encode is logged as a bug.
