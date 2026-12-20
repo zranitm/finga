@@ -696,7 +696,13 @@ func TestAJoinTheWorldIsTooBusyForIsTriedAgain(t *testing.T) {
 			t.Fatalf("%d busy tries, want 3", w.tried)
 		}
 		w.failJoins(errors.New("boom"))
-		if err := g.Hello(t.Context(), g.registry.Open("c-2", pushtest.Quiet()), token, ayla); err == nil || w.tried != 3 {
+		if err := g.Hello(
+			t.Context(),
+			g.registry.Open("c-2", pushtest.Quiet()),
+			token,
+			ayla,
+		); err == nil ||
+			w.tried != 3 {
 			t.Fatalf(
 				"a refusal that is not busy: %v after %d busy tries; want it the login's, not tried again",
 				err,
