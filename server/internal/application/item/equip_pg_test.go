@@ -226,7 +226,7 @@ func TestEquip(t *testing.T) {
 		for k, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				revision, events := h.revision(t), h.count(t, `SELECT count(*) FROM item_events`)
-				tt.in.Key = fmt.Sprintf("r%d", k)
+				tt.in.Key = keyed(fmt.Sprintf("r%d", k))
 				if _, err := h.svc.Equip(ctx, tt.who, tt.in); !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
@@ -242,8 +242,8 @@ func TestEquip(t *testing.T) {
 		})
 	})
 	t.Run("an item's stat requirements, against the character's own stats", func(t *testing.T) {
-		svc := application.NewCases(
-			application.CasesDeps{
+		svc := application.NewModuleOver(
+			application.Deps{
 				Store:   h.store,
 				Content: requiring{h.data, "leather_vest", gamedata.Stats{STR: 20, VIT: 15}},
 				Logger:  slog.New(slog.DiscardHandler),
@@ -355,7 +355,7 @@ func TestUnequip(t *testing.T) {
 		for k, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				revision := h.revision(t)
-				if _, err := h.unequip(fmt.Sprintf("u%d", k), tt.slot, tt.to); !errors.Is(err, tt.want) {
+				if _, err := h.unequip(keyed(fmt.Sprintf("u%d", k)), tt.slot, tt.to); !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
 				if h.revision(t) != revision {
@@ -377,7 +377,7 @@ func TestAWornItemCannotBeMovedOrDiscarded(t *testing.T) {
 	if _, err := h.svc.Move(
 		ctx,
 		h.actor,
-		application.MoveRequest{Key: "m", ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3},
+		application.MoveRequest{Key: keyed("m"), ItemID: sword.ID, Tab: gamedata.Equip, Slot: 3},
 	); !errors.Is(
 		err,
 		kernel.ErrItemWorn,
@@ -387,7 +387,7 @@ func TestAWornItemCannotBeMovedOrDiscarded(t *testing.T) {
 	if _, err := h.svc.Discard(
 		ctx,
 		h.actor,
-		application.DiscardRequest{Key: "d", ItemID: sword.ID, Quantity: 1},
+		application.DiscardRequest{Key: keyed("d"), ItemID: sword.ID, Quantity: 1},
 	); !errors.Is(
 		err,
 		kernel.ErrItemWorn,
@@ -417,7 +417,7 @@ func TestAFullEquipTab(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pickUp := func(h *harness) error {
-		_, err := h.svc.Add(
+		_, err := h.svc.AddDrop(
 			ctx,
 			h.actor,
 			application.AddInput{
@@ -476,7 +476,7 @@ func TestAFullEquipTab(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardRequest{Key: "d", ItemID: tab[3].ID, Quantity: 1},
+			application.DiscardRequest{Key: keyed("d"), ItemID: tab[3].ID, Quantity: 1},
 		); err != nil {
 			t.Fatal(err)
 		}

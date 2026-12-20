@@ -29,7 +29,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	plate := h.inventory(t)[0]
 	t.Run("one from the stack, the entry naming the item, its event and notice", func(t *testing.T) {
 		before := h.revision(t)
-		res, err := h.collect("w1", plate.ID)
+		res, err := h.collect(keyed("w1"), plate.ID)
 		if err != nil || res.Piece != "knight_plate" || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 1 ||
 			res.Revision != before+1 {
 			t.Fatalf("result %+v, err %v", res, err)
@@ -50,7 +50,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 		}
 	})
 	t.Run("the same key again replays and takes nothing more", func(t *testing.T) {
-		res, err := h.collect("w1", plate.ID)
+		res, err := h.collect(keyed("w1"), plate.ID)
 		if err != nil || res.Piece != "knight_plate" || h.inventory(t)[0].Quantity != 1 ||
 			h.count(t, `SELECT count(*) FROM item_events WHERE kind = 'collected'`) != 1 {
 			t.Fatalf("a replay: %+v, %v", res, err)
@@ -58,7 +58,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 	})
 	t.Run("a piece the wardrobe has is refused, and nothing changes", func(t *testing.T) {
 		before := h.revision(t)
-		if _, err := h.collect("w2", plate.ID); !errors.Is(err, kernel.ErrPieceCollected) {
+		if _, err := h.collect(keyed("w2"), plate.ID); !errors.Is(err, kernel.ErrPieceCollected) {
 			t.Fatalf("a second add: %v, want ErrPieceCollected", err)
 		}
 		if h.inventory(t)[0].Quantity != 1 || h.revision(t) != before ||
@@ -87,7 +87,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 				sword = it
 			}
 		}
-		res, err := h.collect("w4", sword.ID)
+		res, err := h.collect(keyed("w4"), sword.ID)
 		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil ||
 			h.count(t, `SELECT count(*) FROM items WHERE id = $1 AND location = 'destroyed'`, sword.ID) != 1 {
 			t.Fatalf("adding the last: %+v, %v", res, err)
@@ -101,7 +101,7 @@ func TestAddingAPieceTakesOneItemAndMakesItsEntry(t *testing.T) {
 				gel = it
 			}
 		}
-		if _, err := h.collect("w5", gel.ID); !errors.Is(err, kernel.ErrNotAPiece) {
+		if _, err := h.collect(keyed("w5"), gel.ID); !errors.Is(err, kernel.ErrNotAPiece) {
 			t.Fatalf("slime gel: %v, want ErrNotAPiece", err)
 		}
 		other := &harness{
@@ -127,7 +127,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	gold := model.PieceGrant{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}
 	platinum := model.PieceGrant{Piece: "platinum_plate", Cause: model.PieceFromRank, Ref: "platinum"}
 	t.Run("the entry and its cause, and nothing else", func(t *testing.T) {
-		added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{silver})
+		added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{silver})
 		if err != nil || !slices.Equal(added, []model.PieceGrant{silver}) {
 			t.Fatalf("added %+v, err %v", added, err)
 		}
@@ -143,7 +143,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 		}
 	})
 	t.Run("again, beside another: only the other is new", func(t *testing.T) {
-		added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{silver, gold})
+		added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{silver, gold})
 		if err != nil || !slices.Equal(added, []model.PieceGrant{gold}) ||
 			h.count(t, `SELECT count(*) FROM account_pieces`) != 2 {
 			t.Fatalf("added %+v, err %v", added, err)
@@ -158,7 +158,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 			{Piece: "bronze_sword", Cause: model.PieceFromRank}, // no ref matches a source of another kind
 			{Piece: "no_such_piece", Cause: model.PieceFromRank, Ref: "gold"},
 		} {
-			if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{platinum, bad}); err == nil {
+			if added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{platinum, bad}); err == nil {
 				t.Errorf("granting %+v: %+v", bad, added)
 			}
 		}
@@ -171,7 +171,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 		res, err := h.svc.SetLook(
 			ctx,
 			alt,
-			application.LookInput{Key: "l1", Look: model.Look{Headwear: "helm_gold"}, Class: "warrior"},
+			application.LookRequest{Key: keyed("l1"), Look: model.Look{Headwear: "helm_gold"}, Class: "warrior"},
 		)
 		if err != nil || res.Look == nil || res.Look.Headwear != "helm_gold" {
 			t.Fatalf("wearing the gold visor: %+v, %v", res, err)
@@ -179,7 +179,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 	})
 	t.Run("a feat's piece, for the feat that gives it alone", func(t *testing.T) {
 		boss := model.PieceGrant{Piece: "crimson_helm", Cause: model.PieceFromFeat, Ref: "first_boss"}
-		if added, err := h.svc.GrantPieces(
+		if added, err := h.svc.GrantPieceRows(
 			ctx,
 			h.actor.Account,
 			[]model.PieceGrant{boss},
@@ -197,7 +197,7 @@ func TestAGrantMakesItsEntryOnce(t *testing.T) {
 			{Piece: "veteran_plate", Cause: model.PieceFromFeat, Ref: "first_boss"},
 			{Piece: "veteran_plate", Cause: model.PieceFromRank, Ref: "promoted"},
 		} {
-			if added, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{bad}); err == nil {
+			if added, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{bad}); err == nil {
 				t.Errorf("granting %+v: %+v", bad, added)
 			}
 		}
@@ -234,7 +234,7 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 	})
 	t.Run("a piece the wardrobe has by another cause stays as it was", func(t *testing.T) {
 		gold := model.PieceGrant{Piece: "helm_gold", Cause: model.PieceFromRank, Ref: "gold"}
-		if _, err := h.svc.GrantPieces(ctx, h.actor.Account, []model.PieceGrant{gold}); err != nil {
+		if _, err := h.svc.GrantPieceRows(ctx, h.actor.Account, []model.PieceGrant{gold}); err != nil {
 			t.Fatal(err)
 		}
 		if added, err := h.svc.UnlockPieces(
@@ -261,7 +261,7 @@ func TestAnUnlockGivesAnyPieceTheAdminCauseOnce(t *testing.T) {
 		}
 	})
 	t.Run("a grant can't name the admin cause", func(t *testing.T) {
-		if added, err := h.svc.GrantPieces(
+		if added, err := h.svc.GrantPieceRows(
 			ctx,
 			h.actor.Account,
 			[]model.PieceGrant{{Piece: "oak_wand", Cause: model.PieceFromAdmin, Ref: "unlock"}},
@@ -298,13 +298,13 @@ func TestAFailedAddLeavesTheItemAndNoEntry(t *testing.T) {
 	h := newHarness(t)
 	h.add(t, "a1", "piece.knight_plate", 1)
 	plate := h.inventory(t)[0]
-	svc := application.NewCases(
-		application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
+	svc := application.NewModuleOver(
+		application.Deps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
 	)
 	if _, err := svc.AddToWardrobe(
 		ctx,
 		h.actor,
-		application.WardrobeRequest{Key: "w1", ItemID: plate.ID},
+		application.WardrobeRequest{Key: keyed("w1"), ItemID: plate.ID},
 	); !errors.Is(
 		err,
 		errCommit,
@@ -332,7 +332,7 @@ func TestALookWearsCollectedPiecesOfTheirSlotAndKind(t *testing.T) {
 		}
 	}
 	set := func(key string, look model.Look, class kernel.Class) (application.Changes, error) {
-		return h.svc.SetLook(ctx, h.actor, application.LookInput{Key: key, Look: look, Class: class})
+		return h.svc.SetLook(ctx, h.actor, application.LookRequest{Key: key, Look: look, Class: class})
 	}
 	res, err := set(
 		"l1",
@@ -412,8 +412,8 @@ func TestTheStoreKeepsEveryPick(t *testing.T) {
 func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	gift := func(h *harness, svc *application.Cases, key string, to kernel.Class) (application.Changes, error) {
-		return svc.Add(
+	gift := func(h *harness, svc *application.Module, key string, to kernel.Class) (application.Changes, error) {
+		return svc.AddDrop(
 			ctx,
 			h.actor,
 			application.AddInput{
@@ -429,13 +429,17 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	wearing := func(t *testing.T) *harness {
 		h := newHarness(t)
 		sword := h.added(t, "piece.greatsword")
-		if _, err := h.collect("w1", sword.ID); err != nil {
+		if _, err := h.collect(keyed("w1"), sword.ID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := h.svc.SetLook(
 			ctx,
 			h.actor,
-			application.LookInput{Key: "l1", Look: model.Look{Outfit: "", Weapon: "greatsword"}, Class: "beginner"},
+			application.LookRequest{
+				Key:   keyed("l1"),
+				Look:  model.Look{Outfit: "", Weapon: "greatsword"},
+				Class: "beginner",
+			},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -460,8 +464,8 @@ func TestATrainersGiftClearsAWeaponLookTheNewClassCantHold(t *testing.T) {
 	})
 	t.Run("a gift that fails keeps the look", func(t *testing.T) {
 		h := wearing(t)
-		svc := application.NewCases(
-			application.CasesDeps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
+		svc := application.NewModuleOver(
+			application.Deps{Store: failing{h.store}, Content: h.data, Logger: slog.New(slog.DiscardHandler)},
 		)
 		if _, err := gift(h, svc, "g1", "magician"); !errors.Is(err, errCommit) {
 			t.Fatalf("the gift: %v, want the failure", err)
@@ -484,7 +488,7 @@ func TestCheckThirteenCatchesAWardrobeOutOfStep(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			h := newHarness(t)
 			plate := h.added(t, "piece.knight_plate")
-			if _, err := h.collect("w1", plate.ID); err != nil {
+			if _, err := h.collect(keyed("w1"), plate.ID); err != nil {
 				t.Fatal(err)
 			}
 			checkInvariants(t, h.pool, h.data)

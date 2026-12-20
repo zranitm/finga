@@ -33,7 +33,7 @@ func (h *harness) handIn(
 			give[k].Stats = h.roll(give[k].TemplateID)
 		}
 	}
-	return h.svc.HandIn(
+	return h.svc.HandInLines(
 		context.Background(),
 		h.actor,
 		application.HandInInput{Quest: quest, Completion: completion, Take: take, Give: give},
@@ -230,8 +230,8 @@ func TestHandIn(t *testing.T) {
 		func(t *testing.T) {
 			var logs bytes.Buffer
 			h := newHarness(t)
-			h.svc = application.NewCases(
-				application.CasesDeps{
+			h.svc = application.NewModuleOver(
+				application.Deps{
 					Store:   h.store,
 					Content: h.data,
 					Logger:  slog.New(slog.NewTextHandler(&logs, nil)),
@@ -381,7 +381,7 @@ func TestHandIn(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				if _, err := h.svc.HandIn(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
+				if _, err := h.svc.HandInLines(ctx, h.actor, tt.in); !errors.Is(err, tt.want) {
 					t.Fatalf("err = %v, want %v", err, tt.want)
 				}
 			})
@@ -407,10 +407,10 @@ func TestHandedIn(t *testing.T) {
 	}
 
 	t.Run("lists only the completions handed in, each with its reply", func(t *testing.T) {
-		got, err := h.svc.HandedIn(
+		got, err := h.svc.HandedInRows(
 			ctx,
 			h.actor.Character,
-			[]application.QuestCompletion{
+			[]application.Completion{
 				{Quest: "sticky_samples", Completion: 2},
 				{Quest: "sticky_samples", Completion: 3},
 				{Quest: "slime_cleanup", Completion: 1},
@@ -431,10 +431,10 @@ func TestHandedIn(t *testing.T) {
 	})
 
 	t.Run("another character's are not its", func(t *testing.T) {
-		got, err := h.svc.HandedIn(
+		got, err := h.svc.HandedInRows(
 			ctx,
 			kernel.NewCharacterID(),
-			[]application.QuestCompletion{{Quest: "sticky_samples", Completion: 1}},
+			[]application.Completion{{Quest: "sticky_samples", Completion: 1}},
 		)
 		if err != nil || len(got) != 0 {
 			t.Fatalf("handed in %+v, %v", got, err)
@@ -442,13 +442,13 @@ func TestHandedIn(t *testing.T) {
 	})
 
 	t.Run("asking about none finds none; asking about too many is refused", func(t *testing.T) {
-		if got, err := h.svc.HandedIn(ctx, h.actor.Character, nil); err != nil || got != nil {
+		if got, err := h.svc.HandedInRows(ctx, h.actor.Character, nil); err != nil || got != nil {
 			t.Fatalf("handed in %+v, %v", got, err)
 		}
-		if _, err := h.svc.HandedIn(
+		if _, err := h.svc.HandedInRows(
 			ctx,
 			h.actor.Character,
-			make([]application.QuestCompletion, application.MaxHandedIn+1),
+			make([]application.Completion, application.MaxHandedIn+1),
 		); !errors.Is(
 			err,
 			kernel.ErrBadBatchSize,
@@ -464,7 +464,7 @@ func TestAHandInGrantsItsPieces(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t)
 	trial := func(a model.Actor, completion int, take []model.Grant, pieces ...string) (application.Changes, error) {
-		return h.svc.HandIn(
+		return h.svc.HandInLines(
 			ctx,
 			a,
 			application.HandInInput{Quest: "warriors_trial", Completion: completion, Take: take, Pieces: pieces},

@@ -13,10 +13,7 @@ import (
 )
 
 // Actor is who a command acts for: the account, and the character whose inventory it changes.
-type Actor struct {
-	Account   kernel.AccountID
-	Character kernel.CharacterID
-}
+type Actor = model.Actor
 
 // CauseType says what caused an item change.
 type CauseType string
@@ -39,39 +36,16 @@ type Cause struct {
 type Item = model.Item
 
 // Inventory is a character's items as they stood at Revision, the count of their changes.
-type Inventory struct {
-	Items        []Item
-	Revision     uint64
-	Gold         int64 // the character's wallet, read with them
-	GoldRevision int64 // the revision of that balance, 0 with none
-}
+type Inventory = model.Inventory
 
 // Slot is one changed inventory slot; Item is nil when it emptied.
-type Slot struct {
-	Tab  gamedata.Tab
-	Slot int
-	Item *Item
-}
+type Slot = model.Slot
 
 // EquipSlot is one changed equip slot; Item is nil when it emptied.
-type EquipSlot struct {
-	Slot string
-	Item *Item
-}
+type EquipSlot = model.WornSlot
 
-// Result is what a command changed and the inventory's revision after it, 0 when it changed nothing.
-type Result struct {
-	Changed   []Slot
-	Equipment []EquipSlot // the equip slots an equip, an unequip or a starter grant changed
-	Worn      []Item      // after an equip or unequip, every item worn
-	Revision  uint64
-	Piece     string    // the piece an add to the wardrobe made
-	Pieces    []string  // the pieces a hand-in gave, each new to the account
-	Look      *Look     // a look worn, or the one a trainer's gift left
-	Wallet    *Wallet   // the gold a credit or a debit moved, a gold line of an AddMany included
-	Sold      *Sold     // a market buy: what its seller is to hear
-	Enhanced  *Enhanced // a forge try's outcome
-}
+// Result is what a command changed and the inventory's revision after it, 0 when it changed nothing. It is also the reply an idempotency key stores, so the two change together.
+type Result = Changes
 
 // Enhanced is a forge try's outcome, as the model keeps it.
 type Enhanced = model.Enhanced
@@ -84,23 +58,10 @@ type EnhanceRequest struct {
 }
 
 // Sold is what a market sale's seller is told: what sold, for how much, the fee destroyed and their gold after.
-type Sold struct {
-	Seller   kernel.CharacterID
-	Listing  uuid.UUID
-	Template string
-	Quantity int
-	Price    int64
-	Fee      int64
-	Balance  int64
-	Revision int64
-}
+type Sold = model.SoldNotice
 
 // Wallet is a character's gold after a change, and the change: positive for a credit, negative for a debit.
-type Wallet struct {
-	Balance  int64
-	Delta    int64
-	Revision int64 // the id of the wallet event that left this balance, which only grows
-}
+type Wallet = model.Wallet
 
 // GoldCause says what moved gold; a caller names the one its change is for.
 type GoldCause = model.GoldCause
@@ -155,15 +116,7 @@ type Sale struct {
 }
 
 // Look is a character's five picks, each a piece id, "" keeping the class's own, at the count of its changes.
-type Look struct {
-	Outfit       string
-	Headwear     string
-	Face         string
-	Weapon       string
-	Wings        string
-	HideHeadwear bool
-	Revision     uint64 // 0 for a character that never set one; a request's is ignored
-}
+type Look = model.Look
 
 // The causes of pieces, as Piece.Cause and PieceGrant.Cause name them: an item added, a PvP rank reached, a quest handed in, a feat done, or an admin's unlock (which GrantPieces refuses: only UnlockPieces gives it).
 const (
@@ -218,19 +171,10 @@ type AddRequest struct {
 }
 
 // Outcome is how one drop of an AddMany went: refused by the rule in Err, granted, or granted before under its key.
-type Outcome struct {
-	Err      error
-	Replayed bool
-	Result   Result  // a replayed drop's stored reply
-	Wallet   *Wallet // a gold line's: the gold it moved and the balance it left, new or replayed
-}
+type Outcome = DropOutcome
 
 // Batch is what an AddMany did: each drop's outcome, in order, and the slots its new grants changed at the revision they took.
-type Batch struct {
-	Outcomes []Outcome
-	Changed  []Slot
-	Revision uint64 // 0 when nothing was granted
-}
+type Batch = DropBatch
 
 // MoveRequest moves an item to a slot of its tab.
 type MoveRequest struct {
@@ -354,48 +298,6 @@ func (r HandInRequest) input() HandInInput {
 		in.Give = append(in.Give, RewardLine(g))
 	}
 	return in
-}
-
-func slotsOf(slots []model.Slot) []Slot {
-	out := make([]Slot, 0, len(slots))
-	for _, s := range slots {
-		out = append(out, Slot{Tab: s.Tab, Slot: s.Slot, Item: s.Item})
-	}
-	return out
-}
-
-func resultOf(res Changes) Result {
-	out := Result{
-		Changed:  slotsOf(res.Changed),
-		Worn:     res.Worn,
-		Revision: res.Revision,
-		Piece:    res.Piece,
-		Pieces:   res.Pieces,
-	}
-	if w := res.Wallet; w != nil {
-		out.Wallet = &Wallet{Balance: w.Balance, Delta: w.Delta, Revision: w.Revision}
-	}
-	if n := res.Sold; n != nil {
-		out.Sold = &Sold{
-			Seller:   n.Seller,
-			Listing:  n.Listing,
-			Template: n.Template,
-			Quantity: n.Quantity,
-			Price:    n.Price,
-			Fee:      n.Fee,
-			Balance:  n.Balance,
-			Revision: n.Revision,
-		}
-	}
-	out.Enhanced = res.Enhanced
-	if res.Look != nil {
-		look := Look(*res.Look)
-		out.Look = &look
-	}
-	for _, s := range res.Equipment {
-		out.Equipment = append(out.Equipment, EquipSlot{Slot: s.Slot, Item: s.Item})
-	}
-	return out
 }
 
 // ListRequest offers a quantity of an inventory item on the marketplace, the price the whole listing's.

@@ -17,15 +17,18 @@ func (in EnhanceRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.enhance/1", c.String(), in.ItemID.String(), strconv.Itoa(in.At))
 }
 
-// Enhance takes a try's gold and materials, rolls its result, applies it and keeps the try with its chances and rolls, in one transaction. A weapon not at the level asked, not the character's or not a weapon, a weapon at +15, or too little gold or materials changes nothing; a retried key replays the answer without rolling again.
-func (s *forge) Enhance(ctx context.Context, actor model.Actor, in EnhanceRequest) (Changes, error) {
+// Enhance tries once to raise a weapon, worn or in the bags, a level: it takes the gold and the materials, rolls the result and a break from +11, and keeps the try with its chances and rolls, in one transaction. A retried key replays its answer with no second roll.
+func (m *Module) Enhance(ctx context.Context, actor Actor, in EnhanceRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	in.Key = keyID(in.Key).String() // "k-<uuid>" and "<uuid>" are one key: the try's unique index sees the UUID alone
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeEnhance, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.enhance(ctx, uow, actor.Character, in)
+				res, err := m.enhance(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -33,13 +36,13 @@ func (s *forge) Enhance(ctx context.Context, actor model.Actor, in EnhanceReques
 	return res, err
 }
 
-func (s *forge) enhance(
+func (m *Module) enhance(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	in EnhanceRequest,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner) // the inventory's lock, then the wallet's, as a shop buy takes them
+	inv, err := m.lockInventory(ctx, uow, owner) // the inventory's lock, then the wallet's, as a shop buy takes them
 	if err != nil {
 		return Changes{}, err
 	}
@@ -48,7 +51,7 @@ func (s *forge) enhance(
 		return Changes{}, kernel.ErrItemNotFound // someone else's, listed or gone
 	}
 	weapon := *at
-	tmpl, ok := s.content.Item(weapon.TemplateID)
+	tmpl, ok := m.content.Item(weapon.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
@@ -61,20 +64,20 @@ func (s *forge) enhance(
 	case weapon.Enhancement >= gamedata.MaxEnhancement:
 		return Changes{}, kernel.ErrMaxEnhanced
 	}
-	rules := s.content.Enhance()
+	rules := m.content.Enhance()
 	try, ok := rules.TryFor(tmpl.MinLevel, weapon.Enhancement)
 	if !ok {
 		return Changes{}, kernel.ErrNotAWeapon // no whetstone grade takes its level; the loader guarantees every weapon one
 	}
 	key, now := keyID(in.Key), time.Now()
 	cause := model.Cause{Type: model.CauseEnhance, ID: key}
-	paid, err := s.debit(ctx, uow, owner, GoldRequest{Amount: try.Gold, Cause: model.GoldEnhance, CauseID: key})
+	paid, err := m.debit(ctx, uow, owner, GoldRequest{Amount: try.Gold, Cause: model.GoldEnhance, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}
 	var res Changes
 	res.Wallet = paid.Wallet
-	taken, err := s.takeStacks(
+	taken, err := m.takeStacks(
 		ctx,
 		uow,
 		owner,
@@ -91,7 +94,7 @@ func (s *forge) enhance(
 	}
 	res.Changed = taken
 	if try.Essence {
-		more, err := s.takeStacks(
+		more, err := m.takeStacks(
 			ctx,
 			uow,
 			owner,
@@ -109,7 +112,7 @@ func (s *forge) enhance(
 		res.Changed = merged(res.Changed, more...)
 	}
 
-	out := rollTry(s.dice, try, weapon.Enhancement)
+	out := rollTry(m.dice, try, weapon.Enhancement)
 	res.Enhanced = &out
 
 	switch out.Result {
@@ -190,7 +193,7 @@ func rollTry(dice Dice, try gamedata.Try, from int) model.Enhanced {
 }
 
 // RaiseEnhancement raises a weapon the character owns, worn or bagged, to level, for the admin API: it only raises, so a weapon already at or above level is left as it is, with no event; the rise is an enhanced event of the admin cause, no try. A level over the highest is ErrMaxEnhanced, an item that is no weapon ErrNotAWeapon.
-func (s *forge) RaiseEnhancement(
+func (m *Module) RaiseEnhancement(
 	ctx context.Context,
 	owner kernel.CharacterID,
 	id kernel.ItemID,
@@ -200,9 +203,9 @@ func (s *forge) RaiseEnhancement(
 		return Changes{}, kernel.ErrMaxEnhanced
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		res = Changes{}
-		inv, err := s.lockInventory(ctx, uow, owner)
+		inv, err := m.lockInventory(ctx, uow, owner)
 		if err != nil {
 			return err
 		}
@@ -211,7 +214,7 @@ func (s *forge) RaiseEnhancement(
 			return kernel.ErrItemNotFound
 		}
 		weapon := *at
-		if tmpl, ok := s.content.Item(
+		if tmpl, ok := m.content.Item(
 			weapon.TemplateID,
 		); !ok || tmpl.Tab != gamedata.Equip ||
 			tmpl.Slot != gamedata.Weapon {

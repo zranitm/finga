@@ -27,7 +27,7 @@ func (h *harness) other() model.Actor {
 // fund gives a player gold, as a drop does.
 func (h *harness) fund(t *testing.T, a model.Actor, amount int64) {
 	t.Helper()
-	b, err := h.svc.AddMany(
+	b, err := h.svc.AddDrops(
 		context.Background(),
 		a,
 		[]application.AddInput{
@@ -57,7 +57,7 @@ func (h *harness) goldOf(t *testing.T, a model.Actor) int64 {
 
 func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) model.Item {
 	t.Helper()
-	res, err := h.svc.Add(
+	res, err := h.svc.AddDrop(
 		context.Background(),
 		a,
 		application.AddInput{
@@ -75,7 +75,7 @@ func (h *harness) give(t *testing.T, a model.Actor, template string, qty int) mo
 }
 
 func (h *harness) list(a model.Actor, id kernel.ItemID, qty int, price int64) (application.Changes, error) {
-	return h.svc.List(
+	return h.svc.MarketList(
 		context.Background(),
 		a,
 		application.ListRequest{Key: uuidv7.NewString(), ItemID: id, Quantity: qty, Price: price},
@@ -127,14 +127,14 @@ func TestAListingTakesTheItemOutOfTheInventoryOncePerKey(t *testing.T) {
 	sword := h.give(t, h.actor, "iron_sword", 1)
 	key := uuidv7.NewString()
 	in := application.ListRequest{Key: key, ItemID: sword.ID, Quantity: 1, Price: 500}
-	first, err := h.svc.List(context.Background(), h.actor, in)
+	first, err := h.svc.MarketList(context.Background(), h.actor, in)
 	if err != nil || len(first.Changed) != 1 || first.Changed[0].Item != nil {
 		t.Fatalf("the listing: %+v, %v", first.Changed, err)
 	}
 	if got := h.locationOf(t, sword.ID); got != "listed" || h.heldBy(t, h.actor, "iron_sword") != 0 {
 		t.Fatalf("the sword is %s, %d held", got, h.heldBy(t, h.actor, "iron_sword"))
 	}
-	if _, err := h.svc.List(context.Background(), h.actor, in); err != nil || len(h.mine(t, h.actor)) != 1 {
+	if _, err := h.svc.MarketList(context.Background(), h.actor, in); err != nil || len(h.mine(t, h.actor)) != 1 {
 		t.Fatalf("the retry: %v, %d listings", err, len(h.mine(t, h.actor)))
 	}
 	l := h.mine(t, h.actor)[0]
@@ -385,7 +385,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := h.mine(t, h.actor)[0]
-	back, err := h.svc.Unlist(
+	back, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -393,7 +393,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	if err != nil || len(back.Changed) != 1 || back.Changed[0].Item == nil || h.heldBy(t, h.actor, "iron_sword") != 1 {
 		t.Fatalf("the unlisting: %+v, %v", back.Changed, err)
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -403,7 +403,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	) {
 		t.Fatalf("a second unlisting: %v, want ErrListingGone", err)
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		context.Background(),
 		h.other(),
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -427,7 +427,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	}
 	for _, l := range listed {
 		if l.State == model.ListingOpen {
-			if _, err := h.svc.Unlist(
+			if _, err := h.svc.MarketUnlist(
 				context.Background(),
 				h.actor,
 				application.UnlistRequest{Key: uuidv7.NewString(), Listing: l.ID},
@@ -443,7 +443,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 	); n == 0 {
 		t.Fatal("nothing waits at Collect for a character with a full tab")
 	}
-	if waiting, err := h.svc.Waiting(
+	if waiting, err := h.svc.MarketWaiting(
 		context.Background(),
 		h.actor.Character,
 	); err != nil || len(waiting) == 0 ||
@@ -470,7 +470,7 @@ func TestUnlistingAFullInventoryLeavesTheItemAtCollect(t *testing.T) {
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
 		h.actor.Character.String(),
 	)
-	res, err := h.svc.CollectItems(context.Background(), h.actor, application.CollectRequest{Key: uuidv7.NewString()})
+	res, err := h.svc.MarketCollect(context.Background(), h.actor, application.CollectRequest{Key: uuidv7.NewString()})
 	after := h.count(
 		t,
 		`SELECT count(*) FROM items WHERE owner_id = $1 AND location = 'collect'`,
@@ -590,7 +590,7 @@ func TestOneUnknownItemAtCollectDoesNotStopTheRest(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.CollectItems(ctx, h.actor, application.CollectRequest{Key: uuidv7.NewString()}); err != nil {
+	if _, err := h.svc.MarketCollect(ctx, h.actor, application.CollectRequest{Key: uuidv7.NewString()}); err != nil {
 		t.Fatal(err)
 	}
 	if h.locationOf(t, fine.ID) != "inventory" || h.locationOf(t, ghost.ID) != "collect" {
@@ -620,7 +620,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 			cancelID = l.ID
 		}
 	}
-	if _, err := h.svc.Unlist(
+	if _, err := h.svc.MarketUnlist(
 		ctx,
 		h.actor,
 		application.UnlistRequest{Key: uuidv7.NewString(), Listing: cancelID},
@@ -650,7 +650,7 @@ func TestACancelGoesToTheBagAndAnExpiryToCollect(t *testing.T) {
 			h.heldBy(t, h.actor, "wooden_sword"),
 		)
 	}
-	if res, err := h.svc.CollectItems(
+	if res, err := h.svc.MarketCollect(
 		ctx,
 		h.actor,
 		application.CollectRequest{Key: uuidv7.NewString()},

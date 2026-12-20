@@ -40,7 +40,7 @@ func TestConcurrentAddsFindTheirOwnSlots(t *testing.T) {
 			var wg sync.WaitGroup
 			for i := range n {
 				wg.Go(func() {
-					_, errs[i] = h.svc.Add(
+					_, errs[i] = h.svc.AddDrop(
 						ctx,
 						h.actor,
 						application.AddInput{
@@ -91,7 +91,7 @@ func TestASwapAndAPickupRacingOnAFullEquipTab(t *testing.T) {
 			var wg sync.WaitGroup
 			wg.Go(func() { _, swapped = h.equip(uuidv7.NewString(), tab[7].ID, "", 1) })
 			wg.Go(func() {
-				_, picked = h.svc.Add(
+				_, picked = h.svc.AddDrop(
 					ctx,
 					h.actor,
 					application.AddInput{

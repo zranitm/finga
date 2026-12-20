@@ -19,7 +19,7 @@ type Store interface {
 	Sales() SaleClearer
 	Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error)
 	// HandedIn finds the owner's hand-ins of the completions asked, leaving out those it has none of.
-	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []QuestCompletion) ([]HandIn, error)
+	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandIn, error)
 	// Pieces lists the account's wardrobe, oldest first.
 	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
 	// Look is the character's look, the zero Look when it never set one.
@@ -123,7 +123,7 @@ type Idempotency interface {
 // HandIns keeps each completion of a quest handed in, for good.
 type HandIns interface {
 	// Claim takes the owner's inventory lock, so a second hand-in of a completion waits for the first to commit, then finds the completion's record if there is one.
-	Claim(ctx context.Context, owner kernel.CharacterID, c QuestCompletion) (HandIn, bool, error)
+	Claim(ctx context.Context, owner kernel.CharacterID, c Completion) (HandIn, bool, error)
 	Record(ctx context.Context, owner kernel.CharacterID, h HandIn) error
 }
 

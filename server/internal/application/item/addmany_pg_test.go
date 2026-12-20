@@ -27,7 +27,7 @@ func (h *harness) drop(key, template string, qty int) application.AddInput {
 
 func (h *harness) addMany(t *testing.T, drops ...application.AddInput) application.DropBatch {
 	t.Helper()
-	b, err := h.svc.AddMany(context.Background(), h.actor, drops)
+	b, err := h.svc.AddDrops(context.Background(), h.actor, drops)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestAddMany(t *testing.T) {
 	t.Run("a drop granted before answers its stored reply, and the new ones are granted", func(t *testing.T) {
 		h := newHarness(t)
 		gel := h.drop("b1", "slime_gel", 2)
-		first, err := h.svc.Add(context.Background(), h.actor, gel)
+		first, err := h.svc.AddDrop(context.Background(), h.actor, gel)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -150,7 +150,7 @@ func TestAddMany(t *testing.T) {
 			if _, err := h.svc.Discard(
 				context.Background(),
 				h.actor,
-				application.DiscardRequest{Key: "d3", ItemID: caps.ID, Quantity: 100},
+				application.DiscardRequest{Key: keyed("d3"), ItemID: caps.ID, Quantity: 100},
 			); err != nil {
 				t.Fatal(err)
 			}
@@ -192,7 +192,7 @@ func TestAddMany(t *testing.T) {
 			many[i] = h.drop(fmt.Sprintf("g%d", i), "slime_gel", 1)
 		}
 		for _, drops := range [][]application.AddInput{nil, many} {
-			if _, err := h.svc.AddMany(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
+			if _, err := h.svc.AddDrops(context.Background(), h.actor, drops); !errors.Is(err, kernel.ErrBadBatchSize) {
 				t.Fatalf("%d drops: %v", len(drops), err)
 			}
 		}
@@ -208,13 +208,13 @@ func TestABatchAndAnAddOfOneKeyGiveOneItem(t *testing.T) {
 		var wg sync.WaitGroup
 		var batchErr, addErr error
 		wg.Go(func() {
-			_, batchErr = h.svc.AddMany(
+			_, batchErr = h.svc.AddDrops(
 				context.Background(),
 				h.actor,
 				[]application.AddInput{h.drop(uuidv7.NewString(), "red_potion", 1), gel},
 			)
 		})
-		wg.Go(func() { _, addErr = h.svc.Add(context.Background(), h.actor, gel) })
+		wg.Go(func() { _, addErr = h.svc.AddDrop(context.Background(), h.actor, gel) })
 		wg.Wait()
 		if batchErr != nil || addErr != nil {
 			t.Fatalf("batch %v, add %v", batchErr, addErr)

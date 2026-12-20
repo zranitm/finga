@@ -12,19 +12,12 @@ import (
 	"finga/pkg/idempotency"
 )
 
-// LookInput wears five picks, each a piece the account has collected or "" for the class's own.
-type LookInput struct {
-	Key   string
-	Look  model.Look
-	Class kernel.Class // the character's live class, whose kind a weapon look must be
-}
-
 func (in WardrobeRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.wardrobe/1", c.String(), in.ItemID.String())
 }
 
 // The class stays out, as an equip's does: a retry after a promotion is the same request.
-func (in LookInput) fingerprint(c kernel.CharacterID) []byte {
+func (in LookRequest) fingerprint(c kernel.CharacterID) []byte {
 	hide := "shown"
 	if in.Look.HideHeadwear {
 		hide = "hidden"
@@ -41,32 +34,44 @@ func (in LookInput) fingerprint(c kernel.CharacterID) []byte {
 	)
 }
 
-// Pieces lists the account's wardrobe, oldest first.
-func (s *wardrobe) Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error) {
-	return s.store.Pieces(ctx, account)
+// Wardrobe lists the account's pieces, oldest first.
+func (m *Module) Wardrobe(ctx context.Context, account kernel.AccountID) ([]Piece, error) {
+	found, err := m.store.Pieces(ctx, account)
+	out := make([]Piece, 0, len(found))
+	for _, p := range found {
+		out = append(out, Piece{ID: p.ID, Cause: string(p.Cause), Item: p.Item, AddedAt: p.AddedAt})
+	}
+	return out, err
 }
 
 // Look is the character's look, the zero Look when it never set one.
-func (s *wardrobe) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
-	return s.store.Look(ctx, character)
+func (m *Module) Look(ctx context.Context, character kernel.CharacterID) (model.Look, error) {
+	return m.store.Look(ctx, character)
 }
 
-// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a piece the wardrobe has changes nothing.
-func (s *wardrobe) AddToWardrobe(ctx context.Context, actor model.Actor, in WardrobeRequest) (Changes, error) {
+// AddToWardrobe takes one of an item that holds a piece and puts the piece in the account's wardrobe, in one transaction; a successful add tells the character of the slot it took from and of the piece.
+func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, in WardrobeRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeWardrobe, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.addToWardrobe(ctx, uow, actor, in.ItemID)
+				res, err := m.addToWardrobe(ctx, uow, actor, in.ItemID)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
 	})
+	if err == nil {
+		m.changed(actor, res)
+		m.pushes.Broadcast(Told{To: actor.Character, Delivery: PiecesAdded{Piece: res.Piece}})
+	}
 	return res, err
 }
 
-func (s *wardrobe) addToWardrobe(
+func (m *Module) addToWardrobe(
 	ctx context.Context,
 	uow UnitOfWork,
 	actor model.Actor,
@@ -77,7 +82,7 @@ func (s *wardrobe) addToWardrobe(
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
 	}
-	piece, ok := s.content.PieceIn(it.TemplateID)
+	piece, ok := m.content.PieceIn(it.TemplateID)
 	if !ok {
 		return Changes{}, kernel.ErrNotAPiece
 	}
@@ -111,19 +116,37 @@ func (s *wardrobe) addToWardrobe(
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}, Piece: piece.ID}, nil
 }
 
-// GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back the grants whose piece was new; a piece the wardrobe has stays as it was. Each grant must name a source its piece has.
-func (s *wardrobe) GrantPieces(
+// GrantPieces puts each grant's piece in the account's wardrobe, in one transaction, giving back those new to it; a second grant of a piece changes nothing.
+func (m *Module) GrantPieces(
+	ctx context.Context,
+	account kernel.AccountID,
+	grants []PieceGrant,
+) ([]PieceGrant, error) {
+	in := make([]model.PieceGrant, 0, len(grants))
+	for _, g := range grants {
+		in = append(in, model.PieceGrant{Piece: g.Piece, Cause: model.PieceCause(g.Cause), Ref: g.Ref})
+	}
+	added, err := m.grantPieces(ctx, account, in)
+	out := make([]PieceGrant, 0, len(added))
+	for _, g := range added {
+		out = append(out, PieceGrant{Piece: g.Piece, Cause: string(g.Cause), Ref: g.Ref})
+	}
+	return out, err
+}
+
+// grantPieces is GrantPieces on the model's grants: each grant must name a source its piece has.
+func (m *Module) grantPieces(
 	ctx context.Context,
 	account kernel.AccountID,
 	grants []model.PieceGrant,
 ) ([]model.PieceGrant, error) {
 	for _, g := range grants {
-		if !s.grantable(g) {
+		if !m.grantable(g) {
 			return nil, fmt.Errorf("item: piece %q has no %s source %q", g.Piece, g.Cause, g.Ref)
 		}
 	}
 	var added []model.PieceGrant
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		added = nil // a retried transaction starts again
 		for _, g := range grants {
 			ok, err := uow.Wardrobe().Grant(ctx, account, g)
@@ -143,14 +166,14 @@ func (s *wardrobe) GrantPieces(
 const adminUnlock = "unlock"
 
 // UnlockPieces puts each piece in the account's wardrobe, in one transaction, for the admin's unlock: any piece in the catalogue, none by its sources. It gives back those the wardrobe lacked; the rest stay as they were.
-func (s *wardrobe) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
+func (m *Module) UnlockPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	for _, id := range pieces {
-		if _, ok := s.content.Piece(id); !ok {
+		if _, ok := m.content.Piece(id); !ok {
 			return nil, kernel.ErrUnknownPiece
 		}
 	}
 	var added []string
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		added = nil // a retried transaction starts again
 		for _, id := range pieces {
 			ok, err := uow.Wardrobe().
@@ -168,8 +191,8 @@ func (s *wardrobe) UnlockPieces(ctx context.Context, account kernel.AccountID, p
 }
 
 // grantable is whether g names a source its piece has: the rank, the quest or the feat that gives it.
-func (s *wardrobe) grantable(g model.PieceGrant) bool {
-	p, ok := s.content.Piece(g.Piece)
+func (m *Module) grantable(g model.PieceGrant) bool {
+	p, ok := m.content.Piece(g.Piece)
 	return ok && g.Ref != "" && slices.ContainsFunc(p.From, func(src gamedata.PieceSource) bool {
 		switch g.Cause {
 		case model.PieceFromRank:
@@ -184,13 +207,16 @@ func (s *wardrobe) grantable(g model.PieceGrant) bool {
 }
 
 // SetLook wears in's picks: each a piece of its slot the account has collected, a weapon look of the class's kind, or "" for the class's own.
-func (s *wardrobe) SetLook(ctx context.Context, actor model.Actor, in LookInput) (Changes, error) {
-	picks, err := s.picks(in.Look, in.Class)
+func (m *Module) SetLook(ctx context.Context, actor Actor, in LookRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
+	picks, err := m.picks(in.Look, in.Class)
 	if err != nil {
 		return Changes{}, err
 	}
 	var res Changes
-	err = s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err = m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeLook, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
@@ -210,8 +236,8 @@ func (s *wardrobe) SetLook(ctx context.Context, actor model.Actor, in LookInput)
 }
 
 // picks are look's pieces, each checked against the catalogue: known, of its slot, and a weapon look of class's kind.
-func (s *wardrobe) picks(look model.Look, class kernel.Class) ([]string, error) {
-	c, ok := s.content.Class(class)
+func (m *Module) picks(look model.Look, class kernel.Class) ([]string, error) {
+	c, ok := m.content.Class(class)
 	if !ok {
 		return nil, kernel.ErrWrongClass
 	}
@@ -223,7 +249,7 @@ func (s *wardrobe) picks(look model.Look, class kernel.Class) ([]string, error) 
 		if pick.id == "" {
 			continue
 		}
-		p, ok := s.content.Piece(pick.id)
+		p, ok := m.content.Piece(pick.id)
 		switch {
 		case !ok:
 			return nil, kernel.ErrUnknownPiece
@@ -238,13 +264,13 @@ func (s *wardrobe) picks(look model.Look, class kernel.Class) ([]string, error) 
 }
 
 // fitLook clears a weapon look the class promoted to can't hold, in the gift's transaction, and returns the look as it stands.
-func (s *wardrobe) fitLook(
+func (m *Module) fitLook(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	promotes kernel.Class,
 ) (*model.Look, error) {
-	c, ok := s.content.Class(promotes)
+	c, ok := m.content.Class(promotes)
 	if !ok {
 		return nil, kernel.ErrWrongClass
 	}
@@ -252,25 +278,10 @@ func (s *wardrobe) fitLook(
 	if err != nil {
 		return nil, err
 	}
-	if p, _ := s.content.Piece(look.Weapon); look.Weapon == "" || p.Kind == c.Weapon {
+	if p, _ := m.content.Piece(look.Weapon); look.Weapon == "" || p.Kind == c.Weapon {
 		return &look, nil
 	}
 	look.Weapon = ""
 	look, err = uow.Wardrobe().SetLook(ctx, owner, look)
 	return &look, err
-}
-
-// wardrobe is a player's collected pieces and the look they wear.
-type wardrobe struct {
-	store   wardrobeStore
-	content Content
-}
-
-// wardrobeStore is what the wardrobe asks of persistence outside a unit of work.
-type wardrobeStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// Pieces lists the account's wardrobe, oldest first.
-	Pieces(ctx context.Context, account kernel.AccountID) ([]model.Piece, error)
-	// Look is the character's look, the zero Look when it never set one.
-	Look(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 }

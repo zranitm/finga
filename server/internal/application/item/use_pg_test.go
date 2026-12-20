@@ -29,7 +29,7 @@ func TestUse(t *testing.T) {
 		res, replayed, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u1", ItemID: potion.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u1"), ItemID: potion.ID, Template: "red_potion"},
 		)
 		if err != nil || replayed || len(res.Changed) != 1 || res.Changed[0].Item.Quantity != 1 || res.Revision == 0 {
 			t.Fatalf("result %+v replayed %v err %v", res, replayed, err)
@@ -49,7 +49,7 @@ func TestUse(t *testing.T) {
 		res, replayed, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u1", ItemID: potion.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u1"), ItemID: potion.ID, Template: "red_potion"},
 		)
 		if err != nil || !replayed || res.Changed[0].Item.Quantity != 1 {
 			t.Fatalf("replay %+v replayed %v err %v", res, replayed, err)
@@ -62,7 +62,7 @@ func TestUse(t *testing.T) {
 		if _, _, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u2", ItemID: gel.ID, Template: "slime_gel"},
+			application.UseRequest{Key: keyed("u2"), ItemID: gel.ID, Template: "slime_gel"},
 		); !errors.Is(
 			err,
 			kernel.ErrNotUsable,
@@ -72,7 +72,7 @@ func TestUse(t *testing.T) {
 		if _, _, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u3", ItemID: gel.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u3"), ItemID: gel.ID, Template: "red_potion"},
 		); !errors.Is(
 			err,
 			kernel.ErrNotUsable,
@@ -83,7 +83,7 @@ func TestUse(t *testing.T) {
 		if _, _, err := h.svc.Use(
 			ctx,
 			other,
-			application.UseRequest{Key: "u4", ItemID: potion.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u4"), ItemID: potion.ID, Template: "red_potion"},
 		); !errors.Is(
 			err,
 			kernel.ErrItemNotFound,
@@ -98,7 +98,7 @@ func TestUse(t *testing.T) {
 		res, _, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u5", ItemID: potion.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u5"), ItemID: potion.ID, Template: "red_potion"},
 		)
 		if err != nil || len(res.Changed) != 1 || res.Changed[0].Item != nil || res.Changed[0].Slot != potion.Slot {
 			t.Fatalf("result %+v err %v", res, err)
@@ -106,7 +106,7 @@ func TestUse(t *testing.T) {
 		if _, _, err := h.svc.Use(
 			ctx,
 			h.actor,
-			application.UseRequest{Key: "u6", ItemID: potion.ID, Template: "red_potion"},
+			application.UseRequest{Key: keyed("u6"), ItemID: potion.ID, Template: "red_potion"},
 		); !errors.Is(
 			err,
 			kernel.ErrItemNotFound,

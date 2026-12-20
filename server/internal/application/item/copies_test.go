@@ -5,9 +5,7 @@ import (
 	"testing"
 
 	model "finga/internal/model/item"
-	"finga/internal/model/kernel"
 	"finga/pkg/copytest"
-	"finga/pkg/uuidv7"
 )
 
 // causes fill each request's cause with a valid one; causeTypes' own test maps the rest.
@@ -16,255 +14,44 @@ var causes = map[reflect.Type]any{
 	reflect.TypeFor[model.CauseType](): model.CauseDrop,
 }
 
-type (
-	// asked is a request as callers send it, and sent as it reaches the module.
-	asked[Req any] struct {
-		Actor Actor
-		Req   Req
-	}
-	sent[In any] struct {
-		Actor model.Actor
-		In    In
-	}
-	// searchAsked is a browse as callers send it, and searchSent as it reaches the module.
-	searchAsked struct{ Req SearchRequest }
-	searchSent  struct{ In model.Search }
-	// handedInAsked is HandedIn's question as callers ask it, and handedInSent as it reaches the module.
-	handedInAsked struct {
-		Owner kernel.CharacterID
-		Asked []Completion
-	}
-	handedInSent struct {
-		Owner kernel.CharacterID
-		Asked []QuestCompletion
-	}
-)
-
-// Each conversion between the facade and the module carries every field, so one added on both sides and missed in between shows.
+// Each conversion of a request to what the use cases take carries every field, so one added on both sides and missed in between shows.
 func TestEveryConversionKeepsEveryField(t *testing.T) {
-	ctx := t.Context()
-	f := &fakeCases{}
-	m := newModule(t, f)
-	results := map[string]func() (Result, error){
-		"Add":          func() (Result, error) { return m.Add(ctx, actor, AddRequest{Key: key, Cause: Cause{Type: CauseDrop}}) },
-		"Move":         func() (Result, error) { return m.Move(ctx, actor, MoveRequest{Key: key}) },
-		"Discard":      func() (Result, error) { return m.Discard(ctx, actor, DiscardRequest{Key: key}) },
-		"DiscardMany":  func() (Result, error) { return m.DiscardMany(ctx, actor, DiscardManyRequest{Key: key}) },
-		"Use":          func() (Result, error) { res, _, err := m.Use(ctx, actor, UseRequest{Key: key}); return res, err },
-		"GrantStarter": func() (Result, error) { return m.GrantStarter(ctx, actor) },
-		"Equip":        func() (Result, error) { return m.Equip(ctx, actor, EquipRequest{Key: key}) },
-		"Unequip":      func() (Result, error) { return m.Unequip(ctx, actor, UnequipRequest{Key: key}) },
-		"HandIn":       func() (Result, error) { return m.HandIn(ctx, actor, HandInRequest{}) },
-		"AddToWardrobe": func() (Result, error) {
-			return m.AddToWardrobe(ctx, actor, WardrobeRequest{Key: key})
-		},
-		"SetLook":       func() (Result, error) { return m.SetLook(ctx, actor, LookRequest{Key: key}) },
-		"Debit":         func() (Result, error) { return m.Debit(ctx, actor, GoldRequest{Key: key}) },
-		"Enhance":       func() (Result, error) { return m.Enhance(ctx, actor, EnhanceRequest{Key: key}) },
-		"ShopBuy":       func() (Result, error) { return m.ShopBuy(ctx, actor, ShopBuyRequest{Key: key}) },
-		"ShopSell":      func() (Result, error) { return m.ShopSell(ctx, actor, ShopSellRequest{Key: key}) },
-		"BuyBack":       func() (Result, error) { return m.BuyBack(ctx, actor, BuyBackRequest{Key: key}) },
-		"MarketList":    func() (Result, error) { return m.MarketList(ctx, actor, ListRequest{Key: key}) },
-		"MarketUnlist":  func() (Result, error) { return m.MarketUnlist(ctx, actor, UnlistRequest{Key: key}) },
-		"MarketBuy":     func() (Result, error) { return m.MarketBuy(ctx, actor, MarketBuyRequest{Key: key}) },
-		"MarketCollect": func() (Result, error) { return m.MarketCollect(ctx, actor, CollectRequest{Key: key}) },
-	}
-	for name, call := range results {
-		got := (copytest.Match{}).Diff(func(res Changes) Result {
-			f.result = res
-			out, err := call()
-			if err != nil {
-				t.Fatal(err)
-			}
-			return out
-		})
-		if len(got) > 0 {
-			t.Errorf("%s's result: %v", name, got)
-		}
-	}
-
-	const keyCheck = "a valid key stands in for the fill, as checkKey refuses others; each call checks it reached the module as sent"
-	keys := map[string]string{"Req.Key": keyCheck}
+	const keyCheck = "a valid key stands in for the fill, as checkKey refuses others"
 	for name, diff := range map[string]func() []string{
-		"Inventory": func() []string {
-			return (copytest.Match{}).Diff(func(inv model.Inventory) Inventory {
-				f.inventory = inv
-				out, err := m.Inventory(ctx, actor.Character)
-				if err != nil || f.owner != actor.Character {
-					t.Fatalf("asked for %v's inventory, err %v", f.owner, err)
-				}
-				return out
-			})
-		},
 		"Add's request": func() []string {
 			match := copytest.Match{
-				Renames:  map[string]string{"Req": "In"},
-				Skip:     keys,
-				Computed: map[string]string{"In.Key": keyCheck, "In.Cause.Quest": "only a hand-in's cause names a quest, which no Add sends"},
+				Skip:     map[string]string{"Key": keyCheck},
+				Computed: map[string]string{"Key": keyCheck, "Cause.Quest": "only a hand-in's cause names a quest, which no Add sends"},
 				Enums:    causes,
 			}
-			return match.Diff(func(a asked[AddRequest]) sent[AddInput] {
-				a.Req.Key = key
-				if _, err := m.Add(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				in := f.in.(AddInput)
-				if in.Key != key {
-					t.Errorf("Add sent key %q, not %q", in.Key, key)
-				}
-				return sent[AddInput]{f.actor, in}
-			})
-		},
-		"AddMany's drops": func() []string {
-			match := copytest.Match{
-				Renames:  map[string]string{"Req": "In"},
-				Skip:     keys,
-				Computed: map[string]string{"In.Key": keyCheck, "In.Cause.Quest": "only a hand-in's cause names a quest, which no drop sends"},
-				Enums:    causes,
-			}
-			return match.Diff(func(a asked[[]AddRequest]) sent[[]AddInput] {
-				want := make([]string, len(a.Req))
-				for i := range a.Req {
-					want[i] = "k-" + uuidv7.NewString()
-					a.Req[i].Key = want[i]
-				}
-				if _, err := m.AddMany(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				for i, in := range f.drops {
-					if in.Key != want[i] {
-						t.Errorf("drop %d sent key %q, not %q", i, in.Key, want[i])
-					}
-				}
-				return sent[[]AddInput]{f.actor, f.drops}
-			})
-		},
-		"AddMany's batch": func() []string {
-			return (copytest.Match{}).Diff(func(b DropBatch) Batch { // each outcome's error left nil; TestAddManyAnswersEachDrop maps the errors
-				f.batch = b
-				drops := make([]AddRequest, len(b.Outcomes))
-				for i := range drops {
-					drops[i] = AddRequest{Key: "k-" + uuidv7.NewString(), Cause: Cause{Type: CauseDrop}}
-				}
-				out, err := m.AddMany(ctx, actor, drops)
+			return match.Diff(func(r AddRequest) AddInput {
+				r.Key = key
+				in, err := r.input(false)
 				if err != nil {
 					t.Fatal(err)
 				}
-				return out
-			})
-		},
-		"Charged's answer": func() []string {
-			return (copytest.Match{}).Diff(func(w model.Wallet) Wallet {
-				f.wallet, f.found = w, true
-				out, found, err := m.Charged(ctx, actor.Character, GoldReset, uuidv7.New())
-				if err != nil || !found || f.owner != actor.Character {
-					t.Fatalf("asked after %v's charge: %v, found %v", f.owner, err, found)
-				}
-				return out
-			})
-		},
-		"Sales' sales": func() []string {
-			return (copytest.Match{Skip: map[string]string{"Key": "the sell call's key stays in the module", "Owner": "the owner is the character asked for", "Item": "the item sold is destroyed, and stays in the module", "SoldAt": "the module orders by it"}}).Diff(func(found []model.ShopSale) []Sale {
-				f.sales = found
-				out, err := m.Sales(ctx, actor.Character)
-				if err != nil || f.owner != actor.Character {
-					t.Fatalf("asked for %v's sales, err %v", f.owner, err)
-				}
-				return out
-			})
-		},
-		"MarketWaiting's items": func() []string {
-			return (copytest.Match{}).Diff(func(found []model.Item) []Item {
-				f.inventory = model.Inventory{Items: found}
-				out, err := m.MarketWaiting(ctx, actor.Character)
-				if err != nil || f.owner != actor.Character {
-					t.Fatalf("asked for %v's collect, err %v", f.owner, err)
-				}
-				return out
-			})
-		},
-		"MarketSearch's request": func() []string {
-			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Computed: map[string]string{
-				"In.Kinds": "a kind is a string on the facade and a Kind in the module", "In.Sort": "a sort is a string on the facade and a SortBy in the module",
-				"In.PageSize": "the module sets the page's size from the market's rules",
-			}}
-			return match.Diff(func(a searchAsked) searchSent {
-				if _, err := m.MarketSearch(ctx, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				return searchSent{f.in.(model.Search)}
-			})
-		},
-		"MarketSearch's listings": func() []string {
-			skip := map[string]string{"Item": "the item is destroyed or moved with the listing, and stays in the module", "Kind": "what a browse filters on stays in the module", "Level": "as Kind", "Stars": "as Kind", "Class": "as Kind", "Name": "as Kind", "Buyer": "a seller hears of a sale by its notice"}
-			return (copytest.Match{Skip: skip}).Diff(func(found []model.Listing) []Listing {
-				f.listings = found
-				out, err := m.MarketSearch(ctx, SearchRequest{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				return out
-			})
-		},
-		"SetLook's request": func() []string {
-			match := copytest.Match{Renames: map[string]string{"Req": "In"}, Skip: keys, Computed: map[string]string{"In.Key": keyCheck}}
-			return match.Diff(func(a asked[LookRequest]) sent[LookInput] {
-				a.Req.Key = key
-				if _, err := m.SetLook(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				return sent[LookInput]{f.actor, f.in.(LookInput)}
-			})
-		},
-		"Wardrobe's pieces": func() []string {
-			return (copytest.Match{}).Diff(func(found []model.Piece) []Piece {
-				f.pieces = found
-				out, err := m.Wardrobe(ctx, actor.Account)
-				if err != nil || f.account != actor.Account {
-					t.Fatalf("asked for %v's wardrobe, err %v", f.account, err)
-				}
-				return out
-			})
-		},
-		"Look's look": func() []string {
-			return (copytest.Match{}).Diff(func(look model.Look) Look {
-				f.look = look
-				out, err := m.Look(ctx, actor.Character)
-				if err != nil || f.owner != actor.Character {
-					t.Fatalf("asked for %v's look, err %v", f.owner, err)
-				}
-				return out
+				return in
 			})
 		},
 		"HandIn's request": func() []string {
-			return (copytest.Match{Renames: map[string]string{"Req": "In"}}).Diff(func(a asked[HandInRequest]) sent[HandInInput] {
-				if _, err := m.HandIn(ctx, a.Actor, a.Req); err != nil {
-					t.Fatal(err)
-				}
-				return sent[HandInInput]{f.actor, f.in.(HandInInput)}
-			})
+			return (copytest.Match{}).Diff(func(r HandInRequest) HandInInput { return r.input() })
 		},
-		"HandedIn's completions": func() []string {
-			return (copytest.Match{}).Diff(func(a handedInAsked) handedInSent {
-				if _, err := m.HandedIn(ctx, a.Owner, a.Asked); err != nil {
-					t.Fatal(err)
-				}
-				return handedInSent{f.owner, f.asked}
-			})
+		"MarketSearch's request": func() []string {
+			match := copytest.Match{Computed: map[string]string{
+				"Kinds":    "a kind is a string on the facade and a Kind in the module",
+				"Sort":     "a sort is a string on the facade and a SortBy in the module",
+				"PageSize": "the module sets the page's size from the market's rules",
+			}}
+			return match.Diff(func(r SearchRequest) model.Search { return r.model() })
 		},
-		"HandedIn's answers": func() []string {
+		"MarketSearch's listings": func() []string {
 			skip := map[string]string{
-				"ID":          "the hand-in's cause ID stays in the module",
-				"Fingerprint": "the lines a hand-in was made with, which only the module compares",
+				"Item":  "the item is destroyed or moved with the listing, and stays in the module",
+				"Kind":  "what a browse filters on stays in the module",
+				"Level": "as Kind", "Stars": "as Kind", "Class": "as Kind", "Name": "as Kind",
+				"Buyer": "a seller hears of a sale by its notice",
 			}
-			return (copytest.Match{Skip: skip}).Diff(func(found []HandIn) []HandedIn {
-				f.handedIn = found
-				out, err := m.HandedIn(ctx, actor.Character, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				return out
-			})
+			return (copytest.Match{Skip: skip}).Diff(listingsOf)
 		},
 	} {
 		if got := diff(); len(got) > 0 {

@@ -39,9 +39,12 @@ func (in BuyBackRequest) fingerprint(c kernel.CharacterID) []byte {
 	return idempotency.Fingerprint("item.buy-back/1", c.String(), in.Sale.String())
 }
 
-// ShopBuy puts the items in the inventory and takes their price in gold, in one transaction: gear comes at the lowest of each roll, so a drop is never worse. A full tab or too little gold changes nothing.
-func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest) (Changes, error) {
-	tmpl, ok := s.content.Item(in.TemplateID)
+// ShopBuy buys quantity of a template from a shop at its price; the caller checked that the shop sells it.
+func (m *Module) ShopBuy(ctx context.Context, actor Actor, in ShopBuyRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
+	tmpl, ok := m.content.Item(in.TemplateID)
 	switch {
 	case !ok:
 		return Changes{}, kernel.ErrUnknownItem
@@ -55,11 +58,11 @@ func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest
 	}
 	cost := tmpl.Price * int64(in.Quantity)
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeShopBuy, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.add(
+				res, err := m.add(
 					ctx,
 					uow,
 					actor.Character,
@@ -71,7 +74,7 @@ func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest
 				if err != nil {
 					return Changes{}, err
 				}
-				paid, err := s.debit(
+				paid, err := m.debit(
 					ctx,
 					uow,
 					actor.Character,
@@ -88,8 +91,11 @@ func (s *shop) ShopBuy(ctx context.Context, actor model.Actor, in ShopBuyRequest
 	return res, err
 }
 
-// ShopSell destroys the items, each a sale to buy back, and pays a share of their price in one credit, in one transaction. A worn, someone else's or missing item refuses the lot.
-func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellRequest) (Changes, error) {
+// ShopSell sells whole items or stacks to a shop for a share of their price, all of them or none.
+func (m *Module) ShopSell(ctx context.Context, actor Actor, in ShopSellRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	if len(in.ItemIDs) == 0 || len(in.ItemIDs) > model.SlotsPerTab {
 		return Changes{}, kernel.ErrBadBatchSize
 	}
@@ -99,11 +105,11 @@ func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellReque
 		return Changes{}, kernel.ErrBadBatchSize
 	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeShopSell, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.shopSell(ctx, uow, actor.Character, in)
+				res, err := m.shopSell(ctx, uow, actor.Character, in)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -111,13 +117,13 @@ func (s *shop) ShopSell(ctx context.Context, actor model.Actor, in ShopSellReque
 	return res, err
 }
 
-func (s *shop) shopSell(
+func (m *Module) shopSell(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	in ShopSellRequest,
 ) (Changes, error) {
-	if _, err := s.lockInventory(
+	if _, err := m.lockInventory(
 		ctx,
 		uow,
 		owner,
@@ -125,7 +131,7 @@ func (s *shop) shopSell(
 		return Changes{}, err
 	}
 	key, now := keyID(in.Key), time.Now()
-	econ := s.content.Economy()
+	econ := m.content.Economy()
 	var res Changes
 	var total int64
 	for _, id := range in.ItemIDs {
@@ -133,7 +139,7 @@ func (s *shop) shopSell(
 		if err != nil {
 			return Changes{}, err
 		}
-		tmpl, ok := s.content.Item(it.TemplateID)
+		tmpl, ok := m.content.Item(it.TemplateID)
 		if !ok {
 			return Changes{}, kernel.ErrUnknownItem
 		}
@@ -160,7 +166,7 @@ func (s *shop) shopSell(
 	if err := uow.Sales().Trim(ctx, owner, econ.Buyback); err != nil {
 		return Changes{}, err
 	}
-	paid, err := s.credit(ctx, uow, owner, GoldRequest{Amount: total, Cause: model.GoldShop, CauseID: key})
+	paid, err := m.credit(ctx, uow, owner, GoldRequest{Amount: total, Cause: model.GoldShop, CauseID: key})
 	if err != nil {
 		return Changes{}, err
 	}
@@ -168,14 +174,17 @@ func (s *shop) shopSell(
 	return res, nil
 }
 
-// BuyBack gives the item of an open sale back, as it was (a piece of equipment is the very item, its roll and level kept), for the price the shop paid, in one transaction. A sale bought back, cleared or another's is model.ErrNotFound.
-func (s *shop) BuyBack(ctx context.Context, actor model.Actor, in BuyBackRequest) (Changes, error) {
+// BuyBack takes back an item sold, for the price the shop paid.
+func (m *Module) BuyBack(ctx context.Context, actor Actor, in BuyBackRequest) (Result, error) {
+	if err := checkKey(in.Key); err != nil {
+		return Result{}, err
+	}
 	var res Changes
-	err := s.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
 		var err error
 		res, err = uow.Idempotency().
 			Run(ctx, actor.Account, scopeBuyBack, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := s.buyBack(ctx, uow, actor.Character, in.Sale)
+				res, err := m.buyBack(ctx, uow, actor.Character, in.Sale)
 				return revised(ctx, uow, actor.Character, res, err)
 			})
 		return err
@@ -183,34 +192,34 @@ func (s *shop) BuyBack(ctx context.Context, actor model.Actor, in BuyBackRequest
 	return res, err
 }
 
-func (s *shop) buyBack(
+func (m *Module) buyBack(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
 	sale uuid.UUID,
 ) (Changes, error) {
-	if _, err := s.lockInventory(ctx, uow, owner); err != nil {
+	if _, err := m.lockInventory(ctx, uow, owner); err != nil {
 		return Changes{}, err
 	}
 	sold, err := uow.Sales().LockOpen(ctx, sale, owner)
 	if err != nil {
 		return Changes{}, err
 	}
-	tmpl, ok := s.content.Item(sold.Template)
+	tmpl, ok := m.content.Item(sold.Template)
 	if !ok {
 		return Changes{}, kernel.ErrUnknownItem
 	}
 	cause := model.Cause{Type: model.CauseShop, ID: sold.ID}
 	var res Changes
 	if tmpl.MaxStack > 1 {
-		res, err = s.add(ctx, uow, owner, tmpl, sold.Quantity, nil, cause)
+		res, err = m.add(ctx, uow, owner, tmpl, sold.Quantity, nil, cause)
 	} else {
-		res, err = s.restore(ctx, uow, owner, tmpl, sold, cause)
+		res, err = m.restore(ctx, uow, owner, tmpl, sold, cause)
 	}
 	if err != nil {
 		return Changes{}, err
 	}
-	paid, err := s.debit(ctx, uow, owner, GoldRequest{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
+	paid, err := m.debit(ctx, uow, owner, GoldRequest{Amount: sold.Price, Cause: model.GoldShop, CauseID: sold.ID})
 	if err != nil {
 		return Changes{}, err
 	}
@@ -222,7 +231,7 @@ func (s *shop) buyBack(
 }
 
 // restore gives back the very item that was sold, a piece of equipment that is not stacked: its roll and its level are the row's own, destroyed not deleted, so it is what it was.
-func (s *shop) restore(
+func (m *Module) restore(
 	ctx context.Context,
 	uow UnitOfWork,
 	owner kernel.CharacterID,
@@ -230,7 +239,7 @@ func (s *shop) restore(
 	sold model.ShopSale,
 	cause model.Cause,
 ) (Changes, error) {
-	inv, err := s.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, uow, owner)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -266,29 +275,17 @@ func (s *shop) restore(
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}}, nil
 }
 
-// OpenSales is what the character may buy back, newest first.
-func (s *shop) OpenSales(ctx context.Context, owner kernel.CharacterID) ([]model.ShopSale, error) {
-	return s.store.OpenSales(ctx, owner, s.content.Economy().Buyback)
+// Sales lists what the character may buy back, newest first.
+func (m *Module) Sales(ctx context.Context, owner kernel.CharacterID) ([]Sale, error) {
+	found, err := m.store.OpenSales(ctx, owner, m.content.Economy().Buyback)
+	out := make([]Sale, 0, len(found))
+	for _, s := range found {
+		out = append(out, Sale{ID: s.ID, Template: s.Template, Quantity: s.Quantity, Price: s.Price, Stats: s.Stats})
+	}
+	return out, err
 }
 
 // ClearBuyBack empties the character's buy-back list, as at log-out and login.
-func (s *shop) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
-	return s.store.Sales().ClearAll(ctx, owner)
-}
-
-// shop is the vendors' counter: buying, selling and buying back.
-type shop struct {
-	*ledger
-	*stock
-	store   shopStore
-	content Content
-}
-
-// shopStore is what the shop asks of persistence outside a unit of work.
-type shopStore interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// Sales is the sales repository bound to the pool, stamped at this call.
-	Sales() SaleClearer
-	// OpenSales is the character's open sales, newest first, at most max, each with the roll of the item sold.
-	OpenSales(ctx context.Context, owner kernel.CharacterID, max int) ([]model.ShopSale, error)
+func (m *Module) ClearBuyBack(ctx context.Context, owner kernel.CharacterID) error {
+	return m.store.Sales().ClearAll(ctx, owner)
 }

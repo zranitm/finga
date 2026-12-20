@@ -51,7 +51,7 @@ func TestInvariantsHoldAfterTheServiceTests(t *testing.T) {
 	if _, err := h.svc.Discard(
 		context.Background(),
 		h.actor,
-		application.DiscardRequest{Key: "i4", ItemID: stack.ID, Quantity: 10},
+		application.DiscardRequest{Key: keyed("i4"), ItemID: stack.ID, Quantity: 10},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 	t.Run("a quest reward recorded as the player's own", func(t *testing.T) {
 		h := newHarness(t)
 		h.add(t, "c1", "slime_gel", 10)
-		if _, err := h.svc.HandIn(
+		if _, err := h.svc.HandInLines(
 			ctx,
 			h.actor,
 			application.HandInInput{
@@ -137,7 +137,7 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 		if _, err := h.svc.Discard(
 			ctx,
 			h.actor,
-			application.DiscardRequest{Key: "c4", ItemID: h.inventory(t)[0].ID, Quantity: 20},
+			application.DiscardRequest{Key: keyed("c4"), ItemID: h.inventory(t)[0].ID, Quantity: 20},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -150,7 +150,7 @@ func TestCheckSixCatchesWhatCheckFiveCannot(t *testing.T) {
 		if _, err := h.svc.Move(
 			ctx,
 			h.actor,
-			application.MoveRequest{Key: "c5", ItemID: small.ID, Tab: gamedata.Use, Slot: 0},
+			application.MoveRequest{Key: keyed("c5"), ItemID: small.ID, Tab: gamedata.Use, Slot: 0},
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -270,8 +270,8 @@ func TestInventoryProperties(t *testing.T) {
 	data := gamedatatest.Shipped(t)
 	pool := dbtest.DB(t)
 	store := repository.New(pool, nil)
-	svc := application.NewCases(
-		application.CasesDeps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)},
+	svc := application.NewModuleOver(
+		application.Deps{Store: store, Content: data, Logger: slog.New(slog.DiscardHandler)},
 	)
 	templates := []string{
 		"red_potion",
@@ -304,7 +304,7 @@ func TestInventoryProperties(t *testing.T) {
 		granted := map[string]bool{}
 		steps := rapid.IntRange(1, 25).Draw(rt, "steps")
 		for i := range steps {
-			key := fmt.Sprintf("k%d", i)
+			key := keyed(fmt.Sprintf("k%d", i))
 			drop := func(key string) application.AddInput {
 				tmpl := rapid.SampledFrom(templates).Draw(rt, "template")
 				it, _ := data.Item(tmpl)
@@ -329,7 +329,7 @@ func TestInventoryProperties(t *testing.T) {
 			case 0:
 				in := drop(key)
 				added = append(added, in)
-				if _, err := svc.Add(ctx, actor, in); err != nil && !isRule(err) {
+				if _, err := svc.AddDrop(ctx, actor, in); err != nil && !isRule(err) {
 					rt.Fatalf("add: %v", err)
 				}
 			case 5:
@@ -346,7 +346,7 @@ func TestInventoryProperties(t *testing.T) {
 					drops = append(drops, in)
 				}
 				added = append(added, drops...)
-				b, err := svc.AddMany(ctx, actor, drops)
+				b, err := svc.AddDrops(ctx, actor, drops)
 				if err != nil {
 					rt.Fatalf("add many: %v", err)
 				}
@@ -457,7 +457,7 @@ func TestInventoryProperties(t *testing.T) {
 					}
 					handedIn = append(handedIn, in)
 				}
-				if _, err := svc.HandIn(ctx, actor, in); err != nil && !isRule(err) {
+				if _, err := svc.HandInLines(ctx, actor, in); err != nil && !isRule(err) {
 					rt.Fatalf("hand in: %v", err)
 				}
 			case 8:
@@ -492,7 +492,7 @@ func TestInventoryProperties(t *testing.T) {
 			case 10:
 				// A rank's piece granted: new the first time alone.
 				g := rapid.SampledFrom(rankGrants).Draw(rt, "grant")
-				added, err := svc.GrantPieces(ctx, actor.Account, []model.PieceGrant{g})
+				added, err := svc.GrantPieceRows(ctx, actor.Account, []model.PieceGrant{g})
 				if err != nil || (len(added) == 1) == granted[g.Piece] {
 					rt.Fatalf("granting %s, granted before %v: %+v, %v", g.Piece, granted[g.Piece], added, err)
 				}
