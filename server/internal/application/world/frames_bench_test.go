@@ -7,7 +7,6 @@ import (
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/pkg/hub"
 )
 
 // busyFrame is a tick on a map where every one of n players moved and ten mobs walked, all in one cell.
@@ -38,7 +37,6 @@ func busyFrame(n int) *model.Frame {
 func BenchmarkAMapsFrameIntoTheFacade(b *testing.B) {
 	for _, n := range []int{10, 50, 200} {
 		b.Run(fmt.Sprintf("players=%d", n), func(b *testing.B) {
-			sub := hub.New[Delivery](1).Subscribe(hub.Sole)
 			to := make([]model.Recipient, n)
 			for i := range to {
 				to[i] = model.Recipient{
@@ -48,14 +46,18 @@ func BenchmarkAMapsFrameIntoTheFacade(b *testing.B) {
 					AckSeq:     uint32(i),
 				} //nolint:gosec // a benchmark's index
 			}
-			s := stream{sub: sub}
+			s := stream{push: quiet{}}
 			b.ReportAllocs()
 			for b.Loop() {
-				if !s.SendFrame(busyFrame(n), to) {
+				if len(s.SendFrame(busyFrame(n), to)) != 0 {
 					b.Fatal("refused")
 				}
-				<-sub.C()
 			}
 		})
 	}
 }
+
+// quiet takes every push and keeps none.
+type quiet struct{}
+
+func (quiet) Push(kernel.Address, Delivery) bool { return true }

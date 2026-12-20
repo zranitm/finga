@@ -23,7 +23,6 @@ import (
 	"finga/internal/model/quant"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -53,9 +52,9 @@ type client struct {
 	mobs    map[uint32]*clientv1.MobView
 }
 
-func (w *wire) SendFrame(f *model.Frame, to []model.Recipient) bool {
+func (w *wire) SendFrame(f *model.Frame, to []model.Recipient) []kernel.CharacterID {
 	w.frame, w.to = f, slices.Clone(to)
-	return true
+	return nil
 }
 
 type wireSink struct {
@@ -86,14 +85,18 @@ func (k wireSink) Stream() instance.Stream { return k.w }
 func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
-	if err := push.World(
-		outbox.New(conn, conn, slog.New(slog.DiscardHandler)),
+	push.World(
+		push.NewOutbox(conn, conn, slog.New(slog.DiscardHandler)),
 		w.cache,
 		gwmodel.Delivery{Tick: tick, Event: d},
-	); err != nil {
-		t.Fatal(err)
+	)
+	msg := conn.last
+	if later, ok := msg.Data.(wsconn.Deferred); ok { // the connection's writer makes it
+		if msg.Data, ok = later.Resolve(); !ok {
+			t.Fatal("a delivery made no message")
+		}
 	}
-	b, err := protocol.ServerCodec(wsconn.Binary).Encode(conn.last)
+	b, err := protocol.ServerCodec(wsconn.Binary).Encode(msg)
 	if err != nil {
 		t.Fatal(err)
 	}

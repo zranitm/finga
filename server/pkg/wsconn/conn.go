@@ -451,6 +451,13 @@ func (c *conn) flush(ctx context.Context) {
 
 // write encodes m and writes it as one frame; a failure is how the connection closes.
 func (c *conn) write(ctx context.Context, m Message) *CloseError {
+	if d, ok := m.Data.(Deferred); ok {
+		data, ok := d.Resolve()
+		if !ok {
+			return nil // skipped, as its resolver logged; the messages around it keep their order
+		}
+		m.Data = data
+	}
 	b, err := c.codec.Encode(m)
 	if err != nil {
 		return &CloseError{

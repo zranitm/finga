@@ -22,11 +22,6 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 		fp := newFakePvp()
 		fw := newFakeWorld()
 		h := newHarnessOn(t, fw, func(d *deps) { d.Pvp = fp })
-		select {
-		case <-fp.pushes.subscribed:
-		case <-time.After(5 * time.Second):
-			t.Fatal("the server never subscribed to the pvp module")
-		}
 		ayla := h.dial(t)
 		ayla.hello(tokenAlice, aylaID)
 		ayla.expect("Welcome")
@@ -68,8 +63,9 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 			t.Fatalf("queued twice: %+v", r)
 		}
 		for _, id := range []kernel.CharacterID{aylaID, robinID} { // Robin isn't online: dropped
-			fp.pushes.send(
-				pvp.Told{To: id, Delivery: pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second}},
+			fp.out.Push(
+				kernel.ToCharacter(id),
+				pvp.Offered{Offer: "o-2", Mode: "duel", Bots: 1, Until: 10 * time.Second},
 			)
 		}
 		if o := ayla.expect("PvpOffer").Data.(*clientv1.PvpOffer); o.GetOffer() != "o-2" || o.GetBots() != 1 ||
@@ -84,7 +80,7 @@ func TestPvpCommandsAndPushes(t *testing.T) {
 	})
 }
 
-// The matches that ended while the player was away reach their Welcome, which marks every one it lists or counts told once it's written; an outcome they were away for, handed to them live, is marked told, and neither one for a player not online nor one they saw end is.
+// The matches that ended while the player was away reach their Welcome, which marks every one it lists or counts told once it's written; the pvp module marks an outcome it handed on live itself, so no other is marked.
 func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fp := newFakePvp()
@@ -106,11 +102,6 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 			},
 		}
 		h := newHarnessOn(t, newFakeWorld(), func(d *deps) { d.Pvp = fp })
-		select {
-		case <-fp.pushes.subscribed:
-		case <-time.After(5 * time.Second):
-			t.Fatal("the server never subscribed to the pvp module")
-		}
 		ayla := h.dial(t)
 		ayla.hello(tokenAlice, aylaID)
 		w := ayla.expect("Welcome").Data.(*clientv1.Welcome)
@@ -129,28 +120,9 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 		for _, m := range missed {
 			welcomed += " " + m.String()
 		}
-		away, seen, elsewhere := kernel.NewMatchID(), kernel.NewMatchID(), kernel.NewMatchID()
-		fp.pushes.send(
-			pvp.Told{
-				To:       robinID,
-				Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Loss, Left: true},
-				Untold:   elsewhere,
-			},
-		)
-		_ = seen
-		fp.pushes.send(
-			pvp.Told{
-				To:       aylaID,
-				Delivery: pvp.Ended{Mode: "duel", Outcome: pvp.Win},
-			},
-		)
-		fp.pushes.send(
-			pvp.Told{
-				To:       aylaID,
-				Delivery: pvp.Ended{Mode: "team", Outcome: pvp.Loss, Left: true},
-				Untold:   away,
-			},
-		)
+		fp.out.Push(kernel.ToCharacter(robinID), pvp.Ended{Mode: "duel", Outcome: pvp.Loss, Left: true})
+		fp.out.Push(kernel.ToCharacter(aylaID), pvp.Ended{Mode: "duel", Outcome: pvp.Win})
+		fp.out.Push(kernel.ToCharacter(aylaID), pvp.Ended{Mode: "team", Outcome: pvp.Loss, Left: true})
 		ayla.expect("MatchEnded")
 		ayla.expect("MatchEnded")
 		synctest.Wait()
@@ -160,7 +132,7 @@ func TestMatchesMissedWhileAwayReachTheWelcome(t *testing.T) {
 				told = append(told, c)
 			}
 		}
-		if want := []string{welcomed, "Told " + aylaID.String() + " " + away.String()}; !slices.Equal(told, want) {
+		if want := []string{welcomed}; !slices.Equal(told, want) {
 			t.Fatalf("marked told %q; want %q", told, want)
 		}
 	})

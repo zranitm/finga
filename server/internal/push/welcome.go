@@ -1,7 +1,7 @@
 package push
 
 import (
-	"fmt"
+	"time"
 
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/item"
@@ -10,16 +10,22 @@ import (
 	model "finga/internal/model/players"
 )
 
-// Welcome is the client's Welcome for a join: the account's own fields, then the world's, the item module's and the pvp module's parts, each as its module left it in w. A missing part of the world or the items is an error, and the Welcome is not built; the pvp part is optional.
-func Welcome(w model.Welcome) (*clientv1.Welcome, error) {
-	view, ok := w.World.(world.View)
-	if !ok {
-		return nil, fmt.Errorf("push: the Welcome has no world part, but %T", w.World)
-	}
-	inv, ok := w.Items.(item.Inventory)
-	if !ok {
-		return nil, fmt.Errorf("push: the Welcome has no item part, but %T", w.Items)
-	}
+// WelcomeParts are what a joined player's screen starts from, after a login or a rejoin the player didn't ask for: the account's own fields and each module's part as the module left it.
+type WelcomeParts struct {
+	Token      string // replaces the one Hello sent; empty after a rejoin, where the client keeps its own
+	Player     model.Player
+	MapID      string
+	ServerTime time.Time
+	TickRateHz int
+	Waypoints  []string // the ids of those found
+	World      world.View
+	Items      item.Inventory
+	Pvp        *pvp.Missed // the matches missed while away; nil for none
+	Written    func()      // run once the Welcome is written to the socket, never if it isn't; nil for none
+}
+
+// Welcome is the client's Welcome for a join.
+func Welcome(w WelcomeParts) *clientv1.Welcome {
 	out := &clientv1.Welcome{
 		Token:      w.Token,
 		MapId:      w.MapID,
@@ -27,14 +33,10 @@ func Welcome(w model.Welcome) (*clientv1.Welcome, error) {
 		TickRateHz: uint32(w.TickRateHz),
 		Waypoints:  w.Waypoints,
 	}
-	welcomeWorld(w, view, out)
-	welcomeInventory(inv, out)
+	welcomeWorld(w, w.World, out)
+	welcomeInventory(w.Items, out)
 	if w.Pvp != nil {
-		missed, ok := w.Pvp.(pvp.Missed)
-		if !ok {
-			return nil, fmt.Errorf("push: the Welcome's pvp part is a %T", w.Pvp)
-		}
-		welcomeMissed(missed, out)
+		welcomeMissed(*w.Pvp, out)
 	}
-	return out, nil
+	return out
 }

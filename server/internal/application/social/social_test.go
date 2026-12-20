@@ -2,16 +2,12 @@ package social
 
 import (
 	"context"
-	"log/slog"
 	"reflect"
 	"testing"
 	"time"
 
-	"golang.org/x/sync/semaphore"
-
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/pkg/panics"
 )
 
 // fakeParties records what the facade passed in and answers err when set.
@@ -91,16 +87,44 @@ func (f *fakeChat) Send(
 	return model.Message{Channel: channel, Sender: from.ID, SenderName: from.Name, Text: "hi"}, to, f.err
 }
 
-func newModule(t *testing.T, p parties, c chat) *Module {
-	t.Helper()
-	return build(t, p, c, newNotifier(), panics.NewRecorder(slog.New(slog.DiscardHandler), nil))
+// told is a push the module made, and where.
+type told struct {
+	To       kernel.Address
+	Delivery Delivery
 }
 
-// build is the module over p and c, telling notes, with rec recording its panics.
-func build(t *testing.T, p parties, c chat, notes *notifier, rec *panics.Recorder) *Module {
-	t.Helper()
-	return &Module{parties: p, chat: c, notes: notes, panics: rec, registering: semaphore.NewWeighted(1)}
+// heardPush is the module's push port: it keeps every push in order, and reports each player but the ones made offline reached.
+type heardPush struct {
+	got     []told
+	offline map[kernel.CharacterID]bool
 }
+
+func (h *heardPush) Push(to kernel.Address, d Delivery) bool {
+	h.got = append(h.got, told{to, d})
+	id, _ := to.Character()
+	return !h.offline[id]
+}
+
+// taken is what was pushed since the last call.
+func (h *heardPush) taken() []told {
+	out := h.got
+	h.got = nil
+	return out
+}
+
+func newModule(t *testing.T, p parties, c chat) *Module {
+	t.Helper()
+	return build(t, p, c, newNotifier(&heardPush{}))
+}
+
+// build is the module over p and c, telling notes.
+func build(t *testing.T, p parties, c chat, notes *notifier) *Module {
+	t.Helper()
+	return &Module{parties: p, chat: c, notes: notes}
+}
+
+// heard is what the module over notes pushed.
+func heard(m *Module) *heardPush { return m.notes.push.(*heardPush) }
 
 func TestEachCallConvertsToAndFromTheModel(t *testing.T) {
 	ctx := t.Context()

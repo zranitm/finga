@@ -15,13 +15,14 @@ func buildItem(
 	p *process.Process,
 	data *gamedata.Data,
 	db *pgxpool.Pool,
+	push item.Push,
 ) (*item.Module, error) {
 	queries, err := dbxprom.New(p.Registry(), "item")
 	if err != nil {
 		return nil, err
 	}
 	store := repository.New(db, queries)
-	items, err := item.New(p.Logger("item"), data, store, item.Ports{Dice: item.SystemDice()})
+	items, err := item.New(p.Logger("item"), data, store, item.Ports{Dice: item.SystemDice(), Push: push})
 	if err != nil {
 		return nil, err
 	}

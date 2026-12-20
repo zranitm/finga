@@ -930,3 +930,52 @@ func eventually(t *testing.T, cond func() bool) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+// made is a deferred message that counts the times it is resolved, on whichever goroutine resolves it.
+type made struct {
+	data any
+	ok   bool
+	n    atomic.Int32
+}
+
+func (m *made) Resolve() (any, bool) {
+	m.n.Add(1)
+	return m.data, m.ok
+}
+
+// A deferred message is made by the writer, once, in its place among the others; one that cannot be made is skipped and the connection stays open.
+func TestADeferredMessageIsMadeByTheWriterInOrder(t *testing.T) {
+	checkLeaks(t)
+	first := &made{data: &clientv1.Pong{ServerTime: 1}, ok: true}
+	lost := &made{}
+	last := &made{data: &clientv1.Pong{ServerTime: 3}, ok: true}
+	rec := newRecorder()
+	rec.onOpen = func(c wsconn.Conn) {
+		for _, d := range []*made{first, lost, last} {
+			if err := c.Send(wsconn.Message{Data: d}); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	s := start(t, rec, wsconn.Options{
+		Subprotocols: []wsconn.Subprotocol{{Name: textProtocol, Codec: serverCodec(wsconn.JSON)}},
+	})
+	c := dial(t, s, "")
+	defer c.CloseNow() //nolint:errcheck // test teardown
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, want := range []string{`"server_time":"1"`, `"server_time":"3"`} {
+		_, data, err := c.Read(ctx)
+		if err != nil || !strings.Contains(string(data), want) {
+			t.Fatalf("read %s, %v; want %s", data, err, want)
+		}
+	}
+	quietCtx, stop := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer stop()
+	if _, _, err := c.Read(quietCtx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("read after the skipped message: %v; want the connection open and quiet", err)
+	}
+	if first.n.Load() != 1 || lost.n.Load() != 1 || last.n.Load() != 1 {
+		t.Fatalf("resolved %d, %d, %d times; want each once", first.n.Load(), lost.n.Load(), last.n.Load())
+	}
+}

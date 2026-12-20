@@ -18,9 +18,9 @@ type Sink interface {
 	Stream() Stream
 }
 
-// Stream carries the frames of every player on it. SendFrame must not block; false drops every recipient.
+// Stream carries the frames of every player on it. SendFrame must not block; it returns the characters it could not reach, whom the map drops.
 type Stream interface {
-	SendFrame(f *model.Frame, to []model.Recipient) bool
+	SendFrame(f *model.Frame, to []model.Recipient) (refused []kernel.CharacterID)
 }
 
 // Checkpoints takes a map's checkpoints to save; Put must not block or lose one, though a newer one may replace it.

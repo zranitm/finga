@@ -7,15 +7,15 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/push"
 )
 
 // Open starts the session of the connection named connID, which the handler passes to every use case.
-func (g *Commands) Open(connID string, o *outbox.Outbox) *Connection {
+func (g *Commands) Open(connID string, o *push.Outbox) *Connection {
 	return g.sessions.Open(connID, o)
 }
 
-// Hello joins the connection's character and sends Welcome; failure.ErrHelloRejected means a bad token or character.
+// Hello joins the connection's character and sends Welcome; kernel.ErrHelloRejected means a bad token or character.
 func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
 	ctx, cancel := context.WithTimeout(ctx, g.opts.JoinTimeout)
 	defer cancel()

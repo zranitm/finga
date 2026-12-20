@@ -1,33 +1,31 @@
 package players
 
 import (
+	"reflect"
 	"testing"
 
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/pkg/copytest"
+	"finga/internal/push"
 )
 
 // What the world's join found reaches the Welcome whole: the player, its map and tick rate, the waypoints found and the world's view of the character.
 func TestAWelcomeKeepsWhatTheJoinFound(t *testing.T) {
-	m := copytest.Match{
-		Renames: map[string]string{"View": "World"},
-		Computed: map[string]string{
-			"Token":      "the Hello's own, rotated",
-			"ServerTime": "the server's clock as the Welcome goes out",
-			"Written":    "the pvp module's section, to mark its matches told once sent",
-		},
-		Skip: map[string]string{
-			"JoinSeq": "the session keeps it, to order the character's joins; the client never sees it",
-		},
+	id := kernel.NewCharacterID()
+	view := world.View{
+		ID: id, Name: "Ayla", Class: "warrior", Level: 7, HP: 90, MaxHP: 120,
+		MapID: "town", TickRateHz: 30, JoinSeq: 4, Waypoints: []string{"a", "b"},
 	}
-	for _, problem := range m.Diff(func(j model.Joined) model.Welcome {
-		var w model.Welcome
-		if err := joinedSection(t.Context(), kernel.CharacterID{}, j, &w); err != nil {
-			t.Fatal(err)
-		}
-		return w
-	}) {
-		t.Error(problem)
+	var w push.WelcomeParts
+	if err := joinedSection(t.Context(), id, view, &w); err != nil {
+		t.Fatal(err)
+	}
+	wantPlayer := model.Player{ID: id, Name: "Ayla", Class: "warrior", Level: 7, HP: 90, MaxHP: 120}
+	if w.Player != wantPlayer || w.MapID != "town" || w.TickRateHz != 30 ||
+		!reflect.DeepEqual(w.Waypoints, []string{"a", "b"}) ||
+		!reflect.DeepEqual(w.World, view) ||
+		w.ServerTime.IsZero() {
+		t.Fatalf("the Welcome is %+v, want the join's player, map, tick rate, waypoints and view", w)
 	}
 }

@@ -49,7 +49,7 @@ linters:
               desc: test support; only tests import it
             - pkg: finga/internal/application/world/worldtest
               desc: test support; only tests import it
-            - pkg: finga/internal/outbox/outboxtest
+            - pkg: finga/internal/push/pushtest
               desc: test support; only tests import it
             - pkg: finga/test/e2etest
               desc: test support; only tests import it
@@ -99,7 +99,7 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
-        # What a module raises is an event of its own, which the push package turns into the client's message when the players are told; the packages that make the messages are above every layer that raises them, and no module or adapter imports them.
+        # What a module raises is an event of its own, which the module's Push port, filled by the wiring, hands to the push package to turn into the client's message; the packages that make the messages are above every layer that raises them, and no module or adapter imports them.
         push-is-wired:
           files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/repository/**"]
           deny:
@@ -250,44 +250,29 @@ linters:
               desc: the handlers hold no database
             - pkg: finga/pkg/pgtest
               desc: the handlers' tests need no database
-        # The players connected to this server sit beside the transport, on the protocol side: they call the push package and the outbox, and never import a handler; only the transport, the handlers and the wiring import them.
+        # The players connected to this server sit beside the transport, on the protocol side: they call the push package, and never import a handler; only the transport, the handlers and the wiring import them.
         players-below-handlers:
           files: ["**/internal/players/**", "!$test"]
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
-        # The push package turns the modules' events into the client's messages and hands them to an outbox: it never imports the players, which call it.
+        # The push package turns the modules' events into the client's messages and writes them to the connections' outboxes: it never imports the players, which call it.
         push-below-players:
           files: ["**/internal/push/**", "!$test"]
           deny:
             - pkg: finga/internal/players
               desc: the players call the push package, never the reverse
-        # One connection's sending side sits below the players and the transport, which share it: it imports neither, nor a handler, nor a push package.
-        outbox-below:
-          files: ["**/internal/outbox/**", "!$test"]
-          deny:
-            - pkg: finga/internal/players
-              desc: the outbox is written to by the players, never the reverse
-            - pkg: finga/internal/push
-              desc: the push package hands the outbox a finished message, which it only writes
-            - pkg: finga/internal/handler
-              desc: the transport and the handlers write through the outbox, never the reverse
-        outbox-private:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**"]
-          deny:
-            - pkg: finga/internal/outbox
-              desc: only the players, the transport and the handlers write to a connection
         players-private:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/adapter/players/**", "!**/internal/model/players/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/repository/**", "**/internal/adapter/**", "!**/internal/model/players/**"]
           deny:
             - pkg: finga/internal/players
-              desc: only the transport, the handlers and the wiring, and the players' own adapters, import them
+              desc: only the transport, the handlers and the wiring import them
             - pkg: finga/internal/model/players
-              desc: only the transport, the handlers, the push packages and the wiring, and the players' own adapters, import the players' model
+              desc: only the transport, the handlers, the push packages and the wiring import the players' model
         # A module's layers below its facade are its own: only its layers and the wiring, internal/dependencies, import them; the end-to-end tests have their own rule.
         # The transport's tests drive every module's handler together, as the wiring does.
         account-private:
-          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/adapter/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
+          files: ["$all", "!**/internal/application/account/**", "!**/internal/model/account/**", "!**/internal/repository/account/**", "!**/internal/handler/account/**", "!**/internal/players/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/{character,item,pvp,social,world,transport}/**", "!**/internal/push/**"]
           deny:
             - pkg: finga/internal/application/account/
               desc: only the account module's own layers and the wiring import below its facade
@@ -326,7 +311,7 @@ linters:
             - pkg: finga/internal/metrics/item
               desc: only the item module's own layers and the wiring import below its facade
         social-private:
-          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/adapter/players/social_test.go", "!**/internal/handler/transport/*_test.go"]
+          files: ["$all", "!**/internal/application/social/**", "!**/internal/model/social/**", "!**/internal/repository/social/**", "!**/internal/handler/social/**", "!**/internal/metrics/social/**", "!**/internal/dependencies/**", "!**/server/test/**", "!**/internal/handler/transport/*_test.go"]
           deny:
             - pkg: finga/internal/application/social/
               desc: only the social module's own layers and the wiring import below its facade
@@ -371,8 +356,6 @@ linters:
             - pkg: finga/internal/players
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/model/players
-              desc: an end-to-end test drives the game through its API and the wiring
-            - pkg: finga/internal/adapter/players
               desc: an end-to-end test drives the game through its API and the wiring
             - pkg: finga/internal/application/character/
               desc: an end-to-end test drives the game through its API and the wiring

@@ -11,34 +11,29 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/sync/semaphore"
 
+	"finga/internal/application/pvp"
+	"finga/internal/application/social"
+	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"
 )
 
-// Ports fail with a failure.ServiceError.
-
 // ConnectionsWorld is the world module as joins use it.
 type ConnectionsWorld interface {
-	// Join fails with failure.ErrUnavailable or failure.ErrNotSubscribed while the world cannot take it yet.
-	Join(
-		ctx context.Context,
-		conn string,
-		account kernel.AccountID,
-		character kernel.CharacterID,
-	) (model.Joined, error)
+	// Join fails with transient.ErrUnavailable while the world cannot take it yet.
+	Join(ctx context.Context, account kernel.AccountID, p world.Presence) (world.View, error)
 	// Leave removes the player, if it joined through the presence's connection.
-	Leave(ctx context.Context, p model.Presence) error
+	Leave(ctx context.Context, p world.Presence) error
 	// Drop is the presence's connection lost, not logged out: a match holds the player's place a while; elsewhere it's a Leave.
-	Drop(ctx context.Context, p model.Presence) error
+	Drop(ctx context.Context, p world.Presence) error
 }
 
 // ConnectionsSocial is the social module as joins use it: who is online, and through which connection.
 type ConnectionsSocial interface {
-	Online(ctx context.Context, conn string, joinSeq uint64, id kernel.CharacterID, name string) error
+	Online(ctx context.Context, p social.Presence) error
 	// Offline is ignored when the character is online through another connection than conn.
 	Offline(ctx context.Context, character kernel.CharacterID, conn string) error
 }
@@ -47,7 +42,7 @@ type ConnectionsSocial interface {
 type ConnectionsPvp interface {
 	Offline(character kernel.CharacterID)
 	// Missed is the matches that ended while the player was away and they haven't been told of.
-	Missed(ctx context.Context, character kernel.CharacterID) (model.MissedMatches, error)
+	Missed(ctx context.Context, character kernel.CharacterID) (pvp.Missed, error)
 	// Told marks the player told of matches, their outcomes handed to them.
 	Told(ctx context.Context, character kernel.CharacterID, matches []kernel.MatchID) error
 }
@@ -67,6 +62,7 @@ type ConnectionsDeps struct {
 	Panics   *panics.Recorder     // a rejoin's panic
 	Traces   trace.TracerProvider // each background job's trace, never kept: it joins the job's log lines and calls
 	Observer ConnectionsObserver
+	Router   *push.Router // where the connections are found by a push: this registry is its only writer
 }
 
 // ConnectionsOptions tune the registry.
@@ -85,14 +81,12 @@ type Connections struct {
 	byAccount   map[kernel.AccountID]*Connection
 	byCharacter map[kernel.CharacterID]*Connection
 	bySession   map[kernel.SessionID]*Connection
-	worldSubs   uint64 // more than one means the world's stream broke
 	draining    atomic.Bool
 	unclosed    int // under mu: sessions from Open until their Close returns
 	jobs        int // under mu: background jobs not yet returned
 
 	joining *keylock.Locks[kernel.CharacterID] // each character's joins, one at a time
 	rejoins chan struct{}                      // a slot per rejoin running
-	ghosts  map[string]time.Time               // under mu: until when a ghost connection gets no other Leave
 }
 
 // NewConnections builds an empty registry.
@@ -107,16 +101,16 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 		bySession:   map[kernel.SessionID]*Connection{},
 		joining:     keylock.New[kernel.CharacterID](),
 		rejoins:     make(chan struct{}, rejoinsAtOnce),
-		ghosts:      map[string]time.Time{},
 	}
 }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
-func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
-	s := &Connection{connID: connID, outbox: o, social: semaphore.NewWeighted(1)}
+func (r *Connections) Open(connID string, o *push.Outbox) *Connection {
+	s := &Connection{connID: connID, outbox: o, registry: r, social: semaphore.NewWeighted(1)}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()
 	r.byConn[connID] = s
+	r.deps.Router.Open(connID, s)
 	r.unclosed++
 	draining := r.draining.Load() // under the lock, so Drain cannot miss this connection
 	r.mu.Unlock()
@@ -143,6 +137,9 @@ func (r *Connections) Close(s *Connection) (online bool) {
 			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}
+	defer r.deps.Router.Close(
+		s.connID,
+	) // once its leave and offline are told, so a push in between still finds the connection
 	if !s.Active() {
 		return false
 	}
@@ -158,9 +155,6 @@ func (r *Connections) remove(s *Connection) (joined, current bool) {
 	delete(r.byConn, s.connID)
 	s.closed = true
 	who := s.who()
-	if !who.character.ID.IsZero() {
-		r.quiet(s.connID, time.Now()) // the deliveries on their way are not a ghost's: the caller leaves
-	}
 	if r.byAccount[who.account] == s {
 		delete(r.byAccount, who.account)
 	}
@@ -222,23 +216,6 @@ func (r *Connections) LoggedIn() []*Connection {
 		out = append(out, s)
 	}
 	return out
-}
-
-// WorldSubscribed reports whether the world's stream broke, past its first subscription, and the sessions to rejoin.
-func (r *Connections) WorldSubscribed() (broke bool, active []*Connection) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	broke = r.worldSubs > 0
-	r.worldSubs++
-	if !broke {
-		return false, nil
-	}
-	for _, s := range r.byCharacter {
-		if s.Active() {
-			active = append(active, s)
-		}
-	}
-	return true, active
 }
 
 // Draining reports whether Drain has begun; new connections are refused from then on.

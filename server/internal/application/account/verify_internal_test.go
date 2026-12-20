@@ -29,6 +29,7 @@ func TestUnknownUsernameVerifiesADummyHash(t *testing.T) {
 			4,
 			time.Second,
 		),
+		nil,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +48,7 @@ func TestAHasherThatCannotHashFailsTheBuild(t *testing.T) {
 		0,
 		time.Millisecond,
 	) // no slot ever frees
-	if _, err := NewModuleOver(noAccounts{}, stuck); !errors.Is(err, password.ErrBusy) {
+	if _, err := NewModuleOver(noAccounts{}, stuck, nil); !errors.Is(err, password.ErrBusy) {
 		t.Fatalf("a module with a hasher that cannot hash: %v", err)
 	}
 }

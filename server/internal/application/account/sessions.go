@@ -156,7 +156,8 @@ func (m *Module) issue(ctx context.Context, accountID kernel.AccountID) (string,
 		if err != nil {
 			return "", err
 		}
-		m.sessions.Broadcast(
+		m.push.Push(
+			kernel.ToAccount(accountID),
 			Revoked{Account: accountID, Reason: RevokeNewLogin},
 		) // the older session's connection, if any
 		return token, nil
@@ -241,7 +242,7 @@ func (m *Module) RevokeAll(ctx context.Context, accountID kernel.AccountID) erro
 	if err := m.store.Sessions().RevokeAll(ctx, accountID, now); err != nil {
 		return err
 	}
-	m.sessions.Broadcast(Revoked{Account: accountID, Reason: RevokeLogout})
+	m.push.Push(kernel.ToAccount(accountID), Revoked{Account: accountID, Reason: RevokeLogout})
 	return nil
 }
 
@@ -249,7 +250,7 @@ func (m *Module) revoke(ctx context.Context, id kernel.SessionID, now time.Time,
 	if err := m.store.Sessions().Revoke(ctx, id, now); err != nil {
 		return err
 	}
-	m.sessions.Broadcast(SessionRevoked{Session: id, Reason: reason})
+	m.push.Push(kernel.ToSession(id), SessionRevoked{Session: id, Reason: reason})
 	return nil
 }
 

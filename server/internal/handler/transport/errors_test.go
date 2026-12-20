@@ -21,7 +21,6 @@ import (
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
 	"finga/internal/model/kernel"
-	"finga/internal/model/kernel/failure"
 	"finga/pkg/transient"
 )
 
@@ -146,7 +145,6 @@ func TestAnErrorReadsAsItsFirstSentinel(t *testing.T) {
 	}{
 		{"nil is the zero value", nil, transport.Public{}},
 		{"a rule, wrapped", fmt.Errorf("invite: %w", kernel.ErrPartyFull), errs.PublicOf(kernel.ErrPartyFull)},
-		{"a module's failure kept by its adapter", fmt.Errorf("invite: %w", &failure.ServiceError{Err: kernel.ErrPartyFull}), errs.PublicOf(kernel.ErrPartyFull)},
 		{"a malformed ID", parseErr, transport.BadID},
 		{"a malformed ID from the server's own parsing", fmt.Errorf("item: %w", kernel.ErrBadID), transport.BadID},
 		{"a Hello whose token or character is not the account's", fmt.Errorf("hello: %w", kernel.ErrHelloRejected), errs.PublicOf(kernel.ErrUnauthenticated)},
@@ -155,7 +153,6 @@ func TestAnErrorReadsAsItsFirstSentinel(t *testing.T) {
 		{"a call the caller abandoned", fmt.Errorf("list: %w", context.Canceled), transport.Unavailable},
 		{"a call that ran out of time", fmt.Errorf("list: %w", context.DeadlineExceeded), transport.Unavailable},
 		{"a module down for now", fmt.Errorf("%w: pool closed", transient.ErrUnavailable), transport.Unavailable},
-		{"a rule outside a module's own kind", &failure.ServiceError{Kind: failure.ErrUnavailable, Err: kernel.ErrBusy}, transport.RateLimited},
 		{"a rule an internal error wraps", fmt.Errorf("%w: %w", kernel.ErrInternal, kernel.ErrClassUnavailable), transport.Internal},
 		{"anything else is internal", errors.New("dial tcp: connection refused"), transport.Internal},
 	} {

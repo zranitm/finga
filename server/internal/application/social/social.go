@@ -5,12 +5,9 @@ import (
 	"context"
 	"time"
 
-	"golang.org/x/sync/semaphore"
-
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
-	"finga/pkg/panics"
 )
 
 // Module is the social module; every call to it goes through these methods.
@@ -18,9 +15,6 @@ type Module struct {
 	parties parties
 	chat    chat
 	notes   *notifier
-	panics  *panics.Recorder // a sweep's, which runs on a timer
-	// registering lets one Online, or one step of a gone server's sweep, run at a time, so a sweep never undoes a newer registration
-	registering *semaphore.Weighted
 }
 
 // parties is the module's party application, as the facade calls it.
@@ -49,15 +43,13 @@ type chat interface {
 }
 
 // New builds the module; parties live in memory, so a restart forgets them.
-func New(rec *panics.Recorder, data *gamedata.Data, store PartyStore) *Module {
-	notes := newNotifier()
+func New(data *gamedata.Data, store PartyStore, push Push) *Module {
+	notes := newNotifier(push)
 	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
 	return &Module{
-		parties:     ps,
-		chat:        newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
-		notes:       notes,
-		panics:      rec,
-		registering: semaphore.NewWeighted(1),
+		parties: ps,
+		chat:    newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
+		notes:   notes,
 	}
 }
 
@@ -68,10 +60,6 @@ func (m *Module) PruneMembers(ctx context.Context, before time.Time) (int64, err
 
 // Online records a character as connected; one from an older join than theirs changes nothing.
 func (m *Module) Online(ctx context.Context, p Presence) error {
-	if err := m.registering.Acquire(ctx, 1); err != nil {
-		return err
-	}
-	defer m.registering.Release(1)
 	return m.parties.Online(ctx, p.model())
 }
 

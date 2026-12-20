@@ -8,7 +8,6 @@ import (
 	"sync"
 
 	"finga/internal/model/gamedata"
-	"finga/pkg/hub"
 )
 
 // Module is the item module: the use cases over its store, its game data and the dice of the forge; every call to it goes through these methods.
@@ -17,13 +16,14 @@ type Module struct {
 	content Content
 	log     *slog.Logger
 	dice    Dice
-	pushes  *hub.Hub[Told]
+	push    Push
 	browse  func() browsable // what a browse may name, from the game data
 }
 
 // Ports are what the module is given from outside.
 type Ports struct {
 	Dice Dice // the forge's random source, which the wiring chooses
+	Push Push // how what a command changed reaches the character
 }
 
 // New builds the module.
@@ -31,12 +31,12 @@ func New(log *slog.Logger, data *gamedata.Data, store Store, ports Ports) (*Modu
 	if ports.Dice == nil {
 		return nil, errors.New("item: the module needs a random source for the forge")
 	}
-	return newModule(store, data, log, ports.Dice), nil
+	return newModule(store, data, log, ports.Dice, ports.Push), nil
 }
 
 // newModule is the module over its store and content.
-func newModule(store Store, content Content, log *slog.Logger, dice Dice) *Module {
-	m := &Module{store: store, content: content, log: log, dice: dice, pushes: hub.New[Told](pushQueue)}
+func newModule(store Store, content Content, log *slog.Logger, dice Dice, push Push) *Module {
+	m := &Module{store: store, content: content, log: log, dice: dice, push: push}
 	m.browse = sync.OnceValue(m.browsable)
 	return m
 }

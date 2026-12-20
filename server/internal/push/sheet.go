@@ -8,12 +8,11 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	"finga/internal/model/gamedata"
-	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 )
 
 // welcomeWorld fills the world's part of the Welcome from the character's view: the character, its skill timers and its quests.
-func welcomeWorld(w model.Welcome, v world.View, out *clientv1.Welcome) {
+func welcomeWorld(w WelcomeParts, v world.View, out *clientv1.Welcome) {
 	out.Character = characterView(v)
 	out.SkillTimers = timersLeft(v.Timers, w.ServerTime)
 	out.Quests = questLog(v.Quests)

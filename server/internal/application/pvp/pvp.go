@@ -6,15 +6,12 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"sync"
+	"time"
 
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
-	"finga/pkg/hub"
 	"finga/pkg/panics"
 )
-
-// pushQueue bounds the stream of pvp pushes.
-const pushQueue = 4096
 
 // Module is the pvp module: the queue, its tickets, the offers made from them and the matcher that makes them, over the other modules and its store; one mutex orders every change with what it tells. Every call to it goes through these methods.
 type Module struct {
@@ -27,7 +24,7 @@ type Module struct {
 	log        *slog.Logger
 	panics     *panics.Recorder
 	rand       *rand.Rand // picks bots: their class, name and build
-	pushes     *hub.Hub[Told]
+	pusher     Push       // how a delivery reaches the player
 	rules      gamedata.PvpRules
 
 	mu      sync.Mutex
@@ -45,6 +42,7 @@ type Ports struct {
 	Social     Social
 	Characters Characters
 	Items      Items // ranks' pieces go to the wardrobe
+	Push       Push  // how a delivery reaches the player
 }
 
 // New builds the module; the queue lives in memory, so a restart empties it.
@@ -78,7 +76,7 @@ func newModule(
 		log:        log,
 		panics:     rec,
 		rand:       rng,
-		pushes:     hub.New[Told](pushQueue),
+		pusher:     ports.Push,
 		rules:      data.Pvp(),
 		tickets:    map[kernel.CharacterID]*ticket{},
 		offers:     map[string]*offer{},
@@ -98,17 +96,22 @@ func (s *Module) FollowResults(ctx context.Context, record func(Result)) error {
 	return s.world.FollowResults(ctx, record)
 }
 
-// Subscribe opens the pushes from now on: every player's, which the server hands to those it has; a newer one closes the older, as a full queue does.
-func (s *Module) Subscribe() *hub.Sub[Told] {
-	return s.pushes.Subscribe(hub.Sole)
+// push tells the player a delivery; it never blocks, and says whether they were there to hear it.
+func (s *Module) push(to kernel.CharacterID, event Delivery) bool {
+	return s.pusher.Push(kernel.ToCharacter(to), event)
 }
 
-// push sends event for to; it never blocks.
-func (s *Module) push(to kernel.CharacterID, event Delivery) {
-	s.pushes.Broadcast(Told{To: to, Delivery: event})
-}
+// toldFor is how long marking a match told may take.
+const toldFor = 5 * time.Second
 
-// pushAway sends event for to, of a match that ended while they were away.
-func (s *Module) pushAway(to kernel.CharacterID, event Delivery, match kernel.MatchID) {
-	s.pushes.Broadcast(Told{To: to, Delivery: event, Untold: match})
+// pushAway tells a player, who was away when their match ended, how it went; one who is back to hear it has the match marked told, which their next Welcome would tell again, so a mark that fails only costs them hearing it twice.
+func (s *Module) pushAway(ctx context.Context, to kernel.CharacterID, event Delivery, match kernel.MatchID) {
+	if !s.push(to, event) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), toldFor)
+	defer cancel()
+	if err := s.store.MarkTold(ctx, to, []kernel.MatchID{match}); err != nil {
+		s.log.WarnContext(ctx, "an outcome handed on live stays untold", "character", to, "match", match, "err", err)
+	}
 }

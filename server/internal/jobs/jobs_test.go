@@ -52,7 +52,7 @@ func TestEveryRestartableJobIsAddedUnderItsModule(t *testing.T) {
 		"account: session retention",
 		"item: idempotency key retention",
 		"item: market expiry",
-		"players: delivery streams",
+		"players: session check",
 		"pvp: match results",
 		"pvp: matcher",
 		"pvp: party follow",

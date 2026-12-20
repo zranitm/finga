@@ -82,3 +82,8 @@ type Items interface {
 	// GrantFeatPieces puts each feat's piece in the account's wardrobe, giving back those new to it; a piece it has stays as it was.
 	GrantFeatPieces(ctx context.Context, account kernel.AccountID, pieces []model.FeatPiece) ([]model.FeatPiece, error)
 }
+
+// Push tells a player a delivery; it never blocks, and says whether they were there to hear it.
+type Push interface {
+	Push(to kernel.Address, d Delivery) bool
+}

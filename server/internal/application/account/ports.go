@@ -59,3 +59,8 @@ type SessionRepository interface {
 	SessionWrites
 	Insert(ctx context.Context, s model.Session) error
 }
+
+// Push ends the connections an address names, for the reason the event gives; it never blocks, and says whether the server held one.
+type Push interface {
+	Push(to kernel.Address, e Event) bool
+}

@@ -6,13 +6,9 @@ import (
 	"finga/internal/application/world/instance"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/world"
-	"finga/pkg/hub"
 )
 
-// deliverQueue bounds the stream: about two seconds of frames for a few hundred players.
-const deliverQueue = 8192
-
-// Delivery is one event on the stream: for one player through one connection, or a Frame for several.
+// Delivery is what a map tells a connection: an event for one player, or a frame for it; Starts and MapID say where a join's Snapshot or a change of map is.
 type Delivery struct {
 	Character kernel.CharacterID // zero for a Frame
 	Conn      string
@@ -133,22 +129,24 @@ const (
 	ConditionQuest = model.ConditionQuest // finished: need 1, and have 1 once it is
 )
 
-// Subscribe opens the stream; a newer one closes the older, as a full queue does, and a closed one drops its players.
-func (m *Module) Subscribe() *hub.Sub[Delivery] { return m.deliver.Subscribe(hub.Sole) }
+// Push tells a connection a delivery; it never blocks, and says whether the server held the connection: a map drops a player it did not.
+type Push interface {
+	Push(to kernel.Address, d Delivery) bool
+}
 
 // sink is how a map tells one player, through the connection it joined by, what happens.
 type sink struct {
-	sub       *hub.Sub[Delivery]
+	push      Push
 	character kernel.CharacterID
 	conn      string
 }
 
 var _ instance.Sink = sink{}
 
-// Stream is the stream every player shares.
-func (s sink) Stream() instance.Stream { return stream{sub: s.sub} }
+// Stream is where every player's frames go.
+func (s sink) Stream() instance.Stream { return stream{push: s.push} }
 
-// Send queues one event for the player; false drops the player.
+// Send pushes one event for the player; false drops the player.
 func (s sink) Send(tick uint64, e any) bool {
 	d := Delivery{Character: s.character, Conn: s.conn, Tick: tick, Event: e}
 	switch m := e.(type) {
@@ -157,20 +155,26 @@ func (s sink) Send(tick uint64, e any) bool {
 	case instance.Starting:
 		d.Starts, d.Event = true, m.Msg
 	}
-	return s.sub.Send(d)
+	return s.push.Push(kernel.ToConnection(s.conn), d)
 }
 
-// stream is the players' stream.
-type stream struct{ sub *hub.Sub[Delivery] }
+// stream is the players' frames' way out.
+type stream struct{ push Push }
 
-// SendFrame queues the frame once for all its recipients on the server; false drops every recipient.
-func (g stream) SendFrame(f *model.Frame, to []model.Recipient) bool {
-	return g.sub.Send(Delivery{Tick: f.Tick, Event: frameOf(f, to)})
+// SendFrame pushes the frame, copied once, to each recipient's connection; it returns the characters whose connection the server did not hold, whom the map drops.
+func (g stream) SendFrame(f *model.Frame, to []model.Recipient) (refused []kernel.CharacterID) {
+	frame := frameOf(f, to)
+	for _, r := range frame.Recipients {
+		if !g.push.Push(kernel.ToConnection(r.Connection), Delivery{Tick: f.Tick, Event: Framed{Frame: frame, To: r}}) {
+			refused = append(refused, r.Character)
+		}
+	}
+	return refused
 }
 
 // frameOf is the map's frame as the facade's own: its lists are copies, small and mostly empty, so no module shares the map's buffers.
-func frameOf(f *model.Frame, to []model.Recipient) Frame {
-	out := Frame{Parts: make([]Part, len(f.Parts)), Recipients: make([]Recipient, len(to))}
+func frameOf(f *model.Frame, to []model.Recipient) *Frame {
+	out := &Frame{Parts: make([]Part, len(f.Parts)), Recipients: make([]Recipient, len(to))}
 	for i, p := range f.Parts {
 		out.Parts[i] = Part{
 			Players: playerViews(
