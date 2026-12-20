@@ -71,7 +71,7 @@ func newServerOver(w *flowWorld, g *guard, items online.ConnectionsItems) node {
 			Panics:   panics.NewRecorder(log, nil),
 			Traces:   noop.NewTracerProvider(),
 			Observer: idle{},
-			Router:   router,
+			Book:     router,
 		},
 		online.ConnectionsOptions{JoinTimeout: joinTimeout},
 	)

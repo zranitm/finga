@@ -11,7 +11,6 @@ import (
 
 	"finga/internal/application/social"
 	"finga/internal/application/world"
-	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/pkg/retry"
@@ -82,14 +81,14 @@ func (r *Connections) Join(
 	r.mu.Lock()
 	previous := r.byCharacter[character]
 	r.byCharacter[character] = s
-	r.deps.Router.Play(character, s.connID)
+	r.deps.Book.Play(character, s.connID)
 	r.mu.Unlock()
 	claimed = true
 	return &Join{Joined: joined, r: r, s: s, previous: previous, unlock: unlock}, nil
 }
 
 // Finish makes s the active session, sends welcome ahead of the held deliveries, and returns the sessions s replaced.
-func (j *Join) Finish(player model.Player, welcome push.WelcomeParts) (replaced []*Connection) {
+func (j *Join) Finish(player model.Player, welcome WelcomeParts) (replaced []*Connection) {
 	r, s := j.r, j.s
 	j.done = true
 	defer j.unlock()
@@ -99,7 +98,7 @@ func (j *Join) Finish(player model.Player, welcome push.WelcomeParts) (replaced 
 	sameSession := r.bySession[who.sessionID]
 	r.byAccount[who.account] = s
 	r.bySession[who.sessionID] = s
-	r.deps.Router.Login(who.account, who.sessionID, s.connID)
+	r.deps.Book.Login(who.account, who.sessionID, s.connID)
 	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: player})
 	s.tickRate.Store(int32(j.Joined.TickRateHz)) //nolint:gosec // a tick rate is small
 	s.joinSeq.Store(j.Joined.JoinSeq)
@@ -130,10 +129,10 @@ func (j *Join) Release() {
 	if character := older.Character(); r.byCharacter[character] == j.s {
 		if open {
 			r.byCharacter[character] = older
-			r.deps.Router.Play(character, older.connID)
+			r.deps.Book.Play(character, older.connID)
 		} else {
 			delete(r.byCharacter, character)
-			r.deps.Router.Unplay(character, j.s.connID)
+			r.deps.Book.Unplay(character, j.s.connID)
 		}
 	}
 	r.mu.Unlock()
@@ -379,6 +378,6 @@ func (r *Connections) offline(ctx context.Context, s *Connection) {
 }
 
 // release sends the join's Welcome and the deliveries held behind it.
-func (r *Connections) release(s *Connection, mapID string, w push.WelcomeParts) {
-	s.outbox.Release(mapID, push.Welcome(w), w.Written)
+func (r *Connections) release(s *Connection, mapID string, w WelcomeParts) {
+	s.outbox.Join(mapID, w)
 }

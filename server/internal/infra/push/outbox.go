@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
+	"finga/internal/application/online"
 	model "finga/internal/model/players"
 	"finga/pkg/wsconn"
 )
@@ -141,10 +142,18 @@ func (o *Outbox) push(d model.Delivery) {
 	switch m := d.Event.(type) {
 	case proto.Message, wsconn.Spliced, wsconn.Deferred:
 		o.send(wsconn.Message{Tick: d.Tick, Data: m})
+	case later:
+		o.send(wsconn.Message{Tick: d.Tick, Data: deferred{o: o, make: m.make}})
 	default:
 		o.log.Error("a push is no message", "conn", o.ws.ID(), "push", fmt.Sprintf("%T", d.Event))
 	}
 }
+
+// Join sends the join's Welcome made of w, then the held deliveries in order.
+func (o *Outbox) Join(mapID string, w online.WelcomeParts) { o.Release(mapID, Welcome(w), w.Written) }
+
+// EndSession ends the connection, sending the player what the protocol says of the reason.
+func (o *Outbox) EndSession(reason model.EndReason) { o.Finish(Ending(reason)) }
 
 // Welcome sends a join's Welcome: a login's, which has a token, or a rejoin's, which has none; written runs once it is written to the socket, never if it isn't, and may be nil.
 func (o *Outbox) Welcome(w *clientv1.Welcome, written func()) {
@@ -218,7 +227,7 @@ func (o *Outbox) write(m wsconn.Message) {
 }
 
 // later is a delivery's message made when the connection's writer reaches it, so the map's tick, which pushes it, never makes or encodes it: make is called once, on the writer's goroutine, and the event it reads must not change after the push. A message it cannot make is logged and skipped, and the messages around it keep their order.
-func (o *Outbox) later(make func() (any, error)) wsconn.Deferred { return deferred{o: o, make: make} }
+type later struct{ make func() (any, error) }
 
 type deferred struct {
 	o    *Outbox

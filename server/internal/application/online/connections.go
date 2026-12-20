@@ -14,7 +14,6 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
-	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/pkg/keylock"
@@ -62,7 +61,7 @@ type ConnectionsDeps struct {
 	Panics   *panics.Recorder     // a rejoin's panic
 	Traces   trace.TracerProvider // each background job's trace, never kept: it joins the job's log lines and calls
 	Observer ConnectionsObserver
-	Router   *push.Router // where the connections are found by a push: this registry is its only writer
+	Book     Book // where the connections are found by a push: this registry is its only writer
 }
 
 // ConnectionsOptions tune the registry.
@@ -105,17 +104,17 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
-func (r *Connections) Open(connID string, o *push.Outbox) *Connection {
+func (r *Connections) Open(connID string, o Queue) *Connection {
 	s := &Connection{connID: connID, outbox: o, registry: r, social: semaphore.NewWeighted(1)}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()
 	r.byConn[connID] = s
-	r.deps.Router.Open(connID, s)
+	r.deps.Book.Open(connID, s)
 	r.unclosed++
 	draining := r.draining.Load() // under the lock, so Drain cannot miss this connection
 	r.mu.Unlock()
 	if draining {
-		o.Finish(push.Ending(model.EndServerRestart))
+		o.EndSession(model.EndServerRestart)
 	}
 	return s
 }
@@ -137,7 +136,7 @@ func (r *Connections) Close(s *Connection) (online bool) {
 			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}
-	defer r.deps.Router.Close(
+	defer r.deps.Book.Close(
 		s.connID,
 	) // once its leave and offline are told, so a push in between still finds the connection
 	if !s.Active() {

@@ -8,7 +8,6 @@ import (
 
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 )
@@ -19,25 +18,25 @@ type ConnectionsItems interface {
 }
 
 // welcomeSection fills its part of a Welcome; a later part of the screen, such as skills, is one more.
-type welcomeSection func(ctx context.Context, character kernel.CharacterID, joined world.View, w *push.WelcomeParts) error
+type welcomeSection func(ctx context.Context, character kernel.CharacterID, joined world.View, w *WelcomeParts) error
 
 // Welcome is what the player's screen needs at once, after a login or a rejoin, built section by section. What a window opens on demand loads with that window, never here. The token is the login's to add.
 func (r *Connections) Welcome(
 	ctx context.Context,
 	character kernel.CharacterID,
 	joined world.View,
-) (push.WelcomeParts, error) {
-	var w push.WelcomeParts
+) (WelcomeParts, error) {
+	var w WelcomeParts
 	for _, section := range []welcomeSection{joinedSection, r.inventorySection, r.missedSection} {
 		if err := section(ctx, character, joined, &w); err != nil {
-			return push.WelcomeParts{}, err
+			return WelcomeParts{}, err
 		}
 	}
 	return w, nil
 }
 
 // joinedSection is what the world's join found: the player, its map and tick rate, the waypoints found, and the world's own view of the character, which its handler reads.
-func joinedSection(_ context.Context, _ kernel.CharacterID, joined world.View, w *push.WelcomeParts) error {
+func joinedSection(_ context.Context, _ kernel.CharacterID, joined world.View, w *WelcomeParts) error {
 	w.Player, w.MapID, w.TickRateHz, w.ServerTime = playerOf(joined), joined.MapID, joined.TickRateHz, time.Now()
 	w.Waypoints = joined.Waypoints
 	w.World = joined
@@ -59,7 +58,7 @@ func (r *Connections) missedSection(
 	ctx context.Context,
 	character kernel.CharacterID,
 	_ world.View,
-	w *push.WelcomeParts,
+	w *WelcomeParts,
 ) error {
 	readCtx, cancel := context.WithTimeout(ctx, missedTimeout)
 	m, err := r.deps.Pvp.Missed(readCtx, character)
@@ -109,7 +108,7 @@ func (r *Connections) inventorySection(
 	ctx context.Context,
 	character kernel.CharacterID,
 	_ world.View,
-	w *push.WelcomeParts,
+	w *WelcomeParts,
 ) error {
 	inv, err := r.deps.Items.Inventory(ctx, character)
 	if err != nil {

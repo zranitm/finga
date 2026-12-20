@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"finga/internal/application/online"
+
 	"finga/internal/application/account"
 	"finga/internal/application/item"
 	"finga/internal/infra/push"
@@ -34,7 +36,7 @@ func newEndpoint(hold chan struct{}) *endpoint {
 	}
 }
 
-func (e *endpoint) Outbox() *push.Outbox { return e.out }
+func (e *endpoint) Queue() online.Queue { return e.out }
 
 func (e *endpoint) End(reason model.EndReason) {
 	if e.hold != nil {
