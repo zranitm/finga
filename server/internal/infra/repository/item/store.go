@@ -36,29 +36,31 @@ func New(pool *pgxpool.Pool, obs dbx.Observer) *Store {
 }
 
 // InTx runs fn in one transaction; fn may be retried, so it must have no outside side effects.
-func (p *Store) InTx(ctx context.Context, fn func(uow application.UnitOfWork) error) error {
+func (p *Store) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
 	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		return fn(p.unitOfWork(tx))
+		return fn(p.txStore(tx))
 	}, dbx.Observed(p.obs))
 	return failures.Classify(err)
 }
 
-// Sales is the sales repository bound to the pool, stamped at this call.
-func (p *Store) Sales() application.SaleClearer { return sales{q: p.q, now: dbx.Now()} }
+// ClearSales clears every open sale of the character, in one statement stamped at this call.
+func (p *Store) ClearSales(ctx context.Context, owner kernel.CharacterID) error {
+	return sales{q: p.q, now: dbx.Now()}.ClearSales(ctx, owner)
+}
 
-func (p *Store) unitOfWork(tx pgx.Tx) application.UnitOfWork {
+func (p *Store) txStore(tx pgx.Tx) txStore {
 	q, now := db.New(tx), dbx.Now()
-	return unitOfWork{
-		tx:      tx,
-		items:   repo{q: q, now: now},
-		events:  eventRepo{q: q, now: now},
-		idem:    idem{tx: tx, store: idempotencypg.NewStore(tx, now)},
-		handIns: handIns{q: q, now: now},
-		closet:  closet{q: q, now: now},
-		wallets: wallets{q: q, now: now},
-		sales:   sales{q: q, now: now},
-		market:  market{q: q, now: now},
-		tries:   tries{q: q, now: now},
+	return txStore{
+		tx:        tx,
+		repo:      repo{q: q, now: now},
+		eventRepo: eventRepo{q: q, now: now},
+		idem:      idem{tx: tx, store: idempotencypg.NewStore(tx, now)},
+		handIns:   handIns{q: q, now: now},
+		closet:    closet{q: q, now: now},
+		wallets:   wallets{q: q, now: now},
+		sales:     sales{q: q, now: now},
+		market:    market{q: q, now: now},
+		tries:     tries{q: q, now: now},
 	}
 }
 
@@ -152,49 +154,24 @@ func (p *Store) Charged(
 	return model.Wallet{Balance: row.BalanceAfter, Delta: row.Delta, Revision: row.ID}, true, nil
 }
 
-// unitOfWork stamps every row it writes with now, the transaction's time on the app's clock.
-type unitOfWork struct {
-	tx      pgx.Tx
-	items   repo
-	events  eventRepo
-	idem    idem
-	handIns handIns
-	closet  closet
-	wallets wallets
-	sales   sales
-	market  market
-	tries   tries
+// txStore is the store inside one transaction: every repository bound to it, each stamping the rows it writes with the transaction's one time on the app's clock.
+type txStore struct {
+	tx pgx.Tx
+	repo
+	eventRepo
+	idem
+	handIns
+	closet
+	wallets
+	sales
+	market
+	tries
 }
 
-// Items is the item repository bound to the transaction.
-func (u unitOfWork) Items() application.Repository { return u.items }
-
-// Events is the event repository bound to the transaction.
-func (u unitOfWork) Events() application.EventRepository { return u.events }
-
-// Idempotency is the idempotency store bound to the transaction.
-func (u unitOfWork) Idempotency() application.Idempotency { return u.idem }
-
-// HandIns is the hand-in record bound to the transaction.
-func (u unitOfWork) HandIns() application.HandIns { return u.handIns }
-
-// Wardrobe is the wardrobe bound to the transaction.
-func (u unitOfWork) Wardrobe() application.Wardrobe { return u.closet }
-
-// Wallets is the wallet store bound to the transaction.
-func (u unitOfWork) Wallets() application.Wallets { return u.wallets }
-
-// Sales is the shop sales bound to the transaction.
-func (u unitOfWork) Sales() application.Sales { return u.sales }
-
-// Market is the marketplace bound to the transaction.
-func (u unitOfWork) Market() application.Market { return u.market }
-
-// Tries is the forge's record of tries bound to the transaction.
-func (u unitOfWork) Tries() application.Tries { return u.tries }
+var _ application.Tx = txStore{}
 
 // Savepoint runs fn under a savepoint, rolled back to when fn fails; only one is open at a time.
-func (u unitOfWork) Savepoint(ctx context.Context, fn func() error) error {
+func (u txStore) Savepoint(ctx context.Context, fn func() error) error {
 	if _, err := u.tx.Exec(ctx, `SAVEPOINT one`); err != nil {
 		return err
 	}
@@ -238,8 +215,8 @@ func (r repo) LockInventory(ctx context.Context, owner kernel.CharacterID) ([]mo
 	return items, nil
 }
 
-// LockOwned locks one item that belongs to owner; no row otherwise.
-func (r repo) LockOwned(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID) (model.Item, error) {
+// LockOwnedItem locks one item that belongs to owner; no row otherwise.
+func (r repo) LockOwnedItem(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID) (model.Item, error) {
 	row, err := r.q.LockOwnedItem(ctx, db.LockOwnedItemParams{ID: uuid.UUID(id), OwnerID: uuid.UUID(owner)})
 	if err != nil {
 		return model.Item{}, err
@@ -258,8 +235,8 @@ func (r repo) LockOwned(ctx context.Context, id kernel.ItemID, owner kernel.Char
 	return items[0], nil
 }
 
-// Insert adds an inventory row, and equipment's roll beside it.
-func (r repo) Insert(ctx context.Context, it model.Item) error {
+// InsertItem adds an inventory row, and equipment's roll beside it.
+func (r repo) InsertItem(ctx context.Context, it model.Item) error {
 	p := db.InsertItemParams{
 		ID: uuid.UUID(it.ID), TemplateID: it.TemplateID, OwnerID: uuid.UUID(it.Owner), Location: "inventory",
 		Quantity: int32(it.Quantity), //nolint:gosec // quantities are small
@@ -275,11 +252,11 @@ func (r repo) Insert(ctx context.Context, it model.Item) error {
 	if err != nil || it.Stats == nil {
 		return err
 	}
-	return r.AddRoll(ctx, it.ID, *it.Stats)
+	return r.AddItemRoll(ctx, it.ID, *it.Stats)
 }
 
-// AddRoll inserts an item's roll.
-func (r repo) AddRoll(ctx context.Context, id kernel.ItemID, s progression.ItemStats) error {
+// AddItemRoll inserts an item's roll.
+func (r repo) AddItemRoll(ctx context.Context, id kernel.ItemID, s progression.ItemStats) error {
 	//nolint:gosec // stats are small
 	return r.q.InsertRoll(ctx, db.InsertRollParams{
 		ItemID: uuid.UUID(id),
@@ -309,8 +286,8 @@ func (r repo) AddRoll(ctx context.Context, id kernel.ItemID, s progression.ItemS
 	})
 }
 
-// SetQuantity changes a quantity.
-func (r repo) SetQuantity(ctx context.Context, id kernel.ItemID, quantity int) error {
+// SetItemQuantity changes a quantity.
+func (r repo) SetItemQuantity(ctx context.Context, id kernel.ItemID, quantity int) error {
 	n, err := r.q.SetQuantity(
 		ctx,
 		db.SetQuantityParams{ID: uuid.UUID(id), Quantity: int32(quantity), Now: r.now},
@@ -318,15 +295,15 @@ func (r repo) SetQuantity(ctx context.Context, id kernel.ItemID, quantity int) e
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// SetSlot moves an item to a slot.
-func (r repo) SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot int) error {
+// SetItemSlot moves an item to a slot.
+func (r repo) SetItemSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot int) error {
 	t, s := string(tab), int32(slot) //nolint:gosec // slots are small
 	n, err := r.q.SetSlot(ctx, db.SetSlotParams{ID: uuid.UUID(id), Tab: &t, Slot: &s, Now: r.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// Restore puts a destroyed item back in an inventory slot, with its quantity.
-func (r repo) Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error {
+// RestoreItem puts a destroyed item back in an inventory slot, with its quantity.
+func (r repo) RestoreItem(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error {
 	t, s := string(
 		tab,
 	), int32(
@@ -339,14 +316,14 @@ func (r repo) Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, s
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// SetEquipped wears an item in an equip slot.
-func (r repo) SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error {
+// SetItemEquipped wears an item in an equip slot.
+func (r repo) SetItemEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error {
 	n, err := r.q.SetEquipped(ctx, db.SetEquippedParams{ID: uuid.UUID(id), EquipSlot: &equipSlot, Now: r.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// SetEnhancement sets a weapon's level.
-func (r repo) SetEnhancement(ctx context.Context, id kernel.ItemID, level int) error {
+// SetItemEnhancement sets a weapon's level.
+func (r repo) SetItemEnhancement(ctx context.Context, id kernel.ItemID, level int) error {
 	n, err := r.q.SetEnhancement(
 		ctx,
 		db.SetEnhancementParams{ID: uuid.UUID(id), Enhancement: int16(level), Now: r.now},
@@ -354,14 +331,14 @@ func (r repo) SetEnhancement(ctx context.Context, id kernel.ItemID, level int) e
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// NextRevision counts one more change to the owner's inventory.
-func (r repo) NextRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error) {
+// NextInventoryRevision counts one more change to the owner's inventory.
+func (r repo) NextInventoryRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error) {
 	revision, err := r.q.NextRevision(ctx, db.NextRevisionParams{OwnerID: uuid.UUID(owner), Now: r.now})
 	return uint64(revision), err //nolint:gosec // a revision is never negative
 }
 
-// Destroy marks an item destroyed with quantity 0 rather than deleting the row.
-func (r repo) Destroy(ctx context.Context, id kernel.ItemID) error {
+// DestroyItem marks an item destroyed with quantity 0 rather than deleting the row.
+func (r repo) DestroyItem(ctx context.Context, id kernel.ItemID) error {
 	n, err := r.q.DestroyItem(ctx, db.DestroyItemParams{ID: uuid.UUID(id), Now: r.now})
 	return dbx.RowsOrNotFound(n, err)
 }
@@ -371,8 +348,8 @@ type eventRepo struct {
 	now dbx.Stamp
 }
 
-// Append adds one line to the item history.
-func (r eventRepo) Append(ctx context.Context, e model.Event) error {
+// AppendEvent adds one line to the item history.
+func (r eventRepo) AppendEvent(ctx context.Context, e model.Event) error {
 	params := db.InsertItemEventParams{
 		ItemID: uuid.UUID(
 			e.ItemID,
@@ -406,8 +383,8 @@ type handIns struct {
 	now dbx.Stamp
 }
 
-// Claim takes the owner's inventory lock, then reads the completion's record.
-func (h handIns) Claim(
+// ClaimHandIn takes the owner's inventory lock, then reads the completion's record.
+func (h handIns) ClaimHandIn(
 	ctx context.Context,
 	owner kernel.CharacterID,
 	c application.Completion,
@@ -430,8 +407,8 @@ func (h handIns) Claim(
 	return stored, err == nil, err
 }
 
-// Record keeps a hand-in, its Result stored as a reply.
-func (h handIns) Record(ctx context.Context, owner kernel.CharacterID, in application.HandIn) error {
+// RecordHandIn keeps a hand-in, its Result stored as a reply.
+func (h handIns) RecordHandIn(ctx context.Context, owner kernel.CharacterID, in application.HandIn) error {
 	result, err := encodeReply(in.Result)
 	if err != nil {
 		return err
@@ -469,13 +446,13 @@ type idem struct {
 	store idempotency.Store
 }
 
-// Lock takes key's lock for the account until the transaction ends.
-func (i idem) Lock(ctx context.Context, owner kernel.AccountID, scope, key string) error {
+// LockKey takes key's lock for the account until the transaction ends.
+func (i idem) LockKey(ctx context.Context, owner kernel.AccountID, scope, key string) error {
 	return idempotencypg.Lock(ctx, i.tx, owner.String(), scope, key)
 }
 
-// Run runs fn once per key for the account.
-func (i idem) Run(
+// RunOnce runs fn once per key for the account.
+func (i idem) RunOnce(
 	ctx context.Context,
 	owner kernel.AccountID,
 	scope, key string,
@@ -597,8 +574,8 @@ func rollOf(raw []byte) (*progression.ItemStats, error) {
 	return &r, nil
 }
 
-// RollOf is an item's roll, nil when it has none.
-func (r repo) RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error) {
+// ItemRoll is an item's roll, nil when it has none.
+func (r repo) ItemRoll(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error) {
 	rolls, err := r.q.ListRolls(ctx, []uuid.UUID{uuid.UUID(id)})
 	if err != nil || len(rolls) == 0 {
 		return nil, err

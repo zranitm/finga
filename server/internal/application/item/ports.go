@@ -14,9 +14,9 @@ import (
 
 // Store is what the use cases see of persistence: a single statement goes straight to the pool, InTx only where several must land together.
 type Store interface {
-	InTx(ctx context.Context, fn func(uow UnitOfWork) error) error
-	// Sales is the sales repository bound to the pool, stamped at this call.
-	Sales() SaleClearer
+	InTx(ctx context.Context, fn func(tx Tx) error) error
+	// ClearSales clears every open sale of the character, in one statement.
+	ClearSales(ctx context.Context, owner kernel.CharacterID) error
 	Inventory(ctx context.Context, owner kernel.CharacterID) (model.Inventory, error)
 	// HandedIn finds the owner's hand-ins of the completions asked, leaving out those it has none of.
 	HandedIn(ctx context.Context, owner kernel.CharacterID, asked []Completion) ([]HandIn, error)
@@ -45,59 +45,31 @@ type Store interface {
 	PruneKeys(ctx context.Context, before time.Time, limit int) (int64, error)
 }
 
-// UnitOfWork is everything bound to one transaction.
-type UnitOfWork interface {
-	Items() Repository
-	Events() EventRepository
-	Idempotency() Idempotency
-	HandIns() HandIns
-	Wardrobe() Wardrobe
-	Wallets() Wallets
-	Sales() Sales
-	Market() Market
-	Tries() Tries
-	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
-	Savepoint(ctx context.Context, fn func() error) error
-}
-
-// Repository reads and writes the items table; owned methods put the owner in the WHERE clause.
-type Repository interface {
+// Tx is everything bound to one transaction: the items, their history, the idempotency keys, hand-ins, the wardrobe, wallets, shop sales, the market and the forge tries.
+type Tx interface {
 	// LockInventory takes the owner's lock so two changes can't pick one empty slot, then locks its inventory and worn rows in ID order.
 	LockInventory(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
-	LockOwned(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID) (model.Item, error)
+	LockOwnedItem(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID) (model.Item, error)
 	// RecordStarterGrant records that owner got its starter kit; false when it already had.
 	RecordStarterGrant(ctx context.Context, owner kernel.CharacterID) (bool, error)
-	Insert(ctx context.Context, it model.Item) error
+	InsertItem(ctx context.Context, it model.Item) error
 	// AddRoll gives an existing item the roll it lacks.
-	AddRoll(ctx context.Context, id kernel.ItemID, stats progression.ItemStats) error
-	SetQuantity(ctx context.Context, id kernel.ItemID, quantity int) error
+	AddItemRoll(ctx context.Context, id kernel.ItemID, stats progression.ItemStats) error
+	SetItemQuantity(ctx context.Context, id kernel.ItemID, quantity int) error
 	// SetSlot puts an item in an inventory slot, taking it off if it was worn.
-	SetSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot int) error
+	SetItemSlot(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot int) error
 	// Restore puts a destroyed item back in an inventory slot, with its quantity.
-	Restore(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error
-	SetEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error
-	Destroy(ctx context.Context, id kernel.ItemID) error
+	RestoreItem(ctx context.Context, id kernel.ItemID, tab gamedata.Tab, slot, quantity int) error
+	SetItemEquipped(ctx context.Context, id kernel.ItemID, equipSlot string) error
+	DestroyItem(ctx context.Context, id kernel.ItemID) error
 	// NextRevision counts one more change to the owner's inventory and returns the count.
-	NextRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error)
+	NextInventoryRevision(ctx context.Context, owner kernel.CharacterID) (uint64, error)
 	// RollOf is the roll an item has, nil when it has none; a destroyed item keeps its roll.
-	RollOf(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error)
+	ItemRoll(ctx context.Context, id kernel.ItemID) (*progression.ItemStats, error)
 	// SetEnhancement sets a weapon's level.
-	SetEnhancement(ctx context.Context, id kernel.ItemID, level int) error
-}
-
-// Tries keeps every forge try with its chances and rolls.
-type Tries interface {
-	Record(ctx context.Context, t model.EnhanceTry) error
-}
-
-// EventRepository appends to the item history.
-type EventRepository interface {
-	Append(ctx context.Context, e model.Event) error
-}
-
-// Idempotency runs a command once per key and replays its Changes; one key with another fingerprint is ErrKeyReused.
-type Idempotency interface {
-	Run(
+	SetItemEnhancement(ctx context.Context, id kernel.ItemID, level int) error
+	AppendEvent(ctx context.Context, e model.Event) error
+	RunOnce(
 		ctx context.Context,
 		owner kernel.AccountID,
 		scope, key string,
@@ -105,89 +77,65 @@ type Idempotency interface {
 		fn func() (Changes, error),
 	) (Changes, error)
 	// Lock takes the lock Run takes for key, until the transaction ends.
-	Lock(ctx context.Context, owner kernel.AccountID, scope, key string) error
-}
-
-// HandIns keeps each completion of a quest handed in, for good.
-type HandIns interface {
+	LockKey(ctx context.Context, owner kernel.AccountID, scope, key string) error
 	// Claim takes the owner's inventory lock, so a second hand-in of a completion waits for the first to commit, then finds the completion's record if there is one.
-	Claim(ctx context.Context, owner kernel.CharacterID, c Completion) (HandIn, bool, error)
-	Record(ctx context.Context, owner kernel.CharacterID, h HandIn) error
-}
-
-// Wardrobe keeps each account's pieces and each character's look.
-type Wardrobe interface {
+	ClaimHandIn(ctx context.Context, owner kernel.CharacterID, c Completion) (HandIn, bool, error)
+	RecordHandIn(ctx context.Context, owner kernel.CharacterID, h HandIn) error
 	// Add puts piece in the account's wardrobe, from item; false when it has it.
-	Add(ctx context.Context, account kernel.AccountID, piece string, item kernel.ItemID) (bool, error)
+	AddPiece(ctx context.Context, account kernel.AccountID, piece string, item kernel.ItemID) (bool, error)
 	// Grant puts g's piece in the account's wardrobe for its cause; false when it has it.
-	Grant(ctx context.Context, account kernel.AccountID, g model.PieceGrant) (bool, error)
+	GrantPiece(ctx context.Context, account kernel.AccountID, g model.PieceGrant) (bool, error)
 	// Collected is which of pieces the account has.
-	Collected(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
+	CollectedPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error)
 	// LockLook reads the character's look for a change in this transaction, the zero Look when it has none.
 	LockLook(ctx context.Context, character kernel.CharacterID) (model.Look, error)
 	// SetLook stores the character's look, one revision on, and returns it.
 	SetLook(ctx context.Context, character kernel.CharacterID, look model.Look) (model.Look, error)
-}
-
-// Wallets keeps each character's gold and its history.
-type Wallets interface {
 	// Credit adds amount to the character's balance, opening the wallet, and returns the balance after.
-	Credit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
+	CreditGold(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
 	// Debit takes amount from the balance and returns the balance after; model.ErrNotEnoughGold when the wallet holds less.
-	Debit(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
+	DebitGold(ctx context.Context, owner kernel.CharacterID, amount int64) (int64, error)
 	// Append adds one line to the wallet's history and returns its id, which is the revision of the balance it left: the wallet row's lock orders a character's events, so it only grows.
-	Append(ctx context.Context, e model.WalletEvent) (int64, error)
-}
-
-// SaleClearer is the one sales write that is a single statement.
-type SaleClearer interface {
-	// ClearAll clears every open sale of the character.
-	ClearAll(ctx context.Context, owner kernel.CharacterID) error
-}
-
-// Sales keeps what a character sold to a shop, for the buy-back list.
-type Sales interface {
-	SaleClearer
+	AppendWalletEvent(ctx context.Context, e model.WalletEvent) (int64, error)
 	// Record keeps a sale, open.
-	Record(ctx context.Context, s model.ShopSale) error
+	RecordSale(ctx context.Context, s model.ShopSale) error
 	// LockOpen locks the character's open sale; model.ErrNotFound when there is none, as when it was bought back, cleared or is another's.
-	LockOpen(ctx context.Context, id uuid.UUID, owner kernel.CharacterID) (model.ShopSale, error)
+	LockOpenSale(ctx context.Context, id uuid.UUID, owner kernel.CharacterID) (model.ShopSale, error)
 	// Close ends an open sale: bought back, or cleared.
-	Close(ctx context.Context, id uuid.UUID, state model.SaleState) error
+	CloseSale(ctx context.Context, id uuid.UUID, state model.SaleState) error
 	// Trim clears the open sales past the newest keep.
-	Trim(ctx context.Context, owner kernel.CharacterID, keep int) error
+	TrimSales(ctx context.Context, owner kernel.CharacterID, keep int) error
+	// Insert keeps a listing, open.
+	InsertListing(ctx context.Context, l model.Listing) error
+	// CountOpen is how many open listings the seller has.
+	CountOpenListings(ctx context.Context, seller kernel.CharacterID) (int, error)
+	// Lock locks a listing, whatever its state; model.ErrListingGone when there is none.
+	LockListing(ctx context.Context, id uuid.UUID) (model.Listing, error)
+	// Sell closes an open listing as sold to buyer, with the fee its sale destroyed.
+	SellListing(ctx context.Context, id uuid.UUID, buyer kernel.CharacterID, at time.Time, fee int64) error
+	// Close closes an open listing as cancelled or expired.
+	CloseListing(ctx context.Context, id uuid.UUID, state model.ListingState) error
+	// LockItem locks an item in a location (inventory, listed or collect); model.ErrNotFound when it isn't there.
+	LockMarketItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error)
+	// LockCollect locks what waits at Collect for owner, oldest first.
+	LockCollectItems(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
+	// InsertListed adds the listed part of a split stack.
+	InsertListedItem(ctx context.Context, it model.Item) error
+	// SetListed moves an item to the listed location, out of its slot.
+	SetItemListed(ctx context.Context, id kernel.ItemID) error
+	// SetCollect moves an item to the collect location.
+	SetItemCollect(ctx context.Context, id kernel.ItemID) error
+	// Hand puts an item in an inventory slot of owner, as a sale gives it to a buyer.
+	HandItem(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID, tab gamedata.Tab, slot int) error
+	RecordEnhanceTry(ctx context.Context, t model.EnhanceTry) error
+	// Savepoint runs fn; when fn fails, everything it wrote is undone and the transaction carries on.
+	Savepoint(ctx context.Context, fn func() error) error
 }
 
 // ExpiredListing is a listing the sweeper may expire, and whose inventory it takes first.
 type ExpiredListing struct {
 	ID     uuid.UUID
 	Seller kernel.CharacterID
-}
-
-// Market keeps the marketplace's listings, and moves the items they offer between locations.
-type Market interface {
-	// Insert keeps a listing, open.
-	Insert(ctx context.Context, l model.Listing) error
-	// CountOpen is how many open listings the seller has.
-	CountOpen(ctx context.Context, seller kernel.CharacterID) (int, error)
-	// Lock locks a listing, whatever its state; model.ErrListingGone when there is none.
-	Lock(ctx context.Context, id uuid.UUID) (model.Listing, error)
-	// Sell closes an open listing as sold to buyer, with the fee its sale destroyed.
-	Sell(ctx context.Context, id uuid.UUID, buyer kernel.CharacterID, at time.Time, fee int64) error
-	// Close closes an open listing as cancelled or expired.
-	Close(ctx context.Context, id uuid.UUID, state model.ListingState) error
-	// LockItem locks an item in a location (inventory, listed or collect); model.ErrNotFound when it isn't there.
-	LockItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error)
-	// LockCollect locks what waits at Collect for owner, oldest first.
-	LockCollect(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error)
-	// InsertListed adds the listed part of a split stack.
-	InsertListed(ctx context.Context, it model.Item) error
-	// SetListed moves an item to the listed location, out of its slot.
-	SetListed(ctx context.Context, id kernel.ItemID) error
-	// SetCollect moves an item to the collect location.
-	SetCollect(ctx context.Context, id kernel.ItemID) error
-	// Hand puts an item in an inventory slot of owner, as a sale gives it to a buyer.
-	Hand(ctx context.Context, id kernel.ItemID, owner kernel.CharacterID, tab gamedata.Tab, slot int) error
 }
 
 // Content is what the use cases need from game data.
