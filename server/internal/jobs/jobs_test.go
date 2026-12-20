@@ -56,12 +56,12 @@ func TestEveryRestartableJobIsAddedUnderItsModule(t *testing.T) {
 		"item: outbox gauge",
 		"item: outbox published retention",
 		"item: outbox unpublished retention",
+		"players: delivery streams",
+		"pvp: match results",
 		"pvp: matcher",
-		"pvp: outcomes",
-		"pvp: parties",
+		"pvp: party follow",
 		"social: member retention",
-		"transport: streams",
-		"world: parties",
+		"world: party copy",
 	}
 	if got := restartable(t, cfg); !slices.Equal(got, want) {
 		t.Fatalf("restartable jobs\n%q\nwant\n%q", got, want)

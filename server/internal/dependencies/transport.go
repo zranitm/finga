@@ -65,6 +65,7 @@ func buildTransport(
 	rec := p.Recorder("transport")
 	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
+	playersRec, playersLog := p.Recorder("players"), p.Logger("players")
 	online, err := metricsplayers.New(p.Registry())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
@@ -74,18 +75,18 @@ func buildTransport(
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
 	guard := adapter.NewGuard(mods.Account)
-	world := adapter.NewWorld(mods.World, log, rec)
-	social := adapter.NewSocial(mods.Social, log, rec)
-	items := adapter.NewItems(mods.Item, log, rec)
-	matches := adapter.NewPvp(mods.Pvp, log, rec)
+	world := adapter.NewWorld(mods.World, playersLog, playersRec)
+	social := adapter.NewSocial(mods.Social, playersLog, playersRec)
+	items := adapter.NewItems(mods.Item, playersLog, playersRec)
+	matches := adapter.NewPvp(mods.Pvp, playersLog, playersRec)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
 			World:    world,
 			Social:   social,
 			Pvp:      matches,
 			Items:    items,
-			Logger:   log,
-			Panics:   rec,
+			Logger:   playersLog,
+			Panics:   playersRec,
 			Traces:   p.Traces(),
 			Observer: online,
 		},
@@ -95,7 +96,7 @@ func buildTransport(
 		Sessions: guard,
 		Registry: sessions,
 		Items:    items,
-		Logger:   log,
+		Logger:   playersLog,
 		Observer: online,
 	}, players.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
 	pushFlow := players.NewStreams(players.StreamsDeps{
@@ -105,9 +106,9 @@ func buildTransport(
 		Social:   social,
 		Pvp:      matches,
 		Items:    items,
-		Account:  adapter.NewSessionEnds(mods.Account, log, rec),
-		Logger:   log,
-		Panics:   rec,
+		Account:  adapter.NewSessionEnds(mods.Account, playersLog, playersRec),
+		Logger:   playersLog,
+		Panics:   playersRec,
 		Traces:   p.Traces(),
 	}, players.StreamsOptions{SessionCheckInterval: cfg.Players.Connections.CheckInterval})
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
