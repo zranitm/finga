@@ -59,7 +59,10 @@ func (l *loader) loadMap(id string, f mapfile.File) (*mapfile.Map, error) {
 	if err := l.mapRules(m); err != nil {
 		return nil, err
 	}
-	if err := l.spots(m, nil); err != nil {
+	if err := finiteYaws(m); err != nil {
+		return nil, err
+	}
+	if err := l.sideSpots(m); err != nil {
 		return nil, err
 	}
 	return m, nil
@@ -78,12 +81,6 @@ func (l *loader) mapRules(m *mapfile.Map) error {
 		)
 	}
 	switch {
-	case m.Start:
-		return errors.New("a pvp map has no start")
-	case len(m.Portals) > 0 || len(m.Spawns) > 0 || len(m.NPCs) > 0:
-		return errors.New("a pvp map has no portals, mob spawns or NPCs")
-	case m.PlayerSpawn != (mapfile.Place{}):
-		return errors.New("a pvp map's fighters start on its sides, so it has no player_spawn")
 	case len(m.Sides) != 2 || len(m.Sides[0]) == 0 || len(m.Sides[1]) == 0:
 		return errors.New("a pvp map has two sides, each with its starting spots")
 	case len(m.PrepWall) == 0:
@@ -93,9 +90,9 @@ func (l *loader) mapRules(m *mapfile.Map) error {
 }
 
 // uniquePortals is an error for two portals of a name.
-func uniquePortals(portals []mapfile.Portal) error {
-	for i, p := range portals {
-		if slices.ContainsFunc(portals[:i], func(q mapfile.Portal) bool { return q.Name == p.Name }) {
+func uniquePortals(gates []regiongen.Gate) error {
+	for i, p := range gates {
+		if slices.ContainsFunc(gates[:i], func(q regiongen.Gate) bool { return q.Name == p.Name }) {
 			return fmt.Errorf("duplicate portal %q", p.Name)
 		}
 	}
@@ -103,7 +100,7 @@ func uniquePortals(portals []mapfile.Portal) error {
 }
 
 // spawnRules are the mobs spawning on a map or in an area, of its levels: known, no boss, and an elite only beside a normal mob.
-func (l *loader) spawnRules(spawns []mapfile.Spawn, levels [2]int, where string) error {
+func (l *loader) spawnRules(spawns []regiongen.Camp, levels [2]int, where string) error {
 	normal, elite := false, ""
 	for _, s := range spawns {
 		mob, ok := l.mobs.get(s.Mob)
@@ -155,39 +152,57 @@ func (l *loader) bossRules(b regiongen.Boss, top int, where string) error {
 	return nil
 }
 
-// spots checks every spot stands on ground a body fits on inside the map, its bosses' among them, and that mobs keep off portals.
-func (l *loader) spots(m *mapfile.Map, bosses []regiongen.Boss) error {
-	if err := finiteYaws(m); err != nil {
-		return err
+// spotChecks are the checks of where a map's things stand: that a body fits at a circle's centre and the circle lies inside the map.
+type spotChecks struct {
+	l *loader
+	m *mapfile.Map
+}
+
+// circle is an error unless the circle at at lies inside the map and a body of radius body fits at its centre.
+func (c spotChecks) circle(what string, at [2]float64, radius, body float64) error {
+	if !(radius > 0) || at[0]-radius < 0 || at[1]-radius < 0 || at[0]+radius > c.m.Size[0] ||
+		at[1]+radius > c.m.Size[1] {
+		return fmt.Errorf("%s: its circle must have a positive radius and lie inside the map", what)
 	}
+	if !nav.FitsAt(c.m.Geometry, c.l.movement.Step, mapfile.Point(at), body) {
+		return fmt.Errorf("%s: its centre %v isn't ground a body %g m across fits on", what, at, 2*body)
+	}
+	return nil
+}
+
+// sideSpots checks every spot of a match's map stands on ground a player fits on, the prep wall standing.
+func (l *loader) sideSpots(m *mapfile.Map) error {
+	for s, side := range m.Sides {
+		for _, at := range side {
+			if !nav.FitsAt(m.Walled, l.movement.Step, mapfile.Point(at.At), l.movement.Radius) {
+				return fmt.Errorf("side %d's spot %v isn't ground a player fits on, the prep wall standing", s+1, at.At)
+			}
+		}
+	}
+	return nil
+}
+
+// regionPlaces checks every spot of a region's plan stands on ground a body fits on inside the map, its bosses' among them, and that mobs keep off gates.
+func (l *loader) regionPlaces(p regiongen.Plan, m *mapfile.Map, bosses []regiongen.Boss) error {
 	player := l.movement.Radius
-	circle := func(what string, at [2]float64, radius, body float64) error {
-		if !(radius > 0) || at[0]-radius < 0 || at[1]-radius < 0 || at[0]+radius > m.Size[0] ||
-			at[1]+radius > m.Size[1] {
-			return fmt.Errorf("%s: its circle must have a positive radius and lie inside the map", what)
-		}
-		if !nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(at), body) {
-			return fmt.Errorf("%s: its centre %v isn't ground a body %g m across fits on", what, at, 2*body)
-		}
-		return nil
-	}
+	c := spotChecks{l, m}
 	offPortals := func(what string, at [2]float64, radius float64) error {
-		for _, p := range m.Portals {
-			if nav.Distance(mapfile.Point(at), mapfile.Point(p.At)) < radius+p.Radius {
-				return fmt.Errorf("%s overlaps portal %q; mobs keep off portals", what, p.Name)
+		for _, g := range p.Gates {
+			if nav.Distance(mapfile.Point(at), mapfile.Point(g.At)) < radius+g.Radius {
+				return fmt.Errorf("%s overlaps portal %q; mobs keep off portals", what, g.Name)
 			}
 		}
 		return nil
 	}
-	for _, p := range m.Portals {
-		if err := circle(fmt.Sprintf("portal %q", p.Name), p.At, p.Radius, player); err != nil {
+	for _, g := range p.Gates {
+		if err := c.circle(fmt.Sprintf("portal %q", g.Name), g.At, g.Radius, player); err != nil {
 			return err
 		}
 	}
-	for _, s := range m.Spawns {
+	for _, s := range p.Camps {
 		mob, _ := l.mobs.get(s.Mob)
 		what := fmt.Sprintf("spawn %q", s.Name)
-		if err := circle(what, s.At, s.Radius, mob.Radius); err != nil {
+		if err := c.circle(what, s.At, s.Radius, mob.Radius); err != nil {
 			return err
 		}
 		if err := offPortals(what, s.At, s.Radius); err != nil {
@@ -197,25 +212,17 @@ func (l *loader) spots(m *mapfile.Map, bosses []regiongen.Boss) error {
 	for _, b := range bosses {
 		boss, _ := l.mobs.get(b.Mob)
 		what := "boss " + b.Mob
-		if err := circle(what, b.At, b.Radius, boss.Radius); err != nil {
+		if err := c.circle(what, b.At, b.Radius, boss.Radius); err != nil {
 			return err
 		}
 		if err := offPortals(what, b.At, b.Radius); err != nil {
 			return err
 		}
 	}
-	if gamedata.MapKind(m.Kind) != gamedata.Pvp &&
-		!nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(m.PlayerSpawn.At), player) {
-		return fmt.Errorf("player_spawn %v isn't ground a player fits on", m.PlayerSpawn.At)
+	if !nav.FitsAt(m.Geometry, l.movement.Step, mapfile.Point(p.Start.At), player) {
+		return fmt.Errorf("player_spawn %v isn't ground a player fits on", p.Start.At)
 	}
-	for s, side := range m.Sides {
-		for _, at := range side {
-			if !nav.FitsAt(m.Walled, l.movement.Step, mapfile.Point(at.At), player) {
-				return fmt.Errorf("side %d's spot %v isn't ground a player fits on, the prep wall standing", s+1, at.At)
-			}
-		}
-	}
-	for _, n := range m.NPCs {
+	for _, n := range p.NPCs {
 		if !l.npcs.has(n.ID) {
 			return fmt.Errorf("npc %q is not in %s", n.ID, npcsFile)
 		}
@@ -231,57 +238,66 @@ func (l *loader) linkMaps() error {
 	npcOn := map[string]string{}
 	start := ""
 	for _, m := range l.maps.list {
-		for _, p := range m.Portals {
-			target, ok := l.maps.get(p.To.Map)
+		for _, p := range l.regions[m.ID].portals {
+			target, ok := l.maps.get(p.TargetMap)
 			if !ok {
-				return fmt.Errorf("%s: gate %q: target map %q does not exist", fileOf(m), p.Name, p.To.Map)
+				return fmt.Errorf("%s: gate %q: target map %q does not exist", fileOf(m), p.Name, p.TargetMap)
 			}
-			if !slices.ContainsFunc(target.Portals, func(q mapfile.Portal) bool { return q.Name == p.To.Portal }) {
-				return fmt.Errorf("%s: gate %q: target gate %q not in map %q", fileOf(m), p.Name, p.To.Portal, p.To.Map)
+			if !slices.ContainsFunc(
+				l.regions[target.ID].portals,
+				func(q gamedata.Portal) bool { return q.Name == p.TargetPortal },
+			) {
+				return fmt.Errorf(
+					"%s: gate %q: target gate %q not in map %q",
+					fileOf(m),
+					p.Name,
+					p.TargetPortal,
+					p.TargetMap,
+				)
 			}
-			if p.To == (mapfile.Target{Map: m.ID, Portal: p.Name}) {
+			if p.TargetMap == m.ID && p.TargetPortal == p.Name {
 				return fmt.Errorf("%s: gate %q leads to itself", fileOf(m), p.Name)
 			}
 		}
 	}
 	for _, m := range l.maps.list {
 		file := fileOf(m)
-		for _, p := range m.Portals {
-			target, _ := l.maps.get(p.To.Map)
-			k := slices.IndexFunc(target.Portals, func(q mapfile.Portal) bool { return q.Name == p.To.Portal })
-			here := mapfile.Target{Map: m.ID, Portal: p.Name}
-			if back := target.Portals[k].To; back != here { // a gate and the gate it leads to lead to each other
+		r := l.regions[m.ID]
+		for _, p := range r.portals {
+			targets := l.regions[p.TargetMap].portals
+			back := targets[slices.IndexFunc(targets, func(q gamedata.Portal) bool { return q.Name == p.TargetPortal })]
+			if back.TargetMap != m.ID ||
+				back.TargetPortal != p.Name { // a gate and the gate it leads to lead to each other
 				return fmt.Errorf(
 					"%s: gate %q leads to %s's %q, which leads to %s's %q, not back",
 					file,
 					p.Name,
-					p.To.Map,
-					p.To.Portal,
-					back.Map,
-					back.Portal,
+					p.TargetMap,
+					p.TargetPortal,
+					back.TargetMap,
+					back.TargetPortal,
 				)
 			}
 		}
-		for _, n := range m.NPCs {
-			if other, ok := npcOn[n.ID]; ok {
-				return fmt.Errorf("%s: npc %s already stands on %s", file, n.ID, other)
+		for _, n := range r.npcs {
+			if other, ok := npcOn[n.NPC]; ok {
+				return fmt.Errorf("%s: npc %s already stands on %s", file, n.NPC, other)
 			}
-			npcOn[n.ID] = m.ID
-			placed := &l.npcs.list[l.npcs.idx[n.ID]]
-			placed.MapID, placed.At, placed.Yaw = m.ID, gamedata.Point{X: n.At[0], Z: n.At[1]}, radians(n.Yaw)
-			if err := l.shopLevels(placed, l.regions[m.ID]); err != nil {
+			npcOn[n.NPC] = m.ID
+			placed := &l.npcs.list[l.npcs.idx[n.NPC]]
+			placed.MapID, placed.At, placed.Yaw = m.ID, n.At, n.Yaw
+			if err := l.shopLevels(placed, r); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
-			if err := serviceInTown(placed, l.regions[m.ID]); err != nil {
+			if err := serviceInTown(placed, r); err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
 		}
-		if m.Start {
-			if m.Kind != string(gamedata.Region) || start != "" {
+		if r.start {
+			if start != "" {
 				return fmt.Errorf("%s: start is for the one region new characters start in", file)
 			}
-			if r, ok := l.regions[m.ID]; ok &&
-				!slices.ContainsFunc(r.areas, func(a gamedata.Area) bool { return a.Kind == gamedata.Town }) {
+			if !slices.ContainsFunc(r.areas, func(a gamedata.Area) bool { return a.Kind == gamedata.Town }) {
 				return fmt.Errorf(
 					"%s: beginning is for a region with a town, which a place below has none of, where new characters start",
 					file,
@@ -323,43 +339,23 @@ func fileOf(m *mapfile.Map) string {
 	return mapsDir + "/" + m.ID + mapExt
 }
 
-// mapOf is a built and checked map as the world reads it, with a region's bake: yaws in radians.
+// mapOf is a built and checked map as the world reads it, with a region's bake and what its plan places: yaws in radians.
 func mapOf(m *mapfile.Map, r regionParts) *gamedata.Map {
 	point := func(at [2]float64) gamedata.Point { return gamedata.Point{X: at[0], Z: at[1]} }
 	out := &gamedata.Map{
-		ID: m.ID, Name: m.Name, Kind: gamedata.MapKind(m.Kind), Start: m.Start,
+		ID: m.ID, Name: m.Name, Kind: gamedata.MapKind(m.Kind), Start: r.start,
 		Look:     gamedata.Look{Ground: m.Look.Ground, Sky: m.Look.Sky},
-		Geometry: m.Geometry, PlayerSpawn: point(m.PlayerSpawn.At), SpawnYaw: radians(m.PlayerSpawn.Yaw), Grid: m.Grid,
+		Geometry: m.Geometry, PlayerSpawn: r.spawn, SpawnYaw: r.spawnYaw, Grid: m.Grid,
 		Bake: r.bake, Areas: r.areas, AreaGrid: r.grid, Waypoints: r.waypoints, Under: r.under,
+		Portals: r.portals, Spawns: r.camps, NPCs: r.npcs,
 	}
 	if r.under != "" {
-		starts := make([][2]float64, len(m.Portals))
-		for i, p := range m.Portals {
-			starts[i] = p.At
+		starts := make([][2]float64, len(r.portals))
+		for i, p := range r.portals {
+			starts[i] = [2]float64{p.At.X, p.At.Z}
 		}
 		place := explore.PlaceOf(m.Geometry, starts)
 		out.Explore = &place
-	}
-	for _, p := range m.Portals {
-		out.Portals = append(
-			out.Portals,
-			gamedata.Portal{
-				Name:         p.Name,
-				At:           point(p.At),
-				Radius:       p.Radius,
-				TargetMap:    p.To.Map,
-				TargetPortal: p.To.Portal,
-			},
-		)
-	}
-	for _, s := range m.Spawns {
-		out.Spawns = append(
-			out.Spawns,
-			gamedata.Spawn{Mob: s.Mob, Max: s.Max, Respawn: s.Respawn, At: point(s.At), Radius: s.Radius},
-		)
-	}
-	for _, n := range m.NPCs {
-		out.NPCs = append(out.NPCs, gamedata.Placement{NPC: n.ID, At: point(n.At), Yaw: radians(n.Yaw)})
 	}
 	for s, side := range m.Sides {
 		for _, at := range side {
