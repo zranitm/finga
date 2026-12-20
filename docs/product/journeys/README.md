@@ -66,16 +66,16 @@ The game as built: one flow diagram per built feature, at the same path and ID a
 
 | Feature | Journey |
 | --- | --- |
-| [D1. Drops and loot](../prd/items-and-inventory/d1-drops-and-loot.md) | to come |
-| [D2. Inventory](../prd/items-and-inventory/d2-inventory.md) | to come |
-| [D3. Equipment](../prd/items-and-inventory/d3-equipment.md) | to come |
-| [D4. Consumables](../prd/items-and-inventory/d4-consumables.md) | to come |
-| [D5. Item integrity](../prd/items-and-inventory/d5-item-integrity.md) | to come |
-| [D6. Character window](../prd/items-and-inventory/d6-character-window.md) | to come |
-| [D7. Item details and comparison](../prd/items-and-inventory/d7-item-details-and-comparison.md) | to come |
-| [D8. Outfits and wardrobe](../prd/items-and-inventory/d8-outfits.md) | to come |
-| [D9. Getting outfits](../prd/items-and-inventory/d9-getting-outfits.md) | to come |
-| [D10. Weapon enhancement](../prd/items-and-inventory/d10-weapon-enhancement.md) | to come |
+| D1. Drops and loot | [Journey](./items-and-inventory/d1-drops-and-loot.md) · [PRD](../prd/items-and-inventory/d1-drops-and-loot.md) |
+| D2. Inventory | [Journey](./items-and-inventory/d2-inventory.md) · [PRD](../prd/items-and-inventory/d2-inventory.md) |
+| D3. Equipment | [Journey](./items-and-inventory/d3-equipment.md) · [PRD](../prd/items-and-inventory/d3-equipment.md) |
+| D4. Consumables | [Journey](./items-and-inventory/d4-consumables.md) · [PRD](../prd/items-and-inventory/d4-consumables.md) |
+| D5. Item integrity | [Journey](./items-and-inventory/d5-item-integrity.md) · [PRD](../prd/items-and-inventory/d5-item-integrity.md) |
+| D6. Character window | [Journey](./items-and-inventory/d6-character-window.md) · [PRD](../prd/items-and-inventory/d6-character-window.md) |
+| D7. Item details and comparison | [Journey](./items-and-inventory/d7-item-details-and-comparison.md) · [PRD](../prd/items-and-inventory/d7-item-details-and-comparison.md) |
+| D8. Outfits and wardrobe | [Journey](./items-and-inventory/d8-outfits.md) · [PRD](../prd/items-and-inventory/d8-outfits.md) |
+| D9. Getting outfits | [Journey](./items-and-inventory/d9-getting-outfits.md) · [PRD](../prd/items-and-inventory/d9-getting-outfits.md) |
+| D10. Weapon enhancement | [Journey](./items-and-inventory/d10-weapon-enhancement.md) · [PRD](../prd/items-and-inventory/d10-weapon-enhancement.md) |
 
 ## E. Social
 

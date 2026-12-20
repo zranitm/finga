@@ -7,12 +7,15 @@
 
 **Story:** As a player, I trust that items can't be duplicated or lost, so the economy stays fair.
 
-## Acceptance
+## Use cases
 
-- Every piece of equipment can be told apart from an identical-looking one.
-- Items are never duplicated or lost by mistake, even if the game disconnects mid-action.
-- Every item's history can be traced: where it came from and who has held it.
+- **Tell copies apart.** Every piece of equipment can be told apart from an identical-looking one.
+- **Trace an item.** Every item's history can be traced: where it came from and who has held it.
+
+## Edge cases
+
+- **Items are never duplicated or lost by mistake,** even if the game disconnects mid-action.
 
 ## Rules
 
-Systems → Items
+[Systems → Items](../systems/items.md)

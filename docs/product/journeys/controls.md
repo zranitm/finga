@@ -1,23 +1,6 @@
-# Screens and controls
+# Controls
 
 The keys players use, and the behaviours that belong to no one feature. The flow of each built feature is in [Journeys](./README.md).
-
-## Screens
-
-| Screen | What the player does there | Priority |
-| --- | --- | --- |
-| **Game view and HUD** | Play: the map, seen from above, looking north at a fixed angle, the camera easing after the player; HP and EXP bars, the energy pips, and level at the top left; the locked mob's target window with its stats, at the top centre, under the match bar in a match (C15), and the field boss's bar at the top right under the buttons, with the enemies' frames in a match. The player's frame, the party's, and the target window share one look: a green edge and dot for the player and allies, a red edge and ✕ for enemies, and the unit's statuses as icons under its HP bar (C19), with, on the player's own frame, their buffs before them and the cooldowns of the follow-ups no key shows after (C22), and a walk icon first while walk mode is on (B11); Back to characters at the top right, and the party panel under the HUD at the left; the chat at the bottom left (see [Chat](#chat)); the minimap at the bottom right (B8) | P0 |
-| **Inventory** | See items by tab; drink potions; discard them, one at a time or several at once; preview an outfit item or add it to the wardrobe (D8) | P0 |
-| **Party window** | Invite, accept, leave, kick, hand over leadership | P0 |
-| **Settings** | Rebind keys in the Key bindings window (B6); turn on spending stat points automatically at level-up (off by default); show the minimap (on by default); Credits, naming the icons' and art's authors (C16) | P0 |
-| **Character window** | See level, EXP, HP, every stat, and the ten equipment slots around the character as it looks, in 3D (D8); equip and unequip; spend, auto-assign, and reset stat points | P1 |
-| **Loot window** | T near the player's pouches or boxes: one list of everything in reach, each item's card on hover; click to take, Take all or T again for everything (D1) | P0 |
-| **Wardrobe** | O: the account's outfit pieces by slot (outfit, headwear, face, weapon look, wings), collected ones lit and the rest greyed with how to get them; try any on the character shown, wear collected ones, hide headwear (D8, D9) | P1 |
-| **Item details** | Hover an item to see its stars, stats, and requirements, compared with what's worn | P1 |
-| **Forge** | From a main town's blacksmith: a weapon's next level, its chances and cost, the attack before and after, Enhance, and a warning before a try that can break (D10) | P1 |
-| **NPC dialog** | Talk to an NPC: promotions, quests to take and hand in, a shopkeeper's Shop, a broker's Marketplace and a blacksmith's Forge | P1 |
-| **Quest log** | See active quests and their progress; abandon one | P1 |
-| **Arena window** | V: queue for 1v1, 3v3 or 15v15 and see each mode's rating, rank and record; the 1v1 and 3v3 leaderboards (I1, I4). In a match, the match bar at the top centre shows rounds or scores and the time, and each enemy has a frame at the right | P1 |
 
 ## Chat
 
