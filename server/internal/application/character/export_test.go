@@ -1,9 +1,8 @@
 package character
 
-// Cases, CasesDeps and NewCases give the external tests the use cases, which the module does not export.
-type (
-	Cases     = cases
-	CasesDeps = casesDeps
-)
+import "log/slog"
 
-var NewCases = newCases
+// NewModuleOver is a module over store and content, granting starter items through starter.
+func NewModuleOver(store Store, content Content, starter StarterItems, log *slog.Logger) *Module {
+	return &Module{store: store, content: content, starter: starter, log: log}
+}
