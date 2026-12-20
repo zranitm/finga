@@ -141,7 +141,7 @@ func (i *Instance) onTime() int {
 	return 0
 }
 
-// endRound gives the round to winner (0 for none), then ends the match when a side has won enough rounds or the most are played, else waits between rounds.
+// endRound gives the round to winner (0 for none), then ends the match when a side has won enough rounds, or the most are played and the side with more wins takes it (a draw only when they are level), else waits between rounds.
 func (i *Instance) endRound(winner int) {
 	mt := i.match
 	if winner > 0 {
@@ -154,10 +154,21 @@ func (i *Instance) endRound(winner int) {
 	case mt.wins[1] >= need:
 		i.endMatch(2)
 	case mt.round >= mt.Mode.Rounds.Most:
-		i.endMatch(0)
+		i.endMatch(moreWins(mt.wins))
 	default:
 		i.enterPhase(model.PhaseBetween, mt.rules.Rounds.Between)
 	}
+}
+
+// moreWins is the side with more round wins, 0 when they are level.
+func moreWins(wins [2]int) int {
+	switch {
+	case wins[0] > wins[1]:
+		return 1
+	case wins[1] > wins[0]:
+		return 2
+	}
+	return 0
 }
 
 // endMatch decides the match for winner, 0 a draw, reports it, and shows the outcome.
