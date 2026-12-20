@@ -170,6 +170,6 @@ func (conn *Connection) OnClose(err error) {
 	if ce, ok := errors.AsType[*wsconn.CloseError](err); ok && ce.Code == wsconn.CloseSlowConsumer {
 		h.opts.Observer.SlowConsumer()
 	}
-	h.commands.Closed(conn.session)
+	h.sessions.Close(conn.session)
 	h.opts.Logger.Info("ws closed", append([]any{"conn", conn.out.ID()}, closeAttrs(err)...)...)
 }

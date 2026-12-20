@@ -38,7 +38,7 @@ const token = "tok"
 
 // node is both flows over one registry, as the composition root builds them.
 type node struct {
-	*online.Commands
+	*online.Logins
 	pushes   *online.Keeper
 	router   *push.Router // where pushes find the connections: the registry is its only writer
 	registry *online.Connections
@@ -55,8 +55,8 @@ func newServerWith(w *flowWorld, g *guard) node {
 // newServerOver is newServerWith over items, which every Welcome reads the inventory from.
 func newServerOver(w *flowWorld, g *guard, items online.ConnectionsItems) node {
 	log := slog.New(slog.DiscardHandler)
-	logins := online.CommandsItems(idle{})
-	if c, ok := items.(online.CommandsItems); ok {
+	logins := online.LoginsItems(idle{})
+	if c, ok := items.(online.LoginsItems); ok {
 		logins = c
 	}
 	router := push.NewRouter(log, panics.NewRecorder(log, nil))
@@ -80,15 +80,14 @@ func newServerOver(w *flowWorld, g *guard, items online.ConnectionsItems) node {
 	return node{
 		router:   router,
 		registry: sessions,
-		Commands: online.NewCommands(
-			online.CommandsDeps{
+		Logins: online.NewLogins(
+			online.LoginsDeps{
 				Sessions: g,
 				Registry: sessions,
 				Items:    logins,
 				Logger:   log,
-				Observer: idle{},
 			},
-			online.CommandsOptions{JoinTimeout: joinTimeout},
+			online.LoginsOptions{JoinTimeout: joinTimeout},
 		),
 		pushes: online.NewKeeper(
 			online.KeeperDeps{
@@ -151,7 +150,7 @@ func TestHello(t *testing.T) {
 	t.Run("a Hello that joins welcomes the player through the Outbox with the rotated token", func(t *testing.T) {
 		g := newServer(&flowWorld{})
 		c := pushtest.New(false)
-		s := g.Open("c-1", c.Out)
+		s := g.registry.Open("c-1", c.Out)
 		before := time.Now()
 		if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 			t.Fatal(err)
@@ -178,7 +177,7 @@ func TestHello(t *testing.T) {
 			c := pushtest.New(false)
 			if err := g.Hello(
 				t.Context(),
-				g.Open("c-1", c.Out),
+				g.registry.Open("c-1", c.Out),
 				tt.token,
 				ayla,
 			); !errors.Is(
@@ -194,7 +193,7 @@ func TestHello(t *testing.T) {
 	}
 	t.Run("a flowWorld that cannot join is a failure the client retries, not a rejection", func(t *testing.T) {
 		g := newServer(&flowWorld{joinErr: errors.New("boom")})
-		err := g.Hello(t.Context(), g.Open("c-1", pushtest.Quiet()), token, ayla)
+		err := g.Hello(t.Context(), g.registry.Open("c-1", pushtest.Quiet()), token, ayla)
 		if err == nil || errors.Is(err, kernel.ErrHelloRejected) {
 			t.Fatalf("err = %v", err)
 		}
@@ -212,7 +211,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 	t.Run("an account module that is down fails the Hello without rejecting it", func(t *testing.T) {
 		g := newServerWith(&flowWorld{}, &guard{validate: errUnavailable})
 		c := pushtest.New(false)
-		err := g.Hello(t.Context(), g.Open("c-1", c.Out), token, ayla)
+		err := g.Hello(t.Context(), g.registry.Open("c-1", c.Out), token, ayla)
 		if err == nil || errors.Is(err, kernel.ErrHelloRejected) || c.Welcomed() != nil {
 			t.Fatalf("err = %v, welcomed %v", err, c.Welcomed() != nil)
 		}
@@ -220,7 +219,7 @@ func TestHelloAndTheAccountService(t *testing.T) {
 	t.Run("a join that fails rotates no token, so the client's still works", func(t *testing.T) {
 		auth := &guard{}
 		g := newServerWith(&flowWorld{joinErr: errors.New("boom")}, auth)
-		if err := g.Hello(t.Context(), g.Open("c-1", pushtest.Quiet()), token, ayla); err == nil {
+		if err := g.Hello(t.Context(), g.registry.Open("c-1", pushtest.Quiet()), token, ayla); err == nil {
 			t.Fatal("the Hello joined")
 		}
 		if auth.rotated() != 0 {
@@ -239,12 +238,12 @@ func TestHelloAndTheAccountService(t *testing.T) {
 			w := &flowWorld{}
 			g := newServerWith(w, &guard{rotate: tt.err})
 			c := pushtest.New(false)
-			s := g.Open("c-1", c.Out)
+			s := g.registry.Open("c-1", c.Out)
 			err := g.Hello(t.Context(), s, token, ayla)
 			if err == nil || errors.Is(err, kernel.ErrHelloRejected) != tt.rejected || c.Welcomed() != nil {
 				t.Fatalf("err = %v, welcomed %v", err, c.Welcomed() != nil)
 			}
-			g.Closed(s)
+			g.registry.Close(s)
 			if w.left() != 1 {
 				t.Fatalf("%d leaves after the Hello failed past its join", w.left())
 			}
@@ -267,14 +266,14 @@ func TestAClosedConnectionDropsAndALogoutLeaves(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := &flowWorld{}
 			g := newServerWith(w, &guard{})
-			s := g.Open("c-1", pushtest.Quiet())
+			s := g.registry.Open("c-1", pushtest.Quiet())
 			if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			for _, r := range tc.ends {
 				s.End(r)
 			}
-			g.Closed(s)
+			g.registry.Close(s)
 			if w.left() != 1 || w.dropped() != tc.drops {
 				t.Fatalf("%d leaves, %d of them drops; want 1, %d", w.left(), w.dropped(), tc.drops)
 			}
@@ -289,7 +288,7 @@ func TestTheSessionCheckKicksOnlyEndedSessions(t *testing.T) {
 		w := &flowWorld{}
 		g := newServerWith(w, auth)
 		o := pushtest.New(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+		if err := g.Hello(t.Context(), g.registry.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		still := func(when string) {
@@ -468,7 +467,7 @@ func TestSessionsTheServerEnds(t *testing.T) {
 	t.Run("a join holding more deliveries than it may ends as delivery_backlog", func(t *testing.T) {
 		g := running(t, &flowWorld{flood: 200})
 		o := pushtest.New(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+		if err := g.Hello(t.Context(), g.registry.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		if got := o.Ended(t); got != model.EndDeliveryBacklog {
@@ -479,7 +478,7 @@ func TestSessionsTheServerEnds(t *testing.T) {
 		w := &flowWorld{}
 		g := running(t, w)
 		o := pushtest.New(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+		if err := g.Hello(t.Context(), g.registry.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatal(err)
 		}
 		w.failJoins(errors.New("boom"))
@@ -494,7 +493,7 @@ func TestSessionsTheServerEnds(t *testing.T) {
 			w, items := &flowWorld{}, &inventories{}
 			g := runningOver(t, w, items)
 			o := pushtest.New(true)
-			if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+			if err := g.Hello(t.Context(), g.registry.Open("c-1", o.Out), token, ayla); err != nil {
 				t.Fatal(err)
 			}
 			items.fail(errors.New("item module down"))
@@ -511,7 +510,7 @@ func TestARejoinWelcomesThePlayerAgainWithNoToken(t *testing.T) {
 	w, items := &flowWorld{}, &inventories{}
 	g := runningOver(t, w, items)
 	o := pushtest.New(false)
-	s := g.Open("c-1", o.Out)
+	s := g.registry.Open("c-1", o.Out)
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
@@ -578,7 +577,7 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	w, items := &flowWorld{}, &inventories{}
 	g := runningOver(t, w, items)
 	o := pushtest.New(false)
-	s := g.Open("c-1", o.Out)
+	s := g.registry.Open("c-1", o.Out)
 	if err := g.Hello(t.Context(), s, token, ayla); err != nil {
 		t.Fatal(err)
 	}
@@ -600,7 +599,7 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	}
 	items.clearErr = errors.New("the item module is down")
 	g2 := runningOver(t, &flowWorld{}, items)
-	if err := g2.Hello(t.Context(), g2.Open("c-2", pushtest.Quiet()), token, ayla); err != nil {
+	if err := g2.Hello(t.Context(), g2.registry.Open("c-2", pushtest.Quiet()), token, ayla); err != nil {
 		t.Fatalf("a login whose clear failed: %v", err)
 	}
 }
@@ -617,7 +616,7 @@ func TestTheRegistryAndTheRouterAgree(t *testing.T) {
 	}
 
 	first := pushtest.New(true)
-	one := g.Open("c-1", first.Out)
+	one := g.registry.Open("c-1", first.Out)
 	if err := g.Hello(ctx, one, token, ayla); err != nil {
 		t.Fatal(err)
 	}
@@ -632,7 +631,7 @@ func TestTheRegistryAndTheRouterAgree(t *testing.T) {
 	}
 
 	second := pushtest.New(true)
-	two := g.Open("c-2", second.Out)
+	two := g.registry.Open("c-2", second.Out)
 	if err := g.Hello(ctx, two, token, ayla); err != nil {
 		t.Fatal(err)
 	}
@@ -646,11 +645,11 @@ func TestTheRegistryAndTheRouterAgree(t *testing.T) {
 		t.Fatalf("the account's end after a replacement ended the newer connection as %s", got)
 	}
 
-	g.Closed(one) // the replaced connection's late close takes nothing from the newer one
+	g.registry.Close(one) // the replaced connection's late close takes nothing from the newer one
 	if !reached() || g.registry.ByCharacter(ayla) != two {
 		t.Fatal("the older connection's close took the character from the newer one")
 	}
-	g.Closed(two)
+	g.registry.Close(two)
 	if g.registry.ByCharacter(ayla) != nil || g.registry.ByAccount(acct) != nil || reached() || endAccount() {
 		t.Fatal("after the leave, the registry or the router still holds the connection")
 	}
@@ -662,12 +661,12 @@ func TestADropIsNeverBeatenByARefusedPush(t *testing.T) {
 	w := &flowWorld{dropGate: gate}
 	g := newServer(w)
 	o := pushtest.New(true)
-	one := g.Open("c-1", o.Out)
+	one := g.registry.Open("c-1", o.Out)
 	if err := g.Hello(t.Context(), one, token, ayla); err != nil {
 		t.Fatal(err)
 	}
 	closed := make(chan struct{})
-	go func() { defer close(closed); g.Closed(one) }()
+	go func() { defer close(closed); g.registry.Close(one) }()
 	deadline := time.Now().Add(5 * time.Second)
 	for w.dropped() == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
@@ -690,14 +689,20 @@ func TestAJoinTheWorldIsTooBusyForIsTriedAgain(t *testing.T) {
 		w := &flowWorld{busyJoins: 3}
 		g := newServer(w)
 		o := pushtest.New(true)
-		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+		if err := g.Hello(t.Context(), g.registry.Open("c-1", o.Out), token, ayla); err != nil {
 			t.Fatalf("a login the world could take after three busy tries: %v", err)
 		}
 		if w.tried != 3 {
 			t.Fatalf("%d busy tries, want 3", w.tried)
 		}
 		w.failJoins(errors.New("boom"))
-		if err := g.Hello(t.Context(), g.Open("c-2", pushtest.Quiet()), token, ayla); err == nil || w.tried != 3 {
+		if err := g.Hello(
+			t.Context(),
+			g.registry.Open("c-2", pushtest.Quiet()),
+			token,
+			ayla,
+		); err == nil ||
+			w.tried != 3 {
 			t.Fatalf(
 				"a refusal that is not busy: %v after %d busy tries; want it the login's, not tried again",
 				err,

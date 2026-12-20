@@ -14,12 +14,12 @@ import (
 
 // ws is the module's client messages: client to server.
 type ws struct {
-	commands *online.Commands
+	logins *online.Logins
 }
 
 // WSRoutes adds the module's client messages to a Server.
-func WSRoutes(commands *online.Commands) transport.WSRoutes {
-	h := &ws{commands: commands}
+func WSRoutes(logins *online.Logins) transport.WSRoutes {
+	h := &ws{logins: logins}
 	return func(r *transport.Server) {
 		r.Handle("Hello", h.hello, transport.Route{Queue: transport.Commands})
 	}
@@ -39,7 +39,7 @@ func (h *ws) hello(c *transport.Context, in *clientv1.Hello) (*clientv1.Response
 		inbox.Out().Finish(message.Kick(clientv1.KickReason_KICK_REASON_UNAUTHENTICATED))
 		return nil, nil
 	}
-	switch err := h.commands.Hello(c.Ctx, inbox.Session(), in.GetToken(), id); {
+	switch err := h.logins.Hello(c.Ctx, inbox.Session(), in.GetToken(), id); {
 	case err == nil:
 		joined = true
 	case errors.Is(err, kernel.ErrHelloRejected):

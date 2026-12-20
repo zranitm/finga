@@ -104,6 +104,7 @@ func (j *Join) Finish(player model.Player, welcome WelcomeParts) (replaced []*Co
 	s.joinSeq.Store(j.Joined.JoinSeq)
 	s.setActive()
 	r.mu.Unlock()
+	r.deps.Observer.OnlineChanged(1)
 	r.release(s, j.Joined.MapID, welcome)
 	for _, prev := range []*Connection{old, sameSession, j.previous} {
 		if prev != nil && prev != s {

@@ -9,13 +9,8 @@ import (
 	model "finga/internal/model/players"
 )
 
-// Open starts the session of the connection named connID, which the handler passes to every use case.
-func (g *Commands) Open(connID string, o Queue) *Connection {
-	return g.sessions.Open(connID, o)
-}
-
 // Hello joins the connection's character and sends Welcome; kernel.ErrHelloRejected means a bad token or character.
-func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
+func (g *Logins) Hello(ctx context.Context, s *Connection, token string, charID kernel.CharacterID) error {
 	ctx, cancel := context.WithTimeout(ctx, g.opts.JoinTimeout)
 	defer cancel()
 	p, err := g.deps.Sessions.Validate(ctx, token)
@@ -69,21 +64,13 @@ func (g *Commands) Hello(ctx context.Context, s *Connection, token string, charI
 		older.End(model.EndLoggedInElsewhere)
 	}
 	g.sessions.Register(s)
-	g.deps.Observer.OnlineChanged(1)
 	g.deps.Logger.InfoContext(ctx, "ws joined", "conn", s.ConnID(), "character_id", charID, "map_id", join.Joined.MapID)
 	return nil
 }
 
 // rotate has its own budget: a join that retried may have spent the Hello's.
-func (g *Commands) rotate(ctx context.Context, sessionID kernel.SessionID) (string, error) {
+func (g *Logins) rotate(ctx context.Context, sessionID kernel.SessionID) (string, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), rotateTimeout)
 	defer cancel()
 	return g.deps.Sessions.Rotate(ctx, sessionID)
-}
-
-// Closed ends a session once its connection closed and none of its commands still runs.
-func (g *Commands) Closed(s *Connection) {
-	if g.sessions.Close(s) {
-		g.deps.Observer.OnlineChanged(-1)
-	}
 }

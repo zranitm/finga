@@ -71,6 +71,7 @@ func (items) Inventory(context.Context, kernel.CharacterID) (item.Inventory, err
 type observer struct{}
 
 func (observer) RegistrationsWaiting(int) {}
+func (observer) OnlineChanged(int)        {}
 
 // Pushes and logs read who a session plays while its join sets it, so the identity is replaced whole, never in place.
 func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {

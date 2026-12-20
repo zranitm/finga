@@ -70,7 +70,6 @@ var (
 )
 
 type observer interface {
-	online.CommandsObserver
 	transport.WSObserver
 	online.ConnectionsObserver
 }
@@ -95,7 +94,7 @@ type (
 	}
 	itemModule interface {
 		online.ConnectionsItems
-		online.CommandsItems
+		online.LoginsItems
 		hitem.Items
 	}
 	socialModule interface {
@@ -111,7 +110,7 @@ type (
 
 // ownModule is the account module as the connections call it.
 type ownModule interface {
-	online.CommandsSessions
+	online.LoginsSessions
 	online.KeeperSessions
 }
 
@@ -155,12 +154,11 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 		},
 		online.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)
-	sends := online.CommandsDeps{
+	loginDeps := online.LoginsDeps{
 		Sessions: d.Account,
 		Registry: sessions,
 		Items:    d.Items,
 		Logger:   d.Logger,
-		Observer: d.Observer,
 	}
 	pushes := online.KeeperDeps{
 		Sessions: d.Account,
@@ -168,11 +166,12 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 		Logger:   d.Logger,
 		Panics:   recorder,
 	}
-	sendServer := online.NewCommands(sends, online.CommandsOptions{JoinTimeout: d.JoinTimeout})
+	logins := online.NewLogins(loginDeps, online.LoginsOptions{JoinTimeout: d.JoinTimeout})
 	return online.NewKeeper(
 			pushes,
 		), newServer(
-			sendServer,
+			logins,
+			sessions,
 			d,
 			transport.ServerOptions{
 				HelloTimeout: d.HelloTimeout,
