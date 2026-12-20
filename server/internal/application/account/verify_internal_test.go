@@ -21,12 +21,8 @@ func (noAccounts) Settings(context.Context, kernel.AccountID) (model.Settings, e
 	return model.Settings{}, kernel.ErrAccountNotFound
 }
 
-func (noAccounts) SessionRevoked(context.Context, kernel.SessionID, string) {}
-func (noAccounts) AccountRevoked(context.Context, kernel.AccountID, string) {}
-
 func TestUnknownUsernameVerifiesADummyHash(t *testing.T) {
 	svc, err := NewModuleOver(
-		noAccounts{},
 		noAccounts{},
 		password.NewHasher(
 			password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 16, KeyLen: 32},
@@ -51,7 +47,7 @@ func TestAHasherThatCannotHashFailsTheBuild(t *testing.T) {
 		0,
 		time.Millisecond,
 	) // no slot ever frees
-	if _, err := NewModuleOver(noAccounts{}, noAccounts{}, stuck); !errors.Is(err, password.ErrBusy) {
+	if _, err := NewModuleOver(noAccounts{}, stuck); !errors.Is(err, password.ErrBusy) {
 		t.Fatalf("a module with a hasher that cannot hash: %v", err)
 	}
 }

@@ -14,7 +14,6 @@ import (
 // Module is the account module; every call to it goes through these methods.
 type Module struct {
 	store    Store
-	notifier Notifier          // hears of every ended session
 	hasher   *password.Hasher  // the Argon2id cost and how many hashes run at once, from the config
 	dummy    string            // verified for unknown usernames, so they take as long
 	byUser   ratelimit.Limiter // per-IP limits belong to the edge (nginx)
@@ -26,8 +25,7 @@ func New(cfg config.Account, store Store) (*Module, error) {
 	pw := cfg.Password
 	sessions := hub.New[Event](sessionsQueue)
 	m := &Module{
-		store:    store,
-		notifier: notifier{sessions: sessions},
+		store: store,
 		hasher: password.NewHasher(
 			password.Params{
 				Time:    pw.Time,

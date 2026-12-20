@@ -1,16 +1,14 @@
 package account
 
 import (
-	"context"
-
 	"finga/internal/model/kernel"
 	"finga/pkg/hub"
 )
 
-// sessionsQueue bounds the session ends queued for a slow node before its subscription is closed.
+// sessionsQueue bounds the session ends queued for a slow subscriber before its subscription is closed.
 const sessionsQueue = 1024
 
-// Event is what a node hears on its sessions stream: a SessionRevoked or a Revoked, each after it commits.
+// Event is what the server hears on its sessions stream: a SessionRevoked or a Revoked, each after it commits.
 //
 //sumtype:decl
 type Event interface{ sessionEvent() }
@@ -41,26 +39,5 @@ const (
 	RevokeNewLogin // the account logged in elsewhere
 )
 
-var revokeReasons = map[string]RevokeReason{
-	ReasonTokenReuse: RevokeTokenReuse,
-	ReasonLogout:     RevokeLogout,
-	ReasonNewLogin:   RevokeNewLogin,
-}
-
 // Subscribe opens the sessions stream from now on; a newer one closes the older, as a full queue does.
 func (m *Module) Subscribe() *hub.Sub[Event] { return m.sessions.Subscribe(hub.Sole) }
-
-// notifier tells every node of ended sessions; it never blocks.
-type notifier struct{ sessions *hub.Hub[Event] }
-
-var _ Notifier = notifier{}
-
-// SessionRevoked tells every node one session ended.
-func (n notifier) SessionRevoked(_ context.Context, id kernel.SessionID, reason string) {
-	n.sessions.Broadcast(SessionRevoked{Session: id, Reason: revokeReasons[reason]})
-}
-
-// AccountRevoked tells every node all of an account's sessions ended.
-func (n notifier) AccountRevoked(_ context.Context, id kernel.AccountID, reason string) {
-	n.sessions.Broadcast(Revoked{Account: id, Reason: revokeReasons[reason]})
-}

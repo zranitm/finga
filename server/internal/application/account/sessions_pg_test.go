@@ -23,7 +23,7 @@ func newPGModule(t *testing.T) (*application.Module, *pgxpool.Pool) {
 	t.Helper()
 	pool := dbtest.DB(t)
 	store := repository.New(pool, nil)
-	svc, err := application.NewModuleOver(store, &notices{}, password.NewHasher(cheapHash, 4, time.Second))
+	svc, err := application.NewModuleOver(store, password.NewHasher(cheapHash, 4, time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}

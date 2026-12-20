@@ -38,13 +38,6 @@ const (
 	dummySecret = "finga-dummy-password-for-timing" // hashed once; verified for unknown usernames
 )
 
-// The reasons the Notifier is given.
-const (
-	ReasonTokenReuse = "token reuse"
-	ReasonLogout     = "logged out"
-	ReasonNewLogin   = "logged in elsewhere"
-)
-
 var usernameRe = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 // Register creates an account; the repository only ever sees the password hash.
@@ -163,7 +156,9 @@ func (m *Module) issue(ctx context.Context, accountID kernel.AccountID) (string,
 		if err != nil {
 			return "", err
 		}
-		m.notifier.AccountRevoked(ctx, accountID, ReasonNewLogin) // the older session's connection, if any
+		m.sessions.Broadcast(
+			Revoked{Account: accountID, Reason: RevokeNewLogin},
+		) // the older session's connection, if any
 		return token, nil
 	}
 }
@@ -198,7 +193,7 @@ func (m *Module) previous(ctx context.Context, session model.Session, now time.T
 	if session.RotatedAt != nil && now.Before(session.RotatedAt.Add(rotationGrace)) {
 		return nil
 	}
-	if err := m.revoke(ctx, session.ID, now, ReasonTokenReuse); err != nil {
+	if err := m.revoke(ctx, session.ID, now, RevokeTokenReuse); err != nil {
 		return err
 	}
 	return kernel.ErrUnauthenticated
@@ -237,7 +232,7 @@ func (m *Module) Check(ctx context.Context, sessionID kernel.SessionID) error {
 
 // Revoke logs out of one session.
 func (m *Module) Revoke(ctx context.Context, sessionID kernel.SessionID) error {
-	return m.revoke(ctx, sessionID, time.Now(), ReasonLogout)
+	return m.revoke(ctx, sessionID, time.Now(), RevokeLogout)
 }
 
 // RevokeAll logs out everywhere.
@@ -246,15 +241,15 @@ func (m *Module) RevokeAll(ctx context.Context, accountID kernel.AccountID) erro
 	if err := m.store.Sessions().RevokeAll(ctx, accountID, now); err != nil {
 		return err
 	}
-	m.notifier.AccountRevoked(ctx, accountID, ReasonLogout)
+	m.sessions.Broadcast(Revoked{Account: accountID, Reason: RevokeLogout})
 	return nil
 }
 
-func (m *Module) revoke(ctx context.Context, id kernel.SessionID, now time.Time, reason string) error {
+func (m *Module) revoke(ctx context.Context, id kernel.SessionID, now time.Time, reason RevokeReason) error {
 	if err := m.store.Sessions().Revoke(ctx, id, now); err != nil {
 		return err
 	}
-	m.notifier.SessionRevoked(ctx, id, reason)
+	m.sessions.Broadcast(SessionRevoked{Session: id, Reason: reason})
 	return nil
 }
 

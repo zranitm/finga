@@ -25,20 +25,14 @@ var cheapHash = password.Params{Time: 1, Memory: 8 * 1024, Threads: 1, SaltLen: 
 // idleTTL is the session policy's idle lifetime; the tests that move time run under synctest.
 const idleTTL = 7 * 24 * time.Hour
 
-// unheard is a notifier for the tests that do not look at ended sessions.
-type unheard struct{}
-
-func (unheard) SessionRevoked(context.Context, kernel.SessionID, string) {}
-func (unheard) AccountRevoked(context.Context, kernel.AccountID, string) {}
-
 func newModule(t *testing.T, store application.Store) *application.Module {
 	t.Helper()
-	return build(t, store, unheard{}, password.NewHasher(cheapHash, 4, time.Second))
+	return build(t, store, password.NewHasher(cheapHash, 4, time.Second))
 }
 
-func build(t *testing.T, store application.Store, n application.Notifier, h *password.Hasher) *application.Module {
+func build(t *testing.T, store application.Store, h *password.Hasher) *application.Module {
 	t.Helper()
-	svc, err := application.NewModuleOver(store, n, h)
+	svc, err := application.NewModuleOver(store, h)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +156,7 @@ func TestALoginUpgradesAHashMadeAtAnotherCost(t *testing.T) {
 	old := store.accounts[acc.ID].PasswordHash
 	raised := cheapHash
 	raised.Time = 2
-	svc := build(t, store, unheard{}, password.NewHasher(raised, 4, time.Second))
+	svc := build(t, store, password.NewHasher(raised, 4, time.Second))
 
 	if _, err := svc.Login(
 		ctx,
@@ -469,7 +463,7 @@ func TestUseCasesSurfaceTheirFailures(t *testing.T) {
 
 // A burst of sign-ups past the hash slots answers busy once the wait runs out, instead of taking 64 MiB a hash.
 func TestSignUpsPastTheHashSlotsAreBusy(t *testing.T) {
-	svc := build(t, newFakeStore(), unheard{}, password.NewHasher(password.Default, 1, time.Millisecond))
+	svc := build(t, newFakeStore(), password.NewHasher(password.Default, 1, time.Millisecond))
 	var wg sync.WaitGroup
 	var ok, busy atomic.Int32
 	for k := range 16 {

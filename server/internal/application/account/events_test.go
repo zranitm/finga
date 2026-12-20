@@ -1,34 +1,53 @@
-package account
+package account_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
-	"finga/internal/model/kernel"
+	application "finga/internal/application/account"
 )
 
-// The subscription hears each ended session the module tells of, with why, in order.
+// The subscription hears each session the module ends, with why, in order: a login ends the older ones, a logout one, and logging out everywhere all.
 func TestTheSubscriptionHearsOfEachEndedSession(t *testing.T) {
-	m, n := SessionsOnly()
-	sessionID, accountID := kernel.NewSessionID(), kernel.NewAccountID()
+	ctx := context.Background()
+	m := newModule(t, newFakeStore())
+	acc := register(t, m, "alice", "correct horse")
 	sub := m.Subscribe()
-	n.SessionRevoked(t.Context(), sessionID, ReasonTokenReuse)
-	n.AccountRevoked(t.Context(), accountID, ReasonNewLogin)
-	n.AccountRevoked(t.Context(), accountID, ReasonLogout)
-	want := []Event{
-		SessionRevoked{Session: sessionID, Reason: RevokeTokenReuse},
-		Revoked{Account: accountID, Reason: RevokeNewLogin},
-		Revoked{Account: accountID, Reason: RevokeLogout},
+	token, err := m.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := m.Validate(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Revoke(ctx, p.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.RevokeAll(ctx, acc.ID); err != nil {
+		t.Fatal(err)
+	}
+	want := []application.Event{
+		application.Revoked{Account: acc.ID, Reason: application.RevokeNewLogin},
+		application.SessionRevoked{Session: p.SessionID, Reason: application.RevokeLogout},
+		application.Revoked{Account: acc.ID, Reason: application.RevokeLogout},
 	}
 	for _, w := range want {
-		if got := <-sub.C(); got != w {
-			t.Fatalf("got %+v, want %+v", got, w)
+		select {
+		case got := <-sub.C():
+			if got != w {
+				t.Fatalf("got %+v, want %+v", got, w)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("no %+v was told", w)
 		}
 	}
 }
 
 // A newer subscription replaces the older, which ends.
 func TestANewerSubscriptionReplacesTheOlder(t *testing.T) {
-	m, _ := SessionsOnly()
+	m := newModule(t, newFakeStore())
 	older := m.Subscribe()
 	if m.Subscribe() == older {
 		t.Fatal("a second subscription is the first")
