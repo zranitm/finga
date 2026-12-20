@@ -19,17 +19,11 @@ import (
 
 // The partial unique index is the backstop for one active session.
 
-func newPGCases(t *testing.T) (*application.Cases, *pgxpool.Pool) {
+func newPGModule(t *testing.T) (*application.Module, *pgxpool.Pool) {
 	t.Helper()
 	pool := dbtest.DB(t)
 	store := repository.New(pool, nil)
-	svc, err := application.NewCases(
-		application.CasesDeps{
-			Store:    store,
-			Notifier: &notices{},
-			Hasher:   password.NewHasher(cheapHash, 4, time.Second),
-		},
-	)
+	svc, err := application.NewModuleOver(store, &notices{}, password.NewHasher(cheapHash, 4, time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,21 +33,21 @@ func newPGCases(t *testing.T) (*application.Cases, *pgxpool.Pool) {
 func TestLoggingInTwiceStopsTheFirstSession(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	svc, _ := newPGCases(t)
+	svc, _ := newPGModule(t)
 	if _, err := svc.Register(
 		ctx,
-		application.RegisterInput{Username: "alice", Password: "correct horse"},
+		application.Credentials{Username: "alice", Password: "correct horse"},
 	); err != nil {
 		t.Fatal(err)
 	}
-	first, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+	first, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Validate(ctx, first); err != nil {
 		t.Fatal(err)
 	}
-	second, err := svc.Login(ctx, application.LoginInput{Username: "alice", Password: "correct horse"})
+	second, err := svc.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,8 +62,8 @@ func TestLoggingInTwiceStopsTheFirstSession(t *testing.T) {
 func TestConcurrentLoginsLeaveExactlyOneActiveSession(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	svc, pool := newPGCases(t)
-	acc, err := svc.Register(ctx, application.RegisterInput{Username: "alice", Password: "correct horse"})
+	svc, pool := newPGModule(t)
+	acc, err := svc.Register(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,8 +105,8 @@ func TestConcurrentLoginsLeaveExactlyOneActiveSession(t *testing.T) {
 func TestTheRetiredTokenWorksThroughTheGraceUnderARace(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	svc, pool := newPGCases(t)
-	acc, err := svc.Register(ctx, application.RegisterInput{Username: "alice", Password: "correct horse"})
+	svc, pool := newPGModule(t)
+	acc, err := svc.Register(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
 	}
