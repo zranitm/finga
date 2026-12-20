@@ -68,48 +68,36 @@ func (Membership) membershipEvent() {}
 
 // SubscribeMemberships opens a world's membership changes from now on, to follow a snapshot from Memberships taken after it.
 func (m *Module) SubscribeMemberships(world string) *hub.Sub[MembershipEvent] {
-	return m.notes.memberships.Subscribe(world)
+	return m.memberships.Subscribe(world)
 }
 
-// notifier hands the party module's notes on: each player's to the push port, and every world's membership changes to the worlds subscribed; it never blocks.
-type notifier struct {
-	push        Push
-	memberships *hub.Hub[MembershipEvent]
-}
-
-var _ Notifier = (*notifier)(nil)
-
-func newNotifier(push Push) *notifier {
-	return &notifier{push: push, memberships: hub.New[MembershipEvent](membershipsQueue)}
-}
-
-// PartyChanged tells each member the party's state, and every world its membership; it runs under the party lock.
-func (n *notifier) PartyChanged(members []kernel.CharacterID, p *model.Party) {
+// tellParty tells each member the party's state, and every world its membership; it runs under the party lock.
+func (m *Module) tellParty(members []kernel.CharacterID, p *model.Party) {
 	party := partyOf(p)
 	for _, id := range members {
-		n.send(id, PartyState{To: id, Party: party})
+		m.send(id, PartyState{To: id, Party: party})
 	}
 	change := Membership{Characters: members}
 	if p != nil {
-		for _, m := range p.Members {
-			change.Members = append(change.Members, m.ID)
+		for _, member := range p.Members {
+			change.Members = append(change.Members, member.ID)
 		}
 		change.Party = p.ID
 	}
-	n.memberships.Broadcast(change)
+	m.memberships.Broadcast(change)
 }
 
-// Alone tells the member they are in no party; the worlds already hold them in none.
-func (n *notifier) Alone(id kernel.CharacterID) { n.send(id, PartyState{To: id}) }
+// tellAlone tells the member they are in no party; the worlds already hold them in none.
+func (m *Module) tellAlone(id kernel.CharacterID) { m.send(id, PartyState{To: id}) }
 
-// Invited tells the invitee.
-func (n *notifier) Invited(to kernel.CharacterID, inv model.Invite) {
-	n.send(to, Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName})
+// tellInvited tells the invitee.
+func (m *Module) tellInvited(to kernel.CharacterID, inv model.Invite) {
+	m.send(to, Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName})
 }
 
-// send tells the character d, if they are connected.
-func (n *notifier) send(to kernel.CharacterID, d Delivery) {
-	n.push.Push(kernel.ToCharacter(to), d)
+// send tells the character d, if they are connected; it never blocks.
+func (m *Module) send(to kernel.CharacterID, d Delivery) {
+	m.push.Push(kernel.ToCharacter(to), d)
 }
 
 func partyOf(p *model.Party) *Party {

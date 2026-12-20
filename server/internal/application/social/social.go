@@ -1,126 +1,35 @@
-// Package social is the social module's facade: parties and chat; its types and kernel errors are the module's contract.
+// Package social is the social module: parties and chat; its types and kernel errors are the module's contract.
 package social
 
 import (
-	"context"
-	"time"
+	"sync"
 
 	"finga/internal/model/gamedata"
-	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
+	"finga/pkg/hub"
+	"finga/pkg/ratelimit"
 )
 
 // Module is the social module; every call to it goes through these methods.
 type Module struct {
-	parties parties
-	chat    chat
-	notes   *notifier
-}
+	store PartyStore
+	push  Push
+	// memberships carries each party change to the worlds that follow them.
+	memberships *hub.Hub[MembershipEvent]
+	lineMax     int                // characters a chat line holds, after cleaning
+	limiter     *ratelimit.Buckets // chat lines by sender
 
-// parties is the module's party application, as the facade calls it.
-type parties interface {
-	Online(ctx context.Context, m model.Member) error
-	Offline(ctx context.Context, id kernel.CharacterID, conn string) error
-	Invite(ctx context.Context, from, to kernel.CharacterID) (model.Invite, error)
-	Respond(ctx context.Context, who kernel.CharacterID, inviteID model.InviteID, accept bool) error
-	Leave(ctx context.Context, who kernel.CharacterID) error
-	Kick(ctx context.Context, leader, target kernel.CharacterID) error
-	Promote(ctx context.Context, leader, target kernel.CharacterID) error
-	Update(ctx context.Context, u MemberUpdate) error
-	Memberships(ctx context.Context, visit func(party model.PartyID, members []kernel.CharacterID)) error
-	Of(ctx context.Context, id kernel.CharacterID) (model.Party, bool, error)
-	PruneMembers(ctx context.Context, before time.Time) (int64, error)
-}
-
-// chat is the module's chat application, as the facade calls it.
-type chat interface {
-	Send(
-		ctx context.Context,
-		from model.Sender,
-		channel model.Channel,
-		text string,
-	) (model.Message, []kernel.CharacterID, error)
+	// mu orders each party change with its notifications, so members never hear an older state last; Memberships holds it too, so a snapshot sits between two changes.
+	mu sync.Mutex
 }
 
 // New builds the module; parties live in memory, so a restart forgets them.
 func New(data *gamedata.Data, store PartyStore, push Push) *Module {
-	notes := newNotifier(push)
-	ps := newPartyCases(partyCasesDeps{Store: store, Notifier: notes})
 	return &Module{
-		parties: ps,
-		chat:    newChatCases(chatCasesDeps{Parties: ps, LineMax: data.ChatLineMax()}),
-		notes:   notes,
+		store:       store,
+		push:        push,
+		memberships: hub.New[MembershipEvent](membershipsQueue),
+		lineMax:     data.ChatLineMax(),
+		limiter:     ratelimit.NewBuckets(model.LineRatePerSecond, model.LineBurst),
 	}
-}
-
-// PruneMembers forgets every member offline since before before and in no party, and reports how many.
-func (m *Module) PruneMembers(ctx context.Context, before time.Time) (int64, error) {
-	return m.parties.PruneMembers(ctx, before)
-}
-
-// Online records a character as connected; one from an older join than theirs changes nothing.
-func (m *Module) Online(ctx context.Context, p Presence) error {
-	return m.parties.Online(ctx, p.model())
-}
-
-// Offline marks a character disconnected, unless they reconnected through another connection since.
-func (m *Module) Offline(ctx context.Context, id kernel.CharacterID, conn string) error {
-	return m.parties.Offline(ctx, id, conn)
-}
-
-// Invite asks a character to join the inviter's party.
-func (m *Module) Invite(ctx context.Context, from, to kernel.CharacterID) (InviteID, error) {
-	inv, err := m.parties.Invite(ctx, from, to)
-	return inv.ID, err
-}
-
-// Respond accepts or declines an invite.
-func (m *Module) Respond(ctx context.Context, who kernel.CharacterID, invite InviteID, accept bool) error {
-	return m.parties.Respond(ctx, who, invite, accept)
-}
-
-// LeaveParty takes a character out of their party.
-func (m *Module) LeaveParty(ctx context.Context, who kernel.CharacterID) error {
-	return m.parties.Leave(ctx, who)
-}
-
-// Kick removes a member; only the leader may.
-func (m *Module) Kick(ctx context.Context, leader, target kernel.CharacterID) error {
-	return m.parties.Kick(ctx, leader, target)
-}
-
-// Promote hands leadership to another member.
-func (m *Module) Promote(ctx context.Context, leader, target kernel.CharacterID) error {
-	return m.parties.Promote(ctx, leader, target)
-}
-
-// Chat cleans and rate-limits a line, and delivers a party line to every member; a map line goes back to the caller.
-func (m *Module) Chat(ctx context.Context, l Line) (Message, error) {
-	msg, to, err := m.chat.Send(ctx, model.Sender{ID: l.From, Name: l.FromName}, model.Channel(l.Channel), l.Text)
-	if err != nil {
-		return Message{}, err
-	}
-	for _, id := range to {
-		m.notes.send(id, ChatLine{To: id, Sender: msg.Sender, SenderName: msg.SenderName, Text: msg.Text})
-	}
-	return messageOf(msg), nil
-}
-
-// UpdateMember records what the world saw of a member.
-func (m *Module) UpdateMember(ctx context.Context, u MemberUpdate) error {
-	return m.parties.Update(ctx, u)
-}
-
-// PartyOf is the character's party as its members see it, nil without one.
-func (m *Module) PartyOf(ctx context.Context, id kernel.CharacterID) (*Party, error) {
-	p, ok, err := m.parties.Of(ctx, id)
-	if err != nil || !ok {
-		return nil, err
-	}
-	return partyOf(&p), nil
-}
-
-// Memberships visits every party with its members, for a world's first view of them.
-func (m *Module) Memberships(ctx context.Context, visit func(party PartyID, members []kernel.CharacterID)) error {
-	return m.parties.Memberships(ctx, visit)
 }

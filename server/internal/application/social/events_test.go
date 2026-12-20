@@ -9,6 +9,43 @@ import (
 	"finga/pkg/hub"
 )
 
+// told is a player's address with what was pushed to it.
+type told struct {
+	To       kernel.Address
+	Delivery Delivery
+}
+
+var (
+	ann, bo = kernel.NewCharacterID(), kernel.NewCharacterID()
+	invite  = model.NewInviteID()
+	party   = model.NewPartyID()
+)
+
+// heardPush is the module's push port: it keeps every push in order, and reports each player but the ones made offline reached.
+type heardPush struct {
+	got     []told
+	offline map[kernel.CharacterID]bool
+}
+
+func (h *heardPush) Push(to kernel.Address, d Delivery) bool {
+	h.got = append(h.got, told{to, d})
+	id, _ := to.Character()
+	return !h.offline[id]
+}
+
+// taken is what was pushed since the last call.
+func (h *heardPush) taken() []told {
+	out := h.got
+	h.got = nil
+	return out
+}
+
+// newHeard is a module over the repository's party store, and the push port it tells.
+func newHeard() (*Module, *heardPush) {
+	h := &heardPush{}
+	return NewModuleOver(memory(), h, 120), h
+}
+
 // drain is every event queued on sub, in order.
 func drain[E any](sub *hub.Sub[E]) []E {
 	var out []E
@@ -24,9 +61,7 @@ func drain[E any](sub *hub.Sub[E]) []E {
 
 // Each of the party module's notes is pushed to the character it is for, as the facade's events, and to every world as a membership.
 func TestTheModulesNotesAreHandedOn(t *testing.T) {
-	m := newModule(t, &fakeParties{}, &fakeChat{})
-	n := m.notes
-	h := heard(m)
+	m, h := newHeard()
 	worlds := []*hub.Sub[MembershipEvent]{m.SubscribeMemberships("world-1"), m.SubscribeMemberships("world-2")}
 	cy := kernel.NewCharacterID() // whom no connection holds
 	h.offline = map[kernel.CharacterID]bool{cy: true}
@@ -46,10 +81,10 @@ func TestTheModulesNotesAreHandedOn(t *testing.T) {
 		},
 		{ID: bo, Name: "Bo", Class: "warrior", Level: 5, HP: 10, MaxHP: 120, MapID: "cave"},
 	}}
-	n.PartyChanged([]kernel.CharacterID{ann, bo, cy}, p)
-	n.Invited(ann, model.Invite{ID: invite, From: bo, FromName: "Bo", To: ann})
-	n.PartyChanged([]kernel.CharacterID{bo}, nil)
-	n.Alone(bo)
+	m.tellParty([]kernel.CharacterID{ann, bo, cy}, p)
+	m.tellInvited(ann, model.Invite{ID: invite, From: bo, FromName: "Bo", To: ann})
+	m.tellParty([]kernel.CharacterID{bo}, nil)
+	m.tellAlone(bo)
 
 	state := &Party{Leader: ann, Members: []PartyMember{
 		{ID: ann, Name: "Ann", Class: "mage", Level: 3, HP: 90, MaxHP: 100, MapID: "forest", Online: true},
@@ -79,30 +114,58 @@ func TestTheModulesNotesAreHandedOn(t *testing.T) {
 
 // A party line is pushed to each member it is for; a map line, and a refused one, reach nobody.
 func TestAPartyLineIsPushedToEachMember(t *testing.T) {
-	c := &fakeChat{}
-	m := newModule(t, &fakeParties{}, c)
-	h := heard(m)
-	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err != nil {
+	ctx := t.Context()
+	m, h := newHeard()
+	for _, id := range []kernel.CharacterID{ann, bo} {
+		if err := m.Online(ctx, Presence{ID: id, Name: "X", Connection: "c-" + id.String(), JoinSeq: 1}); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.UpdateMember(
+			ctx,
+			MemberUpdate{ID: id, MapID: "forest", Level: 1, HP: 100, MaxHP: 100},
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inv, err := m.Invite(ctx, ann, bo)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelMap, Text: "hi"}); err != nil {
+	if err := m.Respond(ctx, bo, inv, true); err != nil {
 		t.Fatal(err)
 	}
-	c.err = kernel.ErrChatRateLimited
-	if _, err := m.Chat(t.Context(), Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err == nil {
-		t.Fatal("a line past the rate was taken")
+	h.taken()
+	if _, err := m.Chat(ctx, Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Chat(ctx, Line{From: ann, FromName: "Ann", Channel: ChannelMap, Text: "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	pushed := h.taken()
+	if len(pushed) != 2 {
+		t.Fatalf("pushed %+v, want one line for Ann and one for Bo", pushed)
 	}
 	got := map[kernel.Address]Delivery{}
-	for _, p := range h.taken() {
+	for _, p := range pushed {
 		got[p.To] = p.Delivery
-	}
-	if len(got) != 2 {
-		t.Fatalf("pushed %+v, want one line for Ann and one for Bo", got)
 	}
 	for _, id := range []kernel.CharacterID{ann, bo} {
 		want := ChatLine{To: id, Sender: ann, SenderName: "Ann", Text: "hi"}
 		if line := got[kernel.ToCharacter(id)]; !reflect.DeepEqual(line, want) {
 			t.Fatalf("%v was pushed %+v, want %+v", id, line, want)
 		}
+	}
+	if _, err := m.Chat(ctx, Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "one more"}); err != nil {
+		t.Fatal(err)
+	}
+	h.taken()
+	if _, err := m.Chat(
+		ctx,
+		Line{From: ann, FromName: "Ann", Channel: ChannelParty, Text: "past the burst"},
+	); err == nil {
+		t.Fatal("a line past the rate was taken")
+	}
+	if left := h.taken(); len(left) != 0 {
+		t.Fatalf("a refused line pushed %+v", left)
 	}
 }
