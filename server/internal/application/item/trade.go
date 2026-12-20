@@ -94,20 +94,25 @@ func (m *Module) tradeOnce(ctx context.Context, in TradeRequest) (Changes, Chang
 		return Changes{}, Changes{}, err
 	}
 	var resA, resB Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var forB Changes
 		var err error
-		resA, err = uow.Idempotency().
-			Run(ctx, in.A.Actor.Account, scopeTrade, in.Key, in.fingerprint(), func() (Changes, error) {
-				a, b, err := m.trade(ctx, uow, in)
-				forB = b
-				return a, err
-			})
+		resA, err = tx.RunOnce(ctx, in.A.Actor.Account, scopeTrade, in.Key, in.fingerprint(), func() (Changes, error) {
+			a, b, err := m.trade(ctx, tx, in)
+			forB = b
+			return a, err
+		})
 		if err != nil {
 			return err
 		}
-		resB, err = uow.Idempotency().
-			Run(ctx, in.B.Actor.Account, scopeTradeB, in.Key, in.fingerprint(), func() (Changes, error) { return forB, nil })
+		resB, err = tx.RunOnce(
+			ctx,
+			in.B.Actor.Account,
+			scopeTradeB,
+			in.Key,
+			in.fingerprint(),
+			func() (Changes, error) { return forB, nil },
+		)
 		return err
 	})
 	if err != nil {
@@ -123,14 +128,14 @@ type swap struct {
 	res  Changes
 }
 
-func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Changes, Changes, error) {
+func (m *Module) trade(ctx context.Context, tx Tx, in TradeRequest) (Changes, Changes, error) {
 	sides := [2]*swap{{side: in.A}, {side: in.B}}
 	order := []*swap{sides[0], sides[1]}
 	slices.SortFunc(order, func(x, y *swap) int {
 		return strings.Compare(x.side.Actor.Character.String(), y.side.Actor.Character.String())
 	})
 	for _, w := range order { // the inventories in character order; a shop sale or a listing of one of these items waits for this trade
-		inv, err := m.lockInventory(ctx, uow, w.side.Actor.Character)
+		inv, err := m.lockInventory(ctx, tx, w.side.Actor.Character)
 		if err != nil {
 			return Changes{}, Changes{}, err
 		}
@@ -141,9 +146,8 @@ func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Ch
 	var pending []transfer
 	for k, w := range sides {
 		for _, offered := range w.side.Items {
-			it, err := uow.Items().
-				LockOwned(ctx, offered.ItemID, w.side.Actor.Character)
-				// a worn item is ErrItemWorn; one listed, sold or another's is not found
+			it, err := tx.LockOwnedItem(ctx, offered.ItemID, w.side.Actor.Character)
+			// a worn item is ErrItemWorn; one listed, sold or another's is not found
 			if err != nil {
 				return Changes{}, Changes{}, err
 			}
@@ -152,7 +156,7 @@ func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Ch
 			}
 			t := transfer{from: w, to: sides[1-k], item: it}
 			if offered.Quantity < it.Quantity { // the part of a stack is an item of its own; the rest stays in its slot
-				if t.item, err = m.splitOff(ctx, uow, w, it, offered.Quantity, cause, now); err != nil {
+				if t.item, err = m.splitOff(ctx, tx, w, it, offered.Quantity, cause, now); err != nil {
 					return Changes{}, Changes{}, err
 				}
 				t.part = true
@@ -165,7 +169,7 @@ func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Ch
 		var stuck []transfer
 		var full error
 		for _, t := range pending {
-			err := m.arrive(ctx, uow, t, cause, now)
+			err := m.arrive(ctx, tx, t, cause, now)
 			if err != nil {
 				if !isFull(err) {
 					return Changes{}, Changes{}, err
@@ -179,12 +183,12 @@ func (m *Module) trade(ctx context.Context, uow UnitOfWork, in TradeRequest) (Ch
 		}
 		pending = stuck
 	}
-	if err := m.moveGold(ctx, uow, sides, order, id); err != nil {
+	if err := m.moveGold(ctx, tx, sides, order, id); err != nil {
 		return Changes{}, Changes{}, err
 	}
 	for _, w := range sides {
 		var err error
-		if w.res, err = revised(ctx, uow, w.side.Actor.Character, w.res, nil); err != nil {
+		if w.res, err = revised(ctx, tx, w.side.Actor.Character, w.res, nil); err != nil {
 			return Changes{}, Changes{}, err
 		}
 	}
@@ -206,7 +210,7 @@ func isFull(err error) bool {
 // splitOff takes quantity of a stack into an item of its own, which has no slot yet; the rest stays where it was.
 func (m *Module) splitOff(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	w *swap,
 	it model.Item,
 	quantity int,
@@ -214,7 +218,7 @@ func (m *Module) splitOff(
 	now time.Time,
 ) (model.Item, error) {
 	owner := w.side.Actor.Character
-	rest, err := splitStack(ctx, uow, it, quantity, owner, cause, now)
+	rest, err := splitStack(ctx, tx, it, quantity, owner, cause, now)
 	if err != nil {
 		return model.Item{}, err
 	}
@@ -228,7 +232,7 @@ func (m *Module) splitOff(
 }
 
 // arrive puts a transfer's item in the first free slot of its tab in the receiver's inventory, as it stands now, and logs the trade: a whole item's row changes hands, the part of a stack is a new row; the tab having no room is its tab's full error, and nothing is written.
-func (m *Module) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause model.Cause, now time.Time) error {
+func (m *Module) arrive(ctx context.Context, tx Tx, t transfer, cause model.Cause, now time.Time) error {
 	tmpl, ok := m.content.Item(t.item.TemplateID)
 	if !ok {
 		return kernel.ErrUnknownItem
@@ -241,22 +245,41 @@ func (m *Module) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause m
 	given := t.item
 	if t.part {
 		given.Owner, given.Tab, given.Slot = to, tmpl.Tab, slot
-		if err := uow.Items().Insert(ctx, given); err != nil {
+		if err := tx.InsertItem(ctx, given); err != nil {
 			return err
 		}
-		if err := uow.Events().
-			Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventCreated, QuantityDelta: given.Quantity, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
+		if err := tx.AppendEvent(
+			ctx,
+			model.Event{
+				ItemID:        given.ID,
+				Kind:          model.EventCreated,
+				QuantityDelta: given.Quantity,
+				FromOwner:     &from,
+				ToOwner:       &to,
+				Cause:         cause,
+				OccurredAt:    now,
+			},
+		); err != nil {
 			return err
 		}
 	} else {
-		if err := uow.Market().Hand(ctx, given.ID, to, tmpl.Tab, slot); err != nil {
+		if err := tx.HandItem(ctx, given.ID, to, tmpl.Tab, slot); err != nil {
 			return err
 		}
 		t.from.res.Changed = append(t.from.res.Changed, model.Slot{Tab: given.Tab, Slot: given.Slot})
 		t.from.inv = slices.DeleteFunc(t.from.inv, func(x model.Item) bool { return x.ID == given.ID })
 	}
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: given.ID, Kind: model.EventTraded, FromOwner: &from, ToOwner: &to, Cause: cause, OccurredAt: now}); err != nil {
+	if err := tx.AppendEvent(
+		ctx,
+		model.Event{
+			ItemID:     given.ID,
+			Kind:       model.EventTraded,
+			FromOwner:  &from,
+			ToOwner:    &to,
+			Cause:      cause,
+			OccurredAt: now,
+		},
+	); err != nil {
 		return err
 	}
 	given.Owner, given.Tab, given.Slot = to, tmpl.Tab, slot
@@ -266,7 +289,7 @@ func (m *Module) arrive(ctx context.Context, uow UnitOfWork, t transfer, cause m
 }
 
 // moveGold debits each giving side, then credits the other, each in character order, so the gold a side offered must be in its wallet before any it is given counts; it leaves each side's Wallet as its net change.
-func (m *Module) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, order []*swap, id uuid.UUID) error {
+func (m *Module) moveGold(ctx context.Context, tx Tx, sides [2]*swap, order []*swap, id uuid.UUID) error {
 	net := map[kernel.CharacterID]*model.Wallet{}
 	move := func(w *swap, amount int64, credit bool) error {
 		if amount == 0 {
@@ -277,9 +300,9 @@ func (m *Module) moveGold(ctx context.Context, uow UnitOfWork, sides [2]*swap, o
 		var got Changes
 		var err error
 		if credit {
-			got, err = m.credit(ctx, uow, owner, in)
+			got, err = m.credit(ctx, tx, owner, in)
 		} else {
-			got, err = m.debit(ctx, uow, owner, in)
+			got, err = m.debit(ctx, tx, owner, in)
 		}
 		if err != nil {
 			if !credit && errors.Is(err, kernel.ErrNotEnoughGold) {

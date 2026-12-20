@@ -22,8 +22,8 @@ type market struct {
 	now dbx.Stamp
 }
 
-// Insert keeps a listing, open.
-func (m market) Insert(ctx context.Context, l model.Listing) error {
+// InsertListing keeps a listing, open.
+func (m market) InsertListing(ctx context.Context, l model.Listing) error {
 	return m.q.InsertListing(ctx, db.InsertListingParams{
 		ID: l.ID, SellerID: uuid.UUID(l.Seller), ItemID: uuid.UUID(l.Item), TemplateID: l.Template,
 		Quantity: int32(l.Quantity), //nolint:gosec // quantities are small
@@ -34,14 +34,14 @@ func (m market) Insert(ctx context.Context, l model.Listing) error {
 	})
 }
 
-// CountOpen is how many open listings the seller has.
-func (m market) CountOpen(ctx context.Context, seller kernel.CharacterID) (int, error) {
+// CountOpenListings is how many open listings the seller has.
+func (m market) CountOpenListings(ctx context.Context, seller kernel.CharacterID) (int, error) {
 	n, err := m.q.CountOpenListings(ctx, uuid.UUID(seller))
 	return int(n), err
 }
 
-// Lock locks a listing; no row is model.ErrListingGone.
-func (m market) Lock(ctx context.Context, id uuid.UUID) (model.Listing, error) {
+// LockListing locks a listing; no row is model.ErrListingGone.
+func (m market) LockListing(ctx context.Context, id uuid.UUID) (model.Listing, error) {
 	row, err := m.q.LockListing(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Listing{}, kernel.ErrListingGone
@@ -52,21 +52,27 @@ func (m market) Lock(ctx context.Context, id uuid.UUID) (model.Listing, error) {
 	return listingOf(row), nil
 }
 
-// Sell closes an open listing as sold.
-func (m market) Sell(ctx context.Context, id uuid.UUID, buyer kernel.CharacterID, at time.Time, fee int64) error {
+// SellListing closes an open listing as sold.
+func (m market) SellListing(
+	ctx context.Context,
+	id uuid.UUID,
+	buyer kernel.CharacterID,
+	at time.Time,
+	fee int64,
+) error {
 	b := uuid.UUID(buyer)
 	n, err := m.q.SellListing(ctx, db.SellListingParams{ID: id, BuyerID: &b, SoldAt: &at, Fee: fee, Now: m.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// Close closes an open listing as cancelled or expired.
-func (m market) Close(ctx context.Context, id uuid.UUID, state model.ListingState) error {
+// CloseListing closes an open listing as cancelled or expired.
+func (m market) CloseListing(ctx context.Context, id uuid.UUID, state model.ListingState) error {
 	n, err := m.q.CloseListing(ctx, db.CloseListingParams{ID: id, State: string(state), Now: m.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// LockItem locks an item in a location; no row is model.ErrNotFound.
-func (m market) LockItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error) {
+// LockMarketItem locks an item in a location; no row is model.ErrNotFound.
+func (m market) LockMarketItem(ctx context.Context, id kernel.ItemID, location string) (model.Item, error) {
 	row, err := m.q.LockItemIn(ctx, db.LockItemInParams{ID: uuid.UUID(id), Location: location})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.Item{}, kernel.ErrItemNotFound
@@ -81,8 +87,8 @@ func (m market) LockItem(ctx context.Context, id kernel.ItemID, location string)
 	return items[0], nil
 }
 
-// LockCollect locks what waits at Collect.
-func (m market) LockCollect(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
+// LockCollectItems locks what waits at Collect.
+func (m market) LockCollectItems(ctx context.Context, owner kernel.CharacterID) ([]model.Item, error) {
 	rows, err := m.q.LockCollect(ctx, uuid.UUID(owner))
 	if err != nil {
 		return nil, err
@@ -90,8 +96,8 @@ func (m market) LockCollect(ctx context.Context, owner kernel.CharacterID) ([]mo
 	return withRolls(ctx, m.q, rows)
 }
 
-// InsertListed adds the listed part of a split stack.
-func (m market) InsertListed(ctx context.Context, it model.Item) error {
+// InsertListedItem adds the listed part of a split stack.
+func (m market) InsertListedItem(ctx context.Context, it model.Item) error {
 	return m.q.InsertListedItem(
 		ctx,
 		db.InsertListedItemParams{
@@ -104,20 +110,20 @@ func (m market) InsertListed(ctx context.Context, it model.Item) error {
 	) //nolint:gosec // quantities are small
 }
 
-// SetListed moves an item to the listed location.
-func (m market) SetListed(ctx context.Context, id kernel.ItemID) error {
+// SetItemListed moves an item to the listed location.
+func (m market) SetItemListed(ctx context.Context, id kernel.ItemID) error {
 	n, err := m.q.SetListed(ctx, db.SetListedParams{ID: uuid.UUID(id), Now: m.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// SetCollect moves an item to the collect location.
-func (m market) SetCollect(ctx context.Context, id kernel.ItemID) error {
+// SetItemCollect moves an item to the collect location.
+func (m market) SetItemCollect(ctx context.Context, id kernel.ItemID) error {
 	n, err := m.q.SetCollect(ctx, db.SetCollectParams{ID: uuid.UUID(id), Now: m.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// Hand puts an item in an inventory slot of owner.
-func (m market) Hand(
+// HandItem puts an item in an inventory slot of owner.
+func (m market) HandItem(
 	ctx context.Context,
 	id kernel.ItemID,
 	owner kernel.CharacterID,

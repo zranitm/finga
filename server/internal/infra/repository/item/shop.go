@@ -16,8 +16,8 @@ type sales struct {
 	now dbx.Stamp
 }
 
-// Record keeps a sale, open.
-func (s sales) Record(ctx context.Context, sale model.ShopSale) error {
+// RecordSale keeps a sale, open.
+func (s sales) RecordSale(ctx context.Context, sale model.ShopSale) error {
 	return s.q.InsertShopSale(ctx, db.InsertShopSaleParams{
 		ID:          sale.ID,
 		KeyID:       sale.Key,
@@ -31,8 +31,8 @@ func (s sales) Record(ctx context.Context, sale model.ShopSale) error {
 	})
 }
 
-// LockOpen locks the owner's open sale; no row otherwise, which is model.ErrNotFound.
-func (s sales) LockOpen(ctx context.Context, id uuid.UUID, owner kernel.CharacterID) (model.ShopSale, error) {
+// LockOpenSale locks the owner's open sale; no row otherwise, which is model.ErrNotFound.
+func (s sales) LockOpenSale(ctx context.Context, id uuid.UUID, owner kernel.CharacterID) (model.ShopSale, error) {
 	row, err := s.q.LockOpenShopSale(ctx, db.LockOpenShopSaleParams{ID: id, CharacterID: uuid.UUID(owner)})
 	if err != nil {
 		return model.ShopSale{}, err
@@ -40,14 +40,14 @@ func (s sales) LockOpen(ctx context.Context, id uuid.UUID, owner kernel.Characte
 	return saleOf(row), nil
 }
 
-// Close ends an open sale.
-func (s sales) Close(ctx context.Context, id uuid.UUID, state model.SaleState) error {
+// CloseSale ends an open sale.
+func (s sales) CloseSale(ctx context.Context, id uuid.UUID, state model.SaleState) error {
 	n, err := s.q.SetShopSaleState(ctx, db.SetShopSaleStateParams{ID: id, State: string(state), Now: s.now})
 	return dbx.RowsOrNotFound(n, err)
 }
 
-// Trim clears the open sales past the newest keep.
-func (s sales) Trim(ctx context.Context, owner kernel.CharacterID, keep int) error {
+// TrimSales clears the open sales past the newest keep.
+func (s sales) TrimSales(ctx context.Context, owner kernel.CharacterID, keep int) error {
 	_, err := s.q.TrimOpenShopSales(
 		ctx,
 		db.TrimOpenShopSalesParams{CharacterID: uuid.UUID(owner), Max: int32(keep), Now: s.now},
@@ -55,8 +55,8 @@ func (s sales) Trim(ctx context.Context, owner kernel.CharacterID, keep int) err
 	return err
 }
 
-// ClearAll clears every open sale of the owner.
-func (s sales) ClearAll(ctx context.Context, owner kernel.CharacterID) error {
+// ClearSales clears every open sale of the owner.
+func (s sales) ClearSales(ctx context.Context, owner kernel.CharacterID) error {
 	_, err := s.q.CloseOpenShopSales(ctx, db.CloseOpenShopSalesParams{CharacterID: uuid.UUID(owner), Now: s.now})
 	return failures.Classify(err)
 }

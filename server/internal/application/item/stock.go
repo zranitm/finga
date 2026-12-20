@@ -16,35 +16,44 @@ func (m *Module) Inventory(ctx context.Context, owner kernel.CharacterID) (model
 }
 
 // lockInventory locks the owner's inventory.
-func (m *Module) lockInventory(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID) ([]model.Item, error) {
-	return uow.Items().LockInventory(ctx, owner)
+func (m *Module) lockInventory(ctx context.Context, tx Tx, owner kernel.CharacterID) ([]model.Item, error) {
+	return tx.LockInventory(ctx, owner)
 }
 
 // add puts quantity of tmpl in the inventory; stats is equipment's roll, nil for anything else.
 func (m *Module) add(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	tmpl gamedata.Item,
 	quantity int,
 	stats *progression.ItemStats,
 	cause model.Cause,
 ) (Changes, error) {
-	inv, err := m.lockInventory(ctx, uow, owner)
+	inv, err := m.lockInventory(ctx, tx, owner)
 	if err != nil {
 		return Changes{}, err
 	}
 	now := time.Now()
 	record := func(it *model.Item, kind model.EventKind, delta int) error {
-		return uow.Events().
-			Append(ctx, model.Event{ItemID: it.ID, Kind: kind, QuantityDelta: delta, ToOwner: &owner, Cause: cause, OccurredAt: now})
+		return tx.AppendEvent(
+			ctx,
+			model.Event{
+				ItemID:        it.ID,
+				Kind:          kind,
+				QuantityDelta: delta,
+				ToOwner:       &owner,
+				Cause:         cause,
+				OccurredAt:    now,
+			},
+		)
 	}
 	var res Changes
 	steps, left := model.StackInto(inv, tmpl.ID, tmpl.MaxStack, quantity)
 	for _, st := range steps {
 		it := &inv[st.At]
 		it.Quantity += st.Take
-		if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+		if err := tx.SetItemQuantity(ctx, it.ID, it.Quantity); err != nil {
 			return Changes{}, err
 		}
 		if err := record(it, model.EventStacked, st.Take); err != nil {
@@ -66,7 +75,7 @@ func (m *Module) add(
 			Quantity:   left,
 			Stats:      stats,
 		}
-		if err := uow.Items().Insert(ctx, it); err != nil {
+		if err := tx.InsertItem(ctx, it); err != nil {
 			return Changes{}, err
 		}
 		if err := record(&it, model.EventCreated, left); err != nil {
@@ -80,7 +89,7 @@ func (m *Module) add(
 // takeStacks takes quantity of a template from the stacks of inv that aren't worn, smallest first, each an event of kind with its notice and the cause, and gives the slots it changed; ErrNotEnoughItems when they hold less. It updates inv's items as it goes, so a second take from the same stacks sees what the first left.
 func (m *Module) takeStacks(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	inv []model.Item,
 	template string,
@@ -96,7 +105,7 @@ func (m *Module) takeStacks(
 	var changed []model.Slot
 	for _, st := range steps {
 		it := &inv[st.At]
-		err := uow.Events().Append(ctx, model.Event{
+		err := tx.AppendEvent(ctx, model.Event{
 			ItemID:        it.ID,
 			Kind:          kind,
 			QuantityDelta: -st.Take,
@@ -109,12 +118,12 @@ func (m *Module) takeStacks(
 		}
 		it.Quantity -= st.Take
 		if it.Quantity == 0 {
-			if err := uow.Items().Destroy(ctx, it.ID); err != nil {
+			if err := tx.DestroyItem(ctx, it.ID); err != nil {
 				return nil, err
 			}
 			changed = merged(changed, model.Slot{Tab: it.Tab, Slot: it.Slot})
 		} else {
-			if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+			if err := tx.SetItemQuantity(ctx, it.ID, it.Quantity); err != nil {
 				return nil, err
 			}
 			changed = merged(changed, model.SlotOf(*it))

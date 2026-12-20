@@ -49,8 +49,13 @@ type closet struct {
 	now dbx.Stamp
 }
 
-// Add puts piece in the account's wardrobe, from item; false when it has it.
-func (c closet) Add(ctx context.Context, account kernel.AccountID, piece string, item kernel.ItemID) (bool, error) {
+// AddPiece puts piece in the account's wardrobe, from item; false when it has it.
+func (c closet) AddPiece(
+	ctx context.Context,
+	account kernel.AccountID,
+	piece string,
+	item kernel.ItemID,
+) (bool, error) {
 	id := uuid.UUID(item)
 	n, err := c.q.AddPiece(
 		ctx,
@@ -65,8 +70,8 @@ func (c closet) Add(ctx context.Context, account kernel.AccountID, piece string,
 	return n == 1, err
 }
 
-// Grant puts g's piece in the account's wardrobe for its cause; false when it has it.
-func (c closet) Grant(ctx context.Context, account kernel.AccountID, g model.PieceGrant) (bool, error) {
+// GrantPiece puts g's piece in the account's wardrobe for its cause; false when it has it.
+func (c closet) GrantPiece(ctx context.Context, account kernel.AccountID, g model.PieceGrant) (bool, error) {
 	ref := g.Ref
 	n, err := c.q.AddPiece(
 		ctx,
@@ -81,8 +86,8 @@ func (c closet) Grant(ctx context.Context, account kernel.AccountID, g model.Pie
 	return n == 1, err
 }
 
-// Collected is which of pieces the account has.
-func (c closet) Collected(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
+// CollectedPieces is which of pieces the account has.
+func (c closet) CollectedPieces(ctx context.Context, account kernel.AccountID, pieces []string) ([]string, error) {
 	if len(pieces) == 0 {
 		return nil, nil
 	}

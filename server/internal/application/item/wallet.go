@@ -63,12 +63,18 @@ func (m *Module) Debit(ctx context.Context, actor Actor, in GoldRequest) (Result
 		return Changes{}, err
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeDebit, in.Key, in.fingerprint(actor.Character, "debit"), func() (Changes, error) {
-				return m.debit(ctx, uow, actor.Character, in)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeDebit,
+			in.Key,
+			in.fingerprint(actor.Character, "debit"),
+			func() (Changes, error) {
+				return m.debit(ctx, tx, actor.Character, in)
+			},
+		)
 		return err
 	})
 	return res, err
@@ -89,35 +95,35 @@ func (m *Module) Charged(
 
 func (m *Module) credit(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	in GoldRequest,
 ) (Changes, error) {
 	if err := in.check(true); err != nil {
 		return Changes{}, err
 	}
-	balance, err := uow.Wallets().Credit(ctx, owner, in.Amount)
+	balance, err := tx.CreditGold(ctx, owner, in.Amount)
 	if err != nil {
 		return Changes{}, err
 	}
-	return m.logged(ctx, uow, owner, in, in.Amount, balance)
+	return m.logged(ctx, tx, owner, in, in.Amount, balance)
 }
 
-func (m *Module) debit(ctx context.Context, uow UnitOfWork, owner kernel.CharacterID, in GoldRequest) (Changes, error) {
+func (m *Module) debit(ctx context.Context, tx Tx, owner kernel.CharacterID, in GoldRequest) (Changes, error) {
 	if err := in.check(false); err != nil {
 		return Changes{}, err
 	}
-	balance, err := uow.Wallets().Debit(ctx, owner, in.Amount)
+	balance, err := tx.DebitGold(ctx, owner, in.Amount)
 	if err != nil {
 		return Changes{}, err
 	}
-	return m.logged(ctx, uow, owner, in, -in.Amount, balance)
+	return m.logged(ctx, tx, owner, in, -in.Amount, balance)
 }
 
 // logged appends the change to the wallet's history and answers with it.
 func (m *Module) logged(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	in GoldRequest,
 	delta, balance int64,
@@ -130,7 +136,7 @@ func (m *Module) logged(
 		CauseID:      in.CauseID,
 		OccurredAt:   time.Now(),
 	}
-	revision, err := uow.Wallets().Append(ctx, e)
+	revision, err := tx.AppendWalletEvent(ctx, e)
 	if err != nil {
 		return Changes{}, err
 	}

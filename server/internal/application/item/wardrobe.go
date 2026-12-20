@@ -55,13 +55,19 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, in WardrobeRequ
 		return Result{}, err
 	}
 	var res Changes
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeWardrobe, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				res, err := m.addToWardrobe(ctx, uow, actor, in.ItemID)
-				return revised(ctx, uow, actor.Character, res, err)
-			})
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeWardrobe,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				res, err := m.addToWardrobe(ctx, tx, actor, in.ItemID)
+				return revised(ctx, tx, actor.Character, res, err)
+			},
+		)
 		return err
 	})
 	if err == nil {
@@ -73,12 +79,12 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, in WardrobeRequ
 
 func (m *Module) addToWardrobe(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	actor model.Actor,
 	id kernel.ItemID,
 ) (Changes, error) {
 	owner := actor.Character
-	it, err := uow.Items().LockOwned(ctx, id, owner)
+	it, err := tx.LockOwnedItem(ctx, id, owner)
 	if err != nil {
 		return Changes{}, err // someone else's item is ErrNotFound too
 	}
@@ -86,7 +92,7 @@ func (m *Module) addToWardrobe(
 	if !ok {
 		return Changes{}, kernel.ErrNotAPiece
 	}
-	added, err := uow.Wardrobe().Add(ctx, actor.Account, piece.ID, it.ID)
+	added, err := tx.AddPiece(ctx, actor.Account, piece.ID, it.ID)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -95,18 +101,27 @@ func (m *Module) addToWardrobe(
 	}
 	now := time.Now()
 	cause := model.Cause{Type: model.CausePlayer}
-	if err := uow.Events().
-		Append(ctx, model.Event{ItemID: it.ID, Kind: model.EventCollected, QuantityDelta: -1, FromOwner: &owner, Cause: cause, OccurredAt: now}); err != nil {
+	if err := tx.AppendEvent(
+		ctx,
+		model.Event{
+			ItemID:        it.ID,
+			Kind:          model.EventCollected,
+			QuantityDelta: -1,
+			FromOwner:     &owner,
+			Cause:         cause,
+			OccurredAt:    now,
+		},
+	); err != nil {
 		return Changes{}, err
 	}
 	it.Quantity--
 	if it.Quantity == 0 {
-		if err := uow.Items().Destroy(ctx, it.ID); err != nil {
+		if err := tx.DestroyItem(ctx, it.ID); err != nil {
 			return Changes{}, err
 		}
 		return Changes{Changed: []model.Slot{{Tab: it.Tab, Slot: it.Slot}}, Piece: piece.ID}, nil
 	}
-	if err := uow.Items().SetQuantity(ctx, it.ID, it.Quantity); err != nil {
+	if err := tx.SetItemQuantity(ctx, it.ID, it.Quantity); err != nil {
 		return Changes{}, err
 	}
 	return Changes{Changed: []model.Slot{model.SlotOf(it)}, Piece: piece.ID}, nil
@@ -142,10 +157,10 @@ func (m *Module) grantPieces(
 		}
 	}
 	var added []model.PieceGrant
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		added = nil // a retried transaction starts again
 		for _, g := range grants {
-			ok, err := uow.Wardrobe().Grant(ctx, account, g)
+			ok, err := tx.GrantPiece(ctx, account, g)
 			if err != nil {
 				return err
 			}
@@ -169,11 +184,14 @@ func (m *Module) UnlockPieces(ctx context.Context, account kernel.AccountID, pie
 		}
 	}
 	var added []string
-	err := m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err := m.store.InTx(ctx, func(tx Tx) error {
 		added = nil // a retried transaction starts again
 		for _, id := range pieces {
-			ok, err := uow.Wardrobe().
-				Grant(ctx, account, model.PieceGrant{Piece: id, Cause: model.PieceFromAdmin, Ref: adminUnlock})
+			ok, err := tx.GrantPiece(
+				ctx,
+				account,
+				model.PieceGrant{Piece: id, Cause: model.PieceFromAdmin, Ref: adminUnlock},
+			)
 			if err != nil {
 				return err
 			}
@@ -212,20 +230,26 @@ func (m *Module) SetLook(ctx context.Context, actor Actor, in LookRequest) (Resu
 		return Changes{}, err
 	}
 	var res Changes
-	err = m.store.InTx(ctx, func(uow UnitOfWork) error {
+	err = m.store.InTx(ctx, func(tx Tx) error {
 		var err error
-		res, err = uow.Idempotency().
-			Run(ctx, actor.Account, scopeLook, in.Key, in.fingerprint(actor.Character), func() (Changes, error) {
-				have, err := uow.Wardrobe().Collected(ctx, actor.Account, picks)
+		res, err = tx.RunOnce(
+			ctx,
+			actor.Account,
+			scopeLook,
+			in.Key,
+			in.fingerprint(actor.Character),
+			func() (Changes, error) {
+				have, err := tx.CollectedPieces(ctx, actor.Account, picks)
 				if err != nil {
 					return Changes{}, err
 				}
 				if len(have) != len(picks) {
 					return Changes{}, kernel.ErrPieceNotCollected
 				}
-				look, err := uow.Wardrobe().SetLook(ctx, actor.Character, in.Look)
+				look, err := tx.SetLook(ctx, actor.Character, in.Look)
 				return Changes{Look: &look}, err
-			})
+			},
+		)
 		return err
 	})
 	return res, err
@@ -262,7 +286,7 @@ func (m *Module) picks(look model.Look, class kernel.Class) ([]string, error) {
 // fitLook clears a weapon look the class promoted to can't hold, in the gift's transaction, and returns the look as it stands.
 func (m *Module) fitLook(
 	ctx context.Context,
-	uow UnitOfWork,
+	tx Tx,
 	owner kernel.CharacterID,
 	promotes kernel.Class,
 ) (*model.Look, error) {
@@ -270,7 +294,7 @@ func (m *Module) fitLook(
 	if !ok {
 		return nil, kernel.ErrWrongClass
 	}
-	look, err := uow.Wardrobe().LockLook(ctx, owner)
+	look, err := tx.LockLook(ctx, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -278,6 +302,6 @@ func (m *Module) fitLook(
 		return &look, nil
 	}
 	look.Weapon = ""
-	look, err = uow.Wardrobe().SetLook(ctx, owner, look)
+	look, err = tx.SetLook(ctx, owner, look)
 	return &look, err
 }

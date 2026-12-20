@@ -15,8 +15,8 @@ type tries struct {
 	now dbx.Stamp
 }
 
-// Record keeps a forge try, with its chances and rolls.
-func (t tries) Record(ctx context.Context, x model.EnhanceTry) error {
+// RecordEnhanceTry keeps a forge try, with its chances and rolls.
+func (t tries) RecordEnhanceTry(ctx context.Context, x model.EnhanceTry) error {
 	var breakRoll *int16
 	if x.BreakRoll != nil {
 		r := int16(*x.BreakRoll) //nolint:gosec // a roll is 0 to 99
