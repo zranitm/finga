@@ -22,6 +22,7 @@ import (
 	metricsworld "finga/internal/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/process"
+	"finga/internal/push"
 	"finga/pkg/dbx"
 	"finga/pkg/dbx/dbxotel"
 	"finga/pkg/observability/metrics"
@@ -110,18 +111,19 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	p.OnClose(db.Close)
-	accounts, err := buildAccount(p, cfg, db)
+	router := push.NewRouter(p.Logger("players"), p.Recorder("players"))
+	accounts, err := buildAccount(p, cfg, db, router.Account())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	if f.Module, err = buildItem(p, data, db); err != nil {
+	if f.Module, err = buildItem(p, data, db, router.Item()); err != nil {
 		return jobs.Modules{}, err
 	}
 	characters, err := buildCharacter(p, data, f.Module, db)
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	parties := buildSocial(p, data)
+	parties := buildSocial(data, router.Social())
 	rec := p.Recorder("world")
 	p.TraceRoots(loot.EntryPoint)
 	meters, err := metricsworld.New(p.Registry(), world.DropReasons())
@@ -140,7 +142,7 @@ func (f *flakyItems) build(
 	if err != nil {
 		return jobs.Modules{}, err
 	}
-	matches, err := buildPvp(p, data, game, parties, characters, f.Module, db)
+	matches, err := buildPvp(p, data, game, parties, characters, f.Module, db, router.Pvp())
 	if err != nil {
 		return jobs.Modules{}, err
 	}
@@ -149,6 +151,7 @@ func (f *flakyItems) build(
 		p,
 		cfg,
 		errs,
+		router,
 		transportModules{
 			Account:   accounts,
 			Character: characters,

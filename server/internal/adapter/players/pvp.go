@@ -2,13 +2,10 @@ package players
 
 import (
 	"context"
-	"log/slog"
 
 	"finga/internal/application/pvp"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/pkg/hub"
-	"finga/pkg/panics"
 )
 
 // PvpModule is the pvp module as the server calls it.
@@ -16,20 +13,13 @@ type PvpModule interface {
 	Offline(who kernel.CharacterID)
 	Missed(ctx context.Context, id kernel.CharacterID) (pvp.Missed, error)
 	Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error
-	Subscribe() *hub.Sub[pvp.Told]
 }
 
 // Pvp is the application's pvp module.
-type Pvp struct {
-	p      PvpModule
-	log    *slog.Logger
-	panics *panics.Recorder
-}
+type Pvp struct{ p PvpModule }
 
 // NewPvp adapts p.
-func NewPvp(p PvpModule, log *slog.Logger, rec *panics.Recorder) Pvp {
-	return Pvp{p: p, log: log, panics: rec}
-}
+func NewPvp(p PvpModule) Pvp { return Pvp{p: p} }
 
 // Offline takes a player who left out of the queue.
 func (p Pvp) Offline(who kernel.CharacterID) { p.p.Offline(who) }
@@ -50,24 +40,4 @@ func (p Pvp) Missed(ctx context.Context, who kernel.CharacterID) (model.MissedMa
 // Told marks the player told of matches, their outcomes handed to them.
 func (p Pvp) Told(ctx context.Context, who kernel.CharacterID, matches []kernel.MatchID) error {
 	return wrap(p.p.Told(ctx, who, matches))
-}
-
-// FollowDeliveries follows the module's pushes until ctx ends; a break loses only pushes, as the queue lives on.
-func (p Pvp) FollowDeliveries(ctx context.Context, deliver func(model.PvpDelivery)) {
-	hub.Follow(
-		ctx,
-		func() *hub.Sub[pvp.Told] { return p.p.Subscribe() },
-		func(context.Context) error { return nil },
-		func(d pvp.Told) {
-			deliver(pvpDelivery(d))
-		},
-		hub.FollowOptions{Panics: p.panics, OnBreak: func(err error) {
-			p.log.WarnContext(ctx, "pvp stream broke; subscribing again", "err", err)
-		}},
-	)
-}
-
-// pvpDelivery is a pvp push as the connection flows route it: to the player it names, as the module sent it, with the match an away player was told of marked.
-func pvpDelivery(d pvp.Told) model.PvpDelivery {
-	return model.PvpDelivery{Character: d.To, Delivery: model.Delivery{Event: d.Delivery}, Untold: d.Untold}
 }

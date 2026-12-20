@@ -17,6 +17,7 @@ import (
 	metricstransport "finga/internal/metrics/transport"
 	"finga/internal/players"
 	"finga/internal/process"
+	"finga/internal/push"
 	"finga/pkg/ratelimit"
 )
 
@@ -59,6 +60,7 @@ func buildTransport(
 	p *process.Process,
 	cfg config.Config,
 	errs *transport.ErrorTable,
+	router *push.Router,
 	mods transportModules,
 ) (*players.Streams, error) {
 	public := cfg.HTTP
@@ -76,9 +78,9 @@ func buildTransport(
 	}
 	guard := adapter.NewGuard(mods.Account)
 	world := adapter.NewWorld(mods.World, playersLog, playersRec)
-	social := adapter.NewSocial(mods.Social, playersLog, playersRec)
-	items := adapter.NewItems(mods.Item, playersLog, playersRec)
-	matches := adapter.NewPvp(mods.Pvp, playersLog, playersRec)
+	social := adapter.NewSocial(mods.Social)
+	items := adapter.NewItems(mods.Item)
+	matches := adapter.NewPvp(mods.Pvp)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
 			World:    world,
@@ -89,6 +91,7 @@ func buildTransport(
 			Panics:   playersRec,
 			Traces:   p.Traces(),
 			Observer: online,
+			Router:   router,
 		},
 		players.ConnectionsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout},
 	)
@@ -103,10 +106,6 @@ func buildTransport(
 		Sessions: guard,
 		Registry: sessions,
 		World:    world,
-		Social:   social,
-		Pvp:      matches,
-		Items:    items,
-		Account:  adapter.NewSessionEnds(mods.Account, playersLog, playersRec),
 		Logger:   playersLog,
 		Panics:   playersRec,
 		Traces:   p.Traces(),

@@ -1,29 +1,18 @@
 package social
 
 import (
-	"sync"
-
 	"finga/internal/model/kernel"
 	model "finga/internal/model/social"
 	"finga/pkg/hub"
 )
 
-// Queue sizes for a slow node or world before its subscription is closed.
-const (
-	deliveriesQueue  = 4096
-	membershipsQueue = 4096
-)
+// membershipsQueue bounds the membership changes queued for a slow world before its subscription is closed.
+const membershipsQueue = 4096
 
 // Delivery is what the module tells a player: a PartyState, an Invited or a ChatLine, which the push package turns into the message the player's connection sends.
 //
 //sumtype:decl
 type Delivery interface{ delivery() }
-
-// Told is what a node hears: a delivery for one of its players.
-type Told struct {
-	To       kernel.CharacterID
-	Delivery Delivery
-}
 
 // PartyState is a player's party as it is now; Party is nil for none.
 type PartyState struct {
@@ -77,36 +66,21 @@ type Membership struct {
 
 func (Membership) membershipEvent() {}
 
-// Subscribe opens the deliveries from now on; a newer one closes the older, as a full queue does.
-func (m *Module) Subscribe() *hub.Sub[Told] {
-	return m.notes.deliveries.Subscribe(hub.Sole)
-}
-
 // SubscribeMemberships opens a world's membership changes from now on, to follow a snapshot from Memberships taken after it.
 func (m *Module) SubscribeMemberships(world string) *hub.Sub[MembershipEvent] {
 	return m.notes.memberships.Subscribe(world)
 }
 
-// notifier hands the party module's notes to the subscribed nodes and worlds, each player's to the server they are online through; it never blocks.
+// notifier hands the party module's notes on: each player's to the push port, and every world's membership changes to the worlds subscribed; it never blocks.
 type notifier struct {
-	deliveries  *hub.Hub[Told]
+	push        Push
 	memberships *hub.Hub[MembershipEvent]
-
-	mu       sync.Mutex
-	presence map[kernel.CharacterID]presence
 }
-
-// presence is where a character is online: the server and the connection.
-type presence struct{ conn string }
 
 var _ Notifier = (*notifier)(nil)
 
-func newNotifier() *notifier {
-	return &notifier{
-		deliveries:  hub.New[Told](deliveriesQueue),
-		memberships: hub.New[MembershipEvent](membershipsQueue),
-		presence:    map[kernel.CharacterID]presence{},
-	}
+func newNotifier(push Push) *notifier {
+	return &notifier{push: push, memberships: hub.New[MembershipEvent](membershipsQueue)}
 }
 
 // PartyChanged tells each member the party's state, and every world its membership; it runs under the party lock.
@@ -133,50 +107,9 @@ func (n *notifier) Invited(to kernel.CharacterID, inv model.Invite) {
 	n.send(to, Invited{To: to, Invite: inv.ID, From: inv.From, FromName: inv.FromName})
 }
 
-// Reachable routes the character's deliveries through conn; it runs under the party lock, which decided the member is online there.
-func (n *notifier) Reachable(id kernel.CharacterID, conn string) {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.presence[id] = presence{conn}
-}
-
-// Unreachable forgets where the character is, if still through conn.
-func (n *notifier) Unreachable(id kernel.CharacterID, conn string) {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	if n.presence[id].conn == conn {
-		delete(n.presence, id)
-	}
-}
-
-// through is each character online, with its connection.
-func (n *notifier) through() map[kernel.CharacterID]string {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	out := make(map[kernel.CharacterID]string, len(n.presence))
-	for id, p := range n.presence {
-		out[id] = p.conn
-	}
-	return out
-}
-
-// subscribed is whether the server has a subscription open.
-func (n *notifier) subscribed() bool {
-	_, ok := n.deliveries.Get(hub.Sole)
-	return ok
-}
-
-// send delivers d to the character, if they are online and the server has a subscription.
+// send tells the character d, if they are connected.
 func (n *notifier) send(to kernel.CharacterID, d Delivery) {
-	n.mu.Lock()
-	_, ok := n.presence[to]
-	n.mu.Unlock()
-	if !ok {
-		return
-	}
-	if sub, ok := n.deliveries.Get(hub.Sole); ok {
-		sub.Send(Told{To: to, Delivery: d})
-	}
+	n.push.Push(kernel.ToCharacter(to), d)
 }
 
 func partyOf(p *model.Party) *Party {

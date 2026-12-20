@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -15,29 +16,25 @@ import (
 	"finga/internal/model/kernel"
 	repository "finga/internal/repository/account"
 	"finga/internal/repository/dbtest"
-	"finga/pkg/hub"
 )
 
-// heard is the session ends a module told its subscriber, as they come.
+// heard is the session ends a module pushed, as they come.
 type heard struct {
-	sub *hub.Sub[application.Event]
+	mu  sync.Mutex
 	all []application.Event
 }
 
-func (h *heard) drain() {
-	for {
-		select {
-		case e := <-h.sub.C():
-			h.all = append(h.all, e)
-		default:
-			return
-		}
-	}
+func (h *heard) Push(_ kernel.Address, e application.Event) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.all = append(h.all, e)
+	return true
 }
 
 // sessions are the single sessions ended so far, and accounts the whole accounts' ones.
 func (h *heard) sessions() (out []application.SessionRevoked) {
-	h.drain()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	for _, e := range h.all {
 		if s, ok := e.(application.SessionRevoked); ok {
 			out = append(out, s)
@@ -47,7 +44,8 @@ func (h *heard) sessions() (out []application.SessionRevoked) {
 }
 
 func (h *heard) accounts() (out []application.Revoked) {
-	h.drain()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	for _, e := range h.all {
 		if r, ok := e.(application.Revoked); ok {
 			out = append(out, r)
@@ -70,11 +68,12 @@ func underSynctest(
 		}
 		t.Cleanup(pool.Close)
 		store := repository.New(pool, nil)
-		svc, err := application.NewModuleOver(store, password.NewHasher(cheapHash, 4, time.Second))
+		hooks := &heard{}
+		svc, err := application.NewModuleOver(store, password.NewHasher(cheapHash, 4, time.Second), hooks)
 		if err != nil {
 			t.Fatal(err)
 		}
-		f(t, svc, store, &heard{sub: svc.Subscribe()})
+		f(t, svc, store, hooks)
 	})
 }
 

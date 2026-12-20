@@ -47,6 +47,7 @@ import (
 	"finga/internal/model/sim"
 	worldmodel "finga/internal/model/world"
 	"finga/internal/players"
+	"finga/internal/push"
 	"finga/pkg/configload"
 	"finga/pkg/observability/logger"
 	"finga/pkg/panics"
@@ -129,11 +130,17 @@ type deps struct {
 
 // build wires d as the composition root does, over the in-process adapters: one registry under both flows.
 func (d deps) build() (*players.Streams, http.Handler) {
-	worldPort := adapter.NewWorld(d.World, d.Logger, nil)
-	socialPort := adapter.NewSocial(d.Social, d.Logger, nil)
-	pvpPort := adapter.NewPvp(d.Pvp, d.Logger, nil)
 	recorder := panics.NewRecorder(d.Logger, nil)
-	items := adapter.NewItems(d.Items, d.Logger, recorder)
+	router := push.NewRouter(d.Logger, recorder)
+	for _, m := range []any{d.Account, d.Items, d.Social, d.Pvp} {
+		if r, ok := m.(interface{ useRouter(*push.Router) }); ok {
+			r.useRouter(router)
+		}
+	}
+	worldPort := adapter.NewWorld(d.World, d.Logger, nil)
+	socialPort := adapter.NewSocial(d.Social)
+	pvpPort := adapter.NewPvp(d.Pvp)
+	items := adapter.NewItems(d.Items)
 	guard := adapter.NewGuard(d.Account)
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
@@ -145,6 +152,7 @@ func (d deps) build() (*players.Streams, http.Handler) {
 			Panics:   recorder,
 			Traces:   d.Traces,
 			Observer: d.Observer,
+			Router:   router,
 		},
 		players.ConnectionsOptions{JoinTimeout: d.JoinTimeout},
 	)
@@ -159,10 +167,6 @@ func (d deps) build() (*players.Streams, http.Handler) {
 		Sessions: guard,
 		Registry: sessions,
 		World:    worldPort,
-		Social:   socialPort,
-		Pvp:      pvpPort,
-		Items:    items,
-		Account:  adapter.NewSessionEnds(d.Account, d.Logger, nil),
 		Logger:   d.Logger,
 		Panics:   recorder,
 		Traces:   d.Traces,
@@ -219,23 +223,12 @@ func newHarnessOn(t *testing.T, fw *fakeWorld, opts ...func(*deps)) *harness {
 	client := serve(t, handler)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	var itemsUp <-chan struct{}
-	if fi, ok := d.Items.(*fakeItems); ok {
-		itemsUp = fi.watch()
-	}
 	go func() { defer close(done); _ = streams.Run(ctx) }()
 	t.Cleanup(func() { cancel(); <-done })
 	select {
 	case <-fw.deliveries.subscribed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the server never subscribed to the world")
-	}
-	if itemsUp != nil {
-		select {
-		case <-itemsUp:
-		case <-time.After(5 * time.Second):
-			t.Fatal("the server never subscribed to the item module")
-		}
 	}
 	return &harness{http: client, world: fw, account: acc, obs: obs, streams: streams}
 }
@@ -2259,17 +2252,10 @@ func TestEnterPortalIsRoutedAsTheSender(t *testing.T) {
 	})
 }
 
-// socialHarness builds the server over fs and waits for its first subscription.
+// socialHarness builds the server over fs.
 func socialHarness(t *testing.T, fs *fakeSocial, opts ...func(*deps)) *harness {
 	t.Helper()
-	h := newHarness(t, append(opts, func(d *deps) { d.Social = fs })...)
-	select {
-	case <-fs.deliveries.subscribed:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the server never subscribed to the social module")
-	}
-	synctest.Wait() // the subscription's registration round has run with no one on, so a login after it registers once
-	return h
+	return newHarness(t, append(opts, func(d *deps) { d.Social = fs })...)
 }
 
 // A connection the world detached (a portal's transfer failed) joins again, where the player was saved.
@@ -2386,28 +2372,6 @@ func TestAFailedRejoinLogsUnderItsCallsTrace(t *testing.T) {
 	})
 }
 
-// Registering every player again after social's stream breaks is one trace, which each registration carries.
-func TestARegistrationRoundRunsInOneTrace(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		fs := newFakeSocial()
-		h := socialHarness(t, fs)
-		ayla, bruno := h.dial(t), h.dial(t)
-		ayla.hello(tokenAlice, aylaID)
-		ayla.expect("Snapshot")
-		bruno.hello(tokenBob, brunoID)
-		bruno.expect("Snapshot")
-		synctest.Wait()
-		fs.deliveries.cut(t)
-		<-fs.deliveries.subscribed
-		synctest.Wait()
-		ids := fs.onlineTraceIDs()
-		if len(ids) != 4 || ids[2] != ids[3] || ids[2] == (trace.TraceID{}).String() || ids[2] == ids[0] ||
-			ids[2] == ids[1] {
-			t.Fatalf("registrations carried %q; want each login's own, then one for the round", ids)
-		}
-	})
-}
-
 // A Hello that fails after its world join took the character from the older connection: as the login never happened, the older one is joined again.
 func TestAHelloFailingAfterItsJoinRejoinsTheOlderConnection(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -2485,15 +2449,12 @@ func TestASocialDeliveryDuringHelloFollowsWelcome(t *testing.T) {
 		fs := newFakeSocial()
 		items := &fakeItems{gate: make(chan struct{})}
 		h := newHarness(t, func(d *deps) { d.Social, d.Items = fs, items })
-		<-fs.deliveries.subscribed
 		c := h.dial(t)
 		c.hello(tokenAlice, aylaID)
 		synctest.Wait() // joined, waiting for the inventory
-		fs.deliveries.send(
-			social.Told{
-				To:       aylaID,
-				Delivery: social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
-			},
+		fs.out.Push(
+			kernel.ToCharacter(aylaID),
+			social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
 		)
 		synctest.Wait()
 		close(items.gate)
@@ -2501,42 +2462,6 @@ func TestASocialDeliveryDuringHelloFollowsWelcome(t *testing.T) {
 			t.Fatalf("first %s, want Welcome", m.Type)
 		}
 		c.expect("PartyInvited")
-	})
-}
-
-// Registering players again runs beside the social stream: one that hangs holds up no other player.
-func TestAHungRegistrationHoldsUpNobody(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		fs := newFakeSocial()
-		h := socialHarness(t, fs)
-		ayla, bruno := h.dial(t), h.dial(t)
-		ayla.hello(tokenAlice, aylaID)
-		ayla.expect("Snapshot")
-		bruno.hello(tokenBob, brunoID)
-		bruno.expect("Snapshot")
-		synctest.Wait()
-		fs.set(func(f *fakeSocial) { f.hang = map[kernel.CharacterID]bool{aylaID: true} })
-		fs.deliveries.cut(t)
-		<-fs.deliveries.subscribed
-		synctest.Wait()
-		start := time.Now()
-		fs.deliveries.send(
-			social.Told{
-				To:       brunoID,
-				Delivery: social.Invited{To: brunoID, Invite: invite1, From: aylaID, FromName: "Ayla"},
-			},
-		)
-		bruno.expect("PartyInvited")
-		if waited := time.Since(start); waited > time.Second {
-			t.Fatalf("Bruno's invite waited %v behind Ayla's registration", waited)
-		}
-		registered := false
-		for _, p := range fs.onlineCalls() {
-			registered = registered || p.ID == brunoID && p.Connection != ""
-		}
-		if !registered {
-			t.Fatal("Bruno was not registered again")
-		}
 	})
 }
 
@@ -2564,28 +2489,6 @@ func TestASlowSocialHoldsUpNoCommandAfterWelcome(t *testing.T) {
 	})
 }
 
-// A registration still on its way when the connection closes cannot land after the close's Offline.
-func TestARegistrationRacingTheCloseLeavesThePlayerOffline(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		fs := newFakeSocial()
-		h := socialHarness(t, fs)
-		ayla := h.joined(t)
-		synctest.Wait()
-		gate := make(chan struct{})
-		fs.set(func(f *fakeSocial) { f.gate = gate })
-		fs.deliveries.cut(t)
-		<-fs.deliveries.subscribed
-		synctest.Wait() // Ayla's registration again waits in the module
-		_ = ayla.c.Close(websocket.StatusNormalClosure, "bye")
-		synctest.Wait()
-		close(gate)
-		synctest.Wait()
-		if last := fs.lastLanded(aylaID); last != "offline" {
-			t.Fatalf("Ayla is %s after her connection closed", last)
-		}
-	})
-}
-
 // A Hello naming another account's character takes none of its player's deliveries while the world checks it.
 func TestAHelloForAnotherAccountsCharacterLeavesItsPlayerAlone(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -2602,11 +2505,9 @@ func TestAHelloForAnotherAccountsCharacterLeavesItsPlayerAlone(t *testing.T) {
 		intruder := h.dial(t)
 		intruder.hello(tokenBob, aylaID)
 		<-joining
-		fs.deliveries.send(
-			social.Told{
-				To:       aylaID,
-				Delivery: social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
-			},
+		fs.out.Push(
+			kernel.ToCharacter(aylaID),
+			social.Invited{To: aylaID, Invite: invite1, From: brunoID, FromName: "Bruno"},
 		)
 		if inv := ayla.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite1.String() {
 			t.Fatalf("invited %+v", inv)
@@ -2935,7 +2836,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 			fs.err = nil
 			fs.mu.Unlock()
 		})
-		part(t, "PartyState and PartyInvited from the social module's stream reach the connections", func() {
+		part(t, "PartyState and PartyInvited the social module pushes reach the connections", func() {
 			party := &social.Party{
 				Leader: brunoID,
 				Members: []social.PartyMember{
@@ -2944,9 +2845,7 @@ func TestPartyCommandsAndState(t *testing.T) {
 				},
 			}
 			for _, id := range []kernel.CharacterID{aylaID, brunoID, robinID} { // robin is not connected here: dropped
-				fs.deliveries.send(
-					social.Told{To: id, Delivery: social.PartyState{To: id, Party: party}},
-				)
+				fs.out.Push(kernel.ToCharacter(id), social.PartyState{To: id, Party: party})
 			}
 			for _, c := range []*client{ayla, bruno} {
 				ps := c.expect("PartyState").Data.(*clientv1.PartyState)
@@ -2955,48 +2854,18 @@ func TestPartyCommandsAndState(t *testing.T) {
 					t.Fatalf("party state %+v", ps)
 				}
 			}
-			fs.deliveries.send(
-				social.Told{
-					To:       brunoID,
-					Delivery: social.Invited{To: brunoID, Invite: invite2, From: aylaID, FromName: "Ayla"},
-				},
+			fs.out.Push(
+				kernel.ToCharacter(brunoID),
+				social.Invited{To: brunoID, Invite: invite2, From: aylaID, FromName: "Ayla"},
 			)
 			if inv := bruno.expect("PartyInvited").Data.(*clientv1.PartyInvited); inv.GetInviteId() != invite2.String() ||
 				inv.From != aylaID.String() ||
 				inv.FromName != "Ayla" {
 				t.Fatalf("invited %+v", inv)
 			}
-			fs.deliveries.send(
-				social.Told{To: aylaID, Delivery: social.PartyState{To: aylaID}},
-			)
+			fs.out.Push(kernel.ToCharacter(aylaID), social.PartyState{To: aylaID})
 			if ps := ayla.expect("PartyState").Data.(*clientv1.PartyState); ps.Party != nil {
 				t.Fatalf("party state after leaving %+v", ps)
-			}
-		})
-		part(t, "a stream that breaks registers everyone again, and sends no PartyState", func() {
-			// The module answers each Online with the member's party; with none to send, any PartyState is the server's own.
-			fs.mu.Lock()
-			clear(fs.of)
-			fs.mu.Unlock()
-			before := len(fs.onlineCalls())
-			fs.deliveries.cut(t)
-			select {
-			case <-fs.deliveries.subscribed:
-			case <-time.After(5 * time.Second):
-				t.Fatal("no new subscription")
-			}
-			synctest.Wait() // the registrations land, so a PartyState they caused would come before the Pong
-			ayla.send(wsconn.Message{Data: &clientv1.Ping{ClientTime: 10}})
-			if m, _ := ayla.read(); m.Type != "Pong" {
-				t.Fatalf("got %+v; a PartyState was sent although the parties survived", m)
-			}
-			synctest.Wait()
-			if len(fs.onlineCalls()) < before+2 {
-				t.Fatalf(
-					"online calls %d, want %d: the social module may have taken them offline",
-					len(fs.onlineCalls()),
-					before+2,
-				)
 			}
 		})
 		part(t, "closing the connection tells the social module", func() {
@@ -3049,11 +2918,10 @@ func TestExpiredSessionIsKicked(t *testing.T) {
 	})
 }
 
-func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
+func TestTheServerEndsTheSessionsTheAccountServiceEnds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t)
-		ends := h.account.ends
-		<-ends.subscribed // an end sent before the server subscribes is lost, as the module's would be
+		out := h.account.out
 
 		part(
 			t,
@@ -3062,7 +2930,7 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 				c := h.dial(t)
 				c.hello(tokenAlice, aylaID)
 				c.expect("Snapshot")
-				ends.send(account.Revoked{Account: alice, Reason: account.RevokeNewLogin})
+				out.Push(kernel.ToAccount(alice), account.Revoked{Account: alice, Reason: account.RevokeNewLogin})
 				c.expectKick(clientv1.KickReason_KICK_REASON_LOGGED_IN_ELSEWHERE)
 				waitFor(t, "the leave", h.world.leaves, 1)
 				if drops := h.world.dropList(); len(drops) != 1 {
@@ -3074,7 +2942,10 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 			c := h.dial(t)
 			c.hello(tokenBob, brunoID)
 			c.expect("Snapshot")
-			ends.send(account.SessionRevoked{Session: sessBob, Reason: account.RevokeTokenReuse})
+			out.Push(
+				kernel.ToSession(sessBob),
+				account.SessionRevoked{Session: sessBob, Reason: account.RevokeTokenReuse},
+			)
 			c.expectKick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
 			waitFor(t, "the leave", h.world.leaves, 2)
 			if drops := h.world.dropList(); len(drops) != 1 {
@@ -3089,7 +2960,7 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 				c.hello(tokenAlice, robinID)
 				c.expect("Snapshot")
 				for _, acc := range []kernel.AccountID{kernel.NewAccountID(), alice} {
-					ends.send(account.Revoked{Account: acc, Reason: account.RevokeLogout})
+					out.Push(kernel.ToAccount(acc), account.Revoked{Account: acc, Reason: account.RevokeLogout})
 				}
 				c.expectKick(clientv1.KickReason_KICK_REASON_SESSION_EXPIRED)
 				waitFor(t, "the leave", h.world.leaves, 3)
@@ -3098,17 +2969,6 @@ func TestTheServerFollowsTheAccountServicesSessionEnds(t *testing.T) {
 				}
 			},
 		)
-		part(t, "after the stream breaks the server subscribes again", func() {
-			ends.cut(t)
-			select {
-			case <-ends.subscribed:
-			case <-time.After(5 * time.Second):
-				t.Fatalf("subscriptions %d", ends.subscriptions())
-			}
-			if got := ends.subscriptions(); got != 2 {
-				t.Fatalf("subscriptions %d", got)
-			}
-		})
 	})
 }
 

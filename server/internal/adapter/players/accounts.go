@@ -2,14 +2,10 @@ package players
 
 import (
 	"context"
-	"log/slog"
 
 	"finga/internal/application/account"
 	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	model "finga/internal/model/players"
-	"finga/pkg/hub"
-	"finga/pkg/panics"
 )
 
 // OwnModule is the account module as the server calls it.
@@ -17,7 +13,6 @@ type OwnModule interface {
 	Validate(ctx context.Context, token string) (account.Principal, error)
 	Rotate(ctx context.Context, id kernel.SessionID) (string, error)
 	Check(ctx context.Context, id kernel.SessionID) error
-	Subscribe() *hub.Sub[account.Event]
 }
 
 // Guard is the login-session ports of the Hello, the token rotation and the session check, over the account module.
@@ -43,37 +38,3 @@ func (g Guard) Rotate(ctx context.Context, id kernel.SessionID) (string, error) 
 
 // Check reports whether a session is still active.
 func (g Guard) Check(ctx context.Context, id kernel.SessionID) error { return wrap(g.a.Check(ctx, id)) }
-
-// SessionEnds is the application's SessionEnds over the account module.
-type SessionEnds struct {
-	a      OwnModule
-	log    *slog.Logger
-	panics *panics.Recorder
-}
-
-// NewSessionEnds adapts the account module; log hears the stream's breaks, and rec a panic handling it.
-func NewSessionEnds(a OwnModule, log *slog.Logger, rec *panics.Recorder) SessionEnds {
-	return SessionEnds{a: a, log: log, panics: rec}
-}
-
-// FollowSessionEnds follows the ended sessions until ctx ends.
-func (s SessionEnds) FollowSessionEnds(ctx context.Context, deliver func(model.SessionEnd)) {
-	hub.Follow(ctx, func() *hub.Sub[account.Event] { return s.a.Subscribe() }, nil, func(e account.Event) {
-		if end, ok := sessionEnd(e); ok {
-			deliver(end)
-		}
-	}, hub.FollowOptions{Panics: s.panics, OnBreak: func(err error) {
-		s.log.WarnContext(ctx, "session stream broke; subscribing again", "err", err)
-	}})
-}
-
-// sessionEnd is one event as the server acts on it; false for one it has no name for.
-func sessionEnd(e account.Event) (model.SessionEnd, bool) {
-	switch e := e.(type) {
-	case account.SessionRevoked:
-		return model.SessionRevoked{Session: e.Session}, true
-	case account.Revoked:
-		return model.SessionsRevoked{Account: e.Account, NewLogin: e.Reason == account.RevokeNewLogin}, true
-	}
-	return nil, false
-}

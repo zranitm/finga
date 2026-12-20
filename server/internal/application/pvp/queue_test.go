@@ -19,7 +19,6 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
-	"finga/pkg/hub"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 )
@@ -338,42 +337,32 @@ func (s *store) MarkTold(_ context.Context, id kernel.CharacterID, matches []ker
 	return nil
 }
 
-// notes records what each player is told.
+// notes is the module's push port: it keeps what each player is told, and hears every player but those it was made offline.
 type notes struct {
-	sub  *hub.Sub[pvp.Told] // the module's pushes, read when asked
-	mu   sync.Mutex
-	got  map[kernel.CharacterID][]any
-	away map[kernel.CharacterID][]kernel.MatchID // the matches each was told of as ended while away
+	mu      sync.Mutex
+	got     map[kernel.CharacterID][]any
+	offline map[kernel.CharacterID]bool // players no connection holds, so a push to them is not heard
 }
 
-// read takes what the module pushed since the last read.
-func (n *notes) read() {
-	for {
-		select {
-		case told := <-n.sub.C():
-			n.got[told.To] = append(n.got[told.To], told.Delivery)
-			if told.Untold != (kernel.MatchID{}) {
-				n.away[told.To] = append(n.away[told.To], told.Untold)
-			}
-		default:
-			return
-		}
-	}
+func (n *notes) Push(to kernel.Address, d pvp.Delivery) bool {
+	id, _ := to.Character()
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.got[id] = append(n.got[id], d)
+	return !n.offline[id]
 }
 
 func (n *notes) of(id kernel.CharacterID) []any {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.read()
 	return slices.Clone(n.got[id])
 }
 
-// awayOf is the matches id was told of as ended while they were away.
-func (n *notes) awayOf(id kernel.CharacterID) []kernel.MatchID {
+// goOffline makes the pushes to id unheard, as for a player with no connection.
+func (n *notes) goOffline(id kernel.CharacterID) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.read()
-	return slices.Clone(n.away[id])
+	n.offline[id] = true
 }
 
 // last is the latest delivery of type T to id.
@@ -449,7 +438,7 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 		store:   newStore(),
 		chars:   &characters{of: map[kernel.CharacterID]model.Character{}, as: map[kernel.CharacterID]model.Named{}},
 		items:   &items{has: map[kernel.AccountID]map[string]bool{}},
-		notes:   &notes{got: map[kernel.CharacterID][]any{}, away: map[kernel.CharacterID][]kernel.MatchID{}},
+		notes:   &notes{got: map[kernel.CharacterID][]any{}, offline: map[kernel.CharacterID]bool{}},
 		social:  &social{},
 		data:    data,
 		carried: new(time.Duration),
@@ -460,10 +449,9 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 		panics.NewRecorder(log, nil),
 		data,
 		f.store,
-		pvp.Ports{World: f.world, Social: f.social, Characters: f.chars, Items: f.items},
+		pvp.Ports{World: f.world, Social: f.social, Characters: f.chars, Items: f.items, Push: f.notes},
 		rand.New(rand.NewPCG(seed, 2)), //nolint:gosec // a test's bots
 	)
-	f.notes.sub = f.svc.Subscribe()
 	return f
 }
 

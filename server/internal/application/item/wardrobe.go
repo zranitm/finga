@@ -66,7 +66,7 @@ func (m *Module) AddToWardrobe(ctx context.Context, actor Actor, in WardrobeRequ
 	})
 	if err == nil {
 		m.changed(actor, res)
-		m.pushes.Broadcast(Told{To: actor.Character, Delivery: PiecesAdded{Piece: res.Piece}})
+		m.push.Push(kernel.ToCharacter(actor.Character), PiecesAdded{Piece: res.Piece})
 	}
 	return res, err
 }

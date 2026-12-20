@@ -3,15 +3,12 @@ package players
 import (
 	"context"
 	"errors"
-	"reflect"
 	"testing"
 
 	"finga/internal/application/account"
 	accountmodel "finga/internal/model/account"
 	"finga/internal/model/kernel"
-	model "finga/internal/model/players"
 	"finga/pkg/copytest"
-	"finga/pkg/hub"
 )
 
 // accountModule records what it was asked and answers with its fields.
@@ -28,8 +25,6 @@ func (m *accountModule) Validate(_ context.Context, token string) (account.Princ
 func (m *accountModule) Rotate(context.Context, kernel.SessionID) (string, error) { return "", nil }
 
 func (m *accountModule) Check(context.Context, kernel.SessionID) error { return nil }
-
-func (m *accountModule) Subscribe() *hub.Sub[account.Event] { return nil }
 
 // A validated token reaches the module, and its principal reaches the guard with every field.
 func TestEachGuardCallKeepsItsFields(t *testing.T) {
@@ -71,37 +66,4 @@ type accountFailing struct {
 
 func (m *accountFailing) Validate(context.Context, string) (account.Principal, error) {
 	return account.Principal{}, m.err
-}
-
-// Each ended session reaches the server with what it acts on: the session, or the account and whether a login elsewhere ended it.
-func TestEachSessionEndKeepsItsFields(t *testing.T) {
-	end := func(e account.Event) model.SessionEnd {
-		out, ok := sessionEnd(e)
-		if !ok {
-			t.Fatalf("%T: no end", e)
-		}
-		return out
-	}
-	reason := map[reflect.Type]any{reflect.TypeFor[account.RevokeReason](): account.RevokeTokenReuse}
-	revoked := copytest.Match{
-		Skip:  map[string]string{"Reason": "one session ends the same to its player whatever ended it"},
-		Enums: reason,
-	}
-	if got := revoked.Diff(func(e account.SessionRevoked) model.SessionEnd { return end(e) }); len(got) > 0 {
-		t.Errorf("SessionRevoked: %v", got)
-	}
-	all := copytest.Match{
-		Computed: map[string]string{"NewLogin": "the one reason told apart, checked below"},
-		Enums:    reason,
-	}
-	if got := all.Diff(func(e account.Revoked) model.SessionEnd { return end(e) }); len(got) > 0 {
-		t.Errorf("Revoked: %v", got)
-	}
-	for r, newLogin := range map[account.RevokeReason]bool{
-		account.RevokeUnspecified: false, account.RevokeTokenReuse: false, account.RevokeLogout: false, account.RevokeNewLogin: true,
-	} {
-		if got := end(account.Revoked{Reason: r}).(model.SessionsRevoked); got.NewLogin != newLogin {
-			t.Errorf("reason %d: a new login %v", r, got.NewLogin)
-		}
-	}
 }

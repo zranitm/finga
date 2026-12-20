@@ -5,17 +5,16 @@ import (
 
 	"finga/internal/application/account/password"
 	"finga/internal/model/kernel"
-	"finga/pkg/hub"
 	"finga/pkg/ratelimit"
 )
 
 // NewModuleOver is a module over store, hashing with h.
-func NewModuleOver(store Store, h *password.Hasher) (*Module, error) {
+func NewModuleOver(store Store, h *password.Hasher, push Push) (*Module, error) {
 	m := &Module{
-		store:    store,
-		hasher:   h,
-		byUser:   ratelimit.NewBuckets(loginRatePerMinute/60.0, loginBurst),
-		sessions: hub.New[Event](sessionsQueue),
+		store:  store,
+		hasher: h,
+		byUser: ratelimit.NewBuckets(loginRatePerMinute/60.0, loginBurst),
+		push:   push,
 	}
 	if err := m.hashDummy(); err != nil {
 		return nil, err

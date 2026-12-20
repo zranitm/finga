@@ -18,6 +18,7 @@ import (
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 	"finga/internal/players"
+	"finga/internal/push"
 	"finga/internal/push/pushtest"
 )
 
@@ -43,6 +44,9 @@ func filled(d players.ConnectionsDeps) players.ConnectionsDeps {
 	}
 	if d.Pvp == nil {
 		d.Pvp = noPvp{}
+	}
+	if d.Router == nil {
+		d.Router = push.NewRouter(slog.New(slog.DiscardHandler), nil)
 	}
 	return d
 }

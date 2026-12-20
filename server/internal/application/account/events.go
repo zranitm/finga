@@ -1,14 +1,8 @@
 package account
 
-import (
-	"finga/internal/model/kernel"
-	"finga/pkg/hub"
-)
+import "finga/internal/model/kernel"
 
-// sessionsQueue bounds the session ends queued for a slow subscriber before its subscription is closed.
-const sessionsQueue = 1024
-
-// Event is what the server hears on its sessions stream: a SessionRevoked or a Revoked, each after it commits.
+// Event is what the module pushes when sessions end: a SessionRevoked or a Revoked, each after it commits.
 //
 //sumtype:decl
 type Event interface{ sessionEvent() }
@@ -38,6 +32,3 @@ const (
 	RevokeLogout
 	RevokeNewLogin // the account logged in elsewhere
 )
-
-// Subscribe opens the sessions stream from now on; a newer one closes the older, as a full queue does.
-func (m *Module) Subscribe() *hub.Sub[Event] { return m.sessions.Subscribe(hub.Sole) }

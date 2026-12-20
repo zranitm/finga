@@ -215,3 +215,8 @@ type Content interface {
 	Enhance() gamedata.Enhance
 	PieceIn(item string) (gamedata.Piece, bool)
 }
+
+// Push tells the character on their own, beside the answer to their command; it never blocks, and says whether they were there to hear it.
+type Push interface {
+	Push(to kernel.Address, d Delivery) bool
+}

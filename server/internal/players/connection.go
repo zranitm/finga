@@ -86,6 +86,11 @@ func (s *Connection) finish(reason model.EndReason) { s.outbox.Finish(push.Endin
 // LoggedOut reports whether the session ended as its login did, by a logout or the login's expiry, which forfeits a match at once; any other end, or a connection closing, is a drop.
 func (s *Connection) LoggedOut() bool { return s.loggedOut.Load() }
 
+// Outbox is where the connection's pushes are written.
+func (s *Connection) Outbox() *push.Outbox { return s.outbox }
+
+var _ push.Endpoint = (*Connection)(nil)
+
 // Presence is the player and its connection; every world command carries it.
 func (s *Connection) Presence() model.Presence {
 	return model.Presence{Character: s.Character(), Connection: s.connID}

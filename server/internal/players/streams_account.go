@@ -12,26 +12,6 @@ import (
 	"finga/pkg/panics"
 )
 
-// sessionEnded ends the player session of a login session or account that ended.
-func (g *Streams) sessionEnded(ev model.SessionEnd) {
-	switch ev := ev.(type) {
-	case model.SessionRevoked:
-		if s := g.sessions.BySession(ev.Session); s != nil {
-			s.End(model.EndSessionExpired)
-		}
-	case model.SessionsRevoked:
-		s := g.sessions.ByAccount(ev.Account)
-		if s == nil {
-			return
-		}
-		why := model.EndSessionExpired
-		if ev.NewLogin {
-			why = model.EndLoggedInElsewhere
-		}
-		s.End(why)
-	}
-}
-
 func (g *Streams) checkSessionsEvery(ctx context.Context) {
 	ticker := time.NewTicker(g.opts.SessionCheckInterval)
 	defer ticker.Stop()

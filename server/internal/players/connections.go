@@ -66,6 +66,7 @@ type ConnectionsDeps struct {
 	Panics   *panics.Recorder     // a rejoin's panic
 	Traces   trace.TracerProvider // each background job's trace, never kept: it joins the job's log lines and calls
 	Observer ConnectionsObserver
+	Router   *push.Router // where the connections are found by a push: this registry is its only writer
 }
 
 // ConnectionsOptions tune the registry.
@@ -116,6 +117,7 @@ func (r *Connections) Open(connID string, o *push.Outbox) *Connection {
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()
 	r.byConn[connID] = s
+	r.deps.Router.Open(connID, s)
 	r.unclosed++
 	draining := r.draining.Load() // under the lock, so Drain cannot miss this connection
 	r.mu.Unlock()
@@ -142,6 +144,9 @@ func (r *Connections) Close(s *Connection) (online bool) {
 			) // a newer connection of the character has its queue entry and offer, which this one's close must not take
 		}
 	}
+	defer r.deps.Router.Close(
+		s.connID,
+	) // once its leave and offline are told, so a push in between still finds the connection
 	if !s.Active() {
 		return false
 	}

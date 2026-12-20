@@ -2,17 +2,22 @@ package account_test
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
+	"time"
+
 	application "finga/internal/application/account"
+	"finga/internal/application/account/password"
+	"finga/internal/model/kernel"
 )
 
-// The subscription hears each session the module ends, with why, in order: a login ends the older ones, a logout one, and logging out everywhere all.
-func TestTheSubscriptionHearsOfEachEndedSession(t *testing.T) {
+// The module pushes each session it ends, with why and to whom, in order: a login ends the account's older ones, a logout one session, and logging out everywhere all.
+func TestTheModulePushesEachEndedSession(t *testing.T) {
 	ctx := context.Background()
-	m := newModule(t, newFakeStore())
+	got := &pushes{}
+	m := build(t, newFakeStore(), password.NewHasher(cheapHash, 4, time.Second), got)
 	acc := register(t, m, "alice", "correct horse")
-	sub := m.Subscribe()
 	token, err := m.Login(ctx, application.Credentials{Username: "alice", Password: "correct horse"})
 	if err != nil {
 		t.Fatal(err)
@@ -27,33 +32,15 @@ func TestTheSubscriptionHearsOfEachEndedSession(t *testing.T) {
 	if err := m.RevokeAll(ctx, acc.ID); err != nil {
 		t.Fatal(err)
 	}
-	want := []application.Event{
-		application.Revoked{Account: acc.ID, Reason: application.RevokeNewLogin},
-		application.SessionRevoked{Session: p.SessionID, Reason: application.RevokeLogout},
-		application.Revoked{Account: acc.ID, Reason: application.RevokeLogout},
+	want := []pushed{
+		{kernel.ToAccount(acc.ID), application.Revoked{Account: acc.ID, Reason: application.RevokeNewLogin}},
+		{
+			kernel.ToSession(p.SessionID),
+			application.SessionRevoked{Session: p.SessionID, Reason: application.RevokeLogout},
+		},
+		{kernel.ToAccount(acc.ID), application.Revoked{Account: acc.ID, Reason: application.RevokeLogout}},
 	}
-	for _, w := range want {
-		select { // each call queues its event before it returns
-		case got := <-sub.C():
-			if got != w {
-				t.Fatalf("got %+v, want %+v", got, w)
-			}
-		default:
-			t.Fatalf("no %+v was told", w)
-		}
-	}
-}
-
-// A newer subscription replaces the older, which ends.
-func TestANewerSubscriptionReplacesTheOlder(t *testing.T) {
-	m := newModule(t, newFakeStore())
-	older := m.Subscribe()
-	if m.Subscribe() == older {
-		t.Fatal("a second subscription is the first")
-	}
-	select {
-	case <-older.Done():
-	default:
-		t.Fatal("subscribing again left the older subscription open")
+	if !reflect.DeepEqual(got.all(), want) {
+		t.Fatalf("pushed %+v, want %+v", got.all(), want)
 	}
 }

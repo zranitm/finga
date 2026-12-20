@@ -791,7 +791,7 @@ func (s *Module) Record(ctx context.Context, r model.Result) {
 					Away:    f.Away,
 				}
 				if f.Away {
-					s.pushAway(f.Character, ended, r.Match)
+					s.pushAway(ctx, f.Character, ended, r.Match)
 				} else {
 					s.push(f.Character, ended)
 				}

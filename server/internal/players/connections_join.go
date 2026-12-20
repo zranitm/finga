@@ -84,6 +84,7 @@ func (r *Connections) Join(
 	r.mu.Lock()
 	previous := r.byCharacter[character]
 	r.byCharacter[character] = s
+	r.deps.Router.Play(character, s.connID)
 	r.mu.Unlock()
 	claimed = true
 	return &Join{Joined: joined, r: r, s: s, previous: previous, subs: subs, unlock: unlock}, nil
@@ -100,6 +101,7 @@ func (j *Join) Finish(player model.Player, welcome model.Welcome) (replaced []*C
 	sameSession := r.bySession[who.sessionID]
 	r.byAccount[who.account] = s
 	r.bySession[who.sessionID] = s
+	r.deps.Router.Login(who.account, who.sessionID, s.connID)
 	s.id.Store(&identity{account: who.account, sessionID: who.sessionID, character: player})
 	s.tickRate.Store(int32(j.Joined.TickRateHz)) //nolint:gosec // a tick rate is small
 	s.joinSeq.Store(j.Joined.JoinSeq)
@@ -134,8 +136,10 @@ func (j *Join) Release() {
 	if character := older.Character(); r.byCharacter[character] == j.s {
 		if open {
 			r.byCharacter[character] = older
+			r.deps.Router.Play(character, older.connID)
 		} else {
 			delete(r.byCharacter, character)
+			r.deps.Router.Unplay(character, j.s.connID)
 		}
 	}
 	r.mu.Unlock()

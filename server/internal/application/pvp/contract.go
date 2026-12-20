@@ -1,16 +1,6 @@
 package pvp
 
-import (
-	"finga/internal/model/kernel"
-	model "finga/internal/model/pvp"
-)
-
-// Told is something the module tells a player.
-type Told struct {
-	To       kernel.CharacterID
-	Delivery Delivery       // what is told
-	Untold   kernel.MatchID // the match an away player was told of, which the connection flows mark; zero for none
-}
+import model "finga/internal/model/pvp"
 
 // Player is a character as they queue.
 type Player = model.Player

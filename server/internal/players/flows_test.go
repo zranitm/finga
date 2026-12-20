@@ -12,6 +12,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"finga/internal/application/account"
 	"finga/internal/application/item"
 	appworld "finga/internal/application/world"
 	accountmodel "finga/internal/model/account"
@@ -19,6 +20,7 @@ import (
 	"finga/internal/model/kernel/failure"
 	model "finga/internal/model/players"
 	"finga/internal/players"
+	"finga/internal/push"
 	"finga/internal/push/pushtest"
 	"finga/pkg/panics"
 )
@@ -34,7 +36,9 @@ const token = "tok"
 // node is both flows over one registry, as the composition root builds them.
 type node struct {
 	*players.Commands
-	pushes *players.Streams
+	pushes   *players.Streams
+	router   *push.Router // where pushes find the connections: the registry is its only writer
+	registry *players.Connections
 }
 
 const joinTimeout = 5 * time.Second
@@ -52,6 +56,7 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 	if c, ok := items.(players.CommandsItems); ok {
 		logins = c
 	}
+	router := push.NewRouter(log, panics.NewRecorder(log, nil))
 	sessions := players.NewConnections(
 		players.ConnectionsDeps{
 			World:    w,
@@ -62,10 +67,13 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 			Panics:   panics.NewRecorder(log, nil),
 			Traces:   noop.NewTracerProvider(),
 			Observer: idle{},
+			Router:   router,
 		},
 		players.ConnectionsOptions{JoinTimeout: joinTimeout},
 	)
 	return node{
+		router:   router,
+		registry: sessions,
 		Commands: players.NewCommands(
 			players.CommandsDeps{
 				Sessions: g,
@@ -81,10 +89,6 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 				Sessions: g,
 				Registry: sessions,
 				World:    w,
-				Social:   idle{},
-				Pvp:      flowPvp{},
-				Items:    flowItems{},
-				Account:  idle{},
 				Logger:   log,
 				Panics:   panics.NewRecorder(log, nil),
 				Traces:   noop.NewTracerProvider(),
@@ -94,7 +98,7 @@ func newServerOver(w *flowWorld, g *guard, checkEvery time.Duration, items playe
 	}
 }
 
-// flowPvp is the pvp module, which these tests don't exercise: no queue, and a stream that waits for its end.
+// flowPvp is the pvp module, which these tests don't exercise: no queue.
 type flowPvp struct{}
 
 func (flowPvp) Queue(context.Context, model.Player, string) error { return nil }
@@ -111,18 +115,7 @@ func (flowPvp) Missed(context.Context, kernel.CharacterID) (model.MissedMatches,
 
 func (flowPvp) Told(context.Context, kernel.CharacterID, []kernel.MatchID) error { return nil }
 
-func (flowPvp) FollowDeliveries(ctx context.Context, _ func(model.PvpDelivery)) {
-	<-ctx.Done()
-}
-
-// flowItems is the item module's stream, which these tests don't exercise: it waits for its end.
-type flowItems struct{}
-
-func (flowItems) FollowDeliveries(ctx context.Context, _ func(model.ItemDelivery)) {
-	<-ctx.Done()
-}
-
-// idle is every module these tests do not exercise: it answers nothing went wrong, and its streams wait for their end.
+// idle is every module these tests do not exercise: it answers nothing went wrong.
 type idle struct{}
 
 func (idle) ClearBuyBack(context.Context, kernel.CharacterID) error { return nil }
@@ -150,14 +143,6 @@ func (idle) Offline(context.Context, kernel.CharacterID, string) error { return 
 func (idle) RegistrationsWaiting(int) {}
 
 func (idle) OnlineChanged(int) {}
-
-func (idle) FollowDeliveries(ctx context.Context, _ func(model.SocialEvent)) {
-	<-ctx.Done()
-}
-
-func (idle) FollowSessionEnds(ctx context.Context, _ func(model.SessionEnd)) {
-	<-ctx.Done()
-}
 
 func TestHello(t *testing.T) {
 	t.Run("a Hello that joins welcomes the player through the Outbox with the rotated token", func(t *testing.T) {
@@ -670,5 +655,56 @@ func TestALoginEndsTheBuyBackListAndARejoinKeepsIt(t *testing.T) {
 	g2 := runningOver(t, &flowWorld{}, items)
 	if err := g2.Hello(t.Context(), g2.Open("c-2", pushtest.Quiet()), token, ayla); err != nil {
 		t.Fatalf("a login whose clear failed: %v", err)
+	}
+}
+
+// The registry and the router's address book never disagree: after a join, a replacement by a newer connection and a leave, a push reaches the connection the registry names for the character, the account and the login, and none once they left.
+func TestTheRegistryAndTheRouterAgree(t *testing.T) {
+	g := running(t, &flowWorld{})
+	ctx := t.Context()
+	// reached is whether the router holds the character, and the connection it ended is the one the account port found.
+	reached := func() bool { return g.router.Item().Push(kernel.ToCharacter(ayla), item.InventoryChanged{}) }
+	endAccount := func() bool {
+		return g.router.Account().
+			Push(kernel.ToAccount(acct), account.Revoked{Account: acct, Reason: account.RevokeLogout})
+	}
+
+	first := pushtest.New(true)
+	one := g.Open("c-1", first.Out)
+	if err := g.Hello(ctx, one, token, ayla); err != nil {
+		t.Fatal(err)
+	}
+	if g.registry.ByCharacter(ayla) != one || g.registry.ByAccount(acct) != one || !reached() {
+		t.Fatal("after a join, the registry and the router do not both hold the connection")
+	}
+	if !endAccount() {
+		t.Fatal("the router holds no connection of the account after a join")
+	}
+	if got := first.Ended(t); got != model.EndSessionExpired {
+		t.Fatalf("the account's end reached a connection that ended as %s, want the joined one", got)
+	}
+
+	second := pushtest.New(true)
+	two := g.Open("c-2", second.Out)
+	if err := g.Hello(ctx, two, token, ayla); err != nil {
+		t.Fatal(err)
+	}
+	if g.registry.ByCharacter(ayla) != two || g.registry.ByAccount(acct) != two || !reached() {
+		t.Fatal("after a newer connection joined, the registry and the router do not both hold it")
+	}
+	if !endAccount() {
+		t.Fatal("the router holds no connection of the account after a replacement")
+	}
+	if got := second.Ended(t); got != model.EndSessionExpired {
+		t.Fatalf("the account's end after a replacement ended the newer connection as %s", got)
+	}
+
+	g.Closed(one) // the replaced connection's late close takes nothing from the newer one
+	if !reached() || g.registry.ByCharacter(ayla) != two {
+		t.Fatal("the older connection's close took the character from the newer one")
+	}
+	g.Closed(two)
+	if g.registry.ByCharacter(ayla) != nil || g.registry.ByAccount(acct) != nil || reached() || endAccount() {
+		t.Fatal("after the leave, the registry or the router still holds the connection")
 	}
 }

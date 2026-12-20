@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -27,6 +26,7 @@ import (
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/sim"
+	"finga/internal/push"
 	"finga/pkg/hub"
 	"finga/pkg/observability/operation"
 	"finga/pkg/observability/tracing"
@@ -91,12 +91,6 @@ func (s *stream[T]) subscribe() *hub.Sub[T] {
 	return sub
 }
 
-func (s *stream[T]) subscriptions() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.count
-}
-
 // open reports whether the server holds a subscription.
 func (s *stream[T]) open() bool {
 	_, ok := s.hub.Get(hub.Sole)
@@ -118,8 +112,8 @@ func (s *stream[T]) cut(t testing.TB) {
 
 // fakeAccount is the account module: the tokens it knows, the sessions it ended, and its stream of session ends.
 type fakeAccount struct {
-	adapter.OwnModule // the REST routes' calls, which no connection makes
-	ends              *stream[account.Event]
+	adapter.OwnModule              // the REST routes' calls, which no connection makes
+	out               account.Push // the session ends reach the server through the router
 	mu                sync.Mutex
 	tokens            map[string]account.Principal
 	rotations         int
@@ -129,7 +123,6 @@ type fakeAccount struct {
 
 func newFakeAccount() *fakeAccount {
 	return &fakeAccount{
-		ends:    newStream[account.Event](),
 		expired: map[kernel.SessionID]bool{},
 		tokens: map[string]account.Principal{
 			tokenAlice: {AccountID: alice, SessionID: sessAlice},
@@ -174,9 +167,8 @@ func (f *fakeAccount) expire(sessionID kernel.SessionID) {
 	f.expired[sessionID] = true
 }
 
-func (f *fakeAccount) Subscribe() *hub.Sub[account.Event] {
-	return f.ends.subscribe()
-}
+// useRouter makes the router the way this module ends sessions.
+func (f *fakeAccount) useRouter(r *push.Router) { f.out = r.Account() }
 
 // fakeWorld is the world module; Join sends what came before and a Snapshot on the stream before answering.
 type fakeWorld struct {
@@ -1068,11 +1060,10 @@ type fakeItems struct {
 	piece       string // the piece a wardrobe add makes
 	revision    uint64 // every answer's
 	err         error
-	gate        chan struct{}       // when set, Inventory waits for it to close
-	hang        bool                // a command never answers: it waits out its context
-	ops         atomic.Int64        // every call the server made
-	pushes      *hub.Hub[item.Told] // the module's stream of pushes, as the real module has it
-	subscribed  chan struct{}       // receives once per subscription, while it has room
+	gate        chan struct{} // when set, Inventory waits for it to close
+	hang        bool          // a command never answers: it waits out its context
+	ops         atomic.Int64  // every call the server made
+	out         item.Push     // the module's pushes reach the server through the router
 }
 
 // itemCall is an inventory command as the item module got it.
@@ -1081,46 +1072,15 @@ type itemCall[R any] struct {
 	req   R
 }
 
-// Subscribe opens the pushes, as the module does.
-func (f *fakeItems) Subscribe() *hub.Sub[item.Told] {
-	f.mu.Lock()
-	f.stream()
-	h, up := f.pushes, f.subscribed
-	f.mu.Unlock()
-	sub := h.Subscribe(hub.Sole)
-	if up != nil {
-		select {
-		case up <- struct{}{}:
-		default:
-		}
-	}
-	return sub
-}
-
-// stream makes the module's hub if it has none; called with mu held.
-func (f *fakeItems) stream() {
-	if f.pushes == nil {
-		f.pushes = hub.New[item.Told](64)
-	}
-}
-
-// watch is the channel that hears each subscription to the module's pushes.
-func (f *fakeItems) watch() <-chan struct{} {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.subscribed = make(chan struct{}, 8)
-	return f.subscribed
-}
+// useRouter makes the router the way this module pushes.
+func (f *fakeItems) useRouter(r *push.Router) { f.out = r.Item() }
 
 // told tells the character what a command changed, as the module does after one that worked; called with mu held.
 func (f *fakeItems) told(a item.Actor, res item.Result) {
-	f.stream()
 	if len(res.Changed) == 0 {
 		return
 	}
-	f.pushes.Broadcast(
-		item.Told{To: a.Character, Delivery: item.InventoryChanged{Changed: res.Changed, Revision: res.Revision}},
-	)
+	f.out.Push(kernel.ToCharacter(a.Character), item.InventoryChanged{Changed: res.Changed, Revision: res.Revision})
 }
 
 func (f *fakeItems) Inventory(ctx context.Context, _ kernel.CharacterID) (item.Inventory, error) {
@@ -1170,9 +1130,9 @@ func (f *fakeItems) AddToWardrobe(ctx context.Context, a item.Actor, r item.Ward
 	res.Piece = f.piece
 	if err == nil {
 		f.told(a, res)
-		f.stream()
-		f.pushes.Broadcast(
-			item.Told{To: a.Character, Delivery: item.PiecesAdded{Piece: res.Piece}},
+		f.out.Push(
+			kernel.ToCharacter(a.Character),
+			item.PiecesAdded{Piece: res.Piece},
 		) // as the module tells the character of the piece it added
 	}
 	return res, err
@@ -1223,9 +1183,9 @@ func newInviteID() social.InviteID {
 	return id
 }
 
-// fakeSocial is the social module, delivering party lines to recipients.
+// fakeSocial is the social module, pushing party lines to recipients.
 type fakeSocial struct {
-	deliveries *stream[social.Told]
+	out        social.Push // what the module tells a party member reaches the server through the router
 	mu         sync.Mutex
 	online     []social.Presence
 	onlineIDs  []string // each Online's trace ID
@@ -1251,14 +1211,17 @@ type offlineCall struct {
 
 // fakePvp records the queue's commands, answering err, and streams what a test pushes.
 type fakePvp struct {
-	pushes *stream[pvp.Told]
+	out    pvp.Push // what the module tells a player reaches the server through the router
 	mu     sync.Mutex
 	calls  []string
 	err    error
 	missed map[kernel.CharacterID]pvp.Missed // each Welcome's
 }
 
-func newFakePvp() *fakePvp { return &fakePvp{pushes: newStream[pvp.Told]()} }
+func newFakePvp() *fakePvp { return &fakePvp{} }
+
+// useRouter makes the router the way this module pushes.
+func (f *fakePvp) useRouter(r *push.Router) { f.out = r.Pvp() }
 
 func (f *fakePvp) record(call string) error {
 	f.mu.Lock()
@@ -1295,8 +1258,6 @@ func (f *fakePvp) Told(_ context.Context, id kernel.CharacterID, matches []kerne
 	return f.record(said)
 }
 
-func (f *fakePvp) Subscribe() *hub.Sub[pvp.Told] { return f.pushes.subscribe() }
-
 func (f *fakePvp) recorded() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -1304,15 +1265,11 @@ func (f *fakePvp) recorded() []string {
 }
 
 func newFakeSocial() *fakeSocial {
-	return &fakeSocial{deliveries: newStream[social.Told](), of: map[kernel.CharacterID]*social.Party{}}
+	return &fakeSocial{of: map[kernel.CharacterID]*social.Party{}}
 }
 
-func (f *fakeSocial) Subscribe() *hub.Sub[social.Told] {
-	return f.deliveries.subscribe()
-}
-
-// ServerLeft is the adapter telling of a break; the module's sweep after its grace is not faked.
-func (f *fakeSocial) ServerLeft() {}
+// useRouter makes the router the way this module pushes.
+func (f *fakeSocial) useRouter(r *push.Router) { f.out = r.Social() }
 
 func (f *fakeSocial) record(s string) error {
 	f.mu.Lock()
@@ -1326,8 +1283,6 @@ func (f *fakeSocial) lastCall() string {
 	defer f.mu.Unlock()
 	return f.calls[len(f.calls)-1]
 }
-
-func (f *fakeSocial) onlineTraceIDs() []string { return copied(&f.mu, &f.onlineIDs) }
 
 func (f *fakeSocial) Online(ctx context.Context, p social.Presence) error {
 	id := p.ID
@@ -1359,24 +1314,9 @@ func (f *fakeSocial) Online(ctx context.Context, p social.Presence) error {
 	f.landed = append(f.landed, "online "+id.String())
 	// As the module does, for the characters a test gave an entry: the member hears their party, an empty one for nil.
 	if party, ok := f.of[id]; ok {
-		f.deliveries.send(
-			social.Told{To: id, Delivery: social.PartyState{To: id, Party: party}},
-		)
+		f.out.Push(kernel.ToCharacter(id), social.PartyState{To: id, Party: party})
 	}
 	return nil
-}
-
-// lastLanded is the last of the character's Online and Offline to take effect: "online", "offline" or "".
-func (f *fakeSocial) lastLanded(id kernel.CharacterID) string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	last := ""
-	for _, l := range f.landed {
-		if what, who, _ := strings.Cut(l, " "); who == id.String() {
-			last = what
-		}
-	}
-	return last
 }
 
 func (f *fakeSocial) set(change func(f *fakeSocial)) {
@@ -1431,11 +1371,9 @@ func (f *fakeSocial) Chat(_ context.Context, l social.Line) (social.Message, err
 	case social.ChannelMap:
 	case social.ChannelParty:
 		for _, id := range recipients {
-			f.deliveries.send(
-				social.Told{
-					To:       id,
-					Delivery: social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text},
-				},
+			f.out.Push(
+				kernel.ToCharacter(id),
+				social.ChatLine{To: id, Sender: l.From, SenderName: l.FromName, Text: l.Text},
 			)
 		}
 	default:
