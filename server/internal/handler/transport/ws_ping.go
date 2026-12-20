@@ -8,7 +8,7 @@ import (
 
 // ping answers at once, on the read loop, once its limit allows.
 func (h *Server) ping(c *Context) {
-	if !h.allowed(c, LimitPing) {
+	if !c.Session.allow(c, LimitPing) {
 		return
 	}
 	p, _ := c.Message.Data.(*clientv1.Ping)

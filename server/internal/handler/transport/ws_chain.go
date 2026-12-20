@@ -17,46 +17,6 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// dispatch is the read loop's part of a message, in the order it runs: Hello first and only first, Ping answered here,
-// the route looked up, its limit charged, and the rest of the message queued for its turn.
-func (h *Server) dispatch(conn *Connection, m wsconn.Message) {
-	c := &Context{Session: conn, Message: m, Ctx: conn.ctx}
-	defer h.recovered(c)
-	switch {
-	case !conn.helloSeen && m.Type != helloType:
-		conn.out.Close(wsconn.CloseKicked, "hello expected")
-		return
-	case !conn.helloSeen:
-		conn.helloSeen = true
-		conn.helloTimer.Stop()
-	case m.Type == helloType:
-		conn.out.Close(wsconn.CloseKicked, "hello twice")
-		return
-	}
-	if m.Type == pingType {
-		h.ping(c)
-		return
-	}
-	rt, ok := h.routes[m.Type]
-	if !ok {
-		conn.enqueue(c, Commands, h.refuse) // behind the commands queued before it
-		return
-	}
-	if rt.Limit != (Limit{}) && !h.allowed(c, rt.Limit) {
-		return
-	}
-	conn.enqueue(c, rt.Queue, func(c *Context) { h.serve(c, rt) })
-}
-
-// allowed charges the message type's bucket; over the limit, the message is refused, as any failure is: with an answer if it has a request ID.
-func (h *Server) allowed(c *Context, l Limit) bool {
-	if c.Session.allow(l, time.Now()) {
-		return true
-	}
-	replyError(c, RateLimited)
-	return false
-}
-
 // needRates fails the build if ws.limits has no usable rates for l's group, once for the group.
 func (h *Server) needRates(l Limit) {
 	if h.rated[l.group] {
