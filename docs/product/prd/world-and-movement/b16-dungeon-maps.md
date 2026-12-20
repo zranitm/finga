@@ -7,16 +7,21 @@
 
 **Story:** As a player, I enter a dungeon with no map. It fills in round me as I explore, and next time I come back, it remembers everything I've found.
 
-## Acceptance
+## Use cases
 
-- **Dungeons:** the caves and places below the regions (B13), and private party dungeons (C7) when they come. The big regions keep their full maps.
-- **A first visit:** the map window and the minimap are dark but for the spot round the entrance. The 3D view is as always.
-- **Walking uncovers about 16 metres round the player,** spreading over open ground but never through rock, so a tunnel behind a wall stays hidden until it's found. The dark's edge is soft.
-- **Camps, the boss's area, gates and waypoints** show once their spot is uncovered. The player's own dot and their party's always show.
-- **Kept for good, per character:** leaving, dying, logging out or teleporting keeps the map. The next visit adds only new ground.
-- **The map window shows how much is explored,** as a percentage of the ground a player can reach. At 100% for the first time, a notice says the place is fully explored.
-- **Each character explores for themselves,** in a party too.
-- **The test accounts start with empty dungeon maps.**
+- **Enter a dungeon:** the caves and places below the regions (B13), and private party dungeons (C7) when they come.
+- **Start dark.** On a first visit the map window and the minimap are dark but for the spot round the entrance. The 3D view is as always.
+- **Uncover by walking.** Walking uncovers about 16 metres round the player, spreading over open ground. The dark's edge is soft.
+- **See what's found.** Camps, the boss's area, gates and waypoints show once their spot is uncovered. The player's own dot and their party's always show.
+- **Come back.** Leaving, dying, logging out or teleporting keeps the map. The next visit adds only new ground.
+- **See the progress.** The map window shows how much is explored, as a percentage of the ground a player can reach. At 100% for the first time, a notice says the place is fully explored.
+- **Test accounts** start with empty dungeon maps.
+
+## Edge cases
+
+- **Never through rock:** a tunnel behind a wall stays hidden until it's found.
+- **The big regions keep their full maps.**
+- **Each character explores for themselves,** in a party too. The map is kept for good, per character.
 
 ## Not in this feature
 

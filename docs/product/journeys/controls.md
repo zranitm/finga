@@ -12,9 +12,7 @@ The keys players use, and the behaviours that belong to no one feature. The flow
 | **Inventory** | See items by tab; drink potions; discard them, one at a time or several at once; preview an outfit item or add it to the wardrobe (D8) | P0 |
 | **Party window** | Invite, accept, leave, kick, hand over leadership | P0 |
 | **Settings** | Rebind keys in the Key bindings window (B6); turn on spending stat points automatically at level-up (off by default); show the minimap (on by default); Credits, naming the icons' and art's authors (C16) | P0 |
-| **Map window** | M: This region, the current region with pan and zoom: its areas with their levels, towns, camps, found and unfound waypoints, gates, cave mouths and dive spots, NPCs and party, and the channel to switch (B10, B11, B13); inside a cave or underwater, that place's map, dark but for the ground the character has uncovered, with how much is explored (B16); on an old map still in use, This map as before. World, the regions and old maps as a chart, with where the player and their party are. A found waypoint, or a region's main town, has a Teleport here button (B8, B9, B11) | P1 |
 | **Character select** | Pick a character to play | P1 |
-| **Channel select** | Pick or switch channel | P1 |
 | **Character window** | See level, EXP, HP, every stat, and the ten equipment slots around the character as it looks, in 3D (D8); equip and unequip; spend, auto-assign, and reset stat points | P1 |
 | **Loot window** | T near the player's pouches or boxes: one list of everything in reach, each item's card on hover; click to take, Take all or T again for everything (D1) | P0 |
 | **Wardrobe** | O: the account's outfit pieces by slot (outfit, headwear, face, weapon look, wings), collected ones lit and the rest greyed with how to get them; try any on the character shown, wear collected ones, hide headwear (D8, D9) | P1 |
