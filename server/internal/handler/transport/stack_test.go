@@ -1141,7 +1141,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 		)
 		part(
 			t,
-			"InventoryMove answers ok and loginDeps the changed slots at their revision, with the connection's identity",
+			"InventoryMove answers ok and sends the changed slots at their revision, with the connection's identity",
 			func() {
 				moved := item.Item{ID: potion.ID, TemplateID: "red_potion", Tab: "use", Slot: 3, Quantity: 5}
 				items.mu.Lock()
@@ -1217,7 +1217,7 @@ func TestInventoryInWelcomeAndCommands(t *testing.T) {
 		})
 		part(
 			t,
-			"InventoryDiscardMany passes every item under one key and loginDeps the emptied slots; a bad batch is BAD_ITEM_BATCH",
+			"InventoryDiscardMany passes every item under one key and sends the emptied slots; a bad batch is BAD_ITEM_BATCH",
 			func() {
 				other := kernel.NewItemID()
 				items.mu.Lock()
@@ -2315,7 +2315,7 @@ func TestALeaveTheWorldRefusedIsTriedAgain(t *testing.T) {
 	})
 }
 
-// A Leave the server loginDeps on its own runs in a trace of its own: the refused call and its retry carry one trace ID.
+// A Leave the server sends on its own runs in a trace of its own: the refused call and its retry carry one trace ID.
 func TestABackgroundLeaveRunsInOneTrace(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
@@ -3071,7 +3071,7 @@ func TestAfterTheWorldsStreamBreaksEveryPlayerIsJoinedAgain(t *testing.T) {
 		aylas := rejoined(ayla, "town", 500, "PartyState")
 		rejoined(bruno, "forest", 0) // its Welcome moves it: no MapChange
 		if p := aylas["PartyState"].Data.(*clientv1.PartyState).GetParty(); p.GetLeader() != aylaID.String() {
-			t.Fatalf("party %v; the Welcome emptied it, and Online loginDeps it again", p)
+			t.Fatalf("party %v; the Welcome emptied it, and Online sends it again", p)
 		}
 		if got := h.obs.welcomed(); !slices.Equal(got, []string{"login", "login", "rejoin", "rejoin"}) {
 			t.Fatalf("welcomes measured %v", got)
