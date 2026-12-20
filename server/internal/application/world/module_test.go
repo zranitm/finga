@@ -15,7 +15,6 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"finga/internal/application/world"
-	"finga/internal/application/world/instance"
 	"finga/internal/application/world/itemcalls"
 	game "finga/internal/application/world/world"
 	"finga/internal/model/gamedata"
@@ -83,31 +82,10 @@ func (idle) CallDone()                                         {}
 func (idle) SaveDropped(string)                                {}
 func (idle) Float64() float64                                  { return 0.5 }
 
-// capturing hands the test each joined sink, to send events the world rarely sends.
-type capturing struct {
-	*game.World
-	sinks chan instance.Sink
-}
-
-func (c capturing) Join(
-	ctx context.Context,
-	account kernel.AccountID,
-	id kernel.CharacterID,
-	conn string,
-	sink instance.Sink,
-) (model.View, error) {
-	select {
-	case c.sinks <- sink:
-	default:
-	}
-	return c.World.Join(ctx, account, id, conn, sink)
-}
-
 type stack struct {
 	world   *world.Module
 	ctx     context.Context
 	chars   *characters
-	sinks   chan instance.Sink
 	pushed  chan world.Delivery
 	account kernel.AccountID
 	data    *gamedata.Data
@@ -213,14 +191,12 @@ func newStackWearing(t *testing.T, eq wears) *stack {
 	running.Go(func() { _ = calls.Run(ctx) })
 	t.Cleanup(func() { cancel(); running.Wait() })
 
-	sinks := make(chan instance.Sink, 1)
 	pushed := make(chan world.Delivery, 8192)
 	return &stack{
-		world:   world.Over(capturing{World: w, sinks: sinks}, 20, pushes{pushed}),
+		world:   world.Over(w, 20, pushes{pushed}),
 		pushed:  pushed,
 		ctx:     ctx,
 		chars:   chars,
-		sinks:   sinks,
 		account: kernel.NewAccountID(),
 		data:    data,
 	}
@@ -522,45 +498,6 @@ func TestJoinFailures(t *testing.T) {
 			t.Fatalf("view map %q, err %v; want it on willowmere", view.MapID, err)
 		}
 	})
-}
-
-// A push the server refuses is how a map learns the connection is gone: the sink says so, for the map to drop the player.
-func TestAPushTheServerRefusesIsTheSinksRefusal(t *testing.T) {
-	s := newStack(t)
-	ayla := s.character("Ayla")
-	s.join(t, "conn-1", ayla)
-	sink := <-s.sinks
-	if !sink.Send(1, model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "hi"}) {
-		t.Fatal("the sink refused while the server took pushes")
-	}
-	refused := false
-	for range cap(s.pushed) + 1 { // the server reads nothing, so its port fills and refuses
-		if !sink.Send(1, model.Chat{Sender: ayla.ID, SenderName: "Ayla", Text: "spam"}) {
-			refused = true
-			break
-		}
-	}
-	if !refused {
-		t.Fatal("the sink never passed the server's refusal on")
-	}
-}
-
-// Detached reaches the server on the connection's stream, so it joins the player again.
-func TestDetachedCrossesToTheConnection(t *testing.T) {
-	s := newStack(t)
-	gw := s.subscribe()
-	ayla := s.character("Ayla")
-	s.join(t, "conn-1", ayla)
-	sink := <-s.sinks
-	next[world.Snapshot](t, gw, "the snapshot")
-	sink.Send(0, model.Detached{})
-	d := until(t, gw, "Detached", func(d world.Delivery) bool {
-		_, ok := d.Event.(world.Detached)
-		return ok
-	})
-	if d.Conn != "conn-1" || d.Character != ayla.ID {
-		t.Fatalf("got %+v", d)
-	}
 }
 
 func TestEquipAnswersOnceTheStatsApply(t *testing.T) {

@@ -30,40 +30,13 @@ import (
 
 // Module is the world module; every call to it goes through these methods.
 type Module struct {
-	svc       service
+	svc       *game.World
 	parties   *party.Copy
 	itemCalls *itemcalls.Pool
 	push      Push
 	results   *results
 	tickRate  int
 	holds     *holds.Holds
-}
-
-// service is the module's application, as the facade calls it.
-type service interface {
-	Run(ctx context.Context) error
-	Save(ctx context.Context) error
-	Join(
-		ctx context.Context,
-		account kernel.AccountID,
-		id kernel.CharacterID,
-		conn string,
-		sink instance.Sink,
-	) (model.View, error)
-	Leave(ctx context.Context, id kernel.CharacterID, conn string) error
-	Drop(ctx context.Context, id kernel.CharacterID, conn string) error
-	Offline(ctx context.Context, id kernel.CharacterID, do func(ctx context.Context) error) (bool, error)
-	SwitchChannel(ctx context.Context, id kernel.CharacterID, conn string, n int, seq uint32) error
-	Channels(id kernel.CharacterID, conn string) (model.Channels, error)
-	Bosses(ctx context.Context, id kernel.CharacterID, conn string) ([]model.AreaBoss, error)
-	OpenMatch(ctx context.Context, spec model.MatchSpec) error
-	Bots() int
-	CanFight(ctx context.Context, id kernel.CharacterID) error
-	SetBuild(ctx context.Context, id kernel.CharacterID, b model.Build) error
-	Forfeit(ctx context.Context, id kernel.CharacterID, conn string) error
-	// Wait runs a command on the map the character is on and returns its outcome; Post only posts it, and ignores a connection that does not hold the character.
-	Wait(id kernel.CharacterID, conn string, run func(*instance.Instance) error) error
-	Post(id kernel.CharacterID, conn string, post func(*instance.Instance) error) error
 }
 
 // Ports are the other modules as the world's application calls them, each behind the interface of the one who calls it.

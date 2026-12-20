@@ -1,7 +1,6 @@
 package world
 
 import (
-	"context"
 	"reflect"
 	"testing"
 
@@ -160,48 +159,29 @@ func TestAJoinsFirstMessageStartsTheTicks(t *testing.T) {
 	}
 }
 
-// A push to a connection the server does not hold is refused, which drops the player.
-func TestAPushToAConnectionTheServerLacksDropsThePlayer(t *testing.T) {
-	h := &heardPush{notHeld: map[string]bool{"c-a": true}}
-	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
-	if s.Send(0, model.Chat{}) {
+// A push the server refuses is how a map learns the connection is gone: the sink says so, for the map to drop the player, and says nothing of one the server took.
+func TestAPushTheServerRefusesIsTheSinksRefusal(t *testing.T) {
+	h := &heardPush{notHeld: map[string]bool{"c-b": true}}
+	held := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
+	gone := sink{push: h, character: kernel.NewCharacterID(), conn: "c-b"}
+	if !held.Send(0, model.Chat{}) {
+		t.Fatal("a push to a connection the server holds was refused")
+	}
+	if gone.Send(0, model.Chat{}) {
 		t.Fatal("a push to a connection the server lacks was taken")
 	}
 }
 
-// joins records the sink each join hands the maps.
-type joins struct {
-	service
-	sink instance.Sink
-}
-
-func (j *joins) Join(
-	_ context.Context,
-	_ kernel.AccountID,
-	id kernel.CharacterID,
-	_ string,
-	s instance.Sink,
-) (model.View, error) {
-	j.sink = s
-	return model.View{ID: id, Quests: model.Quests{"a": {Status: model.QuestActive, Progress: []int{1}}}}, nil
-}
-
-// A join hands the maps a sink for its connection, over the module's push, and answers with the character's view and the module's tick rate.
-func TestAJoinHandsTheMapsASinkForItsConnection(t *testing.T) {
-	j := &joins{}
+// Detached goes to the connection the player joined by, naming the player, so the server joins it again.
+func TestDetachedCrossesToTheConnection(t *testing.T) {
 	h := &heardPush{}
-	m := Over(j, 20, h)
-	p := Presence{Character: kernel.NewCharacterID(), Conn: "c-a"}
-	v, err := m.Join(t.Context(), kernel.NewAccountID(), p)
-	if err != nil {
-		t.Fatal(err)
+	s := sink{push: h, character: kernel.NewCharacterID(), conn: "c-a"}
+	s.Send(0, model.Detached{})
+	if len(h.got) != 1 || h.got[0].To != kernel.ToConnection("c-a") {
+		t.Fatalf("pushed %+v, want one push to c-a", h.got)
 	}
-	if got := j.sink.(sink); got.push != Push(h) || got.character != p.Character || got.conn != p.Conn {
-		t.Fatalf("the maps got sink %+v", got)
-	}
-	if v.ID != p.Character || v.Quests["a"].Status != QuestActive || v.Quests["a"].Progress[0] != 1 ||
-		v.TickRateHz != 20 {
-		t.Fatalf("view %+v", v)
+	if _, ok := h.got[0].D.Event.(Detached); !ok || h.got[0].D.Conn != "c-a" || h.got[0].D.Character != s.character {
+		t.Fatalf("got %+v", h.got[0].D)
 	}
 }
 
