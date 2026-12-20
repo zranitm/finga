@@ -3396,10 +3396,8 @@ func TestAnEncodeFailureIsLoggedAsAnError(t *testing.T) {
 	_, handler := d.build()
 	h := handler.(*transport.Server)
 	c := fakeConn{id: "conn-1"}
-	state := h.OnOpen(c)
-	h.OnClose(
-		c,
-		state,
+	recv := h.OnOpen(c)
+	recv.OnClose(
 		&wsconn.CloseError{
 			Code:   wsconn.CloseInternal,
 			Reason: "internal error",

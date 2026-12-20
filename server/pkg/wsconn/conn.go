@@ -84,12 +84,16 @@ type Conn interface {
 	Close(code int, reason string)
 }
 
-// Handler callbacks run serially on the read goroutine; OnClose runs last, once, with a zero state if OnOpen panicked.
+// Handler opens each connection's Receiver. OnOpen and the Receiver's callbacks run serially on the read goroutine.
+type Handler interface {
+	OnOpen(Conn) Receiver
+}
+
+// Receiver is one connection's side of the Handler: what it keeps for the connection, it keeps itself. OnClose runs last, once, unless OnOpen panicked, which leaves no Receiver and no OnClose.
 // OnClose's error is how the connection ended: a *CloseError when we closed it, a *PeerClose when the peer did, else why it dropped with no close frame.
-type Handler[S any] interface {
-	OnOpen(Conn) S
-	OnMessage(Conn, S, Message)
-	OnClose(Conn, S, error)
+type Receiver interface {
+	OnMessage(Message)
+	OnClose(error)
 }
 
 // Subprotocol is a codec a client asks for by name when it connects.
@@ -127,7 +131,7 @@ func (o Options) withDefaults() Options {
 }
 
 // Serve upgrades the request and runs the connection until it closes.
-func Serve[S any](w http.ResponseWriter, r *http.Request, h Handler[S], opts Options) {
+func Serve(w http.ResponseWriter, r *http.Request, h Handler, opts Options) {
 	opts = opts.withDefaults()
 	names := make([]string, 0, len(opts.Subprotocols))
 	for _, sp := range opts.Subprotocols {
@@ -249,7 +253,7 @@ type frame struct {
 	err  error
 }
 
-func (c *conn) run[S any](parentCtx context.Context, h Handler[S], opts Options) {
+func (c *conn) run(parentCtx context.Context, h Handler, opts Options) {
 	ctx, cancel := context.WithCancel(parentCtx)
 	defer cancel()
 	var wg sync.WaitGroup
@@ -323,7 +327,7 @@ func (c *conn) run[S any](parentCtx context.Context, h Handler[S], opts Options)
 		}
 	}))
 
-	state, failure, readErr := c.callbacks(h, frames)
+	recv, failure, readErr := c.callbacks(h, frames)
 
 	// A peer that stopped reading never answers the close, so the goodbye has one deadline; then the socket is dropped.
 	if c.closeErr != nil {
@@ -357,11 +361,13 @@ func (c *conn) run[S any](parentCtx context.Context, h Handler[S], opts Options)
 			failure = e
 		}
 	}
-	if late := c.onClose(h, state, closeReason(c.closeErr, readErr)); late != nil {
-		if opts.Panics != nil {
-			opts.Panics.Record(parentCtx, panics.FlowWS, late, "conn", c.id)
-		} else if failure == nil {
-			failure = late
+	if recv != nil {
+		if late := c.onClose(recv, closeReason(c.closeErr, readErr)); late != nil {
+			if opts.Panics != nil {
+				opts.Panics.Record(parentCtx, panics.FlowWS, late, "conn", c.id)
+			} else if failure == nil {
+				failure = late
+			}
 		}
 	}
 	if failure != nil && opts.Panics == nil {
@@ -370,29 +376,29 @@ func (c *conn) run[S any](parentCtx context.Context, h Handler[S], opts Options)
 }
 
 // callbacks runs OnOpen, then OnMessage for each frame; a panic in either closes the connection with 1011.
-func (c *conn) callbacks[S any](h Handler[S], frames <-chan frame) (state S, failure *panics.Error, readErr error) {
+func (c *conn) callbacks(h Handler, frames <-chan frame) (recv Receiver, failure *panics.Error, readErr error) {
 	defer func() {
 		if p := recover(); p != nil {
 			failure = panics.Of(p)
 			c.Close(CloseInternal, "internal error")
 		}
 	}()
-	state = h.OnOpen(c)
-	return state, nil, c.dispatch(h, state, frames)
+	recv = h.OnOpen(c)
+	return recv, nil, c.dispatch(recv, frames)
 }
 
-func (c *conn) onClose[S any](h Handler[S], state S, err error) (failure *panics.Error) {
+func (c *conn) onClose(recv Receiver, err error) (failure *panics.Error) {
 	defer func() {
 		if p := recover(); p != nil {
 			failure = panics.Of(p)
 		}
 	}()
-	h.OnClose(c, state, err)
+	recv.OnClose(err)
 	return nil
 }
 
 // dispatch returns the read error if the peer ended the connection, else nil.
-func (c *conn) dispatch[S any](h Handler[S], state S, frames <-chan frame) error {
+func (c *conn) dispatch(recv Receiver, frames <-chan frame) error {
 	for {
 		select {
 		case <-c.closed:
@@ -407,7 +413,7 @@ func (c *conn) dispatch[S any](h Handler[S], state S, frames <-chan frame) error
 				c.Close(CloseBadMessage, "bad message")
 				return nil
 			}
-			h.OnMessage(c, state, m)
+			recv.OnMessage(m)
 		}
 	}
 }
