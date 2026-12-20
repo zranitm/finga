@@ -73,6 +73,9 @@ func TestTheRaceShardsAreEveryPackageOnce(t *testing.T) {
 			all = append(all, pkg)
 		}
 	}
+	if len(all) == 0 || strings.TrimSpace(string(shards)) == "" {
+		t.Fatalf("read %d packages and %q of shards: is the listing broken?", len(all), shards)
+	}
 	if gaps := shardGaps(string(shards), all); len(gaps) > 0 {
 		t.Fatalf(
 			"the race shards miss or repeat packages; GO_RACE_SKIP in the Makefile names those the run skips, GO_RACE_BOT the bots', and every other package is in rest:\n%s",

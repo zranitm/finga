@@ -18,6 +18,9 @@ func load(dir string, tests bool, patterns ...string) ([]*packages.Package, erro
 	if err != nil {
 		return nil, err
 	}
+	if len(pkgs) == 0 {
+		return nil, errors.New("the patterns matched no package, so a rule over them would check nothing")
+	}
 	var errs []error
 	for _, p := range pkgs {
 		for _, e := range p.Errors {

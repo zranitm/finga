@@ -87,16 +87,23 @@ type pkg struct {
 
 func TestNoLayerReachesWhatItMustNotThroughAnotherPackage(t *testing.T) {
 	pkgs := list(t)
+	matched := map[string]int{}
 	for _, p := range pkgs {
 		for _, r := range rules {
 			if !r.from.MatchString(p.path) || r.except != nil && r.except.MatchString(p.path) {
 				continue
 			}
+			matched[r.name]++
 			for _, d := range r.deny {
 				if dep, ok := reaches(p, d); ok {
 					t.Errorf("%s depends on %s through %s: %s", p.path, dep, through(pkgs, p, dep), r.name)
 				}
 			}
+		}
+	}
+	for _, r := range rules {
+		if matched[r.name] == 0 {
+			t.Errorf("no package is one the rule covers, so it checked nothing: %s", r.name)
 		}
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-// repositoryPkg is a module's store package, not its generated queries or test support below it.
+// repositoryPkg is a module's store package, not its generated queries or test support below it; dbtest, the database the tests share, is the one package beside them with no store.
 var repositoryPkg = regexp.MustCompile(`^finga/internal/infra/repository/[^/]+$`)
 
 var (
@@ -168,76 +168,44 @@ func recvOf(decl *ast.FuncDecl, info *types.Info) *types.Named {
 	return n
 }
 
-// reachable are the methods of a store a caller reaches outside a transaction: its own, bar InTx, and every method of the interface an accessor of it returns, as the type the accessor builds has them.
-func reachable(pkg *packages.Package) []*ast.FuncDecl {
-	obj := pkg.Types.Scope().Lookup("Postgres")
+// storeType is the name of a repository package's store.
+const storeType = "Store"
+
+// reachable are the methods of a package's Store a caller reaches outside a transaction: its exported ones but InTx. ok is false when the package has no Store, so a rename cannot leave the rule with nothing to check.
+func reachable(pkg *packages.Package) (out []*ast.FuncDecl, ok bool) {
+	obj := pkg.Types.Scope().Lookup(storeType)
 	if obj == nil {
-		return nil
+		return nil, false
 	}
-	store, ok := obj.Type().(*types.Named)
-	if !ok {
-		return nil
+	store, isNamed := obj.Type().(*types.Named)
+	if !isNamed {
+		return nil, false
 	}
-	var out []*ast.FuncDecl
-	byType := map[*types.Named][]*ast.FuncDecl{}
 	for _, f := range pkg.Syntax {
 		for _, d := range f.Decls {
-			if fn, ok := d.(*ast.FuncDecl); ok && fn.Body != nil {
-				if r := recvOf(fn, pkg.TypesInfo); r != nil {
-					byType[r] = append(byType[r], fn)
-				}
+			fn, isFunc := d.(*ast.FuncDecl)
+			if !isFunc || fn.Body == nil || fn.Name.Name == "InTx" || !fn.Name.IsExported() {
+				continue
+			}
+			if recvOf(fn, pkg.TypesInfo) == store {
+				out = append(out, fn)
 			}
 		}
 	}
-	for _, m := range byType[store] {
-		if m.Name.Name == "InTx" || !m.Name.IsExported() {
-			continue
-		}
-		iface := accessed(pkg.TypesInfo.Defs[m.Name].(*types.Func))
-		if iface == nil {
-			out = append(out, m)
-			continue
-		}
-		built := builtBy(m, pkg.TypesInfo)
-		for method := range iface.Methods() {
-			for _, d := range byType[built] {
-				if d.Name.Name == method.Name() {
-					out = append(out, d)
-				}
-			}
-		}
-	}
-	return out
+	return out, true
 }
 
-// accessed is the interface a method gives back as its one result, nil when it gives back anything else; error is not one.
-func accessed(fn *types.Func) *types.Interface {
-	res := fn.Type().(*types.Signature).Results()
-	if res.Len() != 1 || types.Identical(res.At(0).Type(), types.Universe.Lookup("error").Type()) {
-		return nil
-	}
-	iface, _ := res.At(0).Type().Underlying().(*types.Interface)
-	return iface
-}
-
-// builtBy is the type an accessor's composite literal makes.
-func builtBy(accessor *ast.FuncDecl, info *types.Info) *types.Named {
-	var out *types.Named
-	ast.Inspect(accessor.Body, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.CompositeLit); ok && out == nil {
-			out, _ = types.Unalias(info.TypeOf(lit)).(*types.Named)
-		}
-		return true
-	})
-	return out
-}
-
-// moreThanOne lists each store method reachable outside a transaction that issues a number of queries but one, as "Type.Method: why", and each that opens a transaction for one.
-func moreThanOne(pkgs []*packages.Package) []string {
-	var out []string
+// moreThanOne lists each store method reachable outside a transaction that issues a number of queries but one, as "Type.Method: why", and each that opens a transaction for one; a package with no Store is listed too. It also counts the methods it checked.
+func moreThanOne(pkgs []*packages.Package) (out []string, checked int) {
 	for _, pkg := range pkgs {
 		c := newCounter(pkg)
-		for _, d := range reachable(pkg) {
+		decls, ok := reachable(pkg)
+		if !ok {
+			out = append(out, pkg.PkgPath+": no "+storeType+" type, so nothing of it is checked")
+			continue
+		}
+		checked += len(decls)
+		for _, d := range decls {
 			r := recvOf(d, pkg.TypesInfo)
 			got := c.count(d, map[*ast.FuncDecl]bool{})
 			at := fmt.Sprintf("%s.%s.%s", pkg.Name, r.Obj().Name(), d.Name.Name)
@@ -253,7 +221,7 @@ func moreThanOne(pkgs []*packages.Package) []string {
 		}
 	}
 	slices.Sort(out)
-	return out
+	return out, checked
 }
 
 // The check finds each way a method breaks the rule, and none that keep it.
@@ -268,15 +236,18 @@ func TestTheCheckFindsEveryMethodThatIsNotOneQuery(t *testing.T) {
 			stores = append(stores, p)
 		}
 	}
-	got := moreThanOne(stores)
+	got, checked := moreThanOne(stores)
 	want := []string{
-		"store.Postgres.DelegatedTwice: 2 queries",
-		"store.Postgres.FindAndCount: 2 queries",
-		"store.Postgres.FindEach: a query in a loop",
-		"store.Postgres.FindInTx: a transaction around one query",
-		"store.Postgres.FindWithHelper: 2 queries",
-		"store.Postgres.RawAndQuery: 2 queries",
-		"store.repo.PutAndLog: 2 queries",
+		"store.Store.DelegatedTwice: 2 queries",
+		"store.Store.FindAndCount: 2 queries",
+		"store.Store.FindEach: a query in a loop",
+		"store.Store.FindInTx: a transaction around one query",
+		"store.Store.FindWithHelper: 2 queries",
+		"store.Store.PutAndLog: 2 queries",
+		"store.Store.RawAndQuery: 2 queries",
+	}
+	if checked == 0 {
+		t.Fatal("the check looked at no method")
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
@@ -292,11 +263,19 @@ func TestAStoreMethodOutsideATransactionIssuesOneQuery(t *testing.T) {
 	}
 	var stores []*packages.Package
 	for _, p := range built(pkgs) {
-		if repositoryPkg.MatchString(p.PkgPath) {
+		if repositoryPkg.MatchString(p.PkgPath) && !strings.HasSuffix(p.PkgPath, "/dbtest") {
 			stores = append(stores, p)
 		}
 	}
-	for _, at := range moreThanOne(stores) {
+	if len(stores) == 0 {
+		t.Fatalf("no repository package matched %s, so the rule checked nothing", repositoryPkg)
+	}
+	problems, checked := moreThanOne(stores)
+	for _, at := range problems {
 		t.Error(at)
 	}
+	if checked == 0 {
+		t.Fatal("the rule checked no store method")
+	}
+	t.Logf("%d store methods in %d packages issue one query", checked, len(stores))
 }

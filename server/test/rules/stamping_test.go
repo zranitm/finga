@@ -401,6 +401,12 @@ func TestEveryWriteStampsItsRows(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no query files (%v)", err)
 	}
+	checked := 0
+	defer func() {
+		if checked == 0 {
+			t.Error("found no query in the files: is the pattern broken?")
+		}
+	}()
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
@@ -408,6 +414,7 @@ func TestEveryWriteStampsItsRows(t *testing.T) {
 		}
 		src := string(b)
 		names := queryName.FindAllStringSubmatchIndex(src, -1)
+		checked += len(names)
 		for i, m := range names {
 			end := len(src)
 			if i+1 < len(names) {
