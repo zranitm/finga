@@ -11,7 +11,7 @@ import (
 	"github.com/pressly/goose/v3/lock"
 
 	"finga/cmd/migrate/app"
-	"finga/internal/migration"
+	"finga/internal/infra/migration"
 	"finga/pkg/dbx"
 	"finga/pkg/pgtest"
 )

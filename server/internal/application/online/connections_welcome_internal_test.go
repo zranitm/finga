@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"finga/internal/application/world"
+	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/push"
 )
 
 // What the world's join found reaches the Welcome whole: the player, its map and tick rate, the waypoints found and the world's view of the character.

@@ -11,11 +11,11 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	"finga/internal/handler/transport"
+	"finga/internal/infra/push"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/kernel"
 	"finga/internal/model/kernel/failure"
 	"finga/internal/model/sim"
-	"finga/internal/push"
 )
 
 // World is the world module as the client's messages call it.

@@ -18,10 +18,10 @@ import (
 	"finga/internal/application/pvp"
 	appsocial "finga/internal/application/social"
 	appworld "finga/internal/application/world"
+	"finga/internal/infra/push"
+	"finga/internal/infra/push/pushtest"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/push"
-	"finga/internal/push/pushtest"
 )
 
 type world struct{}

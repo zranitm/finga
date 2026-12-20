@@ -2,8 +2,8 @@ package wiring
 
 import (
 	"finga/internal/application/social"
+	repository "finga/internal/infra/repository/social"
 	"finga/internal/model/gamedata"
-	repository "finga/internal/repository/social"
 )
 
 // buildSocial builds the social module; its parties live in memory.

@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 
 	application "finga/internal/application/item"
+	"finga/internal/infra/repository/item/itemtest"
 	"finga/internal/model/gamedata"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/repository/item/itemtest"
 	"finga/pkg/uuidv7"
 )
 

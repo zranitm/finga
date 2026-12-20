@@ -11,7 +11,7 @@ import (
 	"finga/internal/application/social"
 	"finga/internal/application/world"
 	"finga/internal/application/world/loot"
-	metricsworld "finga/internal/metrics/world"
+	metricsworld "finga/internal/infra/metrics/world"
 	"finga/internal/model/gamedata"
 	"finga/internal/startup/process"
 )

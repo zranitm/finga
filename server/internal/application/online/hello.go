@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/push"
 )
 
 // Open starts the session of the connection named connID, which the handler passes to every use case.

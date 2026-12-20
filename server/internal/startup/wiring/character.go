@@ -6,8 +6,8 @@ import (
 	adapter "finga/internal/adapter/character"
 	"finga/internal/application/character"
 	"finga/internal/application/item"
+	repository "finga/internal/infra/repository/character"
 	"finga/internal/model/gamedata"
-	repository "finga/internal/repository/character"
 	"finga/internal/startup/process"
 	"finga/pkg/dbx/dbxprom"
 )

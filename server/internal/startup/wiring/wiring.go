@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"finga/config"
+	"finga/internal/infra/push"
 	"finga/internal/model/gamedata"
-	"finga/internal/push"
 	"finga/internal/startup/jobs"
 	"finga/internal/startup/process"
 	"finga/pkg/dbx"

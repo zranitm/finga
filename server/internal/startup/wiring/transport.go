@@ -13,9 +13,9 @@ import (
 	handlersocial "finga/internal/handler/social"
 	"finga/internal/handler/transport"
 	handlerworld "finga/internal/handler/world"
-	metricsplayers "finga/internal/metrics/players"
-	metricstransport "finga/internal/metrics/transport"
-	"finga/internal/push"
+	metricsplayers "finga/internal/infra/metrics/players"
+	metricstransport "finga/internal/infra/metrics/transport"
+	"finga/internal/infra/push"
 	"finga/internal/startup/process"
 	"finga/pkg/ratelimit"
 )

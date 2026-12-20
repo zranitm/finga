@@ -71,7 +71,7 @@ The world computes the sheet, because only the world holds the live level, stats
 
 ## 5. Item module: rolls and the equipped location
 
-### Tables (one migration, now `internal/migration/00007_item.sql`)
+### Tables (one migration, now `internal/infra/migration/00007_item.sql`)
 
 - **`items`** gains `equip_slot text`.
   - `CHECK ((location = 'equipped') = (equip_slot IS NOT NULL))`. The existing check already makes `tab` and `slot` null outside the inventory.
@@ -109,7 +109,7 @@ The world computes the sheet, because only the world holds the live level, stats
 - **Idempotency** works as for `Move`: `idempotencypg.Do` under the account's key, the stored reply returned on a retry, and a reused key with other arguments refused.
 - **No notice to other modules:** nothing consumes one, and the item events are the history.
 
-### Integrity checks (`internal/repository/item/itemtest/invariants.go`)
+### Integrity checks (`internal/infra/repository/item/itemtest/invariants.go`)
 
 Checks 5, 6, and 8 hold unchanged. Check 6 already sums every item's quantity whatever its location, so a worn item still counts. New checks:
 

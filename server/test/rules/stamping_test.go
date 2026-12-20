@@ -397,7 +397,7 @@ func TestProblems(t *testing.T) {
 
 // The database fills no stamp, and an update that forgets updated_at keeps a stale time, so every query is checked.
 func TestEveryWriteStampsItsRows(t *testing.T) {
-	files, err := filepath.Glob("../../internal/repository/*/queries/*.sql")
+	files, err := filepath.Glob("../../internal/infra/repository/*/queries/*.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no query files (%v)", err)
 	}
@@ -517,7 +517,7 @@ var testSupport = []string{
 	"finga/internal/startup/process/processtest",
 	"finga/pkg/copytest",
 	"finga/pkg/observability/metrics/promtest",
-	"finga/internal/repository/item/itemtest",
+	"finga/internal/infra/repository/item/itemtest",
 	"finga/internal/application/world/worldtest",
 	"finga/test/e2etest",
 }

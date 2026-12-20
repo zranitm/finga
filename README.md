@@ -14,7 +14,7 @@ client, with the proof-session checklist in `docs/proof-session.md`.
 server/   the Go module: the game (cmd/finga), its modules in layers
           (internal/application/, model/, repository/, handler/, metrics/,
           adapter/), their wiring (internal/startup/wiring/), the migrations
-          (internal/migration/), the generic code (pkg/), the
+          (internal/infra/migration/), the generic code (pkg/), the
           tools, configuration (config/), the game content (data/), and the
           contracts (api/, testdata/)
 web/      the browser client: Babylon.js, React, Vite, TypeScript
@@ -235,7 +235,7 @@ Compose and the deploy run that one binary:
   and the registry a module adds its routes to), and
   each module's own handler, `handler/<module>`, holds its WebSocket messages and
   routes (`ws.go`) and its HTTP routes (`http_*.go`); the pushes to the client are
-  in `server/internal/push`, not in the handlers. A handler holds no database and
+  in `server/internal/infra/push`, not in the handlers. A handler holds no database and
   no game rules: each message type is one route, which names its queue (commands
   or actions), its limit group and whether it opens no trace (the three hot
   actions), and one handler that turns the message into a call on its own
@@ -247,7 +247,7 @@ Compose and the deploy run that one binary:
   carries a request ID; the answer is all the chain sends. A module's
   events (the inventory a command changed, a wardrobe piece an item gave) reach the
   player as the module's own types, through the module's one `Push` port: the
-  address book in `internal/push` finds the connection and writes what happened to
+  address book in `internal/infra/push` finds the connection and writes what happened to
   its outbox, as protocol messages and close codes (the Welcome, the events and why
   the session ends). A map's frame is encoded by the connection's writer, not by the
   tick. Players join through the world; when the world holds a player on no map
@@ -268,7 +268,7 @@ Compose and the deploy run that one binary:
   session's address, and the connection is closed.
 - **`players`** (`internal/application/online`) are the players connected to this server,
   and the one package nothing calls, so it can call the modules directly:
-  the Hello's join, the Welcome (built through `internal/push`), the registry of live connections, which is the
+  the Hello's join, the Welcome (built through `internal/infra/push`), the registry of live connections, which is the
   address book's only writer, the session check and the drain. It checks tokens
   through the account module's own methods.
 - **`character`** holds the characters: REST lists and creates them through
@@ -277,7 +277,7 @@ Compose and the deploy run that one binary:
   module after the character commits.
 - **`item`** holds the items: append-only history, where every change is an
   item event and three invariant checks, run by the tests
-  (`internal/repository/item/itemtest`), tie quantities to events.
+  (`internal/infra/repository/item/itemtest`), tie quantities to events.
 - **`world`** runs one actor per map at 20 Hz: inputs applied in sequence
   order, movement in fixed sub-steps shared with the client as test
   vectors, mobs, combat, EXP, drops, portals, and a delta to every player
@@ -307,12 +307,12 @@ module. A module's other code sits in the layers, one package per module in
 each: `internal/model/<name>` (entities, value types and the errors),
 `internal/application/<name>/...` below its facade (the use cases, and the
 ports they need),
-`internal/repository/<name>` (Postgres through sqlc and pgx, no business
+`internal/infra/repository/<name>` (Postgres through sqlc and pgx, no business
 rules in SQL), `internal/adapter/<name>` (its adapters over the facades of
-the modules it calls), `internal/metrics/<package>` (the Prometheus of a package that reports, built by the wiring and handed in as its observer) and `internal/handler/<name>` (its REST routes and WebSocket
+the modules it calls), `internal/infra/metrics/<package>` (the Prometheus of a package that reports, built by the wiring and handed in as its observer) and `internal/handler/<name>` (its REST routes and WebSocket
 messages, over `internal/handler/transport`); imports point inward, to
 `model`. The migrations are one goose sequence for every module, in
-`internal/migration` with one version table, and sqlc gives each module's
+`internal/infra/migration` with one version table, and sqlc gives each module's
 queries only its own files. depguard keeps each module's packages below its
 facade its own, and checks the rest of the import direction: composition
 roots → modules → the shared

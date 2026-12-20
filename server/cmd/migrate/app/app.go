@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"finga/internal/migration"
+	"finga/internal/infra/migration"
 	"finga/pkg/dbx"
 )
 

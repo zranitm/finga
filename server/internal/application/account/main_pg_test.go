@@ -5,7 +5,7 @@ import (
 
 	"go.uber.org/goleak"
 
-	"finga/internal/repository/dbtest"
+	"finga/internal/infra/repository/dbtest"
 )
 
 // withDatabase runs the tests and then releases the database their Postgres tests started, so the leak check below sees what is left.

@@ -8,9 +8,9 @@ import (
 
 	"finga/internal/application/item"
 	"finga/internal/application/world"
+	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/push"
 )
 
 // ConnectionsItems reads a character's inventory for its Welcome.

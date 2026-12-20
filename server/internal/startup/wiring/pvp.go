@@ -9,8 +9,8 @@ import (
 	"finga/internal/application/pvp"
 	"finga/internal/application/social"
 	"finga/internal/application/world"
+	repository "finga/internal/infra/repository/pvp"
 	"finga/internal/model/gamedata"
-	repository "finga/internal/repository/pvp"
 	"finga/internal/startup/process"
 	"finga/pkg/dbx/dbxprom"
 )

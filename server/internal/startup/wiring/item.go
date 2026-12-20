@@ -4,8 +4,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"finga/internal/application/item"
+	repository "finga/internal/infra/repository/item"
 	"finga/internal/model/gamedata"
-	repository "finga/internal/repository/item"
 	"finga/internal/startup/process"
 	"finga/pkg/dbx/dbxprom"
 )

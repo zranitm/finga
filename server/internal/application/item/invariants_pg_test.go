@@ -13,14 +13,14 @@ import (
 	"pgregory.net/rapid"
 
 	application "finga/internal/application/item"
+	"finga/internal/infra/repository/dbtest"
+	repository "finga/internal/infra/repository/item"
+	"finga/internal/infra/repository/item/itemtest"
 	"finga/internal/model/gamedata"
 	"finga/internal/model/gamedata/gamedatatest"
 	model "finga/internal/model/item"
 	"finga/internal/model/kernel"
 	"finga/internal/model/progression"
-	"finga/internal/repository/dbtest"
-	repository "finga/internal/repository/item"
-	"finga/internal/repository/item/itemtest"
 	"finga/pkg/uuidv7"
 )
 
