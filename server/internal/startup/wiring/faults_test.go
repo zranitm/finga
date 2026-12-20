@@ -111,7 +111,7 @@ func (f *flakyItems) build(
 		return jobs.Modules{}, err
 	}
 	p.OnClose(db.Close)
-	router := push.NewRouter(p.Logger("players"), p.Recorder("players"))
+	router := push.NewRouter(p.Logger("online"), p.Recorder("online"))
 	accounts, err := buildAccount(p, cfg, db, router.Account())
 	if err != nil {
 		return jobs.Modules{}, err

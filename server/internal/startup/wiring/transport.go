@@ -68,7 +68,7 @@ func buildTransport(
 	rec := p.Recorder("transport")
 	p.TraceRoots(transport.EntryPoint)
 	log := p.Logger("transport")
-	playersRec, playersLog := p.Recorder("players"), p.Logger("players")
+	onlineRec, onlineLog := p.Recorder("online"), p.Logger("online")
 	obs, err := metricsplayers.New(p.Registry())
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
@@ -83,8 +83,8 @@ func buildTransport(
 			Social:   mods.Social,
 			Pvp:      mods.Pvp,
 			Items:    mods.Item,
-			Logger:   playersLog,
-			Panics:   playersRec,
+			Logger:   onlineLog,
+			Panics:   onlineRec,
 			Traces:   p.Traces(),
 			Observer: obs,
 			Router:   router,
@@ -95,14 +95,14 @@ func buildTransport(
 		Sessions: mods.Account,
 		Registry: sessions,
 		Items:    mods.Item,
-		Logger:   playersLog,
+		Logger:   onlineLog,
 		Observer: obs,
 	}, online.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
 	keeper := online.NewKeeper(online.KeeperDeps{
 		Sessions: mods.Account,
 		Registry: sessions,
-		Logger:   playersLog,
-		Panics:   playersRec,
+		Logger:   onlineLog,
+		Panics:   onlineRec,
 	})
 	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
