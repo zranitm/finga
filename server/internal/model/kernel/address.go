@@ -24,7 +24,7 @@ func ToCharacter(id CharacterID) Address { return Address{kind: toCharacter, cha
 // ToConnection is the connection named conn.
 func ToConnection(conn string) Address { return Address{kind: toConnection, conn: conn} }
 
-// ToAccount is every connection of the account's logins.
+// ToAccount is the connection of the account's current login.
 func ToAccount(id AccountID) Address { return Address{kind: toAccount, account: id} }
 
 // ToSession is the connection of one login session.

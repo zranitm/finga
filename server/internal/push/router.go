@@ -30,11 +30,19 @@ type Router struct {
 	panics *panics.Recorder
 	cache  *Cache // what the world's events share between the connections they reach
 
-	mu          sync.Mutex
-	conns       map[string]Endpoint
+	mu          sync.RWMutex // pushes only read, so the maps' loops do not wait on each other
+	conns       map[string]*entry
 	byCharacter map[kernel.CharacterID]string
 	byAccount   map[kernel.AccountID]string
 	bySession   map[kernel.SessionID]string
+}
+
+// entry is a connection and the names it was given, so a close takes out those and scans no book.
+type entry struct {
+	end        Endpoint
+	characters []kernel.CharacterID
+	accounts   []kernel.AccountID
+	sessions   []kernel.SessionID
 }
 
 // NewRouter makes an empty address book; log hears a push that is no message, and rec a panic in the end of a session.
@@ -43,7 +51,7 @@ func NewRouter(log *slog.Logger, rec *panics.Recorder) *Router {
 		log:         log,
 		panics:      rec,
 		cache:       NewCache(),
-		conns:       map[string]Endpoint{},
+		conns:       map[string]*entry{},
 		byCharacter: map[kernel.CharacterID]string{},
 		byAccount:   map[kernel.AccountID]string{},
 		bySession:   map[kernel.SessionID]string{},
@@ -54,26 +62,30 @@ func NewRouter(log *slog.Logger, rec *panics.Recorder) *Router {
 func (r *Router) Open(conn string, e Endpoint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.conns[conn] = e
+	r.conns[conn] = &entry{end: e}
 }
 
-// Close takes the connection and every name it holds out of the book.
+// Close takes the connection and the names it holds out of the book; a name a newer connection took stays with it.
 func (r *Router) Close(conn string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	e, ok := r.conns[conn]
+	if !ok {
+		return
+	}
 	delete(r.conns, conn)
-	for id, c := range r.byCharacter {
-		if c == conn {
+	for _, id := range e.characters {
+		if r.byCharacter[id] == conn {
 			delete(r.byCharacter, id)
 		}
 	}
-	for id, c := range r.byAccount {
-		if c == conn {
+	for _, id := range e.accounts {
+		if r.byAccount[id] == conn {
 			delete(r.byAccount, id)
 		}
 	}
-	for id, c := range r.bySession {
-		if c == conn {
+	for _, id := range e.sessions {
+		if r.bySession[id] == conn {
 			delete(r.bySession, id)
 		}
 	}
@@ -84,6 +96,9 @@ func (r *Router) Play(character kernel.CharacterID, conn string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.byCharacter[character] = conn
+	if e, ok := r.conns[conn]; ok {
+		e.characters = append(e.characters, character)
+	}
 }
 
 // Unplay takes the character off conn, unless another connection plays them by now.
@@ -101,12 +116,16 @@ func (r *Router) Login(account kernel.AccountID, session kernel.SessionID, conn 
 	defer r.mu.Unlock()
 	r.byAccount[account] = conn
 	r.bySession[session] = conn
+	if e, ok := r.conns[conn]; ok {
+		e.accounts = append(e.accounts, account)
+		e.sessions = append(e.sessions, session)
+	}
 }
 
 // endpoint is the connection an address names, if the book has one.
 func (r *Router) endpoint(to kernel.Address) (Endpoint, bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	conn, ok := "", false
 	switch {
 	case isCharacter(to):
@@ -125,7 +144,10 @@ func (r *Router) endpoint(to kernel.Address) (Endpoint, bool) {
 		return nil, false
 	}
 	e, ok := r.conns[conn]
-	return e, ok
+	if !ok {
+		return nil, false
+	}
+	return e.end, true
 }
 
 func isCharacter(a kernel.Address) bool { _, ok := a.Character(); return ok }

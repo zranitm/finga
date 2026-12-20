@@ -155,3 +155,24 @@ func TestASessionEndIsHandedOffAndNeverWaits(t *testing.T) {
 		t.Fatal("a closed connection still held its login")
 	}
 }
+
+// A close takes only the names its connection still holds: after a replacement, the older one's close leaves the newer one's character, account and login in place.
+func TestACloseAfterAReplacementLeavesTheNewerConnectionsNames(t *testing.T) {
+	r := newRouter()
+	older, newer := newEndpoint(nil), newEndpoint(nil)
+	r.Open("c-1", older)
+	r.Open("c-2", newer)
+	ayla, acct, login := kernel.NewCharacterID(), kernel.NewAccountID(), kernel.NewSessionID()
+	r.Play(ayla, "c-1")
+	r.Login(acct, login, "c-1")
+	r.Play(ayla, "c-2")
+	r.Login(acct, login, "c-2")
+	r.Close("c-1")
+	if !r.Item().Push(kernel.ToCharacter(ayla), changed) || newer.sent() != 1 {
+		t.Fatal("the older connection's close took the character from the newer one")
+	}
+	if !r.Account().Push(kernel.ToAccount(acct), account.Revoked{Account: acct}) ||
+		!r.Account().Push(kernel.ToSession(login), account.Revoked{Account: acct}) {
+		t.Fatal("the older connection's close took the account or the login from the newer one")
+	}
+}
