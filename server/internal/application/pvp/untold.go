@@ -27,8 +27,8 @@ type MissedMatch struct {
 }
 
 // Missed is the matches the character was away from at their end and hasn't been told of, for their Welcome: the newest missedShown, and the rest to count. They stay untold till Told.
-func (s *cases) Missed(ctx context.Context, id kernel.CharacterID) (Missed, error) {
-	untold, err := s.d.Store.Untold(ctx, id)
+func (s *Module) Missed(ctx context.Context, id kernel.CharacterID) (Missed, error) {
+	untold, err := s.store.Untold(ctx, id)
 	if err != nil {
 		return Missed{}, err
 	}
@@ -54,6 +54,6 @@ func (s *cases) Missed(ctx context.Context, id kernel.CharacterID) (Missed, erro
 }
 
 // Told marks the character told of matches' outcomes, as a node handed them on, live or in a Welcome.
-func (s *cases) Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
-	return s.d.Store.MarkTold(ctx, id, matches)
+func (s *Module) Told(ctx context.Context, id kernel.CharacterID, matches []kernel.MatchID) error {
+	return s.store.MarkTold(ctx, id, matches)
 }

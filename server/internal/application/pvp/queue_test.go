@@ -19,6 +19,7 @@ import (
 	"finga/internal/model/gamedata/gamedatatest"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
+	"finga/pkg/hub"
 	"finga/pkg/panics"
 	"finga/pkg/transient"
 )
@@ -33,6 +34,9 @@ type world struct {
 	builds   map[kernel.CharacterID][]model.Build
 	buildErr error
 }
+
+// FollowResults has nothing to follow: a test hands the module its results itself.
+func (*world) FollowResults(context.Context, func(model.Result)) error { return nil }
 
 func (w *world) SetBuild(_ context.Context, id kernel.CharacterID, b model.Build) error {
 	w.mu.Lock()
@@ -336,28 +340,40 @@ func (s *store) MarkTold(_ context.Context, id kernel.CharacterID, matches []ker
 
 // notes records what each player is told.
 type notes struct {
+	sub  *hub.Sub[pvp.Told] // the module's pushes, read when asked
 	mu   sync.Mutex
 	got  map[kernel.CharacterID][]any
 	away map[kernel.CharacterID][]kernel.MatchID // the matches each was told of as ended while away
 }
 
-func (n *notes) Tell(to kernel.CharacterID, d pvp.Delivery) {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.got[to] = append(n.got[to], d)
-}
-
-func (n *notes) TellAway(to kernel.CharacterID, d pvp.Delivery, match kernel.MatchID) {
-	n.Tell(to, d)
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.away[to] = append(n.away[to], match)
+// read takes what the module pushed since the last read.
+func (n *notes) read() {
+	for {
+		select {
+		case told := <-n.sub.C():
+			n.got[told.To] = append(n.got[told.To], told.Delivery)
+			if told.Untold != (kernel.MatchID{}) {
+				n.away[told.To] = append(n.away[told.To], told.Untold)
+			}
+		default:
+			return
+		}
+	}
 }
 
 func (n *notes) of(id kernel.CharacterID) []any {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	n.read()
 	return slices.Clone(n.got[id])
+}
+
+// awayOf is the matches id was told of as ended while they were away.
+func (n *notes) awayOf(id kernel.CharacterID) []kernel.MatchID {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.read()
+	return slices.Clone(n.away[id])
 }
 
 // last is the latest delivery of type T to id.
@@ -403,7 +419,7 @@ func (*social) FollowParties(context.Context, func(_, _ []kernel.CharacterID), f
 }
 
 type fixture struct {
-	svc     *pvp.Cases
+	svc     *pvp.Module
 	world   *world
 	store   *store
 	chars   *characters
@@ -439,20 +455,15 @@ func seededWith(t *testing.T, seed uint64, data *gamedata.Data) fixture {
 		carried: new(time.Duration),
 	}
 	log := slog.New(slog.DiscardHandler)
-	f.svc = pvp.NewCases(
-		pvp.CasesDeps{
-			Data:       data,
-			World:      f.world,
-			Social:     f.social,
-			Characters: f.chars,
-			Store:      f.store,
-			Items:      f.items,
-			Notifier:   f.notes,
-			Logger:     log,
-			Panics:     panics.NewRecorder(log, nil),
-			Rand:       rand.New(rand.NewPCG(seed, 2)),
-		},
-	) //nolint:gosec // a test's bots
+	f.svc = pvp.NewModuleSeeded(
+		log,
+		panics.NewRecorder(log, nil),
+		data,
+		f.store,
+		pvp.Ports{World: f.world, Social: f.social, Characters: f.chars, Items: f.items},
+		rand.New(rand.NewPCG(seed, 2)), //nolint:gosec // a test's bots
+	)
+	f.notes.sub = f.svc.Subscribe()
 	return f
 }
 
@@ -509,7 +520,7 @@ func TestTwoPlayersNearInRatingMeet(t *testing.T) {
 			spec.Sides[0][0].Character == spec.Sides[1][0].Character {
 			t.Fatalf("spec %+v, want Ayla and Robin a side each", spec)
 		}
-		if err := f.svc.Leave(ctx, ayla); !errors.Is(err, kernel.ErrPvpNotQueued) {
+		if err := f.svc.LeaveQueue(ctx, ayla); !errors.Is(err, kernel.ErrPvpNotQueued) {
 			t.Fatalf("leaving after the match opened: %v, want ErrNotQueued", err)
 		}
 	})
@@ -653,10 +664,10 @@ func TestQueueRefusals(t *testing.T) {
 		if err := f.svc.Queue(ctx, model.Player{ID: bruno}, "duel"); !errors.Is(err, inMatch) {
 			t.Fatalf("the world's no: %v", err)
 		}
-		if err := f.svc.Leave(ctx, bruno); !errors.Is(err, kernel.ErrPvpNotQueued) {
+		if err := f.svc.LeaveQueue(ctx, bruno); !errors.Is(err, kernel.ErrPvpNotQueued) {
 			t.Fatalf("leaving no queue: %v", err)
 		}
-		if err := f.svc.Leave(ctx, ayla); err != nil {
+		if err := f.svc.LeaveQueue(ctx, ayla); err != nil {
 			t.Fatal(err)
 		}
 		if u, ok := f.notes.last[pvp.Unqueued](ayla); !ok || u.Reason != pvp.UnqueueLeft {
@@ -850,7 +861,7 @@ func TestTheMatcherNeverOpensAMatchOfBotsAlone(t *testing.T) {
 		}
 		ayla := queue("Ayla")
 		f.wait(q.BotsAfter - time.Second)
-		if err := f.svc.Leave(ctx, ayla); err != nil {
+		if err := f.svc.LeaveQueue(ctx, ayla); err != nil {
 			t.Fatal(err)
 		}
 		robin := queue("Robin")

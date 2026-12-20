@@ -62,41 +62,41 @@ type board struct {
 }
 
 // SetBuild saves the arena build of one of the account's characters, checked against their class, and hands it to their match if they're in one, for its next round; a match that can't take it now gets it at their next.
-func (s *cases) SetBuild(
+func (s *Module) SetBuild(
 	ctx context.Context,
 	account kernel.AccountID,
 	id kernel.CharacterID,
 	bar []string,
 	traits map[string]string,
 ) error {
-	ch, err := s.d.Characters.Owned(ctx, account, id)
+	ch, err := s.characters.Owned(ctx, account, id)
 	if err != nil {
 		return err
 	}
-	class, _ := s.d.Data.Class(ch.Class)
+	class, _ := s.data.Class(ch.Class)
 	if class.Parent == "" {
 		return kernel.ErrPvpNotPromoted // a build fights in a match, where only a promoted class goes; an unknown class is none
 	}
-	if err := gamedata.PvpBuildFault(class, s.d.Data.Skill, bar, traits); err != nil {
+	if err := gamedata.PvpBuildFault(class, s.data.Skill, bar, traits); err != nil {
 		return fmt.Errorf("%w: %w", kernel.ErrBadPvpBuild, err)
 	}
 	b := model.Build{Bar: bar, Traits: traits}
-	if b.Revision, err = s.d.Store.PutBuild(ctx, id, b); err != nil {
+	if b.Revision, err = s.store.PutBuild(ctx, id, b); err != nil {
 		return err
 	}
-	if err := s.d.World.SetBuild(ctx, id, b); err != nil {
-		s.d.Logger.WarnContext(ctx, "a saved arena build didn't reach its match", "character_id", id, "err", err)
+	if err := s.world.SetBuild(ctx, id, b); err != nil {
+		s.log.WarnContext(ctx, "a saved arena build didn't reach its match", "character_id", id, "err", err)
 	}
 	return nil
 }
 
 // Profile is one of the account's characters' standing in each rated mode, and their arena build: the one they saved, or their world bar's copy.
-func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (Profile, error) {
-	ch, err := s.d.Characters.Owned(ctx, account, id)
+func (s *Module) Profile(ctx context.Context, account kernel.AccountID, id kernel.CharacterID) (Profile, error) {
+	ch, err := s.characters.Owned(ctx, account, id)
 	if err != nil {
 		return Profile{}, err
 	}
-	ratings, err := s.d.Store.Ratings(ctx, id)
+	ratings, err := s.store.Ratings(ctx, id)
 	if err != nil {
 		return Profile{}, err
 	}
@@ -124,7 +124,7 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 			Draws:         rt.Draws,
 		}
 		if st.PlacementLeft == 0 {
-			above, err := s.d.Store.Above(ctx, mode.ID, shown)
+			above, err := s.store.Above(ctx, mode.ID, shown)
 			if err != nil {
 				return Profile{}, err
 			}
@@ -132,7 +132,7 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 		}
 		out.Standings = append(out.Standings, st)
 	}
-	b, saved, err := s.d.Store.Build(ctx, id)
+	b, saved, err := s.store.Build(ctx, id)
 	if err != nil {
 		return Profile{}, err
 	}
@@ -144,15 +144,15 @@ func (s *cases) Profile(ctx context.Context, account kernel.AccountID, id kernel
 }
 
 // copied is the build of a character who saved none: their world bar's copy, as their class can use it; an unknown class has no skill, so its copy is empty.
-func (s *cases) copied(ch model.Character) model.Build {
-	class, _ := s.d.Data.Class(ch.Class)
-	bar, traits := gamedata.PvpCopy(class, s.d.Data.Skill, ch.Bar, ch.Traits)
+func (s *Module) copied(ch model.Character) model.Build {
+	class, _ := s.data.Class(ch.Class)
+	bar, traits := gamedata.PvpCopy(class, s.data.Skill, ch.Bar, ch.Traits)
 	return model.Build{Bar: bar, Traits: traits}
 }
 
 // Leaderboard is a rated mode's top placed characters, highest first, a tie sharing its place; one read serves everyone for boardFor.
-func (s *cases) Leaderboard(ctx context.Context, modeID string) ([]Row, error) {
-	mode, ok := s.d.Data.PvpMode(modeID)
+func (s *Module) Leaderboard(ctx context.Context, modeID string) ([]Row, error) {
+	mode, ok := s.data.PvpMode(modeID)
 	if !ok || !mode.Rated {
 		return nil, kernel.ErrPvpUnknownMode // an unrated mode has no board
 	}
@@ -180,8 +180,8 @@ func (s *cases) Leaderboard(ctx context.Context, modeID string) ([]Row, error) {
 }
 
 // readBoard reads mode's board from the store, with the characters' names.
-func (s *cases) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, error) {
-	ranked, err := s.d.Store.Board(ctx, mode.ID, boardLength)
+func (s *Module) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, error) {
+	ranked, err := s.store.Board(ctx, mode.ID, boardLength)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +189,7 @@ func (s *cases) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, er
 	for _, r := range ranked {
 		ids = append(ids, r.Character)
 	}
-	names, err := s.d.Characters.Names(ctx, ids)
+	names, err := s.characters.Names(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -219,26 +219,26 @@ func (s *cases) readBoard(ctx context.Context, mode gamedata.PvpMode) ([]Row, er
 }
 
 // detached is ctx's values, ended after d, but not by ctx.
-func (s *cases) detached(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+func (s *Module) detached(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), d)
 }
 
 // sendBuilds hands an opened match each player's build, the saved one or their world bar's copy, read once the match knows its players, so a save from then on reaches it too. Each player's is read at once and on its own, apart from ctx, the one who accepted last, and one that can't be within buildsFor, leaves its player fighting with no bar but their client's, on their world traits.
-func (s *cases) sendBuilds(ctx context.Context, spec model.Spec) {
+func (s *Module) sendBuilds(ctx context.Context, spec model.Spec) {
 	for _, side := range spec.Sides {
 		for _, p := range side {
 			if p.Bot != nil {
 				continue
 			}
 			ctx, cancel := s.detached(ctx, buildsFor)
-			s.d.Panics.Go(ctx, panics.FlowJob, func() {
+			s.panics.Go(ctx, panics.FlowJob, func() {
 				defer cancel()
 				b, err := s.buildOf(ctx, p.Character)
 				if err == nil {
-					err = s.d.World.SetBuild(ctx, p.Character, b)
+					err = s.world.SetBuild(ctx, p.Character, b)
 				}
 				if err != nil {
-					s.d.Logger.WarnContext(
+					s.log.WarnContext(
 						ctx,
 						"an arena build didn't reach its match; its player fights with no bar but their client's",
 						"character_id",
@@ -255,12 +255,12 @@ func (s *cases) sendBuilds(ctx context.Context, spec model.Spec) {
 }
 
 // buildOf is the character's build: the one they saved, or their world bar's copy.
-func (s *cases) buildOf(ctx context.Context, id kernel.CharacterID) (model.Build, error) {
-	b, saved, err := s.d.Store.Build(ctx, id)
+func (s *Module) buildOf(ctx context.Context, id kernel.CharacterID) (model.Build, error) {
+	b, saved, err := s.store.Build(ctx, id)
 	if err != nil || saved {
 		return b, err
 	}
-	ch, err := s.d.Characters.Character(ctx, id)
+	ch, err := s.characters.Character(ctx, id)
 	if err != nil {
 		return model.Build{}, err
 	}
