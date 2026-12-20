@@ -376,13 +376,15 @@ func (g *guard) Check(ctx context.Context, _ kernel.SessionID) error {
 
 // flowWorld joins every character on the town, or fails with joinErr; a join delivers flood deliveries, Snapshot first.
 type flowWorld struct {
-	mu       sync.Mutex
-	joinErr  error
-	flood    int
-	router   *push.Router // where the maps push, as the server wires it
-	leaves   int
-	drops    int           // the leaves that were drops
-	dropGate chan struct{} // set: a Drop waits for it to close
+	mu        sync.Mutex
+	joinErr   error
+	busyJoins int // the next joins that fail as the world being too busy to take them
+	tried     int // the joins refused as busy
+	flood     int
+	router    *push.Router // where the maps push, as the server wires it
+	leaves    int
+	drops     int           // the leaves that were drops
+	dropGate  chan struct{} // set: a Drop waits for it to close
 }
 
 func (w *flowWorld) left() int {
@@ -401,6 +403,11 @@ func (w *flowWorld) Join(_ context.Context, _ kernel.AccountID, p appworld.Prese
 	conn, c := p.Conn, p.Character
 	w.mu.Lock()
 	err, flood, router := w.joinErr, w.flood, w.router
+	if w.busyJoins > 0 {
+		w.busyJoins--
+		w.tried++
+		err = fmt.Errorf("busy: %w", transient.ErrUnavailable)
+	}
 	w.mu.Unlock()
 	if err != nil {
 		return appworld.View{}, err
@@ -677,4 +684,27 @@ func TestADropIsNeverBeatenByARefusedPush(t *testing.T) {
 	if w.dropped() != 1 || g.router.World().Push(kernel.ToConnection("c-1"), appworld.Delivery{Conn: "c-1"}) {
 		t.Fatalf("%d drops, or the connection is still held after its close", w.dropped())
 	}
+}
+
+// A join the world is too busy to take is tried again until it lands, so a login during a restart of the maps waits for them instead of failing; any other refusal is the login's.
+func TestAJoinTheWorldIsTooBusyForIsTriedAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := &flowWorld{busyJoins: 3}
+		g := newServer(w)
+		o := pushtest.New(true)
+		if err := g.Hello(t.Context(), g.Open("c-1", o.Out), token, ayla); err != nil {
+			t.Fatalf("a login the world could take after three busy tries: %v", err)
+		}
+		if w.tried != 3 {
+			t.Fatalf("%d busy tries, want 3", w.tried)
+		}
+		w.failJoins(errors.New("boom"))
+		if err := g.Hello(t.Context(), g.Open("c-2", pushtest.Quiet()), token, ayla); err == nil || w.tried != 3 {
+			t.Fatalf(
+				"a refusal that is not busy: %v after %d busy tries; want it the login's, not tried again",
+				err,
+				w.tried,
+			)
+		}
+	})
 }
