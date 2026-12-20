@@ -28,8 +28,11 @@ flowchart TD
   time -- even --> even
   won --> over{Two wins, or five rounds?}
   even --> over
-  over -- yes --> result[Result card, 10 s]
-  over -- no --> between[5 s between, downed stay down]
+  over -- two wins --> result[Result card, 10 s]
+  over -- five rounds, none with two --> cap{More round wins?}
+  cap -- one side --> result
+  cap -- level --> draw[A draw] --> result
+  over -- neither --> between[5 s between, downed stay down]
   between --> build(Change build, worn at countdown)
   build --> reset[All reset, full HP, wall up]
   reset --> count[3 s countdown, no one acts]
