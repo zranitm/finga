@@ -34,9 +34,5 @@
 
 - **Areas:** about five a region, each a few levels wide, each with its field boss.
 - **Mobs:** each type has one level, so a region's areas take the types whose levels fit them. Where none fit, new ones are made: the green region adds twelve for levels 5 to 14, a normal mob, an elite and a boss for each of four areas. Once a region replaces the old maps that held a mob's level, the mob can move: the desert takes the mushroom woods' and the desert maps' mobs three or four levels down, and the snow mobs move down to follow on.
-- **Region names and their layouts** are designed one region at a time, from the generator's previews. The green region's: [The green region](../tech/green-region.md). The desert's: [The desert](../tech/desert-region.md). The snow region's: [The snow region](../tech/snow-region.md).
+- **Region names and their layouts** are designed one region at a time, from the generator's previews. The green region's: [The green region](../../../tech/green-region.md). The desert's: [The desert](../../../tech/desert-region.md). The snow region's: [The snow region](../../../tech/snow-region.md).
 - **Underground and underwater** (B13): the green region has two to start. The cave takes today's Cave's mobs, its Vampire Bat and the Thief's trainer. The sunken shrine has new sea mobs. Inside, players walk and fight as on land. The desert has two: a fungus cave with the old Spore Hollow's mobs, under the gorge, and a buried temple with the old Sunken Ruins', under the mesa. The snow region has none: all four of its areas are on the mountain.
-
-## The small maps
-
-The regions replaced the 14 small maps one region at a time (B10): the green region replaced Town, Forest and Cave; the desert, the mushroom woods and the desert maps; the snow region, the last five: Frost Trail, Icefall, Glacier Peak, the Fallen Keep and the Crossroads. A character saved on a retired map starts at Willowmere's start. Only the PvP maps are maps now, and a region's gate leads to the next region's.

@@ -1,6 +1,6 @@
 # Gold, shops, trading and the marketplace
 
-> **Status: approved · 2026-12-03.** The design for [F1. Currency wallet](../product/features/economy/f1-currency-wallet.md), [F2. NPC shop](../product/features/economy/f2-npc-shop.md), [F3. Marketplace](../product/features/economy/f3-marketplace.md) and [F4. Direct trade](../product/features/economy/f4-direct-trade.md), and the [Economy](../product/systems/economy.md) system's first build. It adds wallets, shops, trades and listings to the item module ([Equipment and item details](./equipment-and-item-details.md)), gold to drops ([Auto pickup](./auto-pickup-and-combat-channel.md) section 9), quests and boss boxes, and shopkeepers and brokers to [NPCs](./npcs-and-quests.md).
+> **Status: approved · 2026-12-03.** The design for [F1. Currency wallet](../product/prd/economy/f1-currency-wallet.md), [F2. NPC shop](../product/prd/economy/f2-npc-shop.md), [F3. Marketplace](../product/prd/economy/f3-marketplace.md) and [F4. Direct trade](../product/prd/economy/f4-direct-trade.md), and the [Economy](../product/prd/systems/economy.md) system's first build. It adds wallets, shops, trades and listings to the item module ([Equipment and item details](./equipment-and-item-details.md)), gold to drops ([Auto pickup](./auto-pickup-and-combat-channel.md) section 9), quests and boss boxes, and shopkeepers and brokers to [NPCs](./npcs-and-quests.md).
 
 ## 1. What was picked
 

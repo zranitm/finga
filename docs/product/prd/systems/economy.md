@@ -1,6 +1,6 @@
 # Economy
 
-How gold, shops, trading and the marketplace work. The build's design is [Gold, shops, trading and the marketplace](../../tech/economy.md).
+How gold, shops, trading and the marketplace work. The build's design is [Gold, shops, trading and the marketplace](../../../tech/economy.md).
 
 ## Currency
 

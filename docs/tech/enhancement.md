@@ -1,6 +1,6 @@
 # Weapon enhancement
 
-> **Status: approved · 2026-12-04.** The design for [D10. Weapon enhancement](../product/features/items-and-inventory/d10-weapon-enhancement.md): a blacksmith in each main town raises a weapon from +1 to +15 for gold and materials, at a chance that falls as the level rises, and from +11 a failure can break it. The weapon glows more as it climbs. It adds to the item module ([Equipment and item details](./equipment-and-item-details.md)), the economy's sinks ([Gold, shops, trading and the marketplace](./economy.md)), and the weapon's look ([Outfits](./outfits.md) section 6, [Combat effects](./combat-effects.md)).
+> **Status: approved · 2026-12-04.** The design for [D10. Weapon enhancement](../product/prd/items-and-inventory/d10-weapon-enhancement.md): a blacksmith in each main town raises a weapon from +1 to +15 for gold and materials, at a chance that falls as the level rises, and from +11 a failure can break it. The weapon glows more as it climbs. It adds to the item module ([Equipment and item details](./equipment-and-item-details.md)), the economy's sinks ([Gold, shops, trading and the marketplace](./economy.md)), and the weapon's look ([Outfits](./outfits.md) section 6, [Combat effects](./combat-effects.md)).
 
 ## 1. What was picked
 

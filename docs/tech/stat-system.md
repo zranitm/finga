@@ -1,6 +1,6 @@
 # Stat system: points, thirteen derived stats, damage types, and speed
 
-> **Status: approved · 2026-11-10.** The high-level design for [C6. Stat allocation](../product/features/combat-and-progression/c6-stat-allocation.md) and the reworked [Systems → Progression](../product/systems/progression.md), [Systems → Combat](../product/systems/combat.md), and the stat requirements in [Systems → Items](../product/systems/items.md). It describes the code as it stands on `main` (after the equipment work) and the change it plans. Since [Energy](./energy.md) (C14) there is no attack speed: a basic attack takes its class's time, and there are fifteen derived stats and twenty rollable ones.
+> **Status: approved · 2026-11-10.** The high-level design for [C6. Stat allocation](../product/prd/combat-and-progression/c6-stat-allocation.md) and the reworked [Systems → Progression](../product/prd/systems/progression.md), [Systems → Combat](../product/prd/systems/combat.md), and the stat requirements in [Systems → Items](../product/prd/systems/items.md). It describes the code as it stands on `main` (after the equipment work) and the change it plans. Since [Energy](./energy.md) (C14) there is no attack speed: a basic attack takes its class's time, and there are fifteen derived stats and twenty rollable ones.
 
 ## 1. What has to hold
 
@@ -10,10 +10,10 @@ From the product pages:
 - **Every stat means the same for every class.** There are thirteen derived stats, each fed by fixed amounts per point. Rates (crit rate and the two speeds) have diminishing returns toward a limit.
 - **Every attack is physical or magic.** One accuracy and one evasion decide hits for every attack. Penetration ignores either defense. Mobs name their damage type.
 - **Speed:**
-  - a basic attack takes its class's time: attack speed, which shortened it, went with [Energy](energy.md) (C14);
+  - a basic attack takes its class's time: attack speed, which shortened it, went with [Energy](./energy.md) (C14);
   - cooldown speed is for skills (nothing uses it until skills exist);
   - move speed makes walking and jumping faster, in combat maps only (climbing too, in 2D).
-- **HP regenerates** at the character's regen. There is no MP: skills cost [energy](energy.md) (C14).
+- **HP regenerates** at the character's regen. There is no MP: skills cost [energy](./energy.md) (C14).
 - **Gear requires stats,** and only weapons keep a class. A worn item whose requirement is no longer met stays worn but adds nothing.
 - **A fresh start:** the release begins with an empty database; nothing is converted.
 
@@ -148,7 +148,7 @@ classes:                   # base values per class; per_level grows them
 
 - The world counts each player's basic attack in whole ticks: *⌈class length ÷ tick⌉* (`model.TicksIn`), as it counts a skill. Attack speed shortened it until C14.
 - The sheet carries it as `attack_length_ticks`.
-- The client's action clock (`game/systems/actions.ts`) uses that number instead of the class length, so the clock and the server count the same ticks. Holding the attack key strikes again at each action's end. [Animation cancel](animation-cancel.md) covers the rest of the timeline.
+- The client's action clock (`game/systems/actions.ts`) uses that number instead of the class length, so the clock and the server count the same ticks. Holding the attack key strikes again at each action's end. [Animation cancel](./animation-cancel.md) covers the rest of the timeline.
 
 ### Move speed
 

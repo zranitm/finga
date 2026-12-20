@@ -1,6 +1,6 @@
 # Animation cancel
 
-> **Status: approved · 2026-11-12.** The high-level design for [C9. Animation cancel](../product/features/combat-and-progression/c9-animation-cancel.md) and [Systems → Combat → Actions](../product/systems/combat.md). It describes the code as it stands on `main` (after classes and skills, part 4) and the change it plans. Since [Mobs fight back](./mobs-fight-back.md) (C12), mobs attack instead of touching, and `touch_guard` is `hit_guard`, 500 ms since 2026-11-16. Since [Energy](./energy.md) (C14) there is no attack speed: `TicksIn` counts every action, and the Thief's, Bowman's, and Magician's attacks are re-paced (section 4). Since 2026-11-14, a skill cuts an attack just after its strike, and a press at any time during an action goes at its cancel point (section 15).
+> **Status: approved · 2026-11-12.** The high-level design for [C9. Animation cancel](../product/prd/combat-and-progression/c9-animation-cancel.md) and [Systems → Combat → Actions](../product/prd/systems/combat.md). It describes the code as it stands on `main` (after classes and skills, part 4) and the change it plans. Since [Mobs fight back](./mobs-fight-back.md) (C12), mobs attack instead of touching, and `touch_guard` is `hit_guard`, 500 ms since 2026-11-16. Since [Energy](./energy.md) (C14) there is no attack speed: `TicksIn` counts every action, and the Thief's, Bowman's, and Magician's attacks are re-paced (section 4). Since 2026-11-14, a skill cuts an attack just after its strike, and a press at any time during an action goes at its cancel point (section 15).
 
 ## 1. What has to hold
 
@@ -151,7 +151,7 @@ Until section 15, attacks cut at 0.85 (the Thief's at 0.8): ticks 17, 15, 10, 17
   2. skills on cooldown, one action at a time, with no cancels: as each action ends, the strongest damage skill ready and paid for goes, else a basic attack;
   3. a chain as players fight (section 15): a skill goes the moment it's ready and paid for, at the running attack's cancel point at the earliest, an attack cuts each cancelable skill at its cancel point, and the time saved goes to more attacks.
 - **Skill points** follow the rule the bots spend them by: the promotion's skills up to what it asks, then a point in each skill the level opens (C17), the rest in the main skill, which is the promotion's first before it and the class's first after.
-- **Each action's damage** is its mean on the mob, misses included, from the world's own combat rules. A skill also waits for the [energy](energy.md) it costs, counted from none, which each basic attack gives.
+- **Each action's damage** is its mean on the mob, misses included, from the world's own combat rules. A skill also waits for the [energy](./energy.md) it costs, counted from none, which each basic attack gives.
 - **It logs the chain's gain** (3 over 2) for every class and mob. Until section 15 it held it to at most 22%, around the product's "up to about 20%". The hits-to-kill bands stay checked against 1, as before, so a player who never cancels or uses skills still meets them.
 - **With the first data** (every skill 1050 ms, cancel at 0.85, the damage skills cancelable), a perfect chain adds 0–13%, most often 5–8%. Skills on cooldown carry most of the damage, and a cancel shaves only an action's tail.
 - **Kill speed with skills on cooldown, and skills' share of a fight's damage, are logged for the user's playtest, not checked.** Whether the hits-to-kill bands move to the skill rotation is decided after it.
@@ -162,7 +162,7 @@ Until section 15, attacks cut at 0.85 (the Thief's at 0.8): ticks 17, 15, 10, 17
 The product's slower pace is data, plus one constant moved into data, so cancels have a window a player can feel.
 
 - **Actions, 1.5×:** the class attacks' lengths are in section 4's table.
-  - Every active skill's length started at 1050 ms. [Combat feel](combat-feel.md) makes it 1500 ms, and then 1000 ms (its section 15).
+  - Every active skill's length started at 1050 ms. [Combat feel](./combat-feel.md) makes it 1500 ms, and then 1000 ms (its section 15).
   - Damage and heal cooldowns grew 1.5×: Strike, Throw, Power Shot, and Fire Arrow 3 s; Spark 3.75 s; Slash Blast and Heal 4.5 s; Double Stab 2.25 s. Combat feel grows the damage skills' 1.5× again.
   - Buffs keep their cooldowns and durations.
 - **Movement, 0.8×:** `movement.yaml` scales every speed by 0.8 and gravity by 0.64, the scaling the move speed stat already applies. A jump keeps its height (v² ÷ 2g) and its reach, and its air time grows 1.25×.
