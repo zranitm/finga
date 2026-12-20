@@ -21,7 +21,7 @@
 - **Any change to either side unlocks both.**
 - **The swap happens fully or not at all,** and only if both have room.
 - **The trade ends with nothing swapped** if either player cancels, enters combat, dies, changes map or channel, disconnects, or walks more than 10 metres away.
-- **Not tradeable:** worn items, and outfit pieces already added to the wardrobe (D8).
+- **Not tradeable:** worn items. An outfit item added to the wardrobe is used up, so nothing is left to trade (D8).
 - **No fee.**
 
 ## Rules

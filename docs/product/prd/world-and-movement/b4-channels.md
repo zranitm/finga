@@ -17,7 +17,7 @@ For large regions ([B10. Large regions](./b10-large-regions.md)): each region ru
 
 ## Edge cases
 
-None written yet.
+- **A channel can pass its cap.** A switch's 3-second channel can let a channel run a few players over the 150.
 
 ## Rules
 

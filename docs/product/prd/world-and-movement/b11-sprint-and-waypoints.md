@@ -10,6 +10,7 @@
 ## Use cases
 
 - **Sprint.**
+  - Out of combat means 5 seconds since the player's last hit, miss, dodge or damage over time, dealt or taken, and never in a town.
   - Walking on the ground out of combat for 2 seconds breaks into a sprint, 1.6 times as fast. No key is needed.
   - Jumping keeps it.
   - The character runs with a longer stride and leans in.
@@ -30,7 +31,7 @@
 - **Teleport** (B9) goes to a waypoint, in place of a map:
   - In the map window, picking a found waypoint, in any region, shows Teleport here.
   - Every region's main town can always be teleported to, found or not.
-- **After dying,** the player gets back up at the nearest waypoint in their region, found or not, or the nearest town if that's closer. Inside an underground or underwater place, it's the waypoint inside (B13).
+- **After dying,** the player gets back up beside the nearest waypoint in their region, found or not (each town holds one). Inside an underground or underwater place, it's the waypoint inside (B13).
 
 ## Edge cases
 

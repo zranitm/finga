@@ -18,7 +18,7 @@ Changed by [B13. Underground and underwater](./b13-underground-and-underwater.md
   - It's north up, as the camera looks.
   - It's centred on the player and shows about 40 m around them.
   - Settings can hide it, and the choice is saved with the account's settings.
-- **Open the map window.** M, by default (B6), opens a window with two tabs, This map and World. M or Esc closes it.
+- **Open the map window.** M, by default (B6), opens a window with two tabs, This map (This region in a region) and World. M or Esc closes it.
 - **See what the current map shows,** on the minimap and on the This map tab:
   - the ground, shaded by height, with walls, rocks, and trees as dark shapes;
   - portals;
@@ -37,10 +37,9 @@ Changed by [B13. Underground and underwater](./b13-underground-and-underwater.md
   - "You".
 - **Read the World tab.**
   - It shows every map as a chart, linked by its portals.
-  - Each map shows its name, its level range, and a town icon for a town.
+  - Each map shows its name and the label Region. Pointing at it shows its level range and mobs.
   - The player's map is marked "You are here", and each party member's map shows their name.
-  - Pointing at a map shows the mobs found there and their levels.
-  - Every map shows from the start, visited or not.
+  - Every map shows on the chart from the start, visited or not. The This region tab lights areas and waypoints once found.
 - **Pick a map.** It shows its layout in the World tab, as This map shows the current one: its ground, its portals with their destinations, its NPCs, and its spawn areas with their mobs and levels. Party members on it are named over it. Back returns to the chart.
 - **Travel.** The picked map's layout has a Teleport here button (B9).
 

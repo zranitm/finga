@@ -34,7 +34,7 @@
 ## Edge cases
 
 - **Nothing raises the 10.**
-- **A swing that reaches nothing gives none,** so a player can't charge up before a fight.
+- **A swing that reaches nothing gives none,** so a player can't charge up before a fight. In a town, a swing gives 2 even with nothing hit. A plunge from the air gives energy when it reaches a mob.
 - **Skills give none.**
 - **A skill's cost** doesn't grow with its points or change when it evolves.
 - **Not enough energy.** A skill without enough energy is refused with a short notice, as one without enough MP was, and nothing is spent.

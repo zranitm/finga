@@ -35,7 +35,7 @@ Every item type names its slot. A ring fits either ring slot.
 ## Equipment stats
 
 - An item type lists which stats it gives and a range for each, for example Physical attack 16–20.
-- Equipment can give any of the five primary stats and any of the fifteen derived stats (Progression).
+- Equipment can give any of the five primary stats and any of the thirteen derived stats (Progression).
 - Each copy rolls every one of its stats within its range, once, when it drops. The roll never changes after that, so two copies of the same item can differ.
 - **Enhancement** (D10): a weapon can be raised from +1 to +15 at a blacksmith, each level adding a share of its rolled attack, up to +65% at +15. From +11 a failed try can break it. The level stays with the weapon, and it glows brighter as it climbs.
 - Starter items have the lowest value of each range, so every new character starts the same (proposal).
@@ -61,8 +61,8 @@ Every item type names its slot. A ring fits either ring slot.
 
 ## Outfits
 
-- **Looks, not stats:** gear never shows. A character looks like its class, or wears outfit pieces in five slots: outfit, headwear, face, weapon look and wings (D8). Wings come only from late, hard play (D9).
-- **One wardrobe per account,** shared by its characters. Any class wears any outfit, headwear or face piece. A weapon look fits the classes whose weapon is its kind.
+- **Looks, not stats:** gear never shows. A character looks like its class, or wears outfit pieces in four slots: outfit, headwear, weapon look and wings (D8). Wings come only from late, hard play (D9).
+- **One wardrobe per account,** shared by its characters. Any class wears any outfit or headwear. A weapon look fits the classes whose weapon is its kind.
 - **Pieces from drops are items,** tradeable until added to the wardrobe. Pieces from PvP ranks, quests and feats go straight into it and are never traded (D9).
 - **Later sources:** an outfit vendor once NPC shops exist, and gacha if it's ever decided.
 

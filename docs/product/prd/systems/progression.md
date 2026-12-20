@@ -42,7 +42,7 @@ Players spend their own points (C6).
 
 ## Derived stats
 
-Thirteen, computed from the primary stats, the class's base values (which grow with level), and equipment. The character window shows each one with equipment's share.
+Thirteen, computed from the primary stats, the class's base values (which grow with level), and equipment. The character window shows each one with the share from equipment and skills.
 
 | Group | Stat | What it does | From each point | Limit |
 | --- | --- | --- | --- | --- |

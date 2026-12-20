@@ -12,7 +12,7 @@
 - **See my gold.** The balance is always visible: a gold line under the minimap, and in the inventory's footer. Each character has its own gold, in one currency (a placeholder name).
 - **Earn gold from mobs.** Every mob drops a little gold, more for higher levels and for elites. It's collected automatically, as drops are (D1).
 - **Earn gold in a party.** Each drop is split evenly among the living members on the map, and each share shows in that member's combat channel (E5).
-- **Earn gold from bosses and quests.** Field bosses' treasure boxes hold gold for each player, and quests reward gold.
+- **Earn gold from bosses and quests.** Each player's gold box from a field boss credits their gold at once, and quests reward gold.
 - **Earn gold by selling.** To a shop (F2) and on the marketplace (F3).
 - **Spend gold.** In shops (F2), on stat resets after the free one (C6), and as the marketplace's fee (F3).
 

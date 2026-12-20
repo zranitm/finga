@@ -2,7 +2,7 @@
 
 ## Basics
 
-- Real-time combat against mobs in a 3D world, seen from above, looking north at a fixed angle. Players fight each other only in PvP matches, by the rules of I1.
+- Real-time combat against mobs in a 3D world, seen from above, looking north, pitched 50° down at the closest zoom and 35° zoomed out. Players fight each other only in PvP matches, by the rules of I1.
 - **Target lock** (C15): the nearest living mob on screen, in any direction, is locked, and stays locked until it dies, leaves the screen, or the player presses Tab for the next closest, then one farther out with each press. Attacks and skills aim at the lock, not the way the player faces; with nothing locked, they go the way the player faces. A lock out of reach is still aimed at, and the swing misses. A gold ring and outline mark it. An attack or skill turns the player to the lock for its strike only. A target window at the top of the screen shows the locked mob's name, level, and HP.
 - A hit lands on what the attack's shape covers: an arc in front for melee, a lane for a shot, a circle around the player for an area skill (Classes and skills).
 - Attack style and range depend on class: a Beginner's short swing, close melee, fast short-range strikes, long-range shots, or ranged magic (Classes and skills).
@@ -97,7 +97,7 @@ The game moves at a deliberate pace, so a fight leaves room for timing and a can
 
   A skill cuts in at the attack's cancel point, 30% of its length rounded down to the server's 50 ms ticks. One pressed earlier in the attack goes then (Actions).
 - **Skills** take 1 second each, and a basic attack can cut a cancelable one from 0.45 seconds, just after its strike. Damage skills come back in about 3.5 to 7 seconds, Heal in 4.5, and buffs in 40 to 60, each set per skill. The damage skills' cooldowns are long enough that basic attacks keep a place between skills for every class.
-- **Movement:** walking at 5 metres a second, in towns too and while using a skill. A jump rises about 1.9 metres: over any mob but a boss, and onto the low rocks and ledges the maps have. Out of combat a player can fly, and plunge from the air onto mobs to open a fight; a hit folds the wings (B14). Out of combat they can also climb cliffs, rocks, walls and houses (B15). A mob that can't reach its target gives up after about 3 seconds, and any mob that gives up is at full HP and untouchable until home (C12).
+- **Movement:** walking at 5 metres a second, in towns too and while using a skill. A jump rises about 2.0 metres: over any mob but a boss, and onto the low rocks and ledges the maps have. Out of combat a player can fly, and plunge from the air onto mobs to open a fight; a hit folds the wings (B14). Out of combat they can also climb cliffs, rocks, walls and houses (B15). A mob that can't reach its target gives up after about 3 seconds, and any mob that gives up is at full HP and untouchable until home (C12).
 - **Mobs** walk slower than players. Their attacks wind up for 0.6 seconds, a charge for 0.8, and come back after 2 to 3. A field boss's slam winds up for a second.
 - **Fights** take the hits their region's balance targets set, so they last as long as the pace makes them. EXP per kill and drop chances are set so the level cap still takes about 10 hours (Progression).
 
@@ -109,7 +109,7 @@ The game moves at a deliberate pace, so a fight leaves room for timing and a can
 - **Mobs block players** (C12):
   - A player walking into a mob from the side stops at its edge.
   - Nobody stands on a mob: landing on one, a player drops through it to the ground.
-  - So a jump, which rises about 1.9 metres, gets a player past a mob whose top their feet are above as they reach it. That's one mob at a time: any normal mob or elite, but no boss.
+  - So a jump, which rises about 2.0 metres, gets a player past a mob whose top their feet are above as they reach it. That's one mob at a time: any normal mob or elite, but no boss.
   - Neither a player nor a mob ever moves further into the other, and both can always move apart. A player wholly inside a mob walks out either way, and one only partly in can back out or jump but not push through.
   - A mob that walks into a player stops there, and doesn't push. One that ends up inside a player, landing a hop say, steps out to their side.
   - Mobs going after one player spread round them, each to its own place, and those with no room wait a step further out. An idle mob makes way for a busy one, and two walking into each other drift apart, so a pile following a player keeps attacking.
@@ -164,9 +164,9 @@ Each hunting map has a field boss: a much bigger, stronger, and tougher version 
   - HP: enough that one on-level player beats it alone in about 3 minutes; a group does it faster.
 - **Fighting:** It fights only once someone hits it. Then it blocks and attacks as other mobs do (Mobs), with its two attacks. Its family's attack shows a yellow area and can be blocked; its slam shows a red one and can't (C21). More special attacks come later.
 - **The boss HP bar:** while it's up, everyone on the map sees a bar at the top of the screen with its name and HP.
-- **Rewards** go to the players alive on the map when it falls. Anyone dead or off the map then gets nothing, whatever they dealt.
+- **Rewards** go to the players alive in the boss's area, or within 16 metres of its spot, when it falls. Anyone dead or away then gets nothing, whatever they dealt.
   - **EXP:** the boss's EXP is split by each player's share of the damage dealt to it. A party's damage adds up, and its share is split among its members as for any kill (Social → Party).
-  - **Drops:** each player whose own damage, or whose party's, reached 1% of the boss's HP gets their own treasure box where it fell, holding their own roll on its drop list. Only they see it and open it, so party turns don't apply (Items → Drops).
+  - **Drops:** each player whose own damage, or whose party's, reached 1% of the boss's HP gets their own treasure box where it fell, holding their own roll on its drop list, and a gold box beside it. Only they see them and open them, so party turns don't apply (Items → Drops).
   - The drop list holds its map's band gear at better odds than its mobs give (proposal, to tune).
 
 ## HP
@@ -179,8 +179,8 @@ Each hunting map has a field boss: a much bigger, stronger, and tougher version 
 Energy is what skills cost (C14). It replaces MP, so a fight is a rhythm of attacks feeding skills rather than a pool refilled with potions.
 
 - Every character has energy from 0 to 10. Nothing raises the 10.
-- **Gaining it:** each basic attack that reaches a mob gives 2 energy (proposal, in game data), hit or MISS, however many mobs it reaches. A swing that reaches nothing gives none, and skills give none, except a block: the first attack each block stops gives 2 (C21).
-- **Spending it:** each active skill costs 2 or 3, set per skill in game data. The cost doesn't grow with points or change when the skill evolves (Classes and skills).
+- **Gaining it:** each basic attack that reaches a mob gives 2 energy (proposal, in game data), hit or MISS, however many mobs it reaches. A swing that reaches nothing gives none, except in a town, where a swing gives 2; a plunge gives it when it reaches a mob. Skills give none, except a block: the first attack each block stops gives 2 (C21).
+- **Spending it:** each active skill costs 2 or 3, set per skill in game data, and a few cost 0. The cost doesn't grow with points or change when the skill evolves (Classes and skills).
   - 2: the quick single-target skills, Strike, Throw, Double Stab, and Power Shot, and the Magician's Spark and Fire Arrow.
   - 3: Slash Blast, Heal, and the buffs.
 - A skill without enough energy is refused with a notice, and nothing is spent.
@@ -190,7 +190,7 @@ Energy is what skills cost (C14). It replaces MP, so a fight is a rhythm of atta
 
 ## Death and respawn
 
-- A character who dies gets back up at the nearest waypoint or town in their region, with half HP (B11). On an old map still in use, they respawn in its town.
+- A character who dies gets back up 3 seconds later beside the nearest waypoint, found or not (each town holds one), with half HP (B11). A map with no waypoint uses its spawn point.
 - Penalty: see Progression.
 
 ## Skills

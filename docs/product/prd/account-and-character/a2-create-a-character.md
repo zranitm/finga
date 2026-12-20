@@ -10,11 +10,11 @@
 ## Use cases
 
 - **Pick a name.** There is no class to choose: every character starts as a Beginner and picks a class later (C8).
-- **Start playing.** A new character starts at level 1 in the starting town, with the Beginner's starting stats, skills, and gear.
+- **Start playing.** A new character starts at level 1 in the starting town, with the Beginner's starting stats, skills, and gear: full HP, at the starting town's spawn, with an empty skill bar. The starter items are granted afterwards, retried if needed.
 
 ## Edge cases
 
-- **Names are unique** and follow naming rules (length, allowed characters).
+- **Names are unique** and follow naming rules: 3 to 12 letters and digits, starting with a letter.
 
 ## Rules
 
