@@ -1,5 +1,5 @@
-// Package playerclient is how a test player reaches the game: the account side over REST, and the world over the
-// WebSocket, as the browser client does. The bot, the testers and the end-to-end tests each wrap it.
+// Package client is the Go game client, how a test player reaches the game: the account side over REST, the world over the
+// WebSocket, as the browser client does, and the frames read back into whole views (Expander). The bot, the testers and the end-to-end tests each wrap it.
 package client
 
 import (
