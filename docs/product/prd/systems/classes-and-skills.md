@@ -97,7 +97,7 @@
 
 ## First classes
 
-- Each first class has its own skill set, learned after promotion, with its own evolutions: its first two skills, then the five of [C17. A fuller skill roster](../features/combat-and-progression/c17-skill-roster.md), from level 10 to 20.
+- Each first class has its own skill set, learned after promotion, with its own evolutions: its first two skills, then the five of [C17. A fuller skill roster](../combat-and-progression/c17-skill-roster.md), from level 10 to 20.
 - Each first class also has its own weapons, its auto-assign split (Progression), and its trainer and trial quest (NPCs and quests).
 
 ## Later

@@ -1,6 +1,6 @@
 # Key bindings
 
-> **Status: approved · 2026-11-18.** The high-level design for [B6. Key bindings](../product/features/world-and-movement/b6-key-bindings.md), which replaces the Classic and WASD presets, and the skill bar's eight keys.
+> **Status: approved · 2026-11-18.** The high-level design for [B6. Key bindings](../product/prd/world-and-movement/b6-key-bindings.md), which replaces the Classic and WASD presets, and the skill bar's eight keys.
 
 ## 1. What has to hold
 

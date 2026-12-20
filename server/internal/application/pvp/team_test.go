@@ -35,7 +35,7 @@ func idsOf(ps []model.Player) []kernel.CharacterID {
 
 // queued reports whether id stands in the queue: leaving answers anything but ErrNotQueued, which leaves.
 func (f fixture) queued(id kernel.CharacterID) bool {
-	return !errors.Is(f.svc.Leave(context.Background(), id), kernel.ErrPvpNotQueued)
+	return !errors.Is(f.svc.LeaveQueue(context.Background(), id), kernel.ErrPvpNotQueued)
 }
 
 // A party's leader queues the whole party for a team mode, and each member hears the ticket; a member queues a mode of one a side alone.

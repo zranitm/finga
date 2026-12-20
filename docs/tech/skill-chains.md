@@ -1,6 +1,6 @@
 # Skill chains
 
-> **Status: approved · 2026-11-17.** The high-level design for [C18. Skill chains](../product/features/combat-and-progression/c18-skill-chains.md). It builds on [A fuller skill roster](./skill-roster.md), whose statuses, dodge, and lock it reads.
+> **Status: approved · 2026-11-17.** The high-level design for [C18. Skill chains](../product/prd/combat-and-progression/c18-skill-chains.md). It builds on [A fuller skill roster](./skill-roster.md), whose statuses, dodge, and lock it reads.
 
 ## 1. What has to hold
 

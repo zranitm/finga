@@ -1,6 +1,6 @@
-# Features
+# PRDs
 
-What players can do, grouped by game area; each feature has its acceptance criteria, priority and status.
+What players can do, grouped by game area. Each feature has a requirements page: its story, use cases, edge cases and rules, with its priority and status. The shared rules and numbers are in the system pages under [systems](./systems/economy.md), and the pitch and scope in the [overview](./overview.md); how each built feature plays is in [Journeys](../journeys/README.md).
 
 ## A. Account and character
 
