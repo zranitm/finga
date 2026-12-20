@@ -1,5 +1,4 @@
-// Package outbox is one connection's sending side: the socket's writer, which ends the connection once, and the hold that keeps a join's deliveries back until its Welcome is out.
-package outbox
+package push
 
 import (
 	"fmt"
@@ -13,8 +12,8 @@ import (
 	"finga/pkg/wsconn"
 )
 
-// Observer counts what the outbox writes.
-type Observer interface {
+// OutboxObserver counts what an outbox writes.
+type OutboxObserver interface {
 	MessageOut(msgType string)
 	// WelcomeSent hears each Welcome's encoded size, kind login or rejoin.
 	WelcomeSent(kind string, bytes int)
@@ -23,10 +22,10 @@ type Observer interface {
 // pendingMax bounds deliveries held during a join; more means something is wrong.
 const pendingMax = 128
 
-// Outbox is one connection's writing side. No method blocks.
+// Outbox is one connection's sending side: the socket's writer, which ends the connection once, and the hold that keeps a join's deliveries back until its Welcome is out. No method blocks.
 type Outbox struct {
 	ws  wsconn.Conn
-	obs Observer
+	obs OutboxObserver
 	log *slog.Logger
 
 	mu     sync.Mutex // each send and the end, one at a time, so nothing is queued after the end's Kicked
@@ -48,8 +47,8 @@ type held struct {
 	world bool
 }
 
-// New writes to ws and counts every message on obs; what it is given to write is a message already made.
-func New(ws wsconn.Conn, obs Observer, log *slog.Logger) *Outbox {
+// NewOutbox writes to ws and counts every message on obs; what it is given to write is a message already made.
+func NewOutbox(ws wsconn.Conn, obs OutboxObserver, log *slog.Logger) *Outbox {
 	return &Outbox{ws: ws, obs: obs, log: log}
 }
 

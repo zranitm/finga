@@ -7,11 +7,11 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/push"
 )
 
 // Open starts the session of the connection named connID, which the handler passes to every use case.
-func (g *Commands) Open(connID string, o *outbox.Outbox) *Connection {
+func (g *Commands) Open(connID string, o *push.Outbox) *Connection {
 	return g.sessions.Open(connID, o)
 }
 

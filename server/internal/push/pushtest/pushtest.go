@@ -1,5 +1,5 @@
-// Package outboxtest builds outboxes over a socket that keeps what the players' tests look at: the Welcome sent, and how the connection first ended.
-package outboxtest
+// Package pushtest builds outboxes over a socket that keeps what the players' tests look at: the Welcome sent, and how the connection first ended.
+package pushtest
 
 import (
 	"log/slog"
@@ -9,13 +9,13 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
 // Conn is an outbox over a socket nobody reads, which keeps the Welcome and the connection's first close.
 type Conn struct {
-	Out *outbox.Outbox
+	Out *push.Outbox
 
 	mu      sync.Mutex
 	welcome *clientv1.Welcome
@@ -28,12 +28,12 @@ func New(keepEnds bool) *Conn {
 	if keepEnds {
 		c.ends = make(chan model.EndReason, 1)
 	}
-	c.Out = outbox.New(c, c, slog.New(slog.DiscardHandler))
+	c.Out = push.NewOutbox(c, c, slog.New(slog.DiscardHandler))
 	return c
 }
 
 // Quiet is an outbox that keeps nothing.
-func Quiet() *outbox.Outbox { return New(false).Out }
+func Quiet() *push.Outbox { return New(false).Out }
 
 // ID names the socket.
 func (c *Conn) ID() string { return "c-1" }

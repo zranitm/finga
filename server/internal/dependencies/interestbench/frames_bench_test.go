@@ -22,7 +22,6 @@ import (
 	gwmodel "finga/internal/model/players"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -256,8 +255,8 @@ func (d *discard) SlowConsumer()                         {}
 func (d *discard) Command(string, string, time.Duration) {}
 
 // newOutbox is a player's outbox, which sends what the push package made.
-func newOutbox(conn *discard) *outbox.Outbox {
-	return outbox.New(conn, conn, slog.New(slog.DiscardHandler))
+func newOutbox(conn *discard) *push.Outbox {
+	return push.NewOutbox(conn, conn, slog.New(slog.DiscardHandler))
 }
 
 // facadeFrame is f as the world's facade sends it, the views the scene sets copied as the facade copies them.

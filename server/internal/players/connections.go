@@ -13,7 +13,6 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/keylock"
 	"finga/pkg/panics"
@@ -112,7 +111,7 @@ func NewConnections(deps ConnectionsDeps, opts ConnectionsOptions) *Connections 
 }
 
 // Open starts the session of the connection named connID; once draining, it ends at once with server_restart.
-func (r *Connections) Open(connID string, o *outbox.Outbox) *Connection {
+func (r *Connections) Open(connID string, o *push.Outbox) *Connection {
 	s := &Connection{connID: connID, outbox: o, social: semaphore.NewWeighted(1)}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	r.mu.Lock()

@@ -16,7 +16,6 @@ import (
 	"finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/pkg/wsconn"
 )
 
@@ -48,9 +47,9 @@ func (s *socket) Close(code int, why string) {
 }
 
 // outboxOver is an outbox over a socket that keeps what it is given to send.
-func outboxOver() (*outbox.Outbox, *socket) {
+func outboxOver() (*Outbox, *socket) {
 	s := &socket{}
-	return outbox.New(s, s, slog.New(slog.DiscardHandler)), s
+	return NewOutbox(s, s, slog.New(slog.DiscardHandler)), s
 }
 
 // id is the character whose ID ends in n.
@@ -157,7 +156,7 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 	invite, _ := social.ParseInviteID("00000000-0000-7000-8000-0000000000b1")
 	tests := []struct {
 		event any
-		send  func(*outbox.Outbox, any) error
+		send  func(*Outbox, any) error
 		want  proto.Message
 	}{
 		{
@@ -272,7 +271,7 @@ func TestEachDeliveryReachesTheClientAsItsMessage(t *testing.T) {
 
 // An event that is no delivery of the module is an error and sends nothing, never a silent drop.
 func TestAnEventNoModuleDeliversIsAnErrorAndSendsNothing(t *testing.T) {
-	for name, send := range map[string]func(*outbox.Outbox, any) error{"social": Social, "pvp": Pvp, "item": Item} {
+	for name, send := range map[string]func(*Outbox, any) error{"social": Social, "pvp": Pvp, "item": Item} {
 		o, s := outboxOver()
 		if err := send(o, struct{}{}); err == nil {
 			t.Errorf("%s: an event of no module was sent", name)

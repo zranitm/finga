@@ -8,14 +8,13 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/internal/push"
 )
 
 // Connection is one connection's state from Open to Remove; its first join sets its identity.
 type Connection struct {
 	connID string
-	outbox *outbox.Outbox
+	outbox *push.Outbox
 	// ctx ends at Remove, so a rejoin in flight stops.
 	ctx       context.Context
 	cancel    context.CancelFunc

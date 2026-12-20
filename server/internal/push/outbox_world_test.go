@@ -1,4 +1,4 @@
-package outbox_test
+package push_test
 
 import (
 	"fmt"
@@ -17,7 +17,6 @@ import (
 	model "finga/internal/model/players"
 	"finga/internal/model/progression"
 	"finga/internal/model/sim"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -532,7 +531,7 @@ func TestEachWorldEventReachesTheClientAsItsMessage(t *testing.T) {
 		t.Run(fmt.Sprintf("%T", tt.event), func(t *testing.T) {
 			s := &socket{}
 			if err := push.World(
-				outbox.New(s, s, slog.New(slog.DiscardHandler)),
+				push.NewOutbox(s, s, slog.New(slog.DiscardHandler)),
 				push.NewCache(),
 				model.Delivery{Tick: 9, Event: tt.event},
 			); err != nil {
@@ -613,7 +612,7 @@ func TestWelcomeCarriesTheCharacterItsItemsAtTheirRevisionItsQuestsAndItsSkillTi
 	if err != nil {
 		t.Fatal(err)
 	}
-	outbox.New(s, s, slog.New(slog.DiscardHandler)).Welcome(built, nil)
+	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).Welcome(built, nil)
 	want := &clientv1.Welcome{
 		Token: "t-2",
 		Character: &clientv1.CharacterView{

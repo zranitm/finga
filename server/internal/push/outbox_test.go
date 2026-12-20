@@ -1,4 +1,4 @@
-package outbox_test
+package push_test
 
 import (
 	"bytes"
@@ -13,7 +13,6 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -21,7 +20,7 @@ import (
 // The first end wins: racing ends (a session end and a newer Hello) send one Kicked, whose reason the close repeats.
 func TestOnlyTheFirstEndIsSent(t *testing.T) {
 	s := &socket{}
-	o := outbox.New(s, s, slog.New(slog.DiscardHandler))
+	o := push.NewOutbox(s, s, slog.New(slog.DiscardHandler))
 	var wg sync.WaitGroup
 	for _, r := range []model.EndReason{model.EndSessionExpired, model.EndLoggedInElsewhere, model.EndServerRestart, model.EndRejoinFailed} {
 		wg.Go(func() { o.Finish(push.Ending(r)) })
@@ -46,7 +45,7 @@ func TestOnlyTheFirstEndIsSent(t *testing.T) {
 // Once a connection ends nothing more is sent: its Kicked is the last message, whatever sends race it.
 func TestNothingFollowsTheEnd(t *testing.T) {
 	s := &socket{}
-	o := outbox.New(s, s, slog.New(slog.DiscardHandler))
+	o := push.NewOutbox(s, s, slog.New(slog.DiscardHandler))
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
 	for range 4 {
@@ -146,7 +145,7 @@ var (
 func TestAMessageTheModuleMadeIsSentAsItIs(t *testing.T) {
 	s := &socket{}
 	msg := &clientv1.Damage{Source: "m:7", Target: "p:" + id(1).String(), Amount: 4}
-	outbox.New(s, s, slog.New(slog.DiscardHandler)).
+	push.NewOutbox(s, s, slog.New(slog.DiscardHandler)).
 		Deliver(model.Delivery{Tick: 9, Event: msg})
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -169,7 +168,7 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 		t.Helper()
 		s := &socket{}
 		framed := model.Delivery{Tick: 9, Event: world.Framed{Frame: f, To: world.Recipient{Parts: parts, AckSeq: ack}}}
-		if err := push.World(outbox.New(s, s, slog.New(slog.DiscardHandler)), frames, framed); err != nil {
+		if err := push.World(push.NewOutbox(s, s, slog.New(slog.DiscardHandler)), frames, framed); err != nil {
 			t.Fatal(err)
 		}
 		sp, ok := s.sent[0].Data.(wsconn.Spliced)
@@ -192,7 +191,7 @@ func TestAFramesPlayersShareEachPartsEncoding(t *testing.T) {
 
 func TestAWelcomeWithNoTokenIsMeasuredAsARejoins(t *testing.T) {
 	s := &socket{}
-	o := outbox.New(s, s, slog.New(slog.DiscardHandler))
+	o := push.NewOutbox(s, s, slog.New(slog.DiscardHandler))
 	o.Welcome(&clientv1.Welcome{Token: "t-1", MapId: "town"}, nil)
 	o.Welcome(&clientv1.Welcome{MapId: "town"}, nil)
 	s.mu.Lock()
@@ -246,7 +245,7 @@ func TestAPushThatIsNoMessageIsLoggedWithItsType(t *testing.T) {
 	type notAMessage struct{}
 	for name, event := range map[string]any{"a value of no message type": notAMessage{}, "nothing": nil} {
 		s, logs := &socket{}, &bytes.Buffer{}
-		outbox.New(s, s, slog.New(slog.NewJSONHandler(logs, nil))).
+		push.NewOutbox(s, s, slog.New(slog.NewJSONHandler(logs, nil))).
 			Deliver(model.Delivery{Tick: 9, Event: event})
 		s.mu.Lock()
 		sent := len(s.sent)

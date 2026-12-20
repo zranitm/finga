@@ -17,8 +17,8 @@ import (
 	appworld "finga/internal/application/world"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox/outboxtest"
 	"finga/internal/players"
+	"finga/internal/push/pushtest"
 )
 
 type world struct{}
@@ -78,7 +78,7 @@ func TestTheIdentityCanBeReadWhileAJoinSetsIt(t *testing.T) {
 		),
 		players.ConnectionsOptions{JoinTimeout: time.Second},
 	)
-	s := r.Open("conn-1", outboxtest.Quiet())
+	s := r.Open("conn-1", pushtest.Quiet())
 	account, login, character := kernel.NewAccountID(), kernel.NewSessionID(), kernel.NewCharacterID()
 	stop, reading := make(chan struct{}), make(chan struct{})
 	var wg sync.WaitGroup
@@ -166,7 +166,7 @@ func (w *recordingWorld) joined() (conns []string, most int) {
 
 func play(t *testing.T, r *players.Connections, conn string, character kernel.CharacterID) *players.Connection {
 	t.Helper()
-	s := r.Open(conn, outboxtest.Quiet())
+	s := r.Open(conn, pushtest.Quiet())
 	j, err := r.Join(t.Context(), s, kernel.NewAccountID(), kernel.NewSessionID(), character)
 	if err != nil {
 		t.Fatal(err)
@@ -265,7 +265,7 @@ func TestOnlyTheEndThatTakesEffectIsALogout(t *testing.T) {
 				),
 				players.ConnectionsOptions{JoinTimeout: time.Second},
 			)
-			c := outboxtest.New(true)
+			c := pushtest.New(true)
 			s := r.Open("c-1", c.Out)
 			for _, e := range tt.ends {
 				s.End(e)
@@ -460,7 +460,7 @@ func TestAFailedLoginGivesTheCharacterBackOnlyToAnOpenTab(t *testing.T) {
 			older := play(t, r, "c-1", character)
 			j, err := r.Join(
 				t.Context(),
-				r.Open("c-2", outboxtest.Quiet()),
+				r.Open("c-2", pushtest.Quiet()),
 				kernel.NewAccountID(),
 				kernel.NewSessionID(),
 				character,

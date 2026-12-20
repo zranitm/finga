@@ -1,4 +1,4 @@
-package outbox_test
+package push_test
 
 import (
 	"fmt"
@@ -8,14 +8,14 @@ import (
 
 	clientv1 "finga/api/gen/client/v1"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
+	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
 
 // held is an outbox over a socket.
-func held() (*outbox.Outbox, *socket) {
+func held() (*push.Outbox, *socket) {
 	s := &socket{}
-	return outbox.New(s, s, slog.New(slog.DiscardHandler)), s
+	return push.NewOutbox(s, s, slog.New(slog.DiscardHandler)), s
 }
 
 // pong is a delivery's message, which tells apart the ones a test sends.

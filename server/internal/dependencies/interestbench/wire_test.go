@@ -23,7 +23,6 @@ import (
 	"finga/internal/model/quant"
 	"finga/internal/model/sim"
 	model "finga/internal/model/world"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/wsconn"
 )
@@ -87,7 +86,7 @@ func (w *wire) push(t testing.TB, d any, tick uint64) any {
 	t.Helper()
 	conn := &discard{}
 	if err := push.World(
-		outbox.New(conn, conn, slog.New(slog.DiscardHandler)),
+		push.NewOutbox(conn, conn, slog.New(slog.DiscardHandler)),
 		w.cache,
 		gwmodel.Delivery{Tick: tick, Event: d},
 	); err != nil {

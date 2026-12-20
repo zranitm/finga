@@ -8,11 +8,10 @@ import (
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/pvp"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 )
 
 // Pvp tells the player one of the pvp module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Pvp(o *outbox.Outbox, event any) error {
+func Pvp(o *Outbox, event any) error {
 	msg, err := pvpMessage(event)
 	if err != nil {
 		return err

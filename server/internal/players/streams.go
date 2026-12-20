@@ -10,7 +10,6 @@ import (
 
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
-	"finga/internal/outbox"
 	"finga/internal/push"
 	"finga/pkg/panics"
 )
@@ -116,7 +115,7 @@ func (g *Streams) Run(ctx context.Context) error {
 }
 
 // tell hands a module's event to the player's outbox through its push; an event the push has no message for is logged, and tells nothing.
-func (g *Streams) tell(s *Connection, d model.Delivery, send func(*outbox.Outbox, any) error) {
+func (g *Streams) tell(s *Connection, d model.Delivery, send func(*push.Outbox, any) error) {
 	if err := send(s.outbox, d.Event); err != nil {
 		g.deps.Logger.Error("a push is no message", "conn", s.connID, "err", err)
 	}
