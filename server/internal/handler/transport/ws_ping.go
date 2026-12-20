@@ -7,10 +7,10 @@ import (
 )
 
 // ping answers at once, on the read loop, once its limit allows.
-func (h *Server) ping(c *Context) {
-	if !c.Session.allow(c, LimitPing) {
+func (conn *Connection) ping(c *Context) {
+	if !conn.allow(c, LimitPing) {
 		return
 	}
 	p, _ := c.Message.Data.(*clientv1.Ping)
-	c.Session.out.Reply("", &clientv1.Pong{ClientTime: p.GetClientTime(), ServerTime: time.Now().UnixMilli()})
+	conn.out.Reply("", &clientv1.Pong{ClientTime: p.GetClientTime(), ServerTime: time.Now().UnixMilli()})
 }

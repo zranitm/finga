@@ -183,7 +183,7 @@ func (conn *Connection) dispatch(m wsconn.Message) {
 		return
 	}
 	if m.Type == pingType {
-		h.ping(c)
+		conn.ping(c)
 		return
 	}
 	rt, ok := h.routes[m.Type]
