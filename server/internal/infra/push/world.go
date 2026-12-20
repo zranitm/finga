@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"finga/internal/application/online"
+
 	clientv1 "finga/api/gen/client/v1"
 	"finga/internal/application/world"
 	model "finga/internal/model/players"
@@ -11,9 +13,9 @@ import (
 )
 
 // World tells the player a world delivery as the client's message, made on the connection's writer: a frame is cut for the recipient it names, sharing each part's encoding with the others it went to, an event raised to an audience shares its message with the rest of it, and any other event is the message of its own. An event no map raises is logged by the writer and skipped. The event must not change after this call.
-func World(o *Outbox, cache *Cache, d model.Delivery) {
+func World(o online.Queue, cache *Cache, d model.Delivery) {
 	event := d.Event
-	d.Event = o.later(func() (any, error) { return worldMessage(cache, event) })
+	d.Event = later{make: func() (any, error) { return worldMessage(cache, event) }}
 	o.DeliverWorld(d)
 }
 

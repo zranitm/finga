@@ -99,15 +99,15 @@ linters:
               desc: the shared kernel knows no database
             - pkg: finga/pkg/dbx
               desc: the shared kernel knows no database
-        # Infra implements the ports the application declares, and the wiring connects them: nothing in application or model imports it, but online, which writes to the connections through the push package. A module's tests may build their own repository.
+        # Infra implements the ports the application declares, and the wiring connects them: nothing in application or model imports it, online included: online declares the ports the push package implements, as a module declares its Store. A module's tests may build their own repository.
         infra-below-application:
-          files: ["**/internal/application/**", "**/internal/model/**", "!$test", "!**/internal/application/online/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "!$test"]
           deny:
             - pkg: finga/internal/infra
               desc: infra implements the ports application declares; the wiring connects them, and nothing above imports it
-        # What a module raises is an event of its own, which the module's Push port, filled by the wiring, hands to the push package to turn into the client's message; the packages that make the messages are above every layer that raises them, and no module or adapter imports them; online, the one application package that tells players, is the exception, as it sits above the modules.
+        # What a module raises is an event of its own, which the module's Push port, filled by the wiring, hands to the push package to turn into the client's message; the packages that make the messages are above every layer that raises them, and no module or adapter imports them. The players' tests run over the real router and outbox.
         push-is-wired:
-          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/infra/repository/**", "!**/internal/application/online/**"]
+          files: ["**/internal/application/**", "**/internal/adapter/**", "**/internal/model/**", "**/internal/infra/repository/**", "!**/internal/application/online/*_test.go"]
           deny:
             - pkg: finga/internal/infra/push
               desc: a module raises its own events; the players and the handlers tell the player through the push package
@@ -293,14 +293,9 @@ linters:
           deny:
             - pkg: finga/internal/handler
               desc: the players know no handler; the transport and the handlers call them
-        # The push package turns the modules' events into the client's messages and writes them to the connections' outboxes: it never imports the players, which call it.
-        push-below-players:
-          files: ["**/internal/infra/push/**", "!$test"]
-          deny:
-            - pkg: finga/internal/application/online
-              desc: the players call the push package, never the reverse
+        # The players declare the ports the push package implements (the address book, a connection's queue and the Welcome's parts), as a module declares its Store, so push imports their package for those types, and the players never import push. No other infra package, and no other application, model or adapter package, imports the players.
         players-private:
-          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/repository/**", "**/internal/adapter/**", "!**/internal/application/online/**", "!**/internal/model/players/**"]
+          files: ["**/internal/application/**", "**/internal/model/**", "**/internal/infra/repository/**", "**/internal/infra/migration/**", "**/internal/infra/metrics/**", "**/internal/adapter/**", "!**/internal/application/online/**", "!**/internal/model/players/**"]
           deny:
             - pkg: finga/internal/application/online
               desc: only the transport, the handlers and the wiring import them

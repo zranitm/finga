@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"finga/internal/application/world"
-	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 )
@@ -17,7 +16,7 @@ func TestAWelcomeKeepsWhatTheJoinFound(t *testing.T) {
 		ID: id, Name: "Ayla", Class: "warrior", Level: 7, HP: 90, MaxHP: 120,
 		MapID: "town", TickRateHz: 30, JoinSeq: 4, Waypoints: []string{"a", "b"},
 	}
-	var w push.WelcomeParts
+	var w WelcomeParts
 	if err := joinedSection(t.Context(), id, view, &w); err != nil {
 		t.Fatal(err)
 	}

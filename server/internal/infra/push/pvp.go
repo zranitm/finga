@@ -3,6 +3,8 @@ package push
 import (
 	"fmt"
 
+	"finga/internal/application/online"
+
 	"google.golang.org/protobuf/proto"
 
 	clientv1 "finga/api/gen/client/v1"
@@ -11,7 +13,7 @@ import (
 )
 
 // Pvp tells the player one of the pvp module's deliveries, as its client message; an event that is none of them is an error and tells nothing.
-func Pvp(o *Outbox, event any) error {
+func Pvp(o online.Queue, event any) error {
 	msg, err := pvpMessage(event)
 	if err != nil {
 		return err

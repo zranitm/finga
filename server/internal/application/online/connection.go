@@ -8,7 +8,6 @@ import (
 
 	"finga/internal/application/item"
 	"finga/internal/application/world"
-	"finga/internal/infra/push"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/players"
 )
@@ -16,7 +15,7 @@ import (
 // Connection is one connection's state from Open to Remove; its first join sets its identity.
 type Connection struct {
 	connID   string
-	outbox   *push.Outbox
+	outbox   Queue
 	registry *Connections // where a detach has it rejoin
 	// ctx ends at Remove, so a rejoin in flight stops.
 	ctx       context.Context
@@ -84,18 +83,18 @@ func (s *Connection) End(reason model.EndReason) {
 }
 
 // finish ends the connection with the reason, sending the player what the protocol says of it.
-func (s *Connection) finish(reason model.EndReason) { s.outbox.Finish(push.Ending(reason)) }
+func (s *Connection) finish(reason model.EndReason) { s.outbox.EndSession(reason) }
 
 // LoggedOut reports whether the session ended as its login did, by a logout or the login's expiry, which forfeits a match at once; any other end, or a connection closing, is a drop.
 func (s *Connection) LoggedOut() bool { return s.loggedOut.Load() }
 
-// Outbox is where the connection's pushes are written.
-func (s *Connection) Outbox() *push.Outbox { return s.outbox }
+// Queue is where the connection's pushes are written.
+func (s *Connection) Queue() Queue { return s.outbox }
 
 // Detached has the world join s again: it holds the character on no map any more.
 func (s *Connection) Detached() { s.registry.Rejoin(s) }
 
-var _ push.Endpoint = (*Connection)(nil)
+var _ Endpoint = (*Connection)(nil)
 
 // Presence is the player and its connection; every world command carries it.
 func (s *Connection) Presence() world.Presence {
