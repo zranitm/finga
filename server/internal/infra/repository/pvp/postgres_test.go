@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	application "finga/internal/application/pvp"
 	"finga/internal/infra/migration"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
@@ -32,9 +33,34 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// record stores a match as the module does: it locks the characters' ratings, rates over them, stores the match once, and writes the new ratings; a match stored before gives back what it stored, and rate isn't called for what it stored.
+func record(
+	ctx context.Context,
+	store *Store,
+	match model.Match,
+	characters []kernel.CharacterID,
+	rate func(before map[kernel.CharacterID]model.Rating) model.Rated,
+) ([]model.Fighter, error) {
+	var fighters []model.Fighter
+	err := store.InTx(ctx, func(tx application.Tx) error {
+		before, err := tx.LockRatings(ctx, match.Mode, characters)
+		if err != nil {
+			return err
+		}
+		rated := rate(before)
+		stored, inserted, err := tx.InsertMatch(ctx, match, rated.Fighters)
+		fighters = stored
+		if err != nil || !inserted {
+			return err
+		}
+		return tx.PutRatings(ctx, match.Mode, rated.After)
+	})
+	return fighters, err
+}
+
 var t0 = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
 
-// A match's outcome is stored once: its ratings rows are written from what rate gives, read back by Rating, and each fighter's row kept; told again, rate isn't called, nothing changes, and the characters' ratings come back as stored.
+// A match's outcome is stored once: its ratings rows are written from what rate gives, read back by Rating, and each fighter's row kept; told again, even rated otherwise, nothing changes, and the characters' ratings come back as stored.
 func TestAnOutcomeIsStoredOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -67,7 +93,7 @@ func TestAnOutcomeIsStoredOnce(t *testing.T) {
 		}
 		return rated
 	}
-	stored, err := store.Record(ctx, match, []kernel.CharacterID{ayla}, rate)
+	stored, err := record(ctx, store, match, []kernel.CharacterID{ayla}, rate)
 	if err != nil || len(stored) != 2 || stored[0].After != after {
 		t.Fatalf("Record gave %+v, %v; want rate's fighters", stored, err)
 	}
@@ -89,13 +115,15 @@ func TestAnOutcomeIsStoredOnce(t *testing.T) {
 		shown != 1132 {
 		t.Fatalf("shown %d, %v", shown, err)
 	}
-	stored, err = store.Record(
-		ctx,
+	stored, err = record(ctx, store,
 		match,
 		[]kernel.CharacterID{ayla},
 		func(map[kernel.CharacterID]model.Rating) model.Rated {
-			t.Error("a repeated outcome was rated again")
-			return model.Rated{}
+			again := model.Rating{Mu: 40, Sigma: 1, Shown: 2000, Matches: 9, Wins: 9}
+			return model.Rated{
+				After:    map[kernel.CharacterID]model.Rating{ayla: again},
+				Fighters: []model.Fighter{{Side: 1, Character: ayla, After: again}},
+			}
 		},
 	)
 	want := model.Fighter{
@@ -108,8 +136,11 @@ func TestAnOutcomeIsStoredOnce(t *testing.T) {
 	if err != nil || len(stored) != 1 || stored[0] != want {
 		t.Fatalf("a repeat gave %+v, %v; want Ayla's rows as stored, %+v", stored, err, want)
 	}
+	if got, ok, err := store.Rating(ctx, ayla, "duel"); err != nil || !ok || got.Mu != 27 || got.Matches != 1 {
+		t.Fatalf("a repeat changed Ayla's rating to %+v, %v, %v", got, ok, err)
+	}
 	if calls != 1 {
-		t.Fatalf("rated %d times", calls)
+		t.Fatalf("the first match was rated %d times", calls)
 	}
 }
 
@@ -122,8 +153,7 @@ func TestTheNextMatchReadsTheRowsOfTheLast(t *testing.T) {
 	first := model.Rating{Mu: 27, Sigma: 7.9, Shown: 1132, Matches: 1, Wins: 1}
 	record := func(r model.Rating) map[kernel.CharacterID]model.Rating {
 		var saw map[kernel.CharacterID]model.Rating
-		_, err := store.Record(
-			ctx,
+		_, err := record(ctx, store,
 			model.Match{ID: kernel.NewMatchID(), Mode: "duel", Started: t0, Ended: t0, Winner: 1},
 			[]kernel.CharacterID{ayla},
 			func(before map[kernel.CharacterID]model.Rating) model.Rated {
@@ -156,8 +186,7 @@ func TestTwoFirstMatchesRecordedAtOnceBothCount(t *testing.T) {
 	started.Add(2)
 	record := func() error {
 		var once sync.Once // a transaction that retries rates again
-		_, err := store.Record(
-			ctx,
+		_, err := record(ctx, store,
 			model.Match{ID: kernel.NewMatchID(), Mode: "duel", Started: t0, Ended: t0, Winner: 1},
 			[]kernel.CharacterID{ayla},
 			func(before map[kernel.CharacterID]model.Rating) model.Rated {

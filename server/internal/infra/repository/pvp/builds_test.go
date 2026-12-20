@@ -45,8 +45,7 @@ func rate(t *testing.T, store *Store, mode string, after map[kernel.CharacterID]
 	t.Helper()
 	match := model.Match{ID: kernel.NewMatchID(), Mode: mode, Started: t0, Ended: t0, Winner: 1}
 	ids := slices.Collect(maps.Keys(after))
-	if _, err := store.Record(
-		context.Background(),
+	if _, err := record(context.Background(), store,
 		match,
 		ids,
 		func(map[kernel.CharacterID]model.Rating) model.Rated { return model.Rated{After: after} },

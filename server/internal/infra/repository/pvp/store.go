@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	application "finga/internal/application/pvp"
 	"finga/internal/infra/repository/pvp/internal/db"
 	"finga/internal/model/kernel"
 	model "finga/internal/model/pvp"
@@ -50,115 +51,127 @@ func (p *Store) Rating(ctx context.Context, id kernel.CharacterID, mode string) 
 	}, true, nil
 }
 
-// Record stores match once, in one transaction: the match row, whose id makes a repeat do nothing, the characters' ratings locked and rated, and each fighter's row. It gives back each fighter's rating before and after; a repeat gives the characters' as the first stored them.
-func (p *Store) Record(
+// InTx runs fn in one transaction, every write of it stamped with one time; the store classifies what it returns.
+func (p *Store) InTx(ctx context.Context, fn func(tx application.Tx) error) error {
+	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
+		return fn(&txStore{q: db.New(tx), now: dbx.Now()})
+	}, dbx.Observed(p.obs))
+	return failures.Classify(err)
+}
+
+// txStore is the store inside one transaction.
+type txStore struct {
+	q   *db.Queries
+	now dbx.Stamp
+}
+
+var _ application.Tx = (*txStore)(nil)
+
+// LockRatings gives each character a rating row of mode, locks them until the transaction ends, and gives back the ratings of those that have one.
+func (t *txStore) LockRatings(
+	ctx context.Context,
+	mode string,
+	characters []kernel.CharacterID,
+) (map[kernel.CharacterID]model.Rating, error) {
+	ids := make([]uuid.UUID, 0, len(characters))
+	for _, c := range characters {
+		ids = append(ids, uuid.UUID(c))
+	}
+	if err := t.q.EnsureRatings(ctx, db.EnsureRatingsParams{Mode: mode, Characters: ids, Now: t.now}); err != nil {
+		return nil, err
+	}
+	rows, err := t.q.LockRatings(ctx, db.LockRatingsParams{Mode: mode, Characters: ids})
+	if err != nil {
+		return nil, err
+	}
+	had := make(map[kernel.CharacterID]model.Rating, len(rows))
+	for _, r := range rows {
+		if r.Matches == 0 {
+			continue // the row that holds the lock for a character with no rating yet
+		}
+		had[kernel.CharacterID(r.CharacterID)] = model.Rating{
+			Mu:      r.Mu,
+			Sigma:   r.Sigma,
+			Matches: int(r.Matches),
+			Wins:    int(r.Wins),
+			Losses:  int(r.Losses),
+			Draws:   int(r.Draws),
+		}
+	}
+	return had, nil
+}
+
+// InsertMatch stores the match and each fighter's row once; a match stored before stores nothing, and gives back the characters as the first stored them.
+func (t *txStore) InsertMatch(
 	ctx context.Context,
 	match model.Match,
-	characters []kernel.CharacterID,
-	rate func(before map[kernel.CharacterID]model.Rating) model.Rated,
-) ([]model.Fighter, error) {
-	var fighters []model.Fighter
-	err := dbx.InTx(ctx, p.pool, func(tx pgx.Tx) error {
-		q, now := db.New(tx), dbx.Now()
-		fighters = nil
-		n, err := q.RecordMatch(
-			ctx,
-			db.RecordMatchParams{
-				ID:        uuid.UUID(match.ID),
-				Mode:      match.Mode,
-				StartedAt: match.Started,
-				EndedAt:   match.Ended,
-				Winner:    int16(match.Winner),
-				Now:       now,
-			},
-		) //nolint:gosec // 0 to 2
-		if err != nil {
+	fighters []model.Fighter,
+) ([]model.Fighter, bool, error) {
+	n, err := t.q.RecordMatch(
+		ctx,
+		db.RecordMatchParams{
+			ID:        uuid.UUID(match.ID),
+			Mode:      match.Mode,
+			StartedAt: match.Started,
+			EndedAt:   match.Ended,
+			Winner:    int16(match.Winner),
+			Now:       t.now,
+		},
+	) //nolint:gosec // 0 to 2
+	if err != nil {
+		return nil, false, err
+	}
+	if n == 0 {
+		stored, err := stored(ctx, t.q, match)
+		return stored, false, err
+	}
+	for _, f := range fighters {
+		row := db.RecordFighterParams{
+			MatchID:     uuid.UUID(match.ID),
+			Side:        int16(f.Side),
+			Slot:        int16(f.Slot),
+			LeftMatch:   f.Left,
+			Downs:       int32(f.Downs),
+			Untold:      f.Untold, //nolint:gosec // small
+			MuBefore:    f.Before.Mu,
+			SigmaBefore: f.Before.Sigma,
+			MuAfter:     f.After.Mu,
+			SigmaAfter:  f.After.Sigma,
+			Now:         t.now,
+		}
+		if f.Character.IsZero() {
+			row.BotTier = &f.Tier
+		} else {
+			id := uuid.UUID(f.Character)
+			row.CharacterID = &id
+		}
+		if err := t.q.RecordFighter(ctx, row); err != nil {
+			return nil, false, err
+		}
+	}
+	return fighters, true, nil
+}
+
+// PutRatings writes each character's rating of mode.
+func (t *txStore) PutRatings(ctx context.Context, mode string, ratings map[kernel.CharacterID]model.Rating) error {
+	for c, r := range ratings {
+		if err := t.q.PutRating(ctx, db.PutRatingParams{
+			CharacterID: uuid.UUID(c),
+			Mode:        mode,
+			Mu:          r.Mu,
+			Sigma:       r.Sigma,
+			Shown:       int32(r.Shown),
+			Placed:      r.Placed, //nolint:gosec // a rating fits
+			Matches:     int32(r.Matches),
+			Wins:        int32(r.Wins),
+			Losses:      int32(r.Losses),
+			Draws:       int32(r.Draws), //nolint:gosec // counts fit
+			Now:         t.now,
+		}); err != nil {
 			return err
 		}
-		if n == 0 {
-			fighters, err = stored(ctx, q, match)
-			return err
-		}
-		ids := make([]uuid.UUID, 0, len(characters))
-		for _, c := range characters {
-			ids = append(ids, uuid.UUID(c))
-		}
-		if err := q.EnsureRatings(
-			ctx,
-			db.EnsureRatingsParams{Mode: match.Mode, Characters: ids, Now: now},
-		); err != nil {
-			return err
-		}
-		rows, err := q.LockRatings(ctx, db.LockRatingsParams{Mode: match.Mode, Characters: ids})
-		if err != nil {
-			return err
-		}
-		before := make(map[kernel.CharacterID]model.Rating, len(rows))
-		for _, r := range rows {
-			if r.Matches == 0 {
-				continue // the row that holds the lock for a character with no rating yet
-			}
-			before[kernel.CharacterID(r.CharacterID)] = model.Rating{
-				Mu:      r.Mu,
-				Sigma:   r.Sigma,
-				Matches: int(r.Matches),
-				Wins:    int(r.Wins),
-				Losses:  int(r.Losses),
-				Draws:   int(r.Draws),
-			}
-		}
-		rated := rate(before)
-		for c, r := range rated.After {
-			if err := q.PutRating(ctx, db.PutRatingParams{
-				CharacterID: uuid.UUID(
-					c,
-				),
-				Mode:   match.Mode,
-				Mu:     r.Mu,
-				Sigma:  r.Sigma,
-				Shown:  int32(r.Shown),
-				Placed: r.Placed, //nolint:gosec // a rating fits
-				Matches: int32(
-					r.Matches,
-				),
-				Wins:   int32(r.Wins),
-				Losses: int32(r.Losses),
-				Draws:  int32(r.Draws),
-				Now:    now, //nolint:gosec // counts fit
-			}); err != nil {
-				return err
-			}
-		}
-		for _, f := range rated.Fighters {
-			row := db.RecordFighterParams{
-				MatchID: uuid.UUID(
-					match.ID,
-				),
-				Side:        int16(f.Side),
-				Slot:        int16(f.Slot),
-				LeftMatch:   f.Left,
-				Downs:       int32(f.Downs),
-				Untold:      f.Untold, //nolint:gosec // small
-				MuBefore:    f.Before.Mu,
-				SigmaBefore: f.Before.Sigma,
-				MuAfter:     f.After.Mu,
-				SigmaAfter:  f.After.Sigma,
-				Now:         now,
-			}
-			if f.Character.IsZero() {
-				row.BotTier = &f.Tier
-			} else {
-				id := uuid.UUID(f.Character)
-				row.CharacterID = &id
-			}
-			if err := q.RecordFighter(ctx, row); err != nil {
-				return err
-			}
-		}
-		fighters = rated.Fighters
-		return nil
-	}, dbx.Observed(p.obs))
-	return fighters, failures.Classify(err)
+	}
+	return nil
 }
 
 // Untold is each stored match the character was away from at its end and hasn't been told of.

@@ -24,8 +24,7 @@ func TestAnUntoldOutcomeIsReadTillTold(t *testing.T) {
 			Ended:   t0.Add(time.Duration(winner) * time.Minute),
 			Winner:  winner,
 		}
-		_, err := store.Record(
-			ctx,
+		_, err := record(ctx, store,
 			m,
 			[]kernel.CharacterID{ayla, kai},
 			func(map[kernel.CharacterID]model.Rating) model.Rated {
