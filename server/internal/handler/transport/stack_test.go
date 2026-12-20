@@ -70,7 +70,6 @@ var (
 )
 
 type observer interface {
-	online.CommandsObserver
 	transport.WSObserver
 	online.ConnectionsObserver
 }
@@ -160,7 +159,6 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 		Registry: sessions,
 		Items:    d.Items,
 		Logger:   d.Logger,
-		Observer: d.Observer,
 	}
 	pushes := online.KeeperDeps{
 		Sessions: d.Account,
@@ -173,6 +171,7 @@ func (d deps) build() (*online.Keeper, http.Handler) {
 			pushes,
 		), newServer(
 			sendServer,
+			sessions,
 			d,
 			transport.ServerOptions{
 				HelloTimeout: d.HelloTimeout,

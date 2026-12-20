@@ -96,7 +96,6 @@ func buildTransport(
 		Registry: sessions,
 		Items:    mods.Item,
 		Logger:   onlineLog,
-		Observer: obs,
 	}, online.CommandsOptions{JoinTimeout: cfg.Players.Connections.JoinTimeout})
 	keeper := online.NewKeeper(online.KeeperDeps{
 		Sessions: mods.Account,
@@ -104,7 +103,7 @@ func buildTransport(
 		Logger:   onlineLog,
 		Panics:   onlineRec,
 	})
-	ws, err := transport.NewServer(sendFlow, transport.ServerOptions{
+	ws, err := transport.NewServer(sessions, transport.ServerOptions{
 		HelloTimeout: cfg.WS.HelloTimeout,
 		CommandQueue: cfg.WS.CommandQueue,
 		Limits:       wsLimits(cfg.WS.Limits),

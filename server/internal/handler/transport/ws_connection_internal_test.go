@@ -57,7 +57,7 @@ func TestAPanicOnTheCommandGoroutineClosesTheSocket(t *testing.T) {
 		online.ConnectionsOptions{},
 	)
 	h, err := NewServer(
-		online.NewCommands(online.CommandsDeps{Logger: log, Registry: reg}, online.CommandsOptions{}),
+		reg,
 		ServerOptions{
 			Logger:       log,
 			Traces:       noop.NewTracerProvider(),

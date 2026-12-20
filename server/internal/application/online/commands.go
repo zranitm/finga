@@ -20,18 +20,12 @@ type CommandsItems interface {
 	ClearBuyBack(ctx context.Context, character kernel.CharacterID) error
 }
 
-// CommandsObserver counts the players online.
-type CommandsObserver interface {
-	OnlineChanged(delta int)
-}
-
 // CommandsDeps are what Hello is built from.
 type CommandsDeps struct {
 	Sessions CommandsSessions
 	Registry *Connections // the sessions both flows share
 	Items    CommandsItems
 	Logger   *slog.Logger
-	Observer CommandsObserver
 }
 
 // CommandsOptions tune the Hello.
@@ -52,6 +46,3 @@ type Commands struct {
 func NewCommands(deps CommandsDeps, opts CommandsOptions) *Commands {
 	return &Commands{deps: deps, opts: opts, sessions: deps.Registry}
 }
-
-// Draining reports whether the server drains; new connections are refused from then on.
-func (g *Commands) Draining() bool { return g.sessions.Draining() }

@@ -11,7 +11,7 @@ import (
 )
 
 // newServer is the WebSocket server over every module's routes, as the wiring builds it.
-func newServer(commands *online.Commands, m deps, opts transport.ServerOptions) *transport.Server {
+func newServer(commands *online.Commands, sessions *online.Connections, m deps, opts transport.ServerOptions) *transport.Server {
 	opts.Errors = shared()
 	routes := []transport.WSRoutes{
 		haccount.WSRoutes(commands),
@@ -22,7 +22,7 @@ func newServer(commands *online.Commands, m deps, opts transport.ServerOptions) 
 	if !m.WithoutPvpRoutes {
 		routes = append(routes, hpvp.WSRoutes(m.Pvp))
 	}
-	srv, err := transport.NewServer(commands, opts, routes...)
+	srv, err := transport.NewServer(sessions, opts, routes...)
 	if err != nil {
 		panic(err)
 	}

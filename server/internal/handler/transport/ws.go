@@ -42,7 +42,7 @@ type ServerOptions struct {
 
 // Server serves /ws: it routes every connection's messages as the modules' routes say, through the middleware they share, and opens each connection's Connection.
 type Server struct {
-	commands     *online.Commands
+	sessions     *online.Connections
 	subprotocols []wsconn.Subprotocol
 	opts         ServerOptions
 	routes       map[string]route
@@ -52,10 +52,10 @@ type Server struct {
 	errs         []error
 }
 
-// NewServer serves commands' connections: each message is routed as routes register them; it fails if two routes take a message.
-func NewServer(commands *online.Commands, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
+// NewServer serves sessions' connections: each message is routed as routes register them; it fails if two routes take a message.
+func NewServer(sessions *online.Connections, opts ServerOptions, routes ...WSRoutes) (*Server, error) {
 	h := &Server{
-		commands:     commands,
+		sessions:     sessions,
 		subprotocols: protocol.Subprotocols(),
 		opts:         opts,
 		failures:     &rate.Sometimes{First: 1, Interval: failureLogGap},
@@ -72,7 +72,7 @@ func NewServer(commands *online.Commands, opts ServerOptions, routes ...WSRoutes
 
 // ServeHTTP upgrades the request and runs the connection until it closes.
 func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h.commands.Draining() {
+	if h.sessions.Draining() {
 		http.Error(w, "server restarting", http.StatusServiceUnavailable)
 		return
 	}
@@ -87,7 +87,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // OnOpen opens the connection's session, written to through its outbox, and starts its Hello deadline and its command goroutines.
 func (h *Server) OnOpen(c wsconn.Conn) wsconn.Receiver {
 	out := push.NewOutbox(c, h.opts.Observer, h.opts.Logger)
-	return h.open(out, h.commands.Open(c.ID(), out))
+	return h.open(out, h.sessions.Open(c.ID(), out))
 }
 
 // closeAttrs says which side ended a connection, with its close frame's code and reason; a drop has no frame, so it logs the code browsers report.

@@ -46,9 +46,10 @@ type ConnectionsPvp interface {
 	Told(ctx context.Context, character kernel.CharacterID, matches []kernel.MatchID) error
 }
 
-// ConnectionsObserver counts the logins whose registration with the social module has not landed yet.
+// ConnectionsObserver counts the logins whose registration with the social module has not landed yet, and the players online.
 type ConnectionsObserver interface {
 	RegistrationsWaiting(delta int)
+	OnlineChanged(delta int)
 }
 
 // ConnectionsDeps are what the registry and its joins are built from.
@@ -119,8 +120,8 @@ func (r *Connections) Open(connID string, o Queue) *Connection {
 	return s
 }
 
-// Close ends the session of a connection that closed: it stops its rejoin, takes its player off the map, then offline; online reports whether it was.
-func (r *Connections) Close(s *Connection) (online bool) {
+// Close ends the session of a connection that closed: it stops its rejoin, takes its player off the map, then offline, and counts it off the players online if it was.
+func (r *Connections) Close(s *Connection) {
 	ctx, span := r.tracer.Start(context.Background(), "players.close", trace.WithNewRoot())
 	defer span.End()
 	defer func() {
@@ -140,10 +141,10 @@ func (r *Connections) Close(s *Connection) (online bool) {
 		s.connID,
 	) // once its leave and offline are told, so a push in between still finds the connection
 	if !s.Active() {
-		return false
+		return
 	}
 	r.offline(ctx, s)
-	return true
+	r.deps.Observer.OnlineChanged(-1)
 }
 
 // remove forgets a session whose connection closed and stops its rejoin; joined reports whether it claimed a character, which its caller then takes off its map, and current whether it was still the one playing them.
