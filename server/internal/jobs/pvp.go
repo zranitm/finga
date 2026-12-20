@@ -22,7 +22,12 @@ const (
 func addPvp(p *process.Process, m *pvp.Module) {
 	const module = "pvp"
 	rec := p.Recorder(module)
-	p.Task(module, "matcher", func(ctx context.Context) error { return matchEach(ctx, matchEvery, m.Match) }, process.Restartable)
+	p.Task(
+		module,
+		"matcher",
+		func(ctx context.Context) error { return matchEach(ctx, matchEvery, m.Match) },
+		process.Restartable,
+	)
 	p.Task(module, "party follow", m.FollowParties, process.Restartable)
 	p.Task(module, "match results", func(ctx context.Context) error {
 		return recordEach(ctx, rec, m.FollowResults, m.Record)

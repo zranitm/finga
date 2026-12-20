@@ -119,7 +119,13 @@ func TestResultsAreStoredStoresAtOnceAtATime(t *testing.T) {
 			t.Fatal(err)
 		}
 		if stored.Load() != total || most.Load() != storesAtOnce {
-			t.Fatalf("stored %d of %d, at most %d at once, want all, at most %d", stored.Load(), total, most.Load(), storesAtOnce)
+			t.Fatalf(
+				"stored %d of %d, at most %d at once, want all, at most %d",
+				stored.Load(),
+				total,
+				most.Load(),
+				storesAtOnce,
+			)
 		}
 	})
 }
